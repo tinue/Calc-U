@@ -2,13 +2,13 @@
 # intellectual cycles) for a given name and birth date on the CE-1600P.
 # Program found on https://www.sharp-pc-1600.de
 
-format-version: 1
+format-version: 2
 preset-name: Biorhythm
 description: Biorhythm chart on the CE-1600P
 model: PC-1600
 
 # CE-1600P pen-plotter attached.
-plotter: CE-1600P
+printer: CE-1600P
 
 # After reset, a NEW0 is required in PRO mode (PC-1600 starts up in RUN)
 keys:
@@ -25,12 +25,12 @@ program:
 keys:
   - key: mode
   - type: RUN
-  - wait: 20
+  - wait: 20s
   - type: Albert Einstein
   - type: 14
   - type: 3
   - type: 1879
-  - wait: 1
+  - wait: 1s
   - type: 11
   - type: 1915
-  - wait:
+  - let-it-finish:
