@@ -1,0 +1,81 @@
+#include "Machine/Pc1403Machine.hpp"
+
+using namespace calcu::machine;
+
+namespace c1403 {
+
+namespace {
+
+// The key scan routine of the CPU ROM [ROM:pc1403/introm.bin@0E68]: while the
+// ROM keeps calling it, it reads the keyboard as input.
+constexpr std::uint16_t kKeyScan = 0x0E68;
+// Ready for this long after the last scan (the ROM scans several times a second).
+constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
+// A switched-off machine advances in steps of 2 ms.
+constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
+
+std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
+    return v ? std::span<const std::uint8_t>(*v) : std::span<const std::uint8_t>();
+}
+
+} // namespace
+
+Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes,
+                             const std::array<const std::vector<std::uint8_t>*, 5>& images)
+    : Sc61860Machine(std::move(d), std::nullopt), board_(ramBytes) {
+    board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
+    board_.coldStart();
+}
+
+void Pc1403Machine::reset() {
+    board_.reset();
+    scanned_ = false;
+}
+
+void Pc1403Machine::coldBoot() {
+    board_.coldStart();
+    scanned_ = false;
+}
+
+bool Pc1403Machine::isKeyReady() const {
+    const Sc61860& cpu = board_.cpu();
+    if (cpu.off()) return false;
+    if (cpu.halted()) return true;
+    return scanned_ && tickCount() - lastScan_ < kScanWindow;
+}
+
+int Pc1403Machine::runOne() {
+    Sc61860& cpu = board_.cpu();
+    if (cpu.off()) {
+        if (board_.keyboard().brk()) cpu.powerOn();   // ON starts the CPU again; the RAM stays
+        return kOffStep;
+    }
+    if (cpu.pc() == kKeyScan && !cpu.halted()) {
+        scanned_ = true;
+        lastScan_ = tickCount();
+    }
+    return cpu.step();
+}
+
+Sc61860Machine::Registers Pc1403Machine::registers() const {
+    const Sc61860& c = board_.cpu();
+    auto pair = [&](std::uint8_t lo) { return static_cast<std::uint16_t>(c.ram(lo) | (c.ram(lo + 1) << 8)); };
+    return Registers{c.pc(), c.dp(), pair(Sc61860::kXL), pair(Sc61860::kYL),
+                     c.ram(Sc61860::kA), c.ram(Sc61860::kB), c.ram(Sc61860::kI), c.ram(Sc61860::kJ),
+                     c.p(), c.q(), c.r(), board_.bankLatch(), c.carry(), c.zero()};
+}
+
+void Pc1403Machine::codeAt(std::uint16_t pc, std::uint8_t out[3]) const {
+    // Reading the bus has no side effects on this board (ROM, RAM, display, latches).
+    auto& b = const_cast<Board1403&>(board_);
+    for (int i = 0; i < 3; ++i) {
+        const std::uint16_t a = static_cast<std::uint16_t>(pc + i);
+        out[i] = a < Sc61860::kRomSize ? b.cpu().rom(a) : b.read(a);
+    }
+}
+
+bool Pc1403Machine::boardKey(const std::string& name, bool down) {
+    return board_.keyboard().press(name, down);
+}
+
+} // namespace c1403

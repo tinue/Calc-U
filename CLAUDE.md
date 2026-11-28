@@ -1,9 +1,10 @@
 # Calc-U
 
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
-Calc-U-1600 (PC-1500/1500A/1600), later possibly Calc-U-1403
-(PC-1401/1402/1403H/1421, SC61860), which so far holds only its faceplates
-(`products/calc-u-1403/faceplate/`). Each product is released separately, with its own version and tags; all of them
+Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
+(PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
+for the PC-1403H and its harness entry (`CALCU_PRODUCT_1403`, off by default),
+no frontend yet. Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that

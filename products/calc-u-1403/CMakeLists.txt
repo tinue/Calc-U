@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.21)
+
+# Calc-U-1403 in the repository's root CMake project (option
+# CALCU_PRODUCT_1403, off by default while the product has no frontend):
+# the SC61860 core, the app/ layer the harness uses, the product entry of
+# the harness `calcu` and the C++ test suite (CTest, with CALCU_TESTS).
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  message(FATAL_ERROR "products/calc-u-1403 is part of the root CMake project: "
+                      "configure the repository root, e.g. cmake -S ../.. -B ../../build/all")
+endif()
+
+project(Calc-U-1403 LANGUAGES CXX)
+
+set(CORE_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/core)
+set(SHARED_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/app)
+
+# ---- calcu1403_core: the CPU, the boards, the machines
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS ${CORE_ROOT}/*.cpp)
+add_library(calcu1403_core STATIC ${CORE_SOURCES})
+target_include_directories(calcu1403_core PUBLIC ${CORE_ROOT})
+target_link_libraries(calcu1403_core PRIVATE calcu_warnings)
+target_link_libraries(calcu1403_core PUBLIC calcu_library)
+calcu_debug_o1(calcu1403_core)
+
+# ---- calcu1403_shared: app/ without the harness entry
+file(GLOB SHARED_SOURCES CONFIGURE_DEPENDS ${SHARED_ROOT}/*.cpp)
+list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/HarnessProduct.cpp)
+add_library(calcu1403_shared STATIC ${SHARED_SOURCES})
+target_include_directories(calcu1403_shared PUBLIC ${SHARED_ROOT})
+target_link_libraries(calcu1403_shared PRIVATE calcu_warnings)
+target_link_libraries(calcu1403_shared PUBLIC calcu1403_core)
+
+if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  return()
+endif()
+
+# ---- calcu1403_harness: the product entry of `calcu`, with the ROMs of roms/
+add_library(calcu1403_harness STATIC ${SHARED_ROOT}/HarnessProduct.cpp)
+target_link_libraries(calcu1403_harness PUBLIC calcu1403_shared)
+target_link_libraries(calcu1403_harness PRIVATE calcu_warnings)
+target_compile_definitions(calcu1403_harness PRIVATE "CALCU1403_ROM_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/roms\"")
+calcu_harness_add_product(calcu1403_harness c1403::makeHarnessProduct)
+
+# -----------------------------------------------------------------------------
+# Tests (CALCU_TESTS): run from the product directory, so roms/ is found
+# -----------------------------------------------------------------------------
+if(CALCU_TESTS)
+  file(GLOB TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp)
+  add_executable(CalcU1403Tests ${TEST_SOURCES})
+  target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
+  calcu_debug_o1(CalcU1403Tests)
+  file(MAKE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/build)   # scratch files written by the tests
+  calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  if(Python3_FOUND)
+    # The checked-in cycle table matches PC-1403-Ref's opcode CSV (skipped without it).
+    calcu_add_test(CalcU1403OpcodeTable frequent
+                   COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_opcodes.py --check
+                   PROPERTIES SKIP_RETURN_CODE 77)
+    # tools/read_trace.py reads the trace CalcU1403Tests wrote.
+    calcu_add_test(CalcU1403TraceReader frequent
+                   COMMAND ${Python3_EXECUTABLE} -I -B tools/read_trace.py --check build/trace-test.bin
+                   PROPERTIES DEPENDS CalcU1403Tests SKIP_RETURN_CODE 77)
+  endif()
+endif()
