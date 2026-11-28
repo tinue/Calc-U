@@ -25,7 +25,7 @@ enum DebugLevel: Int {
 /// 07C9) only asks "non-zero?", the step fetch (08B7, 0B98) tests bit 0
 /// (module) before bit 3 (constant-ROM keycode table). There is no fast-mode
 /// flag value: fast mode is any non-zero flag that selects neither table
-/// (2, 4, 6) — see rom/TI59-ROM-Guide.md § "Fast mode".
+/// (2, 4, 6) — see TI-59-ROM/disasm/TI59-ROM-Guide.md § "Fast mode".
 enum ProgramSource: Equatable {
     /// 0: RAM program or keyboard.
     case userProgram

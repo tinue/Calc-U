@@ -231,7 +231,7 @@ TEST(h00_to_h03_are_not_60_to_63) {
     CHECK_EQ(c.preset(head("TI-58C") + "data:\n  H01: 7.77E22\n  59: 5\n", "t.ti58c"), std::string("done\n"));
     cu59::ProgramMemory* pm = cu59::programMemoryOf(*c.machine());
     CHECK(pm->readExtra(1) == nibbles("7.77e22"));
-    CHECK(pm->readRaw(61) == nibbles("7.77e22"));   // rom/TI58C-ROM-Guide.md:37: H01 is RAM 61
+    CHECK(pm->readRaw(61) == nibbles("7.77e22"));   // TI-59-ROM/disasm/TI58C-ROM-Guide.md:37: H01 is RAM 61
     CHECK(pm->readRegister(59) == nibbles("5"));
     CHECK_EQ(c("c59 data-registers H01 59"), std::string("done 2\nH01: 7.77e22\n59: 5e0\n"));
 }

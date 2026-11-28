@@ -163,9 +163,18 @@ pointer, About's page and display rows).
   A change to a format, protocol or interface updates its specification
   in the same branch.
 - Hardware and firmware facts come from the research skills (`PC1500`,
-  `SC61860`, `pc1500-build`) and the research repository
-  `~/Development/ti/TI-59/TI-59-Research`. Don't invent facts
+  `SC61860`, `pc1500-build`, `ti-58-59`) and the research repository
+  `~/Development/ti/TI-59/TI-59-Ref`. Don't invent facts
   (sizes, behaviour, limits); ask.
+- A new TI-58/58C/59 hardware fact found here (a measurement, an
+  observation in the emulator) goes into
+  `~/Development/ti/TI-59/TI-59-Ref`, by its `CONVENTIONS.md`, and is
+  cited here as `TI-59-Ref/<path>`; memory keeps only how the emulator
+  uses it, with the pointer. ROM readings go into the listings in
+  `~/Development/ti/TI-59/TI-59-ROM-Dev` (its `STATUS.md`), exported to the
+  public TI-59-ROM and cited here as `TI-59-ROM/disasm/<file>`.
+  TI-59-Ref is public; collected third-party material stays in the
+  private `~/Development/ti/TI-59/TI-59-Material`.
 - A new PC-1500/1500A/1600 hardware or firmware fact found here (a
   measurement, a ROM reading, an observation in the emulator) goes into
   the research repository `~/Development/sharp/PC-1600/PC-1600-Ref`, by

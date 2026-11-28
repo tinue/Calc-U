@@ -4,7 +4,7 @@
 using cu59::RegisterNibbles;
 
 namespace {
-constexpr int kExtraBase = 60;   // H00–H03 are raw RAM 60–63 on the TI-58C (rom/TI58C-ROM-Guide.md:37)
+constexpr int kExtraBase = 60;   // H00–H03 are raw RAM 60–63 on the TI-58C (TI-59-ROM/disasm/TI58C-ROM-Guide.md:37)
 }
 
 int TIProgramMemory::lastStep() const { return hasLargeMemory(m_.m_variant) ? 959 : 479; }

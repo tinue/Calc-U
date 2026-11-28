@@ -15,7 +15,7 @@ namespace cu59 {
 /// it: the run loop (ROM 07C9) only asks "non-zero?", the step fetch (08B7,
 /// 0B98) tests bit 0 (module) before bit 3 (constant-ROM keycode table).
 /// There is no fast-mode flag value: fast mode is any non-zero flag that
-/// selects neither table (2, 4, 6) — see rom/TI59-ROM-Guide.md § "Fast mode".
+/// selects neither table (2, 4, 6) — see TI-59-ROM/disasm/TI59-ROM-Guide.md § "Fast mode".
 enum class ProgramSource {
     UserProgram,       ///< 0: RAM program or keyboard.
     SolidState,        ///< bit 0 set (1 official; 3, 5, 7, 9 fetch from the module too).

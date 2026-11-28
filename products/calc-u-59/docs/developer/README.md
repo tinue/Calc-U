@@ -31,9 +31,12 @@ help (below, "The help").
 | [Idle.md](Idle.md) | When the machine takes a key, waits, has settled or has finished: the signals and how each question is answered from them. |
 | [New-GUI-Guide.md](New-GUI-Guide.md) | Porting guide for adding another GUI frontend: building on `app/` (the Qt6 app as the worked example), or compiling `app/` for a platform without threads (the web build as the example). |
 
-How the ROMs work: [rom/TI59-ROM-Guide.md](../../rom/TI59-ROM-Guide.md),
-[rom/TI58C-ROM-Guide.md](../../rom/TI58C-ROM-Guide.md); the CPU traces they
-cite are in [rom/traces/](../../rom/traces/README.md).
+How the ROMs work: [TI-59-ROM/disasm/TI59-ROM-Guide.md](https://github.com/tinue/TI-59-ROM/blob/main/disasm/TI59-ROM-Guide.md),
+[TI-59-ROM/disasm/TI58C-ROM-Guide.md](https://github.com/tinue/TI-59-ROM/blob/main/disasm/TI58C-ROM-Guide.md); the CPU traces they
+cite are in [TI-59-ROM/traces/](https://github.com/tinue/TI-59-ROM/blob/main/traces/README.md). Paths `TI-59-ROM/…` in the
+code and these documents name that repository; edit the files in its private source,
+TI-59-ROM-Dev (`~/Development/ti/TI-59/TI-59-ROM-Dev`), and export them with its
+`tools/export-asm.py`.
 
 ## File formats
 

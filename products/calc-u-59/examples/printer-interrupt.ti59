@@ -2,7 +2,7 @@
 #
 # The TI-59 "printer interrupt" in its smallest form. The program prints
 # "A0" (at the right end of the line) twice: once normally, and once cut off
-# after the first 2 of its 7 dot rows. rom/printerinterrupt.md explains the hack;
+# after the first 2 of its 7 dot rows. TI-59-ROM/disasm/printerinterrupt.md explains the hack;
 # examples/historic/texas-print.ti59 and examples/historic/printer-quirks.ti59 are the 1982
 # PPX Exchange programs that use it.
 #
@@ -21,7 +21,7 @@
 #
 # HOW THE CODE IS MADE
 #
-# 1. St flg at 012 is the fast-mode hack (rom/fastmode.md): SST runs it, the
+# 1. St flg at 012 is the fast-mode hack (TI-59-ROM/disasm/fastmode.md): SST runs it, the
 #    digit 0 and STO end its operand early, and X is copied into the status
 #    register. X = 1.000000000048 sets Prg Src 8 and step 004. Its leading 1
 #    sets flag 4; a leading 4, 5, 8 or 9 would make LRN and Ins print junk

@@ -86,7 +86,7 @@ and the site's build, check and tests pass where the site changed.
 
 ## 4. Documentation consistency
 
-Sweep `README.md`, `CLAUDE.md`, `TODO.md`, `docs/developer/`, `rom/*.md`,
+Sweep `README.md`, `CLAUDE.md`, `TODO.md`, `docs/developer/`,
 `.claude/skills/` and the help (`help/`, `library/help/`). A read-only subagent per group
 keeps the file dumps out of this context; verify each finding before editing.
 

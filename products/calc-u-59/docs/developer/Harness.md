@@ -250,11 +250,12 @@ another product, model or set of peripherals is refused.
 
 ```bash
 calcu --product c59 --output-folder /tmp trace k.trace then key 5 + 7 = then trace off
-python3 tools/read_trace.py --clean-heavy --skip-repeating --labels rom/TI59-labels.asm --changes /tmp/k.trace
+python3 tools/read_trace.py --clean-heavy --skip-repeating --labels TI-59-ROM/disasm/TI59-labels.asm --changes /tmp/k.trace
 ```
 
-`--labels` puts the ROM labels inline (`rom/TI58C-labels.asm` for the
-TI-58C), `--changes` prints one line per instruction with the registers it
+`--labels` puts the ROM labels inline (`TI-59-ROM/disasm/TI58C-labels.asm` for the
+TI-58C; `TI-59-ROM/` stands for a checkout of TI-59-ROM, or of TI-59-ROM-Dev,
+which has the same `disasm/`), `--changes` prints one line per instruction with the registers it
 changed. The power-on trace: `trace boot.trace then cold-boot then trace
 off`. The addresses a key runs with their counts: `profile on then key 5
 then profile report 50` (by count, the most first). Registers and SCOM:
@@ -289,7 +290,7 @@ key-detect range (0627-0660 on the TI-59; on the TI-58 also the card veto
 is read with `all`.
 
 **What works in fast mode:** `tools/fastmode_matrix.py [substring]`; the
-results are in `rom/fastmode.md`, the ROM side in `rom/TI59-ROM-Guide.md`
+results are in `TI-59-ROM/disasm/fastmode.md`, the ROM side in `TI-59-ROM/disasm/TI59-ROM-Guide.md`
 § "What a fast-mode program can do".
 
 **The calendar programs:** `tools/calendar/` (`check.py`, `years.py`,
@@ -313,7 +314,7 @@ python3 tools/calendar/years.py examples/calendar/calendar-09-dispatch.ti59 1900
 - **Register values** are written with 13 significant digits. For print
   codes the position of the digits within the mantissa matters.
 - **Fast mode:** the rules (no SBR, no labels as targets, safe endings) are
-  in `rom/fastmode.md`; `examples/fastmode-sst.ti59` is the SST entry.
+  in `TI-59-ROM/disasm/fastmode.md`; `examples/fastmode-sst.ti59` is the SST entry.
 - **Jumps in `c59 step-cost`.** The sequence is repeated 30 times in a row,
   so a jump to a fixed address lands inside the repetitions and can loop
   forever; the command fails after 300 emulated seconds. Measure a jump

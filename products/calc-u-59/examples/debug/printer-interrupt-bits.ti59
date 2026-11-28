@@ -8,7 +8,7 @@
 # WHY THE CUT TIME VARIES
 #
 # The cut copy is printed by `CLR SBR 006`: Op 05 at 006 sends the line,
-# the 1F at 008 cuts it (rom/printerinterrupt.md). Op 05 first waits for
+# the 1F at 008 cuts it (TI-59-ROM/disasm/printerinterrupt.md). Op 05 first waits for
 # the full line before it to finish, then sends the 20 characters. The
 # time this takes depends on the number of 1-bits in the tens digits of
 # the character codes, and that moves PRT.GO against the CPU's 16-cycle

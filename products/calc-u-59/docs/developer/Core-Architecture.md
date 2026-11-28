@@ -2,8 +2,8 @@
 
 This document describes the C++ emulation core (`core/`) for the TI-59,
 TI-58 and TI-58C. How the firmware uses the hardware (SCOM map, flags,
-run loop, fast mode) is in `rom/TI59-ROM-Guide.md` and
-`rom/TI58C-ROM-Guide.md`; everything above the hardware (pacing, debugger,
+run loop, fast mode) is in `TI-59-ROM/disasm/TI59-ROM-Guide.md` and
+`TI-59-ROM/disasm/TI58C-ROM-Guide.md`; everything above the hardware (pacing, debugger,
 file formats) is in `docs/developer/App-Layer.md`.
 
 ---
@@ -174,7 +174,7 @@ confirm the oscillator.
   cannot be observed directly. The TI-59/58 sense the PC-100 printer
   cradle by a diode between D0 and KP. Without D0 the TI-58C ROM moved
   that test to D10 and rebuilt its idle loop around it
-  (`rom/TI58C-ROM-Guide.md`, "The printer-present line moved to digit 10").
+  (`TI-59-ROM/disasm/TI58C-ROM-Guide.md`, "The printer-present line moved to digit 10").
 - **PHI reaches the other chips as usual.** The third ROM, the TMC0573, is
   an 8-pin BROM (http://www.datamath.org/Chips/TMC0560.htm) whose pins 6
   and 7 are the PHI2/PHI1 inputs; they carry the same PHI as pin 4 of the
@@ -261,15 +261,15 @@ TI-59/58, otherwise 1 (`getStepWeight()`) — so callers can pace in real time.
 
 Number layout: nibble 0 = flags (bit 1 mantissa sign, bit 2 exponent sign),
 nibbles 1–2 = exponent, nibbles 3–15 = mantissa (MSD in 15). The firmware's
-number formats: `rom/TI59-ROM-Guide.md` § "Number formats".
+number formats: `TI-59-ROM/disasm/TI59-ROM-Guide.md` § "Number formats".
 
 ### SCOM registers (TMC0571)
 
 16 × 16-nibble scratch registers inside the CPU model (`SCOM[row][nibble]`),
 not user-accessible and never persisted: `reset()` clears them, and on the
 TI-58C the power-on code rebuilds partition and Fix from E000
-(`rom/TI58C-ROM-Guide.md` § "Constant memory"). The firmware's use of every
-row is in `rom/TI59-ROM-Guide.md` § "SCOM register map". The rows the C++
+(`TI-59-ROM/disasm/TI58C-ROM-Guide.md` § "Constant memory"). The firmware's use of every
+row is in `TI-59-ROM/disasm/TI59-ROM-Guide.md` § "SCOM register map". The rows the C++
 code and the debugger decode:
 
 - **SCOM[9]** — library/partition bookkeeping: nibble 15 = list-data flag,
@@ -293,7 +293,7 @@ code and the debugger decode:
 
 The SCOM[9] and SCOM[14]/[15] layouts follow the SCOM register table in
 Sladký's *Calculators TI-58/59 HW programming guide* (not in this
-repository), trace-verified in `rom/traces/sbr444-quirk-analysis.md`.
+repository), trace-verified in `TI-59-ROM/traces/sbr444-quirk-analysis.md`.
 
 ### Constant ROM
 
@@ -302,8 +302,8 @@ repository), trace-verified in `rom/traces/sbr444-quirk-analysis.md`.
 constants of the transcendental functions; rows 16–63 hold the 384 keycodes
 of the keycode sub-programs (PRG SOURCE 8, `romKeycode()`). An ALU
 `…CON` operand reads the row selected by KR bits 4–6 and 8–11; the ROM walks
-it with `INC KR`. Contents: `rom/TI59-ROM-Guide.md` § "Transcendental
-functions" and `rom/TI59-keycode-programs.asm`.
+it with `INC KR`. Contents: `TI-59-ROM/disasm/TI59-ROM-Guide.md` § "Transcendental
+functions" and `TI-59-ROM/disasm/TI59-keycode-programs.asm`.
 
 ### Control / address registers
 
@@ -311,7 +311,7 @@ functions" and `rom/TI59-keycode-programs.asm`.
 |---|---|---|
 | `KR` | 16 bit | Key register: scan result, jump target (bits 15–4), constant-row index, PREG trigger (bit 1) |
 | `SR` | 16 bit | Return-address parking; `SWAP KR,SR` is the ROM's call/return mechanism |
-| `fA`, `fB` | 16 bit | ROM-visible flag registers; meanings in `rom/TI59-ROM-Guide.md` § "Flags" |
+| `fA`, `fB` | 16 bit | ROM-visible flag registers; meanings in `TI-59-ROM/disasm/TI59-ROM-Guide.md` § "Flags" |
 | `EXT` | 16 bit | External data latch (card reader / library module); valid one cycle after `CRD.IN`/`LIB.*` |
 | `PREG` | 13 bit | Computed-jump latch (see "Computed jump (PREG)") |
 | `Sout` | 16 × 4 bit | ALU output / IO bus; carries SCOM and RAM addresses and data |
@@ -332,7 +332,7 @@ All variants load 6144 × 13-bit words (0x0000–0x17FF):
   The TI-58 runs the identical firmware (card code included) and differs only
   in RAM size, which the ROM autodetects (see below).
 - **TI-58C**: `CD2400` + `CD2401` + `TMC0573` (constant memory,
-  `MEMWR`/`MEMRD`). Differences: `rom/TI58C-ROM-Guide.md`.
+  `MEMWR`/`MEMRD`). Differences: `TI-59-ROM/disasm/TI58C-ROM-Guide.md`.
 
 Each DSCOM holds 2,560 words and the BROM 1,024, so the image splits
 0000–09FF (DSCOM at chip select 0), 0A00–13FF (second DSCOM), 1400–17FF
@@ -368,7 +368,7 @@ defaults are 479.59 (TI-59) and 239.29 (TI-58/58C).
   opposite ends; moving the boundary only changes how a cell is read, and
   moving it back restores the old contents.
 - **Memory-size autodetection.** The hardware has no model identifier. The
-  reset routine (`rom/TI59-commented.asm` `0377`) writes register 90 and reads
+  reset routine (`TI-59-ROM/disasm/TI59-commented.asm` `0377`) writes register 90 and reads
   it back. On the 60-register TI-58 the write is out of range
   (`RAM_ADDR < ram.size()` fails) and reads back 0. With the read-back in B it
   issues `RAM.OP` op 2 at `0385`, which clears the RAM (§ "Two-Cycle Memory
@@ -393,7 +393,7 @@ raw RAM cells `RAM[60]`–`RAM[63]` outside that space. Do not call them
   (`H00`–`H03`) and by the debugger.
 
 RAM[60] is the firmware's system register (signature, partition, Fix):
-`rom/TI58C-ROM-Guide.md` § "E000: the system register".
+`TI-59-ROM/disasm/TI58C-ROM-Guide.md` § "E000: the system register".
 
 **Naming:** **E000–E003** for the raw RAM cells (code comments about raw
 indices), **H00–H03** for the same cells as preset or debugger variables
@@ -421,7 +421,7 @@ models it that way (`RAM::setLimit(64)`, guarded only by
 ## Instruction Set Summary
 
 Opcodes are 13 bits. Bit 12 selects branch or non-branch. Mnemonics follow
-`tools/mnemonics.tsv` (as printed in `rom/*.asm`).
+`tools/mnemonics.tsv` (as printed in `TI-59-ROM/disasm/*.asm`).
 
 ### Branch (bit 12 = 1)
 
@@ -494,7 +494,7 @@ does not drive IO, the bus reads 0 and 0 is written.
 **Op 2 clears the whole RAM, whatever the address.** The ROM issues it only in
 the reset routine (`0385`, address 90). A real TI-59 lost all program steps and
 registers and kept t when a program reached that code (fast-mode entry,
-`rom/fastmode.md` § "The LRN entry"). This is an inference from that test, the
+`TI-59-ROM/disasm/fastmode.md` § "The LRN entry"). This is an inference from that test, the
 ROM having no other clear at power-on. `TI_58_59-HW-manual.pdf` calls op 2 "clear
 1 RAM register", but that table is itself reverse-engineered, and the ROM never
 shows the difference elsewhere. The TI-58 has the same CPU and RAM chips and is
@@ -529,7 +529,7 @@ The opcodes are decoded on every variant; the TI-59/58 ROM never emits them.
 
 HOLD outranks PREG: a held instruction keeps the redirect pending. A branch
 in the delay slot defers it to the next non-branch instruction. `PREG = 0`
-counts as "no jump" (see `rom/TI58C-ROM-Guide.md` § "Emulator issues found").
+counts as "no jump" (see `TI-59-ROM/disasm/TI58C-ROM-Guide.md` § "Emulator issues found").
 
 ---
 
@@ -698,7 +698,7 @@ about 0.28 s, dark about 0.40 s; filmed in a reflection); the emulator gives
 0.681 s (lit 0.278, dark 0.403). The TI-58C moved the line to D10; its idle
 loop sends rows 10 and 11 to `0A25`, which rescans below the line, and adds
 a blink-counter step there to keep the blink near its stand-alone rate
-(`rom/TI58C-commented.asm` at `0A25`).
+(`TI-59-ROM/disasm/TI58C-commented.asm` at `0A25`).
 
 **`KR` after a scan-all hit:**
 
@@ -759,7 +759,7 @@ four banks (984 bytes).
    its header byte 2 (3·(bank−1)). `cardEject()` returns the bank that was
    written, or nothing after a read.
 
-Bank format and the firmware's checks: `rom/TI59-ROM-Guide.md` §
+Bank format and the firmware's checks: `TI-59-ROM/disasm/TI59-ROM-Guide.md` §
 "Magnetic cards".
 
 ---
@@ -846,9 +846,9 @@ No code tests bits 1 or 2.
 | 0 | Keyboard / RAM program |
 | 1 | Module program; the CROM counter is live |
 | 2, inside a RTN back into a module program | RTN writes the popped level into SCOM[0] (`1192`); `LIB_RETURN` reloads the CROM PC with `LIB.PC` ×4 and sets the flag back to 1 at `1506`, 16 instructions later. A debugger STEP stops only at the step dispatch, so it never lands in this window. |
-| 2, 4, 6 elsewhere | **Fast mode**: a RAM program on the sub-program path. Only reachable through firmware bugs; see `rom/fastmode.md` and `rom/TI59-ROM-Guide.md` § "Fast mode". |
+| 2, 4, 6 elsewhere | **Fast mode**: a RAM program on the sub-program path. Only reachable through firmware bugs; see `TI-59-ROM/disasm/fastmode.md` and `TI-59-ROM/disasm/TI59-ROM-Guide.md` § "Fast mode". |
 | 3, 5, 7, 9 | Undocumented; act like 1 (bit 0 is tested first) |
-| 8 (and A, C, E) | Keycode sub-program in the constant ROM (Σ+, x̄/σ, Op 11–15, P→R/R→P, D.MS; `rom/TI59-keycode-programs.asm`); the SCOM[0] step counter (000–383) is used, `m_libExecPC` holds |
+| 8 (and A, C, E) | Keycode sub-program in the constant ROM (Σ+, x̄/σ, Op 11–15, P→R/R→P, D.MS; `TI-59-ROM/disasm/TI59-keycode-programs.asm`); the SCOM[0] step counter (000–383) is used, `m_libExecPC` holds |
 
 The debugger decodes the flag the same way (`cu59::programSourceFrom`,
 `app/ModuleImage.cpp`).
@@ -937,7 +937,7 @@ and the paper is fed 10.18 units (a line cut short: only its drawn rows). A
 **printer interrupt** (during a feed's BUSY it prints normally): the line
 in progress is committed with what is on paper so far, and the new print
 is ignored. Firmware side and the
-1F keycode that triggers it: `rom/printerinterrupt.md`. A `PRT.FEED` during
+1F keycode that triggers it: `TI-59-ROM/disasm/printerinterrupt.md`. A `PRT.FEED` during
 a print commits the pending line first, cut short at that moment like an
 interrupt, so lines keep their order; a reset, power cycle or cold boot
 does the same (`PC100C::operation()`), and so does a detach

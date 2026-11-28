@@ -2,7 +2,9 @@
 """TI-59/58C ROM Disassembler
 
 Reads the chip .txt files from roms/, decodes every 13-bit opcode,
-and writes both rom/TI59.asm (TI-58/59) and rom/TI58C.asm (TI-58C).
+and writes both TI59.asm (TI-58/59) and TI58C.asm (TI-58C) into the disasm/
+folder of the ROM work, TI-59-ROM-Dev (sibling checkout
+~/Development/ti/TI-59/TI-59-ROM-Dev, or $TI59_ROM_DEV, or --out).
 
 Each calculator ROM is spread across three chips:
   TI-58/59 : TMC0582 + TMC0583 + TMC0571B (all executable code)
@@ -19,7 +21,8 @@ Mnemonic names are defined in tools/mnemonics.tsv (single source of truth).
 Run with --emit-cpp to print C++ lookup arrays for TMC0501.cpp.
 
 Usage:
-    python3 tools/disasm.py              # generate both rom/TI59.asm and rom/TI58C.asm
+    python3 tools/disasm.py              # generate both TI59.asm and TI58C.asm in TI-59-ROM-Dev/disasm/
+    python3 tools/disasm.py --out DIR    # write them into DIR instead
     python3 tools/disasm.py --emit-cpp   # print C++ lookup arrays for TMC0501.cpp
 """
 
@@ -395,6 +398,16 @@ def _calc_roms_dir() -> Path:
     return ROOT / "roms"
 
 
+def _rom_dev_disasm_dir() -> Path:
+    """disasm/ of TI-59-ROM-Dev: $TI59_ROM_DEV, else the sibling checkout in ~/Development/ti/TI-59/."""
+    import os
+    env = os.environ.get("TI59_ROM_DEV")
+    base = Path(env) if env else ROOT.parents[3] / "ti" / "TI-59" / "TI-59-ROM-Dev"
+    if not base.is_dir():
+        sys.exit(f"{base} not found: clone TI-59-ROM-Dev there, set TI59_ROM_DEV or pass --out")
+    return base / "disasm"
+
+
 def disasm_rom(words: list[tuple[int, int]], out_path: Path, meta: dict) -> None:
     """Disassemble a word list and write the result to out_path."""
     print(f"  {len(words)} words total")
@@ -435,6 +448,7 @@ def main() -> None:
     import argparse
     parser = argparse.ArgumentParser(description="TI-59/58C ROM disassembler")
     parser.add_argument("--emit-cpp", action="store_true", help="Print C++ lookup arrays and exit")
+    parser.add_argument("--out", type=Path, help="output folder (default: TI-59-ROM-Dev/disasm)")
     parser.add_argument("--model", "-m", choices=["59", "58C"],
                         help="Generate only one model (default: generate both)")
     args = parser.parse_args()
@@ -444,10 +458,11 @@ def main() -> None:
         return
 
     roms = _calc_roms_dir()
+    out_dir = args.out or _rom_dev_disasm_dir()
     models = [args.model] if args.model else ["59", "58C"]
     for model in models:
         meta = _ROM_META[model]
-        out_path = ROOT / "rom" / f"TI{model}.asm"
+        out_path = out_dir / f"TI{model}.asm"
         print(f"\n── {model} ─────────────────────────────────────────")
         print(f"Loading chips: {', '.join(meta['chips'])} …")
         words = load_chips(meta["chips"], roms)

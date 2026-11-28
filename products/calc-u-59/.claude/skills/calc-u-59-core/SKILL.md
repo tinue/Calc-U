@@ -28,14 +28,16 @@ Do not restate these here — read them:
 | Topic | Document |
 |---|---|
 | Components, registers, SCOM[9] and the return stack, RAM layout, TI-58C extra registers, instruction set, `step()` pipeline and its return bits, display, keyboard/`WAIT`, card reader, CROM and `libExecPC`, PRG SOURCE flag, printer, threading/locks, trace API, variant table | `docs/developer/Core-Architecture.md` |
-| How the firmware uses the hardware: SCOM map, fA/fB flags, AOS, run loop, labels, subroutines, cards, printing, error sites | `rom/TI59-ROM-Guide.md` |
-| What the TI-58C ROM does differently, known core issues it exposed | `rom/TI58C-ROM-Guide.md` |
-| Fast mode; the 1F printer interrupt | `rom/fastmode.md`, `rom/printerinterrupt.md` |
+| How the firmware uses the hardware: SCOM map, fA/fB flags, AOS, run loop, labels, subroutines, cards, printing, error sites | `TI-59-ROM/disasm/TI59-ROM-Guide.md` |
+| What the TI-58C ROM does differently, known core issues it exposed | `TI-59-ROM/disasm/TI58C-ROM-Guide.md` |
+| Fast mode; the 1F printer interrupt | `TI-59-ROM/disasm/fastmode.md`, `printerinterrupt.md` |
 | `CpuFrame` fields, ASM overlay, debugger semantics | `docs/developer/Debug-API.md`; the trace file format: `docs/formats/trace.md` (repository root) |
 | Pacing, run loop, debugger model — everything above the hardware | `docs/developer/App-Layer.md` |
 
-Annotated ROM listings: `rom/TI59-commented.asm`, `rom/TI58C-commented.asm`
-(labels: `rom/*-labels.asm`; keycode sub-programs: `rom/*-keycode-programs.asm`).
+Annotated ROM listings: `TI59-commented.asm`, `TI58C-commented.asm` (labels: `*-labels.asm`; keycode
+sub-programs: `*-keycode-programs.asm`), published in TI-59-ROM `disasm/`. To change a listing or guide, edit it in
+TI-59-ROM-Dev (`~/Development/ti/TI-59/TI-59-ROM-Dev`, its `STATUS.md` has the workflow and comment policy) and export
+with its `tools/export-asm.py`. Hardware facts: TI-59-Ref (skill `ti-58-59`).
 
 ---
 
@@ -109,7 +111,7 @@ Annotated ROM listings: `rom/TI59-commented.asm`, `rom/TI58C-commented.asm`
 `tools/mnemonics.tsv` is the **single source of truth** for all TMC0501 instruction mnemonics.
 
 - Python tools (`disasm.py`, `read_trace.py`) read the TSV at runtime — no regeneration needed.
-- `uv run python tools/disasm.py` regenerates `rom/TI59.asm` and `rom/TI58C.asm`.
+- `uv run python tools/disasm.py` regenerates `TI59.asm` and `TI58C.asm` in TI-59-ROM-Dev's `disasm/` (`--out` for another folder).
 - C++ arrays in `TMC0501.cpp` are hard-coded and must be regenerated after any TSV change:
 
 ```bash
@@ -123,11 +125,10 @@ uv run python tools/disasm.py --emit-cpp > /tmp/generated.cpp
 
 | Tool | Purpose |
 |------|---------|
-| `calcu --product c59` | The harness (`docs/developer/Harness.md`, read it first): an annotated ROM trace per key (`trace <file>`, the keys, `trace off`, then `tools/read_trace.py --labels rom/TI59-labels.asm --changes`), `profile`, `c59 coverage`, the timing commands `c59 run-time`, `line-times`, `hot-steps`, `step-trace`, `step-cost`, `c59 keycodes list|disassemble|assemble` |
+| `calcu --product c59` | The harness (`docs/developer/Harness.md`, read it first): an annotated ROM trace per key (`trace <file>`, the keys, `trace off`, then `tools/read_trace.py --labels <TI-59-ROM-Dev>/disasm/TI59-labels.asm --changes`), `profile`, `c59 coverage`, the timing commands `c59 run-time`, `line-times`, `hot-steps`, `step-trace`, `step-cost`, `c59 keycodes list|disassemble|assemble` |
 | `tools/coverage.py` | Which keystroke scenario runs which ROM word (on `calcu serve`) |
 | `tools/fastmode_matrix.py` | Each instruction class in fast and normal mode; the stop table (on `calcu serve`) |
 | `tools/disasm.py` | ROM disassembler; `--emit-cpp` regenerates C++ mnemonic arrays |
-| `tools/annotate_rom.py` | Apply comment batches to `rom/*-commented.asm` |
 | `tools/read_trace.py` | Parse a binary trace file → text/JSON (`--labels`, `--changes`) |
 | `tools/compare_trace.py` | Find the first divergence between two trace files |
 | `tools/compare_logs.py` | Align two log files on matching ROM address sequence |

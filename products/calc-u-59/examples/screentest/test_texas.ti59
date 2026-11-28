@@ -7,7 +7,7 @@
 #
 # The insertion procedure below corrupts the keycode at program step 008 into 1F -- a value
 # whose second BCD digit (F) is outside the legal 0-9 range. The RAM-program keycode dispatcher
-# in ROM (rom/TI59-commented.asm, 0x0F53-0x0F6D) fetches both digits of a step's keycode and
+# in ROM (TI-59-ROM/disasm/TI59-commented.asm, 0x0F53-0x0F6D) fetches both digits of a step's keycode and
 # packs them into a 16-bit computed-jump vector without ever range-checking either digit against
 # 0-9; a digit of F packs in just like a legal digit would. For keycode 1F this produces a jump
 # to ROM address 0x0EF1, which is not a legitimate dispatch target at all -- it is an ordinary
@@ -19,13 +19,13 @@
 # to whatever rows have physically printed so far. So the "printer interrupt" is not a real
 # command Texas Instruments built in -- it is a garbage keycode that happens to mis-dispatch into
 # the tail end of an unrelated routine which happens to end in the print-complete signal. See the
-# annotations at 0x0EF1 and 0x0F53 in rom/TI59-commented.asm for the full trace-verified mechanism.
+# annotations at 0x0EF1 and 0x0F53 in TI-59-ROM/disasm/TI59-commented.asm for the full trace-verified mechanism.
 #
 # How the key sequence below produces the invalid 1F keycode (confirmed against CPU traces:
 # CALCU59_TRACE.txt, plus dedicated SBR-444 and R/S traces for quirk 1 and P/R-after-halt
 # traces for quirk 2; ROM annotations at
 # 0x08B2, 0x0A4B, 0x0B0A, 0x0B9D, 0x0C10, 0x0DA7, 0x11E1, 0x1213, 0x1286 in
-# rom/TI59-commented.asm) — a chain of four quirks, in one line each:
+# TI-59-ROM/disasm/TI59-commented.asm) — a chain of four quirks, in one line each:
 #
 #   1. SBR 444 → rejected as out of range, but leaves the CROM pointer in the module header;
 #      R/S then executes two header bytes as keycodes (29=CP, 52=EE) and halts again.

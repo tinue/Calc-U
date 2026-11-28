@@ -14,7 +14,7 @@ The second table stops a fast-mode program with R/S or RST in various X
 states and reports whether the calculator hangs in the redisplay loop
 030A-030E (only power-off ends it).
 
-Results: rom/fastmode.md; ROM side: rom/TI59-ROM-Guide.md § "Fast mode".
+Results: TI-59-ROM/disasm/fastmode.md; ROM side: TI-59-ROM/disasm/TI59-ROM-Guide.md § "Fast mode".
 
 Drives the harness (`calcu --product c59 serve`, tools/calcu59.py):
 a cold boot with a PC-100C for each run, the program by `c59 program`, the

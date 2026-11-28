@@ -35,7 +35,7 @@ Pre-built macOS DMGs, Windows installers (x64, ARM64) and Linux AppImages (x86_6
 
 ## Current Limitations
 
-**Printer:** The PC-100C thermal printer is simulated functionally: the emulator intercepts the ROM's print commands, keeps the printer busy for a line's print time (enough for the [printer interrupt](rom/printerinterrupt.md)), and renders characters with a dot-matrix font calibrated against physical hardware. For a line cut short, the head's column-by-column firing and each dot's heating time are modeled, measured on a real PC-100A; the paper mechanics are not.
+**Printer:** The PC-100C thermal printer is simulated functionally: the emulator intercepts the ROM's print commands, keeps the printer busy for a line's print time (enough for the [printer interrupt](https://github.com/tinue/TI-59-ROM/blob/main/disasm/printerinterrupt.md)), and renders characters with a dot-matrix font calibrated against physical hardware. For a line cut short, the head's column-by-column firing and each dot's heating time are modeled, measured on a real PC-100A; the paper mechanics are not.
 
 **Debugger:** Live view and inspection, and stepping both calculator-level and CPU-level instructions work. The core has a breakpoint API used by the harness's `break` (`docs/developer/Debug-API.md` § "Breakpoints"), but no GUI has a UI to set one. Also missing: keypress latch while single-stepping and conditional freezes (e.g. on a register change). The API surface will change as it matures.
 
@@ -128,14 +128,17 @@ Trigger conditions and workflows for Claude Code when working in specific areas 
 | [`calc-u-59-presets`](.claude/skills/calc-u-59-presets/SKILL.md) | Pointer to `docs/formats/preset.md` plus the mistakes that come up most in presets of format 2 (keycodes vs. key IDs, second functions, full speed, the last item) and how to check one with `calcu`. |
 | [`calc-u-59-uitesting`](.claude/skills/calc-u-59-uitesting/SKILL.md) | Writing/debugging XCUITest UI tests (`frontends/swift/Calc-U-59UITests/`): file picker navigation, accessibility identifiers, orientation. |
 
-### `rom/` — ROM listings and guides
+### ROM listings and guides (in [TI-59-ROM](https://github.com/tinue/TI-59-ROM))
+
+The annotated ROM listings, the ROM guides and the traces they cite are published in the ROM repository
+TI-59-ROM, `disasm/` and `traces/`; the work on them is done in the private TI-59-ROM-Dev.
 
 | Document | Abstract |
 |---|---|
-| [`rom/TI59-ROM-Guide.md`](rom/TI59-ROM-Guide.md), [`rom/TI58C-ROM-Guide.md`](rom/TI58C-ROM-Guide.md) | How each ROM works, as a guide to the annotated listings (`*-commented.asm`, `*-labels.asm`, `*-keycode-programs.asm`). |
-| [`rom/fastmode.md`](rom/fastmode.md) | Fast mode: what it is, the rules for fast-mode programs, the ways in, and how the hack works. |
-| [`rom/printerinterrupt.md`](rom/printerinterrupt.md) | The printer interrupt (keycode 1F): how to use it, how the code is made, and how it works. |
-| [`rom/traces/README.md`](rom/traces/README.md) | The CPU traces the ROM annotations cite, and [`rom/traces/sbr444-quirk-analysis.md`](rom/traces/sbr444-quirk-analysis.md), the trace-level analysis of the `SBR 444`/R-S firmware quirk chain in the article's printer-interrupt sequence (overview: `rom/printerinterrupt.md`). |
+| [`disasm/TI59-ROM-Guide.md`](https://github.com/tinue/TI-59-ROM/blob/main/disasm/TI59-ROM-Guide.md), [`disasm/TI58C-ROM-Guide.md`](https://github.com/tinue/TI-59-ROM/blob/main/disasm/TI58C-ROM-Guide.md) | How each ROM works, as a guide to the annotated listings (`*-commented.asm`, `*-labels.asm`, `*-keycode-programs.asm`). |
+| [`disasm/fastmode.md`](https://github.com/tinue/TI-59-ROM/blob/main/disasm/fastmode.md) | Fast mode: what it is, the rules for fast-mode programs, the ways in, and how the hack works. |
+| [`disasm/printerinterrupt.md`](https://github.com/tinue/TI-59-ROM/blob/main/disasm/printerinterrupt.md) | The printer interrupt (keycode 1F): how to use it, how the code is made, and how it works. |
+| [`traces/README.md`](https://github.com/tinue/TI-59-ROM/blob/main/traces/README.md) | The CPU traces the ROM annotations cite, and [`traces/sbr444-quirk-analysis.md`](https://github.com/tinue/TI-59-ROM/blob/main/traces/sbr444-quirk-analysis.md), the trace-level analysis of the `SBR 444`/R-S firmware quirk chain in the article's printer-interrupt sequence (overview: `disasm/printerinterrupt.md`). |
 
 ### `prompt/` — LLM system prompt
 

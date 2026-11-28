@@ -4,8 +4,8 @@ The four questions (A takes keys, W waits, settled, B finished) and how
 they are answered from the machine's four signals are the same for every
 product: `docs/formats/preset.md` §6.2 at the repository root. Here: which
 state of the ROM gives each signal on these models, and the cases.
-Addresses are those of the commented listings `rom/TI59-commented.asm`
-(TI-59, TI-58) and `rom/TI58C-commented.asm` (TI-58C); "measured" means
+Addresses are those of the commented listings `TI-59-ROM/disasm/TI59-commented.asm`
+(TI-59, TI-58) and `TI-59-ROM/disasm/TI58C-commented.asm` (TI-58C); "measured" means
 with the harness's `profile`. Besides the steps, the `c59 line-times`
 command asks B.
 

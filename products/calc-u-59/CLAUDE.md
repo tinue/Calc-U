@@ -36,7 +36,8 @@ Architecture facts (register model, SCOM layout, PC encoding, models, trace API)
 - `docs/developer/Web-Client.md` — the web client and its `dist/` contract
 - `docs/developer/Harness.md` — the harness `calcu --product c59`: ROM traces, timing and profiling, the `c59` commands, recipes and pitfalls
 - `docs/formats/preset.md`, `docs/formats/cue-card.md` (repository root) — the preset format 2 (`.ti59`/`.ti58`/`.ti58c`) and the cue card block
-- `rom/TI59-ROM-Guide.md`, `rom/TI58C-ROM-Guide.md` — how the ROMs work
+- `TI-59-ROM/disasm/TI59-ROM-Guide.md`, `TI58C-ROM-Guide.md` — how the ROMs work (public ROM repository; the work on the listings and guides is in TI-59-ROM-Dev, `~/Development/ti/TI-59/TI-59-ROM-Dev`)
+- TI-59-Ref (`~/Development/ti/TI-59/TI-59-Ref`, skill `ti-58-59`) — hardware facts and measurements of the real machines
 
 Do not restate these facts in CLAUDE.md, skills, or memory files — link to the reference doc instead.
 
