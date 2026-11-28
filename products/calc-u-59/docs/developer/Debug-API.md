@@ -240,7 +240,7 @@ Display".
 ### X
 
 X is decoded from the latched CPU (`decodeX` in `app/DebugSnapshots.cpp`;
-number formats: `rom/TI59-ROM-Guide.md`):
+number formats: `TI-59-ROM/disasm/TI59-ROM-Guide.md`):
 
 - A result on display (fB[5] set): C, normalized (nibble 0 = 0xC), signs in
   fB[2]/fB[3].

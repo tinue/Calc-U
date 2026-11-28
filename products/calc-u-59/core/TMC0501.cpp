@@ -50,7 +50,7 @@ const TMC0501::MaskInfo TMC0501::mask_info[16] = {
 //
 // Entries 0–15: floating-point constants for transcendental math, used by
 //   the ROM's Meggitt pseudo-multiplication (ln/e^x) and decimal CORDIC
-//   (trig) kernels — see rom/TI59-ROM-Guide.md § "Transcendental functions":
+//   (trig) kernels — see TI-59-ROM/disasm/TI59-ROM-Guide.md § "Transcendental functions":
 //     [0]     ln(10) ≈ 2.302585092994        (log₁₀, 10^x, exponent fold-in)
 //     [1–7]   ln(1 + 10^−k), k = 0…6        ([1] = ln 2)
 //     [8–12]  atan(10^−k),   k = 0…4        ([8] = π/4)
@@ -549,7 +549,7 @@ int TMC0501::step() {
             // discards it (0660): +2 sweeps per pass with a printer. Measured
             // on a real TI-59 error blink: 0.899 s on the PC-100C, 0.449 s
             // stand-alone (emulator 0.897 / 0.447 s). The TI-58C moved the
-            // line to D10, and its ROM steps around it (rom/TI58C-commented.asm
+            // line to D10, and its ROM steps around it (TI-59-ROM/disasm/TI58C-commented.asm
             // at 0A25).
             if (keyRow(digit) & kmask) {
                 uint8_t bit = 0, m2 = kmask;
@@ -1426,7 +1426,7 @@ CpuFrame TMC0501::snapshotCPU() const {
 // ── disassemble() ─────────────────────────────────────────────────────────────
 //
 // Pure function: converts a 13-bit opcode to a mnemonic string.
-// Mnemonic names follow tools/mnemonics.tsv in the TI-59-Research project.
+// Mnemonic names follow tools/mnemonics.tsv.
 // Regenerate the generated tables with: python3 tools/disasm.py --emit-cpp
 
 // ── Generated tables (update via --emit-cpp) ─────────────────────────────────

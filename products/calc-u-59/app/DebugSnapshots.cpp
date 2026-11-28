@@ -45,7 +45,7 @@ bool normalizedValue(const uint8_t* n, uint16_t flags, double& value) {
     return true;
 }
 
-/// X between two steps (rom/TI59-ROM-Guide.md, "Number formats"; NUM_NORM at
+/// X between two steps (TI-59-ROM/disasm/TI59-ROM-Guide.md, "Number formats"; NUM_NORM at
 /// 0236). A result on display (fB[5]) is normalized in C, nibble 0 = 0xC, with its
 /// signs in fB[2]/fB[3]. Otherwise X is in A with its signs in fA[2]/fA[3]:
 /// normalized (nibble 0 = 0xC, NUM_NORM's working copy) at the first step of a

@@ -274,14 +274,14 @@ public:
     /// it has just fetched — once per program byte (operands included), for RAM,
     /// module and constant-ROM keycode programs alike. Here the step counter (or
     /// the module fetch latch) names the step about to run, the previous step is
-    /// complete, and X is back in A/C (rom/TI59-commented.asm 0837; the TI-58C
+    /// complete, and X is back in A/C (TI-59-ROM/disasm/TI59-commented.asm 0837; the TI-58C
     /// ROM has it at 082B, 8 words after its LIB_EXEC_FETCH like the TI-59's).
     uint16_t stepDispatchPC() const { return libExecFetchPC() + 8; }
 
     /// Where the ROM falls into the idle loop once nothing runs: after every
     /// keyboard operation and when a program stops (the "program running?" test
     /// at 0622/0623 branches to the run loop instead). Same address in both ROMs;
-    /// the loop itself returns to 0627, never here (rom/TI59-commented.asm 0624).
+    /// the loop itself returns to 0627, never here (TI-59-ROM/disasm/TI59-commented.asm 0624).
     static constexpr uint16_t kIdleEntryPC = 0x0624;
 
     static constexpr uint16_t kLibExecPCNone = 0xFFFF;

@@ -16,7 +16,7 @@
 #
 # The print buffer that Op 01–04 fill is hierarchy registers H5–H8, and a
 # program reaches them directly with HIR (keycode 82): HIR 0n is STO Hn,
-# HIR 3n is SUM Hn (rom/TI59-ROM-Guide.md § "HIR and compact keycodes").
+# HIR 3n is SUM Hn (TI-59-ROM/disasm/TI59-ROM-Guide.md § "HIR and compact keycodes").
 # The buffer stays filled after Op 05, so each row is the previous one plus
 # a fixed increment per register: one RCL and one HIR SUM per register,
 # instead of building every row anew.

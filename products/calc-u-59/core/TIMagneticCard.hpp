@@ -15,7 +15,7 @@
 // sides, 0 and 1; a side is fresh (never written), the 246 bytes of a bank
 // as the ROM writes them, or an in-file definition (a preset's
 // `magnetic-cards:`, preset.md §3.1) that becomes those bytes when the side
-// goes in (buildCardBank). The bank format: rom/TI59-ROM-Guide.md,
+// goes in (buildCardBank). The bank format: TI-59-ROM/disasm/TI59-ROM-Guide.md,
 // "Magnetic cards".
 
 namespace cu59 {

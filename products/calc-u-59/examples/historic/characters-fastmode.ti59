@@ -11,7 +11,7 @@
 
 # The entry clears the whole memory, so the program has to come from a card, as Meusch says. This preset plays
 # the three steps: card, RST R/S, card. Printing starts as the card goes in the second time.
-# A real TI-59 clears the RAM there too (checked by hand; rom/fastmode.md).
+# A real TI-59 clears the RAM there too (checked by hand; TI-59-ROM/disasm/fastmode.md).
 
 # Prepare the magnet card inlay
 

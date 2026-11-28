@@ -837,7 +837,7 @@ The tag of one release, with the product as prefix, such as
 _Avoid_: version tag (for this)
 
 **Research repository**:
-A repository of hardware and firmware research, such as `TI-59-Research` or
+A repository of hardware and firmware research, such as `TI-59-Ref` or
 `PC-1600-Ref`.
 
 **ROM repository**:

@@ -65,7 +65,7 @@ std::optional<RegisterNibbles> displayRegisterX(calcu::machine::Machine& m, cons
     const CalculatorState* panel = calcu::machine::first<CalculatorState>(m);
     if (panel) {
         const CpuFrame cpu = panel->snapshotCPU();
-        // X between two steps (app/DebugSnapshots.cpp decodeX; rom/TI59-ROM-Guide.md,
+        // X between two steps (app/DebugSnapshots.cpp decodeX; TI-59-ROM/disasm/TI59-ROM-Guide.md,
         // "Number formats"): a result on display (fB[5]) normalized in C with its
         // signs in fB[2]/fB[3]; else normalized in A with its signs in fA[2]/fA[3]
         // (an error's clamp, a keycode sub-program's launch); else the number

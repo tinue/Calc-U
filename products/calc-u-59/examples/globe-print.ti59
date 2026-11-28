@@ -1,7 +1,7 @@
 # globe-print.ti59
 #
 # Written by ti59-printer-art. A picture printed with the printer
-# interrupt, 2 dot rows per line (Calc-U-59 rom/printerinterrupt.md).
+# interrupt, 2 dot rows per line (TI-59-ROM/disasm/printerinterrupt.md).
 # printer-art: orientation 180
 # 52 lines, 178 chunks.
 # Part 1: 94 chunks in R03-R96, end address in R97 (the load).

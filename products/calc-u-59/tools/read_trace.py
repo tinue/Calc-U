@@ -35,8 +35,8 @@ Flags:
                            Takes precedence over --clean.
     --color                Colorize trace entries (DISP ON: light yellow, IDLE=1: darker white,
                            both: dark yellow). Works with any filter combination.
-    --labels <file>        ROM labels inline, from a label table (rom/TI59-labels.asm,
-                           rom/TI58C-labels.asm: lines "ADDR  NAME ...").
+    --labels <file>        ROM labels inline, from a label table (TI-59-ROM/disasm/TI59-labels.asm,
+                           TI-59-ROM/disasm/TI58C-labels.asm: lines "ADDR  NAME ...").
     --changes              One line per instruction, "PC OPCODE dDIGIT [c0] mnemonic
                            changes…": only the registers the instruction changed
                            (A-E, IO, fA, fB, KR, SR, EXT, R5), as ti59.py printed
@@ -44,7 +44,7 @@ Flags:
 
 A ROM trace of keys through the harness (docs/developer/Harness.md):
     calcu --product c59 trace k.trace then key 5 + 7 = then trace off
-    python3 tools/read_trace.py --clean-heavy --skip-repeating --labels rom/TI59-labels.asm --changes k.trace
+    python3 tools/read_trace.py --clean-heavy --skip-repeating --labels TI-59-ROM/disasm/TI59-labels.asm --changes k.trace
 
 The mnemonic disassembly uses mnemonics.tsv from the same directory.
 """

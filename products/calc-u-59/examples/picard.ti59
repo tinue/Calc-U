@@ -1,7 +1,7 @@
 # picard.ti59
 #
 # Written by ti59-printer-art. A picture printed with the printer
-# interrupt, 2 dot rows per line (Calc-U-59 rom/printerinterrupt.md).
+# interrupt, 2 dot rows per line (TI-59-ROM/disasm/printerinterrupt.md).
 # printer-art: orientation ccw
 # 23 lines, 68 chunks.
 # Part 1: 68 chunks in R03-R70, end address in R71 (the load).

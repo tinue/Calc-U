@@ -2,7 +2,7 @@
 #
 # The outline of Switzerland, printed with the printer interrupt: 41 lines
 # cut off after their first 2 of 7 dot rows, so they stack with no gap
-# (rom/printerinterrupt.md). The print runs at full speed; at the normal
+# (TI-59-ROM/disasm/printerinterrupt.md). The print runs at full speed; at the normal
 # speed it takes about 1:25 (emulated).
 #
 # Written by ti59-printer-art, a separate tool that fits a line drawing to

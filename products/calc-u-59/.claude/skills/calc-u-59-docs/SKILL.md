@@ -78,16 +78,16 @@ The playable calculator on the site (`/59/play/`, the installable app at
 These are AI-generated documents produced by reading the source code alongside hardware documentation. They describe the emulator's internals, not the user-facing app.
 
 The list of developer documents with a line on each is
-`docs/developer/README.md`; the rest (`rom/`, `tools/`, `examples/`) is in
+`docs/developer/README.md`; the rest (`tools/`, `examples/`) is in
 `README.md` § "Appendix: Documentation Index". Keep both current when adding
 or removing a document. File names are hyphenated words (`App-Layer.md`), as
 Calc-U-1600's; file formats go to `docs/formats/` at the repository root.
 
 The Qt6 app has no reference doc of its own: its class map and build live in
 the `calc-u-59-qt` skill, its feature placement in `Frontend-Parity.md`.
-ROM-level documentation (`rom/*-ROM-Guide.md`, `rom/fastmode.md`,
-`rom/printerinterrupt.md`) sits beside the annotated listings in `rom/`, the
-CPU traces they cite in `rom/traces/`.
+ROM-level documentation (`*-ROM-Guide.md`, `fastmode.md`, `printerinterrupt.md`) sits beside the annotated
+listings outside this repository: worked on in TI-59-ROM-Dev (`disasm/`, the CPU traces in `traces/`), published in
+TI-59-ROM by its `tools/export-asm.py`. Code and documents here cite it as `TI-59-ROM/disasm/<file>`.
 
 There is no end-user guide in `docs/developer/` — that content is the help
 (`help/07-debugger.md` for the debug panel, for one).
@@ -131,9 +131,9 @@ Triggered by the user saying **"update documentation"** (or similar) after finis
 
 3. **Update `CHANGELOG.md`.** Confirm every user-facing change from step 2 has an entry under the current `[X.Y.Z] - work in progress` heading, in the existing style (bold **Area** prefix, `### Fixes` subsection for bug fixes). Don't add a release date — that happens at release time.
 
-4. **Update reference docs** (`docs/developer/Core-Architecture.md`, `docs/developer/App-Layer.md`, `docs/developer/Debug-API.md`, `docs/developer/Frontend-Parity.md`, `docs/developer/Web-Client.md`, `docs/developer/New-GUI-Guide.md`, `docs/developer/Harness.md`, `docs/developer/Idle.md`, and `rom/*.md`) for anything the diff invalidated: register model, SCOM layout, PC encoding, models, bridge/debug API surface, settings, file formats.
+4. **Update reference docs** (`docs/developer/Core-Architecture.md`, `docs/developer/App-Layer.md`, `docs/developer/Debug-API.md`, `docs/developer/Frontend-Parity.md`, `docs/developer/Web-Client.md`, `docs/developer/New-GUI-Guide.md`, `docs/developer/Harness.md`, `docs/developer/Idle.md`, and the ROM guides in TI-59-ROM-Dev) for anything the diff invalidated: register model, SCOM layout, PC encoding, models, bridge/debug API surface, settings, file formats.
 
-5. **Update the help (`help/`, and `library/help/` where both products change).** Update its chapters for anything user-facing in any GUI: new settings, module behaviour, install steps (iPhone and iPad, Mac, Windows, Linux), preset keys and steps, file formats, speed or accuracy; run `tools/help check calc-u-59`. The site renders the help asset of the release. What stays the site's (the software collection, the articles derived from `rom/*.md`, the example copies under `59/software-files/`) is updated in `../Calc-U-Site` under its own `site-59` skill and `CLAUDE.md`, committed there. Leave the web client alone: the site fetches `59/calc/` from a release by its own rules.
+5. **Update the help (`help/`, and `library/help/` where both products change).** Update its chapters for anything user-facing in any GUI: new settings, module behaviour, install steps (iPhone and iPad, Mac, Windows, Linux), preset keys and steps, file formats, speed or accuracy; run `tools/help check calc-u-59`. The site renders the help asset of the release. What stays the site's (the software collection, the articles derived from the ROM guides, the example copies under `59/software-files/`) is updated in `../Calc-U-Site` under its own `site-59` skill and `CLAUDE.md`, committed there. Leave the web client alone: the site fetches `59/calc/` from a release by its own rules.
 
 6. **The web client** (`frontends/web/`): if the diff touched `core/`, `app/`, `roms/` or `frontends/web/`, build and test it as the calc-u-59-web skill says. The site picks up a new build by pinning the release's `Calc-U-59-web.zip`.
 
