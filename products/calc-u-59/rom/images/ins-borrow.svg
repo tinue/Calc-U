@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="450" viewBox="0 0 920 450" font-family="Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+  </defs>
+  <rect width="920" height="450" fill="#ffffff"/>
+  <text x="30" y="30" font-size="16" font-weight="bold" fill="#111">Ins at step 008: (RAM − buffer) + (buffer shifted up one step), lowest 4 nibbles</text>
+
+  <!-- hex column -->
+  <rect x="366" y="96" width="48" height="226" fill="#fde2c4" stroke="#c0661a" stroke-width="1.5"/>
+  <text x="390" y="360" text-anchor="middle" font-size="12" fill="#c0661a">hex nibble</text>
+  <line x1="285" y1="60" x2="285" y2="322" stroke="#999" stroke-dasharray="4 3"/>
+
+  <!-- headers -->
+  <text x="20" y="62" fill="#555" font-size="12">nibble</text>
+  <g text-anchor="middle" fill="#555" font-size="12">
+    <text x="180" y="62">3</text><text x="240" y="62">2</text>
+    <text x="330" y="62">1</text><text x="390" y="62">0</text>
+  </g>
+  <g text-anchor="middle" fill="#111">
+    <text x="210" y="82">step 009</text><text x="360" y="82">step 008</text>
+  </g>
+
+  <!-- row labels -->
+  <g fill="#111">
+    <text x="20" y="135">RAM (C)</text>
+    <text x="20" y="175">buffer (B)</text>
+    <text x="20" y="217">C − B</text>
+    <text x="20" y="267">B, 1 step up</text>
+    <text x="20" y="309" font-weight="bold">result</text>
+  </g>
+
+  <!-- digits -->
+  <g font-size="22" text-anchor="middle" fill="#111">
+    <text x="180" y="137">5</text><text x="240" y="137">3</text><text x="330" y="137">2</text><text x="390" y="137">3</text>
+    <text x="150" y="177">−</text>
+    <text x="180" y="177">6</text><text x="240" y="177">5</text><text x="330" y="177">0</text><text x="390" y="177">4</text>
+    <text x="180" y="219">8</text><text x="240" y="219">8</text><text x="330" y="219">1</text><text x="390" y="219" fill="#c0661a" font-weight="bold">F</text>
+    <text x="150" y="269">+</text>
+    <text x="180" y="269">0</text><text x="240" y="269">4</text><text x="330" y="269">0</text><text x="390" y="269">0</text>
+    <text x="180" y="311" font-weight="bold">9</text><text x="240" y="311" font-weight="bold">2</text>
+    <text x="330" y="311" font-weight="bold">1</text><text x="390" y="311" font-weight="bold" fill="#c0661a">F</text>
+  </g>
+  <line x1="140" y1="188" x2="420" y2="188" stroke="#111"/>
+  <line x1="140" y1="280" x2="420" y2="280" stroke="#111"/>
+  <g text-anchor="middle" fill="#555" font-size="12">
+    <text x="210" y="340">92 = RTN</text><text x="360" y="340">1F</text>
+  </g>
+
+  <!-- borrows (subtraction) -->
+  <g fill="none" stroke="#c62828" stroke-width="1.5">
+    <path d="M384,114 Q360,98 338,114" marker-end="url(#red)"/>
+    <path d="M234,114 Q210,98 188,114" marker-end="url(#red)"/>
+    <path d="M174,114 Q145,98 118,114" marker-end="url(#red)"/>
+  </g>
+  <g fill="#c62828" font-size="11" text-anchor="middle">
+    <text x="360" y="100">borrow</text>
+    <text x="210" y="100">borrow</text>
+    <text x="72" y="112">to nibble 4</text>
+  </g>
+
+  <!-- carry (addition) -->
+  <path d="M234,246 Q210,230 188,246" fill="none" stroke="#2e7d32" stroke-width="1.5" marker-end="url(#green)"/>
+  <text x="210" y="232" font-size="11" text-anchor="middle" fill="#2e7d32">carry</text>
+
+  <!-- explanation -->
+  <g font-size="13" fill="#111">
+    <text x="460" y="120" font-weight="bold">C − B, from nibble 0 up</text>
+    <text x="460" y="144" fill="#c0661a">nibble 0 (hex): 3 − 4     = −1 → +16 → F, borrow</text>
+    <text x="460" y="166">nibble 1:       2 − 0 − 1 =  1</text>
+    <text x="460" y="188">nibble 2:       3 − 5     = −2 → +10 → 8, borrow</text>
+    <text x="460" y="210">nibble 3:       5 − 6 − 1 = −2 → +10 → 8, borrow</text>
+    <text x="460" y="246" font-weight="bold">+ B shifted up two nibbles</text>
+    <text x="460" y="270">nibble 0: F + 0 = F       nibble 1: 1 + 0 = 1</text>
+    <text x="460" y="292">nibble 2: 8 + 4 = 12 → −10 → 2, carry</text>
+    <text x="460" y="314">nibble 3: 8 + 0 + 1 = 9</text>
+  </g>
+
+  <!-- the point -->
+  <rect x="20" y="378" width="880" height="56" fill="#f5f5f5" stroke="#999"/>
+  <text x="34" y="400" fill="#111">The same raw −1 ends differently:  in nibble 0, −1 + 16 = <tspan fill="#c0661a" font-weight="bold">F</tspan>;  in nibbles 1–15, −1 + 10 = 9.</text>
+  <text x="34" y="422" fill="#555" font-size="13">With an honest buffer (B = C) the difference is 0 everywhere, no borrow happens, and no hex digit can appear.</text>
+</svg>
