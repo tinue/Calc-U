@@ -6,9 +6,8 @@ Calc-U-1600 (PC-1500/1500A/1600), later possibly Calc-U-1403
 (`products/calc-u-1403/faceplate/`). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
-Until Calc-U-59 3.0.0 and Calc-U-1600 0.9.0 are out, `docs/phase-f.md`
-applies on top of these rules. The help site is
-tracked in `docs/help-site.md`.
+calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
+repository's own rules; it takes each release's help and Web assets.
 
 ## Layout
 

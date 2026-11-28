@@ -31,5 +31,16 @@ Unsorted collection of ideas, bugs, observations etc.
 - **Help pictures by scenarios** — make the help's pictures by scripted scenarios, as Calc-U-1600 does.
 - **Frozen** - Visually indicate when the calculator is frozen in one of the debuggers (mostly useful on iPhone, where only one panel is visible at a time)
 
+## Documentation and checks
+- **Checks by hand** — a loaded ASM overlay on a model switch (removed or kept); the preset format's speed-dependent `Adv` text against the behaviour; the tutorial's iCloud advice; `.keystrokes.yaml` files in Load Preset.
+- **`saveas: { card: }` on a TI-58** is accepted; `docs/formats/preset.md` allows it on the TI-59 only.
+- **Module cue cards accept `pencil-color`** (`app/ModuleCueCards.cpp` reads them as stand-alone cue cards); `docs/formats/cue-card.md` does not allow it there.
+- **`kPolledHardware`** is set by `core/TMC0501.cpp` and read by nothing: use it or remove it.
+- **`tools/calcu59.py`** configures the shared `build/tools` with `-DCALCU_PRODUCT_1600=OFF`.
+- **ROM articles and the agent prompt** say "library module" and "the emulator" (`rom/fastmode.md`, `rom/printerinterrupt.md`, the ROM guides, `prompt/ti59-agent-prompt.md`): use the glossary's terms.
+- **Help pictures to retake** — `app-screenshot.png`, `ipad-13-2752x2064.png`, `ipad-2752x2064-asm.png`, `iphone-duo-2852x2006.png`, `cuecard-key-grid.png`, `cuecard-single-label.png`, `iphone-debug.png`; missing: the Mac window with its menus, the iPhone bar with More open.
+- **Duo debug header** wraps mid-word.
+- **Trace display snapshot** — a trace carries no display state (digits, control, decimal point position), so a trace cannot redraw the display.
+
 ## Far out (if ever)
 - **Additional calculator models** Such as TI-57

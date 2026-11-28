@@ -120,7 +120,7 @@ Triggered by the user saying **"update documentation"** (or similar) after finis
    git merge-base HEAD calc-u-59-v<previous-version>  # should equal...
    git rev-parse calc-u-59-v<previous-version>        # ...this, exactly
    ```
-   If `merge-base` and `rev-parse` don't match, `main` does not contain the tag (a release from a maintenance branch, cherry-picks) — stop and ask the user which commit is the real base rather than guessing. 3.0.0 has no previous tag: its CHANGELOG entry comes from the release-notes seed in `docs/phase-f.md`.
+   If `merge-base` and `rev-parse` don't match, `main` does not contain the tag (a release from a maintenance branch, cherry-picks) — stop and ask the user which commit is the real base rather than guessing.
 
 2. **Review what actually changed.**
    ```bash
