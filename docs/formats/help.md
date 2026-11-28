@@ -260,4 +260,4 @@ newline. Keys in this order:
 
 calc-u.org pins one release's help asset per product by its address,
 its version and its sha256, and renders its Markdown and Mermaid itself,
-each chapter at an address of its own (see `docs/help-site.md`).
+each chapter at an address of its own.

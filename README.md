@@ -78,10 +78,10 @@ apps and web client.
 - **Terms:** [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Tests:** [`docs/test-groups.md`](docs/test-groups.md) — the Frequent,
   Longer and Checkpoint groups and the local Linux CI.
-- **Development and releases:** [`docs/Process.md`](docs/Process.md);
-  until Calc-U-59 3.0.0 and Calc-U-1600 0.9.0 are out,
-  [`docs/phase-f.md`](docs/phase-f.md).
+- **Development and releases:** [`docs/Process.md`](docs/Process.md).
 - **Changes:** each product's `CHANGELOG.md`.
+- **Backlog:** [`TODO.md`](TODO.md) for the library and tools, each product's
+  `TODO.md`.
 - **History:** the requirements, plans and design decisions that brought
   both products into this repository are on the branch
   [`history`](https://github.com/tinue/Calc-U/tree/history); the full

@@ -437,6 +437,18 @@ See docs/developer/App-Layer.md and Web-Client.md.
   - Sharp-Data-Exchange (separate repo): `sde put`/`del` set `dirty: true`
     (and refuse a template), and libsharpdx's reader accepts the key.
 
+## Documentation and checks
+
+- **Settings: Debug server (DAP)** shows `true`/`false` (`app/SharpShellProduct.cpp`, a `Choice`); show it as on/off.
+- **`pc1600-module-class`** is read by no product code: check it against its four values and the module header bytes (`docs/formats/modules.md`), or drop the field.
+- **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
+- **Help: an Installing chapter and an FAQ** are missing.
+- **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
+- **Help pictures to retake** with `tools/make_screenshots.sh <chapter>`: `04-tape-recording`, `04-tape-loading`, `04-tape-save`, `05-floppy-picker`, `05-slot-picker`, `09-debug-panel`.
+- **Test driver names**: `card()`, `cardimage`, `read_card` in `tools/machine/` use a word the glossary avoids; name them by module.
+- **Test driver `app_save_folder()`** (`tools/machine/machine.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
+- **`roms/CE-502B.module.yaml`**: other checkouts keep the file under its earlier name until `fetch_roms.sh` runs there again.
+
 ## Code cleanup backlog
 
 Refactors and internal costs, not user-facing bugs. Take them when the
