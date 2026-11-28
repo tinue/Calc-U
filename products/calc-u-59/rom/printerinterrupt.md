@@ -102,31 +102,155 @@ returns to 009, and the RTN there returns from the label subroutine.
 
 ## How the code is made
 
-You need three facts about the calculator's internals.
+You need four facts about the calculator's internals. The register
+contents shown below were read from the emulator, key by key, while it ran
+the fast-mode hack of `examples/printer-interrupt.ti59`.
 
-1. **The step buffer.** The firmware reads 8 program steps at a time into a
-   buffer and works through it; rom/fastmode.md explains the details. The
-   buffer is normally a copy of the RAM register the step counter points to.
-2. **The program source.** A digit in the status register says where
-   program steps come from. Its value 8 means the ROM's built-in keycode
-   programs (Σ+, P→R, …). The buffer then reads from a ROM table row
-   instead of RAM.
-3. **Hexadecimal digit 0.** The CPU's arithmetic is decimal in digits 1–15
-   of a register, but hexadecimal in digit 0. Digit 0 of a program register
-   is the units digit of its first step, 8k.
+### 1. One register holds 8 program steps
 
-**Ins trusts the buffer.** Ins computes each register as (RAM − buffer) +
-(buffer shifted up one step). With an honest buffer this is just the shift.
-With a wrong one, the difference is garbage, and in digit 0 a borrow gives a
-hex digit instead of a decimal one.
+A RAM register has 16 nibbles (4-bit digits). A keycode is two decimal
+digits, so a register holds 8 steps. Step 8r + j lies in register r at
+byte j: its tens digit is nibble 2j + 1, its units digit nibble 2j. The
+register is step div 8, the byte is step mod 8.
 
-**Corrupting the buffer.** Both methods leave the program source at 8 while
-the calculator is stopped just before step 8k. LRN then moves to 8k, a new
-block, and loads the buffer from ROM row 16 + k instead of RAM. For 008 the
-row starts with 04 65. Ins at 008 then gives:
+![RAM register 1 with steps 008–015, and the step = 8 × register + byte rule](images/program-register.svg)
+
+The step counter in the status register SCOM[0] is split the same way:
+nibbles 7–5 hold the register (BCD), nibble 4 the byte, nibble 3 the
+program source. After `GTO 012`, SCOM[0] ends in `…0140000`: register 001,
+byte 4, source 0.
+
+### 2. Only nibble 0 of a register is hexadecimal
+
+The CPU adds and subtracts a register one nibble at a time, from nibble 0
+up, and corrects each nibble before it goes on to the next:
+
+- **Nibbles 1–15 are decimal.** A sum of 10 or more loses 10 and carries.
+  A negative difference gains 10 and borrows. The result stays 0–9.
+- **Nibble 0 is hexadecimal.** It wraps at 16, not at 10. In the number
+  format it is not a digit but the sign bits, and the firmware keeps
+  values up to 0xC there (the angle unit RAD is 0xC).
+
+The same subtraction 3 − 4 gives 9 with a borrow in nibbles 1–15, and F
+with a borrow in nibble 0. Nibble 0 is the units digit of step 8k and of no
+other step. So only steps 008, 016, 024, … can get a hex digit, only in
+their units digit, and the codes always look like `tX` with a decimal tens
+digit t. The emulator does the same in `TMC0501::alu` (`core/TMC0501.cpp`).
+
+Storing, copying and shifting only move digits; none of them turns a digit
+into A–F. A hex digit needs an addition or subtraction that overflows in
+nibble 0. Ins does such a subtraction, and it overflows when its buffer is
+wrong (fact 4).
+
+### 3. The step buffer, and where it is loaded from
+
+The firmware keeps a copy of the current program register in SCOM[10],
+with the current step in nibbles 1–0. On every step advance (`PRGREG_FETCH`,
+ROM `08B2`) it decides whether to shift that copy or to load it again:
+
+```mermaid
+flowchart TD
+    A["step advance<br/>PRGREG_FETCH 08B2"] --> B{"buffer stale?<br/>fB[11], set by GTO, RST, SBR, BST"}
+    B -- no --> C{"byte < 7?"}
+    C -- yes --> D["byte + 1<br/>shift the buffer down one step (0E1A)<br/>no memory read"]
+    C -- "no: byte 7" --> E["register + 1, byte 0<br/>buffer stale (08C0)"]
+    E --> F
+    B -- yes --> F{"program source<br/>SCOM[0] nibble 3"}
+    F -- "bit 0 set (1)" --> G["module (082B)"]
+    F -- "bit 3 set (8)" --> H["ROM constant table<br/>row 16 + register (0B9D)"]
+    F -- "otherwise (0)" --> I["RAM register (0B6A, 0EDB)"]
+```
+
+Source 8 belongs to the ROM's own keycode programs (Σ+, P→R, D.MS,
+Op 11–15). They live in the constant ROM of the TMC0582/0583 chip, which
+has 64 rows of 16 nibbles. Rows 0–15 are math constants (ln 10, π, the
+CORDIC angles); rows 16–63 hold the keycode programs, 8 steps to a row,
+384 steps in all (`rom/TI59-keycode-programs.asm`). The fetch turns
+register r into row 16 + r (`0B9D`–`0BAD`). It never checks whether such a
+program is really running: with source 8, moving to the next register
+loads a ROM row, whatever RAM holds there. The same routine moves the step
+in LRN mode.
+
+**Why source 8 is needed.** Ins reads the RAM register itself, so RAM −
+buffer is 0 whenever the buffer was loaded from that same register, which
+is what source 0 does. A borrow needs a buffer that holds something else.
+Source 8 gives one: at 8k the buffer holds steps 8k … 8k+7 of the keycode
+programs, while RAM holds your program. For 008 that is row 17,
+`5403435501436504`: the steps `04 65 43 01 55 43 03 54` (operand 04,
+×, RCL 01, ÷, RCL 03, `)`), a piece of the least-squares code that Op 12,
+14 and 15 share. Ins uses the row only as a number to subtract; it never
+runs.
+
+**Why 376 is the last step.** Row 63 is the last row of the table and
+belongs to register 47, which starts at step 8 × 47 = 376. A register above
+it would need a row beyond the table.
+
+**No conversion.** Keycodes are two decimal digits in RAM and in the ROM
+table alike: × is the nibbles 6 and 5, not the binary value 0x41. The load
+is `D=0`, `C<>D`, `C=C+CON ALL`, `C<>D` (`0BAE`–`0BB1`): the row arrives
+through an addition with 0, whose decimal correction changes nothing,
+since every digit is 0–9 and nothing carries. It then takes the RAM read's
+own tail (`0EE2`): shifted down by the byte count, 0 at step 8k, and stored
+into SCOM[10] (`0C14`). From there the buffer looks the same whichever
+source it came from.
+
+### 4. Ins trusts the buffer
+
+Ins (`INS_DEL`, ROM `0E5A`) reads each register from RAM again, but it
+takes the buffer as it finds it (`1201`). For the register under the cursor
+it computes, in ROM `1213`–`1217`:
+
+    new register = (RAM − buffer) + (buffer shifted up one step)
+
+With an honest buffer the difference is 0, nothing borrows, and the result
+is the register moved up one step with 00 at the cursor. Two things keep
+even a wrong buffer away from nibble 0 at the other steps: at byte j, Ins
+first shifts the buffer up by j steps (`1209`–`120F`), so its nibble 0 is 0
+and RAM − buffer cannot borrow there. Only at byte 0, step 8k, does the
+buffer's units digit meet the units digit in RAM.
+
+### Corrupting the buffer
+
+Both methods stop a run just before step 8k, at byte 7 of the register
+before it, with the source still 8. LRN then advances to 8k. That is the next register, so the
+buffer is loaded again, and with source 8 it comes from ROM row 16 + k, not
+from RAM. In LRN mode the buffer now disagrees with RAM. For 008 the
+emulator shows:
+
+| After | SCOM[0]: step, source | SCOM[10]: buffer | RAM register 1 (008–015) |
+|---|---|---|---|
+| `GTO 012` | reg 001 byte 4, src 0 | stale | `9100008600005323` |
+| `SST` (St flg runs) | reg 001 byte 4, src 0 | `0000000091000086`: 008–015 from RAM, shifted to 012 | unchanged |
+| `0 STO` | **reg 000 byte 7, src 8** | `0000000000000091`: three shifts on, R/S | unchanged |
+| `LRN` | **reg 001 byte 0, src 8** | **`5403435501436504`**: ROM row 17 | unchanged |
+| `Ins` | reg 001 byte 0, src 8 | unchanged | **`404012324221921f`** |
+| `CLR RST` | src 0 | — | unchanged |
+
+Ins then combines the two sources: the register that holds `lnx (`, read
+from RAM, and the keycode-program row in the buffer.
+
+![RAM register 1 and ROM row 17 combined by Ins into 1F, RTN and junk](images/ins-sources.svg)
+
+At step 008, nibble 0 borrows and becomes F:
+
+![The Ins arithmetic at step 008, nibble by nibble, with the borrows](images/ins-borrow.svg)
 
 - step 008: 23 − 04 = 1F (units 3 − 4 = F with a borrow, tens 2 − 0 − 1 = 1);
 - step 009: 53 − 65 + 04 = 92, the RTN.
+
+The higher nibbles go on in the same way and give junk at 010–015
+(`21 42 32 12 40 40`). The register's old top step, the R/S of 015, moves
+to 016, and every later register moves up one step too.
+
+This also gives the rule for the keys at 8k: the units digit in RAM must be
+smaller than the units digit of the ROM row. Otherwise nibble 0 does not
+borrow and the step gets a decimal code. For 008, lnx (units 3) under the
+row's 04 (units 4) borrows.
+
+**What breaks it.** A stop at a byte other than 7: LRN then only shifts
+the buffer, which still holds RAM. Or a key that sets the source back to 0
+before LRN, such as RST: LRN then loads RAM. Either way the buffer agrees
+with RAM, and Ins works normally.
 
 **Setting the source to 8.** The article's sequence gets there through a
 failed module call (`Pgm 12 SBR 444`), whose cleanup is incomplete. R/S then

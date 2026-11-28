@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610" font-family="Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="960" height="610" fill="#ffffff"/>
+  <text x="20" y="28" font-size="16" font-weight="bold" fill="#111">Ins at step 008: two sources, one result</text>
+
+  <!-- flow -->
+  <rect x="20" y="48" width="290" height="54" rx="6" fill="#e8f0fb" stroke="#4a6fa5" stroke-width="1.5"/>
+  <text x="34" y="70" font-weight="bold" fill="#111">RAM register 1</text>
+  <text x="34" y="90" font-size="12" fill="#333">your program, steps 008–015</text>
+
+  <rect x="20" y="122" width="290" height="54" rx="6" fill="#efe6f7" stroke="#7b4fa3" stroke-width="1.5"/>
+  <text x="34" y="144" font-weight="bold" fill="#111">constant ROM row 17 (= 16 + 1)</text>
+  <text x="34" y="164" font-size="12" fill="#333">keycode programs, steps 008–015</text>
+
+  <rect x="420" y="122" width="200" height="54" rx="6" fill="#efe6f7" stroke="#7b4fa3" stroke-width="1.5"/>
+  <text x="434" y="144" font-weight="bold" fill="#111">step buffer</text>
+  <text x="434" y="164" font-size="12" fill="#333">SCOM[10]</text>
+
+  <rect x="700" y="78" width="240" height="70" rx="6" fill="#f5f5f5" stroke="#333" stroke-width="1.5"/>
+  <text x="714" y="100" font-weight="bold" fill="#111">Ins (1213–1217)</text>
+  <text x="714" y="120" font-size="12" fill="#333">(RAM − buffer)</text>
+  <text x="714" y="138" font-size="12" fill="#333">+ (buffer one step up)</text>
+
+  <g fill="none" stroke="#333" stroke-width="1.5">
+    <path d="M310,75 L700,100" marker-end="url(#arr)"/>
+    <path d="M310,149 L420,149" marker-end="url(#arr)"/>
+    <path d="M620,149 L700,130" marker-end="url(#arr)"/>
+  </g>
+  <g font-size="11" fill="#333">
+    <text x="420" y="76">read by Ins itself (RAM.OP, 0EDB)</text>
+    <text x="318" y="196">LRN to 008, source 8 (0B9D)</text>
+    <text x="560" y="196">used as it is (1201)</text>
+  </g>
+
+  <!-- step headers -->
+  <text x="20" y="242" fill="#555" font-size="12">step</text>
+  <g text-anchor="middle" fill="#111">
+    <text x="300" y="242">015</text><text x="380" y="242">014</text><text x="460" y="242">013</text><text x="540" y="242">012</text>
+    <text x="620" y="242">011</text><text x="700" y="242">010</text><text x="780" y="242">009</text><text x="860" y="242">008</text>
+  </g>
+
+  <!-- row: RAM -->
+  <text x="20" y="274" fill="#111">RAM</text>
+  <g fill="#e8f0fb" stroke="#4a6fa5">
+    <rect x="268" y="252" width="64" height="32"/><rect x="348" y="252" width="64" height="32"/>
+    <rect x="428" y="252" width="64" height="32"/><rect x="508" y="252" width="64" height="32"/>
+    <rect x="588" y="252" width="64" height="32"/><rect x="668" y="252" width="64" height="32"/>
+    <rect x="748" y="252" width="64" height="32"/><rect x="828" y="252" width="64" height="32"/>
+  </g>
+  <g font-size="18" text-anchor="middle" fill="#111">
+    <text x="300" y="275">91</text><text x="380" y="275">00</text><text x="460" y="275">00</text><text x="540" y="275">86</text>
+    <text x="620" y="275">00</text><text x="700" y="275">00</text><text x="780" y="275">53</text><text x="860" y="275">23</text>
+  </g>
+  <g font-size="11" text-anchor="middle" fill="#555">
+    <text x="300" y="298">R/S</text><text x="380" y="298">0</text><text x="460" y="298">0</text><text x="540" y="298">St flg</text>
+    <text x="620" y="298">0</text><text x="700" y="298">0</text><text x="780" y="298">(</text><text x="860" y="298">lnx</text>
+  </g>
+
+  <!-- row: buffer (ROM row) -->
+  <text x="20" y="334" fill="#111">− buffer</text>
+  <text x="20" y="350" fill="#7b4fa3" font-size="11">ROM row 17</text>
+  <g fill="#efe6f7" stroke="#7b4fa3">
+    <rect x="268" y="312" width="64" height="32"/><rect x="348" y="312" width="64" height="32"/>
+    <rect x="428" y="312" width="64" height="32"/><rect x="508" y="312" width="64" height="32"/>
+    <rect x="588" y="312" width="64" height="32"/><rect x="668" y="312" width="64" height="32"/>
+    <rect x="748" y="312" width="64" height="32"/><rect x="828" y="312" width="64" height="32"/>
+  </g>
+  <g font-size="18" text-anchor="middle" fill="#111">
+    <text x="300" y="335">54</text><text x="380" y="335">03</text><text x="460" y="335">43</text><text x="540" y="335">55</text>
+    <text x="620" y="335">01</text><text x="700" y="335">43</text><text x="780" y="335">65</text><text x="860" y="335">04</text>
+  </g>
+  <g font-size="11" text-anchor="middle" fill="#555">
+    <text x="300" y="358">)</text><text x="380" y="358">03</text><text x="460" y="358">RCL</text><text x="540" y="358">÷</text>
+    <text x="620" y="358">01</text><text x="700" y="358">RCL</text><text x="780" y="358">×</text><text x="860" y="358">04</text>
+  </g>
+
+  <!-- row: difference -->
+  <line x1="260" y1="368" x2="900" y2="368" stroke="#111"/>
+  <text x="20" y="392" fill="#111">= RAM − buffer</text>
+  <g font-size="18" text-anchor="middle" fill="#111">
+    <text x="300" y="393">36</text><text x="380" y="393">96</text><text x="460" y="393">57</text><text x="540" y="393">30</text>
+    <text x="620" y="393">98</text><text x="700" y="393">56</text><text x="780" y="393">88</text><text x="860" y="393" fill="#c0661a" font-weight="bold">1F</text>
+  </g>
+
+  <!-- row: buffer shifted -->
+  <text x="20" y="438" fill="#111">+ buffer, one step up</text>
+  <g font-size="18" text-anchor="middle" fill="#7b4fa3">
+    <text x="300" y="439">03</text><text x="380" y="439">43</text><text x="460" y="439">55</text><text x="540" y="439">01</text>
+    <text x="620" y="439">43</text><text x="700" y="439">65</text><text x="780" y="439">04</text><text x="860" y="439">00</text>
+  </g>
+  <text x="20" y="455" font-size="11" fill="#7b4fa3">(its top step, 54, drops out)</text>
+  <g fill="none" stroke="#7b4fa3" stroke-width="1" stroke-dasharray="3 3">
+    <path d="M852,346 Q820,380 788,424" marker-end="url(#arr)"/>
+  </g>
+
+  <!-- row: result -->
+  <line x1="260" y1="452" x2="900" y2="452" stroke="#111"/>
+  <text x="20" y="482" font-weight="bold" fill="#111">= RAM after Ins</text>
+  <g fill="#f0f0f0" stroke="#999">
+    <rect x="268" y="460" width="64" height="32"/><rect x="348" y="460" width="64" height="32"/>
+    <rect x="428" y="460" width="64" height="32"/><rect x="508" y="460" width="64" height="32"/>
+    <rect x="588" y="460" width="64" height="32"/><rect x="668" y="460" width="64" height="32"/>
+  </g>
+  <rect x="748" y="460" width="64" height="32" fill="#dff0dc" stroke="#2e7d32" stroke-width="2"/>
+  <rect x="828" y="460" width="64" height="32" fill="#fde2c4" stroke="#c0661a" stroke-width="2"/>
+  <g font-size="18" text-anchor="middle" fill="#111" font-weight="bold">
+    <text x="300" y="483">40</text><text x="380" y="483">40</text><text x="460" y="483">12</text><text x="540" y="483">32</text>
+    <text x="620" y="483">42</text><text x="700" y="483">21</text><text x="780" y="483">92</text><text x="860" y="483">1F</text>
+  </g>
+  <g font-size="11" text-anchor="middle">
+    <text x="460" y="508" fill="#555">junk (steps 010–015)</text>
+    <text x="780" y="508" fill="#2e7d32">RTN</text>
+    <text x="860" y="508" fill="#c0661a">the interrupt</text>
+  </g>
+
+  <!-- footer -->
+  <rect x="20" y="526" width="920" height="68" fill="#f5f5f5" stroke="#999"/>
+  <text x="34" y="548" fill="#111" font-size="13">The old top step of RAM, 91 (R/S), is carried into step 016; every later register moves up one step.</text>
+  <text x="34" y="568" fill="#111" font-size="13">Only the RAM part belongs to you. The ROM row is fixed: register r always meets row 16 + r.</text>
+  <text x="34" y="586" fill="#555" font-size="12">Rows 16–63 hold 384 keycode-program steps, so register 47 (row 63, step 376) is the last where this works.</text>
+</svg>
