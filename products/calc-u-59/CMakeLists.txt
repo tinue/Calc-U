@@ -229,7 +229,8 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU59WebPacing checkpoint COMMAND frontends/web/run-tests.sh tests/pacing.spec.js --project root
                    PROPERTIES ENVIRONMENT CALCU59_WEB_PACING=1 TIMEOUT 300)
   endif()
-  # The runner's Checkpoint TESTs: ten minutes per model on the real clock.
+  # The runner's Checkpoint TESTs: 200 s per model on the real clock, ten
+  # minutes for the three.
   calcu_add_test(CalcU59Tests.checkpoint checkpoint COMMAND CalcU59Tests --group checkpoint PROPERTIES TIMEOUT 900)
   if(APPLE)
     # The App Store set into appstore/screenshots (the iPhone Duo is opened
