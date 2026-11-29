@@ -26,7 +26,8 @@
 //   c59.program-listing    the whole listing of the program that runs and its
 //                          current step, while the machine is paused
 //   c59.cpu-debug          the CPU tab's instructions, while shown or paused
-//   c59.heatmap            the ROM heatmap's counts, about 10 Hz
+//   c59.heatmap            the ROM heatmap's counts, about 10 Hz: the library's
+//                          execution counter on the TMC0501's ROM space
 //   c59.asm-overlay        the ASM overlay's box
 //   c59.debug-view         the tab a `debug-panel:` step asked for last
 //
@@ -115,7 +116,7 @@ struct TICpuDebug final : calcu::sessions::PayloadOf<TICpuDebug> {
 };
 struct TIHeatmap final : calcu::sessions::PayloadOf<TIHeatmap> {
     static constexpr calcu::sessions::PayloadKind kKind{"c59.heatmap"};
-    std::vector<std::uint32_t> counts;   ///< 0000 to 13FF
+    std::vector<std::uint32_t> counts;   ///< 0000 to 13FF, each modulo 2^32
     std::uint64_t serial = 0;
     bool same(const TIHeatmap& o) const { return serial == o.serial; }
     calcu::sessions::Value toValue() const override;   // the steps (heatStep), as bytes
@@ -199,6 +200,10 @@ private:
     void publishAsm();
     void refreshModule();
     void setStatus(std::string s);
+    // The heatmap: a window on the run control's execution counter (the
+    // TMC0501's ROM space), counting while the CPU tab shows.
+    void heatOn(bool on);
+    void heatReset();
 
     TIDebugSetup m_setup;
     calcu::debugger::DebuggerPart* m_debugger = nullptr;
@@ -219,6 +224,7 @@ private:
     bool m_listingDirty = true, m_liveDirty = true, m_cpuDirty = true, m_heatDirty = true;
     std::uint64_t m_serial = 0;
     calcu::pacing::WallTime m_nextHeat{0};
+    std::optional<calcu::debugger::ExecutionWindow> m_heat;   // none: the machine has no TMC0501 target
     std::optional<calcu::sessions::LogLevel> m_appliedLevel;   // the machine log's level, as last set
     TIDebugView m_view;
     TIAsmOverlayState m_asm;

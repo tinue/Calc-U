@@ -158,9 +158,9 @@ TEST(machine_conforms_to_descriptor_without_peripherals) {
         CHECK(machine->descriptor().tickRate == model(m).tickRate);
         CHECK(machine->plugged().byPlace.empty());
         // Typing support, the trace records, the program memory, the library
-        // program, on the TI-58C the constant memory, the debug panel's four
+        // program, on the TI-58C the constant memory, the debug panel's three
         // kinds, on the TI-59 the card reader's media place, the machine state.
-        const std::size_t own = std::string(m) == "TI-58" ? 9 : 10;
+        const std::size_t own = std::string(m) == "TI-58" ? 8 : 9;
         CHECK_EQ(machine->capabilities().size(), own);
         const auto media = calcu::media::checkMediaPlaces(*machine, tiCatalogue());
         for (const auto& d : media) std::printf("  %s: %s\n", m, d.c_str());
@@ -214,8 +214,8 @@ TEST(machine_conforms_to_descriptor_with_printer_and_module) {
             CHECK_EQ(machine->plugged().byPlace.size(), size_t{with ? 2u : 0u});
             // + typing support, trace records, program memory, library program,
             // constant memory (TI-58C), card reader (TI-59), the debug panel's
-            // asm-overlay, rom-heatmap, calculator-state, machine-log, the machine state
-            const std::size_t own = std::string(m) == "TI-58" ? 9 : 10;
+            // asm-overlay, calculator-state, machine-log, the machine state
+            const std::size_t own = std::string(m) == "TI-58" ? 8 : 9;
             CHECK_EQ(machine->capabilities().size(), (with ? 2u : 0u) + own);
             CHECK(calcu::media::checkMediaPlaces(*machine, tiCatalogue()).empty());
             for (const auto& e : machine->capabilities()) {
@@ -225,7 +225,7 @@ TEST(machine_conforms_to_descriptor_with_printer_and_module) {
                     CHECK(c && c->component.value == "TMC0501" && e.id.value == "TMC0501/typing-support");
                     continue;
                 }
-                if (e.kind == cu59::AsmOverlay::kKind || e.kind == cu59::RomHeatmapCounter::kKind ||
+                if (e.kind == cu59::AsmOverlay::kKind ||
                     e.kind == cu59::CalculatorState::kKind || e.kind == cu59::MachineLog::kKind) {
                     const auto* c = std::get_if<ComponentOwner>(&e.owner);
                     CHECK(c && c->component.value == "TMC0501" && e.id.value == "TMC0501/" + std::string(e.kind.value));

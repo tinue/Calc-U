@@ -132,3 +132,51 @@ TEST(harness_log_watch_records_all_reset_writes) {
     }
     CHECK(start && end);
 }
+
+// The coverage of the cold boot and ALL RESET with marks: ALL RESET (4262)
+// ran in bank 0A, the mask ROM without a bank, and the BASIC pointers
+// FF01-FF04 were written (at 41CA/41FD/45AA in bank 0A, as the log watch
+// above sees). A stop watch beside the marks still pauses.
+TEST(harness_coverage_of_all_reset_with_marks) {
+    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
+    CHECK(has(r.line("targets"), " access-marks"));
+    CHECK_EQ(r.line("coverage on marks"), std::string("done\n"));
+    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    r.line("wait 3s");
+    CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
+    r.line("key-down enter");
+    r.line("wait 1s");
+    r.line("key-up enter");
+    r.line("wait 2s");
+    CHECK(has(r.line("display-text"), "\n                  0.\n"));
+    CHECK_EQ(r.line("coverage save boot.cov"), std::string("done\n"));
+    std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
+    std::vector<std::string> lines;
+    for (std::string l; std::getline(in, l);) lines.push_back(l);
+    CHECK(!lines.empty() && lines[0] == "calcu-coverage 1 Calc-U-1403 PC-1403H");
+    bool allReset = false, mask = false, iram = false;
+    int pointers = 0;
+    for (std::size_t i = 1; i < lines.size(); ++i) {
+        const std::string& l = lines[i];
+        allReset = allReset || l.rfind("SC61860 memory 0x0a 0x4262 ", 0) == 0;
+        if (l.rfind("SC61860 memory - 0x", 0) == 0 && l.substr(19, 4) < "2000") mask = mask || l.compare(24, 2, "0 ") != 0;
+        iram = iram || (l.rfind("SC61860 iram - ", 0) == 0 && !has(l, " 0 0"));
+        for (const char* p : {"0xff01", "0xff02", "0xff03", "0xff04"})
+            if (l.rfind(std::string("SC61860 memory - ") + p + " ", 0) == 0 && l.substr(l.rfind(' ')) != " 0") ++pointers;
+        if (l.rfind("SC61860 memory 0x", 0) == 0) {   // a bank only inside 4000-7FFF
+            const char d = l.size() > 22 ? l[22] : '?';
+            CHECK(d >= '4' && d <= '7');
+        }
+    }
+    CHECK(allReset && mask && iram);
+    CHECK_EQ(pointers, 4);
+    // A stop watch beside the marks.
+    CHECK_EQ(r.line("watch SC61860 iram 0x00 1 both"), std::string("done 1\nwatch 1\n"));
+    r.line("key 1");
+    CHECK(has(r.line("state run-state"), "\"reason\":\"watch\""));
+    CHECK_EQ(r.line("coverage off"), std::string("done\n"));
+}

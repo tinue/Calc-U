@@ -594,7 +594,8 @@ TEST(step_until_ends_at_a_breakpoint) {
 // ── The profile ──────────────────────────────────────────────────────────
 
 TEST(profile_counts_an_address_per_space_and_bank) {
-    Profile p;
+    ExecutionCounter c;
+    Profile p(c);
     p.count(0, 0, std::nullopt, 0x10);
     p.count(0, 0, 8u, 0x4000);
     p.count(0, 0, 8u, 0x4000);

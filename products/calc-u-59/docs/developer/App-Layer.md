@@ -54,7 +54,7 @@ wrappers in `frontends/swift/Bridge/`, which only translate types (§ "Bridge La
 | `TIChrome` | The GUIs' look and layout values (the library's `shell::Chrome`, dark only): the colours by name, the panel header and button-bar heights, the inset, the pill's shape, the bar, the printer column's width range (desktop, embedded), the view rule's numbers for the library's `shell::view` (the printer column's least room beside the faceplate, none below it; the debugger's least width and the window's least height for it), the text scale with the faceplate; every GUI reads it, the Web through `c59.shell-product` |
 | `DebugText` | The panels' shared text and colours; `mobileTopMargin` (iOS) |
 | `DebugLog` | The RUN LOG tab's view (`RingLog`, the last 2000 lines; kept by each frontend) and the Vars / SCOM / Prog / Memory dumps |
-| `RomHeatmap` | How the heatmap is drawn: the grid, heat steps and colours (the counts are the core's `c59.rom-heatmap`) |
+| `RomHeatmap` | How the heatmap is drawn: the grid, heat steps and colours (the counts are the library's execution counter, through `TIDebugPart`) |
 | `ModuleImage` | PRG SOURCE decoding, the module's program table, source labels |
 | `AsmOverlay` | The reader of the ASM overlay format 2.0 (`readAsmOverlay`) |
 | `TraceWriter` | The records of the binary trace format v2 (`docs/formats/trace.md`), encoded into a buffer |

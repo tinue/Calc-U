@@ -26,6 +26,6 @@ private:
 };
 
 /// The full keyboard scan/detect cycle of a model: {lo, hi, extraLo, extraHi}
-/// (extra empty when lo > hi): the addresses `c59 coverage` leaves out
-/// without `all`, the run probe's idle loop, and the tests.
+/// (extra empty when lo > hi): the run probe's idle loop and the tests
+/// (tools/coverage.py keeps a copy of these spans).
 std::array<std::uint16_t, 4> idleAndKeyDetectRange(const calcu::machine::ModelId&);

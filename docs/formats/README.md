@@ -29,6 +29,7 @@ Terms follow `docs/GLOSSARY.md`.
 | [trace.md](trace.md) | Calc-U-59's binary trace file: header, records, the CPU frame of each instruction |
 | [trace-1600.md](trace-1600.md) | Calc-U-1600's binary trace file: header, records, the LH5801/LH5803 and the Z-80 frames of each instruction |
 | [watch-log.md](watch-log.md) | The watch log every product writes for its log watches: the header line, one text line per hit |
+| [coverage.md](coverage.md) | The coverage file every product writes from its execution counter: the header line, one text line per cell with its exec count and read and write marks |
 
 The product commands of the harness and the DAP server are specified next
 to their code: `products/calc-u-59/docs/developer/Harness.md`,

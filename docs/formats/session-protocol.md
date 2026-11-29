@@ -105,7 +105,7 @@ nothing is asked.
 | `clipboard-image` | `paper.copy`, `paper.cut {copy: true}`, and the steps `copy-paper` and `cut-paper` where the listener takes it from a step: `{bytes (PNG), text?, name, dotsPerInch}` | `{textOnly?}` |
 | `file-picker` | `media.import` without paths: `{accept (suffixes, comma-separated), multiple: true}` | an array of paths |
 | `folder-picker` | — | — |
-| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; a watch log: `{name, bytes, mediaType: "text/plain", kind: "watch-log"}`; `screenshot` without a folder: `{name, bytes}` | — |
+| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; a watch log: `{name, bytes, mediaType: "text/plain", kind: "watch-log"}`; a coverage file: `{name, bytes, mediaType: "text/plain", kind: "coverage"}`; `screenshot` without a folder: `{name, bytes}` | — |
 | `open-url` | (answered by the frontends for their own use) | — |
 | `haptics` | — | — |
 
@@ -402,8 +402,10 @@ delete).
 | `trace` | command | `{file}` or `{button: true}` or `{off: true}` | — |
 | `watch-log` | command | `{file}` or `{off: true}` | — |
 | `profile` | command | `{on}` | — |
+| `coverage` | command | `{on: true, marks?}` or `{on: false}` | — |
+| `coverage-save` | command | `{file}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
-| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, history, qualifier: [{name, values, now}]}}]}` |
+| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, accessMarks, history, qualifier: [{name, values, now}]}}]}` |
 | `registers` | request | `{target?}` | `{target, registers: [{name, bits, value}]}` |
 | `peek` | request | `{target, space, address, count?, bank?, vbank?}` | `{target, space, cellBits, cells: [{address, value} \| {address, unreadable: true} \| {address, none: true}]}` |
 | `history` | request | `{target?, count?}` | `{target, registers: [names], entries: [{address, registers: [..], text?, symbol?}]}` |
@@ -459,11 +461,28 @@ delete).
 - **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
   banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
   latch values); a `bank` of `peek` and `poke` is one of them.
-- `profile {on: true}` starts counting afresh; `profile-report` gives the
+- `profile {on: true}` starts counting; `profile-report` gives the
   `count` (default 20) most frequent addresses. An address is counted per
   bank: an entry has `bank`, the bank switched in there when it ran, where
   the target says (none outside a bank window). `distinct` counts these
   entries.
+- **Coverage.** `coverage {on: true}` counts every instruction carried
+  out by its cell; with `marks: true` also every read and write of a cell
+  on the targets that offer `accessMarks` (refused with `No debug target
+  of the machine reports its accesses for marks.` where none does).
+  `coverage-save {file}` writes what is counted as the coverage file
+  ([coverage.md](coverage.md)), with the file names, the folder and the
+  in-memory hand-over (`keep-file` of kind `coverage`, at once) of a trace;
+  `There is no folder for coverage files.` where a trace would have none;
+  `coverage-save takes a file name without a folder.`
+- **The profile and the coverage share one counter.** The first of them
+  turned on clears it and starts counting; the second turned on joins it
+  and keeps what is counted; counting goes on while either is on. Off
+  keeps the counts (`profile-report` and `coverage-save` read them after
+  `off`). A new machine with the same targets and spaces keeps them; a
+  new machine with another layout (other targets or spaces) clears the
+  profile and the coverage alike; Reset and Cold boot keep them. `targets`
+  lists `accessMarks` among a target's offers.
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
   the product's recorder instead), `watch-log`, `break-off`, `watch-off`,

@@ -14,8 +14,6 @@
 //    addresses 1800 to 1FFF, taken away again, entered at 1800 with COND set;
 //    it runs from a successful entry until a Reset, a Cold boot or clear().
 //    A Cold boot also takes the instructions away.
-//  - `c59.rom-heatmap`: while on, how often each ROM address
-//    0000 to 13FF was carried out; one increment per instruction.
 //  - `c59.calculator-state`: the frame latched at the
 //    last program step boundary, the bytes of the ROM's own programs, the
 //    processor frame now and the frame ring the CPU tab shows (its frames
@@ -45,18 +43,6 @@ public:
     /// then on at 1800 with COND set, within `maxInstructions`.
     virtual Entry enter(std::uint32_t maxInstructions) = 0;
     virtual bool running() const = 0;
-};
-
-class RomHeatmapCounter : public calcu::machine::Capability {
-public:
-    static constexpr calcu::machine::KindId kKind{"c59.rom-heatmap"};
-    calcu::machine::KindId kind() const override { return kKind; }
-    static constexpr std::size_t kAddresses = 0x1400;
-
-    virtual void setOn(bool) = 0;
-    virtual bool on() const = 0;
-    virtual const std::vector<std::uint32_t>& counts() const = 0;   // kAddresses
-    virtual void reset() = 0;
 };
 
 class CalculatorState : public calcu::machine::Capability {

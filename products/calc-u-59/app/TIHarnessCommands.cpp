@@ -218,49 +218,6 @@ Reply settled(CommandContext& c, Reply r) {
     return r;
 }
 
-// ── `c59 coverage [all]` ──
-
-Reply coverageCmd(CommandContext& c) {
-    const auto w = words(c.line.argText);
-    if (w.size() > 1 || (w.size() == 1 && w[0] != "all")) return refusedReply("usage: c59 coverage [all]");
-    machine::Machine* m = machineOf(c);
-    if (!m) return refusedReply(kNoMachine);
-    debugger::DebuggerPart* d = &c.host.product().libraryParts().debugger();
-    if (!d || !d->runControl().profile().on()) return refusedReply("Profile is off: send `profile on` first.");
-    const debugger::Profile& p = d->runControl().profile();
-    machine::Debugging* dbg = m->debugging();
-    const auto range = idleAndKeyDetectRange(m->descriptor().model);
-    std::vector<std::uint64_t> addresses;
-    for (const auto& e : p.top(p.distinct())) {
-        if (!dbg || e.target >= dbg->targetCount() || dbg->target(e.target).info().name.value != "TMC0501") continue;
-        if (e.address > 0x17FF) continue;
-        const bool keyReady = (e.address >= range[0] && e.address <= range[1]) || (e.address >= range[2] && e.address <= range[3]);
-        if (keyReady && w.empty()) continue;
-        addresses.push_back(e.address);
-    }
-    std::sort(addresses.begin(), addresses.end());
-    std::vector<std::string> lines;
-    harness::Value list = harness::Value::array();
-    std::string line;
-    for (std::size_t i = 0; i < addresses.size(); ++i) {
-        char b[8];
-        std::snprintf(b, sizeof b, "%04llX", static_cast<unsigned long long>(addresses[i]));
-        list.push(std::string(b));
-        line += (line.empty() ? "" : " ") + std::string(b);
-        if (i % 16 == 15) {
-            lines.push_back(line);
-            line.clear();
-        }
-    }
-    if (!line.empty()) lines.push_back(line);
-    lines.push_back("reached: " + std::to_string(addresses.size()) + " of 6144");
-    harness::Value v = harness::Value::object();
-    v.set("addresses", std::move(list));
-    v.set("reached", static_cast<std::int64_t>(addresses.size()));
-    v.set("of", 6144);
-    return doneReply(std::move(v), std::move(lines));
-}
-
 // ── `c59 line-times [limit=<d>]` ──
 
 struct GapSummary {
@@ -718,8 +675,6 @@ Reply keycodesCmd(CommandContext& c) {
 void addTIHarnessCommands(harness::CommandRegistry& r) {
     addProgramMemoryCommands(r);
     addDebugPanelCommands(r);
-    r.addProduct("c59", "coverage", coverageCmd,
-                 "coverage [all]  the ROM addresses 0000-17FF carried out since `profile on` (without key readiness unless all)");
     r.addProduct("c59", "line-times", lineTimesCmd,
                  "line-times [limit=<d>]  run until idle 15 s; each printed line's time, the gaps, the printer's floor");
     r.addProduct("c59", "run-time", runTimeCmd,

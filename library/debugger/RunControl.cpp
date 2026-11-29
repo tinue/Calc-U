@@ -10,7 +10,15 @@ namespace calcu::debugger {
 using machine::Ticks;
 
 RunControl::RunControl(LevelRules& rules, TraceSession& trace, WatchLog& watchLog)
-    : rules_(rules), trace_(trace), watchLog_(watchLog) {}
+    : rules_(rules), trace_(trace), watchLog_(watchLog) {
+    counter_.onStartOrStop([this] { feed(); });
+}
+
+void RunControl::feed() {
+    machine::Debugging* d = debugging();
+    const bool counting = counter_.counting();
+    machineCounts_ = d && d->setExecutionSink(counting ? &counter_ : nullptr) && counting;
+}
 
 machine::Debugging* RunControl::debugging() const {
     machine::Machine* m = ctx_ ? ctx_->machine() : nullptr;
@@ -74,6 +82,8 @@ void RunControl::sync() {
     ms.setPaused(false);
     finishCalls();
     table_.rebind(debugging());   // by target name, the rest dropped
+    counter_.layout(debugging());   // kept for the same targets and spaces
+    feed();
     trace_.end(*ctx_, TraceSession::Ending::NewMachine);
     watchLog_.end(*ctx_, WatchLog::Ending::NewMachine);
     if (ctx_->machine() && pauseAtStart_) {
@@ -109,7 +119,9 @@ machine::Checks RunControl::checks() {
     const bool free = !ctx_->busy();   // no breakpoint or watch while an operation runs
     c.breakpoints = free && table_.anyBreakpoints();
     c.watches = free && table_.anyWatches();
-    if (mode_ == Mode::PausePending || mode_ == Mode::Stepping || armed_ || profile_.on()) c.observer = this;
+    const bool countHere = counter_.counting() && !machineCounts_;
+    if (mode_ == Mode::PausePending || mode_ == Mode::Stepping || armed_ || countHere) c.observer = this;
+    if (counter_.marks()) c.accesses = this;
     return c;
 }
 
@@ -152,11 +164,7 @@ Ticks RunControl::advance(machine::Machine& m, Ticks atLeast, bool& stoppedEarly
 }
 
 bool RunControl::stopAfter(const machine::InstructionEvent& ev) {
-    if (profile_.on()) {
-        const machine::Debugging* d = debugging();
-        const std::size_t space = d && ev.target < d->targetCount() ? d->target(ev.target).info().codeSpace : 0;
-        profile_.count(ev.target, space, ev.bank, ev.address);
-    }
+    if (counter_.counting() && !machineCounts_) counter_.ran(ev.target, ev.address, ev.bank);
     if (landed_ != Landed::None) return true;
     machine::Machine* m = ctx_->machine();
     if (armed_ && m && rules_.startFiresAfter(*armed_, ev, *m)) {   // also in an operation

@@ -36,8 +36,8 @@
 // and `io-written`. An instruction in the window reports its bank (bankAt,
 // the event). Qualifier field `bank` (0..3), decoding, a
 // history of 8, watches (each hit with its value, the instruction's address
-// and bank), step over and out (callDepth: 0x10000 - sp); cycles(), 3 per
-// instruction.
+// and bank), access marks (the accesses a watch sees), step over and out
+// (callDepth: 0x10000 - sp); cycles(), 3 per instruction.
 // Layout: the program at 0x00, its data at 0x30, the inner target's program
 // at 0x50 (its stack below 0x70), the main stack below 0x80.
 

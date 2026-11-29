@@ -50,6 +50,7 @@ Sc61860Debugging::Sc61860Debugging(Board1403& board) : board_(board) {
     info_.spaces = {memory, iram};
     info_.codeSpace = kMemory;
     info_.offers.watches = true;
+    info_.offers.accessMarks = true;
     QualifierField bank{"bank", {}};
     for (unsigned b = 0; b < 4; ++b) bank.values.push_back(hex2(kFirstLatch + b));
     info_.offers.qualifier = {bank};
@@ -64,10 +65,11 @@ void Sc61860Debugging::setChecks(const Checks& c) {
     arm();
 }
 
-// The CPU reports its accesses only while they can hit a watch: the
-// instructions run their direct path otherwise.
+// The CPU reports its accesses only while they can hit a watch or the
+// coverage marks them: the instructions run their direct path otherwise.
 void Sc61860Debugging::arm() {
-    board_.cpu().setAccesses(checks_.watches && watched_ ? static_cast<Sc61860Accesses*>(this) : nullptr);
+    const bool wanted = (checks_.watches && watched_) || checks_.accesses;
+    board_.cpu().setAccesses(wanted ? static_cast<Sc61860Accesses*>(this) : nullptr);
 }
 
 std::optional<DebugStop> Sc61860Debugging::takeStop() {
@@ -130,10 +132,16 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
     return true;
 }
 
-// One hit per cell and kind in an instruction: a read with the value first
-// read, a write with the value last written.
+// Each access to the coverage's marks; and one hit per cell and kind in an
+// instruction: a read with the value first read, a write with the value
+// last written.
 void Sc61860Debugging::access(Space space, std::uint16_t address, bool write, std::uint8_t value) {
     const bool iram = space == Space::Iram;
+    if (checks_.accesses && (!iram || address < kIramCells)) {
+        const std::size_t s = iram ? kIram : kMemory;
+        checks_.accesses->accessed(0, s, address, bankAt(s, address), write);
+    }
+    if (!checks_.watches || !watched_) return;
     if (iram) {
         if (address >= kIramCells || !(write ? iramWrite_ : iramRead_).test(address)) return;
     } else if (!(write ? memoryWrite_ : memoryRead_).test(address)) {

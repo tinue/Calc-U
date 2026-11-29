@@ -24,23 +24,6 @@ private:
     bool m_running = false;
 };
 
-class TIRomHeatmap final : public cu59::RomHeatmapCounter {
-public:
-    explicit TIRomHeatmap(TIMachine&) {}
-    void setOn(bool on) override { m_on = on; }
-    bool on() const override { return m_on; }
-    const std::vector<std::uint32_t>& counts() const override { return m_counts; }
-    void reset() override { std::fill(m_counts.begin(), m_counts.end(), 0u); }
-    /// TIMachine::stepOne, before the instruction at `pc`.
-    void count(std::uint16_t pc) {
-        if (m_on && pc < kAddresses) ++m_counts[pc];
-    }
-
-private:
-    bool m_on = false;
-    std::vector<std::uint32_t> m_counts = std::vector<std::uint32_t>(kAddresses, 0u);
-};
-
 class TICalculatorState final : public cu59::CalculatorState {
 public:
     explicit TICalculatorState(TIMachine& m) : m_(m) {}

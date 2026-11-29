@@ -1,28 +1,10 @@
 #include "debugger/WatchLog.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "sessions/LibraryTopics.hpp"
-#include <algorithm>
-#include <cstdio>
 #include <span>
 
 namespace calcu::debugger {
-
-namespace {
-
-std::string hex(std::uint64_t v, int digits) {
-    char buf[32];
-    std::snprintf(buf, sizeof buf, "0x%0*llx", std::max(1, digits), static_cast<unsigned long long>(v));
-    return buf;
-}
-
-// The digits of an address of a space of `size` cells, as the harness writes them.
-int addressDigits(std::uint64_t size) {
-    int bits = 4;
-    while (bits < 64 && size > 1 && (size - 1) >> bits) bits += 4;
-    return bits / 4;
-}
-
-} // namespace
 
 std::string watchLogLine(const machine::Debugging& d, std::size_t target, const machine::WatchHit& h,
                          std::optional<std::uint64_t> cycle) {
@@ -30,13 +12,13 @@ std::string watchLogLine(const machine::Debugging& d, std::size_t target, const 
     const machine::SpaceInfo* code = info.codeSpace < info.spaces.size() ? &info.spaces[info.codeSpace] : nullptr;
     const machine::SpaceInfo* space = h.space < info.spaces.size() ? &info.spaces[h.space] : nullptr;
     std::string l = cycle ? std::to_string(*cycle) : std::string("-");
-    l += ' ' + hex(h.pc, code ? addressDigits(code->size) : 4);
-    l += ' ' + (h.bank ? hex(*h.bank, 2) : std::string("-"));
+    l += ' ' + hexField(h.pc, code ? addressDigits(code->size) : 4);
+    l += ' ' + (h.bank ? hexField(*h.bank, 2) : std::string("-"));
     l += ' ' + info.name.value;
     l += ' ' + (space ? space->name : std::to_string(h.space));
-    l += ' ' + hex(h.address, space ? addressDigits(space->size) : 4);
+    l += ' ' + hexField(h.address, space ? addressDigits(space->size) : 4);
     l += h.write ? " w " : " r ";
-    l += h.value ? hex(*h.value, ((space ? space->cellBits : 8) + 3) / 4) : std::string("-");
+    l += h.value ? hexField(*h.value, ((space ? space->cellBits : 8) + 3) / 4) : std::string("-");
     return l;
 }
 

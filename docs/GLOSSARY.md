@@ -762,10 +762,24 @@ platform's place for logs; on the Web the browser's console. Never the
 session's log.
 _Avoid_: log (alone, for this), console log
 
+**Execution counter**:
+The debugger's count, per cell of each debug target (and bank), of
+the instructions carried out there and, with marks, of its reads and
+writes. The **profile**, the **coverage** and Calc-U-59's heatmap read
+it.
+
 **Profile**:
 The debugger counting how often each address of each debug target is
 carried out while it is on (`profile on|off`); its report lists the
-most frequent addresses. Calc-U-59's coverage is read from it.
+most frequent addresses.
+
+**Coverage**, **Marks**:
+The coverage is the debugger counting, while it is on (`coverage
+on|off`), every cell an instruction was carried out at and, with marks,
+every cell read or written; saved as the **coverage file**
+(`docs/formats/coverage.md`). The marks are those read and write counts,
+given only by a debug target that reports its accesses.
+_Avoid_: code coverage (it counts data cells too)
 
 **Machine state**:
 The full state of a machine in an internal form, written by the
@@ -789,8 +803,9 @@ shows. A character time is the time one character takes on a serial
 port at its set speed: ten bits.
 
 **Heatmap**, **Dump** (in Calc-U-59's debug panel):
-The heatmap shows how often each part of the ROM was carried out (a
-count of its own, not the profile). A dump lists a part of the
+The heatmap shows how often each part of the ROM was carried out since
+the CPU tab came into view (a window of its own on the execution
+counter, apart from the profile and the coverage). A dump lists a part of the
 machine's memory into the log.
 
 **DAP**, **Server**, **Client**, **DAP session**, **Configuration**, **Thread**:

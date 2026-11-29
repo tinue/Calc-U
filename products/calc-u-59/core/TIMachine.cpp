@@ -24,7 +24,12 @@ TIMachine::TIMachine(const MachineDescriptor& d, MachineVariant v, const TIRoms&
 }
 
 std::uint32_t TIMachine::stepOne() {
-    m_heatmap.count(m_hw.pc());   // once per instruction, while on
+    if (ExecutionSink* s = m_debugging.m_sink) {   // once per instruction, while set
+        const std::uint64_t pc = m_hw.pc();
+        const ExecutionSink::Direct& d = m_debugging.m_direct;
+        if (pc - d.first < d.size) ++d.exec[(pc - d.first) * d.stride];
+        else s->ran(0, pc, std::nullopt);
+    }
     const std::uint32_t r = m_hw.step();
     ++m_retired;
     if (m_restore && m_ranges.scanLoop.contains(m_hw.pc())) {
@@ -119,7 +124,6 @@ const CapabilityId kCardReaderId{"card-reader/media-place"};
 const CapabilityId kLibraryProgramId{"TMC0501/c59.library-program"};
 const CapabilityId kMachineStateId{"TMC0501/machine-state"};
 const CapabilityId kAsmOverlayId{"TMC0501/c59.asm-overlay"};
-const CapabilityId kHeatmapId{"TMC0501/c59.rom-heatmap"};
 const CapabilityId kCalculatorStateId{"TMC0501/c59.calculator-state"};
 const CapabilityId kMachineLogId{"TMC0501/c59.machine-log"};
 } // namespace
@@ -177,7 +181,6 @@ std::vector<CapabilityEntry> TIMachine::capabilities() const {
     std::vector<CapabilityEntry> out{{calcu::typing::TypingSupport::kKind, kTypingId, cpu},
                                      {TraceRecords::kKind, kTraceRecordsId, cpu},
                                      {cu59::AsmOverlay::kKind, kAsmOverlayId, cpu},
-                                     {cu59::RomHeatmapCounter::kKind, kHeatmapId, cpu},
                                      {cu59::CalculatorState::kKind, kCalculatorStateId, cpu},
                                      {cu59::MachineLog::kKind, kMachineLogId, cpu}};
     const ComponentOwner ram{ComponentId{"RAM"}};
@@ -197,7 +200,6 @@ Capability* TIMachine::capability(const CapabilityId& id) {
     if (id == kTypingId) return &m_typing;
     if (id == kTraceRecordsId) return &m_traceRecords;
     if (id == kAsmOverlayId) return &m_asmOverlay;
-    if (id == kHeatmapId) return &m_heatmap;
     if (id == kCalculatorStateId) return &m_calculatorState;
     if (id == kMachineLogId) return &m_machineLog;
     if (id == kProgramMemoryId) return &m_programMemory;
