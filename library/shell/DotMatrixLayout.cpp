@@ -97,7 +97,9 @@ Value toValue(const DotMatrixLayout& l) {
                                             {"align", alignName(s.align)},
                                             {"scale", s.scale},
                                             {"style", styleName(s.style)},
-                                            {"colour", s.colour}}));
+                                            {"colour", s.colour},
+                                            {"fitWidth", s.fitWidth},
+                                            {"textColour", s.textColour}}));
     const DotGrid& d = l.dots;
     return Value::object({{"width", l.width},
                           {"height", l.height},

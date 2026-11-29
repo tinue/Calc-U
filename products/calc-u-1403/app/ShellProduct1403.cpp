@@ -1,0 +1,53 @@
+#include "ShellProduct1403.hpp"
+
+#include <utility>
+#include <vector>
+
+#include "Faceplate1403Layout.hpp"
+#include "LcdLayout1403.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Product1403.hpp"
+
+namespace c1403 {
+
+namespace shell = calcu::shell;
+
+shell::ShellProduct shellProduct(std::string version, std::string build) {
+    shell::ShellProduct p;
+    p.name = "Calc-U-1403";
+    p.version = std::move(version);
+    p.build = std::move(build);
+    p.aboutLabel = "About Calc-U-1403…";
+    p.aboutLines = {"A Sharp PC-1403H pocket-computer emulator.",
+                    "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
+    p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
+    p.presetFilter = "Presets (*.pc1403h *.pc1403)";
+    p.presetUploads = ".pc1403h,.pc1403";
+    p.pasteText = true;
+    // Short model names, so that a phone's bar fits; the menus keep the IDs.
+    p.barModelLabels = {{kPc1403H, "1403H"}};
+    return p;
+}
+
+const shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId& model) {
+    return model.value == kPc1403H ? &faceplate::pc1403hLayout() : nullptr;
+}
+
+shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
+    const shell::FaceplateLayout* l = faceplateLayout(model);
+    return l ? shell::hitMap(*l, kFaceplateHitDistance) : shell::HitMap{};
+}
+
+shell::DialogSpec settingsSpec(bool qt6) {
+    const std::vector<std::string> webKeys{"startup.model", "preset.PC-1403H", "preset.PC-1403", "app-log.level"};
+    return shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
+}
+
+calcu::sessions::Value faceplateMapValue(const calcu::machine::ModelId& model) {
+    const shell::FaceplateLayout* l = faceplateLayout(model);
+    const shell::DotMatrixLayout* lcd = lcd::layoutFor(model);
+    if (!l || !lcd) return {};
+    return shell::faceplateValue(model.value, *l, kFaceplateHitDistance, *lcd);
+}
+
+} // namespace c1403

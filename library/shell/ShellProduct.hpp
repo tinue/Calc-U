@@ -56,7 +56,7 @@ struct ShellProduct {
     std::string name, version, build;               // "Calc-U-1600"
     std::string buildTime;                          // when it was built, "2026-11-24T12:01:37Z"; empty: unknown
     std::string package;                            // "DMG", "self-built"; empty: no row (the Web)
-    std::string helpUrl;                            // "https://calc-u.org/1600/"
+    std::string helpUrl;                            // "https://calc-u.org/1600/"; empty: Help disabled (no help yet)
     std::string aboutLabel;                         // empty: "About <name>"
     std::vector<std::string> aboutLines;            // the texts in order
     std::vector<std::pair<std::string, std::string>> aboutLinks;   // label, address
@@ -166,7 +166,7 @@ void followProductTopics(ShellInputs& in, const ShellProduct&);
 
 // The problems of a product's shell data, for its tests: a model or
 // peripheral with variants in `catalogueControlState` and no label, an empty
-// name or help address, duplicate item ids, an item that follows a topic and
+// name, duplicate item ids, an item that follows a topic and
 // sends no command, an item's `mediaPlace` that the
 // control state does not list (pass each model's control state). Empty when
 // sound.

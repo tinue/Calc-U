@@ -1,0 +1,312 @@
+// Calc-U-1403's app layer as a GUI hosts it (app/AppPart1403 on the
+// library's app session): the models it draws (the PC-1403H; the PC-1403
+// has no faceplate here), the startup setting that names the PC-1403, the
+// shell product and its Help item, the chrome, the faceplate's hit map and
+// LCD layout against the core's keys and indicators, the host keyboard map
+// and the Web part's requests. The session tests are skipped without roms/.
+
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <memory>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "AppPart1403.hpp"
+#include "Board1403/Keyboard1403.hpp"
+#include "Board1403/Lcd1403.hpp"
+#include "Chrome1403.hpp"
+#include "Faceplate1403Layout.hpp"
+#include "LcdLayout1403.hpp"
+#include "Product1403.hpp"
+#include "Pump.hpp"
+#include "ShellProduct1403.hpp"
+#include "TestFrontend.hpp"
+#include "TestHarness.hpp"
+#include "WebPart1403.hpp"
+#include "control/ControlState.hpp"
+#include "presets/BundleFile.hpp"
+#include "presets/Source.hpp"
+#include "sessions/LibraryTopics.hpp"
+#include "shell/MenuModel.hpp"
+#include "shell/ValueForms.hpp"
+
+namespace {
+
+namespace sessions = calcu::sessions;
+namespace shell = calcu::shell;
+using sessions::Value;
+
+bool roms() { return c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(); }
+const char* const kSkip = "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)";
+
+// The app session as a GUI hosts it, on the test's own wall time; the
+// settings set before the start (`model`: [startup] model), the Web part
+// among the host's parts.
+struct Rig {
+    calcu::settings::SettingsFile settings = calcu::settings::SettingsFile::defaultsOnly(c1403::settingsDecl());
+    std::unique_ptr<calcu::settings::Paths> paths;
+    calcu::pacing::WallTime now{std::chrono::hours(1)};
+    sessions::test::TestFrontend fe;
+    c1403::WebPart1403 web{"0.1.0"};
+    sessions::ProductSession<c1403::AppPart1403> app;
+    sessions::ListenerId me = 0;
+
+    explicit Rig(const std::string& model = "") {
+        if (!model.empty()) settings.set("startup", "model", model);
+        calcu::settings::HostDirs dirs;
+        dirs.frontend = calcu::settings::FrontendKind::Given;
+        paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
+        c1403::AppSetup1403 s;
+        s.roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
+        s.settings = &settings;
+        s.paths = paths.get();
+        s.examplesFolder = "examples";
+        calcu::shell::HostSessionSetup host;
+        host.clock = [this] { return now += std::chrono::milliseconds(1); };
+        host.jitterSeed = 1403u;
+        host.after = {&web};
+        app = c1403::make1403Session(std::move(s), std::move(host));
+        me = session().listen(fe, {});
+        send(sessions::kStartCommand);
+    }
+    ~Rig() {
+        if (app.session) session().close();
+    }
+    sessions::AppSession& session() { return *app.session; }
+    calcu::machine::Machine* machine() { return session().machineSession().machine(); }
+    template <class F> bool until(F cond, std::chrono::milliseconds limit = std::chrono::seconds(60)) {
+        return calcu::testing::pumpUntil(session(), now, cond, limit);
+    }
+    sessions::ReplyMessage send(const sessions::CommandName& name, Value args = Value::object({})) {
+        const auto id = session().send(me, sessions::Command{name, std::move(args)});
+        until([&] { return fe.reply(id) != nullptr; });
+        until([this] { return machine() && !session().context().busy(); });
+        if (const auto* r = fe.reply(id)) return *r;
+        return sessions::ReplyMessage{id, false, "no reply", nullptr};
+    }
+    sessions::ReplyMessage ask(const char* request, Value args = Value::object({})) {
+        const auto id = session().ask(me, sessions::Request{sessions::RequestName{request}, std::move(args)});
+        until([&] { return fe.reply(id) != nullptr; });
+        if (const auto* r = fe.reply(id)) return *r;
+        return sessions::ReplyMessage{id, false, "no reply", nullptr};
+    }
+    const calcu::control::ControlState* controlState() {
+        return fe.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
+    }
+    std::string model() { return machine() ? machine()->descriptor().model.value : std::string(); }
+    std::vector<std::string> notices() { return sessions::test::noticeSentences(fe.mirror); }
+};
+
+std::string text(const Value* v) { return v && v->string() ? *v->string() : std::string(); }
+
+} // namespace
+
+// A GUI lists, starts and switches to the PC-1403H only.
+TEST(app1403_gui_draws_the_pc1403h_only) {
+    SKIP_UNLESS(roms(), kSkip);
+    Rig r;
+    CHECK_EQ(r.model(), std::string("PC-1403H"));
+    const auto* cs = r.controlState();
+    CHECK(cs != nullptr);
+    if (cs) {
+        CHECK_EQ(cs->models.size(), std::size_t{1});
+        CHECK(!cs->models.empty() && cs->models[0].id.value == "PC-1403H");
+    }
+    const sessions::ReplyMessage m = r.send(sessions::CommandName{"model"}, Value::object({{"name", "PC-1403"}}));
+    CHECK(!m.done);
+    CHECK(m.reason.find("has no faceplate here") != std::string::npos);
+    CHECK_EQ(r.model(), std::string("PC-1403H"));
+}
+
+// [startup] model PC-1403: the PC-1403H starts, and a notice says why.
+TEST(app1403_startup_pc1403_starts_the_pc1403h) {
+    SKIP_UNLESS(roms(), kSkip);
+    Rig r("PC-1403");
+    CHECK_EQ(r.model(), std::string("PC-1403H"));
+    const std::vector<std::string> n = r.notices();
+    bool said = false;
+    for (const auto& s : n) said = said || s == "The PC-1403 has no faceplate here. The PC-1403H starts.";
+    CHECK(said);
+    CHECK_EQ(r.settings.text("startup", "model"), std::string("PC-1403"));   // the setting as it is
+}
+
+TEST(app1403_shell_product) {
+    SKIP_UNLESS(roms(), kSkip);
+    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test");
+    Rig r;
+    const auto* cs = r.controlState();
+    CHECK(cs != nullptr);
+    if (!cs) return;
+    const auto problems = shell::checkShellProduct(p, cs->toValue());
+    for (const auto& s : problems) std::fprintf(stderr, "  %s\n", s.c_str());
+    CHECK(problems.empty());
+    CHECK(p.items.empty());
+    CHECK(p.mobileBarMedia.empty());
+    CHECK(p.helpUrl.empty());
+    CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403)"));
+    // No help yet: Help is there, disabled, with its reason.
+    shell::ShellInputs in;
+    in.controlState = cs->toValue();
+    const auto ms = shell::menus(in, p, shell::Traits{});
+    const shell::MenuItem* help = shell::findItem(ms, shell::actions::kHelp);
+    CHECK(help != nullptr && !help->enabled && help->reason == shell::kNoHelpYet);
+    const shell::AboutModel a = shell::about(p);
+    CHECK_EQ(a.name, std::string("Calc-U-1403"));
+    CHECK_EQ(a.version, std::string("Version 0.1.0 (test)"));
+    // The Web shows its keys only, Qt every family key.
+    CHECK(c1403::settingsSpec(true).sections.size() > c1403::settingsSpec(false).sections.size());
+}
+
+TEST(app1403_chrome) {
+    const shell::Chrome& c = c1403::chrome1403();
+    const auto problems = shell::checkChrome(c, c1403::chrome1403Names());
+    for (const auto& p : problems) std::fprintf(stderr, "  %s\n", p.c_str());
+    CHECK(problems.empty());
+    CHECK(c.dark.has_value());
+    // The LCD's colours are the generator's palette; the glass is clear.
+    const auto& pal = c1403::faceplate::pc1403hLcd().palette;
+    CHECK(c.light.named(c1403::lcd::kInk) == (shell::Colour{pal.dotOn.r, pal.dotOn.g, pal.dotOn.b, pal.dotOn.a}));
+    CHECK_EQ(c.light.named(c1403::lcd::kGlass).a, 0);
+    // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05).
+    const auto& lay = c1403::faceplate::pc1403hLayout();
+    const int q = shell::keyIndex(lay, "q"), rr = shell::keyIndex(lay, "r");
+    CHECK(q >= 0 && rr >= 0);
+    if (q >= 0 && rr >= 0) {
+        const double pitch = (lay.keys[rr].x - lay.keys[q].x) / 3;
+        CHECK(std::abs(lay.imageWidth * 37.05 / pitch - c.sizes.faceplateUsableWidth) < 1);
+    }
+    CHECK(c.sizes.panelsMinHeight > 0 && c.sizes.panelsMinWidth == 0);
+}
+
+// The hit map has every core key once, and the display is the LCD.
+TEST(app1403_hit_map_is_the_core_keys) {
+    const shell::HitMap m = c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
+    std::set<std::string> keys;
+    for (const auto& [id, rect] : m.keys) CHECK(keys.insert(id.value).second);
+    std::set<std::string> core;
+    for (const std::string& n : c1403::Keyboard1403::names()) core.insert(n);
+    CHECK(keys == core);
+    CHECK(m.display.has_value());
+    CHECK(m.distance == c1403::kFaceplateHitDistance);
+    CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403"}).keys.empty());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == nullptr);
+}
+
+// The LCD layout: one indicator per core indicator, in the generator's
+// boxes; the dots centred where the generator draws them.
+TEST(app1403_lcd_layout_is_the_generators) {
+    const shell::DotMatrixLayout& l = c1403::lcd::pc1403hLcdLayout();
+    const auto& art = c1403::faceplate::pc1403hLayout();
+    const auto& lcd = c1403::faceplate::pc1403hLcd();
+    CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
+    std::set<std::string> names;
+    using S = shell::DotMatrixIndicator::Style;
+    for (const auto& i : l.indicators) {
+        CHECK_EQ(i.names.size(), std::size_t{1});
+        if (i.names.empty()) continue;
+        names.insert(i.names[0]);
+        CHECK(i.fitWidth);
+        CHECK(i.x >= 0 && i.y >= 0 && i.x + i.w <= l.width && i.y + i.h <= l.height);
+        if (i.names[0] == "M") CHECK(i.style == S::Inverted && !i.textColour.empty());
+        else if (i.names[0] == "RUN" || i.names[0] == "BAR1") CHECK(i.style == S::Bar);
+        else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
+    }
+    std::set<std::string> core;
+    for (const auto& ind : c1403::Lcd1403::descriptor().indicators) core.insert(ind.name);
+    CHECK(names == core);
+    // The first dot's centre, in art units, as the generator draws it.
+    const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
+    const double cy = art.lcdRect.y + l.dots.y + 0.5 * l.dots.pitchY;
+    CHECK(std::abs(cx - (lcd.dots.x0 + lcd.dots.dotW / 2)) < 1e-9);
+    CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
+    CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == 6);
+    CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}) == nullptr);
+    const Value v = shell::toValue(l);
+    const Value* inds = v.find("indicators");
+    CHECK(inds && inds->elements() && !inds->elements()->empty() && inds->elements()->front().find("fitWidth"));
+}
+
+TEST(app1403_keyboard_map) {
+    c1403::Typing1403 typing;
+    const calcu::typing::KeyboardMap* map = typing.keyboardMap(calcu::machine::ModelId{"PC-1403H"});
+    CHECK(map != nullptr);
+    if (!map) return;
+    using calcu::typing::NamedKey;
+    const auto keys = [&](NamedKey named, char32_t produced = 0, bool shift = false) {
+        calcu::typing::HostKeyEvent e;
+        e.physical = "k";
+        e.named = named;
+        e.produced = produced;
+        e.mods.shift = shift;
+        std::string out;
+        if (const auto m = map->map(e)) {
+            for (const auto& p : m->presses) out += (out.empty() ? "" : " ") + p.key.value;
+            if (m->held) out += " (held)";
+        }
+        return out;
+    };
+    CHECK_EQ(keys(NamedKey::Return), std::string("enter (held)"));
+    CHECK_EQ(keys(NamedKey::Up), std::string("up (held)"));
+    CHECK_EQ(keys(NamedKey::Backspace), std::string("left (held)"));
+    CHECK_EQ(keys(NamedKey::Escape), std::string("brk (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("cce (held)"));
+    CHECK_EQ(keys(NamedKey::Tab), std::string("basic (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'a'), std::string("a (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'Q'), std::string("q (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'7'), std::string("7 (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'+'), std::string("plus (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'"'), std::string("shift w"));
+    CHECK_EQ(keys(NamedKey::F1), std::string());
+    // A command modifier never types.
+    calcu::typing::HostKeyEvent cmd;
+    cmd.produced = U'a';
+    cmd.mods.macHost = true;
+    cmd.mods.command = true;
+    CHECK(!map->map(cmd));
+    // Every key the map presses is a core key.
+    std::set<std::string> core;
+    for (const std::string& n : c1403::Keyboard1403::names()) core.insert(n);
+    for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right, NamedKey::Backspace,
+                       NamedKey::Delete, NamedKey::Tab, NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
+        for (bool shift : {false, true}) {
+            calcu::typing::HostKeyEvent e;
+            e.named = k;
+            e.mods.shift = shift;
+            if (const auto m = map->map(e))
+                for (const auto& p : m->presses) CHECK(core.count(p.key.value) == 1);
+        }
+}
+
+TEST(app1403_web_part_requests) {
+    SKIP_UNLESS(roms(), kSkip);
+    Rig r;
+    const sessions::ReplyMessage p = r.ask("c1403.shell-product");
+    CHECK(p.done && p.result);
+    if (p.done && p.result) {
+        const Value v = p.result->toValue();
+        CHECK_EQ(text(v.find("product") ? v.find("product")->find("name") : nullptr), std::string("Calc-U-1403"));
+        CHECK(v.find("chrome") != nullptr);
+    }
+    const sessions::ReplyMessage f = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403H"}}));
+    CHECK(f.done && f.result);
+    if (f.done && f.result) {
+        const Value v = f.result->toValue();
+        CHECK_EQ(text(v.find("model")), std::string("PC-1403H"));
+        CHECK(v.find("lcd") != nullptr && v.find("keys") != nullptr);
+    }
+    const sessions::ReplyMessage none = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403"}}));
+    CHECK(!none.done);
+    CHECK_EQ(none.reason, std::string("The PC-1403 has no faceplate here."));
+    CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
+}
+
+// examples/bundle.yaml reads: no startup preset, no examples.
+TEST(app1403_bundle_file_reads) {
+    const calcu::presets::DirectoryPresetBundle bundle("examples");
+    const auto read = calcu::presets::readBundleFile(bundle);
+    const auto* entries = std::get_if<std::vector<calcu::presets::BundleEntry>>(&read);
+    CHECK(entries != nullptr);
+    CHECK(entries && entries->empty());
+}

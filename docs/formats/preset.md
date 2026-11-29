@@ -10,8 +10,8 @@ addressing a resource, errors, the markers [both], [59], [1600],
 
 ## 1. The file
 
-- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a` or
-  `.pc1600`. The suffix doesn't choose the model; `model:` does.
+- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
+  `.pc1403h` or `.pc1403`. The suffix doesn't choose the model; `model:` does.
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
     whole file wherever they stand, and each appears at most once.

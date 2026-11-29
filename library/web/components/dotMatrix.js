@@ -58,6 +58,8 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
   if (!layout) return;
   const L = layout;
   const background = colour(L.background), ink = colour(L.ink);
+  // Cleared first: a glass with some transparency shows the art below it.
+  ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
   if (!display || !display.on) return;
@@ -81,6 +83,28 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
     }
     const size = Math.max(1, Math.floor(fontSize * s.scale));
     ctx.font = `${L.fontWeight} ${size}px ${CALCU_LCD_FONT}`;
+    const textColour = s.textColour ? colour(s.textColour) : background;
+    if (s.fitWidth) {
+      // Scaled across the box's width, centred in it; an inverted one on the box itself.
+      if (s.style === "inverted") {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, 2);
+        else ctx.rect(x, y, w, h);
+        ctx.fill();
+      }
+      const advance = ctx.measureText(text).width;
+      if (advance <= 0) continue;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.scale(w / advance, 1);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = s.style === "inverted" ? textColour : c;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      continue;
+    }
     const centre = s.align === "centre";
     ctx.textAlign = centre ? "center" : "start";
     ctx.textBaseline = s.align === "top" ? "top" : "middle";
@@ -96,7 +120,7 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
       if (ctx.roundRect) ctx.roundRect(bx, top, tw + 4, size + 4, 2);
       else ctx.rect(bx, top, tw + 4, size + 4);
       ctx.fill();
-      ctx.fillStyle = background;
+      ctx.fillStyle = textColour;
     } else {
       ctx.fillStyle = c;
     }

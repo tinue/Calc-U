@@ -1,0 +1,48 @@
+# Third-Party Notices
+
+## Qt6
+
+Calc-U-1403's Qt6 desktop app is built on [Qt6](https://www.qt.io/), (c) The
+Qt Company Ltd and other contributors, through the repository's Qt6 component
+set (`library/qt6/`): the Qt Widgets module and its transitive dependencies
+(QtCore, QtGui, QtDBus, and related platform-integration modules).
+
+Qt6 is used here under the **GNU Lesser General Public License, version 3**
+(LGPLv3) -- see [licenses/LGPL-3.0.txt](licenses/LGPL-3.0.txt), which
+incorporates the [GNU General Public License, version 3](licenses/GPL-3.0.txt)
+by reference. Qt is linked dynamically (as shared frameworks/libraries, not
+statically), and unmodified -- no changes are made to Qt's own source.
+
+Complete corresponding source for the exact Qt6 version used in each release
+is available free of charge from The Qt Company:
+
+- <https://www.qt.io/download-open-source>
+- <https://download.qt.io/official_releases/qt/>
+
+## Web client
+
+The web client bundles [React and ReactDOM](https://react.dev/) 18 (MIT
+license, (c) Meta Platforms, Inc. and affiliates) from the repository's
+`library/web/vendor/`. That folder also holds ReactDOMServer (MIT, tests only)
+and [Babel standalone](https://babeljs.io/) (MIT, (c) Sebastian McKenzie and
+contributors), used only at build time to compile the JSX. The tests use
+[Playwright](https://playwright.dev/) (Apache License 2.0), a development
+dependency that isn't shipped.
+
+## ROM images
+
+The ROM images under `roms/` are third-party copyrighted firmware belonging to
+Sharp Corporation. They are **not** covered by this project's GPLv3 license --
+see the `LICENSE` file (at the repository root, and beside this file in the
+packages) for Calc-U-1403's own code, and treat `roms/` as a separate,
+unlicensed-by-us inclusion. They are not in this repository: `roms/fetch_roms.sh`
+downloads them from the public ROM repository
+[tinue/PC-1403-ROM](https://github.com/tinue/PC-1403-ROM) (`dumps/pc1403h/`),
+the PC-1403H's CPU mask ROM and its four banks, dumped from our own machine
+(`roms/README.md`).
+
+## Fonts of the faceplate
+
+The faceplate art (`faceplate/*.png`) is drawn by `faceplate/build_svg.py`
+with the fonts of `tools/faceplate/fonts/` (see the licenses there); the
+pictures contain no font files.

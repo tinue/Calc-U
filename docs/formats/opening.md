@@ -104,6 +104,7 @@ True when all of these hold, after an optional UTF-8 byte-order mark
 |---|---|---|
 | Calc-U-59 | `.ti59` `.ti58` `.ti58c` | `.magnetcard.yaml` |
 | Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` | `.module.yaml` `.floppy.yaml` `.cassette.yaml` |
+| Calc-U-1403 | `.pc1403h` `.pc1403` | — |
 
 ## 3. File kinds
 

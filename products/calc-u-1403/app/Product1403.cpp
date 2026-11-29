@@ -3,9 +3,11 @@
 #include <string>
 #include <utility>
 
+#include "Board1403/Keyboard1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
 #include "roms/FullSet.hpp"
+#include "settings/WindowPlace.hpp"
 
 namespace c1403 {
 
@@ -28,6 +30,10 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::traceLocation());
     d.keys.push_back(cs::family::appLogLevel());
+    // The GUI's: Load Preset…'s folder, the window's place.
+    d.keys.push_back(cs::family::openFolder(kPresetsFolder));
+    for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
+        d.keys.push_back(std::move(k));
     return d;
 }
 
@@ -93,6 +99,23 @@ calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet* set) {
     return f;
 }
 
+std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+
+calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
+                                             const calcu::settings::Paths& paths, calcu::roms::LookupResult roms) {
+    calcu::parts::LibraryPartsSetup s;
+    s.machines = &data.machines;
+    s.settings = &settings;
+    s.paths = &paths;
+    s.roms = std::move(roms);
+    s.typing = &data.typing;
+    s.presetRules = &data.rules;
+    s.debugger = debuggerSetup();
+    s.productName = "Calc-U-1403";
+    s.presetExtensions = presetExtensions();
+    return s;
+}
+
 const Catalogue& Machines1403::catalogue() const { return c1403::catalogue(); }
 
 MachineBuilder& Machines1403::builder() {
@@ -150,6 +173,44 @@ Typing1403::Typing1403() {
         return std::vector<Press>{Press{KeyId{key}}};
     };
     profile_.enter = KeyId{"enter"};
+}
+
+std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::HostKeyEvent& e) const {
+    using calcu::typing::Mapped;
+    using calcu::typing::NamedKey;
+    using calcu::typing::Press;
+    const auto held = [](const char* key) { return Mapped{{Press{KeyId{key}}}, true}; };
+    const auto shifted = [](const char* key) { return Mapped{{Press{KeyId{"shift"}}, Press{KeyId{key}}}, false}; };
+    // Command or Control on a Mac; Control, Alt or the Windows key elsewhere,
+    // but Control+Alt (AltGr).
+    const auto& mods = e.mods;
+    if (mods.macHost) {
+        if (mods.command || mods.control) return std::nullopt;
+    } else {
+        if (mods.meta) return std::nullopt;
+        if (mods.control != mods.alt) return std::nullopt;
+    }
+    switch (e.named) {
+    case NamedKey::Return:
+    case NamedKey::Enter: return held("enter");
+    case NamedKey::Up: return held("up");
+    case NamedKey::Down: return held("down");
+    case NamedKey::Left:
+    case NamedKey::Backspace: return held("left");
+    case NamedKey::Right: return held("right");
+    case NamedKey::Delete: return mods.shift ? shifted("cce") : held("cce");
+    case NamedKey::Tab: return held("basic");
+    case NamedKey::End: return held("sml");
+    case NamedKey::PageUp: return mods.shift ? held("def") : shifted("left");
+    case NamedKey::PageDown: return shifted("right");
+    case NamedKey::Escape: return held(Keyboard1403::kBrk);
+    default: break;
+    }
+    if (e.produced == 0 || !profile_->charKeys) return std::nullopt;
+    std::optional<std::vector<Press>> presses = profile_->charKeys(e.produced, nullptr);
+    if (!presses || presses->empty()) return std::nullopt;
+    if (presses->size() == 1) return Mapped{std::move(*presses), true};
+    return Mapped{std::move(*presses), false};
 }
 
 calcu::debugger::DebuggerSetup debuggerSetup() {

@@ -9,7 +9,7 @@ listed in `MODELS`.
 |---|---|
 | `pc1401.png` … `pc1421.png` | the faceplates, next to the generator |
 | `frontends/qt6/resources/faceplates/pc1403h.png` | the PC-1403H faceplate the frontends (Qt and Web) take |
-| `app/Faceplate1403Layout.cpp` | the PC-1403H's layout table (`keys.py`): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the status segment boxes by the core's indicator names, the power switch (art only), the lit-LCD palette |
+| `app/Faceplate1403Layout.cpp` | the PC-1403H's layout table (`keys.py`): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the status segment boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the power switch (art only), the lit-LCD palette |
 
 `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1403FaceplateKeys`) compares

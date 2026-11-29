@@ -2,8 +2,9 @@ cmake_minimum_required(VERSION 3.21)
 
 # Calc-U-1403 in the repository's root CMake project (option
 # CALCU_PRODUCT_1403, off by default while the product has no frontend):
-# the SC61860 core, the app/ layer the harness uses, the product entry of
-# the harness `calcu` and the C++ test suite (CTest, with CALCU_TESTS).
+# the SC61860 core and the app/ layer (also in an Emscripten or iOS tree),
+# the product entry of the harness `calcu` and the C++ test suite (CTest,
+# with CALCU_TESTS).
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   message(FATAL_ERROR "products/calc-u-1403 is part of the root CMake project: "
@@ -11,6 +12,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 project(Calc-U-1403 LANGUAGES CXX)
+
+# The product's version (release.yaml's `cmake` preset reads it).
+set(APP_VERSION "0.1.0")
 
 set(CORE_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/core)
 set(SHARED_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/app)
@@ -23,7 +27,7 @@ target_link_libraries(calcu1403_core PRIVATE calcu_warnings)
 target_link_libraries(calcu1403_core PUBLIC calcu_library)
 calcu_debug_o1(calcu1403_core)
 
-# ---- calcu1403_shared: app/ without the harness entry
+# ---- calcu1403_shared: app/ without the harness entry: what every host builds on
 file(GLOB SHARED_SOURCES CONFIGURE_DEPENDS ${SHARED_ROOT}/*.cpp)
 list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/HarnessProduct.cpp)
 add_library(calcu1403_shared STATIC ${SHARED_SOURCES})
@@ -39,7 +43,8 @@ endif()
 add_library(calcu1403_harness STATIC ${SHARED_ROOT}/HarnessProduct.cpp)
 target_link_libraries(calcu1403_harness PUBLIC calcu1403_shared)
 target_link_libraries(calcu1403_harness PRIVATE calcu_warnings)
-target_compile_definitions(calcu1403_harness PRIVATE "CALCU1403_ROM_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/roms\"")
+target_compile_definitions(calcu1403_harness PRIVATE "CALCU1403_ROM_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/roms\""
+                                                     "CALCU1403_VERSION=\"${APP_VERSION}\"")
 calcu_harness_add_product(calcu1403_harness c1403::makeHarnessProduct)
 
 # -----------------------------------------------------------------------------
@@ -51,11 +56,13 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
-  # No product source looks for a ROM file outside the lookup (lookUpRoms)
-  # and the catalogue.
-  calcu_add_test(CalcU1403NoOwnRomLookup frequent
-                 COMMAND sh ${CALCU_LIBRARY_DIR}/roms/tests/check_no_own_rom_lookup.sh .
-                         app/Product1403.cpp app/Product1403.hpp core/Machine/Catalogue1403.cpp)
+  # The library's source checks (calcu_product_source_checks): the ROM
+  # lookup's allowed files are the product's lookUpRoms() and the
+  # catalogue's ROM entries; no session class of the product's own (app/,
+  # and frontends/ where they are); no platform store for a setting in
+  # frontends/.
+  calcu_product_source_checks(PREFIX CalcU1403
+                              ROM_ALLOW app/Product1403.cpp app/Product1403.hpp core/Machine/Catalogue1403.cpp)
   if(Python3_FOUND)
     # The checked-in cycle table matches PC-1403-Ref's opcode CSV (skipped without it).
     calcu_add_test(CalcU1403OpcodeTable frequent
