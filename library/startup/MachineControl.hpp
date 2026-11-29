@@ -86,7 +86,8 @@ public:
     std::vector<std::string> missingFiles(const machine::ModelId&,
                                           const std::optional<machine::VariantId>& = std::nullopt) const;
     // "The PC-1403 has no faceplate here." for a model the host
-    // does not draw, else "The PC-1403 cannot run: A.bin is missing.";
+    // does not draw, else "The PC-1403 cannot run: A.bin is missing." ("… is
+    // missing or bad." when a file of them is there but bad);
     // std::nullopt when it can run (std::nullopt variant: the model in any
     // variant).
     std::optional<std::string> cannotRun(const machine::ModelId&,

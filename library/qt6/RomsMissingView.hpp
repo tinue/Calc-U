@@ -2,7 +2,8 @@
 #include <QLabel>
 
 // In place of the faceplate when the product could not start: the text of
-// the `roms-missing` topic, selectable, wrapped. Object name `roms-missing`.
+// the `roms-missing` topic, selectable, wrapped, its lines left-aligned.
+// Object name `roms-missing`.
 
 namespace calcu::qt6 {
 

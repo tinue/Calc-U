@@ -156,7 +156,7 @@ public:
         }
         std::optional<roms::RomsMissing> missing;
         if (o.roms && !o.roms->missing.files.empty()) missing = o.roms->missing;
-        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader, std::move(missing)});
+        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader, std::move(missing), "Test-Product"});
         sessions::AppSessionSetup s;
         s.appLog = &appLog;
         s.clock = clock.fn();

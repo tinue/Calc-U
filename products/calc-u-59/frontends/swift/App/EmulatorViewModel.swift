@@ -242,7 +242,7 @@ class EmulatorViewModel {
         case .failure(let missing):
             romSet = nil
             romsMissingText = missing.text
-            TIAppLog.write("Calc-U-59 cannot start: \(missing.text)", level: .error)
+            TIAppLog.write(missing.text, level: .error)
             return
         }
         Task { await self.start() }

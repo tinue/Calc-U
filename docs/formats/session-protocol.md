@@ -592,26 +592,31 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   warn, with the preset it names. What can run depends on the product's
   ROM policy (below) and on the host: a GUI runs only the models it has a
   faceplate for, the harness every model. When no model can run, `start` is refused with the
-  roms-missing text and the app log has `Cannot start: <the roms-missing
-  text>` at error. When some models cannot run, `start` takes the
-  startup model among those that can (the first of `[startup] model`,
-  `last-model` and the fallback model that can run, else the first model
-  in catalogue order that can; the settings are not changed: its machine
-  does not write `[startup] last-model`, the next machine does), the notice
-  says `The <model> cannot run: <files> is missing. The <other> starts.`
-  (`The <model> has no faceplate here. The <other> starts.`; or
-  names the models that cannot run), and with files missing or bad the
-  app log has `ROM files missing or bad: <files>; they keep the <models>
-  from running. The <model> starts.` at warn. A `model` named in `start`
-  that cannot run gives the notice `<why>. The startup model, the
-  <model>, starts.`
+  roms-missing text and the app log has that text at error. When some
+  models cannot run, `start` takes the startup model among those that
+  can (the first of `[startup] model`, `last-model` and the fallback
+  model that can run, else the first model in catalogue order that can;
+  the settings are not changed: its machine does not write `[startup]
+  last-model`, the next machine does). Every notice of a model that
+  cannot run says why, then which model starts: `<why> The <other>
+  starts.`, where `<why>` is the refusal of `model` below (`The <model>
+  has no faceplate here.`, `The <model> cannot run: <files> is
+  missing.`). The same notice names the model of `[startup] model`, a
+  `model` named in `start`, or, when the startup model runs, each model
+  the host draws that cannot run (`<why> <why> The <model> starts.`).
+  With files missing or bad that keep no model the host draws from
+  running, the notice is `<files> is missing or bad; every model can
+  run.` (`<a> and <b> are …`). With files missing or bad the app log has
+  `ROM files missing or bad: <files>; they keep the <models> from
+  running. The <model> starts.` (or `; every model can run`) at warn.
 - `model` and `variant` take a name in any case; the same one again is
   done at once. Refused: `There is no model "<name>".`, `The <model> has
   no variant "<name>".`, and before any build for a model or variant
   that cannot run: `The <model> has no faceplate here.` for a
   model the host does not draw, else `The <model> cannot run: <file> is
   missing.` (`The <model> (variant <v>) cannot run: <a> and <b> are
-  missing.`). A preset (also a startup preset) whose model, variant or
+  missing.`; `… is missing or bad.` when one of the files is there but
+  bad). A preset (also a startup preset) whose model, variant or
   peripheral cannot run is not built: its build is refused with that
   sentence (`The <peripheral> cannot be used: <files> … missing.`).
 - `attach`: `place` is a place path with `/`; the same peripheral and
@@ -623,41 +628,47 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 - Every operation ends at key readiness.
 
 **`roms-missing`** is set only when a file of the full set of ROM files
-is missing or bad; the frontends show it while nothing has started. The
-product's ROM policy says what can run then. **All or nothing**
-(Calc-U-59, Calc-U-1600): no machine is built and `start` is refused
-with the text:
+is missing or bad; the frontends show it while nothing has started, its
+lines left-aligned as they are, indents kept. `<product>` is the
+product's name (the harness, the GUIs); the text names only the models
+the host draws. The product's ROM policy says what can run then. **All
+or nothing** (Calc-U-59, Calc-U-1600): no machine is built and `start`
+is refused with the text:
 
 ```
-<n> ROM files are missing or bad:          (or: 1 ROM file is missing or bad:)
+<product> cannot start: <n> ROM files are missing or bad:          (or: 1 ROM file is missing or bad:)
   <file>: <problem>[ (<detail>)][; needed by <who>[ (variant <v>)], …]
 Looked in: <where>
 The full set of ROM files is needed; no machine starts without it. In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
 ```
 
 **Per model** (Calc-U-1403): a model, variant or peripheral runs when
-every file it needs is good. When no model runs, `start` is refused
-with the text:
+every file it needs is good. The text groups who needs which files: the
+models the host draws that cannot run (each variant on its own), then
+the peripherals short of files; those that need the same files are one
+group (`The <a> and the <b> need:`). When no model runs, `start` is
+refused with the text:
 
 ```
-<the lines of the files and Looked in: as above>
-A model starts once its own ROM files are there; no model has them all:
-  <model>[ (variant <v>)] lacks <file>, <file> and <file>
+<product> cannot start: no model has all its ROM files.
+
+The <model>[ (variant <v>)] needs:
+  <file>  <problem>[ (<detail>)]
   …
-In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
+
+The <model> and the <model> need:
+  …
+
+Looked in: <where>
+In a local build, run the product's roms/fetch_roms.sh
+to fetch them, then build again.
 ```
 
-When some run, the start goes on (above) and the topic holds:
-
-```
-<the lines of the files and Looked in: as above>
-A model starts once its own ROM files are there. The <model> and <model> can run; these cannot:
-  <model>[ (variant <v>)] lacks <file>
-In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
-```
-
-(with every model running but a peripheral short of files: `The <models>
-can run; what needs the files above cannot be used.`).
+When some run, the start goes on (above) and the topic holds the same
+text with the first line `Some ROM files are missing or bad; the <model>
+and the <model> can run.` (`…; every model can run.` when only
+peripherals are short of files). A file a product's check names that no
+one is known to need is in a last group, `Also missing or bad:`.
 
 | Problem | Text |
 |---|---|

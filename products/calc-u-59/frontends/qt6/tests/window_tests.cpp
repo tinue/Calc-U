@@ -613,6 +613,8 @@ TEST(roms_missing_in_window) {
         CHECK(checkList("menus", menuTitles(f.w().menuBar()), {"File", "Help"}));
         auto* label = qobject_cast<QLabel*>(missing);
         CHECK(label && label->text().contains(QStringLiteral("TMC0583.txt")));
+        CHECK(label && label->text().startsWith(QStringLiteral("Calc-U-59 cannot start: 1 ROM file is missing or bad:\n  ")));
+        CHECK(label && (label->alignment() & Qt::AlignLeft));
         f.action("about")->trigger();
         f.run(50);
         CHECK(f.find<QDialog>(names::kAboutDialog) && f.find<QDialog>(names::kAboutDialog)->isVisible());

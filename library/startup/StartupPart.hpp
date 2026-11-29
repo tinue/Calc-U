@@ -53,6 +53,9 @@ struct StartupSetup {
     // refused with it; else the start takes a model that can run, with a
     // notice and an app log warning that name what cannot.
     std::optional<roms::RomsMissing> romsMissing;
+    // The product the text of `roms-missing` names ("Calc-U-1403 cannot
+    // start: …"); it names only the models the host draws.
+    std::string productName;
 };
 
 // The topic `roms-missing` {text}, set only when files are missing or bad
@@ -61,7 +64,7 @@ inline const sessions::TopicName kRomsMissingTopic{"roms-missing"};
 struct RomsMissingState final : sessions::PayloadOf<RomsMissingState> {
     static constexpr sessions::PayloadKind kKind{"roms-missing"};
     roms::RomsMissing missing;
-    std::string text;   // roms::describe(missing)
+    std::string text;   // roms::describe(missing) for the product and the models the host draws
     bool same(const RomsMissingState& o) const { return text == o.text; }
     sessions::Value toValue() const override { return sessions::Value::object({{"text", text}}); }
 };
@@ -87,6 +90,9 @@ private:
     sessions::Task<sessions::OperationResult> restart(sessions::OperationContext&, Restart);
     sessions::Task<sessions::OperationResult> builtInDefault(sessions::OperationContext&, machine::ModelId,
                                                              BuildOrigin);
+
+    // The ROM text for this product and the models the host draws.
+    roms::TextFor romsText() const;
 
     StartupSetup setup_;
     bool started_ = false;

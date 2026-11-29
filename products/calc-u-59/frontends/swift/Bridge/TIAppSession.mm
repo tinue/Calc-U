@@ -377,7 +377,7 @@ void systemLogMirror(calcu::applog::AppLogLevel l, const std::string& line) {
     const LeavingOut without(bundle, leavingOut ? cpp(leavingOut) : std::string());
     auto r = cu59::lookUpRoms(leavingOut ? static_cast<const calcu::roms::Bundle&>(without) : bundle);
     if (!r.ok()) {
-        if (missing) *missing = ns("Calc-U-59 cannot start.\n\n" + calcu::roms::describe(r.missing));
+        if (missing) *missing = ns(calcu::roms::describe(r.missing, {"Calc-U-59", {}}));
         return nil;
     }
     TIRomSet* set = [[TIRomSet alloc] init];

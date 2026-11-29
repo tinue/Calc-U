@@ -283,7 +283,7 @@ TEST(drop_preset_onto_the_window) {
 // ── ROMs missing ────────────────────────────────────────────────────────
 
 // An empty ROM folder: the ROM view in place of the calculator names the
-// five files; the app runs on.
+// PC-1403H and its five files; the app runs on.
 TEST(roms_missing_in_window) {
     SKIP_UNLESS(romsMissingRun(), "run by CalcU1403QtTests.romsMissing");
     Fixture f("PC-1403H", /*started=*/false);
@@ -298,6 +298,11 @@ TEST(roms_missing_in_window) {
     for (const char* file : {"PC1403-INTROM.bin", "PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin",
                              "PC1403-BANK0B.bin"})
         CHECK(label->text().contains(QString::fromLatin1(file)));
+    // Only the model the window draws, its lines left-aligned.
+    CHECK(label->text().startsWith(QStringLiteral("Calc-U-1403 cannot start: no model has all its ROM files.\n\n"
+                                                  "The PC-1403H needs:\n  PC1403-INTROM.bin  missing\n")));
+    CHECK(!label->text().contains(QStringLiteral("PC-1403 ")));
+    CHECK(label->alignment() & Qt::AlignLeft);
     if (const char* dir = std::getenv("CALCU1403_QT_SHOTS")) {
         QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.txt")));
         if (out.open(QIODevice::WriteOnly)) out.write(label->text().toUtf8());

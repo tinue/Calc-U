@@ -181,7 +181,7 @@ std::unique_ptr<Server> Server::start(HarnessProduct& product, const RunOptions&
     // a model that can run, no start (StartupPart warns of a partial set).
     const roms::LookupResult roms = product.prepare(*s->setup_);
     if (!roms.ok()) {
-        *error = roms::describe(roms.missing);
+        *error = roms::describe(roms.missing, {std::string(product.name()), {}});
         return nullptr;
     }
     s->state_ = std::make_unique<MachineStatePart>(std::string(product.name()), std::string(product.version()));

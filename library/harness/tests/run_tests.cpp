@@ -252,8 +252,8 @@ TEST(nothing_runs_per_model_ends_at_start_naming_files) {
     std::string error;
     auto s = Server::start(p, {}, &error);
     CHECK(s == nullptr);
-    CHECK(error.find("no model has them all") != std::string::npos);
-    CHECK(error.find("test-dot (variant V1) lacks test-dot-v1.rom") != std::string::npos);
+    CHECK(error.find("Calc-U-Test cannot start: no model has all its ROM files.\n") == 0);
+    CHECK(error.find("The test-dot (variant V1) needs:\n  test-dot-v1.rom  missing\n") != std::string::npos);
 }
 
 // ── The clock ───────────────────────────────────────────────────────────
