@@ -1,0 +1,23 @@
+# Calc-U-1403 app layer
+
+`app/` is everything above the core that is not drawing (namespace
+`c1403`). Every host builds on the library's parts (`parts::LibraryParts`)
+with the product's data, `librarySetup` in `app/Product1403`: the harness
+(`app/HarnessProduct`, emulated time) and a GUI (`app/AppPart1403`).
+
+| File | What it is |
+|---|---|
+| `Product1403` | The machines, typing (the profile and the host keyboard map `KeyboardMap1403`), the settings declaration (the family's keys, Load Preset…'s folder, the window's place), the ROM lookup by model, the display font, the trace recorder, the debugger, the preset suffixes `.pc1403h` `.pc1403`, `ProductData1403` and `librarySetup` |
+| `AppPart1403` | A GUI's app layer: the library's parts on `librarySetup`, paced hosting, the models the GUI draws (`hostDraws`: those with a faceplate, the PC-1403H; the PC-1403 is left out of the model list, the start and `model`, which refuses it with "The PC-1403 has no faceplate here."), the bundle of `examples/`, the Web's upload folder and file cache; `make1403Session` builds the app session over `shell::makeHostSession` |
+| `ShellProduct1403` | The family shell's data: no media, no product items, no help address (Help is shown disabled with the library's `kNoHelpYet`), the About texts, the presets' filter and uploads, the settings dialog (`familySections`), the faceplate of a model (`faceplateLayout`), its hit map, the Web's faceplate map |
+| `Chrome1403` | The GUIs' look and layout values: light in the case's colours, dark in the bezel's, the LCD's from the generator's lit-LCD palette; the view rule's panels' row below the faceplate (200) and `faceplateUsableWidth` (634, the letter-key pitch at which Calc-U-1600's faceplate is still used) |
+| `Faceplate1403Layout` | The PC-1403H faceplate table, written by `faceplate/keys.py`: the image, the LCD and the keys as the library's `shell::FaceplateLayout`, the dot grid, the segments with their captions and font, the power switch (art only), the palette |
+| `LcdLayout1403` | The LCD as the library's `shell::DotMatrixLayout`, in the units of the LCD rectangle: the dots centred where the generator draws them, a segment per core indicator (its caption stretched across its box, M inverted, the mode bars as bars), the glass clear so that the art's shows |
+| `WebPart1403` | The Web page's requests |
+
+## The Web page's requests
+
+| Request | Reply |
+|---|---|
+| `c1403.shell-product` | `{product, chrome}`: the library's forms of `shellProduct()` and `chrome1403()` |
+| `c1403.faceplate-map {model}` | the library's `shell::faceplateValue` of the model's faceplate and LCD; refused for a model without a faceplate ("The PC-1403 has no faceplate here.") and for a name that is no model |

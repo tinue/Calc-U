@@ -3,8 +3,9 @@
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
-for the PC-1403H and the PC-1403 and its harness entry (`CALCU_PRODUCT_1403`, off by default),
-no frontend yet. Each product is released separately, with its own version and tags; all of them
+for the PC-1403H and the PC-1403, its app layer for a GUI (the PC-1403H, the
+one with a faceplate) and its harness entry (`CALCU_PRODUCT_1403`, off by
+default), no frontend yet. Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
@@ -116,24 +117,25 @@ pointer, About's page and display rows).
   place gets a submenu in File (so in More): its entries, then Name & Save….
 - A place picker's empty entry names its place ("No printer").
 - Every calculator has its natural orientation, its faceplate's
-  (Calc-U-59 portrait, Calc-U-1600 landscape). A window in it always shows
+  (Calc-U-59 portrait, Calc-U-1600 and Calc-U-1403 landscape). A window in it always shows
   the whole faceplate; no other rule takes it away. The panels get only the
   room left over. The other orientation has its own rule per product:
-  Calc-U-1600 upright keeps the faceplate where it is wide enough to use
-  (the chrome's `faceplateUsableWidth`, a tablet), else the panels alone
-  (a phone); Calc-U-59 turned keeps the faceplate with the panels beside it.
+  Calc-U-1600 and Calc-U-1403 upright keep the faceplate where it is wide
+  enough to use (the chrome's `faceplateUsableWidth`, a tablet), else the
+  panels alone (a phone); Calc-U-59 turned keeps the faceplate with the panels beside it.
 - One view rule for every GUI, `shell::view` (`library/shell/View`, in
   JS `calcuShellView`): the faceplate as large as the window allows; the
   room left beside or below it picks the view (panels next to it or
   underneath) when it takes the panels' minimum (the chrome's
   `panelsMinWidth`/`panelsMinHeight`), else the product's fallback
-  (Calc-U-59: its pages; Calc-U-1600: the calculator alone, or the panels
+  (Calc-U-59: its pages; Calc-U-1600 and Calc-U-1403: the calculator alone, or the panels
   alone by the rule of the other orientation, without the bar: the bar
   goes with the faceplate). Desktop follows its window's
   size, mobile its rotation; where an app can lock its orientation it is
-  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 is not.
+  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 and
+  Calc-U-1403 are not.
 - Look and layout values live in the product's chrome (`app/TIChrome`,
-  `app/SharpChrome`, the library's `shell/Chrome`), read by every GUI: Qt
+  `app/SharpChrome`, `app/Chrome1403`, the library's `shell/Chrome`), read by every GUI: Qt
   builds its stylesheets of it, Swift reads it through the bridge, the Web
   gets it with the shell-product answer as CSS custom properties. Panels
   side by side share the header height, the button-bar height and the

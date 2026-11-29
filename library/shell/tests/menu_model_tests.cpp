@@ -74,9 +74,12 @@ TEST(item_without_function_and_empty_menu_left_out) {
     CHECK(findItem(ms, "cold-boot") == nullptr);
     CHECK(findItem(ms, "reset") != nullptr);
     CHECK_EQ(join(ids(findMenu(ms, "file")->items)), std::string("load-preset - settings quit"));
-    // A product without a help address: no Help item, About stays.
+    // A product without a help address: the Help item disabled, with its reason; About stays.
     p.helpUrl.clear();
-    CHECK_EQ(join(ids(findMenu(menus(in, p, kQt), "help")->items)), std::string("show-app-log about"));
+    const auto noHelp = menus(in, p, kQt);
+    CHECK_EQ(join(ids(findMenu(noHelp, "help")->items)), std::string("help show-app-log about"));
+    const MenuItem* help = findItem(noHelp, actions::kHelp);
+    CHECK(help != nullptr && !help->enabled && help->reason == kNoHelpYet);
 }
 
 TEST(model_menu_marks_running_and_sends_model) {

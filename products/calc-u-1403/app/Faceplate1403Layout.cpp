@@ -8,7 +8,10 @@ namespace c1403::faceplate {
 
 namespace {
 
-constexpr Rect kKeys[] = {
+using calcu::shell::FaceplateLayout;
+using calcu::shell::KeyRect;
+
+constexpr KeyRect kKeys[] = {
     {"cal", 114, 557, 112, 75},
     {"basic", 265, 557, 112, 75},
     {"brk", 415, 557, 112, 75},
@@ -88,29 +91,29 @@ constexpr Rect kKeys[] = {
     {"eq", 2341, 940, 140, 105},
 };
 
-constexpr Rect kSegments[] = {
-    {"BUSY", 497.685, 212, 62.56, 20},
-    {"DEF", 566.11, 212, 48.875, 20},
-    {"SHIFT", 679.5, 212, 62.56, 20},
-    {"HYP", 747.925, 212, 52.785, 20},
-    {"KANA", 914.1, 212, 31.28, 20},
-    {"SMALL", 955.155, 212, 29.325, 20},
-    {"SML", 992.3, 212, 54.74, 20},
-    {"DE", 1054.86, 212, 26.315, 20},
-    {"G", 1081.17, 212, 14.74, 20},
-    {"RAD", 1097.87, 212, 54.74, 20},
-    {"(", 1250.36, 212, 10.948, 20},
-    {")", 1274.6, 212, 10.948, 20},
-    {"M", 1303.14, 212, 18.768, 20},
-    {"E", 1326.61, 212, 15.64, 20},
-    {"BAR1", 497, 355, 20, 7},
-    {"CAL", 573, 355, 20, 7},
-    {"RUN", 637, 355, 20, 7},
-    {"PRO", 702, 355, 20, 7},
-    {"BAR5", 766, 355, 20, 7},
-    {"MATRIX", 1178, 355, 20, 7},
-    {"STAT", 1240, 355, 20, 7},
-    {"PRINT", 1302, 355, 20, 7},
+constexpr Segment kSegments[] = {
+    {"BUSY", "BUSY", 497.685, 212, 62.56, 20},
+    {"DEF", "DEF", 566.11, 212, 48.875, 20},
+    {"SHIFT", "SHIFT", 679.5, 212, 62.56, 20},
+    {"HYP", "HYP", 747.925, 212, 52.785, 20},
+    {"KANA", "\u30ab\u30ca", 914.1, 212, 31.28, 20},
+    {"SMALL", "\u5c0f", 955.155, 212, 29.325, 20},
+    {"SML", "SML", 992.3, 212, 54.74, 20},
+    {"DE", "DE", 1054.86, 212, 26.315, 20},
+    {"G", "G", 1081.17, 212, 14.74, 20},
+    {"RAD", "RAD", 1097.87, 212, 54.74, 20},
+    {"(", "(", 1250.36, 212, 10.948, 20},
+    {")", ")", 1274.6, 212, 10.948, 20},
+    {"M", "M", 1303.14, 212, 18.768, 20},
+    {"E", "E", 1326.61, 212, 15.64, 20},
+    {"BAR1", "", 497, 355, 20, 7},
+    {"CAL", "", 573, 355, 20, 7},
+    {"RUN", "", 637, 355, 20, 7},
+    {"PRO", "", 702, 355, 20, 7},
+    {"BAR5", "", 766, 355, 20, 7},
+    {"MATRIX", "", 1178, 355, 20, 7},
+    {"STAT", "", 1240, 355, 20, 7},
+    {"PRINT", "", 1302, 355, 20, 7},
 };
 
 constexpr GradientStop kBackground[] = {
@@ -121,23 +124,30 @@ constexpr GradientStop kBackground[] = {
 
 constexpr const char* kInverted[] = {"M"};
 
-constexpr Layout kLayout{
+constexpr FaceplateLayout kLayout{
     2576,
     1150,
     {"lcd", 488, 195, 878, 187},
     kKeys,
     std::size(kKeys),
+};
+
+constexpr Lcd kLcd{
     DotGrid{492, 255, 6.08, 10.75, 5, 9.3, 24, 5, 7, 6},
     kSegments,
     std::size(kSegments),
-    {"power", 113, 246, 88, 96},
+    SegmentFont{24.5, 700, true},
     LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x00, 0x00, 0x00, 3},
                {0x1d, 0x22, 0x18, 235}, {0xbc, 0xc3, 0x7e, 255},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
 };
 
+constexpr KeyRect kPowerSwitch{"power", 113, 246, 88, 96};
+
 } // namespace
 
-const Layout& pc1403hLayout() { return kLayout; }
+const FaceplateLayout& pc1403hLayout() { return kLayout; }
+const Lcd& pc1403hLcd() { return kLcd; }
+const KeyRect& pc1403hPowerSwitch() { return kPowerSwitch; }
 
 } // namespace c1403::faceplate

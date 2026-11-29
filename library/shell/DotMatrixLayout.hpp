@@ -33,7 +33,10 @@ struct DotGrid {
 // x, at the box's top (Top) or its middle (Middle), or centred in the box
 // (Centre). How: Text in `colour`; Inverted the text in the background
 // colour on a rounded box of `colour`; Dot a filled circle as high as the
-// box at its top-left; Bar the box filled.
+// box at its top-left; Bar the box filled. With `fitWidth` the text is
+// drawn scaled across the box's width, centred in it (a caption printed to
+// the width of its segment, as SVG's textLength), and an Inverted one's
+// rounded box is the indicator's box.
 struct DotMatrixIndicator {
     enum class Kind { Flag, Join, First, Always };
     enum class Style { Text, Inverted, Dot, Bar };
@@ -46,6 +49,8 @@ struct DotMatrixIndicator {
     double scale = 1.0;   // of the layout's font size
     Style style = Style::Text;
     std::string colour;   // empty: the layout's ink
+    bool fitWidth = false;
+    std::string textColour;   // Inverted: the text's colour name; empty: the layout's background
 };
 
 struct DotMatrixLayout {
@@ -71,7 +76,7 @@ std::vector<LitIndicator> litIndicators(const DotMatrixLayout&, const machine::D
 // pitchX, pitchY, dotW, dotH, dotFill, cellColumns, cellStride}, fontSize,
 // fontWeight, indicators: [{kind: "flag" | "join" | "first" | "always",
 // names, caption, x, y, w, h, align: "top" | "middle" | "centre", scale,
-// style: "text" | "inverted" | "dot" | "bar", colour}]}.
+// style: "text" | "inverted" | "dot" | "bar", colour, fitWidth, textColour}]}.
 sessions::Value toValue(const DotMatrixLayout&);
 
 } // namespace calcu::shell

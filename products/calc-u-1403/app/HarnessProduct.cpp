@@ -35,17 +35,9 @@ public:
         parts_.reset();
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
-        font_ = displayFont(roms.set.get());
-        parts::LibraryPartsSetup s;
-        s.machines = &machines_;
-        s.settings = &r.settings();
-        s.paths = &r.paths();
-        s.roms = roms;
+        data_.font = displayFont(roms.set.get());
+        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms);
         s.hosting = sessions::Hosting::VirtualTime;
-        s.typing = &typing_;
-        s.presetRules = &rules_;
-        s.debugger = debuggerSetup();
-        s.productName = "Calc-U-1403";
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
     }
@@ -56,16 +48,13 @@ public:
     harness::DisplayText readDisplay(const machine::DisplayOutput& o, const machine::MachineDescriptor& d) override {
         const auto* f = std::get_if<machine::DotMatrixFrame>(&o.frame);
         if (!f) return {};
-        harness::DisplayText t = harness::readDotMatrix(*f, font_, o.indicators, d.display.indicators);
+        harness::DisplayText t = harness::readDotMatrix(*f, data_.font, o.indicators, d.display.indicators);
         t.on = o.on;
         return t;
     }
 
 private:
-    Machines1403 machines_;
-    Typing1403 typing_;
-    harness::GlyphFont font_;
-    PresetRules1403 rules_{font_};   // reads font_ as prepare() sets it
+    ProductData1403 data_;   // its preset rules read the font as prepare() sets it
     std::unique_ptr<parts::LibraryParts> parts_;
 };
 

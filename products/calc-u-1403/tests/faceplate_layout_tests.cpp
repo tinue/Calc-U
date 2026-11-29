@@ -1,6 +1,7 @@
 // The PC-1403H faceplate table (app/Faceplate1403Layout) speaks the core's
 // vocabulary: its keys are Keyboard1403's, its segment boxes Lcd1403's
-// indicators, its dot grid the LCD's geometry.
+// indicators (each top-row one with a caption, a mode bar without), its dot
+// grid the LCD's geometry.
 
 #include <set>
 #include <string>
@@ -12,10 +13,11 @@
 #include "TestHarness.hpp"
 
 using c1403::faceplate::pc1403hLayout;
+using c1403::faceplate::pc1403hLcd;
 
 namespace {
 
-bool inside(const c1403::faceplate::Rect& r, double w, double h) {
+template <class R> bool inside(const R& r, double w, double h) {
     return r.x >= 0 && r.y >= 0 && r.w > 0 && r.h > 0 && r.x + r.w <= w && r.y + r.h <= h;
 }
 
@@ -37,18 +39,21 @@ TEST(faceplate1403_keys_are_the_core_keys) {
     for (const std::string& n : rects)
         if (!core.count(n)) CHECK_EQ(n, std::string("a core key id"));
     // The power switch is art, not a key.
-    CHECK(!rects.count(lay.powerSwitch.name));
-    CHECK(!core.count(lay.powerSwitch.name));
-    CHECK(inside(lay.powerSwitch, lay.imageWidth, lay.imageHeight));
+    const auto& power = c1403::faceplate::pc1403hPowerSwitch();
+    CHECK(!rects.count(power.name));
+    CHECK(!core.count(power.name));
+    CHECK(inside(power, lay.imageWidth, lay.imageHeight));
 }
 
 TEST(faceplate1403_segments_are_the_core_indicators) {
     const auto& lay = pc1403hLayout();
+    const auto& lcd = pc1403hLcd();
     std::set<std::string> boxes;
-    for (std::size_t i = 0; i < lay.segmentCount; ++i) {
-        const auto& s = lay.segments[i];
+    for (std::size_t i = 0; i < lcd.segmentCount; ++i) {
+        const auto& s = lcd.segments[i];
         CHECK(boxes.insert(s.name).second);
         CHECK(inside(s, lay.imageWidth, lay.imageHeight));
+        CHECK(std::string(s.caption).empty() == (s.h < 10));   // the bars are 7 high, the captions' boxes 20
     }
     std::set<std::string> core;
     for (const auto& ind : c1403::Lcd1403::descriptor().indicators) core.insert(ind.name);
@@ -56,7 +61,7 @@ TEST(faceplate1403_segments_are_the_core_indicators) {
         if (!boxes.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
     for (const std::string& n : boxes)
         if (!core.count(n)) CHECK_EQ(n, std::string("a core indicator name"));
-    for (std::size_t i = 0; i < lay.palette.invertedCount; ++i) CHECK(boxes.count(lay.palette.inverted[i]));
+    for (std::size_t i = 0; i < lcd.palette.invertedCount; ++i) CHECK(boxes.count(lcd.palette.inverted[i]));
 }
 
 TEST(faceplate1403_dot_grid_is_the_lcd) {
@@ -65,12 +70,12 @@ TEST(faceplate1403_dot_grid_is_the_lcd) {
     const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);
     CHECK(g != nullptr);
     if (!g || !g->cells) return;
-    CHECK_EQ(lay.dots.cells, g->cells->columns * g->cells->rows);
-    CHECK_EQ(lay.dots.cellColumns, g->cells->cellWidth);
-    CHECK_EQ(lay.dots.cellRows, g->cells->cellHeight);
-    CHECK(lay.dots.cellStride > lay.dots.cellColumns);
+    const auto& d = pc1403hLcd().dots;
+    CHECK_EQ(d.cells, g->cells->columns * g->cells->rows);
+    CHECK_EQ(d.cellColumns, g->cells->cellWidth);
+    CHECK_EQ(d.cellRows, g->cells->cellHeight);
+    CHECK(d.cellStride > d.cellColumns);
     // The last dot of the last cell lies inside the LCD rectangle.
-    const auto& d = lay.dots;
     const double right = d.x0 + ((d.cells - 1) * d.cellStride + d.cellColumns - 1) * d.pitchX + d.dotW;
     const double bottom = d.y0 + (d.cellRows - 1) * d.pitchY + d.dotH;
     CHECK(d.x0 >= lay.lcdRect.x && right <= lay.lcdRect.x + lay.lcdRect.w);

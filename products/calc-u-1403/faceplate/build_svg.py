@@ -524,8 +524,12 @@ LCD_GHOST, LCD_GHOST_OPACITY = "#000000", 0.010
 LCD_INVERTED_TEXT = "#bcc37e"
 LCD_INVERTED = ("M",)
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
-SEG_FONT = svgkit.face("PCHerosCn", 700)[1]   # FONT_COND at weight 700: the segments' letters
+SEG_FONT_WEIGHT = 700
+SEG_FONT = svgkit.face("PCHerosCn", SEG_FONT_WEIGHT)[1]   # FONT_COND bold: the segments' letters
 SEG_FONT_SIZE = 24.5
+# Each top-row segment shows its name as its caption, but these; every caption is stretched to its
+# segment's width (textLength). The mode bars have none.
+SEG_CAPTIONS = {"KANA": "カナ", "SMALL": "小"}
 
 SEG_TOP_Y = 222
 # Status segments of the top row, named as the core's indicators (Lcd1403). The photo shows DE and
@@ -644,22 +648,23 @@ def dots(text, cursor, segments):
             continue
         op = LCD_SEGMENT_OPACITY if name in segments else 0.0
         cx, w = (x0 + x1) / 2, x1 - x0
-        SEG_BOX[name] = dict(x=x0, y=SEG_TOP_Y - 10, w=w, h=20)
+        txt = SEG_CAPTIONS.get(name, name)
+        SEG_BOX[name] = dict(x=x0, y=SEG_TOP_Y - 10, w=w, h=20, caption=txt)
         emit(f'<g id="seg-{name}" class="segment" opacity="{op}">')
         if name in LCD_INVERTED:
             emit(f'<rect x="{x0 - 2:.1f}" y="{SEG_TOP_Y - 11:.1f}" width="{w + 4:.1f}" height="22" fill="{ink}"/>')
-            fill, txt = LCD_INVERTED_TEXT, name
+            fill = LCD_INVERTED_TEXT
         else:
-            fill, txt = ink, {"KANA": "カナ", "SMALL": "小"}.get(name, name)
+            fill = ink
         fam = "'Hiragino Sans', sans-serif" if name in ("KANA", "SMALL") else FONT_COND
-        emit(f'<text x="{cx:.1f}" y="{SEG_TOP_Y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="700" '
+        emit(f'<text x="{cx:.1f}" y="{SEG_TOP_Y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="{SEG_FONT_WEIGHT}" '
              f'fill="{fill}" text-anchor="middle" textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{escape(txt)}</text>')
         emit("</g>")
     bars = ({n: bx for n, (_, bx, _) in FIN_GLASS.items() if bx} if M["fin"]
             else {**SEG_BARS, **{n: bx for n, (_, bx) in M["glass"].items()}})
     for name, bx in bars.items():
         op = LCD_SEGMENT_OPACITY if name in segments else 0.0
-        SEG_BOX[name] = dict(x=bx - 10, y=355, w=20, h=7)
+        SEG_BOX[name] = dict(x=bx - 10, y=355, w=20, h=7, caption="")
         emit(f'<rect id="seg-{name}" class="segment" x="{bx - 10}" y="355" width="20" height="7" fill="{ink}" opacity="{op}"/>')
     emit("</g>")
     end()
@@ -714,7 +719,9 @@ def build(model, text="", cursor=-1, segments=frozenset()):
     palette = dict(ink=LCD_INK, dot_opacity=LCD_DOT_OPACITY, segment_opacity=LCD_SEGMENT_OPACITY,
                    ghost=LCD_GHOST, ghost_opacity=LCD_GHOST_OPACITY, inverted_text=LCD_INVERTED_TEXT,
                    inverted=list(LCD_INVERTED), background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])
+    segment_font = dict(size=SEG_FONT_SIZE, weight=SEG_FONT_WEIGHT, stretched=True)
     return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
+                 "segment_font": segment_font,
                  "power_switch": dict(POWER_SWITCH), "palette": palette}
 
 

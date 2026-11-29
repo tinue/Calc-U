@@ -4,6 +4,7 @@
 
 #include <QFont>
 #include <QFontMetrics>
+#include <QFontMetricsF>
 #include <QPainter>
 #include <algorithm>
 #include <variant>
@@ -78,6 +79,24 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
         font.setPixelSize(std::max(1, static_cast<int>(fontSize * s.scale)));
         painter.setFont(font);
         const QString text = QString::fromStdString(lit.text);
+        const QColor textColour = s.textColour.empty() ? background : chrome::qcolour(chrome_.light.named(s.textColour));
+        if (s.fitWidth) {
+            // Scaled across the box's width, centred in it; an inverted one on the box itself.
+            if (s.style == Style::Inverted) {
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(colour);
+                painter.drawRoundedRect(box, 2, 2);
+            }
+            const double advance = QFontMetricsF(font).horizontalAdvance(text);
+            if (advance <= 0) continue;
+            painter.save();
+            painter.translate(box.center().x(), box.top());
+            painter.scale(box.width() / advance, 1);
+            painter.setPen(s.style == Style::Inverted ? textColour : colour);
+            painter.drawText(QRectF(-advance / 2, 0, advance, box.height()), Qt::AlignCenter, text);
+            painter.restore();
+            continue;
+        }
         if (s.style == Style::Inverted) {
             // A filled rounded box in the colour, the text in the background colour.
             const QRectF textRect = QFontMetrics(font).boundingRect(text);
@@ -86,7 +105,7 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
             painter.setPen(Qt::NoPen);
             painter.setBrush(colour);
             painter.drawRoundedRect(back, 2, 2);
-            painter.setPen(background);
+            painter.setPen(textColour);
         } else {
             painter.setPen(colour);
         }

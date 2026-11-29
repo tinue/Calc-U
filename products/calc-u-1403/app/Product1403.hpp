@@ -1,21 +1,39 @@
 #pragma once
 #include <memory>
+#include <string>
+#include <vector>
 
+#include "PresetRules1403.hpp"
 #include "harness/DisplayText.hpp"
 #include "parts/LibraryParts.hpp"
 #include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
 #include "settings/Declaration.hpp"
+#include "settings/Paths.hpp"
+#include "settings/SettingsFile.hpp"
 #include "startup/ProductMachines.hpp"
+#include "typing/KeyboardMap.hpp"
 #include "typing/TypingPart.hpp"
 
-// Calc-U-1403's app layer, as far as the headless harness needs it: the
-// product's machines, typing, settings declaration, ROM lookup, trace
-// recorder and the display font. The frontends come later and build on it.
+// Calc-U-1403's app layer, as every host takes it: the product's machines,
+// typing, settings declaration, ROM lookup, trace recorder, the display font
+// and the library's parts on them (librarySetup: the harness's, and the
+// GUI's in app/AppPart1403 on top).
 
 namespace c1403 {
 
 const calcu::settings::ProductDecl& settingsDecl();
+
+// [window] x / y / width / height: the main window's place and its size at
+// first: the faceplate 900 wide (402 high), the bar and the panels' row
+// below it.
+inline constexpr long kDefaultWindowWidth = 900;
+inline constexpr long kDefaultWindowHeight = 700;
+// [folders] presets: the folder Load Preset… starts in.
+inline constexpr const char* kPresetsFolder = "presets";
+
+// The suffixes of a Calc-U-1403 preset (docs/formats/preset.md).
+std::vector<std::string> presetExtensions();
 
 // The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
 // are all good runs.
@@ -40,17 +58,53 @@ public:
     }
 };
 
+// The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
+// where the keys match: Return and Enter ENTER, the arrows the cursor keys,
+// Backspace ◀ (the 1403 has no BS key), Forward Delete C·CE (Shift: SHIFT,
+// C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML,
+// Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// BRK. A character goes as the typing profile types it (a letter, a digit,
+// an operator on its own key; a shifted symbol SHIFT, then its key). A
+// command modifier never types. A key held stays down; a 1403 key without
+// a host key is the faceplate's only.
+class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
+public:
+    explicit KeyboardMap1403(const calcu::typing::TypingProfile& profile) : profile_(&profile) {}
+    std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;
+
+private:
+    const calcu::typing::TypingProfile* profile_;
+};
+
 class Typing1403 final : public calcu::typing::TypingProduct {
 public:
     Typing1403();
+    Typing1403(const Typing1403&) = delete;
+    Typing1403& operator=(const Typing1403&) = delete;
     const calcu::typing::TypingProfile* profile(const calcu::machine::ModelId&) const override { return &profile_; }
-    const calcu::typing::KeyboardMap* keyboardMap(const calcu::machine::ModelId&) const override { return nullptr; }
+    const calcu::typing::KeyboardMap* keyboardMap(const calcu::machine::ModelId&) const override { return &map_; }
     bool typesText() const override { return true; }
 
 private:
     calcu::typing::TypingProfile profile_;
+    KeyboardMap1403 map_{profile_};
 };
 
 calcu::debugger::DebuggerSetup debuggerSetup();
+
+// What the library's parts take of Calc-U-1403 on every host; `font` is
+// the display font of the host's ROM set, which the preset rules read.
+struct ProductData1403 {
+    Machines1403 machines;
+    Typing1403 typing;
+    calcu::harness::GlyphFont font;
+    PresetRules1403 rules{font};
+};
+
+// The library's parts on the product's data, the host's settings and places
+// and its ROM lookup: what every host has (the harness adds its hosting, a
+// GUI its own, the models it draws, the bundle and the file kinds).
+calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
+                                             const calcu::settings::Paths&, calcu::roms::LookupResult roms);
 
 } // namespace c1403

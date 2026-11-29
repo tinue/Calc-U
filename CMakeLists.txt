@@ -53,7 +53,7 @@ endif()
 
 option(CALCU_PRODUCT_59 "Build Calc-U-59" ON)
 option(CALCU_PRODUCT_1600 "Build Calc-U-1600" ON)
-# Off while Calc-U-1403 has only its core and harness entry (milestone 1).
+# Off while Calc-U-1403 has no frontend: its core, app layer and harness entry.
 option(CALCU_PRODUCT_1403 "Build Calc-U-1403" OFF)
 option(CALCU_FRONTEND_QT "Build the Qt6 desktop apps" ON)
 option(CALCU_TESTS "Build the products' test suites" ON)

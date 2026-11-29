@@ -320,7 +320,11 @@ std::vector<MenuItem> machineMenu(const ShellInputs& in, const ShellProduct& p, 
 
 std::vector<MenuItem> helpMenu(const ShellInputs& in, const ShellProduct& p, Traits t) {
     std::vector<MenuItem> items;
-    if (!p.helpUrl.empty()) items.push_back(action(actions::kHelp, p.name + " Help"));
+    // Without a help address the item is there all the same, disabled: help
+    // is only missing for now.
+    MenuItem help = action(actions::kHelp, p.name + " Help");
+    if (p.helpUrl.empty()) applyAvailability(help, {false, kNoHelpYet});
+    items.push_back(std::move(help));
     items.push_back(action(actions::kShowAppLog, "Show App Log"));
     for (auto& i : productItems(in, p, MenuGroup::Help)) items.push_back(std::move(i));
     if (t.about) {

@@ -66,13 +66,16 @@ inline constexpr const char* kSettings = "settings";
 inline constexpr const char* kQuit = "quit";
 inline constexpr const char* kCopyScreen = "copy-screen";   // each frontend brings its act
 inline constexpr const char* kPasteText = "paste-text";     // `paste {text}` with the clipboard's text
-inline constexpr const char* kHelp = "help";
+inline constexpr const char* kHelp = "help";       // opens the product's helpUrl; disabled without one (kNoHelpYet)
 inline constexpr const char* kShowAppLog = "show-app-log";   // the app log: its file, or (Web) a download
 inline constexpr const char* kAbout = "about";
 // Mobile, a media place's submenu: `<prefix><place>`, args {place}, the
 // media components' Name & Save dialog for that place.
 inline constexpr const char* kNameAndSavePrefix = "media-name-and-save-";
 } // namespace actions
+
+// The reason of a Help item whose product has no help address.
+inline constexpr const char* kNoHelpYet = "There is no help for this product yet.";
 
 std::vector<Menu> menus(const ShellInputs&, const ShellProduct&, Traits);
 

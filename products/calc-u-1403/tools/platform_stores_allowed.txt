@@ -1,0 +1,4 @@
+# Uses of a platform store in frontends/ that are not settings
+# (library/settings/check_platform_stores.sh, CTest
+# CalcU1403NoPlatformSettings). One entry per line: `<path under
+# frontends/>: <text of the line>`.

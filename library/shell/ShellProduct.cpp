@@ -110,7 +110,6 @@ void followProductTopics(ShellInputs& in, const ShellProduct& p) {
 std::vector<std::string> checkShellProduct(const ShellProduct& p, const sessions::Value& cs) {
     std::vector<std::string> problems;
     if (p.name.empty()) problems.push_back("The product has no name.");
-    if (p.helpUrl.empty()) problems.push_back("The product has no help address.");
     auto needsLabel = [&](const std::string& id) {
         if (!p.variantLabels.count(id)) problems.push_back(id + " has variants and no menu label.");
     };
