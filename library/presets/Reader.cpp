@@ -166,10 +166,9 @@ std::size_t codePoints(std::string_view s) {
 }
 
 std::string modelList(const machine::Catalogue& cat) {
-    std::string out;
-    for (std::size_t i = 0; i < cat.models().size(); ++i)
-        out += (i == 0 ? "" : i + 1 == cat.models().size() ? " and " : ", ") + cat.models()[i].model.value;
-    return out;
+    std::vector<std::string> names;
+    for (const auto& m : cat.models()) names.push_back(m.model.value);
+    return machine::listText(names);
 }
 
 template <class D> std::string variantList(const D& d) {

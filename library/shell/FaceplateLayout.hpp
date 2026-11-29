@@ -37,7 +37,6 @@ struct FaceplateLayout {
 
 struct PaneRect {
     int x = 0, y = 0, w = 0, h = 0;
-    bool contains(int px, int py) const { return px >= x && px < x + w && py >= y && py < y + h; }
     bool valid() const { return w > 0 && h > 0; }
 };
 
@@ -49,9 +48,6 @@ struct FittedLayout {
 
 // Empty (art invalid, no keys) for a zero-sized pane.
 FittedLayout fitLayout(const FaceplateLayout&, int paneWidth, int paneHeight);
-
-// Index into FaceplateLayout::keys of the key under (x, y), or -1.
-int hitTest(const FittedLayout&, int x, int y);
 
 // Index of the key named `name`, or -1.
 int keyIndex(const FaceplateLayout&, std::string_view name);

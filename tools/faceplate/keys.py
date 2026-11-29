@@ -4,9 +4,10 @@
 Every key of a faceplate SVG carries its rectangle in the faceplate's pixels
 (svgkit.svg_keys: data-x/y/w/h). rewrite() sets the x, y, w, h of every
 `{"<key>", x, y, w, h},` entry of a C++ table in place, keeping the table's
-order, comments and key names (the product's key vocabulary). A product's
+order, comments and key names (the product's key vocabulary). Calc-U-1600's
 faceplate/keys.py calls main() with its tables and the SVG ids that differ
-from its key names.
+from its key names; Calc-U-59 and Calc-U-1403 write their tables with keys.py
+scripts of their own.
 
 Several entries may share a name (two keys that are one machine key): they
 take that name's rectangles by occurrence, top to bottom, then left to right.
@@ -29,11 +30,10 @@ def svg_keys(svg_path, id_map):
     return [(id_map.get(n, n), tuple(f"{v:g}" for v in r)) for n, r in keys.items()]
 
 
-def rewrite(keys, cpp_path, keep=("lcd",)):
+def rewrite(keys, cpp_path):
     """(old, new) text of the table at `cpp_path` with the rectangles of `keys`.
 
-    Entries named in `keep` are not keys (the display rectangle) and stay as
-    they are. Exits with a message when a table entry has no rectangle left or
+    The entry "lcd" is not a key (the display rectangle) and stays as it is. Exits with a message when a table entry has no rectangle left or
     a rectangle no entry.
     """
     pending = {}
@@ -42,7 +42,7 @@ def rewrite(keys, cpp_path, keep=("lcd",)):
 
     def entry(m):
         name = m.group(1)
-        if name in keep:
+        if name == "lcd":
             return m.group(0)
         if not pending.get(name):
             sys.exit(f"{cpp_path}: key '{name}' has no rectangle left in the SVG")

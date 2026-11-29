@@ -154,9 +154,7 @@ public:
         } else {
             settings = std::make_unique<settings::SettingsFile>(settings::SettingsFile::defaultsOnly(testDecl()));
         }
-        std::optional<roms::RomsMissing> missing;
-        if (o.roms && !o.roms->missing.files.empty()) missing = o.roms->missing;
-        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader, std::move(missing), "Test-Product"});
+        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader, "Test-Product"});
         sessions::AppSessionSetup s;
         s.appLog = &appLog;
         s.clock = clock.fn();

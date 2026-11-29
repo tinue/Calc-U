@@ -1,4 +1,4 @@
-// FaceplateLayout (the fit, the hit test, the held key, the hit map and the
+// FaceplateLayout (the fit, the key index, the held key, the hit map and the
 // Web's form) and DotMatrixLayout (the lit indicators, its form), on a made-up
 // faceplate.
 #include "TestHarness.hpp"
@@ -56,12 +56,13 @@ TEST(faceplate_fit_letterboxes) {
     CHECK_EQ(heightForWidth(kLayout, 1000), 500);
 }
 
-TEST(faceplate_hit_test_finds_the_key) {
-    const FittedLayout f = fitLayout(kLayout, 800, 200);
-    CHECK_EQ(hitTest(f, 200 + 130, 135), 1);
-    CHECK_EQ(hitTest(f, 200 + 50, 175), 2);
-    CHECK_EQ(hitTest(f, 10, 10), -1);        // the letterbox margin
-    CHECK_EQ(hitTest(f, 200 + 90, 135), -1); // between the keys
+TEST(faceplate_hit_map_finds_the_key) {
+    const HitMap m = hitMap(kLayout, 0);   // no distance: only a point inside a key hits it
+    CHECK(keyAt(m, 1.0, 130, 135).value_or(machine::KeyId{}).value == "a");
+    CHECK(keyAt(m, 1.0, 50, 175).value_or(machine::KeyId{}).value == "shift");   // the lower one
+    CHECK(keyAt(m, 0.5, 65, 67).value_or(machine::KeyId{}).value == "a");       // at half size
+    CHECK(!keyAt(m, 1.0, -190, 10));   // off the art
+    CHECK(!keyAt(m, 1.0, 90, 135));    // between the keys
     CHECK_EQ(keyIndex(kLayout, "a"), 1);
     CHECK_EQ(keyIndex(kLayout, "shift"), 0);
     CHECK_EQ(keyIndex(kLayout, "no-such-key"), -1);

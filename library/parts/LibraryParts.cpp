@@ -60,10 +60,8 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     presets_ = std::make_unique<presets::PresetsPart>(
         presets::PresetsSetup{&catalogue, setup_.presetRules, &machineControl_, typing_.get(), setup_.bundle,
                               places.hostDirs().home, screenshotFolderOf(places), setup_.cacheFolder});
-    std::optional<roms::RomsMissing> missing;
-    if (!setup_.roms.missing.files.empty()) missing = setup_.roms.missing;
     startup_ = std::make_unique<startup::StartupPart>(
-        startup::StartupSetup{machineControl_, *setup_.settings, presets_.get(), std::move(missing), setup_.productName});
+        startup::StartupSetup{machineControl_, *setup_.settings, presets_.get(), setup_.productName});
     paper_ = std::make_unique<paper::PaperPart>(catalogue, setup_.papers, machineControl_);
     paper::addPaperSteps(presets_->vocabulary(), *paper_);
     debugger_ = std::make_unique<debugger::DebuggerPart>(withTraces(setup_.debugger, setup_));
