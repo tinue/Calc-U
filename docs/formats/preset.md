@@ -589,7 +589,9 @@ The harness's `idle-state` shows A, W, `ended` (W and the program has
 ended, now) and the busy list. Which state of the ROM gives each signal,
 and the stretch and the sample, are the product's (Calc-U-59
 `docs/developer/Idle.md`: 100 ms of emulated time, asked every 1 ms;
-Calc-U-1600 `docs/developer/Idle.md`: 20 frames, asked every frame).
+Calc-U-1600 `docs/developer/Idle.md`: 20 frames, asked every frame;
+Calc-U-1403 `app/PresetRules1403`: key readiness for 1/3 s of emulated
+time, asked every 1/60 s).
 
 So a key that starts a program finishes when the program stops:
 `full-speed:` before it runs the whole program at full speed,

@@ -2,6 +2,7 @@
 #include <memory>
 
 #include "HarnessProduct.hpp"
+#include "PresetRules1403.hpp"
 #include "Product1403.hpp"
 #include "harness/Run.hpp"
 #include "parts/LibraryParts.hpp"
@@ -42,6 +43,7 @@ public:
         s.roms = roms;
         s.hosting = sessions::Hosting::VirtualTime;
         s.typing = &typing_;
+        s.presetRules = &rules_;
         s.debugger = debuggerSetup();
         s.productName = "Calc-U-1403";
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
@@ -63,6 +65,7 @@ private:
     Machines1403 machines_;
     Typing1403 typing_;
     harness::GlyphFont font_;
+    PresetRules1403 rules_{font_};   // reads font_ as prepare() sets it
     std::unique_ptr<parts::LibraryParts> parts_;
 };
 
