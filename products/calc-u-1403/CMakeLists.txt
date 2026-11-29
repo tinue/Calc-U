@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 
 # Calc-U-1403 in the repository's root CMake project (option
-# CALCU_PRODUCT_1403, off by default while the product has no frontend):
-# the SC61860 core and the app/ layer (also in an Emscripten or iOS tree),
-# the product entry of the harness `calcu` and the C++ test suite (CTest,
-# with CALCU_TESTS).
+# CALCU_PRODUCT_1403, off by default): the SC61860 core and the app/ layer
+# (also in an Emscripten or iOS tree), the Qt6 app (with CALCU_FRONTEND_QT,
+# frontends/qt6), the product entry of the harness `calcu` and the C++ test
+# suite (CTest, with CALCU_TESTS).
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   message(FATAL_ERROR "products/calc-u-1403 is part of the root CMake project: "
@@ -39,6 +39,11 @@ if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
   return()
 endif()
 
+# ---- The Qt6 app (CALCU_FRONTEND_QT), frontends/qt6
+if(CALCU_FRONTEND_QT)
+  add_subdirectory(frontends/qt6)
+endif()
+
 # ---- calcu1403_harness: the product entry of `calcu`, with the ROMs of roms/
 add_library(calcu1403_harness STATIC ${SHARED_ROOT}/HarnessProduct.cpp)
 target_link_libraries(calcu1403_harness PUBLIC calcu1403_shared)
@@ -56,6 +61,11 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # The file types the Qt6 app is opened with, on every platform.
+  calcu_add_test(CalcU1403OpenWithTypes frequent
+                 COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403")
+  # The frontends take their colours from app/'s chrome (Chrome1403).
+  calcu_add_test(CalcU1403ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The library's source checks (calcu_product_source_checks): the ROM
   # lookup's allowed files are the product's lookUpRoms() and the
   # catalogue's ROM entries; no session class of the product's own (app/,
