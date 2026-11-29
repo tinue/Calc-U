@@ -1,5 +1,7 @@
 #include "roms/Lookup.hpp"
 #include <algorithm>
+#include <cctype>
+#include <utility>
 
 namespace calcu::roms {
 
@@ -177,40 +179,118 @@ std::vector<std::string> filesMissingFor(const RomsMissing& m,
     return out;
 }
 
-std::string describe(const RomsMissing& m) {
-    std::string s = m.files.size() == 1 ? "1 ROM file is missing or bad:\n"
-                                         : std::to_string(m.files.size()) + " ROM files are missing or bad:\n";
-    for (const auto& f : m.files) {
-        s += "  " + f.fileName + ": ";
-        switch (f.problem) {
-        case Problem::Missing:      s += "missing"; break;
-        case Problem::WrongAmount:  s += "wrong size"; break;
-        case Problem::Unreadable:   s += "cannot be read"; break;
-        case Problem::ProductCheck: s += "fails its check"; break;
-        case Problem::Catalogue:    s += "listed twice in different forms"; break;
-        }
-        if (!f.detail.empty()) s += " (" + f.detail + ")";
-        if (!f.neededBy.empty()) {
-            s += "; needed by ";
-            for (std::size_t i = 0; i < f.neededBy.size(); ++i) s += (i ? ", " : "") + describe(f.neededBy[i]);
-        }
-        s += "\n";
+namespace {
+
+// "missing", "wrong size (16383 bytes, expected 16384 bytes)".
+std::string problemText(const FileProblem& f) {
+    std::string s;
+    switch (f.problem) {
+    case Problem::Missing:      s = "missing"; break;
+    case Problem::WrongAmount:  s = "wrong size"; break;
+    case Problem::Unreadable:   s = "cannot be read"; break;
+    case Problem::ProductCheck: s = "fails its check"; break;
+    case Problem::Catalogue:    s = "listed twice in different forms"; break;
     }
-    s += "Looked in: " + m.where + "\n";
-    const std::string fetch = "In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.";
-    if (m.policy == RomPolicy::AllOrNothing)
-        return s + "The full set of ROM files is needed; no machine starts without it. " + fetch;
-    s += "A model starts once its own ROM files are there";
-    if (m.runs.empty()) {
-        s += "; no model has them all:\n";
+    if (!f.detail.empty()) s += " (" + f.detail + ")";
+    return s;
+}
+
+// "the A", "the A and the B", "the A, the B and the C".
+std::string theList(const std::vector<std::string>& names) {
+    std::vector<std::string> items;
+    for (const auto& n : names) items.push_back("the " + n);
+    return listText(items);
+}
+
+std::string cannotStart(const TextFor& t) { return t.product.empty() ? "Cannot start" : t.product + " cannot start"; }
+
+bool shown(const TextFor& t, const NeededBy& n) {
+    const machine::ModelId* id = modelOf(n);
+    return !id || !t.shows || t.shows(*id);
+}
+
+// Who needs which of the missing or bad files: the models the host shows
+// that cannot run, then the peripherals, each once; those that need the
+// same files are one group.
+struct Group {
+    std::vector<std::string> names;   // none: files nobody is known to need
+    std::vector<std::string> files;
+};
+
+std::vector<Group> groupsOf(const RomsMissing& m, const TextFor& t) {
+    std::vector<std::pair<std::string, std::vector<std::string>>> needs;
+    for (const CannotRun& c : m.cannotRun)
+        if (shown(t, c.who)) needs.emplace_back(describe(c.who), c.files);
+    std::vector<NeededBy> others;
+    for (const FileProblem& f : m.files)
+        for (const NeededBy& n : f.neededBy)
+            if (!modelOf(n) && std::find(others.begin(), others.end(), n) == others.end()) others.push_back(n);
+    for (const NeededBy& n : others) {
+        std::vector<std::string> files;
+        for (const FileProblem& f : m.files)
+            if (std::find(f.neededBy.begin(), f.neededBy.end(), n) != f.neededBy.end()) files.push_back(f.fileName);
+        needs.emplace_back(describe(n), std::move(files));
+    }
+    std::vector<Group> groups;
+    for (auto& [name, files] : needs) {
+        auto same = std::find_if(groups.begin(), groups.end(), [&](const Group& g) { return g.files == files; });
+        if (same != groups.end()) same->names.push_back(name);
+        else groups.push_back({{name}, std::move(files)});
+    }
+    // A product's check may name a file outside the full set.
+    std::vector<std::string> unclaimed;
+    for (const FileProblem& f : m.files)
+        if (f.neededBy.empty()) unclaimed.push_back(f.fileName);
+    if (!unclaimed.empty()) groups.push_back({{}, std::move(unclaimed)});
+    return groups;
+}
+
+const FileProblem* problemNamed(const RomsMissing& m, const std::string& name) {
+    for (const FileProblem& f : m.files)
+        if (f.fileName == name) return &f;
+    return nullptr;
+}
+
+} // namespace
+
+std::string describe(const RomsMissing& m, const TextFor& t) {
+    if (m.policy == RomPolicy::AllOrNothing) {
+        std::string s = cannotStart(t) + ": " +
+                        (m.files.size() == 1 ? std::string("1 ROM file is missing or bad:\n")
+                                             : std::to_string(m.files.size()) + " ROM files are missing or bad:\n");
+        for (const auto& f : m.files) {
+            s += "  " + f.fileName + ": " + problemText(f);
+            if (!f.neededBy.empty()) {
+                s += "; needed by ";
+                for (std::size_t i = 0; i < f.neededBy.size(); ++i) s += (i ? ", " : "") + describe(f.neededBy[i]);
+            }
+            s += "\n";
+        }
+        return s + "Looked in: " + m.where +
+               "\nThe full set of ROM files is needed; no machine starts without it. In a local build, run the "
+               "product's roms/fetch_roms.sh to fetch them, then build again.";
+    }
+    std::vector<std::string> runs;
+    for (const auto& r : m.runs)
+        if (shown(t, NeededBy{r, std::nullopt})) runs.push_back(r.value);
+    std::string s;
+    if (runs.empty()) {
+        s = cannotStart(t) + ": no model has all its ROM files.\n";
     } else {
-        std::vector<std::string> runs;
-        for (const auto& r : m.runs) runs.push_back(r.value);
-        s += ". The " + listText(runs) + " can run";
-        s += m.cannotRun.empty() ? "; what needs the files above cannot be used.\n" : "; these cannot:\n";
+        const bool every =
+            std::none_of(m.cannotRun.begin(), m.cannotRun.end(), [&](const CannotRun& c) { return shown(t, c.who); });
+        s = "Some ROM files are missing or bad; " + (every ? std::string("every model") : theList(runs)) + " can run.\n";
     }
-    for (const CannotRun& c : m.cannotRun) s += "  " + describe(c.who) + " lacks " + listText(c.files) + "\n";
-    return s + fetch;
+    for (const Group& g : groupsOf(m, t)) {
+        std::string head = g.names.empty() ? std::string("Also missing or bad")
+                                           : theList(g.names) + (g.names.size() == 1 ? " needs" : " need");
+        head[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(head[0])));
+        s += "\n" + head + ":\n";
+        for (const std::string& name : g.files)
+            if (const FileProblem* f = problemNamed(m, name)) s += "  " + name + "  " + problemText(*f) + "\n";
+    }
+    return s + "\nLooked in: " + m.where +
+           "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
 }
 
 } // namespace calcu::roms

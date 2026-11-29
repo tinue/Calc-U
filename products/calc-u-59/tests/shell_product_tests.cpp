@@ -156,7 +156,7 @@ TEST(roms_missing_topic_without_a_machine) {
     s.paths = paths.get();
     s.files = std::make_shared<apprig::Files>();
     s.roms.missing.files = {calcu::roms::FileProblem{"TMC0583.txt", calcu::roms::Problem::Missing, {}, {}}};
-    const std::string expected = calcu::roms::describe(s.roms.missing);
+    const std::string expected = calcu::roms::describe(s.roms.missing, {"Calc-U-59", {}});
     auto app = cu59::makeAppSession(std::move(s), testroms::hostSetup(now));
     calcu::sessions::test::TestFrontend fe;
     const auto me = app.session->listen(fe, {});

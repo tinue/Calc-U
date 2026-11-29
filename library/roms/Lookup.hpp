@@ -3,6 +3,7 @@
 #include "roms/FullSet.hpp"
 #include "roms/RomReader.hpp"
 #include "roms/RomSet.hpp"
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -80,13 +81,24 @@ std::vector<std::string> filesMissingFor(const RomsMissing& m,
                                          const std::variant<machine::ModelId, machine::PeripheralId>& who,
                                          const std::optional<machine::VariantId>& variant);
 
-// The message of a lookup with missing or bad files, as text: names every
-// file and its problem, then by the policy: AllOrNothing says that the full
-// set is needed; PerModel says that a model starts once its own files are
-// there and names per model that cannot run what it lacks (and, when some
-// models run, which). Then how to get the files in a local build. The Qt6
-// dialogs, the Swift window, the Web page and the tools show it; the drawn
-// form is the shells'.
-std::string describe(const RomsMissing&);
+// Whom the message is for: the product its first line names (empty: none)
+// and the models the host shows (a GUI: those it has a faceplate for; null:
+// every model, as the harness).
+struct TextFor {
+    std::string product;
+    std::function<bool(const machine::ModelId&)> shows;
+};
+
+// The message of a lookup with missing or bad files, as text, its lines
+// meant to be shown left-aligned as they are. AllOrNothing: that the
+// product cannot start, every file with its problem and who needs it, that
+// the full set is needed. PerModel: that the product cannot start (no model
+// it shows has all its files) or which models can run, then per group of
+// the models (and peripherals) that need the same missing or bad files
+// those files with their problem; a model the host does not show is not
+// named. Then where it looked and how to get the files in a local build.
+// The Qt6 view, the Swift window, the Web page and the tools show it; the
+// drawn form is the shells'.
+std::string describe(const RomsMissing&, const TextFor& = {});
 
 } // namespace calcu::roms

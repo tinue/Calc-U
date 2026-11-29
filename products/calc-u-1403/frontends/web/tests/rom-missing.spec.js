@@ -13,7 +13,7 @@ const fatal = (page) => page.locator('[data-calcu=roms-missing]');
 const ready = (page) => page.locator('.calcu-client[data-ready=true]');
 const FILES = ['PC1403-INTROM.bin', 'PC1403-BANK08.bin', 'PC1403-BANK09.bin', 'PC1403-BANK0A.bin', 'PC1403-BANK0B.bin'];
 
-test('an empty bundle names the five files and shows no calculator', async ({ page }) => {
+test('an empty bundle names the PC-1403H, its five files and shows no calculator', async ({ page }) => {
   await page.route('**/files.json', async (route) => {
     const response = await route.fetch();
     const files = await response.json();
@@ -23,6 +23,13 @@ test('an empty bundle names the five files and shows no calculator', async ({ pa
   await page.goto('./');
   await expect(fatal(page)).toBeVisible({ timeout: 30000 });
   for (const f of FILES) await expect(fatal(page)).toContainText(f);
+  // The models the page draws only; the lines left-aligned with their indents.
+  const text = await fatal(page).innerText();
+  expect(text.startsWith('Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H needs:\n  PC1403-INTROM.bin  missing\n')).toBe(true);
+  expect(text).not.toContain('PC-1403 ');
+  expect(await fatal(page).evaluate((e) => [getComputedStyle(e).textAlign, getComputedStyle(e).whiteSpace]))
+    .toEqual(['left', 'pre-wrap']);
+  if (process.env.CALCU1403_WEB_SHOTS) await page.screenshot({ path: `${process.env.CALCU1403_WEB_SHOTS}/web-roms-missing.png` });
   await expect(ready(page)).toHaveCount(0);
   // No faceplate, no bar, no Machine menu; About works.
   await expect(page.locator('.calcu-face')).toHaveCount(0);
@@ -41,7 +48,7 @@ test('a bad ROM file is named', async ({ page }) => {
     await route.fulfill({ response, body: body.subarray(0, body.length - 1) });
   });
   await page.goto('./');
-  await expect(fatal(page)).toContainText('PC1403-BANK0A.bin', { timeout: 30000 });
+  await expect(fatal(page)).toContainText('PC1403-BANK0A.bin  wrong size (16383 bytes, expected 16384 bytes)', { timeout: 30000 });
   await expect(ready(page)).toHaveCount(0);
 });
 

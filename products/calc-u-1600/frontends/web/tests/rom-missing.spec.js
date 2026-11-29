@@ -22,6 +22,8 @@ test('bad_rom_file_shows_the_text_and_no_calculator', async ({ page }) => {
   await page.goto('./');
   await expect(fatal(page)).toContainText('PC1600-P1-B4-CE1600P-old.bin: wrong size', { timeout: 30000 });
   await expect(fatal(page)).toContainText('The full set of ROM files is needed');
+  await expect(fatal(page)).toContainText('Calc-U-1600 cannot start: 1 ROM file is missing or bad:');
+  expect(await fatal(page).evaluate((e) => getComputedStyle(e).textAlign)).toBe('left');
   await expect(ready(page)).toHaveCount(0);
   // No faceplate, no bar, no Machine menu; About works.
   await expect(page.locator('.calcu-face')).toHaveCount(0);

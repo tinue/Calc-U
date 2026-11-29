@@ -76,6 +76,10 @@ std::string listText(const std::vector<std::string>& items) {
 
 StartupPart::StartupPart(StartupSetup s) : setup_(s) {}
 
+roms::TextFor StartupPart::romsText() const {
+    return {setup_.productName, [this](const ModelId& m) { return setup_.control.hostDraws(m); }};
+}
+
 void StartupPart::machineChanged(SessionContext& c) {
     // On every new machine, whoever built it. A file that is not writable
     // keeps it until the product quits (the start said why).
@@ -181,7 +185,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
     if (setup_.romsMissing) {
         auto p = std::make_shared<RomsMissingState>();
         p->missing = *setup_.romsMissing;
-        p->text = roms::describe(p->missing);
+        p->text = roms::describe(p->missing, romsText());
         setup.stateTopic(kRomsMissingTopic).set(std::move(p));
     }
 
@@ -191,9 +195,12 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         if (c.busy()) return anotherRuns();
         const std::vector<ModelId> runs = setup_.control.runnableModels();
         if (runs.empty()) {
-            const std::string missing =
-                setup_.romsMissing ? roms::describe(*setup_.romsMissing) : std::string("No model can run.");
-            c.appLog().error("Cannot start: " + missing);
+            if (!setup_.romsMissing) {
+                c.appLog().error("Cannot start: no model can run.");
+                return Refused{"No model can run."};
+            }
+            const std::string missing = roms::describe(*setup_.romsMissing, romsText());   // "… cannot start: …"
+            c.appLog().error(missing);
             return Refused{missing};
         }
         std::vector<std::string> runNames;
@@ -208,7 +215,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         if (!named.empty()) {
             if (const auto* m = machine::modelNamed(cat, named)) {
                 if (const auto why = setup_.control.cannotRun(m->model)) {
-                    notice = *why + " The startup model, the " + model.value + ", starts.";
+                    notice = *why + " The " + model.value + " starts.";
                     const auto files = setup_.control.missingFiles(m->model);
                     c.appLog().warn("The start names the " + m->model.value + ", which cannot run (" +
                                     (files.empty() ? *why : listText(files)) + "); the startup model, the " +
@@ -226,17 +233,24 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         }
         if (setup_.romsMissing && !setup_.romsMissing->files.empty()) {
             // Some models run: the start goes on, and says what cannot.
-            std::vector<std::string> files, cannot;
+            std::vector<std::string> files, cannot, why;
             for (const auto& f : setup_.romsMissing->files) files.push_back(f.fileName);
             for (const auto& d : cat.models())   // what the files keep from running
-                if (setup_.control.hostDraws(d.model) && !setup_.control.runnable(d.model)) cannot.push_back(d.model.value);
+                if (setup_.control.hostDraws(d.model) && !setup_.control.runnable(d.model)) {
+                    cannot.push_back(d.model.value);
+                    why.push_back(*setup_.control.cannotRun(d.model));
+                }
             c.appLog().warn("ROM files missing or bad: " + listText(files) +
                             (cannot.empty() ? std::string("; every model can run")
                                             : "; they keep the " + listText(cannot) + " from running") +
                             ". The " + model.value + " starts.");
-            if (notice.empty())
-                notice = cannot.empty() ? "Some ROM files are missing or bad: " + listText(files) + "."
-                                        : "ROM files are missing or bad: the " + listText(cannot) + " cannot run.";
+            // Why a model cannot run, then which starts; a file no model needs only names itself.
+            if (notice.empty() && cannot.empty())
+                notice = listText(files) + (files.size() == 1 ? " is" : " are") + " missing or bad; every model can run.";
+            else if (notice.empty()) {
+                for (const auto& w : why) notice += w + " ";
+                notice += "The " + model.value + " starts.";
+            }
         }
         if (!notice.empty()) c.notice(notice);
         const std::string preset = sessions::textArg(args, "preset");

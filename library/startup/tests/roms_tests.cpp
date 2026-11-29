@@ -33,7 +33,8 @@ TEST(partial_set_starts_the_first_model_that_runs) {
     CHECK(calcu::testing::readText(r.iniPath).find("model = test-seg\n") != std::string::npos);
     // The frontends get the text while nothing has started.
     const auto* missing = r.fe.state<RomsMissingState>(kRomsMissingTopic);
-    CHECK(missing && missing->text.find("The test-dot can run; these cannot:") != std::string::npos);
+    CHECK(missing && missing->text.find("Some ROM files are missing or bad; the test-dot can run.\n\n"
+                                        "The test-seg needs:\n  test-seg.rom  missing\n") == 0);
 }
 
 TEST(partial_set_with_the_startup_model_running_says_what_cannot) {
@@ -43,7 +44,7 @@ TEST(partial_set_with_the_startup_model_running_says_what_cannot) {
     Rig r(o);
     CHECK(r.done(r.startCall));
     CHECK(r.machine() && r.machine()->model() == mt::kSeg);
-    CHECK(anyHas(r.notices(), "ROM files are missing or bad"));
+    CHECK(anyHas(r.notices(), "test-dot-v1.rom is missing or bad; every model can run."));
     CHECK(r.appLog.has(AppLogLevel::Warn, "test-dot-v1.rom"));
 }
 
@@ -57,7 +58,7 @@ TEST(start_naming_a_model_that_cannot_run_takes_the_startup_model) {
     r.callWhileBusy();
     CHECK(r.done(c));
     CHECK(r.machine() && r.machine()->model() == mt::kDot);
-    CHECK(anyHas(r.notices(), "The test-seg cannot run: test-seg.rom is missing. The startup model, the test-dot, starts."));
+    CHECK(anyHas(r.notices(), "The test-seg cannot run: test-seg.rom is missing. The test-dot starts."));
     CHECK(r.appLog.has(AppLogLevel::Warn, "The start names the test-seg, which cannot run"));
 }
 
@@ -95,11 +96,11 @@ TEST(nothing_runs_start_refused_naming_the_files) {
     o.roms = partialRoms({"test-seg.rom", "test-dot-v1.rom", "test-dot-v2.rom"});
     Rig r(o);
     CHECK(!r.done(r.startCall));
-    CHECK(r.reason(r.startCall).find("no model has them all") != std::string::npos);
-    CHECK(r.reason(r.startCall).find("test-seg lacks test-seg.rom") != std::string::npos);
+    CHECK(r.reason(r.startCall).find("Test-Product cannot start: no model has all its ROM files.\n") == 0);
+    CHECK(r.reason(r.startCall).find("The test-seg needs:\n  test-seg.rom  missing\n") != std::string::npos);
     CHECK(r.machine() == nullptr);
     CHECK_EQ(r.product.builds(), 0);
-    CHECK(r.appLog.has(AppLogLevel::Error, "Cannot start"));
+    CHECK(r.appLog.has(AppLogLevel::Error, "Test-Product cannot start"));
 }
 
 TEST(fallback_start_keeps_last_model_a_later_machine_writes_it) {
@@ -176,7 +177,7 @@ TEST(start_naming_a_model_the_host_does_not_draw_takes_the_startup_model) {
     r.callWhileBusy();
     CHECK(r.done(c));
     CHECK(r.machine() && r.machine()->model() == mt::kDot);
-    CHECK(anyHas(r.notices(), "The test-seg has no faceplate here. The startup model, the test-dot, starts."));
+    CHECK(anyHas(r.notices(), "The test-seg has no faceplate here. The test-dot starts."));
     CHECK(r.appLog.has(AppLogLevel::Warn, "which cannot run (The test-seg has no faceplate here.)"));
 }
 
@@ -197,4 +198,40 @@ TEST(model_switch_to_a_model_the_host_does_not_draw_refused) {
     r.callWhileBusy();
     CHECK_EQ(r.reason(v), std::string("The test-dot (variant V2) cannot run: test-dot-v2.rom is missing."));
     CHECK((r.startup->control().runnableModels() == std::vector<ModelId>{mt::kDot}));
+}
+
+// ── The notices: why a model cannot run, then which starts ─────────────
+
+TEST(partial_set_with_the_startup_model_running_says_why_another_cannot) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-dot\n";
+    o.roms = partialRoms({"test-seg.rom"});
+    Rig r(o);
+    CHECK(r.done(r.startCall));
+    CHECK(r.machine() && r.machine()->model() == mt::kDot);
+    CHECK(anyHas(r.notices(), "The test-seg cannot run: test-seg.rom is missing. The test-dot starts."));
+}
+
+TEST(a_file_that_is_there_but_bad_is_missing_or_bad) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-dot\n";
+    auto roms = partialRoms({"test-seg.rom"});
+    roms.missing.files.front().problem = calcu::roms::Problem::WrongAmount;
+    o.roms = roms;
+    Rig r(o);
+    CHECK(anyHas(r.notices(), "The test-seg cannot run: test-seg.rom is missing or bad. The test-dot starts."));
+}
+
+TEST(roms_missing_text_names_only_the_models_the_host_draws) {
+    RigOptions o;
+    o.hostDraws = [](const ModelId& m) { return m != mt::kSeg; };
+    o.roms = partialRoms({"test-seg.rom", "test-dot-v1.rom", "test-dot-v2.rom"});
+    Rig r(o);
+    CHECK(!r.done(r.startCall));
+    const auto* missing = r.fe.state<RomsMissingState>(kRomsMissingTopic);
+    CHECK(missing && missing->text.find("Test-Product cannot start: no model has all its ROM files.\n") == 0);
+    CHECK(missing && missing->text.find("test-seg") == std::string::npos);
+    CHECK(missing &&
+          missing->text.find("The test-dot (variant V1) needs:\n  test-dot-v1.rom  missing\n") != std::string::npos);
+    CHECK_EQ(r.reason(r.startCall), missing ? missing->text : std::string());
 }

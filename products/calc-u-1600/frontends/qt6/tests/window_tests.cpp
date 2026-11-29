@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
 #include <QDropEvent>
 #include <QFileOpenEvent>
 #include <QGroupBox>
@@ -47,6 +48,7 @@
 #include <QToolButton>
 #include <QUrl>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -705,6 +707,11 @@ TEST(roms_missing_in_window) {
     CHECK(checkList("menus", menuTitles(f.w().menuBar()), {"File", "Help"}));
     auto* label = qobject_cast<QLabel*>(missing);
     CHECK(label && label->text().contains(QStringLiteral("PC1600-P2-B6-new.bin")));
+    CHECK(label && label->text().startsWith(QStringLiteral("Calc-U-1600 cannot start: 1 ROM file is missing or bad:\n  ")));
+    CHECK(label && (label->alignment() & Qt::AlignLeft));
+    // CALCU1600_QT_SHOTS: a folder for the picture of the view.
+    if (const char* dir = std::getenv("CALCU1600_QT_SHOTS"))
+        CHECK(f.w().grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.png"))));
     f.action("about")->trigger();
     f.run(50);
     CHECK(f.find<QDialog>(names::kAboutDialog) && f.find<QDialog>(names::kAboutDialog)->isVisible());

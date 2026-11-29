@@ -21,6 +21,8 @@ test('bad_rom_file_shows_the_text_and_no_calculator', async ({ page }) => {
   await page.goto('./?layout=wide');
   await expect(status(page)).toContainText('TMC0583.txt: wrong size', { timeout: 15000 });
   await expect(status(page)).toContainText('The full set of ROM files is needed');
+  await expect(status(page)).toContainText('Calc-U-59 cannot start: 1 ROM file is missing or bad:');
+  expect(await status(page).evaluate((e) => getComputedStyle(e).textAlign)).toBe('left');
   await expect(page.locator('.calcu-key')).toHaveCount(0);
 });
 

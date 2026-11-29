@@ -47,11 +47,15 @@ const machine::PlugEntry* entryAt(const machine::Plugged& plugged, const PlacePa
     return nullptr;
 }
 
-// "A.bin is missing.", "A.bin and B.bin are missing."
-std::string missingText(const std::vector<std::string>& files) {
+// "A.bin is missing.", "A.bin and B.bin are missing."; "... missing or bad."
+// when a file of them is there but bad.
+std::string missingText(const std::vector<std::string>& files, const roms::RomsMissing& m) {
     std::string s;
     for (std::size_t i = 0; i < files.size(); ++i) s += (i ? (i + 1 == files.size() ? " and " : ", ") : "") + files[i];
-    return s + (files.size() == 1 ? " is" : " are") + " missing.";
+    const bool allMissing = std::all_of(m.files.begin(), m.files.end(), [&](const roms::FileProblem& f) {
+        return f.problem == roms::Problem::Missing || std::find(files.begin(), files.end(), f.fileName) == files.end();
+    });
+    return s + (files.size() == 1 ? " is" : " are") + (allMissing ? " missing." : " missing or bad.");
 }
 
 // "25", "0.01": the seconds of a bound as the log line writes them.
@@ -117,7 +121,7 @@ std::optional<std::string> MachineControl::cannotRun(const machine::ModelId& m,
     const std::string who = v ? "The " + m.value + " (variant " + v->value + ")" : "The " + m.value;
     const std::vector<std::string> files = missingFiles(m, v);
     if (files.empty()) return who + " cannot run without the full set of ROM files.";
-    return who + " cannot run: " + missingText(files);
+    return who + " cannot run: " + missingText(files, missing_);
 }
 
 PeripheralRequest MachineControl::withRoms(PeripheralRequest r) const {
@@ -143,7 +147,7 @@ std::optional<BuildRefusal> MachineControl::build(sessions::SessionContext& s, M
         if (const machine::PeripheralDescriptor* d = cat.peripheral(p.peripheral); d && !runnable(p.peripheral, p.variant)) {
             const auto files = roms::filesMissingFor(missing_, p.peripheral, p.variant ? p.variant : d->defaultVariant);
             return BuildRefusal{"The " + nameOf(*d) + " cannot be used: " +
-                                    (files.empty() ? std::string("its ROM files are missing.") : missingText(files)),
+                                    (files.empty() ? std::string("its ROM files are missing.") : missingText(files, missing_)),
                                 p.place};
         }
 

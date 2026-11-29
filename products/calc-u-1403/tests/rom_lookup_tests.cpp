@@ -1,6 +1,7 @@
 // The ROM lookup of Calc-U-1403 (RomPolicy::PerModel): an empty ROM folder
-// leaves no model that can run, and the text names every file and the model
-// that lacks it; the harness does not start on it.
+// leaves no model that can run, and the text names the models that need the
+// same files as one group with every file; a GUI's text names only the model
+// it draws; the harness does not start on it.
 
 #include <cstdlib>
 #include <memory>
@@ -25,12 +26,17 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     CHECK(r.set == nullptr);
     CHECK(r.runnable.models().empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
-    const std::string text = calcu::roms::describe(r.missing);
-    for (const char* f : kFiles) CHECK(has(text, std::string(f) + ": missing; needed by PC-1403H, PC-1403"));
-    CHECK(has(text, "no model has them all"));
-    CHECK(has(text, "  PC-1403H lacks "));
-    CHECK(has(text, "  PC-1403 lacks "));
-    CHECK(!has(text, "full set"));
+    std::string files;
+    for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
+    const std::string tail = "\nLooked in: " + empty.path().string() +
+                             "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
+    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", {}}),
+             "Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files +
+                 tail);
+    // A GUI draws the PC-1403H only.
+    const auto gui = [](const calcu::machine::ModelId& m) { return m.value == "PC-1403H"; };
+    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", gui}),
+             "Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H needs:\n" + files + tail);
 }
 
 #ifndef _WIN32
@@ -45,8 +51,7 @@ TEST(rom_lookup_harness_without_roms_does_not_start) {
     if (before) ::setenv("CALCU1403_ROMS_DIR", kept.c_str(), 1);
     else ::unsetenv("CALCU1403_ROMS_DIR");
     CHECK(server == nullptr);
-    CHECK(has(error, "PC1403-INTROM.bin"));
-    CHECK(has(error, "PC-1403H lacks"));
-    CHECK(has(error, "PC-1403 lacks"));
+    CHECK(has(error, "Calc-U-1403 cannot start: no model has all its ROM files."));
+    CHECK(has(error, "The PC-1403H and the PC-1403 need:\n  PC1403-INTROM.bin  missing\n"));
 }
 #endif

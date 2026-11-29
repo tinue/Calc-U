@@ -229,7 +229,8 @@
   animation: calcu-shell-spin 0.8s linear infinite;
 }
 @keyframes calcu-shell-spin { to { transform: rotate(360deg); } }
-.calcu-client .calcu-shell-roms-missing { padding: 24px; white-space: pre-wrap; }
+/* The lines left-aligned as the text has them, indents kept. */
+.calcu-client .calcu-shell-roms-missing { padding: 24px; white-space: pre-wrap; text-align: left; }
 
 /* The bar's actions and the More button of
    a window without a menu bar, its popup inside the client (submenus open

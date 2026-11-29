@@ -210,7 +210,8 @@ TEST(lookup_per_model_a_peripheral_short_of_files) {
     CHECK(filesMissingFor(r.missing, kModule, VariantId{"8k"}) == std::vector<std::string>{"test-module-8k.rom"});
     CHECK(r.missing.cannotRun.empty());   // every model runs
     const std::string text = describe(r.missing);
-    CHECK(text.find("The test-seg and test-dot can run; what needs the files above cannot be used.") != std::string::npos);
+    CHECK(text.find("Some ROM files are missing or bad; every model can run.\n\n"
+                    "The test-module (variant 8k) needs:\n  test-module-8k.rom  missing\n\n") == 0);
 }
 
 TEST(lookup_per_model_product_checks_run_on_the_partial_set) {
@@ -231,21 +232,46 @@ TEST(lookup_per_model_texts) {
     Fixture f;
     f.folder.remove("test-seg.rom");
     std::string text = describe(f.look(RomPolicy::PerModel).missing);
-    CHECK(text.find("1 ROM file is missing or bad:\n  test-seg.rom: missing; needed by test-seg\n") != std::string::npos);
-    CHECK(text.find("A model starts once its own ROM files are there. The test-dot can run; these cannot:\n"
-                    "  test-seg lacks test-seg.rom\n") != std::string::npos);
-    CHECK(text.find("fetch_roms.sh") != std::string::npos);
-    CHECK(text.find("full set") == std::string::npos);
+    CHECK_EQ(text, "Some ROM files are missing or bad; the test-dot can run.\n\n"
+                   "The test-seg needs:\n"
+                   "  test-seg.rom  missing\n\n"
+                   "Looked in: " + f.folder.path().string() + "\n"
+                   "In a local build, run the product's roms/fetch_roms.sh\n"
+                   "to fetch them, then build again.");
 
     f.folder.remove("test-dot-v1.rom");
     f.folder.remove("test-dot-v2.rom");
     auto r = f.look(RomPolicy::PerModel);
     CHECK(!r.ok());
     CHECK(r.set == nullptr && r.runnable.users.empty());   // no model: a peripheral does not run either
-    text = describe(r.missing);
-    CHECK(text.find("A model starts once its own ROM files are there; no model has them all:\n"
-                    "  test-seg lacks test-seg.rom\n"
-                    "  test-dot (variant V1) lacks test-dot-v1.rom\n"
-                    "  test-dot (variant V2) lacks test-dot-v2.rom\n"
-                    "In a local build") != std::string::npos);
+    text = describe(r.missing, {"Test-Product", {}});
+    CHECK(text.find("Test-Product cannot start: no model has all its ROM files.\n\n"
+                    "The test-seg needs:\n  test-seg.rom  missing\n\n"
+                    "The test-dot (variant V1) needs:\n  test-dot-v1.rom  missing\n\n"
+                    "The test-dot (variant V2) needs:\n  test-dot-v2.rom  missing\n\n"
+                    "Looked in: ") == 0);
+    // A host that does not show the test-seg does not name it.
+    text = describe(r.missing, {"Test-Product", [](const ModelId& m) { return m != kSeg; }});
+    CHECK(text.find("test-seg") == std::string::npos);
+    CHECK(text.find("The test-dot (variant V1) needs:") != std::string::npos);
+}
+
+TEST(lookup_per_model_who_needs_the_same_files_is_one_group) {
+    const FullSet set = fullSet(catalogueWithSharedFile());
+    TempFolder folder;
+    writeFullSet(folder, set);
+    folder.remove("test-module-8k.rom");
+    TestTextReader reader;
+    auto r = lookUp(set, DirectoryBundle(folder.path()), &reader, RomPolicy::PerModel);
+    const std::string text = describe(r.missing);
+    CHECK(text.find("Some ROM files are missing or bad; every model can run.\n\n"
+                    "The test-module (variant 8k) and the test-twin need:\n"
+                    "  test-module-8k.rom  missing\n\n") == 0);
+}
+
+TEST(lookup_per_model_problem_words_and_details) {
+    Fixture f;
+    f.folder.write("test-seg.rom", std::string(3, 'x'));
+    const std::string text = describe(f.look(RomPolicy::PerModel).missing);
+    CHECK(text.find("  test-seg.rom  wrong size (3 bytes, expected ") != std::string::npos);
 }
