@@ -31,7 +31,7 @@ const ICON = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 fs.rmSync(OUT, { recursive: true, force: true });
-for (const d of ["wasm", "bundle", "presets/demo", "app", "vendor", "img", "tests"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+for (const d of ["wasm", "bundle", "presets/demo", "app", "vendor", "tests"]) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 const write = (rel, text) => fs.writeFileSync(path.join(OUT, rel), text);
 const copy = (from, rel) => fs.copyFileSync(from, path.join(OUT, rel));
 
@@ -42,7 +42,6 @@ write("bundle/version.txt", args.version);
 write("bundle/demo.txt", "a bundled file\n");
 write("presets/dot.test", "model: test-dot\n");
 write("presets/demo/seg.test", "model: test-seg\n");
-fs.writeFileSync(path.join(OUT, "img", "icon.png"), ICON);
 copy(path.join(HERE, "index.html"), "index.html");
 for (const f of ["react.production.min.js", "react-dom.production.min.js"]) copy(path.join(VENDOR, f), `vendor/${f}`);
 dist.writeProductWorker(OUT, {
@@ -103,6 +102,6 @@ dist.buildProduct({
   component: "CalcUTest", props: {},
   installSentence: `Install ${NAME} to run it offline in its own window.`,
   swId: ID,
-  core: ["vendor/react.production.min.js", "vendor/react-dom.production.min.js", "img/icon.png",
+  core: ["vendor/react.production.min.js", "vendor/react-dom.production.min.js",
     "wasm/calcutest-core.js", "wasm/calcutest-core.wasm"],
 });
