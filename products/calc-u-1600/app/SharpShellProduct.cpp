@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Machine/SharpCatalogue.hpp"
-#include "app/KeyLayout/FaceplateLayout.hpp"
+#include "app/KeyLayout/Faceplates.hpp"
 #include "app/LcdLayout.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
@@ -117,81 +117,12 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
 }
 
 shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
-    const KeyLayout::Layout& l = KeyLayout::layoutFor(model);
-    shell::HitMap m;
-    for (std::size_t i = 0; i < l.keyCount; ++i)
-        m.keys.push_back({calcu::machine::KeyId{l.keys[i].name ? l.keys[i].name : ""},
-                          shell::Rect{l.keys[i].x, l.keys[i].y, l.keys[i].w, l.keys[i].h}});
-    m.display = shell::Rect{l.lcdRect.x, l.lcdRect.y, l.lcdRect.w, l.lcdRect.h};
-    m.distance = kFaceplateHitDistance;
-    return m;
+    return shell::hitMap(KeyLayout::layoutFor(model), kFaceplateHitDistance);
 }
-
-namespace {
-
-Value strings(const std::vector<std::string>& v) {
-    Value::Array out;
-    for (const auto& s : v) out.emplace_back(s);
-    return Value(std::move(out));
-}
-
-Value rgb(Rgb c) { return Value(Value::Array{Value(c.r), Value(c.g), Value(c.b)}); }
-
-const char* styleName(lcd::Indicator::Style s) {
-    switch (s) {
-        case lcd::Indicator::Style::Inverted: return "inverted";
-        case lcd::Indicator::Style::Dot: return "dot";
-        case lcd::Indicator::Style::Text: break;
-    }
-    return "text";
-}
-
-const char* kindName(lcd::IndicatorSlot::Kind k) {
-    switch (k) {
-        case lcd::IndicatorSlot::Kind::Join: return "join";
-        case lcd::IndicatorSlot::Kind::First: return "first";
-        case lcd::IndicatorSlot::Kind::Always: return "always";
-        case lcd::IndicatorSlot::Kind::Flag: break;
-    }
-    return "flag";
-}
-
-} // namespace
 
 Value faceplateMapValue(const calcu::machine::ModelId& model) {
-    const KeyLayout::Layout& l = KeyLayout::layoutFor(model);
-    Value::Array slots;
-    for (const lcd::IndicatorSlot& s : lcd::indicatorSlots(model))
-        slots.push_back(Value::object({{"kind", kindName(s.kind)},
-                                       {"names", strings(s.names)},
-                                       {"caption", s.caption},
-                                       {"x", s.x},
-                                       {"scale", s.scale},
-                                       {"style", styleName(s.style)}}));
-    using namespace lcd;
-    const bool p16 = model.value == sharp::kPC1600;
-    Value lcdValue = Value::object({{"pc1600", p16},
-                                    {"background", rgb(p16 ? kP16BackgroundRgb : kP15BackgroundRgb)},
-                                    {"ink", rgb(kInkRgb)},
-                                    {"p15IndicatorBarFraction", kP15IndicatorBarFraction},
-                                    {"p15IndicatorFontHeightFraction", kP15IndicatorFontHeightFraction},
-                                    {"p15IndicatorTopInsetFraction", kP15IndicatorTopInsetFraction},
-                                    {"p15ContentScale", kP15ContentScale},
-                                    {"p15MatrixTopGapFraction", kP15MatrixTopGapFraction},
-                                    {"p16IndicatorRowTop", kP16IndicatorRowTop},
-                                    {"p16LabelFontHeightFraction", kP16LabelFontHeightFraction},
-                                    {"p16RowHeightFraction", kP16RowHeightFraction},
-                                    {"p16MatrixLeft", kP16MatrixLeft},
-                                    {"p16MatrixRight", kP16MatrixRight},
-                                    {"p16MatrixTop", kP16MatrixTop},
-                                    {"p16MatrixBottom", kP16MatrixBottom},
-                                    {"indicators", Value(std::move(slots))}});
-    // The art's size around the shell's form of the hit map.
-    Value::Object out{{"model", Value(model.value)}, {"width", Value(l.imageWidth)}, {"height", Value(l.imageHeight)}};
-    const Value hitMap = shell::toValue(faceplateHitMap(model));
-    for (const auto& member : *hitMap.members()) out.push_back(member);
-    out.push_back({"lcd", std::move(lcdValue)});
-    return Value(std::move(out));
+    return shell::faceplateValue(model.value, KeyLayout::layoutFor(model), kFaceplateHitDistance,
+                                 lcd::layoutFor(model));
 }
 
 } // namespace cu1600

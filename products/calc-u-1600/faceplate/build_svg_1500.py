@@ -97,7 +97,7 @@ def col(x0, i):
     return round(x0 + i * PITCH)
 
 
-# LCD dot matrix: same geometry as Calc-U-1600's LcdWidget (panel 508,280,2309,208)
+# LCD dot matrix: same geometry as Calc-U-1600's on-screen LCD (app/LcdLayout; panel 508,280,2309,208)
 PANEL = dict(x=508, y=280, w=2309, h=208)
 COLS, ROWS = 156, 7
 _IX, _IW = PANEL["x"] + 4, PANEL["w"] - 8

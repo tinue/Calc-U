@@ -55,10 +55,10 @@ calcu::shell::DialogSpec settingsSpec(bool qt6, bool serialPorts);
 inline constexpr const char* kSavedMediaNote =
     "Saved media (modules, disks and cassettes) are kept in this browser's storage for this page.";
 
-// The page's form of the faceplate (the reply of `c1600.faceplate-map`):
-// {model, width, height, then the library's form of the hit map (distance,
-// display: {x,y,w,h}, keys: [{name, x, y, w, h}]; shell/ValueForms), lcd:
-// the colours and fractions of app/LcdLayout}. The reply of
+// The page's form of the faceplate (the reply of `c1600.faceplate-map`): the
+// library's shell::faceplateValue of the model's KeyLayout and LcdLayout:
+// {model, width, height, the hit map's form (distance, display, keys), lcd:
+// the dot-matrix layout's form}. The reply of
 // `c1600.shell-product` is the library's forms of shellProduct() and
 // settingsSpec().
 calcu::sessions::Value faceplateMapValue(const calcu::machine::ModelId&);

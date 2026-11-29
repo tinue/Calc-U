@@ -2,6 +2,9 @@
 
 namespace KeyLayout {
 
+using calcu::shell::FaceplateLayout;
+using calcu::shell::KeyRect;
+
 namespace {
 
 constexpr KeyRect kPC1500Keys[] = {
@@ -85,8 +88,8 @@ constexpr KeyRect kPC1500Keys[] = {
 
 } // namespace
 
-const Layout& pc1500Layout() {
-    static const Layout layout{
+const FaceplateLayout& pc1500Layout() {
+    static const FaceplateLayout layout{
         4000.0, 1760.0,
         KeyRect{"lcd", 508, 280, 2309, 208},
         kPC1500Keys,

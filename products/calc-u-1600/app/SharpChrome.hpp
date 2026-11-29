@@ -1,5 +1,6 @@
 #pragma once
 #include "shell/Chrome.hpp"
+#include "shell/FaceplateLayout.hpp"
 #include <string_view>
 #include <vector>
 
@@ -21,7 +22,7 @@ inline constexpr std::string_view kAccent = "accent";                    // a ch
 inline constexpr std::string_view kAccentText = "accent-text";
 inline constexpr std::string_view kLampOff = "lamp-off";                 // a tape or disk lamp
 inline constexpr std::string_view kLampOn = "lamp-on";
-inline constexpr std::string_view kKeyPressed = "key-pressed";           // over a pressed key of the faceplate
+inline constexpr std::string_view kKeyPressed = calcu::shell::colour::kKeyPressed;   // over a pressed key of the faceplate
 } // namespace chrome
 
 const calcu::shell::Chrome& sharpChrome();

@@ -1,0 +1,107 @@
+// A dot-matrix LCD on a canvas, as Qt's DotMatrixLcd draws it:
+//
+//   paintDotMatrix(ctx, layout, display, width, height, colour)
+//     layout: the Web form of shell::DotMatrixLayout (the `lcd` of a
+//     product's faceplate map); display: the library's `display` topic
+//     ({on, frame: {width, height, dots}, indicators: [{name, on}]}; null: a
+//     blank panel); width × height: the canvas in CSS pixels; colour(name):
+//     the chrome's colour of that name as CSS. The background always, the
+//     indicators and the dots while the display is on.
+//   calcuLitIndicators(indicators, display) → [{text, slot}]
+//     the indicators lit in `display`, in drawing order
+//     (shell::litIndicators)
+
+const CALCU_LCD_FONT = '"SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
+
+function calcuLitIndicators(indicators, display) {
+  const lit = (name) => ((display && display.indicators) || []).some((i) => i.name === name && i.on);
+  const out = [];
+  for (const s of indicators || []) {
+    if (s.kind === "flag") {
+      if (s.names.length && lit(s.names[0])) out.push({ text: s.caption, slot: s });
+    } else if (s.kind === "join") {
+      const text = s.names.filter(lit).join("");
+      if (text) out.push({ text, slot: s });
+    } else if (s.kind === "first") {
+      const first = s.names.find(lit);
+      if (first) out.push({ text: first, slot: s });
+    } else if (s.kind === "always") {
+      out.push({ text: s.caption, slot: s });
+    }
+  }
+  return out;
+}
+
+function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
+  const cells = g.cellColumns > 0 && g.cellStride >= g.cellColumns;
+  // The pitch cell of frame column `col`, character gaps counted.
+  const cellColumn = (col) => (cells ? Math.floor(col / g.cellColumns) * g.cellStride + (col % g.cellColumns) : col);
+  const areaX = left + g.x * sx, areaY = g.y * sy;
+  const pitchX = g.pitchX > 0 ? g.pitchX * sx : g.w * sx / (cellColumn(frame.width - 1) + 1);
+  const pitchY = g.pitchY > 0 ? g.pitchY * sy : g.h * sy / frame.height;
+  const sized = g.dotW > 0 && g.dotH > 0;
+  const dotW = sized ? g.dotW * sx : Math.min(pitchX, pitchY) * g.dotFill;
+  const dotH = sized ? g.dotH * sy : dotW;
+  ctx.fillStyle = ink;
+  const dots = frame.dots;
+  for (let row = 0; row < frame.height; row++) {
+    for (let col = 0; col < frame.width; col++) {
+      if (!dots[row * frame.width + col]) continue;
+      const cx = areaX + (cellColumn(col) + 0.5) * pitchX;
+      const cy = areaY + (row + 0.5) * pitchY;
+      ctx.fillRect(cx - dotW / 2, cy - dotH / 2, dotW, dotH);
+    }
+  }
+}
+
+function paintDotMatrix(ctx, layout, display, width, height, colour) {
+  if (!layout) return;
+  const L = layout;
+  const background = colour(L.background), ink = colour(L.ink);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  if (!display || !display.on) return;
+  const left = L.padX;
+  const sx = (width - 2 * L.padX) / L.width, sy = height / L.height;
+  const fontSize = L.fontSize * sy;
+  for (const { text, slot: s } of calcuLitIndicators(L.indicators, display)) {
+    const c = s.colour ? colour(s.colour) : ink;
+    const x = left + s.x * sx, y = s.y * sy, w = s.w * sx, h = s.h * sy;
+    if (s.style === "dot") {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.ellipse(x + h / 2, y + h / 2, h / 2, h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    if (s.style === "bar") {
+      ctx.fillStyle = c;
+      ctx.fillRect(x, y, w, h);
+      continue;
+    }
+    const size = Math.max(1, Math.floor(fontSize * s.scale));
+    ctx.font = `${L.fontWeight} ${size}px ${CALCU_LCD_FONT}`;
+    const centre = s.align === "centre";
+    ctx.textAlign = centre ? "center" : "start";
+    ctx.textBaseline = s.align === "top" ? "top" : "middle";
+    const tx = centre ? x + w / 2 : x;
+    const ty = s.align === "top" ? y : y + h / 2;
+    if (s.style === "inverted") {
+      // A filled rounded box in the colour, the text in the background colour.
+      const tw = ctx.measureText(text).width;
+      const top = (s.align === "top" ? ty : ty - size / 2) - 2;
+      const bx = (centre ? tx - tw / 2 : tx) - 2;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, top, tw + 4, size + 4, 2);
+      else ctx.rect(bx, top, tw + 4, size + 4);
+      ctx.fill();
+      ctx.fillStyle = background;
+    } else {
+      ctx.fillStyle = c;
+    }
+    ctx.fillText(text, tx, ty);
+  }
+  const f = display.frame;
+  if (f && f.width > 0 && f.height > 0) calcuPaintDots(ctx, L.dots, f, left, sx, sy, ink);
+}

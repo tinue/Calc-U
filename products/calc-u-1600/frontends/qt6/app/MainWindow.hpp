@@ -21,7 +21,10 @@ class QCloseEvent;
 class QDragEnterEvent;
 class QDragMoveEvent;
 class QDropEvent;
-class FaceplateWidget;
+namespace calcu::qt6 {
+class DotMatrixLcd;
+class FaceplateView;
+}
 class DebugPanel;
 class DiskControl;
 class Ce158PrinterWidget;
@@ -52,7 +55,7 @@ public:
     calcu::qt6::Shell& shell() { return *m_shell; }
     calcu::qt6::SessionHost& host() { return m_controller->host(); }
     MachineController* controller() const { return m_controller.get(); }
-    FaceplateWidget* faceplate() const { return m_faceplate; }
+    calcu::qt6::FaceplateView* faceplate() const { return m_faceplate; }
     DebugPanel* inspector() const { return m_inspector; }
     // Copy Screen's picture: the display at its physical size (dots
     // per metre set); null for an empty screen.
@@ -85,7 +88,8 @@ protected:
 private:
     std::unique_ptr<MachineController> m_controller;
     calcu::qt6::Shell* m_shell = nullptr;
-    FaceplateWidget* m_faceplate = nullptr;
+    calcu::qt6::FaceplateView* m_faceplate = nullptr;
+    calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     DebugPanel* m_inspector = nullptr;
     Ce158PrinterWidget* m_ce158Printer = nullptr;
     DiskControl* m_disk = nullptr;
@@ -97,7 +101,7 @@ private:
     calcu::shell::ShellProduct product();
     void onTopic(const QString& topic);
     void followControlState();
-    calcu::qt6::Shell::FaceplateGeometry faceplateGeometry();
+    void showModel(const calcu::machine::ModelId& model);
     void applyCopyLabel();
     void copyScreen();
     void refreshSerialStatus();
