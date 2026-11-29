@@ -22,14 +22,21 @@ void add(FullSet& set, const machine::RomEntry& entry, const NeededBy& who) {
     if (std::find(it->neededBy.begin(), it->neededBy.end(), who) == it->neededBy.end()) it->neededBy.push_back(who);
 }
 
+void addUser(FullSet& set, const NeededBy& who) {
+    if (std::find(set.users.begin(), set.users.end(), who) == set.users.end()) set.users.push_back(who);
+}
+
 template <class Descriptor, class Id>
 void addAll(FullSet& set, const Descriptor& d, const Id& id) {
     if (d.variants.empty()) {
+        addUser(set, NeededBy{id, std::nullopt});
         for (const auto& e : d.roms) add(set, e, NeededBy{id, std::nullopt});
         return;
     }
-    for (const auto& v : d.variants)
+    for (const auto& v : d.variants) {
+        addUser(set, NeededBy{id, v.id});
         for (const auto& e : v.roms) add(set, e, NeededBy{id, v.id});
+    }
 }
 
 } // namespace
@@ -39,7 +46,10 @@ FullSet fullSet(const machine::Catalogue& catalogue, std::span<const FullSetEntr
     for (const auto& m : catalogue.models()) addAll(set, m, m.model);
     for (const auto& p : catalogue.peripherals()) addAll(set, p, p.id);
     for (const auto& x : extra)
-        for (const auto& who : x.neededBy) add(set, x.entry, who);
+        for (const auto& who : x.neededBy) {
+            addUser(set, who);
+            add(set, x.entry, who);
+        }
     return set;
 }
 

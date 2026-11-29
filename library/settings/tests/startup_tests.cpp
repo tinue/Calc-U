@@ -43,6 +43,21 @@ TEST(last_model_not_a_model_gives_fallback) {
                  std::string("Model-B"));
 }
 
+TEST(startup_model_among_those_that_run) {
+    TempDir dir;
+    const std::vector<std::string> onlyA{"Model-A"}, both{"Model-A", "Model-B"}, onlyB{"Model-B"};
+    const SettingsFile f = withValues(dir, "[startup]\nmodel = Model-A\nlast-model = Model-B\n");
+    CHECK_EQ(startupModel(f, both), std::string("Model-A"));
+    CHECK_EQ(startupModel(f, onlyB), std::string("Model-B"));   // the setting cannot run: last-model
+    const SettingsFile last = withValues(dir, "[startup]\nmodel = last\nlast-model = Model-A\n");
+    CHECK_EQ(startupModel(last, onlyB), std::string("Model-B"));   // nor last-model: the fallback
+    const SettingsFile fallbackOut = withValues(dir, "[startup]\nmodel = last\n");
+    CHECK_EQ(startupModel(fallbackOut, onlyA), std::string("Model-A"));   // nor the fallback: the first that runs
+    CHECK_EQ(startupModel(fallbackOut, {}), std::string("Model-B"));      // nothing runs: the fallback
+    // Reads only.
+    CHECK_EQ(f.text("startup", "model"), std::string("Model-A"));
+}
+
 TEST(startup_preset_per_model_empty_means_none) {
     TempDir dir;
     const SettingsFile f =

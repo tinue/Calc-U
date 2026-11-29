@@ -10,7 +10,7 @@
 
 // The full set: every ROM file that any
 // model, variant or peripheral of a product's catalogue needs, each once,
-// with who needs it.
+// with who needs it, and everyone who could need one.
 
 namespace calcu::roms {
 
@@ -28,6 +28,10 @@ struct FullSetEntry {
 struct FullSet {
     std::vector<FullSetEntry> files;            // catalogue order, no file twice
     std::vector<std::string> catalogueErrors;   // file names two entries give in different forms
+    // Every model and peripheral of the catalogue, one per variant (or one
+    // without), in catalogue order, whether it needs a file or not; then
+    // whoever only `extra` names. What can run is drawn from them.
+    std::vector<NeededBy> users;
 };
 
 // Every RomEntry of every model, every variant of a model, every peripheral

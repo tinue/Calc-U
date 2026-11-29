@@ -34,7 +34,7 @@ public:
     roms::LookupResult prepare(harness::RunSetup& r) override {
         parts_.reset();
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
-        roms::LookupResult roms = lookUpRoms(dir && *dir ? dir : CALCU1403_ROM_DIR);
+        roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
         font_ = displayFont(roms.set.get());
         parts::LibraryPartsSetup s;
         s.machines = &machines_;

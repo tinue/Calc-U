@@ -3,6 +3,7 @@
 
 #include "harness/DisplayText.hpp"
 #include "parts/LibraryParts.hpp"
+#include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
 #include "settings/Declaration.hpp"
 #include "startup/ProductMachines.hpp"
@@ -16,8 +17,9 @@ namespace c1403 {
 
 const calcu::settings::ProductDecl& settingsDecl();
 
-// The full ROM set from `folder`.
-calcu::roms::LookupResult lookUpRoms(const std::string& folder);
+// The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
+// are all good runs.
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
 
 // The display's glyphs, from the character generator in bank 09
 // (PC-1403-Ref PC-140x/PC-140x-Display.md, character generator); empty

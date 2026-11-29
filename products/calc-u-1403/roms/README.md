@@ -11,3 +11,9 @@ and checks their md5; it is also the list of the full set.
 
 The PC-1403H was dumped from our own machine; its images are byte-identical to
 the PC-1403's, so both models use the same files.
+
+The lookup goes by model (`lookUpRoms`, `app/Product1403.cpp`): a model whose
+files are all here starts, whatever another model lacks. When a file is missing
+or bad, the start takes a model that can run and names in a notice and in the
+app log the models that cannot and the files they lack; without any model that
+can run nothing starts, and the text names every file and the model it is for.

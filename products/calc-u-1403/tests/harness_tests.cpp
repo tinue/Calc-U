@@ -37,7 +37,7 @@ bool starts(const std::string& s, const std::string& part) { return s.rfind(part
 } // namespace
 
 TEST(harness_expect_after_cold_boot_and_enter) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -59,7 +59,7 @@ TEST(harness_expect_after_cold_boot_and_enter) {
 // The PC-1403 through the harness: its cold boot, and MEM after ALL RESET,
 // 6878 bytes (OM-1403-EN p.217; PC-1403-Ref PC-140x/PC-140x-BASIC.md).
 TEST(harness_pc1403_cold_boot_and_mem) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403 ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403 ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -78,7 +78,7 @@ TEST(harness_pc1403_cold_boot_and_mem) {
 }
 
 TEST(harness_types_the_shifted_characters) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -104,7 +104,7 @@ TEST(harness_types_the_shifted_characters) {
 }
 
 TEST(harness_breaks_at_all_reset_in_bank_0a) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -139,7 +139,7 @@ TEST(harness_breaks_at_all_reset_in_bank_0a) {
 // The cold boot runs code in the ROM banks: the profile gives those addresses
 // with their latch value, the mask ROM's without a bank.
 TEST(harness_profile_reports_the_bank_of_banked_addresses) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -169,7 +169,7 @@ TEST(harness_profile_reports_the_bank_of_banked_addresses) {
 // with the instruction's address, its bank and the CPU cycle, and the run
 // never pauses.
 TEST(harness_log_watch_records_all_reset_writes) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -209,7 +209,7 @@ TEST(harness_log_watch_records_all_reset_writes) {
 // FF01-FF04 were written (at 41CA/41FD/45AA in bank 0A, as the log watch
 // above sees). A stop watch beside the marks still pauses.
 TEST(harness_coverage_of_all_reset_with_marks) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;

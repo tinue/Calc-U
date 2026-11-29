@@ -40,7 +40,10 @@ public:
     // settings and folders exist and before any other member that reads the
     // session's parts; the product builds its app layer on them here, with
     // its lookup over its bundled ROM files as a frontend finds them, which
-    // it returns. Without the full set the run does not start.
+    // it returns. Without a model that can run (LookupResult::ok()) the run
+    // does not start; with some files missing by the product's
+    // RomPolicy::PerModel it starts a model that can run and warns in the
+    // app log.
     virtual roms::LookupResult prepare(RunSetup&) = 0;
     // The library's parts of the run's session, as the
     // product's app layer brings them (parts::LibraryParts), built in prepare().

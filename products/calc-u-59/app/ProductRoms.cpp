@@ -16,7 +16,7 @@ const calcu::roms::FullSet& fullRomSet() {
 
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle) {
     static const TIRomReader reader;
-    return calcu::roms::lookUp(fullRomSet(), bundle, &reader);
+    return calcu::roms::lookUp(fullRomSet(), bundle, &reader, calcu::roms::RomPolicy::AllOrNothing);
 }
 
 calcu::machine::PeripheralRequest moduleRequest(const std::string& moduleID, const calcu::roms::RomSet& roms) {

@@ -209,6 +209,35 @@ TEST(missing_rom_ends_at_start_naming_files) {
     CHECK(error.find("test-dot-v2.rom") != std::string::npos);
 }
 
+TEST(partial_rom_set_per_model_starts_what_runs_and_warns) {
+    TestProduct p;
+    p.policy = calcu::roms::RomPolicy::PerModel;
+    p.romFolder().remove("test-seg.rom");
+    std::string appLog;
+    RunOptions o;
+    o.appLogOut = [&](const std::string& l) { appLog += l; };
+    std::string error;
+    auto s = Server::start(p, o, &error);
+    CHECK(s != nullptr);
+    if (!s) return;
+    CHECK(s->host().session().context().machine() &&
+          s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg cannot run
+    CHECK(appLog.find("app-log warn: ROM files missing or bad: test-seg.rom") != std::string::npos);
+    CHECK(s->line("model test-seg").text == "refused: The test-seg cannot run: test-seg.rom is missing.\n");
+    s->finish();
+}
+
+TEST(nothing_runs_per_model_ends_at_start_naming_files) {
+    TestProduct p;
+    p.policy = calcu::roms::RomPolicy::PerModel;
+    for (const char* f : {"test-seg.rom", "test-dot-v1.rom", "test-dot-v2.rom"}) p.romFolder().remove(f);
+    std::string error;
+    auto s = Server::start(p, {}, &error);
+    CHECK(s == nullptr);
+    CHECK(error.find("no model has them all") != std::string::npos);
+    CHECK(error.find("test-dot (variant V1) lacks test-dot-v1.rom") != std::string::npos);
+}
+
 // ── The clock ───────────────────────────────────────────────────────────
 
 TEST(fixed_instant_by_default_at_build_only) {
