@@ -54,7 +54,7 @@ public:
     bool take(std::vector<std::uint8_t>& out, std::uint64_t budget) override {
         return !records_ || records_->take(out, budget);
     }
-    std::uint64_t endBytes() const override { return kEndRecordBytes; }
+    std::uint64_t endBytes() const override { return calcu::debugger::kTraceSessionEndBytes; }
     void end(std::vector<std::uint8_t>& out) override {
         if (records_) records_->end(out);
     }

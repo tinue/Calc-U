@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Machine/SharpProductKinds.hpp"
+#include "debugger/TraceFormat.hpp"
 
 namespace cu1600 {
 
@@ -27,7 +28,7 @@ public:
         return !records_ || records_->take(out, budget);
     }
     // SESSION_END: a record header (type, length) and the event count.
-    std::uint64_t endBytes() const override { return 3 + 4; }
+    std::uint64_t endBytes() const override { return calcu::debugger::kTraceSessionEndBytes; }
     void end(std::vector<std::uint8_t>& out) override {
         if (!records_) return;
         records_->endRecord();
