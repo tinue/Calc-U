@@ -3,7 +3,8 @@ const h = require('./helpers');
 
 // The PC-1403H on the Web page: a cold boot asks to clear the memory, ENTER
 // answers it, a BASIC line typed from the host keyboard reaches the
-// machine. At the server root and under the sub-path (playwright.config.js).
+// machine. At the server root, the first one also under the sub-path
+// (playwright.config.js).
 
 test.describe.configure({ timeout: 90000 });
 

@@ -116,7 +116,7 @@ function Ce158Printer({ shell }) {
       buttons={
         <React.Fragment>
           <button type="button" className="calcu-pill" disabled={empty} title="Save the printed bytes, exactly as sent, to a file."
-            onClick={() => downloadBytes("ce158-printout.txt", new Blob(items.map((p) => p.bytes)))}>Save…</button>
+            onClick={() => calcuDownload("ce158-printout.txt", new Blob(items.map((p) => p.bytes)))}>Save…</button>
           <button type="button" className="calcu-pill" disabled={empty} onClick={() => setLastCleared(items[items.length - 1])}>Clear</button>
         </React.Fragment>
       }>

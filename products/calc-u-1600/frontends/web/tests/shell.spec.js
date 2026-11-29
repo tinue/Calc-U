@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const h = require('./helpers');
-const { c } = h;
+const { c, items } = h;
 
 // The Calc-U-1600 Web page put together from the React set's shell, found
 // by the shell's names (library/shell/ObjectNames.hpp). Chromium and WebKit
@@ -10,14 +10,6 @@ const { c } = h;
 test.describe.configure({ timeout: 90000 });
 
 const TALL = { width: 1280, height: 1000 };
-
-async function items(page, menuId) {
-  await page.locator(c(`menu-${menuId}`)).click();
-  const ids = await page.locator(`${c(`menu-${menuId}`)} + ul > li[data-calcu]`)
-    .evaluateAll((ls) => ls.map((l) => l.getAttribute('data-calcu').replace(/^item-/, '')));
-  await page.locator(c(`menu-${menuId}`)).click();
-  return ids;
-}
 
 test('the web menus', async ({ page }) => {
   await h.gotoReady(page);

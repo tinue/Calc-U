@@ -12,7 +12,6 @@
   --calcu-control: ButtonFace;
   --calcu-control-hover: ButtonFace;
   --calcu-control-pressed: ButtonFace;
-  --calcu-separator: GrayText;
   --calcu-accent: Highlight;
   --calcu-accent-text: HighlightText;
   --calcu-lamp-off: GrayText;
@@ -37,17 +36,7 @@
 .calcu-client *::before,
 .calcu-client *::after { box-sizing: border-box; }
 
-/* ── Menu bar ─────────────────────────────────────────────────────── */
-.calcu-client .calcu-menubar {
-  flex: none;
-  display: flex;
-  height: 26px;
-  padding: 0 6px;
-  align-items: stretch;
-  border-bottom: 1px solid var(--calcu-separator);
-  background: var(--calcu-window);
-  z-index: 20;
-}
+/* ── The panels' menus (Panels.jsx's MenuList) ───────────────────────── */
 .calcu-client .calcu-menu {
   position: absolute;
   top: 100%;
@@ -75,12 +64,8 @@
 }
 .calcu-client .calcu-menu-item:hover:not(.disabled),
 .calcu-client .calcu-menu-item.open:not(.disabled) { background: var(--calcu-menu-hover); color: var(--calcu-accent-text); }
-/* Touch screens: a taller bar and taller rows. In landscape, iOS Safari
-   takes a tap at the very top of the page to bring back its toolbar, so a
-   26 px bar is nearly untappable there; this one has a lower part Safari
-   leaves to the page. */
+/* Touch screens: taller rows. */
 @media (pointer: coarse) {
-  .calcu-client .calcu-menubar { height: 40px; }
   .calcu-client .calcu-menu-item { padding-top: 8px; padding-bottom: 8px; }
 }
 .calcu-client .calcu-menu-item.disabled { color: var(--calcu-text-dim); }
@@ -90,20 +75,7 @@
 .calcu-client .calcu-menu-separator { height: 1px; margin: 5px 8px; background: var(--calcu-menu-border); }
 .calcu-client .calcu-menu-heading { padding: 4px 8px 2px 20px; font-size: 11px; font-weight: 600; opacity: 0.55; }
 
-/* ── Faceplate ────────────────────────────────────────────────────── */
-.calcu-client .calcu-face-row { flex: none; display: flex; justify-content: center; }
-
-/* ── Control bar ──────────────────────────────────────────────────── */
-.calcu-client .calcu-controlbar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--calcu-bar-gap, 0);
-  height: var(--calcu-bar-height, auto);
-  padding: 0 11px;
-  white-space: nowrap;
-  overflow: hidden;
-}
+/* ── Control bar (its layout is the library's, shell.css) ───────────── */
 .calcu-client .calcu-bar-stretch { flex: 1; }
 .calcu-client .calcu-bar-label { flex: none; }
 /* The pickers (the shell's on the control bar too) and the buttons in the
@@ -246,21 +218,11 @@
 .calcu-client .calcu-paper > .calcu-paper-panel { flex: 1; }
 
 /* ── The shell of the React set in this page ─────────────────────────── */
-/* The menu bar is as tall as the layout counts it (MENU_HEIGHT). */
-.calcu-client .calcu-shell-menubar { flex: none; height: 26px; align-items: center; padding: 0 4px; }
-@media (pointer: coarse) {
-  .calcu-client .calcu-shell-menubar { height: 40px; }
-  .calcu-client .calcu-shell-menu-title { padding: 0 14px; height: 40px; }
-  .calcu-client .calcu-shell-row { padding-top: 8px; padding-bottom: 8px; }
-}
-/* The shell's bar fills the page's 40 px row, on one line. */
-.calcu-client .calcu-controlbar > .calcu-shell-bar { flex: 1; flex-wrap: nowrap; padding: 0; gap: 10px; overflow: hidden; }
 .calcu-client .calcu-bar-fieldset {
   display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0;
 }
 .calcu-client .calcu-shell-panels { flex: 1; min-height: 0; gap: var(--calcu-panel-inset, 0); }
 .calcu-client .calcu-shell-panels > .calcu-inspector { flex: 2 1 0; }
-.calcu-client .calcu-shell-roms-missing { flex: 1; }
 /* The slot pickers: one fixed width, the longest module ID ("CE-1600M"),
    whatever they show; the list keeps the full names. */
 .calcu-client .calcu-shell-slot .calcu-media-picker { width: var(--calcu-slot-picker-width, auto); max-width: none; }
