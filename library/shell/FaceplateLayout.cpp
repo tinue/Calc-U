@@ -36,13 +36,6 @@ FittedLayout fitLayout(const FaceplateLayout& layout, int paneWidth, int paneHei
     return out;
 }
 
-int hitTest(const FittedLayout& fitted, int x, int y) {
-    for (std::size_t i = 0; i < fitted.keys.size(); ++i) {
-        if (fitted.keys[i].contains(x, y)) return static_cast<int>(i);
-    }
-    return -1;
-}
-
 int keyIndex(const FaceplateLayout& layout, std::string_view name) {
     for (std::size_t i = 0; i < layout.keyCount; ++i) {
         if (layout.keys[i].name && name == layout.keys[i].name) return static_cast<int>(i);

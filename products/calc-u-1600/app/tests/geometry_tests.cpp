@@ -26,13 +26,18 @@ TEST(test_faceplate_fit) {
         const shell::FittedLayout f = shell::fitLayout(l, w, h);
         CHECK(f.keys.size() == l.keyCount);
         CHECK(f.lcd.valid());
-        // Every key's centre hits that key (or one listed earlier that overlaps).
+        // Every key's centre, as fitted, hits that key (or one listed earlier
+        // that overlaps) in the hit map.
+        const shell::HitMap m = shell::hitMap(l, 0);
+        const double scale = static_cast<double>(f.art.w) / l.imageWidth;
         bool allHit = true;
         for (std::size_t i = 0; i < f.keys.size(); ++i) {
             const auto& r = f.keys[i];
             if (!r.valid()) continue;
-            const int idx = shell::hitTest(f, r.x + r.w / 2, r.y + r.h / 2);
-            if (idx < 0 || idx > static_cast<int>(i)) allHit = false;
+            const auto key = shell::keyAt(m, scale, r.x - f.art.x + r.w / 2, r.y - f.art.y + r.h / 2);
+            bool earlier = false;
+            for (std::size_t j = 0; j <= i && key; ++j) earlier = earlier || m.keys[j].first == *key;
+            if (!earlier) allHit = false;
         }
         CHECK(allHit);
         CHECK(shell::keyIndex(l, "enter") >= 0);
@@ -69,13 +74,14 @@ TEST(test_lcd_indicators) {
     const auto lit = [](const char* model, std::initializer_list<const char*> names) {
         return shell::litIndicators(cu1600::lcd::layoutFor(ModelId{model}), frameWith(names));
     };
-    // PC-1500: KANA reads JPN, DE+G is one word, the battery dot is always on.
+    // PC-1500: KANA reads JPN, DE+G is one word, the battery dot is always on;
+    // the places as measured on the real display.
     auto p15 = lit("PC-1500A", {"KANA", "DE", "G"});
     CHECK(p15.size() == 3);
     if (p15.size() != 3) return;
-    CHECK(p15[0].text == "JPN" && p15[0].slot->x == cu1600::lcd::kP15JapX);
-    CHECK(p15[1].text == "DEG" && p15[1].slot->x == cu1600::lcd::kP15AngleX);
-    CHECK(p15[2].slot->style == Style::Dot && p15[2].slot->x == cu1600::lcd::kP15BatteryX);
+    CHECK(p15[0].text == "JPN" && p15[0].slot->x == 0.1943);
+    CHECK(p15[1].text == "DEG" && p15[1].slot->x == 0.3579);
+    CHECK(p15[2].slot->style == Style::Dot && p15[2].slot->x == 0.9874);
     // PC-1500: I and II each have their own place.
     CHECK(lit("PC-1500", {"I", "II"}).size() == 3);
     // PC-1600: S and BATT inverted, I/II/III share one place (first wins),
@@ -86,7 +92,7 @@ TEST(test_lcd_indicators) {
     CHECK(p16[0].text == "S" && p16[0].slot->style == Style::Inverted);
     CHECK(p16[1].text == "BATT" && p16[1].slot->style == Style::Inverted);
     CHECK(p16[2].text == "II");
-    CHECK(p16[0].slot->x > cu1600::lcd::kP16RowLeft && p16[1].slot->x <= cu1600::lcd::kP16RowRight);
+    CHECK(p16[0].slot->x > 0.025 && p16[1].slot->x <= 0.9205);
     CHECK(lit("PC-1600", {}).empty());
 }
 
