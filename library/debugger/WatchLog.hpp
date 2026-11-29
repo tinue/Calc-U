@@ -18,7 +18,7 @@ inline constexpr const char* kWatchLogFormat = "calcu-watch-log 1";   // the hea
 
 class WatchLog {
 public:
-    enum class Ending { Off, NewMachine, Limit };
+    using Ending = OutputFile::Ending;
 
     // The trace's folder, hand-over and size limit.
     explicit WatchLog(const TraceSession& t) : trace_(t) {}
@@ -29,14 +29,13 @@ public:
     // One line for a hit of target `target` (an index of `d`); nothing while no log runs.
     void hit(sessions::SessionContext&, const machine::Debugging& d, std::size_t target, const machine::WatchHit&);
     bool running() const { return file_ != nullptr; }
-    const std::string& name() const { return name_; }
+    std::string name() const { return file_ ? file_->name() : std::string(); }
 
 private:
     void put(sessions::SessionContext&, const std::string& line);
 
     const TraceSession& trace_;
-    std::unique_ptr<TraceFile> file_;
-    std::string name_;
+    std::unique_ptr<OutputFile> file_;
 };
 
 // One line of the log, without its line end.

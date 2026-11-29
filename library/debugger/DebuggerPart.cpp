@@ -367,7 +367,7 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
     s.command(kWatchLogCommand, [this](const Value& a, SessionContext& c) -> CommandOutcome {
         if (!c.machine()) return Refused{sessions::kNoMachine};
         if (sessions::flagArg(a, "off")) {
-            watchLog_.end(c, WatchLog::Ending::Off);
+            watchLog_.end(c, WatchLog::Ending::Asked);
             return Done{};
         }
         if (auto why = watchLog_.start(c, sessions::textArg(a, "file"))) return Refused{*why};
