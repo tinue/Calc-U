@@ -33,7 +33,8 @@
 // Spaces: `memory` (256 cells of 8 bits; 0x80-0xbf banked: 4 banks, bank 3
 // with 2 vertical banks; 0xf0-0xff ROM, writes refused), `io` (16 cells: 0-7
 // write-only, 8-15 a device whose reading would disturb it, so unreadable)
-// and `io-written`. Qualifier field `bank` (0..3), decoding, a
+// and `io-written`. An instruction in the window reports its bank (bankAt,
+// the event). Qualifier field `bank` (0..3), decoding, a
 // history of 8, watches, step over and out (callDepth: 0x10000 - sp).
 // Layout: the program at 0x00, its data at 0x30, the inner target's program
 // at 0x50 (its stack below 0x70), the main stack below 0x80.
@@ -46,6 +47,7 @@ struct TestProgram : ProductData {
                          std::vector<std::uint8_t> i = {})
         : program(std::move(p)), data(std::move(d)), inner(std::move(i)) {}
     std::vector<std::uint8_t> program, data, inner;
+    std::uint32_t firstBank = 0;   // the window's banks are firstBank … firstBank + 3 (the qualifier too)
     bool bare = false;   // the targets offer none of the optional parts (no watches, stepping over and out, decoding, history, qualifier)
 };
 
@@ -85,7 +87,8 @@ public:
 
     // For the tests and the trace recorder of TestDebugParts.hpp.
     std::uint8_t memoryAt(std::uint64_t a) const { return mem_[a & 0xff]; }
-    std::uint32_t bank() const { return bank_; }
+    std::uint32_t bank() const { return bank_; }   // 0-3, whatever the numbers
+    std::uint32_t bankNumber() const { return program_.firstBank + bank_; }
     std::uint32_t vbank() const { return vbank_; }
     std::uint8_t deviceReads(std::size_t port) const { return device_[port & 7]; }
     bool recording = false;

@@ -402,14 +402,14 @@ delete).
 | `trace` | command | `{file}` or `{button: true}` or `{off: true}` | — |
 | `profile` | command | `{on}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
-| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks}]}], codeSpace, offers: {watches, stepOverOut, decode, history, qualifier: [{name, values, now}]}}]}` |
+| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, history, qualifier: [{name, values, now}]}}]}` |
 | `registers` | request | `{target?}` | `{target, registers: [{name, bits, value}]}` |
 | `peek` | request | `{target, space, address, count?, bank?, vbank?}` | `{target, space, cellBits, cells: [{address, value} \| {address, unreadable: true} \| {address, none: true}]}` |
 | `history` | request | `{target?, count?}` | `{target, registers: [names], entries: [{address, registers: [..], text?, symbol?}]}` |
 | `disassemble` | request | `{target, address, count?}` | `{target, instructions: [{address, text, cells, symbol?}]}` |
 | `breakpoints` | request | `{setter?}` | `{entries: [{id, setter, target, address, qualifier: [..]}]}` |
 | `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access}]}` |
-| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, symbol?}], distinct}` |
+| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, symbol?}], distinct}` |
 
 - **Run state.** `owner` is the level that paused (null while running);
   `reason` is `pause`, `step`, `breakpoint`, `watch`, `pause-on-start` or
@@ -440,8 +440,14 @@ delete).
   Without a trace folder it is kept in memory where a listener offers
   `keep-file`, and handed over when it ends; otherwise `There is no
   folder for traces.`
+- **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
+  banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
+  latch values); a `bank` of `peek` and `poke` is one of them.
 - `profile {on: true}` starts counting afresh; `profile-report` gives the
-  `count` (default 20) most frequent addresses.
+  `count` (default 20) most frequent addresses. An address is counted per
+  bank: an entry has `bank`, the bank switched in there when it ran, where
+  the target says (none outside a bank window). `distinct` counts these
+  entries.
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
   the product's recorder instead), `break-off`, `watch-off`,

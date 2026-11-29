@@ -24,8 +24,9 @@ Ticks Sc61860Machine::advance(Ticks atLeast) {
             const bool instruction = executes();
             const auto at = static_cast<std::uint16_t>(d->nextAddress());
             if (instruction && d->stopBefore()) break;
+            const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);   // before the instruction can switch it
             ran += one();
-            if (instruction && d->stopAfter(at)) break;
+            if (instruction && d->stopAfter(at, bank)) break;
         }
         return ran;
     }

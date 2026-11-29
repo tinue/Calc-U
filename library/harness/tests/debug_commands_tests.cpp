@@ -124,6 +124,32 @@ TEST(profile_counts_and_report) {
     CHECK(has(run.line("profile sideways"), "refused: usage: profile on|off|report [<count>]"));
 }
 
+TEST(banks_by_the_products_numbers) {
+    TestRun run;
+    run.product.setFirstBank(8);
+    CHECK(done(run.line("model test-dot")));
+    CHECK(has(run.line("targets"), "banked 0x80+64: 4 banks from 0x08, 2 vertical banks\n"));
+    run.line("pause");
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=0x0a"), std::string("done 1\n0x80: 0x30\n"));
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=11 vbank=1"), std::string("done 1\n0x80: 0x50\n"));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=3"), "refused: The space memory has no bank 3."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=12"), "refused: The space memory has no bank 12."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=0A"), "refused: bank needs a number."));
+    CHECK(done(run.line("poke main memory 0x81 0x66 bank=9")));
+    CHECK_EQ(run.line("peek main memory 0x81 1 bank=9"), std::string("done 1\n0x81: 0x66\n"));
+    // The main loop's jmp 0x00 made jmp 0x80: its addresses in the window carry bank 8.
+    CHECK(done(run.line("poke main memory 0x0b 0x80")));
+    run.line("resume");
+    CHECK(done(run.line("profile on")));
+    run.line("wait 10ms");
+    CHECK(done(run.line("profile off")));
+    const std::string r = run.line("profile report 1000");
+    CHECK(has(r, "main 0x80 bank=0x08 "));
+    CHECK(has(r, "main 0x00 "));
+    CHECK(!has(r, "main 0x00 bank="));
+    CHECK(!has(r, "inner 0x50 bank="));
+}
+
 TEST(step_over_out_refused_without_offer) {
     TestRun run;
     run.product.setBareCpu(true);

@@ -14,8 +14,8 @@
 //
 //   registers  A B I J X Y K L M N P Q R DP PC C Z, before the instruction
 //   spaces     memory: 64 K cells as the CPU addresses them, 0000-1FFF the
-//              mask ROM, 4000-7FFF the ROM bank switched in (banks 0-3:
-//              latch 08-0B); iram: the 96 cells of internal RAM
+//              mask ROM, 4000-7FFF the ROM bank switched in (banks 08-0B,
+//              numbered by their latch value); iram: the 96 cells of internal RAM
 //   code space memory
 //   qualifier  bank: 08-0B, the bank latched at 3C00; a breakpoint with a
 //              bank holds only inside 4000-7FFF
@@ -66,20 +66,24 @@ public:
     std::uint64_t retired() const override;
     void setBreakpoints(std::vector<std::uint64_t> addresses) override;
     bool setWatches(std::vector<calcu::machine::WatchRange>) override;
+    // The latch value 08-0B inside 4000-7FFF of memory.
+    std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;
 
     // ---- Sc61860Machine::advance ----
     bool checking() const { return checks_.breakpoints || checks_.watches || checks_.observer; }
     // Before an instruction: true (the stop latched) at a breakpoint where
     // the CPU stands, unless passOnce() let it pass.
     bool stopBefore();
-    // After the instruction that started at `address`: true (the stop
-    // latched) when it hit a watch or the observer said stop.
-    bool stopAfter(std::uint16_t address);
+    // After the instruction that started at `address` with `bank` (bankAt()
+    // before it ran) switched in there: true (the stop latched) when it hit
+    // a watch or the observer said stop.
+    bool stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank);
 
 private:
     void access(Space, std::uint16_t address, bool write) override;
     void arm();
     // The bank switched in, as its latch value 08-0B.
+    std::uint8_t latchNow() const;
     std::string bankNow() const;
 
     Board1403& board_;

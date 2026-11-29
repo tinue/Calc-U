@@ -360,7 +360,7 @@ setter `harness`. A machine without a debug target refuses every one with
 | `history [<target>] [<count>]` | `<address>[ <<symbol>>][  <text>]  <register>=<value> …` per instruction | the `history` reply |
 | `disassemble <target> <address> [<count>]` | `<address>[ <<symbol>>]  <text>` per instruction | the `disassemble` reply |
 | `profile on`, `profile off` | — | — |
-| `profile report [<count>]` | `<target> <address>[ <<symbol>>] <count>` per address, then `<n> different addresses` | the `profile-report` reply |
+| `profile report [<count>]` | `<target> <address>[ bank=<bank>][ <<symbol>>] <count>` per address and bank, then `<n> different addresses` | the `profile-report` reply |
 | `expect-register <target> <register> <value>` | — | — |
 | `expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]` | — | — |
 | `symbols <file> [<target>]` | `<n> symbols` | `{count}` |
@@ -373,7 +373,7 @@ setter `harness`. A machine without a debug target refuses every one with
 ```
 <target>
   registers: <name>/<bits>[ (read-only)] …
-  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[, <m> vertical banks]]…
+  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[ from <first bank>][, <m> vertical banks]]…
   code space: <space>
   offers:[ watches][ step-over-out][ decode][ history <n>]
   qualifier <field>: <value> … (now <value>)
@@ -389,7 +389,12 @@ setter `harness`. A machine without a debug target refuses every one with
   gets ⌈b / 4⌉ digits; an address of a space of n cells gets the digits of
   the smallest multiple of 4 bits that holds n − 1 (4 digits when the
   space is unknown; the addresses of `break list` and `watch list` always
-  4).
+  4). A bank (`from <first bank>`, `bank=<bank>`) gets at least 2 digits.
+- **Banks** are the product's own numbers, those its `targets` block
+  lists (`banks from 0x08`: the PC-1403H's latch values 08 to 0B), and
+  `bank=` takes any number (`bank=0x0a`, `bank=10`); a bank that is no
+  number is refused (`bank needs a number.`). `profile report` gives an
+  address once per bank it ran in.
 - `pause` without a level pauses `cpu`. `step` without a level steps
   `cpu`, with a count of 1; the count is 1 to 100000 (`step takes a count
   from 1 to 100000.`). `step-over` and `step-out` take one `cpu` step of

@@ -150,7 +150,11 @@ Ticks RunControl::advance(machine::Machine& m, Ticks atLeast, bool& stoppedEarly
 }
 
 bool RunControl::stopAfter(const machine::InstructionEvent& ev) {
-    if (profile_.on()) profile_.count(ev.target, ev.address);
+    if (profile_.on()) {
+        const machine::Debugging* d = debugging();
+        const std::size_t space = d && ev.target < d->targetCount() ? d->target(ev.target).info().codeSpace : 0;
+        profile_.count(ev.target, space, ev.bank, ev.address);
+    }
     if (landed_ != Landed::None) return true;
     machine::Machine* m = ctx_->machine();
     if (armed_ && m && rules_.startFiresAfter(*armed_, ev, *m)) {   // also in an operation

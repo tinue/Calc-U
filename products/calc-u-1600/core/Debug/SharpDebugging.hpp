@@ -94,6 +94,8 @@ public:
     // What selects the memory the CPU sees now (PU and PV; the Z-80's page banks).
     std::vector<debug::BankField> bankState() const;
     // The PC-1600 page bank (0-7) of the code at `address` now; -1 on the LH580x.
+    // The library's bankAt(space, address) stays the default (no bank) for now.
+    using calcu::machine::DebugTarget::bankAt;
     int bankAt(std::uint16_t address) const;
     // Whether code at `address` satisfies `key` now (the DAP's listings and
     // breakpoints; qualifierMatches() over a BankKey).

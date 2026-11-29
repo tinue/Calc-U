@@ -9,13 +9,17 @@ The PC-1403H offers one debug target, `SC61860`
 |---|---|
 | Registers | `A B I J X Y K L M N` (internal RAM 02, 03, 00, 01, 04-05, 06-07, 08-0B), `P Q R` (7 bits), `DP`, `PC` (16 bits), `C`, `Z` (1 bit); values before the next instruction, all writable |
 | Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md). Code space |
-| Bank window | 4000-7FFF, 4 banks: `bank=0` to `bank=3` are the banks of latch 08 to 0B |
+| Bank window | 4000-7FFF, banks 08 to 0B, numbered by the value latched at 3C00 (`bank=0x0A` is the bank of latch 0A, as the qualifier `0A` and the trace's bank byte) |
 | Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
 | Qualifier `bank` | `08`, `09`, `0A`, `0B`: the bank latched at 3C00. A breakpoint with a bank holds only inside 4000-7FFF |
 | Offers | watches; no history, no decoding, no step over or out |
 
 - A `peek` has no effect; with `bank=` it reads that bank's 4000-7FFF and
-  leaves the latch alone. 0000-1FFF shows the mask ROM, as the code sees it
+  leaves the latch alone. The harness reads `bank=` as any number
+  (`bank=0x0A`, `bank=&0A`, `bank=10`); a bare `0A` is no number.
+- The bank of an instruction in 4000-7FFF, the latch value when it ran, goes
+  with its count: `profile report` lists `SC61860 0x4262 bank=0x0a …`. The
+  mask ROM and RAM have no bank. 0000-1FFF shows the mask ROM, as the code sees it
   (a read through DP gives the high address byte instead).
 - A `poke` is the CPU's write: into 3C00 it switches the bank. The ROMs and
   the addresses the board decodes to nothing refuse it.

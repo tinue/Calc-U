@@ -88,11 +88,14 @@ public:
     mutable std::vector<std::string> asked;
     // The next machines' targets offer none of the optional parts.
     void setBareCpu(bool b) { builder_.bare = b; }
+    // The next machines' bank window numbers its banks from `b`.
+    void setFirstBank(std::uint32_t b) { builder_.firstBank = b; }
 
 private:
     struct Builder final : machine::MachineBuilder {
         machine::test::TestBuilder inner;
         bool bare = false;
+        std::uint32_t firstBank = 0;
         machine::BuildResult build(const machine::BuildRequest&, const machine::Catalogue&) override;
     };
     struct Part;
