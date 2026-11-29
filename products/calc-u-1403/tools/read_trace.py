@@ -22,7 +22,7 @@ from pathlib import Path
 
 MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
-MODELS = {0: "PC-1403H"}
+MODELS = {0: "PC-1403H", 1: "PC-1403"}
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28
@@ -163,7 +163,7 @@ def coverage_line(rec: dict) -> str:
 
 def image(model: str, space: str, address: int, bank) -> str:
     """The ROM image as PC-1403-ROM-Dev names it, the space where there is none."""
-    if model == "PC-1403H" and space == "memory":
+    if model in ("PC-1403H", "PC-1403") and space == "memory":
         if address < 0x2000:
             return "PC1403-INTROM"
         if bank is not None and in_window(address):

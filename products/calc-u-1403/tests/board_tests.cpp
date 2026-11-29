@@ -16,11 +16,22 @@ TEST(board1403_ram_and_open_bus) {
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
     CHECK_EQ(b.read(0x2000), Board1403::kOpenBus);
-    // The PC-1403's 8 KB: E000-FFFF with images at 8000, A000, C000.
+    // The PC-1403's 8 KB: E000-FFFF with images at 8000, A000, C000 (A13-A15
+    // not at the RAM): Exxx is 8xxx, Axxx, Cxxx and Fxxx is 9xxx, Bxxx, Dxxx.
     Board1403 small(0x2000);
     small.write(0xE123, 0x5A);
     CHECK_EQ(small.read(0x8123), 0x5A);
+    CHECK_EQ(small.read(0xA123), 0x5A);
     CHECK_EQ(small.read(0xC123), 0x5A);
+    small.write(0xBFFF, 0xA5);   // written through an image
+    CHECK_EQ(small.read(0xFFFF), 0xA5);
+    CHECK_EQ(small.read(0x9FFF), 0xA5);
+    CHECK_EQ(small.read(0xDFFF), 0xA5);
+    CHECK_EQ(small.read(0xE123), 0x5A);
+    // The 32 KB of the PC-1403H have no images.
+    b.write(0xE123, 0x33);
+    CHECK_EQ(b.read(0x8123), 0x00);
+    CHECK_EQ(b.read(0xE123), 0x33);
 }
 
 TEST(board1403_bank_latch) {

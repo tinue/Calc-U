@@ -18,14 +18,14 @@ payload`, little-endian; a reader skips a type it does not know.
 |---|---|---|
 | 0 | 4 | magic `0x53433631` ('SC61'; the file holds the bytes `31 36 43 53`) |
 | 4 | 2 | version 1, the only version; a reader refuses any other |
-| 6 | 2 | model: 0 PC-1403H |
+| 6 | 2 | model: 0 PC-1403H, 1 PC-1403 |
 | 8 | 8 | reserved, 0 |
 
 ## Records
 
 | Type | Name | Payload |
 |---|---|---|
-| 0x01 | session start | u64 Unix time (s); u32 tick rate: CPU cycles per second, 256 000 on the PC-1403H |
+| 0x01 | session start | u64 Unix time (s); u32 tick rate: CPU cycles per second, 256 000 on both models |
 | 0x02 | instruction | 28 bytes, below |
 | 0x03 | session end | u32 the number of instruction records in the file |
 

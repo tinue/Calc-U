@@ -7,7 +7,7 @@
 #include "Debug/Sc61860Debugging.hpp"
 #include "Machine/Sc61860Machine.hpp"
 
-// The PC-1403H (and later the PC-1403) behind the machine interface: board B
+// The PC-1403H and the PC-1403 behind the machine interface: board B
 // with its ROMs. Reset keeps the RAM; a cold boot empties it, after which the
 // ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER.
 
@@ -15,8 +15,9 @@ namespace c1403 {
 
 class Pc1403Machine final : public Sc61860Machine {
 public:
-    // `images`: the CPU ROM, then the banks 08-0B.
-    Pc1403Machine(calcu::machine::MachineDescriptor, std::size_t ramBytes,
+    // `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403); `traceModel`: the
+    // trace header's model; `images`: the CPU ROM, then the banks 08-0B.
+    Pc1403Machine(calcu::machine::MachineDescriptor, std::size_t ramBytes, std::uint16_t traceModel,
                   const std::array<const std::vector<std::uint8_t>*, 5>& images);
 
     void reset() override;

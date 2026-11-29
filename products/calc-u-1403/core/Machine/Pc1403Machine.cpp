@@ -20,9 +20,9 @@ std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
 
 } // namespace
 
-Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes,
+Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
                              const std::array<const std::vector<std::uint8_t>*, 5>& images)
-    : Sc61860Machine(std::move(d), std::nullopt), board_(ramBytes) {
+    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes) {
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
 }

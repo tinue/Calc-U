@@ -93,7 +93,7 @@ bool Sc61860Machine::Records::begin(std::vector<std::uint8_t>& out) {
     on = true;
     buffer.clear();   // empty already: end() took it all
     count = 0;
-    calcu::debugger::appendTraceHeader(out, {kTraceMagic, kTraceVersion, kTraceModelPc1403H});
+    calcu::debugger::appendTraceHeader(out, {kTraceMagic, kTraceVersion, m_.traceModel_});
     calcu::debugger::TraceRecord(out, calcu::debugger::kTraceSessionStart)
         .u64(static_cast<std::uint64_t>(std::time(nullptr)))
         .u32(m_.descriptor().tickRate);

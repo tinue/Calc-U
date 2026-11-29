@@ -1,6 +1,6 @@
 # Calc-U-1403 debug target
 
-The PC-1403H offers one debug target, `SC61860`
+The PC-1403H and the PC-1403 offer one debug target, `SC61860`
 (`core/Debug/Sc61860Debugging`), to the library's debugger: the harness's
 `break`, `watch`, `watch-log`, `peek`, `poke`, `registers`, `set-register`, `pause`,
 `step`, `resume`, `profile` and `coverage` (`docs/formats/harness.md` §5.5).
