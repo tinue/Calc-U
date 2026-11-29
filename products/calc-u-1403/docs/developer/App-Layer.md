@@ -21,3 +21,14 @@ with the product's data, `librarySetup` in `app/Product1403`: the harness
 |---|---|
 | `c1403.shell-product` | `{product, chrome}`: the library's forms of `shellProduct()` and `chrome1403()` |
 | `c1403.faceplate-map {model}` | the library's `shell::faceplateValue` of the model's faceplate and LCD; refused for a model without a faceplate ("The PC-1403 has no faceplate here.") and for a name that is no model |
+| `c1403.display-text` | only with `CALCU_WEB_TEST_AIDS` (the Web tests; not in a release Web build, `frontends/web/build.sh --release`): `{on, rows, indicators}`, the display read with the ROM set's font (the harness's `display-text`) and the indicators that are on; refused without a machine |
+
+The Web engine (`frontends/web/bindings.cpp`, CMake target `calcu1403_web`
+in `build/web`, which `frontends/web/build.js` configures with
+`CALCU_PRODUCT_1403`) builds the session on `AppPart1403` and this part,
+with the ROMs of the page's bundle (`roms::DirectoryBundle`, model by
+model). `frontends/web/dist/` has the library's layout: `wasm/`, `bundle/`
+(the five ROM files), `img/pc1403h.png`, `presets/` (`examples/bundle.yaml`),
+the demo page `index.html` (`?model=`, `?preset=`, `?width=`, `?height=`,
+`?mobile=1|0`) and the installed app `app/` (not locked to an orientation;
+its icon a placeholder cropped from the faceplate, `frontends/web/app/icon.png`).

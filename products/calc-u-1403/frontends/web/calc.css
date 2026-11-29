@@ -1,0 +1,91 @@
+/* The web client's styles, all scoped to .calcu-client so a host page's
+   own styles and this client's don't meet. Colours and the bar's sizes are
+   the product's chrome (app/Chrome1403), set on the root by CalcU1403 from
+   the engine's answer, light or dark with the system; the component set's
+   own rules are the library's (shell.css). */
+
+.calcu-client {
+  /* Until the chrome came: neutral system colours for the names this sheet
+     uses beyond the common ones (the library's, shell.css). */
+  --calcu-control: ButtonFace;
+  --calcu-control-hover: ButtonFace;
+  --calcu-control-pressed: ButtonFace;
+  --calcu-separator: GrayText;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--calcu-window);
+  color: var(--calcu-text);
+  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calcu-client *,
+.calcu-client *::before,
+.calcu-client *::after { box-sizing: border-box; }
+
+/* ── Menu bar: as tall as the layout counts it (MENU_HEIGHT) ─────────── */
+.calcu-client .calcu-shell-menubar { flex: none; height: 26px; align-items: center; padding: 0 4px; }
+/* Touch screens: a taller bar and taller rows (iOS Safari takes a tap at
+   the very top of the page for its toolbar). */
+@media (pointer: coarse) {
+  .calcu-client .calcu-shell-menubar { height: 40px; }
+  .calcu-client .calcu-shell-menu-title { padding: 0 14px; height: 40px; }
+  .calcu-client .calcu-shell-row { padding-top: 8px; padding-bottom: 8px; }
+}
+
+/* ── Faceplate ────────────────────────────────────────────────────── */
+.calcu-client .calcu-face-row { flex: none; display: flex; justify-content: center; }
+.calcu-client .calcu-shell-roms-missing { flex: 1; }
+
+/* ── Control bar: the shell's bar on one line in its row ─────────────── */
+.calcu-client .calcu-controlbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--calcu-bar-gap, 0);
+  height: var(--calcu-bar-height, auto);
+  padding: 0 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.calcu-client .calcu-controlbar > .calcu-shell-bar { flex: 1; flex-wrap: nowrap; padding: 0; gap: 10px; overflow: hidden; }
+/* The pickers and buttons in the desktop app's look: rounded, the
+   control colour. */
+.calcu-client .calcu-controlbar .calcu-shell-picker {
+  height: 22px;
+  padding: 0 24px 0 9px;
+  border: none;
+  border-radius: 6px;
+  /* The arrow: two half-squares of the chrome's dim text, a caret. */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--calcu-text-dim) 50%) no-repeat right 12px center / 4px 4px,
+    linear-gradient(135deg, var(--calcu-text-dim) 50%, transparent 50%) no-repeat right 8px center / 4px 4px,
+    var(--calcu-control);
+  color: inherit;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  max-width: 14em;
+  text-overflow: ellipsis;
+}
+.calcu-client .calcu-controlbar .calcu-shell-picker:disabled { color: var(--calcu-text-dim); opacity: 0.7; }
+.calcu-client .calcu-controlbar .calcu-shell-action {
+  height: 22px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: var(--calcu-control);
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.calcu-client .calcu-controlbar .calcu-shell-action:hover { background: var(--calcu-control-hover); }
+.calcu-client .calcu-controlbar .calcu-shell-action[aria-disabled="true"] { color: var(--calcu-text-dim); }

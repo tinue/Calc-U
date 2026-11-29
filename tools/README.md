@@ -98,8 +98,8 @@ tools/check_toolchain_versions.sh   # exit 1 and the list of places when they di
 ```
 
 Checks that the pinned toolchains have one version everywhere:
-Playwright in the three `package-lock.json` files (Calc-U-59's and
-Calc-U-1600's Web frontends, `library/web/`), the Playwright container of
+Playwright in every `package-lock.json` (the Web frontends of Calc-U-59,
+Calc-U-1600 and Calc-U-1403, `library/web/`), the Playwright container of
 both product workflows' `web` jobs and the local CI's web image
 (`ci/linux/Containerfile`), since the container's browsers belong to one
 Playwright release; Emscripten in both `web` jobs' setup-emsdk, the local
