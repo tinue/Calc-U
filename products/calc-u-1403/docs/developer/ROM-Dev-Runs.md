@@ -2,7 +2,7 @@
 
 A ROM-Dev pass (PC-1403-ROM-Dev, its open-paths ledger in PC-1403-Ref
 `PC-140x/PC-140x-ROM-Disassembly.md`) runs a scenario on the PC-1403H
-headless and folds what the ROM did into its `.ann` files. Calc-U's part
+(or the PC-1403, `model PC-1403`) headless and folds what the ROM did into its `.ann` files. Calc-U's part
 is the run and its three outputs; the folding is PC-1403-ROM-Dev's.
 
 ## The run
@@ -42,7 +42,7 @@ calcu --product c1403 --output-folder <dir> \
 | coverage | `coverage on marks` … `coverage save <file>` | `docs/formats/coverage.md` (text) | per cell and bank: how often an instruction ran there, how often one read and wrote it |
 | watch log | `watch-log <file>` … `watch-log off`, with `watch … log` | `docs/formats/watch-log.md` (text) | per access to a watched cell: the cycle the instruction started at (its trace record's), its PC and bank, the cell, r/w, the value |
 
-**Banks** are the PC-1403H's latch values at 3C00, 08 to 0B, the bank
+**Banks** are the board's latch values at 3C00, 08 to 0B, the bank
 switched in at 4000–7FFF. Each output gives the bank only inside that
 window; ROM-Dev's images `PC1403-BANK08` … `PC1403-BANK0B` are those
 banks, `PC1403-INTROM` the mask ROM at 0000–1FFF.

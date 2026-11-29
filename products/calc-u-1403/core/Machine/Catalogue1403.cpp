@@ -9,8 +9,8 @@ namespace c1403 {
 
 namespace {
 
-// The PC-1403H's ROMs: the SC61860A31's mask ROM and the four 16 KB banks,
-// latch 08-0B. Our own dump, byte-identical to the PC-1403's
+// The ROMs of the PC-1403H and the PC-1403: the SC61860A31's mask ROM and the
+// four 16 KB banks, latch 08-0B. Our own PC-1403H dump, byte-identical to the PC-1403's
 // (PC-1403-ROM dumps/pc1403h; md5s as roms/fetch_roms.sh checks them).
 const std::vector<RomEntry> kPc1403Roms = {
     {"PC1403-INTROM.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "ebc6b1f075881394720d70aa72043c9b"},
@@ -20,9 +20,10 @@ const std::vector<RomEntry> kPc1403Roms = {
     {"PC1403-BANK0B.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2cdb5ac63c5acb01b57b750ad4a9bd25"},
 };
 
-MachineDescriptor pc1403h() {
+// The two differ only in their RAM; the ROM probes it at cold start.
+MachineDescriptor descriptorOf(const char* model) {
     MachineDescriptor d;
-    d.model = ModelId{kPc1403H};
+    d.model = ModelId{model};
     d.family = ModelFamilyId{"PC-140x"};
     d.roms = kPc1403Roms;
     d.tickRate = Board1403::kCyclesPerSecond;
@@ -33,6 +34,9 @@ MachineDescriptor pc1403h() {
     return d;
 }
 
+MachineDescriptor pc1403h() { return descriptorOf(kPc1403H); }
+MachineDescriptor pc1403() { return descriptorOf(kPc1403); }
+
 const RomImage* imageOf(const BuildRequest& req, const std::string& name) {
     for (const RomImage& i : req.roms)
         if (i.fileName == name) return &i;
@@ -42,7 +46,7 @@ const RomImage* imageOf(const BuildRequest& req, const std::string& name) {
 } // namespace
 
 const Catalogue& catalogue() {
-    static const Catalogue c({pc1403h()}, {});
+    static const Catalogue c({pc1403h(), pc1403()}, {});
     return c;
 }
 
@@ -64,7 +68,11 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
         images[i] = &image->bytes;
     }
     if (!r.missingRoms.empty()) return r;
-    r.machine = std::make_unique<Pc1403Machine>(*d, 0x8000, images);
+    // The PC-1403H: 32 KB at 8000-FFFF; the PC-1403: 8 KB at E000-FFFF, with
+    // images at 8000, A000 and C000.
+    const bool small = d->model.value == kPc1403;
+    r.machine = std::make_unique<Pc1403Machine>(*d, small ? 0x2000 : 0x8000,
+                                                small ? kTraceModelPc1403 : kTraceModelPc1403H, images);
     return r;
 }
 

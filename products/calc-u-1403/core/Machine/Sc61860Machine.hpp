@@ -39,8 +39,10 @@ public:
     std::vector<calcu::machine::DebugTargetId> debugTargets() const override { return descriptor_.debugTargets; }
 
 protected:
-    Sc61860Machine(calcu::machine::MachineDescriptor d, std::optional<calcu::machine::VariantId> v)
-        : descriptor_(std::move(d)), variant_(std::move(v)) {}
+    // `traceModel`: the model field of the trace header (TraceRecords.hpp).
+    Sc61860Machine(calcu::machine::MachineDescriptor d, std::optional<calcu::machine::VariantId> v,
+                   std::uint16_t traceModel)
+        : descriptor_(std::move(d)), variant_(std::move(v)), traceModel_(traceModel) {}
 
     // The board's part.
     struct Registers {
@@ -84,6 +86,7 @@ private:
 
     calcu::machine::MachineDescriptor descriptor_;
     std::optional<calcu::machine::VariantId> variant_;
+    std::uint16_t traceModel_;
     calcu::machine::Ticks ticks_ = 0;
     Records records_{*this};
 };

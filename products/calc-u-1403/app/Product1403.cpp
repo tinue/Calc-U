@@ -18,11 +18,12 @@ namespace {
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
     d.productName = "Calc-U-1403";
-    d.models = {kPc1403H};
+    d.models = {kPc1403H, kPc1403};
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
     d.keys.push_back(cs::family::presetFor(kPc1403H));
+    d.keys.push_back(cs::family::presetFor(kPc1403));
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());

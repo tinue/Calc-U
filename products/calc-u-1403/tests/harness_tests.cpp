@@ -56,6 +56,27 @@ TEST(harness_expect_after_cold_boot_and_enter) {
     CHECK_EQ(r.line("expect /^ *0\\.$/"), std::string("done\n"));
 }
 
+// The PC-1403 through the harness: its cold boot, and MEM after ALL RESET,
+// 6878 bytes (OM-1403-EN p.217; PC-1403-Ref PC-140x/PC-140x-BASIC.md).
+TEST(harness_pc1403_cold_boot_and_mem) {
+    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403 ROMs are not in roms/ (roms/fetch_roms.sh)");
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("model PC-1403"), std::string("done\n"));
+    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("expect MEMORY ALL CLEAR O.K.?"), std::string("done\n"));
+    CHECK_EQ(r.line("key enter"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("expect 0."), std::string("done\n"));
+    CHECK_EQ(r.line("key basic"), std::string("done\n"));   // RUN mode
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("type MEM"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("expect /^ *6878\\.?$/"), std::string("done\n"));
+}
+
 TEST(harness_types_the_shifted_characters) {
     SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     Run r;
