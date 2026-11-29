@@ -304,7 +304,11 @@ state). The ROM heatmap is a window of `TIDebugPart` on the library's
 execution counter (`library/debugger/ExecutionCounter`: `ExecutionWindow`
 on the exec counts of `TMC0501`'s `rom` 0000 to 13FF, one per instruction
 carried out while the CPU tab shows; apart from the profile and the
-coverage, which count on the same counter), set to zero by `c59.heatmap-reset` (the CLR
+coverage, which count on the same counter). The machine feeds the counter
+itself: `TIDebugging::setExecutionSink` hands it to `TIMachine::stepOne`,
+which counts into the counter's array of the ROM space (the fast path,
+`AsmOverlay::enter` and the checked path alike), so counting needs no
+observer, set to zero by `c59.heatmap-reset` (the CLR
 button), when the tab comes into view, at a Reset and on a new machine; the
 topic `c59.heatmap` carries it (`app/RomHeatmap.hpp`: the grid, steps and
 colours; Swift `vm.romHitCount`).

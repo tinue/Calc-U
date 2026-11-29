@@ -25,14 +25,24 @@ void ExecutionCounter::layout(const machine::Debugging* d) {
     if (shape == shape_) return;
     // Counts of other targets or spaces would name cells the machine does not have.
     shape_ = std::move(shape);
+    planes_.clear();
+    execCache_ = accessCache_ = Cache{};
     clear();
 }
 
+// In place: a machine may hold a plane's array (direct()).
 void ExecutionCounter::clear() {
-    planes_.clear();
+    for (auto& p : planes_) std::fill(p->cells.begin(), p->cells.end(), Counts{});
     overflow_.clear();
-    execCache_ = accessCache_ = Cache{};
     ++clears_;
+}
+
+machine::ExecutionSink::Direct ExecutionCounter::direct(std::size_t target) {
+    Plane& p = plane(target, codeSpace(target), std::nullopt);
+    if (p.count == 0) return {};
+    if (p.cells.empty()) p.cells.resize(static_cast<std::size_t>(p.count));
+    static_assert(sizeof(Counts) % sizeof(std::uint64_t) == 0);
+    return Direct{&p.cells.front().exec, p.first, p.count, sizeof(Counts) / sizeof(std::uint64_t)};
 }
 
 ExecutionCounter::Plane& ExecutionCounter::plane(std::size_t target, std::size_t space,

@@ -164,6 +164,32 @@ protected:
     ~AccessObserver() = default;
 };
 
+// The instructions a machine carries out, fed by the machine itself from
+// its step while one is set (Debugging::setExecutionSink): no check and no
+// observer needed, and it stays set across advances, so an instruction run
+// outside an advance counts too. `address` is where the instruction
+// started, `bank` as InstructionEvent::bank.
+class ExecutionSink {   // the run control's execution counter
+public:
+    virtual void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) = 0;
+    // The exec counts of a target's code space outside any bank as one
+    // array a machine may count into itself: the count of `address` in
+    // [first, first + size) is exec[(address - first) * stride]; size 0:
+    // none, use ran(). Valid until the sink is set again.
+    struct Direct {
+        std::uint64_t* exec = nullptr;
+        std::uint64_t first = 0, size = 0;
+        std::size_t stride = 1;
+    };
+    virtual Direct direct(std::size_t target) {
+        (void)target;
+        return {};
+    }
+
+protected:
+    ~ExecutionSink() = default;
+};
+
 struct Checks {
     bool breakpoints = false, watches = false;
     InstructionObserver* observer = nullptr;
@@ -207,6 +233,10 @@ public:
     // Its breakpoint where it stands is passed once; a pass another target
     // had is dropped.
     virtual void passOnce(std::size_t target) = 0;
+    // The sink each instruction of every target goes to, from now until
+    // the next call (nullptr: none). False: the machine feeds none, and the
+    // run control counts through the observer instead.
+    virtual bool setExecutionSink(ExecutionSink*) { return false; }
 
 protected:
     ~Debugging() = default;

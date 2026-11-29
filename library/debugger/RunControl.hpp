@@ -80,7 +80,8 @@ public:
     BreakpointTable& table() { return table_; }
     Profile& profile() { return profile_; }
     // What the profile, the coverage and a product's views count; while it
-    // counts, the observer sees every instruction.
+    // counts, the machine feeds it (ExecutionSink) or, where the machine
+    // feeds none, the observer sees every instruction.
     ExecutionCounter& counter() { return counter_; }
     const ExecutionCounter& counter() const { return counter_; }
     LevelRules& rules() { return rules_; }
@@ -92,6 +93,7 @@ private:
     enum class Landed { None, StartFired, PauseLanded, StepDone };
 
     machine::Checks checks();
+    void feed();   // the counter to the machine as its sink while it counts
     void onStop(const machine::DebugStop&, machine::Debugging&);
     void land();
     void enterPaused(LevelName, RunState::Reason, std::vector<RunState::Hit> hits = {});
@@ -109,6 +111,7 @@ private:
     BreakpointTable table_;
     ExecutionCounter counter_;
     Profile profile_{counter_};
+    bool machineCounts_ = false;   // the machine feeds the counter itself
     std::uint64_t seenGeneration_ = 0;
 
     Mode mode_ = Mode::Running;

@@ -30,6 +30,10 @@ The PC-1403H offers one debug target, `SC61860`
   (as the profile's); the machine stops after the instruction. A watch of
   mode `log` (`watch … log`) gives these hits to the watch log
   (`docs/formats/watch-log.md`) and the run goes on.
+- The exec counts of the profile and the coverage come from the machine
+  itself (`setExecutionSink`: `Sc61860Machine::advance` gives each
+  instruction with its address and bank), without the observer, so
+  `coverage on` without marks costs little.
 - The coverage's marks (`coverage on marks`) see the same accesses, each
   one counted (not once per instruction), a cell in 4000-7FFF by the bank
   switched in at the access; the coverage file (`docs/formats/coverage.md`)

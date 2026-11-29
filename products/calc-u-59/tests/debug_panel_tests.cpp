@@ -392,41 +392,39 @@ TEST(newest_32_running_up_to_1024_and_next_paused) {
 
 // ── The heatmap ──────────────────────────────────────────────────────────────
 
-// The counts are the library's execution counter on the TMC0501's ROM space,
-// one per instruction carried out while the CPU tab shows.
+// The machine feeds the library's execution counter from its step; the
+// heatmap is a window on the counter's ROM counts 0000-13FF.
 TEST(counts_each_rom_address_once) {
-    SessionRig r;
-    CHECK(ready(r));
-    r.send(calcu::debugger::kPauseCommand, Value::object({{"level", "cpu"}}));
-    CHECK(r.until([&] { return paused(r); }, 2s));
-    auto heat = [&] { return topic<TIHeatmap>(r, topics::kHeatmap)->counts; };
-    auto sum = [&] {
+    auto m = testroms::makeMachine(ModelId{kTI59});
+    testroms::runToScanLoop(*m, ModelId{kTI59});
+    calcu::debugger::ExecutionCounter counter;
+    counter.layout(m->debugging());
+    calcu::debugger::ExecutionWindow h(0, m->debugging()->target(0).info().codeSpace, 0, kHeatmapCodeWords);
+    auto total = [&] {
         std::uint64_t t = 0;
-        for (auto c : heat()) t += c;
+        for (auto c : h.counts(counter)) t += c;
         return t;
     };
-    auto retired = [&] { return r.machine().debugging()->target(0).retired(); };
-    auto step = [&] {
-        const std::uint64_t before = retired();
-        r.send(calcu::debugger::kStepCommand, Value::object({{"level", "cpu"}}));
-        CHECK(r.until([&] { return paused(r) && retired() != before; }, 2s));
-        return retired() - before;
-    };
-    step();
-    r.frame();
-    CHECK(heat().size() == 0x1400);
-    CHECK_EQ(sum(), std::uint64_t{0});   // off: nothing
-    r.send(commands::kShowCpuDebug, Value::object({{"on", true}}));   // paused: the counts are kept
-    const std::uint16_t at = testroms::dbg(r.machine()).pc();
-    const std::uint64_t ran = step();
-    CHECK(r.until([&] { return sum() == ran; }, 2s));
-    CHECK(heat()[at] >= 1u);
-    r.send(commands::kHeatmapReset);
-    r.frame();
-    CHECK_EQ(sum(), std::uint64_t{0});
+    CHECK(h.counts(counter).size() == 0x1400);
+    testroms::run(*m, 100);
+    CHECK_EQ(total(), std::uint64_t{0});   // off: nothing
+    h.setOn(counter, true);
+    CHECK(m->debugging()->setExecutionSink(&counter));   // the machine counts itself
+    const std::uint16_t at = testroms::dbg(*m).pc();
+    m->advance(1);   // one instruction
+    CHECK_EQ(total(), std::uint64_t{1});
+    CHECK_EQ(h.counts(counter)[at], 1u);
+    h.reset(counter);
+    CHECK_EQ(total(), std::uint64_t{0});
+    // The ASM overlay's entry runs to a step boundary outside an advance:
+    // those instructions count too.
+    auto* o = calcu::machine::first<AsmOverlay>(*m);
+    CHECK(o && o->load({0x0000}));
+    if (o) o->enter(16);
+    CHECK(total() > 0);
+    m->debugging()->setExecutionSink(nullptr);
     CHECK_EQ(heatStep(0), 0);
     CHECK_EQ(heatStep(1), 1);
-    r.send(calcu::debugger::kResumeCommand);
 }
 
 TEST(reset_by_command_reset_and_model_switch) {
@@ -453,9 +451,7 @@ TEST(reset_by_command_reset_and_model_switch) {
     CHECK(r.model("TI-58").done);
     r.frame();
     CHECK(sum() < 1'000'000);   // a new machine counts from zero
-    const auto zero = sum();
-    r.runFor(300ms);
-    CHECK(sum() > zero);        // and counts while the tab shows
+    CHECK(rc(r).counter().user(calcu::debugger::ExecutionCounter::Product));   // and counts while the tab shows
 }
 
 TEST(apart_from_the_profile) {

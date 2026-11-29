@@ -2,6 +2,7 @@
 #include "machine/DebugTarget.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -14,11 +15,12 @@
 // carried out and how often an instruction read and wrote the cell (its
 // marks). The profile, the coverage and a product's own views (Calc-U-59's
 // ROM heatmap) read it; it counts while one of them is on. One per run
-// control; it runs on the session's thread.
+// control; it runs on the session's thread. A machine that feeds its
+// instructions itself feeds them here (machine::ExecutionSink).
 
 namespace calcu::debugger {
 
-class ExecutionCounter {
+class ExecutionCounter final : public machine::ExecutionSink {
 public:
     struct Cell {
         std::size_t target = 0, space = 0;
@@ -29,7 +31,14 @@ public:
     // Who wants the counts; counting runs while any is on.
     enum User : unsigned { Profile = 1, Coverage = 2, Product = 4 };
 
-    void setUser(User u, bool on) { users_ = on ? (users_ | u) : (users_ & ~static_cast<unsigned>(u)); }
+    void setUser(User u, bool on) {
+        const unsigned was = users_;
+        users_ = on ? (users_ | u) : (users_ & ~static_cast<unsigned>(u));
+        if ((was != 0) != (users_ != 0) && startedOrStopped_) startedOrStopped_();
+    }
+    // Called when counting starts or stops (the run control hands the
+    // counter to the machine as its sink, or takes it back).
+    void onStartOrStop(std::function<void()> f) { startedOrStopped_ = std::move(f); }
     bool user(User u) const { return (users_ & u) != 0; }
     bool counting() const { return users_ != 0; }
     // Read and write marks, from the targets that report accesses
@@ -46,6 +55,13 @@ public:
     void executed(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank, std::uint64_t address) {
         ++at(execCache_, target, space, bank, address).exec;
     }
+    // machine::ExecutionSink: an instruction in the target's code space.
+    void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) override {
+        executed(target, codeSpace(target), bank, address);
+    }
+    // The flat array of the code space; it stays where it is until another
+    // layout (the run control then sets the sink again).
+    Direct direct(std::size_t target) override;
     void accessed(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank, std::uint64_t address,
                   bool write) {
         Counts& c = at(accessCache_, target, space, bank, address);
@@ -110,6 +126,7 @@ private:
 
     unsigned users_ = 0;
     bool marks_ = false;
+    std::function<void()> startedOrStopped_;
     std::vector<TargetShape> shape_;
     std::vector<std::unique_ptr<Plane>> planes_;
     std::map<Key, Counts> overflow_;

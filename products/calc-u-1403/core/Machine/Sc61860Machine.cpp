@@ -18,6 +18,7 @@ const CapabilityId kTraceId{"cpu/c1403.trace-records"};
 Ticks Sc61860Machine::advance(Ticks atLeast) {
     Ticks ran = 0;
     Sc61860Debugging* d = debugger();
+    ExecutionSink* sink = d ? d->sink() : nullptr;
     if (d && d->checking()) {
         while (ran < atLeast) {
             wakeIfDue();   // the instruction a key wakes is checked too
@@ -26,7 +27,19 @@ Ticks Sc61860Machine::advance(Ticks atLeast) {
             if (instruction && d->stopBefore()) break;
             const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);   // before the instruction can switch it
             ran += one();
+            if (instruction && sink) sink->ran(0, at, bank);
             if (instruction && d->stopAfter(at, bank)) break;
+        }
+        return ran;
+    }
+    if (sink) {   // counted without a check
+        while (ran < atLeast) {
+            wakeIfDue();
+            const bool instruction = executes();
+            const auto at = static_cast<std::uint16_t>(d->nextAddress());
+            const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);
+            ran += one();
+            if (instruction) sink->ran(0, at, bank);
         }
         return ran;
     }

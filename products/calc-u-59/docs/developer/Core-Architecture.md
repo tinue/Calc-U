@@ -36,8 +36,10 @@ the debug log and snapshots read the kind `c59.program-memory`, the core
 tests `TIMachineTesting`; the card reader is `TICardReaderPlace`, a media
 place; `libExecPC` is `c59.calculator-state`'s; `core/TITypingSupport.hpp` holds the typing
 support and `idleAndKeyDetectRange()`, a model's scan/detect
-range (for the run probe and the tests; `tools/coverage.py` keeps a copy). For the debug
-panel, what the debug target does not
+range (for the run probe and the tests; `tools/coverage.py` keeps a copy).
+`TIMachine::stepOne` feeds the library's execution counter while it counts
+(`Debugging::setExecutionSink`, into the counter's array of the ROM space).
+For the debug panel, what the debug target does not
 give is three product kinds of the processor (`core/TIDebugKinds.hpp`,
 `TMC0501/c59.…`): `c59.asm-overlay` (the overlay's words over 1800 to 1FFF,
 its entry with COND set, whether it runs: from the entry until a Reset, a

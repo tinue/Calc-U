@@ -479,8 +479,10 @@ delete).
   turned on clears it and starts counting; the second turned on joins it
   and keeps what is counted; counting goes on while either is on. Off
   keeps the counts (`profile-report` and `coverage-save` read them after
-  `off`). A new machine with the same targets and spaces keeps them,
-  another layout clears them; Reset and Cold boot keep them.
+  `off`). A new machine with the same targets and spaces keeps them; a
+  new machine with another layout (other targets or spaces) clears the
+  profile and the coverage alike; Reset and Cold boot keep them. `targets`
+  lists `accessMarks` among a target's offers.
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
   the product's recorder instead), `watch-log`, `break-off`, `watch-off`,

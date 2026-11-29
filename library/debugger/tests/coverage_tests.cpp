@@ -229,3 +229,22 @@ TEST(execution_window_counts_since_its_start) {
     c.executed(0, 0, std::nullopt, 0x11);
     CHECK(w.counts(c) == (std::vector<std::uint32_t>{0, 2, 0, 0}));   // off: kept
 }
+
+// A machine that counts itself counts into the code space's array: a clear
+// zeroes it in place, the array stays valid.
+TEST(counter_direct_array_of_the_code_space) {
+    DebugRig r;
+    ExecutionCounter c;
+    c.layout(r.machine()->debugging());
+    const calcu::machine::ExecutionSink::Direct d = c.direct(0);
+    CHECK(d.exec != nullptr && d.first == 0 && d.size == 256 && d.stride >= 1);
+    if (!d.exec) return;
+    d.exec[0x12 * d.stride] += 3;
+    c.ran(0, 0x13, std::nullopt);
+    const auto cells = c.cells();
+    CHECK(cells.size() == 2 && cells[0].address == 0x12 && cells[0].exec == 3 && cells[1].exec == 1);
+    c.clear();
+    CHECK(c.cells().empty());
+    ++d.exec[0x12 * d.stride];
+    CHECK(c.cells().size() == 1);
+}
