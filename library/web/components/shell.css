@@ -37,8 +37,13 @@
   --calcu-paper-text: CanvasText;
   --calcu-key-pressed: transparent;
 }
+/* The menu bar is as tall as a page counts it (ShellClient's
+   CALCU_CLIENT_MENU_HEIGHT, a page's own). */
 .calcu-client .calcu-shell-menubar {
+  flex: none;
   display: flex;
+  height: 26px;
+  align-items: center;
   gap: 2px;
   padding: 2px 4px;
   background: var(--calcu-menu);
@@ -112,6 +117,29 @@
   font: 13px system-ui, sans-serif;
 }
 .calcu-client .calcu-shell-bar-group { display: inline-flex; align-items: center; gap: 4px; }
+/* The page of a pictured faceplate (ShellClient, the root's
+   calcu-shell-client): a column of the menu bar, the faceplate's row and the
+   control bar, the shell's bar on one line in its row. */
+.calcu-client .calcu-face-row { flex: none; display: flex; justify-content: center; }
+.calcu-client.calcu-shell-client .calcu-shell-roms-missing { flex: 1; }
+.calcu-client .calcu-controlbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--calcu-bar-gap, 0);
+  height: var(--calcu-bar-height, auto);
+  padding: 0 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.calcu-client .calcu-controlbar > .calcu-shell-bar { flex: 1; flex-wrap: nowrap; padding: 0; gap: 10px; overflow: hidden; }
+/* Touch screens: a taller menu bar (iOS Safari takes a tap at the very top
+   of the page to bring back its toolbar, so a 26 px bar is nearly
+   untappable there; this one has a lower part Safari leaves to the page). */
+@media (pointer: coarse) {
+  .calcu-client.calcu-shell-client .calcu-shell-menubar,
+  .calcu-client.calcu-shell-client .calcu-shell-menu-title { height: 40px; }
+}
 .calcu-client .calcu-shell-slot { display: inline-flex; align-items: center; gap: 2px; }
 .calcu-client .calcu-shell-place.calcu-shell-plugged { box-shadow: inset 0 1px 3px var(--calcu-shadow); background: var(--calcu-pill-pressed); }
 .calcu-client .calcu-shell-place[aria-disabled="true"] { color: var(--calcu-text-dim); }

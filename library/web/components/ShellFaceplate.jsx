@@ -1,12 +1,14 @@
 // ShellFaceplate -- a faceplate drawn from a picture, as Qt's FaceplateView
 // and DotMatrixLcd: the art scaled to `width` (aspect kept) on a canvas, the
 // LCD painted over its rectangle from the library's `display` topic
-// (paintDotMatrix), each key live input holds (the topic `held-keys`) and
-// each of `flashed` drawn pressed in the chrome's `key-pressed`. The pointer
+// (paintDotMatrix), each key live input holds (the topic `held-keys`) drawn
+// pressed in the chrome's `key-pressed`, and so `flashKey` for a moment
+// (Qt's FaceplateView::flashKey) each time `flashCount` goes up: a host tap
+// of it is down and up at once, too short for the held keys. The pointer
 // is useShellFaceplate's on the map's hit map; several pointers; holding the
 // LCD runs at full speed.
 //
-//   <ShellFaceplate shell model map art aspect width colours flashed />
+//   <ShellFaceplate shell model map art aspect width colours flashKey flashCount />
 //
 // map: the product's faceplate map (shell::faceplateValue: {model, width,
 // height, distance, display, keys: [{name, x, y, w, h}], lcd}) or null until
@@ -49,7 +51,16 @@ function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
   );
 }
 
-function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashed }) {
+const CALCU_FLASH_MS = 150;
+
+function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashKey, flashCount }) {
+  const [flashing, setFlashing] = React.useState(false);
+  React.useEffect(() => {
+    if (!flashCount) return undefined;
+    setFlashing(true);
+    const t = setTimeout(() => setFlashing(false), CALCU_FLASH_MS);
+    return () => clearTimeout(t);
+  }, [flashCount]);
   const height = width / aspect;
   const layout = map && map.model === model ? map : null;
   const scale = layout ? width / layout.width : 0;
@@ -58,8 +69,7 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashe
   const [loaded, setLoaded] = React.useState(0);
   const held = useTopic(shell, "held-keys");
   const heldLive = (held && held.live) || [];
-  const extra = (flashed || []).filter((k) => !heldLive.includes(k));
-  const live = extra.length ? [...heldLive, ...extra] : heldLive;
+  const live = flashing && flashKey && !heldLive.includes(flashKey) ? [...heldLive, flashKey] : heldLive;
   const hitMap = React.useMemo(() => calcuFaceplateHitMap(layout), [layout]);
   // The shell's productFirst hook notes where the pointer went down, in art
   // pixels, and never takes the press.
