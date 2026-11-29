@@ -6,9 +6,9 @@
 
 #include "AppSettings.hpp"
 #include "Ce158PrinterWidget.hpp"
-#include "LcdWidget.hpp"
+#include "qt6/DotMatrixLcd.hpp"
 #include "DebugPanel.hpp"
-#include "FaceplateWidget.hpp"
+#include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "opening/StartFile.hpp"
@@ -576,7 +576,7 @@ TEST(key_under_pointer_pc1500_pc1600) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1500A", "PC-1600"}) {
         Fixture f(model);
-        FaceplateWidget* face = f.w().faceplate();
+        calcu::qt6::FaceplateView* face = f.w().faceplate();
         // A key's centre: that key, held while the pointer is down.
         const QPoint e = face->keyCentre(QStringLiteral("enter"));
         CHECK(e.x() > 0);
@@ -587,7 +587,7 @@ TEST(key_under_pointer_pc1500_pc1600) {
         // A point in the gap below a key, within the distance (24 pixels):
         // that key, as a touch on the Web.
         const calcu::shell::HitMap map = cu1600::faceplateHitMap(calcu::machine::ModelId{model});
-        const double s = face->artScale();
+        const double s = face->scale();
         for (const auto& [id, r] : map.keys) {
             if (id.value != "enter") continue;
             const QPoint gap(static_cast<int>((r.x + r.w / 2) * s), static_cast<int>((r.y + r.h) * s) + 6);
@@ -603,9 +603,9 @@ TEST(key_under_pointer_art_letterboxed) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1500A", "PC-1600"}) {
         Fixture f(model);
-        FaceplateWidget* face = f.w().faceplate();
+        calcu::qt6::FaceplateView* face = f.w().faceplate();
         face->resize(face->width() * 2, face->height());
-        CHECK(face->artOrigin().x() > 0);
+        CHECK(face->origin().x() > 0);
         for (const char* key : {"sml", "q", "right"}) {
             const QPoint c = face->keyCentre(QString::fromLatin1(key));
             click(face, c, true);
@@ -621,7 +621,7 @@ TEST(key_under_pointer_art_letterboxed) {
 TEST(shift_tap_flashes_the_key) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1600");
-    FaceplateWidget* face = f.w().faceplate();
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
     const auto shows = [face] {
         const auto k = face->shownKeys();
         return std::find(k.begin(), k.end(), std::string("shift")) != k.end();
@@ -638,8 +638,8 @@ TEST(shift_tap_flashes_the_key) {
 TEST(display_hold_full_speed) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    FaceplateWidget* face = f.w().faceplate();
-    const QPoint lcd = face->lcdWidget()->geometry().center();
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint lcd = face->lcd()->geometry().center();
     click(face, lcd, true);
     CHECK(f.waitFor([&] { return calcu::shell::read::text(f.w().host().value(calcu::sessions::kBusyTopic), "speed") == "full"; }, 1000));
     click(face, lcd, false);

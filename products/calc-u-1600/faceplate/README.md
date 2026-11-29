@@ -16,7 +16,7 @@ The Qt and Web frontends both take the images from `frontends/qt6/resources/face
 |---|---|
 | `build_svg_1500.py` | the PC-1500 / PC-1500A (`--model 1500|1500a`) |
 | `build_svg_1600.py` | the PC-1600 / PC-1600K (`--model 1600|1600k`); shares keys, filters and legend placement with the 1500 |
-| `keys.py` | writes the key tables from the faceplate SVGs |
+| `keys.py` | writes the key tables from the faceplate SVGs: the product's tables and SVG ids for the kit's `tools/faceplate/keys.py` |
 
 Colours, key caps and printed details follow 600 dpi scans of a PC-1500, a
 PC-1500A and a PC-1600 (not included); the PC-1600K's Japanese print follows

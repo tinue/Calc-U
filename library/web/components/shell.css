@@ -35,6 +35,7 @@
   --calcu-banner-border: GrayText;
   --calcu-paper: Canvas;
   --calcu-paper-text: CanvasText;
+  --calcu-key-pressed: transparent;
 }
 .calcu-client .calcu-shell-menubar {
   display: flex;
@@ -283,3 +284,18 @@
 .calcu-client .calcu-shell-bar-group.calcu-shell-pushed { margin-left: auto; }
 /* A compact bar keeps its labels unseen and out of the flow (measurable). */
 .calcu-client .calcu-shell-compact .calcu-bar-label { position: absolute; visibility: hidden; pointer-events: none; }
+/* A faceplate drawn from a picture (ShellFaceplate): the art, the LCD over
+   it, transparent key buttons that take no pointer (the faceplate's); a held
+   key in the chrome's key-pressed colour. */
+.calcu-client .calcu-shell-face { position: relative; touch-action: none; cursor: default; }
+.calcu-client .calcu-shell-face .calcu-face-art { position: absolute; left: 0; top: 0; }
+.calcu-client .calcu-shell-face .calcu-lcd { position: absolute; }
+.calcu-client .calcu-shell-face .calcu-key {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  pointer-events: none;
+}
+.calcu-client .calcu-shell-face .calcu-key[aria-pressed="true"] { background: var(--calcu-key-pressed); }

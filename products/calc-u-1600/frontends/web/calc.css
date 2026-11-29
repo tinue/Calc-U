@@ -17,7 +17,6 @@
   --calcu-accent-text: HighlightText;
   --calcu-lamp-off: GrayText;
   --calcu-lamp-on: Highlight;
-  --calcu-key-pressed: transparent;
   --calcu-mono: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
 
   position: relative;
@@ -93,18 +92,6 @@
 
 /* ── Faceplate ────────────────────────────────────────────────────── */
 .calcu-client .calcu-face-row { flex: none; display: flex; justify-content: center; }
-.calcu-client .calcu-face { position: relative; touch-action: none; cursor: default; }
-.calcu-client .calcu-face-art { position: absolute; left: 0; top: 0; }
-.calcu-client .calcu-lcd { position: absolute; }
-.calcu-client .calcu-key {
-  position: absolute;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: transparent;
-  pointer-events: none;
-}
-.calcu-client .calcu-key[aria-pressed="true"] { background: var(--calcu-key-pressed); }
 
 /* ── Control bar ──────────────────────────────────────────────────── */
 .calcu-client .calcu-controlbar {

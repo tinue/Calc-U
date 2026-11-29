@@ -9,7 +9,7 @@
 // (formats::PngWriter, app/SharpPresetRules). Only the dot matrix is drawn -- no status
 // annunciators -- as black dots on white, sized to the real display:
 // PC-1600 89 x 18 mm, PC-1500/1500A 104 x 5 mm, at 600 DPI. Each dot fills
-// 0.9 of its cell (the on-screen LcdWidget's layout), antialiased by exact
+// 0.9 of its cell (the on-screen LCD's, app/LcdLayout), antialiased by exact
 // per-pixel area coverage. A powered-off display renders blank white.
 //
 // Model-free on purpose (a caller need not link both models' sources): the

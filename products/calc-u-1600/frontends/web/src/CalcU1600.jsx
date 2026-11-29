@@ -259,6 +259,8 @@ function CalcU1600(props) {
   // light or dark with the system.
   const dark = useColourScheme();
   const chromeStyle = React.useMemo(() => calcuChromeStyle(chrome, dark), [chrome, dark]);
+  // The colours the LCD is painted in (its glass and ink).
+  const chromeColours = chrome ? (dark && chrome.dark ? chrome.dark : chrome.light) : null;
   const cs = s.inputs.controlState;
   const busy = !!(s.inputs.busy && s.inputs.busy.operationRuns);
   const model = (cs && cs.model) || modelProp || DEFAULT_MODEL;
@@ -416,7 +418,7 @@ function CalcU1600(props) {
       <div className="calcu-face-row" style={faceHidden ? { display: "none" } : undefined}>
         {romsMissing && <ShellRomsMissing shell={s} />}
         {failed && !romsMissing && <div className="calcu-shell-roms-missing" data-calcu="start-failed" role="alert">{failure}</div>}
-        {!romsMissing && !failed && <Faceplate shell={shell} model={model} map={maps[model] || null} width={faceWidth} shiftFlash={shiftFlash} />}
+        {!romsMissing && !failed && <Faceplate shell={shell} model={model} map={maps[model] || null} width={faceWidth} colours={chromeColours} shiftFlash={shiftFlash} />}
       </div>
       <div className="calcu-controlbar" ref={barRef}
         style={faceHidden ? { display: "none" } : { width: barFit.width, alignSelf: "center" }}>

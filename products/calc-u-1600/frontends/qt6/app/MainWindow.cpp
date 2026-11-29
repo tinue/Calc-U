@@ -5,8 +5,8 @@
 #include "AudioOutput.hpp"
 #include "Ce158PrinterWidget.hpp"
 #include "DebugPanel.hpp"
-#include "FaceplateWidget.hpp"
-#include "LcdWidget.hpp"
+#include "app/KeyLayout/Faceplates.hpp"
+#include "app/LcdLayout.hpp"
 #include "MachineCodeLoadDialog.hpp"
 #include "MediaControls.hpp"
 #include "Version.h"
@@ -17,6 +17,8 @@
 #include "control/ControlState.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/DotMatrixLcd.hpp"
+#include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
@@ -84,9 +86,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // The layout: the faceplate, below it the bar, below it the panel row
     // (where the view rule gives it room, applyView).
     auto* central = new QWidget(this);
-    m_faceplate = new FaceplateWidget(central);
+    m_faceplate = new calcu::qt6::FaceplateView(cu1600::sharpChrome(), central);
+    m_lcd = new calcu::qt6::DotMatrixLcd(cu1600::sharpChrome());
+    m_faceplate->setLcd(m_lcd);
+    showModel(calcu::machine::ModelId{"PC-1500A"});
     m_faceplate->setObjectName(QStringLiteral("faceplate"));
-    m_faceplate->lcdWidget()->setObjectName(QStringLiteral("lcd"));
+    m_lcd->setObjectName(QStringLiteral("lcd"));
     setCentralWidget(central);
 
     bool serialPorts = true;
@@ -109,7 +114,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // The bar centred under the faceplate, as wide as the library's rule
     // lets it be (fitBar).
     layout->addLayout(m_shell->centredBarRow(), 0);
-    connect(m_faceplate, &FaceplateWidget::artChanged, this, &MainWindow::fitBar);
+    connect(m_faceplate, &calcu::qt6::FaceplateView::artChanged, this, &MainWindow::fitBar);
     calcu::qt6::PanelArea* panels = m_shell->panelArea();
     panels->setParent(central);
     layout->addWidget(panels, 1);
@@ -130,7 +135,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     // The pointer on the faceplate: the hit map in the art's
     // pixels, at the art's scale as shown.
-    m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), faceplateGeometry());
+    m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), m_faceplate->geometry());
     // The library's media controls on the bar: the module slots (with Name &
     // Save, as the product declares) and the cassette by the family rule; the
     // disk controls are the product's.
@@ -209,7 +214,7 @@ calcu::shell::ShellProduct MainWindow::product() {
 
 void MainWindow::onTopic(const QString& topic) {
     if (topic == QLatin1String("display")) {
-        if (const auto* d = m_controller->display()) m_faceplate->lcdWidget()->setOutput(*d);
+        if (const auto* d = m_controller->display()) m_lcd->setOutput(*d);
     } else if (topic == QLatin1String("held-keys")) {
         const auto* h = m_controller->state<calcu::typing::HeldKeys>(calcu::typing::kHeldKeysTopic);
         std::vector<std::string> keys;
@@ -221,24 +226,28 @@ void MainWindow::onTopic(const QString& topic) {
     }
 }
 
-// The control state: the faceplate's art and hit map, the CE-158's printer
-// panel and the Unmount item's text from the product entries.
-// The art's scale and its origin in the widget (the art is letterboxed: in a
-// widget wider than the art, a hit map from the widget's corner put every
-// press several keys to the right), and every press noted by the faceplate
-// (which of two keys with one name was touched) before the shell takes it.
-calcu::qt6::Shell::FaceplateGeometry MainWindow::faceplateGeometry() {
-    return {[this] { return m_faceplate->artScale(); }, [this] { return m_faceplate->artOrigin(); },
-            [this](double x, double y) { return m_faceplate->notePress(x, y); }};
+// The model's art, its key table and its LCD's layout. The PC-1500 and the
+// PC-1500A share the key table and the LCD; their art differs in the name.
+void MainWindow::showModel(const calcu::machine::ModelId& model) {
+    const QString art = model.value == "PC-1600"    ? QStringLiteral(":/faceplates/pc1600.png")
+                        : model.value == "PC-1500" ? QStringLiteral(":/faceplates/pc1500.png")
+                                                   : QStringLiteral(":/faceplates/pc1500A.png");
+    m_faceplate->setFaceplate(KeyLayout::layoutFor(model), art);
+    m_lcd->setPanel(cu1600::lcd::layoutFor(model));
 }
 
+// The control state: the faceplate's art and hit map, the CE-158's printer
+// panel and the Unmount item's text from the product entries. The pointer
+// takes the art's scale and its origin in the widget (the art is
+// letterboxed) and lets the faceplate note every press (which of two keys
+// with one name was touched) before the shell takes it.
 void MainWindow::followControlState() {
     const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
     const std::string model = calcu::shell::read::text(cs, "model");
     if (!model.empty() && model != m_model) {
         m_model = model;
-        m_faceplate->setModel(calcu::machine::ModelId{model});
-        m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), faceplateGeometry());
+        showModel(calcu::machine::ModelId{model});
+        m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
     applyView();   // the model's faceplate may have other proportions
     applyPanels();
@@ -546,8 +555,8 @@ QVariant MainWindow::inputMethodQuery(Qt::InputMethodQuery query) const {
     case Qt::ImCursorRectangle:
         // No text cursor: put input-method popups (candidate lists, the
         // character viewer) at the LCD, where the typing shows.
-        if (m_faceplate && m_faceplate->lcdWidget()) {
-            const QWidget* lcd = m_faceplate->lcdWidget();
+        if (m_faceplate && m_faceplate->lcd()) {
+            const QWidget* lcd = m_faceplate->lcd();
             return QRect(lcd->mapTo(this, QPoint(0, 0)), lcd->size());
         }
         return QRect();

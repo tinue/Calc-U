@@ -2,7 +2,7 @@
 #include "qt6/AttachLineClient.hpp"
 #include "ShotCapture.hpp"
 #include "MacShotSupport.h"
-#include "../FaceplateWidget.hpp"
+#include "qt6/FaceplateView.hpp"
 #include "../MainWindow.hpp"
 #include "paper/PaperTopics.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -106,7 +106,7 @@ void ShotRunner::machineStep(const QString& line, int at, std::function<void(con
 
 // The pointer on the faceplate (a UI step: the shell's live input).
 void ShotRunner::pointer(bool down, const QPoint& at) {
-    FaceplateWidget* f = m_window->faceplate();
+    calcu::qt6::FaceplateView* f = m_window->faceplate();
     if (!f || down == m_pointerDown) return;
     m_pointerDown = down;
     if (down) m_pointerAt = at;
@@ -281,7 +281,7 @@ bool ShotRunner::runStep(const ShotStep& step, int* delayMs, std::function<void(
     using K = ShotStep::Kind;
     if (menuScriptError(error)) return false;
     const int settle = m_scenario.settleMs;
-    FaceplateWidget* faceplate = m_window->faceplate();
+    calcu::qt6::FaceplateView* faceplate = m_window->faceplate();
     (void)settle;
     switch (step.kind) {
     case K::Preset:

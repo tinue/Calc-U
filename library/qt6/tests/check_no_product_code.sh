@@ -9,7 +9,7 @@
 set -euo pipefail
 
 LIB="${1:-$(cd "$(dirname "$0")/../.." && pwd)}"
-NAMES='TI-5[89]|TI-58C|PC-1[56]00A?|PC-100C|CE-1[56][0-9]|CE-1600P|Calc-U-(59|1600)|calc-u-(59|1600)|cu59::|cu1600::|c59\.|c1600\.'
+NAMES='TI-5[89]|TI-58C|PC-1[56]00A?|PC-100C|CE-1[56][0-9]|CE-1600P|Calc-U-(59|1600)|calc-u-(59|1600)|cu59::|cu1600::|c59\.|c1600\.|PC-14[0-2][0-9]H?|Calc-U-1403|calc-u-1403|c1403::|c1403\.'
 
 found=0
 while IFS= read -r -d '' file; do

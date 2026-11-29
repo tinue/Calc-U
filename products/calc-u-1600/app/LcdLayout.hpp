@@ -1,27 +1,23 @@
 #pragma once
 
-#include <string>
-#include <vector>
+#include <string_view>
 
 #include "machine/Ids.hpp"
-#include "app/Rgb.hpp"
-
-namespace calcu::machine {
-struct DisplayOutput;
-}
+#include "shell/DotMatrixLayout.hpp"
 
 // ── LCD panel layout ─────────────────────────────────────────────────────
 //
-// Where a renderer puts the dot matrix and the status indicators of the
-// PC-1500/1500A and PC-1600 LCDs, as fractions of the panel, and the panel
-// colours. Hand-tuned against the real displays; the Qt LcdWidget paints
-// with them, a web renderer uses the same numbers.
+// Where a GUI puts the dot matrix and the status indicators of the
+// PC-1500/1500A and PC-1600 LCDs, as fractions of the panel, and the names
+// of the panel's colours in the chrome (app/SharpChrome). Hand-tuned
+// against the real displays; every GUI draws by it (the library's
+// DotMatrixLcd, paintDotMatrix).
 namespace cu1600::lcd {
 
-using cu1600::Rgb;
-
 // ── PC-1500/1500A layout constants -- hand-tuned to match the real
-// device's indicator-bar/dot-matrix proportions ───────────────────────────
+// device's indicator-bar/dot-matrix proportions; fractions of the panel's
+// height and of its width less 4 pixels each side ─────────────────────────
+inline constexpr double kP15PadX = 4;
 inline constexpr double kP15IndicatorBarFraction = 18.0 / 42.0;
 inline constexpr double kP15IndicatorFontHeightFraction = 0.277;
 inline constexpr double kP15IndicatorTopInsetFraction = 0.01;
@@ -56,8 +52,7 @@ inline constexpr double kP16RowRight = 0.9205;
 
 struct P16Item { const char* name; double rawX; };
 // rawStartX, measured on a close-up of the PC-1600 display -- fixed reference
-// data, remapped below into [kP16RowLeft, kP16RowRight] exactly like
-// Layout.startX(for:) does.
+// data, remapped below into [kP16RowLeft, kP16RowRight].
 inline constexpr P16Item kP16Items[] = {
     {"busy", 0.04837}, {"shift", 0.10587}, {"s", 0.17526}, {"romaji", 0.19389}, {"kana", 0.2502},
     {"small", 0.31047}, {"degrad", 0.39611}, {"run", 0.50436}, {"pro", 0.54401},
@@ -72,45 +67,18 @@ inline double p16StartX(double rawX) {
     return kP16RowLeft + t * (kP16RowRight - kP16RowLeft);
 }
 
-// ── Status indicators ────────────────────────────────────────────────────
-// What the indicator row shows for a frame: the caption of every lit
-// symbol, where it starts and how it is drawn. `x` is a fraction of the
-// row's width -- the padded interior on the PC-1500, the whole panel on
-// the PC-1600 -- and `scale` multiplies the model's label font size.
-struct Indicator {
-    enum class Style {
-        Text,      // ink on the panel
-        Inverted,  // panel colour in a filled ink box (PC-1600 S, BATT)
-        Dot,       // a filled ink circle 0.4 font sizes across (PC-1500 battery)
-    };
-    std::string text;
-    double x = 0;
-    double scale = 1.0;
-    Style style = Style::Text;
-};
+// The panel's colours (the chrome's `more`): the PC-1500/1500A and the
+// PC-1600 glass, the ink of both.
+inline constexpr std::string_view kPC1500Background = "lcd-pc1500";
+inline constexpr std::string_view kPC1600Background = "lcd-pc1600";
+inline constexpr std::string_view kInk = "lcd-ink";
 
-// The indicator row of a model as a table, in drawing order, so that the
-// Web page lays it out by the same data (`c1600.faceplate-map`): Flag shows
-// `caption` while names[0] is lit; Join the lit names joined (DE, G, RAD:
-// "DEG", "GRAD"); First the first lit name; Always `caption` always.
-struct IndicatorSlot {
-    enum class Kind { Flag, Join, First, Always };
-    Kind kind = Kind::Flag;
-    std::vector<std::string> names;
-    std::string caption;
-    double x = 0;
-    double scale = 1.0;
-    Indicator::Style style = Indicator::Style::Text;
-};
-const std::vector<IndicatorSlot>& indicatorSlots(const calcu::machine::ModelId& model);
-
-// The indicators lit in `frame` on `model`'s panel, in drawing order. The
-// PC-1500 battery dot is always on (no data bit backs it); the PC-1600
-// shares one position between I/II/III (the first lit one wins).
-std::vector<Indicator> indicators(const calcu::machine::ModelId& model, const calcu::machine::DisplayOutput& frame);
-
-inline constexpr Rgb kP15BackgroundRgb{150, 158, 142};
-inline constexpr Rgb kP16BackgroundRgb{156, 168, 149};
-inline constexpr Rgb kInkRgb{0x20, 0x28, 0x18};
+// The LCD of `model`. The PC-1500/1500A: the indicator row above the dot
+// matrix, both sized off the panel's height, the battery dot always on (no
+// data bit backs it). The PC-1600: a fixed-legend status row above a
+// 156 x 32 graphics area; S and BATT inverted, I/II/III share one position
+// (the first lit one wins). DE/G/RAD read as one word (DE+G = DEG,
+// G+RAD = GRAD).
+const calcu::shell::DotMatrixLayout& layoutFor(const calcu::machine::ModelId& model);
 
 } // namespace cu1600::lcd

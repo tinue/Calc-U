@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace {
-constexpr double kDotFill = 0.9; // matches LcdWidget::paintDotMatrix
+constexpr double kDotFill = 0.9; // the on-screen LCD's (app/LcdLayout, DotGrid::dotFill)
 } // namespace
 
 GrayImage renderLcdImage(const LcdBitmap& bitmap, ScreenSizeMm size, double dpi) {

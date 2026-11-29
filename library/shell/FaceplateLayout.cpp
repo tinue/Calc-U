@@ -1,23 +1,14 @@
-#include "app/KeyLayout/FaceplateLayout.hpp"
+#include "shell/FaceplateLayout.hpp"
 
-#include <cstring>
+#include "shell/ValueForms.hpp"
 
-#include "app/KeyLayout/PC1500KeyLayout.hpp"
-#include "app/KeyLayout/PC1600KeyLayout.hpp"
+namespace calcu::shell {
 
-namespace KeyLayout {
-
-const Layout& layoutFor(const calcu::machine::ModelId& model) {
-    // PC-1500 and PC-1500A share the art apart from the model-name text.
-    return model.value == "PC-1600" ? pc1600Layout() : pc1500Layout();
-}
-
-FittedLayout fitLayout(const Layout& layout, int paneWidth, int paneHeight) {
+FittedLayout fitLayout(const FaceplateLayout& layout, int paneWidth, int paneHeight) {
     FittedLayout out;
     if (paneWidth <= 0 || paneHeight <= 0) return out;
 
-    // Letterbox-fit: largest centered rect preserving the model's aspect
-    // ratio within the pane.
+    // The largest centred rectangle of the art's aspect ratio in the pane.
     const double imageAspect = layout.imageWidth / layout.imageHeight;
     const double paneAspect = static_cast<double>(paneWidth) / paneHeight;
     int fitW, fitH;
@@ -52,25 +43,48 @@ int hitTest(const FittedLayout& fitted, int x, int y) {
     return -1;
 }
 
-int keyIndex(const Layout& layout, const char* name) {
+int keyIndex(const FaceplateLayout& layout, std::string_view name) {
     for (std::size_t i = 0; i < layout.keyCount; ++i) {
-        if (std::strcmp(layout.keys[i].name, name) == 0) return static_cast<int>(i);
+        if (layout.keys[i].name && name == layout.keys[i].name) return static_cast<int>(i);
     }
     return -1;
 }
 
-int heldKeyIndex(const Layout& layout, const char* name, double artX, double artY) {
+int heldKeyIndex(const FaceplateLayout& layout, std::string_view name, double artX, double artY) {
     for (std::size_t i = 0; i < layout.keyCount; ++i) {
         const KeyRect& r = layout.keys[i];
-        if (std::strcmp(r.name, name) == 0 && artX >= r.x && artX < r.x + r.w && artY >= r.y && artY < r.y + r.h)
+        if (r.name && name == r.name && artX >= r.x && artX < r.x + r.w && artY >= r.y && artY < r.y + r.h)
             return static_cast<int>(i);
     }
     return keyIndex(layout, name);
 }
 
-int heightForWidth(const Layout& layout, int width) {
+int heightForWidth(const FaceplateLayout& layout, int width) {
     if (layout.imageWidth <= 0) return width;
     return static_cast<int>(width * (layout.imageHeight / layout.imageWidth));
 }
 
-} // namespace KeyLayout
+HitMap hitMap(const FaceplateLayout& layout, double distance) {
+    HitMap m;
+    for (std::size_t i = 0; i < layout.keyCount; ++i) {
+        const KeyRect& k = layout.keys[i];
+        m.keys.push_back({machine::KeyId{k.name ? k.name : ""}, Rect{k.x, k.y, k.w, k.h}});
+    }
+    m.display = Rect{layout.lcdRect.x, layout.lcdRect.y, layout.lcdRect.w, layout.lcdRect.h};
+    m.distance = distance;
+    return m;
+}
+
+sessions::Value faceplateValue(std::string_view model, const FaceplateLayout& layout, double distance,
+                               const DotMatrixLayout& lcd) {
+    using sessions::Value;
+    Value::Object out{{"model", Value(std::string(model))},
+                      {"width", Value(layout.imageWidth)},
+                      {"height", Value(layout.imageHeight)}};
+    const Value map = toValue(hitMap(layout, distance));
+    for (const auto& member : *map.members()) out.push_back(member);
+    out.push_back({"lcd", toValue(lcd)});
+    return Value(std::move(out));
+}
+
+} // namespace calcu::shell
