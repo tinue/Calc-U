@@ -25,6 +25,9 @@
 #include "TestRoms.hpp"
 #include "machine/Conformance.hpp"
 #include "TestHarness.hpp"
+#include "debugger/WatchSet.hpp"
+
+using calcu::debugger::WatchSet;
 
 namespace {
 
@@ -146,21 +149,6 @@ TEST(lh5801_skip_once) {
     CHECK(cpu.pc() == 0x4000 && cpu.step() == 0);
 }
 
-TEST(breakpoint_set_add_remove_match) {
-    BreakpointSet set;
-    set.add(0x0000);
-    set.add(0xFFFF);
-    set.add(0x0040);
-    CHECK(set.contains(0x0000) && set.contains(0xFFFF) && set.contains(0x0040));
-    CHECK(!set.contains(0x0001) && !set.contains(0xFFFE) && !set.contains(0x003F) && !set.contains(0x0041));
-    CHECK(!set.consumeHit() && !set.check(0x1234) && !set.consumeHit());
-    CHECK(set.check(0xFFFF) && set.consumeHit() && !set.consumeHit());
-    set.remove(0xFFFF);
-    CHECK(!set.contains(0xFFFF) && set.contains(0x0000));
-    set.clear();
-    CHECK(!set.contains(0x0000) && !set.contains(0x0040));
-}
-
 TEST(trace_flags_leave_breakpoints_alone) {
     // Trace flags alone never check breakpoints.
     LhBus bus;
@@ -219,7 +207,7 @@ TEST(lh5801_watches_skip_fetches) {
     for (size_t i = 0; i < sizeof code; i++) bus.mem[0x4000 + i] = code[i];
     LH5801 cpu(bus);
     cpu.reset();
-    WatchSet w;
+    WatchSet w{2};
     w.add({0x4000, 0x4001, 0, true, false}); // read watch on the first instruction's bytes
     w.add({0x7810, 0x7810, 1, false, true}); // ME1 write watch
     cpu.setWatches(&w);
@@ -227,7 +215,7 @@ TEST(lh5801_watches_skip_fetches) {
     CHECK(!w.hitPending());
     cpu.step();                       // lda (0x4000) is
     CHECK(w.hitPending());
-    WatchHit h = w.consumeHit();
+    WatchSet::Hit h = w.consumeHit();
     CHECK(h.addr == 0x4000 && !h.write && h.value == 0xB5 && h.space == 0);
     cpu.step();                       // ME0 store: the watch is on ME1
     CHECK(!w.hitPending());
@@ -246,7 +234,7 @@ TEST(z80_watches) {
     SC7852 cpu(bus);
     cpu.reset();
     cpu.setSP(0x9000);
-    WatchSet w;
+    WatchSet w{2};
     w.add({0x8000, 0x8000, 0, false, true});
     w.add({0x8FFE, 0x8FFF, 0, false, true}); // the stack push
     cpu.setWatches(&w);
@@ -431,7 +419,7 @@ TEST(machine_step_latches_stops) {
     // CPU 1; a reset drops a stop nobody consumed.
     {
         PC1500Machine m;
-        WatchSet w;
+        WatchSet w{2};
         w.add({0x4100, 0x4100, 0, false, true});
         m.setWatches(1, &w);
         const uint8_t code[] = {0xAE, 0x41, 0x00}; // sta (0x4100)
@@ -462,7 +450,7 @@ TEST(machine_step_latches_stops) {
         rom[16384 - 2] = 0xC0; rom[16384 - 1] = 0x00;
         CHECK(m.loadLH5803Rom(rom.data(), rom.size()));
         m.reset();
-        WatchSet z, l;
+        WatchSet z{2}, l{2};
         z.add({0x9000, 0x9000, 0, false, true});
         l.add({0x1000, 0x1000, 0, false, true});
         m.setWatches(1, &z);
@@ -550,31 +538,6 @@ TEST(register_reads_with_halves_and_aliases) {
     CHECK(debug::z80ReadRegister(z, "ixl", &v) && v == 0xCD && debug::z80ReadRegister(z, "c", &v) && v == 0x78);
     CHECK(debug::z80ReadRegister(z, "zf", &v) && !debug::z80ReadRegister(z, "q", &v));
 }
-
-TEST(watch_set_add_remove_match) {
-    WatchSet w;
-    w.add({0x0000, 0x0001, 0, true, false});   // read, ME0
-    w.add({0xFFFF, 0xFFFF, 1, false, true});   // write, ME1
-    w.add({0xFFF0, 0x000F, 0, true, true});    // wrapped: never matches
-    w.check(0x0002, 0, false, 0);
-    CHECK(!w.hitPending());
-    w.check(0x0001, 0, true, 0);               // a write where only reads are watched
-    CHECK(!w.hitPending());
-    w.check(0xFFFF, 0, true, 0);               // the right address in the wrong space
-    w.check(0xFFF5, 0, false, 0);              // inside the wrapped range
-    CHECK(!w.hitPending());
-    w.check(0x0001, 0x5A, false, 0);
-    w.check(0xFFFF, 0x77, true, 1);            // later hits don't replace the first
-    CHECK(w.hitPending());
-    const WatchHit hit = w.consumeHit();
-    CHECK(hit.addr == 0x0001 && hit.value == 0x5A && !hit.write && hit.space == 0 && !w.hitPending());
-    w.check(0xFFFF, 0x77, true, 1);
-    CHECK(w.hitPending() && w.consumeHit().space == 1);
-    w.clear();
-    w.check(0x0001, 0, false, 0);
-    CHECK(!w.hitPending() && w.empty());
-}
-
 
 // ── The debug targets of the machines ────────────────────────────────────
 

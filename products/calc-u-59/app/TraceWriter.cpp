@@ -1,50 +1,33 @@
 #include "TraceWriter.hpp"
 
+#include "debugger/TraceFormat.hpp"
+
 namespace cu59 {
 
 namespace {
 
-enum : uint8_t {
-    kSessionStart = 0x01,
-    kTraceEvent   = 0x02,
-    kSessionEnd   = 0x03,
-    kUserEvent    = 0x04,  // key and card records: never written
-    kTraceGap     = 0x05,  // payload: u32 count of lost frames
-};
+using calcu::debugger::TraceRecord;
 
-constexpr uint32_t kMagic = 0x54493539;  // 'TI59' LE
+// The session start, end and gap types are the trace container's; 0x04
+// (USER_EVENT, the key and card records) is never written.
+constexpr uint8_t kTraceEvent = 0x02;
+
+constexpr uint32_t kMagic = 0x54493539;  // 'TI59'
 // The trace format has one version; a reader refuses any other.
 constexpr uint16_t kVersion = 2;
-constexpr size_t kFramePayload = 125;
-
-struct Buf {
-    std::vector<uint8_t>& b;
-    void u8(uint8_t v) { b.push_back(v); }
-    void u16(uint16_t v) { u8(static_cast<uint8_t>(v & 0xFF)); u8(static_cast<uint8_t>(v >> 8)); }
-    void u32(uint32_t v) { u16(static_cast<uint16_t>(v & 0xFFFF)); u16(static_cast<uint16_t>(v >> 16)); }
-    void u64(uint64_t v) { u32(static_cast<uint32_t>(v & 0xFFFFFFFF)); u32(static_cast<uint32_t>(v >> 32)); }
-    void bytes(const uint8_t* p, size_t n) { b.insert(b.end(), p, p + n); }
-    void record(uint8_t type, uint16_t length) { u8(type); u16(length); }
-};
 
 } // namespace
 
 std::string TraceWriter::baseFileName(const ModelId& model) { return info(model).traceFileName; }
 
 void TraceWriter::sessionStart(std::vector<uint8_t>& out, const ModelId& model, uint64_t epochSeconds) {
-    Buf b{out};
-    b.u32(kMagic);   // 16-byte header
-    b.u16(kVersion);
-    b.u16(info(model).traceCode);   // model: 0 = TI-59, 1 = TI-58, 2 = TI-58C
-    b.u64(0);                              // reserved
-    b.record(kSessionStart, 9);
-    b.u64(epochSeconds);
-    b.u8(info(model).traceCode);
+    const uint16_t code = info(model).traceCode;   // 0 = TI-59, 1 = TI-58, 2 = TI-58C
+    calcu::debugger::appendTraceHeader(out, {kMagic, kVersion, code});
+    TraceRecord(out, calcu::debugger::kTraceSessionStart).u64(epochSeconds).u8(static_cast<uint8_t>(code));
 }
 
 void TraceWriter::event(std::vector<uint8_t>& out, const CpuFrame& f) {
-    Buf d{out};
-    d.record(kTraceEvent, kFramePayload);
+    TraceRecord d(out, kTraceEvent);
     // Every frame is written, no deduplication, to keep the exact execution trace.
     d.u32(0);  // suppressed count, always 0
     d.u32(f.seqno);
@@ -68,27 +51,21 @@ void TraceWriter::event(std::vector<uint8_t>& out, const CpuFrame& f) {
     d.u8(f.displayOn);
     d.u8(f.maxDigitDecay);
     // Registers A–E: one nibble per byte, index 0 = least significant digit.
-    d.bytes(f.A, 16);
-    d.bytes(f.B, 16);
-    d.bytes(f.C, 16);
-    d.bytes(f.D, 16);
-    d.bytes(f.E, 16);
+    d.bytes(f.A);
+    d.bytes(f.B);
+    d.bytes(f.C);
+    d.bytes(f.D);
+    d.bytes(f.E);
     // Sout nibble-packed: low nibble = Sout[2i], high nibble = Sout[2i+1].
     for (int i = 0; i < 8; ++i)
         d.u8(static_cast<uint8_t>((f.Sout[2 * i] & 0x0F) | ((f.Sout[2 * i + 1] & 0x0F) << 4)));
 }
 
-void TraceWriter::gap(std::vector<uint8_t>& out, uint32_t count) {
-    Buf b{out};
-    b.record(kTraceGap, 4);
-    b.u32(count);
-}
+void TraceWriter::gap(std::vector<uint8_t>& out, uint32_t count) { calcu::debugger::appendTraceGap(out, count); }
 
 void TraceWriter::sessionEnd(std::vector<uint8_t>& out, uint32_t events) {
-    Buf b{out};
-    b.record(kSessionEnd, 8);
-    b.u32(events);
-    b.u32(0);  // the format's suppressed-event total: always 0 (no deduplication)
+    // The format's suppressed-event total: always 0 (no deduplication).
+    TraceRecord(out, calcu::debugger::kTraceSessionEnd).u32(events).u32(0);
 }
 
 } // namespace cu59

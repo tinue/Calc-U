@@ -737,6 +737,10 @@ it.
 A recorded per-instruction log of a CPU, saved as a **trace file**.
 _Avoid_: log (for this), trace dump
 
+**Trace container**:
+The layout every product's trace file shares: a 16-byte file header,
+then typed, length-prefixed records (`docs/formats/trace-container.md`).
+
 **Log** (of the session):
 What the calculator ran, as lines of the session's topic `log` at the
 **log level** off, info or debug: how a preset was carried out, the

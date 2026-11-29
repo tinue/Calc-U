@@ -225,7 +225,7 @@ bool SharpDebugTarget::setWatches(std::vector<calcu::machine::WatchRange> ranges
         // The CPUs watch ME0 / the Z-80's memory and ME1; the Z-80's I/O
         // ports and the written views have no watch.
         if (r.space > 1 || (kind() == debug::CpuKind::Z80 && r.space != 0) || r.count == 0) continue;
-        WatchSet::Watch w;
+        calcu::debugger::WatchSet::Watch w;
         w.lo = static_cast<std::uint16_t>(r.first);
         w.hi = static_cast<std::uint16_t>(std::min<std::uint64_t>(r.first + r.count - 1, 0xFFFF));
         w.space = static_cast<std::uint8_t>(r.space);
@@ -287,7 +287,7 @@ void SharpDebugging::latch(const ::DebugStop& core) {
         s.address = target.pc();
     } else {
         if (!target.watchSet().hitPending()) return;
-        const WatchHit h = target.watchSet().consumeHit();
+        const calcu::debugger::WatchSet::Hit h = target.watchSet().consumeHit();
         s.kind = calcu::machine::DebugStop::Watch;
         s.address = h.addr;
         s.hits.push_back(calcu::machine::WatchHit{h.space, h.addr, h.write});
@@ -403,7 +403,7 @@ protected:
     void stepCore() override { m_machine.step(); }
     std::uint64_t elapsed() const override { return m_machine.elapsedCycles(); }
     ::DebugStop consumeCoreStop() override { return m_machine.consumeDebugStop(); }
-    void attachWatchSet(std::size_t, WatchSet* w) override { m_machine.setWatches(1, w); }
+    void attachWatchSet(std::size_t, calcu::debugger::WatchSet* w) override { m_machine.setWatches(1, w); }
 
 private:
     // The PU/PV of a bank= for one access, put back after it (bank = PU * 2 + PV).
@@ -521,7 +521,7 @@ protected:
     void stepCore() override { m_machine.step(); }
     std::uint64_t elapsed() const override { return m_machine.elapsedTStates(); }
     ::DebugStop consumeCoreStop() override { return m_machine.consumeDebugStop(); }
-    void attachWatchSet(std::size_t target, WatchSet* w) override { m_machine.setWatches(target == kZ80 ? 1 : 2, w); }
+    void attachWatchSet(std::size_t target, calcu::debugger::WatchSet* w) override { m_machine.setWatches(target == kZ80 ? 1 : 2, w); }
 
 private:
     // A page bank (and vertical bank) of a bank= / vbank= for one access,

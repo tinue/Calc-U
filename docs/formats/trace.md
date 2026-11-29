@@ -18,11 +18,9 @@ reader refuses any other.
 
 ## 2. Layout
 
-```
-[file header, 16 bytes]
-[record: type u8, payload_length u16, payload]
-...
-```
+The file is in the trace container of every Calc-U trace
+([trace-container.md](trace-container.md)): the file header, then records
+of `type u8, payload_length u16, payload`; unknown types are skipped.
 
 ### 2.1 File header
 
@@ -35,7 +33,8 @@ reader refuses any other.
 
 ### 2.2 Records
 
-Unknown types are skipped.
+SESSION_START, SESSION_END and TRACE_GAP are the container's types, with
+this format's payloads.
 
 | Type | Name | Payload |
 |---|---|---|
@@ -80,5 +79,5 @@ Post-execution state of one instruction.
 | 37 | 5 × 16 | A, B, C, D, E: one nibble per byte, index 0 = least significant |
 | 117 | 8 | Sout, packed: low nibble = Sout[2i], high = Sout[2i+1] |
 
-**Gaps.** A TRACE_GAP record says how many frames the writer lost; the
-next TRACE_EVENT's `seqno` is higher by the same amount.
+**Gaps.** After a TRACE_GAP the next TRACE_EVENT's `seqno` is higher by
+the frames it says were lost.

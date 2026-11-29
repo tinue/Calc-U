@@ -133,7 +133,7 @@ public:
     DebugStop consumeDebugStop() { return m_debugStop.consume(); }
     /// Memory watches of one CPU (each checks its own data accesses in its
     /// own address space); nullptr turns its checking off. Not owned.
-    void setWatches(int cpu, WatchSet* watches) {
+    void setWatches(int cpu, calcu::debugger::WatchSet* watches) {
         if (cpu == 1) {
             m_z80Watches = watches;
             m_sc7852.setWatches(watches);
@@ -550,8 +550,8 @@ private:
     PC1600Memory m_z80Mem;
     SC7852 m_sc7852;
     DebugStopLatch m_debugStop;
-    WatchSet* m_z80Watches{nullptr};
-    WatchSet* m_lh5803Watches{nullptr};
+    calcu::debugger::WatchSet* m_z80Watches{nullptr};
+    calcu::debugger::WatchSet* m_lh5803Watches{nullptr};
     LH5803SharedMemory m_lh5803Mem;
     LH5803 m_lh5803;
     PC1600BusArbiter m_arbiter;

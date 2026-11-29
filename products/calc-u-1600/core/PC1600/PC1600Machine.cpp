@@ -979,8 +979,8 @@ void PC1600Machine::endTraceRecords() {
 }
 
 void PC1600Machine::pumpTraceFile() {
-    // Each CPU's drainTraceEvents() takes that core's
-    // own independent ring mutex -- no lock-ordering concern.
+    // Each CPU has its own ring; the SC7852's frames go first (trace-1600.md
+    // "Order").
     uint32_t lost = 0;
     uint32_t n = m_sc7852.drainTraceEvents(m_z80TraceDrainBuf, kTraceDrainBufFrames, &lost);
     if (lost) m_traceFile->writeGap(lost);

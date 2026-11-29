@@ -1,6 +1,7 @@
 #include "Machine/Sc61860Machine.hpp"
 
 #include <algorithm>
+#include <ctime>
 
 using namespace calcu::machine;
 
@@ -10,17 +11,6 @@ namespace {
 
 const CapabilityId kTraceId{"cpu/c1403.trace-records"};
 
-void put16(std::vector<std::uint8_t>& out, std::uint16_t v) {
-    out.push_back(static_cast<std::uint8_t>(v));
-    out.push_back(static_cast<std::uint8_t>(v >> 8));
-}
-void put32(std::vector<std::uint8_t>& out, std::uint32_t v) {
-    for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
-}
-void put64(std::vector<std::uint8_t>& out, std::uint64_t v) {
-    for (int i = 0; i < 8; ++i) out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
-}
-
 } // namespace
 
 Ticks Sc61860Machine::advance(Ticks atLeast) {
@@ -28,24 +18,25 @@ Ticks Sc61860Machine::advance(Ticks atLeast) {
     while (ran < atLeast) {
         if (records_.on && executes()) {
             const Registers before = registers();
-            std::uint8_t code[3];
-            codeAt(before.pc, code);
-            const Ticks at = ticks_;
+            InstructionFrame f;
+            codeAt(before.pc, f.code);
+            f.cycle = ticks_;
+            f.pc = before.pc;
+            f.bank = before.bank;
             const int n = runOne();
             const Registers r = registers();
-            auto& out = records_.pending;
-            out.push_back(kRecordInstruction);
-            put64(out, at);
-            put16(out, before.pc);
-            out.push_back(before.bank);
-            out.insert(out.end(), code, code + 3);
-            out.insert(out.end(), {r.a, r.b, r.i, r.j});
-            put16(out, r.x);
-            put16(out, r.y);
-            out.insert(out.end(), {r.p, r.q, r.r});
-            put16(out, r.dp);
-            out.push_back(static_cast<std::uint8_t>((r.c ? 1 : 0) | (r.z ? 2 : 0)));
-            ++records_.count;
+            f.a = r.a;
+            f.b = r.b;
+            f.i = r.i;
+            f.j = r.j;
+            f.x = r.x;
+            f.y = r.y;
+            f.p = r.p;
+            f.q = r.q;
+            f.r = r.r;
+            f.dp = r.dp;
+            f.flags = static_cast<std::uint8_t>((r.c ? 1 : 0) | (r.z ? 2 : 0));
+            records_.push(f);
             ticks_ += static_cast<Ticks>(n);
             ran += static_cast<Ticks>(n);
         } else {
@@ -76,25 +67,60 @@ Capability* Sc61860Machine::capability(const CapabilityId& id) {
 bool Sc61860Machine::Records::begin(std::vector<std::uint8_t>& out) {
     if (on) return false;
     on = true;
-    pending.clear();
-    count = 0;
-    out.insert(out.end(), {'S', 'C', '6', '1', kTraceVersion, kRecordStart});
-    put32(out, m_.descriptor().tickRate);
+    buffer_.clear();   // the ring is empty: end() drained it
+    count_ = 0;
+    calcu::debugger::appendTraceHeader(out, {kTraceMagic, kTraceVersion, kTraceModelPc1403H});
+    calcu::debugger::TraceRecord(out, calcu::debugger::kTraceSessionStart)
+        .u64(static_cast<std::uint64_t>(std::time(nullptr)))
+        .u32(m_.descriptor().tickRate);
     return true;
 }
 
+void Sc61860Machine::Records::push(const InstructionFrame& f) {
+    ring_.push(f);
+    if (++undrained_ >= kDrainEvery) drain();
+}
+
+void Sc61860Machine::Records::drain() {
+    InstructionFrame frames[kDrainEvery];
+    std::uint32_t lost = 0;
+    for (;;) {
+        const std::uint32_t n = ring_.drain(frames, kDrainEvery, &lost);
+        if (lost != 0) buffer_.gap(lost);
+        if (n == 0) break;
+        for (std::uint32_t k = 0; k < n; ++k) {
+            const InstructionFrame& f = frames[k];
+            buffer_.record(kRecordInstruction)
+                .u64(f.cycle)
+                .u16(f.pc)
+                .u8(f.bank)
+                .bytes(f.code)
+                .u8(f.a)
+                .u8(f.b)
+                .u8(f.i)
+                .u8(f.j)
+                .u16(f.x)
+                .u16(f.y)
+                .u8(f.p)
+                .u8(f.q)
+                .u8(f.r)
+                .u16(f.dp)
+                .u8(f.flags);
+        }
+        count_ += n;
+    }
+    undrained_ = 0;
+}
+
 bool Sc61860Machine::Records::take(std::vector<std::uint8_t>& out, std::uint64_t budget) {
-    const std::size_t whole = std::min<std::size_t>(pending.size(), budget / kInstructionRecordBytes * kInstructionRecordBytes);
-    out.insert(out.end(), pending.begin(), pending.begin() + static_cast<std::ptrdiff_t>(whole));
-    pending.erase(pending.begin(), pending.begin() + static_cast<std::ptrdiff_t>(whole));
-    return pending.empty();
+    drain();
+    return buffer_.take(out, budget);
 }
 
 void Sc61860Machine::Records::end(std::vector<std::uint8_t>& out) {
-    out.insert(out.end(), pending.begin(), pending.end());
-    pending.clear();
-    out.push_back(kRecordEnd);
-    put32(out, count);
+    drain();
+    buffer_.take(out, ~std::uint64_t{0});
+    calcu::debugger::TraceRecord(out, calcu::debugger::kTraceSessionEnd).u32(count_);
     on = false;
 }
 

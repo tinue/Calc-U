@@ -21,11 +21,9 @@ reader refuses any other.
 
 ## 2. Layout
 
-```
-[file header, 16 bytes]
-[record: type u8, payload_length u16, payload]
-...
-```
+The file is in the trace container of every Calc-U trace
+([trace-container.md](trace-container.md)): the file header, then records
+of `type u8, payload_length u16, payload`; unknown types are skipped.
 
 ### 2.1 File header
 
@@ -33,15 +31,15 @@ reader refuses any other.
 |---|---|---|
 | 0 | 4 | magic `0x50433135` ('PC15') |
 | 4 | 2 | version 3 |
-| 6 | 2 | reserved, 0 |
+| 6 | 2 | model: 0, the header names none |
 | 8 | 8 | reserved, 0 |
 
-The header does not name the model; the CPU of each frame is in the frame
-(§2.3, §2.4).
+The CPU of each frame is in the frame (§2.3, §2.4).
 
 ### 2.2 Records
 
-Unknown types are skipped.
+SESSION_START, SESSION_END and TRACE_GAP are the container's types, with
+this format's payloads.
 
 | Type | Name | Payload |
 |---|---|---|
@@ -51,14 +49,9 @@ Unknown types are skipped.
 | 0x04 | TRACE_EVENT_Z80 | One Z-80-shaped frame: 29 bytes (§2.4) |
 | 0x05 | TRACE_GAP | u32 frames lost to ring overflow |
 
-A file starts with the header and SESSION_START and ends with
-SESSION_END. Two exceptions:
-
-- **Size limit.** A trace that reaches the size limit ends with
-  SESSION_END after the last whole record that fits; its count includes
-  the frames that did not fit.
-- **New machine.** A trace that ends because a new machine was built
-  (a model switch, for example) has no SESSION_END.
+A file starts and ends as the container says, with its exceptions (the
+size limit, a new machine). A trace that reaches the size limit counts in
+its SESSION_END the frames that did not fit.
 
 **Which CPU.** A PC-1500 and a PC-1500A write TRACE_EVENT records of
 their LH5801. A PC-1600 writes TRACE_EVENT_Z80 records of its SC7852 and
@@ -76,9 +69,9 @@ then the LH5803's: within one CPU the frames are in the order the CPU
 ran them; between the two CPUs the file is not in time order. A reader
 that wants one CPU's run filters by `cpuId`.
 
-**Gaps.** A TRACE_GAP record says how many frames of one CPU the writer
-lost; it comes before the frames of that CPU's drain, and that CPU's next
-`seqno` is higher by the same amount.
+**Gaps.** A TRACE_GAP counts the frames one CPU lost; it comes before the
+frames of that CPU's drain, and that CPU's next `seqno` is higher by the
+same amount.
 
 **What makes a frame.** One frame per instruction carried out. An
 interrupt's entry is not an instruction and has no frame; the handler's
