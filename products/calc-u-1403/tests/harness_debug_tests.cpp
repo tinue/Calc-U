@@ -39,11 +39,11 @@ TEST(harness_breaks_at_all_reset_in_bank_0a) {
     if (!r.server) return;
     CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    CHECK(has(r.line("targets"), "\n  qualifier bank: 08 09 0A 0B (now "));
+    CHECK(has(r.line("targets"), "\n  qualifier bank: 0x08 0x09 0x0a 0x0b (now "));
     CHECK(has(r.line("targets"), ", banked 0x4000+16384: 4 banks from 0x08\n"));
-    CHECK_EQ(r.line("break SC61860 0x4262 bank=0A"), std::string("done 1\nbreakpoint 1\n"));
-    CHECK(has(r.line("break SC61860 0x4262 bank=0C"), "refused: "));
-    CHECK_EQ(r.line("break SC61860 0x4262 bank=0B"), std::string("done 1\nbreakpoint 2\n"));   // never hit
+    CHECK_EQ(r.line("break SC61860 0x4262 bank=0x0a"), std::string("done 1\nbreakpoint 1\n"));
+    CHECK(has(r.line("break SC61860 0x4262 bank=0x0c"), "refused: "));
+    CHECK_EQ(r.line("break SC61860 0x4262 bank=0x0b"), std::string("done 1\nbreakpoint 2\n"));   // never hit
     r.line("wait 3s");
     CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
     // ENTER: the ROM goes on to ALL RESET and stops there, before it.
@@ -57,7 +57,7 @@ TEST(harness_breaks_at_all_reset_in_bank_0a) {
     CHECK_EQ(r.line("peek SC61860 memory 0x4262 2"), std::string("done 2\n0x4262: 0xe4\n0x4263: 0xb4\n"));
     CHECK_EQ(r.line("peek SC61860 memory 0x4262 2 bank=0x0A"), std::string("done 2\n0x4262: 0xe4\n0x4263: 0xb4\n"));
     CHECK(has(r.line("peek SC61860 memory 0x4262 1 bank=2"), "refused: The space memory has no bank 2."));
-    CHECK(has(r.line("targets"), "(now 0A)"));
+    CHECK(has(r.line("targets"), "(now 0x0a)"));
     // Resumed, ALL RESET ends at the prompt.
     CHECK_EQ(r.line("break off"), std::string("done\n"));
     CHECK(has(r.line("resume"), "running"));

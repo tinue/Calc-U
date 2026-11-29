@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "Board1403/Board1403.hpp"
+#include "debugger/TextFields.hpp"
 
 using namespace calcu::machine;
 
@@ -28,10 +29,9 @@ enum : std::size_t { kP = 10, kQ, kR, kDP, kPC, kC, kZ };
 constexpr std::uint16_t kWindowFirst = 0x4000, kWindowEnd = 0x8000;
 constexpr std::uint8_t kFirstLatch = 0x08;
 
-std::string hex2(unsigned v) {
-    static const char* digits = "0123456789ABCDEF";
-    return {digits[(v >> 4) & 0x0F], digits[v & 0x0F]};
-}
+// A bank as the harness writes numbers: the qualifier's values are what
+// peek's bank=, the profile report and the watch log write.
+std::string bankText(unsigned latch) { return calcu::debugger::hexField(latch, 2); }
 
 bool inWindow(std::uint64_t a) { return a >= kWindowFirst && a < kWindowEnd; }
 
@@ -52,7 +52,7 @@ Sc61860Debugging::Sc61860Debugging(Board1403& board) : board_(board) {
     info_.offers.watches = true;
     info_.offers.accessMarks = true;
     QualifierField bank{"bank", {}};
-    for (unsigned b = 0; b < 4; ++b) bank.values.push_back(hex2(kFirstLatch + b));
+    for (unsigned b = 0; b < 4; ++b) bank.values.push_back(bankText(kFirstLatch + b));
     info_.offers.qualifier = {bank};
 }
 
@@ -137,18 +137,10 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
 // instruction: a read with the value first read, a write with the value
 // last written.
 void Sc61860Debugging::access(Space space, std::uint16_t address, bool write, std::uint8_t value) {
-    const bool iram = space == Space::Iram;
-    if (checks_.accesses && (!iram || address < kIramCells)) {
-        const std::size_t s = iram ? kIram : kMemory;
-        checks_.accesses->accessed(0, s, address, bankAt(s, address), write);
-    }
-    if (!checks_.watches || !watched_) return;
-    if (iram) {
-        if (address >= kIramCells || !(write ? iramWrite_ : iramRead_).test(address)) return;
-    } else if (!(write ? memoryWrite_ : memoryRead_).test(address)) {
-        return;
-    }
-    const std::size_t s = iram ? kIram : kMemory;
+    const std::size_t s = space == Space::Iram ? kIram : kMemory;
+    if (s == kIram && address >= kIramCells) return;
+    if (checks_.accesses) checks_.accesses->accessed(0, s, address, bankAt(s, address), write);
+    if (!checks_.watches || !watched_ || !watch_[s][write].test(address)) return;
     const auto known = std::find_if(hits_.begin(), hits_.end(), [&](const WatchHit& x) {
         return x.space == s && x.address == address && x.write == write;
     });
@@ -247,7 +239,7 @@ bool Sc61860Debugging::poke(std::size_t space, std::uint64_t address, std::uint6
 
 std::uint8_t Sc61860Debugging::latchNow() const { return static_cast<std::uint8_t>(kFirstLatch | (board_.bankLatch() & 0x03)); }
 
-std::string Sc61860Debugging::bankNow() const { return hex2(latchNow()); }
+std::string Sc61860Debugging::bankNow() const { return bankText(latchNow()); }
 
 std::optional<std::uint32_t> Sc61860Debugging::bankAt(std::size_t space, std::uint64_t address) const {
     if (space != kMemory || !inWindow(address)) return std::nullopt;
@@ -271,22 +263,14 @@ void Sc61860Debugging::setBreakpoints(std::vector<std::uint64_t> addresses) {
 }
 
 bool Sc61860Debugging::setWatches(std::vector<WatchRange> ranges) {
-    memoryRead_.reset();
-    memoryWrite_.reset();
-    iramRead_.reset();
-    iramWrite_.reset();
+    for (auto& kinds : watch_)
+        for (auto& cells : kinds) cells.reset();
     watched_ = false;
     for (const WatchRange& w : ranges) {
         const std::uint64_t size = w.space == kIram ? kIramCells : w.space == kMemory ? 0x10000 : 0;
         for (std::uint64_t a = w.first; a < w.first + w.count && a < size; ++a) {
-            const auto i = static_cast<std::size_t>(a);
-            if (w.space == kIram) {
-                if (w.read) iramRead_.set(i);
-                if (w.write) iramWrite_.set(i);
-            } else {
-                if (w.read) memoryRead_.set(i);
-                if (w.write) memoryWrite_.set(i);
-            }
+            if (w.read) watch_[w.space][0].set(static_cast<std::size_t>(a));
+            if (w.write) watch_[w.space][1].set(static_cast<std::size_t>(a));
             watched_ = watched_ || w.read || w.write;
         }
     }

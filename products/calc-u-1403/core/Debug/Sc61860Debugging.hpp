@@ -17,7 +17,7 @@
 //              mask ROM, 4000-7FFF the ROM bank switched in (banks 08-0B,
 //              numbered by their latch value); iram: the 96 cells of internal RAM
 //   code space memory
-//   qualifier  bank: 08-0B, the bank latched at 3C00; a breakpoint with a
+//   qualifier  bank: 0x08-0x0b, the bank latched at 3C00; a breakpoint with a
 //              bank holds only inside 4000-7FFF
 //
 // A peek reads without an effect; with a bank it reads 4000-7FFF of that
@@ -102,8 +102,7 @@ private:
     std::bitset<0x10000> breakpoints_;
     std::optional<std::uint16_t> pass_;
     // Per space, the cells watched for reads and for writes.
-    std::bitset<0x10000> memoryRead_, memoryWrite_;
-    std::bitset<0x80> iramRead_, iramWrite_;
+    std::bitset<0x10000> watch_[2][2];   // [space][write]
     bool watched_ = false;
     std::vector<calcu::machine::WatchHit> hits_;   // of the instruction running
     std::optional<calcu::machine::DebugStop> stop_;

@@ -397,7 +397,9 @@ setter `harness`. A machine without a debug target refuses every one with
   lists (`banks from 0x08`: the PC-1403H's latch values 08 to 0B), and
   `bank=` takes any number (`bank=0x0a`, `bank=10`); a bank that is no
   number is refused (`bank needs a number.`). `profile report` gives an
-  address once per bank it ran in.
+  address once per bank it ran in. A breakpoint qualifier's values are
+  the target's own text; a bank field lists them as `bank=` prints them
+  (the PC-1403H's `break SC61860 0x4262 bank=0x0a`).
 - `pause` without a level pauses `cpu`. `step` without a level steps
   `cpu`, with a count of 1; the count is 1 to 100000 (`step takes a count
   from 1 to 100000.`). `step-over` and `step-out` take one `cpu` step of
