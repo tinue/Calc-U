@@ -31,4 +31,5 @@ model). `frontends/web/dist/` has the library's layout: `wasm/`, `bundle/`
 (the five ROM files), `img/pc1403h.png`, `presets/` (`examples/bundle.yaml`),
 the demo page `index.html` (`?model=`, `?preset=`, `?width=`, `?height=`,
 `?mobile=1|0`) and the installed app `app/` (not locked to an orientation;
-its icon a placeholder cropped from the faceplate, `frontends/web/app/icon.png`).
+its icon the Qt app's, `frontends/qt6/resources/linux/calc-u-1403.png`, a
+placeholder cropped from the faceplate by `tools/gen_qt_icons.sh`).

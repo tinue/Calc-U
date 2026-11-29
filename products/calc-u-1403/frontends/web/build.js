@@ -13,7 +13,7 @@ const WEB = __dirname;
 const PRODUCT = path.join(WEB, "..", "..");
 // CALCU1403_ROMS_DIR: another ROM folder (tests/rom_missing_build.sh).
 const ROMS = process.env.CALCU1403_ROMS_DIR || path.join(PRODUCT, "roms");
-const FACEPLATES = path.join(PRODUCT, "frontends", "qt6", "resources", "faceplates");
+const QT = path.join(PRODUCT, "frontends", "qt6", "resources");
 
 filesIn(ROMS, /\.bin$/i);   // no dump: roms/fetch_roms.sh was not run, stop before the engine's build
 buildWebProduct({
@@ -30,9 +30,9 @@ buildWebProduct({
   worker: { factory: "createCalcU1403Module", host: "CalcU1403Host", mount: "/persist", lock: "calcu1403-storage" },
   files: [
     ["bundle/", filesIn(ROMS, /\.bin$/i)],
-    ["img/", filesIn(FACEPLATES, /\.png$/)],
-    // A placeholder cropped from the PC-1403H faceplate.
-    ["app/icon.png", path.join(WEB, "app", "icon.png")],
+    ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
+    // The Qt app's icon, one source for both (tools/gen_qt_icons.sh).
+    ["app/icon.png", path.join(QT, "linux", "calc-u-1403.png")],
   ],
   // In load order; one closure, so nothing but CalcU1403 reaches the page.
   sources: ["CalcU1403.jsx"],
