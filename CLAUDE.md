@@ -4,7 +4,7 @@ One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
 for the PC-1403H and the PC-1403, its app layer for a GUI (the PC-1403H, the
-one with a faceplate), its Qt frontend and its harness entry
+one with a faceplate), its Qt and Web frontends and its harness entry
 (`CALCU_PRODUCT_1403`, off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 

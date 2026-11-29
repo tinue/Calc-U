@@ -288,6 +288,8 @@ function copyPresets(dist, bundleFile) {
     fs.mkdirSync(path.join(dist, "presets", path.dirname(f)), { recursive: true });
     fs.copyFileSync(from, path.join(dist, "presets", f));
   }
+  // The folder also for a bundle that lists no file.
+  fs.mkdirSync(path.join(dist, "presets"), { recursive: true });
   fs.copyFileSync(bundleFile, path.join(dist, "presets", "bundle.yaml"));
   return presets;
 }

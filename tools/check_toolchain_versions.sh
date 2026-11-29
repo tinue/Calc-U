@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One version of each pinned toolchain in the repository:
-#   Playwright  the three package-lock.json files (@playwright/test,
+#   Playwright  every product Web frontend's package-lock.json and the
+#               library's (@playwright/test,
 #               playwright, playwright-core), the Playwright container of
 #               both product workflows' `web` jobs and the local CI's web
 #               image; the container's browsers belong to one Playwright
@@ -51,7 +52,8 @@ value() {
 
 # ---- Playwright
 found=()
-for dir in products/calc-u-59/frontends/web library/web products/calc-u-1600/frontends/web; do
+for dir in library/web products/calc-u-59/frontends/web products/calc-u-1600/frontends/web \
+           products/calc-u-1403/frontends/web; do
   lock="$dir/package-lock.json"
   for pkg in @playwright/test playwright playwright-core; do
     # The first "version" after the package's "node_modules/<pkg>" entry.

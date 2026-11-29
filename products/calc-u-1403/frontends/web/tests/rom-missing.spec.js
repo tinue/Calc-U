@@ -1,0 +1,57 @@
+const { test, expect } = require('@playwright/test');
+
+// The ROM lookup on the Calc-U-1403 web client: the worker fetches the
+// bundle (dist/files.json) at init and the engine looks the ROMs up there,
+// model by model. Without the files of the PC-1403H no model the page
+// draws runs: the page shows the lookup's text in place of the calculator
+// (the shell's roms-missing: no control bar and no Machine menu, Help and
+// About work).
+
+test.describe.configure({ timeout: 45000 });
+
+const fatal = (page) => page.locator('[data-calcu=roms-missing]');
+const ready = (page) => page.locator('.calcu-client[data-ready=true]');
+const FILES = ['PC1403-INTROM.bin', 'PC1403-BANK08.bin', 'PC1403-BANK09.bin', 'PC1403-BANK0A.bin', 'PC1403-BANK0B.bin'];
+
+test('an empty bundle names the five files and shows no calculator', async ({ page }) => {
+  await page.route('**/files.json', async (route) => {
+    const response = await route.fetch();
+    const files = await response.json();
+    files.bundle = [];
+    await route.fulfill({ response, json: files });
+  });
+  await page.goto('./');
+  await expect(fatal(page)).toBeVisible({ timeout: 30000 });
+  for (const f of FILES) await expect(fatal(page)).toContainText(f);
+  await expect(ready(page)).toHaveCount(0);
+  // No faceplate, no bar, no Machine menu; About works.
+  await expect(page.locator('.calcu-face')).toHaveCount(0);
+  await expect(page.locator('[data-calcu=control-bar]')).toHaveCount(0);
+  await expect(page.locator('[data-calcu=menu-machine]')).toHaveCount(0);
+  await page.locator('[data-calcu=menu-help]').click();
+  await page.locator('[data-calcu=item-about]').click();
+  await expect(page.locator('[data-calcu=about-dialog]')).toContainText('Calc-U-1403');
+});
+
+test('a bad ROM file is named', async ({ page }) => {
+  // A truncated response: the file is there but too short.
+  await page.route('**/bundle/PC1403-BANK0A.bin', async (route) => {
+    const response = await route.fetch();
+    const body = await response.body();
+    await route.fulfill({ response, body: body.subarray(0, body.length - 1) });
+  });
+  await page.goto('./');
+  await expect(fatal(page)).toContainText('PC1403-BANK0A.bin', { timeout: 30000 });
+  await expect(ready(page)).toHaveCount(0);
+});
+
+// tests/rom_missing_build.sh (CTest CalcU1403RomMissingBuild, Longer): a
+// dist/ built from a ROM folder without one file; CALCU1403_ROM_TAKEN_AWAY
+// names it.
+test('build_with_one_rom_file_taken_away_names_it', async ({ page }) => {
+  const missing = process.env.CALCU1403_ROM_TAKEN_AWAY;
+  test.skip(!missing, 'only from tests/rom_missing_build.sh');
+  await page.goto('./');
+  await expect(fatal(page)).toContainText(missing, { timeout: 30000 });
+  await expect(ready(page)).toHaveCount(0);
+});

@@ -1,0 +1,14 @@
+{
+  "name": "Calc-U-1403",
+  "short_name": "Calc-U-1403",
+  "description": "Sharp PC-1403H pocket-computer emulator.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+  ]
+}

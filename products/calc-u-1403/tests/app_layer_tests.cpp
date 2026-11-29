@@ -68,6 +68,7 @@ struct Rig {
         host.jitterSeed = 1403u;
         host.after = {&web};
         app = c1403::make1403Session(std::move(s), std::move(host));
+        web.bind(*app.part);
         me = session().listen(fe, {});
         send(sessions::kStartCommand);
     }
@@ -301,6 +302,27 @@ TEST(app1403_web_part_requests) {
     CHECK_EQ(none.reason, std::string("The PC-1403 has no faceplate here."));
     CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
 }
+
+#ifdef CALCU_WEB_TEST_AIDS
+// The Web tests' `c1403.display-text`: the display read with the ROM
+// set's font, the indicators on.
+TEST(app1403_web_part_display_text) {
+    SKIP_UNLESS(roms(), kSkip);
+    Rig r;
+    std::string rows;
+    const bool asked = r.until([&] {
+        const sessions::ReplyMessage d = r.ask("c1403.display-text");
+        if (!d.done || !d.result) return false;
+        const Value v = d.result->toValue();
+        const Value* list = v.find("rows");
+        rows.clear();
+        if (list && list->elements())
+            for (const Value& row : *list->elements()) rows += text(&row);
+        return rows.find("MEMORY ALL CLEAR O.K.?") != std::string::npos;
+    });
+    CHECK(asked);
+}
+#endif
 
 // examples/bundle.yaml reads: no startup preset, no examples.
 TEST(app1403_bundle_file_reads) {

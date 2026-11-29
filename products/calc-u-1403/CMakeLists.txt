@@ -35,7 +35,32 @@ target_include_directories(calcu1403_shared PUBLIC ${SHARED_ROOT})
 target_link_libraries(calcu1403_shared PRIVATE calcu_warnings)
 target_link_libraries(calcu1403_shared PUBLIC calcu1403_core)
 
-if(EMSCRIPTEN OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
+# The Web page's test-only commands (library/CMakeLists.txt): a definition
+# of the one file that holds them, so that switching the option compiles
+# only it again.
+if(CALCU_WEB_TEST_AIDS)
+  set_source_files_properties(${SHARED_ROOT}/WebPart1403.cpp PROPERTIES COMPILE_DEFINITIONS CALCU_WEB_TEST_AIDS)
+endif()
+
+# -----------------------------------------------------------------------------
+# WebAssembly (emcmake cmake on the repository root, build/web): the Web
+# client's engine (frontends/web/build.sh copies it into
+# frontends/web/dist/wasm/): app/ behind frontends/web/bindings.cpp, for the
+# library's Web Worker (calcu_web_engine(), library/web/). Native wasm
+# exceptions, as calcu_library and the other engines use.
+# -----------------------------------------------------------------------------
+if(EMSCRIPTEN)
+  foreach(target calcu1403_core calcu1403_shared)
+    target_compile_options(${target} PRIVATE -fwasm-exceptions)
+  endforeach()
+  calcu_web_engine(calcu1403_web SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/frontends/web/bindings.cpp
+                   OUTPUT calcu1403-core EXPORT createCalcU1403Module ENVIRONMENT worker
+                   LINK -sSTACK_SIZE=1MB
+                        -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,getExceptionMessage,decrementExceptionRefcount)
+  target_link_libraries(calcu1403_web PRIVATE calcu1403_shared)
+  return()
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   return()
 endif()
 
@@ -64,8 +89,10 @@ if(CALCU_TESTS)
   # The file types the Qt6 app is opened with, on every platform.
   calcu_add_test(CalcU1403OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403")
-  # The frontends take their colours from app/'s chrome (Chrome1403).
-  calcu_add_test(CalcU1403ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
+  # The Web part's test-only request is tested where it is built.
+  if(CALCU_WEB_TEST_AIDS)
+    target_compile_definitions(CalcU1403Tests PRIVATE CALCU_WEB_TEST_AIDS)
+  endif()
   # The library's source checks (calcu_product_source_checks): the ROM
   # lookup's allowed files are the product's lookUpRoms() and the
   # catalogue's ROM entries; no session class of the product's own (app/,
@@ -73,6 +100,17 @@ if(CALCU_TESTS)
   # frontends/.
   calcu_product_source_checks(PREFIX CalcU1403
                               ROM_ALLOW app/Product1403.cpp app/Product1403.hpp core/Machine/Catalogue1403.cpp)
+  # No colour literal in a frontend: its colours are app/Chrome1403's.
+  calcu_add_test(CalcU1403ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
+  # The Web client, against frontends/web/dist/ (frontends/web/build.sh
+  # first). A Web dist/ built from a ROM folder without one file names it
+  # and starts no calculator; a release Web dist/ (build.sh --release) has
+  # no test-only request. Both build in build/web: serial.
+  calcu_add_test(CalcU1403WebPlaywright longer COMMAND frontends/web/run-tests.sh)
+  if(NOT WIN32)
+    calcu_add_test(CalcU1403RomMissingBuild longer COMMAND sh tests/rom_missing_build.sh PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1403WebNoTestAids longer COMMAND sh tests/web_no_test_aids.sh PROPERTIES RUN_SERIAL TRUE)
+  endif()
   if(Python3_FOUND)
     # The checked-in cycle table matches PC-1403-Ref's opcode CSV (skipped without it).
     calcu_add_test(CalcU1403OpcodeTable frequent

@@ -1,0 +1,31 @@
+#!/bin/sh
+# A release Web dist/ (frontends/web/build.sh --release: the CMake option
+# CALCU_WEB_TEST_AIDS off) answers none of the test-only requests, so its
+# engine has no `c1403.display-text` (the Playwright tests use it on the
+# test build).
+#   tests/web_no_test_aids.sh <dist>   checks that folder
+#   tests/web_no_test_aids.sh          builds a release dist/ into a temporary
+#                                      folder first (CTest CalcU1403WebNoTestAids,
+#                                      Longer; needs emcmake and node)
+# Run from anywhere; the names are looked for in every file of dist/.
+set -eu
+cd "$(dirname "$0")/.."
+if [ $# -gt 0 ]; then
+  DIST=$(cd "$1" && pwd)
+else
+  TMP=$(mktemp -d)
+  trap 'rm -rf "$TMP"' EXIT
+  DIST="$TMP/dist"
+  CALCU_WEB_DIST="$DIST" frontends/web/build.sh --release >/dev/null
+fi
+WASM="$DIST/wasm/calcu1403-core.wasm"
+[ -f "$WASM" ] || { echo "FAIL: no $WASM" >&2; exit 1; }
+# The search finds request names: one the release keeps is there.
+grep -aqF "c1403.shell-product" "$WASM" || { echo "FAIL: c1403.shell-product not found in $WASM" >&2; exit 1; }
+found=$(grep -rlaF -e "c1403.display-text" "$DIST" || true)
+if [ -n "$found" ]; then
+  echo "FAIL: a test-only request in the release dist/:" >&2
+  echo "$found" >&2
+  exit 1
+fi
+echo "web_no_test_aids: $DIST has no c1403.display-text: ok"
