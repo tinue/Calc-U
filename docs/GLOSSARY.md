@@ -727,7 +727,13 @@ machine before the instruction there is carried out.
 
 **Watch**:
 A range of cells of an address space; the run control pauses the
-machine after an instruction that read or wrote one of them.
+machine after an instruction that read or wrote one of them. A watch
+of mode **log** does not pause: each hit goes into the **watch log**.
+
+**Watch log**:
+The text file of the hits of the log watches, one line each
+(`docs/formats/watch-log.md`); kept where traces are kept.
+_Avoid_: log (alone, for this), watch trace
 
 **History** (of a debug target):
 Its last instructions, each with the registers as they were before

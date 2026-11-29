@@ -44,12 +44,12 @@ public:
 };
 
 // What an instruction reads and writes, for the debugger's watches: internal
-// RAM, and memory through DP, BA (DATA) or the PC (MVMP, LDPC). Fetching an
-// opcode or an operand is no access.
+// RAM, and memory through DP, BA (DATA) or the PC (MVMP, LDPC), with the
+// value read or written. Fetching an opcode or an operand is no access.
 class Sc61860Accesses {
 public:
     enum class Space { Memory, Iram };
-    virtual void access(Space, std::uint16_t address, bool write) = 0;
+    virtual void access(Space, std::uint16_t address, bool write, std::uint8_t value) = 0;
 
 protected:
     ~Sc61860Accesses() = default;

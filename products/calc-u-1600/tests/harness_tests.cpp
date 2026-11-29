@@ -229,6 +229,34 @@ TEST(harness_breakpoint_and_watch) {
     h.server->finish();
 }
 
+// The same watch in mode log: the ROM runs on, each write a line of the
+// watch log with the value and the writing instruction in the ROM (C000-FFFF).
+TEST(harness_log_watch_on_pc1500a) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC-1500_A04.ROM"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    PaperHarness h;
+    CHECK(h.server != nullptr);
+    if (!h.server) return;
+    h.reply("wait 1s");
+    CHECK(h.reply("watch-log idle.log") == "done\n");
+    CHECK(h.reply("watch LH5801 me0 0x7600 0x600 write log").rfind("done", 0) == 0);
+    h.reply("wait 1s");
+    CHECK(h.reply("state run-state").find("\"paused\":false") != std::string::npos);
+    CHECK(h.reply("watch-log off") == "done\n");
+    std::ifstream in(std::filesystem::path(h.server->host().setup().traceFolder()) / "idle.log");
+    std::string header, line;
+    std::getline(in, header);
+    CHECK_EQ(header, std::string("calcu-watch-log 1"));
+    int n = 0;
+    while (std::getline(in, line)) {
+        ++n;
+        // No cycle, no bank: "- 0x<pc> - LH5801 me0 0x<address> w 0x<value>".
+        CHECK(line.rfind("- 0x", 0) == 0 && line.find(" - LH5801 me0 0x7") == 8 && line.find(" w 0x") == 28);
+        CHECK(line.substr(4, 2) >= "c0");
+    }
+    CHECK(n > 0);
+    h.server->finish();
+}
+
 TEST(harness_peek_bank_and_vbank) {
     SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
     PaperHarness h;

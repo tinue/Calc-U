@@ -105,7 +105,7 @@ nothing is asked.
 | `clipboard-image` | `paper.copy`, `paper.cut {copy: true}`, and the steps `copy-paper` and `cut-paper` where the listener takes it from a step: `{bytes (PNG), text?, name, dotsPerInch}` | `{textOnly?}` |
 | `file-picker` | `media.import` without paths: `{accept (suffixes, comma-separated), multiple: true}` | an array of paths |
 | `folder-picker` | — | — |
-| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; `screenshot` without a folder: `{name, bytes}` | — |
+| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; a watch log: `{name, bytes, mediaType: "text/plain", kind: "watch-log"}`; `screenshot` without a folder: `{name, bytes}` | — |
 | `open-url` | (answered by the frontends for their own use) | — |
 | `haptics` | — | — |
 
@@ -382,7 +382,7 @@ delete).
 ## 11. Debugger
 
 `debugger/RunState.hpp`, `debugger/DebuggerPart.cpp`,
-`debugger/TraceSession.cpp`.
+`debugger/TraceSession.cpp`, `debugger/WatchLog.cpp`.
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
@@ -395,11 +395,12 @@ delete).
 | `pause-at-start` | command | — | — |
 | `break` | command | `{setter?, target, address, qualifier?: {<field>: value}}` | `{id}` |
 | `break-off` | command | `{setter?, id?}` | — |
-| `watch` | command | `{setter?, target, space, address, count, access: "read" \| "write" \| "both"}` | `{id}` |
+| `watch` | command | `{setter?, target, space, address, count, access: "read" \| "write" \| "both", mode?: "stop" \| "log"}` | `{id}` |
 | `watch-off` | command | `{setter?, id?}` | — |
 | `set-register` | command | `{target, register, value}` | — |
 | `poke` | command | `{target, space, address, values: [..], bank?, vbank?}` | — |
 | `trace` | command | `{file}` or `{button: true}` or `{off: true}` | — |
+| `watch-log` | command | `{file}` or `{off: true}` | — |
 | `profile` | command | `{on}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
 | `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, history, qualifier: [{name, values, now}]}}]}` |
@@ -408,7 +409,7 @@ delete).
 | `history` | request | `{target?, count?}` | `{target, registers: [names], entries: [{address, registers: [..], text?, symbol?}]}` |
 | `disassemble` | request | `{target, address, count?}` | `{target, instructions: [{address, text, cells, symbol?}]}` |
 | `breakpoints` | request | `{setter?}` | `{entries: [{id, setter, target, address, qualifier: [..]}]}` |
-| `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access}]}` |
+| `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access, mode}]}` |
 | `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, symbol?}], distinct}` |
 
 - **Run state.** `owner` is the level that paused (null while running);
@@ -440,6 +441,21 @@ delete).
   Without a trace folder it is kept in memory where a listener offers
   `keep-file`, and handed over when it ends; otherwise `There is no
   folder for traces.`
+- **Watch modes.** A watch of mode `stop` (the default) pauses the
+  machine after the instruction that hit it (reason `watch`). One of mode
+  `log` never pauses: each hit is a line of the watch log
+  ([watch-log.md](watch-log.md)), with the value, the instruction's
+  address and bank and the target's cycle count, and the run goes on. A
+  hit while no watch log runs is lost. As every watch, a log watch sees
+  nothing while an operation runs.
+- **The watch log.** `watch-log {file}` starts it, one at a time (a new
+  one ends the running one), with the file names, the folder, the
+  in-memory hand-over (`keep-file` of kind `watch-log`) and the size
+  limit of a trace; `There is no folder for watch logs.` where a trace
+  would have none. It ends with `{off: true}`, at the size limit (notice
+  `The watch log <name> reached the size limit of <n> MB and ended.`) or
+  at a new machine (log: `The watch log <name> ended: a new machine was
+  built.`).
 - **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
   banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
   latch values); a `bank` of `peek` and `poke` is one of them.
@@ -450,7 +466,7 @@ delete).
   entries.
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
-  the product's recorder instead), `break-off`, `watch-off`,
+  the product's recorder instead), `watch-log`, `break-off`, `watch-off`,
   `breakpoints` and `watches`.
 
 ## 12. Opening

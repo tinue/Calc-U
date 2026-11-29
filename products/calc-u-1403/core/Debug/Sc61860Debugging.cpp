@@ -110,6 +110,10 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
         observed = checks_.observer->stopAfter(ev);
     }
     if (!hits_.empty()) {
+        for (WatchHit& h : hits_) {
+            h.pc = address;
+            h.bank = bank;
+        }
         DebugStop s;
         s.kind = DebugStop::Watch;
         s.address = hits_.front().address;
@@ -126,18 +130,29 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
     return true;
 }
 
-void Sc61860Debugging::access(Space space, std::uint16_t address, bool write) {
+// One hit per cell and kind in an instruction: a read with the value first
+// read, a write with the value last written.
+void Sc61860Debugging::access(Space space, std::uint16_t address, bool write, std::uint8_t value) {
     const bool iram = space == Space::Iram;
     if (iram) {
         if (address >= kIramCells || !(write ? iramWrite_ : iramRead_).test(address)) return;
     } else if (!(write ? memoryWrite_ : memoryRead_).test(address)) {
         return;
     }
-    const WatchHit h{iram ? kIram : kMemory, address, write};
-    const bool known = std::any_of(hits_.begin(), hits_.end(), [&](const WatchHit& x) {
-        return x.space == h.space && x.address == h.address && x.write == h.write;
+    const std::size_t s = iram ? kIram : kMemory;
+    const auto known = std::find_if(hits_.begin(), hits_.end(), [&](const WatchHit& x) {
+        return x.space == s && x.address == address && x.write == write;
     });
-    if (!known) hits_.push_back(h);
+    if (known == hits_.end()) {
+        WatchHit h;
+        h.space = s;
+        h.address = address;
+        h.write = write;
+        h.value = value;
+        hits_.push_back(h);
+    } else if (write) {
+        known->value = value;
+    }
 }
 
 // ── DebugTarget ──────────────────────────────────────────────────────
@@ -239,6 +254,8 @@ bool Sc61860Debugging::qualifierMatches(const std::vector<std::string>& wanted, 
 }
 
 std::uint64_t Sc61860Debugging::retired() const { return board_.cpu().retired(); }
+
+std::optional<std::uint64_t> Sc61860Debugging::cycles() const { return board_.cpu().cycles(); }
 
 void Sc61860Debugging::setBreakpoints(std::vector<std::uint64_t> addresses) {
     breakpoints_.reset();

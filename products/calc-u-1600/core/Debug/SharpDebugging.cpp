@@ -290,7 +290,9 @@ void SharpDebugging::latch(const ::DebugStop& core) {
         const calcu::debugger::WatchSet::Hit h = target.watchSet().consumeHit();
         s.kind = calcu::machine::DebugStop::Watch;
         s.address = h.addr;
-        s.hits.push_back(calcu::machine::WatchHit{h.space, h.addr, h.write});
+        // The core stops right after the instruction that hit: the newest
+        // history entry is its own.
+        s.hits.push_back(calcu::machine::WatchHit{h.space, h.addr, h.write, h.value, target.historyEntry(0).pc, {}});
     }
     m_stop = std::move(s);
 }

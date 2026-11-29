@@ -135,6 +135,7 @@ public:
     }
     std::uint64_t callDepth() const override { return 0x10000 - regs_[kSp]; }
     std::uint64_t retired() const override { return retired_; }
+    std::optional<std::uint64_t> cycles() const override { return retired_ * kCyclesPerInstruction; }
     void setBreakpoints(std::vector<std::uint64_t> a) override { breakpoints_ = std::move(a); }
     bool setWatches(std::vector<WatchRange> w) override {
         watches_ = std::move(w);
@@ -164,37 +165,38 @@ public:
         std::uint64_t& a = regs_[kA];
         std::uint64_t& x = regs_[kX];
         std::uint64_t& sp = regs_[kSp];
-        auto data = [&](std::size_t space, std::uint64_t addr, bool write) {
-            if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write)) cpu_.hits_.push_back(WatchHit{space, addr, write});
+        auto data = [&](std::size_t space, std::uint64_t addr, bool write, std::uint64_t value) {
+            if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write))
+                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank});
         };
         switch (op) {
         case kLdA: a = arg; regs_[kZ] = a == 0; break;
-        case kLdMem: data(kMemory, arg, false); a = cpu_.readMem(arg); regs_[kZ] = a == 0; break;
+        case kLdMem: a = cpu_.readMem(arg); data(kMemory, arg, false, a); regs_[kZ] = a == 0; break;
         case kSt:
-            data(kMemory, arg, true);
+            data(kMemory, arg, true, a);
             if (arg < kRomFirst)
                 if (std::uint8_t* c = cpu_.cell(arg, {})) *c = static_cast<std::uint8_t>(a);
             break;
         case kIn: {
             const std::uint64_t p = arg & 0x0f;
-            data(kIo, p, false);
             if (p < 8) a = 0xff;
             else a = cpu_.device_[p - 8]++;   // reading disturbs the device
+            data(kIo, p, false, a);
             regs_[kZ] = a == 0;
             break;
         }
-        case kOut: data(kIo, arg & 0x0f, true); cpu_.writeIo(arg & 0x0f, static_cast<std::uint8_t>(a)); break;
+        case kOut: data(kIo, arg & 0x0f, true, a); cpu_.writeIo(arg & 0x0f, static_cast<std::uint8_t>(a)); break;
         case kJmp: next = arg; break;
         case kJz: if (regs_[kZ]) next = arg; break;
         case kCall:
             sp = (sp - 1) & 0xffff;
-            data(kMemory, sp & 0xff, true);
+            data(kMemory, sp & 0xff, true, next);
             if (std::uint8_t* c = cpu_.cell(sp & 0xff, {})) *c = static_cast<std::uint8_t>(next);
             next = arg;
             break;
         case kRet:
-            data(kMemory, sp & 0xff, false);
             next = cpu_.readMem(sp & 0xff);
+            data(kMemory, sp & 0xff, false, next);
             sp = (sp + 1) & 0xffff;
             break;
         case kWait:
@@ -206,7 +208,7 @@ public:
         case kSt2:
             for (std::uint64_t k = 0; k < 2; ++k) {
                 const std::uint64_t to = (arg + k) & 0xff;
-                data(kMemory, to, true);
+                data(kMemory, to, true, a);
                 if (to < kRomFirst)
                     if (std::uint8_t* c = cpu_.cell(to, {})) *c = static_cast<std::uint8_t>(a);
             }

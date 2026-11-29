@@ -1,10 +1,14 @@
 // The debugger's harness commands on the PC-1403H with its real ROMs: a
 // breakpoint at ALL RESET (4262 in bank 0A, PC1403-BANK0A.asm L4262) that
 // ENTER at MEMORY ALL CLEAR O.K.? reaches, peek there, resume; the profile
-// of the cold boot by bank. Skipped without roms/.
+// of the cold boot by bank; a log watch on the BASIC pointers ALL RESET
+// writes. Skipped without roms/.
 
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "HarnessProduct.hpp"
 #include "Product1403.hpp"
@@ -85,4 +89,46 @@ TEST(harness_profile_reports_the_bank_of_banked_addresses) {
         (window ? banked : plain)++;
     }
     CHECK(banked > 0 && plain > 0);
+}
+
+// ALL RESET sets the BASIC start pointer FF01 to 8030, the RAM base of the
+// 32 KB PC-1403H + 30 (EXWD at 41FD; PC-1403-Ref PC-140x/PC-140x-System-RAM.md),
+// and the end pointer FF03 (BAS_END, PC1403-BANK0A.asm L459C: EXBD at
+// 45AA): a log watch on FF01-FF04 writes each write into the watch log,
+// with the instruction's address, its bank and the CPU cycle, and the run
+// never pauses.
+TEST(harness_log_watch_records_all_reset_writes) {
+    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
+    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    r.line("wait 3s");
+    CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
+    CHECK_EQ(r.line("watch-log reset.log"), std::string("done\n"));
+    CHECK_EQ(r.line("watch SC61860 memory 0xff01 4 write log"), std::string("done 1\nwatch 1\n"));
+    r.line("key-down enter");
+    CHECK(!has(r.line("wait 1s"), "run state: paused"));
+    r.line("key-up enter");
+    r.line("wait 2s");
+    CHECK(has(r.line("state run-state"), "\"paused\":false"));
+    CHECK(has(r.line("display-text"), "\n                  0.\n"));
+    CHECK_EQ(r.line("watch-log off"), std::string("done\n"));
+    std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "reset.log");
+    std::vector<std::string> lines;
+    for (std::string l; std::getline(in, l);) lines.push_back(l);
+    CHECK(!lines.empty() && lines[0] == "calcu-watch-log 1");
+    bool start = false, end = false;
+    unsigned long long last = 0;
+    for (std::size_t i = 1; i < lines.size(); ++i) {
+        const std::string& l = lines[i];
+        const unsigned long long cycle = std::stoull(l);
+        CHECK(cycle >= last);
+        last = cycle;
+        CHECK(has(l, " SC61860 memory 0xff0") && has(l, " w 0x"));
+        start = start || has(l, " 0x41fd 0x0a SC61860 memory 0xff02 w 0x80");
+        end = end || has(l, " 0x45aa 0x0a SC61860 memory 0xff03 w 0x");
+    }
+    CHECK(start && end);
 }

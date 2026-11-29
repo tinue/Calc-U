@@ -1,7 +1,7 @@
 // The debugger's commands: the debugger's preset steps but `debug-panel:`
 // (pause, resume, step,
 // pause-on-start, trace) and targets, registers, set-register, peek, poke,
-// break, watch, history, disassemble, profile, step-over, step-out,
+// break, watch, watch-log, history, disassemble, profile, step-over, step-out,
 // pause-at-start, expect-register, expect-memory and symbols, each turned
 // into the session command or request of the DebuggerPart with the
 // setter `harness`. A product without a DebuggerPart in its session
@@ -229,6 +229,13 @@ Reply traceCmd(CommandContext& c) {
     return fromSessionReply(send(c, dbg::kTraceCommand, sessions::Value::object({{"file", c.line.argText}})));
 }
 
+Reply watchLogCmd(CommandContext& c) {
+    if (!hasDebugger(c)) return noTarget();
+    if (c.line.argText.empty()) return needs("watch-log <file>|off");
+    if (c.line.argText == "off") return fromSessionReply(send(c, dbg::kWatchLogCommand, sessions::Value::object({{"off", true}})));
+    return fromSessionReply(send(c, dbg::kWatchLogCommand, sessions::Value::object({{"file", c.line.argText}})));
+}
+
 // ── Targets, registers, memory ───────────────────────────────────────────
 
 Reply targetsCmd(CommandContext& c) {
@@ -367,7 +374,7 @@ Reply listReply(const ReplyMessage& r, bool watches) {
         std::string l = std::to_string(u64(e.find("id"))) + " " + text(e.find("setter")) + " " + text(e.find("target"));
         if (watches)
             l += " space " + std::to_string(u64(e.find("space"))) + " " + hexOf(u64(e.find("address")), 16) + "+" +
-                 std::to_string(u64(e.find("count"))) + " " + text(e.find("access"));
+                 std::to_string(u64(e.find("count"))) + " " + text(e.find("access")) + " " + text(e.find("mode"));
         else
             l += " " + hexOf(u64(e.find("address")), 16);
         lines.push_back(l);
@@ -422,11 +429,12 @@ Reply watchCmd(CommandContext& c) {
     const auto w = words(c.line.argText);
     if (w.size() == 1 && w[0] == "list") return listReply(ask(c, dbg::kWatchesRequest, sessions::Value::object({{"setter", "harness"}})), true);
     if (w.size() == 1 && w[0] == "off") return fromSessionReply(send(c, dbg::kWatchOffCommand, sessions::Value::object({{"setter", "harness"}})));
-    if (w.size() != 5) return needs("watch <target> <space> <address> <count> read|write|both | watch off | watch list");
+    if (w.size() != 5 && !(w.size() == 6 && w[5] == "log"))
+        return needs("watch <target> <space> <address> <count> read|write|both [log] | watch off | watch list");
     const ReplyMessage r = send(c, dbg::kWatchCommand,
                                 sessions::Value::object({{"setter", "harness"}, {"target", w[0]}, {"space", w[1]},
                                                          {"address", numberOrName(w[2])}, {"count", numberOrName(w[3])},
-                                                         {"access", w[4]}}));
+                                                         {"access", w[4]}, {"mode", w.size() == 6 ? "log" : "stop"}}));
     if (!r.done) return refusedReply(r.reason);
     const std::uint64_t id = u64(valueOf(r).find("id"));
     Value res = Value::object();
@@ -594,7 +602,8 @@ void addDebugCommands(CommandRegistry& r) {
     r.add("peek", peekCmd, "peek <target> <space> <address> [<count>] [bank=<b>] [vbank=<v>] [file=<file>]");
     r.add("poke", pokeCmd, "poke <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]");
     r.add("break", breakCmd, "break <target> <address> [<field>=<value>…] | off [<target> <address>] | list");
-    r.add("watch", watchCmd, "watch <target> <space> <address> <count> read|write|both | off | list");
+    r.add("watch", watchCmd, "watch <target> <space> <address> <count> read|write|both [log] | off | list");
+    r.add("watch-log", watchLogCmd, "watch-log <file>|off     write each hit of a log watch into a file");
     r.add("history", historyCmd, "history [<target>] [<count>]  the last instructions");
     r.add("disassemble", disassembleCmd, "disassemble <target> <address> [<count>]");
     r.add("profile", profileCmd, "profile on|off|report [<count>]");

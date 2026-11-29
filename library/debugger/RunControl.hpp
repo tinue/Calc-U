@@ -4,6 +4,7 @@
 #include "debugger/Profile.hpp"
 #include "debugger/RunState.hpp"
 #include "debugger/TraceSession.hpp"
+#include "debugger/WatchLog.hpp"
 #include "machine/DebugTarget.hpp"
 #include "sessions/MachineSession.hpp"
 #include "sessions/SessionPart.hpp"
@@ -37,7 +38,7 @@ using StepTest = std::function<bool(const machine::DebugTarget&)>;
 
 class RunControl final : public sessions::AdvanceGate, public machine::InstructionObserver {
 public:
-    RunControl(LevelRules&, TraceSession&);
+    RunControl(LevelRules&, TraceSession&, WatchLog&);
     void bind(sessions::SessionContext& c, sessions::StateTopic* runState) {
         ctx_ = &c;
         topic_ = runState;
@@ -91,6 +92,7 @@ private:
 
     LevelRules& rules_;
     TraceSession& trace_;
+    WatchLog& watchLog_;
     sessions::SessionContext* ctx_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
     BreakpointTable table_;

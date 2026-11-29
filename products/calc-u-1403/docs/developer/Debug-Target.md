@@ -2,7 +2,7 @@
 
 The PC-1403H offers one debug target, `SC61860`
 (`core/Debug/Sc61860Debugging`), to the library's debugger: the harness's
-`break`, `watch`, `peek`, `poke`, `registers`, `set-register`, `pause`,
+`break`, `watch`, `watch-log`, `peek`, `poke`, `registers`, `set-register`, `pause`,
 `step`, `resume` and `profile` (`docs/formats/harness.md` §5.5).
 
 | Part | What it is |
@@ -25,7 +25,12 @@ The PC-1403H offers one debug target, `SC61860`
   the addresses the board decodes to nothing refuse it.
 - A watch sees every read and write an instruction makes of internal RAM and
   of memory (through DP, BA for DATA, the PC for MVMP and LDPC); fetching the
-  instruction is none. One hit per cell and kind per instruction; the
-  machine stops after the instruction.
+  instruction is none. One hit per cell and kind per instruction, with the
+  value first read or last written, the instruction's address and its bank
+  (as the profile's); the machine stops after the instruction. A watch of
+  mode `log` (`watch … log`) gives these hits to the watch log
+  (`docs/formats/watch-log.md`) and the run goes on.
+- `cycles()` is the CPU's cycle count, the machine's ticks: the watch
+  log's first field.
 - A breakpoint stops before the instruction, also before the first one
   after a key wakes the CPU from a halt.
