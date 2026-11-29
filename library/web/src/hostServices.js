@@ -7,7 +7,7 @@
 //                    nothing picked: not given, "cancelled"
 //   keep-file        {name, bytes, mediaType, kind?}: a download;
 //                    kind "trace" for an ended trace, "watch-log" for
-//                    an ended watch log
+//                    an ended watch log, "coverage" for a saved coverage
 //   open-url         {url}: a new tab
 //   clipboard-text   {text}: copied; without text: the clipboard's text, {text}
 //   clipboard-image  {bytes}: PNG bytes copied;

@@ -59,7 +59,7 @@ public:
     /// Always `TMC0501/typing-support`,
     /// `TMC0501/c59.trace-records` and `RAM/c59.program-memory`;
     /// on the TI-58C `RAM/c59.constant-memory`; with the PC-100C:
-    /// the debug panel's kinds `TMC0501/c59.asm-overlay`, `TMC0501/c59.rom-heatmap`,
+    /// the debug panel's kinds `TMC0501/c59.asm-overlay`,
     /// `TMC0501/c59.calculator-state`, `TMC0501/c59.machine-log`;
     /// `printer/controls` (PRINT, TRACE, ADV) and
     /// `printer/paper-output`; always
@@ -140,7 +140,6 @@ private:
     calcu::machine::PeripheralId m_moduleId;
     std::unique_ptr<TICardReaderPlace> m_cardReader;   ///< the TI-59 only
     TIAsmOverlay m_asmOverlay{*this};
-    TIRomHeatmap m_heatmap{*this};
     TICalculatorState m_calculatorState{*this};
     TIMachineLog m_machineLog{*this};
     TIDebugging m_debugging{*this};

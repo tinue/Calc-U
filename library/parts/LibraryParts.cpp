@@ -28,6 +28,7 @@ debugger::DebuggerSetup withTraces(debugger::DebuggerSetup d, const LibraryParts
     const settings::SettingsFile* file = s.settings;
     d.trace.folder = debugger::traceFolderOf(*s.paths);
     d.trace.limitMb = [file] { return static_cast<long>(file->integer("trace", "max-file-size-mb")); };
+    if (d.product.empty()) d.product = s.productName;
     return d;
 }
 

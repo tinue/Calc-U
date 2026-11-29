@@ -526,9 +526,13 @@ TEST(harness_trace_and_measure_functions) {
     CHECK(done(c("profile on")));
     c("key 5");
     CHECK(c("profile report 3").find("different addresses") != std::string::npos);
-    // ROM coverage of a run (coverage.py's command; the script: CalcU59Scripts)
-    CHECK(c("c59 coverage").find(" of 6144") != std::string::npos);
     CHECK(done(c("profile off")));
+    // ROM coverage of a run (coverage.py's commands; the script: CalcU59Scripts)
+    CHECK(done(c("coverage on")));
+    c("key 5");
+    CHECK(done(c("coverage save k.cov")));
+    CHECK(done(c("coverage off")));
+    CHECK(std::filesystem::exists(c.folder.path() / "k.cov"));
     // the processor's registers and SCOM; disassembly; RAM read and write
     CHECK(c("registers TMC0501").find("pc = ") != std::string::npos);
     CHECK(done(c("peek TMC0501 scom 0 1")));

@@ -362,6 +362,8 @@ setter `harness`. A machine without a debug target refuses every one with
 | `disassemble <target> <address> [<count>]` | `<address>[ <<symbol>>]  <text>` per instruction | the `disassemble` reply |
 | `profile on`, `profile off` | — | — |
 | `profile report [<count>]` | `<target> <address>[ bank=<bank>][ <<symbol>>] <count>` per address and bank, then `<n> different addresses` | the `profile-report` reply |
+| `coverage on [marks]`, `coverage off` | — | — |
+| `coverage save <file>` | — | — |
 | `expect-register <target> <register> <value>` | — | — |
 | `expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]` | — | — |
 | `symbols <file> [<target>]` | `<n> symbols` | `{count}` |
@@ -376,7 +378,7 @@ setter `harness`. A machine without a debug target refuses every one with
   registers: <name>/<bits>[ (read-only)] …
   space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[ from <first bank>][, <m> vertical banks]]…
   code space: <space>
-  offers:[ watches][ step-over-out][ decode][ history <n>]
+  offers:[ watches][ step-over-out][ decode][ access-marks][ history <n>]
   qualifier <field>: <value> … (now <value>)
 ```
 
@@ -411,6 +413,16 @@ setter `harness`. A machine without a debug target refuses every one with
   (attached, the app's trace folder), as `trace` its file; `watch-log off`
   ends it, and so does a new machine (`model`, a preset). Without a
   running watch log, the hits of a log watch are lost.
+- **Coverage.** `coverage on` counts every instruction carried out by
+  its cell, `coverage on marks` also every read and write of a cell on a
+  target that offers `access-marks` (the PC-1403H; refused where no
+  target does); `coverage save <file>` writes what is counted as the
+  coverage file ([coverage.md](coverage.md)) into the output folder of
+  the run (attached, the app's trace folder), as `trace` its file;
+  `coverage off` stops counting and keeps the counts. The profile and the
+  coverage count on one counter: the first of them turned on starts it
+  afresh, the second joins it, and `profile report` and `coverage save`
+  both read it (coverage.md §4).
 - `break off` and `watch off` take away the harness's own only; `break
   off <target> <address>` those at that address.
 - `peek … file=<file>`: the cells as bytes into the file, one byte per

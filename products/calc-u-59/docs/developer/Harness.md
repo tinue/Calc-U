@@ -106,7 +106,6 @@ What the timing commands read between two slices (`app/TIRunProbe`):
 | `c59 hot-steps [limit=<d>]` | `limit=` the run's length, default `200s` | `notes: <n>`, `printer busy <p>`, `printer wait <p>`, `memory <n> (fast mode <n>)`, `rom <n>`, `module <n>`, then up to 25 lines `<step>: <p>` | `{"notes","printerBusy","printerWait","sources":{"memory","fastMode","rom","module"},"steps":[{"step","share"}]}` | As `line-times`' limit |
 | `c59 step-trace <from> <to>` | Two durations from the start of the command | One line `<step>:<count> …`, or no line when nothing was noted | `{"steps":[{"step","count"}]}` | Not two words: usage; a bad duration: its reason; `The second time must come after the first.` |
 | `c59 step-cost <keycode>…` | Two-digit keycodes, the sequence to measure | `fast <n> instructions <ms> ms`, `normal <n> instructions <ms> ms`, `printer: yes\|no` | `{"fast":{"instructions","ms"},"normal":{"instructions","ms"},"printer"}` | No keycode: usage with an example; `A keycode is two digits, 00 to 99: <word>.`; `A program runs: let it end first (`wait`).`; `The program does not fit into the memory.`; `The entry keys were refused.`; `The machine stopped running.`; `The program still runs after 300 s: a jump that loops back?` |
-| `c59 coverage [all]` | `all`: keep the idle and key-detect range | The ROM addresses 0000–17FF carried out since `profile on`, four hexadecimal digits, sixteen to a line, then `reached: <n> of 6144` | `{"addresses":["0000",…],"reached","of":6144}` | Another word: usage; `Profile is off: send `profile on` first.` |
 
 The rules of each:
 
@@ -282,8 +281,11 @@ HIR 36 657 / 1303, INV Int 392 / 758, Op 20 832 / 1463, Op 05 (print)
 session's machine.
 
 **ROM coverage by scenario:** `tools/coverage.py build [name…]` runs the
-scenarios on one `calcu serve` (each from a cold boot) into
-`tools/build/coverage.json`; `show 0400 04FF`, `unique sqrt`, `gaps` read
+scenarios on one `calcu serve` (each from a cold boot, between the
+library's `coverage on` and `coverage save`, the files in
+`tools/build/coverage-files/`, `docs/formats/coverage.md` at the
+repository root) into `tools/build/coverage.json`, the `TMC0501` `rom`
+words 0000–17FF carried out; `show 0400 04FF`, `unique sqrt`, `gaps` read
 it; `--variant TI58C`. A scenario's words leave out the model's idle and
 key-detect range (0627-0660 on the TI-59; on the TI-58 also the card veto
 0459-045B; on the TI-58C 0627-0659 and the printer rescan 0A25-0A30); `boot`

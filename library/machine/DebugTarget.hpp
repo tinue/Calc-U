@@ -47,6 +47,7 @@ struct QualifierField {
 
 struct TargetOffers {
     bool watches = false, stepOverOut = false, decode = false;
+    bool accessMarks = false;                  // reports its accesses to Checks::accesses
     std::size_t history = 0;                   // entries kept; 0: no history
     std::vector<QualifierField> qualifier;     // empty: none
 };
@@ -151,9 +152,25 @@ protected:
     ~InstructionObserver() = default;
 };
 
+// Every read and write of a cell an instruction makes, for the coverage's
+// marks: the same accesses a watch sees (fetching an instruction is none),
+// the bank that of the cell accessed, as bankAt() gives it at the access.
+class AccessObserver {   // the run control
+public:
+    virtual void accessed(std::size_t target, std::size_t space, std::uint64_t address,
+                          std::optional<std::uint32_t> bank, bool write) = 0;
+
+protected:
+    ~AccessObserver() = default;
+};
+
 struct Checks {
     bool breakpoints = false, watches = false;
     InstructionObserver* observer = nullptr;
+    // Set only while the coverage wants marks; a target that offers
+    // accessMarks calls it once per access, beside any watch, the others
+    // leave it alone.
+    AccessObserver* accesses = nullptr;
 };
 
 struct WatchHit {

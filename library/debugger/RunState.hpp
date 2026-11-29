@@ -31,6 +31,8 @@ inline const sessions::CommandName kPokeCommand{"poke"};                    // {
 inline const sessions::CommandName kTraceCommand{"trace"};                  // {file} | {button: true} | {off: true}
 inline const sessions::CommandName kWatchLogCommand{"watch-log"};           // {file} | {off: true}
 inline const sessions::CommandName kProfileCommand{"profile"};              // {on}
+inline const sessions::CommandName kCoverageCommand{"coverage"};            // {on, marks?}
+inline const sessions::CommandName kCoverageSaveCommand{"coverage-save"};   // {file}
 inline const sessions::CommandName kSymbolsCommand{"symbols"};              // {file, target?, bytes?}
 
 inline const sessions::RequestName kTargetsRequest{"targets"};

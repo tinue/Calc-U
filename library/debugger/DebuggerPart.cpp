@@ -1,4 +1,5 @@
 #include "debugger/DebuggerPart.hpp"
+#include "debugger/Coverage.hpp"
 #include "files/Files.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
@@ -93,6 +94,7 @@ Value infoValue(const machine::DebugTarget& t) {
     Value offers = Value::object({{"watches", info.offers.watches},
                                   {"stepOverOut", info.offers.stepOverOut},
                                   {"decode", info.offers.decode},
+                                  {"accessMarks", info.offers.accessMarks},
                                   {"history", static_cast<std::int64_t>(info.offers.history)},
                                   {"qualifier", Value(std::move(qualifier))}});
     return Value::object({{"name", info.name.value},
@@ -371,11 +373,44 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (auto why = watchLog_.start(c, sessions::textArg(a, "file"))) return Refused{*why};
         return Done{};
     });
+    // The profile and the coverage share the run control's counter: the
+    // first of them turned on starts it afresh, the second joins it.
     s.command(kProfileCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
         if (auto r = rc.refusal()) return Refused{*r};
+        rc.sync();
         const bool on = sessions::flagArg(a, "on");
-        if (on && !rc.profile().on()) rc.profile().clear();
+        ExecutionCounter& counter = rc.counter();
+        if (on && !rc.profile().on() && !counter.user(ExecutionCounter::Coverage)) counter.clear();
         rc.profile().setOn(on);
+        return Done{};
+    });
+    s.command(kCoverageCommand, [&rc](const Value& a, SessionContext& c) -> CommandOutcome {
+        if (auto r = rc.refusal()) return Refused{*r};
+        rc.sync();
+        ExecutionCounter& counter = rc.counter();
+        if (!sessions::flagArg(a, "on")) {
+            counter.setUser(ExecutionCounter::Coverage, false);
+            counter.setMarks(false);
+            return Done{};
+        }
+        const bool marks = sessions::flagArg(a, "marks");
+        if (marks) {
+            const machine::Debugging& d = *c.machine()->debugging();
+            bool any = false;
+            for (std::size_t i = 0; i < d.targetCount(); ++i) any = any || d.target(i).info().offers.accessMarks;
+            if (!any) return Refused{"No debug target of the machine reports its accesses for marks."};
+        }
+        if (!counter.user(ExecutionCounter::Coverage) && !rc.profile().on()) counter.clear();
+        counter.setUser(ExecutionCounter::Coverage, true);
+        counter.setMarks(marks);
+        return Done{};
+    });
+    s.command(kCoverageSaveCommand, [this, &rc](const Value& a, SessionContext& c) -> CommandOutcome {
+        if (auto r = rc.refusal()) return Refused{*r};
+        rc.sync();
+        const std::string text = coverageText(rc.counter(), *c.machine()->debugging(), setup_.product,
+                                              c.machine()->descriptor().model.value);
+        if (auto why = saveCoverage(c, trace_, sessions::textArg(a, "file"), text)) return Refused{*why};
         return Done{};
     });
     s.command(kSymbolsCommand, [this, dbg](const Value& a, SessionContext& c) -> CommandOutcome {

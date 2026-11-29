@@ -31,6 +31,7 @@ namespace calcu::debugger {
 struct DebuggerSetup {
     LevelRules* rules = nullptr;   // nullptr: CpuOnlyRules
     TraceSetup trace;
+    std::string product;   // the product's name, for the coverage file's header
     std::vector<const SymbolReader*> symbolReaders;
     // Whether a model has the steps pause:, resume:,
     // step:, pause-on-start: and debug-panel: (the Sharp models: undefined);

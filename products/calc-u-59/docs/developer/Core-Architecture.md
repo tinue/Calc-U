@@ -36,13 +36,12 @@ the debug log and snapshots read the kind `c59.program-memory`, the core
 tests `TIMachineTesting`; the card reader is `TICardReaderPlace`, a media
 place; `libExecPC` is `c59.calculator-state`'s; `core/TITypingSupport.hpp` holds the typing
 support and `idleAndKeyDetectRange()`, a model's scan/detect
-range (for `c59 coverage`, the run probe and the tests). For the debug
+range (for the run probe and the tests; `tools/coverage.py` keeps a copy). For the debug
 panel, what the debug target does not
-give is four product kinds of the processor (`core/TIDebugKinds.hpp`,
+give is three product kinds of the processor (`core/TIDebugKinds.hpp`,
 `TMC0501/c59.…`): `c59.asm-overlay` (the overlay's words over 1800 to 1FFF,
 its entry with COND set, whether it runs: from the entry until a Reset, a
-Cold boot or `clear`; a Cold boot removes it), `c59.rom-heatmap` (counts
-per ROM address 0000 to 13FF in `TIMachine::stepOne`, while on),
+Cold boot or `clear`; a Cold boot removes it),
 `c59.calculator-state` (`snapshotCPU`, `lastStepBoundary`,
 `readCpuFrames`, `readROMKeycode`, the panel's frame ring) and
 `c59.machine-log` (the debug events at their level). The debugger reaches the core
@@ -63,7 +62,7 @@ registers, the TI-58C keeps its constant memory). `TMC0501` holds a
 on, and a `ModuleSlotPinOut*`; nullptr when nothing is plugged in. It keeps
 no printer state and no module image. Every machine lists the capabilities
 `TMC0501/typing-support`, `TMC0501/c59.trace-records`,
-`TMC0501/c59.asm-overlay`, `TMC0501/c59.rom-heatmap`,
+`TMC0501/c59.asm-overlay`,
 `TMC0501/c59.calculator-state`, `TMC0501/c59.machine-log`,
 `RAM/c59.program-memory`, `TMC0501/c59.library-program` and
 `TMC0501/machine-state`; the TI-58C also `RAM/c59.constant-memory`, the

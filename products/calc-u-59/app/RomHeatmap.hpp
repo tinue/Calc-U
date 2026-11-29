@@ -3,8 +3,8 @@
 #include <vector>
 
 // How the CPU tab draws the ROM heatmap: the grid, the steps of
-// the counts and their colours. The counts are the core's (the product kind
-// c59.rom-heatmap), published by TIDebugPart at about 10 Hz.
+// the counts and their colours. The counts are the exec counts of the
+// library's execution counter, published by TIDebugPart at about 10 Hz.
 
 namespace cu59 {
 

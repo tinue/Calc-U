@@ -4,7 +4,7 @@ The debugger has three layers:
 
 | Layer | Where | What |
 |---|---|---|
-| Core | `TIMachine`, its debug target `TMC0501` (`core/TIDebugging.hpp`), the capability `c59.trace-records` (`core/TraceRecords.hpp`), the debug panel's product kinds `c59.asm-overlay`, `c59.rom-heatmap`, `c59.calculator-state`, `c59.machine-log` (`core/TIDebugKinds.hpp`) and the program memory `c59.program-memory` (`core/TIProductKinds.hpp`), over `TMC0501` (`core/`) | Registers, RAM, program and SCOM access, breakpoints, the observer's marks, the trace ring, step-boundary latch, the machine's log lines, the heatmap's counts, the ASM overlay |
+| Core | `TIMachine`, its debug target `TMC0501` (`core/TIDebugging.hpp`), the capability `c59.trace-records` (`core/TraceRecords.hpp`), the debug panel's product kinds `c59.asm-overlay`, `c59.calculator-state`, `c59.machine-log` (`core/TIDebugKinds.hpp`) and the program memory `c59.program-memory` (`core/TIProductKinds.hpp`), over `TMC0501` (`core/`) | Registers, RAM, program and SCOM access, breakpoints, the observer's marks, the trace ring, step-boundary latch, the machine's log lines, the ASM overlay |
 | Library | The library's `DebuggerPart` (`library/debugger/`): the run control (the machine session's gate), the topics `run-state` and `trace`, the trace session; the run-control buttons of the component sets | Pause, step, resume, pause-on-start, breakpoints, one trace at a time |
 | App layer | `TIDebugPart` (the six product topics, the panel's commands, the product entries), `TILevelRules`, `TITraceRecorder`, `TIDebuggerSetup`, `DebugModel`, `DebugSnapshots`, `DebugText`, `DebugLog`, `TraceWriter`, `AsmOverlay` (`app/`) | The TI's levels and trace records, the panels' data and text, the dumps, the ASM overlay format |
 | GUI | Swift: `EmulatorViewModel` → `frontends/swift/Bridge/TIAppSession` (commands and the product topics), views in `frontends/swift/App/Views/` (`DebugView`, `LiveDebugView`, `CPUInspectorView`). Qt: `EmulatorController`, widgets in `frontends/qt6/app/debug/` (`DebugPanel`, `LiveDebugWidget`, `CpuInspectorWidget`, `RomHeatmapWidget`, `AsmOverlayBox`, `LogWidget`). Web: the product topics' values (`frontends/web/bindings.cpp`), `frontends/web/src/Debugger.jsx` (`LiveDebug`, `FreezeHeader`, `CpuInspector`, `Heatmap`, `AsmOverlay`, `LogTab`; wide layout only) | Drawing only |
@@ -300,9 +300,11 @@ and copies it into `vm.cpuHistory`; `vm.cpuHistoryUpdateID` changes with
 it, so `CPUInspectorView` scrolls to the current entry. The frames come
 from the core's ring through the product kind `c59.calculator-state` (they
 hold what the debug target names no register for: `Sout`, the display
-state). The ROM heatmap is the core's own count (the product
-kind `c59.rom-heatmap`, one increment per instruction carried out while the
-CPU tab shows), set to zero by `c59.heatmap-reset` (the CLR
+state). The ROM heatmap is a window of `TIDebugPart` on the library's
+execution counter (`library/debugger/ExecutionCounter`: `ExecutionWindow`
+on the exec counts of `TMC0501`'s `rom` 0000 to 13FF, one per instruction
+carried out while the CPU tab shows; apart from the profile and the
+coverage, which count on the same counter), set to zero by `c59.heatmap-reset` (the CLR
 button), when the tab comes into view, at a Reset and on a new machine; the
 topic `c59.heatmap` carries it (`app/RomHeatmap.hpp`: the grid, steps and
 colours; Swift `vm.romHitCount`).

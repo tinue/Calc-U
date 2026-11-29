@@ -1,7 +1,7 @@
 // The debugger's commands: the debugger's preset steps but `debug-panel:`
 // (pause, resume, step,
 // pause-on-start, trace) and targets, registers, set-register, peek, poke,
-// break, watch, watch-log, history, disassemble, profile, step-over, step-out,
+// break, watch, watch-log, history, disassemble, profile, coverage, step-over, step-out,
 // pause-at-start, expect-register, expect-memory and symbols, each turned
 // into the session command or request of the DebuggerPart with the
 // setter `harness`. A product without a DebuggerPart in its session
@@ -268,6 +268,7 @@ Reply targetsCmd(CommandContext& c) {
         if (*o->find("watches")->boolean()) offers += " watches";
         if (*o->find("stepOverOut")->boolean()) offers += " step-over-out";
         if (*o->find("decode")->boolean()) offers += " decode";
+        if (*o->find("accessMarks")->boolean()) offers += " access-marks";
         if (u64(o->find("history"))) offers += " history " + std::to_string(u64(o->find("history")));
         lines.push_back(offers);
         for (const auto& q : *o->find("qualifier")->elements()) {
@@ -514,6 +515,19 @@ Reply profileCmd(CommandContext& c) {
     return doneReply(fromSession(v), std::move(lines));
 }
 
+Reply coverageCmd(CommandContext& c) {
+    if (!hasDebugger(c)) return noTarget();
+    const auto w = words(c.line.argText);
+    if (w.size() == 1 && w[0] == "off")
+        return fromSessionReply(send(c, dbg::kCoverageCommand, sessions::Value::object({{"on", false}})));
+    if (!w.empty() && w[0] == "on" && (w.size() == 1 || (w.size() == 2 && w[1] == "marks")))
+        return fromSessionReply(
+            send(c, dbg::kCoverageCommand, sessions::Value::object({{"on", true}, {"marks", w.size() == 2}})));
+    if (w.size() == 2 && w[0] == "save")
+        return fromSessionReply(send(c, dbg::kCoverageSaveCommand, sessions::Value::object({{"file", w[1]}})));
+    return needs("coverage on [marks]|off|save <file>");
+}
+
 Reply symbolsCmd(CommandContext& c) {
     if (!hasDebugger(c)) return noTarget();
     const auto w = words(c.line.argText);
@@ -607,6 +621,7 @@ void addDebugCommands(CommandRegistry& r) {
     r.add("history", historyCmd, "history [<target>] [<count>]  the last instructions");
     r.add("disassemble", disassembleCmd, "disassemble <target> <address> [<count>]");
     r.add("profile", profileCmd, "profile on|off|report [<count>]");
+    r.add("coverage", coverageCmd, "coverage on [marks]|off|save <file>  count every cell carried out, read, written");
     r.add("expect-register", expectRegisterCmd, "expect-register <target> <register> <value>");
     r.add("expect-memory", expectMemoryCmd, "expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]");
     r.add("symbols", symbolsCmd, "symbols <file> [<target>]  names for the target's addresses");

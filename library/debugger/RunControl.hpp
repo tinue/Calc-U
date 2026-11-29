@@ -1,5 +1,6 @@
 #pragma once
 #include "debugger/Breakpoints.hpp"
+#include "debugger/ExecutionCounter.hpp"
 #include "debugger/Levels.hpp"
 #include "debugger/Profile.hpp"
 #include "debugger/RunState.hpp"
@@ -36,7 +37,9 @@ enum class StepKind { In, Over, Out };
 // gate's pieces, ending at a breakpoint.
 using StepTest = std::function<bool(const machine::DebugTarget&)>;
 
-class RunControl final : public sessions::AdvanceGate, public machine::InstructionObserver {
+class RunControl final : public sessions::AdvanceGate,
+                         public machine::InstructionObserver,
+                         public machine::AccessObserver {
 public:
     RunControl(LevelRules&, TraceSession&, WatchLog&);
     void bind(sessions::SessionContext& c, sessions::StateTopic* runState) {
@@ -48,6 +51,10 @@ public:
     // The gate of the machine session.
     machine::Ticks advance(machine::Machine&, machine::Ticks atLeast, bool& stoppedEarly) override;
     bool stopAfter(const machine::InstructionEvent&) override;
+    void accessed(std::size_t target, std::size_t space, std::uint64_t address, std::optional<std::uint32_t> bank,
+                  bool write) override {
+        counter_.accessed(target, space, bank, address, write);
+    }
 
     struct Result {
         bool ok = true;
@@ -72,6 +79,10 @@ public:
     bool running() const { return mode_ == Mode::Running; }
     BreakpointTable& table() { return table_; }
     Profile& profile() { return profile_; }
+    // What the profile, the coverage and a product's views count; while it
+    // counts, the observer sees every instruction.
+    ExecutionCounter& counter() { return counter_; }
+    const ExecutionCounter& counter() const { return counter_; }
     LevelRules& rules() { return rules_; }
     // The refusal when the machine offers no target to control, else none.
     std::optional<std::string> refusal() const;
@@ -96,7 +107,8 @@ private:
     sessions::SessionContext* ctx_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
     BreakpointTable table_;
-    Profile profile_;
+    ExecutionCounter counter_;
+    Profile profile_{counter_};
     std::uint64_t seenGeneration_ = 0;
 
     Mode mode_ = Mode::Running;

@@ -65,10 +65,10 @@ with its `tools/export-asm.py`. Hardware facts: TI-59-Ref (skill `ti-58-59`).
   and `idleAndKeyDetectRange()`; `core/TIMachineState.*` the `machine-state`
   kind (each part's fields in its `stateIo`, records of
   `core/TIStateRecords.hpp`; a new field of a part goes into its `stateIo`). The debug panel's reads are product kinds
-  (`core/TIDebugKinds.hpp`: `c59.asm-overlay`, `c59.rom-heatmap`,
+  (`core/TIDebugKinds.hpp`: `c59.asm-overlay`,
   `c59.calculator-state`, `c59.machine-log`; find one with
   `calcu::machine::first<K>(machine)`, `library/machine/Capability.hpp`); `idleAndKeyDetectRange()` is
-  the scan/detect range for `c59 coverage`, the run probe and the tests. The debugger
+  the scan/detect range for the run probe and the tests. The debugger
   reaches the core through `Machine::debugging()`: the debug target
   `TMC0501` (`core/TIDebugging.hpp`), whose
   `InstructionEvent::marks` say step boundary, scan loop and weight; traces
@@ -125,7 +125,7 @@ uv run python tools/disasm.py --emit-cpp > /tmp/generated.cpp
 
 | Tool | Purpose |
 |------|---------|
-| `calcu --product c59` | The harness (`docs/developer/Harness.md`, read it first): an annotated ROM trace per key (`trace <file>`, the keys, `trace off`, then `tools/read_trace.py --labels <TI-59-ROM-Dev>/disasm/TI59-labels.asm --changes`), `profile`, `c59 coverage`, the timing commands `c59 run-time`, `line-times`, `hot-steps`, `step-trace`, `step-cost`, `c59 keycodes list|disassemble|assemble` |
+| `calcu --product c59` | The harness (`docs/developer/Harness.md`, read it first): an annotated ROM trace per key (`trace <file>`, the keys, `trace off`, then `tools/read_trace.py --labels <TI-59-ROM-Dev>/disasm/TI59-labels.asm --changes`), `profile`, `coverage`, the timing commands `c59 run-time`, `line-times`, `hot-steps`, `step-trace`, `step-cost`, `c59 keycodes list|disassemble|assemble` |
 | `tools/coverage.py` | Which keystroke scenario runs which ROM word (on `calcu serve`) |
 | `tools/fastmode_matrix.py` | Each instruction class in fast and normal mode; the stop table (on `calcu serve`) |
 | `tools/disasm.py` | ROM disassembler; `--emit-cpp` regenerates C++ mnemonic arrays |

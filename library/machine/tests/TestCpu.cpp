@@ -24,6 +24,7 @@ TargetInfo infoFor(const DebugTargetId& name, bool bare, std::uint32_t firstBank
     i.offers.watches = true;
     i.offers.stepOverOut = true;
     i.offers.decode = true;
+    i.offers.accessMarks = true;
     i.offers.history = 8;
     QualifierField bank{"bank", {}};
     for (std::uint32_t b = 0; b < 4; ++b) bank.values.push_back(std::to_string(firstBank + b));
@@ -168,6 +169,8 @@ public:
         auto data = [&](std::size_t space, std::uint64_t addr, bool write, std::uint64_t value) {
             if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write))
                 cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank});
+            if (cpu_.checks_.accesses && info_.offers.accessMarks)
+                cpu_.checks_.accesses->accessed(index, space, addr, bankAt(space, addr), write);
         };
         switch (op) {
         case kLdA: a = arg; regs_[kZ] = a == 0; break;

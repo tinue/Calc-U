@@ -26,8 +26,9 @@
 //
 // Sc61860Machine::advance asks stopBefore() and stopAfter() around each
 // instruction while checking(); with all checks off it runs its own path.
-// Watches see the CPU's accesses through Sc61860Accesses, attached only
-// while the checks have watches and a watch is set.
+// Watches and the coverage's marks see the CPU's accesses through
+// Sc61860Accesses, attached only while the checks have watches and a watch
+// is set, or ask for accesses.
 
 namespace c1403 {
 
@@ -71,7 +72,7 @@ public:
     std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;
 
     // ---- Sc61860Machine::advance ----
-    bool checking() const { return checks_.breakpoints || checks_.watches || checks_.observer; }
+    bool checking() const { return checks_.breakpoints || checks_.watches || checks_.observer || checks_.accesses; }
     // Before an instruction: true (the stop latched) at a breakpoint where
     // the CPU stands, unless passOnce() let it pass.
     bool stopBefore();

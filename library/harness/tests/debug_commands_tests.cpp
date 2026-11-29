@@ -35,7 +35,7 @@ TEST(targets_registers_set_register) {
     CHECK(has(t, "  space memory: 256 cells of 8 bits, banked 0x80+64: 4 banks, 2 vertical banks\n"));
     CHECK(has(t, "  space io-written: 16 cells of 8 bits, the values last written\n"));
     CHECK(has(t, "  code space: memory\n"));
-    CHECK(has(t, "  offers: watches step-over-out decode history 8\n"));
+    CHECK(has(t, "  offers: watches step-over-out decode access-marks history 8\n"));
     CHECK(has(t, "  qualifier bank: 0 1 2 3 (now 0)\n"));
     run.line("pause");
     CHECK_EQ(run.line("set-register test-cpu a 0x5a"), std::string("done\n"));
@@ -116,6 +116,26 @@ TEST(watch_log_word_and_watch_log_file) {
     CHECK(has(line, " 0x03 - test-cpu memory 0x30 w 0x05"));
     CHECK(has(run.line("watch-log a/b.log"), "refused: watch-log takes a file name without a folder, or off."));
     CHECK(has(run.line("watch-log"), "refused: "));
+}
+
+// `coverage on marks`, `save`: the file in the run's folder, the cells with
+// their exec count and marks.
+TEST(coverage_words_and_file) {
+    TestRun run;
+    CHECK(done(run.line("coverage on marks")));
+    run.line("wait 10ms");
+    CHECK(done(run.line("coverage off")));
+    CHECK(done(run.line("coverage save c.cov")));
+    const auto path = std::filesystem::path(run.server->host().setup().traceFolder()) / "c.cov";
+    std::ifstream in(path);
+    std::string header, text;
+    std::getline(in, header);
+    for (std::string l; std::getline(in, l);) text += l + "\n";
+    CHECK(header.rfind("calcu-coverage 1 ", 0) == 0);
+    CHECK(has(text, "test-cpu memory - 0x00 "));
+    CHECK(has(text, "test-cpu memory - 0x30 0 "));
+    CHECK(has(run.line("coverage sideways"), "refused: usage: coverage on [marks]|off|save <file>"));
+    CHECK(has(run.line("coverage save a/b.cov"), "refused: coverage-save takes a file name without a folder."));
 }
 
 TEST(history_disassemble_with_text) {
