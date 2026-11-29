@@ -1,7 +1,6 @@
 #include "TestProduct.hpp"
 #include "TestKinds.hpp"
 #include "TestPresetRules.hpp"
-#include "TestDebugParts.hpp"
 #include "formats/Flow.hpp"
 #include "roms/FullSet.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -221,10 +220,7 @@ BuildResult TestProduct::Builder::build(const BuildRequest& req, const Catalogue
     if (r.machine && req.model == machine::test::kSeg)
         static_cast<machine::test::TestMachine&>(*r.machine).offerState(true);
     if (r.machine) {   // the test processor for the debugger
-        machine::test::TestProgram p = debugger::test::defaultProgram();
-        p.bare = bare;
-        p.firstBank = firstBank;
-        static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(p);
+        static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(cpu);
     }
     return r;
 }
