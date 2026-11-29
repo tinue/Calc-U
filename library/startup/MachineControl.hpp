@@ -85,7 +85,7 @@ public:
     // std::nullopt: in any variant), as the lookup names them.
     std::vector<std::string> missingFiles(const machine::ModelId&,
                                           const std::optional<machine::VariantId>& = std::nullopt) const;
-    // "The PC-1403 has no faceplate in this app." for a model the host
+    // "The PC-1403 has no faceplate here." for a model the host
     // does not draw, else "The PC-1403 cannot run: A.bin is missing.";
     // std::nullopt when it can run (std::nullopt variant: the model in any
     // variant).

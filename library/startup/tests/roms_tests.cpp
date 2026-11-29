@@ -158,7 +158,7 @@ TEST(host_without_the_startup_models_faceplate_starts_the_first_it_draws) {
     Rig r(o);
     CHECK(r.done(r.startCall));
     CHECK(r.machine() && r.machine()->model() == mt::kDot);
-    CHECK(anyHas(r.notices(), "The test-seg has no faceplate in this app. The test-dot starts."));
+    CHECK(anyHas(r.notices(), "The test-seg has no faceplate here. The test-dot starts."));
     CHECK(!r.appLog.has(AppLogLevel::Warn, "ROM files"));
     // The settings stay as they were.
     const std::string ini = calcu::testing::readText(r.iniPath);
@@ -176,8 +176,8 @@ TEST(start_naming_a_model_the_host_does_not_draw_takes_the_startup_model) {
     r.callWhileBusy();
     CHECK(r.done(c));
     CHECK(r.machine() && r.machine()->model() == mt::kDot);
-    CHECK(anyHas(r.notices(), "The test-seg has no faceplate in this app. The startup model, the test-dot, starts."));
-    CHECK(r.appLog.has(AppLogLevel::Warn, "which cannot run (The test-seg has no faceplate in this app.)"));
+    CHECK(anyHas(r.notices(), "The test-seg has no faceplate here. The startup model, the test-dot, starts."));
+    CHECK(r.appLog.has(AppLogLevel::Warn, "which cannot run (The test-seg has no faceplate here.)"));
 }
 
 TEST(model_switch_to_a_model_the_host_does_not_draw_refused) {
@@ -191,7 +191,7 @@ TEST(model_switch_to_a_model_the_host_does_not_draw_refused) {
     const CallId c = r.send("model", Value::object({{"name", "test-seg"}}));
     r.callWhileBusy();
     CHECK(!r.done(c));
-    CHECK_EQ(r.reason(c), std::string("The test-seg has no faceplate in this app."));
+    CHECK_EQ(r.reason(c), std::string("The test-seg has no faceplate here."));
     CHECK_EQ(r.product.builds(), builds);
     const CallId v = r.send("variant", Value::object({{"name", "V2"}}));
     r.callWhileBusy();

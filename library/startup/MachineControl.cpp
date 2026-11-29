@@ -110,7 +110,7 @@ std::vector<std::string> MachineControl::missingFiles(const machine::ModelId& m,
 std::optional<std::string> MachineControl::cannotRun(const machine::ModelId& m,
                                                      const std::optional<machine::VariantId>& variant) const {
     if (variant ? runnable(m, variant) : runnable(m)) return std::nullopt;
-    if (!hostDraws(m)) return "The " + m.value + " has no faceplate in this app.";
+    if (!hostDraws(m)) return "The " + m.value + " has no faceplate here.";
     const machine::MachineDescriptor* d = product_.catalogue().model(m);
     const std::optional<machine::VariantId> v =
         d && !d->variants.empty() && variant ? variant : std::nullopt;

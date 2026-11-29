@@ -241,7 +241,7 @@ TEST(host_that_does_not_draw_a_model_leaves_it_out) {
           s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg has no faceplate
     CHECK(s->line("state control-state").text.find("{\"models\":[{\"id\":\"test-dot\",\"available\":true}],") !=
           std::string::npos);
-    CHECK(s->line("model test-seg").text == "refused: The test-seg has no faceplate in this app.\n");
+    CHECK(s->line("model test-seg").text == "refused: The test-seg has no faceplate here.\n");
     s->finish();
 }
 

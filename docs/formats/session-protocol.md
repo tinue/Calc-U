@@ -599,7 +599,7 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   in catalogue order that can; the settings are not changed: its machine
   does not write `[startup] last-model`, the next machine does), the notice
   says `The <model> cannot run: <files> is missing. The <other> starts.`
-  (`The <model> has no faceplate in this app. The <other> starts.`; or
+  (`The <model> has no faceplate here. The <other> starts.`; or
   names the models that cannot run), and with files missing or bad the
   app log has `ROM files missing or bad: <files>; they keep the <models>
   from running. The <model> starts.` at warn. A `model` named in `start`
@@ -608,7 +608,7 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 - `model` and `variant` take a name in any case; the same one again is
   done at once. Refused: `There is no model "<name>".`, `The <model> has
   no variant "<name>".`, and before any build for a model or variant
-  that cannot run: `The <model> has no faceplate in this app.` for a
+  that cannot run: `The <model> has no faceplate here.` for a
   model the host does not draw, else `The <model> cannot run: <file> is
   missing.` (`The <model> (variant <v>) cannot run: <a> and <b> are
   missing.`). A preset (also a startup preset) whose model, variant or
