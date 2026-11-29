@@ -10,7 +10,6 @@
 #include "startup/PresetLoader.hpp"
 #include "startup/ProductMachines.hpp"
 #include <memory>
-#include <optional>
 #include <string>
 
 // The startup session part: the commands that
@@ -48,18 +47,16 @@ struct StartupSetup {
     MachineControl& control;              // the product's machines, the ROM set and what can run with it
     settings::SettingsFile& settings;     // [startup] model, last-model; [preset]
     PresetLoader* loader = nullptr;       // the PresetsPart; none: [preset] is not read
-    // The ROM lookup found files missing or bad: the topic `roms-missing`
-    // holds its text for the frontends. When no model can run the start is
-    // refused with it; else the start takes a model that can run, with a
-    // notice and an app log warning that name what cannot.
-    std::optional<roms::RomsMissing> romsMissing;
     // The product the text of `roms-missing` names ("Calc-U-1403 cannot
     // start: …"); it names only the models the host draws.
     std::string productName;
 };
 
-// The topic `roms-missing` {text}, set only when files are missing or bad
-// (the frontends show it while nothing has started).
+// The topic `roms-missing` {text}, set only when the control's lookup found
+// files missing or bad (MachineControl::romsMissing); the frontends show it
+// while nothing has started. When no model can run the start is refused
+// with it; else the start takes a model that can run, with a notice and an
+// app log warning that name what cannot.
 inline const sessions::TopicName kRomsMissingTopic{"roms-missing"};
 struct RomsMissingState final : sessions::PayloadOf<RomsMissingState> {
     static constexpr sessions::PayloadKind kKind{"roms-missing"};

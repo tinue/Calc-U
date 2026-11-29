@@ -1,5 +1,6 @@
 #include "startup/MachineControl.hpp"
 #include "machine/Build.hpp"
+#include "machine/Names.hpp"
 #include "pacing/Pacer.hpp"
 #include "sessions/MachineSession.hpp"
 #include <algorithm>
@@ -50,12 +51,10 @@ const machine::PlugEntry* entryAt(const machine::Plugged& plugged, const PlacePa
 // "A.bin is missing.", "A.bin and B.bin are missing."; "... missing or bad."
 // when a file of them is there but bad.
 std::string missingText(const std::vector<std::string>& files, const roms::RomsMissing& m) {
-    std::string s;
-    for (std::size_t i = 0; i < files.size(); ++i) s += (i ? (i + 1 == files.size() ? " and " : ", ") : "") + files[i];
     const bool allMissing = std::all_of(m.files.begin(), m.files.end(), [&](const roms::FileProblem& f) {
         return f.problem == roms::Problem::Missing || std::find(files.begin(), files.end(), f.fileName) == files.end();
     });
-    return s + (files.size() == 1 ? " is" : " are") + (allMissing ? " missing." : " missing or bad.");
+    return machine::listText(files) + (files.size() == 1 ? " is" : " are") + (allMissing ? " missing." : " missing or bad.");
 }
 
 // "25", "0.01": the seconds of a bound as the log line writes them.

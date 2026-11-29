@@ -38,9 +38,7 @@ struct Runnable {
     std::vector<NeededBy> users;   // catalogue order
     std::vector<NeededBy> known;   // FullSet::users
 
-    // A model with at least one variant (or none) that runs.
-    bool model(const machine::ModelId&) const;
-    // The model in that variant; std::nullopt is the entry of a model
+    // The model in a variant; std::nullopt is the entry of a model
     // without variants (resolve a default variant before asking).
     bool model(const machine::ModelId&, const std::optional<machine::VariantId>&) const;
     bool peripheral(const machine::PeripheralId&, const std::optional<machine::VariantId>&) const;

@@ -159,7 +159,7 @@ TEST(lookup_all_or_nothing_runs_everything_or_nothing) {
     auto r = f.look();
     CHECK(r.ok());
     CHECK(r.runnable.users == f.set.users);   // every model, variant and peripheral
-    CHECK(r.runnable.model(kSeg) && r.runnable.model(kDot, VariantId{"V2"}));
+    CHECK(r.runnable.model(kSeg, std::nullopt) && r.runnable.model(kDot, VariantId{"V2"}));
     f.folder.remove("test-dot-font.txt");
     r = f.look();
     CHECK(!r.ok());
@@ -176,8 +176,8 @@ TEST(lookup_per_model_runs_the_models_with_their_files) {
     CHECK(r.ok());
     CHECK(r.set && r.set->bytes("test-seg.rom") == nullptr);   // a bad file is left out
     CHECK(r.set && r.set->bytes("test-dot-v1.rom") != nullptr);
-    CHECK(!r.runnable.model(kSeg));
-    CHECK(r.runnable.model(kDot) && r.runnable.model(kDot, VariantId{"V1"}) && r.runnable.model(kDot, VariantId{"V2"}));
+    CHECK(!r.runnable.model(kSeg, std::nullopt));
+    CHECK(r.runnable.model(kDot, VariantId{"V1"}) && r.runnable.model(kDot, VariantId{"V2"}));
     CHECK(r.runnable.models() == std::vector<ModelId>{kDot});
     CHECK(r.runnable.peripheral(kModule, VariantId{"4k"}) && r.runnable.peripheral(kPrinter, std::nullopt));
     CHECK_EQ(r.missing.files.size(), std::size_t{1});
@@ -192,7 +192,6 @@ TEST(lookup_per_model_a_variant_short_of_files) {
     f.folder.remove("test-dot-font.txt");
     auto r = f.look(RomPolicy::PerModel);
     CHECK(r.ok());
-    CHECK(r.runnable.model(kDot));   // V1 runs
     CHECK(r.runnable.model(kDot, VariantId{"V1"}));
     CHECK(!r.runnable.model(kDot, VariantId{"V2"}));
     CHECK(filesMissingFor(r.missing, kDot, VariantId{"V2"}) == std::vector<std::string>{"test-dot-font.txt"});
