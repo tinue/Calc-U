@@ -32,15 +32,24 @@ void Board1403::coldStart() {
     reset();
 }
 
-std::uint8_t Board1403::read(std::uint16_t a) {
+std::uint8_t Board1403::peek(std::uint16_t a, std::optional<std::uint8_t> bank) const {
     if (a >= 0x8000) return ram_[a & (ram_.size() - 1)];
-    if (a >= 0x4000) return banks_[bank_ & 0x03][a - 0x4000];
+    if (a >= 0x4000) return banks_[bank.value_or(bank_) & 0x03][a - 0x4000];
     switch (a & 0xFE00) {   // the gate array decodes A9-A15
     case 0x3000: return lcd_.read(static_cast<std::uint8_t>(a & 0xFF));
     case 0x3A00: return static_cast<std::uint8_t>(ext_ & 0x0F);
     case 0x3C00: return static_cast<std::uint8_t>(bank_ & 0x0F);   // b7 ACK: nothing on the 11-pin port
     case 0x3E00: return strobes_;
     default: return kOpenBus;
+    }
+}
+
+bool Board1403::writable(std::uint16_t a) {
+    if (a >= 0x8000) return true;
+    if (a < 0x2000 || a >= 0x4000) return false;   // the CPU's ROM, a ROM bank
+    switch (a & 0xFE00) {
+    case 0x3000: case 0x3A00: case 0x3C00: case 0x3E00: return true;
+    default: return false;
     }
 }
 

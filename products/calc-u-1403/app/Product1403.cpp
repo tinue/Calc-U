@@ -139,6 +139,8 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
         TraceRecords* r = first<TraceRecords>(m);
         return r ? std::make_unique<Recorder1403>(*r) : nullptr;
     };
+    // The preset format leaves pause:, step:, resume: undefined on the Sharp
+    // models; the harness's debugger commands need no steps.
     d.runControlSteps = [](const ModelId&) { return false; };
     return d;
 }

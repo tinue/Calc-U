@@ -1,0 +1,27 @@
+# Calc-U-1403 debug target
+
+The PC-1403H offers one debug target, `SC61860`
+(`core/Debug/Sc61860Debugging`), to the library's debugger: the harness's
+`break`, `watch`, `peek`, `poke`, `registers`, `set-register`, `pause`,
+`step`, `resume` and `profile` (`docs/formats/harness.md` §5.5).
+
+| Part | What it is |
+|---|---|
+| Registers | `A B I J X Y K L M N` (internal RAM 02, 03, 00, 01, 04-05, 06-07, 08-0B), `P Q R` (7 bits), `DP`, `PC` (16 bits), `C`, `Z` (1 bit); values before the next instruction, all writable |
+| Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md). Code space |
+| Bank window | 4000-7FFF, 4 banks: `bank=0` to `bank=3` are the banks of latch 08 to 0B |
+| Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
+| Qualifier `bank` | `08`, `09`, `0A`, `0B`: the bank latched at 3C00. A breakpoint with a bank holds only inside 4000-7FFF |
+| Offers | watches; no history, no decoding, no step over or out |
+
+- A `peek` has no effect; with `bank=` it reads that bank's 4000-7FFF and
+  leaves the latch alone. 0000-1FFF shows the mask ROM, as the code sees it
+  (a read through DP gives the high address byte instead).
+- A `poke` is the CPU's write: into 3C00 it switches the bank. The ROMs and
+  the addresses the board decodes to nothing refuse it.
+- A watch sees every read and write an instruction makes of internal RAM and
+  of memory (through DP, BA for DATA, the PC for MVMP and LDPC); fetching the
+  instruction is none. One hit per cell and kind per instruction; the
+  machine stops after the instruction.
+- A breakpoint stops before the instruction, also before the first one
+  after a key wakes the CPU from a halt.

@@ -89,16 +89,58 @@ std::uint8_t Sc61860::readMemory(std::uint16_t a) {
     return a < kRomSize ? static_cast<std::uint8_t>(a >> 8) : bus_.read(a);
 }
 
-void Sc61860::push(std::uint8_t v) {
-    r_ = (r_ - 1) & 0x7F;
-    ram_[r_] = v;
-}
+struct Sc61860::Direct {
+    Sc61860& cpu;
+    std::uint8_t& operator[](std::size_t a) { return cpu.ram_[a]; }
+    std::uint8_t load(std::uint16_t a) { return cpu.readMemory(a); }
+    void store(std::uint16_t a, std::uint8_t v) { cpu.bus_.write(a, v); }
+    // DATA, MVMP and LDPC: through the program's address path, so the mask ROM is readable.
+    std::uint8_t data(std::uint16_t a) { return a < kRomSize ? cpu.rom_[a] : cpu.bus_.read(a); }
+};
 
-std::uint8_t Sc61860::pop() {
-    const std::uint8_t v = ram_[r_];
-    r_ = (r_ + 1) & 0x7F;
-    return v;
-}
+// Internal RAM through a cell that reports its reads and writes. A cell
+// read twice within an instruction (a flag taken from a result) is reported
+// twice; the debugger keeps one hit of each kind per cell.
+struct Sc61860::Reported {
+    Sc61860& cpu;
+    Sc61860Accesses& to;
+
+    class Cell {
+    public:
+        Cell(Reported& r, std::size_t a) : r_(r), a_(a) {}
+        Cell(const Cell&) = default;
+        operator std::uint8_t() const {
+            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), false);
+            return r_.cpu.ram_[a_];
+        }
+        Cell& operator=(std::uint8_t v) {
+            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), true);
+            r_.cpu.ram_[a_] = v;
+            return *this;
+        }
+        Cell& operator=(const Cell& o) { return *this = static_cast<std::uint8_t>(o); }
+        Cell& operator&=(std::uint8_t v) { return *this = static_cast<std::uint8_t>(static_cast<std::uint8_t>(*this) & v); }
+        Cell& operator|=(std::uint8_t v) { return *this = static_cast<std::uint8_t>(static_cast<std::uint8_t>(*this) | v); }
+
+    private:
+        Reported& r_;
+        std::size_t a_;
+    };
+
+    Cell operator[](std::size_t a) { return Cell(*this, a); }
+    std::uint8_t load(std::uint16_t a) {
+        to.access(Sc61860Accesses::Space::Memory, a, false);
+        return cpu.readMemory(a);
+    }
+    void store(std::uint16_t a, std::uint8_t v) {
+        to.access(Sc61860Accesses::Space::Memory, a, true);
+        cpu.bus_.write(a, v);
+    }
+    std::uint8_t data(std::uint16_t a) {
+        to.access(Sc61860Accesses::Space::Memory, a, false);
+        return a < kRomSize ? cpu.rom_[a] : cpu.bus_.read(a);
+    }
+};
 
 void Sc61860::tick(int cycles) {
     cycles_ += static_cast<std::uint64_t>(cycles);
@@ -127,29 +169,53 @@ void Sc61860::control(std::uint8_t v) {
     bus_.outC(v);
 }
 
+bool Sc61860::wake() {
+    if (!halted_ || !(bus_.keyHeld() || (bus_.testInputs() & 0x08))) return false;
+    halted_ = false;
+    return true;
+}
+
 int Sc61860::step() {
     if (off_) return 0;
-    if (halted_) {
-        if (bus_.keyHeld() || (bus_.testInputs() & 0x08)) {
-            halted_ = false;
-        } else {
-            const int n = static_cast<int>(period2_ - count2_);   // to the next 2 ms
-            tick(n);
-            return n;
-        }
+    if (halted_ && !wake()) {
+        const int n = static_cast<int>(period2_ - count2_);   // to the next 2 ms
+        tick(n);
+        return n;
     }
     const std::uint8_t op = fetch();
     unsigned repeats = 0;
-    const bool taken = execute(op, repeats);
+    bool taken;
+    if (accesses_) {
+        Reported m{*this, *accesses_};
+        taken = execute(op, repeats, m);
+    } else {
+        Direct m{*this};
+        taken = execute(op, repeats, m);
+    }
+    ++retired_;
     const OpcodeInfo& t = kOpcodes[op];
     const int n = (taken ? t.cyclesTaken : t.cycles) + static_cast<int>(t.perRepeat * repeats);
     tick(n);
     return n;
 }
 
-bool Sc61860::execute(std::uint8_t op, unsigned& d) {
-    auto& m = ram_;
+template <class Ram>
+bool Sc61860::execute(std::uint8_t op, unsigned& d, Ram& m) {
     auto setZ = [&](std::uint8_t v) { z_ = v == 0; };
+    auto push = [&](std::uint8_t v) {
+        r_ = (r_ - 1) & 0x7F;
+        m[r_] = v;
+    };
+    auto pop = [&]() -> std::uint8_t {
+        const std::uint8_t v = m[r_];
+        r_ = (r_ + 1) & 0x7F;
+        return v;
+    };
+    auto exchange = [&](std::size_t a, std::size_t b) {
+        const std::uint8_t t = m[a];
+        m[a] = m[b];
+        m[b] = t;
+    };
     auto inc = [&](std::uint8_t reg) {
         const std::uint8_t v = static_cast<std::uint8_t>(m[reg] + 1);
         m[reg] = v;
@@ -173,16 +239,16 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
         m[hi] = static_cast<std::uint8_t>(v >> 8);
         dp_ = v;
         q_ = hi;
-        if (t == Through::Load) m[kA] = readMemory(dp_);
-        if (t == Through::Store) bus_.write(dp_, m[kA]);
+        if (t == Through::Load) m[kA] = m.load(dp_);
+        if (t == Through::Store) m.store(dp_, m[kA]);
     };
-    auto add = [&](std::uint8_t& dst, std::uint8_t v, bool withCarry) {
+    auto add = [&](auto&& dst, std::uint8_t v, bool withCarry) {
         const int s = dst + v + (withCarry && c_ ? 1 : 0);
         c_ = s > 0xFF;
         dst = static_cast<std::uint8_t>(s);
         setZ(dst);
     };
-    auto sub = [&](std::uint8_t& dst, std::uint8_t v, bool withCarry) {
+    auto sub = [&](auto&& dst, std::uint8_t v, bool withCarry) {
         const int s = dst - v - (withCarry && c_ ? 1 : 0);
         c_ = s < 0;
         dst = static_cast<std::uint8_t>(s);
@@ -212,10 +278,10 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     // (DP) & n, | n or the test, with the old (DP) kept at (R-1).
     auto dpLogic = [&](int kind) {
         const std::uint8_t n = fetch();
-        std::uint8_t v = readMemory(dp_);
+        std::uint8_t v = m.load(dp_);
         m[(r_ - 1) & 0x7F] = v;
-        if (kind == 0) bus_.write(dp_, v = static_cast<std::uint8_t>(v & n));
-        else if (kind == 1) bus_.write(dp_, v = static_cast<std::uint8_t>(v | n));
+        if (kind == 0) m.store(dp_, v = static_cast<std::uint8_t>(v & n));
+        else if (kind == 1) m.store(dp_, v = static_cast<std::uint8_t>(v | n));
         else v = static_cast<std::uint8_t>(v & n);
         setZ(v);
     };
@@ -251,7 +317,7 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     case 0x09: case 0x0B: {   // EXW, EXB
         d = m[op == 0x09 ? kI : kJ];
         for (unsigned i = 0; i <= d; ++i) {
-            std::swap(m[p_], m[q_]);
+            exchange(p_, q_);
             p_ = (p_ + 1) & 0x7F;
             q_ = (q_ + 1) & 0x7F;
         }
@@ -310,7 +376,7 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     case 0x18: case 0x1A: {   // MVWD, MVBD: (DP)... into (P)...
         d = m[op == 0x18 ? kI : kJ];
         for (unsigned i = 0; i <= d; ++i) {
-            m[p_] = readMemory(dp_);
+            m[p_] = m.load(dp_);
             p_ = (p_ + 1) & 0x7F;
             if (i != d) dp_ = static_cast<std::uint16_t>(dp_ + 1);
         }
@@ -320,8 +386,8 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
         d = m[op == 0x19 ? kI : kJ];
         for (unsigned i = 0; i <= d; ++i) {
             const std::uint8_t t = m[p_];
-            m[p_] = readMemory(dp_);
-            bus_.write(dp_, t);
+            m[p_] = m.load(dp_);
+            m.store(dp_, t);
             p_ = (p_ + 1) & 0x7F;
             if (i != d) dp_ = static_cast<std::uint16_t>(dp_ + 1);
         }
@@ -360,7 +426,7 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     case 0x1F: {   // FILD
         d = m[kI];
         for (unsigned i = 0; i <= d; ++i) {
-            bus_.write(dp_, m[kA]);
+            m.store(dp_, m[kA]);
             if (i != d) dp_ = static_cast<std::uint16_t>(dp_ + 1);
         }
         return false;
@@ -405,7 +471,7 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
         d = m[kI];
         for (unsigned i = 0; i <= d; ++i) {
             const std::uint16_t a = static_cast<std::uint16_t>((m[kB] << 8) | m[kA]);
-            m[p_] = a < kRomSize ? rom_[a] : bus_.read(a);
+            m[p_] = m.data(a);
             p_ = (p_ + 1) & 0x7F;
             if (i != d) {
                 const std::uint16_t next = static_cast<std::uint16_t>(a + 1);
@@ -456,12 +522,12 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     }
     case 0x50: p_ = (p_ + 1) & 0x7F; return false;   // INCP
     case 0x51: p_ = (p_ - 1) & 0x7F; return false;   // DECP
-    case 0x52: bus_.write(dp_, m[kA]); return false;   // STD
-    case 0x53: bus_.write(dp_, m[p_]); return false;   // MVDM
-    case 0x54: m[p_] = pc_ < kRomSize ? rom_[pc_] : bus_.read(pc_); return false;   // MVMP: (PC+1), not skipped
-    case 0x55: m[p_] = readMemory(dp_); return false;   // MVMD
-    case 0x56: m[kA] = pc_ < kRomSize ? rom_[pc_] : bus_.read(pc_); return false;   // LDPC: (PC+1), not skipped
-    case 0x57: m[kA] = readMemory(dp_); return false;   // LDD
+    case 0x52: m.store(dp_, m[kA]); return false;   // STD
+    case 0x53: m.store(dp_, m[p_]); return false;   // MVDM
+    case 0x54: m[p_] = m.data(pc_); return false;   // MVMP: (PC+1), not skipped
+    case 0x55: m[p_] = m.load(dp_); return false;   // MVMD
+    case 0x56: m[kA] = m.data(pc_); return false;   // LDPC: (PC+1), not skipped
+    case 0x57: m[kA] = m.load(dp_); return false;   // LDD
     case 0x58: m[kA] = static_cast<std::uint8_t>((m[kA] << 4) | (m[kA] >> 4)); return false;   // SWP
     case 0x59: m[kA] = m[p_]; return false;   // LDM
     case 0x5A: {   // SL
@@ -558,10 +624,10 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d) {
     case 0xD4: dpLogic(0); return false;   // ANID
     case 0xD5: dpLogic(1); return false;   // ORID
     case 0xD6: dpLogic(2); return false;   // TSID
-    case 0xD7: compare(readMemory(dp_), fetch()); return false;   // CPID
+    case 0xD7: compare(m.load(dp_), fetch()); return false;   // CPID
     case 0xD8: m[r_] = 0; return false;   // LEAVE
-    case 0xDA: std::swap(m[kA], m[kB]); return false;   // EXAB
-    case 0xDB: std::swap(m[kA], m[p_]); return false;   // EXAM
+    case 0xDA: exchange(kA, kB); return false;   // EXAB
+    case 0xDB: exchange(kA, p_); return false;   // EXAM
     case 0xDD: q_ = kIB; bus_.outB(m[kIB]); return false;   // OUTB
     case 0xDF: q_ = kControl; control(m[kControl]); return false;   // OUTC
     default:
