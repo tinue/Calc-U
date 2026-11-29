@@ -34,6 +34,15 @@ std::string amountText(std::uint64_t n, machine::ContentUnit u) { return std::to
 
 const machine::ModelId* modelOf(const NeededBy& n) { return std::get_if<machine::ModelId>(&n.who); }
 
+// The models among `users`, in catalogue order, each once.
+std::vector<machine::ModelId> modelsOf(const std::vector<NeededBy>& users) {
+    std::vector<machine::ModelId> out;
+    for (const NeededBy& n : users)
+        if (const machine::ModelId* id = modelOf(n); id && std::find(out.begin(), out.end(), *id) == out.end())
+            out.push_back(*id);
+    return out;
+}
+
 // The users of `full` whose files are all good; the models among the others
 // with the files they lack.
 void whoRuns(const FullSet& full, const std::vector<FileProblem>& problems, LookupResult& result) {
@@ -44,7 +53,7 @@ void whoRuns(const FullSet& full, const std::vector<FileProblem>& problems, Look
         if (lacks.empty()) result.runnable.users.push_back(who);
         else if (modelOf(who)) result.missing.cannotRun.push_back({who, std::move(lacks)});
     }
-    result.missing.runs = result.runnable.models();
+    result.missing.runs = modelsOf(result.runnable.users);
 }
 
 } // namespace
@@ -59,14 +68,6 @@ bool Runnable::peripheral(const machine::PeripheralId& p, const std::optional<ma
     const NeededBy who{p, v};
     return std::find(users.begin(), users.end(), who) != users.end() ||
            std::find(known.begin(), known.end(), who) == known.end();
-}
-
-std::vector<machine::ModelId> Runnable::models() const {
-    std::vector<machine::ModelId> out;
-    for (const NeededBy& n : users)
-        if (const machine::ModelId* id = modelOf(n); id && std::find(out.begin(), out.end(), *id) == out.end())
-            out.push_back(*id);
-    return out;
 }
 
 LookupResult lookUp(const FullSet& full, const Bundle& bundle, const ProductRomReader* reader, RomPolicy policy) {
