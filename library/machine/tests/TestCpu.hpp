@@ -35,7 +35,9 @@
 // write-only, 8-15 a device whose reading would disturb it, so unreadable)
 // and `io-written`. An instruction in the window reports its bank (bankAt,
 // the event). Qualifier field `bank` (0..3), decoding, a
-// history of 8, watches, step over and out (callDepth: 0x10000 - sp).
+// history of 8, watches (each hit with its value, the instruction's address
+// and bank), step over and out (callDepth: 0x10000 - sp); cycles(), 3 per
+// instruction.
 // Layout: the program at 0x00, its data at 0x30, the inner target's program
 // at 0x50 (its stack below 0x70), the main stack below 0x80.
 
@@ -58,6 +60,7 @@ inline constexpr std::uint8_t kNop = 0x00, kLdA = 0x01, kLdMem = 0x02, kSt = 0x0
 inline constexpr std::uint64_t kDataAt = 0x30, kInnerAt = 0x50, kInnerStack = 0x70, kMainStack = 0x80;
 inline constexpr std::uint64_t kBankFirst = 0x80, kBankCount = 0x40, kRomFirst = 0xf0;
 inline constexpr std::uint32_t kProgramStep = 1;   // the mark of a `nop`
+inline constexpr std::uint64_t kCyclesPerInstruction = 3;   // cycles(): every instruction takes as long
 inline constexpr std::size_t kMemory = 0, kIo = 1, kIoWritten = 2;   // space indexes
 inline constexpr std::size_t kA = 0, kX = 1, kPc = 2, kSp = 3, kZ = 4;   // register indexes
 } // namespace cpu

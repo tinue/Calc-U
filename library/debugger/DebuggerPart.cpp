@@ -137,7 +137,7 @@ std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& spac
 
 DebuggerPart::DebuggerPart(DebuggerSetup s)
     : setup_(std::move(s)), trace_(std::exchange(setup_.trace, {})),
-      control_(setup_.rules ? *setup_.rules : ownRules_, trace_) {}
+      control_(setup_.rules ? *setup_.rules : ownRules_, trace_, watchLog_) {}
 
 DebuggerPart::~DebuggerPart() = default;
 
@@ -284,10 +284,12 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (!address || !count) return Refused{"A watch needs an address and a count."};
         const std::string access = sessions::textArg(a, "access");
         if (access != "read" && access != "write" && access != "both") return Refused{"A watch is read, write or both."};
+        const std::string mode = sessions::textArg(a, "mode");
+        if (!mode.empty() && mode != "stop" && mode != "log") return Refused{"A watch's mode is stop or log."};
         std::string setter = sessions::textArg(a, "setter");
         if (setter.empty()) setter = kHarnessSetter;
         machine::WatchRange range{*sp, *address, *count, access != "write", access != "read"};
-        auto r = rc.table().addWatch(setter, *d, info.name, range);
+        auto r = rc.table().addWatch(setter, *d, info.name, range, {}, mode == "log" ? WatchMode::Log : WatchMode::Stop);
         if (auto* e = std::get_if<std::string>(&r)) return Refused{*e};
         rc.table().apply(*d);
         return Done{sessions::valuePayload("watch", Value::object({{"id", std::get<BreakpointId>(r)}}))};
@@ -358,6 +360,15 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         const std::string file = sessions::textArg(a, "file");
         if (!button && file.empty()) return Refused{"trace takes a file name, or off."};
         if (auto why = trace_.start(c, file, button, false)) return Refused{*why};
+        return Done{};
+    });
+    s.command(kWatchLogCommand, [this](const Value& a, SessionContext& c) -> CommandOutcome {
+        if (!c.machine()) return Refused{sessions::kNoMachine};
+        if (sessions::flagArg(a, "off")) {
+            watchLog_.end(c, WatchLog::Ending::Off);
+            return Done{};
+        }
+        if (auto why = watchLog_.start(c, sessions::textArg(a, "file"))) return Refused{*why};
         return Done{};
     });
     s.command(kProfileCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
@@ -530,7 +541,8 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
                     out.push_back(Value::object({{"id", w.id}, {"setter", w.setter}, {"target", w.target.value},
                                                  {"space", static_cast<std::int64_t>(w.range.space)},
                                                  {"address", u64(w.range.first)}, {"count", u64(w.range.count)},
-                                                 {"access", w.range.read && w.range.write ? "both" : w.range.read ? "read" : "write"}}));
+                                                 {"access", w.range.read && w.range.write ? "both" : w.range.read ? "read" : "write"},
+                                                 {"mode", w.mode == WatchMode::Log ? "log" : "stop"}}));
             } else {
                 for (const auto& b : rc.table().breakpoints(only)) {
                     Value::Array q;

@@ -345,6 +345,7 @@ setter `harness`. A machine without a debug target refuses every one with
 | `pause-on-start <level>\|off` | — | — |
 | `pause-at-start` | — | — |
 | `trace <file>\|off` | — | — |
+| `watch-log <file>\|off` | — | — |
 | `targets` | one block per target (below) | `{targets: [..]}` |
 | `registers [<target>]` | `<name> = <value>` per register | `{<name>: "<value>", …}` |
 | `set-register <target> <register> <value>` | — | — |
@@ -354,9 +355,9 @@ setter `harness`. A machine without a debug target refuses every one with
 | `break <target> <address> [<field>=<value>…]` | `breakpoint <id>` | `{id}` |
 | `break off [<target> <address>]` | — | — |
 | `break list` | `<id> <setter> <target> <address>` per breakpoint | `{entries: [..]}` |
-| `watch <target> <space> <address> <count> read\|write\|both` | `watch <id>` | `{id}` |
+| `watch <target> <space> <address> <count> read\|write\|both [log]` | `watch <id>` | `{id}` |
 | `watch off` | — | — |
-| `watch list` | `<id> <setter> <target> space <space index> <address>+<count> <access>` per watch | `{entries: [..]}` |
+| `watch list` | `<id> <setter> <target> space <space index> <address>+<count> <access> stop\|log` per watch | `{entries: [..]}` |
 | `history [<target>] [<count>]` | `<address>[ <<symbol>>][  <text>]  <register>=<value> …` per instruction | the `history` reply |
 | `disassemble <target> <address> [<count>]` | `<address>[ <<symbol>>]  <text>` per instruction | the `disassemble` reply |
 | `profile on`, `profile off` | — | — |
@@ -404,6 +405,12 @@ setter `harness`. A machine without a debug target refuses every one with
   until it comes, at most one hour; then `refused: The machine did not
   pause.` A `wait` ends where the machine pauses, or at once on a paused
   machine.
+- **Log watches.** `watch … log` sets a watch of mode `log`: it never
+  pauses, each hit is a line of the watch log ([watch-log.md](watch-log.md)).
+  `watch-log <file>` writes that log into the output folder of the run
+  (attached, the app's trace folder), as `trace` its file; `watch-log off`
+  ends it, and so does a new machine (`model`, a preset). Without a
+  running watch log, the hits of a log watch are lost.
 - `break off` and `watch off` take away the harness's own only; `break
   off <target> <address>` those at that address.
 - `peek … file=<file>`: the cells as bytes into the file, one byte per

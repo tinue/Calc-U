@@ -110,11 +110,11 @@ struct Sc61860::Reported {
         Cell(Reported& r, std::size_t a) : r_(r), a_(a) {}
         Cell(const Cell&) = default;
         operator std::uint8_t() const {
-            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), false);
+            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), false, r_.cpu.ram_[a_]);
             return r_.cpu.ram_[a_];
         }
         Cell& operator=(std::uint8_t v) {
-            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), true);
+            r_.to.access(Sc61860Accesses::Space::Iram, static_cast<std::uint16_t>(a_), true, v);
             r_.cpu.ram_[a_] = v;
             return *this;
         }
@@ -129,16 +129,18 @@ struct Sc61860::Reported {
 
     Cell operator[](std::size_t a) { return Cell(*this, a); }
     std::uint8_t load(std::uint16_t a) {
-        to.access(Sc61860Accesses::Space::Memory, a, false);
-        return cpu.readMemory(a);
+        const std::uint8_t v = cpu.readMemory(a);
+        to.access(Sc61860Accesses::Space::Memory, a, false, v);
+        return v;
     }
     void store(std::uint16_t a, std::uint8_t v) {
-        to.access(Sc61860Accesses::Space::Memory, a, true);
+        to.access(Sc61860Accesses::Space::Memory, a, true, v);
         cpu.bus_.write(a, v);
     }
     std::uint8_t data(std::uint16_t a) {
-        to.access(Sc61860Accesses::Space::Memory, a, false);
-        return a < kRomSize ? cpu.rom_[a] : cpu.bus_.read(a);
+        const std::uint8_t v = a < kRomSize ? cpu.rom_[a] : cpu.bus_.read(a);
+        to.access(Sc61860Accesses::Space::Memory, a, false, v);
+        return v;
     }
 };
 

@@ -96,6 +96,7 @@ public:
     bool ofOperation() const { return ofOperation_; }
     const std::string& name() const { return name_; }
     std::uint64_t limitBytes() const;
+    const TraceSetup& setup() const { return setup_; }
 
 private:
     void publish();

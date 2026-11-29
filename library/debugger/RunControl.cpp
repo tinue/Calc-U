@@ -9,7 +9,8 @@ namespace calcu::debugger {
 
 using machine::Ticks;
 
-RunControl::RunControl(LevelRules& rules, TraceSession& trace) : rules_(rules), trace_(trace) {}
+RunControl::RunControl(LevelRules& rules, TraceSession& trace, WatchLog& watchLog)
+    : rules_(rules), trace_(trace), watchLog_(watchLog) {}
 
 machine::Debugging* RunControl::debugging() const {
     machine::Machine* m = ctx_ ? ctx_->machine() : nullptr;
@@ -74,6 +75,7 @@ void RunControl::sync() {
     finishCalls();
     table_.rebind(debugging());   // by target name, the rest dropped
     trace_.end(*ctx_, TraceSession::Ending::NewMachine);
+    watchLog_.end(*ctx_, WatchLog::Ending::NewMachine);
     if (ctx_->machine() && pauseAtStart_) {
         pauseAtStart_ = false;
         enterPaused(kCpu, RunState::Reason::Entry);
@@ -227,23 +229,30 @@ void RunControl::onStop(const machine::DebugStop& stop, machine::Debugging& d) {
         enterPaused(kCpu, RunState::Reason::Breakpoint, std::move(hits));
         return;
     }
-    case machine::DebugStop::Watch: {   // the lowest address hit is named
+    case machine::DebugStop::Watch: {
+        const machine::DebugTarget& t = d.target(stop.target);
+        auto counts = [&](const Watch& w, WatchMode mode) { return w.mode == mode && (!w.test || w.test(t)); };
+        // A hit of a log watch is a line of the watch log, in the order of
+        // the accesses, once however many log watches it hit; the run goes on.
+        for (const auto& h : stop.hits) {
+            const auto ws = table_.hitBy(name, h);
+            if (std::any_of(ws.begin(), ws.end(), [&](const Watch* w) { return counts(*w, WatchMode::Log); }))
+                watchLog_.hit(*ctx_, d, stop.target, h);
+        }
+        // Of the stop watches, the lowest address hit is named.
         std::vector<machine::WatchHit> sorted = stop.hits;
         std::stable_sort(sorted.begin(), sorted.end(),
                          [](const machine::WatchHit& a, const machine::WatchHit& b) { return a.address < b.address; });
-        const machine::DebugTarget& t = d.target(stop.target);
         for (const auto& h : sorted) {
             std::vector<RunState::Hit> hits;
-            for (const Watch* w : table_.hitBy(name, h)) {
-                if (w->test && !w->test(t)) continue;
-                hits.push_back(RunState::Hit{w->id, w->setter});
-            }
+            for (const Watch* w : table_.hitBy(name, h))
+                if (counts(*w, WatchMode::Stop)) hits.push_back(RunState::Hit{w->id, w->setter});
             if (!hits.empty()) {
                 enterPaused(kCpu, RunState::Reason::Watch, std::move(hits));
                 return;
             }
         }
-        land();   // no watch of a matching kind: what the observer said
+        land();   // no stop watch of a matching kind: what the observer said; the advance goes on
         return;
     }
     case machine::DebugStop::Observer: land(); return;

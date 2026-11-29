@@ -90,11 +90,32 @@ TEST(break_watch_on_off_list_own_only) {
     const auto dap = host.ask(calcu::sessions::Request{calcu::sessions::RequestName{"breakpoints"}, {}});
     CHECK(dap.result->toValue().find("entries")->elements()->size() == 1);   // the debugger's stays
     CHECK_EQ(run.line("watch test-cpu memory 0x30 1 write"), std::string("done 1\nwatch 4\n"));
-    CHECK(has(run.line("watch list"), "4 harness test-cpu space 0 0x0030+1 write"));
+    CHECK(has(run.line("watch list"), "4 harness test-cpu space 0 0x0030+1 write stop"));
     CHECK(has(run.line("watch test-cpu memory 0xff 2 both"), "refused: The range runs past the end of the space memory."));
     CHECK(has(run.line("watch test-cpu memory 0x30 1 sideways"), "refused: A watch is read, write or both."));
     CHECK(done(run.line("watch off")));
     CHECK_EQ(run.line("watch list"), std::string("done\n"));
+}
+
+// `watch … log` never pauses; its hits go into the watch log in the run's folder.
+TEST(watch_log_word_and_watch_log_file) {
+    TestRun run;
+    CHECK(done(run.line("watch-log w.log")));
+    CHECK_EQ(run.line("watch test-cpu memory 0x30 1 write log"), std::string("done 1\nwatch 1\n"));
+    CHECK(has(run.line("watch list"), "1 harness test-cpu space 0 0x0030+1 write log"));
+    CHECK(has(run.line("watch test-cpu memory 0x30 1 write often"), "refused: "));
+    CHECK(!has(run.line("wait 10ms"), "run state: paused"));
+    CHECK(has(run.line("state run-state"), "\"paused\":false"));
+    CHECK(done(run.line("watch-log off")));
+    const auto path = std::filesystem::path(run.server->host().setup().traceFolder()) / "w.log";
+    std::ifstream in(path);
+    std::string header, line;
+    std::getline(in, header);
+    std::getline(in, line);
+    CHECK_EQ(header, std::string("calcu-watch-log 1"));
+    CHECK(has(line, " 0x03 - test-cpu memory 0x30 w 0x05"));
+    CHECK(has(run.line("watch-log a/b.log"), "refused: watch-log takes a file name without a folder, or off."));
+    CHECK(has(run.line("watch-log"), "refused: "));
 }
 
 TEST(history_disassemble_with_text) {

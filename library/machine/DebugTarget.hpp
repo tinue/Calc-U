@@ -116,6 +116,8 @@ public:
     }
     virtual std::uint64_t callDepth() const { return 0; }   // grows with a call; stepOverOut only
     virtual std::uint64_t retired() const = 0;              // instructions carried out
+    // The target's clock count (its processor's cycles); none where it keeps none.
+    virtual std::optional<std::uint64_t> cycles() const { return std::nullopt; }
     virtual void setBreakpoints(std::vector<std::uint64_t> addresses) = 0;   // checked only while Checks say so
     virtual bool setWatches(std::vector<WatchRange>) { return false; }       // false: no watches
     // The bank switched in at that address now; none outside a bank window
@@ -158,6 +160,10 @@ struct WatchHit {
     std::size_t space = 0;
     std::uint64_t address = 0;
     bool write = false;
+    std::optional<std::uint64_t> value;   // the value read or written; none where the target does not say
+    std::uint64_t pc = 0;                 // the address of the instruction that made the access
+    // The bank of that instruction, as InstructionEvent::bank.
+    std::optional<std::uint32_t> bank;
 };
 
 struct DebugStop {

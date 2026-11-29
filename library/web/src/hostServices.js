@@ -6,7 +6,8 @@
 //                    them to /uploads and gives the session the paths);
 //                    nothing picked: not given, "cancelled"
 //   keep-file        {name, bytes, mediaType, kind?}: a download;
-//                    kind "trace" for an ended trace
+//                    kind "trace" for an ended trace, "watch-log" for
+//                    an ended watch log
 //   open-url         {url}: a new tab
 //   clipboard-text   {text}: copied; without text: the clipboard's text, {text}
 //   clipboard-image  {bytes}: PNG bytes copied;

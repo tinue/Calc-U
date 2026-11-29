@@ -64,6 +64,7 @@ public:
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     std::uint64_t retired() const override;
+    std::optional<std::uint64_t> cycles() const override;   // the CPU's, the machine's ticks
     void setBreakpoints(std::vector<std::uint64_t> addresses) override;
     bool setWatches(std::vector<calcu::machine::WatchRange>) override;
     // The latch value 08-0B inside 4000-7FFF of memory.
@@ -80,7 +81,7 @@ public:
     bool stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank);
 
 private:
-    void access(Space, std::uint16_t address, bool write) override;
+    void access(Space, std::uint16_t address, bool write, std::uint8_t value) override;
     void arm();
     // The bank switched in, as its latch value 08-0B.
     std::uint8_t latchNow() const;
