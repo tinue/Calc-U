@@ -115,7 +115,7 @@ Everything that isn't drawing: `docs/developer/App-Layer.md`.
 | Qt (`frontends/qt6/app/`) | Swift counterpart |
 |---|---|
 | `main.cpp` | `Calc-U-59App.swift` |
-| `MainWindow` | `CalculatorView` (layout, menus, presets, drag and drop: every file to the library's `open` through the library's `library/qt6/FileOpening` (`calcu::qt6::openFile(window, …)`, which raises the window but for the start, `dragEnter`, `dragMove`, `drop` (accepted, opened after the drop), `startFile`, the macOS `FileOpenFilter` in `main.cpp`); Arm Fresh Card's replace question through `calcu::qt6::sendAsking`) |
+| `MainWindow` | `CalculatorView` (layout, menus, presets, drag and drop: every file to the library's `open` through the library's `library/qt6/FileOpening` (`calcu::qt6::openFile(window, …)`, which raises the window but for the start, `dragEnter`, `dragMove`, `drop` (accepted, opened after the drop), `startFile`, the macOS `FileOpenFilter` of the library's `qt6/DesktopApp`, which `main.cpp` makes first); Arm Fresh Card's replace question through `calcu::qt6::sendAsking`) |
 | `EmulatorController` | `EmulatorViewModel` |
 | `CalculatorPanel` (the faceplate, the shell's control bar and "ROMs missing") | `CalculatorView` calculator column |
 | the shell's control bar (`calcu::qt6::Shell::controlBar()`), `CardControls` (its labels shown by the bar's `BarLabels`); `CalculatorPanel::fitBar` (the text scale `ChromeStyle::fontScale` of app/'s `TIChrome`; the width and the labels by `Shell::fitBar`, the library's `barFit` through `ShellControlBar::fitBelow`) | `CalculatorView` bar (`TIBarFit`) and card buttons |
@@ -182,7 +182,7 @@ The version is read from the Xcode project's `MARKETING_VERSION`.
   icon is `resources/macos/Assets.car` + `AppIcon.icns` (`tools/gen_qt_icons.sh`).
   The macOS host
   settings (App Nap, window restoration, press-and-hold) are the library's
-  `qt6/MacHost`, applied in `main.cpp`.
+  `qt6/MacHost`, applied by the library's `qt6/DesktopApp` that `main.cpp` makes first.
 - **Linux** x86_64 / aarch64 (CI): `cmake --install build/release --prefix
   AppDir/usr`, then linuxdeploy + Qt plugin → AppImage (the desktop file,
   icon and MIME type from `AppDir/usr/share`), with the
