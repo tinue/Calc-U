@@ -19,10 +19,10 @@
 // that the real-time clocks get the host's time at a build and at the end of
 // every operation.
 //
-// A model or variant that cannot run with the ROM set
-// (MachineControl::runnable) is never built: `start` takes the startup model
-// among those that can run (settings::startupModel), `model` and `variant`
-// refuse it naming the files it lacks.
+// A model or variant that cannot run (MachineControl::runnable: the ROM set,
+// the host) is never built: `start` takes the startup model among those
+// that can run (settings::startupModel), `model` and `variant` refuse it
+// naming the files it lacks, or that the app has no faceplate for it.
 //
 // Commands (library names, no prefix): `start {model?, preset?}`,
 // `model {name}`, `variant {name}`, `attach {place, peripheral, variant?}`,

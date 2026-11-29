@@ -159,6 +159,7 @@ parts::LibraryPartsSetup TestProduct::partsSetup(settings::SettingsFile& file, c
     s.settings = &file;
     s.paths = &paths;
     s.roms = lookUp();
+    s.hostDraws = hostDraws;
     s.hosting = sessions::Hosting::VirtualTime;
     s.typing = typing_.get();
     s.presetRules = presetRules_.get();

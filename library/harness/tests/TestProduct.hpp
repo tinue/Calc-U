@@ -76,6 +76,8 @@ public:
     // The product's ROM policy; RomPolicy::PerModel for the tests of a
     // start with some files missing.
     roms::RomPolicy policy = roms::RomPolicy::AllOrNothing;
+    // The models the host draws (LibraryPartsSetup::hostDraws); null: every model.
+    startup::MachineControl::HostDraws hostDraws;
 
     // For the tests: the bundle folder (a file can be removed), the
     // model to start with under the default settings (the fallback model of

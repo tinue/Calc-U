@@ -38,10 +38,21 @@ std::vector<machine::PeripheralId> printersOf(const std::vector<paper::PrinterPa
     return out;
 }
 
+// The control state lists what the machine control can run.
+control::Runnable runnableOf(const startup::MachineControl& c) {
+    control::Runnable r;
+    r.model = [&c](const machine::ModelId& m) { return c.runnable(m); };
+    r.variant = [&c](const machine::ModelId& m, const std::optional<machine::VariantId>& v) { return c.runnable(m, v); };
+    r.peripheral = [&c](const machine::PeripheralId& p, const std::optional<machine::VariantId>& v) {
+        return c.runnable(p, v);
+    };
+    return r;
+}
+
 } // namespace
 
 LibraryParts::LibraryParts(LibraryPartsSetup s)
-    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms) {
+    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms, setup_.hostDraws) {
     const machine::Catalogue& catalogue = setup_.machines->catalogue();
     const settings::Paths& places = *setup_.paths;
     typing_ = std::make_unique<typing::TypingPart>(*setup_.typing, setup_.hosting);
@@ -78,7 +89,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     open.settings = setup_.settings;
     open_ = std::make_unique<opening::OpenPart>(std::move(open));
     control_ = std::make_unique<control::ControlPart>(
-        control::ControlSetup{&catalogue, printersOf(setup_.papers), setup_.controlRules});
+        control::ControlSetup{&catalogue, printersOf(setup_.papers), setup_.controlRules, runnableOf(machineControl_)});
 }
 
 LibraryParts::~LibraryParts() = default;

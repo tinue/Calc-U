@@ -224,6 +224,24 @@ TEST(partial_rom_set_per_model_starts_what_runs_and_warns) {
           s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg cannot run
     CHECK(appLog.find("app-log warn: ROM files missing or bad: test-seg.rom") != std::string::npos);
     CHECK(s->line("model test-seg").text == "refused: The test-seg cannot run: test-seg.rom is missing.\n");
+    // The model list holds only what runs.
+    CHECK(s->line("state control-state").text.find("{\"models\":[{\"id\":\"test-dot\",\"available\":true}],") !=
+          std::string::npos);
+    s->finish();
+}
+
+TEST(host_that_does_not_draw_a_model_leaves_it_out) {
+    TestProduct p;
+    p.hostDraws = [](const calcu::machine::ModelId& m) { return m != mt::kSeg; };
+    std::string error;
+    auto s = Server::start(p, {}, &error);
+    CHECK(s != nullptr);
+    if (!s) return;
+    CHECK(s->host().session().context().machine() &&
+          s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg has no faceplate
+    CHECK(s->line("state control-state").text.find("{\"models\":[{\"id\":\"test-dot\",\"available\":true}],") !=
+          std::string::npos);
+    CHECK(s->line("model test-seg").text == "refused: The test-seg has no faceplate in this app.\n");
     s->finish();
 }
 

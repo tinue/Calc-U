@@ -209,8 +209,9 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
             if (const auto* m = machine::modelNamed(cat, named)) {
                 if (const auto why = setup_.control.cannotRun(m->model)) {
                     notice = *why + " The startup model, the " + model.value + ", starts.";
+                    const auto files = setup_.control.missingFiles(m->model);
                     c.appLog().warn("The start names the " + m->model.value + ", which cannot run (" +
-                                    listText(setup_.control.missingFiles(m->model)) + "); the startup model, the " +
+                                    (files.empty() ? *why : listText(files)) + "); the startup model, the " +
                                     model.value + ", is used.");
                 } else {
                     model = m->model;
@@ -227,8 +228,8 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
             // Some models run: the start goes on, and says what cannot.
             std::vector<std::string> files, cannot;
             for (const auto& f : setup_.romsMissing->files) files.push_back(f.fileName);
-            for (const auto& d : cat.models())
-                if (!setup_.control.runnable(d.model)) cannot.push_back(d.model.value);
+            for (const auto& d : cat.models())   // what the files keep from running
+                if (setup_.control.hostDraws(d.model) && !setup_.control.runnable(d.model)) cannot.push_back(d.model.value);
             c.appLog().warn("ROM files missing or bad: " + listText(files) +
                             (cannot.empty() ? std::string("; every model can run")
                                             : "; they keep the " + listText(cannot) + " from running") +
