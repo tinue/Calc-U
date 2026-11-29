@@ -4,6 +4,7 @@
 #include <string>
 
 #include "Board1403/Board1403.hpp"
+#include "Debug/Sc61860Debugging.hpp"
 #include "Machine/Sc61860Machine.hpp"
 
 // The PC-1403H (and later the PC-1403) behind the machine interface: board B
@@ -24,6 +25,8 @@ public:
     bool isKeyReady() const override;
     calcu::machine::DisplayOutput readDisplay() override { return board_.lcd().output(); }
 
+    calcu::machine::Debugging* debugging() override { return &debug_; }
+
     Board1403& board() { return board_; }
 
 private:
@@ -31,9 +34,12 @@ private:
     Registers registers() const override;
     void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
     bool executes() const override { return !board_.cpu().off() && !board_.cpu().halted(); }
+    void wakeIfDue() override { board_.cpu().wake(); }
+    Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
     Board1403 board_;
+    Sc61860Debugging debug_{board_};
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
 };

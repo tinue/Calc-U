@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -45,8 +46,15 @@ public:
     void reset();
     void coldStart();
 
+    // What a read of `a` (2000-FFFF) gives; no read on this board has an
+    // effect. `bank` 0-3 reads 4000-7FFF from that ROM bank instead of the
+    // latched one (the debugger's banked peek).
+    std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const;
+    // Whether a write to `a` reaches anything: RAM, the display, a latch.
+    static bool writable(std::uint16_t a);
+
     // Sc61860Bus.
-    std::uint8_t read(std::uint16_t a) override;
+    std::uint8_t read(std::uint16_t a) override { return peek(a); }
     void write(std::uint16_t a, std::uint8_t v) override;
     std::uint8_t inA() override { return keyboard_.senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)); }
     std::uint8_t inB() override { return ib_; }

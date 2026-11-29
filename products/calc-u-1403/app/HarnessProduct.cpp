@@ -1,8 +1,8 @@
 #include <cstdlib>
 #include <memory>
 
+#include "HarnessProduct.hpp"
 #include "Product1403.hpp"
-#include "harness/Product.hpp"
 #include "harness/Run.hpp"
 #include "parts/LibraryParts.hpp"
 

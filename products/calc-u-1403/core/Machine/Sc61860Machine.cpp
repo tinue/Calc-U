@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "Debug/Sc61860Debugging.hpp"
+
 using namespace calcu::machine;
 
 namespace c1403 {
@@ -25,36 +27,50 @@ void put64(std::vector<std::uint8_t>& out, std::uint64_t v) {
 
 Ticks Sc61860Machine::advance(Ticks atLeast) {
     Ticks ran = 0;
-    while (ran < atLeast) {
-        if (records_.on && executes()) {
-            const Registers before = registers();
-            std::uint8_t code[3];
-            codeAt(before.pc, code);
-            const Ticks at = ticks_;
-            const int n = runOne();
-            const Registers r = registers();
-            auto& out = records_.pending;
-            out.push_back(kRecordInstruction);
-            put64(out, at);
-            put16(out, before.pc);
-            out.push_back(before.bank);
-            out.insert(out.end(), code, code + 3);
-            out.insert(out.end(), {r.a, r.b, r.i, r.j});
-            put16(out, r.x);
-            put16(out, r.y);
-            out.insert(out.end(), {r.p, r.q, r.r});
-            put16(out, r.dp);
-            out.push_back(static_cast<std::uint8_t>((r.c ? 1 : 0) | (r.z ? 2 : 0)));
-            ++records_.count;
-            ticks_ += static_cast<Ticks>(n);
-            ran += static_cast<Ticks>(n);
-        } else {
-            const int n = std::max(1, runOne());
-            ticks_ += static_cast<Ticks>(n);
-            ran += static_cast<Ticks>(n);
+    Sc61860Debugging* d = debugger();
+    if (d && d->checking()) {
+        while (ran < atLeast) {
+            wakeIfDue();   // the instruction a key wakes is checked too
+            const bool instruction = executes();
+            const auto at = static_cast<std::uint16_t>(d->nextAddress());
+            if (instruction && d->stopBefore()) break;
+            ran += one();
+            if (instruction && d->stopAfter(at)) break;
         }
+        return ran;
     }
+    while (ran < atLeast) ran += one();
     return ran;
+}
+
+Ticks Sc61860Machine::one() {
+    if (records_.on) wakeIfDue();   // so that the trace has the instruction a key wakes
+    if (!records_.on || !executes()) {
+        const int n = std::max(1, runOne());
+        ticks_ += static_cast<Ticks>(n);
+        return static_cast<Ticks>(n);
+    }
+    const Registers before = registers();
+    std::uint8_t code[3];
+    codeAt(before.pc, code);
+    const Ticks at = ticks_;
+    const int n = runOne();
+    const Registers r = registers();
+    auto& out = records_.pending;
+    out.push_back(kRecordInstruction);
+    put64(out, at);
+    put16(out, before.pc);
+    out.push_back(before.bank);
+    out.insert(out.end(), code, code + 3);
+    out.insert(out.end(), {r.a, r.b, r.i, r.j});
+    put16(out, r.x);
+    put16(out, r.y);
+    out.insert(out.end(), {r.p, r.q, r.r});
+    put16(out, r.dp);
+    out.push_back(static_cast<std::uint8_t>((r.c ? 1 : 0) | (r.z ? 2 : 0)));
+    ++records_.count;
+    ticks_ += static_cast<Ticks>(n);
+    return static_cast<Ticks>(n);
 }
 
 KeyCall Sc61860Machine::keyDown(const KeyId& id) {

@@ -17,6 +17,11 @@
 
 namespace c1403 {
 
+class Sc61860Debugging;
+
+// advance() runs at full speed while no debugger check is set; with checks
+// it stops before an instruction at a breakpoint, after one that hit a watch
+// or after one the observer stops at (the Debugging's contract).
 class Sc61860Machine : public calcu::machine::Machine {
 public:
     const calcu::machine::MachineDescriptor& descriptor() const override { return descriptor_; }
@@ -50,9 +55,16 @@ protected:
     virtual void codeAt(std::uint16_t pc, std::uint8_t out[3]) const = 0;
     // Whether the next runOne() executes an instruction (not a halt or off).
     virtual bool executes() const = 0;
+    // Ends a halt that a key ends now, as runOne() would before its instruction.
+    virtual void wakeIfDue() = 0;
+    // The debug target whose checks advance() honours; nullptr: none.
+    virtual Sc61860Debugging* debugger() { return nullptr; }
     virtual bool boardKey(const std::string& name, bool down) = 0;   // false: no such key
 
 private:
+    // One runOne(), with its trace record while the trace is on; its ticks.
+    calcu::machine::Ticks one();
+
     class Records final : public TraceRecords {
     public:
         explicit Records(Sc61860Machine& m) : m_(m) {}

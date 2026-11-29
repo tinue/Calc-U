@@ -43,6 +43,18 @@ public:
     virtual bool keyHeld() = 0;
 };
 
+// What an instruction reads and writes, for the debugger's watches: internal
+// RAM, and memory through DP, BA (DATA) or the PC (MVMP, LDPC). Fetching an
+// opcode or an operand is no access.
+class Sc61860Accesses {
+public:
+    enum class Space { Memory, Iram };
+    virtual void access(Space, std::uint16_t address, bool write) = 0;
+
+protected:
+    ~Sc61860Accesses() = default;
+};
+
 struct OpcodeInfo {
     const char* mnemonic;
     std::uint8_t bytes;
@@ -73,6 +85,10 @@ public:
     // is switched off returns 0.
     int step();
 
+    // A halt that a key or ON ends now ends: what step() does first. True
+    // when it woke; the debugger then checks the instruction that follows.
+    bool wake();
+
     bool halted() const { return halted_; }
     bool off() const { return off_; }
     // The ON key on a switched-off machine: the CPU starts again at 0000.
@@ -87,6 +103,10 @@ public:
     bool carry() const { return c_; }
     bool zero() const { return z_; }
     std::uint64_t cycles() const { return cycles_; }
+    std::uint64_t retired() const { return retired_; }   // instructions carried out
+    // Every access of the instructions from now on, or none (nullptr): the
+    // watches' path; without it the instructions run as they always do.
+    void setAccesses(Sc61860Accesses* a) { accesses_ = a; }
     std::uint8_t ram(std::uint8_t a) const { return ram_[a & 0x7F]; }
     void setRam(std::uint8_t a, std::uint8_t v) { ram_[a & 0x7F] = v; }
     std::uint8_t rom(std::uint16_t a) const { return rom_[a & 0x1FFF]; }
@@ -106,14 +126,17 @@ public:
 private:
     std::uint8_t fetch();
     std::uint16_t fetch16();
-    std::uint8_t readMemory(std::uint16_t);   // through DP and BA: the ROM shows its high address byte
-    void push(std::uint8_t);
-    std::uint8_t pop();
+    std::uint8_t readMemory(std::uint16_t);   // through DP: the ROM shows its high address byte
     void tick(int cycles);   // the timers
     void control(std::uint8_t value);
+    // How an instruction reaches internal RAM and memory: directly, or with
+    // every access reported (Sc61860.cpp).
+    struct Direct;
+    struct Reported;
     // The instruction at pc_ (opcode already fetched): true when a jump was
     // taken; `repeats` the d of its cycle count.
-    bool execute(std::uint8_t op, unsigned& repeats);
+    template <class Ram>
+    bool execute(std::uint8_t op, unsigned& repeats, Ram& m);
 
     Sc61860Bus& bus_;
     std::array<std::uint8_t, kRomSize> rom_{};
@@ -125,6 +148,8 @@ private:
     std::uint8_t caseCount_ = 0;   // CASE1's count for the CASE2 that follows
     std::uint64_t cycles_ = 0;
     std::uint64_t unknown_ = 0;
+    std::uint64_t retired_ = 0;
+    Sc61860Accesses* accesses_ = nullptr;
     // Timers: the 2 ms flag every period2_ cycles, the 512 ms flag every 256 of them.
     std::uint32_t period2_;
     std::uint32_t count2_ = 0;
