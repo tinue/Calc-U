@@ -59,6 +59,11 @@ struct LibraryPartsSetup {
     settings::SettingsFile* settings = nullptr;
     const settings::Paths* paths = nullptr;
     roms::LookupResult roms;
+    // The models this host can draw: a GUI passes "has a faceplate"; null
+    // (the harness, a headless host): every model. A model runs in the
+    // session when its ROM files are good and the host draws it; the model
+    // list, the start and `model` follow (MachineControl::runnable).
+    startup::MachineControl::HostDraws hostDraws;
 
     // The product's typing.
     const typing::TypingProduct* typing = nullptr;

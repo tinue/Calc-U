@@ -55,9 +55,10 @@ inline PlacePath at(std::initializer_list<const char*> steps) {
 }
 
 // The setup of the tests: the test catalogue, the test printer as the only
-// printer, the rules given.
-inline ControlSetup testSetup(const ControlRules* rules = nullptr, const machine::Catalogue* cat = &mt::testCatalogue()) {
-    return ControlSetup{cat, {mt::kPrinter}, rules};
+// printer, the rules given, what can run (default: everything).
+inline ControlSetup testSetup(const ControlRules* rules = nullptr, const machine::Catalogue* cat = &mt::testCatalogue(),
+                              Runnable runs = {}) {
+    return ControlSetup{cat, {mt::kPrinter}, rules, std::move(runs)};
 }
 
 inline std::vector<std::string> placeTexts(const ControlState& s) {

@@ -66,12 +66,15 @@ std::string secondsText(machine::Seconds s) {
 MachineControl::MachineControl(ProductMachines& product, std::shared_ptr<const roms::RomSet> roms)
     : product_(product), roms_(std::move(roms)) {}
 
-MachineControl::MachineControl(ProductMachines& product, const roms::LookupResult& found)
-    : product_(product), roms_(found.set), runnable_(found.runnable), missing_(found.missing) {}
+MachineControl::MachineControl(ProductMachines& product, const roms::LookupResult& found, HostDraws draws)
+    : product_(product), roms_(found.set), runnable_(found.runnable), missing_(found.missing),
+      hostDraws_(std::move(draws)) {}
+
+bool MachineControl::hostDraws(const machine::ModelId& m) const { return !hostDraws_ || hostDraws_(m); }
 
 bool MachineControl::runnable(const machine::ModelId& m) const {
     const machine::MachineDescriptor* d = product_.catalogue().model(m);
-    if (!d) return false;
+    if (!d || !hostDraws(m)) return false;
     if (d->variants.empty()) return runnable(m, std::nullopt);
     return std::any_of(d->variants.begin(), d->variants.end(),
                        [&](const machine::VariantDescriptor& v) { return runnable(m, v.id); });
@@ -80,6 +83,7 @@ bool MachineControl::runnable(const machine::ModelId& m) const {
 bool MachineControl::runnable(const machine::ModelId& m, const std::optional<machine::VariantId>& variant) const {
     const machine::MachineDescriptor* d = product_.catalogue().model(m);
     if (!d) return false;
+    if (!hostDraws(m)) return false;
     const std::optional<machine::VariantId> v = d->variants.empty() ? std::nullopt : (variant ? variant : d->defaultVariant);
     return !runnable_ || runnable_->model(m, v);
 }
@@ -106,6 +110,7 @@ std::vector<std::string> MachineControl::missingFiles(const machine::ModelId& m,
 std::optional<std::string> MachineControl::cannotRun(const machine::ModelId& m,
                                                      const std::optional<machine::VariantId>& variant) const {
     if (variant ? runnable(m, variant) : runnable(m)) return std::nullopt;
+    if (!hostDraws(m)) return "The " + m.value + " has no faceplate in this app.";
     const machine::MachineDescriptor* d = product_.catalogue().model(m);
     const std::optional<machine::VariantId> v =
         d && !d->variants.empty() && variant ? variant : std::nullopt;

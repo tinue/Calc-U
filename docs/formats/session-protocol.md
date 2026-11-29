@@ -198,9 +198,9 @@ Its members, in this order:
 
 | Key | Value |
 |---|---|
-| `models` | `[{id, available, reason?}]` |
+| `models` | `[{id, available, reason?}]`: the models that can run, in catalogue order |
 | `model` | the running model's ID |
-| `variants` | `[{id, available, reason?}]`: the running model's |
+| `variants` | `[{id, available, reason?}]`: the running model's that can run |
 | `variant` | its variant's ID, or null |
 | `places` | `[{place, connector, pinOut, available, reason?, empty: {available, reason?}, fitting: [choice]}]`; a choice is `{id, name, plugged, variant?, variants: [{id, available, reason?}], available, reason?}` |
 | `mediaPlaces` | `[{id, owner?: {place, peripheral}, kind, passage: "holding" \| "pass-through", sides: [..], insert: {available, reason?}}]` |
@@ -209,6 +209,13 @@ Its members, in this order:
 | `actions` | `[{command, available, reason?}]`, in the order `reset`, `cold-boot`, `load-preset`, `open` |
 | `product` | `{<prefixed name>: value, …}`: the product's own entries, unread by the library |
 
+- The lists hold only what can run in the session: a model whose ROM
+  files are good and that the host draws (a GUI: one with a faceplate;
+  the harness: every model), a variant and a peripheral (and a
+  peripheral's variant) whose ROM files are good. A peripheral is listed
+  when the variant an attach uses can run. What cannot run is left out,
+  not shown unavailable; what is in force (the running model and
+  variant, a plugged-in peripheral and its variant) is always listed.
 - `reason` is present only where `available` is false: one English
   sentence, the first that applies.
 - A place is written as its path with `/` between the steps (`a/jack`).
@@ -583,7 +590,8 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   built-in default machine.`; one that fails while it runs `The startup
   preset of the <model> stopped: <reason>.`; the app log has either at
   warn, with the preset it names. What can run depends on the product's
-  ROM policy (below): when no model can run, `start` is refused with the
+  ROM policy (below) and on the host: a GUI runs only the models it has a
+  faceplate for, the harness every model. When no model can run, `start` is refused with the
   roms-missing text and the app log has `Cannot start: <the roms-missing
   text>` at error. When some models cannot run, `start` takes the
   startup model among those that can (the first of `[startup] model`,
@@ -591,15 +599,17 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   in catalogue order that can; the settings are not changed: its machine
   does not write `[startup] last-model`, the next machine does), the notice
   says `The <model> cannot run: <files> is missing. The <other> starts.`
-  (or names the models that cannot run), and the app log has
-  `ROM files missing or bad: <files>; they keep the <models> from
-  running. The <model> starts.` at warn. A `model` named in `start`
+  (`The <model> has no faceplate in this app. The <other> starts.`; or
+  names the models that cannot run), and with files missing or bad the
+  app log has `ROM files missing or bad: <files>; they keep the <models>
+  from running. The <model> starts.` at warn. A `model` named in `start`
   that cannot run gives the notice `<why>. The startup model, the
   <model>, starts.`
 - `model` and `variant` take a name in any case; the same one again is
   done at once. Refused: `There is no model "<name>".`, `The <model> has
   no variant "<name>".`, and before any build for a model or variant
-  that cannot run with the ROM set: `The <model> cannot run: <file> is
+  that cannot run: `The <model> has no faceplate in this app.` for a
+  model the host does not draw, else `The <model> cannot run: <file> is
   missing.` (`The <model> (variant <v>) cannot run: <a> and <b> are
   missing.`). A preset (also a startup preset) whose model, variant or
   peripheral cannot run is not built: its build is refused with that

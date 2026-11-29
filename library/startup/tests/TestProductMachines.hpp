@@ -134,13 +134,16 @@ struct RigOptions {
     sessions::SliceHook* hook = nullptr;                  // on the machine session (where the typing engine goes)
     // The product's lookup (partialRoms()); nullopt: the full set, everything runs.
     std::optional<roms::LookupResult> roms;
+    // The models the host draws; null: every model.
+    MachineControl::HostDraws hostDraws;
 };
 
 class Rig {
 public:
     explicit Rig(RigOptions o = {})
         : folder_("calcu-startup"),
-          control(o.roms ? MachineControl(product, *o.roms) : MachineControl(product, testRoms())) {
+          control(o.roms || o.hostDraws ? MachineControl(product, o.roms ? *o.roms : partialRoms({}), o.hostDraws)
+                                        : MachineControl(product, testRoms())) {
         if (o.iniPath) {
             iniPath = *o.iniPath;
             settings = std::make_unique<settings::SettingsFile>(settings::SettingsFile::open(testDecl(), iniPath));

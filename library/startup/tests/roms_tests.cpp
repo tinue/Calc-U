@@ -1,5 +1,6 @@
 // The start and the switches with a ROM set by RomPolicy::PerModel that lacks
-// files: what can run starts, what cannot is refused naming its files.
+// files, or in a host that does not draw every model: what can run starts,
+// what cannot is refused naming its files or the missing faceplate.
 #include "Files.hpp"
 #include "TestHarness.hpp"
 #include "TestPresetLoader.hpp"
@@ -146,4 +147,54 @@ TEST(startup_preset_naming_a_variant_that_cannot_run_cannot_load) {
     CHECK(anyHas(r.notices(), "could not be loaded: The test-dot (variant V2) cannot run: test-dot-font.txt is missing."));
     CHECK(r.machine() && r.machine()->model() == mt::kDot && r.machine()->variant() == VariantId{"V1"});
     CHECK(r.startup->control().lastBuild() && r.startup->control().lastBuild()->origin == BuildOrigin::Start);
+}
+
+// ── What the host draws ─────────────────────────────────────────────────
+
+TEST(host_without_the_startup_models_faceplate_starts_the_first_it_draws) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-seg\nlast-model = test-seg\n";
+    o.hostDraws = [](const ModelId& m) { return m != mt::kSeg; };
+    Rig r(o);
+    CHECK(r.done(r.startCall));
+    CHECK(r.machine() && r.machine()->model() == mt::kDot);
+    CHECK(anyHas(r.notices(), "The test-seg has no faceplate in this app. The test-dot starts."));
+    CHECK(!r.appLog.has(AppLogLevel::Warn, "ROM files"));
+    // The settings stay as they were.
+    const std::string ini = calcu::testing::readText(r.iniPath);
+    CHECK(ini.find("model = test-seg\n") != std::string::npos);
+    CHECK(ini.find("last-model = test-seg\n") != std::string::npos);
+}
+
+TEST(start_naming_a_model_the_host_does_not_draw_takes_the_startup_model) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-dot\n";
+    o.start = false;
+    o.hostDraws = [](const ModelId& m) { return m != mt::kSeg; };
+    Rig r(o);
+    const CallId c = r.send("start", Value::object({{"model", "test-seg"}}));
+    r.callWhileBusy();
+    CHECK(r.done(c));
+    CHECK(r.machine() && r.machine()->model() == mt::kDot);
+    CHECK(anyHas(r.notices(), "The test-seg has no faceplate in this app. The startup model, the test-dot, starts."));
+    CHECK(r.appLog.has(AppLogLevel::Warn, "which cannot run (The test-seg has no faceplate in this app.)"));
+}
+
+TEST(model_switch_to_a_model_the_host_does_not_draw_refused) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-dot\n";
+    o.hostDraws = [](const ModelId& m) { return m != mt::kSeg; };
+    o.roms = partialRoms({"test-dot-v2.rom"});   // a ROM reason keeps its sentence
+    Rig r(o);
+    CHECK(r.machine() && r.machine()->model() == mt::kDot);
+    const int builds = r.product.builds();
+    const CallId c = r.send("model", Value::object({{"name", "test-seg"}}));
+    r.callWhileBusy();
+    CHECK(!r.done(c));
+    CHECK_EQ(r.reason(c), std::string("The test-seg has no faceplate in this app."));
+    CHECK_EQ(r.product.builds(), builds);
+    const CallId v = r.send("variant", Value::object({{"name", "V2"}}));
+    r.callWhileBusy();
+    CHECK_EQ(r.reason(v), std::string("The test-dot (variant V2) cannot run: test-dot-v2.rom is missing."));
+    CHECK((r.startup->control().runnableModels() == std::vector<ModelId>{mt::kDot}));
 }

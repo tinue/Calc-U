@@ -356,3 +356,49 @@ TEST(control_state_controls_at_a_place) {
     CHECK_EQ(nested.controlsAt(at({"a", "jack"})).size(), std::size_t(3));
     CHECK(nested.controlsAt(at({"a"})).empty());   // the hub has none
 }
+
+// ── Only what can run ───────────────────────────────────────────────────
+
+TEST(control_state_lists_only_models_and_variants_that_run) {
+    Runnable runs;
+    runs.model = [](const ModelId& m) { return m != mt::kSeg; };
+    runs.variant = [](const ModelId&, const std::optional<VariantId>& v) { return v != VariantId{"V2"}; };
+    const ControlState s = computeControlState(*dot(), testSetup(nullptr, &mt::testCatalogue(), runs), false);
+    CHECK_EQ(s.models.size(), std::size_t(1));   // left out, not shown disabled
+    CHECK(s.models.size() == 1 && s.models[0].id == mt::kDot);
+    CHECK_EQ(s.variants.size(), std::size_t(1));
+    CHECK(s.variants.size() == 1 && s.variants[0].id == VariantId{"V1"});
+    // What is in force is listed.
+    runs.model = [](const ModelId&) { return false; };
+    runs.variant = [](const ModelId&, const std::optional<VariantId>&) { return false; };
+    const ControlState d = computeControlState(*dot(VariantId{"V2"}), testSetup(nullptr, &mt::testCatalogue(), runs), false);
+    CHECK(d.models.size() == 1 && d.models[0].id == mt::kDot);
+    CHECK(d.variants.size() == 1 && d.variants[0].id == VariantId{"V2"});
+}
+
+TEST(control_state_lists_only_peripherals_and_variants_that_run) {
+    Runnable runs;   // the 8k module's file is missing
+    runs.peripheral = [](const PeripheralId& p, const std::optional<VariantId>& v) {
+        return !(p == mt::kModule && v == VariantId{"8k"});
+    };
+    const ControlState s = computeControlState(*seg(), testSetup(nullptr, &mt::testCatalogue(), runs), false);
+    const PlaceEntry* slot = s.place(at({"slot-1"}));
+    CHECK(slot != nullptr);
+    if (!slot) return;
+    const PeripheralChoice* mod = choice(*slot, mt::kModule);
+    CHECK(mod && mod->variants.size() == 1 && variantOf(*mod, "4k") && !variantOf(*mod, "8k"));
+    // The variant an attach uses cannot run: the peripheral is left out.
+    runs.peripheral = [](const PeripheralId& p, const std::optional<VariantId>& v) {
+        return !(p == mt::kModule && v == VariantId{"4k"});
+    };
+    const ControlState t = computeControlState(*seg(), testSetup(nullptr, &mt::testCatalogue(), runs), false);
+    const PlaceEntry* printer = t.place(at({"printer"}));
+    CHECK(printer && fittingIds(*printer) == (std::vector<std::string>{"test-printer", "test-uart"}));
+    // What is plugged in is listed, with the variant in force.
+    runs.peripheral = [](const PeripheralId& p, const std::optional<VariantId>&) { return p != mt::kModule; };
+    auto m = seg({plug("slot-1", mt::kModule, VariantId{"8k"})});
+    const ControlState u = computeControlState(*m, testSetup(nullptr, &mt::testCatalogue(), runs), false);
+    const PlaceEntry* in = u.place(at({"slot-1"}));
+    const PeripheralChoice* plugged = in ? choice(*in, mt::kModule) : nullptr;
+    CHECK(plugged && plugged->plugged && plugged->variants.size() == 1 && variantOf(*plugged, "8k"));
+}

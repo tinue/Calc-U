@@ -61,16 +61,29 @@ private:
         return setup_.rules ? setup_.rules->unavailable(key, m_) : std::nullopt;
     }
 
+    // What can run (ControlSetup::runs); what is in force runs.
+    bool modelRuns(const machine::ModelId& id) const {
+        return id == m_.model() || !setup_.runs.model || setup_.runs.model(id);
+    }
+    bool variantRuns(const VariantId& v, const std::optional<VariantId>& inForce) const {
+        return v == inForce || !setup_.runs.variant || setup_.runs.variant(m_.model(), v);
+    }
+    bool peripheralRuns(const PeripheralId& id, const std::optional<VariantId>& v) const {
+        return !setup_.runs.peripheral || setup_.runs.peripheral(id, v);
+    }
+
     void models(ControlState& out) const {
-        for (const auto& d : cat_.models()) out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});
+        for (const auto& d : cat_.models())
+            if (modelRuns(d.model)) out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});
         out.model = m_.model();
     }
 
     void variants(ControlState& out) const {
         const machine::MachineDescriptor& d = m_.descriptor();
-        for (const auto& v : d.variants) out.variants.push_back(VariantChoice{v.id, ruled(VariantKey{v.id})});
         if (d.variants.empty()) return;
         out.variant = m_.variant() ? m_.variant() : d.defaultVariant;
+        for (const auto& v : d.variants)
+            if (variantRuns(v.id, out.variant)) out.variants.push_back(VariantChoice{v.id, ruled(VariantKey{v.id})});
     }
 
     std::vector<const machine::PlugEntry*> at(const PlacePath& path) const {
@@ -80,10 +93,16 @@ private:
         return out;
     }
 
+    bool pluggedAt(const PlacePath& path, const PeripheralId& id) const {
+        for (const machine::PlugEntry* e : at(path))
+            if (e->peripheral == id) return true;
+        return false;
+    }
+
     // The request the control state asks with: the place, the peripheral,
     // the variant, and ROM images that carry the file names of the
-    // variant's entries and no bytes (the full ROM set is there before any
-    // machine is built, so no entry is refused for a ROM).
+    // variant's entries and no bytes (only what can run with the ROM set is
+    // asked, so no entry is refused for a ROM).
     machine::PeripheralRequest request(const PlacePath& path, const machine::PeripheralDescriptor& d,
                                        const std::optional<VariantId>& variant) const {
         machine::PeripheralRequest r;
@@ -122,6 +141,7 @@ private:
             d.variants.empty() ? std::nullopt : (in && in->variant ? in->variant : d.defaultVariant);
         c.variant = running;
         for (const auto& v : d.variants) {
+            if (!(c.plugged && running == v.id) && !peripheralRuns(d.id, v.id)) continue;   // left out
             VariantChoice vc{v.id, {}};
             if (auto a = before(ChoiceKey{path, d.id, v.id}, false, placeReason)) vc.available = *a;
             else if (!(c.plugged && running == v.id)) vc.available = machineSays(path, place, d, v.id, c.plugged);
@@ -144,8 +164,8 @@ private:
         if (placeReason) e.available = Availability{false, *placeReason};
         e.empty = ruled(ChoiceKey{path, std::nullopt, std::nullopt}, false, placeReason);
         for (const PeripheralId& id : info->fitting)
-            if (const machine::PeripheralDescriptor* d = cat_.peripheral(id))
-                e.fitting.push_back(choiceFor(path, *info->place, *d, placeReason));
+            if (const machine::PeripheralDescriptor* d = cat_.peripheral(id); d && (pluggedAt(path, id) || peripheralRuns(id, d->defaultVariant)))
+                e.fitting.push_back(choiceFor(path, *info->place, *d, placeReason));   // what cannot run is left out
         out.places.push_back(std::move(e));
         // The places of what is plugged in here follow at once, depth first.
         for (const machine::PlugEntry* p : at(path)) {

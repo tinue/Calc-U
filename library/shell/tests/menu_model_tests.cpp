@@ -1,6 +1,7 @@
 // The menu model.
 #include "TestHarness.hpp"
 #include "TestShellPart.hpp"
+#include "shell/BarModel.hpp"
 #include "shell/MenuModel.hpp"
 #include <string>
 #include <vector>
@@ -172,6 +173,30 @@ TEST(menu_unavailable_disabled_with_reason) {
     auto in = st::inputs(cs.toValue());
     in.runState = Value::object({{"paused", true}});
     CHECK(findItem(menus(in, st::product(), kQt), "resume")->enabled);
+}
+
+// A model that cannot run is not in the control state's list: the menu and
+// the bar's picker leave it out, the other items stay where they are.
+TEST(menu_and_bar_leave_out_a_model_the_list_leaves_out) {
+    auto cs = st::controlState();
+    cs.models.pop_back();   // Model-B cannot run
+    const auto in = st::inputs(cs.toValue());
+    const auto ms = menus(in, st::product(), kQt);
+    CHECK(findItem(ms, "model-Model-A") != nullptr && findItem(ms, "model-Model-A")->checked);
+    CHECK(findItem(ms, "model-Model-B") == nullptr);
+    CHECK_EQ(join(ids(findItem(ms, "model")->children)), std::string("model-Model-A"));
+    auto machineItems = [](const std::vector<Menu>& all) {
+        for (const auto& m : all)
+            if (m.id == "machine") return join(ids(m.items));
+        return std::string();
+    };
+    CHECK_EQ(machineItems(ms), machineItems(menus(st::inputs(), st::product(), kQt)));   // the Machine menu keeps its items
+    const auto b = bar(in, st::product());
+    const BarControl* picker = nullptr;
+    for (const auto& g : b)
+        for (const auto& c : g.controls)
+            if (c.id == "model") picker = &c;
+    CHECK(picker && picker->choices.size() == 1 && picker->choices[0].label == "Model-A");
 }
 
 TEST(menu_roles_and_no_quit_on_web) {
