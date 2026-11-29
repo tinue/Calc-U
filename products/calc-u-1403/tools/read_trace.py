@@ -24,7 +24,7 @@ MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
 MODELS = {0: "PC-1403H"}
 HEADER_BYTES = 16
-START, INSTRUCTION, END, GAP = 0x01, 0x02, 0x03, 0x05
+START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28
 SKIP = 77
 COVERAGE_HEADER = "calcu-coverage 1 "
@@ -94,9 +94,6 @@ def records(data: bytes):
             if n != count:
                 raise TraceError(f"end record counts {n} instructions, the file holds {count}")
             yield {"record": "end", "instructions": n}
-        elif kind == GAP:
-            (lost,) = struct.unpack_from("<I", payload)
-            yield {"record": "gap", "lost": lost}
         # a type this reader does not know is skipped (docs/formats/trace-container.md)
 
 
