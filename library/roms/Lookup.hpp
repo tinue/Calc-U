@@ -42,8 +42,6 @@ struct Runnable {
     // without variants (resolve a default variant before asking).
     bool model(const machine::ModelId&, const std::optional<machine::VariantId>&) const;
     bool peripheral(const machine::PeripheralId&, const std::optional<machine::VariantId>&) const;
-    // The models that run, in catalogue order, each once.
-    std::vector<machine::ModelId> models() const;
 };
 
 // A model (in one variant, or without one) that cannot run, and the files

@@ -178,7 +178,7 @@ TEST(lookup_per_model_runs_the_models_with_their_files) {
     CHECK(r.set && r.set->bytes("test-dot-v1.rom") != nullptr);
     CHECK(!r.runnable.model(kSeg, std::nullopt));
     CHECK(r.runnable.model(kDot, VariantId{"V1"}) && r.runnable.model(kDot, VariantId{"V2"}));
-    CHECK(r.runnable.models() == std::vector<ModelId>{kDot});
+    CHECK(r.missing.runs == std::vector<ModelId>{kDot});
     CHECK(r.runnable.peripheral(kModule, VariantId{"4k"}) && r.runnable.peripheral(kPrinter, std::nullopt));
     CHECK_EQ(r.missing.files.size(), std::size_t{1});
     CHECK_EQ(r.missing.cannotRun.size(), std::size_t{1});
@@ -224,7 +224,7 @@ TEST(lookup_per_model_product_checks_run_on_the_partial_set) {
     CHECK(r.set && r.set->bytes("test-dot-v1.rom") == nullptr);   // it leaves the set
     CHECK(!r.runnable.model(kDot, VariantId{"V1"}));
     CHECK(r.runnable.model(kDot, VariantId{"V2"}));
-    CHECK(r.runnable.models() == std::vector<ModelId>{kDot});
+    CHECK(r.missing.runs == std::vector<ModelId>{kDot});
 }
 
 TEST(lookup_per_model_texts) {
