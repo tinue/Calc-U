@@ -24,10 +24,12 @@ brushes the plate and the print together:
   keys              key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg.py [--model 1401|1402|1403h|1421] [--text '10PRINT"Hello, World!"'] [--cursor N]
-                    [--segments SML,DEG,PRO] [--keep-svg] [--no-png] -o out.svg
+                    [--segments SML,DE,G,PRO] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
-with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry, segment boxes).
+with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry,
+segment boxes named as the core's indicators, the power switch, the lit-LCD palette).
 Without --text, --cursor and --segments the LCD is off: the faceplate; with them, a preview.
+build() gives the SVG and the layout without writing anything (keys.py uses it).
 """
 import argparse
 import sys
@@ -82,13 +84,13 @@ BLUE_LABEL = "#4db6ee"
 #   subtitle    printed text right of the logo, or None
 MODELS = {"1403h": dict(
     name="Calc-U-1403H", badge=("32", "", 64), matrix=True, sml=True, lowercase=True,
-    glass={"MATRIX": (1161, 1188), "STAT": (1250, 1250), "PRINT": (1327, 1312)}, segments="SML,DEG,PRO",
+    glass={"MATRIX": (1161, 1188), "STAT": (1250, 1250), "PRINT": (1327, 1312)}, segments="SML,DE,G,PRO",
     panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE",
     stat_bar=BAR_RED, logo_rule="#c46c34", bezel=("#6f6557", "#5a5044", "#3c3328"),
     lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), fin=False, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
-    glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DEG,PRO",
+    glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"))
 MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge=("10", ".2", 84))
@@ -133,9 +135,9 @@ def defs():
   <stop offset="1" stop-color="#7c8188"/>
 </linearGradient>
 <linearGradient id="lcdGrad" x1="0" y1="0" x2="1" y2="0.3">
-  <stop offset="0" stop-color="{lc[0]}"/>
-  <stop offset="0.55" stop-color="{lc[1]}"/>
-  <stop offset="1" stop-color="{lc[2]}"/>
+  <stop offset="{lo[0]}" stop-color="{lc[0]}"/>
+  <stop offset="{lo[1]}" stop-color="{lc[1]}"/>
+  <stop offset="{lo[2]}" stop-color="{lc[2]}"/>
 </linearGradient>
 <linearGradient id="glassGrad" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#5c6566"/>
@@ -158,7 +160,9 @@ def defs():
   <feComposite in="mix" in2="SourceGraphic" operator="in"/>
 </filter>
 """.replace("{bz[0]}", M["bezel"][0]).replace("{bz[1]}", M["bezel"][1]).replace("{bz[2]}", M["bezel"][2])
-       .replace("{lc[0]}", M["lcd"][0]).replace("{lc[1]}", M["lcd"][1]).replace("{lc[2]}", M["lcd"][2]))
+       .replace("{lc[0]}", M["lcd"][0]).replace("{lc[1]}", M["lcd"][1]).replace("{lc[2]}", M["lcd"][2])
+       .replace("{lo[0]}", f"{LCD_GRAD_OFFSETS[0]:g}").replace("{lo[1]}", f"{LCD_GRAD_OFFSETS[1]:g}")
+       .replace("{lo[2]}", f"{LCD_GRAD_OFFSETS[2]:g}"))
     emit("</defs>")
 
 
@@ -504,20 +508,51 @@ CHARS = 24
 DOT_PX, DOT_PY = 6.08, 10.75          # dot pitch
 DOT_W, DOT_H = 5.0, 9.3               # dot size
 TEXT_X0, TEXT_Y0 = 492, 255           # top-left of first character cell
+CELL_COLUMNS, CELL_ROWS = 5, 7
+CELL_STRIDE = 6                       # dot pitches from one cell to the next: one blank column between
 
 
 def _bx(xb):  # x on a close-up of the display -> panel x (via character cells: 190 -> 484, pitch 93.3 -> 36.5)
     return 484 + (xb - 190) * 0.391
 
 
+# The lit-LCD palette: dot and segment ink, the faint ghost of an off dot, the light letter of
+# the inverted M; the background is the model's lcd gradient at these offsets.
+LCD_INK = "#1d2218"
+LCD_DOT_OPACITY, LCD_SEGMENT_OPACITY = 0.93, 0.92
+LCD_GHOST, LCD_GHOST_OPACITY = "#000000", 0.010
+LCD_INVERTED_TEXT = "#bcc37e"
+LCD_INVERTED = ("M",)
+LCD_GRAD_OFFSETS = (0, 0.55, 1)
+SEG_FONT = svgkit.face("PCHerosCn", 700)[1]   # FONT_COND at weight 700: the segments' letters
+SEG_FONT_SIZE = 24.5
+
 SEG_TOP_Y = 222
+# Status segments of the top row, named as the core's indicators (Lcd1403). The photo shows DE and
+# G as one word DEG; they are two segments (bits 5 and 4 of 7C), split below by the letters drawn.
 SEG_TOP = {n: (_bx(a), _bx(b)) for n, a, b in (
     ("BUSY", 225, 385), ("DEF", 400, 525), ("SHIFT", 690, 850), ("HYP", 865, 1000),
     ("KANA", 1290, 1370), ("SMALL", 1395, 1470), ("SML", 1490, 1630), ("DEG", 1650, 1755),
     ("RAD", 1760, 1900), ("(", 2150, 2178), (")", 2212, 2240), ("M", 2285, 2333), ("E", 2345, 2385))}
+
+
+def _split_deg(top):
+    """DE and G in place of the measured word DEG: its letters are stretched to the word's width,
+    so each part gets the share of the word's advance that its letters have."""
+    x0, x1 = top["DEG"]
+    adv = lambda t: svgkit.advance(t, SEG_FONT, SEG_FONT_SIZE)  # noqa: E731
+    cut = x0 + (x1 - x0) * adv("DE") / adv("DEG")
+    out = {}
+    for n, r in top.items():
+        out.update({"DE": (x0, cut), "G": (cut, x1)} if n == "DEG" else {n: r})
+    return out
+
+
+SEG_TOP = _split_deg(SEG_TOP)
 # mode bars: unlabeled ones from the close-up, labeled ones directly above their printed ticks
 SEG_BARS = {"BAR1": 507, "CAL": 583, "RUN": 647, "PRO": 712, "BAR5": 776}  # + M["glass"] bars
 SEG_BOX = {}
+POWER_SWITCH = dict(x=113, y=246, w=88, h=96)   # the slide switch's frame (art only)
 
 
 def display(text, cursor, segments):
@@ -590,40 +625,40 @@ def dots(text, cursor, segments):
             glyph = glyph[:6] + ["11111"]
         for ry, row in enumerate(glyph):
             for rx, bit in enumerate(row):
-                x = TEXT_X0 + (c * 6 + rx) * DOT_PX
+                x = TEXT_X0 + (c * CELL_STRIDE + rx) * DOT_PX
                 y = TEXT_Y0 + ry * DOT_PY
                 (on if bit == "1" else ghost).append((x, y))
     def rects(pts, dx=0, dy=0):
         return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{DOT_W}v{DOT_H}h-{DOT_W}z" for x, y in pts)
-    emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="#000" fill-opacity="0.010"/>')
+    emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="{LCD_GHOST}" fill-opacity="{LCD_GHOST_OPACITY:.3f}"/>')
     emit(f'<path id="lcd-dot-shadow" d="{rects(on, 2.2, 2.6)}" fill="#3d4520" fill-opacity="0.35" filter="url(#lcdshadow)"/>')
-    emit(f'<path id="lcd-on" d="{rects(on)}" fill="#1d2218" fill-opacity="0.93"/>')
+    emit(f'<path id="lcd-on" d="{rects(on)}" fill="{LCD_INK}" fill-opacity="{LCD_DOT_OPACITY}"/>')
     emit("</g>")
 
     # status segments (positions mapped from an oblique close-up of the display via the
     # 24-cell character grid, which lies in the same plane as the segments)
     emit('<g id="lcd-segments">')
-    ink = "#1d2218"
+    ink = LCD_INK
     for name, (x0, x1) in SEG_TOP.items():
         if name == "SML" and not M["sml"]:
             continue
-        op = 0.92 if name in segments else 0.0
+        op = LCD_SEGMENT_OPACITY if name in segments else 0.0
         cx, w = (x0 + x1) / 2, x1 - x0
         SEG_BOX[name] = dict(x=x0, y=SEG_TOP_Y - 10, w=w, h=20)
         emit(f'<g id="seg-{name}" class="segment" opacity="{op}">')
-        if name == "M":  # inverted M
+        if name in LCD_INVERTED:
             emit(f'<rect x="{x0 - 2:.1f}" y="{SEG_TOP_Y - 11:.1f}" width="{w + 4:.1f}" height="22" fill="{ink}"/>')
-            fill, txt = "#bcc37e", "M"
+            fill, txt = LCD_INVERTED_TEXT, name
         else:
             fill, txt = ink, {"KANA": "カナ", "SMALL": "小"}.get(name, name)
         fam = "'Hiragino Sans', sans-serif" if name in ("KANA", "SMALL") else FONT_COND
-        emit(f'<text x="{cx:.1f}" y="{SEG_TOP_Y + 8.5:.1f}" font-family="{fam}" font-size="24.5" font-weight="700" '
+        emit(f'<text x="{cx:.1f}" y="{SEG_TOP_Y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="700" '
              f'fill="{fill}" text-anchor="middle" textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{escape(txt)}</text>')
         emit("</g>")
     bars = ({n: bx for n, (_, bx, _) in FIN_GLASS.items() if bx} if M["fin"]
             else {**SEG_BARS, **{n: bx for n, (_, bx) in M["glass"].items()}})
     for name, bx in bars.items():
-        op = 0.92 if name in segments else 0.0
+        op = LCD_SEGMENT_OPACITY if name in segments else 0.0
         SEG_BOX[name] = dict(x=bx - 10, y=355, w=20, h=7)
         emit(f'<rect id="seg-{name}" class="segment" x="{bx - 10}" y="355" width="20" height="7" fill="{ink}" opacity="{op}"/>')
     emit("</g>")
@@ -632,7 +667,8 @@ def dots(text, cursor, segments):
 
 def power_switch():
     layer("power-switch")
-    emit('<rect x="113" y="246" width="88" height="96" rx="6" fill="#0c0c0c"/>')
+    p = POWER_SWITCH
+    emit(f'<rect x="{p["x"]}" y="{p["y"]}" width="{p["w"]}" height="{p["h"]}" rx="6" fill="#0c0c0c"/>')
     emit('<rect x="122" y="254" width="70" height="80" rx="4" fill="#1b1b1b"/>')
     emit('<rect x="124" y="256" width="66" height="36" rx="3" fill="url(#switchGrad)"/>')
     emit('<rect x="124" y="256" width="66" height="3" fill="#ffffff" fill-opacity="0.15"/>')
@@ -650,24 +686,36 @@ def main():
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
-    M = MODELS[a.model]
-    a.segments = M["segments"] if a.segments == "model" else a.segments
+    segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
+    svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""})
+    svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
+
+
+def build(model, text="", cursor=-1, segments=frozenset()):
+    """The SVG of a model and its layout: key wells, LCD, segment boxes, power switch, palette."""
+    global M
+    M = MODELS[model]
     if not M["lowercase"]:
-        a.text = a.text.upper()
+        text = text.upper()
     svgkit.out.clear()
+    SEG_BOX.clear()
     emit(svgkit.svg_open(W, H))
     defs()
     body_and_prints()
     printed_text()
-    display(a.text, a.cursor, set(a.segments.split(",")) - {""})
+    display(text, cursor, segments)
     power_switch()
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
     lcd = dict(LCD, text_x0=TEXT_X0, text_y0=TEXT_Y0, dot_pitch_x=DOT_PX, dot_pitch_y=DOT_PY,
-               dot_w=DOT_W, dot_h=DOT_H, chars=CHARS)
-    svgkit.finish(a.out, svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": SEG_BOX},
-                  a.keep_svg, a.no_png)
+               dot_w=DOT_W, dot_h=DOT_H, chars=CHARS, cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS,
+               cell_stride=CELL_STRIDE)
+    palette = dict(ink=LCD_INK, dot_opacity=LCD_DOT_OPACITY, segment_opacity=LCD_SEGMENT_OPACITY,
+                   ghost=LCD_GHOST, ghost_opacity=LCD_GHOST_OPACITY, inverted_text=LCD_INVERTED_TEXT,
+                   inverted=list(LCD_INVERTED), background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])
+    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
+                 "power_switch": dict(POWER_SWITCH), "palette": palette}
 
 
 if __name__ == "__main__":

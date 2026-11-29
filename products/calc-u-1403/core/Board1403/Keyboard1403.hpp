@@ -9,7 +9,7 @@
 // between a gate-array strobe KO1-KO7 (latch 3E00) and an IA line; BRK
 // (TEST 08) outside the matrix; the power switch, whose OFF position joins
 // IA7 and IA8. PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrix, emulator model).
-// Key names are those of the faceplate's layout (pc1403h-layout.json).
+// Key names are those of the faceplate's key wells (app/Faceplate1403Layout).
 
 namespace c1403 {
 
