@@ -112,7 +112,7 @@ void KeyboardWidget::keyPressEvent(QKeyEvent* e) {
         QWidget::keyPressEvent(e);
         return;
     }
-    m_controller.hostKeyDown(*k);   // the TI keyboard map refuses a command chord
+    m_controller.host().hostKeyDown(*k);   // the TI keyboard map refuses a command chord
 }
 
 void KeyboardWidget::keyReleaseEvent(QKeyEvent* e) {
@@ -122,17 +122,17 @@ void KeyboardWidget::keyReleaseEvent(QKeyEvent* e) {
         QWidget::keyReleaseEvent(e);
         return;
     }
-    m_controller.hostKeyUp(*physical);
+    m_controller.host().hostKeyUp(*physical);
 }
 
 void KeyboardWidget::focusOutEvent(QFocusEvent* e) {
     m_hostKeys.clear();
-    m_controller.focusLost();   // every key held comes up, after its minimum
+    m_controller.host().focusLost();   // every key held comes up, after its minimum
     QWidget::focusOutEvent(e);
 }
 
 void KeyboardWidget::hideEvent(QHideEvent* e) {
     m_hostKeys.clear();
-    m_controller.focusLost();
+    m_controller.host().focusLost();
     QWidget::hideEvent(e);
 }

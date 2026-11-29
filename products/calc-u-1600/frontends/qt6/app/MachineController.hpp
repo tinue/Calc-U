@@ -19,7 +19,6 @@
 #include "qt6/ProductHost.hpp"
 #include "qt6/SessionHost.hpp"
 #include "sessions/AppSession.hpp"
-#include "typing/HostKey.hpp"
 
 class DapSocket;
 
@@ -30,8 +29,8 @@ class DapSocket;
 // set's SessionHost over it (calcu::qt6::ProductHost), which hosts it on the GUI thread (the 60 Hz timer, the listener, the
 // host services, harness attach). The shell draws from the host; this class
 // keeps what only the product needs: the sound feed (a message handler of
-// the host), the DAP server's socket, the typed keys of the
-// window's host keyboard and the SHIFT tap, and the product's reads (the
+// the host), the DAP server's socket, the screen keys of the
+// SHIFT tap, and the product's reads (the
 // screen image, the INSPECTOR, the CE-158's printer). It never sends
 // suspend: the Qt6 frontend keeps running in the background.
 class MachineController : public QObject {
@@ -53,23 +52,17 @@ public:
     void send(const calcu::sessions::CommandName& name, calcu::sessions::Value args = {}, Reply done = {});
     // A request, answered at once (requests do not wait).
     calcu::sessions::ReplyMessage ask(const calcu::sessions::RequestName& name, calcu::sessions::Value args = {});
-    template <class P> const P* state(const calcu::sessions::TopicName& t) const {
-        const calcu::sessions::PayloadPtr* p = m_session->host().topics().state(t);
-        return p ? calcu::sessions::payloadAs<P>(*p) : nullptr;
-    }
+    template <class P> const P* state(const calcu::sessions::TopicName& t) const { return m_session->host().state<P>(t); }
 
     bool busy() const;   // the busy topic: an operation runs
     // The sound messages go to `sink` from now on; the platform's audio
     // backend is started once now (its first start can block).
     void attachAudio(cu1600::AudioSink& sink);
 
-    // ---- Keys and typing: the library's typing part ----
+    // ---- Keys and typing: the library's typing part (the host keyboard is
+    // the SessionHost's) ----
     void pressKey(const std::string& name);
     void releaseKey(const std::string& name);
-    void hostKeyDown(const calcu::typing::HostKeyEvent& e);
-    void hostKeyUp(const std::string& physical);
-    void hostText(const std::string& utf8);   // the input method's commit
-    void focusLost();                         // every held key comes up
     void pasteText(const std::string& text);
     // The debugger's auto-start: `line`, then ENTER, through the engine (not
     // a user key: not dropped while busy).
@@ -77,7 +70,6 @@ public:
     void cancelPaste();
 
     // ---- Reads ----
-    const calcu::machine::DisplayOutput* display() const;
     GrayImage currentScreenImage() const;
     bool lcdText(LcdText* out) const;
     calcu::machine::Machine* machine() const { return app().machine(); }

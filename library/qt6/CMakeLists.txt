@@ -49,6 +49,8 @@ target_sources(calcu_qt6 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/FaceplateView.cpp        # a faceplate drawn from a picture and its layout
   ${CMAKE_CURRENT_SOURCE_DIR}/DotMatrixLcd.cpp         # a dot-matrix LCD by its layout
   ${CMAKE_CURRENT_SOURCE_DIR}/HostKeys.cpp          # host keys to host-key-down
+  ${CMAKE_CURRENT_SOURCE_DIR}/WindowKeys.cpp           # a main window's host keyboard and input method
+  ${CMAKE_CURRENT_SOURCE_DIR}/FaceplateColumn.cpp      # the faceplate, the bar and the panels below in one column
   ${CMAKE_CURRENT_SOURCE_DIR}/RomsMissingView.cpp)
 # The in-process line client of harness attach, for
 # the products' attach clients (Calc-U-1600's screenshot scenarios, both

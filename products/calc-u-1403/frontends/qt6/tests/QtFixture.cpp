@@ -128,7 +128,7 @@ std::string Fixture::model() {
 }
 
 calcu::harness::DisplayText Fixture::display() {
-    const calcu::machine::DisplayOutput* d = window->controller()->display();
+    const calcu::machine::DisplayOutput* d = window->host().display();
     calcu::machine::Machine* m = window->controller()->session().machineSession().machine();
     if (!d || !m) return {};
     const auto* frame = std::get_if<calcu::machine::DotMatrixFrame>(&d->frame);

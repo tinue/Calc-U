@@ -5,6 +5,7 @@
 #include "sessions/Listener.hpp"
 #include "sessions/Messages.hpp"
 #include "sessions/TopicMirror.hpp"
+#include "typing/HostKey.hpp"
 #include <QObject>
 #include <QStringList>
 #include <cstdint>
@@ -16,6 +17,9 @@
 
 class QTimer;
 
+namespace calcu::machine {
+struct DisplayOutput;
+}
 namespace calcu::parts {
 class LibraryParts;
 }
@@ -54,12 +58,21 @@ public:
     sessions::CallId send(const sessions::CommandName&, sessions::Value args = {}, Reply = {});
     sessions::CallId ask(const sessions::RequestName&, sessions::Value args = {}, Reply = {});
 
+    // A window's host keyboard, as the library's typing part takes it.
+    void hostKeyDown(const typing::HostKeyEvent&);
+    void hostKeyUp(const std::string& physical);
+    void hostText(const std::string& utf8);   // an input method's commit
+    void focusLost();                         // every held key comes up
+
     // Every message the listener takes (state, stream, asks, replies nobody
     // waits for), in order, after the host call it came in.
     void addMessageHandler(MessageHandler);
 
     const sessions::TopicMirror& topics() const { return listener_.mirror(); }
     sessions::Value value(const sessions::TopicName&) const;   // toValue() of the last state, or Null
+    template <class P> const P* state(const sessions::TopicName& t) const { return topics().stateOf<P>(t); }
+    // The `display` topic's output; null before the first.
+    const machine::DisplayOutput* display() const;
     sessions::AppSession& session() { return session_; }
     pacing::WallTime now() const { return clock_(); }
 
