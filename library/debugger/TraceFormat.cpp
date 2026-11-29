@@ -74,6 +74,11 @@ void TraceBuffer::header(const TraceHeader& h) {
 }
 
 bool TraceBuffer::take(std::vector<std::uint8_t>& out, std::uint64_t budget) {
+    if (bytes_.size() <= budget) {   // the usual case: all of it, whole records only
+        out.insert(out.end(), bytes_.begin(), bytes_.end());
+        clear();
+        return true;
+    }
     // The records frame themselves: walk their heads up to the budget.
     std::size_t upTo = 0;
     if (headerBytes_ != 0) {
