@@ -1,5 +1,5 @@
 // The PC-1403H faceplate table (app/Faceplate1403Layout) speaks the core's
-// vocabulary: its keys are Keyboard1403's, its segment boxes Lcd1403's
+// vocabulary: its keys are Keyboard1403's, its indicator boxes Lcd1403's
 // indicators (each top-row one with a caption, a mode bar without), its dot
 // grid the LCD's geometry.
 
@@ -45,12 +45,12 @@ TEST(faceplate1403_keys_are_the_core_keys) {
     CHECK(inside(power, lay.imageWidth, lay.imageHeight));
 }
 
-TEST(faceplate1403_segments_are_the_core_indicators) {
+TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
     const auto& lay = pc1403hLayout();
     const auto& lcd = pc1403hLcd();
     std::set<std::string> boxes;
-    for (std::size_t i = 0; i < lcd.segmentCount; ++i) {
-        const auto& s = lcd.segments[i];
+    for (std::size_t i = 0; i < lcd.indicatorCount; ++i) {
+        const auto& s = lcd.indicators[i];
         CHECK(boxes.insert(s.name).second);
         CHECK(inside(s, lay.imageWidth, lay.imageHeight));
         CHECK(std::string(s.caption).empty() == (s.h < 10));   // the bars are 7 high, the captions' boxes 20

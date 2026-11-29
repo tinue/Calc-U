@@ -7,7 +7,7 @@
 
 The table is the PC-1403H faceplate's layout as build_svg.build() gives it, without rendering:
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
-the status segment boxes (the core's indicator names) with their captions and font, the power switch
+the indicator boxes (the core's indicator names) with their captions and font, the power switch
 and the lit-LCD palette.
 Numbers are in the art's units, rounded to 1/1000.
 
@@ -40,7 +40,7 @@ def cstr(text):
     return '"' + "".join(c if ord(c) < 0x80 else f"\\u{ord(c):04x}" for c in text) + '"'
 
 
-def segment(name, r):
+def indicator(name, r):
     return f'{{"{name}", {cstr(r["caption"])}, {num(r["x"])}, {num(r["y"])}, {num(r["w"])}, {num(r["h"])}}}'
 
 
@@ -55,7 +55,7 @@ def table():
     w, h = lay["size"]
     lcd, pal, font = lay["lcd"], lay["palette"], lay["segment_font"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
-    segs = "\n".join(f"    {segment(n, r)}," for n, r in lay["segments"].items())
+    indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
     stops = "\n".join(f"    {{{num(o)}, {rgba(c)}}}," for o, c in pal["background"])
     inverted = ", ".join(f'"{n}"' for n in pal["inverted"])
     stretched = "true" if font["stretched"] else "false"
@@ -76,8 +76,8 @@ constexpr KeyRect kKeys[] = {{
 {keys}
 }};
 
-constexpr Segment kSegments[] = {{
-{segs}
+constexpr Indicator kIndicators[] = {{
+{indicators}
 }};
 
 constexpr GradientStop kBackground[] = {{
@@ -97,11 +97,11 @@ constexpr FaceplateLayout kLayout{{
 constexpr Lcd kLcd{{
     DotGrid{{{num(lcd["text_x0"])}, {num(lcd["text_y0"])}, {num(lcd["dot_pitch_x"])}, {num(lcd["dot_pitch_y"])}, \
 {num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {lcd["cell_stride"]}}},
-    kSegments,
-    std::size(kSegments),
-    SegmentFont{{{num(font["size"])}, {font["weight"]}, {stretched}}},
-    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, {rgba(pal["ghost"], pal["ghost_opacity"])},
-               {rgba(pal["ink"], pal["segment_opacity"])}, {rgba(pal["inverted_text"])},
+    kIndicators,
+    std::size(kIndicators),
+    IndicatorFont{{{num(font["size"])}, {font["weight"]}, {stretched}}},
+    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, {rgba(pal["ink"], pal["segment_opacity"])},
+               {rgba(pal["inverted_text"])},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)}},
 }};
 

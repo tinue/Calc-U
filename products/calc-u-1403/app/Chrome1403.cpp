@@ -5,6 +5,7 @@
 
 #include "Faceplate1403Layout.hpp"
 #include "LcdLayout1403.hpp"
+#include "shell/FaceplateLayout.hpp"
 
 namespace c1403 {
 
@@ -59,12 +60,12 @@ calcu::shell::ChromeColours light() {
     k.plugged = Colour::rgb(kRedKey);
     k.unplugged = Colour::rgb(kAluEdge, 0.6);
     k.more = {
-        {std::string(chrome::kKeyPressed), Colour::grey(1, 0.25)},
+        {std::string(colour::kKeyPressed), Colour::grey(1, 0.25)},
         // The LCD, whatever the appearance: the art's own glass (clear), the
         // palette's inks.
         {std::string(lcd::kGlass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)},
         {std::string(lcd::kInk), of(lcd.dotOn)},
-        {std::string(lcd::kSegment), of(lcd.segmentOn)},
+        {std::string(lcd::kIndicator), of(lcd.indicatorOn)},
         {std::string(lcd::kInvertedText), of(lcd.invertedText)},
         {std::string(colour::kMenu), Colour::rgb(kKeyTop)},
         {std::string(colour::kMenuText), Colour::rgb(kBlackPrint)},
@@ -132,8 +133,9 @@ calcu::shell::Chrome make() {
     // apart as Calc-U-1600's are at its own limit (600 points, a key pitch
     // of 247 of 4000 art units: 37.05 points). The PC-1403H's letter keys
     // lie 150.67 of 2576 units apart (Q to R, app/Faceplate1403Layout), so
-    // 2576 * 37.05 / 150.67 = 634 points. A phone upright (at most 440)
-    // shows the panels alone, a tablet (from 744) the faceplate.
+    // 2576 * 37.05 / 150.67 = 634 points. A tablet upright (from 744) shows
+    // the faceplate; a phone upright (at most 440) the panels alone where
+    // there are panels to show, else the faceplate as large as it fits.
     s.faceplateUsableWidth = 634;
     return c;
 }
@@ -146,7 +148,7 @@ const calcu::shell::Chrome& chrome1403() {
 }
 
 std::vector<std::string_view> chrome1403Names() {
-    std::vector<std::string_view> names{chrome::kKeyPressed, lcd::kGlass, lcd::kInk, lcd::kSegment, lcd::kInvertedText};
+    std::vector<std::string_view> names{colour::kKeyPressed, lcd::kGlass, lcd::kInk, lcd::kIndicator, lcd::kInvertedText};
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;
 }
