@@ -28,6 +28,7 @@
 #include "Machine/Pc1403Machine.hpp"
 #include "Product1403.hpp"
 #include "TestHarness.hpp"
+#include "testing/Files.hpp"
 
 using namespace calcu::machine;
 
@@ -35,12 +36,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-std::string readText(const fs::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    std::stringstream ss;
-    ss << in.rdbuf();
-    return ss.str();
-}
+using calcu::testing::readText;
 
 struct Run {
     calcu::roms::LookupResult roms = c1403::lookUpRoms("roms");

@@ -73,7 +73,6 @@ Task<OperationResult> PresetsPart::runLoad(OperationContext& op, std::shared_ptr
 
 std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
     const std::string& ref, const std::optional<machine::ModelId>& forModel) const {
-    if (!setup_.rules) return std::string(kNoPresetRules);
     const auto source = sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder);
     auto read = readPreset(*source, readSetup());
     if (auto* e = std::get_if<ReadError>(&read)) return e->message;
@@ -146,7 +145,6 @@ Task<OperationResult> waitIdle(OperationContext& op, IdleRule rule, bool finishe
 CommandOutcome PresetsPart::loadPreset(const Value& args, SessionContext& c) {
     readRefusal_ = false;
     if (c.busy()) return Refused{sessions::kAnotherOperationRuns};
-    if (!setup_.rules) return Refused{std::string(kNoPresetRules)};
     const auto source = sourceOf(args);
     auto read = readPreset(*source, readSetup());
     if (auto* e = std::get_if<ReadError>(&read)) {
@@ -162,7 +160,6 @@ CommandOutcome PresetsPart::loadPreset(const Value& args, SessionContext& c) {
 void PresetsPart::attach(sessions::SessionSetup& s) {
     for (const auto& d : vocabulary_.duplicates())
         s.context().appLog().warn("The preset keyword " + d + " was added twice; the second is not used.");
-    if (!setup_.rules) s.context().appLog().warn("No preset rules: presets, steps and waits are refused.");
 
     // Read and checked whole before the operation starts, after the busy
     // check: a refused preset never shows busy.
@@ -176,7 +173,6 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
     // and a step have one reader and one meaning).
     s.command(kRunStepCommand, [this](const Value& args, SessionContext& c) -> CommandOutcome {
         if (c.busy()) return Refused{sessions::kAnotherOperationRuns};
-        if (!setup_.rules) return Refused{std::string(kNoPresetRules)};
         machine::Machine* m = c.machine();
         if (!m) return Refused{sessions::kNoMachine};
         const std::string verb = sessions::textArg(args, "verb");
@@ -212,7 +208,6 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
         s.command(finished ? kWaitFinishedCommand : kWaitIdleCommand,
                   [this, finished](const Value&, SessionContext& c) -> CommandOutcome {
                       if (c.busy()) return Refused{sessions::kAnotherOperationRuns};
-                      if (!setup_.rules) return Refused{std::string(kNoPresetRules)};
                       const machine::Machine* m = c.machine();
                       if (!m) return Refused{sessions::kNoMachine};
                       IdleRule rule = setup_.rules->forModel(m->model()).idle();
@@ -231,7 +226,6 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
     });
 
     s.request(kCheckPresetRequest, [this](const Value& args, SessionContext&) {
-        if (!setup_.rules) return sessions::replyRefused(std::string(kNoPresetRules));
         const auto source = sourceOf(args);
         auto read = readPreset(*source, readSetup());
         if (auto* e = std::get_if<ReadError>(&read)) return sessions::replyRefused(e->message);
@@ -241,7 +235,6 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
     s.request(kPresetListRequest, [this](const Value&, SessionContext& c) {
         if (!setup_.bundle)
             return sessions::replyRefused("This product bundles no presets of format 2 yet.");
-        if (!setup_.rules) return sessions::replyRefused(std::string(kNoPresetRules));
         std::vector<std::string> left;
         auto reply = std::make_shared<PresetListReply>();
         reply->entries = presetList(*setup_.bundle, *setup_.rules, *setup_.catalogue, &left);

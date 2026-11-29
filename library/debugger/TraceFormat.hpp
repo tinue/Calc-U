@@ -25,6 +25,7 @@ inline constexpr std::uint8_t kTraceSessionStart = 0x01;
 inline constexpr std::uint8_t kTraceSessionEnd = 0x03;
 inline constexpr std::uint8_t kTraceGap = 0x05;   // u32: frames lost to the ring
 inline constexpr std::size_t kTraceGapBytes = kTraceRecordHeadBytes + 4;
+inline constexpr std::size_t kTraceSessionEndBytes = kTraceRecordHeadBytes + 4;   // a session end of the count alone
 
 struct TraceHeader {
     // Four ASCII letters as a u32, the first the most significant

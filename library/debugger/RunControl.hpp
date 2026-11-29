@@ -2,7 +2,6 @@
 #include "debugger/Breakpoints.hpp"
 #include "debugger/ExecutionCounter.hpp"
 #include "debugger/Levels.hpp"
-#include "debugger/Profile.hpp"
 #include "debugger/RunState.hpp"
 #include "debugger/TraceSession.hpp"
 #include "debugger/WatchLog.hpp"
@@ -37,9 +36,7 @@ enum class StepKind { In, Over, Out };
 // gate's pieces, ending at a breakpoint.
 using StepTest = std::function<bool(const machine::DebugTarget&)>;
 
-class RunControl final : public sessions::AdvanceGate,
-                         public machine::InstructionObserver,
-                         public machine::AccessObserver {
+class RunControl final : public sessions::AdvanceGate, public machine::InstructionObserver {
 public:
     RunControl(LevelRules&, TraceSession&, WatchLog&);
     void bind(sessions::SessionContext& c, sessions::StateTopic* runState) {
@@ -51,10 +48,6 @@ public:
     // The gate of the machine session.
     machine::Ticks advance(machine::Machine&, machine::Ticks atLeast, bool& stoppedEarly) override;
     bool stopAfter(const machine::InstructionEvent&) override;
-    void accessed(std::size_t target, std::size_t space, std::uint64_t address, std::optional<std::uint32_t> bank,
-                  bool write) override {
-        counter_.accessed(target, space, bank, address, write);
-    }
 
     struct Result {
         bool ok = true;
@@ -78,10 +71,10 @@ public:
     bool paused() const { return mode_ == Mode::Paused; }
     bool running() const { return mode_ == Mode::Running; }
     BreakpointTable& table() { return table_; }
-    Profile& profile() { return profile_; }
     // What the profile, the coverage and a product's views count; while it
     // counts, the machine feeds it (ExecutionSink) or, where the machine
-    // feeds none, the observer sees every instruction.
+    // feeds none, the observer sees every instruction; with marks the
+    // targets report their accesses to it.
     ExecutionCounter& counter() { return counter_; }
     const ExecutionCounter& counter() const { return counter_; }
     LevelRules& rules() { return rules_; }
@@ -110,7 +103,6 @@ private:
     sessions::StateTopic* topic_ = nullptr;
     BreakpointTable table_;
     ExecutionCounter counter_;
-    Profile profile_{counter_};
     bool machineCounts_ = false;   // the machine feeds the counter itself
     std::uint64_t seenGeneration_ = 0;
 

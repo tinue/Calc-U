@@ -1,6 +1,7 @@
 #pragma once
 #include "../core/TraceTypes.hpp"
 #include "MachineModelInfo.hpp"
+#include "debugger/TraceFormat.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -30,7 +31,7 @@ struct TraceWriter {
     static void sessionEnd(std::vector<std::uint8_t>& out, std::uint32_t events);
 
     static constexpr std::size_t kEventBytes = 3 + 125;
-    static constexpr std::size_t kGapBytes = 3 + 4;
+    static constexpr std::size_t kGapBytes = calcu::debugger::kTraceGapBytes;
     static constexpr std::size_t kEndBytes = 3 + 8;
 };
 

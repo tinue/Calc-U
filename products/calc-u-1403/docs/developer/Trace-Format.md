@@ -28,7 +28,6 @@ payload`, little-endian; a reader skips a type it does not know.
 | 0x01 | session start | u64 Unix time (s); u32 tick rate: CPU cycles per second, 256 000 on the PC-1403H |
 | 0x02 | instruction | 28 bytes, below |
 | 0x03 | session end | u32 the number of instruction records in the file |
-| 0x05 | gap | u32 instructions lost to the ring |
 
 A file starts with the header and the session start and ends with the
 session end, but for a trace that ends because the machine was built anew,
@@ -52,7 +51,5 @@ An instruction record's payload:
 A halted CPU (control-port bit b2) and a machine that is switched off record
 nothing; the next record's tick count shows the gap.
 
-**The ring.** The CPU puts each instruction into a ring of 512 frames
-(the library's `TraceRing`), which the machine drains into records every
-256 instructions. A gap record says how many were lost if the ring ever
-overflows; it comes before the instructions that follow the loss.
+The machine writes each instruction's record as it runs it, so none is
+lost: a Calc-U-1403 trace has no gap record.

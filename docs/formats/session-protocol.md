@@ -431,33 +431,32 @@ delete).
   or a string in decimal or hex (`0x`, `$`, `&`). An address may be a
   name loaded by `symbols` for that target. `symbols` reads `bytes`, else
   the file.
-- **Trace file names.** A name without a folder (no `/` or `\`), written
-  into the trace folder and replacing a file of that name; `{button:
-  true}` uses the product's name for a trace started by a button. One
-  trace at a time: a new one ends the running one. A trace ends at the
-  size limit (`[trace] max-file-size-mb`, 50 MB when it is 0 or less) with the notice `The
-  trace <name> reached the size limit of <n> MB and ended.`, or at a new
-  machine (log: `The trace <name> ended: a new machine was built.`).
-  A trace whose writes fail, and a kept trace the listener does not
-  keep, are app log lines at warn, with the system's reason.
-  Without a trace folder it is kept in memory where a listener offers
-  `keep-file`, and handed over when it ends; otherwise `There is no
-  folder for traces.`
+- **Output files.** The trace, the watch log and the coverage file are
+  the debugger's output files, each `<what>` named here as the trace, the
+  watch log, the coverage. A name has no folder (no `/` or `\`); the file
+  goes into the trace folder, replacing a file of that name. Without a
+  trace folder it is kept in memory where a listener offers `keep-file`
+  (kind `trace`, `watch-log` or `coverage`) and handed over when it ends;
+  otherwise `There is no folder for traces.` (`watch logs.`, `coverage
+  files.`). Each keeps the size limit (`[trace] max-file-size-mb`, 50 MB
+  when it is 0 or less). One that reaches it ends with the notice `The
+  <what> <name> reached the size limit of <n> MB and ended.`; one that a
+  new machine ends logs `The <what> <name> ended: a new machine was
+  built.` Failed writes, and a file the listener does not keep, are app
+  log lines at warn, with the system's reason.
+- **Traces.** `{button: true}` uses the product's name for a trace
+  started by a button. One trace at a time: a new one ends the running
+  one. A trace ends at the size limit or at a new machine.
 - **Watch modes.** A watch of mode `stop` (the default) pauses the
   machine after the instruction that hit it (reason `watch`). One of mode
   `log` never pauses: each hit is a line of the watch log
   ([watch-log.md](watch-log.md)), with the value, the instruction's
-  address and bank and the target's cycle count, and the run goes on. A
+  address, bank and starting cycle, and the run goes on. A
   hit while no watch log runs is lost. As every watch, a log watch sees
   nothing while an operation runs.
 - **The watch log.** `watch-log {file}` starts it, one at a time (a new
-  one ends the running one), with the file names, the folder, the
-  in-memory hand-over (`keep-file` of kind `watch-log`) and the size
-  limit of a trace; `There is no folder for watch logs.` where a trace
-  would have none. It ends with `{off: true}`, at the size limit (notice
-  `The watch log <name> reached the size limit of <n> MB and ended.`) or
-  at a new machine (log: `The watch log <name> ended: a new machine was
-  built.`).
+  one ends the running one). It ends with `{off: true}`, at the size
+  limit or at a new machine.
 - **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
   banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
   latch values); a `bank` of `peek` and `poke` is one of them.
@@ -471,9 +470,8 @@ delete).
   on the targets that offer `accessMarks` (refused with `No debug target
   of the machine reports its accesses for marks.` where none does).
   `coverage-save {file}` writes what is counted as the coverage file
-  ([coverage.md](coverage.md)), with the file names, the folder and the
-  in-memory hand-over (`keep-file` of kind `coverage`, at once) of a trace;
-  `There is no folder for coverage files.` where a trace would have none;
+  ([coverage.md](coverage.md)), handed over at once where it is kept in
+  memory, refused when larger than the size limit;
   `coverage-save takes a file name without a folder.`
 - **The profile and the coverage share one counter.** The first of them
   turned on clears it and starts counting; the second turned on joins it

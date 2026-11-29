@@ -49,7 +49,7 @@ TEST(counter_counts_flat_and_in_a_map_by_key_order) {
     ExecutionCounter c;
     CHECK(!c.counting());
     c.executed(0, 0, std::nullopt, 0x20);   // no layout: in the map
-    c.accessed(0, 1, std::nullopt, 0x05, true);
+    c.accessed(0, 1, 0x05, std::nullopt, true);
     c.executed(0, 0, 9u, 0x4000);
     c.executed(0, 0, std::nullopt, 0x10);
     const auto cells = c.cells();
@@ -120,7 +120,7 @@ TEST(coverage_line_fields) {
     ExecutionCounter c;
     c.layout(r.machine()->debugging());
     c.executed(0, calcu::machine::test::cpu::kMemory, 9u, 0x84);
-    c.accessed(0, calcu::machine::test::cpu::kIo, std::nullopt, 5, true);
+    c.accessed(0, calcu::machine::test::cpu::kIo, 5, std::nullopt, true);
     CHECK_EQ(coverageText(c, *r.machine()->debugging(), "Calc-U-Test", "test-seg"),
              std::string("calcu-coverage 1 Calc-U-Test test-seg\n"
                          "test-cpu memory 0x09 0x84 1 0 0\n"
@@ -237,14 +237,14 @@ TEST(counter_direct_array_of_the_code_space) {
     ExecutionCounter c;
     c.layout(r.machine()->debugging());
     const calcu::machine::ExecutionSink::Direct d = c.direct(0);
-    CHECK(d.exec != nullptr && d.first == 0 && d.size == 256 && d.stride >= 1);
+    CHECK(d.exec != nullptr && d.first == 0 && d.size == 256);
     if (!d.exec) return;
-    d.exec[0x12 * d.stride] += 3;
+    d.exec[0x12] += 3;
     c.ran(0, 0x13, std::nullopt);
     const auto cells = c.cells();
     CHECK(cells.size() == 2 && cells[0].address == 0x12 && cells[0].exec == 3 && cells[1].exec == 1);
     c.clear();
     CHECK(c.cells().empty());
-    ++d.exec[0x12 * d.stride];
+    ++d.exec[0x12];
     CHECK(c.cells().size() == 1);
 }

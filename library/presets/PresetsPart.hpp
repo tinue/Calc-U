@@ -40,11 +40,7 @@ inline constexpr std::string_view kIdleStateKind = "idle-state";
 inline const sessions::RequestName kCheckPresetRequest{"check-preset"};
 inline const sessions::RequestName kPresetListRequest{"preset-list"};
 
-// Every pointer but `typing`, `bundle` and `rules` is set (parts/LibraryParts
-// builds it). Without `rules` the commands and the requests that read or
-// wait by them (all but `idle-state`) are refused with kNoPresetRules.
-inline constexpr std::string_view kNoPresetRules = "This product has no preset rules yet.";
-
+// Every pointer but `typing` and `bundle` is set (parts/LibraryParts builds it).
 struct PresetsSetup {
     const machine::Catalogue* catalogue = nullptr;
     ProductRules* rules = nullptr;
@@ -74,7 +70,7 @@ public:
     // Library keywords, then the product's; another area adds its own
     // before the session is built.
     Vocabulary& vocabulary() { return vocabulary_; }
-    ReadSetup readSetup() const;   // only with rules
+    ReadSetup readSetup() const;
 
     void attach(sessions::SessionSetup&) override;
     // The command `load-preset` without its notice: a read error is the

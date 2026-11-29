@@ -3,18 +3,14 @@
 
 namespace calcu::debugger {
 
-std::vector<Profile::Entry> Profile::top(std::size_t n) const {
-    std::vector<Entry> all;
-    for (const auto& c : counter_.cells())   // in key order, which breaks the ties
-        if (c.exec) all.push_back(Entry{c.target, c.address, c.exec, c.space, c.bank});
-    std::stable_sort(all.begin(), all.end(), [](const Entry& a, const Entry& b) { return a.count > b.count; });
-    if (all.size() > n) all.resize(n);
-    return all;
-}
-
-std::size_t Profile::distinct() const {
-    const auto cells = counter_.cells();
-    return static_cast<std::size_t>(std::count_if(cells.begin(), cells.end(), [](const auto& c) { return c.exec > 0; }));
+ProfileReport profileReport(const ExecutionCounter& counter, std::size_t n) {
+    ProfileReport r;
+    for (const auto& c : counter.cells())   // in key order, which breaks the ties
+        if (c.exec) r.top.push_back(c);
+    r.distinct = r.top.size();
+    std::stable_sort(r.top.begin(), r.top.end(), [](const auto& a, const auto& b) { return a.exec > b.exec; });
+    if (r.top.size() > n) r.top.resize(n);
+    return r;
 }
 
 } // namespace calcu::debugger

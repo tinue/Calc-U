@@ -108,7 +108,6 @@ struct RigOptions {
     bool screenshots = true;               // a folder for screenshots
     const machine::Catalogue* readCatalogue = nullptr;   // the reader's, when it differs
     bool start = true;
-    bool rules = true;                     // false: a product without preset rules
 };
 
 class Rig {
@@ -127,7 +126,7 @@ public:
         }
         PresetsSetup ps;
         ps.catalogue = o.readCatalogue ? o.readCatalogue : &mt::testCatalogue();
-        ps.rules = o.rules ? &rules : nullptr;
+        ps.rules = &rules;
         ps.typing = &typing;
         ps.bundle = o.bundle;
         ps.home = (folder / "home");

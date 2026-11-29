@@ -167,7 +167,7 @@ TEST(profile_counts_and_report) {
 
 TEST(banks_by_the_products_numbers) {
     TestRun run;
-    run.product.setFirstBank(8);
+    run.product.nextCpu().firstBank = 8;
     CHECK(done(run.line("model test-dot")));
     CHECK(has(run.line("targets"), "banked 0x80+64: 4 banks from 0x08, 2 vertical banks\n"));
     run.line("pause");
@@ -193,14 +193,14 @@ TEST(banks_by_the_products_numbers) {
 
 TEST(step_over_out_refused_without_offer) {
     TestRun run;
-    run.product.setBareCpu(true);
+    run.product.nextCpu().bare = true;
     CHECK(done(run.line("model test-dot")));
     run.line("pause");
     CHECK(has(run.line("step-over"), "offers no stepping over and out."));
     CHECK(has(run.line("step-out main"), "refused: The target main offers no stepping over and out."));
     CHECK(has(run.line("watch main memory 0x30 1 write"), "refused: The target main offers no watches."));
     CHECK(has(run.line("disassemble main 0"), "refused: The target main does not decode."));
-    run.product.setBareCpu(false);
+    run.product.nextCpu().bare = false;
     CHECK(done(run.line("model test-seg")));
     run.line("pause");
     run.line("resume");

@@ -1,8 +1,5 @@
 #include "debugger/Coverage.hpp"
 #include "debugger/TextFields.hpp"
-#include "files/Files.hpp"
-#include "sessions/LibraryTopics.hpp"
-#include <span>
 
 namespace calcu::debugger {
 
@@ -20,8 +17,8 @@ std::string coverageText(const ExecutionCounter& counter, const machine::Debuggi
         const machine::SpaceInfo* space = info && c.space < info->spaces.size() ? &info->spaces[c.space] : nullptr;
         out += info ? info->name.value : std::to_string(c.target);
         out += ' ' + (space ? space->name : std::to_string(c.space));
-        out += ' ' + (c.bank ? hexField(*c.bank, 2) : std::string("-"));
-        out += ' ' + hexField(c.address, space ? addressDigits(space->size) : 4);
+        out += ' ' + (c.bank ? hexOf(*c.bank, 8) : std::string("-"));
+        out += ' ' + hexOf(c.address, space ? addressBits(space->size) : 16);
         out += ' ' + std::to_string(c.exec) + ' ' + std::to_string(c.read) + ' ' + std::to_string(c.write) + '\n';
     }
     return out;
@@ -29,46 +26,16 @@ std::string coverageText(const ExecutionCounter& counter, const machine::Debuggi
 
 std::optional<std::string> saveCoverage(sessions::SessionContext& c, const TraceSession& trace,
                                         const std::string& name, const std::string& text) {
-    if (name.empty() || name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
-        return std::string("coverage-save takes a file name without a folder.");
+    if (auto why = nameRefusal(name, "coverage-save takes a file name without a folder.")) return why;
     if (text.size() > trace.limitBytes())
         return "The coverage is larger than the size limit of " + std::to_string(trace.limitBytes() / (1024 * 1024)) +
                " MB.";
-    const TraceSetup& setup = trace.setup();
-    const std::optional<settings::Paths::Ensured> folder =
-        setup.folder ? setup.folder() : std::optional<settings::Paths::Ensured>();
-    const std::span<const std::uint8_t> bytes(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
-    if (!folder) {
-        // Handed to the user to keep where a listener takes it (the Web), as a trace.
-        if (!setup.handOver || !c.hostOffers(sessions::HostService::KeepFile))
-            return std::string("There is no folder for coverage files.");
-        c.askHost(sessions::HostService::KeepFile,
-                  sessions::Value::object({{"name", name},
-                                           {"bytes", sessions::Value(std::vector<std::uint8_t>(bytes.begin(), bytes.end()))},
-                                           {"mediaType", "text/plain"},
-                                           {"kind", "coverage"}}),
-                  [log = &c.appLog(), name](const sessions::ServiceAnswer& a) {
-                      if (const auto failed = sessions::serviceFailure(a))
-                          log->warn("The coverage " + name + " was not kept: " + *failed);
-                  });
-        return std::nullopt;
-    }
-    if (!folder->ok) {
-        std::string why = "The trace folder cannot be written: " + folder->problem;
-        if (why.back() != '.') why += '.';
-        return why;
-    }
-    std::string error;
-    std::unique_ptr<TraceFile> f =
-        TraceFile::open(files::fromPath(files::toPath(folder->path) / files::toPath(name)), &error);
-    if (!f) return error;
-    f->write(bytes);
-    f->close();
-    if (!f->problem().empty()) {
-        c.appLog().warn("The coverage " + name + " was not written completely: " + f->problem());
-        return "The coverage " + name + " was not written completely: " + f->problem() + ".";
-    }
-    return std::nullopt;
+    constexpr OutputKind kCoverageOutput{"coverage", "coverage files", "coverage", "text/plain"};
+    std::string why;
+    std::unique_ptr<OutputFile> f = OutputFile::open(c, trace.setup(), kCoverageOutput, name, &why);
+    if (!f) return why;
+    f->write(text);
+    return f->finish(c, OutputFile::Ending::Asked, trace.limitBytes());
 }
 
 } // namespace calcu::debugger

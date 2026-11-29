@@ -89,7 +89,7 @@ TEST(sc61860_target_is_listed_and_conforms) {
     CHECK_EQ(info.spaces[kIram].size, std::uint64_t{96});
     CHECK(info.offers.watches);
     CHECK_EQ(info.offers.qualifier.size(), std::size_t{1});
-    CHECK_EQ(info.offers.qualifier[0].values, (std::vector<std::string>{"08", "09", "0A", "0B"}));
+    CHECK_EQ(info.offers.qualifier[0].values, (std::vector<std::string>{"0x08", "0x09", "0x0a", "0x0b"}));
     CHECK(checkDebugging(*r.machine).empty());
 }
 
@@ -124,7 +124,7 @@ TEST(sc61860_peek_and_poke_memory_and_iram) {
     CHECK_EQ(r.cell(kMemory, 0x4001, BankSelect{0x0A, std::nullopt}), std::uint64_t{0x22});
     CHECK_EQ(r.cell(kMemory, 0x7FFF, BankSelect{0x0B, std::nullopt}), std::uint64_t{0x23});
     CHECK_EQ(r.cell(kMemory, 0x4001, BankSelect{0x08, std::nullopt}), std::uint64_t{0x20});
-    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"08"});
+    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"0x08"});
     CHECK_EQ(r.cell(kMemory, 0x4001), std::uint64_t{0x20});
     CHECK_EQ(r.t->peek(kMemory, 0x4001, BankSelect{0x0C, std::nullopt}).kind, CellRead::Unreadable);
     CHECK_EQ(r.t->peek(kMemory, 0x4001, BankSelect{2, std::nullopt}).kind, CellRead::Unreadable);
@@ -137,7 +137,7 @@ TEST(sc61860_peek_and_poke_memory_and_iram) {
     CHECK(!r.t->poke(kMemory, 0x9000, 0x100, {}));
     // A poke into the bank latch is the CPU's write: it switches the bank.
     CHECK(r.t->poke(kMemory, 0x3C00, 0x0B, {}));
-    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"0B"});
+    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"0x0b"});
     CHECK_EQ(r.cell(kMemory, 0x4001), std::uint64_t{0x23});
     // bankAt: the latch value inside 4000-7FFF of memory only.
     CHECK_EQ(r.t->bankAt(kMemory, 0x4000).value_or(0), 0x0Bu);
@@ -165,11 +165,11 @@ TEST(sc61860_breakpoints_with_and_without_a_bank) {
     auto s = r.run(Checks{true, false, nullptr});
     CHECK(s.has_value() && s->kind == DebugStop::Breakpoint && s->address == 0x4000);
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{0x4000});   // before the instruction
-    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"09"});
+    CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"0x09"});
     CHECK(r.t->qualifierMatches({""}, 0x4000));
-    CHECK(!r.t->qualifierMatches({"0A"}, 0x4000));
-    CHECK(r.t->qualifierMatches({"09"}, 0x4000));
-    CHECK(!r.t->qualifierMatches({"09"}, 0x8000));   // no bank outside 4000-7FFF
+    CHECK(!r.t->qualifierMatches({"0x0a"}, 0x4000));
+    CHECK(r.t->qualifierMatches({"0x09"}, 0x4000));
+    CHECK(!r.t->qualifierMatches({"0x09"}, 0x8000));   // no bank outside 4000-7FFF
     // Standing at it again stops at once; passed once, the next stop is in bank 0A.
     s = r.run(Checks{true, false, nullptr});
     CHECK(s.has_value() && s->kind == DebugStop::Breakpoint && s->address == 0x4000);
@@ -178,7 +178,7 @@ TEST(sc61860_breakpoints_with_and_without_a_bank) {
     s = r.run(Checks{true, false, nullptr});
     CHECK(s.has_value() && s->kind == DebugStop::Breakpoint && s->address == 0x4000);
     CHECK_EQ(r.t->retired(), retired + 4);   // RTN, LIA, STD, CALL
-    CHECK(r.t->qualifierMatches({"0A"}, 0x4000));
+    CHECK(r.t->qualifierMatches({"0x0a"}, 0x4000));
     // Taken off: the program runs on in its loop.
     r.t->setBreakpoints({});
     r.d->passOnce(0);

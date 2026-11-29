@@ -136,7 +136,6 @@ public:
     }
     std::uint64_t callDepth() const override { return 0x10000 - regs_[kSp]; }
     std::uint64_t retired() const override { return retired_; }
-    std::optional<std::uint64_t> cycles() const override { return retired_ * kCyclesPerInstruction; }
     void setBreakpoints(std::vector<std::uint64_t> a) override { breakpoints_ = std::move(a); }
     bool setWatches(std::vector<WatchRange> w) override {
         watches_ = std::move(w);
@@ -168,7 +167,7 @@ public:
         std::uint64_t& sp = regs_[kSp];
         auto data = [&](std::size_t space, std::uint64_t addr, bool write, std::uint64_t value) {
             if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write))
-                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank});
+                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank, retired_ * kCyclesPerInstruction});
             if (cpu_.checks_.accesses && info_.offers.accessMarks)
                 cpu_.checks_.accesses->accessed(index, space, addr, bankAt(space, addr), write);
         };

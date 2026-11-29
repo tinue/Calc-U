@@ -4,6 +4,7 @@
 // restarts and a new machine.
 #include "DebugRig.hpp"
 #include "TestHarness.hpp"
+#include "debugger/Profile.hpp"
 
 using namespace calcu::debugger;
 using namespace calcu::debugger::test;
@@ -595,16 +596,16 @@ TEST(step_until_ends_at_a_breakpoint) {
 
 TEST(profile_counts_an_address_per_space_and_bank) {
     ExecutionCounter c;
-    Profile p(c);
-    p.count(0, 0, std::nullopt, 0x10);
-    p.count(0, 0, 8u, 0x4000);
-    p.count(0, 0, 8u, 0x4000);
-    p.count(0, 0, 9u, 0x4000);           // the same address in another bank
-    p.count(0, 1, std::nullopt, 0x10);   // in another space
-    CHECK_EQ(p.distinct(), std::size_t(4));
-    const auto top = p.top(10);
+    c.executed(0, 0, std::nullopt, 0x10);
+    c.executed(0, 0, 8u, 0x4000);
+    c.executed(0, 0, 8u, 0x4000);
+    c.executed(0, 0, 9u, 0x4000);           // the same address in another bank
+    c.executed(0, 1, std::nullopt, 0x10);   // in another space
+    const ProfileReport report = profileReport(c, 10);
+    CHECK_EQ(report.distinct, std::size_t(4));
+    const auto& top = report.top;
     CHECK(top.size() == 4);
-    CHECK(top[0].address == 0x4000 && top[0].bank == 8u && top[0].count == 2);
+    CHECK(top[0].address == 0x4000 && top[0].bank == 8u && top[0].exec == 2);
     CHECK(top[1].address == 0x10 && !top[1].bank && top[1].space == 0);   // equal counts: by space, then bank
     CHECK(top[2].address == 0x4000 && top[2].bank == 9u);
     CHECK(top[3].address == 0x10 && top[3].space == 1);
@@ -617,10 +618,10 @@ TEST(profile_takes_the_bank_of_each_instruction) {
     DebugOptions o;
     o.program = p;
     DebugRig r(o);
-    r.debugger.runControl().profile().setOn(true);
+    r.debugger.runControl().counter().setUser(ExecutionCounter::Profile, true);
     r.advance(2000);
     bool banked = false, plain = false;
-    for (const auto& e : r.debugger.runControl().profile().top(1000)) {
+    for (const auto& e : profileReport(r.debugger.runControl().counter(), 1000).top) {
         const bool inWindow = e.address >= cpu::kBankFirst && e.address < cpu::kBankFirst + cpu::kBankCount;
         CHECK(e.space == cpu::kMemory);
         CHECK_EQ(e.bank.has_value(), inWindow);

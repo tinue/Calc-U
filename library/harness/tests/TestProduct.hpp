@@ -1,4 +1,5 @@
 #pragma once
+#include "TestDebugParts.hpp"
 #include "TestMachines.hpp"
 #include "TestRomFiles.hpp"
 #include "harness/Commands.hpp"
@@ -86,16 +87,13 @@ public:
     // folder>", "sessionParts").
     roms::LookupResult prepare(RunSetup&) override;
     mutable std::vector<std::string> asked;
-    // The next machines' targets offer none of the optional parts.
-    void setBareCpu(bool b) { builder_.bare = b; }
-    // The next machines' bank window numbers its banks from `b`.
-    void setFirstBank(std::uint32_t b) { builder_.firstBank = b; }
+    // The test processor's program and options of the next machines.
+    machine::test::TestProgram& nextCpu() { return builder_.cpu; }
 
 private:
     struct Builder final : machine::MachineBuilder {
         machine::test::TestBuilder inner;
-        bool bare = false;
-        std::uint32_t firstBank = 0;
+        machine::test::TestProgram cpu = debugger::test::defaultProgram();
         machine::BuildResult build(const machine::BuildRequest&, const machine::Catalogue&) override;
     };
     struct Part;

@@ -6,7 +6,6 @@
 
 #include "Machine/TraceRecords.hpp"
 #include "debugger/TraceFormat.hpp"
-#include "debugger/TraceRing.hpp"
 #include "machine/Machine.hpp"
 
 // What every SC61860 board shares behind the machine interface: identity,
@@ -67,26 +66,20 @@ private:
     // One runOne(), with its trace record while the trace is on; its ticks.
     calcu::machine::Ticks one();
 
-    // The trace: each instruction a frame in the ring, drained into whole
-    // records every kDrainEvery frames, well before the ring could overflow
-    // (a gap record covers that case).
+    // The trace: each instruction one record into the buffer the trace
+    // session takes from after each piece of an advance.
     class Records final : public TraceRecords {
     public:
         explicit Records(Sc61860Machine& m) : m_(m) {}
         bool begin(std::vector<std::uint8_t>& out) override;
-        bool take(std::vector<std::uint8_t>& out, std::uint64_t budget) override;
+        bool take(std::vector<std::uint8_t>& out, std::uint64_t budget) override { return buffer.take(out, budget); }
         void end(std::vector<std::uint8_t>& out) override;
-        void push(const InstructionFrame& f);
         bool on = false;
+        calcu::debugger::TraceBuffer buffer;
+        std::uint32_t count = 0;
 
     private:
-        static constexpr std::uint32_t kDrainEvery = 256;
-        void drain();
         Sc61860Machine& m_;
-        calcu::debugger::TraceRing<InstructionFrame, 512> ring_;
-        calcu::debugger::TraceBuffer buffer_;
-        std::uint32_t undrained_ = 0;
-        std::uint32_t count_ = 0;
     };
 
     calcu::machine::MachineDescriptor descriptor_;
