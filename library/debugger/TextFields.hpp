@@ -4,24 +4,24 @@
 #include <cstdio>
 #include <string>
 
-// The numbers of the debugger's text files (the watch log, the coverage),
-// written as the harness writes them.
+// The numbers the debugger writes: the harness's replies and the
+// debugger's text files (the watch log, the coverage) alike.
 
 namespace calcu::debugger {
 
-// `0x` and at least `digits` lower-case hex digits.
-inline std::string hexField(std::uint64_t v, int digits) {
+// `0x` and the lower-case hex digits of `bits` bits (at least one).
+inline std::string hexOf(std::uint64_t v, int bits) {
     char buf[32];
-    std::snprintf(buf, sizeof buf, "0x%0*llx", std::max(1, digits), static_cast<unsigned long long>(v));
+    std::snprintf(buf, sizeof buf, "0x%0*llx", std::max(1, (bits + 3) / 4), static_cast<unsigned long long>(v));
     return buf;
 }
 
-// The digits of an address of a space of `size` cells: those of the
-// smallest multiple of 4 bits that holds size - 1.
-inline int addressDigits(std::uint64_t size) {
+// The bits an address of a space of `size` cells needs: the smallest
+// multiple of 4 that holds size - 1.
+inline int addressBits(std::uint64_t size) {
     int bits = 4;
     while (bits < 64 && size > 1 && (size - 1) >> bits) bits += 4;
-    return bits / 4;
+    return bits;
 }
 
 } // namespace calcu::debugger

@@ -31,7 +31,7 @@ constexpr std::uint8_t kFirstLatch = 0x08;
 
 // A bank as the harness writes numbers: the qualifier's values are what
 // peek's bank=, the profile report and the watch log write.
-std::string bankText(unsigned latch) { return calcu::debugger::hexField(latch, 2); }
+std::string bankText(unsigned latch) { return calcu::debugger::hexOf(latch, 8); }
 
 bool inWindow(std::uint64_t a) { return a >= kWindowFirst && a < kWindowEnd; }
 

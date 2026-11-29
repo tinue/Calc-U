@@ -10,6 +10,7 @@
 // of their width, as the existing tools print hex; a name loaded by
 // `symbols` stands for an address.
 #include "debugger/RunState.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
@@ -32,19 +33,8 @@ using sessions::ReplyMessage;
 
 namespace {
 
-std::string hexOf(std::uint64_t v, int bits) {
-    const int digits = std::max(1, (bits + 3) / 4);
-    char buf[32];
-    std::snprintf(buf, sizeof buf, "0x%0*llx", digits, static_cast<unsigned long long>(v));
-    return buf;
-}
-
-// The bits an address of a space of `size` cells needs.
-int addressBits(std::uint64_t size) {
-    int bits = 4;
-    while (bits < 64 && size > 1 && (size - 1) >> bits) bits += 4;
-    return bits;
-}
+using dbg::addressBits;
+using dbg::hexOf;
 
 std::uint64_t u64(const sessions::Value* v) { return v && v->integer() ? static_cast<std::uint64_t>(*v->integer()) : 0; }
 std::string text(const sessions::Value* v) { return v && v->string() ? *v->string() : std::string(); }

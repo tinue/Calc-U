@@ -9,13 +9,13 @@ std::string watchLogLine(const machine::Debugging& d, std::size_t target, const 
     const machine::SpaceInfo* code = info.codeSpace < info.spaces.size() ? &info.spaces[info.codeSpace] : nullptr;
     const machine::SpaceInfo* space = h.space < info.spaces.size() ? &info.spaces[h.space] : nullptr;
     std::string l = h.cycle ? std::to_string(*h.cycle) : std::string("-");
-    l += ' ' + hexField(h.pc, code ? addressDigits(code->size) : 4);
-    l += ' ' + (h.bank ? hexField(*h.bank, 2) : std::string("-"));
+    l += ' ' + hexOf(h.pc, code ? addressBits(code->size) : 16);
+    l += ' ' + (h.bank ? hexOf(*h.bank, 8) : std::string("-"));
     l += ' ' + info.name.value;
     l += ' ' + (space ? space->name : std::to_string(h.space));
-    l += ' ' + hexField(h.address, space ? addressDigits(space->size) : 4);
+    l += ' ' + hexOf(h.address, space ? addressBits(space->size) : 16);
     l += h.write ? " w " : " r ";
-    l += h.value ? hexField(*h.value, ((space ? space->cellBits : 8) + 3) / 4) : std::string("-");
+    l += h.value ? hexOf(*h.value, space ? space->cellBits : 8) : std::string("-");
     return l;
 }
 

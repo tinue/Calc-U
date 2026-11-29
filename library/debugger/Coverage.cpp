@@ -17,8 +17,8 @@ std::string coverageText(const ExecutionCounter& counter, const machine::Debuggi
         const machine::SpaceInfo* space = info && c.space < info->spaces.size() ? &info->spaces[c.space] : nullptr;
         out += info ? info->name.value : std::to_string(c.target);
         out += ' ' + (space ? space->name : std::to_string(c.space));
-        out += ' ' + (c.bank ? hexField(*c.bank, 2) : std::string("-"));
-        out += ' ' + hexField(c.address, space ? addressDigits(space->size) : 4);
+        out += ' ' + (c.bank ? hexOf(*c.bank, 8) : std::string("-"));
+        out += ' ' + hexOf(c.address, space ? addressBits(space->size) : 16);
         out += ' ' + std::to_string(c.exec) + ' ' + std::to_string(c.read) + ' ' + std::to_string(c.write) + '\n';
     }
     return out;
