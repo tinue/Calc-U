@@ -9,7 +9,7 @@
 // those keys are the browser's; the paste event still types.
 //
 // The product has no media and no panel: the faceplate and its bar fill
-// the window by the library's view rule.
+// the window by the library's view rule, in every orientation.
 //
 // Test hook: the root element's `calcuShell` is the shell (createShell).
 
@@ -185,14 +185,15 @@ function CalcU1403(props) {
   const mobile = !!s.traits.mobile;
   const menuHeight = mobile ? 0 : MENU_HEIGHT;   // mobile has no menu bar
   // The library's view rule on app/'s chrome: the faceplate as large as
-  // the window allows. The product has no panel, so the faceplate is shown
-  // whatever room the rule leaves beside or below it.
+  // the window allows. The panels are the ones the control state lists;
+  // with none to show, the rule keeps the faceplate in every window.
   const sizes = (chrome && chrome.sizes) || {};
+  const panelsToShow = !!(cs && Array.isArray(cs.panels) && cs.panels.length > 0);
   const view = calcuShellView({
     width: W, height: H, faceplateAspect: FACE_ASPECT[model] || FACE_ASPECT[DEFAULT_MODEL],
     fixedHeight: menuHeight + (sizes.barHeight || BAR_HEIGHT_UNTIL_CHROME),
     panelsMinWidth: sizes.panelsMinWidth || 0, panelsMinHeight: sizes.panelsMinHeight || 0,
-    mobile, faceplateUsableWidth: sizes.faceplateUsableWidth || 0,
+    mobile, faceplateUsableWidth: sizes.faceplateUsableWidth || 0, panelsToShow,
   });
   const faceWidth = Math.max(200, view.faceplateWidth);
   // The bar below the faceplate by the library's rule, centred under it.
