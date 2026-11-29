@@ -1,6 +1,7 @@
 // The harness on the PC-1403H with its real ROMs: `expect` and `wait`
 // through the cold boot's MEMORY ALL CLEAR O.K.?, ENTER and the prompt's
-// 0. (a text the display does not show refused); the debugger's commands: a
+// 0. (a text the display does not show refused); `type` with the shifted
+// characters (SHIFT, then the key); the debugger's commands: a
 // breakpoint at ALL RESET (4262 in bank 0A, PC1403-BANK0A.asm L4262) that
 // ENTER at MEMORY ALL CLEAR O.K.? reaches, peek there, resume; the profile
 // of the cold boot by bank; a log watch on the BASIC pointers ALL RESET
@@ -53,6 +54,32 @@ TEST(harness_expect_after_cold_boot_and_enter) {
     CHECK(starts(wrong, "refused: Expected MEMORY ALL CLEAR O.K.?; the display shows "));
     CHECK(wrong.find("0.") != std::string::npos);
     CHECK_EQ(r.line("expect /^ *0\\.$/"), std::string("done\n"));
+}
+
+TEST(harness_types_the_shifted_characters) {
+    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
+    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("key enter"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    for (const char* mode : {"RUN", "PRO"}) {
+        CHECK_EQ(r.line("key basic"), std::string("done\n"));
+        CHECK(starts(r.line("wait"), "done"));
+        CHECK(has(r.line("display-text"), mode));
+    }
+    // A program line: the ROM takes PRINT only in a program.
+    CHECK_EQ(r.line("type 10 PRINT \"!#$%&?@:;<>^\""), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("expect 10:PRINT \"!#$%&?@:;<>^\""), std::string("done\n"));
+    CHECK_EQ(r.line("key basic"), std::string("done\n"));   // RUN mode
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("type RUN"), std::string("done\n"));
+    CHECK(starts(r.line("wait"), "done"));
+    CHECK_EQ(r.line("expect !#$%&?@:;<>^"), std::string("done\n"));
 }
 
 TEST(harness_breaks_at_all_reset_in_bank_0a) {
