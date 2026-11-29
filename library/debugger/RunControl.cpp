@@ -121,7 +121,7 @@ machine::Checks RunControl::checks() {
     c.watches = free && table_.anyWatches();
     const bool countHere = counter_.counting() && !machineCounts_;
     if (mode_ == Mode::PausePending || mode_ == Mode::Stepping || armed_ || countHere) c.observer = this;
-    if (counter_.marks()) c.accesses = this;
+    if (counter_.marks()) c.accesses = &counter_;
     return c;
 }
 

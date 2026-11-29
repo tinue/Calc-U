@@ -72,8 +72,7 @@ public:
     /// TIMachine::stepOne feeds it, the fast path and AsmOverlay::enter too,
     /// into its direct array where the sink gives one.
     bool setExecutionSink(calcu::machine::ExecutionSink* s) override {
-        m_sink = s;
-        m_direct = s ? s->direct(0) : calcu::machine::ExecutionSink::Direct{};
+        m_feed.set(s);
         return true;
     }
 
@@ -94,8 +93,7 @@ private:
     std::optional<calcu::machine::DebugStop> m_stop;
     bool m_passOnce = false;
     std::function<bool()> m_runOn;
-    calcu::machine::ExecutionSink* m_sink = nullptr;
-    calcu::machine::ExecutionSink::Direct m_direct;
+    calcu::machine::ExecutionFeed m_feed;
 };
 
 /// The c59.trace-records capability of a TI machine (TraceRecords.hpp).

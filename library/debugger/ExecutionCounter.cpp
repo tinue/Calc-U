@@ -3,22 +3,26 @@
 
 namespace calcu::debugger {
 
-bool ExecutionCounter::SpaceShape::operator==(const SpaceShape& o) const {
-    if (size != o.size || banked.size() != o.banked.size()) return false;
-    for (std::size_t i = 0; i < banked.size(); ++i) {
-        const machine::BankWindow &a = banked[i], &b = o.banked[i];
-        if (a.first != b.first || a.count != b.count || a.banks != b.banks || a.vbanks != b.vbanks ||
-            a.firstBank != b.firstBank)
-            return false;
-    }
-    return true;
+namespace {
+
+// Bank numbers beyond it are counted in the map.
+constexpr std::uint32_t kFlatBanks = 256;
+
+} // namespace
+
+void ExecutionCounter::setUser(User u, bool on) {
+    const unsigned was = users_;
+    constexpr unsigned kViews = Profile | Coverage;
+    if (on && (u & kViews) && !(was & kViews)) clear();
+    users_ = on ? (users_ | u) : (users_ & ~static_cast<unsigned>(u));
+    if ((was != 0) != (users_ != 0) && startedOrStopped_) startedOrStopped_();
 }
 
 void ExecutionCounter::layout(const machine::Debugging* d) {
     std::vector<TargetShape> shape;
     for (std::size_t t = 0; d && t < d->targetCount(); ++t) {
         const machine::TargetInfo& info = d->target(t).info();
-        TargetShape ts{info.name.value, info.codeSpace, {}};
+        TargetShape ts{info.name.value, info.codeSpace, info.offers.accessMarks, {}};
         for (const auto& s : info.spaces) ts.spaces.push_back(SpaceShape{s.size, s.banked});
         shape.push_back(std::move(ts));
     }
@@ -26,70 +30,58 @@ void ExecutionCounter::layout(const machine::Debugging* d) {
     // Counts of other targets or spaces would name cells the machine does not have.
     shape_ = std::move(shape);
     planes_.clear();
-    execCache_ = accessCache_ = Cache{};
+    for (const TargetShape& t : shape_) {
+        std::vector<SpacePlanes>& spaces = planes_.emplace_back();
+        for (const SpaceShape& s : t.spaces) {
+            SpacePlanes& p = spaces.emplace_back();
+            if (s.size <= kFlatCells) p.plain.count = s.size;
+            for (const auto& w : s.banked) {
+                if (w.count > kFlatCells || w.firstBank + w.banks > kFlatBanks) continue;
+                if (p.byBank.size() < w.firstBank + w.banks) p.byBank.resize(w.firstBank + w.banks);
+                for (std::uint32_t b = w.firstBank; b < w.firstBank + w.banks; ++b)
+                    if (p.byBank[b].count == 0) p.byBank[b] = Plane{w.first, w.count, {}, {}, {}};   // the first window holds
+            }
+        }
+    }
     clear();
 }
 
-// In place: a machine may hold a plane's array (direct()).
+bool ExecutionCounter::anyMarks() const {
+    return std::any_of(shape_.begin(), shape_.end(), [](const TargetShape& t) { return t.accessMarks; });
+}
+
+// In place: a machine may hold a plane's exec array (direct()).
 void ExecutionCounter::clear() {
-    for (auto& p : planes_) std::fill(p->cells.begin(), p->cells.end(), Counts{});
+    for (auto& spaces : planes_)
+        for (auto& s : spaces) {
+            auto zero = [](Plane& p) {
+                for (auto* v : {&p.exec, &p.read, &p.write}) std::fill(v->begin(), v->end(), 0);
+            };
+            zero(s.plain);
+            for (auto& p : s.byBank) zero(p);
+        }
     overflow_.clear();
     ++clears_;
 }
 
 machine::ExecutionSink::Direct ExecutionCounter::direct(std::size_t target) {
-    Plane& p = plane(target, codeSpace(target), std::nullopt);
-    if (p.count == 0) return {};
-    if (p.cells.empty()) p.cells.resize(static_cast<std::size_t>(p.count));
-    static_assert(sizeof(Counts) % sizeof(std::uint64_t) == 0);
-    return Direct{&p.cells.front().exec, p.first, p.count, sizeof(Counts) / sizeof(std::uint64_t)};
-}
-
-ExecutionCounter::Plane& ExecutionCounter::plane(std::size_t target, std::size_t space,
-                                                 std::optional<std::uint32_t> bank) {
-    for (auto& p : planes_)
-        if (p->target == target && p->space == space && p->bank == bank) return *p;
-    auto p = std::make_unique<Plane>();
-    p->target = target;
-    p->space = space;
-    p->bank = bank;
-    if (target < shape_.size() && space < shape_[target].spaces.size()) {
-        const SpaceShape& s = shape_[target].spaces[space];
-        if (!bank) {
-            p->count = s.size;
-        } else {
-            for (const auto& w : s.banked)
-                if (*bank >= w.firstBank && *bank - w.firstBank < w.banks) {
-                    p->first = w.first;
-                    p->count = w.count;
-                    break;
-                }
-        }
-        if (p->count > kFlatCells) p->count = 0;
-    }
-    planes_.push_back(std::move(p));
-    return *planes_.back();
-}
-
-const ExecutionCounter::Plane* ExecutionCounter::findPlane(std::size_t target, std::size_t space,
-                                                           std::optional<std::uint32_t> bank) const {
-    for (const auto& p : planes_)
-        if (p->target == target && p->space == space && p->bank == bank) return p.get();
-    return nullptr;
+    Plane* p = const_cast<Plane*>(plane(target, codeSpace(target), std::nullopt));
+    if (!p || p->count == 0) return {};
+    if (p->exec.empty()) p->exec.resize(static_cast<std::size_t>(p->count));
+    return Direct{p->exec.data(), p->first, p->count};
 }
 
 std::vector<std::uint64_t> ExecutionCounter::execs(std::size_t target, std::size_t space,
                                                    std::optional<std::uint32_t> bank, std::uint64_t first,
                                                    std::uint64_t count) const {
     std::vector<std::uint64_t> out(static_cast<std::size_t>(count), 0);
-    const Plane* p = findPlane(target, space, bank);
+    const Plane* p = plane(target, space, bank);
     for (std::uint64_t i = 0; i < count; ++i) {
         const std::uint64_t a = first + i;
-        if (p && !p->cells.empty() && a >= p->first && a - p->first < p->count) {
-            out[i] = p->cells[static_cast<std::size_t>(a - p->first)].exec;
-        } else if (!overflow_.empty()) {
-            const auto it = overflow_.find(Key{target, space, bank, a});
-            if (it != overflow_.end()) out[i] = it->second.exec;
+        if (p && a - p->first < p->count) {
+            if (!p->exec.empty()) out[i] = p->exec[static_cast<std::size_t>(a - p->first)];
+        } else if (const auto it = overflow_.find(Key{target, space, bank, a}); it != overflow_.end()) {
+            out[i] = it->second.exec;
         }
     }
     return out;
@@ -97,10 +89,22 @@ std::vector<std::uint64_t> ExecutionCounter::execs(std::size_t target, std::size
 
 std::vector<ExecutionCounter::Cell> ExecutionCounter::cells() const {
     std::vector<Cell> out;
-    for (const auto& p : planes_)
-        for (std::size_t i = 0; i < p->cells.size(); ++i) {
-            const Counts& c = p->cells[i];
-            if (c.touched()) out.push_back(Cell{p->target, p->space, p->bank, p->first + i, c.exec, c.read, c.write});
+    auto add = [&out](std::size_t t, std::size_t s, std::optional<std::uint32_t> bank, const Plane& p) {
+        auto at = [](const std::vector<std::uint64_t>& v, std::size_t i) { return v.empty() ? 0 : v[i]; };
+        for (std::size_t i = 0; i < p.count; ++i) {
+            const Cell c{t, s, bank, p.first + i, at(p.exec, i), at(p.read, i), at(p.write, i)};
+            if (c.exec || c.read || c.write) out.push_back(c);
+        }
+    };
+    for (std::size_t t = 0; t < planes_.size(); ++t)
+        for (std::size_t s = 0; s < planes_[t].size(); ++s) {
+            const SpacePlanes& sp = planes_[t][s];
+            if (!sp.plain.exec.empty() || !sp.plain.read.empty() || !sp.plain.write.empty())
+                add(t, s, std::nullopt, sp.plain);
+            for (std::uint32_t b = 0; b < sp.byBank.size(); ++b) {
+                const Plane& p = sp.byBank[b];
+                if (!p.exec.empty() || !p.read.empty() || !p.write.empty()) add(t, s, b, p);
+            }
         }
     for (const auto& [k, c] : overflow_)
         out.push_back(Cell{std::get<0>(k), std::get<1>(k), std::get<2>(k), std::get<3>(k), c.exec, c.read, c.write});

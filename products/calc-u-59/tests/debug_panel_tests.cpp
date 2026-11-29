@@ -459,7 +459,7 @@ TEST(apart_from_the_profile) {
     CHECK(ready(r));
     r.send(commands::kShowCpuDebug, Value::object({{"on", true}}));
     r.runFor(100ms);
-    CHECK(!rc(r).profile().on());   // the harness's profile is the library's, not switched by the tab
+    CHECK(!rc(r).counter().user(calcu::debugger::ExecutionCounter::Profile));   // the harness's profile is the library's, not switched by the tab
 }
 
 // ── The RUN LOG tab ──────────────────────────────────────────────────────────────

@@ -30,6 +30,7 @@ struct BankWindow {
     std::uint64_t first = 0, count = 0;
     std::uint32_t banks = 0, vbanks = 0;   // vbanks 0: none
     std::uint32_t firstBank = 0;
+    bool operator==(const BankWindow&) const = default;
 };
 
 struct SpaceInfo {
@@ -168,18 +169,17 @@ protected:
 // its step while one is set (Debugging::setExecutionSink): no check and no
 // observer needed, and it stays set across advances, so an instruction run
 // outside an advance counts too. `address` is where the instruction
-// started, `bank` as InstructionEvent::bank.
+// started, `bank` as InstructionEvent::bank. A machine feeds it through
+// an ExecutionFeed.
 class ExecutionSink {   // the run control's execution counter
 public:
     virtual void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) = 0;
     // The exec counts of a target's code space outside any bank as one
-    // array a machine may count into itself: the count of `address` in
-    // [first, first + size) is exec[(address - first) * stride]; size 0:
-    // none, use ran(). Valid until the sink is set again.
+    // array: the count of `address` in [first, first + size) is
+    // exec[address - first]; size 0: none. Valid until the sink is set again.
     struct Direct {
         std::uint64_t* exec = nullptr;
         std::uint64_t first = 0, size = 0;
-        std::size_t stride = 1;
     };
     virtual Direct direct(std::size_t target) {
         (void)target;
@@ -188,6 +188,27 @@ public:
 
 protected:
     ~ExecutionSink() = default;
+};
+
+// A machine's hold on the sink of one target: an instruction outside any
+// bank counted straight into the sink's array, any other given to ran().
+class ExecutionFeed {
+public:
+    void set(ExecutionSink* s, std::size_t target = 0) {
+        sink_ = s;
+        target_ = target;
+        direct_ = s ? s->direct(target) : ExecutionSink::Direct{};
+    }
+    explicit operator bool() const { return sink_ != nullptr; }
+    void ran(std::uint64_t address, std::optional<std::uint32_t> bank = std::nullopt) {
+        if (!bank && address - direct_.first < direct_.size) ++direct_.exec[address - direct_.first];
+        else sink_->ran(target_, address, bank);
+    }
+
+private:
+    ExecutionSink* sink_ = nullptr;
+    std::size_t target_ = 0;
+    ExecutionSink::Direct direct_;
 };
 
 struct Checks {

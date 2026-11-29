@@ -24,12 +24,7 @@ TIMachine::TIMachine(const MachineDescriptor& d, MachineVariant v, const TIRoms&
 }
 
 std::uint32_t TIMachine::stepOne() {
-    if (ExecutionSink* s = m_debugging.m_sink) {   // once per instruction, while set
-        const std::uint64_t pc = m_hw.pc();
-        const ExecutionSink::Direct& d = m_debugging.m_direct;
-        if (pc - d.first < d.size) ++d.exec[(pc - d.first) * d.stride];
-        else s->ran(0, pc, std::nullopt);
-    }
+    if (m_debugging.m_feed) m_debugging.m_feed.ran(m_hw.pc());   // once per instruction, while set
     const std::uint32_t r = m_hw.step();
     ++m_retired;
     if (m_restore && m_ranges.scanLoop.contains(m_hw.pc())) {

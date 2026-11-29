@@ -1,5 +1,6 @@
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/Coverage.hpp"
+#include "debugger/Profile.hpp"
 #include "files/Files.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
@@ -373,18 +374,14 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (auto why = watchLog_.start(c, sessions::textArg(a, "file"))) return Refused{*why};
         return Done{};
     });
-    // The profile and the coverage share the run control's counter: the
-    // first of them turned on starts it afresh, the second joins it.
+    // The profile and the coverage share the run control's counter.
     s.command(kProfileCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
         if (auto r = rc.refusal()) return Refused{*r};
         rc.sync();
-        const bool on = sessions::flagArg(a, "on");
-        ExecutionCounter& counter = rc.counter();
-        if (on && !rc.profile().on() && !counter.user(ExecutionCounter::Coverage)) counter.clear();
-        rc.profile().setOn(on);
+        rc.counter().setUser(ExecutionCounter::Profile, sessions::flagArg(a, "on"));
         return Done{};
     });
-    s.command(kCoverageCommand, [&rc](const Value& a, SessionContext& c) -> CommandOutcome {
+    s.command(kCoverageCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
         if (auto r = rc.refusal()) return Refused{*r};
         rc.sync();
         ExecutionCounter& counter = rc.counter();
@@ -394,13 +391,7 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
             return Done{};
         }
         const bool marks = sessions::flagArg(a, "marks");
-        if (marks) {
-            const machine::Debugging& d = *c.machine()->debugging();
-            bool any = false;
-            for (std::size_t i = 0; i < d.targetCount(); ++i) any = any || d.target(i).info().offers.accessMarks;
-            if (!any) return Refused{"No debug target of the machine reports its accesses for marks."};
-        }
-        if (!counter.user(ExecutionCounter::Coverage) && !rc.profile().on()) counter.clear();
+        if (marks && !counter.anyMarks()) return Refused{"No debug target of the machine reports its accesses for marks."};
         counter.setUser(ExecutionCounter::Coverage, true);
         counter.setMarks(marks);
         return Done{};
@@ -597,9 +588,10 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         const std::int64_t n = sessions::integerArg(a, "count", 20);
         machine::Debugging* d = c.machine()->debugging();
         Value::Array out;
-        for (const auto& e : rc.profile().top(static_cast<std::size_t>(std::max<std::int64_t>(0, n)))) {
+        const ProfileReport report = profileReport(rc.counter(), static_cast<std::size_t>(std::max<std::int64_t>(0, n)));
+        for (const auto& e : report.top) {
             const DebugTargetId name = e.target < d->targetCount() ? d->target(e.target).info().name : DebugTargetId{"?"};
-            Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.count)}};
+            Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.exec)}};
             if (e.bank) o.push_back({"bank", static_cast<std::int64_t>(*e.bank)});
             if (const SymbolTable* syms = symbols(name))
                 if (auto sym = syms->nameAt(e.address)) o.push_back({"symbol", *sym});
@@ -607,7 +599,7 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         }
         return sessions::replyGiven(sessions::valuePayload(
             "debug-profile", Value::object({{"entries", Value(std::move(out))},
-                                            {"distinct", static_cast<std::int64_t>(rc.profile().distinct())}})));
+                                            {"distinct", static_cast<std::int64_t>(report.distinct)}})));
     });
 }
 
