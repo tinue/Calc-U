@@ -1,4 +1,5 @@
 #include "settings/Startup.hpp"
+#include <algorithm>
 
 namespace calcu::settings {
 
@@ -9,6 +10,15 @@ std::string startupModel(const SettingsFile& settings) {
     const std::string last = settings.text("startup", "last-model");
     if (product.isModel(last)) return last;
     return product.fallbackModel;
+}
+
+std::string startupModel(const SettingsFile& settings, const std::vector<std::string>& runnable) {
+    const ProductDecl& product = settings.product();
+    auto runs = [&](const std::string& m) { return std::find(runnable.begin(), runnable.end(), m) != runnable.end(); };
+    for (const std::string& m : {settings.text("startup", "model"), settings.text("startup", "last-model"),
+                                 product.fallbackModel})
+        if (product.isModel(m) && runs(m)) return m;
+    return runnable.empty() ? product.fallbackModel : runnable.front();
 }
 
 std::string startupPreset(const SettingsFile& settings, std::string_view model) {

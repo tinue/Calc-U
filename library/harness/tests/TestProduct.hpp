@@ -73,6 +73,9 @@ public:
     // (a bundled disk template `Formatted`) and machines that offer their
     // media places; off by default, so that the other tests' lists stay.
     bool media = false;
+    // The product's ROM policy; RomPolicy::PerModel for the tests of a
+    // start with some files missing.
+    roms::RomPolicy policy = roms::RomPolicy::AllOrNothing;
 
     // For the tests: the bundle folder (a file can be removed), the
     // model to start with under the default settings (the fallback model of

@@ -41,7 +41,7 @@ std::vector<machine::PeripheralId> printersOf(const std::vector<paper::PrinterPa
 } // namespace
 
 LibraryParts::LibraryParts(LibraryPartsSetup s)
-    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms.set) {
+    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms) {
     const machine::Catalogue& catalogue = setup_.machines->catalogue();
     const settings::Paths& places = *setup_.paths;
     typing_ = std::make_unique<typing::TypingPart>(*setup_.typing, setup_.hosting);
@@ -50,7 +50,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
         presets::PresetsSetup{&catalogue, setup_.presetRules, &machineControl_, typing_.get(), setup_.bundle,
                               places.hostDirs().home, screenshotFolderOf(places), setup_.cacheFolder});
     std::optional<roms::RomsMissing> missing;
-    if (!setup_.roms.ok()) missing = setup_.roms.missing;
+    if (!setup_.roms.missing.files.empty()) missing = setup_.roms.missing;
     startup_ = std::make_unique<startup::StartupPart>(
         startup::StartupSetup{machineControl_, *setup_.settings, presets_.get(), std::move(missing)});
     paper_ = std::make_unique<paper::PaperPart>(catalogue, setup_.papers, machineControl_);

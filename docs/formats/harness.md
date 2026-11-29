@@ -135,7 +135,10 @@ agree byte for byte between runs. Attach replaces no path.
   the settings folder are inside it, so nothing of the user's is
   reached. It is removed at the end of the run.
 - Bundled ROMs, bundled media and bundled presets are found as a
-  frontend finds them.
+  frontend finds them. A product whose ROM policy is per model
+  (Calc-U-1403) starts with some files missing when a model can run:
+  the run starts that model and the app log has the warning
+  `ROM files missing or bad: …` (standard error, `app-log warn:`).
 
 | Exit status | When |
 |---|---|
@@ -157,7 +160,7 @@ Messages of exit status 2:
 | A product option of another product | `<product name> has no option <option>.` |
 | A `serve` option without `serve` | `<option> is an option of serve.` |
 | A folder | `There is no folder for temporary files: …`, `Cannot make the run folder …`, `Cannot use the save folder <dir>.`, `Cannot use the output folder <dir>.` |
-| ROM files | the text of the ROM lookup ([session-protocol.md, `roms-missing`](session-protocol.md#14-startup-and-machine-control)) |
+| ROM files: no model can run (all or nothing: a file of the full set missing or bad) | the text of the ROM lookup ([session-protocol.md, `roms-missing`](session-protocol.md#14-startup-and-machine-control)) |
 | The start | `The machine was not built: <reason>` |
 
 The products of the build are listed as `The products of this build:`

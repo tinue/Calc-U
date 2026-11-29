@@ -33,7 +33,9 @@ public:
     // Text entries only. The bytes are the file as bundled; line endings are
     // the reader's business.
     virtual Decoded decode(const machine::RomEntry&, std::span<const std::uint8_t> bytes) const = 0;
-    // The product's added checks; run only when every file passed its own.
+    // The product's added checks: under RomPolicy::AllOrNothing run only
+    // when every file passed its own; under PerModel over the files that
+    // passed (the set may lack any file).
     virtual std::vector<FileProblem> checkSet(const RomSet&) const { return {}; }
 };
 

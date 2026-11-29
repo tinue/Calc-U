@@ -10,7 +10,7 @@ namespace {
 std::shared_ptr<const RomSet> lookedUp(const TempFolder& folder, const FullSet& set) {
     writeFullSet(folder, set);
     TestTextReader reader;
-    auto r = lookUp(set, DirectoryBundle(folder.path()), &reader);
+    auto r = lookUp(set, DirectoryBundle(folder.path()), &reader, RomPolicy::AllOrNothing);
     CHECK(r.ok());
     return r.set;
 }

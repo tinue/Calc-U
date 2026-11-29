@@ -582,12 +582,27 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   <model> could not be loaded: <reason>. The <model> starts as its
   built-in default machine.`; one that fails while it runs `The startup
   preset of the <model> stopped: <reason>.`; the app log has either at
-  warn, with the preset it names. Without the full set of ROM files
-  `start` is refused and the app log has `Cannot start: <the
-  roms-missing text>` at error.
+  warn, with the preset it names. What can run depends on the product's
+  ROM policy (below): when no model can run, `start` is refused with the
+  roms-missing text and the app log has `Cannot start: <the roms-missing
+  text>` at error. When some models cannot run, `start` takes the
+  startup model among those that can (the first of `[startup] model`,
+  `last-model` and the fallback model that can run, else the first model
+  in catalogue order that can; the settings are not changed), the notice
+  says `The <model> cannot run: <files> is missing. The <other> starts.`
+  (or names the models that cannot run), and the app log has
+  `ROM files missing or bad: <files>; they keep the <models> from
+  running. The <model> starts.` at warn. A `model` named in `start`
+  that cannot run gives the notice `<why>. The startup model, the
+  <model>, starts.`
 - `model` and `variant` take a name in any case; the same one again is
   done at once. Refused: `There is no model "<name>".`, `The <model> has
-  no variant "<name>".`
+  no variant "<name>".`, and before any build for a model or variant
+  that cannot run with the ROM set: `The <model> cannot run: <file> is
+  missing.` (`The <model> (variant <v>) cannot run: <a> and <b> are
+  missing.`). A preset (also a startup preset) whose model, variant or
+  peripheral cannot run is not built: its build is refused with that
+  sentence (`The <peripheral> cannot be used: <files> … missing.`).
 - `attach`: `place` is a place path with `/`; the same peripheral and
   variant again is done at once; into a full place that takes one, it
   replaces. `detach` of an empty place is done at once.
@@ -596,9 +611,11 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   `power-cycle` and `start` are refused while one runs.
 - Every operation ends at key readiness.
 
-**`roms-missing`** is set only when the full set of ROM files was not
-found; then no machine is built and `start` is refused with the same
-text:
+**`roms-missing`** is set only when a file of the full set of ROM files
+is missing or bad; the frontends show it while nothing has started. The
+product's ROM policy says what can run then. **All or nothing**
+(Calc-U-59, Calc-U-1600): no machine is built and `start` is refused
+with the text:
 
 ```
 <n> ROM files are missing or bad:          (or: 1 ROM file is missing or bad:)
@@ -606,6 +623,30 @@ text:
 Looked in: <where>
 The full set of ROM files is needed; no machine starts without it. In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
 ```
+
+**Per model** (Calc-U-1403): a model, variant or peripheral runs when
+every file it needs is good. When no model runs, `start` is refused
+with the text:
+
+```
+<the lines of the files and Looked in: as above>
+A model starts once its own ROM files are there; no model has them all:
+  <model>[ (variant <v>)] lacks <file>, <file> and <file>
+  …
+In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
+```
+
+When some run, the start goes on (above) and the topic holds:
+
+```
+<the lines of the files and Looked in: as above>
+A model starts once its own ROM files are there. The <model> and <model> can run; these cannot:
+  <model>[ (variant <v>)] lacks <file>
+In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
+```
+
+(with every model running but a peripheral short of files: `The <models>
+can run; what needs the files above cannot be used.`).
 
 | Problem | Text |
 |---|---|

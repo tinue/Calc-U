@@ -19,6 +19,11 @@
 // that the real-time clocks get the host's time at a build and at the end of
 // every operation.
 //
+// A model or variant that cannot run with the ROM set
+// (MachineControl::runnable) is never built: `start` takes the startup model
+// among those that can run (settings::startupModel), `model` and `variant`
+// refuse it naming the files it lacks.
+//
 // Commands (library names, no prefix): `start {model?, preset?}`,
 // `model {name}`, `variant {name}`, `attach {place, peripheral, variant?}`,
 // `detach {place}`, `reset`, `cold-boot`, `power-cycle`. `model`, `reset`
@@ -40,16 +45,18 @@ inline const sessions::CommandName kPowerCycleCommand{"power-cycle"};
 inline constexpr const char* kStartedAlready = "The product has started already.";   // `start` is accepted once per app session
 
 struct StartupSetup {
-    MachineControl& control;              // the product's machines and the full ROM set
+    MachineControl& control;              // the product's machines, the ROM set and what can run with it
     settings::SettingsFile& settings;     // [startup] model, last-model; [preset]
     PresetLoader* loader = nullptr;       // the PresetsPart; none: [preset] is not read
-    // The ROM lookup found no full set: the start is refused
-    // with its text (the files that are missing), and the topic
-    // `roms-missing` holds it for the frontends.
+    // The ROM lookup found files missing or bad: the topic `roms-missing`
+    // holds its text for the frontends. When no model can run the start is
+    // refused with it; else the start takes a model that can run, with a
+    // notice and an app log warning that name what cannot.
     std::optional<roms::RomsMissing> romsMissing;
 };
 
-// The topic `roms-missing` {text}, set only without the full set.
+// The topic `roms-missing` {text}, set only when files are missing or bad
+// (the frontends show it while nothing has started).
 inline const sessions::TopicName kRomsMissingTopic{"roms-missing"};
 struct RomsMissingState final : sessions::PayloadOf<RomsMissingState> {
     static constexpr sessions::PayloadKind kKind{"roms-missing"};

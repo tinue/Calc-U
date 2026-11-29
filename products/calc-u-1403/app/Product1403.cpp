@@ -5,7 +5,6 @@
 
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
-#include "roms/Bundle.hpp"
 #include "roms/FullSet.hpp"
 
 namespace c1403 {
@@ -72,9 +71,10 @@ const cs::ProductDecl& settingsDecl() {
     return decl;
 }
 
-calcu::roms::LookupResult lookUpRoms(const std::string& folder) {
+// Per model: a model starts with its own files, whatever another lacks.
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle) {
     static const calcu::roms::FullSet set = calcu::roms::fullSet(c1403::catalogue());
-    return calcu::roms::lookUp(set, calcu::roms::DirectoryBundle(folder), nullptr);
+    return calcu::roms::lookUp(set, bundle, nullptr, calcu::roms::RomPolicy::PerModel);
 }
 
 calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet* set) {

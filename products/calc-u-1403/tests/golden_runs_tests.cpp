@@ -39,7 +39,7 @@ namespace fs = std::filesystem;
 using calcu::testing::readText;
 
 struct Run {
-    calcu::roms::LookupResult roms = c1403::lookUpRoms("roms");
+    calcu::roms::LookupResult roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
     calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
     std::string model;
     std::unique_ptr<Machine> m;
@@ -119,7 +119,7 @@ std::string play(const std::string& script, std::string* error) {
 } // namespace
 
 TEST(golden_runs_through_the_interface) {
-    SKIP_UNLESS(c1403::lookUpRoms("roms").ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
     const fs::path dir = "tests/golden-runs";
     const char* draft = std::getenv("CALCU1403_GOLDEN_RECORD");
     if (draft) fs::create_directories(draft);

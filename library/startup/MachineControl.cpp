@@ -47,6 +47,13 @@ const machine::PlugEntry* entryAt(const machine::Plugged& plugged, const PlacePa
     return nullptr;
 }
 
+// "A.bin is missing.", "A.bin and B.bin are missing."
+std::string missingText(const std::vector<std::string>& files) {
+    std::string s;
+    for (std::size_t i = 0; i < files.size(); ++i) s += (i ? (i + 1 == files.size() ? " and " : ", ") : "") + files[i];
+    return s + (files.size() == 1 ? " is" : " are") + " missing.";
+}
+
 // "25", "0.01": the seconds of a bound as the log line writes them.
 std::string secondsText(machine::Seconds s) {
     char buf[32];
@@ -58,6 +65,55 @@ std::string secondsText(machine::Seconds s) {
 
 MachineControl::MachineControl(ProductMachines& product, std::shared_ptr<const roms::RomSet> roms)
     : product_(product), roms_(std::move(roms)) {}
+
+MachineControl::MachineControl(ProductMachines& product, const roms::LookupResult& found)
+    : product_(product), roms_(found.set), runnable_(found.runnable), missing_(found.missing) {}
+
+bool MachineControl::runnable(const machine::ModelId& m) const {
+    const machine::MachineDescriptor* d = product_.catalogue().model(m);
+    if (!d) return false;
+    if (d->variants.empty()) return runnable(m, std::nullopt);
+    return std::any_of(d->variants.begin(), d->variants.end(),
+                       [&](const machine::VariantDescriptor& v) { return runnable(m, v.id); });
+}
+
+bool MachineControl::runnable(const machine::ModelId& m, const std::optional<machine::VariantId>& variant) const {
+    const machine::MachineDescriptor* d = product_.catalogue().model(m);
+    if (!d) return false;
+    const std::optional<machine::VariantId> v = d->variants.empty() ? std::nullopt : (variant ? variant : d->defaultVariant);
+    return !runnable_ || runnable_->model(m, v);
+}
+
+bool MachineControl::runnable(const machine::PeripheralId& p, const std::optional<machine::VariantId>& variant) const {
+    const machine::PeripheralDescriptor* d = product_.catalogue().peripheral(p);
+    if (!d) return false;
+    const std::optional<machine::VariantId> v = d->variants.empty() ? std::nullopt : (variant ? variant : d->defaultVariant);
+    return !runnable_ || runnable_->peripheral(p, v);
+}
+
+std::vector<machine::ModelId> MachineControl::runnableModels() const {
+    std::vector<machine::ModelId> out;
+    for (const auto& d : product_.catalogue().models())
+        if (runnable(d.model)) out.push_back(d.model);
+    return out;
+}
+
+std::vector<std::string> MachineControl::missingFiles(const machine::ModelId& m,
+                                                      const std::optional<machine::VariantId>& variant) const {
+    return roms::filesMissingFor(missing_, m, variant);
+}
+
+std::optional<std::string> MachineControl::cannotRun(const machine::ModelId& m,
+                                                     const std::optional<machine::VariantId>& variant) const {
+    if (variant ? runnable(m, variant) : runnable(m)) return std::nullopt;
+    const machine::MachineDescriptor* d = product_.catalogue().model(m);
+    const std::optional<machine::VariantId> v =
+        d && !d->variants.empty() && variant ? variant : std::nullopt;
+    const std::string who = v ? "The " + m.value + " (variant " + v->value + ")" : "The " + m.value;
+    const std::vector<std::string> files = missingFiles(m, v);
+    if (files.empty()) return who + " cannot run without the full set of ROM files.";
+    return who + " cannot run: " + missingText(files);
+}
 
 PeripheralRequest MachineControl::withRoms(PeripheralRequest r) const {
     if (const machine::PeripheralDescriptor* d = product_.catalogue().peripheral(r.peripheral); d && roms_)
@@ -75,6 +131,16 @@ std::optional<BuildRefusal> MachineControl::build(sessions::SessionContext& s, M
                             std::nullopt};
     for (const auto& p : plan.peripherals)
         if (auto r = checkPlug(cat, *model, p)) return r;
+    // What cannot run with the set is refused before the builder sees it.
+    if (auto why = cannotRun(plan.model, plan.variant ? plan.variant : model->defaultVariant))
+        return BuildRefusal{std::move(*why), std::nullopt};
+    for (const auto& p : plan.peripherals)
+        if (const machine::PeripheralDescriptor* d = cat.peripheral(p.peripheral); d && !runnable(p.peripheral, p.variant)) {
+            const auto files = roms::filesMissingFor(missing_, p.peripheral, p.variant ? p.variant : d->defaultVariant);
+            return BuildRefusal{"The " + nameOf(*d) + " cannot be used: " +
+                                    (files.empty() ? std::string("its ROM files are missing.") : missingText(files)),
+                                p.place};
+        }
 
     machine::BuildRequest req;
     req.model = plan.model;

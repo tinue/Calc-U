@@ -202,7 +202,7 @@ roms::LookupResult TestProduct::prepare(RunSetup& r) {
 
 roms::LookupResult TestProduct::lookUp() const {
     static const roms::FullSet set = roms::fullSet(machine::test::testCatalogue());
-    return roms::lookUp(set, roms::DirectoryBundle(roms_.path()), &reader_);
+    return roms::lookUp(set, roms::DirectoryBundle(roms_.path()), &reader_, policy);
 }
 
 roms::LookupResult TestProduct::lookUpRoms() const { return lookUp(); }

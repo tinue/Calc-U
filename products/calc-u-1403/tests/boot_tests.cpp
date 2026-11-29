@@ -19,7 +19,7 @@ using namespace calcu::machine;
 namespace {
 
 struct Booted {
-    calcu::roms::LookupResult roms = c1403::lookUpRoms("roms");
+    calcu::roms::LookupResult roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
     calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
     std::unique_ptr<Machine> machine;
 

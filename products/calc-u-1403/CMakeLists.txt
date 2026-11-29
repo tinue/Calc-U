@@ -51,6 +51,11 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # No product source looks for a ROM file outside the lookup (lookUpRoms)
+  # and the catalogue.
+  calcu_add_test(CalcU1403NoOwnRomLookup frequent
+                 COMMAND sh ${CALCU_LIBRARY_DIR}/roms/tests/check_no_own_rom_lookup.sh .
+                         app/Product1403.cpp app/Product1403.hpp core/Machine/Catalogue1403.cpp)
   if(Python3_FOUND)
     # The checked-in cycle table matches PC-1403-Ref's opcode CSV (skipped without it).
     calcu_add_test(CalcU1403OpcodeTable frequent

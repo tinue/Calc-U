@@ -104,7 +104,15 @@ nothing is ever refused while the product runs because a ROM is
 missing.
 
 When a file of the full set is missing or damaged, which can happen in
-a build of your own before the ROMs were fetched, the product starts no
+a build of your own before the ROMs were fetched, this product starts no
 machine. In place of the faceplate it shows which files are missing or
 bad, and that the full set is needed. There is no control bar and no
 Machine menu then; Help and About still work.
+
+A product may instead start each model on its own files: then it starts
+a model whose files are all there (the startup model when it can run,
+else the first one that can), says in a notice which models cannot run
+and which files they lack, and refuses to switch to one of them. Your
+settings stay as they are, so the startup model comes back once its
+files are there. Only when no model has all its files does it start no
+machine, as above.
