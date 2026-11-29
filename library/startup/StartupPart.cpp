@@ -81,6 +81,13 @@ void StartupPart::machineChanged(SessionContext& c) {
     // keeps it until the product quits (the start said why).
     const Machine* m = c.machine();
     if (!m) return;
+    // The machine of a start that took another model because the one the
+    // settings name cannot run: last-model keeps that one for when its
+    // files are there.
+    if (keepLastModel_) {
+        keepLastModel_ = false;
+        return;
+    }
     const auto w = setup_.settings.set("startup", "last-model", m->model().value);
     // Once: a write that fails fails the same way on every machine.
     if (!w.ok && setup_.settings.writable() && !lastModelWarned_) {
@@ -91,6 +98,12 @@ void StartupPart::machineChanged(SessionContext& c) {
 
 void StartupPart::operationEnded(SessionContext& c) {
     if (setup_.control.takeRegularSpeedDue()) c.setCommandedSpeed(pacing::Speed::Regular);
+    // The start's operation is the first after `start`; one that built
+    // nothing leaves last-model to the next machine.
+    if (started_ && !startEnded_) {
+        startEnded_ = true;
+        if (!setup_.control.lastBuild()) keepLastModel_ = false;
+    }
 }
 
 Task<OperationResult> StartupPart::builtInDefault(OperationContext& c, ModelId model, BuildOrigin origin) {
@@ -190,6 +203,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         ModelId model{settings::startupModel(setup_.settings, runNames)};
         std::string notice;
         if (model != wanted) notice = *setup_.control.cannotRun(wanted) + " The " + model.value + " starts.";
+        bool picked = false;   // the start names a model that runs
         const std::string named = sessions::textArg(args, "model");
         if (!named.empty()) {
             if (const auto* m = machine::modelNamed(cat, named)) {
@@ -200,6 +214,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
                                     model.value + ", is used.");
                 } else {
                     model = m->model;
+                    picked = true;
                     notice.clear();
                 }
             } else {
@@ -225,6 +240,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         if (!notice.empty()) c.notice(notice);
         const std::string preset = sessions::textArg(args, "preset");
         started_ = true;
+        keepLastModel_ = !picked && model != wanted;
         return StartOperation{[this, model, preset](OperationContext& o) {
             return buildFor(o, model, preset, BuildOrigin::Start);
         }};

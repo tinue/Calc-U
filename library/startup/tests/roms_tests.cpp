@@ -101,6 +101,37 @@ TEST(nothing_runs_start_refused_naming_the_files) {
     CHECK(r.appLog.has(AppLogLevel::Error, "Cannot start"));
 }
 
+TEST(fallback_start_keeps_last_model_a_later_machine_writes_it) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = last\nlast-model = test-seg\n";
+    o.roms = partialRoms({"test-seg.rom"});
+    Rig r(o);
+    CHECK(r.done(r.startCall));
+    CHECK(r.machine() && r.machine()->model() == mt::kDot);
+    // The start stands in for the test-seg: last-model keeps it for when its file is there.
+    CHECK_EQ(r.settings->text("startup", "last-model"), std::string("test-seg"));
+    CHECK(calcu::testing::readText(r.iniPath).find("last-model = test-seg\n") != std::string::npos);
+    // A machine the user picks afterwards is recorded as usual (the test
+    // catalogue has no third model, so a variant switch builds it).
+    const CallId c = r.send("variant", Value::object({{"name", "V2"}}));
+    r.callWhileBusy();
+    CHECK(r.done(c));
+    CHECK_EQ(r.settings->text("startup", "last-model"), std::string("test-dot"));
+    CHECK(calcu::testing::readText(r.iniPath).find("last-model = test-dot\n") != std::string::npos);
+}
+
+TEST(start_with_some_files_missing_and_its_model_running_writes_last_model) {
+    RigOptions o;
+    o.settings = "[startup]\nmodel = last\nlast-model = test-seg\n";
+    o.start = false;
+    o.roms = partialRoms({"test-dot-font.txt"});   // both models run
+    Rig r(o);
+    const CallId c = r.send("start", Value::object({{"model", "test-dot"}}));
+    r.callWhileBusy();
+    CHECK(r.done(c));
+    CHECK_EQ(r.settings->text("startup", "last-model"), std::string("test-dot"));
+}
+
 TEST(startup_preset_naming_a_variant_that_cannot_run_cannot_load) {
     TestPresetLoader loader;
     TestPresetLoader::Preset p;

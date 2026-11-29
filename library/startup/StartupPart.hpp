@@ -72,7 +72,9 @@ public:
     MachineControl& control() { return setup_.control; }
 
     void attach(sessions::SessionSetup&) override;
-    void machineChanged(sessions::SessionContext&) override;   // [startup] last-model
+    // [startup] last-model, but not for the machine of a start that took
+    // another model because the one the settings name cannot run.
+    void machineChanged(sessions::SessionContext&) override;
     void operationEnded(sessions::SessionContext&) override;   // regular speed after a build
 
 private:
@@ -89,6 +91,8 @@ private:
     StartupSetup setup_;
     bool started_ = false;
     bool lastModelWarned_ = false;   // a failed write of [startup] last-model, once per run
+    bool keepLastModel_ = false;     // the start's machine stands in for a model that cannot run
+    bool startEnded_ = false;        // the start's operation has ended
 };
 
 } // namespace calcu::startup

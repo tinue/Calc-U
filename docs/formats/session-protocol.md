@@ -588,7 +588,8 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   text>` at error. When some models cannot run, `start` takes the
   startup model among those that can (the first of `[startup] model`,
   `last-model` and the fallback model that can run, else the first model
-  in catalogue order that can; the settings are not changed), the notice
+  in catalogue order that can; the settings are not changed: its machine
+  does not write `[startup] last-model`, the next machine does), the notice
   says `The <model> cannot run: <files> is missing. The <other> starts.`
   (or names the models that cannot run), and the app log has
   `ROM files missing or bad: <files>; they keep the <models> from
