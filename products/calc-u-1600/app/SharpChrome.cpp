@@ -1,6 +1,7 @@
 #include "SharpChrome.hpp"
 
 #include "app/LcdLayout.hpp"
+#include "shell/FaceplateLayout.hpp"
 
 namespace cu1600 {
 
@@ -45,7 +46,7 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kLink), Colour::rgb(0x0058d0)},
         {std::string(chrome::kLampOff), grey(136)},
         {std::string(chrome::kLampOn), Colour::rgb(0x2ecc40)},
-        {std::string(chrome::kKeyPressed), grey(255, 64)},
+        {std::string(colour::kKeyPressed), grey(255, 64)},
         // The LCD's glass and ink, whatever the appearance (app/LcdLayout).
         {std::string(lcd::kPC1500Background), Colour{150, 158, 142}},
         {std::string(lcd::kPC1600Background), Colour{156, 168, 149}},
@@ -130,7 +131,7 @@ const calcu::shell::Chrome& sharpChrome() {
 std::vector<std::string_view> sharpChromeNames() {
     using namespace chrome;
     std::vector<std::string_view> names{kControl, kControlHover, kControlPressed, kSeparator, kAccent, kAccentText,
-                                        kLampOff, kLampOn, kKeyPressed, lcd::kPC1500Background,
+                                        kLampOff, kLampOn, colour::kKeyPressed, lcd::kPC1500Background,
                                         lcd::kPC1600Background, lcd::kInk};
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;

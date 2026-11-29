@@ -10,11 +10,9 @@
 
 // What every SC61860 board shares behind the machine interface: identity,
 // emulated time in CPU cycles, keys by name, the trace records. A board's
-// machine (Pc1403Machine, later the PC-1401's) supplies one instruction at
-// a time and its parts. Nothing above the core names these classes.
-//
-// Taken from Calc-U-1600's SharpMachine where it fits; places, attach and
-// the power-cycle sequence come with the peripherals.
+// machine (Pc1403Machine) supplies one instruction at a time and its parts.
+// Nothing above the core names these classes. With no peripheral on the
+// boards there are no places, no attach and no power-cycle sequence.
 
 namespace c1403 {
 

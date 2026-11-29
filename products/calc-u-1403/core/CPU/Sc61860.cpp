@@ -63,7 +63,6 @@ void Sc61860::reset() {
     c_ = z_ = false;
     h_ = 0;
     caseCount_ = 0;
-    unknown_ = 0;
     halted_ = off_ = false;
 }
 
@@ -145,7 +144,6 @@ struct Sc61860::Reported {
 };
 
 void Sc61860::tick(int cycles) {
-    cycles_ += static_cast<std::uint64_t>(cycles);
     count2_ += static_cast<std::uint32_t>(cycles);
     while (count2_ >= period2_) {
         count2_ -= period2_;
@@ -634,8 +632,7 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d, Ram& m) {
     case 0xDF: q_ = kControl; control(m[kControl]); return false;   // OUTC
     default:
         // No source documents an effect (16, 17, 2E, 36, 3C-3F, 5C, 5E,
-        // 68, 6C-6E, 7B, CF, DC, DE): a NOP, counted.
-        if (!kOpcodes[op].documented) ++unknown_;
+        // 68, 6C-6E, 7B, CF, DC, DE): a NOP.
         return false;
     }
 }

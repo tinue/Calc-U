@@ -1,16 +1,15 @@
-// The real ROM on the PC-1403H and the PC-1403: a cold boot reaches MEMORY
-// ALL CLEAR O.K.?, ENTER answers it; the RAM the ROM finds on the PC-1403;
-// the trace records of the first instructions. Skipped without roms/.
+// The real ROM on the PC-1403H and the PC-1403: the RAM the ROM finds
+// after MEMORY ALL CLEAR O.K.? and ENTER (the displays on the way are the
+// golden run boot-1403h's); the trace records of the first instructions.
+// Skipped without roms/.
 
-#include <cstdio>
 #include <memory>
 #include <optional>
 #include <string>
 
-#include "Machine/Catalogue1403.hpp"
 #include "Machine/Pc1403Machine.hpp"
 #include "Machine/TraceRecords.hpp"
-#include "Product1403.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "debugger/TraceFormat.hpp"
 
@@ -19,7 +18,7 @@ using namespace calcu::machine;
 namespace {
 
 struct Booted {
-    calcu::roms::LookupResult roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
+    calcu::roms::LookupResult roms = c1403::test::roms();
     calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
     std::unique_ptr<Machine> machine;
     const char* model;
@@ -28,29 +27,12 @@ struct Booted {
 
     bool build() {
         if (!roms.ok()) return false;
-        c1403::Builder1403 builder;
-        BuildRequest req;
-        req.model = ModelId{model};
-        const MachineDescriptor* d = c1403::catalogue().model(req.model);
-        req.roms = roms.set->imagesFor(*d, std::nullopt);
-        machine = calcu::machine::build(c1403::catalogue(), builder, req).machine;
+        machine = c1403::test::buildMachine(roms, model);
         return machine != nullptr;
     }
-    calcu::harness::DisplayText read() {
-        const DisplayOutput o = machine->readDisplay();
-        auto t = calcu::harness::readDotMatrix(std::get<DotMatrixFrame>(o.frame), font, o.indicators,
-                                               machine->descriptor().display.indicators);
-        t.on = o.on;
-        return t;
-    }
     std::string text() {
-        const auto t = read();
+        const auto t = *c1403::readDisplay(machine->readDisplay(), font, machine->descriptor());
         return t.on && !t.rows.empty() ? t.rows[0] : std::string("(display off)");
-    }
-    std::string indicators() {
-        std::string s;
-        for (const auto& [name, brightness] : read().indicators) s += (s.empty() ? "" : " ") + name;
-        return s;
     }
     // Runs until the display shows `want`, at most `seconds`.
     bool runUntil(const std::string& want, double seconds) {
@@ -73,30 +55,13 @@ struct Booted {
 
 } // namespace
 
-// Both displays as a real PC-1403H shows them after an ALL RESET (checked on
-// the maintainer's machine, 2026-11-28).
-TEST(pc1403h_cold_boot_asks_memory_all_clear) {
-    Booted b;
-    SKIP_UNLESS(b.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
-    b.machine->coldBoot();
-    CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 5.0));
-    CHECK_EQ(b.text(), std::string(" MEMORY ALL CLEAR O.K.?"));
-    CHECK_EQ(b.indicators(), std::string("BUSY"));
-    CHECK(b.machine->isKeyReady());
-    b.press("enter");
-    CHECK(b.runUntil("0.", 3.0));
-    CHECK_EQ(b.text(), std::string("                  0."));
-    CHECK_EQ(b.indicators(), std::string("CAL G DE"));
-    CHECK(b.machine->isKeyReady());
-}
-
 // The PC-1403 asks the same; ALL RESET finds its 8 KB: the probe of bank 0A
 // keeps 04 at FF1F (extrom0a.bin@457F, the third size, E000), the CPU ROM
 // makes it RAM base E0 (introm.bin@1181), and the BASIC start FF01/FF02 is
 // E030.
 TEST(pc1403_cold_boot_finds_8_kb) {
     Booted b(c1403::kPc1403);
-    SKIP_UNLESS(b.build(), "the PC-1403 ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
     b.machine->coldBoot();
     CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 5.0));
     CHECK_EQ(b.text(), std::string(" MEMORY ALL CLEAR O.K.?"));
@@ -111,7 +76,7 @@ TEST(pc1403_cold_boot_finds_8_kb) {
 // The PC-1403H's probe finds 32 KB: 10 at FF1F, BASIC from 8030.
 TEST(pc1403h_cold_boot_finds_32_kb) {
     Booted b;
-    SKIP_UNLESS(b.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
     b.machine->coldBoot();
     CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 5.0));
     b.press("enter");
@@ -123,7 +88,7 @@ TEST(pc1403h_cold_boot_finds_32_kb) {
 
 TEST(pc1403h_trace_of_the_cold_start) {
     Booted b;
-    SKIP_UNLESS(b.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
     auto* records = first<c1403::TraceRecords>(*b.machine);
     CHECK(records != nullptr);
     std::vector<std::uint8_t> out;

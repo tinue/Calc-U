@@ -91,7 +91,7 @@ constexpr KeyRect kKeys[] = {
     {"eq", 2341, 940, 140, 105},
 };
 
-constexpr Segment kSegments[] = {
+constexpr Indicator kIndicators[] = {
     {"BUSY", "BUSY", 497.685, 212, 62.56, 20},
     {"DEF", "DEF", 566.11, 212, 48.875, 20},
     {"SHIFT", "SHIFT", 679.5, 212, 62.56, 20},
@@ -134,11 +134,11 @@ constexpr FaceplateLayout kLayout{
 
 constexpr Lcd kLcd{
     DotGrid{492, 255, 6.08, 10.75, 5, 9.3, 24, 5, 7, 6},
-    kSegments,
-    std::size(kSegments),
-    SegmentFont{24.5, 700, true},
-    LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x00, 0x00, 0x00, 3},
-               {0x1d, 0x22, 0x18, 235}, {0xbc, 0xc3, 0x7e, 255},
+    kIndicators,
+    std::size(kIndicators),
+    IndicatorFont{24.5, 700, true},
+    LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x1d, 0x22, 0x18, 235},
+               {0xbc, 0xc3, 0x7e, 255},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
 };
 

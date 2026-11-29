@@ -52,7 +52,6 @@ calcu::web::WebSession makeWebAppSession(const calcu::web::WebStart& start) {
     setup.examplesFolder = start.presetsDir;   // the bundle
     setup.uploadFolder = start.uploadsDir;     // several files of the preset picker's upload
     if (!start.cacheDir.empty()) setup.cacheFolder = start.cacheDir;   // the file cache
-    setup.hosting = calcu::sessions::Hosting::Paced;
     parts->app = std::make_unique<c1403::AppPart1403>(std::move(setup));
     parts->web.bind(*parts->app);
 

@@ -2,7 +2,7 @@
 #include "machine/Build.hpp"
 #include "machine/Catalogue.hpp"
 
-// Calc-U-1403's catalogue and builder. Models so far: PC-1403H (32 KB RAM),
+// Calc-U-1403's catalogue and builder. Models: PC-1403H (32 KB RAM),
 // PC-1403 (8 KB RAM); the PC-1403H first, the fallback.
 
 namespace c1403 {
