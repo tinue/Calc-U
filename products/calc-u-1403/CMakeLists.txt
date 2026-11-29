@@ -62,5 +62,8 @@ if(CALCU_TESTS)
   if(Python3_FOUND AND NOT WIN32)
     calcu_add_test(CalcU1403TraceReader frequent COMMAND sh tests/read_trace_check.sh
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
+    # The example ROM-Dev pass, its trace, coverage and watch log read back.
+    calcu_add_test(CalcU1403RomDevRun frequent COMMAND sh tests/rom_dev_run_check.sh
+                   PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
   endif()
 endif()
