@@ -7,9 +7,9 @@
 #include <string>
 #include <variant>
 
-#include "Board1403/Keyboard1403.hpp"
 #include "Board1403/Lcd1403.hpp"
 #include "Faceplate1403Layout.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 
 using c1403::faceplate::pc1403hLayout;
@@ -31,8 +31,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(rects.insert(k.name).second);   // one rect per key
         CHECK(inside(k, lay.imageWidth, lay.imageHeight));
     }
-    std::set<std::string> core;
-    for (const std::string& n : c1403::Keyboard1403::names()) core.insert(n);
+    const std::set<std::string> core = c1403::test::coreKeys();
     CHECK_EQ(core.size(), std::size_t{77});
     for (const std::string& n : core)
         if (!rects.count(n)) CHECK_EQ(n, std::string("a key with a rect"));

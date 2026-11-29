@@ -24,9 +24,7 @@
 #include <string>
 #include <vector>
 
-#include "Machine/Catalogue1403.hpp"
-#include "Machine/Pc1403Machine.hpp"
-#include "Product1403.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "testing/Files.hpp"
 
@@ -39,7 +37,7 @@ namespace fs = std::filesystem;
 using calcu::testing::readText;
 
 struct Run {
-    calcu::roms::LookupResult roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
+    calcu::roms::LookupResult roms = c1403::test::roms();
     calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
     std::string model;
     std::unique_ptr<Machine> m;
@@ -48,15 +46,8 @@ struct Run {
     Ticks tenth() const { return m->descriptor().tickRate / 10; }
 
     void boot() {
-        c1403::Builder1403 builder;
-        BuildRequest req;
-        req.model = ModelId{model};
-        const MachineDescriptor* d = c1403::catalogue().model(req.model);
-        if (!d) { error = "unknown model " + model; return; }
-        req.roms = roms.set->imagesFor(*d, std::nullopt);
-        BuildResult built = build(c1403::catalogue(), builder, req);
-        if (!built.machine) { error = built.refusal; return; }
-        m = std::move(built.machine);
+        m = c1403::test::buildMachine(roms, model, &error);
+        if (!m) return;
         m->coldBoot();
         // The ROM's start takes well under a second; 5 s is the readiness bound of the product.
         for (int i = 0; i < 50 && !m->isKeyReady(); ++i) m->advance(tenth());
@@ -65,11 +56,9 @@ struct Run {
 
     void record(const std::string& line) {
         out += "> " + line + "\n";
-        const DisplayOutput o = m->readDisplay();
-        auto t = calcu::harness::readDotMatrix(std::get<DotMatrixFrame>(o.frame), font, o.indicators,
-                                               m->descriptor().display.indicators);
+        const auto t = *c1403::readDisplay(m->readDisplay(), font, m->descriptor());
         out += "  cycles " + std::to_string(m->tickCount()) + "\n";
-        if (!o.on) out += "  lcd (off)\n";
+        if (!t.on) out += "  lcd (off)\n";
         else
             for (const auto& r : t.rows) out += "  lcd |" + r + "|\n";
         out += "  indicators";
@@ -119,7 +108,7 @@ std::string play(const std::string& script, std::string* error) {
 } // namespace
 
 TEST(golden_runs_through_the_interface) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     const fs::path dir = "tests/golden-runs";
     const char* draft = std::getenv("CALCU1403_GOLDEN_RECORD");
     if (draft) fs::create_directories(draft);

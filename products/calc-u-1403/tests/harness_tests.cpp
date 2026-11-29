@@ -14,7 +14,7 @@
 #include <vector>
 
 #include "HarnessProduct.hpp"
-#include "Product1403.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
 
@@ -32,26 +32,37 @@ struct Run {
 };
 
 bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
-bool starts(const std::string& s, const std::string& part) { return s.rfind(part, 0) == 0; }
+
+// The server on `model`; false (a failed check) when it did not start.
+bool started(Run& r, const std::string& model) {
+    CHECK(r.server != nullptr);
+    if (!r.server) return false;
+    CHECK_EQ(r.line("model " + model), std::string("done\n"));
+    return true;
+}
+
+// The same, cold-booted.
+bool boot(Run& r, const std::string& model) {
+    if (!started(r, model)) return false;
+    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    return true;
+}
 
 } // namespace
 
 TEST(harness_expect_after_cold_boot_and_enter) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
-    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.line("wait").starts_with("done"));
     CHECK(r.line("wait").find("hour reached: no") != std::string::npos);
     CHECK_EQ(r.line("expect MEMORY ALL CLEAR O.K.?"), std::string("done\n"));
     CHECK_EQ(r.line("key enter"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect 0."), std::string("done\n"));
     CHECK_EQ(r.line("not-expect MEMORY"), std::string("done\n"));
     const std::string wrong = r.line("expect MEMORY ALL CLEAR O.K.?");
-    CHECK(starts(wrong, "refused: Expected MEMORY ALL CLEAR O.K.?; the display shows "));
+    CHECK(wrong.starts_with("refused: Expected MEMORY ALL CLEAR O.K.?; the display shows "));
     CHECK(wrong.find("0.") != std::string::npos);
     CHECK_EQ(r.line("expect /^ *0\\.$/"), std::string("done\n"));
 }
@@ -59,63 +70,54 @@ TEST(harness_expect_after_cold_boot_and_enter) {
 // The PC-1403 through the harness: its cold boot, and MEM after ALL RESET,
 // 6878 bytes (OM-1403-EN p.217; PC-1403-Ref PC-140x/PC-140x-BASIC.md).
 TEST(harness_pc1403_cold_boot_and_mem) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403 ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403"), std::string("done\n"));
-    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    if (!boot(r, "PC-1403")) return;
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect MEMORY ALL CLEAR O.K.?"), std::string("done\n"));
     CHECK_EQ(r.line("key enter"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect 0."), std::string("done\n"));
     CHECK_EQ(r.line("key basic"), std::string("done\n"));   // RUN mode
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("type MEM"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect /^ *6878\\.?$/"), std::string("done\n"));
 }
 
 TEST(harness_types_the_shifted_characters) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
-    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("key enter"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     for (const char* mode : {"RUN", "PRO"}) {
         CHECK_EQ(r.line("key basic"), std::string("done\n"));
-        CHECK(starts(r.line("wait"), "done"));
+        CHECK(r.line("wait").starts_with("done"));
         CHECK(has(r.line("display-text"), mode));
     }
     // A program line: the ROM takes PRINT only in a program.
     CHECK_EQ(r.line("type 10 PRINT \"!#$%&?@:;<>^\""), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect 10:PRINT \"!#$%&?@:;<>^\""), std::string("done\n"));
     CHECK_EQ(r.line("key basic"), std::string("done\n"));   // RUN mode
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("type RUN"), std::string("done\n"));
-    CHECK(starts(r.line("wait"), "done"));
+    CHECK(r.line("wait").starts_with("done"));
     CHECK_EQ(r.line("expect !#$%&?@:;<>^"), std::string("done\n"));
 }
 
 TEST(harness_breaks_at_all_reset_in_bank_0a) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
-    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
+    if (!boot(r, "PC-1403H")) return;
     CHECK(has(r.line("targets"), "\n  qualifier bank: 0x08 0x09 0x0a 0x0b (now "));
     CHECK(has(r.line("targets"), ", banked 0x4000+16384: 4 banks from 0x08\n"));
     CHECK_EQ(r.line("break SC61860 0x4262 bank=0x0a"), std::string("done 1\nbreakpoint 1\n"));
     CHECK(has(r.line("break SC61860 0x4262 bank=0x0c"), "refused: "));
     CHECK_EQ(r.line("break SC61860 0x4262 bank=0x0b"), std::string("done 1\nbreakpoint 2\n"));   // never hit
-    r.line("wait 3s");
+    r.line("wait");
     CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
     // ENTER: the ROM goes on to ALL RESET and stops there, before it.
     r.line("key-down enter");
@@ -132,21 +134,19 @@ TEST(harness_breaks_at_all_reset_in_bank_0a) {
     // Resumed, ALL RESET ends at the prompt.
     CHECK_EQ(r.line("break off"), std::string("done\n"));
     CHECK(has(r.line("resume"), "running"));
-    r.line("wait 2s");
+    r.line("wait");
     CHECK(has(r.line("display-text"), "\n                  0.\n"));
 }
 
 // The cold boot runs code in the ROM banks: the profile gives those addresses
 // with their latch value, the mask ROM's without a bank.
 TEST(harness_profile_reports_the_bank_of_banked_addresses) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
+    if (!started(r, "PC-1403H")) return;
     CHECK_EQ(r.line("profile on"), std::string("done\n"));
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    r.line("wait 3s");
+    r.line("wait");
     CHECK_EQ(r.line("profile off"), std::string("done\n"));
     const std::string rep = r.line("profile report 100000");
     CHECK(has(rep, " bank=0x0a "));
@@ -169,20 +169,17 @@ TEST(harness_profile_reports_the_bank_of_banked_addresses) {
 // with the instruction's address, its bank and the CPU cycle, and the run
 // never pauses.
 TEST(harness_log_watch_records_all_reset_writes) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
-    CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    r.line("wait 3s");
+    if (!boot(r, "PC-1403H")) return;
+    r.line("wait");
     CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
     CHECK_EQ(r.line("watch-log reset.log"), std::string("done\n"));
     CHECK_EQ(r.line("watch SC61860 memory 0xff01 4 write log"), std::string("done 1\nwatch 1\n"));
     r.line("key-down enter");
     CHECK(!has(r.line("wait 1s"), "run state: paused"));
     r.line("key-up enter");
-    r.line("wait 2s");
+    r.line("wait");
     CHECK(has(r.line("state run-state"), "\"paused\":false"));
     CHECK(has(r.line("display-text"), "\n                  0.\n"));
     CHECK_EQ(r.line("watch-log off"), std::string("done\n"));
@@ -209,20 +206,16 @@ TEST(harness_log_watch_records_all_reset_writes) {
 // FF01-FF04 were written (at 41CA/41FD/45AA in bank 0A, as the log watch
 // above sees). A stop watch beside the marks still pauses.
 TEST(harness_coverage_of_all_reset_with_marks) {
-    SKIP_UNLESS(c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    CHECK(r.server != nullptr);
-    if (!r.server) return;
-    CHECK_EQ(r.line("model PC-1403H"), std::string("done\n"));
+    if (!started(r, "PC-1403H")) return;
     CHECK(has(r.line("targets"), " access-marks"));
     CHECK_EQ(r.line("coverage on marks"), std::string("done\n"));
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
-    r.line("wait 3s");
+    r.line("wait");
     CHECK(has(r.line("display-text"), "\n MEMORY ALL CLEAR O.K.?\n"));
-    r.line("key-down enter");
-    r.line("wait 1s");
-    r.line("key-up enter");
-    r.line("wait 2s");
+    r.line("key enter");
+    r.line("wait");
     CHECK(has(r.line("display-text"), "\n                  0.\n"));
     CHECK_EQ(r.line("coverage save boot.cov"), std::string("done\n"));
     std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
