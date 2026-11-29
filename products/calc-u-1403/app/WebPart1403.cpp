@@ -1,10 +1,11 @@
 #include "WebPart1403.hpp"
 
-#include <variant>
+#include <optional>
 
 #include "AppPart1403.hpp"
 #include "Chrome1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Product1403.hpp"
 #include "ShellProduct1403.hpp"
 #include "harness/DisplayText.hpp"
 #include "machine/Machine.hpp"
@@ -20,7 +21,7 @@ using sessions::Value;
 
 calcu::shell::ModelSetup WebPart1403::shellSetup() const {
     calcu::shell::ModelSetup setup;
-    setup.product = shellProduct(version_, "");
+    setup.product = shellProduct({}, {});
     setup.spec = settingsSpec(false);
     return setup;
 }
@@ -28,9 +29,9 @@ calcu::shell::ModelSetup WebPart1403::shellSetup() const {
 void WebPart1403::attach(sessions::SessionSetup& setup) {
     // The product's data for the page with its chrome, and the faceplate's
     // hit map and LCD layout, from the tables Qt6 uses.
-    setup.request(sessions::RequestName{"c1403.shell-product"}, [this](const Value&, SessionContext&) {
+    setup.request(sessions::RequestName{"c1403.shell-product"}, [](const Value&, SessionContext&) {
         return sessions::replyGiven(sessions::valuePayload(
-            "c1403.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct(version_, ""))},
+            "c1403.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}))},
                                                   {"chrome", calcu::shell::toValue(chrome1403())}})));
     });
     setup.request(sessions::RequestName{"c1403.faceplate-map"}, [](const Value& a, SessionContext&) {
@@ -47,13 +48,12 @@ void WebPart1403::attach(sessions::SessionSetup& setup) {
     setup.request(sessions::RequestName{"c1403.display-text"}, [this](const Value&, SessionContext& c) {
         const calcu::machine::DisplayOutput* d = c.display();
         calcu::machine::Machine* m = c.machine();
-        const auto* f = d ? std::get_if<calcu::machine::DotMatrixFrame>(&d->frame) : nullptr;
-        if (!app_ || !m || !f) return sessions::replyRefused("No display to read.");
-        const calcu::harness::DisplayText t =
-            calcu::harness::readDotMatrix(*f, app_->displayFont(), d->indicators, m->descriptor().display.indicators);
+        const std::optional<calcu::harness::DisplayText> t =
+            app_ && m && d ? readDisplay(*d, app_->displayFont(), m->descriptor()) : std::nullopt;
+        if (!t) return sessions::replyRefused("No display to read.");
         Value::Array rows, indicators;
-        for (const std::string& r : t.rows) rows.emplace_back(r);
-        for (const auto& i : t.indicators) indicators.emplace_back(i.first);
+        for (const std::string& r : t->rows) rows.emplace_back(r);
+        for (const auto& i : t->indicators) indicators.emplace_back(i.first);
         return sessions::replyGiven(sessions::valuePayload(
             "c1403.display-text", Value::object({{"on", d->on},
                                                  {"rows", Value(std::move(rows))},

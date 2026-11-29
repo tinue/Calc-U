@@ -49,7 +49,7 @@ struct Rig {
     std::unique_ptr<calcu::settings::Paths> paths;
     calcu::pacing::WallTime now{std::chrono::hours(1)};
     sessions::test::TestFrontend fe;
-    c1403::WebPart1403 web{"0.1.0"};
+    c1403::WebPart1403 web;
     sessions::ProductSession<c1403::AppPart1403> app;
     sessions::ListenerId me = 0;
 
@@ -97,7 +97,6 @@ struct Rig {
         return fe.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
     }
     std::string model() { return machine() ? machine()->descriptor().model.value : std::string(); }
-    std::vector<std::string> notices() { return sessions::test::noticeSentences(fe.mirror); }
 };
 
 std::string text(const Value* v) { return v && v->string() ? *v->string() : std::string(); }
@@ -126,7 +125,7 @@ TEST(app1403_startup_pc1403_starts_the_pc1403h) {
     SKIP_UNLESS(roms(), kSkip);
     Rig r("PC-1403");
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    const std::vector<std::string> n = r.notices();
+    const std::vector<std::string> n = r.fe.noticeSentences();
     bool said = false;
     for (const auto& s : n) said = said || s == "The PC-1403 has no faceplate here. The PC-1403H starts.";
     CHECK(said);
@@ -147,7 +146,7 @@ TEST(app1403_shell_product) {
     CHECK(p.mobileBarMedia.empty());
     CHECK(p.helpUrl.empty());
     CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403)"));
-    // No help yet: Help is there, disabled, with its reason.
+    // No help: Help is there, disabled, with its reason.
     shell::ShellInputs in;
     in.controlState = cs->toValue();
     const auto ms = shell::menus(in, p, shell::Traits{});

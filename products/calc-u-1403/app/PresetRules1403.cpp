@@ -1,6 +1,7 @@
 #include "PresetRules1403.hpp"
 
 #include "Board1403/Board1403.hpp"
+#include "Product1403.hpp"
 #include "presets/Expect.hpp"
 
 namespace c1403 {
@@ -24,22 +25,22 @@ std::optional<std::vector<std::uint8_t>> ModelRules1403::screenshot(calcu::machi
 calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m, const calcu::machine::DisplayOutput& o,
                                                       const calcu::presets::ExpectText& e) {
     calcu::presets::ExpectReading r;
-    const auto* frame = std::get_if<calcu::machine::DotMatrixFrame>(&o.frame);
-    if (!o.on || !frame) {
+    const std::optional<calcu::harness::DisplayText> t = readDisplay(o, *font_, m.descriptor());
+    if (!t || !t->on) {
         r.displayOff = true;
         r.shows = "nothing (the display is off)";
         return r;
     }
-    const calcu::harness::DisplayText t =
-        calcu::harness::readDotMatrix(*frame, *font_, o.indicators, m.descriptor().display.indicators);
     std::string all;
-    for (const std::string& row : t.rows) {
+    for (const std::string& row : t->rows) {
         all += (all.empty() ? "" : "\n") + row;
         r.shows += (r.shows.empty() ? "" : " | ") + row;
     }
     r.found = calcu::presets::foundInLines(all, e);
     return r;
 }
+
+std::string_view PresetRules1403::productName() const { return kProductName; }
 
 Applies ModelRules1403::applies(std::string_view k) const {
     // As on the other Sharp models: the debugger's steps are undefined, the

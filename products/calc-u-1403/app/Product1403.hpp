@@ -1,6 +1,8 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "PresetRules1403.hpp"
@@ -22,6 +24,8 @@
 
 namespace c1403 {
 
+inline constexpr std::string_view kProductName = "Calc-U-1403";
+
 const calcu::settings::ProductDecl& settingsDecl();
 
 // [window] x / y / width / height: the main window's place and its size at
@@ -32,9 +36,6 @@ inline constexpr long kDefaultWindowHeight = 700;
 // [folders] presets: the folder Load Preset… starts in.
 inline constexpr const char* kPresetsFolder = "presets";
 
-// The suffixes of a Calc-U-1403 preset (docs/formats/preset.md).
-std::vector<std::string> presetExtensions();
-
 // The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
 // are all good runs.
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
@@ -43,6 +44,12 @@ calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
 // (PC-1403-Ref PC-140x/PC-140x-Display.md, character generator); empty
 // without the set.
 calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet*);
+
+// The display as text, read with `font` (the harness's, the preset rules',
+// the Web tests'); none for a frame that is not the dot matrix.
+std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::DisplayOutput&,
+                                                       const calcu::harness::GlyphFont& font,
+                                                       const calcu::machine::MachineDescriptor&);
 
 class Machines1403 final : public calcu::startup::ProductMachines {
 public:
@@ -89,8 +96,6 @@ private:
     calcu::typing::TypingProfile profile_;
     KeyboardMap1403 map_{profile_};
 };
-
-calcu::debugger::DebuggerSetup debuggerSetup();
 
 // What the library's parts take of Calc-U-1403 on every host; `font` is
 // the display font of the host's ROM set, which the preset rules read.

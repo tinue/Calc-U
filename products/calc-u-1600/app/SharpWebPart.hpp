@@ -35,7 +35,7 @@ namespace cu1600 {
 // Web engine (bindings.cpp) only adds it to the session.
 class SharpWebPart final : public calcu::sessions::SessionPart {
 public:
-    SharpWebPart(SharpAppPart& app, std::string uploadsDir, std::string version = {});
+    SharpWebPart(SharpAppPart& app, std::string uploadsDir);
     ~SharpWebPart();
 
     void attach(calcu::sessions::SessionSetup&) override;
@@ -50,7 +50,6 @@ private:
 
     SharpAppPart& m_app;
     std::string m_uploadsDir;
-    std::string m_version;
     calcu::sessions::StreamTopic* m_printer = nullptr;
 };
 
