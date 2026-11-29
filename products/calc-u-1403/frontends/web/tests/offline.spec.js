@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { serveDist, stop } = require('../../../../../library/web/tests/dist-helpers');
+const h = require('./helpers');
 
 // The installed app started without a connection: a new page after the
 // server is gone, so the worker, its scripts, the WASM, the ROMs and the
@@ -25,8 +26,6 @@ test('the installed app starts without a connection', async ({ page, context }) 
   await app.goto(appUrl);
   await expect(app.locator('.calcu-client[data-ready=true]')).toHaveCount(1, { timeout: 30000 });
   await expect(app.locator('.calcu-face[data-model="PC-1403H"]')).toHaveCount(1);
-  await expect.poll(async () => ((await app.evaluate(() =>
-    document.querySelector('.calcu-client').calcuShell.request('c1403.display-text'))).value || { rows: [] }).rows.join(''),
-  { timeout: 20000 }).toMatch(/MEMORY ALL CLEAR/);
-  await expect(app.locator('[data-calcu=notice]')).toHaveCount(0);
+  await h.waitForScreen(app, /MEMORY ALL CLEAR/);
+  await expect(app.locator(h.c('notice'))).toHaveCount(0);
 });

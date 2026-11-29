@@ -1,0 +1,48 @@
+// What the Web tests of a page on the React set's shell share (Calc-U-1600,
+// Calc-U-1403). Elements are found by the shell's names (library/shell/
+// ObjectNames.hpp: data-calcu); the session through the test hook, the
+// root element's `calcuShell` (the React set's createShell): its commands,
+// requests and topics. `expect` is the caller's (each product runs its own
+// @playwright/test); `screen(page)` the display as text, the product's.
+//
+//   const h = clientHelpers(expect, screen)
+//     → {gotoReady, send, ask, topic, busy, notBusy, waitForScreen, items, c}
+
+function clientHelpers(expect, screen) {
+  const root = '.calcu-client';
+
+  async function gotoReady(page, query = '') {
+    await page.goto(`./${query}`);
+    await expect(page.locator(`${root}[data-ready=true]`)).toHaveCount(1, { timeout: 30000 });
+  }
+
+  // A command or request of the session: its reply {done, reason, value}.
+  const send = (page, name, args = null) =>
+    page.evaluate(([n, a]) => document.querySelector('.calcu-client').calcuShell.send(n, a), [name, args]);
+  const ask = (page, name, args = null) =>
+    page.evaluate(([n, a]) => document.querySelector('.calcu-client').calcuShell.request(n, a), [name, args]);
+  const topic = (page, name) =>
+    page.evaluate((n) => document.querySelector('.calcu-client').calcuShell.getState().topics[n] || null, name);
+
+  const busy = async (page) => !!((await topic(page, 'busy')) || {}).operationRuns;
+  const notBusy = (page) => expect.poll(() => busy(page), { timeout: 30000 }).toBe(false);
+
+  async function waitForScreen(page, re, timeout = 20000) {
+    await expect.poll(() => screen(page), { timeout }).toMatch(re);
+  }
+
+  const c = (name) => `[data-calcu="${name}"]`;
+
+  // The ids of a menu bar menu's items (data-calcu without `item-`).
+  async function items(page, menuId) {
+    await page.locator(c(`menu-${menuId}`)).click();
+    const ids = await page.locator(`${c(`menu-${menuId}`)} + ul > li[data-calcu]`)
+      .evaluateAll((ls) => ls.map((l) => l.getAttribute('data-calcu').replace(/^item-/, '')));
+    await page.locator(c(`menu-${menuId}`)).click();
+    return ids;
+  }
+
+  return { gotoReady, send, ask, topic, busy, notBusy, waitForScreen, items, c };
+}
+
+module.exports = { clientHelpers };
