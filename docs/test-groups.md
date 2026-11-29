@@ -220,6 +220,16 @@ Measured on an M4 Pro, RelWithDebInfo unless noted.
 | `CalcU1600QtPacingProbe` | `CalcU1600Qt --pacing-probe 60` (an attach client in `CALCU_ATTACH` builds), offscreen, a temporary `HOME` in the tree: a PC-1600 keeps one minute in the Qt6 frontend. The Web half: `frontends/web/tests/session.spec.js` with `CALCU1600_WEB_PACING=1` | Checkpoint | 1 min each; Qt6 −8 ms, Web −2 ms over 60 s |
 | `CalcU1600HelpPictures` | `tools/make_screenshots.sh`: the help's pictures into `help/images/` through harness attach, one scenario per help chapter; serial | Checkpoint | not measured |
 
+## Calc-U-1403
+
+Built only with `-DCALCU_PRODUCT_1403=ON`. Measured on an M4 Pro, Debug.
+
+| CTest entry | What | Group | Measured |
+|---|---|---|---|
+| `CalcU1403Tests` | The `TEST`s of `products/calc-u-1403/tests/`: the SC61860 on a flat bus (every opcode group, flags, block ops, LOOP, CASE1/CASE2, DATA, timers), board B (address decoding, the bank latch, the LCD mapping, the key scan), the PC-1403H's cold boot to MEMORY ALL CLEAR O.K.? and the calculator mode, the trace of the cold start (`build/trace-test.bin`), and the golden replays through the machine interface (`golden_runs_tests.cpp`; `CALCU1403_GOLDEN_RECORD=<folder>` writes every recording into that folder, never into the references; `tests/golden-runs/*.run`, `.golden`). A `TEST` that needs ROMs that are missing reports `SKIP` | Frequent | under 0.1 s |
+| `CalcU1403OpcodeTable` | `tools/gen_opcodes.py --check`: the checked-in cycle table `core/CPU/Sc61860Opcodes.inc` matches PC-1403-Ref's opcode CSV; skipped without PC-1403-Ref next to the repository or without Python | Frequent | under 0.1 s |
+| `CalcU1403TraceReader` | `tools/read_trace.py --check` reads the trace `CalcU1403Tests` wrote; skipped without it or without Python | Frequent | under 0.1 s |
+
 ## Not in a group
 
 Tools and one-time checks, not tests that run again:
