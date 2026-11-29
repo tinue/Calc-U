@@ -1,0 +1,20 @@
+> boot
+  cycles 25635
+  lcd | MEMORY ALL CLEAR O.K.?|
+  indicators BUSY
+  key-ready yes
+> run 1
+  cycles 281636
+  lcd | MEMORY ALL CLEAR O.K.?|
+  indicators BUSY
+  key-ready yes
+> keys enter
+  cycles 332841
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 589282
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
