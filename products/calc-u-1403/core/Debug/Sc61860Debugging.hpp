@@ -25,7 +25,8 @@
 // switches the bank); the ROMs and the open bus refuse it.
 //
 // Sc61860Machine::advance asks stopBefore() and stopAfter() around each
-// instruction while checking(); with all checks off it runs its own path.
+// instruction while checking() and feeds each to feed() while it is set;
+// with neither it runs its own path.
 // Watches and the coverage's marks see the CPU's accesses through
 // Sc61860Accesses, attached only while the checks have watches and a watch
 // is set, or ask for accesses.
@@ -55,7 +56,7 @@ public:
     std::optional<calcu::machine::DebugStop> takeStop() override;
     void passOnce(std::size_t target) override;
     bool setExecutionSink(calcu::machine::ExecutionSink* s) override {
-        sink_ = s;
+        feed_.set(s);
         return true;
     }
 
@@ -69,23 +70,23 @@ public:
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     std::uint64_t retired() const override;
-    std::optional<std::uint64_t> cycles() const override;   // the CPU's, the machine's ticks
     void setBreakpoints(std::vector<std::uint64_t> addresses) override;
     bool setWatches(std::vector<calcu::machine::WatchRange>) override;
     // The latch value 08-0B inside 4000-7FFF of memory.
     std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;
 
     // ---- Sc61860Machine::advance ----
-    bool checking() const { return checks_.breakpoints || checks_.watches || checks_.observer || checks_.accesses; }
-    // Where Sc61860Machine::advance feeds each instruction carried out; nullptr: nowhere.
-    calcu::machine::ExecutionSink* sink() const { return sink_; }
+    // Whether advance asks stopBefore() and stopAfter() around each instruction.
+    bool checking() const { return checks_.breakpoints || checks_.watches || checks_.observer; }
+    // Where Sc61860Machine::advance feeds each instruction carried out.
+    calcu::machine::ExecutionFeed& feed() { return feed_; }
     // Before an instruction: true (the stop latched) at a breakpoint where
     // the CPU stands, unless passOnce() let it pass.
     bool stopBefore();
-    // After the instruction that started at `address` with `bank` (bankAt()
-    // before it ran) switched in there: true (the stop latched) when it hit
-    // a watch or the observer said stop.
-    bool stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank);
+    // After the instruction that started at `address` and machine tick
+    // `cycle` with `bank` (bankAt() before it ran) switched in there: true
+    // (the stop latched) when it hit a watch or the observer said stop.
+    bool stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank, std::uint64_t cycle);
 
 private:
     void access(Space, std::uint16_t address, bool write, std::uint8_t value) override;
@@ -97,7 +98,7 @@ private:
     Board1403& board_;
     calcu::machine::TargetInfo info_;
     calcu::machine::Checks checks_;
-    calcu::machine::ExecutionSink* sink_ = nullptr;
+    calcu::machine::ExecutionFeed feed_;
     std::bitset<0x10000> breakpoints_;
     std::optional<std::uint16_t> pass_;
     // Per space, the cells watched for reads and for writes.

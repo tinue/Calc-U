@@ -39,7 +39,8 @@ The PC-1403H offers one debug target, `SC61860`
   switched in at the access; the coverage file (`docs/formats/coverage.md`)
   gives them beside the exec counts. Watches and marks run together: the
   CPU reports its accesses while either wants them.
-- `cycles()` is the CPU's cycle count, the machine's ticks: the watch
-  log's first field.
+- A watch hit carries the machine's ticks when its instruction started
+  (`WatchHit::cycle`), the cycle the trace stamps the instruction with:
+  the watch log's first field.
 - A breakpoint stops before the instruction, also before the first one
   after a key wakes the CPU from a halt.

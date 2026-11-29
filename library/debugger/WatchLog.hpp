@@ -39,7 +39,6 @@ private:
 };
 
 // One line of the log, without its line end.
-std::string watchLogLine(const machine::Debugging&, std::size_t target, const machine::WatchHit&,
-                         std::optional<std::uint64_t> cycle);
+std::string watchLogLine(const machine::Debugging&, std::size_t target, const machine::WatchHit&);
 
 } // namespace calcu::debugger

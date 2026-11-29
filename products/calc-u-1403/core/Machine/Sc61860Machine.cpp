@@ -18,32 +18,24 @@ const CapabilityId kTraceId{"cpu/c1403.trace-records"};
 Ticks Sc61860Machine::advance(Ticks atLeast) {
     Ticks ran = 0;
     Sc61860Debugging* d = debugger();
-    ExecutionSink* sink = d ? d->sink() : nullptr;
-    if (d && d->checking()) {
-        while (ran < atLeast) {
-            wakeIfDue();   // the instruction a key wakes is checked too
-            const bool instruction = executes();
-            const auto at = static_cast<std::uint16_t>(d->nextAddress());
-            if (instruction && d->stopBefore()) break;
-            const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);   // before the instruction can switch it
-            ran += one();
-            if (instruction && sink) sink->ran(0, at, bank);
-            if (instruction && d->stopAfter(at, bank)) break;
-        }
+    const bool check = d && d->checking();
+    if (!check && !(d && d->feed())) {   // the fast path: golden runs, a running machine
+        while (ran < atLeast) ran += one();
         return ran;
     }
-    if (sink) {   // counted without a check
-        while (ran < atLeast) {
-            wakeIfDue();
-            const bool instruction = executes();
-            const auto at = static_cast<std::uint16_t>(d->nextAddress());
-            const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);
-            ran += one();
-            if (instruction) sink->ran(0, at, bank);
-        }
-        return ran;
+    ExecutionFeed& feed = d->feed();
+    while (ran < atLeast) {
+        wakeIfDue();   // the instruction a key wakes is checked and counted too
+        const bool instruction = executes();
+        const auto at = static_cast<std::uint16_t>(d->nextAddress());
+        if (instruction && check && d->stopBefore()) break;
+        const auto bank = d->bankAt(Sc61860Debugging::kMemory, at);   // before the instruction can switch it
+        const Ticks start = ticks_;
+        ran += one();
+        if (!instruction) continue;
+        if (feed) feed.ran(at, bank);
+        if (check && d->stopAfter(at, bank, start)) break;
     }
-    while (ran < atLeast) ran += one();
     return ran;
 }
 

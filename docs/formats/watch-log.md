@@ -29,7 +29,7 @@ Eight fields, separated by one space:
 
 | Field | Meaning | Written |
 |---|---|---|
-| `cycle` | The target's clock count (its processor's cycles, `DebugTarget::cycles()`) after the instruction that made the access | decimal; `-` where the target keeps none |
+| `cycle` | The machine's ticks when the instruction that made the access started, as the trace stamps that instruction (so a line joins its trace record on cycle and pc) | decimal; `-` where the target does not say |
 | `pc` | The address of that instruction, in the target's code space | `0x` and hex |
 | `bank` | The bank switched in at `pc` when the instruction ran, in the product's numbers (as `profile report`'s `bank=`) | `0x` and at least 2 hex digits; `-` outside a bank window or where the target does not say |
 | `target` | The debug target's name, as `targets` gives it | text |
@@ -51,16 +51,16 @@ Example (the PC-1403H's ALL RESET setting the BASIC pointers):
 
 ```
 calcu-watch-log 1
-784671 0x41fd 0x0a SC61860 memory 0xff01 w 0x30
-784671 0x41fd 0x0a SC61860 memory 0xff02 w 0x80
-784743 0x45aa 0x0a SC61860 memory 0xff03 w 0x31
+101844 0x41fd 0x0a SC61860 memory 0xff01 w 0x30
+101844 0x41fd 0x0a SC61860 memory 0xff02 w 0x80
+102096 0x45aa 0x0a SC61860 memory 0xff03 w 0x31
 ```
 
 ## 3. What each product gives
 
 | Product | cycle | bank | value | hits per instruction |
 |---|---|---|---|---|
-| Calc-U-1403 | the CPU's cycles (the machine's ticks) | 08–0B inside 4000–7FFF | yes | every watched cell, one per kind |
+| Calc-U-1403 | the machine's ticks | 08–0B inside 4000–7FFF | yes | every watched cell, one per kind |
 | Calc-U-1600 | `-` | `-` | yes | the first watched access |
 | Calc-U-59 | — | — | — | its target offers no watches |
 

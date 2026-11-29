@@ -447,7 +447,7 @@ delete).
   machine after the instruction that hit it (reason `watch`). One of mode
   `log` never pauses: each hit is a line of the watch log
   ([watch-log.md](watch-log.md)), with the value, the instruction's
-  address and bank and the target's cycle count, and the run goes on. A
+  address, bank and starting cycle, and the run goes on. A
   hit while no watch log runs is lost. As every watch, a log watch sees
   nothing while an operation runs.
 - **The watch log.** `watch-log {file}` starts it, one at a time (a new

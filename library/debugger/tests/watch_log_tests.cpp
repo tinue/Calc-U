@@ -55,7 +55,7 @@ TEST(log_watch_never_pauses_and_logs_every_hit) {
     std::uint64_t last = 0;
     for (std::size_t i = 1; i < lines.size(); ++i) {
         const std::uint64_t cycle = std::stoull(lines[i]);
-        CHECK(cycle > last && cycle % calcu::machine::test::cpu::kCyclesPerInstruction == 0);   // after its instruction
+        CHECK(cycle > last && cycle % calcu::machine::test::cpu::kCyclesPerInstruction == 0);   // when its instruction started
         last = cycle;
         kinds.insert(rest(lines[i]));
     }
@@ -149,9 +149,10 @@ TEST(watch_log_line_fields) {
     h.address = 5;
     h.pc = 0x84;
     h.bank = 2;
-    CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h, std::nullopt), std::string("- 0x84 0x02 test-cpu io 0x5 r -"));
+    CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h), std::string("- 0x84 0x02 test-cpu io 0x5 r -"));
     h.write = true;
     h.value = 0xa;
     h.bank.reset();
-    CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h, 42), std::string("42 0x84 - test-cpu io 0x5 w 0x0a"));
+    h.cycle = 42;
+    CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h), std::string("42 0x84 - test-cpu io 0x5 w 0x0a"));
 }

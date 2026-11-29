@@ -40,7 +40,7 @@ calcu --product c1403 --output-folder <dir> \
 |---|---|---|---|
 | trace | `trace <file>` … `trace off` | [Trace-Format.md](Trace-Format.md) (binary) | every instruction: cycle before it, PC, bank latch, opcode bytes, registers after it |
 | coverage | `coverage on marks` … `coverage save <file>` | `docs/formats/coverage.md` (text) | per cell and bank: how often an instruction ran there, how often one read and wrote it |
-| watch log | `watch-log <file>` … `watch-log off`, with `watch … log` | `docs/formats/watch-log.md` (text) | per access to a watched cell: the cycle after the instruction, its PC and bank, the cell, r/w, the value |
+| watch log | `watch-log <file>` … `watch-log off`, with `watch … log` | `docs/formats/watch-log.md` (text) | per access to a watched cell: the cycle the instruction started at (its trace record's), its PC and bank, the cell, r/w, the value |
 
 **Banks** are the PC-1403H's latch values at 3C00, 08 to 0B, the bank
 switched in at 4000–7FFF. Each output gives the bank only inside that
@@ -83,10 +83,10 @@ pointers FF01–FF04 (BAS_START, BAS_END; PC-1403-Ref
 runs it and reads the files back.
 
 ```
-      101242 0A:41CA  SC61860 memory FF01 w 00
-      102037 0A:41FD  SC61860 memory FF01 w 30
-      102037 0A:41FD  SC61860 memory FF02 w 80
-      102109 0A:45AA  SC61860 memory FF03 w 31
+      100473 0A:41CA  SC61860 memory FF01 w 00
+      101844 0A:41FD  SC61860 memory FF01 w 30
+      101844 0A:41FD  SC61860 memory FF02 w 80
+      102096 0A:45AA  SC61860 memory FF03 w 31
 ```
 
 ## Limits

@@ -101,7 +101,7 @@ bool Sc61860Debugging::stopBefore() {
 
 // The observer sees every instruction, the one that hit a watch too, so
 // that a step or a profile counts it.
-bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank) {
+bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank, std::uint64_t cycle) {
     const std::uint16_t next = board_.cpu().pc();
     bool observed = false;
     if (checks_.observer) {
@@ -115,6 +115,7 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
         for (WatchHit& h : hits_) {
             h.pc = address;
             h.bank = bank;
+            h.cycle = cycle;
         }
         DebugStop s;
         s.kind = DebugStop::Watch;
@@ -262,8 +263,6 @@ bool Sc61860Debugging::qualifierMatches(const std::vector<std::string>& wanted, 
 }
 
 std::uint64_t Sc61860Debugging::retired() const { return board_.cpu().retired(); }
-
-std::optional<std::uint64_t> Sc61860Debugging::cycles() const { return board_.cpu().cycles(); }
 
 void Sc61860Debugging::setBreakpoints(std::vector<std::uint64_t> addresses) {
     breakpoints_.reset();

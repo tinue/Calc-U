@@ -4,12 +4,11 @@
 
 namespace calcu::debugger {
 
-std::string watchLogLine(const machine::Debugging& d, std::size_t target, const machine::WatchHit& h,
-                         std::optional<std::uint64_t> cycle) {
+std::string watchLogLine(const machine::Debugging& d, std::size_t target, const machine::WatchHit& h) {
     const machine::TargetInfo& info = d.target(target).info();
     const machine::SpaceInfo* code = info.codeSpace < info.spaces.size() ? &info.spaces[info.codeSpace] : nullptr;
     const machine::SpaceInfo* space = h.space < info.spaces.size() ? &info.spaces[h.space] : nullptr;
-    std::string l = cycle ? std::to_string(*cycle) : std::string("-");
+    std::string l = h.cycle ? std::to_string(*h.cycle) : std::string("-");
     l += ' ' + hexField(h.pc, code ? addressDigits(code->size) : 4);
     l += ' ' + (h.bank ? hexField(*h.bank, 2) : std::string("-"));
     l += ' ' + info.name.value;
@@ -44,7 +43,7 @@ void WatchLog::put(sessions::SessionContext& c, const std::string& line) {
 void WatchLog::hit(sessions::SessionContext& c, const machine::Debugging& d, std::size_t target,
                    const machine::WatchHit& h) {
     if (!running()) return;
-    put(c, watchLogLine(d, target, h, d.target(target).cycles()));
+    put(c, watchLogLine(d, target, h));
 }
 
 void WatchLog::end(sessions::SessionContext& c, Ending why) {
