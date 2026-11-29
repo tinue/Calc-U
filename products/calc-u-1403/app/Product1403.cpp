@@ -99,8 +99,10 @@ MachineBuilder& Machines1403::builder() {
     return b;
 }
 
-// Text is typed as the keys print it unshifted: digits, letters (upper case is
-// the PC-1403's default), space and the operators on their own keys.
+// Text is typed as the keys print it: digits, letters (upper case is the
+// PC-1403's default), space and the operators on their own keys, and the
+// characters of the shifted key table (bank 08, 42EC) as SHIFT then the key;
+// SHIFT holds for the next key, as on the machine.
 Typing1403::Typing1403() {
     constexpr TickRate rate = 256'000;
     profile_.minHold = calcu::typing::ticksOf(0.060, rate);
@@ -109,7 +111,9 @@ Typing1403::Typing1403() {
     profile_.readinessPoll = calcu::typing::ticksOf(0.005, rate);
     profile_.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
+        using calcu::typing::Press;
         std::string key;
+        bool shift = false;
         if (c >= U'0' && c <= U'9') key = std::string(1, static_cast<char>(c));
         else if (c >= U'a' && c <= U'z') key = std::string(1, static_cast<char>(c));
         else if (c >= U'A' && c <= U'Z') key = std::string(1, static_cast<char>(c - U'A' + U'a'));
@@ -125,10 +129,24 @@ Typing1403::Typing1403() {
             case U',': key = "comma"; break;
             case U'(': key = "lpar"; break;
             case U')': key = "rpar"; break;
+            case U'^': key = "pow"; break;
+            case U'!': key = "q"; shift = true; break;
+            case U'"': key = "w"; shift = true; break;
+            case U'#': key = "e"; shift = true; break;
+            case U'$': key = "r"; shift = true; break;
+            case U'%': key = "t"; shift = true; break;
+            case U'&': key = "y"; shift = true; break;
+            case U'?': key = "u"; shift = true; break;
+            case U'@': key = "i"; shift = true; break;
+            case U':': key = "o"; shift = true; break;
+            case U';': key = "p"; shift = true; break;
+            case U'<': key = "mul"; shift = true; break;
+            case U'>': key = "minus"; shift = true; break;
             default: return std::nullopt;
             }
         }
-        return std::vector<calcu::typing::Press>{calcu::typing::Press{KeyId{key}}};
+        if (shift) return std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{key}}};
+        return std::vector<Press>{Press{KeyId{key}}};
     };
     profile_.enter = KeyId{"enter"};
 }
