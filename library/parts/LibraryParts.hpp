@@ -66,7 +66,8 @@ struct LibraryPartsSetup {
     // Which serial port gets a serial port file, and their folder.
     peripherals::HostLinkRules hostLinks;
     std::optional<std::string> serialLinkFolder;
-    // The product's preset rules and bundled presets.
+    // The product's preset rules (null: the presets' commands are refused)
+    // and bundled presets.
     presets::ProductRules* presetRules = nullptr;
     const presets::PresetBundle* bundle = nullptr;
     // The papers of the product's printers; these printers may own the
