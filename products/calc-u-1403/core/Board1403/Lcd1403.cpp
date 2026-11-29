@@ -4,7 +4,8 @@ namespace c1403 {
 
 namespace {
 
-// The status symbols: byte offset, bit, name (the names of pc1403h-layout.json).
+// The status symbols: byte offset, bit, name (the names of the faceplate's segment boxes,
+// app/Faceplate1403Layout).
 // The ( ) segment pair is one bit and shows as both names.
 struct Symbol {
     std::uint8_t offset, bit;

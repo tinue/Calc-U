@@ -62,6 +62,14 @@ if(CALCU_TESTS)
                    COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_opcodes.py --check
                    PROPERTIES SKIP_RETURN_CODE 77)
   endif()
+  # app/Faceplate1403Layout.cpp is what faceplate/keys.py writes from the
+  # generator (no rendering). Where uv is: it brings the generator's fontTools.
+  find_program(CALCU_UV uv)
+  if(CALCU_UV)
+    calcu_add_test(CalcU1403FaceplateKeys frequent
+                   COMMAND ${CMAKE_COMMAND} -E env PYTHONDONTWRITEBYTECODE=1
+                           ${CALCU_UV} run --script faceplate/keys.py --check)
+  endif()
   # The harness writes a short trace through the library's trace session and
   # tools/read_trace.py reads it (skipped without the ROMs).
   if(Python3_FOUND AND NOT WIN32)
