@@ -223,6 +223,7 @@ BuildResult TestProduct::Builder::build(const BuildRequest& req, const Catalogue
     if (r.machine) {   // the test processor for the debugger
         machine::test::TestProgram p = debugger::test::defaultProgram();
         p.bare = bare;
+        p.firstBank = firstBank;
         static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(p);
     }
     return r;

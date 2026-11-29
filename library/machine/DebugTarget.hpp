@@ -23,10 +23,13 @@ struct RegisterInfo {
 };
 
 // Cells [first, first + count) of a space are reached by bank (and,
-// with vbanks, by vertical bank) whichever is switched in.
+// with vbanks, by vertical bank) whichever is switched in. Its banks are
+// firstBank … firstBank + banks - 1: the product's own numbers, the ones
+// its qualifier and trace use.
 struct BankWindow {
     std::uint64_t first = 0, count = 0;
     std::uint32_t banks = 0, vbanks = 0;   // vbanks 0: none
+    std::uint32_t firstBank = 0;
 };
 
 struct SpaceInfo {
@@ -57,7 +60,7 @@ struct TargetInfo {
 };
 
 struct BankSelect {
-    std::optional<std::uint32_t> bank, vbank;  // none: as the processor sees it now
+    std::optional<std::uint32_t> bank, vbank;  // none: as the processor sees it now; bank in the window's numbers
 };
 
 struct CellRead {
@@ -115,6 +118,13 @@ public:
     virtual std::uint64_t retired() const = 0;              // instructions carried out
     virtual void setBreakpoints(std::vector<std::uint64_t> addresses) = 0;   // checked only while Checks say so
     virtual bool setWatches(std::vector<WatchRange>) { return false; }       // false: no watches
+    // The bank switched in at that address now; none outside a bank window
+    // or where the target does not say.
+    virtual std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const {
+        (void)space;
+        (void)address;
+        return std::nullopt;
+    }
 
 protected:
     ~DebugTarget() = default;
@@ -126,6 +136,9 @@ struct InstructionEvent {
     std::size_t target = 0;
     std::uint64_t address = 0, nextAddress = 0;
     std::uint32_t marks = 0;   // a product's facts about the instruction, passed on unread
+    // The bank switched in at `address` when the instruction ran (in the
+    // code space); none outside a bank window or where the target does not say.
+    std::optional<std::uint32_t> bank;
 };
 
 class InstructionObserver {   // the run control

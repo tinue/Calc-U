@@ -85,6 +85,7 @@ TEST(sc61860_target_is_listed_and_conforms) {
     CHECK_EQ(info.spaces[kMemory].banked.size(), std::size_t{1});
     CHECK_EQ(info.spaces[kMemory].banked[0].first, std::uint64_t{0x4000});
     CHECK_EQ(info.spaces[kMemory].banked[0].banks, 4u);
+    CHECK_EQ(info.spaces[kMemory].banked[0].firstBank, 0x08u);   // the latch values, as the qualifier
     CHECK_EQ(info.spaces[kIram].size, std::uint64_t{96});
     CHECK(info.offers.watches);
     CHECK_EQ(info.offers.qualifier.size(), std::size_t{1});
@@ -119,12 +120,14 @@ TEST(sc61860_peek_and_poke_memory_and_iram) {
     Rig r;
     CHECK_EQ(r.cell(kMemory, 0x0000), std::uint64_t{0x12});   // the mask ROM, as the code sees it
     CHECK_EQ(r.cell(kMemory, 0x4001), std::uint64_t{0x20});   // latch 08 after a cold start
-    // A banked peek reads that bank and leaves the latch alone.
-    CHECK_EQ(r.cell(kMemory, 0x4001, BankSelect{2, std::nullopt}), std::uint64_t{0x22});
-    CHECK_EQ(r.cell(kMemory, 0x7FFF, BankSelect{3, std::nullopt}), std::uint64_t{0x23});
+    // A banked peek reads that bank (by its latch value) and leaves the latch alone.
+    CHECK_EQ(r.cell(kMemory, 0x4001, BankSelect{0x0A, std::nullopt}), std::uint64_t{0x22});
+    CHECK_EQ(r.cell(kMemory, 0x7FFF, BankSelect{0x0B, std::nullopt}), std::uint64_t{0x23});
+    CHECK_EQ(r.cell(kMemory, 0x4001, BankSelect{0x08, std::nullopt}), std::uint64_t{0x20});
     CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"08"});
     CHECK_EQ(r.cell(kMemory, 0x4001), std::uint64_t{0x20});
-    CHECK_EQ(r.t->peek(kMemory, 0x4001, BankSelect{4, std::nullopt}).kind, CellRead::Unreadable);
+    CHECK_EQ(r.t->peek(kMemory, 0x4001, BankSelect{0x0C, std::nullopt}).kind, CellRead::Unreadable);
+    CHECK_EQ(r.t->peek(kMemory, 0x4001, BankSelect{2, std::nullopt}).kind, CellRead::Unreadable);
     // RAM takes a poke; the ROMs and the open bus refuse it.
     CHECK(r.t->poke(kMemory, 0x9000, 0xA5, {}));
     CHECK_EQ(r.cell(kMemory, 0x9000), std::uint64_t{0xA5});
@@ -136,6 +139,12 @@ TEST(sc61860_peek_and_poke_memory_and_iram) {
     CHECK(r.t->poke(kMemory, 0x3C00, 0x0B, {}));
     CHECK_EQ(r.t->qualifierNow(), std::vector<std::string>{"0B"});
     CHECK_EQ(r.cell(kMemory, 0x4001), std::uint64_t{0x23});
+    // bankAt: the latch value inside 4000-7FFF of memory only.
+    CHECK_EQ(r.t->bankAt(kMemory, 0x4000).value_or(0), 0x0Bu);
+    CHECK_EQ(r.t->bankAt(kMemory, 0x7FFF).value_or(0), 0x0Bu);
+    CHECK(!r.t->bankAt(kMemory, 0x3FFF).has_value());
+    CHECK(!r.t->bankAt(kMemory, 0x8000).has_value());
+    CHECK(!r.t->bankAt(kIram, 0x40).has_value());
     // Internal RAM: 96 cells.
     CHECK(r.t->poke(kIram, 0x5F, 0x42, {}));
     CHECK_EQ(r.cell(kIram, 0x5F), std::uint64_t{0x42});
@@ -236,4 +245,34 @@ TEST(sc61860_observer_sees_each_instruction) {
     CHECK_EQ(o.seen, (std::vector<std::uint64_t>{0x8000, 0x8002, 0x8004, 0x8006, 0x8000}));
     CHECK_EQ(s->address, std::uint64_t{0x8002});
     CHECK_EQ(r.t->retired(), before + 5);
+}
+
+// The program above: each instruction's event carries the bank it ran in,
+// the RTN at 4000 bank 09 and then 0A; outside 4000-7FFF none, the STD that
+// switches the bank too.
+TEST(sc61860_event_carries_the_bank_it_ran_in) {
+    Rig r({0x10, 0x3C, 0x00, 0x02, 0x09, 0x52, 0x78, 0x40, 0x00, 0x02, 0x0A, 0x52, 0x78, 0x40, 0x00, 0x79, 0x80, 0x0F});
+    struct Banks final : InstructionObserver {
+        std::vector<std::pair<std::uint64_t, std::optional<std::uint32_t>>> seen;
+        bool stopAfter(const InstructionEvent& ev) override {
+            seen.emplace_back(ev.address, ev.bank);
+            return seen.size() == 8;
+        }
+    } o;
+    auto s = r.run(Checks{false, false, &o});
+    CHECK(s.has_value() && s->kind == DebugStop::Observer);
+    CHECK_EQ(o.seen.size(), std::size_t{8});
+    if (o.seen.size() != 8) return;
+    // LIDP, LIA, STD, CALL, RTN (4000), LIA, STD, CALL
+    CHECK(o.seen[4].first == 0x4000 && o.seen[4].second == 0x09u);
+    for (std::size_t i : {0u, 1u, 2u, 3u, 5u, 6u, 7u}) CHECK(!o.seen[i].second.has_value());
+    struct One final : InstructionObserver {
+        std::optional<std::uint32_t> bank;
+        bool stopAfter(const InstructionEvent& ev) override {
+            bank = ev.bank;
+            return true;
+        }
+    } one;
+    s = r.run(Checks{false, false, &one});
+    CHECK_EQ(one.bank.value_or(0), 0x0Au);   // the RTN at 4000 in bank 0A
 }

@@ -43,7 +43,7 @@ Sc61860Debugging::Sc61860Debugging(Board1403& board) : board_(board) {
     SpaceInfo memory;
     memory.name = "memory";
     memory.size = 0x10000;
-    memory.banked = {BankWindow{kWindowFirst, Board1403::kBankSize, 4, 0}};
+    memory.banked = {BankWindow{kWindowFirst, Board1403::kBankSize, 4, 0, kFirstLatch}};   // banks by latch value
     SpaceInfo iram;
     iram.name = "iram";
     iram.size = kIramCells;
@@ -99,13 +99,14 @@ bool Sc61860Debugging::stopBefore() {
 
 // The observer sees every instruction, the one that hit a watch too, so
 // that a step or a profile counts it.
-bool Sc61860Debugging::stopAfter(std::uint16_t address) {
+bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank) {
     const std::uint16_t next = board_.cpu().pc();
     bool observed = false;
     if (checks_.observer) {
         InstructionEvent ev;
         ev.address = address;
         ev.nextAddress = next;
+        ev.bank = bank;
         observed = checks_.observer->stopAfter(ev);
     }
     if (!hits_.empty()) {
@@ -192,7 +193,8 @@ CellRead Sc61860Debugging::peek(std::size_t space, std::uint64_t address, BankSe
         else r.value = board_.cpu().ram(static_cast<std::uint8_t>(address));
         return r;
     }
-    if (space != kMemory || address > 0xFFFF || bank.vbank || (bank.bank && *bank.bank > 3)) {
+    if (space != kMemory || address > 0xFFFF || bank.vbank ||
+        (bank.bank && (*bank.bank < kFirstLatch || *bank.bank > kFirstLatch + 3u))) {
         r.kind = CellRead::Unreadable;
         return r;
     }
@@ -201,7 +203,7 @@ CellRead Sc61860Debugging::peek(std::size_t space, std::uint64_t address, BankSe
         r.value = board_.cpu().rom(a);
     } else {
         std::optional<std::uint8_t> b;
-        if (bank.bank && inWindow(a)) b = static_cast<std::uint8_t>(*bank.bank);
+        if (bank.bank && inWindow(a)) b = static_cast<std::uint8_t>(*bank.bank - kFirstLatch);
         r.value = board_.peek(a, b);
     }
     return r;
@@ -219,7 +221,14 @@ bool Sc61860Debugging::poke(std::size_t space, std::uint64_t address, std::uint6
     return true;
 }
 
-std::string Sc61860Debugging::bankNow() const { return hex2(kFirstLatch | (board_.bankLatch() & 0x03)); }
+std::uint8_t Sc61860Debugging::latchNow() const { return static_cast<std::uint8_t>(kFirstLatch | (board_.bankLatch() & 0x03)); }
+
+std::string Sc61860Debugging::bankNow() const { return hex2(latchNow()); }
+
+std::optional<std::uint32_t> Sc61860Debugging::bankAt(std::size_t space, std::uint64_t address) const {
+    if (space != kMemory || !inWindow(address)) return std::nullopt;
+    return latchNow();
+}
 
 std::vector<std::string> Sc61860Debugging::qualifierNow() const { return {bankNow()}; }
 

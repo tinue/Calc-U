@@ -76,7 +76,8 @@ Value infoValue(const machine::DebugTarget& t) {
         for (const auto& w : s.banked)
             banked.push_back(Value::object({{"first", u64(w.first)}, {"count", u64(w.count)},
                                             {"banks", static_cast<std::int64_t>(w.banks)},
-                                            {"vbanks", static_cast<std::int64_t>(w.vbanks)}}));
+                                            {"vbanks", static_cast<std::int64_t>(w.vbanks)},
+                                            {"firstBank", static_cast<std::int64_t>(w.firstBank)}}));
         spaces.push_back(Value::object({{"name", s.name}, {"cellBits", s.cellBits}, {"size", u64(s.size)},
                                         {"writtenView", s.writtenView}, {"banked", Value(std::move(banked))}}));
     }
@@ -114,6 +115,10 @@ Value cellValue(std::uint64_t address, const machine::CellRead& c) {
 // they are refused (the range lies inside one bank window that has them).
 std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& space, std::uint64_t address,
                                   std::uint64_t count, machine::BankSelect* bank) {
+    for (const char* k : {"bank", "vbank"}) {   // a bank that is no number is refused, not ignored
+        const Value* v = a.find(k);
+        if (v && !v->isNull() && !numberOf(v)) return std::string(k) + " needs a number.";
+    }
     if (auto b = numberOf(a.find("bank"))) bank->bank = static_cast<std::uint32_t>(*b);
     if (auto v = numberOf(a.find("vbank"))) bank->vbank = static_cast<std::uint32_t>(*v);
     if (!bank->bank && !bank->vbank) return std::nullopt;
@@ -121,7 +126,8 @@ std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& spac
         return address >= x.first && address + count <= x.first + x.count;
     });
     if (w == space.banked.end()) return "The range does not lie inside one bank of " + space.name + ".";
-    if (bank->bank && *bank->bank >= w->banks) return "The space " + space.name + " has no bank " + std::to_string(*bank->bank) + ".";
+    if (bank->bank && (*bank->bank < w->firstBank || *bank->bank - w->firstBank >= w->banks))
+        return "The space " + space.name + " has no bank " + std::to_string(*bank->bank) + ".";
     if (bank->vbank && *bank->vbank >= w->vbanks)
         return "The space " + space.name + " has no vertical bank " + std::to_string(*bank->vbank) + ".";
     return std::nullopt;
@@ -547,6 +553,7 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         for (const auto& e : rc.profile().top(static_cast<std::size_t>(std::max<std::int64_t>(0, n)))) {
             const DebugTargetId name = e.target < d->targetCount() ? d->target(e.target).info().name : DebugTargetId{"?"};
             Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.count)}};
+            if (e.bank) o.push_back({"bank", static_cast<std::int64_t>(*e.bank)});
             if (const SymbolTable* syms = symbols(name))
                 if (auto sym = syms->nameAt(e.address)) o.push_back({"symbol", *sym});
             out.push_back(Value(std::move(o)));
