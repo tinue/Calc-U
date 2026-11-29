@@ -1,0 +1,307 @@
+// CalcU1403QtTests: the Qt6 window of Calc-U-1403 put together from the
+// shell, on the real ROMs, offscreen. The display is read through the
+// session's `display` topic with the ROM's glyphs, not from pixels.
+#include "QtFixture.hpp"
+#include "TestHarness.hpp"
+
+#include "AppPaths.hpp"
+#include "Chrome1403.hpp"
+#include "qt6/DotMatrixLcd.hpp"
+#include "qt6/FaceplateView.hpp"
+#include "qt6/PanelArea.hpp"
+#include "qt6/Shell.hpp"
+#include "qt6/ShellSettingsDialog.hpp"
+#include "shell/MenuModel.hpp"
+#include "shell/ObjectNames.hpp"
+#include "typing/TypingTopics.hpp"
+
+#include <QAction>
+#include <QComboBox>
+#include <QCoreApplication>
+#include <QDialog>
+#include <QDir>
+#include <QDropEvent>
+#include <QFile>
+#include <QImage>
+#include <QLabel>
+#include <QMessageBox>
+#include <QMimeData>
+#include <QMouseEvent>
+#include <QTemporaryDir>
+#include <QToolButton>
+#include <QUrl>
+#include <algorithm>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+using qtfixture::Fixture;
+using qtfixture::romsMissingRun;
+using qtfixture::romsPresent;
+namespace names = calcu::shell::names;
+
+namespace {
+
+#define SKIP_UNLESS_WINDOW()                                                        \
+    SKIP_UNLESS(romsPresent(), "no ROMs in roms/ (roms/fetch_roms.sh)");           \
+    SKIP_UNLESS(!romsMissingRun(), "the ROMs-missing run has its own case only")
+
+void click(QWidget* w, QPoint at, bool down) {
+    QMouseEvent e(down ? QEvent::MouseButtonPress : QEvent::MouseButtonRelease, QPointF(at), w->mapToGlobal(QPointF(at)),
+                  Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(w, &e);
+}
+
+// A press of the faceplate's key `name` with the pointer, held `ms`.
+void pressKey(Fixture& f, const char* name, int ms = 120) {
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint c = face->keyCentre(QString::fromLatin1(name));
+    click(face, c, true);
+    f.run(ms);
+    click(face, c, false);
+    f.run(50);
+}
+
+bool indicatorOn(Fixture& f, const std::string& name) {
+    for (const auto& [n, b] : f.display().indicators)
+        if (n == name) return true;
+    return false;
+}
+
+// Where the bar's controls lie, in the window.
+std::vector<QRect> barPlaces(Fixture& f) {
+    std::vector<QRect> out;
+    auto* bar = f.find<QWidget>(names::kControlBar);
+    out.push_back(QRect(bar->mapTo(&f.w(), QPoint()), bar->size()));
+    for (const char* n : {names::kBarModel, names::kBarMore})
+        if (auto* w = f.find<QWidget>(n)) out.push_back(QRect(w->mapTo(&f.w(), QPoint()), w->size()));
+    return out;
+}
+
+// Writes the screenshot `name`.png into $CALCU1403_QT_SHOTS (the pictures
+// for a review; nothing without it).
+void shot(Fixture& f, const char* name) {
+    const char* dir = std::getenv("CALCU1403_QT_SHOTS");
+    if (!dir) return;
+    f.run(100);
+    f.w().grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+}
+
+} // namespace
+
+// ── The window ──────────────────────────────────────────────────────────
+
+TEST(window_opens_on_the_pc1403h) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    CHECK_EQ(f.model(), std::string("PC-1403H"));
+    CHECK(f.w().faceplate()->isVisible() && f.w().lcd()->isVisible());
+    CHECK(!f.w().shell().romsMissingView()->isVisible());
+    CHECK(f.find<QWidget>(names::kControlBar)->isVisible());
+    CHECK(f.w().windowTitle() == QStringLiteral("Calc-U-1403"));
+}
+
+// The picker lists the models a GUI draws: the PC-1403H, never the PC-1403.
+TEST(model_picker_lists_only_the_pc1403h) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* picker = f.find<QComboBox>(names::kBarModel);
+    CHECK(picker != nullptr);
+    if (!picker) return;
+    CHECK_EQ(picker->count(), 1);
+    CHECK(picker->itemText(0) == QStringLiteral("1403H"));
+}
+
+// [startup] model PC-1403: the PC-1403H starts, a notice says why.
+TEST(startup_pc1403_falls_back_with_a_notice) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f("PC-1403");
+    CHECK_EQ(f.model(), std::string("PC-1403H"));
+    CHECK(f.waitFor([&] { return f.find<QMessageBox>(names::kNotice) && f.find<QMessageBox>(names::kNotice)->isVisible(); }, 5000));
+    auto* box = f.find<QMessageBox>(names::kNotice);
+    CHECK(box && box->text().contains(QStringLiteral("The PC-1403 has no faceplate here.")));
+    if (const char* dir = std::getenv("CALCU1403_QT_SHOTS"); dir && box) {
+        QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("notice-startup-pc1403.txt")));
+        if (out.open(QIODevice::WriteOnly)) out.write(box->text().toUtf8());
+        box->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("notice-startup-pc1403.png")));
+    }
+    if (box) box->accept();
+}
+
+// ── The keys ────────────────────────────────────────────────────────────
+
+// A cold boot asks MEMORY ALL CLEAR O.K.?; ENTER on the faceplate answers it
+// and the calculator mode shows 0. with CAL.
+TEST(key_clicks_reach_the_machine) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.command("cold-boot");
+    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+    shot(f, "landscape-cold-boot");
+    pressKey(f, "enter");
+    CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && f.displayShows("0.") && indicatorOn(f, "CAL"); }, 10000));
+    // DRG turns DEG to RAD (PC-1403-Ref PC-140x/PC-140x-Display.md): SHIFT,
+    // then the key under DRG (the dot).
+    // The ROM takes the next key once it has finished with ENTER's.
+    f.run(1000);
+    pressKey(f, "shift");
+    pressKey(f, "dot");
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RAD"); }, 5000));
+    // 5 M+: M (memory not zero), then an open parenthesis.
+    pressKey(f, "5");
+    pressKey(f, "mplus");
+    CHECK(f.waitFor([&] { return indicatorOn(f, "M"); }, 5000));
+    pressKey(f, "lpar");
+    CHECK(f.waitFor([&] { return indicatorOn(f, "("); }, 5000));
+    shot(f, "landscape-cal-indicators");
+    pressKey(f, "basic");   // BASIC: RUN
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
+    pressKey(f, "shift");   // SHIFT stays lit until the next key
+    CHECK(f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 5000));
+    shot(f, "landscape-indicators");
+}
+
+// A key held under the pointer is drawn pressed until it comes up.
+TEST(held_key_is_drawn) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint c = face->keyCentre(QStringLiteral("enter"));
+    CHECK(c.x() > 0);
+    click(face, c, true);
+    CHECK(f.waitFor([&] { return face->shownKeys() == std::vector<std::string>{"enter"}; }, 2000));
+    click(face, c, false);
+    CHECK(f.waitFor([&] { return face->shownKeys().empty(); }, 2000));
+}
+
+// ── The views ───────────────────────────────────────────────────────────
+
+// Landscape, the natural orientation: the whole faceplate, the bar below
+// it; no panel area (Calc-U-1403 has no panel).
+TEST(view_landscape) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.w().resize(1200, 700);
+    f.run(100);
+    QWidget* face = f.w().faceplate();
+    QWidget* bar = f.find<QWidget>(names::kControlBar);
+    CHECK(face->isVisible() && bar->isVisible());
+    CHECK(face->geometry().bottom() < bar->geometry().top());
+    CHECK(!f.w().panelsShown());
+}
+
+// Upright: with no panel to show the faceplate stays, as large as the
+// window allows: narrow (a phone's width, below the chrome's
+// faceplateUsableWidth) and wide (at least that width).
+TEST(view_upright_keeps_the_faceplate) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    const double usable = c1403::chrome1403().sizes.faceplateUsableWidth;
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    f.w().resize(393, 852);
+    f.run(150);
+    CHECK(face->isVisible() && f.find<QWidget>(names::kControlBar)->isVisible());
+    CHECK(face->artWidth() >= 393 - 20 && face->artWidth() < usable);
+    CHECK(!f.w().panelsShown());
+    shot(f, "upright-narrow");
+    f.w().resize(700, 1000);
+    f.run(150);
+    CHECK(face->isVisible() && face->artWidth() >= usable);
+    CHECK(!f.w().panelsShown());
+}
+
+// No control moves because another comes or goes: the bar and its
+// controls stay where they are while an operation runs (the controls
+// disabled) and after it.
+TEST(bar_does_not_move) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.run(100);
+    const std::vector<QRect> before = barPlaces(f);
+    CHECK_EQ(before.size(), std::size_t{3});
+    bool same = true;
+    f.w().host().send(calcu::sessions::CommandName{"cold-boot"}, {});
+    for (int i = 0; i < 20; ++i) {
+        f.run(10);
+        same = same && barPlaces(f) == before;
+    }
+    f.waitFor([&] { return !f.busy(); }, 10000);
+    f.run(100);
+    CHECK(same && barPlaces(f) == before);
+    // More at the bar's right edge.
+    auto* bar = f.find<QWidget>(names::kControlBar);
+    auto* more = f.find<QWidget>(names::kBarMore);
+    CHECK(more && bar && more->mapTo(bar, QPoint()).x() + more->width() >= bar->width() - 12);
+}
+
+// ── Settings, Help ──────────────────────────────────────────────────────
+
+TEST(settings_opens) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.action(calcu::shell::actions::kSettings)->trigger();
+    f.run(50);
+    auto* d = f.w().shell().settingsDialog();
+    CHECK(d && d->isVisible());
+    if (d) d->close();
+}
+
+TEST(help_is_disabled_with_its_reason) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    QAction* help = f.action(calcu::shell::actions::kHelp);
+    CHECK(help != nullptr);
+    if (!help) return;
+    CHECK(!help->isEnabled());
+    CHECK(help->toolTip() == QString::fromLatin1(calcu::shell::kNoHelpYet));
+}
+
+// ── Opening files ───────────────────────────────────────────────────────
+
+// A .pc1403h dropped onto the window loads: its build cold boots, its key
+// answers MEMORY ALL CLEAR O.K.?.
+TEST(drop_preset_onto_the_window) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("answer.pc1403h"));
+    QFile file(path);
+    CHECK(file.open(QIODevice::WriteOnly));
+    file.write("format-version: 2\nmodel: PC-1403H\npreset-name: Answer\nkeys:\n  - key: enter\n");
+    file.close();
+    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(path)});
+    QDragEnterEvent enter(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&f.w(), &enter);
+    CHECK(enter.isAccepted());
+    QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&f.w(), &drop);
+    CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && indicatorOn(f, "CAL"); }, 20000));
+}
+
+// ── ROMs missing ────────────────────────────────────────────────────────
+
+// An empty ROM folder: the ROM view in place of the calculator names the
+// five files; the app runs on.
+TEST(roms_missing_in_window) {
+    SKIP_UNLESS(romsMissingRun(), "run by CalcU1403QtTests.romsMissing");
+    Fixture f("PC-1403H", /*started=*/false);
+    f.run(500);
+    QWidget* missing = f.w().shell().romsMissingView();
+    CHECK(missing && missing->isVisible());
+    CHECK(!f.w().faceplate()->isVisible());
+    CHECK(!f.find<QWidget>(names::kControlBar)->isVisible());
+    auto* label = qobject_cast<QLabel*>(missing);
+    CHECK(label != nullptr);
+    if (!label) return;
+    for (const char* file : {"PC1403-INTROM.bin", "PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin",
+                             "PC1403-BANK0B.bin"})
+        CHECK(label->text().contains(QString::fromLatin1(file)));
+    if (const char* dir = std::getenv("CALCU1403_QT_SHOTS")) {
+        QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.txt")));
+        if (out.open(QIODevice::WriteOnly)) out.write(label->text().toUtf8());
+    }
+    shot(f, "roms-missing");
+    CHECK(f.w().isVisible());
+}

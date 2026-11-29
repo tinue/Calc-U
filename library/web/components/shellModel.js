@@ -83,9 +83,10 @@ function calcuShellView(inputs) {
   const least = (side === "beside" ? i.panelsMinWidth : i.panelsMinHeight) || 0;
   const panelsFit = least > 0 && room >= least;
   // The natural orientation always shows the faceplate; turned, only a
-  // faceplate too narrow to use gives way to the panels.
+  // faceplate too narrow to use gives way to the panels, and only to
+  // panels there are (panelsToShow false: none, the faceplate stays).
   const turned = (aspect >= 1) !== (i.width >= i.height);
-  const panelsAlone = !!i.mobile && turned && side === "below" && panelsFit &&
+  const panelsAlone = i.panelsToShow !== false && !!i.mobile && turned && side === "below" && panelsFit &&
     faceplateWidth < (i.faceplateUsableWidth || 0);
   const across = side === "beside" ? room : i.width;
   const besideThem = !!i.panelsAreDebugger ||

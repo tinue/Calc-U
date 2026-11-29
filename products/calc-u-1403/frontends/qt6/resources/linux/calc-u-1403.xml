@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The presets' type that calc-u-1403.desktop names (MimeType=), installed
+     into share/mime/packages (CalcU1403OpenWithTypes checks the list). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-calcu1403-preset">
+    <comment>Calc-U-1403 Preset</comment>
+    <sub-class-of type="text/plain"/>
+    <glob pattern="*.pc1403h"/>
+    <glob pattern="*.pc1403"/>
+  </mime-type>
+</mime-info>

@@ -4,8 +4,8 @@ One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
 for the PC-1403H and the PC-1403, its app layer for a GUI (the PC-1403H, the
-one with a faceplate) and its harness entry (`CALCU_PRODUCT_1403`, off by
-default), no frontend yet. Each product is released separately, with its own version and tags; all of them
+one with a faceplate), its Qt frontend and its harness entry
+(`CALCU_PRODUCT_1403`, off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
@@ -122,7 +122,9 @@ pointer, About's page and display rows).
   room left over. The other orientation has its own rule per product:
   Calc-U-1600 and Calc-U-1403 upright keep the faceplate where it is wide
   enough to use (the chrome's `faceplateUsableWidth`, a tablet), else the
-  panels alone (a phone); Calc-U-59 turned keeps the faceplate with the panels beside it.
+  panels alone (a phone); with no panel to show (Calc-U-1403) the faceplate
+  stays, as large as the window allows, never an empty window; Calc-U-59
+  turned keeps the faceplate with the panels beside it.
 - One view rule for every GUI, `shell::view` (`library/shell/View`, in
   JS `calcuShellView`): the faceplate as large as the window allows; the
   room left beside or below it picks the view (panels next to it or
@@ -130,7 +132,8 @@ pointer, About's page and display rows).
   `panelsMinWidth`/`panelsMinHeight`), else the product's fallback
   (Calc-U-59: its pages; Calc-U-1600 and Calc-U-1403: the calculator alone, or the panels
   alone by the rule of the other orientation, without the bar: the bar
-  goes with the faceplate). Desktop follows its window's
+  goes with the faceplate; never the panels alone when there is no panel
+  to show, `ViewInputs::panelsToShow`). Desktop follows its window's
   size, mobile its rotation; where an app can lock its orientation it is
   locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 and
   Calc-U-1403 are not.
