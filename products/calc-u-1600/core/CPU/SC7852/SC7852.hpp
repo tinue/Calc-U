@@ -4,9 +4,9 @@
 
 #include "../../TraceTypes.hpp"
 #include "../HistoryRing.hpp"
-#include "../WatchSet.hpp"
-#include "../BreakpointSet.hpp"
-#include "../TraceRing.hpp"
+#include "debugger/BreakpointSet.hpp"
+#include "debugger/TraceRing.hpp"
+#include "debugger/WatchSet.hpp"
 
 // ── Bus interface ────────────────────────────────────────────────────────
 //
@@ -200,7 +200,7 @@ public:
     void resumePastBreakpoint() { m_skipBreakpointAt = PC; }
     void clearBreakpointSkip() { m_skipBreakpointAt = -1; }
     /// Data breakpoints; see LH5801::setWatches(). Not owned.
-    void setWatches(WatchSet* watches) { m_watches = watches; }
+    void setWatches(calcu::debugger::WatchSet* watches) { m_watches = watches; }
     /// The value the CPU last wrote to I/O port `port` since it was built, or
     /// -1 (the debugger's `io-written` view). No effect.
     int ioWritten(uint8_t port) const { return m_ioWritten[port] > 0xFF ? -1 : m_ioWritten[port]; }
@@ -321,7 +321,7 @@ private:
     // (~4-20 T-states), so one drain interval covers many more of them.
     // PC1600Machine's drain buffer must stay >= this to empty the ring in
     // one pass. 65536 frames is ~1.9 MB.
-    TraceRing<Z80CpuFrame, 65536> m_trace;
+    calcu::debugger::TraceRing<Z80CpuFrame, 65536> m_trace;
 
     // History entries and trace frames hold the registers an instruction
     // started from (pre-execution, like the debugger's live frame):
@@ -337,8 +337,8 @@ private:
     void pushTraceFrame(uint32_t tf, uint16_t pcAtStart, uint16_t opcodeWord, uint8_t cycles);
 
     History m_history;
-    BreakpointSet m_breakpoints;
-    WatchSet* m_watches{nullptr};
+    calcu::debugger::BreakpointSet m_breakpoints;
+    calcu::debugger::WatchSet* m_watches{nullptr};
     std::array<uint16_t, 256> m_ioWritten = filledIoWritten();   // ioWritten(); 0x100: none
     static std::array<uint16_t, 256> filledIoWritten() {
         std::array<uint16_t, 256> a{};

@@ -410,7 +410,6 @@ void PC1500Machine::endTraceRecords() {
 }
 
 void PC1500Machine::pumpTraceFile() {
-    // drainTraceEvents() takes LH5801's own ring mutex.
     uint32_t lost = 0;
     uint32_t n = m_cpu.drainTraceEvents(m_traceDrainBuf, kTraceDrainBufFrames, &lost);
     if (lost) m_traceFile->writeGap(lost);

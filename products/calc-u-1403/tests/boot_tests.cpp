@@ -1,10 +1,10 @@
 // The real PC-1403H ROM: a cold boot reaches MEMORY ALL CLEAR O.K.?, ENTER
-// answers it; the trace of the first instructions is written for the trace
-// reader's test (build/trace-test.bin). Skipped without roms/.
+// answers it; the trace records of the first instructions. Skipped without
+// roms/.
 
 #include <cstdio>
-#include <fstream>
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "Machine/Catalogue1403.hpp"
@@ -12,6 +12,7 @@
 #include "Machine/TraceRecords.hpp"
 #include "Product1403.hpp"
 #include "TestHarness.hpp"
+#include "debugger/TraceFormat.hpp"
 
 using namespace calcu::machine;
 
@@ -96,15 +97,31 @@ TEST(pc1403h_trace_of_the_cold_start) {
     b.machine->advance(20'000);
     records->take(out, ~0ull);
     records->end(out);
-    CHECK(out.size() > 6 + 5 + c1403::kInstructionRecordBytes);
-    CHECK_EQ(out[0], 'S');
-    CHECK_EQ(out[4], c1403::kTraceVersion);
+    const auto header = calcu::debugger::readTraceHeader(out);
+    CHECK(header.has_value());
+    if (!header) return;
+    CHECK_EQ(header->magic, c1403::kTraceMagic);
+    CHECK_EQ(header->version, c1403::kTraceVersion);
+    std::size_t at = calcu::debugger::kTraceHeaderBytes;
+    auto start = calcu::debugger::nextTraceRecord(out, at);
+    CHECK(start && start->type == calcu::debugger::kTraceSessionStart && start->payload.size() == 12);
     // The first instruction is at 0000 (the reset: WAIT E0).
-    const std::size_t first = 4 + 1 + 1 + 4;
-    CHECK_EQ(out[first], c1403::kRecordInstruction);
-    CHECK_EQ(out[first + 9], 0x00);
-    CHECK_EQ(out[first + 10], 0x00);
-    CHECK_EQ(out[first + 12], 0x4E);
-    std::ofstream("build/trace-test.bin", std::ios::binary)
-        .write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
+    auto reset = calcu::debugger::nextTraceRecord(out, at);
+    CHECK(reset && reset->type == c1403::kRecordInstruction && reset->payload.size() == c1403::kInstructionPayloadBytes);
+    if (!reset || reset->payload.size() != c1403::kInstructionPayloadBytes) return;
+    CHECK_EQ(reset->payload[8], 0x00);    // PC
+    CHECK_EQ(reset->payload[9], 0x00);
+    CHECK_EQ(reset->payload[11], 0x4E);   // the opcode
+    std::uint32_t instructions = 1;
+    std::optional<calcu::debugger::TraceRecordView> last;
+    while (auto rec = calcu::debugger::nextTraceRecord(out, at)) {
+        if (rec->type == c1403::kRecordInstruction) ++instructions;
+        last = rec;
+    }
+    CHECK_EQ(at, out.size());
+    CHECK(last && last->type == calcu::debugger::kTraceSessionEnd && last->payload.size() == 4);
+    if (!last || last->payload.size() != 4) return;
+    CHECK_EQ(static_cast<std::uint32_t>(last->payload[0] | last->payload[1] << 8 | last->payload[2] << 16 |
+                                        static_cast<std::uint32_t>(last->payload[3]) << 24),
+             instructions);
 }

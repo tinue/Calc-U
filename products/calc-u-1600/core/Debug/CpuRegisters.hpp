@@ -21,7 +21,7 @@ enum class CpuKind : uint8_t { LH5801, LH5803, Z80 };
 
 /// Address spaces a memory reference can name: the Z-80's single memory
 /// space and the LH580x's ME0 share 0; ME1 is 1 (same values as
-/// WatchHit::space).
+/// calcu::debugger::WatchSet::Hit::space).
 enum Space : uint8_t { kSpaceMain = 0, kSpaceME1 = 1 };
 
 struct Register {

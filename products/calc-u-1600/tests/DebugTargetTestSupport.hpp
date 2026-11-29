@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
-#include "../core/CPU/WatchSet.hpp"
 #include "../core/Debug/SharpDebugging.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
+#include "debugger/WatchSet.hpp"
 
 // The debug-target tests on the
 // Sharp machines' machine::Debugging (core/Debug/SharpDebugging) without a
@@ -56,7 +56,7 @@ public:
         m_bps[thread == 1 ? 0 : 1] = !addrs.empty();
         arm();
     }
-    void setWatches(int thread, const std::vector<WatchSet::Watch>& watches) {
+    void setWatches(int thread, const std::vector<calcu::debugger::WatchSet::Watch>& watches) {
         std::vector<calcu::machine::WatchRange> ranges;
         for (const auto& w : watches)
             ranges.push_back({w.space, w.lo, static_cast<std::uint64_t>(w.hi - w.lo) + 1, w.read, w.write});

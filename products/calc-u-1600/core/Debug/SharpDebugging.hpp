@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "../CPU/DebugStop.hpp"
-#include "../CPU/WatchSet.hpp"
+#include "debugger/WatchSet.hpp"
 #include "CpuRegisters.hpp"
 #include "CpuViews.hpp"
 #include "DebugExpression.hpp"
@@ -110,7 +110,7 @@ public:
     debug::CpuView& view() { return *m_view; }
     const debug::CpuView& view() const { return *m_view; }
     const std::vector<std::uint16_t>& breakpoints() const { return m_breakpoints; }
-    WatchSet& watchSet() { return m_watches; }
+    calcu::debugger::WatchSet& watchSet() { return m_watches; }
 
 private:
     SharpDebugging& m_owner;
@@ -118,7 +118,7 @@ private:
     std::unique_ptr<debug::CpuView> m_view;
     calcu::machine::TargetInfo m_info;
     std::vector<std::uint16_t> m_breakpoints;   // sorted
-    WatchSet m_watches;
+    calcu::debugger::WatchSet m_watches{2};   // the spaces of debug::Space: 0 ME0 or the Z-80's memory, 1 ME1
 };
 
 class SharpDebugging : public calcu::machine::Debugging {
@@ -163,7 +163,7 @@ protected:
     virtual void stepCore() = 0;                                         // one machine step
     virtual std::uint64_t elapsed() const = 0;                           // ticks so far
     virtual ::DebugStop consumeCoreStop() = 0;
-    virtual void attachWatchSet(std::size_t target, WatchSet*) = 0;
+    virtual void attachWatchSet(std::size_t target, calcu::debugger::WatchSet*) = 0;
 
 private:
     void armChecks();

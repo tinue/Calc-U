@@ -50,16 +50,17 @@ if(CALCU_TESTS)
   add_executable(CalcU1403Tests ${TEST_SOURCES})
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
-  file(MAKE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/build)   # scratch files written by the tests
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
   if(Python3_FOUND)
     # The checked-in cycle table matches PC-1403-Ref's opcode CSV (skipped without it).
     calcu_add_test(CalcU1403OpcodeTable frequent
                    COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_opcodes.py --check
                    PROPERTIES SKIP_RETURN_CODE 77)
-    # tools/read_trace.py reads the trace CalcU1403Tests wrote.
-    calcu_add_test(CalcU1403TraceReader frequent
-                   COMMAND ${Python3_EXECUTABLE} -I -B tools/read_trace.py --check build/trace-test.bin
-                   PROPERTIES DEPENDS CalcU1403Tests SKIP_RETURN_CODE 77)
+  endif()
+  # The harness writes a short trace through the library's trace session and
+  # tools/read_trace.py reads it (skipped without the ROMs).
+  if(Python3_FOUND AND NOT WIN32)
+    calcu_add_test(CalcU1403TraceReader frequent COMMAND sh tests/read_trace_check.sh
+                   PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
   endif()
 endif()

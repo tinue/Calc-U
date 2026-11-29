@@ -25,6 +25,7 @@ Terms follow `docs/GLOSSARY.md`.
 | [web-embed.md](web-embed.md) | The Web frontend for pages that embed it: `calc.js`, the components and props, `MANIFEST.json`, the worker messages, storage and mounts |
 | [harness.md](harness.md) | The harness `calcu`: replies, JSON, options, exit codes, the common commands, serve and attach |
 | [session-protocol.md](session-protocol.md) | The messages between a session and its listeners: kinds, order, the library's topics, commands and requests |
+| [trace-container.md](trace-container.md) | The trace container every product's trace file shares: file header, record framing, unknown types, the session and gap records |
 | [trace.md](trace.md) | Calc-U-59's binary trace file: header, records, the CPU frame of each instruction |
 | [trace-1600.md](trace-1600.md) | Calc-U-1600's binary trace file: header, records, the LH5801/LH5803 and the Z-80 frames of each instruction |
 

@@ -1,9 +1,9 @@
 #pragma once
 #include <cstdint>
-#include <deque>
 #include <vector>
 
 #include "../TraceTypes.hpp"
+#include "debugger/TraceFormat.hpp"
 
 // ── PC1500TraceFile ────────────────────────────────────────────────────────
 //
@@ -21,14 +21,14 @@
 //
 // Both CPUs' frames land in ONE file (not two), tagged by `cpuId`
 // (CpuFrame/Z80CpuFrame's own field, core/TraceTypes.hpp) -- safe because
-// PC1600BusArbiter guarantees only one CPU ever executes at a time (no
-// real concurrency to race), and each CPU's own trace ring has an
-// independent internal mutex, so draining both every tick can't deadlock
-// against anything.
+// PC1600BusArbiter guarantees only one CPU ever executes at a time, and the
+// machine drains both CPUs' trace rings on its own thread.
 //
-// It keeps the bytes of whole records until take() hands them on (the
-// c1600.trace-records kind); the library's trace session writes,
-// limits and ends the file.
+// The file is in the library's trace container (debugger/TraceFormat):
+// this class gives the magic, the version and the records' payloads, the
+// library's TraceBuffer keeps whole records until take() hands them on (the
+// c1600.trace-records kind); the library's trace session writes, limits
+// and ends the file.
 //
 // Not thread-safe. `PC1500Machine` only ever touches its instance from
 // whichever thread is stepping the CPU.
@@ -64,11 +64,5 @@ public:
 private:
     bool m_finished = false;
     uint32_t m_eventCount = 0;
-    std::vector<uint8_t> m_buffer;   // buffer mode: what take() has not handed on
-    std::deque<uint64_t> m_ends;     // the end of each record in m_buffer, from its start
-
-    void put(const uint8_t* data, size_t n);
-    void startSession();
-
-    void writeRecord(uint8_t type, const uint8_t* payload, uint16_t len);
+    calcu::debugger::TraceBuffer m_buffer;   // what take() has not handed on
 };
