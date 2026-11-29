@@ -48,6 +48,7 @@ int Pc1403Machine::runOne() {
     Sc61860& cpu = board_.cpu();
     if (cpu.off()) {
         if (board_.keyboard().brk()) cpu.powerOn();   // ON starts the CPU again; the RAM stays
+        board_.offFor(kOffStep);
         return kOffStep;
     }
     if (cpu.pc() == kKeyScan && !cpu.halted()) {

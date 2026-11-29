@@ -123,3 +123,30 @@ TEST(dot_matrix_indicators_lit) {
     CHECK(lit[1].text == "I");   // the first lit one
     CHECK(litIndicators(l, frameWith({})).size() == 1);
 }
+
+// An indicator lit at the reading or only for moments since the last one is
+// drawn at its brightness, a Join's at its brightest name's; one without a
+// brightness, and Always, at full strength.
+TEST(dot_matrix_indicators_carry_their_brightness) {
+    using K = DotMatrixIndicator::Kind;
+    DotMatrixLayout l;
+    const auto slot = [](K kind, std::vector<std::string> names, const char* caption) {
+        DotMatrixIndicator i;
+        i.kind = kind;
+        i.names = std::move(names);
+        i.caption = caption;
+        return i;
+    };
+    l.indicators = {slot(K::Flag, {"BUSY"}, "BUSY"), slot(K::Join, {"DE", "G"}, ""), slot(K::Flag, {"RUN"}, "RUN"),
+                    slot(K::Always, {}, "*")};
+    machine::DisplayOutput o;
+    o.indicators = {{"BUSY", false, 0.004f}, {"DE", true, 0.25f}, {"G", true, 0.75f}, {"RUN", true, std::nullopt}};
+    auto lit = litIndicators(l, o);
+    CHECK(lit.size() == 4);
+    if (lit.size() != 4) return;
+    CHECK(lit[0].text == "BUSY" && lit[0].brightness == 0.004f);   // off at the reading, lit for moments
+    CHECK(lit[1].text == "DEG" && lit[1].brightness == 0.75f);
+    CHECK(lit[2].brightness == 1.0f && lit[3].brightness == 1.0f);
+    o.indicators[0].brightness = 0.0f;
+    CHECK(litIndicators(l, o).size() == 3);
+}

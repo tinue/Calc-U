@@ -24,7 +24,7 @@ public:
     void powerCycle() override { reset(); }
     void coldBoot() override;
     bool isKeyReady() const override;
-    calcu::machine::DisplayOutput readDisplay() override { return board_.lcd().output(); }
+    calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
     calcu::machine::Debugging* debugging() override { return &debug_; }
 

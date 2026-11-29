@@ -1,5 +1,6 @@
 #include "shell/DotMatrixLayout.hpp"
 
+#include <algorithm>
 #include <string_view>
 
 namespace calcu::shell {
@@ -10,8 +11,14 @@ namespace {
 
 bool lit(const machine::DisplayOutput& frame, std::string_view name) {
     for (const auto& ind : frame.indicators)
-        if (ind.name == name) return ind.on;
+        if (ind.name == name) return ind.on || ind.brightness.value_or(0.0f) > 0.0f;
     return false;
+}
+
+float brightnessOf(const machine::DisplayOutput& frame, std::string_view name) {
+    for (const auto& ind : frame.indicators)
+        if (ind.name == name) return ind.brightness.value_or(1.0f);
+    return 1.0f;
 }
 
 using K = DotMatrixIndicator::Kind;
@@ -60,24 +67,29 @@ std::vector<LitIndicator> litIndicators(const DotMatrixLayout& layout, const mac
     for (const DotMatrixIndicator& s : layout.indicators) {
         switch (s.kind) {
             case K::Flag:
-                if (!s.names.empty() && lit(frame, s.names[0])) out.push_back({s.caption, &s});
+                if (!s.names.empty() && lit(frame, s.names[0]))
+                    out.push_back({s.caption, &s, brightnessOf(frame, s.names[0])});
                 break;
             case K::Join: {
                 std::string text;
+                float b = 0.0f;
                 for (const auto& n : s.names)
-                    if (lit(frame, n)) text += n;
-                if (!text.empty()) out.push_back({text, &s});
+                    if (lit(frame, n)) {
+                        text += n;
+                        b = std::max(b, brightnessOf(frame, n));
+                    }
+                if (!text.empty()) out.push_back({text, &s, b});
                 break;
             }
             case K::First:
                 for (const auto& n : s.names)
                     if (lit(frame, n)) {
-                        out.push_back({n, &s});
+                        out.push_back({n, &s, brightnessOf(frame, n)});
                         break;
                     }
                 break;
             case K::Always:
-                out.push_back({s.caption, &s});
+                out.push_back({s.caption, &s, 1.0f});
                 break;
         }
     }

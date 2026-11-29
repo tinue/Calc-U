@@ -127,7 +127,7 @@ silence.
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `display` | state | — | `{on, frame, indicators: [{name, on, brightness}], parts: [{name, on}]}`; `parts`: the parts switched on and off on their own (empty: the display is switched as a whole); `frame`: `{kind: "segments", positions: [{lit: [bool], brightness, segmentBrightness: [..]}]}` or `{kind: "dots", width, height, dots (bytes, row-major, 0 or 1)}`; a brightness is a real or null |
+| `display` | state | — | `{on, frame, indicators: [{name, on, brightness}], parts: [{name, on}]}`; `parts`: the parts switched on and off on their own (empty: the display is switched as a whole); `frame`: `{kind: "segments", positions: [{lit: [bool], brightness, segmentBrightness: [..]}]}` or `{kind: "dots", width, height, dots (bytes, row-major, 0 or 1: lit at the reading, what a text reader reads), brightness: [real]}` (`brightness` empty: a dot that is 1 at full strength; else per dot, 0 to 1, what a painter draws: a dot lit only for moments is 0 at most readings and still faint; an indicator's `on` and `brightness` are the same pair); a brightness is the duty the core measures since its last reading, a real (0 to 1) or null |
 | `busy` | state | — | `{operationRuns, speed: "regular" \| "full"}` |
 | `notices` | stream, no history | — | `{sentence}`: one English sentence for the user |
 | `log` | stream, since reset | — | `{text}` |

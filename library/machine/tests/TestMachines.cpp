@@ -501,7 +501,7 @@ bool sameDisplay(const DisplayOutput& a, const DisplayOutput& b) {
     }
     const auto& da = std::get<DotMatrixFrame>(a.frame);
     const auto& db = std::get<DotMatrixFrame>(b.frame);
-    return da.width == db.width && da.height == db.height && da.dots == db.dots;
+    return da.width == db.width && da.height == db.height && da.dots == db.dots && da.brightness == db.brightness;
 }
 
 // --- TestMachine -------------------------------------------------------------
@@ -624,7 +624,7 @@ DisplayOutput TestMachine::readDisplay() {
     const bool anyDown = !keysDown_.empty();
     if (isDot()) {
         const auto& g = std::get<DotMatrixGeometry>(desc_.display.geometry);
-        DotMatrixFrame f{g.width, g.height, std::vector<std::uint8_t>(std::size_t(g.width * g.height), 0)};
+        DotMatrixFrame f{g.width, g.height, std::vector<std::uint8_t>(std::size_t(g.width * g.height), 0), {}};
         out.on = displayOn_;
         if (displayOn_) {
             f.dots[(ticks_ / 16) % std::uint64_t(g.width)] = 1;                       // row 0: moves with the ticks

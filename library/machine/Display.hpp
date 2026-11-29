@@ -17,7 +17,17 @@ struct SegmentPosition {
     std::vector<std::optional<float>> segmentBrightness;    // per SegmentDef; set for ownBrightness segments
 };
 struct SegmentFrame   { std::vector<SegmentPosition> positions; };   // order: the product's
-struct DotMatrixFrame { int width = 0, height = 0; std::vector<std::uint8_t> dots; };  // row-major, 0 or 1; cells from the descriptor
+// Row-major, cells from the descriptor. A dot is 1 while it is lit at the
+// reading: what a reader of the text reads. `brightness` is empty (a dot
+// that is 1 at full strength, one that is 0 dark) or, per dot, the duty
+// since the last reading, which is what a painter draws: a dot lit only for
+// moments is 0 at most readings and still faintly there. An indicator's
+// `on` and `brightness` are the same pair.
+struct DotMatrixFrame {
+    int width = 0, height = 0;
+    std::vector<std::uint8_t> dots;
+    std::vector<float> brightness;
+};
 struct IndicatorOutput {
     std::string name;        // a copy: a payload holds no pointer into a machine
     bool on;
