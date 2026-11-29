@@ -40,10 +40,9 @@ Seven fields, separated by one space:
 | `read` | How often an instruction read the cell | decimal; `0` without marks |
 | `write` | How often an instruction wrote the cell | decimal; `0` without marks |
 
-- Hex digits are lower case. An address has the digits of its space as
-  the harness writes them (the smallest multiple of 4 bits that holds
-  size − 1: `0xff01` in a space of 65536 cells, `0x5` in one of 16), as in
-  the watch log ([watch-log.md](watch-log.md)).
+- Numbers are written as the harness writes them
+  ([harness.md §5.5](harness.md#55-the-debugger), output padding):
+  `0xff01` in a space of 65536 cells, `0x5` in one of 16.
 - A banked cell is a line per bank it was counted in: `0x4262` in bank
   `0x0a` and in bank `0x0b` are two cells.
 - Reads and writes are the accesses a watch sees: fetching an instruction
@@ -67,7 +66,7 @@ SC61860 iram - 0x02 0 74604 63345
 
 | Product | exec | bank | read and write |
 |---|---|---|---|
-| Calc-U-1403 | memory | 08–0B inside 4000–7FFF | memory and iram, every access |
+| Calc-U-1403 | memory | 0x08–0x0b inside 4000–7FFF | memory and iram, every access |
 | Calc-U-1600 | each target's code space | `-` | — (no marks) |
 | Calc-U-59 | `rom` of TMC0501 | `-` | — (no marks) |
 
@@ -81,9 +80,8 @@ SC61860 iram - 0x02 0 74604 63345
 - A new machine with the same targets and spaces (a preset, a model of
   the same layout) keeps the counts; another layout clears them. Reset and
   Cold boot keep them.
-- `coverage-save` writes what the counter holds, as a trace: into the
-  trace folder (in the harness the output folder of the run), replacing a
-  file of that name; on the Web, without a folder, handed over at once
-  with `keep-file` (kind `coverage`, media type `text/plain`). A file
-  larger than the trace's size limit (`[trace] max-file-size-mb`) is not
-  written.
+- `coverage-save` writes what the counter holds as one of the
+  debugger's output files ([session-protocol.md §11](session-protocol.md#11-debugger):
+  the trace folder, in the harness the output folder of the run; on the
+  Web `keep-file` of kind `coverage`, media type `text/plain`, at once).
+  A file larger than the size limit is not written.

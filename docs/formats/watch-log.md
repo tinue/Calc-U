@@ -38,10 +38,10 @@ Eight fields, separated by one space:
 | `r` or `w` | A read or a write | |
 | `value` | The value read, or the value written | `0x` and hex; `-` where the target does not say |
 
-- Hex digits are lower case. An address has the digits of its space as
-  the harness writes them (the smallest multiple of 4 bits that holds
-  size − 1: `0xff03` in a space of 65536 cells, `0x5` in one of 16); a
-  value has ⌈cell bits / 4⌉ digits.
+- Numbers are written as the harness writes them
+  ([harness.md §5.5](harness.md#55-the-debugger), output padding):
+  `0xff03` in a space of 65536 cells, `0x5` in one of 16; a value has
+  ⌈cell bits / 4⌉ digits.
 - A hit is a line once, however many log watches it hits. A cell read
   or written twice by one instruction is one line of each kind where the
   target reports one hit per cell and kind (the PC-1403H: the value first
@@ -60,15 +60,15 @@ calcu-watch-log 1
 
 | Product | cycle | bank | value | hits per instruction |
 |---|---|---|---|---|
-| Calc-U-1403 | the machine's ticks | 08–0B inside 4000–7FFF | yes | every watched cell, one per kind |
+| Calc-U-1403 | the machine's ticks | 0x08–0x0b inside 4000–7FFF | yes | every watched cell, one per kind |
 | Calc-U-1600 | `-` | `-` | yes | the first watched access |
 | Calc-U-59 | — | — | — | its target offers no watches |
 
 ## 4. Where it goes
 
-As a trace: into the trace folder (in the harness the output folder of
-the run), replacing a file of that name; on the Web, without a folder,
-kept in memory and handed over with `keep-file` (kind `watch-log`,
-media type `text/plain`) when it ends. It keeps the trace's size limit
-(`[trace] max-file-size-mb`). It ends with `watch-log off`, with the
-next `watch-log`, at the size limit and with a new machine.
+One of the debugger's output files
+([session-protocol.md §11](session-protocol.md#11-debugger)): the trace
+folder, in the harness the output folder of the run; on the Web
+`keep-file` of kind `watch-log`, media type `text/plain`, when it ends.
+It ends with `watch-log off`, with the next `watch-log`, at the size
+limit and with a new machine.
