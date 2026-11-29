@@ -82,16 +82,6 @@ void MachineController::pressKey(const std::string& name) {
 void MachineController::releaseKey(const std::string& name) {
     send(calcu::typing::kScreenKeyUp, sessions::Value::object({{"key", name}, {"pointer", 0}}));
 }
-void MachineController::hostKeyDown(const calcu::typing::HostKeyEvent& e) {
-    send(calcu::typing::kHostKeyDown, calcu::typing::toValue(e));
-}
-void MachineController::hostKeyUp(const std::string& physical) {
-    send(calcu::typing::kHostKeyUp, sessions::Value::object({{"physical", physical}}));
-}
-void MachineController::hostText(const std::string& utf8) {
-    send(calcu::typing::kHostText, sessions::Value::object({{"text", utf8}}));
-}
-void MachineController::focusLost() { send(calcu::typing::kFocusLost); }
 void MachineController::pasteText(const std::string& text) {
     send(calcu::typing::kPaste, sessions::Value::object({{"text", text}}));
 }
@@ -142,18 +132,13 @@ void MachineController::onMessage(const sessions::Message& m) {
         m_sound->deliver(m);   // SoundStart, SoundSamples, SoundStop
 }
 
-const calcu::machine::DisplayOutput* MachineController::display() const {
-    const auto* d = state<sessions::DisplayState>(sessions::kDisplayTopic);
-    return d ? &d->output : nullptr;
-}
-
 GrayImage MachineController::currentScreenImage() const {
-    const auto* d = display();
+    const auto* d = m_session->host().display();
     return d ? app().screenImage(*d) : GrayImage{};
 }
 
 bool MachineController::lcdText(LcdText* out) const {
-    const auto* d = display();
+    const auto* d = m_session->host().display();
     return d && app().lcdText(*d, out);
 }
 

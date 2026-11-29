@@ -12,8 +12,8 @@
 
 #include "MachineController.hpp"
 #include "opening/OpenRequest.hpp"
-#include "qt6/HostKeys.hpp"
 #include "qt6/Shell.hpp"
+#include "qt6/WindowKeys.hpp"
 #include "sessions/Value.hpp"
 
 class QKeyEvent;
@@ -115,9 +115,6 @@ private:
     // narrower, the paper only while a plotter is plugged in, the INSPECTOR
     // while neither paper nor the CE-158's printer is shown.
     void applyPanels();
-    // The bar below the faceplate, fitted to the art's width
-    // (shell::barFit, Shell::fitBar).
-    void fitBar();
     calcu::qt6::PanelArea* m_panels = nullptr;
     bool m_debuggerFits = false;   // the view rule's, as last applied
 
@@ -141,11 +138,8 @@ private:
     void mountHostDirectory();
     void unmountHostDirectory();
 
-    // Host keys: the keys held down, so each key-up pairs with its
-    // host-key-down.
-    calcu::qt6::HostKeys m_hostKeys;
-    QMetaObject::Connection m_focusChanged;
-    void releaseHeldKeys();
+    // The host keyboard and the input method.
+    std::unique_ptr<calcu::qt6::WindowKeys> m_keys;
     // A host Shift tapped on its own is one press of the machine's SHIFT
     // (the tap is measured in wall time, here in the frontend).
     bool m_shiftTapArmed = false;

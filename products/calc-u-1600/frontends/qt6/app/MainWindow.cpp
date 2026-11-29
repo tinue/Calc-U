@@ -18,6 +18,7 @@
 #include "opening/OpenRequest.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include "qt6/DotMatrixLcd.hpp"
+#include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "qt6/MacClipboard.h"
@@ -28,7 +29,6 @@
 #include "shell/Inputs.hpp"
 #include "shell/ObjectNames.hpp"
 #include "shell/View.hpp"
-#include "typing/TypingTopics.hpp"
 
 #include <QAction>
 #include <algorithm>
@@ -56,7 +56,6 @@
 #include <QPushButton>
 #include <QTimer>
 #include <QUrl>
-#include <QVBoxLayout>
 #include <cstring>
 #include <utility>
 
@@ -73,15 +72,10 @@ calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, 
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle(tr("Calc-U-1600"));
-    setFocusPolicy(Qt::StrongFocus);
-    // Take part in input-method composition, or dead keys never compose:
-    // Qt hands a widget without it the raw Key_Dead_* press (empty text,
-    // dropped by resolve()) and the next letter uncombined. Plain keys
-    // still arrive as key events; a composed character comes as
-    // inputMethodEvent()'s commit string.
-    setAttribute(Qt::WA_InputMethodEnabled);
-
     m_controller = std::make_unique<MachineController>(this);
+    // The held keys come up, and with them the SHIFT tap (the Shift release
+    // may land elsewhere).
+    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host(), [this] { disarmShiftTap(); });
 
     // The layout: the faceplate, below it the bar, below it the panel row
     // (where the view rule gives it room, applyView).
@@ -103,24 +97,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     options.windowSettings = &AppSettings::settings().file();
     m_shell = new calcu::qt6::Shell(*this, host(), product(), cu1600::settingsSpec(true, serialPorts), std::move(options));
     m_shell->setChrome(cu1600::sharpChrome());
-    auto* layout = new QVBoxLayout(central);
-    layout->setContentsMargins(6, 6, 6, 4);
-    layout->setSpacing(4);
-    // Faceplate is stretch 0 (pinned to its own aspect-locked heightForWidth
-    // size, top-aligned) so extra vertical space goes to the panel row
-    // instead of letterboxing the calculator body.
-    layout->addWidget(m_faceplate, 0);
-    layout->addWidget(m_shell->romsMissingView(), 0);
-    // The bar centred under the faceplate, as wide as the library's rule
-    // lets it be (fitBar).
-    layout->addLayout(m_shell->centredBarRow(), 0);
-    connect(m_faceplate, &calcu::qt6::FaceplateView::artChanged, this, &MainWindow::fitBar);
+    calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     calcu::qt6::PanelArea* panels = m_shell->panelArea();
-    panels->setParent(central);
-    layout->addWidget(panels, 1);
-    // Without the panels the faceplate keeps its height for its width
-    // and the bar stays right below it.
-    layout->addStretch(0);
     m_panels = panels;
     central->installEventFilter(this);
     // The INSPECTOR always, first, at 2:1 to the paper panel; the
@@ -157,9 +135,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         setWindowTitle(m_controller->machinePaused() ? tr("Calc-U-1600 — Paused (debugger)") : tr("Calc-U-1600"));
     });
     connect(m_controller.get(), &MachineController::programOpened, this, &MainWindow::onProgramOpened);
-    // A key held while focus moves to another widget (a combo box, a
-    // dialog) releases there, not here -- let go of it now instead.
-    m_focusChanged = connect(qApp, &QApplication::focusChanged, this, [this] { releaseHeldKeys(); });
 
     // The sink is a child of the window, so it outlives m_controller (and
     // with it the session's audio pump).
@@ -176,8 +151,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
 MainWindow::~MainWindow() {
     // ~QWidget clears the focus and so emits focusChanged after this
-    // window's members (m_hostKeys) are gone: let go of it first.
-    disconnect(m_focusChanged);
+    // window's members are gone: the keys let go of it first.
+    m_keys.reset();
     // The widgets send to the host and read the controller: they go first.
     m_controller->host().stop();
     delete takeCentralWidget();
@@ -213,17 +188,8 @@ calcu::shell::ShellProduct MainWindow::product() {
 }
 
 void MainWindow::onTopic(const QString& topic) {
-    if (topic == QLatin1String("display")) {
-        if (const auto* d = m_controller->display()) m_lcd->setOutput(*d);
-    } else if (topic == QLatin1String("held-keys")) {
-        const auto* h = m_controller->state<calcu::typing::HeldKeys>(calcu::typing::kHeldKeysTopic);
-        std::vector<std::string> keys;
-        if (h)
-            for (const auto& k : h->live) keys.push_back(k.value);
-        m_faceplate->setHeldKeys(std::move(keys));
-    } else if (topic == QLatin1String("control-state")) {
-        followControlState();
-    }
+    if (calcu::qt6::showFaceplateTopic(topic, host(), *m_faceplate, *m_lcd)) return;
+    if (topic == QLatin1String("control-state")) followControlState();
 }
 
 // The model's art, its key table and its LCD's layout. The PC-1500 and the
@@ -500,78 +466,36 @@ void MainWindow::showMachineCodeLoaded(const cu1600::CodeLoadedReply& loaded) {
     m_controller->pasteText(loaded.callCommand);
 }
 
+// ── Host keys (library/qt6/WindowKeys) and the SHIFT tap ───────────────
+
 void MainWindow::keyPressEvent(QKeyEvent* event) {
-    if (event->isAutoRepeat()) {
-        // Qt delivers OS auto-repeat as repeated .down events -- without
-        // this, holding a shift-needing key would re-fire the whole
-        // tapShiftedKey choreography on every repeat tick.
-        event->accept();
-        return;
-    }
-
     // A Shift press arms the tap; any other key (letters, Cmd/Ctrl/Alt,
-    // Shift+Delete, ...) means Shift is being used as a modifier.
-    if (event->key() == Qt::Key_Shift) {
-        armShiftTap();
-        QWidget::keyPressEvent(event);
-        return;
+    // Shift+Delete, ...) means Shift is being used as a modifier. An
+    // auto-repeat changes neither.
+    if (!event->isAutoRepeat()) {
+        if (event->key() == Qt::Key_Shift) {
+            armShiftTap();
+            QWidget::keyPressEvent(event);
+            return;
+        }
+        disarmShiftTap();
     }
-    disarmShiftTap();
-
-    // The host key as Qt reports it; the product's keyboard map in the
-    // session decides what it types. A bare modifier
-    // (the Cmd of a second Cmd-V, Cmd-Tab) is no key: it does not stop a
-    // paste.
-    const auto down = m_hostKeys.press(*event);
-    if (!down) {
-        QWidget::keyPressEvent(event);
-        return;
-    }
-    m_controller->hostKeyDown(*down);
-    if (calcu::qt6::commandModifier(event->modifiers())) {   // a shortcut no action claimed
-        QWidget::keyPressEvent(event);
-        return;
-    }
-    event->accept();
+    if (!m_keys || !m_keys->press(*event)) QWidget::keyPressEvent(event);
 }
 
 void MainWindow::inputMethodEvent(QInputMethodEvent* event) {
-    // The preedit (a pending ¨) isn't shown -- the calculator shows nothing
-    // until the letter either. The committed text goes to the session, which
-    // types each character as a press of the minimum hold by the keyboard
-    // map; one with no key is dropped (a bare ¨ after dead key + Space,
-    // ...).
     disarmShiftTap();
-    if (!event->commitString().isEmpty()) m_controller->hostText(event->commitString().toStdString());
-    event->accept();
+    if (m_keys) m_keys->inputMethod(*event);
 }
 
 QVariant MainWindow::inputMethodQuery(Qt::InputMethodQuery query) const {
-    switch (query) {
-    case Qt::ImEnabled:
-        return true;
-    case Qt::ImHints:
-        return static_cast<int>(Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase);
-    case Qt::ImCursorRectangle:
-        // No text cursor: put input-method popups (candidate lists, the
-        // character viewer) at the LCD, where the typing shows.
-        if (m_faceplate && m_faceplate->lcd()) {
-            const QWidget* lcd = m_faceplate->lcd();
-            return QRect(lcd->mapTo(this, QPoint(0, 0)), lcd->size());
-        }
-        return QRect();
-    default:
-        return QMainWindow::inputMethodQuery(query);
-    }
+    const QWidget* lcd = m_faceplate ? m_faceplate->lcd() : nullptr;
+    if (const auto answer = m_keys ? m_keys->inputMethodQuery(query, lcd) : std::nullopt) return *answer;
+    return QMainWindow::inputMethodQuery(query);
 }
 
 void MainWindow::keyReleaseEvent(QKeyEvent* event) {
-    if (event->isAutoRepeat()) {
-        event->accept();
-        return;
-    }
-
-    if (event->key() == Qt::Key_Shift) {
+    if (!event->isAutoRepeat() && event->key() == Qt::Key_Shift) {
         const bool tapped = m_shiftTapArmed && m_shiftTapClock.elapsed() <= kShiftTapMaxMs;
         disarmShiftTap();
         if (tapped) {
@@ -584,25 +508,12 @@ void MainWindow::keyReleaseEvent(QKeyEvent* event) {
             return;
         }
     }
-
-    const auto up = m_hostKeys.release(*event);
-    if (!up) {
-        QWidget::keyReleaseEvent(event);
-        return;
-    }
-    m_controller->hostKeyUp(*up);
-    event->accept();
+    if (!m_keys || !m_keys->release(*event)) QWidget::keyReleaseEvent(event);
 }
 
 void MainWindow::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::ActivationChange && !isActiveWindow()) releaseHeldKeys();
+    if (m_keys) m_keys->changed(*event);   // none yet while the window is made, none while it goes
     QMainWindow::changeEvent(event);
-}
-
-void MainWindow::releaseHeldKeys() {
-    if (m_controller) m_controller->focusLost();   // every held key comes up, what waits goes (none while the window is torn down)
-    m_hostKeys.clear();
-    disarmShiftTap(); // the Shift release may land elsewhere
 }
 
 // The app-wide filter is only installed while a tap is armed (at most
@@ -626,18 +537,7 @@ void MainWindow::applyView() {
     QWidget* central = centralWidget();
     if (!central || !m_panels || !m_faceplate) return;
     const calcu::shell::ChromeSizes& s = cu1600::sharpChrome().sizes;
-    const QMargins margins = central->layout()->contentsMargins();
-    const int spacing = central->layout()->spacing();
-    calcu::shell::ViewInputs in;
-    in.width = central->width();
-    in.height = central->height();
-    const int probe = 1000;
-    in.faceplateAspect = static_cast<double>(probe) / std::max(1, m_faceplate->heightForWidth(probe));
-    in.fixedWidth = margins.left() + margins.right();
-    const int bar = std::max(static_cast<int>(s.barHeight), m_shell->controlBar()->sizeHint().height());
-    in.fixedHeight = margins.top() + margins.bottom() + bar + 2 * spacing;
-    in.panelsMinWidth = s.panelsMinWidth;
-    in.panelsMinHeight = s.panelsMinHeight;
+    calcu::shell::ViewInputs in = calcu::qt6::faceplateColumnInputs(*central, *m_faceplate, *m_shell, s);
     in.debuggerMinWidth = s.debuggerMinWidth;
     in.debuggerMinHeight = s.debuggerMinHeight;
     const calcu::shell::View v = calcu::shell::view(in);
@@ -647,7 +547,7 @@ void MainWindow::applyView() {
         m_debuggerFits = v.debuggerFits;
         applyPanels();
     }
-    fitBar();
+    calcu::qt6::fitBarToFaceplate(*m_shell, *m_faceplate, *central);
 }
 
 void MainWindow::applyPanels() {
@@ -663,13 +563,6 @@ void MainWindow::applyPanels() {
     m_panels->setShown("paper", paper);
     m_ce158Printer->setVisible(printer);
     m_inspector->setVisible(m_debuggerFits || !(paper || printer));
-}
-
-void MainWindow::fitBar() {
-    if (!m_shell || !m_faceplate || !centralWidget()) return;
-    const QMargins margins = centralWidget()->layout()->contentsMargins();
-    const double face = m_faceplate->artWidth();
-    if (face > 0) m_shell->fitBar(face, centralWidget()->width() - margins.left() - margins.right());
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
