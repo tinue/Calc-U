@@ -7,8 +7,8 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "pc1403h.png",
-          "name" : "pc1403h"
+          "image-name" : "pc1403.svg",
+          "name" : "pc1403"
         }
       ],
       "shadow" : {
