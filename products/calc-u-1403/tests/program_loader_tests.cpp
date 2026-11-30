@@ -120,6 +120,28 @@ TEST(loader_pc1403_listing) {
     CHECK_EQ(peek16(r, 0xFF01), 0xE030u);
 }
 
+// A listing that lines its statements up in a column (several spaces after
+// the line number, lowercase keywords) is a listing too: it loads the lines
+// of its plain form.
+TEST(loader_padded_listing) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-padded");
+    const std::string plain = tmp.str() + "/plain.bas";
+    const std::string padded = tmp.str() + "/padded.bas";
+    const std::string a = "10 REM Black Jack\n20 CLEAR :WAIT 50:PRINT \"HI\"\n100 FOR I=1 TO 3:NEXT I\n";
+    const std::string b = "10    rem Black Jack\n20    clear :wait 50:print \"HI\"\n100   for I=1 to 3:next I\n";
+    writeFile(plain, std::vector<std::uint8_t>(a.begin(), a.end()));
+    writeFile(padded, std::vector<std::uint8_t>(b.begin(), b.end()));
+    Run fromPlain;
+    if (!boot(fromPlain, "PC-1403H")) return;
+    CHECK(fromPlain.done("open " + plain));
+    Run fromPadded;
+    if (!boot(fromPadded, "PC-1403H")) return;
+    CHECK_EQ(fromPadded.line("open " + padded), "done 1\nfile-kind padded.bas basic-program\n");
+    CHECK(programArea(fromPadded).size() > 2);
+    CHECK(programArea(fromPadded) == programArea(fromPlain));
+}
+
 // A tape image loads the lines its listing gives. PocketTools, which made
 // these images, drops the space after REM that the ROM keeps (the
 // fixtures' README): the listing is compared without it.
