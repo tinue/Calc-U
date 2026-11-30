@@ -71,9 +71,6 @@ is none. A file argument is a path relative to the working directory.
 
 | Command | Does |
 |---|---|
-| `c1600 file-kind <file>` | what a program file is |
-| `c1600 load-basic <file> [<n>]` | loads a BASIC program into memory |
-| `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803\|z80>] [run]` | loads machine code |
 | `c1600 list-basic` | the BASIC program as listing lines |
 | `c1600 inspect <view>` | an INSPECTOR view as text |
 | `c1600 cassette record <file.wav>` | a new cassette whose recording goes to the WAV |
@@ -91,7 +88,8 @@ is none. A file argument is a path relative to the working directory.
 
 #### The classifier
 
-`c1600 file-kind` and every loader ask one classifier
+The common harness's `program-kind`, `load-basic` and `load-code`
+(`docs/formats/harness.md` §5.4) and every loader ask one classifier
 (`programfile::classify`, `core/ProgramFile.cpp`; `sharp::loaders::fileKind`,
 `core/Loaders.cpp`). It looks at the content, never at the name.
 
@@ -127,89 +125,30 @@ that can be read (<why>)`.
 `damaged`: a header's start without a complete header of a known kind, or
 a payload that does not decode.
 
-#### `c1600 file-kind <file>`
+#### What the PC-1500/1600 adds to the program commands
 
-Reply lines, in this order (each only where it applies):
-
-| Line | When |
-|---|---|
-| `kind: <kind>` | always |
-| `name: <name>` | a headered kind whose header carries a name |
-| `load: &<hex>` | `code-lh5801`, `code-z80` |
-| `bank: <n>` | a header with a bank other than 0 |
-| `length: <n>` | a headered kind |
-| `start: &<hex>` or `start: none` | `code-lh5801`, `code-z80` |
-| `looks-like: lh5803\|z80` | `headerless` bytes that look like LH5801 or Z-80 code (a guess; it never chooses the processor) |
-| `damaged: yes` | damaged |
-| `words: <words>` | `other` |
-| `file <i>: <name>` | a WAV: one line per readable file, from 1; a file without a name is `(no name)` |
-
-`--json`: `{"kind", "name"?, "load"?, "bank"?, "length"?, "start"?,
-"looksLike"?, "words"?, "files"?}`. `name`, `load`, `bank`, `length` and
-`start` come together for a headered kind (`load`, `start` numbers, 0
-where none); `files` is the array of the WAV's file names. `damaged` is not
-in the JSON.
-
-Refusals: `usage: c1600 file-kind <file>`; `The file <file> cannot be
-read.`; the busy sentence while an operation runs.
-
-#### `c1600 load-basic <file> [<n>]`
-
-`<n>` (a decimal number) chooses the file of a cassette WAV, from 1;
-without it the first readable file. A listing or tokenized BASIC is put
-into the program area at once (not typed). The reply is `done`, or
-`refused: <file>: <sentence>`. The sentences include:
-
-- `The file is empty.`
-- `This file holds <words>, not a BASIC program.`
-- `This is neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600 header.`
-- `This is a PC-1600 tokenized BASIC program -- load it on a PC-1600.`
-- `The cassette recording holds <k> file(s).`; `The file is no cassette recording with <n> files.`
-- on a PC-1600 in MODE 1 a listing is read as PC-1500 BASIC, and a refusal says so.
-
-Other refusals: `usage: c1600 load-basic <file> [<n>]`, `unknown argument
-<a>`, `The file <file> cannot be read.`, the busy sentence.
-
-#### `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]`
-
-| Argument | Meaning |
-|---|---|
-| `<n>` | the file of a cassette WAV, from 1; else the first |
-| `address=<a>` | the load address, hex: `C000`, `&C000`, `$C000`, `0xC000`. A headerless file needs one |
-| `length=<l>` | the number of bytes (decimal), over the header's length |
-| `cpu=lh5803\|z80` | PC-1600: the processor whose address space `address=` is in (any case) |
-| `run` | after the load, type the starting command and wait until the machine is idle by the preset idle rule (settled for 20 frames, as after a preset's `program:`; at most an hour of emulated time, then done all the same with a log line). Only code whose header names a start address is started |
-
-Reply lines, in this order:
-
-| Line | Meaning |
-|---|---|
-| `range: &<first>-&<last>` | the bytes written, in the processor's address space |
-| `area: S0\|S1\|S2` | PC-1600 only: the program area |
-| `bank: <n>` | PC-1600 only: the bank |
-| `new: <command>` or `new: none` | the `NEW` that keeps BASIC off the code (`NEW &<a>`, `NEW "S<n>:",&<a>`) |
-| `new-note: <sentence>` | why that `NEW`, or why none |
-| `start: <command>` | the starting command: `CALL &<a>`, `CALL #<bank>,&<a>`, `XCALL &<a>` |
-| `start-note: <sentence>` | where the start address comes from |
-| `warning: <sentence>` | one per warning (code in a work area BASIC can overwrite) |
-| `started: yes\|no` | whether `run` started it |
-
-`--json`: `{"range", "area"?, "bank"?, "new", "newNote", "start",
-"startNote", "warnings": [], "started"}` (`area` and `bank` on the PC-1600
-only; `new` is empty where the line says `none`).
-
-Refusals: `refused: <file>: <sentence>` from the loader, among them `Not a
-hex address (&0000-&FFFF).`, `There is no processor "<cpu>" (lh5803,
-z80).`, the classifier's sentences for a file that is no machine code
-(`This is a BASIC listing, not machine code -- use Load BASIC Program.`, …);
-the command's own: `usage: c1600 load-code <file> [<n>] [address=<a>]
-[length=<l>] [cpu=<lh5803|z80>] [run]`, `unknown argument <a>`, `length=
-takes a number of bytes`, `The file <file> cannot be read.`; the busy
-sentence.
-
-The load dialog's plan (the library's `code-plan`: the proposed address, the
-processor and its note, where the code would go) is a session request; the
-harness has no command for it.
+- `program-kind`: the kinds above as `kind:`; `load:` and `start:` for
+  `code-lh5801`, `code-z80`; `bank:` for `code-z80`; `looks-like:
+  lh5803|z80` for `headerless` bytes that look like LH5801 or Z-80 code (a
+  guess; it never chooses the processor); `file <i>:` for each readable
+  file of a cassette WAV (a file without a name is `(no name)`).
+- `load-basic`: `<n>` chooses the file of a cassette WAV. Its sentences
+  include `This file holds <words>, not a BASIC program.`, `This is
+  neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600
+  header.`, `This is a PC-1600 tokenized BASIC program -- load it on a
+  PC-1600.`, `The cassette recording holds <k> file(s).`, `The file is no
+  cassette recording with <n> files.`; on a PC-1600 in MODE 1 a listing is
+  read as PC-1500 BASIC, and a refusal says so.
+- `load-code`: the code option `cpu=lh5803|z80` (PC-1600: the processor
+  whose address space `address=` is in, any case; `There is no processor
+  "<cpu>" (lh5803, z80).`); `length=` is taken. `range:` is in the
+  processor's address space; `area: S0|S1|S2` and `bank:` on the PC-1600
+  only; `new:` is `NEW &<a>` or `NEW "S<n>:",&<a>`; `start:` is `CALL
+  &<a>`, `CALL #<bank>,&<a>` or `XCALL &<a>`; a warning names code in a
+  work area BASIC can overwrite. Other sentences: `Not a hex address
+  (&0000-&FFFF).`, the classifier's for a file that is no machine code
+  (`This is a BASIC listing, not machine code -- use Load BASIC
+  Program.`, …).
 
 ### `c1600 list-basic`
 

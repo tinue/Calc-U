@@ -307,35 +307,24 @@ std::string scratch(const char* name, const std::string& bytes) {
 
 } // namespace
 
-TEST(listed_under_c1600) {
-    CommandRegistry r;
-    auto product = cu1600::makeHarnessProduct();
-    product->addCommands(r);
-    for (const char* name : {"file-kind", "load-basic", "load-code"}) CHECK(r.find({"c1600", name}) != nullptr);
-    bool usage = false;
-    for (const std::string& u : r.usage())
-        if (u.rfind("c1600 load-code", 0) == 0) usage = true;
-    CHECK(usage);   // --help lists them
-}
-
 TEST(loader_server_file_kind) {
     SKIP_UNLESS(std::filesystem::exists("roms/PC-1500_A04.ROM"), "the ROMs are not fetched (roms/fetch_roms.sh)");
     std::unique_ptr<HarnessProduct> product;
     auto server = loaderServer(product);
     CHECK(server != nullptr);
     if (!server) return;
-    const std::string bbin = server->line("c1600 file-kind tests/fixtures/basic/lissajou-1500.bbin").text;
+    const std::string bbin = server->line("program-kind tests/fixtures/basic/lissajou-1500.bbin").text;
     CHECK(bbin.find("kind: basic-pc1500\n") != std::string::npos && bbin.find("name: LISSAJOU-1500\n") != std::string::npos);
-    const std::string wav = server->line("c1600 file-kind tests/fixtures/tape/pc1500_tape.wav").text;
+    const std::string wav = server->line("program-kind tests/fixtures/tape/pc1500_tape.wav").text;
     CHECK(wav.find("file 1: TAPEFIX") != std::string::npos);
     std::string ce158("\x01\x42" "COM", 5);
     ce158 += std::string(16, '\0');
     ce158 += std::string("\x7C\x01\x00\x01\x7C\x01\x9A\x9A", 8);
     const std::string code = scratch("loader_code.bin", ce158);
-    const std::string k = server->line("c1600 file-kind " + code).text;
+    const std::string k = server->line("program-kind " + code).text;
     CHECK(k.find("kind: code-lh5801\n") != std::string::npos && k.find("load: &7C01\n") != std::string::npos &&
           k.find("start: &7C01\n") != std::string::npos);
-    CHECK(server->line("c1600 file-kind /no/such/file").text.rfind("refused: ", 0) == 0);
+    CHECK(server->line("program-kind /no/such/file").text.rfind("refused: ", 0) == 0);
     server->finish();
 }
 
@@ -347,9 +336,9 @@ TEST(load_basic_with_n) {
     server->line("key cl");
     server->line("type NEW0");
     server->line("wait 1s");
-    CHECK_EQ(server->line("c1600 load-basic tests/fixtures/tape/pc1500_tape.wav 1").text, std::string("done\n"));
-    CHECK_EQ(server->line("c1600 load-basic tests/fixtures/basic/lissajou-1500.bas").text, std::string("done\n"));
-    CHECK(server->line("c1600 load-basic tests/fixtures/tape/pc1500_tape.wav 2").text.rfind("refused: ", 0) == 0);
+    CHECK_EQ(server->line("load-basic tests/fixtures/tape/pc1500_tape.wav 1").text, std::string("done\n"));
+    CHECK_EQ(server->line("load-basic tests/fixtures/basic/lissajou-1500.bas").text, std::string("done\n"));
+    CHECK(server->line("load-basic tests/fixtures/tape/pc1500_tape.wav 2").text.rfind("refused: ", 0) == 0);
     server->finish();
 }
 
@@ -360,18 +349,18 @@ TEST(load_code_options_and_run) {
     if (!server) return;
     CHECK_EQ(server->line("model PC-1600").text, std::string("done\n"));
     const std::string raw = scratch("loader_raw.bin", std::string("\xC9\xC9\xC9\xC9", 4));
-    CHECK(server->line("c1600 load-code " + raw).text.find("needs an address") != std::string::npos);
-    const std::string r = server->line("c1600 load-code " + raw + " address=C100 length=2").text;
+    CHECK(server->line("load-code " + raw).text.find("needs an address") != std::string::npos);
+    const std::string r = server->line("load-code " + raw + " address=C100 length=2").text;
     CHECK(r.find("range: &C100-&C101\n") != std::string::npos && r.find("area: S0\n") != std::string::npos &&
           r.find("bank: 0\n") != std::string::npos && r.find("new: NEW \"S0:\",&102\n") != std::string::npos &&
           r.find("start: CALL &C100\n") != std::string::npos && r.find("started: no\n") != std::string::npos);
-    CHECK(server->line("c1600 load-code " + raw + " address=&4000 cpu=lh5803").text.find("refused: ") == std::string::npos);
-    CHECK(server->line("c1600 load-code " + raw + " address=&F800").text.find("warning: ") != std::string::npos);
-    CHECK(server->line("c1600 load-code " + raw + " cpu=6502").text.rfind("refused: ", 0) == 0);
+    CHECK(server->line("load-code " + raw + " address=&4000 cpu=lh5803").text.find("refused: ") == std::string::npos);
+    CHECK(server->line("load-code " + raw + " address=&F800").text.find("warning: ") != std::string::npos);
+    CHECK(server->line("load-code " + raw + " cpu=6502").text.rfind("refused: ", 0) == 0);
     // `run` with a header that names an address to start at.
     const std::string hdr = scratch("loader_hdr.bin",
                                     std::string("\xFF\x10\x00\x00\x10\x01\x00\x00\x00\xC1\x00\x00\xC1\x00\x00\x0F\xC9", 17));
-    const std::string run = server->line("c1600 load-code " + hdr + " run").text;
+    const std::string run = server->line("load-code " + hdr + " run").text;
     CHECK(run.find("started: yes\n") != std::string::npos);
     CHECK(server->line("display-text").text.find("CALL &C100") != std::string::npos);
     server->finish();

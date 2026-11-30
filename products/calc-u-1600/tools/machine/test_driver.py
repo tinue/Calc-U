@@ -185,7 +185,7 @@ def test_state_restores(tmp_path):
 def test_run_to_an_address(tmp_path):
     loop = tmp_path / "loop.bin"
     loop.write_bytes(bytes([0x00, 0x00, 0x18, 0xFE]))   # NOP, NOP, then a loop on itself
-    machine = Machine(tmp_path).command(f"c1600 load-code {loop} address=0xD000").command("type CALL &D000")
+    machine = Machine(tmp_path).command(f"load-code {loop} address=0xD000").command("type CALL &D000")
     assert machine.run_to("SC7852", 0xD002, timeout=1) < 1
     with pytest.raises(MachineError, match="did not reach"):
         Machine(tmp_path / "b").run_to("SC7852", 0x0005, timeout=0.1)
@@ -194,7 +194,7 @@ def test_run_to_an_address(tmp_path):
 def test_run_to_where_it_stands_runs_round_once_more(tmp_path):
     loop = tmp_path / "loop.bin"
     loop.write_bytes(bytes([0x00, 0x00, 0x18, 0xFC]))   # NOP, NOP, then back to the first NOP
-    machine = Machine(tmp_path).command(f"c1600 load-code {loop} address=0xD000").command("type CALL &D000")
+    machine = Machine(tmp_path).command(f"load-code {loop} address=0xD000").command("type CALL &D000")
     machine.run_to("SC7852", 0xD001, timeout=1)
     assert machine.run_to("SC7852", 0xD001, timeout=1) > 0
     machine.run_to("SC7852", 0xD002, timeout=1)

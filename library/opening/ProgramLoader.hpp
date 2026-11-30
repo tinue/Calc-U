@@ -121,9 +121,16 @@ std::string addressArg(const sessions::Value& args, CodeChoice& c);
 class ProgramLoader {
 public:
     // What the product takes beyond loading a file: a length for machine
-    // code (the preset key `length:`, the argument `length`).
+    // code (the preset key `length:`, the argument `length`), and its own
+    // arguments of machine code (codeChoice reads them; the harness offers
+    // them as `<key>=<value>`).
+    struct CodeOption {
+        std::string key;      // "cpu"
+        std::string values;   // for the usage text: "lh5803|z80"
+    };
     struct Capabilities {
         bool takesLength = false;
+        std::vector<CodeOption> codeOptions;
     };
     virtual Capabilities capabilities() const = 0;
 

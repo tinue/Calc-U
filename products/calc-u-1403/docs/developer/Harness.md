@@ -2,7 +2,8 @@
 
 `calcu --product c1403` runs the PC-1403H and the PC-1403 without a window
 (`app/HarnessProduct.cpp`), in emulated time only. This file holds what is
-Calc-U-1403's: program files through `open`, and the `c1403` commands. The
+Calc-U-1403's: program files through `open` and the common program
+commands, and the `c1403` commands. The
 common harness is in `docs/formats/harness.md` at the repository root.
 
 ## Program files
@@ -14,7 +15,7 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 | Kind | Takes | Loads |
 |---|---|---|
 | `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the PC-1403 ROM's rules, a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
-| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or the session's `load-code {address}` gives |
+| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
 `PC-140x/PC-140x-System-RAM.md`):
@@ -32,6 +33,14 @@ What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
   PC-1403 &E000–&FFFF) or nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.
+
+The common program commands (`docs/formats/harness.md` §5.4) load the same
+files the same way. `program-kind` gives the kinds `empty`,
+`basic-listing`, `tape-basic`, `tape-code`, `headerless` and `other`; a
+tape image's `name:` and `length:`, and for `tape-code` its `load:` (the
+start address of `CSAVE M`) and `start: none`. `load-code` takes
+`address=` and `run`, no `length=` and no other option; nothing it loads
+names where to start, so `run` starts nothing.
 
 ## The `c1403` commands
 

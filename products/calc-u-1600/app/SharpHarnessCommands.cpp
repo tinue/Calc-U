@@ -19,7 +19,6 @@
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
 #include "Machine/SharpProductKinds.hpp"
-#include "MachineCodeFile.hpp"
 #include "Tape/TapeDeck.hpp"
 #include "app/BasicListing.hpp"
 #include "app/SerialScripts.hpp"
@@ -35,7 +34,6 @@
 #include "media/Kind.hpp"
 #include "media/MediaPart.hpp"
 #include "media/MediaPlace.hpp"
-#include "opening/ProgramPart.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
@@ -70,146 +68,6 @@ machine::Machine* machineOf(CommandContext& c) { return c.host.session().context
 
 Reply noMachine() { return refusedReply(sessions::kNoMachine); }
 Reply notInThisRun() { return refusedReply("This command needs a run of calcu; it is not offered through attach."); }
-
-// ── The loaders ─────────────────────────────────────────────────────────
-
-// The file and its options: `<file> [<n>] [address=<a>] [length=<l>] [cpu=<name>] [run]`.
-struct LoaderArgs {
-    std::string file;
-    sessions::Value args;
-    std::string error;
-};
-LoaderArgs loaderArgs(const std::string& argText, bool codeOptions) {
-    LoaderArgs out;
-    const std::vector<std::string> w = harness::words(argText);
-    if (w.empty()) {
-        out.error = codeOptions ? "usage: c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"
-                                : "usage: c1600 load-basic <file> [<n>]";
-        return out;
-    }
-    out.file = w[0];
-    const auto bytes = readFile(out.file);
-    if (!bytes) {
-        out.error = "The file " + out.file + " cannot be read.";
-        return out;
-    }
-    sessions::Value::Object o{{"bytes", sessions::Value(*bytes)}, {"name", sessions::Value(out.file)}};
-    for (std::size_t i = 1; i < w.size(); ++i) {
-        const std::string& a = w[i];
-        if (a.find_first_not_of("0123456789") == std::string::npos) {
-            o.push_back({"file", sessions::Value(std::stoll(a))});
-            continue;
-        }
-        if (!codeOptions) {
-            out.error = "unknown argument " + a;
-            return out;
-        }
-        if (a == "run") {
-            o.push_back({"run", sessions::Value(true)});
-        } else if (a.rfind("address=", 0) == 0) {
-            o.push_back({"address", sessions::Value(a.substr(8))});
-        } else if (a.rfind("length=", 0) == 0) {
-            const std::string n = a.substr(7);
-            if (n.empty() || n.find_first_not_of("0123456789") != std::string::npos) {
-                out.error = "length= takes a number of bytes";
-                return out;
-            }
-            o.push_back({"length", sessions::Value(std::stoll(n))});
-        } else if (a.rfind("cpu=", 0) == 0) {
-            o.push_back({"cpu", sessions::Value(a.substr(4))});
-        } else {
-            out.error = "unknown argument " + a;
-            return out;
-        }
-    }
-    out.args = sessions::Value(std::move(o));
-    return out;
-}
-
-Reply fileKindCmd(CommandContext& c) {
-    const std::vector<std::string> w = harness::words(c.line.argText);
-    if (w.size() != 1) return refusedReply("usage: c1600 file-kind <file>");
-    const auto bytes = readFile(w[0]);
-    if (!bytes) return refusedReply("The file " + w[0] + " cannot be read.");
-    const sessions::ReplyMessage r =
-        c.host.ask(sessions::Request{opening::kProgramKindRequest, sessions::Value::object({{"bytes", *bytes}})});
-    if (!r.done) return refusedReply(r.reason);
-    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
-    if (!k) return doneReply();
-    std::vector<std::string> lines{"kind: " + k->kind};
-    harness::Value v = harness::Value::object();
-    v.set("kind", k->kind);
-    if (k->hasHeader) {
-        const bool code = k->kind.rfind("code-", 0) == 0;
-        if (!k->headerName.empty()) lines.push_back("name: " + k->headerName);
-        if (code) lines.push_back("load: " + machinecode::hexAddress(k->loadAddress));
-        if (k->bank != 0) lines.push_back("bank: " + std::to_string(k->bank));
-        lines.push_back("length: " + std::to_string(k->length));
-        if (code) lines.push_back("start: " + (k->start ? machinecode::hexAddress(k->start) : std::string("none")));
-        v.set("name", k->headerName);
-        v.set("load", static_cast<long long>(k->loadAddress));
-        v.set("bank", k->bank);
-        v.set("length", static_cast<unsigned long long>(k->length));
-        v.set("start", static_cast<long long>(k->start));
-    }
-    if (!k->looksLike.empty()) {
-        lines.push_back("looks-like: " + k->looksLike);
-        v.set("looksLike", k->looksLike);
-    }
-    if (k->damaged) lines.push_back("damaged: yes");
-    if (!k->words.empty()) {
-        lines.push_back("words: " + k->words);
-        v.set("words", k->words);
-    }
-    harness::Value files = harness::Value::array();
-    for (std::size_t i = 0; i < k->tapeFiles.size(); ++i) {
-        lines.push_back("file " + std::to_string(i + 1) + ": " + k->tapeFiles[i]);
-        files.push(k->tapeFiles[i]);
-    }
-    if (!k->tapeFiles.empty()) v.set("files", std::move(files));
-    return doneReply(std::move(v), std::move(lines));
-}
-
-Reply loadBasicCmd(CommandContext& c) {
-    LoaderArgs a = loaderArgs(c.line.argText, false);
-    if (!a.error.empty()) return refusedReply(a.error);
-    return harness::fromSessionReply(c.host.command(sessions::Command{opening::kLoadBasicCommand, std::move(a.args)}));
-}
-
-Reply loadCodeCmd(CommandContext& c) {
-    LoaderArgs a = loaderArgs(c.line.argText, true);
-    if (!a.error.empty()) return refusedReply(a.error);
-    const sessions::ReplyMessage r = c.host.command(sessions::Command{opening::kLoadCodeCommand, std::move(a.args)});
-    if (!r.done) return refusedReply(r.reason);
-    const auto* l = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
-    if (!l) return doneReply();
-    std::vector<std::string> lines{"range: " + l->range};
-    harness::Value v = harness::Value::object();
-    v.set("range", l->range);
-    if (!l->area.empty()) {
-        lines.push_back("area: " + l->area);
-        lines.push_back("bank: " + std::to_string(l->bank));
-        v.set("area", l->area);
-        v.set("bank", l->bank);
-    }
-    lines.push_back("new: " + (l->newCommand.empty() ? std::string("none") : l->newCommand));
-    lines.push_back("new-note: " + l->newNote);
-    lines.push_back("start: " + l->callCommand);
-    lines.push_back("start-note: " + l->callNote);
-    v.set("new", l->newCommand);
-    v.set("newNote", l->newNote);
-    v.set("start", l->callCommand);
-    v.set("startNote", l->callNote);
-    harness::Value warnings = harness::Value::array();
-    for (const std::string& w : l->warnings) {
-        lines.push_back("warning: " + w);
-        warnings.push(w);
-    }
-    v.set("warnings", std::move(warnings));
-    lines.push_back(std::string("started: ") + (l->started ? "yes" : "no"));
-    v.set("started", l->started);
-    return doneReply(std::move(v), std::move(lines));
-}
 
 // ── list-basic ──────────────────────────────────────────────────────────
 
@@ -531,10 +389,6 @@ Reply callCmd(CommandContext& c) {
 } // namespace
 
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
-    r.addProduct("c1600", "file-kind", fileKindCmd, "file-kind <file>  what the file is");
-    r.addProduct("c1600", "load-basic", loadBasicCmd, "load-basic <file> [<n>]  load a BASIC program");
-    r.addProduct("c1600", "load-code", loadCodeCmd,
-                 "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]  load machine code");
     r.addProduct("c1600", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
     r.addProduct("c1600", "inspect", inspectCmd, "inspect <view>  an INSPECTOR view as text");
     r.addProduct("c1600", "cassette", [parts](CommandContext& c) { return cassetteCmd(c, parts); },

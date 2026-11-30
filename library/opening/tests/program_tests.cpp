@@ -81,6 +81,9 @@ TEST(program_kinds_only_with_a_loader) {
     CHECK(startsWith(r.line("open " + r.write("a.bas", "10 PRINT 1\n")), "refused: "));
     CHECK(!r.ask(kProgramKindRequest, programArgs("10 A=1\n")).done);
     CHECK(!r.command(kLoadBasicCommand, programArgs("10 A=1\n")).done);
+    // No harness commands of a loader.
+    for (const char* c : {"program-kind", "load-basic", "load-code"})
+        CHECK(startsWith(r.line(std::string(c) + " " + r.write("a.bas", "10 PRINT 1\n")), "refused: "));
     // No section `program:` either.
     const std::string preset = r.write("p.test-seg", kHeader + "program:\n  file: a.bas\n");
     CHECK(startsWith(r.line("preset " + preset), "refused: " + preset + ", line 3: "));
@@ -174,6 +177,34 @@ TEST(load_code_at_once_or_started_with_run) {
     loaded = sessions::payloadAs<CodeLoadedReply>(m.result);
     CHECK(m.done && loaded && loaded->started);
     CHECK(static_cast<calcu::machine::test::TestMachine&>(*r.session().context().machine()).presses() > before);
+}
+
+// The harness's program commands, the session's calls with the file's
+// bytes; `load-code` takes the loader's length and code options only.
+TEST(harness_program_commands) {
+    ProgramLoader::Capabilities caps{true, {{"cpu", "a|b"}}};
+    ProgramRig r(caps);
+    if (!r.server) return;
+    const std::string tap = r.write("t.tap", "TAPE\n10 A=1\n--\nCOD 2");
+    CHECK_EQ(r.line("program-kind " + tap), std::string("done 3\nkind: tape\nfile 1: P1\nfile 2: P2\n"));
+    CHECK_EQ(r.line("load-basic " + tap + " 1"), std::string("done\n"));
+    CHECK_EQ(r.loader.basicLoaded.back(), std::string("10 A=1"));
+    const std::string raw = r.write("x.bin", "RAW 1");
+    CHECK(startsWith(r.line("load-code " + raw + " address=&0300 length=1 cpu=a"), "done 6\nrange: &0300\n"));
+    CHECK_EQ(r.loader.codeLoaded.back(), std::string("RAW 1 @0300 #1"));
+    // The file as given names it in a refusal.
+    CHECK_EQ(r.line("load-code " + raw), "refused: " + raw + ": It needs an address.\n");
+    CHECK_EQ(r.line("load-code " + raw + " fpu=a"), std::string("refused: unknown argument fpu=a\n"));
+    CHECK_EQ(r.line("load-basic " + tap + " address=&0300"), std::string("refused: unknown argument address=&0300\n"));
+    CHECK(r.line("load-code " + r.write("c.prg", "COD start") + " run").find("started: yes\n") != std::string::npos);
+    CHECK_EQ(r.line("load-code"),
+             std::string("refused: usage: load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<a|b>] [run]\n"));
+    CHECK_EQ(r.line("program-kind /no/such/file"), std::string("refused: The file /no/such/file cannot be read.\n"));
+    // Without a length the loader takes, `length=` is no argument.
+    ProgramRig plain(ProgramLoader::Capabilities{});
+    if (!plain.server) return;
+    CHECK_EQ(plain.line("load-code " + plain.write("x.bin", "RAW 1") + " address=&0300 length=1"),
+             std::string("refused: unknown argument length=1\n"));
 }
 
 // Paced, so that starting loaded code runs over host calls: the media
