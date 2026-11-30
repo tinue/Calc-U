@@ -294,14 +294,14 @@ float indicatorBrightness(const calcu::machine::DisplayOutput& o, const std::str
     return -1.0f;
 }
 
-// The brightest dot and the dimmest dot with any light; 2 when none has.
+// The brightest dot, and the dimmest of the dots lit at the reading (2 when none is).
 std::pair<float, float> dotLight(const calcu::machine::DisplayOutput& o) {
+    const auto& frame = std::get<calcu::machine::DotMatrixFrame>(o.frame);
     float most = 0, least = 2;
-    for (float b : std::get<calcu::machine::DotMatrixFrame>(o.frame).brightness)
-        if (b > 0) {
-            most = std::max(most, b);
-            least = std::min(least, b);
-        }
+    for (std::size_t i = 0; i < frame.brightness.size(); ++i) {
+        most = std::max(most, frame.brightness[i]);
+        if (frame.dots[i]) least = std::min(least, frame.brightness[i]);
+    }
     return {most, least};
 }
 
@@ -315,10 +315,11 @@ void lcdShot(Fixture& f, const char* name) {
 
 } // namespace
 
-// At the prompt the text is drawn at full strength and BUSY dark; while
-// `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I` runs, the ROM
-// keeps DIS low but for moments: BUSY steady, the number nearly invisible
-// (PC-1403-Ref PC-140x/PC-140x-Display.md, Turning the display on and off).
+// At the prompt the text is drawn at full strength and BUSY has cleared;
+// while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I` runs, the ROM
+// keeps DIS low but for moments (PC-1403-Ref PC-140x/PC-140x-Display.md,
+// Turning the display on and off), and through the display's glass BUSY is
+// full and the number steady and very faint in every frame.
 TEST(lcd_draws_the_duty_while_a_program_prints) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -340,16 +341,21 @@ TEST(lcd_draws_the_duty_while_a_program_prints) {
     CHECK(f.displayShows("30:NEXT I"));
     pressKey(f, "basic");   // RUN mode
     CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
-    f.run(300);
+    f.run(1500);
     CHECK_EQ(dotLight(drawn(f)).second, 1.0f);
-    CHECK_EQ(indicatorBrightness(drawn(f), "BUSY"), 0.0f);
+    CHECK(indicatorBrightness(drawn(f), "BUSY") < 0.1f);
     lcdShot(f, "lcd-prompt");
     f.command("type", Value::object({{"text", "RUN"}}));
     f.run(1500);
-    // A frame of the window is 1/60 s: the number's moment of 89 cycles is
-    // in some frames only, at about 2 % of one.
-    CHECK(indicatorBrightness(drawn(f), "BUSY") > 0.95f);
-    CHECK(dotLight(drawn(f)).first < 0.05f);
+    // The number's moment of 89 cycles in 22 800 is in one frame of five or
+    // six only; the glass holds it between them.
+    for (int i = 0; i < 6; ++i) {
+        CHECK(indicatorBrightness(drawn(f), "BUSY") > 0.95f);
+        const float most = dotLight(drawn(f)).first;
+        CHECK(most > 0.03f && most < 0.25f);
+        if (!(most > 0.03f && most < 0.25f)) std::fprintf(stderr, "the brightest dot at %.3f\n", most);
+        f.run(100);
+    }
     lcdShot(f, "lcd-running-wait0");
 }
 

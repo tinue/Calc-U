@@ -28,7 +28,7 @@ MachineDescriptor segModel() {
     SegmentLayout layout;
     for (const char* s : {"A", "B", "C", "D", "E", "F", "G"}) layout.segments.push_back({s, false});
     layout.segments.push_back({"DP", true});
-    d.display = DisplayDescriptor{SegmentGeometry{3, layout, true}, {IndicatorDef{"C", true}}};
+    d.display = DisplayDescriptor{SegmentGeometry{3, layout, true}, {IndicatorDef{"C", true}}, std::nullopt};
     d.hasSound = false;
     d.keys = keys({"0", "1", "2", "3", "clr"});
     d.keys.back().otherSpellings = {"CLR", "clear"};
@@ -67,7 +67,7 @@ MachineDescriptor dotModel() {
     d.defaultVariant = VariantId{"V1"};
     d.tickRate = kDotRate;
     d.display = DisplayDescriptor{DotMatrixGeometry{12, 8, CellGrouping{6, 8, 2, 1}},
-                                  {IndicatorDef{"RUN", false}, IndicatorDef{"BUSY", false}}};
+                                  {IndicatorDef{"RUN", false}, IndicatorDef{"BUSY", false}}, std::nullopt};
     d.hasSound = true;
     d.keys = keys({"a", "b", "c", "off", "on"});
     d.connectors = {

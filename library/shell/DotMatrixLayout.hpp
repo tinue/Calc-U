@@ -10,9 +10,9 @@
 // units: the panel is `width` x `height` units after `padX` logical pixels
 // are taken off at its left and right. Colours are names of the product's
 // chrome (ChromeColours::more). A dot or an indicator with a brightness
-// (the core's duty) is drawn in its ink with the ink's alpha times that
-// brightness, over the glass: the eye's rule is linear in the duty, with no
-// response time of the liquid crystal, for want of a measured one.
+// (the core's duty, through the session's sessions/Glass where the display
+// has one) is drawn in its ink with the ink's alpha times that brightness,
+// over the glass.
 
 namespace calcu::shell {
 

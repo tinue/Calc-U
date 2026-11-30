@@ -1,11 +1,14 @@
 // The display's duty with the real ROM (PC-1403-Ref PC-140x/PC-140x-Display.md,
 // Turning the display on and off): at the prompt the text at full strength
 // and BUSY dark; while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I`
-// runs, BUSY steady and the number nearly invisible; with DIS kept low, BUSY
-// alone; switched off, nothing. And the board's rule without a ROM. Skipped
-// without roms/ but for the board's.
+// runs, BUSY steady and the number nearly invisible, and through the
+// display's glass at 60 frames a second the digits steady and very faint and
+// BUSY full; with DIS kept low, BUSY alone; switched off, nothing. And the
+// board's rule without a ROM. Skipped without roms/ but for the board's.
 
+#include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <optional>
 #include <string>
@@ -17,6 +20,7 @@
 #include "Product1403.hpp"
 #include "TestHarness.hpp"
 #include "machine/Machine.hpp"
+#include "sessions/Glass.hpp"
 #include "typing/TypingEngine.hpp"
 
 using namespace calcu::machine;
@@ -162,6 +166,39 @@ TEST(pc1403h_duty_while_print_runs_with_wait_0) {
     CHECK(l.dotsLit > 0);      // the number, faintly
     CHECK(l.dotsMax < 0.02f);
     CHECK(indicator(o, "BUSY") > 0.95f);
+}
+
+// The session's view: one reading a frame, through the glass of the
+// display's descriptor. Over 2 s every frame shows the digits of the count
+// (the dots that are lit at all) at nearly the same faint level, and BUSY full.
+TEST(pc1403h_glass_while_print_runs_with_wait_0) {
+    Pc pc;
+    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"}) CHECK(pc.type(line));
+    CHECK(pc.key("basic"));   // RUN mode
+    CHECK(pc.type("RUN"));
+    const auto& glass = pc.machine->descriptor().display.glass;
+    CHECK(glass.has_value());
+    if (!glass) return;
+    calcu::sessions::Glass g;
+    float lo = 2, hi = 0, busyLo = 2;
+    for (int f = 0; f < 3 * 60; ++f) {
+        pc.run(1.0 / 60);
+        DisplayOutput o = pc.machine->readDisplay();
+        g.apply(o, *glass, pc.machine->elapsed().seconds());
+        if (f < 60) continue;   // the first second: the glass settles
+        const Light l = light(o);
+        CHECK(o.on);
+        CHECK(l.dotsLit > 0);
+        lo = std::min(lo, l.dotsMax);
+        hi = std::max(hi, l.dotsMax);
+        busyLo = std::min(busyLo, indicator(o, "BUSY"));
+    }
+    std::printf("  WAIT 0 loop through the glass: digits %.3f to %.3f, BUSY at least %.3f\n", lo, hi, busyLo);
+    CHECK(lo > 0.03f);          // there, every frame
+    CHECK(hi < 0.25f);          // very faint
+    CHECK(hi - lo < 0.06f);     // steady
+    CHECK(busyLo > 0.95f);      // full
 }
 
 TEST(pc1403h_duty_with_dis_kept_low) {

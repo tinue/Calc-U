@@ -1,4 +1,5 @@
 #include "sessions/AppSession.hpp"
+#include "sessions/Glass.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
 #include <algorithm>
@@ -210,6 +211,7 @@ struct AppSession::Impl final : SessionContext, SessionSetup {
     bool closed = false;   // close() was called
     std::unique_ptr<Running> running;
     std::uint64_t seenGeneration = 0;
+    Glass glass;   // the display's, of the machine of seenGeneration
 
     // Sound.
     std::optional<ListenerId> sinkListener;
@@ -437,8 +439,14 @@ void AppSession::Impl::stepOperation(pacing::PaceResult& res) {
 
 // ── Machine output, sound and the flush ─────────────────────────────────
 
+// The display as the machine gives it, through its glass where its
+// descriptor gives one.
 void AppSession::Impl::readDisplay() {
-    if (machine::Machine* m = ms.machine()) displayState->set(std::make_shared<DisplayState>(m->readDisplay()));
+    machine::Machine* m = ms.machine();
+    if (!m) return;
+    machine::DisplayOutput out = m->readDisplay();
+    if (const auto& g = m->descriptor().display.glass) glass.apply(out, *g, m->elapsed().seconds());
+    displayState->set(std::make_shared<DisplayState>(std::move(out)));
 }
 
 // After a run (`ran`) or a command, which may have edited the machine (a
@@ -456,6 +464,7 @@ void AppSession::Impl::syncMachine() {
     sinkOpen = false;
     silentSamples = 0;
     recordersStarted.clear();
+    glass.reset();
     readDisplay();
     for (SessionPart* p : setup.parts) p->machineChanged(*this);
 }

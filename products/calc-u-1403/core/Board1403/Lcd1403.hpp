@@ -19,7 +19,8 @@
 // reports per dot and symbol, besides whether it is lit at the reading, the
 // share of the time it was lit since the last output() (the duty): the light
 // is counted at each RAM write, each change of the control port and each
-// reading, not per instruction.
+// reading, not per instruction. The glass of descriptor() (sessions/Glass)
+// turns the duty of each reading into how dark a dot looks.
 
 namespace c1403 {
 

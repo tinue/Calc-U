@@ -110,6 +110,11 @@ calcu::machine::DisplayDescriptor Lcd1403::descriptor() {
     d.geometry = calcu::machine::DotMatrixGeometry{kPositions * kColumns, kRows,
                                                    calcu::machine::CellGrouping{kColumns, kRows, kPositions, 1}};
     for (const Symbol& s : kSymbols) d.indicators.push_back({s.name, true});
+    // Provisional until measured on the real PC-1403H (filmed): chosen so
+    // that a number driven only ~0.35 ms every ~89 ms (a WAIT 0 PRINT loop)
+    // shows steady and very faint, and BUSY full, as on the hardware
+    // (PC-1403-Ref PC-140x/PC-140x-Display.md, Turning the display on and off).
+    d.glass = calcu::machine::GlassResponse{0.03, 0.25, 0.5};
     return d;
 }
 

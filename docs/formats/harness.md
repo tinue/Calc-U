@@ -202,7 +202,8 @@ A usage error is `refused: usage: <the command's usage>`.
   PC-1403 the control port's OFF).
 - `display` and `display-text` give a dot or an indicator as it is lit at
   the reading. A core that measures duty (the PC-1403) also gives in the
-  `display` topic how strongly each was lit since the last reading, which
+  `display` topic how dark each looks: the duty since the last reading,
+  through the display's glass (session-protocol, `display`), which
   `display-text` gives for the indicators.
 - `parts` names the parts of a display that are switched on and off on
   their own, each with its own switch: the PC-1600's two display
