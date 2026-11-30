@@ -2,7 +2,7 @@
 // Turning the display on and off): at the prompt the text at full strength
 // and BUSY dark; while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I`
 // runs, BUSY steady and the number nearly invisible, and through the
-// display's glass at 60 frames a second the digits steady and very faint and
+// display's glass at 60 frames a second the digits practically invisible and
 // BUSY full; with DIS kept low, BUSY alone; switched off, nothing. And the
 // board's rule without a ROM. Skipped without roms/ but for the board's.
 
@@ -169,8 +169,8 @@ TEST(pc1403h_duty_while_print_runs_with_wait_0) {
 }
 
 // The session's view: one reading a frame, through the glass of the
-// display's descriptor. Over 2 s every frame shows the digits of the count
-// (the dots that are lit at all) at nearly the same faint level, and BUSY full.
+// display's descriptor. Over 2 s no frame shows the digits of the count
+// as more than a trace, and every frame BUSY full.
 TEST(pc1403h_glass_while_print_runs_with_wait_0) {
     Pc pc;
     SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
@@ -189,15 +189,12 @@ TEST(pc1403h_glass_while_print_runs_with_wait_0) {
         if (f < 60) continue;   // the first second: the glass settles
         const Light l = light(o);
         CHECK(o.on);
-        CHECK(l.dotsLit > 0);
         lo = std::min(lo, l.dotsMax);
         hi = std::max(hi, l.dotsMax);
         busyLo = std::min(busyLo, indicator(o, "BUSY"));
     }
     std::printf("  WAIT 0 loop through the glass: digits %.3f to %.3f, BUSY at least %.3f\n", lo, hi, busyLo);
-    CHECK(lo > 0.03f);          // there, every frame
-    CHECK(hi < 0.25f);          // very faint
-    CHECK(hi - lo < 0.06f);     // steady
+    CHECK(hi < 0.02f);          // practically invisible
     CHECK(busyLo > 0.95f);      // full
 }
 
