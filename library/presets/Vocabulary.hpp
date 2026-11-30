@@ -114,7 +114,7 @@ private:
 // The library's keywords: the header keys format-version, model,
 // preset-name, description and timeout are the reader's own; here `keys`
 // and the steps key, type, wait, regular-speed, full-speed, elapsed-time,
-// expect, not-expect, screenshot and sync-clock.
+// expect, not-expect, screenshot, sync-clock and switch.
 void addLibraryKeywords(Vocabulary&);
 
 } // namespace calcu::presets

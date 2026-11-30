@@ -1,4 +1,6 @@
 #include "peripherals/Controls.hpp"
+#include "machine/Names.hpp"
+#include <variant>
 
 namespace calcu::peripherals {
 
@@ -39,6 +41,26 @@ bool ControlTable::on(const machine::ControlId& id) const {
 Controls* controlsCapability(machine::Machine& m, const machine::Owner& owner) {
     for (const auto& e : m.capabilities(Controls::kKind))
         if (e.owner == owner) return machine::capabilityAs<Controls>(m, e.id);
+    return nullptr;
+}
+
+std::vector<ControlInfo> machineControlsOf(const machine::Machine& m) {
+    std::vector<ControlInfo> out;
+    for (const auto& e : m.capabilities(Controls::kKind))
+        if (std::holds_alternative<machine::ComponentOwner>(e.owner))
+            if (const Controls* c = machine::capabilityAs<Controls>(m, e.id))
+                for (auto& info : c->list()) out.push_back(std::move(info));
+    return out;
+}
+
+Controls* machineControl(machine::Machine& m, std::string_view id) {
+    for (const auto& e : m.capabilities(Controls::kKind)) {
+        if (!std::holds_alternative<machine::ComponentOwner>(e.owner)) continue;
+        Controls* c = machine::capabilityAs<Controls>(m, e.id);
+        if (!c) continue;
+        for (const auto& info : c->list())
+            if (machine::sameIgnoringCase(info.id.value, id)) return c;
+    }
     return nullptr;
 }
 

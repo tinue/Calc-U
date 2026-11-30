@@ -17,6 +17,7 @@
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
+#include "testing/TempFolder.hpp"
 
 namespace {
 
@@ -243,4 +244,62 @@ TEST(harness_coverage_of_all_reset_with_marks) {
     r.line("key 1");
     CHECK(has(r.line("state run-state"), "\"reason\":\"watch\""));
     CHECK_EQ(r.line("coverage off"), std::string("done\n"));
+}
+
+// The POWER switch through the harness's `switch` (the preset step as a
+// command): OFF while the ROM waits for a key powers the machine down, the
+// display goes off; back at ON it wakes as with the ON key, the program in
+// RAM kept and run. A switch the machine does not have is refused.
+TEST(harness_power_switch_off_and_on_keeps_the_program) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    r.line("wait");
+    r.line("key enter");
+    r.line("wait");
+    for (int i = 0; i < 2; ++i) {   // CAL -> RUN -> PRO
+        r.line("key basic");
+        r.line("wait");
+    }
+    CHECK(has(r.line("display-text"), "PRO"));
+    CHECK_EQ(r.line("type 10 PRINT 7*6"), std::string("done\n"));
+    r.line("wait");
+    CHECK_EQ(r.line("switch power off"), std::string("done\n"));
+    r.line("wait 1s");
+    CHECK_EQ(r.line("display-text"), std::string("done 1\ndisplay off\n"));
+    CHECK_EQ(r.line("switch power on"), std::string("done\n"));
+    r.line("wait");
+    CHECK(r.line("display-text") != std::string("done 1\ndisplay off\n"));
+    bool run = false;   // the mode after the wake, then on to RUN
+    for (int i = 0; i < 3 && !run; ++i) {
+        run = has(r.line("display-text"), "RUN");
+        if (!run) {
+            r.line("key basic");
+            r.line("wait");
+        }
+    }
+    CHECK(run);
+    CHECK_EQ(r.line("type RUN"), std::string("done\n"));
+    r.line("wait");
+    CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+    CHECK(has(r.line("switch lamp on"), "no switch lamp"));
+    CHECK(has(r.line("switch power"), "on or off"));
+}
+
+// The preset step `switch:`: off, then on again, read and carried out; a
+// switch the model does not have or a missing position is an error of the
+// file.
+TEST(harness_preset_switch_step) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder t("calcu1403-switch");
+    const std::string head = "format-version: 2\nmodel: PC-1403H\nkeys:\n";
+    t.write("off-on.pc1403h", head + "  - key: enter\n  - switch: power off\n  - wait: 1s\n"
+                              "  - not-expect: 0.\n  - switch: POWER on\n  - wait: 1s\n  - expect: 0.\n");
+    t.write("lamp.pc1403h", head + "  - switch: lamp off\n");
+    t.write("half.pc1403h", head + "  - switch: power\n");
+    Run r;
+    if (!started(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("preset " + (t / "off-on.pc1403h")), std::string("done\n"));
+    CHECK(has(r.line("check-preset " + (t / "lamp.pc1403h")), "line 4: switch: the PC-1403H has no switch lamp."));
+    CHECK(has(r.line("check-preset " + (t / "half.pc1403h")), "line 4: switch: is a switch's name and on or off."));
 }

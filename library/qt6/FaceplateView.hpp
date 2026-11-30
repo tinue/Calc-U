@@ -11,11 +11,13 @@
 #include <vector>
 
 // A faceplate drawn from a picture (shell::FaceplateLayout): the art
-// letterboxed in the widget (aspect kept, centred; heightForWidth), the keys
-// live input holds drawn pressed in the chrome's `key-pressed` colour, and
-// the product's LCD widget kept on the LCD's rectangle at every size. The
-// pointer on it is the shell's (Shell::setFaceplate with the layout's hit map
-// and geometry()).
+// letterboxed in the widget (aspect kept, centred; heightForWidth), each
+// switch in the position the art does not show drawn with its overlay, the
+// keys live input holds drawn pressed in the chrome's `key-pressed` colour,
+// and the product's LCD widget kept on the LCD's rectangle at every size.
+// The pointer on it is the shell's (Shell::setFaceplate with the layout's hit
+// map and geometry()), but for a press on a switch: the view's own, which
+// asks for the other position (switchSet).
 
 namespace calcu::qt6 {
 
@@ -24,9 +26,18 @@ class FaceplateView : public QWidget {
 public:
     explicit FaceplateView(const shell::Chrome& chrome, QWidget* parent = nullptr);
 
-    // The art (a resource path) and its layout; the held keys and the last
-    // press are forgotten. The same art again changes nothing.
+    // The art (a resource path; the switches' overlays are files next to it)
+    // and its layout; the held keys and the last press are forgotten, the
+    // switches are where the art shows them. The same art again changes
+    // nothing.
     void setFaceplate(const shell::FaceplateLayout& layout, const QString& art);
+    // The position of the switch `name` (on); a name the layout has not is
+    // passed over.
+    void setSwitch(const std::string& name, bool on);
+    // Whether the switch `name` is drawn with its overlay.
+    bool overlayShown(const std::string& name) const;
+    // The centre of the switch `name` in widget pixels; (-1, -1) if none.
+    QPoint switchCentre(const QString& name) const;
     // The LCD widget, made a child of this one and kept on the LCD's rectangle.
     void setLcd(QWidget* lcd);
     QWidget* lcd() const { return lcd_; }
@@ -54,23 +65,29 @@ public:
     QPoint keyCentre(const QString& name) const;
     // The shell's productFirst hook: notes where the pointer went down, in
     // art pixels, so a held key that has several rectangles is drawn on the
-    // one pressed. Never takes the press.
+    // one pressed. Takes a press on a switch (mousePressEvent gets it).
     bool notePress(double artX, double artY);
     // scale(), origin() and notePress() for Shell::setFaceplate.
     Shell::FaceplateGeometry geometry();
 
 signals:
     void artChanged();   // its size or its art changed
+    // A press on the switch `name` asks for its other position.
+    void switchSet(const QString& name, bool on);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
 
 private:
     const shell::Chrome& chrome_;
     const shell::FaceplateLayout* layout_ = nullptr;
     QString art_;
-    QPixmap pixmap_;
+    QPixmap artPixmap_;
+    QPixmap pixmap_;                  // the art with the overlays of the switches it does not show
+    std::vector<QPixmap> overlays_;   // parallel to the layout's switches
+    std::vector<bool> switchOn_;      // parallel to the layout's switches
     shell::FittedLayout fitted_;   // art, key and LCD rectangles at the current size, widget-local
     QWidget* lcd_ = nullptr;
     std::vector<std::string> held_;
@@ -78,6 +95,7 @@ private:
     double pressX_ = -1, pressY_ = -1;   // the last pointer press, art pixels
 
     void relayout();
+    void compose();   // pixmap_ from the art and the switches' positions
 };
 
 } // namespace calcu::qt6

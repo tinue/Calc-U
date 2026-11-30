@@ -163,6 +163,35 @@ TEST(key_clicks_reach_the_machine) {
     shot(f, "landscape-indicators");
 }
 
+// The POWER switch: a click on it draws its OFF overlay, presses no key, and
+// the machine, waiting for a key, powers down (the display goes off); a
+// second click sets it ON again: the art as it is, and the machine wakes.
+TEST(power_switch_click) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.command("cold-boot");
+    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+    pressKey(f, "enter");
+    CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && f.displayShows("0."); }, 10000));
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint c = face->switchCentre(QStringLiteral("power"));
+    CHECK(c.x() >= 0 && !face->overlayShown("power"));
+    const QPoint slider = c - QPoint(0, face->height() / 40);   // the slider's place at ON
+    const QRgb on = face->grab().toImage().pixel(slider);
+    click(face, c, true);
+    CHECK(face->shownKeys().empty());
+    click(face, c, false);
+    CHECK(f.waitFor([&] { return face->overlayShown("power"); }, 5000));
+    CHECK(face->grab().toImage().pixel(slider) != on);
+    CHECK(f.waitFor([&] { return !f.display().on; }, 5000));
+    shot(f, "landscape-power-off");
+    click(face, c, true);
+    click(face, c, false);
+    CHECK(f.waitFor([&] { return !face->overlayShown("power"); }, 5000));
+    CHECK(face->grab().toImage().pixel(slider) == on);
+    CHECK(f.waitFor([&] { return f.display().on && f.displayShows("0."); }, 5000));
+}
+
 // A host Shift tapped on its own is one press of SHIFT: the SHIFT symbol
 // lights, and the faceplate flashes the key (the press is too short for the
 // held keys). Shift held with a key is only a modifier.

@@ -84,7 +84,8 @@ struct MediaPlaceDescriptor {
     bool existsAt(const PinOutId&) const;
 };
 
-// A peripheral's keys and switches; never machine keys. The label is what a
+// A peripheral's keys and switches, or the machine's own outside its keys
+// (a POWER slide switch); never machine keys. The label is what a
 // GUI writes on the control, the short label what it writes in a narrow row;
 // empty: the ID, and the label for the short one.
 enum class ControlForm { Key, Switch };
@@ -110,6 +111,9 @@ struct MachineDescriptor {
     std::vector<ComponentDescriptor> components;
     std::vector<MediaPlaceDescriptor> mediaPlaces;
     std::vector<DebugTargetId> debugTargets;
+    // Its own switches and keys that are not machine keys; a core that
+    // declares any offers them as a controls capability of a component.
+    std::vector<ControlDescriptor> controls;
 
     // The ROM entries of a variant; std::nullopt is the default variant (or
     // no variant). An unknown variant gives an empty list.

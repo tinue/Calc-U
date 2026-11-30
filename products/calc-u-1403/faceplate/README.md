@@ -7,9 +7,10 @@ listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.png` … `pc1421.png` | the faceplates, next to the generator |
-| `frontends/qt6/resources/faceplates/pc1403h.png` | the PC-1403H faceplate the frontends (Qt and Web) take |
-| `app/Faceplate1403Layout.cpp` | the PC-1403H's layout table (`keys.py`): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the power switch (art only), the lit-LCD palette |
+| `pc1401.png` … `pc1421.png` | the faceplates, POWER at ON, next to the generator |
+| `pc1403h-power-off.png` | the PC-1403H's POWER switch at OFF: its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel |
+| `frontends/qt6/resources/faceplates/pc1403h.png`, `pc1403h-power-off.png` | the PC-1403H faceplate and its overlay the frontends (Qt and Web) take |
+| `app/Faceplate1403Layout.cpp` | the PC-1403H's layout table (`keys.py`): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1403FaceplateKeys`) compares
@@ -39,7 +40,7 @@ uv run faceplate/build_svg.py --model 1403h --text '10PRINT"Hello, World!"' --cu
 ```
 
 Options: `--model 1401|1402|1403h|1421`, `--text`, `--cursor`, `--segments`
-(segment names, e.g. `SML,DE,G,PRO`; `model`: the model's own), `--keep-svg`,
+(segment names, e.g. `SML,DE,G,PRO`; `model`: the model's own), `--power on|off`, `--keep-svg`,
 `--no-png`, `-o` (required; the PNG and `<name>-layout.json` go next to it).
 The lit LCD's colours (the `LCD_*` constants) are the palette of the table.
 

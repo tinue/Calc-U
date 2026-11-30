@@ -4,5 +4,6 @@
   </qresource>
   <qresource prefix="/faceplates">
     <file alias="pc1403h.png">faceplates/pc1403h.png</file>
+    <file alias="pc1403h-power-off.png">faceplates/pc1403h-power-off.png</file>
   </qresource>
 </RCC>

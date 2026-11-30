@@ -218,11 +218,12 @@ private:
     }
 
     // The controls of each plugged-in peripheral, in the order of the place
-    // walk, each owner's in its descriptor's order.
+    // walk, each owner's in its descriptor's order; then the machine's own.
     void controls(ControlState& out) const {
         for (const machine::PlugEntry* p : walked_)
             for (const auto& c : peripherals::controlsOf(m_, machine::PeripheralOwner{p->peripheral, p->place}))
                 out.controls.push_back(ControlEntry{p->place, p->peripheral, c});
+        out.machineControls = peripherals::machineControlsOf(m_);
     }
 
     void actions(ControlState& out) const {

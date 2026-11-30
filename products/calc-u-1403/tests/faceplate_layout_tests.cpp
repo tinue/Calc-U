@@ -9,6 +9,7 @@
 
 #include "Board1403/Lcd1403.hpp"
 #include "Faceplate1403Layout.hpp"
+#include "Machine/Pc1403Machine.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
@@ -37,11 +38,19 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         if (!rects.count(n)) CHECK_EQ(n, std::string("a key with a rect"));
     for (const std::string& n : rects)
         if (!core.count(n)) CHECK_EQ(n, std::string("a core key id"));
-    // The power switch is art, not a key.
-    const auto& power = c1403::faceplate::pc1403hPowerSwitch();
+    // The power switch is the machine's control, not a key; the art shows it ON.
+    CHECK_EQ(lay.switchCount, std::size_t{1});
+    if (lay.switchCount != 1) return;
+    const auto& power = lay.switches[0];
+    CHECK_EQ(std::string(power.name), std::string(c1403::Pc1403Machine::kPowerSwitch));
     CHECK(!rects.count(power.name));
     CHECK(!core.count(power.name));
     CHECK(inside(power, lay.imageWidth, lay.imageHeight));
+    CHECK(power.artOn);
+    CHECK_EQ(std::string(power.overlay), std::string("pc1403h-power-off.png"));
+    const auto controls = c1403::Pc1403Machine::controls();
+    CHECK(controls.size() == 1 && controls[0].id.value == power.name &&
+          controls[0].form == calcu::machine::ControlForm::Switch);
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {

@@ -11,6 +11,7 @@
 //   boot                build(), coldBoot(), on to key readiness
 //   keys <id> ...       each key pressed and released, 0.1 s each
 //   run <seconds>       advance(tick rate × seconds)
+//   switch <id> on|off  one of the machine's own switches (POWER: `power`)
 // After every line the run records the tick count, the display as text
 // and its indicators, and whether the machine takes a key.
 
@@ -26,6 +27,7 @@
 
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "peripherals/Controls.hpp"
 #include "testing/Files.hpp"
 
 using namespace calcu::machine;
@@ -85,6 +87,15 @@ struct Run {
             double s = 0;
             in >> s;
             m->advance(static_cast<Ticks>(static_cast<double>(m->descriptor().tickRate) * s));
+        } else if (cmd == "switch") {
+            std::string id, position;
+            in >> id >> position;
+            calcu::peripherals::Controls* c = calcu::peripherals::machineControl(*m, id);
+            if (!c || (position != "on" && position != "off") ||
+                c->set(ControlId{id}, position == "on") != calcu::peripherals::ControlCall::Done) {
+                error = "no switch " + id + " " + position;
+                return;
+            }
         } else { error = "unknown command " + cmd; return; }
         record(line);
     }

@@ -5,11 +5,12 @@
 #include "shell/FaceplateLayout.hpp"
 
 // The PC-1403H faceplate (faceplate/pc1403h.png) as data, in the art's own
-// units (2576 x 1150): the image size, the LCD rectangle and the key wells
-// by the core's key ids (Keyboard1403) as the library's faceplate layout;
-// the LCD as the generator draws it: the dot grid, the indicators by the
-// core's indicator names (Lcd1403) with their captions and font, the
-// power switch (art only, not a key) and the lit-LCD palette.
+// units (2576 x 1150): the image size, the LCD rectangle, the key wells
+// by the core's key ids (Keyboard1403) and the POWER switch (the machine's
+// control `power`, drawn ON; faceplate/pc1403h-power-off.png at OFF) as the
+// library's faceplate layout; the LCD as the generator draws it: the dot
+// grid, the indicators by the core's indicator names (Lcd1403) with their
+// captions and font, and the lit-LCD palette.
 // Faceplate1403Layout.cpp is written by faceplate/keys.py from the
 // generator; the CTest CalcU1403FaceplateKeys keeps the two equal.
 // app/LcdLayout1403 makes the library's dot-matrix layout of it.
@@ -73,6 +74,5 @@ struct Lcd {
 
 const calcu::shell::FaceplateLayout& pc1403hLayout();
 const Lcd& pc1403hLcd();
-const calcu::shell::KeyRect& pc1403hPowerSwitch();
 
 } // namespace c1403::faceplate

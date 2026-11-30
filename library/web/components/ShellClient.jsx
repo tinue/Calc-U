@@ -239,7 +239,8 @@ function ShellClient({ client: c, faceHidden, barProps, savedMedia, after, child
         <ShellRomsMissing shell={s} start={c.start} failure={c.failure} />
         {!c.romsMissing && !c.failed && (
           <ShellFaceplate shell={shell} model={c.model} map={c.map} width={c.faceWidth} colours={c.chromeColours}
-            art={c.faceArt} aspect={c.faceAspect} flashKey="shift" flashCount={c.shiftFlash} />
+            art={c.faceArt} aspect={c.faceAspect} flashKey="shift" flashCount={c.shiftFlash}
+            switches={c.controlState && c.controlState.machineControls} />
         )}
       </div>
       <div className="calcu-controlbar" ref={c.barRef}

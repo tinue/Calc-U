@@ -117,6 +117,15 @@ TEST(unknown_control_refused) {
     CHECK(c->list() == before && m->controlEvents().empty());
 }
 
+// A peripheral's controls are not the machine's own (those of its components).
+TEST(peripheral_controls_are_not_the_machines) {
+    auto m = withPrinter();
+    CHECK(m != nullptr);
+    if (!m) return;
+    CHECK(machineControlsOf(*m).empty());
+    CHECK(machineControl(*m, "trace") == nullptr);
+}
+
 TEST(wrong_form_refused) {
     auto m = withPrinter();
     CHECK(m != nullptr);

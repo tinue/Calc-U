@@ -104,6 +104,8 @@ const FaceplateLayout& pc1600Layout() {
         KeyRect{"lcd", 272, 229, 2060, 487},
         kPC1600Keys,
         sizeof(kPC1600Keys) / sizeof(kPC1600Keys[0]),
+        nullptr,
+        0,
     };
     return layout;
 }

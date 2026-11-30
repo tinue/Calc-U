@@ -100,9 +100,11 @@ drive, a cassette recorder, a module.
 _Avoid_: device, card, periphery
 
 **Control**:
-A switch or key of a peripheral that is not a key of the machine, such
-as the PC-100C's TRACE, PRINT and ADV; set with `set-control`. A machine
-has no controls of its own.
+A switch or key that is not a key of the machine: a peripheral's, such
+as the PC-100C's TRACE, PRINT and ADV, or the machine's own outside its
+key matrix, such as the PC-1403's POWER switch; set with `set-control`
+(the machine's own without a peripheral), a preset's own switch with
+`switch:`.
 
 **Printer**:
 A peripheral that prints or plots: PC-100C, CE-150, CE-1600P.

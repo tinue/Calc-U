@@ -18,7 +18,9 @@ constexpr KeyRect kKeys[] = {
     {"a", 100, 120, 60, 30},
     {"shift", 20, 160, 60, 30},
 };
-const FaceplateLayout kLayout{400.0, 200.0, KeyRect{"lcd", 20, 10, 360, 90}, kKeys, 3};
+// A power switch right of the keys, drawn on in the art.
+constexpr FaceplateSwitch kSwitches[] = {{"power", 200, 120, 40, 60, true, "x-power-off.png"}};
+const FaceplateLayout kLayout{400.0, 200.0, KeyRect{"lcd", 20, 10, 360, 90}, kKeys, 3, kSwitches, 1};
 
 machine::DisplayOutput frameWith(std::initializer_list<const char*> lit) {
     machine::DisplayOutput frame;
@@ -53,7 +55,23 @@ TEST(faceplate_fit_letterboxes) {
     CHECK_EQ(f.keys[1].x, 50);
     CHECK_EQ(f.keys[1].y, 160);
     CHECK_EQ(f.keys[1].w, 30);
+    CHECK(f.switches.size() == 1);
+    CHECK_EQ(f.switches[0].x, 100);
+    CHECK_EQ(f.switches[0].y, 160);
+    CHECK_EQ(f.switches[0].h, 30);
     CHECK_EQ(heightForWidth(kLayout, 1000), 500);
+}
+
+// A switch is found by its rectangle and is no key of the hit map.
+TEST(faceplate_switch_at) {
+    CHECK_EQ(switchAt(kLayout, 210, 170), 0);
+    CHECK_EQ(switchAt(kLayout, 199, 170), -1);
+    CHECK_EQ(switchAt(kLayout, 240, 170), -1);   // the right edge is outside
+    CHECK_EQ(switchAt(kLayout, 130, 135), -1);   // a key
+    CHECK(!keyAt(hitMap(kLayout, 0), 1.0, 210, 170));
+    const FaceplateLayout none{400.0, 200.0, KeyRect{"lcd", 20, 10, 360, 90}, kKeys, 3, nullptr, 0};
+    CHECK_EQ(switchAt(none, 210, 170), -1);
+    CHECK(fitLayout(none, 400, 200).switches.empty());
 }
 
 TEST(faceplate_hit_map_finds_the_key) {
@@ -96,6 +114,14 @@ TEST(faceplate_hit_map_and_form) {
     CHECK(v.find("display") != nullptr);
     const sessions::Value* l = v.find("lcd");
     CHECK(l && l->find("background") && *l->find("background")->string() == "lcd-glass");
+    const sessions::Value* s = v.find("switches");
+    CHECK(s && s->elements() && s->elements()->size() == 1);
+    if (!s || !s->elements() || s->elements()->size() != 1) return;
+    const sessions::Value& power = s->elements()->front();
+    CHECK(power.find("name") && *power.find("name")->string() == "power");
+    CHECK(power.find("x") && *power.find("x")->real() == 200.0);
+    CHECK(power.find("artOn") && power.find("artOn")->boolean() && *power.find("artOn")->boolean());
+    CHECK(power.find("overlay") && *power.find("overlay")->string() == "x-power-off.png");
 }
 
 TEST(dot_matrix_indicators_lit) {

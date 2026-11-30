@@ -33,6 +33,11 @@ FittedLayout fitLayout(const FaceplateLayout& layout, int paneWidth, int paneHei
     out.keys.reserve(layout.keyCount);
     for (std::size_t i = 0; i < layout.keyCount; ++i) out.keys.push_back(toPane(layout.keys[i]));
     out.lcd = toPane(layout.lcdRect);
+    out.switches.reserve(layout.switchCount);
+    for (std::size_t i = 0; i < layout.switchCount; ++i) {
+        const FaceplateSwitch& s = layout.switches[i];
+        out.switches.push_back(toPane(KeyRect{s.name, s.x, s.y, s.w, s.h}));
+    }
     return out;
 }
 
@@ -50,6 +55,14 @@ int heldKeyIndex(const FaceplateLayout& layout, std::string_view name, double ar
             return static_cast<int>(i);
     }
     return keyIndex(layout, name);
+}
+
+int switchAt(const FaceplateLayout& layout, double artX, double artY) {
+    for (std::size_t i = 0; i < layout.switchCount; ++i) {
+        const FaceplateSwitch& s = layout.switches[i];
+        if (artX >= s.x && artX < s.x + s.w && artY >= s.y && artY < s.y + s.h) return static_cast<int>(i);
+    }
+    return -1;
 }
 
 int heightForWidth(const FaceplateLayout& layout, int width) {
@@ -77,6 +90,18 @@ sessions::Value faceplateValue(std::string_view model, const FaceplateLayout& la
     const Value map = toValue(hitMap(layout, distance));
     for (const auto& member : *map.members()) out.push_back(member);
     out.push_back({"lcd", toValue(lcd)});
+    Value::Array switches;
+    for (std::size_t i = 0; i < layout.switchCount; ++i) {
+        const FaceplateSwitch& s = layout.switches[i];
+        switches.push_back(Value(Value::Object{{"name", Value(std::string(s.name))},
+                                               {"x", Value(s.x)},
+                                               {"y", Value(s.y)},
+                                               {"w", Value(s.w)},
+                                               {"h", Value(s.h)},
+                                               {"artOn", Value(s.artOn)},
+                                               {"overlay", Value(std::string(s.overlay))}}));
+    }
+    out.push_back({"switches", Value(std::move(switches))});
     return Value(std::move(out));
 }
 

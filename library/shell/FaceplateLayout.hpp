@@ -7,13 +7,13 @@
 #include <string_view>
 #include <vector>
 
-// A faceplate drawn from a picture: the art's size, the LCD's rectangle and
-// a rectangle per key, all in the art's own pixels (a product's key table,
-// kept as raw pixels so that it reads as a transcription of the art; a
-// generator writes it, tools/faceplate/keys.py). Where the art, the keys and
-// the LCD land in a pane of a given size: the art letterbox-fitted (aspect
-// kept, centred), each rectangle scaled into pane pixels, truncated to
-// whole pixels.
+// A faceplate drawn from a picture: the art's size, the LCD's rectangle, a
+// rectangle per key and per switch, all in the art's own pixels (a product's
+// key table, kept as raw pixels so that it reads as a transcription of the
+// art; a generator writes it, tools/faceplate/keys.py). Where the art, the
+// keys, the switches and the LCD land in a pane of a given size: the art
+// letterbox-fitted (aspect kept, centred), each rectangle scaled into pane
+// pixels, truncated to whole pixels.
 
 namespace calcu::shell {
 
@@ -27,12 +27,26 @@ struct KeyRect {
     double x, y, w, h;  // art pixels
 };
 
+// A switch of the machine on the faceplate: one of the machine's own
+// controls (`set-control` without a peripheral), not a key. The art shows it
+// in one position; while it is in the other, the overlay is drawn on its
+// rectangle: a picture of exactly that rectangle, a file next to the art. A
+// press on the rectangle sets it to the other position.
+struct FaceplateSwitch {
+    const char* name;     // the control's ID
+    double x, y, w, h;    // art pixels
+    bool artOn;           // the position the art shows is on
+    const char* overlay;  // the picture of the other position: its file name
+};
+
 struct FaceplateLayout {
     double imageWidth;
     double imageHeight;
     KeyRect lcdRect;
     const KeyRect* keys;
     std::size_t keyCount;
+    const FaceplateSwitch* switches;   // none: nullptr, 0
+    std::size_t switchCount;
 };
 
 struct PaneRect {
@@ -41,9 +55,10 @@ struct PaneRect {
 };
 
 struct FittedLayout {
-    PaneRect art;                // the letterboxed art
-    std::vector<PaneRect> keys;  // parallel to FaceplateLayout::keys
+    PaneRect art;                    // the letterboxed art
+    std::vector<PaneRect> keys;      // parallel to FaceplateLayout::keys
     PaneRect lcd;
+    std::vector<PaneRect> switches;  // parallel to FaceplateLayout::switches
 };
 
 // Empty (art invalid, no keys) for a zero-sized pane.
@@ -58,17 +73,21 @@ int keyIndex(const FaceplateLayout&, std::string_view name);
 // are one machine key); the press tells which one was touched.
 int heldKeyIndex(const FaceplateLayout&, std::string_view name, double artX, double artY);
 
+// Index of the switch whose rectangle holds (artX, artY), or -1.
+int switchAt(const FaceplateLayout&, double artX, double artY);
+
 // heightForWidth for a pane that keeps the art's aspect ratio.
 int heightForWidth(const FaceplateLayout&, int width);
 
 // The shell's hit map of the faceplate in art pixels (the scale is the art's
 // shown width over its width); the display area is the LCD; `distance` in
-// logical pixels.
+// logical pixels. The switches are not in it: a press on one is the
+// faceplate's own (switchAt).
 HitMap hitMap(const FaceplateLayout&, double distance);
 
 // The Web's form of a model's faceplate: {model, width, height (the art's
 // size), the hit map's form (distance, display, keys; ValueForms), lcd: the
-// dot-matrix layout's form}.
+// dot-matrix layout's form, switches: [{name, x, y, w, h, artOn, overlay}]}.
 sessions::Value faceplateValue(std::string_view model, const FaceplateLayout&, double distance,
                                const DotMatrixLayout& lcd);
 

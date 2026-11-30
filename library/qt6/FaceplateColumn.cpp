@@ -5,6 +5,8 @@
 #include "qt6/PanelArea.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
+#include "control/ControlState.hpp"
+#include "peripherals/PeripheralsPart.hpp"
 #include "typing/TypingTopics.hpp"
 
 #include <QVBoxLayout>
@@ -24,6 +26,11 @@ void layOutFaceplateColumn(QWidget& central, FaceplateView& faceplate, Shell& sh
     layout->addLayout(shell.centredBarRow(), 0);
     QObject::connect(&faceplate, &FaceplateView::artChanged, &central,
                      [&shell, &faceplate, &central] { fitBarToFaceplate(shell, faceplate, central); });
+    // A switch on the faceplate is one of the machine's own controls.
+    QObject::connect(&faceplate, &FaceplateView::switchSet, &central, [&shell](const QString& name, bool on) {
+        shell.host().send(peripherals::kSetControlCommand,
+                          sessions::Value::object({{"control", name.toStdString()}, {"on", on}}));
+    });
     PanelArea* panels = shell.panelArea();
     panels->setParent(&central);
     layout->addWidget(panels, 1);
@@ -65,6 +72,11 @@ bool showFaceplateTopic(const QString& topic, const SessionHost& host, Faceplate
             for (const auto& k : h->live) keys.push_back(k.value);
         faceplate.setHeldKeys(std::move(keys));
         return true;
+    }
+    if (topic == QLatin1String("control-state")) {   // the window reads it too
+        if (const auto* cs = host.state<control::ControlState>(control::kControlStateTopic))
+            for (const auto& c : cs->machineControls)
+                if (c.form == machine::ControlForm::Switch) faceplate.setSwitch(c.id.value, c.on);
     }
     return false;
 }

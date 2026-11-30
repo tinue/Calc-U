@@ -1,6 +1,6 @@
-# error: line 6: Unknown step switch.
+# error: line 6: switch: the test-seg has no switch trace.
 format-version: 2
 model: test-seg
 printer: test-printer
 keys:
-  - switch: test-printer trace on
+  - switch: trace on

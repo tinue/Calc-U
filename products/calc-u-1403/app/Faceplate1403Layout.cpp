@@ -9,6 +9,7 @@ namespace c1403::faceplate {
 namespace {
 
 using calcu::shell::FaceplateLayout;
+using calcu::shell::FaceplateSwitch;
 using calcu::shell::KeyRect;
 
 constexpr KeyRect kKeys[] = {
@@ -91,6 +92,10 @@ constexpr KeyRect kKeys[] = {
     {"eq", 2341, 940, 140, 105},
 };
 
+constexpr FaceplateSwitch kSwitches[] = {
+    {"power", 113, 246, 88, 96, true, "pc1403h-power-off.png"},
+};
+
 constexpr Indicator kIndicators[] = {
     {"BUSY", "BUSY", 497.685, 212, 62.56, 20},
     {"DEF", "DEF", 566.11, 212, 48.875, 20},
@@ -130,6 +135,8 @@ constexpr FaceplateLayout kLayout{
     {"lcd", 488, 195, 878, 187},
     kKeys,
     std::size(kKeys),
+    kSwitches,
+    std::size(kSwitches),
 };
 
 constexpr Lcd kLcd{
@@ -142,12 +149,9 @@ constexpr Lcd kLcd{
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
 };
 
-constexpr KeyRect kPowerSwitch{"power", 113, 246, 88, 96};
-
 } // namespace
 
 const FaceplateLayout& pc1403hLayout() { return kLayout; }
 const Lcd& pc1403hLcd() { return kLcd; }
-const KeyRect& pc1403hPowerSwitch() { return kPowerSwitch; }
 
 } // namespace c1403::faceplate
