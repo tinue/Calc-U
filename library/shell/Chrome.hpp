@@ -8,8 +8,9 @@
 #include <vector>
 
 // The look and the layout values of a product's GUIs, written once in the
-// product's app/ (Calc-U-59's TIChrome, Calc-U-1600's SharpChrome) and read
-// by every GUI: the Qt6 stylesheets, the Swift views through the bridge,
+// product's app/ (Calc-U-59's TIChrome, Calc-U-1600's SharpChrome,
+// Calc-U-1403's Chrome1403) and read by every GUI: the Qt6 stylesheets,
+// the Swift views through the bridge,
 // the Web page as CSS custom properties on `.calcu-client` (the product's
 // shell-product answer carries toValue()). Panels side by side line up: every
 // panel header has `panelHeaderHeight`, every panel button bar
@@ -63,7 +64,8 @@ struct ChromeColours {
 };
 
 // The colours of `more` the component sets draw the shell with (the Web's
-// menus, dialogs, notices and banner; the paper of every paper panel):
+// menus, dialogs, notices and banner, the control bar's pickers and
+// buttons of a pictured faceplate's page; the paper of every paper panel):
 // every product's chrome has them, its tests check them (checkChrome with
 // shellColourNames()).
 namespace colour {
@@ -81,6 +83,8 @@ inline constexpr std::string_view kBannerText = "banner-text";
 inline constexpr std::string_view kBannerBorder = "banner-border";   // its edge towards the client
 inline constexpr std::string_view kPaper = "paper";                  // a printer's paper
 inline constexpr std::string_view kPaperText = "paper-text";         // its text view
+inline constexpr std::string_view kControl = "control";              // a picker, a button on the control bar
+inline constexpr std::string_view kControlHover = "control-hover";   // a button under the pointer
 } // namespace colour
 std::vector<std::string_view> shellColourNames();
 

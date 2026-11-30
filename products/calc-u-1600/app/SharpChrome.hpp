@@ -13,9 +13,7 @@ namespace cu1600 {
 
 // The product's own colours (Chrome's `more`), by name.
 namespace chrome {
-inline constexpr std::string_view kControl = "control";                  // a button, a picker
-inline constexpr std::string_view kControlHover = "control-hover";
-inline constexpr std::string_view kControlPressed = "control-pressed";
+inline constexpr std::string_view kControlPressed = "control-pressed";   // a pressed button, a plugged place
 inline constexpr std::string_view kSeparator = "separator";
 inline constexpr std::string_view kAccent = "accent";                    // a checked toggle
 inline constexpr std::string_view kAccentText = "accent-text";
