@@ -4,7 +4,8 @@ How this repository is set up for Claude Code cloud sessions
 (claude.ai/code, the Claude app's Code tab, `claude --cloud`). A cloud
 session runs on a fresh Ubuntu 24.04 x86_64 VM that clones the repository
 from GitHub. It needs the same things as the `core-tests` jobs of
-`.github/workflows/calc-u-59.yml` and `.github/workflows/calc-u-1600.yml`.
+`.github/workflows/calc-u-59.yml`, `.github/workflows/calc-u-1600.yml` and
+`.github/workflows/calc-u-1403.yml`.
 
 ## Two parts
 

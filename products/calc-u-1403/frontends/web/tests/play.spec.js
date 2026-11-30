@@ -16,6 +16,7 @@ test('cold boot, ENTER, a typed line', async ({ page }) => {
   // ENTER on the faceplate answers it: the calculator's 0.
   await h.click(page, 'enter');
   await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.takesKeys(page);
   // BASIC mode (RUN), then a line typed on the host keyboard.
   await h.click(page, 'basic');
   await h.waitForScreen(page, />/);
@@ -62,6 +63,7 @@ test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
   await h.click(page, 'enter');
   await h.waitForScreen(page, /0\./);
   await expect.poll(() => h.indicators(page)).toEqual(expect.arrayContaining(['CAL', 'DE', 'G']));
+  await h.takesKeys(page);
   // SHIFT lights its indicator; with ·, DRG turns the angle mode to RAD.
   await h.click(page, 'shift');
   await expect.poll(() => h.indicators(page)).toContain('SHIFT');
@@ -79,6 +81,7 @@ test('Load BASIC Program… through More loads', async ({ page }) => {
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);
   await h.click(page, 'enter');
   await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.takesKeys(page);
   await h.click(page, 'basic');   // RUN
   await expect.poll(() => h.indicators(page)).toContain('RUN');
   await page.locator(h.c('bar-more')).click();

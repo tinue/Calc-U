@@ -79,7 +79,7 @@ jobs:
         run: ctest --test-dir ../../build/tests --output-on-failure
 
   library:
-    # The library alone, shared with calc-u-59.yml.
+    # The library alone, shared with calc-u-59.yml and calc-u-1403.yml.
     uses: ./.github/workflows/library.yml
 
   # Core + Shared built for WebAssembly with Emscripten, and a node smoke
@@ -157,7 +157,7 @@ jobs:
       # The library's Web frontend shell: its test product,
       # built in the same build/web with this workflow's Emscripten, and its
       # Playwright tests in Chromium and WebKit, the container's browsers.
-      # Here only, not in calc-u-59.yml too: once per pipeline, as in
+      # Here only, not in calc-u-59.yml or calc-u-1403.yml too: once per pipeline, as in
       # ci/linux/jobs.sh (web-1600).
       - name: Test the library's Web frontend shell
         working-directory: library/web
@@ -207,7 +207,7 @@ jobs:
 
   desktop:
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
-    # calc-u-59.yml. The buzzer needs Qt Multimedia.
+    # calc-u-59.yml and calc-u-1403.yml. The buzzer needs Qt Multimedia.
     uses: ./.github/workflows/qt-desktop.yml
     with:
       product: calc-u-1600

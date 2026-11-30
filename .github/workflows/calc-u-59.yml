@@ -49,7 +49,7 @@ jobs:
         run: ctest --test-dir ../../build/tests --output-on-failure
 
   library:
-    # The library alone, shared with calc-u-1600.yml.
+    # The library alone, shared with calc-u-1600.yml and calc-u-1403.yml.
     uses: ./.github/workflows/library.yml
 
   web:
@@ -118,7 +118,7 @@ jobs:
 
   desktop:
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
-    # calc-u-1600.yml.
+    # calc-u-1600.yml and calc-u-1403.yml.
     uses: ./.github/workflows/qt-desktop.yml
     with:
       product: calc-u-59

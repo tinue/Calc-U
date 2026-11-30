@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # Builds a product's Qt6 app (Release, Ninja) from the root CMake project
-# into build/app-<n>, the other product off (configured the
-# first time only), and starts it: on macOS the .app through `open`, else
-# the binary. The local development build; the release packages come
-# from CI (docs/Building.md).
+# into build/app-<n>, only that product on (configured the first time
+# only), and starts it: on macOS the .app through `open`, else the binary.
+# The local development build; the release packages come from CI
+# (docs/Building.md).
 #
 #   tools/run_qt.sh 59 [args]      # build and start; args go to the app (a preset)
 #   tools/run_qt.sh 1600 --build   # build only
-#   tools/run_qt.sh 1600 --app-dir # print the directory holding the built app
+#   tools/run_qt.sh 1403 --app-dir # print the directory holding the built app
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:-}" in
-  59|calc-u-59) N=59 OTHER=1600 ;;
-  1600|calc-u-1600) N=1600 OTHER=59 ;;
-  *) echo "usage: tools/run_qt.sh 59|1600 [--build | --app-dir | <app args>...]" >&2; exit 2 ;;
+  59|calc-u-59) N=59 ;;
+  1600|calc-u-1600) N=1600 ;;
+  1403|calc-u-1403) N=1403 ;;
+  *) echo "usage: tools/run_qt.sh 59|1600|1403 [--build | --app-dir | <app args>...]" >&2; exit 2 ;;
 esac
+PRODUCTS=()
+for p in 59 1600 1403; do
+  if [[ $p == "$N" ]]; then PRODUCTS+=("-DCALCU_PRODUCT_$p=ON"); else PRODUCTS+=("-DCALCU_PRODUCT_$p=OFF"); fi
+done
 shift
 TREE="$ROOT/build/app-$N"
 APP_DIR="$TREE/products/calc-u-$N/frontends/qt6"
@@ -23,7 +28,7 @@ APP="Calc-U-$N"
 
 if [[ "${1:-}" == "--app-dir" ]]; then echo "$APP_DIR"; exit 0; fi
 if [[ ! -f "$TREE/build.ninja" ]]; then
-  cmake -S "$ROOT" -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCALCU_PRODUCT_$OTHER=OFF"
+  cmake -S "$ROOT" -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PRODUCTS[@]}"
 fi
 cmake --build "$TREE"
 if [[ "${1:-}" == "--build" ]]; then exit 0; fi

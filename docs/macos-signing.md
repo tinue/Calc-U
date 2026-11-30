@@ -1,6 +1,6 @@
 # macOS signing and notarization
 
-Both products ship their Qt6 app for the Mac, signed with the same Apple
+Every product ships its Qt6 app for the Mac, signed with the same Apple
 Developer ID (team `7Q3QN9AV9J`): the **Developer ID Application**
 certificate and the hardened runtime, notarized and stapled, in a `.dmg`.
 Both are signed in CI, by the `mac-aarch64` job of
@@ -12,6 +12,7 @@ repository secrets below:
 |---|---|---|---|
 | Calc-U-59 | `products/calc-u-59/frontends/qt6/` | [`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml) | `ch.erzberger.CalcU59Qt` |
 | Calc-U-1600 | `products/calc-u-1600/frontends/qt6/` | [`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml) | `ch.erzberger.CalcU1600Qt` |
+| Calc-U-1403 | `products/calc-u-1403/frontends/qt6/` | [`.github/workflows/calc-u-1403.yml`](../.github/workflows/calc-u-1403.yml) | `ch.erzberger.CalcU1403Qt` |
 
 The bundle identifiers are `ch.erzberger.<CMake target>`, set by the library's `calcu_qt6_app` (`library/qt6/CMakeLists.txt`).
 Calc-U-59's iOS app (`products/calc-u-59/frontends/swift/`) goes to the App

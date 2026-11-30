@@ -3,16 +3,16 @@
 #   Playwright  every product Web frontend's package-lock.json and the
 #               library's (@playwright/test,
 #               playwright, playwright-core), the Playwright container of
-#               both product workflows' `web` jobs and the local CI's web
+#               every product workflow's `web` job and the local CI's web
 #               image; the container's browsers belong to one Playwright
 #               release, with another version locked the tests would look
 #               for browsers the container does not have.
-#   Emscripten  setup-emsdk of both `web` jobs, the local CI's
+#   Emscripten  setup-emsdk of every `web` job, the local CI's
 #               EMSDK_VERSION, and the release libsharpdx-wasm.a was built
 #               with (its README and docs/Building.md): Rust's std for
 #               wasm32-unknown-emscripten uses native wasm exceptions, so
 #               the linking Emscripten matches the building one.
-#   Node        the major version of setup-node in both `web` jobs and of
+#   Node        the major version of setup-node in every `web` job and of
 #               the local CI's NODE_VERSION.
 # Reads files only (no network). CTest LibraryToolchainVersions (Frequent;
 # not on Windows).
@@ -22,7 +22,8 @@ set -euo pipefail
 
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
-WORKFLOWS=(.github/workflows/calc-u-59.yml .github/workflows/calc-u-1600.yml)
+WORKFLOWS=(.github/workflows/calc-u-59.yml .github/workflows/calc-u-1600.yml
+           .github/workflows/calc-u-1403.yml)
 CONTAINERFILE=ci/linux/Containerfile
 status=0
 
