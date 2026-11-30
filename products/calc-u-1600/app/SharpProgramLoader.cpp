@@ -1,6 +1,5 @@
 #include "app/SharpProgramLoader.hpp"
 
-#include <cctype>
 #include <memory>
 
 #include "Loaders.hpp"
@@ -38,8 +37,25 @@ const char* kindName(programfile::Kind k) {
 // A file of a WAV goes to the code loader when it is code, to the BASIC
 // loader otherwise (which says why it is none).
 std::string_view tapeProgram(programfile::Kind k) {
-    const bool code = k == programfile::Kind::CodeLH5801 || k == programfile::Kind::CodeZ80;
-    return calcu::opening::programKindName(code ? ProgramKind::MachineCode : ProgramKind::Basic);
+    return calcu::opening::programKindName(programfile::isCode(k) ? ProgramKind::MachineCode : ProgramKind::Basic);
+}
+
+ProgramKind kindOfFile(const programfile::ProgramFile& f, std::string_view name) {
+    using programfile::Kind;
+    if (programfile::isBasic(f.kind)) return ProgramKind::Basic;
+    if (programfile::isCode(f.kind)) return ProgramKind::MachineCode;
+    switch (f.kind) {
+        // The classifier's guess alone also takes JPEGs, PDFs and fonts for
+        // code, hence the name; `.rom` is none.
+        case Kind::Headerless:
+            return f.looksLikeCode && calcu::opening::endsWith(calcu::opening::lowerAscii(name), ".bin")
+                       ? ProgramKind::MachineCode
+                       : ProgramKind::None;
+        // A cassette WAV without a file that can be read goes to the BASIC
+        // loader, which says why; other files go nowhere.
+        case Kind::Other: return f.fromTape ? ProgramKind::Basic : ProgramKind::None;
+        default: return ProgramKind::None;
+    }
 }
 
 sharp::loaders::CodeRequest requestOf(const CodeChoice& c) {
@@ -54,32 +70,14 @@ sharp::loaders::CodeRequest requestOf(const CodeChoice& c) {
 } // namespace
 
 ProgramKind SharpProgramLoader::kindOf(const ProgramBytes& bytes, std::string_view name) const {
-    using programfile::Kind;
-    const programfile::ProgramFile f = programfile::classify(bytes);
-    switch (f.kind) {
-        case Kind::BasicListing:
-        case Kind::BasicPC1500:
-        case Kind::BasicPC1600: return ProgramKind::Basic;
-        case Kind::CodeLH5801:
-        case Kind::CodeZ80: return ProgramKind::MachineCode;
-        // The classifier's guess alone also takes JPEGs, PDFs and fonts for
-        // code, hence the name; `.rom` is none.
-        case Kind::Headerless:
-            return f.looksLikeCode && calcu::opening::endsWith(calcu::opening::lowerAscii(name), ".bin")
-                       ? ProgramKind::MachineCode
-                       : ProgramKind::None;
-        case Kind::Empty: return ProgramKind::None;
-        // A cassette WAV without a file that can be read goes to the BASIC
-        // loader, which says why; other files go nowhere.
-        case Kind::Other: return f.fromTape ? ProgramKind::Basic : ProgramKind::None;
-    }
-    return ProgramKind::None;
+    return kindOfFile(programfile::classify(bytes), name);
 }
 
 calcu::opening::ProgramKindReply SharpProgramLoader::describe(const ProgramBytes& bytes, std::string_view name) const {
-    const sharp::loaders::FileKind k = sharp::loaders::fileKind(bytes);
+    const programfile::ProgramFile pf = programfile::classify(bytes);
+    const sharp::loaders::FileKind k = sharp::loaders::fileKind(bytes, pf);
     calcu::opening::ProgramKindReply r;
-    r.program = std::string(calcu::opening::programKindName(kindOf(bytes, name)));
+    r.program = std::string(calcu::opening::programKindName(kindOfFile(pf, name)));
     r.kind = kindName(k.kind);
     r.words = k.words;
     if (k.looksLike) r.looksLike = *k.looksLike == machinecode::Cpu::Z80 ? "z80" : "lh5803";
@@ -109,18 +107,12 @@ std::variant<ProgramBytes, std::string> SharpProgramLoader::image(const ProgramB
 
 ProgramClass SharpProgramLoader::classify(const ProgramBytes& bytes) const {
     using programfile::Kind;
-    const sharp::loaders::FileKind k = sharp::loaders::fileKind(bytes);
-    switch (k.kind) {
-        case Kind::BasicListing: return {ProgramForm::Listing, {}};
-        case Kind::BasicPC1500:
-        case Kind::BasicPC1600: return {ProgramForm::Tokenized, {}};
-        case Kind::CodeLH5801:
-        case Kind::CodeZ80:
-        case Kind::Headerless: return {ProgramForm::Code, {}};
-        case Kind::Empty: return {ProgramForm::Empty, {}};
-        case Kind::Other: break;
-    }
-    return {ProgramForm::Other, k.words};
+    const programfile::ProgramFile f = programfile::classify(bytes);
+    if (f.kind == Kind::BasicListing) return {ProgramForm::Listing, {}};
+    if (programfile::isBasic(f.kind)) return {ProgramForm::Tokenized, {}};
+    if (programfile::isCode(f.kind) || f.kind == Kind::Headerless) return {ProgramForm::Code, {}};
+    if (f.kind == Kind::Empty) return {ProgramForm::Empty, {}};
+    return {ProgramForm::Other, programfile::describe(f.token)};
 }
 
 std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const ProgramBytes& image,
@@ -133,12 +125,7 @@ std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const Prog
 
 std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value& a) const {
     CodeChoice c;
-    const std::string text = calcu::sessions::textArg(a, "address");
-    if (text.find_first_not_of(" \t") != std::string::npos) {
-        std::uint32_t addr = 0;
-        if (!machinecode::parseHexAddress(text, &addr)) return std::string("Not a hex address (&0000-&FFFF).");
-        c.address = addr;
-    }
+    if (std::string refusal = calcu::opening::addressArg(a, c); !refusal.empty()) return refusal;
     if (a.find("length")) {
         const std::int64_t n = calcu::sessions::truncatedIntegerArg(a, "length", -1);
         if (n < 0) return std::string("The length is no number.");
@@ -146,8 +133,7 @@ std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value
     }
     const std::string cpu = calcu::sessions::textArg(a, "cpu");
     if (!cpu.empty()) {
-        std::string lower;
-        for (char ch : cpu) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        const std::string lower = calcu::opening::lowerAscii(cpu);
         if (lower != "lh5803" && lower != "z80") return "There is no processor \"" + cpu + "\" (lh5803, z80).";
         c.processor = lower;
     }

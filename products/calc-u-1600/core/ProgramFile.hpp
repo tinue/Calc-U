@@ -90,6 +90,10 @@ enum class Wanted { Basic, Code };
 std::string refusal(const ProgramFile& f, Wanted wanted);
 
 /// "CE-158" or "PC-1600" for a headered kind.
+/// Tokenized or listed BASIC, and machine code with a header.
+inline bool isBasic(Kind k) { return k == Kind::BasicListing || k == Kind::BasicPC1500 || k == Kind::BasicPC1600; }
+inline bool isCode(Kind k) { return k == Kind::CodeLH5801 || k == Kind::CodeZ80; }
+
 inline const char* headerName(Kind kind) {
     return kind == Kind::BasicPC1600 || kind == Kind::CodeZ80 ? "PC-1600" : "CE-158";
 }

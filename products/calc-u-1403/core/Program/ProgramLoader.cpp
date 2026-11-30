@@ -11,12 +11,6 @@ std::uint16_t peek16(const ProgramMemory& m, std::uint16_t a) {
     return static_cast<std::uint16_t>(m.peek(a) | (m.peek(static_cast<std::uint16_t>(a + 1)) << 8));
 }
 
-std::string hex(std::uint32_t a) {
-    char b[8];
-    std::snprintf(b, sizeof b, "&%04X", static_cast<unsigned>(a));
-    return b;
-}
-
 Loaded refused(std::string why) {
     Loaded l;
     l.refusal = std::move(why);
@@ -28,6 +22,12 @@ bool inRam(const ProgramMemory& m, std::uint32_t first, std::size_t size) {
 }
 
 }  // namespace
+
+std::string hex(std::uint32_t a) {
+    char b[8];
+    std::snprintf(b, sizeof b, "&%04X", static_cast<unsigned>(a));
+    return b;
+}
 
 Loaded loadBasic(ProgramMemory& m, const std::vector<std::uint8_t>& lines, const std::optional<std::string>& password) {
     const std::uint16_t start = peek16(m, kBasicStart);
@@ -86,14 +86,19 @@ Loaded loadCode(ProgramMemory& m, std::uint16_t address, const std::vector<std::
     return l;
 }
 
+std::optional<std::uint16_t> codeAddress(const ProgramFile& f, std::optional<std::uint16_t> chosen) {
+    if (chosen) return chosen;
+    if (f.kind == Kind::TapeCode) return f.startAddress;
+    return std::nullopt;
+}
+
 Loaded loadFile(ProgramMemory& m, const std::vector<std::uint8_t>& bytes, Wanted wanted,
                 std::optional<std::uint16_t> address) {
     const ProgramFile f = read(bytes, wanted);
     if (!f.refusal.empty()) return refused(f.refusal);
     if (wanted == Wanted::Basic)
         return loadBasic(m, f.payload, f.hasPassword ? std::optional<std::string>(f.password) : std::nullopt);
-    if (address) return loadCode(m, *address, f.payload);
-    if (f.kind == Kind::TapeCode) return loadCode(m, f.startAddress, f.payload);
+    if (const std::optional<std::uint16_t> at = codeAddress(f, address)) return loadCode(m, *at, f.payload);
     return refused("Machine code without a header needs the address it goes to.");
 }
 

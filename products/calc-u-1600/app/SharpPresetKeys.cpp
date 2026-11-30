@@ -29,8 +29,6 @@ using calcu::presets::ReadContext;
 constexpr const char* kHostDriveKey = "host-drive";
 constexpr const char* kBusRomKey = "bus-rom";
 
-int lineOf(const YamlNode& n, int fallback) { return n.line ? n.line : fallback; }
-
 std::string text(const YamlNode& n) { return calcu::formats::scalarText(n); }
 
 std::string fileNameOf(const std::string& path) {
@@ -78,7 +76,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
         ok = false;
     };
     for (const YamlNode& item : n.seq) {
-        const int at = lineOf(item, line);
+        const int at = item.lineOr(line);
         if (!item.isMap() || !item.find("file")) {
             fail(at, "each ROM needs file:.");
             continue;
@@ -86,7 +84,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
         bool itemOk = true;
         for (const auto& [k, v] : item.map)
             if (k != "file" && k != "bank" && k != "address" && k != "me" && k != "pv" && k != "pu") {
-                fail(lineOf(v, at), "a ROM has no key " + k + "; its keys are file, bank, address, me, pv and pu.");
+                fail(v.lineOr(at), "a ROM has no key " + k + "; its keys are file, bank, address, me, pv and pu.");
                 itemOk = false;
             }
         if (!itemOk) continue;
@@ -94,7 +92,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
             const YamlNode* v = item.find(key);
             const auto x = v && v->isScalar() ? calcu::formats::parseNumber(text(*v)) : std::nullopt;
             if (!x || *x < lo || *x > hi) {
-                fail(v ? lineOf(*v, at) : at, std::string(key) + ": is " + expected + ".");
+                fail(v ? v->lineOr(at) : at, std::string(key) + ": is " + expected + ".");
                 return std::nullopt;
             }
             return x;
@@ -108,7 +106,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
         std::size_t room = 0;
         if (hasBank) {
             if (!pc1600) {
-                fail(lineOf(*item.find("bank"), at), "the " + ctx.model().model.value + " takes address:, not bank: (a bank is the PC-1600's).");
+                fail(item.find("bank")->lineOr(at), "the " + ctx.model().model.value + " takes address:, not bank: (a bank is the PC-1600's).");
                 continue;
             }
             if (item.find("me") || item.find("pv") || item.find("pu")) {
@@ -140,13 +138,13 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
         }
         const YamlNode& file = *item.find("file");
         const std::string path = text(file);
-        auto bytes = ctx.readFile(path, lineOf(file, at));
+        auto bytes = ctx.readFile(path, file.lineOr(at));
         if (!bytes) {
             ok = false;
             continue;
         }
         if (bytes->empty() || bytes->size() > room) {
-            fail(lineOf(file, at), path + " has " + std::to_string(bytes->size()) + " bytes; " +
+            fail(file.lineOr(at), path + " has " + std::to_string(bytes->size()) + " bytes; " +
                                        (hasBank ? "a bank" : "the room from its address to &FFFF") + " holds 1 to " +
                                        std::to_string(room) + ".");
             continue;

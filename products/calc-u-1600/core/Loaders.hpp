@@ -51,6 +51,8 @@ struct FileKind {
     std::vector<programfile::Kind> tapeKinds;   // the kind of each of them (each loaded by its own loader)
 };
 FileKind fileKind(const std::vector<std::uint8_t>& bytes);
+// The same, of a file already classified (`pf` = programfile::classify(bytes)).
+FileKind fileKind(const std::vector<std::uint8_t>& bytes, const programfile::ProgramFile& pf);
 
 // The image of file `n` (from 1) of a cassette WAV; n = 0, or a
 // file that is no WAV: the first file, or the bytes themselves. nullopt,

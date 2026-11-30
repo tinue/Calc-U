@@ -605,20 +605,6 @@ TEST(work_area_warning_loaded) {
     CHECK(machinecode::pc1600WorkAreaWarning(0xEF00, 0x10, Cpu::Z80).empty());
 }
 
-// ── parseHexAddress ──────────────────────────────────────────────────────
-
-TEST(test_parse_hex_address) {
-    uint32_t v = 0;
-    CHECK(machinecode::parseHexAddress("C0C5", &v) && v == 0xC0C5);
-    CHECK(machinecode::parseHexAddress(" &c0c5 ", &v) && v == 0xC0C5);
-    CHECK(machinecode::parseHexAddress("$40C5", &v) && v == 0x40C5);
-    CHECK(machinecode::parseHexAddress("0x7C01", &v) && v == 0x7C01);
-    CHECK(!machinecode::parseHexAddress("", &v));
-    CHECK(!machinecode::parseHexAddress("&", &v));
-    CHECK(!machinecode::parseHexAddress("12G4", &v));
-    CHECK(!machinecode::parseHexAddress("10000", &v));
-}
-
 TEST(test_pc1600_basic_areas) {
     {
         PC1600Machine m;

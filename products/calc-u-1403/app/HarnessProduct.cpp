@@ -11,6 +11,7 @@
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
+#include "opening/Classify.hpp"
 #include "parts/LibraryParts.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -61,10 +62,7 @@ Reply saveBasicCmd(CommandContext& c) {
     std::string text;
     for (const std::string& line : *lines) text += line + "\n";
     std::vector<std::uint8_t> bytes(text.begin(), text.end());
-    std::string lower = w[0];
-    for (char& ch : lower)
-        if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
-    if (lower.ends_with(".tap")) {
+    if (opening::lowerAscii(w[0]).ends_with(".tap")) {
         std::string name = files::toPath(w[0]).stem().string();
         if (name.size() > 7) name.resize(7);
         bytes = program::tapeImage(text, name, &why);

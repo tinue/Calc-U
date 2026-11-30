@@ -101,12 +101,14 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
         SdeTapeImage t{};
         if ((fi.problems & SDE_PROBLEM_FATAL) != 0 || sde_tape_image_info(bytes.data(), bytes.size(), &t) != SDE_OK) {
             f.refusal = "The tape image is damaged: " + lastError("a checksum or the length does not match") + ".";
+            f.damaged = true;
             return f;
         }
         std::uint8_t* out = nullptr;
         std::size_t len = 0;
         if (sde_payload(bytes.data(), bytes.size(), &out, &len) != SDE_OK) {
             f.refusal = "The tape image is damaged: " + lastError("its payload cannot be read") + ".";
+            f.damaged = true;
             return f;
         }
         f.payload = take(out, len);
@@ -118,6 +120,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
             auto lines = programLines(f.payload);
             if (!lines) {
                 f.refusal = "The tape image's program lines are damaged.";
+                f.damaged = true;
                 return f;
             }
             f.payload = std::move(*lines);

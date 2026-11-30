@@ -14,6 +14,9 @@
 //     draw; `open`: a dialog is open. Without the product's programSuffixes
 //     it does nothing. The senders are read when used.
 
+// The flow a program kind of the session (opening::programKindName) goes to.
+const calcuProgramFlow = (programKind) => (programKind === "machine-code-program" ? "code" : "basic");
+
 // The dialogs by kind; ask() shows one at a time and resolves with its answer.
 const CALCU_PROGRAM_DIALOGS = { choice: CalcuProgramChoiceDialog, address: CalcuCodeAddressDialog, loaded: CalcuCodeLoadedDialog };
 
@@ -53,16 +56,16 @@ function useProgramLoading(shell, product, senders) {
     return picked === null ? null : picked + 1;
   };
   // The flow of a kind on a file; `index`: the program of a container
-  // already chosen (from 1), else asked when it holds several.
+  // already chosen (from 1; 0: nothing to choose), else asked when it holds
+  // several.
   const openProgram = async (kind, name, bytes, index) => {
     const { sendChecked, send, notify } = latest.current;
     const title = kind === "basic" ? "Load BASIC Program" : "Load Machine Code";
-    if (!index) {
+    if (index == null) {
       const k = await shell.request("program-kind", { bytes });
       index = await pickContained(title, name, k.done && k.value ? k.value.tapeFiles : null);
       if (index === null) return;
     }
-    index = index || 0;
     if (kind === "basic") {
       await sendChecked("load-basic", { name, bytes, file: index });
       return;
@@ -102,12 +105,12 @@ function useProgramLoading(shell, product, senders) {
     if (flow.current) { calcuAppLog("info", `Open: a program flow runs; ${p.name} is dropped.`); return; }
     flow.current = true;
     (async () => {
-      let kind = p.kind === "machine-code-program" ? "code" : "basic";
+      let kind = calcuProgramFlow(p.kind);
       const k = await shell.request("program-kind", { bytes: p.bytes });
       const { tapeFiles, tapePrograms } = (k.done && k.value) || {};
       const index = await pickContained("Open", p.name, tapeFiles);
       if (index === null) return;
-      if (index && tapePrograms && tapePrograms[index - 1]) kind = tapePrograms[index - 1] === "machine-code-program" ? "code" : "basic";
+      if (index && tapePrograms && tapePrograms[index - 1]) kind = calcuProgramFlow(tapePrograms[index - 1]);
       await openProgram(kind, p.name, p.bytes, index);
     })().finally(() => { flow.current = false; });
   }, [shell, suffixes, programs, dialogs.open]);

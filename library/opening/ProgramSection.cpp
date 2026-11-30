@@ -2,6 +2,7 @@
 
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
+#include "machine/Names.hpp"
 #include "presets/Engine.hpp"
 #include "presets/Reader.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -26,23 +27,11 @@ using presets::ReadContext;
 using presets::RunContext;
 using sessions::Task;
 
-int lineOf(const YamlNode& n, int fallback) { return n.line ? n.line : fallback; }
-
 std::string text(const YamlNode& n) { return formats::scalarText(n); }
 
 std::string lastPartOf(const std::string& path) {
     const std::size_t slash = path.find_last_of("/\\:");
     return slash == std::string::npos ? path : path.substr(slash + 1);
-}
-
-// "a", "a and b", "a, b and c".
-std::string joined(const std::vector<std::string>& v) {
-    std::string out;
-    for (std::size_t i = 0; i < v.size(); ++i) {
-        if (i > 0) out += i + 1 == v.size() ? " and " : ", ";
-        out += v[i];
-    }
-    return out;
 }
 
 enum class ProgramWay { LoadBasic, Code };
@@ -102,7 +91,7 @@ bool twice(const YamlNode& block, ReadContext& ctx, int line) {
     bool found = false;
     for (const auto& [k, v] : block.map)
         if (!seen.insert(k).second) {
-            ctx.error(lineOf(v, line), "program: " + k + ": is given twice.");
+            ctx.error(v.lineOr(line), "program: " + k + ": is given twice.");
             found = true;
         }
     return found;
@@ -121,7 +110,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     bool ok = true;
     for (const auto& [k, v] : n.map)
         if (std::find(fields.begin(), fields.end(), k) == fields.end()) {
-            ctx.error(lineOf(v, at), "program: has no field " + k + "; its fields are " + joined(fields) + ".");
+            ctx.error(v.lineOr(at), "program: has no field " + k + "; its fields are " + machine::listText(fields) + ".");
             ok = false;
         }
     if (!ok) return nullptr;
@@ -137,7 +126,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (address) {
         const auto a = address->isScalar() ? formats::parseNumber(text(*address)) : std::nullopt;
         if (!a || *a < 0 || *a > 0xFFFF) {
-            ctx.error(lineOf(*address, at), "program: address: is a number from 0 to &FFFF.");
+            ctx.error(address->lineOr(at), "program: address: is a number from 0 to &FFFF.");
             return nullptr;
         }
         item->choice.address = static_cast<std::uint32_t>(*a);
@@ -145,7 +134,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (length) {
         const auto l = length->isScalar() ? formats::parseNumber(text(*length)) : std::nullopt;
         if (!l || *l < 0) {
-            ctx.error(lineOf(*length, at), "program: length: is a number of bytes.");
+            ctx.error(length->lineOr(at), "program: length: is a number of bytes.");
             return nullptr;
         }
         item->choice.length = static_cast<std::size_t>(*l);
@@ -155,14 +144,14 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (textNode) {
         // A listing in the preset loads as the same listing in a file
         // would, and is told now as a file is.
-        const int textLine = lineOf(*textNode, at);
+        const int textLine = textNode->lineOr(at);
         const std::string lines = textNode->isScalar() ? programLines(textNode->scalar) : std::string();
         if (lines.empty()) {
             ctx.error(textLine, "program: text: needs the lines of a BASIC program below it.");
             return nullptr;
         }
         if (address || length) {
-            ctx.error(lineOf(address ? *address : *length, at), onlyCode + "text: is BASIC.");
+            ctx.error((address ? *address : *length).lineOr(at), onlyCode + "text: is BASIC.");
             return nullptr;
         }
         ProgramBytes program(lines.begin(), lines.end());
@@ -176,7 +165,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         return item;
     }
     // file: is read and told now.
-    const int fileLine = lineOf(*file, at);
+    const int fileLine = file->lineOr(at);
     const std::string path = file->isScalar() ? text(*file) : std::string();
     if (path.empty()) {
         ctx.error(fileLine, "program: file: needs a path.");
@@ -206,7 +195,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
             return nullptr;
     }
     if (item->way != ProgramWay::Code && (address || length)) {
-        ctx.error(lineOf(address ? *address : *length, at), onlyCode + name + " is BASIC.");
+        ctx.error((address ? *address : *length).lineOr(at), onlyCode + name + " is BASIC.");
         return nullptr;
     }
     item->bytes = std::move(program);

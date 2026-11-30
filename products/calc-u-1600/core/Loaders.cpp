@@ -36,16 +36,17 @@ std::string refusal(const std::string& name, const std::string& reason) {
 
 // ---- What a file is ----
 
-FileKind fileKind(const std::vector<std::uint8_t>& bytes) {
+FileKind fileKind(const std::vector<std::uint8_t>& bytes) { return fileKind(bytes, programfile::classify(bytes)); }
+
+FileKind fileKind(const std::vector<std::uint8_t>& bytes, const programfile::ProgramFile& pf) {
     using programfile::Kind;
-    const programfile::ProgramFile pf = programfile::classify(bytes);
     FileKind k;
     k.kind = pf.kind;
     k.damaged = pf.damaged;
     if (pf.kind == Kind::Other) k.words = programfile::describe(pf.token);
     if (pf.kind == Kind::Headerless && pf.looksLikeCode)
         k.looksLike = pf.token == "raw-z80" ? machinecode::Cpu::Z80 : machinecode::Cpu::LH5803;
-    const bool code = pf.kind == Kind::CodeLH5801 || pf.kind == Kind::CodeZ80;
+    const bool code = programfile::isCode(pf.kind);
     if (code || pf.kind == Kind::BasicPC1500 || pf.kind == Kind::BasicPC1600) {
         Header h;
         h.name = pf.name;

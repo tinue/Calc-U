@@ -76,8 +76,6 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name) {
 const char* openFolderKind(OpenFolder folder) {
     switch (folder) {
         case OpenFolder::Samples: return "presets";
-        case OpenFolder::Basic: return cs::family::kBasicProgramsFolder;
-        case OpenFolder::Assembly: return cs::family::kMachineCodeFolder;
         case OpenFolder::HostDrive: return "host-drive";
     }
     return "presets";

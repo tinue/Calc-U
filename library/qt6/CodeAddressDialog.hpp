@@ -3,7 +3,6 @@
 
 #include "opening/ProgramLoader.hpp"
 #include "sessions/Messages.hpp"
-#include <functional>
 
 class QDialogButtonBox;
 class QLabel;
@@ -17,11 +16,12 @@ class QLineEdit;
 // `plan` is the first plan, without an address.
 namespace calcu::qt6 {
 
+class SessionHost;
+
 class CodeAddressDialog : public QDialog {
     Q_OBJECT
 public:
-    using Ask = std::function<sessions::ReplyMessage(const sessions::RequestName&, sessions::Value)>;
-    CodeAddressDialog(QWidget* parent, Ask ask, sessions::Value args, const opening::CodePlanReply& plan);
+    CodeAddressDialog(QWidget* parent, SessionHost& host, sessions::Value args, const opening::CodePlanReply& plan);
 
     // The address as the user typed it.
     QString address() const;
@@ -29,7 +29,7 @@ public:
 private:
     void refresh();
 
-    Ask ask_;
+    SessionHost& host_;
     sessions::Value args_;
     QLineEdit* addressField_ = nullptr;
     QLabel* hint_ = nullptr;

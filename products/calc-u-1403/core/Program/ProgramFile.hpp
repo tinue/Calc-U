@@ -37,6 +37,7 @@ struct ProgramFile {
     std::string token;   // sde_file_info's kind token, for messages
     // Why the file cannot be loaded as it is wanted; empty: it can.
     std::string refusal;
+    bool damaged = false;   // a tape image whose checksum, length or lines do not hold
     // Wanted::Basic: the program lines, without the FF start and end
     // markers ([line hi][line lo][length][body][0D]…). Wanted::Code: the code.
     std::vector<std::uint8_t> payload;

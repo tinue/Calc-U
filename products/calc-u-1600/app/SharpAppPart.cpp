@@ -127,7 +127,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.productName = "Calc-U-1600";
     s.presetExtensions = presetExtensions();
     s.programLoader = &m_programLoader;
-    s.openLimits = openLimits();
+    s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;

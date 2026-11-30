@@ -95,8 +95,6 @@ std::string registerText(const RegisterNibbles& n) {
 
 namespace {
 
-int lineOf(const YamlNode& n, int fallback) { return n.line ? n.line : fallback; }
-
 ItemResult noMemory() { return ItemResult{false, "The machine has no program memory.", {}}; }
 
 // ── partition: ──────────────────────────────────────────────────────────
@@ -155,7 +153,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx) {
     }
     for (const auto& [k, v] : n.map)
         if (k != "keycodes" && k != "file") {
-            ctx.error(lineOf(v, at), "program: has no key " + k + "; it takes keycodes: | or file:.");
+            ctx.error(v.lineOr(at), "program: has no key " + k + "; it takes keycodes: | or file:.");
             return nullptr;
         }
     const YamlNode* codes = n.find("keycodes");
@@ -168,7 +166,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx) {
     auto item = std::make_unique<ProgramItem>();
     if (codes) {
         if (!codes->isScalar()) {
-            ctx.error(lineOf(*codes, at), "program: keycodes: is a block (keycodes: |).");
+            ctx.error(codes->lineOr(at), "program: keycodes: is a block (keycodes: |).");
             return nullptr;
         }
         auto r = readKeycodes(codes->scalar, lastStep);
@@ -186,7 +184,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx) {
         item->what = "keycodes";
         return item;
     }
-    const int fileLine = lineOf(*file, at);
+    const int fileLine = file->lineOr(at);
     const std::string path = file->isScalar() ? calcu::formats::scalarText(*file) : std::string();
     if (path.empty()) {
         ctx.error(fileLine, "program: file: needs a path.");
@@ -237,7 +235,7 @@ std::unique_ptr<Item> readData(const YamlNode& n, ReadContext& ctx) {
     std::map<std::pair<bool, int>, int> seen;
     bool ok = true;
     for (const auto& [k, v] : n.map) {
-        const int line = lineOf(v, at);
+        const int line = v.lineOr(at);
         auto key = dataKey(k, ctx.model().model);
         if (auto* why = std::get_if<std::string>(&key)) {
             ctx.error(line, *why);

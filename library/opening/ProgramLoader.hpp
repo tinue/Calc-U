@@ -111,6 +111,13 @@ struct CodeLoaded {
 // "<name>: <reason>", or the reason alone without a name.
 std::string programRefusal(std::string_view name, const std::string& reason);
 
+// A typed hex address: E030, &E030, $E030, 0xE030 (blanks around it
+// ignored), at most &FFFF.
+std::optional<std::uint32_t> parseHexAddress(std::string_view text);
+
+// The argument `address` into `c` (blank: none); the refusal, else "".
+std::string addressArg(const sessions::Value& args, CodeChoice& c);
+
 class ProgramLoader {
 public:
     // What the product takes beyond loading a file: a length for machine

@@ -296,3 +296,18 @@ TEST(program_section_takes_only_what_the_loader_takes) {
     CHECK_EQ(error("program:\n  file: a.bas\n  address: 0x300\n"),
              std::string("line 5: program: address: goes with machine code; a.bas is BASIC."));
 }
+
+TEST(a_typed_hex_address) {
+    CHECK(parseHexAddress("C0C5") == 0xC0C5u);
+    CHECK(parseHexAddress(" &c0c5 ") == 0xC0C5u);
+    CHECK(parseHexAddress("$40C5") == 0x40C5u);
+    CHECK(parseHexAddress("0x7C01") == 0x7C01u);
+    CHECK(!parseHexAddress(""));
+    CHECK(!parseHexAddress("&"));
+    CHECK(!parseHexAddress("12G4"));
+    CHECK(!parseHexAddress("10000"));
+    CodeChoice c;
+    CHECK(addressArg(Value::object({{"address", Value(" ")}}), c).empty() && !c.address);
+    CHECK_EQ(addressArg(Value::object({{"address", Value("x")}}), c), std::string("Not a hex address (&0000-&FFFF)."));
+    CHECK(addressArg(Value::object({{"address", Value("&E030")}}), c).empty() && c.address == 0xE030u);
+}

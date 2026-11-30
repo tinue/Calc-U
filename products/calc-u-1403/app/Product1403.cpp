@@ -138,9 +138,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions();
     s.programLoader = &data.loader;
-    s.openLimits = {{calcu::opening::Way::Drop, kMaxOpenBytes},
-                    {calcu::opening::Way::OpenWith, kMaxOpenBytes},
-                    {calcu::opening::Way::Start, kMaxOpenBytes}};
+    s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     return s;
 }
 

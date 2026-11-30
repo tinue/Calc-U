@@ -38,6 +38,9 @@ struct Loaded {
     std::uint16_t start = 0, end = 0;   // BASIC: the markers; code: first and last byte
 };
 
+// `a` the way messages show an address: "&E030".
+std::string hex(std::uint32_t a);
+
 // The program lines (ProgramFile::payload of Wanted::Basic) into the BASIC
 // area; `password` from a tape image with one.
 Loaded loadBasic(ProgramMemory&, const std::vector<std::uint8_t>& lines, const std::optional<std::string>& password);
@@ -63,6 +66,9 @@ struct CodeAdvice {
     std::string callNote;
 };
 CodeAdvice codeAdvice(const ProgramMemory&, std::uint16_t start, std::uint16_t end);
+
+// Where code goes: the chosen address, else a CSAVE M image's own, else none.
+std::optional<std::uint16_t> codeAddress(const ProgramFile&, std::optional<std::uint16_t> chosen);
 
 // A file as `wanted`: BASIC of any kind ProgramFile reads; code from a
 // CSAVE M image at its start address, or headerless code at `address`
