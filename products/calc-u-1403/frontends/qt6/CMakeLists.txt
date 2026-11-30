@@ -54,9 +54,9 @@ calcu_qt6_bundle_files(CalcU1403Qt data ${BUNDLED_ROM_FILES})
 
 # The app's name, the examples of examples/bundle.yaml, the licences, the
 # macOS bundle and the install rules: the library's calcu_qt6_app
-# (library/qt6/CMakeLists.txt). The icon is a placeholder, a crop of the
-# PC-1403H faceplate; tools/gen_qt_icons.sh writes AppIcon.icon, Assets.car,
-# AppIcon.icns and the Linux and Windows icons from it.
+# (library/qt6/CMakeLists.txt). The icon is drawn by tools/gen_icon.py;
+# tools/gen_qt_icons.sh writes AppIcon.icon, Assets.car, AppIcon.icns and the
+# Linux and Windows icons from it.
 calcu_qt6_app(CalcU1403Qt NAME Calc-U-1403 VERSION ${APP_VERSION})
 
 # CalcU1403QtTests: the window put together from the shell, its session on
