@@ -6,6 +6,7 @@
 #include "sessions/Messages.hpp"
 #include "sessions/TopicMirror.hpp"
 #include "typing/HostKey.hpp"
+#include <QByteArray>
 #include <QObject>
 #include <QStringList>
 #include <cstdint>
@@ -57,6 +58,9 @@ public:
 
     sessions::CallId send(const sessions::CommandName&, sessions::Value args = {}, Reply = {});
     sessions::CallId ask(const sessions::RequestName&, sessions::Value args = {}, Reply = {});
+    // A request answered at once (requests do not wait), for a dialog that
+    // asks as the user types; an empty reply if none came.
+    sessions::ReplyMessage askNow(const sessions::RequestName&, sessions::Value args = {});
 
     // A window's host keyboard, as the library's typing part takes it.
     void hostKeyDown(const typing::HostKeyEvent&);
@@ -91,6 +95,11 @@ public:
 signals:
     void topicChanged(const QString& name);
     void called();
+    // A program file opened by a way with a window (the stream
+    // `program-opened`, opening/ProgramFileKind), after the message was
+    // handed on, so a flow's dialogs open outside the host call. `kind`:
+    // basic-program or machine-code-program.
+    void programOpened(const QString& name, const QByteArray& bytes, const QString& kind);
 
 private:
     void take(const sessions::Message&);

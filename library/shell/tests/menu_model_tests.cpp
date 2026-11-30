@@ -234,6 +234,44 @@ TEST(product_item_in_its_group) {
     CHECK(disk->command.value.empty());   // the product's act
 }
 
+// A product with a program loader: Load BASIC Program… and Load Machine
+// Code… in FileKinds, before the product's own items there, in More too;
+// none without a loader, none before the start.
+TEST(program_items_only_with_a_program_loader) {
+    auto p = st::product();
+    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadBasicProgram) == nullptr);
+    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadMachineCode) == nullptr);
+    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    const auto ms = menus(st::inputs(), p, kQt);
+    CHECK_EQ(join(ids(findMenu(ms, "file")->items)),
+             std::string("load-preset examples - load-basic-program load-machine-code load-program - mount-drive - settings quit"));
+    const MenuItem* basic = findItem(ms, actions::kLoadBasicProgram);
+    const MenuItem* code = findItem(ms, actions::kLoadMachineCode);
+    CHECK(basic && basic->label == "Load BASIC Program…" && basic->enabled && basic->command.value.empty());
+    CHECK(code && code->label == "Load Machine Code…" && code->enabled && code->command.value.empty());
+    Traits phone = kWeb;
+    phone.mobile = true;
+    const auto more = moreItems(menus(st::inputs(), p, phone));
+    CHECK_EQ(join(ids(more)).find("heading-file load-preset examples - load-basic-program load-machine-code load-program -"),
+             std::size_t{0});
+    ShellInputs notStarted;
+    notStarted.romsMissing = Value::object({{"text", "ROM files are missing."}});
+    CHECK(findItem(menus(notStarted, p, kQt), actions::kLoadBasicProgram) == nullptr);
+}
+
+// The file dialogs' filters by the product's suffixes.
+TEST(program_file_filters_from_the_suffixes) {
+    auto p = st::product();
+    CHECK_EQ(programFileFilter(p, false), std::string());
+    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    CHECK_EQ(programFileFilter(p, false), std::string("BASIC Programs (*.tb *.wav);;All Files (*)"));
+    CHECK_EQ(programFileFilter(p, true), std::string("Machine Code (*.tc);;All Files (*)"));
+    // The shell's item ids are taken: a product item with one is given twice.
+    p.items.push_back(ProductItem{MenuGroup::FileKinds, actions::kLoadMachineCode, "Mine", "", {}});
+    const auto problems = checkShellProduct(p, st::controlValue());
+    CHECK_EQ(problems.size(), std::size_t{1});
+}
+
 TEST(media_items_where_saved_media_and_kinds) {
     auto in = st::inputs();
     in.media = st::mediaWithKind();

@@ -39,7 +39,7 @@ buildWebProduct({
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],
   ],
   // In load order; one closure, so nothing but CalcU1600 reaches the page.
-  sources: ["bytes.js", "Panels.jsx", "Dialogs.jsx", "CalcU1600.jsx"],
+  sources: ["bytes.js", "Panels.jsx", "CalcU1600.jsx"],
   component: "CalcU1600", props: { layout: "auto", paperWindow: true },
   installSentence: "Install Calc-U-1600 to run it offline in its own window.",
   swId: "calc-u-1600",

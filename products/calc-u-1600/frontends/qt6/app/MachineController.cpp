@@ -1,7 +1,6 @@
 #include "MachineController.hpp"
 
 #include <QDebug>
-#include <QTimer>
 
 #include <algorithm>
 #include <chrono>
@@ -9,7 +8,6 @@
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
 #include "Machine/SharpBuilder.hpp"
-#include "opening/ProgramFileKind.hpp"
 #include "app/dap/DapPart.hpp"
 #include "debug/DapSocket.hpp"
 #include "debugger/RunState.hpp"
@@ -112,16 +110,7 @@ void MachineController::onMessage(const sessions::Message& m) {
         }
         return;
     }
-    if (const auto* st = std::get_if<sessions::StreamMessage>(&m)) {
-        for (const auto& p : st->appended)
-            if (const auto* o = sessions::payloadAs<calcu::opening::ProgramOpenedPayload>(p))
-                // Queued: the flow's dialogs open after the message is handed on.
-                QTimer::singleShot(0, this, [this, name = QString::fromStdString(o->name),
-                                             bytes = QByteArray(reinterpret_cast<const char*>(o->bytes.data()),
-                                                                static_cast<qsizetype>(o->bytes.size())),
-                                             kind = QString::fromStdString(o->kind)] { emit programOpened(name, bytes, kind); });
-        return;
-    }
+    if (std::holds_alternative<sessions::StreamMessage>(m)) return;
     if (m_sound && !std::holds_alternative<sessions::ReplyMessage>(m) && !std::holds_alternative<sessions::ServiceAsk>(m))
         m_sound->deliver(m);   // SoundStart, SoundSamples, SoundStop
 }

@@ -18,9 +18,14 @@ TEST(shell_product_value_form) {
     const Value want = Value::object({{"name", "Test-Product"},
                                       {"helpUrl", "https://example.org/"},
                                       {"presetUploads", ".tp,.yaml"},
+                                      {"programSuffixes", Value()},
                                       {"nameAndSave", Value::object({{"slotButtons", false}})},
                                       {"items", Value(Value::Array{Value::object({{"id", "mount"}, {"label", "Mount…"}})})}});
     CHECK_EQ(sessions::toText(shell::toValue(p)), sessions::toText(want));
+    // A program loader's suffixes per kind, for the page's accept lists.
+    p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    CHECK_EQ(sessions::toText(*shell::toValue(p).find("programSuffixes")),
+             sessions::toText(Value::object({{"basic", Value(Value::Array{".tb", ".wav"})}, {"code", Value(Value::Array{".tc"})}})));
     p.nameAndSave.slotButtons = true;
     CHECK_EQ(sessions::toText(*shell::toValue(p).find("nameAndSave")),
              sessions::toText(Value::object({{"slotButtons", true}})));

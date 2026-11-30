@@ -26,8 +26,10 @@
 // its name, help address, the page's `version`, `build` and `buildTime`
 // (the worker makes About of them), `product.loadPreset` (optional) in
 // place of the shell's Load Preset… (a product that opens the picked files
-// through the session's `open`), `copyScreen`, `nameAndSave` ({slotButtons}:
-// ShellProduct::nameAndSave) and its items' acts by id. The Name & Save
+// through the session's `open`), `copyScreen`, `loadProgram(kind)` (a product
+// with a program loader: File ▸ Load BASIC Program… "basic", Load Machine
+// Code… "code"), `nameAndSave` ({slotButtons}: ShellProduct::nameAndSave)
+// and its items' acts by id. The Name & Save
 // prompts by place are the models' (`s.nameAndSavePrompts`).
 
 // Whether the page is mobile, fixed while it is open: true for the
@@ -148,6 +150,9 @@ function useCalcuShell(shell, product, traits, shellArgs) {
     if (item.command) { sendChecked(item.command, item.args); return; }
     const a = CALCU_SHELL_ACTIONS;
     if (item.id === a.loadPreset) (product.loadPreset || loadPreset)();   // a product may open the files itself
+    else if (item.id === a.loadBasicProgram || item.id === a.loadMachineCode) {   // a product with a program loader
+      if (product.loadProgram) product.loadProgram(item.id === a.loadMachineCode ? "code" : "basic");
+    }
     else if (item.id === a.settings) setOpen("settings");
     else if (item.id === a.about) { setDisplay(calcuShellDisplayFacts(window)); setOpen("about"); }
     else if (item.id === a.savedMedia) setOpen("saved-media");

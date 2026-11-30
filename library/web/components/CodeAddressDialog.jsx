@@ -1,13 +1,15 @@
-// The product's own dialogs: those of the program-file flows (the
-// machine-code start address and its result, "Load which one?"), each in
-// the React set's ShellModal. Settings, About, the notices (a flow's refusal
-// too, through the shell's notify) and "Loading…" are the React set's
-// (ShellDialogs). Each is shown through
-// useDialogs()'s ask(), which resolves with the answer (null: cancelled), so
-// the flows in CalcU1600.jsx read like MainWindow's.
+// The dialogs of the program flows (useProgramLoading), each in the React
+// set's ShellModal, as the Qt6 set's (library/qt6/ProgramLoading,
+// CodeAddressDialog): which program of a container, the start address of
+// machine code without a header and what was loaded. Each is done with its
+// answer (null: cancelled).
+//
+//   <CalcuProgramChoiceDialog title text options done/>   data-calcu="choice"; the index chosen
+//   <CalcuCodeAddressDialog shell plan bytes index done/> data-calcu="machinecode"; the text typed
+//   <CalcuCodeLoadedDialog result done/>                  data-calcu="loaded"; true
 
 // Cancel and OK (or `label`), the default button.
-function OkCancel({ ok, cancel, label = "OK", disabled = false }) {
+function CalcuOkCancel({ ok, cancel, label = "OK", disabled = false }) {
   return (
     <React.Fragment>
       <button type="button" onClick={cancel}>Cancel</button>
@@ -16,11 +18,11 @@ function OkCancel({ ok, cancel, label = "OK", disabled = false }) {
   );
 }
 
-function ChoiceDialog({ title, text, options, done }) {
+function CalcuProgramChoiceDialog({ title, text, options, done }) {
   const [index, setIndex] = React.useState(0);
   return (
     <ShellModal title={title} name="choice" onClose={() => done(null)}
-      buttons={<OkCancel ok={() => done(index)} cancel={() => done(null)} />}>
+      buttons={<CalcuOkCancel ok={() => done(index)} cancel={() => done(null)} />}>
       <p className="calcu-shell-notice-text">{text}</p>
       <select autoFocus value={index} onChange={(e) => setIndex(Number(e.target.value))}>
         {options.map((o, i) => <option key={i} value={i}>{o}</option>)}
@@ -29,10 +31,9 @@ function ChoiceDialog({ title, text, options, done }) {
   );
 }
 
-// Load Machine Code's start address (as Qt6/app/MachineCodeLoadDialog):
-// each keystroke asks the session's plan (`code-plan`) with the text;
-// Load is enabled only while it holds. Done with the text, or null.
-function AddressDialog({ shell, plan, bytes, index, done }) {
+// Each keystroke asks the session's plan (`code-plan`) with the text; Load
+// is enabled only while it holds.
+function CalcuCodeAddressDialog({ shell, plan, bytes, index, done }) {
   const [text, setText] = React.useState(plan.proposed || "");
   const [check, setCheck] = React.useState({ valid: false, hint: "" });
   React.useEffect(() => {
@@ -48,7 +49,7 @@ function AddressDialog({ shell, plan, bytes, index, done }) {
   const ok = () => { if (check.valid) done(text); };
   return (
     <ShellModal title="Load Machine Code" name="machinecode" onClose={() => done(null)}
-      buttons={<OkCancel ok={ok} cancel={() => done(null)} label="Load" disabled={!check.valid} />}>
+      buttons={<CalcuOkCancel ok={ok} cancel={() => done(null)} label="Load" disabled={!check.valid} />}>
       <label className="calcu-shell-setting">
         <span className="calcu-shell-setting-label">Start address:</span>
         <input type="text" autoFocus value={text} placeholder={plan.placeholder} onChange={(e) => setText(e.target.value)}
@@ -63,7 +64,8 @@ function AddressDialog({ shell, plan, bytes, index, done }) {
   );
 }
 
-function LoadedDialog({ result, done }) {
+// How to keep BASIC off the code and how to start it.
+function CalcuCodeLoadedDialog({ result, done }) {
   return (
     <ShellModal title="Machine Code Loaded" name="loaded" onClose={() => done(true)}
       buttons={<button type="button" className="calcu-shell-default" onClick={() => done(true)}>OK</button>}>
@@ -80,29 +82,4 @@ function LoadedDialog({ result, done }) {
       </p>
     </ShellModal>
   );
-}
-
-const DIALOGS = {
-  choice: ChoiceDialog,
-  address: AddressDialog, loaded: LoadedDialog,
-};
-
-// ask(kind, props) shows one dialog and resolves with its answer.
-function useDialogs() {
-  const [current, setCurrent] = React.useState(null);
-  const queue = React.useRef([]);
-  const next = () => setCurrent(queue.current.length ? queue.current.shift() : null);
-  const ask = React.useCallback((kind, props) => new Promise((resolve) => {
-    const entry = { kind, props, resolve };
-    setCurrent((c) => {
-      if (c) { queue.current.push(entry); return c; }
-      return entry;
-    });
-  }), []);
-  let element = null;
-  if (current) {
-    const Dialog = DIALOGS[current.kind];
-    element = <Dialog {...current.props} done={(value) => { current.resolve(value); next(); }} />;
-  }
-  return { ask, element, open: !!current };
 }

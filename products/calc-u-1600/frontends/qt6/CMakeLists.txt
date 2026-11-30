@@ -62,7 +62,6 @@ set(CALCU1600_QT_SOURCES
   app/MediaControls.cpp
   app/Ce158PrinterWidget.cpp
   app/AppPaths.cpp
-  app/MachineCodeLoadDialog.cpp
   app/AudioOutput.cpp
   app/debug/DapSocket.cpp
   resources/calc-u-1600.qrc)

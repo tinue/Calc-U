@@ -1,5 +1,4 @@
 #pragma once
-#include <QByteArray>
 #include <QObject>
 #include <QString>
 #include <cstddef>
@@ -93,10 +92,6 @@ public:
     double longestGapMs() const { return m_longestGapMs; }
 
 signals:
-    // A program file was opened (a drop, Open With, the start
-    // argument): the window runs its program flow on it. `kind`:
-    // basic-program or machine-code-program.
-    void programOpened(const QString& name, const QByteArray& bytes, const QString& kind);
     void appBusyChanged(bool busy);       // the busy topic, after the host call
     void runStateChanged();               // the library's `run-state`
     void traceStateChanged();             // the library's `trace`

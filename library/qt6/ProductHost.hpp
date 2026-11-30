@@ -48,9 +48,7 @@ public:
     // A request, answered at once (requests do not wait); an empty
     // reply if none came.
     sessions::ReplyMessage ask(const sessions::RequestName& name, sessions::Value args = {}) {
-        auto got = std::make_shared<std::optional<sessions::ReplyMessage>>();
-        host_->ask(name, std::move(args), [got](const sessions::ReplyMessage& r) { *got = r; });
-        return *got ? **got : sessions::ReplyMessage{};
+        return host_->askNow(name, std::move(args));
     }
 
 private:

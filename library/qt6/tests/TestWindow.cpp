@@ -55,8 +55,10 @@ TestWindow::TestWindow(bool withControlState, ShellOptions options,
     column->addWidget(shell->panelArea());
     shell->setFaceplate(faceplate, shell::test::hitMap(), [this] { return scale; });
     ShellChoosers c;
-    c.file = [this](QWidget*, const QString& title, const QString&, const QString&) {
+    c.file = [this](QWidget*, const QString& title, const QString& start, const QString& filter) {
         fileAsks.push_back(title);
+        fileStarts.push_back(start);
+        fileFilters.push_back(filter);
         return fileAnswer;
     };
     c.folder = [this](QWidget*, const QString& title, const QString&) {

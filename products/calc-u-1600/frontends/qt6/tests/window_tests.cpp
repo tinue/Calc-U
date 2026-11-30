@@ -117,12 +117,21 @@ std::vector<std::string> machineSubmenus(Fixture& f) {
     return out;
 }
 
+// CALCU1600_QT_SHOTS: a folder for the pictures of the loaders' dialogs.
+void shoot(QWidget* w, const char* name) {
+    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
+    if (!dir || !w || !*name) return;
+    QCoreApplication::processEvents();
+    w->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+}
+
 // Answers the next modal dialog (a QMessageBox: its first button; a
-// QDialog: accept) once it shows.
-void answerNextModal() {
-    QTimer::singleShot(50, [] {
+// QDialog: accept) once it shows; `shot`: its picture's name.
+void answerNextModal(const char* shot = "") {
+    QTimer::singleShot(50, [shot] {
         for (int i = 0; i < 200; ++i) {
             if (QWidget* m = QApplication::activeModalWidget()) {
+                shoot(m, shot);
                 if (auto* box = qobject_cast<QMessageBox*>(m)) {
                     if (!box->buttons().isEmpty()) box->buttons().first()->click();
                     else box->accept();
@@ -725,8 +734,8 @@ TEST(roms_missing_in_window) {
 TEST(file_items_and_filters) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    f.action(cu1600::kItemLoadBasic)->trigger();
-    f.action(cu1600::kItemLoadCode)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
     CHECK(f.fileAsks.size() == 2);
     if (f.fileAsks.size() != 2) return;
     CHECK(f.fileAsks[0] == "Load BASIC Program" && f.fileFilters[0].startsWith(QStringLiteral("BASIC Programs (*.bas *.bbin *.wav)")));
@@ -734,10 +743,10 @@ TEST(file_items_and_filters) {
     // The start folder of [folders]: the one the dialog of its kind last used.
     f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
     answerNextModal();
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     f.run(300);
     f.fileAnswer.clear();
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     CHECK(f.fileStarts.back().endsWith(QStringLiteral("examples/basic")));
 }
 
@@ -781,8 +790,8 @@ TEST(open_with_bin_runs_the_machine_code_flow) {
     const std::string bin = std::string(CALCU1600_DIR) + "/examples/machine-code/CALCULAT.BIN";
     SKIP_UNLESS(std::filesystem::exists(bin), "no machine-code fixture");
     // The flow's dialogs: the address (headerless) or the result; answered.
-    answerNextModal();
-    QTimer::singleShot(400, [] { answerNextModal(); });
+    answerNextModal("open-bin-1");
+    QTimer::singleShot(400, [] { answerNextModal("open-bin-2"); });
     f.w().openFile(QString::fromStdString(bin), calcu::opening::Way::OpenWith);
     f.run(1500);
     CHECK(QApplication::activeModalWidget() == nullptr);
@@ -804,11 +813,13 @@ TEST(start_with_a_file_name) {
 
 namespace {
 
-// Inspects the next modal dialog once it shows, then rejects it.
-void inspectNextModal(std::function<void(QWidget*)> inspect) {
-    QTimer::singleShot(50, [inspect = std::move(inspect)] {
+// Inspects the next modal dialog once it shows, then rejects it; `shot`:
+// its picture's name.
+void inspectNextModal(std::function<void(QWidget*)> inspect, const char* shot = "") {
+    QTimer::singleShot(50, [inspect = std::move(inspect), shot] {
         for (int i = 0; i < 300; ++i) {
             if (QWidget* m = QApplication::activeModalWidget()) {
+                shoot(m, shot);
                 inspect(m);
                 if (auto* d = qobject_cast<QDialog*>(m)) d->reject();
                 return;
@@ -860,8 +871,8 @@ TEST(qt_wav_with_several_programs_asks_which_one) {
     inspectNextModal([&items](QWidget* m) {
         if (auto* box = m ? m->findChild<QComboBox*>() : nullptr) items = box->count();
         else if (auto* list = m ? m->findChild<QAbstractItemView*>() : nullptr) items = list->model()->rowCount();
-    });
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    }, "load-choice");
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     f.run(100);
     CHECK_EQ(items, 2);
 }
@@ -882,8 +893,8 @@ TEST(qt_headerless_code_asks_the_address) {
         if (!m) return;
         title = m->windowTitle();
         addressField = m->findChild<QLineEdit*>() != nullptr;
-    });
-    f.action(cu1600::kItemLoadCode)->trigger();
+    }, "load-address");
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
     f.run(100);
     CHECK(addressField);
     if (!addressField) std::fprintf(stderr, "  dialog: %s\n", qPrintable(title));

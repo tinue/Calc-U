@@ -4,6 +4,7 @@
 #include "qt6/FaceplateInput.hpp"
 #include "qt6/NameAndSaveDialog.hpp"
 #include "qt6/PanelArea.hpp"
+#include "qt6/ProgramLoading.hpp"
 #include "qt6/RomsMissingView.hpp"
 #include "qt6/ShellAbout.hpp"
 #include "qt6/ShellControlBar.hpp"
@@ -82,6 +83,7 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
     connect(&host_, &SessionHost::topicChanged, this, [pending](const QString&) { pending->start(); });
     askPresetList();
     refresh(QString());
+    if (product_.programSuffixes) programs_ = new ProgramLoading(*this);
     if (options_.windowSettings && !options_.traits.mobile) {
         panels_->offerPaperOwnWindow(options_.windowSettings, q(product_.name) + QStringLiteral(" — Printer"));
         window_.installEventFilter(this);
@@ -274,6 +276,9 @@ void Shell::choose(const shell::MenuItem& item) {
     else if (item.id == a::kAbout) openAbout();
     else if (item.id == a::kHelp) openHelp();
     else if (item.id == a::kShowAppLog) showAppLog();
+    else if (item.id == a::kLoadBasicProgram || item.id == a::kLoadMachineCode) {
+        if (programs_) programs_->choose(item.id == a::kLoadMachineCode);
+    }
     else if (item.id == a::kQuit) window_.close();
     else if (item.id.rfind(a::kNameAndSavePrefix, 0) == 0) nameAndSave(shell::read::text(item.args, "place"));
     else if (item.id == a::kCopyScreen) {

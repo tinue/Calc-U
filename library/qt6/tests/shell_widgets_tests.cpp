@@ -204,6 +204,36 @@ TEST(product_item_on_widgets) {
     CHECK(w.part.sent.empty());   // it sends nothing itself
 }
 
+// A product with a program loader: the shell's two items before the
+// product's in File, each opening the file dialog of its kind with the
+// filter of the product's suffixes; cancelled, nothing is sent.
+TEST(program_items_on_widgets) {
+    TestWindow plain;
+    CHECK(plain.action(shell::actions::kLoadBasicProgram) == nullptr);
+    CHECK(plain.shell->programLoading() == nullptr);
+    TestWindow w(true, TestWindow::defaultOptions(), [](shell::ShellProduct& p) {
+        p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    });
+    CHECK(w.shell->programLoading() != nullptr);
+    auto* file = w.find<QMenu>("menu-file");
+    CHECK(file && titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-basic-program",
+                                               "item-load-machine-code", "item-load-program", "-", "item-mount-drive",
+                                               "-", "item-settings", "item-quit"}));
+    CHECK(w.action(shell::actions::kLoadBasicProgram)->text() == QStringLiteral("Load BASIC Program…"));
+    CHECK(w.action(shell::actions::kLoadMachineCode)->text() == QStringLiteral("Load Machine Code…"));
+    w.action(shell::actions::kLoadBasicProgram)->trigger();
+    w.action(shell::actions::kLoadMachineCode)->trigger();
+    w.settle();
+    CHECK_EQ(w.fileAsks.size(), std::size_t{2});
+    if (w.fileAsks.size() != 2) return;
+    CHECK(w.fileAsks[0] == QStringLiteral("Load BASIC Program"));
+    CHECK(w.fileFilters[0] == QStringLiteral("BASIC Programs (*.tb *.wav);;All Files (*)"));
+    CHECK(w.fileAsks[1] == QStringLiteral("Load Machine Code"));
+    CHECK(w.fileFilters[1] == QStringLiteral("Machine Code (*.tc);;All Files (*)"));
+    CHECK_EQ(w.productActs, 0);   // the shell's items, not the product's
+    CHECK(w.part.sent.empty());
+}
+
 TEST(bar_on_widgets) {
     TestWindow w;
     w.shell->registerMediaControls("test-card", [](const Value& entry, QWidget* parent) -> QWidget* {

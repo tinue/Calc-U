@@ -29,14 +29,17 @@ class QWidget;
 // The shell of the Qt6 component set: puts the menu bar, the control bar,
 // the settings and About dialogs, the notices, "Loading…", the area for
 // panels and the pointer on the faceplate on a product's QMainWindow, drawn
-// from the session's topics through a SessionHost. It names no model and no
-// product: all of that is in the ShellProduct. The product places controlBar(),
+// from the session's topics through a SessionHost, and carries out the
+// program flows of a product with a program loader (ProgramLoading). It
+// names no model and no product: all of that is in the ShellProduct. The
+// product places controlBar(),
 // panelArea() and romsMissingView() in its own layout.
 
 namespace calcu::qt6 {
 
 class FaceplateInput;
 class PanelArea;
+class ProgramLoading;
 class ShellAbout;
 class ShellControlBar;
 class ShellLoading;
@@ -127,6 +130,9 @@ public:
     QString startFolder(const std::string& kind) const;
     void rememberFolder(const std::string& kind, const QString& file);
     const ShellChoosers& choosers() const { return choosers_; }
+    // The program flows (File ▸ Load BASIC Program…, Load Machine Code…, an
+    // opened program file) where the product has a program loader, else null.
+    ProgramLoading* programLoading() const { return programs_; }
     // The paper in its own window again where [window] paper-own-window
     // says so (at the main window's first show).
     void restorePaperWindow();
@@ -162,6 +168,7 @@ private:
     ShellNotices* noticeView_;
     ShellSettingsDialog* settings_ = nullptr;
     ShellAbout* about_ = nullptr;
+    ProgramLoading* programs_ = nullptr;   // a product with a program loader
     QWidget* faceplate_ = nullptr;
     FaceplateInput* faceplateInput_ = nullptr;
     shell::HitMap hitMap_;
