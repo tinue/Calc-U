@@ -1,6 +1,6 @@
 /* The shell of the React component set: every selector inside .calcu-client
    (build/dist.js checks it). Colours are the product's chrome only: the
-   common ones (shell::ChromeColours) and shell::kWebColourNames, set on
+   common ones (shell::ChromeColours) and shell::shellColourNames(), set on
    the client by calcuChromeStyle; until the engine answers, these neutral
    system colours. */
 .calcu-client {
@@ -36,6 +36,8 @@
   --calcu-paper: Canvas;
   --calcu-paper-text: CanvasText;
   --calcu-key-pressed: transparent;
+  --calcu-control: ButtonFace;
+  --calcu-control-hover: ButtonFace;
 }
 /* The menu bar is as tall as a page counts it (ShellClient's
    CALCU_CLIENT_MENU_HEIGHT, a page's own). */
@@ -133,6 +135,42 @@
   overflow: hidden;
 }
 .calcu-client .calcu-controlbar > .calcu-shell-bar { flex: 1; flex-wrap: nowrap; padding: 0; gap: 10px; overflow: hidden; }
+/* Its pickers and buttons in the desktop app's look: rounded, the control
+   colour. :where keeps them below a product's own rules (a slot's picker,
+   a picker that shows its short text, the places' pressed look). */
+.calcu-client .calcu-controlbar :where(.calcu-shell-picker),
+.calcu-client .calcu-controlbar :where(.calcu-media-picker) {
+  height: 22px;
+  padding: 0 24px 0 9px;
+  border: none;
+  border-radius: 6px;
+  /* The arrow: two half-squares of the chrome's dim text, a caret. */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--calcu-text-dim) 50%) no-repeat right 12px center / 4px 4px,
+    linear-gradient(135deg, var(--calcu-text-dim) 50%, transparent 50%) no-repeat right 8px center / 4px 4px,
+    var(--calcu-control);
+  color: inherit;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  max-width: 14em;
+  text-overflow: ellipsis;
+}
+.calcu-client .calcu-controlbar :where(.calcu-shell-picker:disabled),
+.calcu-client .calcu-controlbar :where(.calcu-media-picker:disabled) { color: var(--calcu-text-dim); opacity: 0.7; }
+.calcu-client .calcu-controlbar :where(.calcu-shell-action) {
+  height: 22px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: var(--calcu-control);
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.calcu-client .calcu-controlbar :where(.calcu-shell-action:hover) { background: var(--calcu-control-hover); }
+.calcu-client .calcu-controlbar :where(.calcu-shell-action[aria-disabled="true"]) { color: var(--calcu-text-dim); }
 /* Touch screens: a taller menu bar (iOS Safari takes a tap at the very top
    of the page to bring back its toolbar, so a 26 px bar is nearly
    untappable there; this one has a lower part Safari leaves to the page). */

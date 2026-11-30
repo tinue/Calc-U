@@ -71,6 +71,10 @@ calcu::shell::Chrome make() {
         {std::string(chrome::kInk), Colour::grey(0.12)},
         {std::string(chrome::kStepCurrent), Colour{153, 255, 153, 255}},
         {std::string(chrome::kHeatmapPc), Colour::rgb(0x00ff00)},
+        // The shell's control-bar pickers and buttons as the pills (the
+        // calculator column's bar draws its own, plain text).
+        {std::string(colour::kControl), k.pill},
+        {std::string(colour::kControlHover), k.pillHover},
     };
 
     // The dark appearance changes only the Web's menus and dialogs: the

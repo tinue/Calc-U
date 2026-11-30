@@ -2,14 +2,9 @@
    own styles and this client's don't meet. Colours and the bar's sizes are
    the product's chrome (app/Chrome1403), set on the root by CalcU1403 from
    the engine's answer, light or dark with the system; the component set's
-   own rules are the library's (shell.css). */
+   own rules are the library's (shell.css), the control bar's too. */
 
 .calcu-client {
-  /* Until the chrome came: neutral system colours for the names this sheet
-     uses beyond the common ones (the library's, shell.css). */
-  --calcu-control: ButtonFace;
-  --calcu-control-hover: ButtonFace;
-
   position: relative;
   display: flex;
   flex-direction: column;
@@ -27,38 +22,3 @@
 .calcu-client *,
 .calcu-client *::before,
 .calcu-client *::after { box-sizing: border-box; }
-
-/* ── Control bar (its layout is the library's, shell.css) ──────────────
-   The pickers and buttons in the desktop app's look: rounded, the
-   control colour. */
-.calcu-client .calcu-controlbar .calcu-shell-picker {
-  height: 22px;
-  padding: 0 24px 0 9px;
-  border: none;
-  border-radius: 6px;
-  /* The arrow: two half-squares of the chrome's dim text, a caret. */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--calcu-text-dim) 50%) no-repeat right 12px center / 4px 4px,
-    linear-gradient(135deg, var(--calcu-text-dim) 50%, transparent 50%) no-repeat right 8px center / 4px 4px,
-    var(--calcu-control);
-  color: inherit;
-  font: inherit;
-  -webkit-appearance: none;
-  appearance: none;
-  outline: none;
-  max-width: 14em;
-  text-overflow: ellipsis;
-}
-.calcu-client .calcu-controlbar .calcu-shell-picker:disabled { color: var(--calcu-text-dim); opacity: 0.7; }
-.calcu-client .calcu-controlbar .calcu-shell-action {
-  height: 22px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: var(--calcu-control);
-  color: inherit;
-  font: inherit;
-  cursor: default;
-}
-.calcu-client .calcu-controlbar .calcu-shell-action:hover { background: var(--calcu-control-hover); }
-.calcu-client .calcu-controlbar .calcu-shell-action[aria-disabled="true"] { color: var(--calcu-text-dim); }

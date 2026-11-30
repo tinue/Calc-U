@@ -32,8 +32,8 @@ calcu::shell::ChromeColours light() {
     k.plugged = Colour::rgb(0xff3b30);
     k.unplugged = grey(128, 102);
     k.more = {
-        {std::string(chrome::kControl), grey(235)},
-        {std::string(chrome::kControlHover), grey(226)},
+        {std::string(colour::kControl), grey(235)},
+        {std::string(colour::kControlHover), grey(226)},
         {std::string(chrome::kControlPressed), grey(212)},
         {std::string(chrome::kSeparator), grey(200)},
         {std::string(chrome::kAccent), Colour::rgb(0x007bff)},
@@ -80,8 +80,8 @@ calcu::shell::ChromeColours dark() {
     k.output = grey(32);
     k.outputText = grey(255, 210);
     k.outputBorder = grey(90);
-    k.setNamed(chrome::kControl, grey(58));
-    k.setNamed(chrome::kControlHover, grey(69));
+    k.setNamed(colour::kControl, grey(58));
+    k.setNamed(colour::kControlHover, grey(69));
     k.setNamed(chrome::kControlPressed, grey(80));
     k.setNamed(chrome::kSeparator, grey(74));
     k.setNamed(colour::kMenu, Colour{44, 44, 46, 250});
@@ -130,7 +130,7 @@ const calcu::shell::Chrome& sharpChrome() {
 
 std::vector<std::string_view> sharpChromeNames() {
     using namespace chrome;
-    std::vector<std::string_view> names{kControl, kControlHover, kControlPressed, kSeparator, kAccent, kAccentText,
+    std::vector<std::string_view> names{kControlPressed, kSeparator, kAccent, kAccentText,
                                         kLampOff, kLampOn, colour::kKeyPressed, lcd::kPC1500Background,
                                         lcd::kPC1600Background, lcd::kInk};
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);

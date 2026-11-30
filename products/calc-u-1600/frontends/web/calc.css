@@ -9,8 +9,6 @@
      answer, light or dark with the system; until it came, these neutral
      system colours for the product's own names (the common ones are the
      library's, shell.css). */
-  --calcu-control: ButtonFace;
-  --calcu-control-hover: ButtonFace;
   --calcu-control-pressed: ButtonFace;
   --calcu-accent: Highlight;
   --calcu-accent-text: HighlightText;
@@ -78,33 +76,11 @@
 /* ── Control bar (its layout is the library's, shell.css) ───────────── */
 .calcu-client .calcu-bar-stretch { flex: 1; }
 .calcu-client .calcu-bar-label { flex: none; }
-/* The pickers (the shell's on the control bar too) and the buttons in the
-   desktop app's look (Qt6 on macOS): rounded, the control colour. */
-.calcu-client .calcu-controlbar .calcu-shell-picker,
-.calcu-client .calcu-controlbar .calcu-media-picker {
-  height: 22px;
-  padding: 0 24px 0 9px;
-  border: none;
-  border-radius: 6px;
-  /* The arrow: two half-squares of the chrome's dim text, a caret. */
-  background:
-    linear-gradient(45deg, transparent 50%, var(--calcu-text-dim) 50%) no-repeat right 12px center / 4px 4px,
-    linear-gradient(135deg, var(--calcu-text-dim) 50%, transparent 50%) no-repeat right 8px center / 4px 4px,
-    var(--calcu-control);
-  color: inherit;
-  font: inherit;
-  -webkit-appearance: none;
-  appearance: none;
-  outline: none;
-  max-width: 14em;
-  text-overflow: ellipsis;
-}
-.calcu-client .calcu-controlbar .calcu-shell-picker:disabled,
-.calcu-client .calcu-controlbar .calcu-media-picker:disabled { color: var(--calcu-text-dim); opacity: 0.7; }
+/* The bar's pickers and actions are the library's (shell.css); the other
+   buttons and the places in the same look, a place pressed while plugged. */
 .calcu-client .calcu-button,
 .calcu-client .calcu-iconbutton,
-.calcu-client .calcu-controlbar .calcu-shell-place,
-.calcu-client .calcu-controlbar .calcu-shell-action {
+.calcu-client .calcu-controlbar .calcu-shell-place {
   height: 22px;
   padding: 0 12px;
   border: none;
@@ -116,14 +92,12 @@
 }
 .calcu-client .calcu-button:hover:not(:disabled),
 .calcu-client .calcu-iconbutton:hover:not(:disabled),
-.calcu-client .calcu-controlbar .calcu-shell-place:hover,
-.calcu-client .calcu-controlbar .calcu-shell-action:hover { background: var(--calcu-control-hover); }
+.calcu-client .calcu-controlbar .calcu-shell-place:hover { background: var(--calcu-control-hover); }
 .calcu-client .calcu-button:active:not(:disabled),
 .calcu-client .calcu-iconbutton:active:not(:disabled),
 .calcu-client .calcu-controlbar .calcu-shell-place:active,
 .calcu-client .calcu-controlbar .calcu-shell-place.calcu-shell-plugged { background: var(--calcu-control-pressed); box-shadow: none; }
-.calcu-client .calcu-controlbar .calcu-shell-place[aria-disabled="true"],
-.calcu-client .calcu-controlbar .calcu-shell-action[aria-disabled="true"] { color: var(--calcu-text-dim); }
+.calcu-client .calcu-controlbar .calcu-shell-place[aria-disabled="true"] { color: var(--calcu-text-dim); }
 .calcu-client .calcu-button:disabled,
 .calcu-client .calcu-iconbutton:disabled { color: var(--calcu-text-dim); }
 .calcu-client .calcu-iconbutton:disabled .calcu-save-icon { opacity: 0.4; }
