@@ -9,8 +9,9 @@
 // CE-158's printer panel; the shell's settings, About, notices and
 // "Loading…". The session is the React set's (useShell); everything sent is a
 // library command or one of the product's (`c1600.*`), nothing decided here.
-// The page owns the dialog-led flows of the program files (Load BASIC
-// Program…, Load Machine Code…).
+// The program files' flows (Load BASIC Program…, Load Machine Code…, an
+// opened program file) are the library's (useProgramLoading, by the
+// product's program suffixes).
 
 // The art of each model and its width / height, known before the session
 // is (layout and prerender need it): app/KeyLayout's imageWidth /
@@ -125,90 +126,15 @@ const C1600_NO_PRODUCT = { name: "Calc-U-1600", items: [], variantLabels: {}, ba
 // with an app log warning. `model` is the model's name (PC-1600); `preset` a
 // path of the bundle, with or without `examples:`.
 function CalcU1600(props) {
-  const programFlow = React.useRef(false);    // a program flow runs (one at a time)
-  const dialogs = useDialogs();
-  // A program file the session opened comes back as the stream
-  // program-opened. Copy Screen and the program items are defined
-  // below.
   const client = useShellClient(props, {
     name: "CalcU1600", product: "Calc-U-1600", prefix: "c1600", component: CalcU1600, noProduct: C1600_NO_PRODUCT,
     defaultModel: "PC-1500A", faceArt: FACE_ART, faceAspect: FACE_ASPECT, fallbackSize: { w: 900, h: 600 },
     // Function keys past F6 and the like stay the browser's.
     browserKeys: /^F([7-9]|1\d)$/,
-    modalOpen: dialogs.open,
     copyScreen: () => copyScreen(),
-    acts: { "load-basic-program": () => pickProgram("basic"), "load-machine-code": () => pickProgram("code") },
   });
-  const { embedded, shell, s, send, sendChecked, notify: tell, chromeStyle, view } = client;
+  const { embedded, shell, s, notify: tell, chromeStyle, view } = client;
   const cs = client.controlState;
-  const programs = useStream(shell, "program-opened");
-
-  // Load BASIC Program / Load Machine Code on a file: the session's file kind, the WAV's choice, then the load.
-  // `index`: the file of a WAV already chosen (from 1); otherwise asked when
-  // it holds several.
-  // The file of a WAV that holds several (from 1); 0 when
-  // there is nothing to choose, null when the user cancels.
-  const pickWavFile = async (title, name, tapeFiles) => {
-    if (!tapeFiles || tapeFiles.length <= 1) return 0;
-    const names = tapeFiles.map((n, i) => `${i + 1}. ${n}`);
-    const picked = await dialogs.ask("choice", { title, text: `${name} holds ${names.length} files. Load which one?`, options: names });
-    return picked === null ? null : picked + 1;
-  };
-  const openProgram = async (kind, name, bytes, index) => {
-    const title = kind === "basic" ? "Load BASIC Program" : "Load Machine Code";
-    if (!index) {
-      const k = await shell.request("program-kind", { bytes });
-      index = await pickWavFile(title, name, k.done && k.value ? k.value.tapeFiles : null);
-      if (index === null) return;
-    }
-    index = index || 0;
-    if (kind === "basic") {
-      await sendChecked("load-basic", { name, bytes, file: index });
-      return;
-    }
-    const planned = await shell.request("code-plan", { bytes, file: index, address: "" });
-    const plan = planned.done ? planned.value : { refusal: planned.reason };
-    let address = "";
-    if (plan.needsAddress) {
-      address = await dialogs.ask("address", { shell, plan, bytes, index });
-      if (address === null) return;
-    } else if (plan.refusal) { tell(`${name}: ${plan.refusal}`); return; }
-    const r = await sendChecked("load-code", { name, bytes, file: index, address });
-    if (!r.done) return;
-    await dialogs.ask("loaded", { result: r.value });
-    // Type the proposed CALL, ready to run: the user presses ENTER.
-    send("paste", { text: r.value.callCommand });
-  };
-  const pickProgram = async (kind) => {
-    const [f] = await calcuPickFiles(kind === "basic" ? ".bas,.bbin,.wav" : ".bin,.wav", false);
-    if (f) openProgram(kind, f.name, await fileBytes(f));
-  };
-
-  // A program file the session opened runs the flow
-  // of Load BASIC Program… or Load Machine Code… without its file dialog.
-  // A WAV with several files asks which one; the file chosen goes to the
-  // flow of its own kind. One flow at a time: one that comes meanwhile is
-  // dropped with an app log line. The last program taken marks the place in the
-  // stream (which keeps only its last items and starts anew on a reset).
-  const programTaken = React.useRef(null);
-  React.useEffect(() => {
-    if (!shell || dialogs.open) return;
-    const fresh = calcuStreamAfter(programs, programTaken.current);
-    if (!fresh.length) return;
-    const p = fresh[0];
-    programTaken.current = p;
-    if (programFlow.current) { calcuAppLog("info", `Open: a program flow runs; ${p.name} is dropped.`); return; }
-    programFlow.current = true;
-    (async () => {
-      let flow = p.kind === "machine-code-program" ? "code" : "basic";
-      const k = await shell.request("program-kind", { bytes: p.bytes });
-      const { tapeFiles, tapeKinds } = (k.done && k.value) || {};
-      const index = await pickWavFile("Open", p.name, tapeFiles);
-      if (index === null) return;
-      if (index && tapeKinds && tapeKinds[index - 1]) flow = tapeKinds[index - 1].startsWith("code-") ? "code" : "basic";
-      await openProgram(flow, p.name, p.bytes, index);
-    })().finally(() => { programFlow.current = false; });
-  }, [shell, programs, dialogs.open]);
 
   const copyScreen = () => {
     // Armed in the click, as the paper's Copy; a refused picture disarms it:
@@ -255,7 +181,6 @@ function CalcU1600(props) {
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
       barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS, extra: { Media: [<DiskControls key="disk" s={s} />] } }}
       after={<React.Fragment>
-        {dialogs.element}
         {paperWindow.portal(<PaperDock shell={shell} owner={paperOwner} hint={paperPanel.hint} ownWindow={ownWindow} />, chromeStyle)}
       </React.Fragment>}>
       {anyPanel && s.started && (

@@ -172,6 +172,10 @@ Value toValue(const ShellProduct& p) {
     return Value::object({{"name", p.name},
                           {"helpUrl", p.helpUrl},
                           {"presetUploads", p.presetUploads},
+                          {"programSuffixes", p.programSuffixes
+                                                  ? Value::object({{"basic", strings(p.programSuffixes->basic)},
+                                                                   {"code", strings(p.programSuffixes->code)}})
+                                                  : Value()},
                           {"nameAndSave", Value::object({{"slotButtons", p.nameAndSave.slotButtons}})},
                           {"items", Value(std::move(items))}});
 }

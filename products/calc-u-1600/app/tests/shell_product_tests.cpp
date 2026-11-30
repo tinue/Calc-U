@@ -40,8 +40,12 @@ TEST(shell_product_complete) {
     CHECK_EQ(calcu::shell::nameAndSavePrompt(p, "cassette"), std::string("Cassette name:"));
     std::vector<std::string> items;
     for (const auto& i : p.items) items.push_back(i.label);
-    CHECK(items == (std::vector<std::string>{"Load BASIC Program…", "Load Machine Code…", "Host Drive…", "Unmount", "Trace", "Run Log"}));
-    CHECK(cu1600::shellProduct("1.0", "", false, false).items.size() == 2);   // no host folders and no trace on the Web
+    CHECK(items == (std::vector<std::string>{"Host Drive…", "Unmount", "Trace", "Run Log"}));
+    CHECK(cu1600::shellProduct("1.0", "", false, false).items.empty());   // no host folders and no trace on the Web
+    // The program loader's files: the library's File items and filters.
+    CHECK(p.programSuffixes.has_value());
+    CHECK_EQ(calcu::shell::programFileFilter(p, false), std::string("BASIC Programs (*.bas *.bbin *.wav);;All Files (*)"));
+    CHECK_EQ(calcu::shell::programFileFilter(p, true), std::string("Machine Code (*.bin *.wav);;All Files (*)"));
 }
 
 TEST(help_address_and_about_texts) {

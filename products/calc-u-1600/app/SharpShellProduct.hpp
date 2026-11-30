@@ -11,15 +11,14 @@
 // source for the Qt6 and the Web frontend. shellProduct() is the data of
 // ShellProduct; the Qt6 frontend adds the acts of its items (and Copy
 // Screen), the page gets the same data through the request
-// `c1600.shell-product` and adds its own JS acts. The faceplate's hit map
+// `c1600.shell-product` and adds its own JS acts. The program items of File
+// are the library's, by the product's program suffixes. The faceplate's hit map
 // and the LCD's layout come from the tables Qt6 draws with (app/KeyLayout,
 // app/LcdLayout; `c1600.faceplate-map`).
 
 namespace cu1600 {
 
 // The ids of the product's items (object names `item-<id>`).
-inline constexpr const char* kItemLoadBasic = "load-basic-program";
-inline constexpr const char* kItemLoadCode = "load-machine-code";
 inline constexpr const char* kItemHostDrive = "host-drive";
 inline constexpr const char* kItemUnmountHostDrive = "unmount-host-drive";
 // Machine ▸ Trace (the trace file, CALCU1600_TRACE.bin) and Run Log ▸

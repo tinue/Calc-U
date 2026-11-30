@@ -52,6 +52,8 @@ target_sources(calcu_qt6 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/WindowKeys.cpp           # a main window's host keyboard and input method
   ${CMAKE_CURRENT_SOURCE_DIR}/FaceplateColumn.cpp      # the faceplate, the bar and the panels below in one column
   ${CMAKE_CURRENT_SOURCE_DIR}/DesktopApp.cpp           # an app's start: the app log, the application, Open With
+  ${CMAKE_CURRENT_SOURCE_DIR}/ProgramLoading.cpp       # the program flows of a product with a program loader
+  ${CMAKE_CURRENT_SOURCE_DIR}/CodeAddressDialog.cpp    # machine code's start address
   ${CMAKE_CURRENT_SOURCE_DIR}/RomsMissingView.cpp)
 # The in-process line client of harness attach, for
 # the products' attach clients (Calc-U-1600's screenshot scenarios, both

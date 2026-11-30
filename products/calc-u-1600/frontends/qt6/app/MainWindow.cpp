@@ -7,12 +7,10 @@
 #include "DebugPanel.hpp"
 #include "app/KeyLayout/Faceplates.hpp"
 #include "app/LcdLayout.hpp"
-#include "MachineCodeLoadDialog.hpp"
 #include "MediaControls.hpp"
 #include "Version.h"
 #include "app/SharpChrome.hpp"
 #include "app/SharpControlRules.hpp"
-#include "opening/ProgramPart.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
 #include "opening/OpenRequest.hpp"
@@ -41,17 +39,13 @@
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
-#include <QFile>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
-#include <QInputDialog>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
 #include <QTimer>
@@ -130,7 +124,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_controller.get(), &MachineController::runStateChanged, this, [this] {
         setWindowTitle(m_controller->machinePaused() ? tr("Calc-U-1600 — Paused (debugger)") : tr("Calc-U-1600"));
     });
-    connect(m_controller.get(), &MachineController::programOpened, this, &MainWindow::onProgramOpened);
 
     // The sink is a child of the window, so it outlives m_controller (and
     // with it the session's audio pump).
@@ -175,9 +168,7 @@ calcu::shell::ShellProduct MainWindow::product() {
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
     for (auto& item : p.items) {
-        if (item.id == cu1600::kItemLoadBasic) item.act = [this] { chooseProgram(false); };
-        else if (item.id == cu1600::kItemLoadCode) item.act = [this] { chooseProgram(true); };
-        else if (item.id == cu1600::kItemHostDrive) item.act = [this] { mountHostDirectory(); };
+        if (item.id == cu1600::kItemHostDrive) item.act = [this] { mountHostDirectory(); };
         else if (item.id == cu1600::kItemUnmountHostDrive) item.act = [this] { unmountHostDirectory(); };
     }
     return p;
@@ -344,124 +335,6 @@ void MainWindow::unmountHostDirectory() {
     m_shell->sendChecked(cu1600::commands::kMountHostDrive, calcu::sessions::Value::object({{"dir", ""}}));
 }
 
-// File ▸ Load BASIC Program… / Load Machine Code…: the file dialog starts in
-// Settings' folder of its kind ([folders]), which remembers it.
-void MainWindow::chooseProgram(bool code) {
-    const QString title = code ? tr("Load Machine Code") : tr("Load BASIC Program");
-    const std::string kind = code ? "machine-code" : "basic-programs";
-    const QString filter = code ? tr("Machine Code (*.bin *.wav);;All Files (*)") : tr("BASIC Programs (*.bas *.bbin *.wav);;All Files (*)");
-    const QString path = m_shell->choosers().file(this, title, m_shell->startFolder(kind), filter);
-    if (path.isEmpty()) return;
-    m_shell->rememberFolder(kind, path);
-    const auto bytes = readChosen(path, title);
-    if (!bytes) return;
-    if (code) loadMachineCode(QFileInfo(path).fileName(), *bytes);
-    else loadBasicProgram(QFileInfo(path).fileName(), *bytes);
-}
-
-std::optional<QByteArray> MainWindow::readChosen(const QString& path, const QString& title) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        qWarning("%s cannot be read: %s", qPrintable(path), qPrintable(file.errorString()));
-        QMessageBox::warning(this, title, tr("Could not read %1: %2").arg(path, file.errorString()));
-        return std::nullopt;
-    }
-    return file.readAll();
-}
-
-std::optional<calcu::sessions::Value::Object> MainWindow::programArgs(const QString& name, const QByteArray& raw,
-                                                                      const QString& title, std::optional<int> chosen) {
-    namespace sessions = calcu::sessions;
-    sessions::Value::Object args{{"bytes", sessions::Value(sessions::Value::Bytes(raw.begin(), raw.end()))},
-                                 {"name", sessions::Value(name.toStdString())}};
-    if (chosen) {
-        args.push_back({"file", sessions::Value(*chosen)});
-        return args;
-    }
-    // A WAV with several files asks which one.
-    const sessions::ReplyMessage kind = m_controller->ask(
-        calcu::opening::kProgramKindRequest, sessions::Value::object({{"bytes", args.front().value}}));
-    const std::optional<int> file = pickWavFile(title, name, sessions::payloadAs<calcu::opening::ProgramKindReply>(kind.result));
-    if (!file) return std::nullopt;
-    if (*file > 0) args.push_back({"file", sessions::Value(*file)});
-    return args;
-}
-
-std::optional<int> MainWindow::pickWavFile(const QString& title, const QString& name, const calcu::opening::ProgramKindReply* k) {
-    if (!k || k->tapeFiles.size() <= 1) return 0;
-    QStringList names;
-    for (std::size_t i = 0; i < k->tapeFiles.size(); ++i)
-        names << QStringLiteral("%1. %2").arg(i + 1).arg(QString::fromStdString(k->tapeFiles[i]));
-    bool ok = false;
-    const QString picked = QInputDialog::getItem(
-        this, title, tr("%1 holds %2 files. Load which one?").arg(name).arg(names.size()), names, 0, false, &ok);
-    if (!ok) return std::nullopt;
-    return static_cast<int>(names.indexOf(picked)) + 1;
-}
-
-void MainWindow::loadBasicProgram(const QString& name, const QByteArray& bytes, std::optional<int> file) {
-    const QString title = tr("Load BASIC Program");
-    std::optional<calcu::sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
-    m_shell->sendChecked(calcu::opening::kLoadBasicCommand, calcu::sessions::Value(std::move(*args)));
-}
-
-void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, std::optional<int> file) {
-    namespace sessions = calcu::sessions;
-    const QString title = tr("Load Machine Code");
-    std::optional<sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
-    // The one plan: a refusal is the notice; headerless code
-    // asks the address.
-    const sessions::ReplyMessage planned = m_controller->ask(calcu::opening::kCodePlanRequest, sessions::Value(*args));
-    const auto* plan = sessions::payloadAs<calcu::opening::CodePlanReply>(planned.result);
-    if (!planned.done || !plan) {
-        qInfo("Load Machine Code: %s: %s", qPrintable(name), planned.reason.c_str());
-        QMessageBox::warning(this, title, QString::fromStdString(planned.reason));
-        return;
-    }
-    if (plan->needsAddress) {
-        sessions::Value::Object base = *args;
-        MachineCodeLoadDialog dialog(this, [this](const sessions::RequestName& n, sessions::Value a) { return m_controller->ask(n, std::move(a)); }, sessions::Value(std::move(base)), *plan);
-        if (dialog.exec() != QDialog::Accepted) return;
-        args->push_back({"address", sessions::Value(dialog.address().toStdString())});
-    } else if (!plan->refusal.empty()) {
-        qInfo("Load Machine Code: %s: %s", qPrintable(name), plan->refusal.c_str());
-        QMessageBox::warning(this, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
-        return;
-    }
-    m_controller->send(calcu::opening::kLoadCodeCommand, sessions::Value(std::move(*args)),
-                       [this, title, name](const sessions::ReplyMessage& r) {
-                           const auto* loaded = sessions::payloadAs<calcu::opening::CodeLoadedReply>(r.result);
-                           if (!r.done || !loaded) {
-                               qInfo("Load Machine Code: %s: %s", qPrintable(name), r.reason.c_str());
-                               QMessageBox::warning(this, title, QString::fromStdString(r.reason));
-                               return;
-                           }
-                           showMachineCodeLoaded(*loaded);
-                       });
-}
-
-void MainWindow::showMachineCodeLoaded(const calcu::opening::CodeLoadedReply& loaded) {
-    QString html = QStringLiteral("<p>%1.</p>").arg(QString::fromStdString(loaded.summary).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br>").arg(tr("Keep BASIC from overwriting it:").toHtmlEscaped());
-    if (!loaded.newCommand.empty())
-        html += QStringLiteral("<b><tt>%1</tt></b><br>").arg(QString::fromStdString(loaded.newCommand).toHtmlEscaped());
-    html += QStringLiteral("<small>%1</small></p>").arg(QString::fromStdString(loaded.newNote).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br><b><tt>%2</tt></b><br><small>%3</small></p>")
-                .arg(tr("Start it:").toHtmlEscaped(),
-                     QString::fromStdString(loaded.callCommand).toHtmlEscaped(),
-                     QString::fromStdString(loaded.callNote).toHtmlEscaped());
-
-    QMessageBox box(QMessageBox::Information, tr("Machine Code Loaded"), html, QMessageBox::Ok, this);
-    box.setTextFormat(Qt::RichText);
-    box.setTextInteractionFlags(Qt::TextSelectableByMouse);
-    box.exec();
-
-    // Type the proposed CALL, ready to run: the user presses ENTER.
-    m_controller->pasteText(loaded.callCommand);
-}
-
 // ── Host keys and the SHIFT tap (library/qt6/WindowKeys) ───────────────
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
@@ -545,34 +418,3 @@ void MainWindow::openFile(const QString& path, calcu::opening::Way way) {
     // session's notice already.
     calcu::qt6::openFile(*this, host(), path, way, m_controller->app().libraryParts().open().setup().maxBytes);
 }
-
-void MainWindow::onProgramOpened(const QString& name, const QByteArray& bytes, const QString& kind) {
-    namespace sessions = calcu::sessions;
-    if (m_programFlow) {
-        qInfo().noquote() << "Open: a program load is asking already;" << name << "is not opened.";
-        return;
-    }
-    m_programFlow = true;
-    bool code = kind == QStringLiteral("machine-code-program");
-    std::optional<int> chosen;
-    // A WAV with several files asks which one; the file
-    // chosen goes to the flow of its own kind.
-    const sessions::ReplyMessage r = m_controller->ask(
-        calcu::opening::kProgramKindRequest,
-        sessions::Value::object({{"bytes", sessions::Value(sessions::Value::Bytes(bytes.begin(), bytes.end()))}}));
-    const auto* k = sessions::payloadAs<calcu::opening::ProgramKindReply>(r.result);
-    const std::optional<int> file = pickWavFile(tr("Open"), name, k);
-    if (!file) {
-        m_programFlow = false;
-        return;
-    }
-    if (*file > 0) {
-        chosen = *file;
-        const auto n = static_cast<std::size_t>(*file - 1);
-        if (n < k->tapeKinds.size()) code = k->tapeKinds[n].rfind("code-", 0) == 0;
-    }
-    if (code) loadMachineCode(name, bytes, chosen);
-    else loadBasicProgram(name, bytes, chosen);
-    m_programFlow = false;
-}
-

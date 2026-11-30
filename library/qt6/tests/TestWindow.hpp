@@ -66,6 +66,7 @@ public:
 
     // What the replaced dialogs were asked and give.
     std::vector<QString> fileAsks, folderAsks;
+    std::vector<QString> fileStarts, fileFilters;   // each file dialog's start folder and filter
     QString fileAnswer, folderAnswer;
     std::vector<QUrl> opened;
     bool openSucceeds = true;

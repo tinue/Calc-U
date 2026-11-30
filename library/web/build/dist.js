@@ -56,8 +56,9 @@ COMPONENT_CSS.push(path.join(WEB, "components", "shell.css"));
 COMPONENT_SOURCES.push(path.join(WEB, "components", "hostKeys.js"));
 // The product glue of a page and the library's media in
 // the shell (the shell product, the faceplate maps, open and drop, Saved
-// Media, the slot picker), and the page of a pictured faceplate (ShellClient).
-COMPONENT_SOURCES.push(...["useShellProduct.jsx", "ShellMedia.jsx", "ShellClient.jsx"].map((n) => path.join(WEB, "components", n)));
+// Media, the slot picker), the program flows of a product with a program
+// loader, and the page of a pictured faceplate (ShellClient).
+COMPONENT_SOURCES.push(...["useShellProduct.jsx", "ShellMedia.jsx", "CodeAddressDialog.jsx", "useProgramLoading.jsx", "ShellClient.jsx"].map((n) => path.join(WEB, "components", n)));
 const WORKER_SOURCES = ["appLog.js", "sentences.js", "storage.js", "worker.js"].map((n) => path.join(WEB, "src", n));
 
 const read = (p) => fs.readFileSync(p, "utf8");

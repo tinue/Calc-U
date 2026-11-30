@@ -101,8 +101,22 @@ struct ShellProduct {
         std::map<std::string, std::string> prompts;   // place → prompt ("floppy" → "Disk name:")
     };
     NameAndSave nameAndSave;
+    // A product with a program loader (LibraryPartsSetup::programLoader):
+    // the suffixes its files of each kind have (".bas"), for the file
+    // dialogs' filters and the Web's accept lists. Set, File has Load BASIC
+    // Program… and Load Machine Code… (MenuModel), which every frontend
+    // carries out with the library's program flows.
+    struct ProgramSuffixes {
+        std::vector<std::string> basic, code;
+    };
+    std::optional<ProgramSuffixes> programSuffixes;
     std::vector<ProductItem> items;
 };
+
+// The file dialog's filter of a program kind (`code`: machine code):
+// "BASIC Programs (*.bas *.bbin *.wav);;All Files (*)", "Machine Code
+// (*.bin *.wav);;All Files (*)". Empty without a program loader.
+std::string programFileFilter(const ShellProduct&, bool code);
 
 // The Name & Save dialog's prompt for a place.
 std::string nameAndSavePrompt(const ShellProduct&, const std::string& place);

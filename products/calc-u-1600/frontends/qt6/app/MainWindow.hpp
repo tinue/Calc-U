@@ -11,7 +11,6 @@
 
 #include "MachineController.hpp"
 #include "opening/OpenRequest.hpp"
-#include "opening/ProgramLoader.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/WindowKeys.hpp"
 #include "sessions/Value.hpp"
@@ -39,10 +38,9 @@ class AudioOutput;
 // product's: the layout (the faceplate, below it the bar, below it
 // the row with the INSPECTOR, the paper panel and, while a CE-158 is
 // plugged in, its printer panel), the faceplate's art and LCD, the host
-// keys and the input method, the drop and Open With, the
-// program flows of File ▸ Load BASIC Program… and Load Machine Code…,
-// the host drive's items and Copy Screen (Copy Log Selection while
-// text of the INSPECTOR is selected).
+// keys and the input method, the drop and Open With, the host drive's
+// items and Copy Screen (Copy Log Selection while text of the INSPECTOR is
+// selected).
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
@@ -65,7 +63,7 @@ public:
     // A file to open: a drop, Open With (the Dock icon, Finder), the
     // file named at the start. Sent as the session's `open` with the way it
     // came; a refusal is the session's notice. A program file comes back as
-    // the topic program-opened (onProgramOpened).
+    // the topic program-opened, whose flow is the shell's (qt6/ProgramLoading).
     void openFile(const QString& path, calcu::opening::Way way);
     // The tests: Copy Screen's picture and text go here, not to the
     // platform's clipboard.
@@ -118,22 +116,6 @@ private:
     calcu::qt6::PanelArea* m_panels = nullptr;
     bool m_debuggerFits = false;   // the view rule's, as last applied
 
-    // The two program flows, behind File ▸ Load BASIC Program… and
-    // Load Machine Code… (after their dialog, which remembers the folder) and
-    // an opened program file (onProgramOpened). `file`: the file of a
-    // cassette WAV already chosen (from 1); none: asked when it has several.
-    void chooseProgram(bool code);
-    void loadBasicProgram(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
-    void loadMachineCode(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
-    std::optional<QByteArray> readChosen(const QString& path, const QString& title);
-    std::optional<calcu::sessions::Value::Object> programArgs(const QString& name, const QByteArray& bytes,
-                                                              const QString& title, std::optional<int> file);
-    // The file of a WAV that holds several (from 1), asked;
-    // 0 when there is nothing to choose, none when the user cancels.
-    std::optional<int> pickWavFile(const QString& title, const QString& name, const calcu::opening::ProgramKindReply* kind);
-    void showMachineCodeLoaded(const calcu::opening::CodeLoadedReply& loaded);
-    void onProgramOpened(const QString& name, const QByteArray& bytes, const QString& kind);
-    bool m_programFlow = false;
     // File ▸ Host Drive… / Unmount (the host drive's owner's items).
     void mountHostDirectory();
     void unmountHostDirectory();

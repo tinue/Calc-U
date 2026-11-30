@@ -22,6 +22,9 @@
 //       browserKeys   the keys that stay the browser's (function keys)
 //       modalOpen     a dialog of the product's own is open
 //       copyScreen, acts  useShellProduct's
+//       (File ▸ Load BASIC Program… and Load Machine Code… are the library's
+//       program flows, useProgramLoading, where the product has a program
+//       loader: no acts)
 //       panelsToShow  (controlState) → whether there are panels to show
 //                     (the view rule's panelsToShow; absent: not passed)
 //     client: {embedded, shell, s, rootRef, send, sendChecked, notify,
@@ -34,7 +37,8 @@
 //     (desktop), the storage banner, the faceplate (or ROMs missing, or
 //     the failed start), the control bar
 //     (ShellControlBar with `barProps`) centred under the faceplate,
-//     `children` (the panels), the shell's dialogs, `after`. `faceHidden`:
+//     `children` (the panels), the shell's dialogs, the program flows'
+//     dialogs, `after`. `faceHidden`:
 //     the panels alone, faceplate and bar out of sight.
 //
 // Test hook: the root element's `calcuShell` is the shell (createShell).
@@ -76,7 +80,10 @@ function useShellClient(props, o) {
   const { product, ready: productReady, chrome } = useShellProduct(shell, {
     request: `${o.prefix}.shell-product`, fallback: o.noProduct, version: component.version, build: component.build,
     buildTime: component.buildTime, copyScreen: o.copyScreen || null, openFiles, acts: o.acts,
+    loadProgram: (kind) => programs.loadProgram(kind),
   });
+  // The program flows, where the product has a program loader.
+  const programs = useProgramLoading(shell, product, { sendChecked, send, notify });
 
   const s = useCalcuShell(shell, product, CALCU_SHELL_WEB_TRAITS);
   sRef.current = s;
@@ -102,7 +109,7 @@ function useShellClient(props, o) {
   // The keyboard reaches the calculator without a click first: the client
   // takes the focus once it runs and after each dialog, unless the host
   // page has put it elsewhere.
-  const modalOpen = !!o.modalOpen || !!s.open || !!s.notice;
+  const modalOpen = !!o.modalOpen || programs.open || !!s.open || !!s.notice;
   React.useEffect(() => {
     const el = rootRef.current;
     if (!keyboard || !ready || modalOpen || !el) return;
@@ -223,7 +230,7 @@ function useShellClient(props, o) {
     embedded, shell, s, rootRef, rootHandlers, send, sendChecked, notify, openFiles, start, failure,
     chrome, chromeStyle, chromeColours, controlState: cs, model, map: maps[model] || null, ready, mobile, W, H,
     view, faceWidth, faceArt: o.faceArt[model] || o.faceArt[o.defaultModel], faceAspect, barRef, barFit, shiftFlash,
-    romsMissing: !!s.romsMissing && !s.started, failed: start === "failed",
+    romsMissing: !!s.romsMissing && !s.started, failed: start === "failed", programDialogs: programs.element,
   };
 }
 
@@ -249,6 +256,7 @@ function ShellClient({ client: c, faceHidden, barProps, savedMedia, after, child
       </div>
       {children}
       <ShellDialogs shell={s} savedMedia={savedMedia} />
+      {c.programDialogs}
       {after}
     </div>
   );

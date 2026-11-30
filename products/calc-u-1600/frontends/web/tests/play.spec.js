@@ -25,6 +25,13 @@ async function example(page, ref) {
   await page.locator(c(`item-example-${ref}`)).click();
 }
 
+// CALCU1600_WEB_SHOTS: a folder for the pictures of the loaders' dialogs,
+// one per project.
+async function shot(locator, name) {
+  const dir = process.env.CALCU1600_WEB_SHOTS;
+  if (dir) await locator.screenshot({ path: path.join(dir, `${test.info().project.name}-${name}.png`) });
+}
+
 // A window tall enough that the panels fit below the full-width faceplate.
 const TALL = { width: 1280, height: 1000 };
 
@@ -495,14 +502,17 @@ test('headerless code asks the address, then NEW and CALL', async ({ page }) => 
   await (await chooser).setFiles(path.join(FIXTURES, 'rtn4.bin'));
   const dialog = page.locator('[data-calcu=machinecode]');
   await expect(dialog.locator('input')).toHaveValue('&C0C5');
+  await shot(dialog, 'address');
   await dialog.locator('input').fill('zz');
   await expect(dialog).toContainText('Not a hex address');
+  await shot(dialog, 'address-refused');
   await expect(dialog.getByRole('button', { name: 'Load' })).toBeDisabled();
   await dialog.locator('input').fill('&C0C5');
   await dialog.getByRole('button', { name: 'Load' }).click();
   const loaded = page.locator('[data-calcu=loaded]');
   await expect(loaded).toContainText('Loaded 4 bytes at &C0C5');
   await expect(loaded).toContainText('CALL &C0C5');
+  await shot(loaded, 'loaded');
   await loaded.getByRole('button', { name: 'OK' }).click();
   await waitForScreen(page, /CALL &C0C5/);
 });
@@ -528,6 +538,7 @@ test('a WAV with several programs asks which one', async ({ page }) => {
   const dialog = page.locator('[data-calcu=choice]');
   await expect(dialog).toContainText('two.wav holds 2 files. Load which one?');
   await expect(dialog.locator('option')).toHaveCount(2);
+  await shot(dialog, 'choice');
   await dialog.getByRole('button', { name: 'OK' }).click();
   await expect(dialog).toHaveCount(0);
 });
@@ -566,6 +577,7 @@ test('the loaded dialog and the CALL in the input line, not started', async ({ p
   await expect(loaded).toContainText('Keep BASIC from overwriting it:');
   await expect(loaded).toContainText('Start it:');
   await expect(loaded).toContainText('CALL &C100');
+  await shot(loaded, 'loaded-header');
   await loaded.getByRole('button', { name: 'OK' }).click();
   await waitForScreen(page, /CALL &C100/);
   await page.waitForTimeout(500);

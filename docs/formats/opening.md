@@ -17,6 +17,8 @@ Notice).
 | A product's file kind | `library/opening/FileKind.hpp` |
 | The program file kinds, a program loader | `library/opening/ProgramFileKind.cpp`, `library/opening/ProgramLoader.hpp` |
 | Loading a program: requests and commands (§8) | `library/opening/ProgramPart.cpp` |
+| The program items of File (§8) | `library/shell/MenuModel.cpp` (`ShellProduct::programSuffixes`) |
+| The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
 | The start file | `library/opening/StartFile.cpp` |
 | Calc-U-59's file kinds | `products/calc-u-59/app/TIFileKinds.cpp` |
 | Calc-U-1600's size limits | `products/calc-u-1600/app/SharpFileKinds.cpp` |
@@ -339,3 +341,13 @@ file's bytes; nothing is kept between calls.
   §4.1) carries out the same loads; its keys follow the loader's
   capabilities: `text:` and `typed:` only where it types in, `length:`
   only where it takes a length.
+- The frontends' side is the library's too. A product with a program
+  loader names the suffixes of its files per kind in its shell product
+  (`shell::ShellProduct::programSuffixes`); the menu model then puts Load
+  BASIC Program… (`load-basic-program`) and Load Machine Code…
+  (`load-machine-code`) into File, and More, before the product's own
+  items there. The flows above (the file dialog with the kind's filter or
+  accept list and its folder of `[folders]`, which program of a container,
+  the address dialog, what was loaded, the flow on `program-opened`) are
+  `qt6/ProgramLoading` with `qt6/CodeAddressDialog` and the Web's
+  `useProgramLoading` with `CodeAddressDialog.jsx`.

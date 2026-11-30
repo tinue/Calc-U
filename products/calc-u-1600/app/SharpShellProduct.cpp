@@ -49,6 +49,9 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.nameAndSave.slotButtons = true;
     p.nameAndSave.prompt = "Instance name:";
     p.nameAndSave.prompts = {{"floppy", "Disk name:"}, {"cassette", "Cassette name:"}};
+    // The program loader's files (app/SharpProgramLoader): BASIC as a
+    // listing or tokenized, machine code, and either on a cassette's WAV.
+    p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".bbin", ".wav"}, {".bin", ".wav"}};
     auto item = [](shell::MenuGroup g, const char* id, const char* label, const char* entry = "") {
         shell::ProductItem i;
         i.group = g;
@@ -57,8 +60,6 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
         i.entry = entry;
         return i;
     };
-    p.items.push_back(item(shell::MenuGroup::FileKinds, kItemLoadBasic, "Load BASIC Program…"));
-    p.items.push_back(item(shell::MenuGroup::FileKinds, kItemLoadCode, "Load Machine Code…"));
     if (withHostFolders) {
         p.items.push_back(item(shell::MenuGroup::FileMedia, kItemHostDrive, "Host Drive…", kHostDriveEntry));
         p.items.push_back(item(shell::MenuGroup::FileMedia, kItemUnmountHostDrive, "Unmount", kHostDriveFolderEntry));

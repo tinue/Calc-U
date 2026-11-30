@@ -61,6 +61,10 @@ struct Traits {
 // The ids of the shell's own actions (an item without a command).
 namespace actions {
 inline constexpr const char* kLoadPreset = "load-preset";   // a file dialog, then `load-preset {ref}`
+// A product with a program loader (ShellProduct::programSuffixes): a file
+// dialog, then the library's program flow of the kind.
+inline constexpr const char* kLoadBasicProgram = "load-basic-program";
+inline constexpr const char* kLoadMachineCode = "load-machine-code";
 inline constexpr const char* kSavedMedia = "saved-media";   // the media components' saved media dialog
 inline constexpr const char* kSettings = "settings";
 inline constexpr const char* kQuit = "quit";

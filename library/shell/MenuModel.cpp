@@ -205,7 +205,14 @@ std::vector<MenuItem> fileMenu(const ShellInputs& in, const ShellProduct& p, Tra
     }
     for (auto& i : productItems(in, p, MenuGroup::FileOpen)) open.push_back(std::move(i));
     appendGroup(items, std::move(open));
-    appendGroup(items, productItems(in, p, MenuGroup::FileKinds));
+    // FileKinds: a program loader's two items, then the product's.
+    std::vector<MenuItem> kinds;
+    if (p.programSuffixes && in.started()) {
+        kinds.push_back(action(actions::kLoadBasicProgram, "Load BASIC Program…"));
+        kinds.push_back(action(actions::kLoadMachineCode, "Load Machine Code…"));
+    }
+    for (auto& i : productItems(in, p, MenuGroup::FileKinds)) kinds.push_back(std::move(i));
+    appendGroup(items, std::move(kinds));
     // FileMedia: Import Media…, Saved Media… where the frontend has the list
     // and the product has kinds of medium.
     std::vector<MenuItem> media;
