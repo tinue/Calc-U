@@ -287,14 +287,24 @@ keycodes: |
 - **Auto-run:** machine code whose header has an auto-run address is
   started with `CALL`.
 
-**[1403]: a BASIC or machine-code program, written into memory.**
+**[1403]: a BASIC or machine-code program, written into memory or typed in.**
 
 | Key | Value |
 |---|---|
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), a PC-1403 tape image (`.tap`: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
-| `address: <n>` | Machine code: where it goes. Required for `.bin`; over a `CSAVE M` image's start address |
+| `typed: true` | With a listing in `file:`: type it in line by line instead of writing it into memory |
+| `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
+| `text: \|` | A BASIC listing inline, typed in line by line |
 
-- `file:` is required; there is no `text:`, `typed:` or `length:`.
+- The section and its rules are the library's, as for [1600] above;
+  there is no `length:`.
+- **Typing in** (`text:`, `typed: true`): each line with ENTER, in PRO
+  mode only (the PRO indicator); a machine in another mode is refused
+  before anything is typed, so a preset presses BASIC in a `keys:`
+  section first (after the boot's ENTER the machine is in CAL; BASIC
+  goes to RUN, again to PRO). A line the editor does not store is named
+  in the error; its ERROR is cleared with C·CE and the lines after it
+  are typed.
 - **BASIC** goes where the BASIC start pointer points, as the ROM stores
   typed lines, and replaces the program there; the variables stay. A
   program that does not fit in front of them is refused. A tape image

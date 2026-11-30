@@ -10,7 +10,9 @@
 
 // What Calc-U-1403 gives the family shell: one source for the Qt6 and the
 // Web frontend. shellProduct() is the data of ShellProduct (no media, no
-// product items; no help address, so Help is shown disabled); the page
+// product items; the program loader's suffixes, so File has Load BASIC
+// Program… and Load Machine Code…; no help address, so Help is shown
+// disabled); the page
 // gets it through the request `c1403.shell-product`. The faceplate's hit map
 // and the LCD's layout come from the generator's table (app/Faceplate1403Layout,
 // app/LcdLayout1403; `c1403.faceplate-map`).
@@ -22,8 +24,8 @@ inline constexpr double kFaceplateHitDistance = 24;
 
 calcu::shell::ShellProduct shellProduct(std::string version, std::string build);
 
-// The faceplate of the model, or null: the PC-1403 has none here, so no GUI
-// draws it (the app part's hostDraws).
+// The faceplate of the model (the PC-1403H's and the PC-1403's), or null:
+// a model without one no GUI draws (the app part's hostDraws).
 const calcu::shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId&);
 
 // The hit map of the model's faceplate in the art's own units (the scale is

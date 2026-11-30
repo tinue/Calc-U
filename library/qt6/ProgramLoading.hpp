@@ -13,8 +13,8 @@
 // session opened by a way with a window (SessionHost::programOpened), which
 // runs the same flow without the file dialog. Which program of a container
 // is asked when it holds several; headerless machine code asks its address
-// (CodeAddressDialog); loaded code shows how to keep and start it, and its
-// starting command is typed, ready to run. A refusal is a warning with the
+// (CodeAddressDialog); loaded code shows how to keep and start it where the
+// loader says, and its starting command, if any, is typed, ready to run. A refusal is a warning with the
 // session's sentence. The Shell makes it and carries out the two items.
 
 namespace calcu::qt6 {

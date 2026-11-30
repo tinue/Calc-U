@@ -7,14 +7,14 @@ common harness is in `docs/formats/harness.md` at the repository root.
 
 ## Program files
 
-`open <file>` loads a program file at once into the machine
-(`app/ProgramLoading1403`, on the core's `core/Program/`). The file kinds,
-asked in this order:
+`open <file>` loads a program file at once into the machine: the
+library's program file kinds over the product's loader (`app/Loader1403`,
+on the core's `core/Program/`). The file kinds, asked in this order:
 
 | Kind | Takes | Loads |
 |---|---|---|
-| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code | A listing tokenized by the PC-1403 ROM's rules, a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
-| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` gives |
+| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the PC-1403 ROM's rules, a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or the session's `load-code {address}` gives |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
 `PC-140x/PC-140x-System-RAM.md`):

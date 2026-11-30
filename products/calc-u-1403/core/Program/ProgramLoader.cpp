@@ -67,12 +67,17 @@ Loaded loadBasic(ProgramMemory& m, const std::vector<std::uint8_t>& lines, const
     return l;
 }
 
+std::string codeRefusal(const ProgramMemory& m, std::uint16_t address, std::size_t size) {
+    if (size == 0) return "The file holds no code.";
+    if (inRam(m, address, size)) return {};
+    const std::uint32_t last = static_cast<std::uint32_t>(address) + size - 1;
+    return "The code (" + hex(address) + "-" + hex(last) + ") does not fit into the RAM (" + hex(m.ramStart()) +
+           "-&FFFF).";
+}
+
 Loaded loadCode(ProgramMemory& m, std::uint16_t address, const std::vector<std::uint8_t>& code) {
-    if (code.empty()) return refused("The file holds no code.");
+    if (std::string why = codeRefusal(m, address, code.size()); !why.empty()) return refused(std::move(why));
     const std::uint32_t last = static_cast<std::uint32_t>(address) + code.size() - 1;
-    if (!inRam(m, address, code.size()))
-        return refused("The code (" + hex(address) + "-" + hex(last) + ") does not fit into the RAM (" +
-                       hex(m.ramStart()) + "-&FFFF).");
     if (!m.write(address, code.data(), code.size()).stored) return refused("The code does not fit into the RAM.");
     Loaded l;
     l.ok = true;

@@ -70,16 +70,16 @@ function CalcuCodeLoadedDialog({ result, done }) {
     <ShellModal title="Machine Code Loaded" name="loaded" onClose={() => done(true)}
       buttons={<button type="button" className="calcu-shell-default" onClick={() => done(true)}>OK</button>}>
       <p>{result.summary}.</p>
-      <p>
+      {(result.newCommand || result.newNote) && <p>
         Keep BASIC from overwriting it:<br />
         {result.newCommand && <React.Fragment><b><tt>{result.newCommand}</tt></b><br /></React.Fragment>}
         <small>{result.newNote}</small>
-      </p>
-      <p>
+      </p>}
+      {(result.callCommand || result.callNote) && <p>
         Start it:<br />
         <b><tt>{result.callCommand}</tt></b><br />
         <small>{result.callNote}</small>
-      </p>
+      </p>}
     </ShellModal>
   );
 }

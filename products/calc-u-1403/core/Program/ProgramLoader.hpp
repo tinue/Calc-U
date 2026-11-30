@@ -42,6 +42,10 @@ struct Loaded {
 // area; `password` from a tape image with one.
 Loaded loadBasic(ProgramMemory&, const std::vector<std::uint8_t>& lines, const std::optional<std::string>& password);
 
+// Why machine code of `size` bytes cannot go to `address` (not all in
+// RAM, none), or "" when it can; loadCode refuses with the same sentence.
+std::string codeRefusal(const ProgramMemory&, std::uint16_t address, std::size_t size);
+
 // Machine code at `address`.
 Loaded loadCode(ProgramMemory&, std::uint16_t address, const std::vector<std::uint8_t>& code);
 

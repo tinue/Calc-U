@@ -22,10 +22,14 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.presetFilter = "Presets (*.pc1403h *.pc1403)";
-    p.presetUploads = ".pc1403h,.pc1403";
+    // What a preset can name: programs (.bas, .tap, .img, .bin).
+    p.presetUploads = ".pc1403h,.pc1403,.bas,.tap,.img,.bin";
     p.pasteText = true;
     // Short model names, so that a phone's bar fits; the menus keep the IDs.
     p.barModelLabels = {{kPc1403H, "1403H"}, {kPc1403, "1403"}};
+    // The program loader's files (app/Loader1403): BASIC as a listing, a
+    // tape image or bare program lines; machine code bare or as a tape image.
+    p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".tap", ".img"}, {".bin", ".tap"}};
     return p;
 }
 

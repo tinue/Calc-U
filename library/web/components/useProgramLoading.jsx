@@ -5,8 +5,8 @@
 // file the session opened (the stream `program-opened`), which runs the same
 // flow without the file picker. Which program of a container is asked when
 // it holds several; headerless machine code asks its address; loaded code
-// shows how to keep and start it, and its starting command is typed, ready
-// to run. A refusal is the shell's notice.
+// shows how to keep and start it where the loader says, and its starting
+// command, if any, is typed, ready to run. A refusal is the shell's notice.
 //
 //   useProgramLoading(shell, product, {sendChecked, send, notify})
 //     → {loadProgram(kind), element, open}
@@ -78,7 +78,7 @@ function useProgramLoading(shell, product, senders) {
     if (!r.done) return;
     await dialogs.ask("loaded", { result: r.value });
     // The proposed starting command typed, ready to run: the user presses ENTER.
-    send("paste", { text: r.value.callCommand });
+    if (r.value.callCommand) send("paste", { text: r.value.callCommand });
   };
   const loadProgram = async (kind) => {
     if (!suffixes || !shell) return;
