@@ -14,6 +14,7 @@ constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
 // A switched-off machine advances in steps of 2 ms.
 constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
 const CapabilityId kControlsId{"keyboard/controls"};
+const CapabilityId kProgramMemoryId{"cpu/program-memory"};
 
 std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
     return v ? std::span<const std::uint8_t>(*v) : std::span<const std::uint8_t>();
@@ -23,7 +24,7 @@ std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
 
 Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
                              const std::array<const std::vector<std::uint8_t>*, 5>& images)
-    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes),
+    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes), memory_(board_, ramBytes),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
@@ -37,11 +38,20 @@ std::vector<ControlDescriptor> Pc1403Machine::controls() {
 std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
+    out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
     return out;
 }
 
 Capability* Pc1403Machine::capability(const CapabilityId& id) {
-    return id == kControlsId ? &controls_ : Sc61860Machine::capability(id);
+    if (id == kControlsId) return &controls_;
+    if (id == kProgramMemoryId) return &memory_;
+    return Sc61860Machine::capability(id);
+}
+
+ProgramMemory::Write Pc1403Machine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
+    if (a < start_ || a + size > 0x10000) return Write{false, a < start_ ? a : 0x10000u};
+    for (std::size_t i = 0; i < size; ++i) board_.write(static_cast<std::uint16_t>(a + i), data[i]);
+    return Write{true, 0};
 }
 
 // OFF closes the IA7-IA8 contact, which the ROM reads in its key wait and

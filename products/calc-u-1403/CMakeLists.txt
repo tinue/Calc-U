@@ -25,6 +25,8 @@ add_library(calcu1403_core STATIC ${CORE_SOURCES})
 target_include_directories(calcu1403_core PUBLIC ${CORE_ROOT})
 target_link_libraries(calcu1403_core PRIVATE calcu_warnings)
 target_link_libraries(calcu1403_core PUBLIC calcu_library)
+# The program loaders' file formats and tokenizer (vendor/sharpdx).
+target_link_libraries(calcu1403_core PRIVATE calcu_sharpdx)
 calcu_debug_o1(calcu1403_core)
 
 # ---- calcu1403_shared: app/ without the harness entry: what every host builds on

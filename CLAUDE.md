@@ -3,7 +3,7 @@
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
-for the PC-1403H and the PC-1403, its app layer for a GUI (the PC-1403H and the
+for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
 PC-1403, each with its faceplate), its Qt and Web frontends and its harness entry
 (`CALCU_PRODUCT_1403`, off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
@@ -19,6 +19,8 @@ library/<area>/         the shared library, calcu_library
 products/<product>/     everything of one product: release.yaml, CHANGELOG.md,
                         core/ app/ frontends/ tests/ examples/ roms/ help/ docs/
                         faceplate/ (generators of the faceplate art and key tables)
+vendor/sharpdx/         libsharpdx (Sharp-Data-Exchange), the program loaders'
+                        file formats and tokenizer (tools/sharpdx/)
 docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md
 tools/  ci/  .github/workflows/
 ```

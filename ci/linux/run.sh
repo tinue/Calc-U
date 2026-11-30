@@ -59,7 +59,7 @@ image_of() {
 ignored() {
   # .git, and what only the container makes (and the Mac may not have).
   printf '%s\n' /.git /build/ \
-    /products/calc-u-1600/core/Basic/vendor/sharpdx/libsharpdx-linux.a \
+    /vendor/sharpdx/libsharpdx-linux.a \
     '/products/*/frontends/web/dist/' '/products/*/frontends/web/node_modules/' \
     /library/web/node_modules/ test-results/
   git -C "$REPO" ls-files -oi --exclude-standard --directory \

@@ -45,7 +45,7 @@ are many times slower.
 git clone https://github.com/tinue/Calc-U.git ~/calc-u
 cd ~/calc-u
 products/calc-u-1600/roms/fetch_roms.sh
-(cd products/calc-u-1600 && tools/fetch_sharpdx.sh)     # Linux and WSL only
+tools/sharpdx/fetch.sh                                  # Linux and WSL only
 ```
 
 **3. Build `calcu`.** Only the harness, no apps and no tests:

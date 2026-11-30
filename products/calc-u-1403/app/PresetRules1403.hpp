@@ -6,7 +6,8 @@
 // emulated time, asked every 1/60 s; nothing is pressed after the build;
 // `screenshot:` gives no picture; `expect:` finds its text in the display
 // read with the ROM's font (displayFont); the debugger's steps are
-// undefined and the debug panel is not for these models (applies).
+// undefined and the debug panel is not for these models (applies). Its
+// section `program:` loads a program file (ProgramLoading1403.hpp).
 
 namespace c1403 {
 
@@ -31,6 +32,7 @@ public:
     std::string_view productName() const override;
     // One set of rules for both models.
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override { return rules_; }
+    void addKeywords(calcu::presets::Vocabulary&) override;
 
 private:
     ModelRules1403 rules_;

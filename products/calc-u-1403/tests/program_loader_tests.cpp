@@ -1,0 +1,274 @@
+// The program loader on the real ROM, through the harness: each listing of
+// tests/fixtures/pc1403/ loaded with `open` leaves the program area the ROM
+// stored when its lines were typed (*.ram.bin, from FF01 to FF03 with both
+// markers); the tape images load as their listings; a loaded program runs
+// and LISTs; the password of an ID 71 image is stored as PASS stores it;
+// CSAVE M code goes to its address and runs; a preset's `program:`; the
+// refusals. Skipped without roms/.
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "HarnessProduct.hpp"
+#include "Test1403.hpp"
+#include "TestHarness.hpp"
+#include "harness/Run.hpp"
+#include "testing/TempFolder.hpp"
+
+namespace {
+
+const std::string kFixtures = "tests/fixtures/pc1403/";
+
+struct Run {
+    std::unique_ptr<calcu::harness::HarnessProduct> product = c1403::makeHarnessProduct();
+    std::unique_ptr<calcu::harness::Server> server;
+    std::string error;
+    Run() { server = calcu::harness::Server::start(*product, {}, &error); }
+    ~Run() {
+        if (server) server->finish();
+    }
+    std::string line(const std::string& l) { return server->line(l).text; }
+    bool done(const std::string& l) { return line(l).starts_with("done"); }
+};
+
+bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
+
+// Cold-booted, MEMORY ALL CLEAR answered: the prompt.
+bool boot(Run& r, const std::string& model) {
+    CHECK(r.server != nullptr);
+    if (!r.server) return false;
+    CHECK_EQ(r.line("model " + model), std::string("done\n"));
+    CHECK(r.done("cold-boot"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    return true;
+}
+
+std::vector<std::uint8_t> fileBytes(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+void writeFile(const std::string& path, const std::vector<std::uint8_t>& bytes) {
+    std::ofstream out(path, std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+}
+
+std::vector<std::uint8_t> peek(Run& r, unsigned address, unsigned count) {
+    char cmd[64];
+    std::snprintf(cmd, sizeof cmd, "peek SC61860 memory 0x%04X %u", address, count);
+    const std::string reply = r.line(cmd);
+    std::vector<std::uint8_t> out;
+    for (std::size_t at = reply.find(": 0x"); at != std::string::npos; at = reply.find(": 0x", at + 1))
+        out.push_back(static_cast<std::uint8_t>(std::stoul(reply.substr(at + 4, 2), nullptr, 16)));
+    return out;
+}
+
+unsigned peek16(Run& r, unsigned address) {
+    const std::vector<std::uint8_t> b = peek(r, address, 2);
+    return b.size() == 2 ? b[0] | (b[1] << 8) : 0;
+}
+
+// The program area from the start to the end pointer, markers included.
+std::vector<std::uint8_t> programArea(Run& r) {
+    const unsigned start = peek16(r, 0xFF01), end = peek16(r, 0xFF03);
+    return end >= start ? peek(r, start, end - start + 1) : std::vector<std::uint8_t>{};
+}
+
+// Into PRO (from RUN after the boot) or back.
+void modeKey(Run& r) {
+    CHECK(r.done("key basic"));
+    CHECK(r.done("wait"));
+}
+
+} // namespace
+
+TEST(loader_listings_store_what_the_rom_stores) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    for (const char* name : {"keywords", "abbrev", "quirks", "program"}) {
+        Run r;
+        if (!boot(r, "PC-1403H")) return;
+        CHECK_EQ(r.line("open " + kFixtures + name + ".bas"),
+                 "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
+        const std::vector<std::uint8_t> want = fileBytes(kFixtures + name + ".ram.bin");
+        CHECK(!want.empty());
+        if (programArea(r) != want) {
+            std::fprintf(stderr, "  %s: the program area differs from %s.ram.bin\n", name, name);
+            CHECK(false);
+        }
+        CHECK_EQ(peek16(r, 0xFF01), 0x8030u);
+        CHECK_EQ(peek16(r, 0xFF05), 0x8030u);   // MERGE: the start, as after typing
+    }
+}
+
+// The PC-1403's BASIC area starts at E030; the lines are the same.
+TEST(loader_pc1403_listing) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403")) return;
+    CHECK(r.done("open " + kFixtures + "program.bas"));
+    CHECK(programArea(r) == fileBytes(kFixtures + "program.ram.bin"));
+    CHECK_EQ(peek16(r, 0xFF01), 0xE030u);
+}
+
+// A tape image loads the lines its listing gives. PocketTools, which made
+// these images, drops the space after REM that the ROM keeps (the
+// fixtures' README): the listing is compared without it.
+TEST(loader_tape_images_load_their_listings) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    for (const char* name : {"TEST64", "TEST65", "CHRONO"}) {
+        std::vector<std::uint8_t> bas = fileBytes(kFixtures + "tap/" + name + ".bas");
+        std::string text(bas.begin(), bas.end());
+        for (std::size_t at = text.find("REM "); at != std::string::npos; at = text.find("REM ", at)) text.erase(at + 3, 1);
+        const std::string listing = tmp.str() + "/" + name + ".bas";
+        writeFile(listing, std::vector<std::uint8_t>(text.begin(), text.end()));
+
+        Run fromListing;
+        if (!boot(fromListing, "PC-1403H")) return;
+        CHECK(fromListing.done("open " + listing));
+        Run fromTape;
+        if (!boot(fromTape, "PC-1403H")) return;
+        CHECK_EQ(fromTape.line("open " + kFixtures + "tap/" + name + ".tap"),
+                 "done 1\nfile-kind " + std::string(name) + ".tap basic-program\n");
+        const std::vector<std::uint8_t> a = programArea(fromTape);
+        CHECK(a.size() > 2);
+        if (a != programArea(fromListing)) {
+            std::fprintf(stderr, "  %s.tap: the program area differs from its listing's\n", name);
+            CHECK(false);
+        }
+        CHECK_EQ(fromTape.line("c1403 list-basic") == fromListing.line("c1403 list-basic"), true);
+    }
+}
+
+// A loaded program LISTs and RUNs on the ROM.
+TEST(loader_loaded_program_lists_and_runs) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
+    modeKey(r);   // RUN
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect TEST OK"), std::string("done\n"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    modeKey(r);   // PRO
+    CHECK(r.done("type LIST"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect 10:REM AAAA"), std::string("done\n"));
+}
+
+// ID 71: the password as PASS "AB" stores it (FF09 F5, the characters, 00s;
+// FF14 bit 5); a program without one clears it.
+TEST(loader_password_of_a_tape_image) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.done("open " + kFixtures + "tap/TEST64-PASS.tap"));
+    CHECK(peek(r, 0xFF09, 8) == (std::vector<std::uint8_t>{0xF5, 'A', 'B', 0, 0, 0, 0, 0}));
+    CHECK((peek(r, 0xFF14, 1).at(0) & 0x20) != 0);
+    modeKey(r);   // RUN: the program runs, protected or not
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect TEST OK"), std::string("done\n"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
+    CHECK(peek(r, 0xFF09, 8) == std::vector<std::uint8_t>(8, 0));
+    CHECK((peek(r, 0xFF14, 1).at(0) & 0x20) == 0);
+}
+
+// CSAVE M (sde convert --start-address E030 of store5a.bin): LIDP &E100,
+// LIA &5A, STD, RTN at E030; CALL &E030 stores 5A at E100.
+TEST(loader_machine_code_goes_to_its_address_and_runs) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("open " + kFixtures + "store5a.tap"), std::string("done 1\nfile-kind store5a.tap machine-code-program\n"));
+    CHECK(peek(r, 0xE030, 7) == fileBytes(kFixtures + "store5a.bin"));
+    CHECK_EQ(peek16(r, 0xFF03), 0x8031u);   // the BASIC area as it was
+    modeKey(r);   // RUN
+    CHECK(r.done("type CALL &E030"));
+    CHECK(r.done("wait"));
+    CHECK(peek(r, 0xE100, 1) == std::vector<std::uint8_t>{0x5A});
+}
+
+TEST(loader_refusals) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    Run r;
+    if (!boot(r, "PC-1403")) return;
+    // E030 is RAM on the PC-1403 too; 8100 is not.
+    CHECK(has(r.line("open " + kFixtures + "store5a.bin"),
+              "refused: store5a.bin: Machine code without a header needs the address it goes to."));
+    const std::string preset = tmp.str() + "/code.pc1403";
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403\nkeys:\n  - key: enter\nprogram:\n  file: " << bin << "\n  address: 0x8100\n";
+    }
+    CHECK(has(r.line("preset " + preset), "The code (&8100-&8106) does not fit into the RAM (&E000-&FFFF)."));
+    // A damaged tape image: one body byte changed, its checksum no longer matches.
+    std::vector<std::uint8_t> tap = fileBytes(kFixtures + "tap/TEST64.tap");
+    tap[20] ^= 0x01;
+    writeFile(tmp.str() + "/BAD.tap", tap);
+    CHECK(has(r.line("open " + tmp.str() + "/BAD.tap"), "refused: BAD.tap: The tape image is damaged: "));
+    // A file of a PC-1500 is not a PC-1403 program.
+    writeFile(tmp.str() + "/text.bas", std::vector<std::uint8_t>{'h', 'e', 'l', 'l', 'o', '\n'});
+    CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
+    // Nothing was written by the refusals.
+    CHECK_EQ(peek16(r, 0xFF03), 0xE031u);
+}
+
+// A bare program image (.img): the lines, here with their markers.
+TEST(loader_bare_image) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    writeFile(tmp.str() + "/quirks.img", fileBytes(kFixtures + "quirks.ram.bin"));
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("open " + tmp.str() + "/quirks.img"), std::string("done 1\nfile-kind quirks.img basic-program\n"));
+    CHECK(programArea(r) == fileBytes(kFixtures + "quirks.ram.bin"));
+}
+
+// A preset's program: after the boot's ENTER (ENTER at MEMORY ALL CLEAR
+// would clear it again); then saved as a tape image and a listing, which
+// load back to the same program area.
+TEST(loader_preset_program_and_save) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    const std::string preset = tmp.str() + "/prog.pc1403h";
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403H\nkeys:\n  - key: enter\nprogram:\n  file: "
+          << std::filesystem::absolute(kFixtures + "program.bas").generic_string() << "\n";
+    }
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    const std::vector<std::uint8_t> want = fileBytes(kFixtures + "program.ram.bin");
+    CHECK(programArea(r) == want);
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/SAVED.tap"));
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/saved.bas"));
+    for (const char* file : {"/SAVED.tap", "/saved.bas"}) {
+        Run back;
+        if (!boot(back, "PC-1403H")) return;
+        CHECK(back.done("open " + tmp.str() + file));
+        CHECK(programArea(back) == want);
+    }
+    // address: goes with code only.
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403H\nprogram:\n  file: "
+          << std::filesystem::absolute(kFixtures + "program.bas").generic_string() << "\n  address: 0xE030\n";
+    }
+    CHECK(has(r.line("check-preset " + preset), "address: goes with machine code; program.bas is BASIC."));
+}

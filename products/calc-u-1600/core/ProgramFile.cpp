@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "Basic/vendor/sharpdx/sharpdx.h"
+#include "sharpdx/sharpdx.h"
 
 namespace programfile {
 

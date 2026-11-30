@@ -1,0 +1,49 @@
+# The harness with Calc-U-1403
+
+`calcu --product c1403` runs the PC-1403H and the PC-1403 without a window
+(`app/HarnessProduct.cpp`), in emulated time only. This file holds what is
+Calc-U-1403's: program files through `open`, and the `c1403` commands. The
+common harness is in `docs/formats/harness.md` at the repository root.
+
+## Program files
+
+`open <file>` loads a program file at once into the machine
+(`app/ProgramLoading1403`, on the core's `core/Program/`). The file kinds,
+asked in this order:
+
+| Kind | Takes | Loads |
+|---|---|---|
+| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code | A listing tokenized by the PC-1403 ROM's rules, a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` gives |
+
+What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
+`PC-140x/PC-140x-System-RAM.md`):
+
+- **BASIC:** at the start pointer FF01 the FF start marker, the lines, the
+  FF end marker; FF03 points at the end marker, FF05 (MERGE) at the start,
+  as after typing. The variables (FF07) stay; a program that would reach
+  them is refused ("The program needs n bytes; the BASIC area has room for
+  m."). The ROM writes the pointers' copies at RAM base + 6 itself when it
+  powers down.
+- **Password:** an ID 71 image's password as `PASS` stores it, FF09 = F5,
+  FF0A–FF10 its characters with 00 after them, FF14 bit 5 set; every
+  other BASIC load clears both.
+- **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
+  PC-1403 &E000–&FFFF) or nothing; it is not started.
+- A damaged file (a tape checksum, a length, lines that do not
+  de-tokenize) is refused with libsharpdx's reason; nothing is written.
+
+## The `c1403` commands
+
+| Command | Plain result | `result` |
+|---|---|---|
+| `c1403 list-basic` | the BASIC program's lines, de-tokenized (`10 PRINT "A"`) | the lines |
+| `c1403 save-basic <file>` | — | — |
+
+- `list-basic` reads the program area from FF01 to FF03; with pointers
+  that frame no area it is refused.
+- `save-basic` writes the program as a `CSAVE` tape image (ID 70, the
+  file's stem as its name, up to 7 characters) when the name ends in
+  `.tap`, else as a listing (LF line ends). A password is not saved.
+  Machine code cannot be saved as a `CSAVE M` image: libsharpdx's C ABI
+  has no call for it.

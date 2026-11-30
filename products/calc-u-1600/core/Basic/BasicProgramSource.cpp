@@ -6,7 +6,7 @@
 #include <iterator>
 
 #include "../ProgramFile.hpp"
-#include "vendor/sharpdx/sharpdx.h"
+#include "sharpdx/sharpdx.h"
 
 namespace basic {
 

@@ -5,8 +5,8 @@
 # no threads, no blocking -- docs/developer/App-Layer.md).
 #
 # Needs emcc/emcmake (Homebrew `emscripten`, or an activated emsdk), node,
-# and core/Basic/vendor/sharpdx/libsharpdx-wasm.a (committed; rebuild with
-# tools/build_sharpdx_wasm.sh). ROMs in roms/ (roms/fetch_roms.sh) for the
+# and vendor/sharpdx/libsharpdx-wasm.a (committed; rebuild with
+# tools/sharpdx/refresh.sh). ROMs in roms/ (roms/fetch_roms.sh) for the
 # smoke run; without them it builds and skips.
 #
 # Builds in build/web of the repository's root CMake project,

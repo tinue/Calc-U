@@ -6,6 +6,7 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Debug/Sc61860Debugging.hpp"
+#include "Program/ProgramMemory.hpp"
 #include "Machine/Sc61860Machine.hpp"
 #include "peripherals/Controls.hpp"
 
@@ -13,7 +14,8 @@
 // with its ROMs. Reset keeps the RAM; a cold boot empties it, after which the
 // ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
 // the machine's own control `power` (on: ON), the keyboard's controls
-// capability; reset and cold boot leave it where it is.
+// capability; reset and cold boot leave it where it is. The program
+// loaders reach the RAM through c1403.program-memory.
 
 namespace c1403 {
 
@@ -51,8 +53,22 @@ private:
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
+    // The RAM for the program loaders: the top ramBytes of the address space.
+    class Memory final : public ProgramMemory {
+    public:
+        Memory(Board1403& b, std::size_t ramBytes) : board_(b), start_(static_cast<std::uint16_t>(0x10000 - ramBytes)) {}
+        std::uint16_t ramStart() const override { return start_; }
+        std::uint8_t peek(std::uint16_t a) const override { return board_.peek(a); }
+        Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override;
+
+    private:
+        Board1403& board_;
+        std::uint16_t start_;
+    };
+
     Board1403 board_;
     Sc61860Debugging debug_{board_};
+    Memory memory_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;

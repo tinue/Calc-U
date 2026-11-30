@@ -1,32 +1,29 @@
 #!/bin/sh
 # Downloads a prebuilt libsharpdx (+ header) from a Sharp-Data-Exchange
-# GitHub release and vendors it under core/Basic/vendor/sharpdx/, so BASIC
-# program loading (core/Basic/BasicProgramSource.cpp, and everything that
-# depends on it -- see frontends/qt6/CMakeLists.txt) can build on platforms other
-# than macOS without a local Rust toolchain.
+# GitHub release and vendors it in vendor/sharpdx/, so the products' program
+# loaders (the calcu_sharpdx target, vendor/sharpdx/CMakeLists.txt) build on
+# Linux and Windows without a Rust toolchain.
 #
-# Counterpart to tools/refresh_sharpdx.sh, which instead builds from a
-# local Sharp-Data-Exchange source checkout -- use that one on macOS if
-# you're developing sharpdx itself, or to refresh the committed macOS
-# binary. This script is for Linux/Windows, where there's no vendored
-# binary to refresh: it just downloads one. Unlike the macOS binary, the
-# files this writes are NOT meant to be committed (see .gitignore) --
-# they're a local/CI-only build artifact, fetched fresh each time.
+# Counterpart to tools/sharpdx/refresh.sh, which builds the committed macOS
+# and WebAssembly libraries from a release's source. The files this writes
+# are NOT meant to be committed (.gitignore): a local/CI-only build
+# artifact, fetched fresh each time.
 #
-# Usage: tools/fetch_sharpdx.sh
+# Usage: tools/sharpdx/fetch.sh   (from anywhere)
 # Env vars:
-#   SHARPDX_TAG       release tag to fetch (default: v0.3.5)
+#   SHARPDX_TAG       release tag to fetch (default: vendor/sharpdx/TAG, the
+#                     release the committed libraries are built from)
 #   SHARPDX_PLATFORM  override auto-detected platform: linux-x86_64,
 #                     linux-aarch64, windows-x86_64, or windows-aarch64
 #                     (the release archive names' spelling); macos-<arch>
 #                     fetches nothing (the committed binary)
 #
 # Writes:
-#   core/Basic/vendor/sharpdx/sharpdx.h                 (header)
-#   core/Basic/vendor/sharpdx/libsharpdx-linux.a        (Linux)
-#   core/Basic/vendor/sharpdx/sharpdx.lib               (Windows)
-#   core/Basic/vendor/sharpdx/native-libs-windows.txt   (Windows -- see
-#     frontends/qt6/CMakeLists.txt: the Windows system import libs (ws2_32, etc)
+#   vendor/sharpdx/sharpdx.h                 (header)
+#   vendor/sharpdx/libsharpdx-linux.a        (Linux)
+#   vendor/sharpdx/sharpdx.lib               (Windows)
+#   vendor/sharpdx/native-libs-windows.txt   (Windows -- see
+#     vendor/sharpdx/CMakeLists.txt: the Windows system import libs (ws2_32, etc)
 #     Rust's std needs, straight from rustc's own --print=native-static-libs
 #     for that build, not a hand-maintained guess.)
 #
@@ -36,21 +33,15 @@
 #
 # The two library filenames are platform-specific on purpose, so a fetch
 # here can never collide with -- or dirty the git status of -- the
-# committed macOS libsharpdx.a. sharpdx.h, however, IS the same tracked
-# path the macOS binary uses (BasicProgramSource.cpp hardcodes `#include
-# "vendor/sharpdx/sharpdx.h"`, so there's nowhere else for it to live) --
-# running this script WILL locally modify that tracked file if the fetched
-# release's header has drifted from whatever's committed (same as running
-# tools/refresh_sharpdx.sh does already). That's expected in CI (a fresh,
-# never-committed checkout) but on a local Linux/Windows dev machine,
-# don't commit the resulting sharpdx.h change unless you mean to bump the
-# vendored version on purpose -- `git checkout -- core/Basic/vendor/sharpdx/sharpdx.h`
-# reverts it.
+# committed macOS libsharpdx.a. sharpdx.h is the tracked header: the fetched
+# release's header is the same as the committed one when SHARPDX_TAG is the
+# TAG's release; with another tag, don't commit the changed header
+# (`git checkout -- vendor/sharpdx/sharpdx.h` reverts it).
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 REPO_ROOT=$(pwd)
-DST="$REPO_ROOT/core/Basic/vendor/sharpdx"
-TAG=${SHARPDX_TAG:-v0.3.5}
+DST="$REPO_ROOT/vendor/sharpdx"
+TAG=${SHARPDX_TAG:-$(cat "$DST/TAG")}
 
 detect_platform() {
   os=$(uname -s)
@@ -60,7 +51,7 @@ detect_platform() {
       case "$arch" in
         x86_64) echo linux-x86_64 ;;
         aarch64|arm64) echo linux-aarch64 ;;
-        *) echo "fetch_sharpdx.sh: unsupported Linux arch '$arch'" >&2; exit 1 ;;
+        *) echo "fetch.sh: unsupported Linux arch '$arch'" >&2; exit 1 ;;
       esac
       ;;
     MINGW*|MSYS*|CYGWIN*)
@@ -77,11 +68,11 @@ detect_platform() {
       esac
       ;;
     Darwin)
-      echo "fetch_sharpdx.sh: macOS already has a committed binary -- use tools/refresh_sharpdx.sh instead" >&2
+      echo "fetch.sh: macOS already has a committed binary -- use tools/sharpdx/refresh.sh instead" >&2
       exit 1
       ;;
     *)
-      echo "fetch_sharpdx.sh: unsupported OS '$os'" >&2; exit 1 ;;
+      echo "fetch.sh: unsupported OS '$os'" >&2; exit 1 ;;
   esac
 }
 
@@ -89,8 +80,8 @@ PLATFORM=${SHARPDX_PLATFORM:-$(detect_platform)}
 case "$PLATFORM" in
   linux-x86_64|linux-aarch64)     EXT=tar.gz ;;
   windows-x86_64|windows-aarch64) EXT=zip ;;
-  macos-*) echo "fetch_sharpdx.sh: macOS links the committed libsharpdx.a; nothing to fetch"; exit 0 ;;
-  *) echo "fetch_sharpdx.sh: unknown platform '$PLATFORM'" >&2; exit 1 ;;
+  macos-*) echo "fetch.sh: macOS links the committed libsharpdx.a; nothing to fetch"; exit 0 ;;
+  *) echo "fetch.sh: unknown platform '$PLATFORM'" >&2; exit 1 ;;
 esac
 
 ARCHIVE="sharpdx-${PLATFORM}.${EXT}"
@@ -99,7 +90,7 @@ URL="https://github.com/tinue/Sharp-Data-Exchange/releases/download/${TAG}/${ARC
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-echo "fetch_sharpdx.sh: downloading $URL"
+echo "fetch.sh: downloading $URL"
 curl -sSfL -o "$WORK/$ARCHIVE" "$URL"
 
 cd "$WORK"
@@ -126,5 +117,5 @@ case "$PLATFORM" in
     ;;
 esac
 
-echo "fetch_sharpdx.sh: vendored $PLATFORM sharpdx ($TAG) into $DST"
+echo "fetch.sh: vendored $PLATFORM sharpdx ($TAG) into $DST"
 ls -l "$DST"

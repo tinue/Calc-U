@@ -84,19 +84,21 @@ is used in place of another (a missing Old ROM set does not fall back to
 the New one); only the host-drive ROM (`firmware/pc1600-hostdrive/`, our
 own) is bundled and read outside the lookup.
 
-### `libsharpdx` (Calc-U-1600)
+### `libsharpdx` (Calc-U-1600, Calc-U-1403)
 
-Every program loader of Calc-U-1600 (Load BASIC Program…, Load Machine
-Code…, presets, the debugger's Build & Load) reads files through a
-vendored Rust static library, `products/calc-u-1600/core/Basic/vendor/sharpdx/`:
-it tells what a file is and tokenizes BASIC listings.
+Every program loader reads files through a vendored Rust static library,
+`vendor/sharpdx/`: Calc-U-1600's (Load BASIC Program…, Load Machine
+Code…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
+the harness's `open`). It tells what a file is and tokenizes BASIC
+listings. `tools/sharpdx/refresh.sh` builds the committed libraries from
+the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.
 
 - On **macOS** it is committed: nothing to do.
 - On **Linux and Windows** fetch it before configuring, from a
   Sharp-Data-Exchange GitHub release:
-  `products/calc-u-1600/tools/fetch_sharpdx.sh`.
+  `tools/sharpdx/fetch.sh`.
 - Under **Emscripten** the committed `libsharpdx-wasm.a` is used; it was
-  built with Emscripten 6.0.13 (`core/Basic/vendor/sharpdx/README.md`), the
+  built with Emscripten 6.0.13 (`vendor/sharpdx/README.md`), the
   release the workflows pin (`tools/check_toolchain_versions.sh`).
 
 CMake stops with an error if the library is missing. No Rust toolchain is
@@ -249,7 +251,7 @@ sudo apt-get install -y \
   build-essential cmake ninja-build patchelf zlib1g-dev \
   qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev qt6-wayland libgl1-mesa-dev \
   qt6-gtk-platformtheme qt6ct
-products/calc-u-1600/tools/fetch_sharpdx.sh
+tools/sharpdx/fetch.sh
 tools/run_qt.sh 1600 --build
 ```
 
@@ -275,7 +277,7 @@ cmake --build build\app-1600
 
 Run this from a shell with the MSVC toolchain on `PATH` (a Visual Studio
 "Developer Command Prompt", or `vcvarsall.bat`/`ilammy/msvc-dev-cmd`'s
-equivalent); Calc-U-1600 needs `products\calc-u-1600\tools\fetch_sharpdx.sh`
+equivalent); Calc-U-1600 needs `tools\sharpdx\fetch.sh`
 first (a POSIX sh script: run it with Git's bash). This produces
 `Calc-U-1600.exe` plus a `resources\` and a `licenses\` folder that must
 stay next to it; `cmake --install build\app-1600` makes a runnable

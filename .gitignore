@@ -23,3 +23,10 @@ __pycache__/
 
 # Local Claude Code settings (permissions only, no secrets, but local)
 .claude/settings.local.json
+
+# Non-macOS libsharpdx binaries fetched by tools/sharpdx/fetch.sh -- unlike
+# vendor/sharpdx/libsharpdx.a (macOS) and libsharpdx-wasm.a, committed and
+# built by tools/sharpdx/refresh.sh, these stay a local/CI-only artifact.
+/vendor/sharpdx/libsharpdx-linux.a
+/vendor/sharpdx/*.lib
+/vendor/sharpdx/native-libs-windows.txt

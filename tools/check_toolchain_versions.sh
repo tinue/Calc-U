@@ -83,7 +83,7 @@ for file in "${WORKFLOWS[@]}"; do
   found+=("${v:-missing}  $file setup-emsdk")
 done
 found+=("$(value "$CONTAINERFILE" 's/^ARG EMSDK_VERSION=\([0-9.]*\).*/\1/p')  $CONTAINERFILE EMSDK_VERSION")
-readme=products/calc-u-1600/core/Basic/vendor/sharpdx/README.md
+readme=vendor/sharpdx/README.md
 found+=("$(value "$readme" 's/.*the one it was built with (\([0-9.]*\)).*/\1/p')  $readme libsharpdx-wasm.a")
 found+=("$(value docs/Building.md 's/.*built with Emscripten \([0-9.]*[0-9]\).*/\1/p')  docs/Building.md libsharpdx-wasm.a")
 same Emscripten "${found[@]}"
