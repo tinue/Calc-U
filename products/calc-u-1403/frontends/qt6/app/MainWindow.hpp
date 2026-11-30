@@ -2,8 +2,10 @@
 #include <QMainWindow>
 #include <QString>
 #include <memory>
+#include <string>
 
 #include "MachineController.hpp"
+#include "machine/Ids.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/WindowKeys.hpp"
@@ -26,8 +28,8 @@ class PanelArea;
 // the panel area from the session's topics, and the pointer on the
 // faceplate (the hit map of app/ShellProduct1403). The window keeps the
 // product's: the layout (the faceplate, below it the bar, below it the
-// panel area), the PC-1403H's art and LCD (the library's FaceplateView and
-// DotMatrixLcd on app/'s layouts), the host keys and the input method, the
+// panel area), the running model's art and the LCD (the library's
+// FaceplateView and DotMatrixLcd on app/'s layouts), the host keys and the input method, the
 // drop and Open With.
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -70,8 +72,12 @@ private:
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     calcu::qt6::PanelArea* m_panels = nullptr;
 
+    std::string m_model;   // the control state's running model (the faceplate's art)
+
     calcu::shell::ShellProduct product();
     void onTopic(const QString& topic);
+    void showModel(const calcu::machine::ModelId& model);
+    void followControlState();
     // The library's view rule (shell::view on app/'s chrome): the panel
     // area below the faceplate where the room below takes it and the
     // control state lists a panel, else the calculator alone.

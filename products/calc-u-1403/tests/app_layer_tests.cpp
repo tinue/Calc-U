@@ -1,6 +1,6 @@
 // Calc-U-1403's app layer as a GUI hosts it (app/AppPart1403 on the
-// library's app session): the models it draws (the PC-1403H; the PC-1403
-// has no faceplate here), the startup setting that names the PC-1403, the
+// library's app session): the models it draws (the PC-1403H and the
+// PC-1403, each with its faceplate), the startup setting that names the PC-1403, the
 // shell product and its Help item, the chrome, the faceplate's hit map and
 // LCD layout against the core's keys and indicators, the host keyboard map
 // and the Web part's requests. The session tests are skipped without roms/.
@@ -104,33 +104,27 @@ std::string text(const Value* v) { return v && v->string() ? *v->string() : std:
 
 } // namespace
 
-// A GUI lists, starts and switches to the PC-1403H only.
-TEST(app1403_gui_draws_the_pc1403h_only) {
+// A GUI lists, starts and switches to both models: each has its faceplate.
+TEST(app1403_gui_draws_both_models) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
     const auto* cs = r.controlState();
     CHECK(cs != nullptr);
     if (cs) {
-        CHECK_EQ(cs->models.size(), std::size_t{1});
-        CHECK(!cs->models.empty() && cs->models[0].id.value == "PC-1403H");
+        CHECK_EQ(cs->models.size(), std::size_t{2});
+        CHECK(cs->models.size() == 2 && cs->models[0].id.value == "PC-1403H" && cs->models[1].id.value == "PC-1403");
     }
-    const sessions::ReplyMessage m = r.send(sessions::CommandName{"model"}, Value::object({{"name", "PC-1403"}}));
-    CHECK(!m.done);
-    CHECK(m.reason.find("has no faceplate here") != std::string::npos);
-    CHECK_EQ(r.model(), std::string("PC-1403H"));
+    CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", "PC-1403"}})).done);
+    CHECK_EQ(r.model(), std::string("PC-1403"));
 }
 
-// [startup] model PC-1403: the PC-1403H starts, and a notice says why.
-TEST(app1403_startup_pc1403_starts_the_pc1403h) {
+// [startup] model PC-1403: the PC-1403 starts, without a notice.
+TEST(app1403_startup_pc1403_starts_the_pc1403) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r("PC-1403");
-    CHECK_EQ(r.model(), std::string("PC-1403H"));
-    const std::vector<std::string> n = r.fe.noticeSentences();
-    bool said = false;
-    for (const auto& s : n) said = said || s == "The PC-1403 has no faceplate here. The PC-1403H starts.";
-    CHECK(said);
-    CHECK_EQ(r.settings.text("startup", "model"), std::string("PC-1403"));   // the setting as it is
+    CHECK_EQ(r.model(), std::string("PC-1403"));
+    CHECK(r.fe.noticeSentences().empty());
 }
 
 TEST(app1403_shell_product) {
@@ -167,11 +161,11 @@ TEST(app1403_chrome) {
     CHECK(problems.empty());
     CHECK(c.dark.has_value());
     // The LCD's colours are the generator's palette; the glass is clear.
-    const auto& pal = c1403::faceplate::pc1403hLcd().palette;
+    const auto& pal = c1403::faceplate::pc1403Lcd().palette;
     CHECK(c.light.named(c1403::lcd::kInk) == (shell::Colour{pal.dotOn.r, pal.dotOn.g, pal.dotOn.b, pal.dotOn.a}));
     CHECK_EQ(c.light.named(c1403::lcd::kGlass).a, 0);
     // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05).
-    const auto& lay = c1403::faceplate::pc1403hLayout();
+    const auto& lay = c1403::faceplate::pc1403Layout();
     const int q = shell::keyIndex(lay, "q"), rr = shell::keyIndex(lay, "r");
     CHECK(q >= 0 && rr >= 0);
     if (q >= 0 && rr >= 0) {
@@ -187,16 +181,18 @@ TEST(app1403_hit_map_of_the_faceplate) {
     const shell::HitMap m = c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
     CHECK(m.display.has_value());
     CHECK(m.distance == c1403::kFaceplateHitDistance);
-    CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403"}).keys.empty());
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == nullptr);
+    // The PC-1403 shares the PC-1403H's table; another product's model has none.
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
+    CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1500"}).keys.empty());
 }
 
 // The LCD layout: one indicator per core indicator, in the generator's
 // boxes; the dots centred where the generator draws them.
 TEST(app1403_lcd_layout_is_the_generators) {
-    const shell::DotMatrixLayout& l = c1403::lcd::pc1403hLcdLayout();
-    const auto& art = c1403::faceplate::pc1403hLayout();
-    const auto& lcd = c1403::faceplate::pc1403hLcd();
+    const shell::DotMatrixLayout& l = c1403::lcd::pc1403LcdLayout();
+    const auto& art = c1403::faceplate::pc1403Layout();
+    const auto& lcd = c1403::faceplate::pc1403Lcd();
     CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
     std::set<std::string> names;
     using S = shell::DotMatrixIndicator::Style;
@@ -219,7 +215,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
     CHECK(std::abs(cx - (lcd.dots.x0 + lcd.dots.dotW / 2)) < 1e-9);
     CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
     CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == 6);
-    CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}) == nullptr);
+    CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}) == &l);
+    CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     const Value v = shell::toValue(l);
     const Value* inds = v.find("indicators");
     CHECK(inds && inds->elements() && !inds->elements()->empty() && inds->elements()->front().find("fitWidth"));
@@ -292,9 +289,8 @@ TEST(app1403_web_part_requests) {
         CHECK_EQ(text(v.find("model")), std::string("PC-1403H"));
         CHECK(v.find("lcd") != nullptr && v.find("keys") != nullptr);
     }
-    const sessions::ReplyMessage none = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403"}}));
-    CHECK(!none.done);
-    CHECK_EQ(none.reason, std::string("The PC-1403 has no faceplate here."));
+    const sessions::ReplyMessage small = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403"}}));
+    CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
     CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
 }
 
@@ -323,7 +319,7 @@ TEST(app1403_power_switch_set_control) {
     const sessions::ReplyMessage none = r.send(set, Value::object({{"control", "lamp"}, {"on", true}}));
     CHECK(!none.done);
     CHECK_EQ(none.reason, std::string("The PC-1403H has no control lamp."));
-    const auto& lay = c1403::faceplate::pc1403hLayout();
+    const auto& lay = c1403::faceplate::pc1403Layout();
     CHECK(lay.switchCount == 1 && std::string(lay.switches[0].name) == "power");
 }
 

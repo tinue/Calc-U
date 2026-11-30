@@ -151,7 +151,7 @@ constexpr Lcd kLcd{
 
 } // namespace
 
-const FaceplateLayout& pc1403hLayout() { return kLayout; }
-const Lcd& pc1403hLcd() { return kLcd; }
+const FaceplateLayout& pc1403Layout() { return kLayout; }
+const Lcd& pc1403Lcd() { return kLcd; }
 
 } // namespace c1403::faceplate

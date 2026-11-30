@@ -28,16 +28,16 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
                                                       [this](const std::string& key) { m_faceplate->flashKey(key); });
 
     // The layout: the faceplate, below it the bar, below it the panel area
-    // (where the view rule gives it room, applyView). The PC-1403H is the
-    // one model a GUI draws (the app part's hostDraws).
+    // (where the view rule gives it room, applyView). The PC-1403H's art
+    // until the control state names the running model (followControlState).
     const calcu::machine::ModelId model{c1403::kPc1403H};
     auto* central = new QWidget(this);
     const calcu::shell::Chrome& chrome = c1403::chrome1403();
     m_faceplate = new calcu::qt6::FaceplateView(chrome, central);
     m_lcd = new calcu::qt6::DotMatrixLcd(chrome);
     m_faceplate->setLcd(m_lcd);
-    m_faceplate->setFaceplate(*c1403::faceplateLayout(model), QStringLiteral(":/faceplates/pc1403h.png"));
-    m_lcd->setPanel(*c1403::lcd::layoutFor(model));
+    showModel(model);
+    m_model = model.value;
     m_faceplate->setObjectName(QStringLiteral("faceplate"));
     m_lcd->setObjectName(QStringLiteral("lcd"));
     setCentralWidget(central);
@@ -91,7 +91,26 @@ calcu::shell::ShellProduct MainWindow::product() {
 
 void MainWindow::onTopic(const QString& topic) {
     if (calcu::qt6::showFaceplateTopic(topic, host(), *m_faceplate, *m_lcd)) return;
-    if (topic == QLatin1String("control-state")) applyView();   // the panels the control state lists
+    if (topic == QLatin1String("control-state")) followControlState();
+}
+
+// The model's art. The PC-1403 and the PC-1403H share the key table, the
+// LCD and the POWER switch's overlay; their art differs in the print.
+void MainWindow::showModel(const calcu::machine::ModelId& model) {
+    const QString art = model.value == c1403::kPc1403 ? QStringLiteral(":/faceplates/pc1403.png")
+                                                      : QStringLiteral(":/faceplates/pc1403h.png");
+    m_faceplate->setFaceplate(*c1403::faceplateLayout(model), art);
+    m_lcd->setPanel(*c1403::lcd::layoutFor(model));
+}
+
+// The control state: the running model's art, and the panels it lists.
+void MainWindow::followControlState() {
+    const std::string model = calcu::shell::read::text(host().value(calcu::control::kControlStateTopic), "model");
+    if (!model.empty() && model != m_model) {
+        m_model = model;
+        showModel(calcu::machine::ModelId{model});
+    }
+    applyView();
 }
 
 bool MainWindow::panelsShown() const { return m_panels && !m_panels->isHidden(); }

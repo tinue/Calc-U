@@ -3,10 +3,10 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools", "pyoxipng"]
 # ///
-"""Generate the layered, semantic SVG of the PC-1401 / PC-1402 / PC-1403H / PC-1421 faceplate.
+"""Generate the layered, semantic SVG of the PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 faceplate.
 
 Coordinate system: 2576 x 1150 units; the geometry was measured on a photo of a PC-1403H scaled
-to 2576 px width. The four models share the panel; their differences are listed in MODELS.
+to 2576 px width. The five models share the panel; their differences are listed in MODELS.
 Fonts, font metrics, the output buffer, rich text and the rendering are in tools/faceplate/svgkit.py.
 
 Layers (bottom to top); body and print-areas lie in the group brushed-plate, whose filter
@@ -23,7 +23,7 @@ brushes the plate and the print together:
   power-switch      the POWER slide switch
   keys              key wells, caps and cap labels; data-x/y/w/h = the key well
 
-Usage: build_svg.py [--model 1401|1402|1403h|1421] [--text '10PRINT"Hello, World!"'] [--cursor N]
+Usage: build_svg.py [--model 1401|1402|1403|1403h|1421] [--text '10PRINT"Hello, World!"'] [--cursor N]
                     [--segments SML,DE,G,PRO] [--power on|off] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry,
@@ -69,7 +69,7 @@ CAPS = {
 BLUE_LABEL = "#4db6ee"
 
 # ---------------------------------------------------------------- models
-# The PC-1403H is the base; the PC-1401/1402 only list what differs from it.
+# The PC-1403H is the base; the others only list what differs from it.
 #   badge       memory badge left of the KB frame: (big digits, small decimals, width) or None
 #   matrix      MATRIX frame/bar/caption on the keyboard, MATRIX caption + segment on the LCD
 #   sml         SML key and SML status segment
@@ -93,6 +93,7 @@ _PC140X = dict(
     glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"))
+MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
 MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge=("10", ".2", 84))
 MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None,
                       stat_bar="#a8592b", logo_rule="#cfc8bc")

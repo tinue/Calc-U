@@ -40,7 +40,7 @@ constexpr std::uint32_t kBrownLabel = 0xf4f3ef;
 constexpr std::uint32_t kBlueLabel = 0x4db6ee;   // BLUE_LABEL
 
 calcu::shell::ChromeColours light() {
-    const faceplate::LcdPalette& lcd = faceplate::pc1403hLcd().palette;
+    const faceplate::LcdPalette& lcd = faceplate::pc1403Lcd().palette;
     calcu::shell::ChromeColours k;
     k.window = Colour::rgb(kAlu);
     k.text = Colour::rgb(kBlackPrint);

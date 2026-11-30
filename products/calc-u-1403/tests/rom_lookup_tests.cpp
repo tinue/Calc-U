@@ -1,13 +1,14 @@
 // The ROM lookup of Calc-U-1403 (RomPolicy::PerModel): an empty ROM folder
 // leaves no model that can run, and the text names the models that need the
-// same files as one group with every file; a GUI's text names only the model
-// it draws; the harness does not start on it.
+// same files as one group with every file, a GUI's text as well (it draws
+// both models); the harness does not start on it.
 
 #include <cstdlib>
 #include <memory>
 #include <string>
 
 #include "HarnessProduct.hpp"
+#include "ShellProduct1403.hpp"
 #include "Product1403.hpp"
 #include "TempFolder.hpp"
 #include "TestHarness.hpp"
@@ -30,13 +31,12 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
     const std::string tail = "\nLooked in: " + empty.path().string() +
                              "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
-    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", {}}),
-             "Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files +
-                 tail);
-    // A GUI draws the PC-1403H only.
-    const auto gui = [](const calcu::machine::ModelId& m) { return m.value == "PC-1403H"; };
-    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", gui}),
-             "Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H needs:\n" + files + tail);
+    const std::string text =
+        "Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files + tail;
+    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", {}}), text);
+    // A GUI draws the models with a faceplate (AppPart1403's hostDraws): both.
+    const auto gui = [](const calcu::machine::ModelId& m) { return c1403::faceplateLayout(m) != nullptr; };
+    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1403", gui}), text);
 }
 
 #ifndef _WIN32

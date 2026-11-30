@@ -101,33 +101,36 @@ TEST(window_opens_on_the_pc1403h) {
     CHECK(!f.w().shell().romsMissingView()->isVisible());
     CHECK(f.find<QWidget>(names::kControlBar)->isVisible());
     CHECK(f.w().windowTitle() == QStringLiteral("Calc-U-1403"));
+    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"));
 }
 
-// The picker lists the models a GUI draws: the PC-1403H, never the PC-1403.
-TEST(model_picker_lists_only_the_pc1403h) {
+// The picker lists both models, each with its faceplate.
+TEST(model_picker_lists_both_models) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    CHECK_EQ(picker->count(), 1);
-    CHECK(picker->itemText(0) == QStringLiteral("1403H"));
+    CHECK_EQ(picker->count(), 2);
+    CHECK(picker->count() == 2 && picker->itemText(0) == QStringLiteral("1403H") &&
+          picker->itemText(1) == QStringLiteral("1403"));
 }
 
-// [startup] model PC-1403: the PC-1403H starts, a notice says why.
-TEST(startup_pc1403_falls_back_with_a_notice) {
+// [startup] model PC-1403: the PC-1403 starts on its own art, without a
+// notice; switching to the PC-1403H changes the art.
+TEST(startup_pc1403_shows_its_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1403");
-    CHECK_EQ(f.model(), std::string("PC-1403H"));
-    CHECK(f.waitFor([&] { return f.find<QMessageBox>(names::kNotice) && f.find<QMessageBox>(names::kNotice)->isVisible(); }, 5000));
-    auto* box = f.find<QMessageBox>(names::kNotice);
-    CHECK(box && box->text().contains(QStringLiteral("The PC-1403 has no faceplate here.")));
-    if (const char* dir = std::getenv("CALCU1403_QT_SHOTS"); dir && box) {
-        QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("notice-startup-pc1403.txt")));
-        if (out.open(QIODevice::WriteOnly)) out.write(box->text().toUtf8());
-        box->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("notice-startup-pc1403.png")));
-    }
-    if (box) box->accept();
+    CHECK_EQ(f.model(), std::string("PC-1403"));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403.png"); }, 5000));
+    CHECK(!f.find<QMessageBox>(names::kNotice) || !f.find<QMessageBox>(names::kNotice)->isVisible());
+    shot(f, "window-pc1403");
+    auto* picker = f.find<QComboBox>(names::kBarModel);
+    CHECK(picker != nullptr);
+    if (!picker) return;
+    emit picker->activated(0);   // as a pick in the list
+    CHECK(f.waitFor([&] { return f.model() == "PC-1403H"; }, 5000));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"); }, 5000));
 }
 
 // ── The keys ────────────────────────────────────────────────────────────
@@ -434,7 +437,7 @@ TEST(lcd_draws_the_duty_while_a_program_prints) {
 // ── ROMs missing ────────────────────────────────────────────────────────
 
 // An empty ROM folder: the ROM view in place of the calculator names the
-// PC-1403H and its five files; the app runs on.
+// PC-1403H and the PC-1403 and their five files; the app runs on.
 TEST(roms_missing_in_window) {
     SKIP_UNLESS(romsMissingRun(), "run by CalcU1403QtTests.romsMissing");
     Fixture f("PC-1403H", /*started=*/false);
@@ -449,10 +452,9 @@ TEST(roms_missing_in_window) {
     for (const char* file : {"PC1403-INTROM.bin", "PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin",
                              "PC1403-BANK0B.bin"})
         CHECK(label->text().contains(QString::fromLatin1(file)));
-    // Only the model the window draws, its lines left-aligned.
+    // The models the window draws, its lines left-aligned.
     CHECK(label->text().startsWith(QStringLiteral("Calc-U-1403 cannot start: no model has all its ROM files.\n\n"
-                                                  "The PC-1403H needs:\n  PC1403-INTROM.bin  missing\n")));
-    CHECK(!label->text().contains(QStringLiteral("PC-1403 ")));
+                                                  "The PC-1403H and the PC-1403 need:\n  PC1403-INTROM.bin  missing\n")));
     CHECK(label->alignment() & Qt::AlignLeft);
     if (const char* dir = std::getenv("CALCU1403_QT_SHOTS")) {
         QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.txt")));
