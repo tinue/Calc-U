@@ -24,7 +24,7 @@ brushes the plate and the print together:
   keys              key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg.py [--model 1401|1402|1403h|1421] [--text '10PRINT"Hello, World!"'] [--cursor N]
-                    [--segments SML,DE,G,PRO] [--keep-svg] [--no-png] -o out.svg
+                    [--segments SML,DE,G,PRO] [--power on|off] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry,
 segment boxes named as the core's indicators, the power switch, the lit-LCD palette).
@@ -556,7 +556,8 @@ SEG_TOP = _split_deg(SEG_TOP)
 # mode bars: unlabeled ones from the close-up, labeled ones directly above their printed ticks
 SEG_BARS = {"BAR1": 507, "CAL": 583, "RUN": 647, "PRO": 712, "BAR5": 776}  # + M["glass"] bars
 SEG_BOX = {}
-POWER_SWITCH = dict(x=113, y=246, w=88, h=96)   # the slide switch's frame (art only)
+POWER_SWITCH = dict(x=113, y=246, w=88, h=96)   # the slide switch's frame; all of the switch lies in it
+POWER_POSITIONS = ("on", "off")                  # the slider at the track's top end (the faceplate's) or bottom end
 
 
 def display(text, cursor, segments):
@@ -670,13 +671,15 @@ def dots(text, cursor, segments):
     end()
 
 
-def power_switch():
+def power_switch(position):
     layer("power-switch")
     p = POWER_SWITCH
     emit(f'<rect x="{p["x"]}" y="{p["y"]}" width="{p["w"]}" height="{p["h"]}" rx="6" fill="#0c0c0c"/>')
     emit('<rect x="122" y="254" width="70" height="80" rx="4" fill="#1b1b1b"/>')
-    emit('<rect x="124" y="256" width="66" height="36" rx="3" fill="url(#switchGrad)"/>')
-    emit('<rect x="124" y="256" width="66" height="3" fill="#ffffff" fill-opacity="0.15"/>')
+    # The slider 2 units inside the track's top end (ON) or its bottom end (OFF).
+    sy = 256 if position == "on" else 296
+    emit(f'<rect x="124" y="{sy}" width="66" height="36" rx="3" fill="url(#switchGrad)"/>')
+    emit(f'<rect x="124" y="{sy}" width="66" height="3" fill="#ffffff" fill-opacity="0.15"/>')
     end()
 
 
@@ -687,17 +690,19 @@ def main():
     ap.add_argument("--text", default="", help='LCD text, e.g. \'10PRINT"Hello, World!"\' (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
+    ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
     segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
-    svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""})
+    svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""}, a.power)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 
-def build(model, text="", cursor=-1, segments=frozenset()):
-    """The SVG of a model and its layout: key wells, LCD, segment boxes, power switch, palette."""
+def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
+    """The SVG of a model and its layout: key wells, LCD, segment boxes, power switch, palette;
+    `power` the switch's position."""
     global M
     M = MODELS[model]
     if not M["lowercase"]:
@@ -709,7 +714,7 @@ def build(model, text="", cursor=-1, segments=frozenset()):
     body_and_prints()
     printed_text()
     display(text, cursor, segments)
-    power_switch()
+    power_switch(power)
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
@@ -722,7 +727,7 @@ def build(model, text="", cursor=-1, segments=frozenset()):
     segment_font = dict(size=SEG_FONT_SIZE, weight=SEG_FONT_WEIGHT, stretched=True)
     return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
                  "segment_font": segment_font,
-                 "power_switch": dict(POWER_SWITCH), "palette": palette}
+                 "power_switch": dict(POWER_SWITCH, position=power), "palette": palette}
 
 
 if __name__ == "__main__":
