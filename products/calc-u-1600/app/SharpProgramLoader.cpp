@@ -1,6 +1,5 @@
 #include "app/SharpProgramLoader.hpp"
 
-#include <cctype>
 #include <memory>
 
 #include "Loaders.hpp"
@@ -133,12 +132,7 @@ std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const Prog
 
 std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value& a) const {
     CodeChoice c;
-    const std::string text = calcu::sessions::textArg(a, "address");
-    if (text.find_first_not_of(" \t") != std::string::npos) {
-        std::uint32_t addr = 0;
-        if (!machinecode::parseHexAddress(text, &addr)) return std::string("Not a hex address (&0000-&FFFF).");
-        c.address = addr;
-    }
+    if (std::string refusal = calcu::opening::addressArg(a, c); !refusal.empty()) return refusal;
     if (a.find("length")) {
         const std::int64_t n = calcu::sessions::truncatedIntegerArg(a, "length", -1);
         if (n < 0) return std::string("The length is no number.");
@@ -146,8 +140,7 @@ std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value
     }
     const std::string cpu = calcu::sessions::textArg(a, "cpu");
     if (!cpu.empty()) {
-        std::string lower;
-        for (char ch : cpu) lower += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        const std::string lower = calcu::opening::lowerAscii(cpu);
         if (lower != "lh5803" && lower != "z80") return "There is no processor \"" + cpu + "\" (lh5803, z80).";
         c.processor = lower;
     }

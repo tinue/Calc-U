@@ -40,6 +40,9 @@ struct YamlNode {
     // the colon as written, quotes and `#` included.
     bool rawLine = false;
 
+    // The node's line, or `fallback` where it has none (a flow value).
+    int lineOr(int fallback) const { return line ? line : fallback; }
+
     bool isNull() const { return type == Type::Null; }
     bool isScalar() const { return type == Type::Scalar; }
     bool isSeq() const { return type == Type::Sequence; }
