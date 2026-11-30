@@ -51,7 +51,6 @@ private:
             return {m_.latches.begin(), m_.latches.end()};
         }
         std::optional<std::uint64_t> samples(const machine::KeyId& k) const override { return m_.samplesOf(k); }
-        std::optional<bool> promptReady() const override { return m_.isKeyReady(); }
 
     private:
         TypingTestMachine& m_;

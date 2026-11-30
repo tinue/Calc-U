@@ -7,6 +7,7 @@
 #include "MediaFixture.hpp"
 #include "ProgramRig.hpp"
 #include "TestHarness.hpp"
+#include "TestPresetRules.hpp"
 #include "TestProfiles.hpp"
 #include "typing/TypingPart.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -181,7 +182,8 @@ TEST(program_calls_refused_while_an_operation_runs) {
     TestLoader loader;
     calcu::typing::test::TestTypingProduct typingProduct;
     calcu::typing::TypingPart typing(typingProduct);
-    ProgramPart part(loader, typing);
+    calcu::presets::test::TestPresetRules rules;
+    ProgramPart part(loader, typing, rules);
     part.setIdleBound(0.05);
     calcu::media::test::FixtureOptions o;
     o.hosting = sessions::Hosting::Paced;

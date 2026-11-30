@@ -336,7 +336,8 @@ file's bytes; nothing is kept between calls.
   frontends then leave that part of their dialog out and type nothing),
   `warnings` and `started`. With `run`, and a file that names where to start, it is an
   operation: it types the starting command, then waits until the machine
-  is idle (its prompt ready for 20 frames in a row), at most one hour of
+  is idle by the product's idle rule (settled, as after a preset's
+  `program:`, preset.md §6), at most one hour of
   emulated time (then done all the same, with a `log` line); `started`
   is then true.
 - Every call is refused while an operation runs ("Another operation is

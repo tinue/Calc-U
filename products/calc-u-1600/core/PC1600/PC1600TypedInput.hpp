@@ -117,11 +117,3 @@ inline bool pc1600ResolveKbiiChar(char32_t cp, std::string* baseKey, bool* needs
 /// (EDKBII 6CB3H, `bit 1,h`), and with KBII latched its taps would turn
 /// the user's KBII off and on again.
 KeyLatches pc1600ReadLatches(PC1600Machine& machine);
-
-/// True when the SC7852 is in the BASIC command loop right now -- a
-/// single-frame sample; callers require it to hold for a stretch. The loop
-/// is pinned to ~$92B3 (measured: ~97% of frames at the prompt); a running
-/// program, an INPUT wait, a plot pen-move wait and a FOR/NEXT delay all
-/// sit in other tight loops ($53xx, $AAxx, ...). The PC-1600 ROM set is
-/// fixed, so the window is stable.
-bool pc1600AtBasicPrompt(const PC1600Machine& machine);

@@ -95,7 +95,7 @@ struct LibraryPartsSetup {
     // The product's program loader (outlives the parts); null: none. With
     // one, the library adds the program part (the requests and commands of
     // opening/ProgramPart), its two file kinds after the product's own, and
-    // the preset section `program:`.
+    // the preset section `program:`; it needs `presetRules` (the idle rule).
     opening::ProgramLoader* programLoader = nullptr;
     // Where several files become one folder (the Web hosts'
     // uploads folder); none: several files are opened one by one.
