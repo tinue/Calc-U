@@ -36,7 +36,7 @@ a development dependency that isn't shipped.
 
 ## Other bundled components
 
-See `core/Basic/vendor/sharpdx/` for `libsharpdx`, vendored from the
+See `vendor/sharpdx/` for `libsharpdx`, vendored from the
 sibling Sharp-Data-Exchange project (own license terms; not part of
 this project's GPLv3 source).
 

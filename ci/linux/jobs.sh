@@ -20,9 +20,9 @@
 set -uo pipefail
 cd /work
 
-sharpdx() {  # the 1600 jobs' "Fetch sharpdx", once per volume
-  [ -f products/calc-u-1600/core/Basic/vendor/sharpdx/libsharpdx-linux.a ] \
-    || products/calc-u-1600/tools/fetch_sharpdx.sh
+sharpdx() {  # the jobs' "Fetch sharpdx", once per volume
+  [ -f vendor/sharpdx/libsharpdx-linux.a ] \
+    || tools/sharpdx/fetch.sh
 }
 
 emsdk() {  # the web jobs' setup-emsdk (the image's one release), without ccache

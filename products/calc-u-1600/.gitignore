@@ -11,15 +11,6 @@ build/
 # headless/ (see core/PC1500/PC1500TraceFile.hpp for the format) -- root only, other .bin under subdirectories is unaffected by this rule.
 /*.bin
 
-# Non-macOS libsharpdx binaries fetched by tools/fetch_sharpdx.sh (see
-# the calcu_sharpdx target in CMakeLists.txt) -- unlike
-# core/Basic/vendor/sharpdx/libsharpdx.a (macOS, committed, refreshed via
-# tools/refresh_sharpdx.sh), these are meant to stay a local/CI-only build
-# artifact, never committed.
-/core/Basic/vendor/sharpdx/libsharpdx-linux.a
-/core/Basic/vendor/sharpdx/*.lib
-/core/Basic/vendor/sharpdx/native-libs-windows.txt
-
 # sdas/zasm build output of the VS Code build tasks run on example sources
 # (see help/07-debugger.md). The example .bin files are tracked, except
 # memtest.bin: memtest.asm's own build, identical to memtest_stock.bin.

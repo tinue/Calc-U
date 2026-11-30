@@ -216,7 +216,7 @@ expression that created it.
 `tools/wasm_smoke.cpp` under node: the library's app session in virtual
 time, three presets through `load-preset`, typed input. `libsharpdx-wasm.a` is the
 program loaders' Rust library built for `wasm32-unknown-emscripten`
-(`tools/build_sharpdx_wasm.sh`). Native wasm exceptions
+(`tools/sharpdx/refresh.sh`). Native wasm exceptions
 (`-fwasm-exceptions`), no threads; there are no host links there (the
 library's `NoHostLink.cpp`). The web client builds the same libraries as the `calcu1600_web`
 target ([Web-Client.md](Web-Client.md)).

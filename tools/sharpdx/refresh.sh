@@ -1,0 +1,109 @@
+#!/bin/sh
+# Builds libsharpdx (Sharp-Data-Exchange's C ABI) from a Sharp-Data-Exchange
+# release tag and vendors it in vendor/sharpdx/: the macOS static library
+# (libsharpdx.a), the WebAssembly one (libsharpdx-wasm.a) and the header
+# (sharpdx.h). Every product with a program loader links them (the
+# calcu_sharpdx target, vendor/sharpdx/CMakeLists.txt).
+#
+# Usage (from anywhere):
+#   tools/sharpdx/refresh.sh              # the tag in vendor/sharpdx/TAG, arm64
+#   tools/sharpdx/refresh.sh --universal  # arm64 + x86_64, lipo'd fat archive
+#   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG
+#   tools/sharpdx/refresh.sh --checkout   # the checkout as it is (developing
+#                                         # sde; not for a commit)
+#
+# The tag is built in a temporary worktree of the Sharp-Data-Exchange
+# checkout (SHARPDX_SRC, default the sibling ~/Development/sharp/common/…),
+# so what is vendored is the release's source, whatever branch the checkout
+# is on. Needs rustup's toolchain with the targets aarch64-apple-darwin
+# (x86_64-apple-darwin for --universal) and wasm32-unknown-emscripten, and
+# emcc on the PATH. Commit the changed vendor/sharpdx/ files after.
+set -e
+cd "$(dirname "$0")/../.."
+REPO_ROOT=$(pwd)
+DST="$REPO_ROOT/vendor/sharpdx"
+SRC=${SHARPDX_SRC:-$REPO_ROOT/../../sharp/common/Sharp-Data-Exchange}
+TAG=${SHARPDX_TAG:-$(cat "$DST/TAG")}
+UNIVERSAL=0
+CHECKOUT=0
+for arg in "$@"; do
+  case "$arg" in
+    --universal) UNIVERSAL=1 ;;
+    --checkout) CHECKOUT=1 ;;
+    *) echo "refresh.sh: unknown option $arg" >&2; exit 2 ;;
+  esac
+done
+
+if [ ! -d "$SRC/.git" ] && [ ! -f "$SRC/.git" ]; then
+  echo "Sharp-Data-Exchange checkout not found at $SRC" >&2
+  echo "(set SHARPDX_SRC=/path/to/Sharp-Data-Exchange to override)" >&2
+  exit 1
+fi
+
+if [ $CHECKOUT = 1 ]; then
+  BUILD="$SRC"
+else
+  git -C "$SRC" fetch -q --tags origin || echo "refresh.sh: fetching tags failed; using the local ones" >&2
+  git -C "$SRC" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || {
+    echo "refresh.sh: $SRC has no tag $TAG" >&2; exit 1; }
+  BUILD=$(mktemp -d)/sharpdx-$TAG
+  git -C "$SRC" worktree add -q --detach "$BUILD" "$TAG"
+  trap 'git -C "$SRC" worktree remove --force "$BUILD"' EXIT
+  # The keyword table is a submodule (Sharp-BASIC-Ref).
+  git -C "$BUILD" submodule update -q --init --recursive
+fi
+cd "$BUILD"
+
+# Calc-U's macOS minimum (the root CMakeLists.txt's CMAKE_OSX_DEPLOYMENT_TARGET),
+# so `ld` doesn't warn about objects built for a newer macOS.
+export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-15.8}
+
+# Library only, without the `serial` and `audio` transports (the default
+# features pull them in for the `sde` binary): the same build the release
+# archives ship, with no serial-port, IOKit or audio code to link.
+CARGO_FLAGS="--release --lib --no-default-features"
+
+# Refuse a library whose objects claim a newer macOS than the deployment
+# target. Not every Rust toolchain ships std built for rustc's default
+# (11.0): one whose std was compiled on the build machine stamps every std
+# object with that machine's macOS, and the app's link then warns "built
+# for newer 'macOS' version". Use rustup's toolchain.
+check_minos() {
+  newest=$(otool -l "$1" | awk '$1 == "minos" {print $2}' | sort -uV | tail -1)
+  if [ -z "$newest" ]; then
+    echo "$1: no minos found (otool -l)" >&2
+    exit 1
+  fi
+  top=$(printf '%s\n%s\n' "$MACOSX_DEPLOYMENT_TARGET" "$newest" | sort -V | tail -1)
+  if [ "$top" != "$MACOSX_DEPLOYMENT_TARGET" ]; then
+    echo "$1: objects built for macOS $newest, newer than $MACOSX_DEPLOYMENT_TARGET -- not vendoring it" >&2
+    echo "(rustc: $(command -v rustc), $(rustc -V))" >&2
+    exit 1
+  fi
+}
+
+cargo build $CARGO_FLAGS --target aarch64-apple-darwin
+check_minos target/aarch64-apple-darwin/release/libsharpdx.a
+if [ $UNIVERSAL = 1 ]; then
+  cargo build $CARGO_FLAGS --target x86_64-apple-darwin
+  check_minos target/x86_64-apple-darwin/release/libsharpdx.a
+  lipo -create target/aarch64-apple-darwin/release/libsharpdx.a \
+               target/x86_64-apple-darwin/release/libsharpdx.a -output "$DST/libsharpdx.a"
+else
+  cp target/aarch64-apple-darwin/release/libsharpdx.a "$DST/libsharpdx.a"
+fi
+
+# WebAssembly: only the static library (the crate's cdylib output is skipped).
+cargo rustc $CARGO_FLAGS --target wasm32-unknown-emscripten --crate-type staticlib
+cp target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
+
+cp include/sharpdx.h "$DST/sharpdx.h"
+if [ $CHECKOUT = 1 ]; then
+  echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
+else
+  echo "$TAG" > "$DST/TAG"
+fi
+
+echo "refreshed $DST ($TAG):"
+lipo -info "$DST/libsharpdx.a"
+ls -l "$DST"
