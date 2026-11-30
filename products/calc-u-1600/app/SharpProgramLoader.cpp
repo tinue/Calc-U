@@ -3,7 +3,6 @@
 #include <cctype>
 #include <memory>
 
-#include "BasicTyping.hpp"
 #include "Loaders.hpp"
 #include "ProgramFile.hpp"
 #include "opening/Classify.hpp"
@@ -119,9 +118,7 @@ ProgramClass SharpProgramLoader::classify(const ProgramBytes& bytes) const {
         case Kind::CodeZ80:
         case Kind::Headerless: return {ProgramForm::Code, {}};
         case Kind::Empty: return {ProgramForm::Empty, {}};
-        // Plain text is typed in on request (a line without a number is
-        // typed, and then not stored).
-        case Kind::Other: return {k.words == "plain text" ? ProgramForm::Text : ProgramForm::Other, k.words};
+        case Kind::Other: break;
     }
     return {ProgramForm::Other, k.words};
 }
@@ -132,14 +129,6 @@ std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const Prog
     for (const std::string& w : r.warnings) log.warn(w);
     for (const std::string& d : r.details) log.debug(d);
     return r.ok ? std::string() : r.refusal;
-}
-
-calcu::sessions::Task<calcu::opening::TypedIn> SharpProgramLoader::typeIn(calcu::sessions::OperationContext& ctx,
-                                                                           calcu::typing::TypingEngine& engine,
-                                                                           calcu::machine::Machine& m,
-                                                                           std::string listing) {
-    const BasicTypeResult r = co_await sharp::loaders::typeProgram(ctx, engine, m, std::move(listing));
-    co_return calcu::opening::TypedIn{r.ok, r.error, r.rejectedLines};
 }
 
 std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value& a) const {

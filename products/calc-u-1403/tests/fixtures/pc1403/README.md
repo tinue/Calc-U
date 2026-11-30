@@ -7,6 +7,12 @@ From Sharp-Data-Exchange 0.3.6, `tests/fixtures/pc1403/` (the release tag
   the program area the real PC-1403H ROM stored in Calc-U-1403 when the
   lines of `NAME.bas` were typed, from the start pointer FF01 to the end
   pointer FF03 with both FF markers (sde's `make_fixtures.py`).
+  To record one again, in the `calcu` harness of Calc-U-1403 with the
+  PC-1403H: `cold-boot`, `wait`, `key enter` (MEMORY ALL CLEAR), `key
+  basic` twice (RUN, then PRO), then each line of `NAME.bas` with
+  `type <line>` and `wait`; `peek SC61860 memory 0xFF01 4` gives the start
+  and end pointers, and `peek SC61860 memory <start> <count> file=NAME.ram.bin`
+  writes the area from the start to the end marker.
 - `tap/CHRONO`, `tap/TEST64`, `tap/TEST65`: `.tap` images and their `.bas`
   listings, the examples of PhilippeCavenel/SharpManager-Updated (commit
   597e083), Apache License 2.0 (`tap/LICENSE-Apache-2.0`). PocketTools

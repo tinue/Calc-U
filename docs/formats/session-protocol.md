@@ -514,7 +514,6 @@ delete).
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `type-basic` | command (op) | `{bytes, name}` | — |
 | `load-code` | command (op with `run`) | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
 
 - `way` is `drop` (the default), `open-with`, `start`, `dialog` or
@@ -533,7 +532,7 @@ delete).
 - `open-would-take` answers, during a drag, whether a drop of that file
   would be taken.
 - The program names exist only in a product with a program loader
-  (`opening/ProgramPart.hpp`; `type-basic` only where it types in); their
+  (`opening/ProgramPart.hpp`); their
   arguments, replies and refusals are `opening.md` §8.
 - `choose-startup-preset` is the settings row's "Choose…": the preset is
   checked as a start reads it, and only then becomes `[preset] <model>`;

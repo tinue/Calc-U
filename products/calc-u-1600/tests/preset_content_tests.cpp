@@ -80,14 +80,15 @@ TEST(fields_once_one_of_file_text) {
     CHECK(r.ok(kPc1600 + "program:\n  file: p.bas\n"));
     CHECK(r.ok(kPc1600 + "program:\n  text: |\n    10 PRINT 1\n"));
     CHECK(has(r.error(kPc1600 + "program:\n  file: p.bas\n  text: |\n    10 A=1\n"), "exactly one of file: and text:"));
-    CHECK(has(r.error(kPc1600 + "program:\n  typed: true\n"), "exactly one of file: and text:"));
+    CHECK(has(r.error(kPc1600 + "program:\n  address: &C000\n"), "exactly one of file: and text:"));
     CHECK(has(r.error(kPc1600 + "program:\n  file: p.bas\n  file: p.bas\n"), "Duplicate key 'file'"));
 }
 
-TEST(text_not_with_typed_address_length) {
+TEST(text_not_with_address_length) {
     PresetReadRig r;
-    for (const char* f : {"typed: true", "address: &C000", "length: 4"})
-        CHECK(has(r.error(kPc1600 + "program:\n  " + f + "\n  text: |\n    10 A=1\n"), "go with file:"));
+    for (const char* f : {"address: &C000", "length: 4"})
+        CHECK(has(r.error(kPc1600 + "program:\n  " + f + "\n  text: |\n    10 A=1\n"),
+                  "go with machine code; text: is BASIC"));
 }
 
 TEST(sections_in_file_order_any_number) {
@@ -107,9 +108,8 @@ TEST(kind_told_at_read_field_it_does_not_take_refused) {
     PresetReadRig r;
     r.write("p.bas", "10 PRINT 1\n");
     r.write("c.bin", pc1600Code({0xC9}, 0xD000, 0));
-    CHECK(r.ok(kPc1600 + "program:\n  file: p.bas\n  typed: true\n"));
+    CHECK(has(r.error(kPc1600 + "program:\n  file: p.bas\n  typed: true\n"), "program: has no field typed"));
     CHECK(has(r.error(kPc1600 + "program:\n  file: p.bas\n  address: &C000\n"), "go with machine code; p.bas is BASIC"));
-    CHECK(has(r.error(kPc1600 + "program:\n  file: c.bin\n  typed: true\n"), "c.bin is machine code"));
     CHECK(r.ok(kPc1600 + "program:\n  file: c.bin\n  length: 1\n"));
 }
 
@@ -128,7 +128,7 @@ TEST(tape_definition_is_not_a_program_file) {
     CHECK(has(r.error(kPc1600 + "program:\n  file: t.cassette.yaml\n"), "not a program"));
 }
 
-TEST(blank_and_hash_lines_left_out_space_hash_typed) {
+TEST(blank_and_hash_lines_left_out_space_hash_kept) {
     SKIP_UNLESS(roms(), "no ROMs in roms/");
     HarnessPreset h;
     CHECK(h.ok());
@@ -178,14 +178,6 @@ TEST(basic_listing_tokenized_loaded) {
     CHECK(has(h.line("display-text"), "10"));
 }
 
-TEST(typed_true_typed_in) {
-    SKIP_UNLESS(roms(), "no ROMs in roms/");
-    HarnessPreset h;
-    h.write("p.bas", "10 PRINT 4712\n");
-    CHECK(h.loadIdle(kPc1600 + "keys:\n  - key: mode\nprogram:\n  file: p.bas\n  typed: true\nkeys:\n  - key: mode\n  - type: RUN\n"));
-    CHECK(has(h.line("display-text"), "4712"));
-}
-
 TEST(machine_code_at_address_and_started) {
     SKIP_UNLESS(roms(), "no ROMs in roms/");
     HarnessPreset h;
@@ -210,20 +202,20 @@ TEST(loader_failure_fails_preset_with_reason) {
     CHECK(has(r, "raw.bin: "));
 }
 
-TEST(text_typed_in_program_mode) {
+// A listing in the preset loads as a file does: in RUN mode, which the
+// PC-1600 starts in (C-7), with no key pressed.
+TEST(text_loaded_like_a_file) {
     SKIP_UNLESS(roms(), "no ROMs in roms/");
     HarnessPreset h;
-    CHECK(h.loadIdle(kPc1600 + "keys:\n  - key: mode\nprogram:\n  text: |\n    10 PRINT 4713\nkeys:\n  - key: mode\n  - type: RUN\n"));
+    CHECK(h.loadIdle(kPc1600 + "program:\n  text: |\n    10 PRINT 4713\nkeys:\n  - type: RUN\n"));
     CHECK(has(h.line("display-text"), "4713"));
 }
 
-TEST(not_in_program_mode_fails_naming_lines) {
-    SKIP_UNLESS(roms(), "no ROMs in roms/");
-    HarnessPreset h;
-    // The PC-1600 starts in RUN mode (C-7): the lines are not stored.
-    const std::string r = h.load(kPc1600 + "program:\n  text: |\n    10 PRINT 1\n");
-    CHECK(has(r, "refused: "));
-    CHECK(has(r, "program line was stored"));
+TEST(text_that_is_no_listing_refused_with_its_line) {
+    PresetReadRig r;
+    const std::string e = r.error(kPc1600 + "program:\n  text: |\n    Just some words here, nothing to run.\n");
+    CHECK(has(e, "line 5: "));   // the line of the text
+    CHECK(has(e, "program: text: is plain text, not a BASIC listing."));
 }
 
 TEST(second_section_after_first_finished) {
@@ -524,7 +516,6 @@ TEST(test_program_kind_follows_the_file) {
     std::ifstream in("tests/fixtures/basic/lissajou-1600.bbin", std::ios::binary);
     r.write("l.bbin", std::string(std::istreambuf_iterator<char>(in), {}));
     CHECK(r.ok(kPc1600 + "program:\n  file: l.bbin\n"));
-    CHECK(has(r.error(kPc1600 + "program:\n  file: l.bbin\n  typed: true\n"), "is tokenized BASIC"));
 }
 
 TEST(test_preset_parser_sequential_keys_and_program_blocks) {

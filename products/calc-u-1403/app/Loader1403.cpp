@@ -3,15 +3,12 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <sstream>
 
 #include "Program/ProgramFile.hpp"
 #include "Program/ProgramLoader.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Args.hpp"
-#include "sessions/LibraryTopics.hpp"
-#include "typing/Awaitable.hpp"
 
 namespace c1403 {
 
@@ -25,14 +22,6 @@ using calcu::sessions::Value;
 namespace {
 
 constexpr const char* kNoProgramMemory = "This machine takes no program.";
-
-// The status segment that shows PRO, and with it the mode (PC-1403-Ref
-// PC-140x/PC-140x-Display.md: 303D bit 4; setting it switches the mode).
-constexpr std::uint16_t kModeSegments = 0x303D;
-constexpr std::uint8_t kProBit = 0x10;
-// An input line takes 79 keystrokes; the 80th is refused (PC-1403-Ref
-// PC-140x/PC-140x-BASIC.md, limits).
-constexpr std::size_t kMaxTypedLineLength = 79;
 
 std::string hex(std::uint32_t a) {
     char b[8];
@@ -93,34 +82,6 @@ Placement placementOf(const ProgramBytes& image, const CodeChoice& c) {
     return p;
 }
 
-std::vector<std::string> linesOf(const std::string& listing) {
-    std::vector<std::string> out;
-    std::istringstream in(listing);
-    for (std::string line; std::getline(in, line);) {
-        while (!line.empty() && line.back() == '\r') line.pop_back();
-        if (!line.empty()) out.push_back(line);   // an empty line is left out
-    }
-    return out;
-}
-
-// The program area as the ROM keeps it: from the start pointer to the end
-// marker (empty when the pointers frame none).
-std::vector<std::uint8_t> areaOf(const ProgramMemory& m) { return program::programArea(m); }
-
-// Whether the area holds `record` (a line as the ROM stores it) at a line's start.
-bool holdsLine(const std::vector<std::uint8_t>& area, const std::vector<std::uint8_t>& record) {
-    if (record.empty()) return false;
-    std::size_t at = !area.empty() && area[0] == 0xFF ? 1 : 0;
-    while (at + 3 <= area.size() && area[at] != 0xFF) {
-        const std::size_t end = at + 3 + area[at + 2];
-        if (end > area.size()) return false;
-        if (end - at == record.size() && std::equal(record.begin(), record.end(), area.begin() + static_cast<std::ptrdiff_t>(at)))
-            return true;
-        at = end;
-    }
-    return false;
-}
-
 } // namespace
 
 ProgramKind Loader1403::kindOf(const ProgramBytes& bytes, std::string_view name) const {
@@ -163,10 +124,7 @@ ProgramClass Loader1403::classify(const ProgramBytes& bytes) const {
         // Program lines (an .img) when they are well formed, else code.
         case program::Kind::Headerless:
             return {basic.refusal.empty() ? ProgramForm::Tokenized : ProgramForm::Code, {}};
-        // Plain text is typed in on request (a line without a number is
-        // typed, and then not stored).
-        case program::Kind::Other:
-            return {basic.token == "text" ? ProgramForm::Text : ProgramForm::Other, program::holds(basic.token)};
+        case program::Kind::Other: return {ProgramForm::Other, program::holds(basic.token)};
     }
     return {ProgramForm::Other, {}};
 }
@@ -176,80 +134,6 @@ std::string Loader1403::loadBasic(calcu::machine::Machine& m, const ProgramBytes
     if (!memory) return kNoProgramMemory;
     const program::Loaded l = program::loadFile(*memory, image, program::Wanted::Basic);
     return l.ok ? std::string() : l.refusal;
-}
-
-calcu::sessions::Task<calcu::opening::TypedIn> Loader1403::typeIn(calcu::sessions::OperationContext& ctx,
-                                                                   calcu::typing::TypingEngine& engine,
-                                                                   calcu::machine::Machine& m, std::string listing) {
-    calcu::opening::TypedIn result;
-    ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
-    const calcu::typing::TypingProfile* profile = engine.profile();
-    if (!memory || !profile || !profile->charKeys) {
-        result.error = calcu::sessions::kNoMachine;
-        co_return result;
-    }
-    const std::vector<std::string> lines = linesOf(listing);
-    // Every character of the listing has a key, or nothing is typed.
-    for (const std::string& line : lines)
-        for (char32_t c : calcu::typing::decodeUtf8(line))
-            if (!profile->charKeys(c, nullptr)) {
-                const std::string shown = c < 0x20 || c == 0x7F ? "U+" + std::to_string(static_cast<std::uint32_t>(c))
-                                                                 : calcu::typing::encodeUtf8(c);
-                result.error = "No key types the character \"" + shown + "\".";
-                co_return result;
-            }
-    // Program lines are typed in PRO mode; the loader never switches the mode.
-    if ((memory->peek(kModeSegments) & kProBit) == 0) {
-        result.error = "The machine is not in PRO mode, where program lines are typed (the BASIC key switches to it).";
-        co_return result;
-    }
-
-    const calcu::machine::TickRate rate = m.descriptor().tickRate;
-    const calcu::machine::Ticks frame = calcu::sessions::OperationContext::runPiece(rate);
-    const calcu::machine::Ticks stableBound = static_cast<calcu::machine::Ticks>(rate) * 6;
-    for (const std::string& line : lines) {
-        if (calcu::typing::decodeUtf8(line).size() > kMaxTypedLineLength) {
-            result.rejectedLines.push_back(line);   // not typed: the editor takes no more keys
-            continue;
-        }
-        const std::vector<std::uint8_t> before = areaOf(*memory);
-        const calcu::typing::TypeResult t = co_await calcu::typing::typeTextAndWait(ctx, engine, line, /*enter=*/true);
-        if (!t.done) {
-            result.error = t.reason;
-            co_return result;
-        }
-        // The program area still for 30 frames, at most 6 s.
-        std::vector<std::uint8_t> last = areaOf(*memory);
-        int still = 0;
-        for (calcu::machine::Ticks spent = 0; still < 30 && spent < stableBound;) {
-            spent += co_await ctx.run(frame);
-            std::vector<std::uint8_t> now = areaOf(*memory);
-            if (now == last) still++;
-            else {
-                still = 0;
-                last = std::move(now);
-            }
-        }
-        // Stored: the area changed, or it holds the line as the ROM stores
-        // it (a line typed again as it was).
-        const program::ProgramFile record = program::read(ProgramBytes(line.begin(), line.end()), program::Wanted::Basic);
-        if (last == before && !(record.refusal.empty() && holdsLine(last, record.payload))) {
-            result.rejectedLines.push_back(line);
-            // The ERROR it shows is cleared with CL (C·CE; PC-1403-Ref
-            // PC-140x/PC-140x-BASIC.md, error messages), so that the next
-            // line is typed at the prompt.
-            const calcu::typing::TypeResult cleared =
-                co_await calcu::typing::typeAndWait(ctx, engine, {calcu::typing::Press{calcu::machine::KeyId{"cce"}}});
-            if (!cleared.done) {
-                result.error = cleared.reason;
-                co_return result;
-            }
-        }
-    }
-    result.ok = result.rejectedLines.empty();
-    if (!result.ok)
-        result.error = std::to_string(result.rejectedLines.size()) + " program line(s) not stored (too long, or rejected by the editor)";
-    co_return result;
 }
 
 std::variant<CodeChoice, std::string> Loader1403::codeChoice(const Value& a) const {

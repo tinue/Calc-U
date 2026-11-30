@@ -60,7 +60,7 @@ TEST(commands_under_c1600_on_every_model) {
     if (!r.ok()) return;
     std::string usage;
     for (const std::string& u : r.server->commands().usage()) usage += u + "\n";
-    for (const char* c : {"c1600 file-kind", "c1600 load-basic", "c1600 type-basic", "c1600 load-code", "c1600 list-basic",
+    for (const char* c : {"c1600 file-kind", "c1600 load-basic", "c1600 load-code", "c1600 list-basic",
                           "c1600 inspect", "c1600 cassette", "c1600 serial", "c1600 host-drive", "c1600 call"})
         CHECK(has(usage, c));
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it

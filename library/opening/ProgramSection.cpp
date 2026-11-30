@@ -45,15 +45,14 @@ std::string joined(const std::vector<std::string>& v) {
     return out;
 }
 
-enum class ProgramWay { LoadBasic, TypeIn, Code };
+enum class ProgramWay { LoadBasic, Code };
 
 class ProgramItem final : public Item {
 public:
     explicit ProgramItem(ProgramLoader& l) : loader(l) {}
     ProgramLoader& loader;
     ProgramWay way = ProgramWay::LoadBasic;
-    ProgramBytes bytes;   // LoadBasic, Code
-    std::string listing;  // TypeIn
+    ProgramBytes bytes;
     std::string name;     // the file as written; empty for text:
     CodeChoice choice;
 
@@ -82,13 +81,6 @@ public:
                 if (!t.done) co_return failed(t.reason);
                 run.progress("  program: started with " + command);
                 co_return ItemResult{};
-            }
-            case ProgramWay::TypeIn: {
-                typing::TypingEngine* engine = run.typing();
-                if (!engine) co_return failed("This product types no keys.");
-                const TypedIn r = co_await loader.typeIn(run.op(), *engine, *m, listing);
-                if (r.ok) co_return ItemResult{};
-                co_return failed(typedInReason(r));
             }
         }
         co_return ItemResult{};
@@ -120,13 +112,11 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     const ProgramLoader::Capabilities can = loader.capabilities();
     const int at = n.line;
     if (!n.isMap() || n.map.empty()) {
-        ctx.error(at, can.typesIn ? "program: is a block with file: or text:." : "program: is a block with file:.");
+        ctx.error(at, "program: is a block with file: or text:.");
         return nullptr;
     }
     if (twice(n, ctx, at)) return nullptr;
-    std::vector<std::string> fields{"file"};
-    if (can.typesIn) fields.insert(fields.end(), {"text", "typed"});
-    fields.push_back("address");
+    std::vector<std::string> fields{"file", "text", "address"};
     if (can.takesLength) fields.push_back("length");
     bool ok = true;
     for (const auto& [k, v] : n.map)
@@ -137,7 +127,6 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (!ok) return nullptr;
     const YamlNode* file = n.find("file");
     const YamlNode* textNode = n.find("text");
-    const YamlNode* typed = n.find("typed");
     const YamlNode* address = n.find("address");
     const YamlNode* length = n.find("length");
     if (!file == !textNode) {
@@ -145,38 +134,6 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         return nullptr;
     }
     auto item = std::make_unique<ProgramItem>(loader);
-    if (textNode) {
-        if (typed || address || length) {
-            std::vector<std::string> keys{"typed:", "address:"};
-            if (can.takesLength) keys.push_back("length:");
-            ctx.error(at, "program: text: is typed in; " + joined(keys) + " go with file:.");
-            return nullptr;
-        }
-        const std::string lines = textNode->isScalar() ? programLines(textNode->scalar) : std::string();
-        if (lines.empty()) {
-            ctx.error(lineOf(*textNode, at), "program: text: needs the lines of a BASIC program below it.");
-            return nullptr;
-        }
-        item->way = ProgramWay::TypeIn;
-        item->listing = lines;
-        return item;
-    }
-    // file: is read and told now.
-    const int fileLine = lineOf(*file, at);
-    const std::string path = file->isScalar() ? text(*file) : std::string();
-    if (path.empty()) {
-        ctx.error(fileLine, "program: file: needs a path.");
-        return nullptr;
-    }
-    bool typeIn = false;
-    if (typed) {
-        const std::string t = typed->isScalar() ? text(*typed) : std::string();
-        if (t != "true" && t != "false") {
-            ctx.error(lineOf(*typed, at), "program: typed: is true or false.");
-            return nullptr;
-        }
-        typeIn = t == "true";
-    }
     if (address) {
         const auto a = address->isScalar() ? formats::parseNumber(text(*address)) : std::nullopt;
         if (!a || *a < 0 || *a > 0xFFFF) {
@@ -193,6 +150,38 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         }
         item->choice.length = static_cast<std::size_t>(*l);
     }
+    const std::string onlyCode = can.takesLength ? "program: address: and length: go with machine code; "
+                                                 : "program: address: goes with machine code; ";
+    if (textNode) {
+        // A listing in the preset loads as the same listing in a file
+        // would, and is told now as a file is.
+        const int textLine = lineOf(*textNode, at);
+        const std::string lines = textNode->isScalar() ? programLines(textNode->scalar) : std::string();
+        if (lines.empty()) {
+            ctx.error(textLine, "program: text: needs the lines of a BASIC program below it.");
+            return nullptr;
+        }
+        if (address || length) {
+            ctx.error(lineOf(address ? *address : *length, at), onlyCode + "text: is BASIC.");
+            return nullptr;
+        }
+        ProgramBytes program(lines.begin(), lines.end());
+        const ProgramClass kind = loader.classify(program);
+        if (kind.form != ProgramForm::Listing) {
+            ctx.error(textLine, "program: text: is " + (kind.words.empty() ? std::string("no program") : kind.words) +
+                                    ", not a BASIC listing.");
+            return nullptr;
+        }
+        item->bytes = std::move(program);
+        return item;
+    }
+    // file: is read and told now.
+    const int fileLine = lineOf(*file, at);
+    const std::string path = file->isScalar() ? text(*file) : std::string();
+    if (path.empty()) {
+        ctx.error(fileLine, "program: file: needs a path.");
+        return nullptr;
+    }
     auto bytes = ctx.readFile(path, fileLine);   // without a folder a relative path is refused
     if (!bytes) return nullptr;
     const std::string name = lastPartOf(path);
@@ -206,41 +195,21 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     const ProgramClass kind = loader.classify(program);
     switch (kind.form) {
         case ProgramForm::Listing:
-            item->way = typeIn ? ProgramWay::TypeIn : ProgramWay::LoadBasic;
-            break;
-        case ProgramForm::Tokenized:
-            if (typeIn) {
-                ctx.error(lineOf(*typed, at),
-                          "program: " + name + " is tokenized BASIC; only a listing can be typed in (typed: true).");
-                return nullptr;
-            }
-            item->way = ProgramWay::LoadBasic;
-            break;
-        case ProgramForm::Code:
-            if (typeIn) {
-                ctx.error(lineOf(*typed, at),
-                          "program: " + name + " is machine code; only a BASIC listing can be typed in (typed: true).");
-                return nullptr;
-            }
-            item->way = ProgramWay::Code;
-            break;
+        case ProgramForm::Tokenized: item->way = ProgramWay::LoadBasic; break;
+        case ProgramForm::Code: item->way = ProgramWay::Code; break;
         case ProgramForm::Empty:
             ctx.error(fileLine, "program: " + name + " is empty.");
             return nullptr;
-        case ProgramForm::Text:
         case ProgramForm::Other:
             ctx.error(fileLine, "program: " + name + " is " + (kind.words.empty() ? std::string("no program") : kind.words) +
                                     ", not a program.");
             return nullptr;
     }
     if (item->way != ProgramWay::Code && (address || length)) {
-        ctx.error(lineOf(address ? *address : *length, at),
-                  std::string(can.takesLength ? "program: address: and length: go" : "program: address: goes") +
-                      " with machine code; " + name + " is BASIC.");
+        ctx.error(lineOf(address ? *address : *length, at), onlyCode + name + " is BASIC.");
         return nullptr;
     }
-    if (item->way == ProgramWay::TypeIn) item->listing = programLines(std::string(program.begin(), program.end()));
-    else item->bytes = std::move(program);
+    item->bytes = std::move(program);
     return item;
 }
 

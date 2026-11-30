@@ -76,6 +76,9 @@ Value with(Value v, const char* key, Value x) {
 }
 
 const std::vector<std::uint8_t> kRtn4 = {0x9A, 0x9A, 0x9A, 0x9A};   // LH5801 RTN x4
+// A PC-1600 header with an address to start at: Z-80 RET at &C100.
+const std::vector<std::uint8_t> kStartedRet = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00,
+                                               0xC1, 0x00, 0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};
 
 std::vector<std::string> logLines(SessionFixture& f) {
     std::vector<std::string> out;
@@ -91,11 +94,8 @@ TEST(run_types_start_and_waits_idle) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));
     f.runFor(1);
-    // A PC-1600 header with an address to start at: Z-80 RET at &C100.
-    std::vector<std::uint8_t> code = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00, 0xC1, 0x00,
-                                      0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};   // RET at &C100, start &C100
     const calcu::machine::Ticks before = f.part().machine()->tickCount();
-    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(code), "run", true));
+    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(kStartedRet), "run", true));
     CHECK(r.done);
     const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
     CHECK(loaded && loaded->started && loaded->callCommand == "CALL &C100");
@@ -151,12 +151,12 @@ TEST(load_at_once_not_operations) {
     CHECK(r && r->done && !f.busy());
 }
 
-TEST(type_and_run_are_operations) {
+TEST(run_is_an_operation) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(f.start("PC-1600"));
-    const std::string bas = "10 PRINT 1\n";
-    const sessions::CallId call = f.send(opening::kTypeBasicCommand, file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas"));
+    f.runFor(1);
+    const sessions::CallId call = f.send(opening::kLoadCodeCommand, with(file(kStartedRet), "run", true));
     CHECK(!f.takeReply(call) && f.busy());
     for (int i = 0; i < 6000 && f.busy(); ++i) f.call();
     CHECK(!f.busy());
@@ -166,14 +166,13 @@ TEST(refused_while_another_runs) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(f.start("PC-1600"));
+    f.runFor(1);
     const std::string bas = "10 PRINT 1\n20 PRINT 2\n";
     const Value listing = file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas");
-    f.send(opening::kTypeBasicCommand, listing);
+    f.send(opening::kLoadCodeCommand, with(file(kStartedRet), "run", true));
     CHECK(f.busy());
     auto r = f.takeReply(f.send(opening::kLoadBasicCommand, listing));
     CHECK(r && !r->done && r->reason == sessions::kAnotherOperationRuns);
-    r = f.takeReply(f.send(opening::kTypeBasicCommand, listing));
-    CHECK(r && !r->done);
     r = f.takeReply(f.send(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C100")));
     CHECK(r && !r->done && r->reason == sessions::kAnotherOperationRuns);
     const sessions::ReplyMessage k = f.listener.ask(opening::kProgramKindRequest, Value::object({{"bytes", Value::Bytes(kRtn4)}}));

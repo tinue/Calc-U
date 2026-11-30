@@ -72,10 +72,9 @@ keys:
   ([Loading a BASIC program](09-basic-programs.md)) and is fast: the file
   is a `.bas` listing, a tokenized `.bbin`, or a cassette WAV. What the
   file holds decides how it is loaded, as when you drop it on the window.
-- `text: |` types the program line by line through the ROM's editor, the
-  way you would. It is slow but works everywhere, and the program sits in
-  the preset itself. `typed: true` next to a `file:` types a listing in
-  the same way:
+- `text: |` holds the listing in the preset itself and loads it as
+  `file:` loads a `.bas` file. Empty lines and lines that start with `#`
+  are left out:
 
   ```yaml
   program:

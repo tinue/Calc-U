@@ -74,7 +74,7 @@ TEST(program_opened_by_a_way_with_a_window_is_a_topic) {
 }
 
 TEST(program_kinds_only_with_a_loader) {
-    ProgramRig r({true, true}, false);
+    ProgramRig r({true}, false);
     if (!r.server) return;
     CHECK(r.product.libraryParts().program() == nullptr);
     CHECK(startsWith(r.line("open " + r.write("a.bas", "10 PRINT 1\n")), "refused: "));
@@ -175,28 +175,14 @@ TEST(load_code_at_once_or_started_with_run) {
     CHECK(static_cast<calcu::machine::test::TestMachine&>(*r.session().context().machine()).presses() > before);
 }
 
-TEST(type_basic_types_a_listing_in) {
-    ProgramRig r;
-    if (!r.server) return;
-    CHECK(r.command(kTypeBasicCommand, programArgs("10 A=1\n20 B=2\n")).done);
-    CHECK_EQ(r.loader.typedIn, std::vector<std::string>{"10 A=1\n20 B=2\n"});
-    // Plain text is typed too; a line without a number is then not stored.
-    CHECK(r.command(kTypeBasicCommand, programArgs("hello")).done);
-    const sessions::ReplyMessage lost = r.command(kTypeBasicCommand, programArgs("10 A=1\nX=1\n"));
-    CHECK(!lost.done);
-    CHECK_EQ(lost.reason, std::string("a.bas: Not every line was stored: \"X=1\"."));
-    CHECK_EQ(r.command(kTypeBasicCommand, programArgs("BAS")).reason,
-             std::string("a.bas: Only a BASIC listing (text) can be typed in."));
-    CHECK_EQ(r.command(kTypeBasicCommand, programArgs("")).reason, std::string("a.bas: The file is empty."));
-}
-
-// Paced, so that typing in runs over host calls: the media tests' window
-// with the typing part and the program part.
+// Paced, so that starting loaded code runs over host calls: the media
+// tests' window with the typing part and the program part.
 TEST(program_calls_refused_while_an_operation_runs) {
     TestLoader loader;
     calcu::typing::test::TestTypingProduct typingProduct;
     calcu::typing::TypingPart typing(typingProduct);
     ProgramPart part(loader, typing);
+    part.setIdleBound(0.05);
     calcu::media::test::FixtureOptions o;
     o.hosting = sessions::Hosting::Paced;
     o.moreParts = [&](calcu::media::test::MediaFixture&) -> std::vector<sessions::SessionPart*> { return {&typing, &part}; };
@@ -209,19 +195,19 @@ TEST(program_calls_refused_while_an_operation_runs) {
         const sessions::CallId c = f.session->send(f.id, sessions::Command{n, std::move(args)});
         return f.fe.reply(c) ? f.fe.reply(c)->reason : std::string("no reply");
     };
-    const sessions::CallId typingIn = f.session->send(f.id, sessions::Command{kTypeBasicCommand, programArgs("10 A=1\n")});
+    const sessions::CallId starting =
+        f.session->send(f.id, sessions::Command{kLoadCodeCommand, programArgs("COD start", "c.prg", {{"run", Value(true)}})});
     CHECK(f.session->busy());
     const std::string busy = sessions::kAnotherOperationRuns;
     CHECK_EQ(send(kLoadBasicCommand, programArgs("10 A=1\n")), busy);
-    CHECK_EQ(send(kTypeBasicCommand, programArgs("10 A=1\n")), busy);
     CHECK_EQ(send(kLoadCodeCommand, programArgs("COD 1", "c.prg")), busy);
     CHECK_EQ(ask(kProgramKindRequest, programArgs("10 A=1\n")), busy);
     CHECK_EQ(ask(kCodePlanRequest, programArgs("COD 1", "c.prg")), busy);
-    CHECK(loader.basicLoaded.empty() && loader.codeLoaded.empty());
+    CHECK(loader.basicLoaded.empty());
+    CHECK_EQ(loader.codeLoaded, std::vector<std::string>{"COD start"});
     f.callWhileBusy();
-    const sessions::ReplyMessage* done = f.fe.reply(typingIn);
+    const sessions::ReplyMessage* done = f.fe.reply(starting);
     CHECK(done && done->done);
-    CHECK_EQ(loader.typedIn, std::vector<std::string>{"10 A=1\n"});
     // Free again.
     CHECK_EQ(send(kLoadBasicCommand, programArgs("10 A=1\n")), std::string());
 }
@@ -236,18 +222,19 @@ TEST(program_section_carries_out_file_and_text) {
     r.write("raw.bin", "RAW 1");
     const std::string preset = r.write("p.test-seg", kHeader +
                                                          "program:\n  file: a.bas\n"
-                                                         "program:\n  file: a.bas\n  typed: true\n"
                                                          "program:\n  text: |\n    10 A=1\n\n    # a comment\n    20 B=2\n"
                                                          "program:\n  file: raw.bin\n  address: 0x300\n  length: 1\n"
                                                          "program:\n  file: c.prg\n");
     CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
-    CHECK_EQ(r.loader.basicLoaded, std::vector<std::string>{"10 PRINT 1\n"});
-    CHECK_EQ(r.loader.typedIn, (std::vector<std::string>{"10 PRINT 1\n", "10 A=1\n20 B=2\n"}));
+    // text: is loaded as a listing file is, its lines without the empty and the comment ones.
+    CHECK_EQ(r.loader.basicLoaded, (std::vector<std::string>{"10 PRINT 1\n", "10 A=1\n20 B=2\n"}));
     CHECK_EQ(r.loader.codeLoaded, (std::vector<std::string>{"RAW 1 @0300 #1", "COD start"}));
     // The loader's refusal ends the preset, with the file as written.
     r.write("bad.bas", "10 bad\n");
     const std::string bad = r.write("b.test-seg", kHeader + "program:\n  file: bad.bas\n");
     CHECK(r.line("preset " + bad).find("bad.bas: It is damaged.") != std::string::npos);
+    const std::string badText = r.write("c.test-seg", kHeader + "program:\n  text: |\n    10 bad\n");
+    CHECK(r.line("preset " + badText).find("It is damaged.") != std::string::npos);
 }
 
 TEST(program_section_read_errors_have_their_lines) {
@@ -269,19 +256,21 @@ TEST(program_section_read_errors_have_their_lines) {
     CHECK_EQ(error("program:\n  file: a.bas\n  text: |\n    10 A=1\n"),
              std::string("line 4: program: takes exactly one of file: and text:."));
     CHECK_EQ(error("program:\n  file: a.bas\n  speed: 2\n"),
-             std::string("line 5: program: has no field speed; its fields are file, text, typed, address and length."));
-    CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  typed: true\n"),
-             std::string("line 4: program: text: is typed in; typed:, address: and length: go with file:."));
+             std::string("line 5: program: has no field speed; its fields are file, text, address and length."));
+    CHECK_EQ(error("program:\n  file: a.bas\n  typed: true\n"),
+             std::string("line 5: program: has no field typed; its fields are file, text, address and length."));
+    CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  address: 0x300\n"),
+             std::string("line 6: program: address: and length: go with machine code; text: is BASIC."));
+    // A text that is no listing is told when the preset is read, as a file is.
+    CHECK_EQ(error("program:\n  text: |\n    hello\n"),
+             std::string("line 5: program: text: is plain text, not a BASIC listing."));
     CHECK_EQ(error("program:\n  text: |\n    # only\n"),
              std::string("line 4: program: text: needs the lines of a BASIC program below it."));
-    CHECK_EQ(error("program:\n  file: a.bas\n  typed: maybe\n"), std::string("line 5: program: typed: is true or false."));
     CHECK_EQ(error("program:\n  file: c.prg\n  address: 0x10000\n"),
              std::string("line 5: program: address: is a number from 0 to &FFFF."));
     CHECK_EQ(error("program:\n  file: c.prg\n  length: many\n"), std::string("line 5: program: length: is a number of bytes."));
-    CHECK_EQ(error("program:\n  file: t.bas\n  typed: true\n"),
-             std::string("line 5: program: t.bas is tokenized BASIC; only a listing can be typed in (typed: true)."));
-    CHECK_EQ(error("program:\n  file: c.prg\n  typed: true\n"),
-             std::string("line 5: program: c.prg is machine code; only a BASIC listing can be typed in (typed: true)."));
+    CHECK_EQ(error("program:\n  file: t.bas\n  address: 0x300\n"),
+             std::string("line 5: program: address: and length: go with machine code; t.bas is BASIC."));
     CHECK_EQ(error("program:\n  file: e.bas\n"), std::string("line 4: program: e.bas is empty."));
     CHECK_EQ(error("program:\n  file: n.txt\n"), std::string("line 4: program: n.txt is plain text, not a program."));
     CHECK_EQ(error("program:\n  file: a.bas\n  address: 0x300\n"),
@@ -291,7 +280,7 @@ TEST(program_section_read_errors_have_their_lines) {
 }
 
 TEST(program_section_takes_only_what_the_loader_takes) {
-    ProgramRig r({false, false});
+    ProgramRig r({false});
     if (!r.server) return;
     r.write("a.bas", "10 PRINT 1\n");
     const auto error = [&r](const std::string& body) {
@@ -300,16 +289,10 @@ TEST(program_section_takes_only_what_the_loader_takes) {
         const std::string prefix = "refused: " + p + ", ";
         return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
     };
-    CHECK_EQ(error("program:\n  text: |\n    10 A=1\n"),
-             std::string("line 5: program: has no field text; its fields are file and address."));
-    CHECK_EQ(error("program:\n  file: a.bas\n  typed: true\n"),
-             std::string("line 5: program: has no field typed; its fields are file and address."));
     CHECK_EQ(error("program:\n  file: a.bas\n  length: 2\n"),
-             std::string("line 5: program: has no field length; its fields are file and address."));
-    CHECK_EQ(error("program: a.bas\n"), std::string("line 3: program: is a block with file:."));
+             std::string("line 5: program: has no field length; its fields are file, text and address."));
+    CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  length: 2\n"),
+             std::string("line 6: program: has no field length; its fields are file, text and address."));
     CHECK_EQ(error("program:\n  file: a.bas\n  address: 0x300\n"),
              std::string("line 5: program: address: goes with machine code; a.bas is BASIC."));
-    // No typing in: no command for it.
-    CHECK(!r.command(kTypeBasicCommand, programArgs("10 A=1\n")).done);
-    CHECK(r.loader.typedIn.empty());
 }

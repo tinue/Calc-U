@@ -33,7 +33,7 @@ def machine(request, make_machine):
     return make_machine(model=request.param, bus_rom=[renum])
 
 
-@pytest.fixture(params=["typed", "load_basic", "type_basic"])
+@pytest.fixture(params=["typed", "load_basic"])
 def with_program(request, machine):
     machine.key("cl").type("NEW0")             # a fresh PC-1500 is in PRO mode
     if request.param == "typed":

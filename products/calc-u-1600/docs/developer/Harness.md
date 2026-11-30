@@ -73,7 +73,6 @@ is none. A file argument is a path relative to the working directory.
 |---|---|
 | `c1600 file-kind <file>` | what a program file is |
 | `c1600 load-basic <file> [<n>]` | loads a BASIC program into memory |
-| `c1600 type-basic <file>` | types a BASIC listing in through the ROM's editor |
 | `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803\|z80>] [run]` | loads machine code |
 | `c1600 list-basic` | the BASIC program as listing lines |
 | `c1600 inspect <view>` | an INSPECTOR view as text |
@@ -170,24 +169,6 @@ into the program area at once (not typed). The reply is `done`, or
 
 Other refusals: `usage: c1600 load-basic <file> [<n>]`, `unknown argument
 <a>`, `The file <file> cannot be read.`, the busy sentence.
-
-#### `c1600 type-basic <file>`
-
-Types the listing in, line by line, through the ROM's editor, as an
-operation; the machine must be in program mode (PRO) first. Only a listing
-(`basic-listing`, or `other` with the words `plain text`) is typed; a line
-without a number is typed too and then counts as not stored.
-
-| Reply | When |
-|---|---|
-| `done` | every line was stored |
-| `refused: <file>: The file is empty.` | an empty file |
-| `refused: <file>: Only a BASIC listing (text) can be typed in.` | any other kind |
-| `refused: <file>: <N> program line(s) not stored (too long, or rejected by the editor): "<line>", "<line>".` | some lines were not stored |
-| `refused: <file>: No program line was stored -- is the machine in PRO mode? (…): "<line>", ….` | none was stored |
-
-Other refusals: `usage: c1600 type-basic <file>`, `The file <file> cannot be
-read.`, the busy sentence.
 
 #### `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]`
 
@@ -388,8 +369,6 @@ debug target <target>.`
 
 - `key` and `type` do not wait until the machine is idle; `wait` without a
   duration does.
-- `type-basic` needs program mode (PRO) first; in RUN mode no line is
-  stored.
 - Headerless machine code needs `address=`; `open` refuses it.
 - `serial … feed` and `capture` are refused on a port with a host link.
 - The save folder of a run is empty and removed at the end unless

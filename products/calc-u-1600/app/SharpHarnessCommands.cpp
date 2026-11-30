@@ -176,15 +176,6 @@ Reply loadBasicCmd(CommandContext& c) {
     return harness::fromSessionReply(c.host.command(sessions::Command{opening::kLoadBasicCommand, std::move(a.args)}));
 }
 
-Reply typeBasicCmd(CommandContext& c) {
-    const std::vector<std::string> w = harness::words(c.line.argText);
-    if (w.size() != 1) return refusedReply("usage: c1600 type-basic <file>");
-    const auto bytes = readFile(w[0]);
-    if (!bytes) return refusedReply("The file " + w[0] + " cannot be read.");
-    return harness::fromSessionReply(c.host.command(
-        sessions::Command{opening::kTypeBasicCommand, sessions::Value::object({{"bytes", *bytes}, {"name", w[0]}})}));
-}
-
 Reply loadCodeCmd(CommandContext& c) {
     LoaderArgs a = loaderArgs(c.line.argText, true);
     if (!a.error.empty()) return refusedReply(a.error);
@@ -542,7 +533,6 @@ Reply callCmd(CommandContext& c) {
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
     r.addProduct("c1600", "file-kind", fileKindCmd, "file-kind <file>  what the file is");
     r.addProduct("c1600", "load-basic", loadBasicCmd, "load-basic <file> [<n>]  load a BASIC program");
-    r.addProduct("c1600", "type-basic", typeBasicCmd, "type-basic <file>  type a BASIC listing in (PRO mode)");
     r.addProduct("c1600", "load-code", loadCodeCmd,
                  "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]  load machine code");
     r.addProduct("c1600", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
