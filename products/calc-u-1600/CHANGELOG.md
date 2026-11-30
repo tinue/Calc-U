@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.10.0] - work in progress
+## [0.9.1] - work in progress
 - **Presets:** a listing in the preset (`program:` with `text: |`) is loaded at once, as a `.bas` file is, in any mode; `typed: true`, which typed a listing in through the ROM's editor, is gone (a preset with it is refused), and so is the harness command `c1600 type-basic`.
 
 ## [0.9.0] - 2026-11-28
