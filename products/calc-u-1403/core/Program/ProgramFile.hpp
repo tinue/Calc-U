@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "sharpdx/SharpDx.hpp"
+
 // ── What a PC-1403 program file holds ──────────────────────────────────
 //
 // The one place that asks libsharpdx (vendor/sharpdx) what a file is, for
@@ -29,8 +31,7 @@ enum class Kind {
     Other,       // text, a PC-1500/PC-1600 file, a WAV, ...
 };
 
-// What a loader wants of a file.
-enum class Wanted { Basic, Code };
+using sharpdx::Wanted;
 
 struct ProgramFile {
     Kind kind = Kind::Empty;
@@ -50,17 +51,9 @@ struct ProgramFile {
 // `bytes` as a loader that wants `wanted` takes them.
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted);
 
-// What a file of libsharpdx's kind token holds, in words ("plain text",
-// "a cassette recording"); the token itself when it has none.
-std::string holds(const std::string& token);
-
 // The lines of a program area, with or without its FF markers, as a
-// listing (LF-separated lines, the de-tokenizer's), or nullopt and *error.
-struct Listing {
-    bool ok = false;
-    std::vector<std::string> lines;
-    std::string error;   // set when ok == false
-};
+// listing (LF-separated lines, the de-tokenizer's), or not ok and its error.
+using Listing = sharpdx::Lines;
 Listing listing(const std::vector<std::uint8_t>& programArea);
 
 // A CSAVE tape image (ID 70) of `listingText` under `name` (up to 7

@@ -1,6 +1,6 @@
-# libsharpdx (Sharp-Data-Exchange's C ABI, README.md here) as the target
-# calcu_sharpdx, for every product with a program loader. Sources include
-# "sharpdx/sharpdx.h".
+# libsharpdx (Sharp-Data-Exchange's C ABI, README.md here) and its C++ face
+# (SharpDx.hpp) as the target calcu_sharpdx, for every product with a
+# program loader. Sources include "sharpdx/SharpDx.hpp".
 #  - macOS: libsharpdx.a is committed (tools/sharpdx/refresh.sh).
 #  - Linux/Windows: fetched by tools/sharpdx/fetch.sh into libsharpdx-linux.a
 #    / sharpdx.lib -- different names, so a fetch never dirties the
@@ -21,9 +21,14 @@ if(NOT EXISTS ${SHARPDX_LIB})
                       "or tools/sharpdx/refresh.sh (macOS, Emscripten)")
 endif()
 
-add_library(calcu_sharpdx INTERFACE)
-target_link_libraries(calcu_sharpdx INTERFACE ${SHARPDX_LIB})
-target_include_directories(calcu_sharpdx INTERFACE ${CMAKE_SOURCE_DIR}/vendor)
+# The library with its C++ face (SharpDx.hpp, "sharpdx/SharpDx.hpp").
+add_library(calcu_sharpdx STATIC SharpDx.cpp)
+target_compile_features(calcu_sharpdx PUBLIC cxx_std_20)
+target_link_libraries(calcu_sharpdx PUBLIC ${SHARPDX_LIB})
+target_include_directories(calcu_sharpdx PUBLIC ${CMAKE_SOURCE_DIR}/vendor)
+if(EMSCRIPTEN)
+  target_compile_options(calcu_sharpdx PRIVATE -fwasm-exceptions)
+endif()
 # The vendored/fetched libs are sharpdx's serial-free build, so there's no
 # libudev (Linux), IOKit (macOS) or serialport import lib (Windows) to link
 # -- only Rust std's own Windows system libs, below.
@@ -49,10 +54,10 @@ if(WIN32)
     string(STRIP "${SHARPDX_NATIVE_LIBS_RAW}" SHARPDX_NATIVE_LIBS_RAW)
     separate_arguments(SHARPDX_NATIVE_LINK_OPTS UNIX_COMMAND "${SHARPDX_NATIVE_LIBS_RAW}")
     message(STATUS "sharpdx: linking native libs from native-libs-windows.txt: ${SHARPDX_NATIVE_LINK_OPTS}")
-    target_link_options(calcu_sharpdx INTERFACE ${SHARPDX_NATIVE_LINK_OPTS})
+    target_link_options(calcu_sharpdx PUBLIC ${SHARPDX_NATIVE_LINK_OPTS})
   else()
     set(SHARPDX_NATIVE_LIBS_FALLBACK ws2_32 userenv advapi32 bcrypt ntdll synchronization)
     message(STATUS "sharpdx: native-libs-windows.txt not found, using hardcoded fallback: ${SHARPDX_NATIVE_LIBS_FALLBACK}")
-    target_link_libraries(calcu_sharpdx INTERFACE ${SHARPDX_NATIVE_LIBS_FALLBACK})
+    target_link_libraries(calcu_sharpdx PUBLIC ${SHARPDX_NATIVE_LIBS_FALLBACK})
   endif()
 endif()

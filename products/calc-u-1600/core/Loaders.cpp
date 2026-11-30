@@ -43,7 +43,7 @@ FileKind fileKind(const std::vector<std::uint8_t>& bytes, const programfile::Pro
     FileKind k;
     k.kind = pf.kind;
     k.damaged = pf.damaged;
-    if (pf.kind == Kind::Other) k.words = programfile::describe(pf.token);
+    if (pf.kind == Kind::Other) k.words = sharpdx::words(pf.token);
     if (pf.kind == Kind::Headerless && pf.looksLikeCode)
         k.looksLike = pf.token == "raw-z80" ? machinecode::Cpu::Z80 : machinecode::Cpu::LH5803;
     const bool code = programfile::isCode(pf.kind);

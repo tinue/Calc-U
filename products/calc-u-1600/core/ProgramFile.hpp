@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "sharpdx/SharpDx.hpp"
+
 // ── What a program file holds ──────────────────────────────────────────
 //
 // The one place that asks libsharpdx (sde_file_info) what a file is: a
@@ -75,11 +77,7 @@ struct TapeFile {
 /// says why.
 std::vector<TapeFile> tapeFiles(const std::vector<uint8_t>& bytes, std::string* error);
 
-/// A Kind::Other file's token in words ("plain text", "a Reserve Area as text", ...).
-std::string describe(const std::string& token);
-
-/// What a loader wants of a file.
-enum class Wanted { Basic, Code };
+using sharpdx::Wanted;
 
 /// The one sentence that refuses `f` for a loader that wants `wanted`,
 /// or "" when `f` is such a

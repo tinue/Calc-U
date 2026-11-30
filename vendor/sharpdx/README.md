@@ -13,7 +13,13 @@ that has one read files through it:
   (`core/Basic/BasicProgramSource.cpp`).
 - Calc-U-1403: the same for the PC-1403 (`SDE_DEVICE_PC1403`), and
   `sde_payload` / `sde_tape_image_info` for its tape images (`.tap`)
-  (`core/Program/ProgramFile1403.cpp`).
+  (`core/Program/ProgramFile.cpp`).
+
+Both reach it through its C++ face, `SharpDx.hpp`/`.cpp` here (our code, not
+the crate's; `refresh.sh` leaves it alone): libsharpdx's buffers freed and
+its errors as text, `fileInfo`, `tokenize` and `detokenize` per device, the
+words for every kind token (`words`) and the refusals that name no machine.
+Which kinds a machine loads, and its other refusals, stay in the product.
 
 It is a required dependency of both. We vendor the built artifact rather than
 adding a Rust toolchain to the build. The library does no file I/O and never
@@ -31,8 +37,8 @@ universal build needs an `x86_64-apple-darwin` slice `lipo`-ed in --
 
 Every CMake build (the Qt6 apps, the tests, the Web engines) links it through
 the `calcu_sharpdx` target (`CMakeLists.txt` here, added by the root
-`CMakeLists.txt` when Calc-U-1600 or Calc-U-1403 is built); sources include
-`"sharpdx/sharpdx.h"`.
+`CMakeLists.txt` when Calc-U-1600 or Calc-U-1403 is built): a static library
+of the C++ face over the vendored one; sources include `"sharpdx/SharpDx.hpp"`.
 
 Our own crate objects are built for macOS 15.8 by `tools/sharpdx/refresh.sh`
 (= `CMAKE_OSX_DEPLOYMENT_TARGET` in the repository's root `CMakeLists.txt`);
