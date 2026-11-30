@@ -1,4 +1,5 @@
 #include "MachineCodeLoadDialog.hpp"
+#include "opening/ProgramPart.hpp"
 
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -10,7 +11,7 @@
 #include <algorithm>
 
 MachineCodeLoadDialog::MachineCodeLoadDialog(QWidget* parent, Ask ask,
-                                             calcu::sessions::Value args, const cu1600::CodePlanReply& plan)
+                                             calcu::sessions::Value args, const calcu::opening::CodePlanReply& plan)
     : QDialog(parent), m_ask(std::move(ask)), m_args(std::move(args)) {
     setWindowTitle(tr("Load Machine Code"));
     setObjectName(QStringLiteral("dialog.machinecode"));
@@ -58,8 +59,8 @@ void MachineCodeLoadDialog::refresh() {
     calcu::sessions::Value::Object o = *m_args.members();
     o.push_back({"address", calcu::sessions::Value(text)});
     const calcu::sessions::ReplyMessage r =
-        m_ask(cu1600::requests::kCodePlan, calcu::sessions::Value(std::move(o)));
-    const auto* plan = calcu::sessions::payloadAs<cu1600::CodePlanReply>(r.result);
+        m_ask(calcu::opening::kCodePlanRequest, calcu::sessions::Value(std::move(o)));
+    const auto* plan = calcu::sessions::payloadAs<calcu::opening::CodePlanReply>(r.result);
     bool holds = false;
     QString hint;
     if (!r.done) {

@@ -58,8 +58,8 @@ link`.
 | media places | `slot-1`, `slot-2` (modules), `floppy` (CE-1600P, sides 0 and 1), `cassette-recorder` (CE-150 on the PC-1500/1500A, CE-1600P) |
 | media kinds | `battery-backed-module` (`.module.yaml`), `floppy-disk` (`.floppy.yaml`), `cassette` (`.cassette.yaml` with its WAV); codecs in `app/SharpMediaKinds` |
 | media steps | `floppy { name: Formatted, side: 1 }`, `cassette { file: x.cassette.yaml }`, `eject floppy\|cassette`, `saveas { place: slot-1, as: live, name: Mine }` |
-| `open <path>` | presets `.pc1500`, `.pc1500a`, `.pc1600` (or by their `model:` line); media `.module.yaml`, `.floppy.yaml`, `.cassette.yaml`; a BASIC program (`basic-program`) or machine code (`machine-code-program`) loaded at once (a WAV's first file; headerless code is refused, it needs an address) — the kinds in `app/SharpFileKinds` |
-| preset keys and sections | `program:`, `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:` (`app/SharpPresetKeys`, rules `app/SharpPresetRules`) |
+| `open <path>` | presets `.pc1500`, `.pc1500a`, `.pc1600` (or by their `model:` line); media `.module.yaml`, `.floppy.yaml`, `.cassette.yaml`; a BASIC program (`basic-program`) or machine code (`machine-code-program`) loaded at once (a WAV's first file; headerless code is refused, it needs an address) — the library's program kinds (`opening/ProgramFileKind`) over `app/SharpProgramLoader` |
+| preset keys and sections | `program:` (the library's `opening/ProgramSection` over `app/SharpProgramLoader`), `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:` (`app/SharpPresetKeys`, rules `app/SharpPresetRules`) |
 | `state-save`, `state-restore` | the whole machine with its plugged peripherals and their media: processors, all memory with its banks, chips and clocks, modules, the CE-150's and CE-1600P's mechanism, the CE-158, the disk with its side, the cassette with its sound and position, the host drive's open handles (not its folder). Not in it: what a media place is believed to hold, the `cassette record` path, the paper, the serial queues, breakpoints and history. The records: `core/Machine/StateRecords.hpp` |
 
 ## The `c1600` commands
@@ -226,7 +226,7 @@ the command's own: `usage: c1600 load-code <file> [<n>] [address=<a>]
 takes a number of bytes`, `The file <file> cannot be read.`; the busy
 sentence.
 
-The load dialog's plan (`c1600.code-plan`: the proposed address, the
+The load dialog's plan (the library's `code-plan`: the proposed address, the
 processor and its note, where the code would go) is a session request; the
 harness has no command for it.
 

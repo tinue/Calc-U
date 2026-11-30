@@ -1,7 +1,7 @@
 // Typing a listing in through the typing
 // engine (sharp::loaders::typeProgram), as the session command
-// `c1600.type-basic` and as a preset's typed `program:` -- in a session with
-// the typing part and the loader part (SessionFixture), virtual time.
+// `type-basic` and as a preset's typed `program:` -- in a session with
+// the typing part and the program part (SessionFixture), virtual time.
 
 #include <cstdint>
 #include <filesystem>
@@ -18,7 +18,7 @@ namespace {
 
 namespace fs = std::filesystem;
 namespace sessions = calcu::sessions;
-namespace c = cu1600::commands;
+namespace opening = calcu::opening;
 using sessionfixture::SessionFixture;
 using sessionfixture::romsPresent;
 using sessions::Value;
@@ -78,7 +78,7 @@ TEST(lines_typed_with_enter_by_engine_pc1500) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(ready(f, "PC-1500A"));
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing(kProgram));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing(kProgram));
     CHECK(r.done);
     if (!r.done) std::fprintf(stderr, "  %s\n", r.reason.c_str());
     const std::vector<std::uint8_t> typed = programBytes(memory(f));
@@ -89,7 +89,7 @@ TEST(lines_typed_with_enter_by_engine_pc1600) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(ready(f, "PC-1600"));
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing(kProgram));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing(kProgram));
     CHECK(r.done);
     if (!r.done) std::fprintf(stderr, "  %s\n", r.reason.c_str());
     CHECK(!programBytes(memory(f)).empty());
@@ -99,7 +99,7 @@ TEST(empty_line_left_out) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(ready(f, "PC-1500A"));
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing("10 A=1\n\n\r\n20 END\n"));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing("10 A=1\n\n\r\n20 END\n"));
     CHECK(r.done);   // an empty line typed would be "not stored"
 }
 
@@ -108,7 +108,7 @@ TEST(char_without_key_refuses_before_typing) {
     SessionFixture f;
     CHECK(ready(f, "PC-1500A"));
     const std::vector<std::uint8_t> before = programBytes(memory(f));
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing("10 A=1\n20 PRINT \"\xE2\x82\xAC\"\n"));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing("10 A=1\n20 PRINT \"\xE2\x82\xAC\"\n"));
     CHECK(!r.done && r.reason.find("No key types the character") != std::string::npos);
     CHECK(programBytes(memory(f)) == before);   // line 10 was not typed either
 }
@@ -122,7 +122,7 @@ TEST(waits_prompt_then_end_stable) {
     std::string text;
     for (int n = 10; n <= 50; n += 10)
         text += std::to_string(n) + " DATA 11111,22222,33333,44444,55555,66666,77777,88888,99999,12345\n";
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing(text));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing(text));
     CHECK(r.done);
     if (!r.done) std::fprintf(stderr, "  %s\n", r.reason.c_str());
 }
@@ -132,7 +132,7 @@ TEST(line_over_79_not_typed_pc1600) {
     SessionFixture f;
     CHECK(ready(f, "PC-1600"));
     const std::string longLine = "20 REM " + std::string(80, 'X');
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing("10 A=1\n" + longLine + "\n30 END\n"));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing("10 A=1\n" + longLine + "\n30 END\n"));
     CHECK(!r.done && r.reason.find("1 program line(s) not stored") != std::string::npos);
     CHECK(r.reason.find(longLine) != std::string::npos);
 }
@@ -142,7 +142,7 @@ TEST(names_lines_not_stored) {
     SessionFixture f;
     CHECK(ready(f, "PC-1500A"));
     // A line without a number is a direct command, not stored.
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing("10 A=1\nA=2\n20 END\n"));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing("10 A=1\nA=2\n20 END\n"));
     CHECK(!r.done && r.reason.find("prog.bas: 1 program line(s) not stored") == 0);
     CHECK(r.reason.find("\"A=2\"") != std::string::npos);
 }
@@ -152,7 +152,7 @@ TEST(no_line_stored_fails_with_pro_hint) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));   // RUN mode after the start: lines are commands
     f.runFor(1);
-    const sessions::ReplyMessage r = f.run(c::kTypeBasic, listing("10 A=1\n20 B=2\n"));
+    const sessions::ReplyMessage r = f.run(opening::kTypeBasicCommand, listing("10 A=1\n20 B=2\n"));
     CHECK(!r.done && r.reason.find("No program line was stored") != std::string::npos &&
           r.reason.find("PRO mode") != std::string::npos);
 }
@@ -163,7 +163,7 @@ TEST(mode_not_pressed) {
     CHECK(f.start("PC-1600"));
     f.runFor(1);
     const bool run = indicator(f, "RUN"), pro = indicator(f, "PRO");
-    f.run(c::kTypeBasic, listing("10 A=1\n"));
+    f.run(opening::kTypeBasicCommand, listing("10 A=1\n"));
     f.call();
     CHECK(indicator(f, "RUN") == run && indicator(f, "PRO") == pro);
 }
@@ -184,7 +184,7 @@ TEST(preset_typed_program_through_engine) {
     // The same bytes as the command's.
     SessionFixture other;
     CHECK(ready(other, "PC-1500A"));
-    CHECK(other.run(c::kTypeBasic, listing(kProgram)).done);
+    CHECK(other.run(opening::kTypeBasicCommand, listing(kProgram)).done);
     CHECK(!programBytes(memory(other)).empty() && programBytes(memory(f)) == programBytes(memory(other)));
 }
 

@@ -128,7 +128,7 @@ function CalcU1600(props) {
   const programFlow = React.useRef(false);    // a program flow runs (one at a time)
   const dialogs = useDialogs();
   // A program file the session opened comes back as the stream
-  // c1600.program-opened. Copy Screen and the program items are defined
+  // program-opened. Copy Screen and the program items are defined
   // below.
   const client = useShellClient(props, {
     name: "CalcU1600", product: "Calc-U-1600", prefix: "c1600", component: CalcU1600, noProduct: C1600_NO_PRODUCT,
@@ -141,7 +141,7 @@ function CalcU1600(props) {
   });
   const { embedded, shell, s, send, sendChecked, notify: tell, chromeStyle, view } = client;
   const cs = client.controlState;
-  const programs = useStream(shell, "c1600.program-opened");
+  const programs = useStream(shell, "program-opened");
 
   // Load BASIC Program / Load Machine Code on a file: the session's file kind, the WAV's choice, then the load.
   // `index`: the file of a WAV already chosen (from 1); otherwise asked when
@@ -157,23 +157,23 @@ function CalcU1600(props) {
   const openProgram = async (kind, name, bytes, index) => {
     const title = kind === "basic" ? "Load BASIC Program" : "Load Machine Code";
     if (!index) {
-      const k = await shell.request("c1600.file-kind", { bytes });
+      const k = await shell.request("program-kind", { bytes });
       index = await pickWavFile(title, name, k.done && k.value ? k.value.tapeFiles : null);
       if (index === null) return;
     }
     index = index || 0;
     if (kind === "basic") {
-      await sendChecked("c1600.load-basic", { name, bytes, file: index });
+      await sendChecked("load-basic", { name, bytes, file: index });
       return;
     }
-    const planned = await shell.request("c1600.code-plan", { bytes, file: index, address: "" });
+    const planned = await shell.request("code-plan", { bytes, file: index, address: "" });
     const plan = planned.done ? planned.value : { refusal: planned.reason };
     let address = "";
     if (plan.needsAddress) {
       address = await dialogs.ask("address", { shell, plan, bytes, index });
       if (address === null) return;
     } else if (plan.refusal) { tell(`${name}: ${plan.refusal}`); return; }
-    const r = await sendChecked("c1600.load-code", { name, bytes, file: index, address });
+    const r = await sendChecked("load-code", { name, bytes, file: index, address });
     if (!r.done) return;
     await dialogs.ask("loaded", { result: r.value });
     // Type the proposed CALL, ready to run: the user presses ENTER.
@@ -201,7 +201,7 @@ function CalcU1600(props) {
     programFlow.current = true;
     (async () => {
       let flow = p.kind === "machine-code-program" ? "code" : "basic";
-      const k = await shell.request("c1600.file-kind", { bytes: p.bytes });
+      const k = await shell.request("program-kind", { bytes: p.bytes });
       const { tapeFiles, tapeKinds } = (k.done && k.value) || {};
       const index = await pickWavFile("Open", p.name, tapeFiles);
       if (index === null) return;

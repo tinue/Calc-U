@@ -630,6 +630,12 @@ User instructions stored in a machine's memory. The kinds are the
 **machine-code program**.
 _Avoid_: code, listing (for this)
 
+**Program loader**:
+What loading a BASIC or machine-code program means on a product's
+machines: what a file holds, where it goes, how it is kept and started.
+The product gives it; the library builds the program file kinds, the
+session's program commands and the preset section `program:` around it.
+
 **Program step**:
 One memory cell of a keystroke program.
 _Avoid_: step (bare), instruction (for this)

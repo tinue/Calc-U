@@ -1,4 +1,5 @@
-// The loaders' session part (app/SharpLoaderPart): loading with a start, at
+// The program loading on the product's loader (the library's
+// opening/ProgramPart over app/SharpProgramLoader): loading with a start, at
 // once or as an operation and refused while one runs, one sentence per case
 // for the menu, the harness and a preset, and the app session's cases (the
 // WAV's choice, the address checked as typed).
@@ -21,8 +22,7 @@ namespace {
 
 namespace fs = std::filesystem;
 namespace sessions = calcu::sessions;
-namespace c = cu1600::commands;
-namespace q = cu1600::requests;
+namespace opening = calcu::opening;
 using sessionfixture::SessionFixture;
 using sessionfixture::romsPresent;
 using sessions::Value;
@@ -95,9 +95,9 @@ TEST(run_types_start_and_waits_idle) {
     std::vector<std::uint8_t> code = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00, 0xC1, 0x00,
                                       0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};   // RET at &C100, start &C100
     const calcu::machine::Ticks before = f.part().machine()->tickCount();
-    const sessions::ReplyMessage r = f.run(c::kLoadCode, with(file(code), "run", true));
+    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(code), "run", true));
     CHECK(r.done);
-    const auto* loaded = sessions::payloadAs<cu1600::CodeLoadedReply>(r.result);
+    const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
     CHECK(loaded && loaded->started && loaded->callCommand == "CALL &C100");
     // Typed with ENTER, then idle for 20 frames at least.
     const calcu::machine::Ticks after = f.part().machine()->tickCount();
@@ -111,10 +111,10 @@ TEST(without_start_address_nothing_started) {
     CHECK(f.start("PC-1600"));
     std::vector<std::uint8_t> code = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00, 0xC1, 0x00,
                                       0xFF, 0xFF, 0x00, 0x00, 0x0F, 0xC9};   // no address to start at
-    const sessions::CallId call = f.send(c::kLoadCode, with(file(code), "run", true));
+    const sessions::CallId call = f.send(opening::kLoadCodeCommand, with(file(code), "run", true));
     const auto r = f.takeReply(call);
     CHECK(r && r->done && !f.busy());   // at once: no operation
-    const auto* loaded = r ? sessions::payloadAs<cu1600::CodeLoadedReply>(r->result) : nullptr;
+    const auto* loaded = r ? sessions::payloadAs<opening::CodeLoadedReply>(r->result) : nullptr;
     CHECK(loaded && !loaded->started);
 }
 
@@ -123,12 +123,12 @@ TEST(bound_reached_done_with_log_line) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));
     f.runFor(1);
-    f.part().loaderPart().setIdleBound(2);
+    f.part().programPart().setIdleBound(2);
     // JR -2 at &C100: never returns.
     std::vector<std::uint8_t> code = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x02, 0x00, 0x00, 0x00, 0xC1, 0x00,
                                       0x00, 0xC1, 0x00, 0x00, 0x0F, 0x18, 0xFE};
     (void)logLines(f);
-    const sessions::ReplyMessage r = f.run(c::kLoadCode, with(file(code), "run", true));
+    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(code), "run", true));
     CHECK(r.done);
     bool said = false;
     for (const std::string& l : logLines(f))
@@ -143,10 +143,10 @@ TEST(load_at_once_not_operations) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));
     const std::string bas = "10 PRINT 1\n";
-    sessions::CallId call = f.send(c::kLoadBasic, file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas"));
+    sessions::CallId call = f.send(opening::kLoadBasicCommand, file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas"));
     auto r = f.takeReply(call);
     CHECK(r && r->done && !f.busy());
-    call = f.send(c::kLoadCode, with(file(kRtn4), "address", "&C100"));
+    call = f.send(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C100"));
     r = f.takeReply(call);
     CHECK(r && r->done && !f.busy());
 }
@@ -156,7 +156,7 @@ TEST(type_and_run_are_operations) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));
     const std::string bas = "10 PRINT 1\n";
-    const sessions::CallId call = f.send(c::kTypeBasic, file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas"));
+    const sessions::CallId call = f.send(opening::kTypeBasicCommand, file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas"));
     CHECK(!f.takeReply(call) && f.busy());
     for (int i = 0; i < 6000 && f.busy(); ++i) f.call();
     CHECK(!f.busy());
@@ -168,15 +168,15 @@ TEST(refused_while_another_runs) {
     CHECK(f.start("PC-1600"));
     const std::string bas = "10 PRINT 1\n20 PRINT 2\n";
     const Value listing = file(std::vector<std::uint8_t>(bas.begin(), bas.end()), "a.bas");
-    f.send(c::kTypeBasic, listing);
+    f.send(opening::kTypeBasicCommand, listing);
     CHECK(f.busy());
-    auto r = f.takeReply(f.send(c::kLoadBasic, listing));
+    auto r = f.takeReply(f.send(opening::kLoadBasicCommand, listing));
     CHECK(r && !r->done && r->reason == sessions::kAnotherOperationRuns);
-    r = f.takeReply(f.send(c::kTypeBasic, listing));
+    r = f.takeReply(f.send(opening::kTypeBasicCommand, listing));
     CHECK(r && !r->done);
-    r = f.takeReply(f.send(c::kLoadCode, with(file(kRtn4), "address", "&C100")));
+    r = f.takeReply(f.send(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C100")));
     CHECK(r && !r->done && r->reason == sessions::kAnotherOperationRuns);
-    const sessions::ReplyMessage k = f.listener.ask(q::kFileKind, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
+    const sessions::ReplyMessage k = f.listener.ask(opening::kProgramKindRequest, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
     CHECK(!k.done && k.reason == sessions::kAnotherOperationRuns);
     for (int i = 0; i < 6000 && f.busy(); ++i) f.call();
 }
@@ -191,9 +191,9 @@ TEST(menu_and_harness_refused_while_busy) {
     CHECK(f.start("PC-1600"));
     f.send(calcu::startup::kResetCommand);   // an operation of the menu
     CHECK(f.busy());
-    const sessions::ReplyMessage p = f.listener.ask(q::kCodePlan, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
+    const sessions::ReplyMessage p = f.listener.ask(opening::kCodePlanRequest, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
     CHECK(!p.done && p.reason == sessions::kAnotherOperationRuns);
-    auto r = f.takeReply(f.send(c::kLoadCode, with(file(kRtn4), "address", "&C100")));
+    auto r = f.takeReply(f.send(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C100")));
     CHECK(r && !r->done && r->reason == sessions::kAnotherOperationRuns);
     for (int i = 0; i < 6000 && f.busy(); ++i) f.call();
 }
@@ -212,7 +212,7 @@ TEST(same_sentence_menu_harness_preset) {
         out.write(reinterpret_cast<const char*>(kRtn4.data()), static_cast<std::streamsize>(kRtn4.size()));
     }
     const std::string path = bin.generic_string();
-    const auto menu = f.takeReply(f.send(c::kLoadCode, file(kRtn4, path.c_str())));
+    const auto menu = f.takeReply(f.send(opening::kLoadCodeCommand, file(kRtn4, path.c_str())));
     CHECK(menu && !menu->done);
     const std::string sentence = menu ? menu->reason : std::string();
     CHECK(sentence.rfind(path + ": The file has no machine-code header", 0) == 0);
@@ -246,11 +246,11 @@ TEST(one_wav_one_image) {
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     const std::vector<std::uint8_t> wav = readBytes("tests/fixtures/tape/pc1500_tape.wav");
-    const sessions::ReplyMessage r = f.listener.ask(q::kFileKind, Value::object({{"bytes", Value::Bytes(wav)}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
+    const sessions::ReplyMessage r = f.listener.ask(opening::kProgramKindRequest, Value::object({{"bytes", Value::Bytes(wav)}}));
+    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
     CHECK(k && k->kind == "basic-pc1500" && k->tapeFiles.size() == 1);
-    const sessions::ReplyMessage plain = f.listener.ask(q::kFileKind, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
-    const auto* p = sessions::payloadAs<cu1600::FileKindReply>(plain.result);
+    const sessions::ReplyMessage plain = f.listener.ask(opening::kProgramKindRequest, Value::object({{"bytes", Value::Bytes(kRtn4)}}));
+    const auto* p = sessions::payloadAs<opening::ProgramKindReply>(plain.result);
     CHECK(p && p->kind == "headerless" && p->tapeFiles.empty());
 }
 
@@ -259,8 +259,8 @@ TEST(two_files_listed) {
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     const std::vector<std::uint8_t> two = doubledTape(readBytes("tests/fixtures/tape/pc1500_tape.wav"));
-    const sessions::ReplyMessage r = f.listener.ask(q::kFileKind, Value::object({{"bytes", Value::Bytes(two)}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
+    const sessions::ReplyMessage r = f.listener.ask(opening::kProgramKindRequest, Value::object({{"bytes", Value::Bytes(two)}}));
+    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
     CHECK(k && k->tapeFiles.size() == 2 && k->tapeFiles[0].rfind("TAPEFIX", 0) == 0);
 }
 
@@ -269,18 +269,18 @@ TEST(address_checked_as_typed) {
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     auto plan = [&](const char* address) {
-        const sessions::ReplyMessage r = f.listener.ask(q::kCodePlan, with(file(kRtn4), "address", address));
-        const auto* p = sessions::payloadAs<cu1600::CodePlanReply>(r.result);
-        return p ? *p : cu1600::CodePlanReply{};
+        const sessions::ReplyMessage r = f.listener.ask(opening::kCodePlanRequest, with(file(kRtn4), "address", address));
+        const auto* p = sessions::payloadAs<opening::CodePlanReply>(r.result);
+        return p ? *p : opening::CodePlanReply{};
     };
-    cu1600::CodePlanReply p = plan("");
+    opening::CodePlanReply p = plan("");
     CHECK(p.needsAddress && p.length == 4 && p.cpuNote.empty() && p.placeholder == "hex, e.g. &7C01");
     CHECK(plan("zz").refusal == "Not a hex address (&0000-&FFFF).");
     CHECK(!plan("&FFFE").refusal.empty());
     p = plan("&7C01");
     CHECK(p.refusal.empty() && !p.where.empty());
-    const sessions::ReplyMessage r = f.run(c::kLoadCode, with(file(kRtn4), "address", "&7C01"));
-    const auto* loaded = sessions::payloadAs<cu1600::CodeLoadedReply>(r.result);
+    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&7C01"));
+    const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
     CHECK(r.done && loaded && loaded->summary == "Loaded 4 bytes at &7C01–&7C04" && loaded->callCommand == "CALL &7C01");
 
     CHECK(f.model("PC-1600"));
@@ -288,8 +288,8 @@ TEST(address_checked_as_typed) {
     CHECK(p.needsAddress && p.proposed == "&C0C5" && !p.cpuNote.empty());
     p = plan("&C0C5");
     CHECK(p.refusal.empty());
-    const sessions::ReplyMessage r2 = f.run(c::kLoadCode, with(file(kRtn4), "address", "&C0C5"));
-    const auto* l2 = sessions::payloadAs<cu1600::CodeLoadedReply>(r2.result);
+    const sessions::ReplyMessage r2 = f.run(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C0C5"));
+    const auto* l2 = sessions::payloadAs<opening::CodeLoadedReply>(r2.result);
     CHECK(r2.done && l2 && l2->summary == "Loaded 4 bytes at &C0C5–&C0C8 (S0)" && l2->callCommand == "CALL &C0C5");
     p = plan("&F800");   // into the work area: a warning, still loadable
     CHECK(p.refusal.empty() && p.where.find("work area") != std::string::npos);

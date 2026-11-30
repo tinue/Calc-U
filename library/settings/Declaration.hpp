@@ -65,6 +65,11 @@ KeyDecl traceLocation();                             // [trace] location = app-s
 KeyDecl appLogLevel();                               // [app-log] level = default
 KeyDecl serialLinkFolder();                          // [serial] link-folder
 KeyDecl openFolder(const std::string& kind);         // [folders] <kind> (app)
+// The folders of a product with a program loader: Load BASIC Program… and
+// Load Machine Code… start in them.
+inline constexpr const char* kBasicProgramsFolder = "basic-programs";
+inline constexpr const char* kMachineCodeFolder = "machine-code";
+std::vector<KeyDecl> programFolders();               // [folders] basic-programs, machine-code (app)
 } // namespace family
 
 // Whether `value` is accepted for `decl`; a value that is not counts as

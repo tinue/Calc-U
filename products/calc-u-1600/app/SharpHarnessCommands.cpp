@@ -24,8 +24,6 @@
 #include "app/BasicListing.hpp"
 #include "app/SerialScripts.hpp"
 #include "app/SharpAppPart.hpp"
-#include "app/SharpFileKinds.hpp"
-#include "app/SharpLoaderPart.hpp"
 #include "app/SharpTopics.hpp"
 #include "debugger/RunState.hpp"
 #include "files/Files.hpp"
@@ -37,6 +35,7 @@
 #include "media/Kind.hpp"
 #include "media/MediaPart.hpp"
 #include "media/MediaPlace.hpp"
+#include "opening/ProgramPart.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
@@ -133,9 +132,9 @@ Reply fileKindCmd(CommandContext& c) {
     const auto bytes = readFile(w[0]);
     if (!bytes) return refusedReply("The file " + w[0] + " cannot be read.");
     const sessions::ReplyMessage r =
-        c.host.ask(sessions::Request{requests::kFileKind, sessions::Value::object({{"bytes", *bytes}})});
+        c.host.ask(sessions::Request{opening::kProgramKindRequest, sessions::Value::object({{"bytes", *bytes}})});
     if (!r.done) return refusedReply(r.reason);
-    const auto* k = sessions::payloadAs<FileKindReply>(r.result);
+    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
     if (!k) return doneReply();
     std::vector<std::string> lines{"kind: " + k->kind};
     harness::Value v = harness::Value::object();
@@ -174,7 +173,7 @@ Reply fileKindCmd(CommandContext& c) {
 Reply loadBasicCmd(CommandContext& c) {
     LoaderArgs a = loaderArgs(c.line.argText, false);
     if (!a.error.empty()) return refusedReply(a.error);
-    return harness::fromSessionReply(c.host.command(sessions::Command{commands::kLoadBasic, std::move(a.args)}));
+    return harness::fromSessionReply(c.host.command(sessions::Command{opening::kLoadBasicCommand, std::move(a.args)}));
 }
 
 Reply typeBasicCmd(CommandContext& c) {
@@ -183,15 +182,15 @@ Reply typeBasicCmd(CommandContext& c) {
     const auto bytes = readFile(w[0]);
     if (!bytes) return refusedReply("The file " + w[0] + " cannot be read.");
     return harness::fromSessionReply(c.host.command(
-        sessions::Command{commands::kTypeBasic, sessions::Value::object({{"bytes", *bytes}, {"name", w[0]}})}));
+        sessions::Command{opening::kTypeBasicCommand, sessions::Value::object({{"bytes", *bytes}, {"name", w[0]}})}));
 }
 
 Reply loadCodeCmd(CommandContext& c) {
     LoaderArgs a = loaderArgs(c.line.argText, true);
     if (!a.error.empty()) return refusedReply(a.error);
-    const sessions::ReplyMessage r = c.host.command(sessions::Command{commands::kLoadCode, std::move(a.args)});
+    const sessions::ReplyMessage r = c.host.command(sessions::Command{opening::kLoadCodeCommand, std::move(a.args)});
     if (!r.done) return refusedReply(r.reason);
-    const auto* l = sessions::payloadAs<CodeLoadedReply>(r.result);
+    const auto* l = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
     if (!l) return doneReply();
     std::vector<std::string> lines{"range: " + l->range};
     harness::Value v = harness::Value::object();

@@ -31,8 +31,8 @@
 // catalogue) with a PaperPart, and the settings keys [preset] per model;
 // the test processor in both models' machines
 // (TestCpu.hpp, the program of TestDebugParts.hpp) and a DebuggerPart with
-// the test rules, trace format and symbol table of TestDebugParts.hpp.
-// Used by the library tests and by `calcu_test`, never product code.
+// the test rules, trace format and symbol table of TestDebugParts.hpp;
+// the program loader a test gives (programLoader). Used by the library tests and by `calcu_test`, never product code.
 
 namespace calcu::presets::test {
 class TestPresetRules;
@@ -73,6 +73,9 @@ public:
     // (a bundled disk template `Formatted`) and machines that offer their
     // media places; off by default, so that the other tests' lists stay.
     bool media = false;
+    // The program loader of the program tests (opening/tests); none by
+    // default, so the product has no program kinds.
+    opening::ProgramLoader* programLoader = nullptr;
     // The product's ROM policy; RomPolicy::PerModel for the tests of a
     // start with some files missing.
     roms::RomPolicy policy = roms::RomPolicy::AllOrNothing;

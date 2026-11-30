@@ -95,8 +95,8 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
         return result("c1600.path", Value(path));
     });
 #endif
-    // Load BASIC Program / Load Machine Code: the page sends the loaders'
-    // own commands (app/SharpLoaderPart).
+    // Load BASIC Program / Load Machine Code: the page sends the library's
+    // program commands (opening/ProgramPart).
 
     // ── Inspector ───────────────────────────────────────────────────────
     req("c1600.inspector-menu", [this](const Value& a, SessionContext&) {

@@ -1,6 +1,7 @@
 #include "parts/LibraryParts.hpp"
 
 #include "media/PresetMedia.hpp"
+#include "opening/ProgramSection.hpp"
 #include <filesystem>
 
 namespace calcu::parts {
@@ -75,12 +76,18 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     m.files = setup_.mediaFiles;
     media_ = std::make_unique<media::MediaPart>(std::move(m));
     media::addMediaToPresets(presets_->vocabulary(), *media_);
+    if (setup_.programLoader) {
+        program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_);
+        opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader);
+    }
     opening::OpenSetup open;
     open.productName = setup_.productName;
     open.presets = presets_.get();
     open.presetExtensions = setup_.presetExtensions;
     open.media = media_.get();
     open.kinds = setup_.fileKinds;
+    if (program_)
+        for (opening::FileKind* k : program_->fileKinds()) open.kinds.push_back(k);
     open.maxBytes = setup_.openLimits;
     open.uploadFolder = setup_.uploadFolder;
     open.cacheFolder = setup_.cacheFolder;
@@ -100,6 +107,7 @@ std::vector<sessions::SessionPart*> LibraryParts::sessionParts(const SessionSlot
     parts.push_back(presets_.get());
     parts.push_back(startup_.get());
     parts.push_back(media_.get());
+    if (program_) parts.push_back(program_.get());
     parts.insert(parts.end(), slots.fileKinds.begin(), slots.fileKinds.end());
     parts.push_back(open_.get());
     parts.push_back(paper_.get());
