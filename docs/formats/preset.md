@@ -298,7 +298,9 @@ keycodes: |
 
 - The section and its rules are the library's, as for [1600] above;
   there is no `length:`.
-- **Typing in** (`text:`, `typed: true`): each line with ENTER, in PRO
+- **Typing in** (`text:`, `typed: true`): each line of at most 79
+  characters (the editor takes no 80th key; a longer line is named as
+  not stored and not typed) with ENTER, in PRO
   mode only (the PRO indicator); a machine in another mode is refused
   before anything is typed, so a preset presses BASIC in a `keys:`
   section first (after the boot's ENTER the machine is in CAL; BASIC
@@ -311,7 +313,10 @@ keycodes: |
   with a password brings it along (as `PASS` sets it); every other
   program clears the password.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
-  &8000–&FFFF, PC-1403 &E000–&FFFF); it is not started.
+  &8000–&FFFF, PC-1403 &E000–&FFFF); it is not started. The apps' Load
+  Machine Code… then says how to keep BASIC off it (in RUN mode
+  `POKE &FF01,<low>,<high>` with the address after the code, then `NEW`
+  in PRO mode) and how to start it (`CALL`).
 - After a cold boot the ROM asks MEMORY ALL CLEAR O.K.?; ENTER there
   clears the RAM again, so a preset answers it in a `keys:` section
   before the `program:`.
