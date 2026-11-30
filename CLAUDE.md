@@ -4,8 +4,8 @@ One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
 for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
-PC-1403, each with its faceplate), its Qt and Web frontends (both load programs) and its harness entry
-(`CALCU_PRODUCT_1403`, off by default). Each product is released separately, with its own version and tags; all of them
+PC-1403, each with its faceplate), its Qt and Web frontends (both load programs), its harness entry
+(`CALCU_PRODUCT_1403`, off by default) and its release workflow (`calc-u-1403.yml`, no help yet). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that

@@ -1,10 +1,10 @@
-# Release configuration for ReleaseIt's `release` command
+# Release configuration for ReleaseIt's `release` and `renew-certs` commands
 # (https://github.com/tinue/ReleaseIt).
 #
-# Nothing is built locally, and the product publishes no build of its own:
-# its Qt6 app, web client and help have no workflow (.github/workflows/,
-# repository root) whose artifacts `build` would list, as Calc-U-1600's
-# does.
+# Nothing is built locally: .github/workflows/calc-u-1403.yml (repository root) (workflow_dispatch
+# only, no publish job of its own) is the only, authoritative build. A
+# pre-release dispatches it against the "vX.Y.Z-pre" tag, waits, downloads
+# the artifacts and publishes them. The Windows installer is unsigned.
 
 name: Calc-U-1403
 # One of the products of tinue/Calc-U: prefixed tags, releases
@@ -19,5 +19,30 @@ version:
 
 release:
   latest: false
+  # GitHub Releases doesn't preserve Unix file permissions on uploaded
+  # assets, so a downloaded .AppImage always loses its executable bit —
+  # this has to be told to users rather than fixed in packaging.
+  notes_suffix: >-
+    **Linux**: the downloaded .AppImage needs its executable bit set before it
+    will run — GitHub Releases doesn't preserve file permissions on uploaded
+    assets. Run `chmod +x Calc-U-1403-*.AppImage` once after downloading, then
+    launch it directly. **Windows**: the installer is unsigned.
 
-build: []
+# No help asset: the product has no help yet.
+build:
+  - kind: github-dispatch
+    workflow: calc-u-1403.yml
+    artifacts:
+      - { artifact: Calc-U-1403-linux-x86_64,   file: "Calc-U-1403-*.AppImage", as: Calc-U-1403-linux-x86_64.AppImage, executable: true }
+      - { artifact: Calc-U-1403-linux-aarch64,  file: "Calc-U-1403-*.AppImage", as: Calc-U-1403-linux-aarch64.AppImage, executable: true }
+      - { artifact: Calc-U-1403-mac-aarch64,    file: Calc-U-1403.dmg,          as: Calc-U-1403-mac-aarch64.dmg }
+      - { artifact: Calc-U-1403-windows-x86_64, file: Calc-U-1403-Setup.exe,    as: Calc-U-1403-windows-x86_64.exe }
+      - { artifact: Calc-U-1403-windows-arm64,  file: Calc-U-1403-Setup-arm64.exe, as: Calc-U-1403-windows-arm64.exe }
+      # The web client's dist/ (frontends/web/build.sh --release: without the
+      # test-only commands): embed it in a page or install it as an app.
+      - { artifact: Calc-U-1403-web,            file: "Calc-U-1403-web-*.zip",  as: Calc-U-1403-web.zip }
+
+# Developer ID certificates the macOS CI job signs with; rotated yearly with
+# ReleaseIt's `renew-certs` (see docs/macos-signing.md at the repository root).
+certs:
+  team_id: 7Q3QN9AV9J

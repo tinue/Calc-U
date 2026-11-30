@@ -19,6 +19,11 @@ is available free of charge from The Qt Company:
 - <https://www.qt.io/download-open-source>
 - <https://download.qt.io/official_releases/qt/>
 
+The macOS/Linux/Windows builds published by this project's CI record the
+exact Qt version installed for that build in the GitHub Actions run log
+(`.github/workflows/calc-u-1403.yml` and its desktop jobs, `qt-desktop.yml`, at
+the repository root).
+
 ## Web client
 
 The web client bundles [React and ReactDOM](https://react.dev/) 18 (MIT

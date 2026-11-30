@@ -1,0 +1,182 @@
+# Calc-U-1403 (products/calc-u-1403/): the Qt6 packages for macOS, Windows
+# and Linux, the web client (frontends/web/), plus the C++ test suite. The
+# product has no help yet (Help is disabled in its apps), so no help asset.
+# Every run step works in the product directory.
+#
+# Run by hand (workflow_dispatch; Actions tab, or `gh workflow run
+# calc-u-1403.yml`) — ReleaseIt's `release` dispatches it for a pre-release
+# and attaches the artifacts (release.yaml). The Qt6 packages are the
+# repository's workflow qt-desktop.yml (the `desktop` job): each made of
+# `cmake --install` of build/release, the macOS DMG signed and notarized
+# (docs/macos-signing.md: the secrets and their rotation).
+#
+# ROMs are not in this repository: every job runs roms/fetch_roms.sh
+# (roms/README.md; from tinue/PC-1403-ROM, md5-checked) before configuring.
+# On Linux and Windows the builds fetch libsharpdx too
+# (tools/sharpdx/fetch.sh); macOS links the committed one.
+#
+# Calc-U-1403 is off by default in the root CMake project
+# (CALCU_PRODUCT_1403): every configure here turns it on and the other two
+# products off. The builds are build/tests (core-tests), build/web
+# (frontends/web/build.sh, under Emscripten) and build/release (the Qt6 app
+# for packaging, without tests).
+
+name: Calc-U-1403
+
+on:
+  workflow_dispatch: {}
+
+defaults:
+  run:
+    working-directory: products/calc-u-1403
+
+jobs:
+  # The repository's root CMake project with Calc-U-1403 only and without
+  # Qt: the harness `calcu` (with the product's entry) and the test programs
+  # on top of the calcu1403_core / calcu1403_shared libraries of the
+  # product's CMakeLists.txt; the trace reader's and ROM-Dev checks
+  # (Python 3 of the runner) run among the tests. This job is the only CI
+  # run of the core/ + app/ test suite. The packaging jobs (`desktop`)
+  # configure the root too (build/release, CALCU_TESTS off) and build only
+  # the GUI app and the harness.
+  core-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      # No Qt: core/, app/ and the tests build without it.
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build python3
+
+      # CalcU1403Tests loads the ROMs from roms/ of the product directory
+      # (which is also the CTest working directory), so this isn't optional
+      # here.
+      - name: Fetch ROMs
+        shell: bash
+        run: roms/fetch_roms.sh
+
+      # Vendors vendor/sharpdx/libsharpdx-linux.a from a
+      # SharpDataExchange GitHub release: the program loader classifies
+      # files through it, and CMake refuses to configure without it.
+      - name: Fetch sharpdx
+        shell: bash
+        run: ../../tools/sharpdx/fetch.sh
+
+      # Optimized: the test suite runs faster than at -O0.
+      - name: Configure (repository root)
+        run: >-
+          cmake -S ../.. -B ../../build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DCALCU_PRODUCT_59=OFF -DCALCU_PRODUCT_1600=OFF -DCALCU_PRODUCT_1403=ON
+          -DCALCU_FRONTEND_QT=OFF
+
+      # Builds every target the product defines without Qt -- the harness
+      # `calcu` and the test programs -- which is the drift check.
+      - name: Build
+        run: cmake --build ../../build/tests
+
+      - name: Run tests
+        run: ctest --test-dir ../../build/tests --output-on-failure
+
+  library:
+    # The library alone, shared with calc-u-59.yml and calc-u-1600.yml.
+    uses: ./.github/workflows/library.yml
+
+  # The web client (frontends/web/build.sh: the engine built in build/web of
+  # the root CMake project under Emscripten, then dist/), its Playwright
+  # tests in Chromium and WebKit (frontends/web/run-tests.sh), then dist/
+  # built again with --release (without the test-only command
+  # c1403.display-text; only WebPart1403.cpp is compiled again), checked, and
+  # zipped as the Calc-U-1403-web artifact (release.yaml attaches it).
+  # libsharpdx-wasm.a is committed (tools/sharpdx/refresh.sh), so no Rust
+  # toolchain is needed here. Same Emscripten as it was built with: Rust's
+  # wasm32-unknown-emscripten std uses native wasm exceptions. The library's
+  # Web shell tests run once per pipeline, in calc-u-1600.yml.
+  web:
+    runs-on: ubuntu-24.04
+    # Microsoft's Playwright image: Chromium, WebKit and their system
+    # libraries are in it (/ms-playwright), so no `playwright install
+    # --with-deps`. Its tag is the Playwright version the package-lock.json
+    # files lock (tools/check_toolchain_versions.sh).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+    # In a container, run steps default to sh; bash as on the runner. A job's
+    # defaults replace the workflow's, so the product directory again.
+    defaults:
+      run:
+        shell: bash
+        working-directory: products/calc-u-1403
+    steps:
+      - uses: actions/checkout@v5
+
+      # The checkout belongs to another user than the container's root; without
+      # this git refuses it and dist/MANIFEST.json's commit is "unknown".
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # The image lacks these: unzip for setup-emsdk's download, xz for
+      # emsdk's archives, zip for the release zip. Root in the container.
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake ninja-build zip unzip xz-utils
+
+      - uses: mymindstorm/setup-emsdk@v16
+        with:
+          # The release the build images run (7.x does not); one version
+          # everywhere (tools/check_toolchain_versions.sh), not the local
+          # toolchain's.
+          version: 6.0.13
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Fetch ROMs
+        shell: bash
+        run: roms/fetch_roms.sh
+
+      - name: Build the web client
+        shell: bash
+        run: frontends/web/build.sh
+
+      - name: Install Playwright
+        working-directory: products/calc-u-1403/frontends/web
+        run: npm ci --no-audit --no-fund
+
+      - name: Test the web client
+        shell: bash
+        run: frontends/web/run-tests.sh --reporter=line
+
+      - name: Build the release web client
+        shell: bash
+        run: |
+          frontends/web/build.sh --release
+          tests/web_no_test_aids.sh frontends/web/dist
+
+      # The version is the product's APP_VERSION (its CMakeLists.txt).
+      - name: Package the web client
+        shell: bash
+        run: |
+          version=$(sed -n 's/^set(APP_VERSION "\(.*\)")/\1/p' CMakeLists.txt)
+          (cd frontends/web/dist && zip -qr "../../../Calc-U-1403-web-${version}.zip" .)
+
+      - name: Upload the web client
+        uses: actions/upload-artifact@v6
+        with:
+          name: Calc-U-1403-web
+          path: products/calc-u-1403/Calc-U-1403-web-*.zip
+          if-no-files-found: error
+
+  desktop:
+    # The Qt6 app packaged for Linux, macOS and Windows; shared with
+    # calc-u-59.yml and calc-u-1600.yml.
+    uses: ./.github/workflows/qt-desktop.yml
+    with:
+      product: calc-u-1403
+      app: Calc-U-1403
+      target: CalcU1403Qt
+      cmake-options: -DCALCU_PRODUCT_59=OFF -DCALCU_PRODUCT_1600=OFF -DCALCU_PRODUCT_1403=ON
+      prepare: SHARPDX_PLATFORM="$CALCU_PLATFORM" ../../tools/sharpdx/fetch.sh
+    secrets: inherit

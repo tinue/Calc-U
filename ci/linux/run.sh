@@ -6,7 +6,8 @@
 # and the AppImages stay CI-only.
 #
 #   ci/linux/run.sh                 gcc
-#   ci/linux/run.sh web-1600        a web job, in the larger web image
+#   ci/linux/run.sh web-1600        a web job (web-59, web-1600, web-1403), in the
+#                                   larger web image
 #
 # The jobs are in ci/linux/jobs.sh. The working tree (with uncommitted
 # changes and the ROMs, without .git and what .gitignore ignores) is copied

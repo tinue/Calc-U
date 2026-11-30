@@ -81,9 +81,9 @@ already there.
 ## run_qt.sh: a product's Qt6 app, built and started
 
 ```sh
-tools/run_qt.sh 59 [file.ti59]   # build build/app-59 (the other product off) and start the app
+tools/run_qt.sh 59 [file.ti59]   # build build/app-59 (only that product on) and start the app
 tools/run_qt.sh 1600 --build     # build only
-tools/run_qt.sh 1600 --app-dir   # print the directory holding the built app
+tools/run_qt.sh 1403 --app-dir   # print the directory holding the built app
 ```
 
 The local development build (Release, Ninja; configured the first time
@@ -100,11 +100,11 @@ tools/check_toolchain_versions.sh   # exit 1 and the list of places when they di
 Checks that the pinned toolchains have one version everywhere:
 Playwright in every `package-lock.json` (the Web frontends of Calc-U-59,
 Calc-U-1600 and Calc-U-1403, `library/web/`), the Playwright container of
-both product workflows' `web` jobs and the local CI's web image
+every product workflow's `web` job and the local CI's web image
 (`ci/linux/Containerfile`), since the container's browsers belong to one
-Playwright release; Emscripten in both `web` jobs' setup-emsdk, the local
+Playwright release; Emscripten in every `web` job's setup-emsdk, the local
 CI's `EMSDK_VERSION` and the release `libsharpdx-wasm.a` was built with
-(its README, `docs/Building.md`); Node's major version in both `web` jobs'
+(its README, `docs/Building.md`); Node's major version in every `web` job's
 setup-node and the local CI's `NODE_VERSION`. Reads files only. CTest
 `LibraryToolchainVersions` (Frequent; not on Windows).
 

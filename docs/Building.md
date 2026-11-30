@@ -1,6 +1,6 @@
 # Building
 
-How to build Calc-U-59 and Calc-U-1600 from source: prerequisites, the
+How to build Calc-U-59, Calc-U-1600 and Calc-U-1403 from source: prerequisites, the
 ROMs, the tests, the desktop apps, the Swift app and the web clients. For
 how to *use* a product once it's built, see its help (`library/help/` and
 `products/<product>/help/`, rendered at <https://calc-u.org>).
@@ -9,7 +9,8 @@ Everything here is derived from the repository's own recipes: the root
 [`CMakeLists.txt`](../CMakeLists.txt), each product's `CMakeLists.txt`
 and `frontends/qt6/CMakeLists.txt`, and the CI workflows
 [`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml)
-and [`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml)
+[`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml)
+and [`.github/workflows/calc-u-1403.yml`](../.github/workflows/calc-u-1403.yml)
 with their shared desktop packaging
 [`.github/workflows/qt-desktop.yml`](../.github/workflows/qt-desktop.yml),
 which are also where to look first if a step below stops matching
@@ -24,6 +25,7 @@ choose what is built:
 | Option | Default | What it adds |
 |---|---|---|
 | `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600` | ON | the product |
+| `CALCU_PRODUCT_1403` | OFF | Calc-U-1403 |
 | `CALCU_FRONTEND_QT` | ON | the Qt6 apps (when Qt6 is found) |
 | `CALCU_TESTS` | ON | the test programs and the Frequent CTest entries |
 | `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer and Checkpoint entries ([test-groups.md](test-groups.md)) |
@@ -143,7 +145,8 @@ as Debug only when it is missing, and uses a tree configured by hand as
 it is.
 
 CI's `core-tests` jobs run the same with one product each
-(`-DCALCU_PRODUCT_1600=OFF` or `-DCALCU_PRODUCT_59=OFF`).
+(`-DCALCU_PRODUCT_1600=OFF`, `-DCALCU_PRODUCT_59=OFF`, or both off and
+`-DCALCU_PRODUCT_1403=ON`).
 
 The cores and the tests compile at `-O1` in a Debug build (the root
 `CMakeLists.txt`'s `calcu_debug_o1`): the suites run about three times
@@ -184,12 +187,13 @@ by hand: `calcu --product c1600 check-preset <file>…`.
 ## The Qt6 desktop apps
 
 ```sh
-tools/run_qt.sh 59 --build      # or 1600
+tools/run_qt.sh 59 --build      # or 1600, 1403
 tools/run_qt.sh 1600            # builds and starts it
 ```
 
-`tools/run_qt.sh <59|1600> --build` configures the root project once
-with the one product (`build/app-59` or `build/app-1600`, Release) and
+`tools/run_qt.sh <59|1600|1403> --build` configures the root project once
+with the one product (`build/app-59`, `build/app-1600` or `build/app-1403`,
+Release) and
 builds the app; `--app-dir` prints the app's directory, and a file
 argument opens it in the started app. The app is in
 `build/app-<n>/products/calc-u-<n>/frontends/qt6/`.

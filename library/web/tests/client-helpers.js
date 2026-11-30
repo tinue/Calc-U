@@ -6,7 +6,7 @@
 // @playwright/test); `screen(page)` the display as text, the product's.
 //
 //   const h = clientHelpers(expect, screen)
-//     → {gotoReady, send, ask, topic, busy, notBusy, waitForScreen, items, c}
+//     → {gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c}
 
 function clientHelpers(expect, screen) {
   const root = '.calcu-client';
@@ -26,6 +26,20 @@ function clientHelpers(expect, screen) {
 
   const busy = async (page) => !!((await topic(page, 'busy')) || {}).operationRuns;
   const notBusy = (page) => expect.poll(() => busy(page), { timeout: 30000 }).toBe(false);
+  // Until the machine has taken keys for `stretchMs` on end (the presets'
+  // `idle-state`), as the presets' IdleWatch waits: a ROM can pass its key
+  // scan once and still be at work, so a key pressed then is dropped (the
+  // PC-1403H after ENTER at MEMORY ALL CLEAR, for about 20 ms).
+  async function takesKeys(page, stretchMs = 400) {
+    let since = null;
+    await expect.poll(async () => {
+      const yes = !!((await ask(page, 'idle-state')).value || {}).takesKeys;
+      const now = Date.now();
+      if (!yes) since = null;
+      else if (since === null) since = now;
+      return since !== null && now - since >= stretchMs;
+    }, { timeout: 30000, intervals: [50] }).toBe(true);
+  }
 
   async function waitForScreen(page, re, timeout = 20000) {
     await expect.poll(() => screen(page), { timeout }).toMatch(re);
@@ -42,7 +56,7 @@ function clientHelpers(expect, screen) {
     return ids;
   }
 
-  return { gotoReady, send, ask, topic, busy, notBusy, waitForScreen, items, c };
+  return { gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c };
 }
 
 module.exports = { clientHelpers };
