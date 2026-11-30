@@ -32,6 +32,12 @@ class MediaPart;
 
 namespace calcu::opening {
 
+// `max` bytes for what reaches the app from outside (a drop, Open With, the
+// start argument); none for the file dialog and the harness.
+inline std::map<Way, std::uint64_t> outsideLimits(std::uint64_t max) {
+    return {{Way::Drop, max}, {Way::OpenWith, max}, {Way::Start, max}};
+}
+
 struct OpenSetup {
     std::string productName;                       // test 6's sentence
     presets::PresetsPart* presets = nullptr;       // null: no presets are opened

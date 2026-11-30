@@ -18,6 +18,7 @@
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/Pc1403Machine.hpp"
 #include "Product1403.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "machine/Machine.hpp"
 #include "sessions/Glass.hpp"
@@ -55,18 +56,13 @@ Light light(const DisplayOutput& o) {
 }
 
 struct Pc {
-    calcu::roms::LookupResult roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
     std::unique_ptr<Machine> machine;
     c1403::Typing1403 typing;
 
     bool build() {
+        const calcu::roms::LookupResult roms = c1403::test::roms();
         if (!roms.ok()) return false;
-        c1403::Builder1403 builder;
-        BuildRequest req;
-        req.model = ModelId{c1403::kPc1403H};
-        const MachineDescriptor* d = c1403::catalogue().model(req.model);
-        req.roms = roms.set->imagesFor(*d, std::nullopt);
-        machine = calcu::machine::build(c1403::catalogue(), builder, req).machine;
+        machine = c1403::test::buildMachine(roms, c1403::kPc1403H);
         if (!machine) return false;
         machine->coldBoot();
         run(1.0);
@@ -105,6 +101,12 @@ struct Pc {
         const auto q = e.typeText(line, true, true, calcu::typing::Origin::Typed);
         return !q.refused && drive(e, q.token);
     }
+    // A loop that PRINTs with WAIT 0, typed in PRO mode and RUN.
+    bool runPrintLoop() {
+        for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"})
+            if (!type(line)) return false;
+        return key("basic") && type("RUN");   // RUN mode
+    }
     // The display over `s` seconds from now.
     DisplayOutput over(double s) {
         machine->readDisplay();
@@ -142,7 +144,7 @@ TEST(lcd1403_duty_follows_dis_and_busy_without_a_rom) {
 
 TEST(pc1403h_duty_at_the_prompt) {
     Pc pc;
-    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
     CHECK(pc.key("basic"));   // RUN mode: the prompt, waiting for a key
     const DisplayOutput o = pc.over(0.5);
     const Light l = light(o);
@@ -155,10 +157,8 @@ TEST(pc1403h_duty_at_the_prompt) {
 
 TEST(pc1403h_duty_while_print_runs_with_wait_0) {
     Pc pc;
-    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
-    for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"}) CHECK(pc.type(line));
-    CHECK(pc.key("basic"));   // RUN mode
-    CHECK(pc.type("RUN"));
+    SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
+    CHECK(pc.runPrintLoop());
     pc.run(0.5);
     const DisplayOutput o = pc.over(1.0);
     const Light l = light(o);
@@ -173,10 +173,8 @@ TEST(pc1403h_duty_while_print_runs_with_wait_0) {
 // each frame) at about 3 % in every frame, and BUSY full.
 TEST(pc1403h_glass_while_print_runs_with_wait_0) {
     Pc pc;
-    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
-    for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"}) CHECK(pc.type(line));
-    CHECK(pc.key("basic"));   // RUN mode
-    CHECK(pc.type("RUN"));
+    SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
+    CHECK(pc.runPrintLoop());
     const auto& glass = pc.machine->descriptor().display.glass;
     CHECK(glass.has_value());
     if (!glass) return;
@@ -233,7 +231,7 @@ TEST(lcd1403_glass_full_and_no_ghost) {
 
 TEST(pc1403h_duty_with_dis_kept_low) {
     Pc pc;
-    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
     // The routine of [S:LAUE-1403-SH p.29]: LIP 5F / ANIM FE / OUTC / RTN.
     for (const char* line : {"10 POKE &FB06,18,95,96,254,223,55", "20 CALL &FB06", "30 GOTO 30"}) CHECK(pc.type(line));
     CHECK(pc.key("basic"));
@@ -249,7 +247,7 @@ TEST(pc1403h_duty_with_dis_kept_low) {
 
 TEST(pc1403h_duty_when_switched_off) {
     Pc pc;
-    SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
     static_cast<c1403::Pc1403Machine&>(*pc.machine).board().keyboard().setPowerSwitchOff(true);
     pc.run(1.0);
     CHECK(static_cast<c1403::Pc1403Machine&>(*pc.machine).board().cpu().off());

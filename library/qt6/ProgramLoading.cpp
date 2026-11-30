@@ -48,8 +48,8 @@ std::optional<sessions::Value::Object> ProgramLoading::programArgs(const QString
                                                                    const QString& title, std::optional<int> chosen) {
     sessions::Value::Object args{{"bytes", sessions::Value(sessions::Value::Bytes(raw.begin(), raw.end()))},
                                  {"name", sessions::Value(name.toStdString())}};
-    if (chosen) {
-        args.push_back({"file", sessions::Value(*chosen)});
+    if (chosen) {   // 0: the only program, no choice to make
+        if (*chosen > 0) args.push_back({"file", sessions::Value(*chosen)});
         return args;
     }
     // A container of several programs asks which one.
@@ -96,9 +96,7 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, std:
         return;
     }
     if (plan->needsAddress) {
-        CodeAddressDialog dialog(
-            parent, [this](const sessions::RequestName& n, sessions::Value a) { return shell_.host().askNow(n, std::move(a)); },
-            sessions::Value(*args), *plan);
+        CodeAddressDialog dialog(parent, shell_.host(), sessions::Value(*args), *plan);
         if (dialog.exec() != QDialog::Accepted) return;
         args->push_back({"address", sessions::Value(dialog.address().toStdString())});
     } else if (!plan->refusal.empty()) {
@@ -149,7 +147,6 @@ void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const 
     flow_ = true;
     const std::string codeKind(opening::programKindName(opening::ProgramKind::MachineCode));
     bool code = kind.toStdString() == codeKind;
-    std::optional<int> chosen;
     // A container of several programs asks which one; the program chosen
     // goes to the flow of its own kind.
     const sessions::ReplyMessage r = shell_.host().askNow(
@@ -162,12 +159,12 @@ void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const 
         return;
     }
     if (*file > 0) {
-        chosen = *file;
         const auto n = static_cast<std::size_t>(*file - 1);
         if (n < k->tapePrograms.size()) code = k->tapePrograms[n] == codeKind;
     }
-    if (code) loadCode(name, bytes, chosen);
-    else loadBasic(name, bytes, chosen);
+    // The choice is made: the flow does not ask the kind again.
+    if (code) loadCode(name, bytes, file);
+    else loadBasic(name, bytes, file);
     flow_ = false;
 }
 

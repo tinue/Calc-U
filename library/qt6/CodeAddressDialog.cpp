@@ -1,5 +1,7 @@
 #include "qt6/CodeAddressDialog.hpp"
+
 #include "opening/ProgramPart.hpp"
+#include "qt6/SessionHost.hpp"
 
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -12,8 +14,9 @@
 
 namespace calcu::qt6 {
 
-CodeAddressDialog::CodeAddressDialog(QWidget* parent, Ask ask, sessions::Value args, const opening::CodePlanReply& plan)
-    : QDialog(parent), ask_(std::move(ask)), args_(std::move(args)) {
+CodeAddressDialog::CodeAddressDialog(QWidget* parent, SessionHost& host, sessions::Value args,
+                                     const opening::CodePlanReply& plan)
+    : QDialog(parent), host_(host), args_(std::move(args)) {
     setWindowTitle(tr("Load Machine Code"));
     setObjectName(QStringLiteral("dialog.machinecode"));
     // Wide enough that the wrapped notes read as sentences; the height
@@ -59,7 +62,7 @@ void CodeAddressDialog::refresh() {
     const std::string text = addressField_->text().toStdString();
     sessions::Value::Object o = *args_.members();
     o.push_back({"address", sessions::Value(text)});
-    const sessions::ReplyMessage r = ask_(opening::kCodePlanRequest, sessions::Value(std::move(o)));
+    const sessions::ReplyMessage r = host_.askNow(opening::kCodePlanRequest, sessions::Value(std::move(o)));
     const auto* plan = sessions::payloadAs<opening::CodePlanReply>(r.result);
     bool holds = false;
     QString hint;

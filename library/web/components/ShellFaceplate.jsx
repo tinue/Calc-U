@@ -110,6 +110,9 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
 
   const scaled = (r) => ({ x: r.x * scale, y: r.y * scale, w: r.w * scale, h: r.h * scale });
 
+  // The art with its overlays, composed once per art and set of overlays:
+  // a resize only scales it.
+  const composed = React.useRef({ key: null, picture: null });
   React.useEffect(() => {
     const ctx = sizeCanvas(artRef.current, width, height);
     ctx.clearRect(0, 0, width, height);
@@ -121,12 +124,17 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
       let picture = img;
       const overlays = overlaid.map((s) => [s, calcImage(s.overlay, reload)]);
       if (overlays.length > 0 && overlays.every(([, o]) => o)) {
-        picture = document.createElement("canvas");
-        picture.width = img.naturalWidth;
-        picture.height = img.naturalHeight;
-        const whole = picture.getContext("2d");
-        whole.drawImage(img, 0, 0);
-        for (const [s, o] of overlays) whole.drawImage(o, s.x, s.y);
+        const key = `${art} ${overlaidNames}`;
+        if (composed.current.key !== key) {
+          const whole = document.createElement("canvas");
+          whole.width = img.naturalWidth;
+          whole.height = img.naturalHeight;
+          const g = whole.getContext("2d");
+          g.drawImage(img, 0, 0);
+          for (const [s, o] of overlays) g.drawImage(o, s.x, s.y);
+          composed.current = { key, picture: whole };
+        }
+        picture = composed.current.picture;
       }
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(picture, 0, 0, width, height);
