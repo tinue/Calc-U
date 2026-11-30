@@ -41,10 +41,10 @@ public:
     Keyboard1403& keyboard() { return keyboard_; }
     std::uint8_t bankLatch() const { return bank_; }
 
-    // The board's time in CPU cycles: the CPU's, and the time it is switched
-    // off (offFor), when the CPU counts none. The display's duty runs on it.
-    std::uint64_t clock() const { return cpu_.cycles() + offCycles_; }
-    void offFor(int cycles) { offCycles_ += static_cast<std::uint64_t>(cycles); }
+    // The board's time in CPU cycles, run or switched off, as the machine
+    // tells it after each step (elapse); the display's duty runs on it.
+    std::uint64_t clock() const { return clock_; }
+    void elapse(int cycles) { clock_ += static_cast<std::uint64_t>(cycles); }
     // The display since the last reading (Lcd1403::output).
     calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
 
@@ -81,7 +81,7 @@ private:
     std::uint8_t ext_ = 0;
     std::uint8_t strobes_ = 0;
     std::uint8_t ia_ = 0, ib_ = 0;
-    std::uint64_t offCycles_ = 0;
+    std::uint64_t clock_ = 0;
 };
 
 } // namespace c1403

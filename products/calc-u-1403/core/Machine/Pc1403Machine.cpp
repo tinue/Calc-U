@@ -48,14 +48,16 @@ int Pc1403Machine::runOne() {
     Sc61860& cpu = board_.cpu();
     if (cpu.off()) {
         if (board_.keyboard().brk()) cpu.powerOn();   // ON starts the CPU again; the RAM stays
-        board_.offFor(kOffStep);
+        board_.elapse(kOffStep);
         return kOffStep;
     }
     if (cpu.pc() == kKeyScan && !cpu.halted()) {
         scanned_ = true;
         lastScan_ = tickCount();
     }
-    return cpu.step();
+    const int n = cpu.step();
+    board_.elapse(n);
+    return n;
 }
 
 Sc61860Machine::Registers Pc1403Machine::registers() const {
