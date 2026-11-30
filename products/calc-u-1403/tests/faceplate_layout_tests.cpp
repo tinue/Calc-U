@@ -1,4 +1,4 @@
-// The PC-1403H faceplate table (app/Faceplate1403Layout) speaks the core's
+// The PC-1403H and PC-1403 faceplate table (app/Faceplate1403Layout) speaks the core's
 // vocabulary: its keys are Keyboard1403's, its indicator boxes Lcd1403's
 // indicators (each top-row one with a caption, a mode bar without), its dot
 // grid the LCD's geometry.
@@ -13,8 +13,8 @@
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
-using c1403::faceplate::pc1403hLayout;
-using c1403::faceplate::pc1403hLcd;
+using c1403::faceplate::pc1403Layout;
+using c1403::faceplate::pc1403Lcd;
 
 namespace {
 
@@ -25,7 +25,7 @@ template <class R> bool inside(const R& r, double w, double h) {
 } // namespace
 
 TEST(faceplate1403_keys_are_the_core_keys) {
-    const auto& lay = pc1403hLayout();
+    const auto& lay = pc1403Layout();
     std::set<std::string> rects;
     for (std::size_t i = 0; i < lay.keyCount; ++i) {
         const auto& k = lay.keys[i];
@@ -54,8 +54,8 @@ TEST(faceplate1403_keys_are_the_core_keys) {
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
-    const auto& lay = pc1403hLayout();
-    const auto& lcd = pc1403hLcd();
+    const auto& lay = pc1403Layout();
+    const auto& lcd = pc1403Lcd();
     std::set<std::string> boxes;
     for (std::size_t i = 0; i < lcd.indicatorCount; ++i) {
         const auto& s = lcd.indicators[i];
@@ -73,12 +73,12 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
 }
 
 TEST(faceplate1403_dot_grid_is_the_lcd) {
-    const auto& lay = pc1403hLayout();
+    const auto& lay = pc1403Layout();
     const auto descriptor = c1403::Lcd1403::descriptor();
     const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);
     CHECK(g != nullptr);
     if (!g || !g->cells) return;
-    const auto& d = pc1403hLcd().dots;
+    const auto& d = pc1403Lcd().dots;
     CHECK_EQ(d.cells, g->cells->columns * g->cells->rows);
     CHECK_EQ(d.cellColumns, g->cells->cellWidth);
     CHECK_EQ(d.cellRows, g->cells->cellHeight);

@@ -5,7 +5,8 @@
 # ///
 """Write app/Faceplate1403Layout.cpp from the faceplate generator (build_svg.py).
 
-The table is the PC-1403H faceplate's layout as build_svg.build() gives it, without rendering:
+The table is the PC-1403H faceplate's layout as build_svg.build() gives it, without rendering; the
+PC-1403's faceplate differs only in its print, so the one table serves both (checked here):
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
 the indicator boxes (the core's indicator names) with their captions and font, the POWER switch
 (the core's control `power`; the art shows it ON, OVERLAY at OFF, overlay.py) and the lit-LCD palette.
@@ -25,7 +26,8 @@ import build_svg  # noqa: E402
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 MODEL = "1403h"
-OVERLAY = "pc1403h-power-off.png"   # build.sh writes it next to the faceplate
+SAME_LAYOUT = ("1403",)              # the models the table serves as well
+OVERLAY = "pc1403h-power-off.png"   # build.sh writes it next to the faceplate (both models take it)
 
 
 def num(v):
@@ -53,6 +55,9 @@ def rgba(colour, opacity=1.0):
 
 def table():
     _, lay = build_svg.build(MODEL)
+    for other in SAME_LAYOUT:
+        if build_svg.build(other)[1] != lay:
+            sys.exit(f"the PC-{other.upper()}'s layout differs from the PC-{MODEL.upper()}'s: it needs a table of its own")
     w, h = lay["size"]
     lcd, pal, font = lay["lcd"], lay["palette"], lay["segment_font"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
@@ -117,8 +122,8 @@ constexpr Lcd kLcd{{
 
 }} // namespace
 
-const FaceplateLayout& pc1403hLayout() {{ return kLayout; }}
-const Lcd& pc1403hLcd() {{ return kLcd; }}
+const FaceplateLayout& pc1403Layout() {{ return kLayout; }}
+const Lcd& pc1403Lcd() {{ return kLcd; }}
 
 }} // namespace c1403::faceplate
 """

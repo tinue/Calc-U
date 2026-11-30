@@ -31,6 +31,7 @@ public:
     // switches are where the art shows them. The same art again changes
     // nothing.
     void setFaceplate(const shell::FaceplateLayout& layout, const QString& art);
+    const QString& art() const { return art_; }
     // The position of the switch `name` (on); a name the layout has not is
     // passed over.
     void setSwitch(const std::string& name, bool on);

@@ -4,8 +4,9 @@
 #include "machine/Ids.hpp"
 #include "shell/DotMatrixLayout.hpp"
 
-// The PC-1403H's LCD as every GUI draws it (the library's DotMatrixLcd,
-// paintDotMatrix): the generator's dot grid and indicators
+// The LCD of the PC-1403H and the PC-1403 (one panel) as every GUI draws
+// it (the library's DotMatrixLcd, paintDotMatrix): the generator's dot grid
+// and indicators
 // (app/Faceplate1403Layout) in the units of the LCD rectangle, the art's
 // own. The glass is the art's (the faceplate is drawn with the LCD off), so
 // the panel's background is clear and only the lit dots and indicators are
@@ -20,11 +21,10 @@ inline constexpr std::string_view kInk = "lcd-pc1403h-ink";                   //
 inline constexpr std::string_view kIndicator = "lcd-pc1403h-indicator";       // a lit indicator
 inline constexpr std::string_view kInvertedText = "lcd-pc1403h-inverted-text";   // the letter of an inverted one
 
-// The layout of the model's LCD, or null: the model has no faceplate here
-// (the PC-1403).
+// The layout of the model's LCD, or null: the model has no faceplate here.
 const calcu::shell::DotMatrixLayout* layoutFor(const calcu::machine::ModelId&);
 
-// The PC-1403H's.
-const calcu::shell::DotMatrixLayout& pc1403hLcdLayout();
+// The PC-1403H's and the PC-1403's.
+const calcu::shell::DotMatrixLayout& pc1403LcdLayout();
 
 } // namespace c1403::lcd

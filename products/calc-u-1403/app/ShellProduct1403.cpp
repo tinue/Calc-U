@@ -18,19 +18,19 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.version = std::move(version);
     p.build = std::move(build);
     p.aboutLabel = "About " + p.name + "…";
-    p.aboutLines = {"A Sharp PC-1403H pocket-computer emulator.",
+    p.aboutLines = {"A Sharp PC-1403H and PC-1403 pocket-computer emulator.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.presetFilter = "Presets (*.pc1403h *.pc1403)";
     p.presetUploads = ".pc1403h,.pc1403";
     p.pasteText = true;
     // Short model names, so that a phone's bar fits; the menus keep the IDs.
-    p.barModelLabels = {{kPc1403H, "1403H"}};
+    p.barModelLabels = {{kPc1403H, "1403H"}, {kPc1403, "1403"}};
     return p;
 }
 
 const shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId& model) {
-    return model.value == kPc1403H ? &faceplate::pc1403hLayout() : nullptr;
+    return model.value == kPc1403H || model.value == kPc1403 ? &faceplate::pc1403Layout() : nullptr;
 }
 
 shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {

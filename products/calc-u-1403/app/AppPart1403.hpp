@@ -20,9 +20,8 @@
 // operations, busy and the messages. This part owns the library's parts
 // (parts::LibraryParts) on Calc-U-1403's data (librarySetup in
 // app/Product1403, the harness's too) and adds what a GUI has: paced
-// hosting, the models it draws (those with a faceplate: the PC-1403H; the
-// PC-1403 has none here, so the model list, the start and `model` leave it
-// out), the bundle of examples/, Load Preset…'s presets, the Web's upload
+// hosting, the models it draws (those with a faceplate: the PC-1403H and
+// the PC-1403), the bundle of examples/, Load Preset…'s presets, the Web's upload
 // folder and file cache. The product has no session part of its own (no
 // commands or topics of its own) and no control rules: the control state is
 // the library's.

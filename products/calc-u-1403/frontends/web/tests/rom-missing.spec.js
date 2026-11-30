@@ -3,8 +3,8 @@ const { c } = require('./helpers');
 
 // The ROM lookup on the Calc-U-1403 web client: the worker fetches the
 // bundle (dist/files.json) at init and the engine looks the ROMs up there,
-// model by model. Without the files of the PC-1403H no model the page
-// draws runs: the page shows the lookup's text in place of the calculator
+// model by model. Without the files of the PC-1403H and the PC-1403 no
+// model runs: the page shows the lookup's text in place of the calculator
 // (the shell's roms-missing: no control bar and no Machine menu, Help and
 // About work).
 
@@ -14,7 +14,7 @@ const fatal = (page) => page.locator(c('roms-missing'));
 const ready = (page) => page.locator('.calcu-client[data-ready=true]');
 const FILES = ['PC1403-INTROM.bin', 'PC1403-BANK08.bin', 'PC1403-BANK09.bin', 'PC1403-BANK0A.bin', 'PC1403-BANK0B.bin'];
 
-test('an empty bundle names the PC-1403H, its five files and shows no calculator', async ({ page }) => {
+test('an empty bundle names the PC-1403H and the PC-1403, their five files and shows no calculator', async ({ page }) => {
   await page.route('**/files.json', async (route) => {
     const response = await route.fetch();
     const files = await response.json();
@@ -24,10 +24,9 @@ test('an empty bundle names the PC-1403H, its five files and shows no calculator
   await page.goto('./');
   await expect(fatal(page)).toBeVisible({ timeout: 30000 });
   for (const f of FILES) await expect(fatal(page)).toContainText(f);
-  // The models the page draws only; the lines left-aligned with their indents.
+  // The models the page draws; the lines left-aligned with their indents.
   const text = await fatal(page).innerText();
-  expect(text.startsWith('Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H needs:\n  PC1403-INTROM.bin  missing\n')).toBe(true);
-  expect(text).not.toContain('PC-1403 ');
+  expect(text.startsWith('Calc-U-1403 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n  PC1403-INTROM.bin  missing\n')).toBe(true);
   expect(await fatal(page).evaluate((e) => [getComputedStyle(e).textAlign, getComputedStyle(e).whiteSpace]))
     .toEqual(['left', 'pre-wrap']);
   if (process.env.CALCU1403_WEB_SHOTS) await page.screenshot({ path: `${process.env.CALCU1403_WEB_SHOTS}/web-roms-missing.png` });

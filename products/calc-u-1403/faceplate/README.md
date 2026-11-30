@@ -1,16 +1,16 @@
-# Calc-U-1403 faceplates (PC-1401 / PC-1402 / PC-1403H / PC-1421)
+# Calc-U-1403 faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421)
 
-`pc1401.png`, `pc1402.png`, `pc1403h.png`, `pc1421.png`: the faceplates
+`pc1401.png`, `pc1402.png`, `pc1403.png`, `pc1403h.png`, `pc1421.png`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
-in `tools/faceplate/`. The four models share the panel; their differences are
+in `tools/faceplate/`. The five models share the panel; their differences are
 listed in `MODELS`.
 
 | Output | |
 |---|---|
 | `pc1401.png` … `pc1421.png` | the faceplates, POWER at ON, next to the generator |
-| `pc1403h-power-off.png` | the PC-1403H's POWER switch at OFF: its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel |
-| `frontends/qt6/resources/faceplates/pc1403h.png`, `pc1403h-power-off.png` | the PC-1403H faceplate and its overlay the frontends (Qt and Web) take |
-| `app/Faceplate1403Layout.cpp` | the PC-1403H's layout table (`keys.py`): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403h-power-off.png` | the POWER switch at OFF of the PC-1403H and the PC-1403: its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the PC-1403's cut differs |
+| `frontends/qt6/resources/faceplates/pc1403.png`, `pc1403h.png`, `pc1403h-power-off.png` | the PC-1403 and PC-1403H faceplates and their overlay the frontends (Qt and Web) take |
+| `app/Faceplate1403Layout.cpp` | the layout table of the PC-1403H and the PC-1403 (`keys.py`, which stops if the two differ; the PC-1403 has no 32KB badge, nothing else changes): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1403FaceplateKeys`) compares
@@ -39,7 +39,7 @@ A preview with a lit LCD:
 uv run faceplate/build_svg.py --model 1403h --text '10PRINT"Hello, World!"' --cursor 22 --segments model -o /tmp/preview.svg
 ```
 
-Options: `--model 1401|1402|1403h|1421`, `--text`, `--cursor`, `--segments`
+Options: `--model 1401|1402|1403|1403h|1421`, `--text`, `--cursor`, `--segments`
 (segment names, e.g. `SML,DE,G,PRO`; `model`: the model's own), `--power on|off`, `--keep-svg`,
 `--no-png`, `-o` (required; the PNG and `<name>-layout.json` go next to it).
 The lit LCD's colours (the `LCD_*` constants) are the palette of the table.

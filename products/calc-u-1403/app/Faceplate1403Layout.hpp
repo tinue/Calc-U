@@ -4,7 +4,8 @@
 
 #include "shell/FaceplateLayout.hpp"
 
-// The PC-1403H faceplate (faceplate/pc1403h.png) as data, in the art's own
+// The faceplate of the PC-1403H and the PC-1403 (faceplate/pc1403h.png and
+// pc1403.png, which differ only in their print) as data, in the art's own
 // units (2576 x 1150): the image size, the LCD rectangle, the key wells
 // by the core's key ids (Keyboard1403) and the POWER switch (the machine's
 // control `power`, drawn ON; faceplate/pc1403h-power-off.png at OFF) as the
@@ -72,7 +73,7 @@ struct Lcd {
     LcdPalette palette;
 };
 
-const calcu::shell::FaceplateLayout& pc1403hLayout();
-const Lcd& pc1403hLcd();
+const calcu::shell::FaceplateLayout& pc1403Layout();
+const Lcd& pc1403Lcd();
 
 } // namespace c1403::faceplate
