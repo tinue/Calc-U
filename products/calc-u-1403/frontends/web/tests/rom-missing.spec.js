@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { c } = require('./helpers');
 
 // The ROM lookup on the Calc-U-1403 web client: the worker fetches the
 // bundle (dist/files.json) at init and the engine looks the ROMs up there,
@@ -9,7 +10,7 @@ const { test, expect } = require('@playwright/test');
 
 test.describe.configure({ timeout: 45000 });
 
-const fatal = (page) => page.locator('[data-calcu=roms-missing]');
+const fatal = (page) => page.locator(c('roms-missing'));
 const ready = (page) => page.locator('.calcu-client[data-ready=true]');
 const FILES = ['PC1403-INTROM.bin', 'PC1403-BANK08.bin', 'PC1403-BANK09.bin', 'PC1403-BANK0A.bin', 'PC1403-BANK0B.bin'];
 
@@ -33,11 +34,11 @@ test('an empty bundle names the PC-1403H, its five files and shows no calculator
   await expect(ready(page)).toHaveCount(0);
   // No faceplate, no bar, no Machine menu; About works.
   await expect(page.locator('.calcu-face')).toHaveCount(0);
-  await expect(page.locator('[data-calcu=control-bar]')).toHaveCount(0);
-  await expect(page.locator('[data-calcu=menu-machine]')).toHaveCount(0);
-  await page.locator('[data-calcu=menu-help]').click();
-  await page.locator('[data-calcu=item-about]').click();
-  await expect(page.locator('[data-calcu=about-dialog]')).toContainText('Calc-U-1403');
+  await expect(page.locator(c('control-bar'))).toHaveCount(0);
+  await expect(page.locator(c('menu-machine'))).toHaveCount(0);
+  await page.locator(c('menu-help')).click();
+  await page.locator(c('item-about')).click();
+  await expect(page.locator(c('about-dialog'))).toContainText('Calc-U-1403');
 });
 
 test('a bad ROM file is named', async ({ page }) => {

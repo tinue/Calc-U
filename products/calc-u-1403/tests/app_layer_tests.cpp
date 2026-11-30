@@ -14,7 +14,6 @@
 #include <vector>
 
 #include "AppPart1403.hpp"
-#include "Board1403/Keyboard1403.hpp"
 #include "Board1403/Lcd1403.hpp"
 #include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
@@ -22,6 +21,7 @@
 #include "Product1403.hpp"
 #include "Pump.hpp"
 #include "ShellProduct1403.hpp"
+#include "Test1403.hpp"
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
 #include "WebPart1403.hpp"
@@ -38,8 +38,8 @@ namespace sessions = calcu::sessions;
 namespace shell = calcu::shell;
 using sessions::Value;
 
-bool roms() { return c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok(); }
-const char* const kSkip = "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)";
+using c1403::test::kNoRoms;
+using c1403::test::romsPresent;
 
 // The app session as a GUI hosts it, on the test's own wall time; the
 // settings set before the start (`model`: [startup] model), the Web part
@@ -49,7 +49,7 @@ struct Rig {
     std::unique_ptr<calcu::settings::Paths> paths;
     calcu::pacing::WallTime now{std::chrono::hours(1)};
     sessions::test::TestFrontend fe;
-    c1403::WebPart1403 web{"0.1.0"};
+    c1403::WebPart1403 web;
     sessions::ProductSession<c1403::AppPart1403> app;
     sessions::ListenerId me = 0;
 
@@ -59,7 +59,7 @@ struct Rig {
         dirs.frontend = calcu::settings::FrontendKind::Given;
         paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
         c1403::AppSetup1403 s;
-        s.roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
+        s.roms = c1403::test::roms();
         s.settings = &settings;
         s.paths = paths.get();
         s.examplesFolder = "examples";
@@ -97,7 +97,6 @@ struct Rig {
         return fe.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
     }
     std::string model() { return machine() ? machine()->descriptor().model.value : std::string(); }
-    std::vector<std::string> notices() { return sessions::test::noticeSentences(fe.mirror); }
 };
 
 std::string text(const Value* v) { return v && v->string() ? *v->string() : std::string(); }
@@ -106,7 +105,7 @@ std::string text(const Value* v) { return v && v->string() ? *v->string() : std:
 
 // A GUI lists, starts and switches to the PC-1403H only.
 TEST(app1403_gui_draws_the_pc1403h_only) {
-    SKIP_UNLESS(roms(), kSkip);
+    SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
     const auto* cs = r.controlState();
@@ -123,10 +122,10 @@ TEST(app1403_gui_draws_the_pc1403h_only) {
 
 // [startup] model PC-1403: the PC-1403H starts, and a notice says why.
 TEST(app1403_startup_pc1403_starts_the_pc1403h) {
-    SKIP_UNLESS(roms(), kSkip);
+    SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r("PC-1403");
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    const std::vector<std::string> n = r.notices();
+    const std::vector<std::string> n = r.fe.noticeSentences();
     bool said = false;
     for (const auto& s : n) said = said || s == "The PC-1403 has no faceplate here. The PC-1403H starts.";
     CHECK(said);
@@ -134,7 +133,7 @@ TEST(app1403_startup_pc1403_starts_the_pc1403h) {
 }
 
 TEST(app1403_shell_product) {
-    SKIP_UNLESS(roms(), kSkip);
+    SKIP_UNLESS(romsPresent(), kNoRoms);
     const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test");
     Rig r;
     const auto* cs = r.controlState();
@@ -147,7 +146,7 @@ TEST(app1403_shell_product) {
     CHECK(p.mobileBarMedia.empty());
     CHECK(p.helpUrl.empty());
     CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403)"));
-    // No help yet: Help is there, disabled, with its reason.
+    // No help: Help is there, disabled, with its reason.
     shell::ShellInputs in;
     in.controlState = cs->toValue();
     const auto ms = shell::menus(in, p, shell::Traits{});
@@ -181,14 +180,10 @@ TEST(app1403_chrome) {
     CHECK(c.sizes.panelsMinHeight > 0 && c.sizes.panelsMinWidth == 0);
 }
 
-// The hit map has every core key once, and the display is the LCD.
-TEST(app1403_hit_map_is_the_core_keys) {
+// The hit map of the faceplate (its keys are the layout's, which are the
+// core's: faceplate1403_keys_are_the_core_keys): the display is the LCD.
+TEST(app1403_hit_map_of_the_faceplate) {
     const shell::HitMap m = c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
-    std::set<std::string> keys;
-    for (const auto& [id, rect] : m.keys) CHECK(keys.insert(id.value).second);
-    std::set<std::string> core;
-    for (const std::string& n : c1403::Keyboard1403::names()) core.insert(n);
-    CHECK(keys == core);
     CHECK(m.display.has_value());
     CHECK(m.distance == c1403::kFaceplateHitDistance);
     CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403"}).keys.empty());
@@ -267,8 +262,7 @@ TEST(app1403_keyboard_map) {
     cmd.mods.command = true;
     CHECK(!map->map(cmd));
     // Every key the map presses is a core key.
-    std::set<std::string> core;
-    for (const std::string& n : c1403::Keyboard1403::names()) core.insert(n);
+    const std::set<std::string> core = c1403::test::coreKeys();
     for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right, NamedKey::Backspace,
                        NamedKey::Delete, NamedKey::Tab, NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
         for (bool shift : {false, true}) {
@@ -281,7 +275,7 @@ TEST(app1403_keyboard_map) {
 }
 
 TEST(app1403_web_part_requests) {
-    SKIP_UNLESS(roms(), kSkip);
+    SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     const sessions::ReplyMessage p = r.ask("c1403.shell-product");
     CHECK(p.done && p.result);
@@ -307,7 +301,7 @@ TEST(app1403_web_part_requests) {
 // The Web tests' `c1403.display-text`: the display read with the ROM
 // set's font, the indicators on.
 TEST(app1403_web_part_display_text) {
-    SKIP_UNLESS(roms(), kSkip);
+    SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     std::string rows;
     const bool asked = r.until([&] {

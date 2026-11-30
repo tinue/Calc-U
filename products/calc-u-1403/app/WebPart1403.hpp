@@ -1,6 +1,4 @@
 #pragma once
-#include <string>
-
 #include "sessions/SessionPart.hpp"
 #include "shell/ModelHost.hpp"
 
@@ -23,8 +21,6 @@ class AppPart1403;
 
 class WebPart1403 final : public calcu::sessions::SessionPart {
 public:
-    explicit WebPart1403(std::string version = {}) : version_(std::move(version)) {}
-
     void attach(calcu::sessions::SessionSetup&) override;
     // The app part whose display font `c1403.display-text` reads with; it
     // outlives this part.
@@ -35,7 +31,6 @@ public:
     calcu::shell::ModelSetup shellSetup() const;
 
 private:
-    std::string version_;
     const AppPart1403* app_ = nullptr;
 };
 

@@ -4,8 +4,9 @@
 
 // Calc-U-1403's preset rules: idle is key readiness held for 1/3 s of
 // emulated time, asked every 1/60 s; nothing is pressed after the build;
-// `screenshot:` has no picture yet; `expect:` finds its text in the display
-// read with the ROM's font (displayFont); the markers of preset.md §7.
+// `screenshot:` gives no picture; `expect:` finds its text in the display
+// read with the ROM's font (displayFont); the debugger's steps are
+// undefined and the debug panel is not for these models (applies).
 
 namespace c1403 {
 
@@ -26,12 +27,13 @@ private:
 // `font`: the display font of the run's ROM set; it outlives the rules.
 class PresetRules1403 final : public calcu::presets::ProductRules {
 public:
-    explicit PresetRules1403(const calcu::harness::GlyphFont& font) : pc1403h_(font) {}
-    std::string_view productName() const override { return "Calc-U-1403"; }
-    calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override { return pc1403h_; }
+    explicit PresetRules1403(const calcu::harness::GlyphFont& font) : rules_(font) {}
+    std::string_view productName() const override;
+    // One set of rules for both models.
+    calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override { return rules_; }
 
 private:
-    ModelRules1403 pc1403h_;
+    ModelRules1403 rules_;
 };
 
 } // namespace c1403

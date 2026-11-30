@@ -3,14 +3,12 @@
 #include "TIChrome.hpp"
 #include "TIFileKinds.hpp"
 #include "Version.h"
-#include "qt6/AppLogSink.hpp"
 #include "shell/HostAppLog.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/DesktopApp.hpp"
 #include "qt6/FileOpening.hpp"
-#include "qt6/MacHost.hpp"
 #include "qt6/SessionHost.hpp"
 #include <QApplication>
-#include <QIcon>
 #include <QPalette>
 #include <QStyleFactory>
 #include <QTimer>
@@ -71,22 +69,10 @@ int runPacingProbe(QApplication& app, std::uint16_t port, double seconds) {
 } // namespace
 
 int main(int argc, char* argv[]) {
-    calcu::qt6::installAppLog("Calc-U-59", APP_VERSION, APP_BUILD_ID, argc, argv);
-#ifdef __APPLE__
-    calcu::qt6::macDisableWindowRestoration(); // the app restores nothing: no reopen prompt
-    calcu::qt6::macDisablePressAndHold();      // held letters stay held keys
-    calcu::qt6::macKeepTimersPrecise();        // real-time pace in the background
-#endif
-    QApplication app(argc, argv);
-    calcu::qt6::FileOpenFilter fileOpen;   // macOS Open With, at a cold launch before the window
-    app.installEventFilter(&fileOpen);
+    calcu::qt6::DesktopApp desktop("Calc-U-59", APP_VERSION, APP_BUILD_ID, argc, argv);
+    QApplication& app = desktop.app();
     QApplication::setApplicationName(QStringLiteral("Calc-U-59"));
     QApplication::setOrganizationName(QStringLiteral("Calc-U-59"));
-    // Also About's. Not on macOS: there it would replace the bundle's
-    // system-masked Dock icon (AppIcon.icon) with this full-bleed PNG.
-#ifndef __APPLE__
-    QApplication::setWindowIcon(QIcon(QStringLiteral(":/app/icon.png")));
-#endif
     applyDarkPalette(app);
 
     // Developer option: --grab <file.png> [--after <ms>] saves a screenshot of the
@@ -138,7 +124,6 @@ int main(int argc, char* argv[]) {
 
     if (const auto startFile = calcu::qt6::startFile(cu59::programArguments(all)))
         window.openFile(*startFile, calcu::opening::Way::Start);
-    fileOpen.setHandler([&window](const QString& path) { window.openFile(path, calcu::opening::Way::OpenWith); });
     if (!grabPath.isEmpty()) {
         QTimer::singleShot(grabAfter, &window, [&window, grabPath] {
             // The app log's lines go to standard error too, so a script sees why.
@@ -150,7 +135,6 @@ int main(int argc, char* argv[]) {
             QApplication::quit();
         });
     }
-    const int result = QApplication::exec();
-    fileOpen.setHandler({});
-    return result;
+    // Open With from now on (the start file is opened already).
+    return desktop.run([&window](const QString& path, calcu::opening::Way way) { window.openFile(path, way); });
 }

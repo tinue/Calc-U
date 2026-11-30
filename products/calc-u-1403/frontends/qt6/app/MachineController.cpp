@@ -5,9 +5,7 @@
 #include "AppPaths.hpp"
 #include "Product1403.hpp"
 #include "roms/Bundle.hpp"
-#include "sessions/LibraryTopics.hpp"
 #include "shell/HostAppLog.hpp"
-#include "typing/TypingTopics.hpp"
 
 namespace sessions = calcu::sessions;
 
@@ -35,19 +33,3 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
 
 // The session closes first (the parts' closing): no message goes out after it.
 MachineController::~MachineController() { m_session.reset(); }
-
-void MachineController::hostKeyDown(const calcu::typing::HostKeyEvent& e) {
-    host().send(calcu::typing::kHostKeyDown, calcu::typing::toValue(e));
-}
-void MachineController::hostKeyUp(const std::string& physical) {
-    host().send(calcu::typing::kHostKeyUp, sessions::Value::object({{"physical", physical}}));
-}
-void MachineController::hostText(const std::string& utf8) {
-    host().send(calcu::typing::kHostText, sessions::Value::object({{"text", utf8}}));
-}
-void MachineController::focusLost() { host().send(calcu::typing::kFocusLost); }
-
-const calcu::machine::DisplayOutput* MachineController::display() const {
-    const auto* d = state<sessions::DisplayState>(sessions::kDisplayTopic);
-    return d ? &d->output : nullptr;
-}

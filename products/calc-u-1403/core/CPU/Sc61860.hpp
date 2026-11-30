@@ -102,7 +102,6 @@ public:
     std::uint8_t r() const { return r_; }
     bool carry() const { return c_; }
     bool zero() const { return z_; }
-    std::uint64_t cycles() const { return cycles_; }
     std::uint64_t retired() const { return retired_; }   // instructions carried out
     // Every access of the instructions from now on, or none (nullptr): the
     // watches' path; without it the instructions run as they always do.
@@ -110,8 +109,6 @@ public:
     std::uint8_t ram(std::uint8_t a) const { return ram_[a & 0x7F]; }
     void setRam(std::uint8_t a, std::uint8_t v) { ram_[a & 0x7F] = v; }
     std::uint8_t rom(std::uint16_t a) const { return rom_[a & 0x1FFF]; }
-    // Opcodes no source documents, met since the reset (each ran as a NOP).
-    std::uint64_t unknownOpcodes() const { return unknown_; }
 
     // For the tests.
     void setPc(std::uint16_t v) { pc_ = v; }
@@ -120,10 +117,10 @@ public:
     void setQ(std::uint8_t v) { q_ = v & 0x7F; }
     void setR(std::uint8_t v) { r_ = v & 0x7F; }
     void setFlags(bool c, bool z) { c_ = c; z_ = z; }
-    // The timer flags as TEST would see them, without clearing them.
-    std::uint8_t timerFlags() const { return static_cast<std::uint8_t>((flag512_ ? 1 : 0) | (flag2_ ? 2 : 0)); }
 
 private:
+    // The timer flags as TEST sees them, without clearing them.
+    std::uint8_t timerFlags() const { return static_cast<std::uint8_t>((flag512_ ? 1 : 0) | (flag2_ ? 2 : 0)); }
     std::uint8_t fetch();
     std::uint16_t fetch16();
     std::uint8_t readMemory(std::uint16_t);   // through DP: the ROM shows its high address byte
@@ -146,8 +143,6 @@ private:
     bool c_ = false, z_ = false;
     std::uint8_t h_ = 0;           // the hidden H register (LIIH)
     std::uint8_t caseCount_ = 0;   // CASE1's count for the CASE2 that follows
-    std::uint64_t cycles_ = 0;
-    std::uint64_t unknown_ = 0;
     std::uint64_t retired_ = 0;
     Sc61860Accesses* accesses_ = nullptr;
     // Timers: the 2 ms flag every period2_ cycles, the 512 ms flag every 256 of them.

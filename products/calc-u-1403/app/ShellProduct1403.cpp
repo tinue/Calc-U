@@ -14,10 +14,10 @@ namespace shell = calcu::shell;
 
 shell::ShellProduct shellProduct(std::string version, std::string build) {
     shell::ShellProduct p;
-    p.name = "Calc-U-1403";
+    p.name = std::string(kProductName);
     p.version = std::move(version);
     p.build = std::move(build);
-    p.aboutLabel = "About Calc-U-1403…";
+    p.aboutLabel = "About " + p.name + "…";
     p.aboutLines = {"A Sharp PC-1403H pocket-computer emulator.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};

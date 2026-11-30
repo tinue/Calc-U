@@ -10,6 +10,7 @@
 
 namespace calcu::startup {
 
+using machine::listText;
 using machine::Machine;
 using machine::ModelId;
 using machine::PlacePath;
@@ -64,13 +65,6 @@ std::vector<const machine::PlugEntry*> entriesAt(const machine::Plugged& plugged
 }
 
 Refused anotherRuns() { return Refused{sessions::kAnotherOperationRuns}; }
-
-// "A", "A and B", "A, B and C".
-std::string listText(const std::vector<std::string>& items) {
-    std::string s;
-    for (std::size_t i = 0; i < items.size(); ++i) s += (i ? (i + 1 == items.size() ? " and " : ", ") : "") + items[i];
-    return s;
-}
 
 } // namespace
 
@@ -180,26 +174,27 @@ Task<OperationResult> StartupPart::restart(OperationContext& c, Restart what) {
 
 void StartupPart::attach(sessions::SessionSetup& setup) {
     const machine::Catalogue& cat = setup_.control.product().catalogue();
+    const roms::RomsMissing& romsMissing = setup_.control.romsMissing();
     // Files are missing or bad: the frontends show them while nothing has
     // started (without a model that can run, nothing starts).
-    if (setup_.romsMissing) {
+    if (!romsMissing.files.empty()) {
         auto p = std::make_shared<RomsMissingState>();
-        p->missing = *setup_.romsMissing;
+        p->missing = romsMissing;
         p->text = roms::describe(p->missing, romsText());
         setup.stateTopic(kRomsMissingTopic).set(std::move(p));
     }
 
     // The start: accepted once per app session, not while an operation runs.
-    setup.command(sessions::kStartCommand, [this, &cat](const Value& args, SessionContext& c) -> CommandOutcome {
+    setup.command(sessions::kStartCommand, [this, &cat, &romsMissing](const Value& args, SessionContext& c) -> CommandOutcome {
         if (started_) return Refused{kStartedAlready};
         if (c.busy()) return anotherRuns();
         const std::vector<ModelId> runs = setup_.control.runnableModels();
         if (runs.empty()) {
-            if (!setup_.romsMissing) {
+            if (romsMissing.files.empty()) {
                 c.appLog().error("Cannot start: no model can run.");
                 return Refused{"No model can run."};
             }
-            const std::string missing = roms::describe(*setup_.romsMissing, romsText());   // "… cannot start: …"
+            const std::string missing = roms::describe(romsMissing, romsText());   // "… cannot start: …"
             c.appLog().error(missing);
             return Refused{missing};
         }
@@ -231,10 +226,10 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
                                 model.value + ", is used.");
             }
         }
-        if (setup_.romsMissing && !setup_.romsMissing->files.empty()) {
+        if (!romsMissing.files.empty()) {
             // Some models run: the start goes on, and says what cannot.
             std::vector<std::string> files, cannot, why;
-            for (const auto& f : setup_.romsMissing->files) files.push_back(f.fileName);
+            for (const auto& f : romsMissing.files) files.push_back(f.fileName);
             for (const auto& d : cat.models())   // what the files keep from running
                 if (setup_.control.hostDraws(d.model) && !setup_.control.runnable(d.model)) {
                     cannot.push_back(d.model.value);

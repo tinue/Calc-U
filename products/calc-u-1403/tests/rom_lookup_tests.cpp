@@ -24,7 +24,7 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     const calcu::roms::LookupResult r = c1403::lookUpRoms(calcu::roms::DirectoryBundle(empty.path()));
     CHECK(!r.ok());
     CHECK(r.set == nullptr);
-    CHECK(r.runnable.models().empty());
+    CHECK(r.missing.runs.empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
     std::string files;
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";

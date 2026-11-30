@@ -42,8 +42,8 @@ DotMatrixLayout make() {
     l.dots.cellStride = g.cellStride;
     l.dots.w = ((g.cells - 1) * g.cellStride + g.cellColumns) * g.pitchX;
     l.dots.h = g.cellRows * g.pitchY;
-    for (std::size_t i = 0; i < lcd.segmentCount; ++i) {
-        const faceplate::Segment& s = lcd.segments[i];
+    for (std::size_t i = 0; i < lcd.indicatorCount; ++i) {
+        const faceplate::Indicator& s = lcd.indicators[i];
         DotMatrixIndicator ind;
         ind.kind = DotMatrixIndicator::Kind::Flag;
         ind.names = {s.name};
@@ -54,7 +54,7 @@ DotMatrixLayout make() {
         ind.h = s.h;
         ind.align = DotMatrixIndicator::Align::Centre;
         ind.fitWidth = lcd.font.stretched;
-        ind.colour = std::string(kSegment);
+        ind.colour = std::string(kIndicator);
         if (std::string_view(s.caption).empty()) {
             ind.style = DotMatrixIndicator::Style::Bar;
         } else if (inverted(lcd.palette, s.name)) {

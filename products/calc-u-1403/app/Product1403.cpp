@@ -2,6 +2,7 @@
 
 #include <string>
 #include <utility>
+#include <variant>
 
 #include "Board1403/Keyboard1403.hpp"
 #include "Machine/Catalogue1403.hpp"
@@ -18,7 +19,7 @@ namespace {
 
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
-    d.productName = "Calc-U-1403";
+    d.productName = std::string(kProductName);
     d.models = {kPc1403H, kPc1403};
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
@@ -71,6 +72,21 @@ private:
     TraceRecords* records_;
 };
 
+// The suffixes of a Calc-U-1403 preset.
+std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+
+calcu::debugger::DebuggerSetup debuggerSetup() {
+    calcu::debugger::DebuggerSetup d;
+    d.trace.recorder = [](Machine& m) -> std::unique_ptr<calcu::debugger::TraceRecorder> {
+        TraceRecords* r = first<TraceRecords>(m);
+        return r ? std::make_unique<Recorder1403>(*r) : nullptr;
+    };
+    // The preset format leaves pause:, step:, resume: undefined on the Sharp
+    // models; the harness's debugger commands need no steps.
+    d.runControlSteps = [](const ModelId&) { return false; };
+    return d;
+}
+
 } // namespace
 
 const cs::ProductDecl& settingsDecl() {
@@ -99,7 +115,14 @@ calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet* set) {
     return f;
 }
 
-std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, const calcu::harness::GlyphFont& font,
+                                                       const MachineDescriptor& d) {
+    const auto* f = std::get_if<DotMatrixFrame>(&o.frame);
+    if (!f) return std::nullopt;
+    calcu::harness::DisplayText t = calcu::harness::readDotMatrix(*f, font, o.indicators, d.display.indicators);
+    t.on = o.on;
+    return t;
+}
 
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
                                              const calcu::settings::Paths& paths, calcu::roms::LookupResult roms) {
@@ -111,7 +134,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.typing = &data.typing;
     s.presetRules = &data.rules;
     s.debugger = debuggerSetup();
-    s.productName = "Calc-U-1403";
+    s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions();
     return s;
 }
@@ -211,18 +234,6 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     if (!presses || presses->empty()) return std::nullopt;
     if (presses->size() == 1) return Mapped{std::move(*presses), true};
     return Mapped{std::move(*presses), false};
-}
-
-calcu::debugger::DebuggerSetup debuggerSetup() {
-    calcu::debugger::DebuggerSetup d;
-    d.trace.recorder = [](Machine& m) -> std::unique_ptr<calcu::debugger::TraceRecorder> {
-        TraceRecords* r = first<TraceRecords>(m);
-        return r ? std::make_unique<Recorder1403>(*r) : nullptr;
-    };
-    // The preset format leaves pause:, step:, resume: undefined on the Sharp
-    // models; the harness's debugger commands need no steps.
-    d.runControlSteps = [](const ModelId&) { return false; };
-    return d;
 }
 
 } // namespace c1403

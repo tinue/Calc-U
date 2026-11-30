@@ -1,10 +1,10 @@
 # Release configuration for ReleaseIt's `release` command
 # (https://github.com/tinue/ReleaseIt).
 #
-# Nothing is built locally. The product has no build of its own to publish
-# yet: once its Qt6 app, web client and help have a workflow
-# (.github/workflows/, repository root), their artifacts are listed under
-# `build`, as Calc-U-1600's are.
+# Nothing is built locally, and the product publishes no build of its own:
+# its Qt6 app, web client and help have no workflow (.github/workflows/,
+# repository root) whose artifacts `build` would list, as Calc-U-1600's
+# does.
 
 name: Calc-U-1403
 # One of the products of tinue/Calc-U: prefixed tags, releases

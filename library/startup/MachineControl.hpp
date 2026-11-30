@@ -69,7 +69,6 @@ public:
     void addCarry(Carry c) { carries_.push_back(std::move(c)); }
 
     ProductMachines& product() { return product_; }
-    bool hasRoms() const { return roms_ != nullptr; }
     // What can run in this session: a model the host draws with at least
     // one variant (or none) whose files are all good; a model in a variant
     // (std::nullopt: its default); a peripheral in a variant (std::nullopt:

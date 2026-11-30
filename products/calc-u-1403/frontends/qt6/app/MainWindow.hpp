@@ -5,8 +5,8 @@
 
 #include "MachineController.hpp"
 #include "opening/OpenRequest.hpp"
-#include "qt6/HostKeys.hpp"
 #include "qt6/Shell.hpp"
+#include "qt6/WindowKeys.hpp"
 
 class QKeyEvent;
 class QCloseEvent;
@@ -76,13 +76,7 @@ private:
     // area below the faceplate where the room below takes it and the
     // control state lists a panel, else the calculator alone.
     void applyView();
-    // The bar below the faceplate, fitted to the art's width
-    // (shell::barFit, Shell::fitBar).
-    void fitBar();
 
-    // Host keys: the keys held down, so each key-up pairs with its
-    // host-key-down.
-    calcu::qt6::HostKeys m_hostKeys;
-    QMetaObject::Connection m_focusChanged;
-    void releaseHeldKeys();
+    // The host keyboard and the input method (no SHIFT tap of its own).
+    std::unique_ptr<calcu::qt6::WindowKeys> m_keys;
 };

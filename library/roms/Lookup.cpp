@@ -1,4 +1,5 @@
 #include "roms/Lookup.hpp"
+#include "machine/Names.hpp"
 #include <algorithm>
 #include <cctype>
 #include <utility>
@@ -33,14 +34,13 @@ std::string amountText(std::uint64_t n, machine::ContentUnit u) { return std::to
 
 const machine::ModelId* modelOf(const NeededBy& n) { return std::get_if<machine::ModelId>(&n.who); }
 
-// "A", "A and B", "A, B and C".
-std::string listText(const std::vector<std::string>& items) {
-    std::string s;
-    for (std::size_t i = 0; i < items.size(); ++i) {
-        if (i) s += i + 1 == items.size() ? " and " : ", ";
-        s += items[i];
-    }
-    return s;
+// The models among `users`, in catalogue order, each once.
+std::vector<machine::ModelId> modelsOf(const std::vector<NeededBy>& users) {
+    std::vector<machine::ModelId> out;
+    for (const NeededBy& n : users)
+        if (const machine::ModelId* id = modelOf(n); id && std::find(out.begin(), out.end(), *id) == out.end())
+            out.push_back(*id);
+    return out;
 }
 
 // The users of `full` whose files are all good; the models among the others
@@ -53,18 +53,10 @@ void whoRuns(const FullSet& full, const std::vector<FileProblem>& problems, Look
         if (lacks.empty()) result.runnable.users.push_back(who);
         else if (modelOf(who)) result.missing.cannotRun.push_back({who, std::move(lacks)});
     }
-    result.missing.runs = result.runnable.models();
+    result.missing.runs = modelsOf(result.runnable.users);
 }
 
 } // namespace
-
-bool Runnable::model(const machine::ModelId& m) const {
-    auto isIt = [&](const NeededBy& n) {
-        const machine::ModelId* id = modelOf(n);
-        return id && *id == m;
-    };
-    return std::any_of(users.begin(), users.end(), isIt) || std::none_of(known.begin(), known.end(), isIt);
-}
 
 bool Runnable::model(const machine::ModelId& m, const std::optional<machine::VariantId>& v) const {
     const NeededBy who{m, v};
@@ -76,14 +68,6 @@ bool Runnable::peripheral(const machine::PeripheralId& p, const std::optional<ma
     const NeededBy who{p, v};
     return std::find(users.begin(), users.end(), who) != users.end() ||
            std::find(known.begin(), known.end(), who) == known.end();
-}
-
-std::vector<machine::ModelId> Runnable::models() const {
-    std::vector<machine::ModelId> out;
-    for (const NeededBy& n : users)
-        if (const machine::ModelId* id = modelOf(n); id && std::find(out.begin(), out.end(), *id) == out.end())
-            out.push_back(*id);
-    return out;
 }
 
 LookupResult lookUp(const FullSet& full, const Bundle& bundle, const ProductRomReader* reader, RomPolicy policy) {
@@ -199,7 +183,7 @@ std::string problemText(const FileProblem& f) {
 std::string theList(const std::vector<std::string>& names) {
     std::vector<std::string> items;
     for (const auto& n : names) items.push_back("the " + n);
-    return listText(items);
+    return machine::listText(items);
 }
 
 std::string cannotStart(const TextFor& t) { return t.product.empty() ? "Cannot start" : t.product + " cannot start"; }

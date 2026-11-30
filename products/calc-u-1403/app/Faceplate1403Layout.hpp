@@ -7,8 +7,8 @@
 // The PC-1403H faceplate (faceplate/pc1403h.png) as data, in the art's own
 // units (2576 x 1150): the image size, the LCD rectangle and the key wells
 // by the core's key ids (Keyboard1403) as the library's faceplate layout;
-// the LCD as the generator draws it: the dot grid, the status segments by
-// the core's indicator names (Lcd1403) with their captions and font, the
+// the LCD as the generator draws it: the dot grid, the indicators by the
+// core's indicator names (Lcd1403) with their captions and font, the
 // power switch (art only, not a key) and the lit-LCD palette.
 // Faceplate1403Layout.cpp is written by faceplate/keys.py from the
 // generator; the CTest CalcU1403FaceplateKeys keeps the two equal.
@@ -36,8 +36,8 @@ struct DotGrid {
     int cells, cellColumns, cellRows, cellStride;
 };
 
-// A status segment: its box and the caption printed in it (empty: a bar).
-struct Segment {
+// An indicator: its box and the caption printed in it (empty: a bar).
+struct Indicator {
     const char* name;
     const char* caption;
     double x, y, w, h;
@@ -45,17 +45,17 @@ struct Segment {
 
 // The captions' font: its size in art units and its CSS weight; `stretched`:
 // each caption drawn across its box's width.
-struct SegmentFont {
+struct IndicatorFont {
     double size;
     int weight;
     bool stretched;
 };
 
-// The lit LCD: dots and segments in `ink`, an off dot as a faint ghost, the
-// background a gradient left to right; an inverted segment is an `ink` box
-// with its letter in invertedText.
+// The lit LCD: dots and indicators in `ink`, the background a gradient left
+// to right; an inverted indicator is an `ink` box with its letter in
+// invertedText.
 struct LcdPalette {
-    Rgba dotOn, dotOff, segmentOn, invertedText;
+    Rgba dotOn, indicatorOn, invertedText;
     const GradientStop* background;
     std::size_t backgroundCount;
     const char* const* inverted;
@@ -65,9 +65,9 @@ struct LcdPalette {
 struct Lcd {
     DotGrid dots;
     // `(` and `)` are two boxes lit by one indicator, each under its name.
-    const Segment* segments;
-    std::size_t segmentCount;
-    SegmentFont font;
+    const Indicator* indicators;
+    std::size_t indicatorCount;
+    IndicatorFont font;
     LcdPalette palette;
 };
 

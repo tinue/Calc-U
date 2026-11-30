@@ -12,6 +12,59 @@ using K = DotMatrixIndicator::Kind;
 using S = DotMatrixIndicator::Style;
 using A = DotMatrixIndicator::Align;
 
+// ── PC-1500/1500A layout constants -- hand-tuned to match the real
+// device's indicator-bar/dot-matrix proportions; fractions of the panel's
+// height and of its width less 4 pixels each side ─────────────────────────
+constexpr double kP15PadX = 4;
+constexpr double kP15IndicatorBarFraction = 18.0 / 42.0;
+constexpr double kP15IndicatorFontHeightFraction = 0.277;
+constexpr double kP15IndicatorTopInsetFraction = 0.01;
+constexpr double kP15ContentScale = 24.52 / 31.1;
+constexpr double kP15MatrixTopGapFraction = 0.2;
+
+constexpr double kP15BusyX = 0.0053;
+constexpr double kP15ShiftX = 0.0998;
+constexpr double kP15JapX = 0.1943;
+constexpr double kP15SmallX = 0.2572;
+constexpr double kP15AngleX = 0.3579;
+constexpr double kP15RunX = 0.5090;
+constexpr double kP15ProX = 0.6034;
+constexpr double kP15ReserveX = 0.6664;
+constexpr double kP15DefX = 0.7922;
+constexpr double kP15RomanIX = 0.8740;
+constexpr double kP15RomanIIX = 0.8930;
+constexpr double kP15RomanIIIX = 0.9245;
+constexpr double kP15BatteryX = 0.9874;
+
+// ── PC-1600 layout constants -- hand-tuned; fractions are of the panel's
+// own width/height directly. ──────────────────────────────────────────────
+constexpr double kP16IndicatorRowTop = 0.03;
+constexpr double kP16LabelFontHeightFraction = 26.0 / 337.0; // labelFontSize / canvasSize.height
+constexpr double kP16RowHeightFraction = kP16LabelFontHeightFraction * 1.15;
+constexpr double kP16MatrixLeft = 0.05;
+constexpr double kP16MatrixRight = 0.955;
+constexpr double kP16MatrixTop = 0.18;
+constexpr double kP16MatrixBottom = 1.00;
+constexpr double kP16RowLeft = 0.025;
+constexpr double kP16RowRight = 0.9205;
+
+struct P16Item { const char* name; double rawX; };
+// rawStartX, measured on a close-up of the PC-1600 display -- fixed reference
+// data, remapped below into [kP16RowLeft, kP16RowRight].
+constexpr P16Item kP16Items[] = {
+    {"busy", 0.04837}, {"shift", 0.10587}, {"s", 0.17526}, {"romaji", 0.19389}, {"kana", 0.2502},
+    {"small", 0.31047}, {"degrad", 0.39611}, {"run", 0.50436}, {"pro", 0.54401},
+    {"reserve", 0.60984}, {"def", 0.72086}, {"roman", 0.76209}, {"ctrl", 0.81562},
+    {"batt", 0.87192},
+};
+constexpr double kP16MeasuredLeft = 0.04837;  // kP16Items[0] (busy)
+constexpr double kP16MeasuredRight = 0.87192; // kP16Items[last] (batt)
+
+double p16StartX(double rawX) {
+    const double t = (rawX - kP16MeasuredLeft) / (kP16MeasuredRight - kP16MeasuredLeft);
+    return kP16RowLeft + t * (kP16RowRight - kP16RowLeft);
+}
+
 DotMatrixIndicator at(K kind, std::vector<std::string> names, std::string caption, double x, double y, double w,
                       double h) {
     DotMatrixIndicator i;

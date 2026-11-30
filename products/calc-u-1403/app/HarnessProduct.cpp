@@ -26,7 +26,7 @@ using namespace calcu;
 // CALCU1403_ROMS_DIR names).
 class HarnessProduct1403 final : public harness::HarnessProduct {
 public:
-    std::string_view name() const override { return "Calc-U-1403"; }
+    std::string_view name() const override { return kProductName; }
     std::string_view shortName() const override { return "c1403"; }
     std::string_view version() const override { return CALCU1403_VERSION; }
     const settings::ProductDecl& settingsDecl() const override { return c1403::settingsDecl(); }
@@ -46,11 +46,7 @@ public:
         return parts_->sessionParts(parts::SessionSlots{host, {}, {}, {}});
     }
     harness::DisplayText readDisplay(const machine::DisplayOutput& o, const machine::MachineDescriptor& d) override {
-        const auto* f = std::get_if<machine::DotMatrixFrame>(&o.frame);
-        if (!f) return {};
-        harness::DisplayText t = harness::readDotMatrix(*f, data_.font, o.indicators, d.display.indicators);
-        t.on = o.on;
-        return t;
+        return c1403::readDisplay(o, data_.font, d).value_or(harness::DisplayText{});
     }
 
 private:

@@ -1,0 +1,44 @@
+#pragma once
+// What the product's tests share: the ROM set of roms/ (a test that needs
+// it is skipped without it), a model built on it, the core's key ids.
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+
+#include "Board1403/Keyboard1403.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Product1403.hpp"
+#include "roms/Bundle.hpp"
+
+namespace c1403::test {
+
+inline calcu::roms::LookupResult roms() { return lookUpRoms(calcu::roms::DirectoryBundle("roms")); }
+inline bool romsPresent() { return roms().ok(); }
+inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
+
+// The model on the images of `set`, or null with the reason in `error`.
+inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
+                                                             const std::string& model, std::string* error = nullptr) {
+    using namespace calcu::machine;
+    BuildRequest req;
+    req.model = ModelId{model};
+    const MachineDescriptor* d = catalogue().model(req.model);
+    if (!d || !set.set) {
+        if (error) *error = d ? "no ROM set" : "unknown model " + model;
+        return nullptr;
+    }
+    req.roms = set.set->imagesFor(*d, std::nullopt);
+    Builder1403 builder;
+    BuildResult built = build(catalogue(), builder, req);
+    if (!built.machine && error) *error = built.refusal;
+    return std::move(built.machine);
+}
+
+inline std::set<std::string> coreKeys() {
+    std::set<std::string> keys;
+    for (const std::string& n : Keyboard1403::names()) keys.insert(n);
+    return keys;
+}
+
+} // namespace c1403::test

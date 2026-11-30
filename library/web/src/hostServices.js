@@ -50,7 +50,7 @@ function calcuNamedFiles(files) {
   return Promise.all(Array.from(files).map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
 }
 
-// Both products' downloadBytes.
+// A file or blob for the user to keep, saved as `name`.
 function calcuDownload(name, bytes, type) {
   const url = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }));
   const a = document.createElement("a");

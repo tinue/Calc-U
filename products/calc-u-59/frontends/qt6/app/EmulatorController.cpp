@@ -219,13 +219,6 @@ const std::optional<cu59::CueCardContent>& EmulatorController::cueCard() const {
 
 // ── Keys ─────────────────────────────────────────────────────────────────────
 
-void EmulatorController::hostKeyDown(const calcu::typing::HostKeyEvent& e) {
-    send(calcu::typing::kHostKeyDown, calcu::typing::toValue(e));
-}
-void EmulatorController::hostKeyUp(const std::string& physical) {
-    send(calcu::typing::kHostKeyUp, Value::object({{"physical", physical}}));
-}
-void EmulatorController::focusLost() { send(calcu::typing::kFocusLost); }
 int EmulatorController::keyboardHeldKey() const {
     const auto* h = state<calcu::typing::HeldKeys>(calcu::typing::kHeldKeysTopic);
     if (!h || h->live.empty()) return -1;

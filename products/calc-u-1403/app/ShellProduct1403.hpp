@@ -10,7 +10,7 @@
 
 // What Calc-U-1403 gives the family shell: one source for the Qt6 and the
 // Web frontend. shellProduct() is the data of ShellProduct (no media, no
-// product items; no help address yet, so Help is shown disabled); the page
+// product items; no help address, so Help is shown disabled); the page
 // gets it through the request `c1403.shell-product`. The faceplate's hit map
 // and the LCD's layout come from the generator's table (app/Faceplate1403Layout,
 // app/LcdLayout1403; `c1403.faceplate-map`).
