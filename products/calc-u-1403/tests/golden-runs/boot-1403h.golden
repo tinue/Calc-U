@@ -10,8 +10,8 @@
   key-ready yes
 > keys enter
   cycles 332841
-  lcd (off)
-  indicators
+  lcd ||
+  indicators BUSY
   key-ready no
 > run 1
   cycles 589282

@@ -41,6 +41,13 @@ public:
     Keyboard1403& keyboard() { return keyboard_; }
     std::uint8_t bankLatch() const { return bank_; }
 
+    // The board's time in CPU cycles, run or switched off, as the machine
+    // tells it after each step (elapse); the display's duty runs on it.
+    std::uint64_t clock() const { return clock_; }
+    void elapse(int cycles) { clock_ += static_cast<std::uint64_t>(cycles); }
+    // The display since the last reading (Lcd1403::output).
+    calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
+
     // Power on with the RAM as it was (a reset); coldStart() also empties
     // the RAM and the display RAM.
     void reset();
@@ -60,7 +67,7 @@ public:
     std::uint8_t inB() override { return ib_; }
     void outA(std::uint8_t v) override { ia_ = v; }
     void outB(std::uint8_t v) override { ib_ = v; }
-    void outC(std::uint8_t v) override { lcd_.setOn((v & 0x01) != 0); }
+    void outC(std::uint8_t v) override { lcd_.setControl(v, clock()); }
     std::uint8_t testInputs() override { return keyboard_.brk() ? 0x08 : 0x00; }   // TEST 40 (RESET) reads 0
     bool keyHeld() override { return keyboard_.anyHeld(); }
 
@@ -74,6 +81,7 @@ private:
     std::uint8_t ext_ = 0;
     std::uint8_t strobes_ = 0;
     std::uint8_t ia_ = 0, ib_ = 0;
+    std::uint64_t clock_ = 0;
 };
 
 } // namespace c1403

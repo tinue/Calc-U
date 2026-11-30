@@ -32,25 +32,76 @@ std::uint8_t Lcd1403::columnOffset(int p, int c) {
     return static_cast<std::uint8_t>(0x5D - 5 * (p - 19) - c);
 }
 
-calcu::machine::DisplayOutput Lcd1403::output() const {
+// BUSY (303D bit 0) also lights while DIS is low: the ROM sets its bit just
+// before it turns DIS on for a moment, so it does not drop out then.
+constexpr std::size_t kBusyOffset = 0x3D;
+constexpr std::uint8_t kBusyBit = 0x01;
+
+std::uint8_t Lcd1403::litMask(std::size_t offset) const {
+    if (off_) return 0;
+    if (dis_) return ram_[offset];
+    return offset == kBusyOffset ? kBusyBit : 0;
+}
+
+void Lcd1403::settle(std::size_t offset, std::uint64_t now) {
+    const std::uint64_t span = now - settled_[offset];
+    settled_[offset] = now;
+    if (span == 0) return;
+    const std::uint8_t mask = litMask(offset);
+    for (int b = 0; b < 8; ++b)
+        if ((mask >> b) & 1) litCycles_[offset * 8 + static_cast<std::size_t>(b)] += span;
+}
+
+void Lcd1403::settleAll(std::uint64_t now) {
+    for (std::size_t i = 0; i < kRamSize; ++i) settle(i, now);
+}
+
+void Lcd1403::write(std::uint8_t offset, std::uint8_t v, std::uint64_t now) {
+    if (offset >= kRamSize) return;
+    settle(offset, now);
+    ram_[offset] = v;
+}
+
+void Lcd1403::setControl(std::uint8_t port, std::uint64_t now) {
+    settleAll(now);
+    dis_ = (port & 0x01) != 0;
+    off_ = (port & 0x08) != 0;
+}
+
+calcu::machine::DisplayOutput Lcd1403::output(std::uint64_t now) {
+    settleAll(now);
+    const std::uint64_t window = now - windowStart_;
+    auto litNow = [&](std::size_t offset, int bit) { return ((litMask(offset) >> bit) & 1) != 0; };
+    // The duty of RAM bit `bit` of `offset`; in a window of no length, whether it is lit now.
+    auto duty = [&](std::size_t offset, int bit) {
+        if (window == 0) return litNow(offset, bit) ? 1.0f : 0.0f;
+        return static_cast<float>(static_cast<double>(litCycles_[offset * 8 + static_cast<std::size_t>(bit)]) /
+                                  static_cast<double>(window));
+    };
     calcu::machine::DisplayOutput out;
-    out.on = on_;
+    out.on = !off_;
     calcu::machine::DotMatrixFrame f;
     f.width = kPositions * kColumns;
     f.height = kRows;
-    f.dots.assign(static_cast<std::size_t>(f.width * f.height), 0);
-    if (on_) {
-        for (int p = 1; p <= kPositions; ++p)
-            for (int c = 0; c < kColumns; ++c) {
-                const std::uint8_t byte = ram_[columnOffset(p, c)];
-                const int x = (p - 1) * kColumns + c;
-                for (int r = 0; r < kRows; ++r)
-                    f.dots[static_cast<std::size_t>(r * f.width + x)] = (byte >> r) & 1;
+    const auto n = static_cast<std::size_t>(f.width * f.height);
+    f.dots.assign(n, 0);
+    f.brightness.assign(n, 0.0f);
+    for (int p = 1; p <= kPositions; ++p)
+        for (int c = 0; c < kColumns; ++c) {
+            const std::uint8_t offset = columnOffset(p, c);
+            const int x = (p - 1) * kColumns + c;
+            for (int r = 0; r < kRows; ++r) {
+                const auto at = static_cast<std::size_t>(r * f.width + x);
+                f.brightness[at] = duty(offset, r);
+                f.dots[at] = litNow(offset, r) ? 1 : 0;
             }
-    }
+        }
     out.frame = std::move(f);
-    for (const Symbol& s : kSymbols)
-        out.indicators.push_back({s.name, on_ && ((ram_[s.offset] >> s.bit) & 1) != 0, std::nullopt});
+    for (const Symbol& s : kSymbols) {
+        out.indicators.push_back({s.name, litNow(s.offset, s.bit), duty(s.offset, s.bit)});
+    }
+    litCycles_.fill(0);
+    windowStart_ = now;
     return out;
 }
 
@@ -58,7 +109,17 @@ calcu::machine::DisplayDescriptor Lcd1403::descriptor() {
     calcu::machine::DisplayDescriptor d;
     d.geometry = calcu::machine::DotMatrixGeometry{kPositions * kColumns, kRows,
                                                    calcu::machine::CellGrouping{kColumns, kRows, kPositions, 1}};
-    for (const Symbol& s : kSymbols) d.indicators.push_back({s.name, false});
+    for (const Symbol& s : kSymbols) d.indicators.push_back({s.name, true});
+    // The glass's constants, the one place they are set. Provisional until
+    // measured: the time constants read from films of the real PC-1403H
+    // (darkening 10-90 % in 230-350 ms, clearing in 130-210 ms); the
+    // exponent chosen so that a number driven only ~0.35 ms every ~89 ms (a
+    // WAIT 0 PRINT loop, a level of about 0.25 %) shows at about 3 % while
+    // BUSY is full, as the user sees it on the hardware (PC-1403-Ref
+    // PC-140x/PC-140x-Display.md, Turning the display on and off); full drive
+    // stays full, and a cleared dot is below 1 % after about 0.55 s.
+    constexpr double kTauOn = 0.120, kTauOff = 0.070, kDarknessExponent = 0.59;
+    d.glass = calcu::machine::GlassResponse{kTauOn, kTauOff, kDarknessExponent};
     return d;
 }
 

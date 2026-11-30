@@ -3,34 +3,43 @@
 //   paintDotMatrix(ctx, layout, display, width, height, colour)
 //     layout: the Web form of shell::DotMatrixLayout (the `lcd` of a
 //     product's faceplate map); display: the library's `display` topic
-//     ({on, frame: {width, height, dots}, indicators: [{name, on}]}; null: a
-//     blank panel); width × height: the canvas in CSS pixels; colour(name):
-//     the chrome's colour of that name as CSS. The background always, the
-//     indicators and the dots while the display is on.
-//   calcuLitIndicators(indicators, display) → [{text, slot}]
+//     ({on, frame: {width, height, dots, brightness}, indicators: [{name, on,
+//     brightness}]}; null: a blank panel); width × height: the canvas in CSS
+//     pixels; colour(name): the chrome's colour of that name as CSS. The
+//     background always, the indicators and the dots while the display is
+//     on, each in its ink at the ink's alpha times its brightness (none: 1),
+//     as shell::DotMatrixLayout says.
+//   calcuLitIndicators(indicators, display) → [{text, slot, brightness}]
 //     the indicators lit in `display`, in drawing order
 //     (shell::litIndicators)
 
 const CALCU_LCD_FONT = '"SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
 function calcuLitIndicators(indicators, display) {
-  const lit = (name) => ((display && display.indicators) || []).some((i) => i.name === name && i.on);
+  const all = (display && display.indicators) || [];
+  const lit = (name) => all.some((i) => i.name === name && (i.on || i.brightness > 0));
+  const brightness = (name) => {
+    const i = all.find((x) => x.name === name);
+    return i && typeof i.brightness === "number" ? i.brightness : 1;
+  };
   const out = [];
   for (const s of indicators || []) {
     if (s.kind === "flag") {
-      if (s.names.length && lit(s.names[0])) out.push({ text: s.caption, slot: s });
+      if (s.names.length && lit(s.names[0])) out.push({ text: s.caption, slot: s, brightness: brightness(s.names[0]) });
     } else if (s.kind === "join") {
-      const text = s.names.filter(lit).join("");
-      if (text) out.push({ text, slot: s });
+      const names = s.names.filter(lit);
+      if (names.length) out.push({ text: names.join(""), slot: s, brightness: Math.max(...names.map(brightness)) });
     } else if (s.kind === "first") {
       const first = s.names.find(lit);
-      if (first) out.push({ text: first, slot: s });
+      if (first) out.push({ text: first, slot: s, brightness: brightness(first) });
     } else if (s.kind === "always") {
-      out.push({ text: s.caption, slot: s });
+      out.push({ text: s.caption, slot: s, brightness: 1 });
     }
   }
   return out;
 }
+
+const calcuClampUnit = (b) => Math.min(1, Math.max(0, b));
 
 function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   const cells = g.cellColumns > 0 && g.cellStride >= g.cellColumns;
@@ -44,14 +53,19 @@ function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   const dotH = sized ? g.dotH * sy : dotW;
   ctx.fillStyle = ink;
   const dots = frame.dots;
+  const light = frame.brightness && frame.brightness.length === dots.length ? frame.brightness : null;
   for (let row = 0; row < frame.height; row++) {
     for (let col = 0; col < frame.width; col++) {
-      if (!dots[row * frame.width + col]) continue;
+      const at = row * frame.width + col;
+      if (light ? !(light[at] > 0) : !dots[at]) continue;
+      // The ink's alpha times the dot's brightness, over the glass.
+      if (light) ctx.globalAlpha = calcuClampUnit(light[at]);
       const cx = areaX + (cellColumn(col) + 0.5) * pitchX;
       const cy = areaY + (row + 0.5) * pitchY;
       ctx.fillRect(cx - dotW / 2, cy - dotH / 2, dotW, dotH);
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 function paintDotMatrix(ctx, layout, display, width, height, colour) {
@@ -66,7 +80,9 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
   const left = L.padX;
   const sx = (width - 2 * L.padX) / L.width, sy = height / L.height;
   const fontSize = L.fontSize * sy;
-  for (const { text, slot: s } of calcuLitIndicators(L.indicators, display)) {
+  for (const { text, slot: s, brightness } of calcuLitIndicators(L.indicators, display)) {
+    // Its ink blended over the glass by its brightness.
+    ctx.globalAlpha = calcuClampUnit(brightness);
     const c = s.colour ? colour(s.colour) : ink;
     const x = left + s.x * sx, y = s.y * sy, w = s.w * sx, h = s.h * sy;
     if (s.style === "dot") {
@@ -126,6 +142,7 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
     }
     ctx.fillText(text, tx, ty);
   }
+  ctx.globalAlpha = 1;
   const f = display.frame;
   if (f && f.width > 0 && f.height > 0) calcuPaintDots(ctx, L.dots, f, left, sx, sy, ink);
 }

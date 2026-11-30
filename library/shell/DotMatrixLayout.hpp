@@ -9,7 +9,10 @@
 // DotMatrixLcd, the Web's paintDotMatrix). Positions are in the panel's
 // units: the panel is `width` x `height` units after `padX` logical pixels
 // are taken off at its left and right. Colours are names of the product's
-// chrome (ChromeColours::more).
+// chrome (ChromeColours::more). A dot or an indicator with a brightness
+// (the core's duty, through the session's sessions/Glass where the display
+// has one) is drawn in its ink with the ink's alpha times that brightness,
+// over the glass.
 
 namespace calcu::shell {
 
@@ -63,10 +66,14 @@ struct DotMatrixLayout {
     std::vector<DotMatrixIndicator> indicators;   // in drawing order
 };
 
-// An indicator as drawn for one frame.
+// An indicator as drawn for one frame, at `brightness` (0 to 1): the
+// output's brightness of the name it shows, the brightest of a Join's; 1
+// for a name without one and for Always. A name is lit while it is on or
+// has a brightness above 0 (lit for moments since the last reading).
 struct LitIndicator {
     std::string text;
     const DotMatrixIndicator* slot = nullptr;
+    float brightness = 1.0f;
 };
 
 // The indicators lit in `frame`, in drawing order.

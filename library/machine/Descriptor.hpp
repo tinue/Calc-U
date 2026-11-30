@@ -35,9 +35,19 @@ struct IndicatorDef  { std::string name; bool hasBrightness; };
 struct SegmentGeometry   { int positions; SegmentLayout layout; bool positionBrightness; };
 struct CellGrouping      { int cellWidth, cellHeight, columns, rows; };
 struct DotMatrixGeometry { int width, height; std::optional<CellGrouping> cells; };
+// How an LCD's glass follows its drive, for a core whose brightness is the
+// duty since the last reading (sessions/Glass): a dot darkens towards a
+// higher duty with the time constant tauOn and clears towards a lower one
+// with tauOff, both in seconds of emulated time; the level it holds is
+// drawn as level^darknessExponent (1: as it is).
+struct GlassResponse {
+    double tauOn = 0, tauOff = 0;
+    double darknessExponent = 1;
+};
 struct DisplayDescriptor {
     std::variant<SegmentGeometry, DotMatrixGeometry> geometry;     // the display kind
     std::vector<IndicatorDef> indicators;
+    std::optional<GlassResponse> glass;   // none: the brightness is drawn as the core gives it
 };
 
 // Other spellings are resolved by presets and the harness, not by the

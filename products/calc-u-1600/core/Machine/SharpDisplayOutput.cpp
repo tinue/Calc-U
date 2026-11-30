@@ -22,7 +22,7 @@ DisplayOutput displayOutput(const MachineDescriptor& d, bool on, int width, int 
     DisplayOutput out;
     out.on = on;
     if (!on) std::fill(dots.begin(), dots.end(), std::uint8_t{0});
-    out.frame = DotMatrixFrame{width, height, std::move(dots)};
+    out.frame = DotMatrixFrame{width, height, std::move(dots), {}};
     for (const IndicatorDef& ind : d.display.indicators) {
         const int i = symbolIndex(ind.name);
         const bool lit = on && i >= 0 && line.all()[static_cast<std::size_t>(i)];

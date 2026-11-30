@@ -62,6 +62,8 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
     const double fontSize = layout_->fontSize * sy;
     for (const shell::LitIndicator& lit : shell::litIndicators(*layout_, output_)) {
         const shell::DotMatrixIndicator& s = *lit.slot;
+        // Its ink blended over the glass by its brightness.
+        painter.setOpacity(std::clamp(static_cast<double>(lit.brightness), 0.0, 1.0));
         const QColor colour = s.colour.empty() ? ink : chrome::qcolour(chrome_.light.named(s.colour));
         const QRectF box(left + s.x * sx, s.y * sy, s.w * sx, s.h * sy);
         if (s.style == Style::Dot) {
@@ -111,6 +113,7 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
         }
         painter.drawText(box, alignFlags(s.align), text);
     }
+    painter.setOpacity(1.0);
 }
 
 void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double sy) {
@@ -129,11 +132,20 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
     const double dotW = sized ? g.dotW * sx : std::min(pitchX, pitchY) * g.dotFill;
     const double dotH = sized ? g.dotH * sy : dotW;
 
+    const QColor ink = chrome::qcolour(chrome_.light.named(layout_->ink));
+    const bool light = frame->brightness.size() == frame->dots.size();
     painter.setPen(Qt::NoPen);
-    painter.setBrush(chrome::qcolour(chrome_.light.named(layout_->ink)));
+    painter.setBrush(ink);
     for (int row = 0; row < frame->height; ++row) {
         for (int col = 0; col < frame->width; ++col) {
-            if (!frame->dots[static_cast<std::size_t>(row) * frame->width + col]) continue;
+            const std::size_t at = static_cast<std::size_t>(row) * frame->width + col;
+            if (light ? frame->brightness[at] <= 0.0f : !frame->dots[at]) continue;
+            if (light) {
+                // The ink's alpha times the dot's brightness, over the glass.
+                QColor c = ink;
+                c.setAlphaF(ink.alphaF() * std::clamp(static_cast<double>(frame->brightness[at]), 0.0, 1.0));
+                painter.setBrush(c);
+            }
             const double cx = areaX + (cellColumn(col) + 0.5) * pitchX;
             const double cy = areaY + (row + 0.5) * pitchY;
             painter.drawRect(QRectF(cx - dotW / 2, cy - dotH / 2, dotW, dotH));

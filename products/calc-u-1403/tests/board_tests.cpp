@@ -66,7 +66,7 @@ TEST(board1403_display_frame) {
     for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Lcd1403::columnOffset(2, c)), a[c]);
     b.write(0x303D, 0x40);   // CAL
     b.outC(0x01);
-    const auto out = b.lcd().output();
+    const auto out = b.readDisplay();
     const auto& f = std::get<calcu::machine::DotMatrixFrame>(out.frame);
     CHECK_EQ(f.width, 120);
     CHECK_EQ(f.height, 7);

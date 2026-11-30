@@ -32,6 +32,7 @@
 #include <QToolButton>
 #include <QUrl>
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
@@ -321,6 +322,84 @@ TEST(drop_preset_onto_the_window) {
     QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&f.w(), &drop);
     CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && indicatorOn(f, "CAL"); }, 20000));
+}
+
+// ── The display's duty ──────────────────────────────────────────────────
+
+namespace {
+
+// The display as the window draws it: the `display` topic's output.
+const calcu::machine::DisplayOutput& drawn(Fixture& f) { return *f.w().host().display(); }
+
+float indicatorBrightness(const calcu::machine::DisplayOutput& o, const std::string& name) {
+    for (const auto& i : o.indicators)
+        if (i.name == name) return i.brightness.value_or(-1.0f);
+    return -1.0f;
+}
+
+// The brightest dot, and the dimmest of the dots lit at the reading (2 when none is).
+std::pair<float, float> dotLight(const calcu::machine::DisplayOutput& o) {
+    const auto& frame = std::get<calcu::machine::DotMatrixFrame>(o.frame);
+    float most = 0, least = 2;
+    for (std::size_t i = 0; i < frame.brightness.size(); ++i) {
+        most = std::max(most, frame.brightness[i]);
+        if (frame.dots[i]) least = std::min(least, frame.brightness[i]);
+    }
+    return {most, least};
+}
+
+// The window and the LCD alone into $CALCU1403_QT_SHOTS.
+void lcdShot(Fixture& f, const char* name) {
+    const char* dir = std::getenv("CALCU1403_QT_SHOTS");
+    if (!dir) return;
+    shot(f, name);
+    f.w().lcd()->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral("-lcd.png")));
+}
+
+} // namespace
+
+// At the prompt the text is drawn at full strength and BUSY has cleared;
+// while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I` runs, the ROM
+// keeps DIS low but for moments (PC-1403-Ref PC-140x/PC-140x-Display.md,
+// Turning the display on and off), and through the display's glass BUSY is
+// full and the number at a few percent in every frame.
+TEST(lcd_draws_the_duty_while_a_program_prints) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    using calcu::sessions::Value;
+    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+    pressKey(f, "enter");
+    CHECK(f.waitFor([&] { return f.displayShows("0."); }, 10000));
+    f.run(1000);   // the ROM takes the next key once it has finished with ENTER's
+    pressKey(f, "basic");   // CAL -> RUN -> PRO
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
+    pressKey(f, "basic");
+    CHECK(f.waitFor([&] { return indicatorOn(f, "PRO"); }, 5000));
+    for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"}) {
+        const auto r = f.command("type", Value::object({{"text", line}}));
+        CHECK(r.done);
+        if (!r.done) std::fprintf(stderr, "type %s: %s\n", line, r.reason.c_str());
+        f.run(500);   // the ROM shows the line before it takes the next key
+    }
+    CHECK(f.displayShows("30:NEXT I"));
+    pressKey(f, "basic");   // RUN mode
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
+    f.run(1500);
+    CHECK_EQ(dotLight(drawn(f)).second, 1.0f);
+    CHECK(indicatorBrightness(drawn(f), "BUSY") < 0.1f);
+    lcdShot(f, "lcd-prompt");
+    f.command("type", Value::object({{"text", "RUN"}}));
+    f.run(1500);
+    // The number's moment of 89 cycles in 22 800 is in one frame of five or
+    // six only; through the glass it shows at a few percent in every frame.
+    for (int i = 0; i < 6; ++i) {
+        CHECK(indicatorBrightness(drawn(f), "BUSY") > 0.95f);
+        const float most = dotLight(drawn(f)).first;
+        CHECK(most > 0.01f && most < 0.06f);
+        if (!(most > 0.01f && most < 0.06f)) std::fprintf(stderr, "the brightest dot at %.3f\n", most);
+        f.run(100);
+    }
+    lcdShot(f, "lcd-running-wait0");
 }
 
 // ── ROMs missing ────────────────────────────────────────────────────────

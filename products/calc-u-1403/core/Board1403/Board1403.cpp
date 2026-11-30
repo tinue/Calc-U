@@ -20,12 +20,12 @@ void Board1403::reset() {
     cpu_.reset();
     ia_ = ib_ = 0;
     strobes_ = 0;
-    lcd_.setOn(false);
+    lcd_.setControl(0, clock());
 }
 
 void Board1403::coldStart() {
     std::fill(ram_.begin(), ram_.end(), 0);
-    for (std::uint8_t i = 0; i < Lcd1403::kRamSize; ++i) lcd_.write(i, 0);
+    for (std::uint8_t i = 0; i < Lcd1403::kRamSize; ++i) lcd_.write(i, 0, clock());
     for (int a = 0; a < 0x80; ++a) cpu_.setRam(static_cast<std::uint8_t>(a), 0);
     bank_ = 0x08;
     ext_ = 0;
@@ -59,7 +59,7 @@ void Board1403::write(std::uint16_t a, std::uint8_t v) {
         return;
     }
     switch (a & 0xFE00) {
-    case 0x3000: lcd_.write(static_cast<std::uint8_t>(a & 0xFF), v); break;
+    case 0x3000: lcd_.write(static_cast<std::uint8_t>(a & 0xFF), v, clock()); break;
     case 0x3A00: ext_ = v; break;
     case 0x3C00: bank_ = static_cast<std::uint8_t>(v & 0x0F); break;
     case 0x3E00: strobes_ = v; break;
