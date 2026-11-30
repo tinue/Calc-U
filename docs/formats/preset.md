@@ -270,9 +270,17 @@ keycodes: |
 | `length: <n>` | Machine code: load only this many bytes |
 | `text: \|` | A BASIC listing inline, typed in line by line |
 
+- The section is the library's (`library/opening/ProgramSection`) over
+  the product's program loader: the keys, the rules below and their
+  errors are those of every product with a loader; a loader that types
+  nothing in has no `text:` and `typed:`, one that takes no length no
+  `length:`.
 - Exactly one of `file:` and `text:`.
 - `address`, `length` and `typed` go with `file:` only; `address` and
   `length` with machine code only; `typed` with a listing only.
+- `text:` lines that are empty or start with `#` are left out.
+- The file is read and told when the preset is read; every error has
+  its line.
 - **PC-1600:** code and BASIC are placed by the machine's MODE, the
   program area `TITLE` selects, and the address. A preset switches MODE
   or `TITLE` in a `keys:` section before the `program:`.

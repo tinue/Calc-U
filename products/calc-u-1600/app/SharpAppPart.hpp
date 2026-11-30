@@ -22,7 +22,7 @@
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "app/SharpFileKinds.hpp"
-#include "app/SharpLoaderPart.hpp"
+#include "app/SharpProgramLoader.hpp"
 #include "app/SharpPresetRules.hpp"
 #include "app/SharpProductMachines.hpp"
 #include "control/ControlPart.hpp"
@@ -86,9 +86,10 @@ struct SharpAppPartOptions {
 //   (app/SharpPresetRules) and the bundle file of examples/, the machines
 //   (app/SharpProductMachines), the printers' papers (app/SharpPrinters), the
 //   debugger (app/SharpDebuggerSetup), the kinds of medium
-//   (app/SharpMediaKinds), the file kinds (app/SharpFileKinds), the rules of
-//   the control state (app/SharpControlRules); among them, before the open
-//   part, the loaders' part, and after them the DAP server
+//   (app/SharpMediaKinds), the open part's data (app/SharpFileKinds), the
+//   program loader (app/SharpProgramLoader: the library's program part,
+//   file kinds and preset section `program:` on it), the rules of the
+//   control state (app/SharpControlRules); after them the DAP server
 //   and this part;
 // - the product's commands that need its own data, each one
 //   MachineControl::change:
@@ -108,8 +109,8 @@ public:
     SharpAppPart& operator=(const SharpAppPart&) = delete;
 
     // Every part of the session in the one order (parts::LibraryParts): the
-    // control part, the host's `host`, the library's with the loaders before
-    // the open part, the DAP server and this part, then the host's `after`.
+    // control part, the host's `host`, the library's with the program part
+    // before the open part, the DAP server and this part, then the host's `after`.
     std::vector<calcu::sessions::SessionPart*> sessionParts(std::vector<calcu::sessions::SessionPart*> host = {},
                                                             std::vector<calcu::sessions::SessionPart*> after = {});
 
@@ -118,7 +119,9 @@ public:
     // The media (modules, disks, cassettes): the topic `media`, the
     // commands `media.*`, autosave (app/SharpMediaKinds for the formats).
     calcu::media::MediaPart& mediaPart() { return m_lib.media(); }
-    SharpLoaderPart& loaderPart() { return m_loaderPart; }
+    // The program loading (opening/ProgramPart): `program-kind`,
+    // `code-plan`, `load-basic`, `type-basic`, `load-code`.
+    calcu::opening::ProgramPart& programPart() { return *m_lib.program(); }
     // The open part: `open`, `open-would-take` (a Web host's upload folder:
     // SharpAppPartOptions::uploadFolder).
     calcu::opening::OpenPart& openPart() { return m_lib.open(); }
@@ -249,12 +252,9 @@ private:
     SharpProductMachines m_machines;
     SharpPresetRules m_rules;
     calcu::presets::DirectoryPresetBundle m_bundle;
-    BasicProgramKind m_basicKind;
-    MachineCodeKind m_codeKind;
+    SharpProgramLoader m_programLoader;
     SharpControlRules m_controlRules;
     calcu::parts::LibraryParts m_lib;
-    // The loaders' commands (app/SharpLoaderPart).
-    SharpLoaderPart m_loaderPart{m_lib.typing()};
     // The DAP server, after the debugger among the parts; not in
     // an Emscripten build.
     std::shared_ptr<dap::DapPart> m_dap;   // shared: no complete type where Emscripten leaves it out

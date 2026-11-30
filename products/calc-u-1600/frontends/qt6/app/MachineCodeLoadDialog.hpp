@@ -1,7 +1,7 @@
 #pragma once
 #include <QDialog>
 
-#include "app/SharpTopics.hpp"
+#include "opening/ProgramLoader.hpp"
 #include "sessions/Messages.hpp"
 #include <functional>
 
@@ -11,7 +11,8 @@ class QLineEdit;
 
 // "Load Machine Code…" question dialog for a file without a header: asks
 // the start address. What it says and whether an address holds
-// come from the session's `c1600.code-plan` (app/SharpLoaderPart; MODE /
+// come from the session's `code-plan` (opening/ProgramPart over
+// app/SharpProgramLoader; MODE /
 // TITLE decide the address space and the target on a PC-1600), asked again
 // with each change of the text; Load is enabled only while the plan holds.
 // `args` are the file's ({bytes, file?}); `plan` is the first plan, without
@@ -21,7 +22,7 @@ class MachineCodeLoadDialog : public QDialog {
 public:
     using Ask = std::function<calcu::sessions::ReplyMessage(const calcu::sessions::RequestName&, calcu::sessions::Value)>;
     MachineCodeLoadDialog(QWidget* parent, Ask ask, calcu::sessions::Value args,
-                          const cu1600::CodePlanReply& plan);
+                          const calcu::opening::CodePlanReply& plan);
 
     // The address as the user typed it.
     QString address() const;

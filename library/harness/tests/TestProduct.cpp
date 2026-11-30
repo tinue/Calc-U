@@ -171,6 +171,7 @@ parts::LibraryPartsSetup TestProduct::partsSetup(settings::SettingsFile& file, c
     s.mediaKinds = mediaKinds();
     s.productName = std::string(name());
     s.presetExtensions = {".test-seg", ".test-dot"};   // the bundled presets'
+    s.programLoader = programLoader;
     return s;
 }
 

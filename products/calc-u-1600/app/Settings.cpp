@@ -44,8 +44,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(dapPort);
 
     d.keys.push_back(cs::family::serialLinkFolder());
-    for (OpenFolder f : {OpenFolder::Samples, OpenFolder::Basic, OpenFolder::Assembly, OpenFolder::HostDrive})
-        d.keys.push_back(cs::family::openFolder(openFolderKind(f)));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
+    for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive)));
     for (cs::KeyDecl& k : cs::family::windowPlace("", Settings::kDefaultWindowWidth, Settings::kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::paperWindow()) d.keys.push_back(std::move(k));
@@ -75,8 +76,8 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name) {
 const char* openFolderKind(OpenFolder folder) {
     switch (folder) {
         case OpenFolder::Samples: return "presets";
-        case OpenFolder::Basic: return "basic-programs";
-        case OpenFolder::Assembly: return "machine-code";
+        case OpenFolder::Basic: return cs::family::kBasicProgramsFolder;
+        case OpenFolder::Assembly: return cs::family::kMachineCodeFolder;
         case OpenFolder::HostDrive: return "host-drive";
     }
     return "presets";

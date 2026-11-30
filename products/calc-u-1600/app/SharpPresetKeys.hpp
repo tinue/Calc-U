@@ -11,11 +11,11 @@
 // ── Calc-U-1600's keywords of the preset format ────────────────────────
 //
 // Added through the place the preset loader gives a product
-// (ProductRules::addKeywords); the loader itself knows none of them:
-// - the section `program:`: a program file or the lines of
-//   a BASIC listing, carried out by the product's loaders;
-// - the header keys `host-drive:`, `slot-1-rom:`,
-//   `slot-2-rom:`, `bus-rom:` and `debug:` (app/SharpDebugBlock).
+// (ProductRules::addKeywords); the loader itself knows none of them: the
+// header keys `host-drive:`, `slot-1-rom:`,
+// `slot-2-rom:`, `bus-rom:` and `debug:` (app/SharpDebugBlock). The section
+// `program:` is the library's (opening/ProgramSection), over the product's
+// program loader (app/SharpProgramLoader).
 // Every check that needs no machine is made when the preset is read, with
 // the line. The host drive, the bus ROMs and the content of a slot
 // ROM go into the machine plan through ReadContext::addPeripheral and

@@ -98,11 +98,9 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     shell::DialogSpec spec = shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
     for (auto& s : spec.sections) {
         if (s.title != "Folders") continue;
-        // Calc-U-1600's labels of the folder rows; the Samples folder is the Presets folder.
+        // Calc-U-1600's labels of its own folder rows; the program folders' are the library's.
         for (auto& r : s.rows) {
             if (r.key == openFolderKind(OpenFolder::Samples)) r.label = "Presets folder";
-            else if (r.key == openFolderKind(OpenFolder::Basic)) r.label = "BASIC folder";
-            else if (r.key == openFolderKind(OpenFolder::Assembly)) r.label = "Assembly folder";
             else if (r.key == openFolderKind(OpenFolder::HostDrive)) r.label = "Host drive folder";
         }
     }

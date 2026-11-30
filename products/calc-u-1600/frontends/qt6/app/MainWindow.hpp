@@ -11,6 +11,7 @@
 
 #include "MachineController.hpp"
 #include "opening/OpenRequest.hpp"
+#include "opening/ProgramLoader.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/WindowKeys.hpp"
 #include "sessions/Value.hpp"
@@ -64,7 +65,7 @@ public:
     // A file to open: a drop, Open With (the Dock icon, Finder), the
     // file named at the start. Sent as the session's `open` with the way it
     // came; a refusal is the session's notice. A program file comes back as
-    // the topic c1600.program-opened (onProgramOpened).
+    // the topic program-opened (onProgramOpened).
     void openFile(const QString& path, calcu::opening::Way way);
     // The tests: Copy Screen's picture and text go here, not to the
     // platform's clipboard.
@@ -129,8 +130,8 @@ private:
                                                               const QString& title, std::optional<int> file);
     // The file of a WAV that holds several (from 1), asked;
     // 0 when there is nothing to choose, none when the user cancels.
-    std::optional<int> pickWavFile(const QString& title, const QString& name, const cu1600::FileKindReply* kind);
-    void showMachineCodeLoaded(const cu1600::CodeLoadedReply& loaded);
+    std::optional<int> pickWavFile(const QString& title, const QString& name, const calcu::opening::ProgramKindReply* kind);
+    void showMachineCodeLoaded(const calcu::opening::CodeLoadedReply& loaded);
     void onProgramOpened(const QString& name, const QByteArray& bytes, const QString& kind);
     bool m_programFlow = false;
     // File ▸ Host Drive… / Unmount (the host drive's owner's items).

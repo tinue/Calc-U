@@ -12,7 +12,7 @@
 #include "Version.h"
 #include "app/SharpChrome.hpp"
 #include "app/SharpControlRules.hpp"
-#include "app/SharpFileKinds.hpp"
+#include "opening/ProgramPart.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
 #include "opening/OpenRequest.hpp"
@@ -380,14 +380,14 @@ std::optional<calcu::sessions::Value::Object> MainWindow::programArgs(const QStr
     }
     // A WAV with several files asks which one.
     const sessions::ReplyMessage kind = m_controller->ask(
-        cu1600::requests::kFileKind, sessions::Value::object({{"bytes", args.front().value}}));
-    const std::optional<int> file = pickWavFile(title, name, sessions::payloadAs<cu1600::FileKindReply>(kind.result));
+        calcu::opening::kProgramKindRequest, sessions::Value::object({{"bytes", args.front().value}}));
+    const std::optional<int> file = pickWavFile(title, name, sessions::payloadAs<calcu::opening::ProgramKindReply>(kind.result));
     if (!file) return std::nullopt;
     if (*file > 0) args.push_back({"file", sessions::Value(*file)});
     return args;
 }
 
-std::optional<int> MainWindow::pickWavFile(const QString& title, const QString& name, const cu1600::FileKindReply* k) {
+std::optional<int> MainWindow::pickWavFile(const QString& title, const QString& name, const calcu::opening::ProgramKindReply* k) {
     if (!k || k->tapeFiles.size() <= 1) return 0;
     QStringList names;
     for (std::size_t i = 0; i < k->tapeFiles.size(); ++i)
@@ -403,7 +403,7 @@ void MainWindow::loadBasicProgram(const QString& name, const QByteArray& bytes, 
     const QString title = tr("Load BASIC Program");
     std::optional<calcu::sessions::Value::Object> args = programArgs(name, bytes, title, file);
     if (!args) return;
-    m_shell->sendChecked(cu1600::commands::kLoadBasic, calcu::sessions::Value(std::move(*args)));
+    m_shell->sendChecked(calcu::opening::kLoadBasicCommand, calcu::sessions::Value(std::move(*args)));
 }
 
 void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, std::optional<int> file) {
@@ -413,8 +413,8 @@ void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, s
     if (!args) return;
     // The one plan: a refusal is the notice; headerless code
     // asks the address.
-    const sessions::ReplyMessage planned = m_controller->ask(cu1600::requests::kCodePlan, sessions::Value(*args));
-    const auto* plan = sessions::payloadAs<cu1600::CodePlanReply>(planned.result);
+    const sessions::ReplyMessage planned = m_controller->ask(calcu::opening::kCodePlanRequest, sessions::Value(*args));
+    const auto* plan = sessions::payloadAs<calcu::opening::CodePlanReply>(planned.result);
     if (!planned.done || !plan) {
         qInfo("Load Machine Code: %s: %s", qPrintable(name), planned.reason.c_str());
         QMessageBox::warning(this, title, QString::fromStdString(planned.reason));
@@ -430,9 +430,9 @@ void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, s
         QMessageBox::warning(this, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
         return;
     }
-    m_controller->send(cu1600::commands::kLoadCode, sessions::Value(std::move(*args)),
+    m_controller->send(calcu::opening::kLoadCodeCommand, sessions::Value(std::move(*args)),
                        [this, title, name](const sessions::ReplyMessage& r) {
-                           const auto* loaded = sessions::payloadAs<cu1600::CodeLoadedReply>(r.result);
+                           const auto* loaded = sessions::payloadAs<calcu::opening::CodeLoadedReply>(r.result);
                            if (!r.done || !loaded) {
                                qInfo("Load Machine Code: %s: %s", qPrintable(name), r.reason.c_str());
                                QMessageBox::warning(this, title, QString::fromStdString(r.reason));
@@ -442,7 +442,7 @@ void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, s
                        });
 }
 
-void MainWindow::showMachineCodeLoaded(const cu1600::CodeLoadedReply& loaded) {
+void MainWindow::showMachineCodeLoaded(const calcu::opening::CodeLoadedReply& loaded) {
     QString html = QStringLiteral("<p>%1.</p>").arg(QString::fromStdString(loaded.summary).toHtmlEscaped());
     html += QStringLiteral("<p>%1<br>").arg(tr("Keep BASIC from overwriting it:").toHtmlEscaped());
     if (!loaded.newCommand.empty())
@@ -558,9 +558,9 @@ void MainWindow::onProgramOpened(const QString& name, const QByteArray& bytes, c
     // A WAV with several files asks which one; the file
     // chosen goes to the flow of its own kind.
     const sessions::ReplyMessage r = m_controller->ask(
-        cu1600::requests::kFileKind,
+        calcu::opening::kProgramKindRequest,
         sessions::Value::object({{"bytes", sessions::Value(sessions::Value::Bytes(bytes.begin(), bytes.end()))}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
+    const auto* k = sessions::payloadAs<calcu::opening::ProgramKindReply>(r.result);
     const std::optional<int> file = pickWavFile(tr("Open"), name, k);
     if (!file) {
         m_programFlow = false;

@@ -1,5 +1,5 @@
 // Opening a file on the product's app session -- its preset extensions,
-// media suffixes and the two program kinds (app/SharpFileKinds) in the
+// media suffixes and the two program kinds (app/SharpProgramLoader) in the
 // library's open part, what follows for a program file, media, the limits,
 // the start argument and the dialog folders; and the cases of telling a
 // dropped file by its content, through the product's open part. The classification cases build the
@@ -175,12 +175,12 @@ sessions::ReplyMessage openFile(SessionFixture& f, const OpenedFile& file, Way w
 }
 const opening::OpenReply* replyOf(const sessions::ReplyMessage& r) { return sessions::payloadAs<opening::OpenReply>(r.result); }
 
-std::vector<const cu1600::ProgramOpenedPayload*> programsOpened(SessionFixture& f,
+std::vector<const opening::ProgramOpenedPayload*> programsOpened(SessionFixture& f,
                                                                std::vector<sessions::PayloadPtr>& keep) {
-    keep = f.listener.mirror().takeAppended(cu1600::topics::kProgramOpened);
-    std::vector<const cu1600::ProgramOpenedPayload*> out;
+    keep = f.listener.mirror().takeAppended(opening::kProgramOpenedTopic);
+    std::vector<const opening::ProgramOpenedPayload*> out;
     for (const auto& p : keep)
-        if (const auto* o = sessions::payloadAs<cu1600::ProgramOpenedPayload>(p)) out.push_back(o);
+        if (const auto* o = sessions::payloadAs<opening::ProgramOpenedPayload>(p)) out.push_back(o);
     return out;
 }
 
@@ -268,8 +268,8 @@ TEST(wav_goes_to_first_files_kind) {
     CHECK_EQ(takenAs(b.f, doubledTape(wav), "two.wav"), std::string("basic-program"));
     // The file-kind request names each file's kind, for the flow.
     const sessions::ReplyMessage r =
-        b.f.listener.ask(cu1600::requests::kFileKind, sessions::Value::object({{"bytes", sessions::Value(doubledTape(wav))}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
+        b.f.listener.ask(opening::kProgramKindRequest, sessions::Value::object({{"bytes", sessions::Value(doubledTape(wav))}}));
+    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
     CHECK(k && k->tapeKinds == std::vector<std::string>({"basic-pc1500", "basic-pc1500"}));
 }
 

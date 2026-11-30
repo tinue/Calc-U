@@ -126,7 +126,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     // The open part's product data.
     s.productName = "Calc-U-1600";
     s.presetExtensions = presetExtensions();
-    s.fileKinds = {&m_basicKind, &m_codeKind};   // BASIC first
+    s.programLoader = &m_programLoader;
     s.openLimits = openLimits();
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;
@@ -138,13 +138,11 @@ SharpAppPart::~SharpAppPart() = default;
 
 std::vector<sessions::SessionPart*> SharpAppPart::sessionParts(std::vector<sessions::SessionPart*> host,
                                                               std::vector<sessions::SessionPart*> after) {
-    // The loaders before the open part (its file kinds use them);
-    // the DAP server after the debugger (it reads the run control after the
+    // The DAP server after the debugger (it reads the run control after the
     // debugger's own machineChanged). The host calls AppSession::close()
     // before it ends the session: the media part writes what is pending.
     calcu::parts::SessionSlots slots;
     slots.host = std::move(host);
-    slots.fileKinds = {&m_loaderPart};
 #ifndef __EMSCRIPTEN__
     if (m_dap) slots.product.push_back(m_dap.get());
 #endif
@@ -167,10 +165,6 @@ void SharpAppPart::attach(sessions::SessionSetup& setup) {
 
     m_lampsTopic = &setup.stateTopic(topics::kLamps);
     m_serialTopic = &setup.stateTopic(topics::kSerialLinks);
-    // A program file opened by a way with a window.
-    sessions::StreamTopic* opened = &setup.streamTopic(topics::kProgramOpened, sessions::History::None);
-    m_basicKind.setTopic(opened);
-    m_codeKind.setTopic(opened);
 
     using sessions::Done;
     using sessions::Refused;

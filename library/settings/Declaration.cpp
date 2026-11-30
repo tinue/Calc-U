@@ -160,6 +160,8 @@ KeyDecl openFolder(const std::string& kind) {
     return d;
 }
 
+std::vector<KeyDecl> programFolders() { return {openFolder(kBasicProgramsFolder), openFolder(kMachineCodeFolder)}; }
+
 } // namespace family
 
 } // namespace calcu::settings

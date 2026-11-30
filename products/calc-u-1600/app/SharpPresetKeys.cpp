@@ -9,31 +9,22 @@
 #include <sstream>
 #include <variant>
 
-#include "BasicTyping.hpp"
 #include "Connector/MemoryCardDefinition.hpp"
-#include "Loaders.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMachine.hpp"
 #include "app/SharpDebugBlock.hpp"
-#include "app/SharpLoaderPart.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
 #include "presets/Engine.hpp"
 #include "sessions/LibraryTopics.hpp"
-#include "typing/Awaitable.hpp"
 
 namespace cu1600 {
 
 namespace {
 
 using calcu::formats::YamlNode;
-using calcu::presets::After;
-using calcu::presets::Item;
-using calcu::presets::ItemResult;
 using calcu::presets::ReadContext;
-using calcu::presets::RunContext;
-using calcu::sessions::Task;
 
 constexpr const char* kHostDriveKey = "host-drive";
 constexpr const char* kBusRomKey = "bus-rom";
@@ -45,221 +36,6 @@ std::string text(const YamlNode& n) { return calcu::formats::scalarText(n); }
 std::string fileNameOf(const std::string& path) {
     const std::size_t slash = path.find_last_of("/\\:");
     return slash == std::string::npos ? path : path.substr(slash + 1);
-}
-
-// A key given twice inside one block is refused.
-bool twice(const YamlNode& block, ReadContext& ctx, const std::string& owner, int line) {
-    std::set<std::string> seen;
-    bool found = false;
-    for (const auto& [k, v] : block.map)
-        if (!seen.insert(k).second) {
-            ctx.error(lineOf(v, line), owner + ": " + k + ": is given twice.");
-            found = true;
-        }
-    return found;
-}
-
-// ---- program: ----
-
-enum class ProgramWay { LoadBasic, TypeIn, Code };
-
-class ProgramItem final : public Item {
-public:
-    ProgramWay way = ProgramWay::LoadBasic;
-    std::vector<std::uint8_t> bytes;   // LoadBasic, Code
-    std::string listing;               // TypeIn
-    std::string name;                  // the file as written, or "text"
-    sharp::loaders::CodeRequest request;
-
-    Task<ItemResult> carryOut(RunContext& run) override {
-        calcu::machine::Machine* m = run.machine();
-        if (!m) co_return ItemResult{false, calcu::sessions::kNoMachine, {}};
-        switch (way) {
-            case ProgramWay::LoadBasic: {
-                const sharp::loaders::BasicLoaded r = loadBasic(*m, bytes, run.session().appLog());
-                if (!r.ok) co_return failed(sharp::loaders::refusal(name, r.refusal));
-                co_return ItemResult{};
-            }
-            case ProgramWay::Code: {
-                auto loaded = sharp::loaders::loadCode(*m, bytes, request);
-                if (auto* why = std::get_if<std::string>(&loaded)) co_return failed(sharp::loaders::refusal(name, *why));
-                const sharp::loaders::CodeLoaded& code = std::get<sharp::loaders::CodeLoaded>(loaded);
-                run.progress("  program: " + code.summary);
-                if (!code.headerStart) co_return ItemResult{};
-                // Auto-run (preset.md §4.1): the starting command; the
-                // implicit wait lets the code return.
-                calcu::typing::TypingEngine* engine = run.typing();
-                if (!engine) co_return failed("This product types no keys.");
-                const std::string command = code.advice.callCommand;
-                const calcu::typing::TypeResult t = co_await calcu::typing::typeTextAndWait(
-                    run.op(), *engine, command, true, {calcu::typing::Origin::Preset, run.firstPressAtOnce()});
-                if (!t.done) co_return failed(t.reason);
-                run.progress("  program: started with " + command);
-                co_return ItemResult{};
-            }
-            case ProgramWay::TypeIn: {
-                calcu::typing::TypingEngine* engine = run.typing();
-                if (!engine) co_return failed("This product types no keys.");
-                const BasicTypeResult r = co_await sharp::loaders::typeProgram(run.op(), *engine, *m, listing);
-                if (r.ok) co_return ItemResult{};
-                // No line stored, or the lines that were not.
-                std::string reason = r.error;
-                if (!r.rejectedLines.empty()) {
-                    reason += ":";
-                    for (std::size_t i = 0; i < r.rejectedLines.size(); ++i)
-                        reason += (i == 0 ? " \"" : ", \"") + r.rejectedLines[i] + "\"";
-                }
-                if (!reason.empty() && reason.back() != '.') reason += '.';
-                if (!reason.empty()) reason[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(reason[0])));
-                co_return failed(reason);
-            }
-        }
-        co_return ItemResult{};
-    }
-    After after() const override { return After::Idle; }
-    bool needsRunningMachine() const override { return true; }
-    std::string logText() const override {
-        if (name.empty()) return "program: text";
-        return "program: " + name;
-    }
-
-private:
-    static ItemResult failed(std::string why) { return ItemResult{false, std::move(why), {}}; }
-};
-
-// The lines of a block scalar as the preset reader takes them: empty lines
-// and lines that start with `#` left out; the rest typed as it is.
-std::string programLines(const std::string& block) {
-    std::istringstream in(block);
-    std::string out;
-    for (std::string line; std::getline(in, line);) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        const std::size_t first = line.find_first_not_of(' ');
-        if (first == std::string::npos || line[first] == '#') continue;
-        out += line + "\n";
-    }
-    return out;
-}
-
-std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx) {
-    const int at = n.line;
-    if (!n.isMap() || n.map.empty()) {
-        ctx.error(at, "program: is a block with file: or text:.");
-        return nullptr;
-    }
-    if (twice(n, ctx, "program", at)) return nullptr;
-    const YamlNode* file = n.find("file");
-    const YamlNode* textNode = n.find("text");
-    const YamlNode* typed = n.find("typed");
-    const YamlNode* address = n.find("address");
-    const YamlNode* length = n.find("length");
-    bool ok = true;
-    for (const auto& [k, v] : n.map)
-        if (k != "file" && k != "text" && k != "typed" && k != "address" && k != "length") {
-            ctx.error(lineOf(v, at), "program: has no field " + k + "; its fields are file, text, typed, address and length.");
-            ok = false;
-        }
-    if (!ok) return nullptr;
-    if (!file == !textNode) {
-        ctx.error(at, "program: takes exactly one of file: and text:.");
-        return nullptr;
-    }
-    auto item = std::make_unique<ProgramItem>();
-    if (textNode) {
-        if (typed || address || length) {
-            ctx.error(at, "program: text: is typed in; typed:, address: and length: go with file:.");
-            return nullptr;
-        }
-        const std::string lines = textNode->isScalar() ? programLines(textNode->scalar) : std::string();
-        if (lines.empty()) {
-            ctx.error(lineOf(*textNode, at), "program: text: needs the lines of a BASIC program below it.");
-            return nullptr;
-        }
-        item->way = ProgramWay::TypeIn;
-        item->listing = lines;
-        return item;
-    }
-    // file: is read and its kind told now.
-    const int fileLine = lineOf(*file, at);
-    const std::string path = file->isScalar() ? text(*file) : std::string();
-    if (path.empty()) {
-        ctx.error(fileLine, "program: file: needs a path.");
-        return nullptr;
-    }
-    bool typeIn = false;
-    if (typed) {
-        const std::string t = typed->isScalar() ? text(*typed) : std::string();
-        if (t != "true" && t != "false") {
-            ctx.error(lineOf(*typed, at), "program: typed: is true or false.");
-            return nullptr;
-        }
-        typeIn = t == "true";
-    }
-    if (address) {
-        const auto a = address->isScalar() ? calcu::formats::parseNumber(text(*address)) : std::nullopt;
-        if (!a || *a < 0 || *a > 0xFFFF) {
-            ctx.error(lineOf(*address, at), "program: address: is a number from 0 to &FFFF.");
-            return nullptr;
-        }
-        item->request.address = static_cast<std::uint32_t>(*a);
-    }
-    if (length) {
-        const auto l = length->isScalar() ? calcu::formats::parseNumber(text(*length)) : std::nullopt;
-        if (!l || *l < 0) {
-            ctx.error(lineOf(*length, at), "program: length: is a number of bytes.");
-            return nullptr;
-        }
-        item->request.length = static_cast<std::size_t>(*l);
-    }
-    auto bytes = ctx.readFile(path, fileLine);   // without a folder a relative path is refused
-    if (!bytes) return nullptr;
-    const std::string name = fileNameOf(path);
-    item->name = path;
-    std::string why;
-    auto image = sharp::loaders::image(*bytes, 0, &why);   // a WAV: its first file
-    if (!image) {
-        ctx.error(fileLine, "program: " + name + ": " + why);
-        return nullptr;
-    }
-    const sharp::loaders::FileKind kind = sharp::loaders::fileKind(*image);
-    using programfile::Kind;
-    switch (kind.kind) {
-        case Kind::BasicListing:
-            item->way = typeIn ? ProgramWay::TypeIn : ProgramWay::LoadBasic;
-            break;
-        case Kind::BasicPC1500:
-        case Kind::BasicPC1600:
-            if (typeIn) {
-                ctx.error(lineOf(*typed, at), "program: " + name + " is tokenized BASIC; only a listing can be typed in (typed: true).");
-                return nullptr;
-            }
-            item->way = ProgramWay::LoadBasic;
-            break;
-        case Kind::CodeLH5801:
-        case Kind::CodeZ80:
-        case Kind::Headerless:
-            if (typeIn) {
-                ctx.error(lineOf(*typed, at), "program: " + name + " is machine code; only a BASIC listing can be typed in (typed: true).");
-                return nullptr;
-            }
-            item->way = ProgramWay::Code;
-            break;
-        case Kind::Empty:
-            ctx.error(fileLine, "program: " + name + " is empty.");
-            return nullptr;
-        case Kind::Other:
-            ctx.error(fileLine, "program: " + name + " is " + (kind.words.empty() ? std::string("no program") : kind.words) +
-                                    ", not a program.");
-            return nullptr;
-    }
-    if (item->way != ProgramWay::Code && (address || length)) {
-        ctx.error(lineOf(address ? *address : *length, at),
-                  "program: address: and length: go with machine code; " + name + " is BASIC.");
-        return nullptr;
-    }
-    if (item->way == ProgramWay::TypeIn) item->listing = programLines(std::string(image->begin(), image->end()));
-    else item->bytes = std::move(*image);
-    return item;
 }
 
 // ---- host-drive: ----
@@ -392,8 +168,6 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
 } // namespace
 
 void addSharpKeywords(calcu::presets::Vocabulary& v, const SharpKeywordSetup& setup) {
-    v.add(calcu::presets::SectionDef{"program", readProgram});
-
     const std::function<bool()> hostFolders = setup.hostFolders;
     v.add(calcu::presets::HeaderKeyDef{
         kHostDriveKey,
