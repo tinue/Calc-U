@@ -232,6 +232,26 @@ TEST(loader_refusals) {
     CHECK_EQ(peek16(r, 0xFF03), 0xE031u);
 }
 
+// The harness's program commands: what a file is, BASIC and code loaded
+// with the arguments the PC-1403 takes (an address; no length, no cpu).
+TEST(loader_harness_program_commands) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    const std::string tap = kFixtures + "store5a.tap", bin = kFixtures + "store5a.bin";
+    const std::string kind = r.line("program-kind " + tap);
+    CHECK(has(kind, "load: &E030\n") && has(kind, "length: 7\n"));
+    const std::string loaded = r.line("load-code " + bin + " address=E030");
+    CHECK(has(loaded, "range: ") && has(loaded, "started: no\n"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(bin));
+    CHECK_EQ(r.line("load-code " + bin),
+             "refused: " + bin + ": Machine code without a header needs the address it goes to.\n");
+    CHECK_EQ(r.line("load-code " + bin + " address=E030 cpu=z80"), std::string("refused: unknown argument cpu=z80\n"));
+    CHECK_EQ(r.line("load-code " + bin + " address=E030 length=7"), std::string("refused: unknown argument length=7\n"));
+    CHECK_EQ(r.line("load-basic " + kFixtures + "tap/CHRONO.tap"), std::string("done\n"));
+    CHECK(programArea(r).size() > 2);
+}
+
 // A file of another machine is named by what it is, in the words the 1600
 // uses for it too (sharpdx::words).
 TEST(loader_names_a_file_of_another_machine) {

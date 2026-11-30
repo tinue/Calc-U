@@ -314,7 +314,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   commands above and below (`copy-paper` has `paper copy`); `pause`, `resume`, `step`, `pause-on-start` and `trace` have
   the debugger's commands (§5.5); `debug-panel` has none.
 
-### 5.4 Paper, media, open
+### 5.4 Paper, media, open, programs
 
 | Command | Plain result | `result` |
 |---|---|---|
@@ -329,6 +329,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `media export <kind> <name> <path>` | — | `{path}` |
 | `media delete <kind> <name>` | — | — |
 | `open <path>` | `<as> <file>[ <detail>]` | `{as, file, detail}` |
+| `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
+| `load-basic <file> [<n>]` | — | — |
+| `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, warnings, started}` |
 
 - `<printer>` is the owner's name in any case; without it, the printer
   that is plugged in. `cut-paper` cuts without a copy, as the step does in
@@ -340,6 +343,37 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   `refused: <product name> has no media.`
 - `open` sends the file's bytes and its absolute path with the way
   `harness`; `<as>` is `preset`, `medium`, `file-kind` or `kept`.
+- `program-kind`, `load-basic` and `load-code` are offered by a product
+  with a program loader (opening.md §8), each the session's request or
+  command of the same name with the file's bytes and its path as given as
+  the name; a refusal of the loader is `refused: <file>: <sentence>`.
+  Elsewhere they are unknown commands. `<n>` (decimal) chooses a
+  container's program, from 1; without it the first. `load-basic` puts
+  the program into memory at once (not typed).
+- `program-kind` reply lines, each only where it applies: `kind: <the
+  product's format>`; for a file with a header `name: <name>` (when it
+  carries one), `load: &<hex>` and `start: &<hex>` or `start: none` (code),
+  `bank: <n>` (other than 0), `length: <n>`; `looks-like: <processor>`
+  (headerless code, a guess); `damaged: yes`; `words: <what it holds>` (no
+  program format); `file <i>: <name>` per program of a container. In the
+  JSON `name`, `load`, `bank`, `length`, `start` come together for a file
+  with a header; `damaged` is not in it.
+- `load-code` arguments: `address=<a>` the load address, hex (`C000`,
+  `&C000`, `$C000`, `0xC000`; headerless code needs one); `length=<l>` the
+  number of bytes (decimal), only where the loader takes a length;
+  `<option>=<value>` the loader's own code options (Calc-U-1600: `cpu=`);
+  `run`: after the load, type the starting command and wait until the
+  machine is idle by the preset idle rule (as after a preset's `program:`;
+  at most an hour of emulated time, then done all the same with a log
+  line); only code whose file names where to start is started. Reply
+  lines in this order: `range: <bytes written>`, `area: <area>` and `bank:
+  <n>` (a machine with memory areas), `new: <command>` or `new: none`,
+  `new-note: <why>`, `start: <command>`, `start-note: <where the start
+  comes from>`, `warning: <sentence>` per warning, `started: yes|no`.
+- Their own refusals: `usage: <the command's usage>`, `unknown argument
+  <a>` (an argument the loader does not take), `length= takes a number of
+  bytes`, `The file <file> cannot be read.`; the busy sentence while an
+  operation runs. The load dialog's plan (`code-plan`) has no command.
 
 ### 5.5 The debugger
 

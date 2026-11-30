@@ -16,6 +16,9 @@
 namespace calcu::media {
 class MediaPart;
 }
+namespace calcu::opening {
+class ProgramLoader;
+}
 namespace calcu::parts {
 class LibraryParts;
 }
@@ -88,10 +91,15 @@ void addMediaCommands(CommandRegistry&, media::MediaPart&);
 // `open <path>` (OpenCommands.cpp), the session command `open` with the
 // file's bytes and path, way `harness`; the reply says what it was opened as.
 void addOpenCommand(CommandRegistry&);
+// program-kind, load-basic, load-code (ProgramCommands.cpp), each the
+// session request or command of opening::ProgramPart; `load-code` takes the
+// loader's length and code options. Only for a product with a loader.
+void addProgramCommands(CommandRegistry&, const opening::ProgramLoader&);
 
 // Every command of `calcu serve` in its order (the first commands, the
 // startup commands, the preset commands on the parts' vocabulary, paper,
-// debugger, media on their media part, open, then the product's); the
+// debugger, media on their media part, open, the program commands where the
+// product has a loader, then the product's); the
 // attached harness has the same, on the app's parts.
 void addServeCommands(CommandRegistry&, parts::LibraryParts& parts, HarnessProduct& product);
 

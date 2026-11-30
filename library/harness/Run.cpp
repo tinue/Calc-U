@@ -3,6 +3,7 @@
 #include "machine/Names.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "media/PresetMedia.hpp"
+#include "opening/ProgramPart.hpp"
 #include "harness/StatePart.hpp"
 #include "paper/PaperPart.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -221,6 +222,7 @@ void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessPro
     addDebugCommands(r);
     addMediaCommands(r, parts.media());
     addOpenCommand(r);
+    if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loader());
     product.addCommands(r);
 }
 
