@@ -82,7 +82,7 @@ calcu::opening::ProgramKindReply Loader1403::describe(const ProgramBytes& bytes,
     calcu::opening::ProgramKindReply r;
     r.program = std::string(calcu::opening::programKindName(k));
     r.kind = kindName(f.kind);
-    if (f.kind == program::Kind::Other) r.words = program::holds(f.token);
+    if (f.kind == program::Kind::Other) r.words = sharpdx::words(f.token);
     r.damaged = f.damaged;
     if (f.kind == program::Kind::TapeBasic || f.kind == program::Kind::TapeCode) {
         r.hasHeader = true;
@@ -108,7 +108,7 @@ ProgramClass Loader1403::classify(const ProgramBytes& bytes) const {
         // Program lines (an .img) when they are well formed, else code.
         case program::Kind::Headerless:
             return {basic.refusal.empty() ? ProgramForm::Tokenized : ProgramForm::Code, {}};
-        case program::Kind::Other: return {ProgramForm::Other, program::holds(basic.token)};
+        case program::Kind::Other: return {ProgramForm::Other, sharpdx::words(basic.token)};
     }
     return {ProgramForm::Other, {}};
 }

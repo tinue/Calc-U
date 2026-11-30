@@ -112,7 +112,7 @@ ProgramClass SharpProgramLoader::classify(const ProgramBytes& bytes) const {
     if (programfile::isBasic(f.kind)) return {ProgramForm::Tokenized, {}};
     if (programfile::isCode(f.kind) || f.kind == Kind::Headerless) return {ProgramForm::Code, {}};
     if (f.kind == Kind::Empty) return {ProgramForm::Empty, {}};
-    return {ProgramForm::Other, programfile::describe(f.token)};
+    return {ProgramForm::Other, sharpdx::words(f.token)};
 }
 
 std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const ProgramBytes& image,

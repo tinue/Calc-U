@@ -6,7 +6,6 @@
 #include <iterator>
 
 #include "../ProgramFile.hpp"
-#include "sharpdx/sharpdx.h"
 
 namespace basic {
 
@@ -18,24 +17,16 @@ BasicProgramSource fail(const std::string& msg) {
     return s;
 }
 
+SdeDevice deviceOf(TransferModel model) {
+    return model == TransferModel::PC1600 ? SDE_DEVICE_PC1600 : SDE_DEVICE_PC1500;
+}
+
+// The lines as they end up in RAM: a direct-poke loader, not a serial
+// transfer.
 BasicProgramSource tokenize(const std::vector<uint8_t>& bytes, TransferModel model) {
-    const SdeDevice dev = (model == TransferModel::PC1600) ? SDE_DEVICE_PC1600 : SDE_DEVICE_PC1500;
-    uint8_t* out = nullptr;
-    size_t out_len = 0;
-    // SDE_SEGMENT_MARKER_MEMORY: a `#SEGMENT` line (two independently
-    // line-numbered programs concatenated so one can GOSUB "LABEL" into the
-    // other) tokenizes to the bare 0xFF the ROM's serial receiver actually
-    // stores in the program area, not the 3-byte 0xFF 0x00 0x00 wire form
-    // SAVE "COM1:" transmits (that trailing 0x00 0x00 is a transmission-only
-    // pacing marker -- see Sharp-Data-Exchange's sender.rs/scanner.rs).
-    // This is a direct-poke loader, not a serial transfer, so it wants what
-    // actually ends up in RAM.
-    const int32_t rc = sde_tokenize(dev, /*with_header=*/0, SDE_SEGMENT_MARKER_MEMORY, /*name=*/nullptr,
-                                    bytes.data(), bytes.size(), &out, &out_len);
-    if (rc != SDE_OK) {
-        std::string msg = sde_last_error();
-        if (msg.empty()) msg = "tokenizer error " + std::to_string(rc);
-        BasicProgramSource s = fail("Tokenizing failed: " + msg);
+    sharpdx::Tokenized t = sharpdx::tokenize(deviceOf(model), bytes);
+    if (!t.ok) {
+        BasicProgramSource s = fail("Tokenizing failed: " + t.error);
         s.listing = true;
         return s;
     }
@@ -43,8 +34,7 @@ BasicProgramSource tokenize(const std::vector<uint8_t>& bytes, TransferModel mod
     s.ok = true;
     s.source = model;
     s.listing = true;
-    s.payload.assign(out, out + out_len);
-    sde_buf_free(out, out_len);
+    s.payload = std::move(t.bytes);
     return s;
 }
 
@@ -74,27 +64,7 @@ BasicProgramSource readBasicProgramFile(const std::string& path, TransferModel l
 }
 
 BasicListing detokenize(const std::vector<uint8_t>& records, TransferModel model) {
-    BasicListing l;
-    const SdeDevice dev = (model == TransferModel::PC1600) ? SDE_DEVICE_PC1600 : SDE_DEVICE_PC1500;
-    uint8_t* out = nullptr;
-    size_t out_len = 0;
-    const int32_t rc = sde_detokenize(dev, records.data(), records.size(), SDE_LINE_ENDING_LF, &out, &out_len);
-    if (rc != SDE_OK) {
-        l.error = sde_last_error();
-        if (l.error.empty()) l.error = "detokenizer error " + std::to_string(rc);
-        return l;
-    }
-    const std::string text(reinterpret_cast<const char*>(out), out_len);
-    sde_buf_free(out, out_len);
-    std::size_t from = 0;
-    while (from < text.size()) {
-        const std::size_t nl = text.find('\n', from);
-        const std::size_t to = nl == std::string::npos ? text.size() : nl;
-        l.lines.push_back(text.substr(from, to - from));
-        from = to + 1;
-    }
-    l.ok = true;
-    return l;
+    return sharpdx::detokenize(deviceOf(model), records);
 }
 
 }  // namespace basic

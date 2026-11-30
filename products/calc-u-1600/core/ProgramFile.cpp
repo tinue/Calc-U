@@ -2,8 +2,6 @@
 
 #include <cstring>
 
-#include "sharpdx/sharpdx.h"
-
 namespace programfile {
 
 namespace {
@@ -38,8 +36,7 @@ bool decodeTapeFile(const std::vector<uint8_t>& bytes, size_t index, TapeFile* f
     size_t outLen = 0;
     SdeWavFile info{};
     if (sde_wav_decode(bytes.data(), bytes.size(), index, &out, &outLen, &info) != SDE_OK) return false;
-    *file = {info.name, std::vector<uint8_t>(out, out + outLen)};
-    sde_buf_free(out, outLen);
+    *file = {info.name, sharpdx::take(out, outLen)};
     return true;
 }
 
@@ -58,14 +55,15 @@ std::vector<TapeFile> tapeFiles(const std::vector<uint8_t>& bytes, std::string* 
 
 ProgramFile classify(const std::vector<uint8_t>& bytes) {
     ProgramFile f;
-    SdeFileInfo fi{};
-    if (sde_file_info(bytes.data(), bytes.size(), &fi) != SDE_OK || fi.kind == nullptr) {
+    const std::optional<SdeFileInfo> info = sharpdx::fileInfo(bytes);
+    if (!info) {
         // Only a NULL buffer or a caught panic gets here; neither is a file we can load.
         f.kind = Kind::Other;
         f.token = "unreadable";
         f.damaged = true;
         return f;
     }
+    const SdeFileInfo& fi = *info;
     if (isTapeToken(fi.kind)) {
         // A cassette WAV: describe the first file on it as if it were that file.
         TapeFile first;
@@ -96,23 +94,14 @@ ProgramFile classify(const std::vector<uint8_t>& bytes) {
     return f;
 }
 
-std::string describe(const std::string& token) {
-    if (token == "reserve") return "a Reserve Area (CE-158 header)";
-    if (token == "reserve-text") return "a Reserve Area as text";
-    if (token == "variables") return "variables (CE-158 header)";
-    if (token == "variables-text") return "variables as text";
-    if (token == "text") return "plain text";
-    return token;
-}
-
 std::string refusal(const ProgramFile& f, Wanted wanted) {
     const bool code = wanted == Wanted::Code;
     const std::string header = headerName(f.kind);
     switch (f.kind) {
         case Kind::Empty:
-            return "The file is empty.";
+            return sharpdx::kEmptyFile;
         case Kind::Other:
-            return "This file holds " + describe(f.token) + (code ? ", not machine code." : ", not a BASIC program.");
+            return sharpdx::holdsRefusal(f.token, wanted, "");
         case Kind::Headerless:
             if (f.damaged) return "The file starts like a CE-158 or PC-1600 header, but has no complete header of a known type.";
             return code ? std::string() : "This is neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600 header.";

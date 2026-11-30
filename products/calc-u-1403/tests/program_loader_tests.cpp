@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "HarnessRun1403.hpp"
+#include "Program/ProgramFile.hpp"
 #include "Program/ProgramLoader.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Test1403.hpp"
@@ -229,6 +230,20 @@ TEST(loader_refusals) {
     CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
     // Nothing was written by the refusals.
     CHECK_EQ(peek16(r, 0xFF03), 0xE031u);
+}
+
+// A file of another machine is named by what it is, in the words the 1600
+// uses for it too (sharpdx::words).
+TEST(loader_names_a_file_of_another_machine) {
+    // A PC-1600 header: Z-80 code (RET) at &C100.
+    const std::vector<std::uint8_t> pc1600 = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00,
+                                              0xC1, 0x00, 0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};
+    using c1403::program::Wanted;
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Code).refusal,
+             std::string("This file holds a PC-1600 file, not PC-1403 machine code."));
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Basic).refusal,
+             std::string("This file holds a PC-1600 file, not a PC-1403 BASIC program."));
+    CHECK_EQ(c1403::program::read({}, Wanted::Basic).refusal, std::string("The file is empty."));
 }
 
 // A bare program image (.img): the lines, here with their markers.
