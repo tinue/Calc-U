@@ -13,7 +13,7 @@ test('the web menus', async ({ page }) => {
   const menus = await page.locator(`${c('menu-bar')} > div > button`).allTextContents();
   expect(menus).toEqual(['File', 'Edit', 'Machine', 'Help']);
   // No Examples ▸: the bundle has none.
-  expect(await items(page, 'file')).toEqual(['load-preset', 'settings']);
+  expect(await items(page, 'file')).toEqual(['load-preset', 'load-basic-program', 'load-machine-code', 'settings']);
   expect(await items(page, 'edit')).toEqual(['paste-text']);
   expect(await items(page, 'machine')).toEqual(['model', 'reset', 'cold-boot', 'resume']);
   expect(await items(page, 'help')).toEqual(['help', 'show-app-log', 'about']);
@@ -64,7 +64,8 @@ test('the bar and More', async ({ page }) => {
   await page.locator(c('bar-more')).click();
   const menu = page.locator(c('more-menu'));
   await expect(menu).toBeVisible();
-  for (const id of ['more-item-heading-file', 'more-item-load-preset', 'more-item-settings',
+  for (const id of ['more-item-heading-file', 'more-item-load-preset', 'more-item-load-basic-program',
+    'more-item-load-machine-code', 'more-item-settings',
     'more-item-heading-machine', 'more-item-cold-boot', 'more-item-heading-help', 'more-item-help'])
     await expect(menu.locator(c(id))).toHaveCount(1);
   await expect(menu.locator(c('more-item-help'))).toHaveAttribute('aria-disabled', 'true');

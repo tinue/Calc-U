@@ -5,6 +5,7 @@
 #include "TestHarness.hpp"
 
 #include "AppPaths.hpp"
+#include "Program/ProgramMemory.hpp"
 #include "Chrome1403.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateView.hpp"
@@ -18,22 +19,28 @@
 #include <QAction>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QApplication>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDropEvent>
 #include <QFile>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPushButton>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QToolButton>
 #include <QUrl>
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -354,6 +361,152 @@ TEST(drop_preset_onto_the_window) {
     QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     QCoreApplication::sendEvent(&f.w(), &drop);
     CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && indicatorOn(f, "CAL"); }, 20000));
+}
+
+// ── Loading programs ────────────────────────────────────────────────────
+
+namespace {
+
+const std::string kFixtures = std::string(CALCU1403_DIR) + "/tests/fixtures/pc1403/";
+
+// MEMORY ALL CLEAR answered, then BASIC twice: CAL -> RUN -> PRO.
+bool intoPro(Fixture& f) {
+    if (!f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000)) return false;
+    pressKey(f, "enter");
+    if (!f.waitFor([&] { return f.displayShows("0."); }, 10000)) return false;
+    f.run(1000);   // the ROM takes the next key once it has finished with ENTER's
+    pressKey(f, "basic");
+    if (!f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000)) return false;
+    pressKey(f, "basic");
+    return f.waitFor([&] { return indicatorOn(f, "PRO"); }, 5000);
+}
+
+// The byte at `address` as the CPU sees it, through the loaders' capability.
+int peekByte(Fixture& f, std::uint16_t address) {
+    calcu::machine::Machine* m = f.w().controller()->session().machineSession().machine();
+    const auto* memory = m ? calcu::machine::first<c1403::ProgramMemory>(*m) : nullptr;
+    return memory ? memory->peek(address) : -1;
+}
+
+// Hands the next modal dialog to `act` once it shows (null when none came
+// within 5 s); from the event loop, so that the dialog's exec() returns
+// after `act`.
+void onNextModal(std::function<void(QWidget*)> act) {
+    QTimer::singleShot(50, [act = std::move(act)] {
+        for (int i = 0; i < 500; ++i) {
+            if (QWidget* m = QApplication::activeModalWidget()) {
+                act(m);
+                return;
+            }
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        act(nullptr);
+    });
+}
+
+} // namespace
+
+// A .bas dropped onto the window loads at once; LIST in PRO mode shows its
+// first line, on both models.
+TEST(drop_basic_program_then_list) {
+    SKIP_UNLESS_WINDOW();
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
+        Fixture f(model);
+        CHECK(intoPro(f));
+        QMimeData mime;
+        mime.setUrls({QUrl::fromLocalFile(QString::fromStdString(kFixtures + "program.bas"))});
+        QDragEnterEvent enter(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&f.w(), &enter);
+        CHECK(enter.isAccepted());
+        QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&f.w(), &drop);
+        f.run(500);
+        const auto r = f.command("type", calcu::sessions::Value::object({{"text", "LIST"}}));
+        CHECK(r.done);
+        CHECK(f.waitFor([&] { return f.displayShows("10:\"A\":CLEAR"); }, 5000));
+        if (!f.displayShows("10:\"A\":CLEAR"))
+            for (const auto& row : f.display().rows) std::fprintf(stderr, "  %s: %s\n", model, row.c_str());
+    }
+}
+
+// File ▸ Load BASIC Program… starts in Settings' BASIC folder, the one it
+// last loaded from; Load Machine Code… in its own.
+TEST(load_basic_program_starts_in_its_folder) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    CHECK(intoPro(f));
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
+    CHECK(f.fileAsks.size() == 2);
+    if (f.fileAsks.size() != 2) return;
+    CHECK(f.fileAsks[0] == "Load BASIC Program" &&
+          f.fileFilters[0].startsWith(QStringLiteral("BASIC Programs (*.bas *.tap *.img)")));
+    CHECK(f.fileAsks[1] == "Load Machine Code" && f.fileFilters[1].startsWith(QStringLiteral("Machine Code (*.bin *.tap)")));
+    f.fileAnswer = QString::fromStdString(kFixtures + "program.bas");
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.run(300);
+    CHECK(QApplication::activeModalWidget() == nullptr);
+    CHECK_EQ(peekByte(f, 0x8031), 0x00);   // line 10 after the start marker
+    CHECK_EQ(peekByte(f, 0x8032), 10);
+    f.fileAnswer.clear();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    CHECK(f.fileStarts.back().endsWith(QStringLiteral("tests/fixtures/pc1403")));
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
+    CHECK(!f.fileStarts.back().endsWith(QStringLiteral("tests/fixtures/pc1403")));
+}
+
+// Load Machine Code… of headerless code asks its address: &8030 is RAM on
+// the PC-1403H and the code loads there; on the PC-1403 it is not, and the
+// dialog says so and does not load.
+TEST(load_machine_code_asks_the_address) {
+    SKIP_UNLESS_WINDOW();
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
+        const bool fits = std::string(model) == "PC-1403H";
+        Fixture f(model);
+        CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+        f.fileAnswer = QString::fromStdString(kFixtures + "store5a.bin");
+        QString hint;
+        bool asked = false, loadEnabled = false, told = false;
+        onNextModal([&](QWidget* m) {
+            auto* d = qobject_cast<QDialog*>(m);
+            auto* field = m ? m->findChild<QLineEdit*>() : nullptr;
+            if (!d || !field) return;
+            asked = true;
+            field->setText(QStringLiteral("&8030"));
+            for (auto* label : m->findChildren<QLabel*>())
+                if (label->text().contains(QStringLiteral("&8030"))) hint = label->text();
+            auto* box = m->findChild<QDialogButtonBox*>();
+            loadEnabled = box && box->button(QDialogButtonBox::Ok)->isEnabled();
+            if (!loadEnabled) {
+                d->reject();
+                return;
+            }
+            // Loaded: what went where, nothing more to type.
+            onNextModal([&](QWidget* loaded) {
+                if (auto* b = qobject_cast<QMessageBox*>(loaded)) {
+                    told = b->text().contains(QStringLiteral("Loaded 7 bytes at &amp;8030")) &&
+                           !b->text().contains(QStringLiteral("Start it"));
+                    b->accept();
+                }
+            });
+            d->accept();
+        });
+        const int before = peekByte(f, 0x8030);
+        f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
+        f.run(300);
+        CHECK(QApplication::activeModalWidget() == nullptr);
+        CHECK(asked);
+        CHECK_EQ(loadEnabled, fits);
+        if (fits) {
+            CHECK(told);
+            CHECK(hint == QStringLiteral("Goes to &8030-&8036."));
+            CHECK_EQ(peekByte(f, 0x8030), 0x10);   // LIDP &E100
+            CHECK_EQ(peekByte(f, 0x8036), 0x37);   // RTN
+        } else {
+            CHECK(hint == QStringLiteral("The code (&8030-&8036) does not fit into the RAM (&E000-&FFFF)."));
+            CHECK_EQ(peekByte(f, 0x8030), before);   // nothing written
+        }
+    }
 }
 
 // ── The display's duty ──────────────────────────────────────────────────

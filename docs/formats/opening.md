@@ -159,6 +159,15 @@ Calc-U-1600 (over `programfile::classify` in
 | a cassette WAV without a readable file | `basic-program` (its loader says why) |
 | empty, or anything else | neither: checks 7 and 8 follow |
 
+Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
+`core/Program/ProgramFile.hpp`):
+
+| The file is | Kind name |
+|---|---|
+| named `….bin`, or a `CSAVE M` tape image (ID 76) named `….bas`, `….tap` or `….img` | `machine-code-program` |
+| named `….bas`, `….tap` or `….img` otherwise (any case; its loader says why one is no program) | `basic-program` |
+| named anything else | neither: checks 7 and 8 follow |
+
 ### 3.3 Refusal sentences of the file kinds
 
 | Product | Case | Sentence |
@@ -324,8 +333,9 @@ file's bytes; nothing is kept between calls.
 - `load-basic` and `load-code` write at once. `load-code` answers
   `summary`, `range`, `area`, `bank`, `newCommand`, `newNote`,
   `callCommand`, `callNote` (how to keep BASIC off the code and how to
-  start it; empty where the product has nothing to say), `warnings` and
-  `started`. With `run`, and a file that names where to start, it is an
+  start it; empty where the product has nothing to say, and the
+  frontends then leave that part of their dialog out and type nothing),
+  `warnings` and `started`. With `run`, and a file that names where to start, it is an
   operation: it types the starting command, then waits until the machine
   is idle (its prompt ready for 20 frames in a row), at most one hour of
   emulated time (then done all the same, with a `log` line); `started`

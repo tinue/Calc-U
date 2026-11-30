@@ -49,6 +49,10 @@ struct ProgramFile {
 // `bytes` as a loader that wants `wanted` takes them.
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted);
 
+// What a file of libsharpdx's kind token holds, in words ("plain text",
+// "a cassette recording"); the token itself when it has none.
+std::string holds(const std::string& token);
+
 // The lines of a program area, with or without its FF markers, as a
 // listing (LF-separated lines, the de-tokenizer's), or nullopt and *error.
 struct Listing {

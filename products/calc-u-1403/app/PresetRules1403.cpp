@@ -2,7 +2,6 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Product1403.hpp"
-#include "ProgramLoading1403.hpp"
 #include "presets/Expect.hpp"
 
 namespace c1403 {
@@ -42,8 +41,6 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
 }
 
 std::string_view PresetRules1403::productName() const { return kProductName; }
-
-void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { addProgramSection(v); }
 
 Applies ModelRules1403::applies(std::string_view k) const {
     // As on the other Sharp models: the debugger's steps are undefined, the

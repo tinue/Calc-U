@@ -31,8 +31,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::traceLocation());
     d.keys.push_back(cs::family::appLogLevel());
-    // The GUI's: Load Preset…'s folder, the window's place.
+    // The GUI's: Load Preset…'s folder, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));
+    for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     return d;
@@ -136,6 +137,10 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.debugger = debuggerSetup();
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions();
+    s.programLoader = &data.loader;
+    s.openLimits = {{calcu::opening::Way::Drop, kMaxOpenBytes},
+                    {calcu::opening::Way::OpenWith, kMaxOpenBytes},
+                    {calcu::opening::Way::Start, kMaxOpenBytes}};
     return s;
 }
 

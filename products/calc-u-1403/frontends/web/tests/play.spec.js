@@ -71,3 +71,49 @@ test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
   // The faceplate draws the lit LCD: its canvas over the art's glass.
   await expect(page.locator('[data-calcu=lcd]')).toHaveCount(1);
 });
+
+// File ▸ Load BASIC Program… through More: the chooser offers the BASIC
+// files; the program loads at once and runs.
+test('Load BASIC Program… through More loads', async ({ page }) => {
+  await h.gotoReady(page);
+  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await h.click(page, 'enter');
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.click(page, 'basic');   // RUN
+  await expect.poll(() => h.indicators(page)).toContain('RUN');
+  await page.locator(h.c('bar-more')).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-basic-program')).click();
+  const fc = await chooser;
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.tap,.img');
+  await fc.setFiles({ name: 'six.bas', mimeType: 'text/plain', buffer: Buffer.from('10 PRINT 6*7\n') });
+  await expect(page.locator(h.c('notice'))).toHaveCount(0);
+  await page.locator('.calcu-client').focus();
+  await page.keyboard.type('RUN', { delay: 80 });
+  await page.keyboard.press('Enter');
+  await h.waitForScreen(page, /42/);
+});
+
+// A preset chosen together with the .bas it names loads both.
+test('a preset with an uploaded .bas loads', async ({ page }) => {
+  const bas = { name: 'six.bas', mimeType: 'text/plain', buffer: Buffer.from('10 PRINT 6*7\n') };
+  const preset = { name: 'six.pc1403h', mimeType: 'text/plain',
+    buffer: Buffer.from('format-version: 2\nmodel: PC-1403H\nkeys:\n  - key: enter\nprogram: { file: six.bas }\n') };
+  await h.gotoReady(page);
+  await h.notBusy(page);
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator(h.c('menu-file')).click();
+  await page.locator(h.c('item-load-preset')).click();
+  const fc = await chooser;
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1403h,.pc1403,.bas,.tap,.img,.bin');
+  await fc.setFiles([bas, preset]);
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.notBusy(page);
+  await expect(page.locator(h.c('notice'))).toHaveCount(0);
+  await h.click(page, 'basic');   // RUN
+  await expect.poll(() => h.indicators(page)).toContain('RUN');
+  await page.locator('.calcu-client').focus();
+  await page.keyboard.type('RUN', { delay: 80 });
+  await page.keyboard.press('Enter');
+  await h.waitForScreen(page, /42/);
+});

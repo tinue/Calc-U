@@ -1,10 +1,12 @@
 #pragma once
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
 #include "harness/DisplayText.hpp"
 #include "parts/LibraryParts.hpp"
@@ -35,6 +37,9 @@ inline constexpr long kDefaultWindowWidth = 900;
 inline constexpr long kDefaultWindowHeight = 700;
 // [folders] presets: the folder Load Preset… starts in.
 inline constexpr const char* kPresetsFolder = "presets";
+// 1 MiB for a drop, Open With and the start argument; none for the dialog
+// and the harness.
+inline constexpr std::uint64_t kMaxOpenBytes = 1u << 20;
 
 // The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
 // are all good runs.
@@ -102,13 +107,15 @@ private:
 struct ProductData1403 {
     Machines1403 machines;
     Typing1403 typing;
+    Loader1403 loader;
     calcu::harness::GlyphFont font;
     PresetRules1403 rules{font};
 };
 
 // The library's parts on the product's data, the host's settings and places
-// and its ROM lookup: what every host has (the harness adds its hosting, a
-// GUI its own, the models it draws, the bundle and the file kinds).
+// and its ROM lookup: what every host has, the program loader with it (the
+// harness adds its hosting, a GUI its own, the models it draws and the
+// bundle).
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
                                              const calcu::settings::Paths&, calcu::roms::LookupResult roms);
 

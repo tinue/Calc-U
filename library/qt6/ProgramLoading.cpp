@@ -120,13 +120,17 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, std:
 
 void ProgramLoading::showCodeLoaded(const opening::CodeLoadedReply& loaded) {
     QString html = QStringLiteral("<p>%1.</p>").arg(QString::fromStdString(loaded.summary).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br>").arg(tr("Keep BASIC from overwriting it:").toHtmlEscaped());
-    if (!loaded.newCommand.empty())
-        html += QStringLiteral("<b><tt>%1</tt></b><br>").arg(QString::fromStdString(loaded.newCommand).toHtmlEscaped());
-    html += QStringLiteral("<small>%1</small></p>").arg(QString::fromStdString(loaded.newNote).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br><b><tt>%2</tt></b><br><small>%3</small></p>")
-                .arg(tr("Start it:").toHtmlEscaped(), QString::fromStdString(loaded.callCommand).toHtmlEscaped(),
-                     QString::fromStdString(loaded.callNote).toHtmlEscaped());
+    // The advice the loader gives, each part only where it has one.
+    if (!loaded.newCommand.empty() || !loaded.newNote.empty()) {
+        html += QStringLiteral("<p>%1<br>").arg(tr("Keep BASIC from overwriting it:").toHtmlEscaped());
+        if (!loaded.newCommand.empty())
+            html += QStringLiteral("<b><tt>%1</tt></b><br>").arg(QString::fromStdString(loaded.newCommand).toHtmlEscaped());
+        html += QStringLiteral("<small>%1</small></p>").arg(QString::fromStdString(loaded.newNote).toHtmlEscaped());
+    }
+    if (!loaded.callCommand.empty() || !loaded.callNote.empty())
+        html += QStringLiteral("<p>%1<br><b><tt>%2</tt></b><br><small>%3</small></p>")
+                    .arg(tr("Start it:").toHtmlEscaped(), QString::fromStdString(loaded.callCommand).toHtmlEscaped(),
+                         QString::fromStdString(loaded.callNote).toHtmlEscaped());
 
     QMessageBox box(QMessageBox::Information, tr("Machine Code Loaded"), html, QMessageBox::Ok, &shell_.window());
     box.setTextFormat(Qt::RichText);
@@ -134,7 +138,7 @@ void ProgramLoading::showCodeLoaded(const opening::CodeLoadedReply& loaded) {
     box.exec();
 
     // The proposed starting command typed, ready to run: the user presses ENTER.
-    shell_.host().send(typing::kPaste, sessions::Value::object({{"text", loaded.callCommand}}));
+    if (!loaded.callCommand.empty()) shell_.host().send(typing::kPaste, sessions::Value::object({{"text", loaded.callCommand}}));
 }
 
 void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const QString& kind) {

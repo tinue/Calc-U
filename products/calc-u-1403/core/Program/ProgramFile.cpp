@@ -49,7 +49,9 @@ bool detokenizes(const std::vector<std::uint8_t>& lines) {
     return true;
 }
 
-std::string describe(const std::string& token) {
+}  // namespace
+
+std::string holds(const std::string& token) {
     if (token == "text") return "plain text";
     if (token.starts_with("wav")) return "a cassette recording";
     if (token == "basic-pc1500" || token == "ml-lh5801") return "a PC-1500 file (CE-158 header)";
@@ -58,8 +60,6 @@ std::string describe(const std::string& token) {
     if (token.starts_with("variables")) return "PC-1500 variables";
     return token;
 }
-
-}  // namespace
 
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
     ProgramFile f;
@@ -139,7 +139,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
         return f;
     }
     f.kind = Kind::Other;
-    f.refusal = "This file holds " + describe(f.token) + (code ? ", not PC-1403 machine code." : ", not a PC-1403 BASIC program.");
+    f.refusal = "This file holds " + holds(f.token) + (code ? ", not PC-1403 machine code." : ", not a PC-1403 BASIC program.");
     return f;
 }
 

@@ -5,7 +5,8 @@
 #include "HarnessProduct.hpp"
 #include "PresetRules1403.hpp"
 #include "Product1403.hpp"
-#include "ProgramLoading1403.hpp"
+#include "Loader1403.hpp"
+#include "Program/ProgramFile.hpp"
 #include "files/Files.hpp"
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
@@ -92,8 +93,6 @@ public:
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms);
         s.hosting = sessions::Hosting::VirtualTime;
-        // `open` loads a program file at once.
-        s.fileKinds = {&basicKind_, &codeKind_};
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
     }
@@ -112,8 +111,6 @@ public:
 
 private:
     ProductData1403 data_;   // its preset rules read the font as prepare() sets it
-    ProgramFileKind1403 basicKind_{program::Wanted::Basic};
-    ProgramFileKind1403 codeKind_{program::Wanted::Code};
     std::unique_ptr<parts::LibraryParts> parts_;
 };
 
