@@ -3,21 +3,16 @@
 How a product's next version is developed and released from this
 repository (ReleaseIt with `branching: trunk`; its README, "Several
 products in one repository"). The example is
-Calc-U-59 3.1.0 after 3.0.0; Calc-U-1600 works the same with
-`-C products/calc-u-1600` and its tags `calc-u-1600-v…`.
+Calc-U-59 3.1.0 after 3.0.0; Calc-U-1600 and Calc-U-1403 work the same
+with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
+`calc-u-1600-v…` / `calc-u-1403-v…`.
 
 - `main` is the only long-lived branch. There are no `dev-x.y.z` branches
   and no squash: a release only tags a commit on `main`.
-- The one exception is Calc-U-1403 until its first release: its work
-  collects on the integration branch `calcu1403`. Each step is a short
-  branch from `calcu1403`, merged back with `--no-ff`, built and tested
-  green on the merged tree (every product, since library changes land
-  there too). `main` is merged into `calcu1403` whenever `main` moves;
-  `calcu1403` is merged into `main` only by the user's decision.
 - Only finished work is merged into `main`: a pre-release is always cut
   from it, and there is no dev branch to hold half-done work.
-- Both products build from the same `main`. A library change made for one
-  product ships in the other with its next release, so every product's
+- Every product builds from the same `main`. A library change made for one
+  product ships in the others with their next release, so every product's
   tests stay green on `main`.
 
 ### A new version
