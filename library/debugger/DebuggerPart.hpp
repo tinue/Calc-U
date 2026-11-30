@@ -4,6 +4,7 @@
 #include "debugger/RunState.hpp"
 #include "debugger/Symbols.hpp"
 #include "debugger/TraceSession.hpp"
+#include "debugger/WatchLog.hpp"
 #include "machine/Ids.hpp"
 #include "sessions/SessionPart.hpp"
 #include <functional>
@@ -30,6 +31,7 @@ namespace calcu::debugger {
 struct DebuggerSetup {
     LevelRules* rules = nullptr;   // nullptr: CpuOnlyRules
     TraceSetup trace;
+    std::string product;   // the product's name, for the coverage file's header
     std::vector<const SymbolReader*> symbolReaders;
     // Whether a model has the steps pause:, resume:,
     // step:, pause-on-start: and debug-panel: (the Sharp models: undefined);
@@ -54,6 +56,7 @@ public:
     RunControl& runControl() { return control_; }
     const RunControl& runControl() const { return control_; }
     TraceSession& traceSession() { return trace_; }
+    WatchLog& watchLog() { return watchLog_; }
     // The setup as given, but for `trace`, which the trace session holds.
     const DebuggerSetup& setup() const { return setup_; }
     // The symbols loaded for a target.
@@ -68,6 +71,7 @@ private:
     DebuggerSetup setup_;
     CpuOnlyRules ownRules_;
     TraceSession trace_;
+    WatchLog watchLog_{trace_};
     RunControl control_;
     sessions::SessionContext* ctx_ = nullptr;
     std::map<machine::DebugTargetId, SymbolTable> symbols_;

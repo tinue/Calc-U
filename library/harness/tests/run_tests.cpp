@@ -209,6 +209,53 @@ TEST(missing_rom_ends_at_start_naming_files) {
     CHECK(error.find("test-dot-v2.rom") != std::string::npos);
 }
 
+TEST(partial_rom_set_per_model_starts_what_runs_and_warns) {
+    TestProduct p;
+    p.policy = calcu::roms::RomPolicy::PerModel;
+    p.romFolder().remove("test-seg.rom");
+    std::string appLog;
+    RunOptions o;
+    o.appLogOut = [&](const std::string& l) { appLog += l; };
+    std::string error;
+    auto s = Server::start(p, o, &error);
+    CHECK(s != nullptr);
+    if (!s) return;
+    CHECK(s->host().session().context().machine() &&
+          s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg cannot run
+    CHECK(appLog.find("app-log warn: ROM files missing or bad: test-seg.rom") != std::string::npos);
+    CHECK(s->line("model test-seg").text == "refused: The test-seg cannot run: test-seg.rom is missing.\n");
+    // The model list holds only what runs.
+    CHECK(s->line("state control-state").text.find("{\"models\":[{\"id\":\"test-dot\",\"available\":true}],") !=
+          std::string::npos);
+    s->finish();
+}
+
+TEST(host_that_does_not_draw_a_model_leaves_it_out) {
+    TestProduct p;
+    p.hostDraws = [](const calcu::machine::ModelId& m) { return m != mt::kSeg; };
+    std::string error;
+    auto s = Server::start(p, {}, &error);
+    CHECK(s != nullptr);
+    if (!s) return;
+    CHECK(s->host().session().context().machine() &&
+          s->host().session().context().machine()->model() == mt::kDot);   // the fallback test-seg has no faceplate
+    CHECK(s->line("state control-state").text.find("{\"models\":[{\"id\":\"test-dot\",\"available\":true}],") !=
+          std::string::npos);
+    CHECK(s->line("model test-seg").text == "refused: The test-seg has no faceplate here.\n");
+    s->finish();
+}
+
+TEST(nothing_runs_per_model_ends_at_start_naming_files) {
+    TestProduct p;
+    p.policy = calcu::roms::RomPolicy::PerModel;
+    for (const char* f : {"test-seg.rom", "test-dot-v1.rom", "test-dot-v2.rom"}) p.romFolder().remove(f);
+    std::string error;
+    auto s = Server::start(p, {}, &error);
+    CHECK(s == nullptr);
+    CHECK(error.find("Calc-U-Test cannot start: no model has all its ROM files.\n") == 0);
+    CHECK(error.find("The test-dot (variant V1) needs:\n  test-dot-v1.rom  missing\n") != std::string::npos);
+}
+
 // ── The clock ───────────────────────────────────────────────────────────
 
 TEST(fixed_instant_by_default_at_build_only) {

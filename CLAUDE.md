@@ -1,9 +1,11 @@
 # Calc-U
 
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
-Calc-U-1600 (PC-1500/1500A/1600), later possibly Calc-U-1403
-(PC-1401/1402/1403H/1421, SC61860), which so far holds only its faceplates
-(`products/calc-u-1403/faceplate/`). Each product is released separately, with its own version and tags; all of them
+Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
+(PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
+for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
+PC-1403, each with its faceplate), its Qt and Web frontends (both load programs), its harness entry
+(`CALCU_PRODUCT_1403`, off by default) and its release workflow (`calc-u-1403.yml`, no help yet). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
@@ -17,6 +19,8 @@ library/<area>/         the shared library, calcu_library
 products/<product>/     everything of one product: release.yaml, CHANGELOG.md,
                         core/ app/ frontends/ tests/ examples/ roms/ help/ docs/
                         faceplate/ (generators of the faceplate art and key tables)
+vendor/sharpdx/         libsharpdx (Sharp-Data-Exchange), the program loaders'
+                        file formats and tokenizer (tools/sharpdx/)
 docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md
 tools/  ci/  .github/workflows/
 ```
@@ -115,29 +119,34 @@ pointer, About's page and display rows).
   place gets a submenu in File (so in More): its entries, then Name & Save….
 - A place picker's empty entry names its place ("No printer").
 - Every calculator has its natural orientation, its faceplate's
-  (Calc-U-59 portrait, Calc-U-1600 landscape). A window in it always shows
+  (Calc-U-59 portrait, Calc-U-1600 and Calc-U-1403 landscape). A window in it always shows
   the whole faceplate; no other rule takes it away. The panels get only the
   room left over. The other orientation has its own rule per product:
-  Calc-U-1600 upright keeps the faceplate where it is wide enough to use
-  (the chrome's `faceplateUsableWidth`, a tablet), else the panels alone
-  (a phone); Calc-U-59 turned keeps the faceplate with the panels beside it.
+  Calc-U-1600 and Calc-U-1403 upright keep the faceplate where it is wide
+  enough to use (the chrome's `faceplateUsableWidth`, a tablet), else the
+  panels alone (a phone); with no panel to show (Calc-U-1403) the faceplate
+  stays, as large as the window allows, never an empty window; Calc-U-59
+  turned keeps the faceplate with the panels beside it.
 - One view rule for every GUI, `shell::view` (`library/shell/View`, in
   JS `calcuShellView`): the faceplate as large as the window allows; the
   room left beside or below it picks the view (panels next to it or
   underneath) when it takes the panels' minimum (the chrome's
   `panelsMinWidth`/`panelsMinHeight`), else the product's fallback
-  (Calc-U-59: its pages; Calc-U-1600: the calculator alone, or the panels
+  (Calc-U-59: its pages; Calc-U-1600 and Calc-U-1403: the calculator alone, or the panels
   alone by the rule of the other orientation, without the bar: the bar
-  goes with the faceplate). Desktop follows its window's
+  goes with the faceplate; never the panels alone when there is no panel
+  to show, `ViewInputs::panelsToShow`). Desktop follows its window's
   size, mobile its rotation; where an app can lock its orientation it is
-  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 is not.
+  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 and
+  Calc-U-1403 are not.
 - Look and layout values live in the product's chrome (`app/TIChrome`,
-  `app/SharpChrome`, the library's `shell/Chrome`), read by every GUI: Qt
+  `app/SharpChrome`, `app/Chrome1403`, the library's `shell/Chrome`), read by every GUI: Qt
   builds its stylesheets of it, Swift reads it through the bridge, the Web
   gets it with the shell-product answer as CSS custom properties. Panels
   side by side share the header height, the button-bar height and the
   pill. The component sets draw the shell with the common colours and
-  `shell::shellColourNames()` (menus, dialogs, banner, paper), which every
+  `shell::shellColourNames()` (menus, dialogs, banner, the control bar's
+  pickers and actions, paper), which every
   product's chrome gives. A colour literal in a frontend or a component
   set fails the CTest `…ChromeColours` (the product's, the library's).
 

@@ -23,10 +23,14 @@ struct RegisterInfo {
 };
 
 // Cells [first, first + count) of a space are reached by bank (and,
-// with vbanks, by vertical bank) whichever is switched in.
+// with vbanks, by vertical bank) whichever is switched in. Its banks are
+// firstBank … firstBank + banks - 1: the product's own numbers, the ones
+// its qualifier and trace use.
 struct BankWindow {
     std::uint64_t first = 0, count = 0;
     std::uint32_t banks = 0, vbanks = 0;   // vbanks 0: none
+    std::uint32_t firstBank = 0;
+    bool operator==(const BankWindow&) const = default;
 };
 
 struct SpaceInfo {
@@ -44,6 +48,7 @@ struct QualifierField {
 
 struct TargetOffers {
     bool watches = false, stepOverOut = false, decode = false;
+    bool accessMarks = false;                  // reports its accesses to Checks::accesses
     std::size_t history = 0;                   // entries kept; 0: no history
     std::vector<QualifierField> qualifier;     // empty: none
 };
@@ -57,7 +62,7 @@ struct TargetInfo {
 };
 
 struct BankSelect {
-    std::optional<std::uint32_t> bank, vbank;  // none: as the processor sees it now
+    std::optional<std::uint32_t> bank, vbank;  // none: as the processor sees it now; bank in the window's numbers
 };
 
 struct CellRead {
@@ -115,6 +120,13 @@ public:
     virtual std::uint64_t retired() const = 0;              // instructions carried out
     virtual void setBreakpoints(std::vector<std::uint64_t> addresses) = 0;   // checked only while Checks say so
     virtual bool setWatches(std::vector<WatchRange>) { return false; }       // false: no watches
+    // The bank switched in at that address now; none outside a bank window
+    // or where the target does not say.
+    virtual std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const {
+        (void)space;
+        (void)address;
+        return std::nullopt;
+    }
 
 protected:
     ~DebugTarget() = default;
@@ -126,6 +138,9 @@ struct InstructionEvent {
     std::size_t target = 0;
     std::uint64_t address = 0, nextAddress = 0;
     std::uint32_t marks = 0;   // a product's facts about the instruction, passed on unread
+    // The bank switched in at `address` when the instruction ran (in the
+    // code space); none outside a bank window or where the target does not say.
+    std::optional<std::uint32_t> bank;
 };
 
 class InstructionObserver {   // the run control
@@ -136,15 +151,84 @@ protected:
     ~InstructionObserver() = default;
 };
 
+// Every read and write of a cell an instruction makes, for the coverage's
+// marks: the same accesses a watch sees (fetching an instruction is none),
+// the bank that of the cell accessed, as bankAt() gives it at the access.
+class AccessObserver {   // the run control
+public:
+    virtual void accessed(std::size_t target, std::size_t space, std::uint64_t address,
+                          std::optional<std::uint32_t> bank, bool write) = 0;
+
+protected:
+    ~AccessObserver() = default;
+};
+
+// The instructions a machine carries out, fed by the machine itself from
+// its step while one is set (Debugging::setExecutionSink): no check and no
+// observer needed, and it stays set across advances, so an instruction run
+// outside an advance counts too. `address` is where the instruction
+// started, `bank` as InstructionEvent::bank. A machine feeds it through
+// an ExecutionFeed.
+class ExecutionSink {   // the run control's execution counter
+public:
+    virtual void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) = 0;
+    // The exec counts of a target's code space outside any bank as one
+    // array: the count of `address` in [first, first + size) is
+    // exec[address - first]; size 0: none. Valid until the sink is set again.
+    struct Direct {
+        std::uint64_t* exec = nullptr;
+        std::uint64_t first = 0, size = 0;
+    };
+    virtual Direct direct(std::size_t target) {
+        (void)target;
+        return {};
+    }
+
+protected:
+    ~ExecutionSink() = default;
+};
+
+// A machine's hold on the sink of one target: an instruction outside any
+// bank counted straight into the sink's array, any other given to ran().
+class ExecutionFeed {
+public:
+    void set(ExecutionSink* s, std::size_t target = 0) {
+        sink_ = s;
+        target_ = target;
+        direct_ = s ? s->direct(target) : ExecutionSink::Direct{};
+    }
+    explicit operator bool() const { return sink_ != nullptr; }
+    void ran(std::uint64_t address, std::optional<std::uint32_t> bank = std::nullopt) {
+        if (!bank && address - direct_.first < direct_.size) ++direct_.exec[address - direct_.first];
+        else sink_->ran(target_, address, bank);
+    }
+
+private:
+    ExecutionSink* sink_ = nullptr;
+    std::size_t target_ = 0;
+    ExecutionSink::Direct direct_;
+};
+
 struct Checks {
     bool breakpoints = false, watches = false;
     InstructionObserver* observer = nullptr;
+    // Set only while the coverage wants marks; a target that offers
+    // accessMarks calls it once per access, beside any watch, the others
+    // leave it alone.
+    AccessObserver* accesses = nullptr;
 };
 
 struct WatchHit {
     std::size_t space = 0;
     std::uint64_t address = 0;
     bool write = false;
+    std::optional<std::uint64_t> value;   // the value read or written; none where the target does not say
+    std::uint64_t pc = 0;                 // the address of the instruction that made the access
+    // The bank of that instruction, as InstructionEvent::bank.
+    std::optional<std::uint32_t> bank;
+    // The machine's ticks when that instruction started, as its trace
+    // stamps it; none where the target does not say.
+    std::optional<std::uint64_t> cycle;
 };
 
 struct DebugStop {
@@ -171,6 +255,10 @@ public:
     // Its breakpoint where it stands is passed once; a pass another target
     // had is dropped.
     virtual void passOnce(std::size_t target) = 0;
+    // The sink each instruction of every target goes to, from now until
+    // the next call (nullptr: none). False: the machine feeds none, and the
+    // run control counts through the observer instead.
+    virtual bool setExecutionSink(ExecutionSink*) { return false; }
 
 protected:
     ~Debugging() = default;

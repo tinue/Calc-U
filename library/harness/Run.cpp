@@ -3,6 +3,7 @@
 #include "machine/Names.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "media/PresetMedia.hpp"
+#include "opening/ProgramPart.hpp"
 #include "harness/StatePart.hpp"
 #include "paper/PaperPart.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -177,11 +178,11 @@ std::unique_ptr<Server> Server::start(HarnessProduct& product, const RunOptions&
     s->setup_ = RunSetup::make(options, product.settingsDecl(), error);
     if (!s->setup_) return nullptr;
     if (!s->setup_->settings().problem().empty()) s->appLog_->warn("Settings: " + s->setup_->settings().problem());
-    // The product's app layer on the run's settings and folders;
-    // the ROM full set, or no start.
+    // The product's app layer on the run's settings and folders; without
+    // a model that can run, no start (StartupPart warns of a partial set).
     const roms::LookupResult roms = product.prepare(*s->setup_);
     if (!roms.ok()) {
-        *error = roms::describe(roms.missing);
+        *error = roms::describe(roms.missing, {std::string(product.name()), {}});
         return nullptr;
     }
     s->state_ = std::make_unique<MachineStatePart>(std::string(product.name()), std::string(product.version()));
@@ -221,6 +222,7 @@ void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessPro
     addDebugCommands(r);
     addMediaCommands(r, parts.media());
     addOpenCommand(r);
+    if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loader());
     product.addCommands(r);
 }
 

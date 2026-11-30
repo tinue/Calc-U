@@ -17,14 +17,14 @@ class LoaderMemory;
 // ── The loaders of Calc-U-1600 ────────────────────────────────────────────
 //
 // The entry points of every caller -- the menu and the harness (through
-// app/SharpLoaderPart), a preset's `program:` (app/SharpPresetRules),
+// app/SharpProgramLoader, as a preset's `program:`),
 // the debugger's Build & Load (core/Debug/ProgramLoader): what a file is,
 // loading BASIC, the one plan for machine code and its write. They reach
 // memory only through the loader memory access (sharp::LoaderMemory, the
 // kind `c1600.loader-memory`) and name no machine class; the model follows
 // from the kind (Mode::None: a PC-1500 or PC-1500A). Each comes on the kind
-// and on a calcu::machine::Machine, whose kind it uses. Typing a program in
-// is core/BasicTyping.hpp. Single-threaded; nothing thrown.
+// and on a calcu::machine::Machine, whose kind it uses. Single-threaded;
+// nothing thrown.
 
 namespace sharp::loaders {
 
@@ -51,6 +51,8 @@ struct FileKind {
     std::vector<programfile::Kind> tapeKinds;   // the kind of each of them (each loaded by its own loader)
 };
 FileKind fileKind(const std::vector<std::uint8_t>& bytes);
+// The same, of a file already classified (`pf` = programfile::classify(bytes)).
+FileKind fileKind(const std::vector<std::uint8_t>& bytes, const programfile::ProgramFile& pf);
 
 // The image of file `n` (from 1) of a cassette WAV; n = 0, or a
 // file that is no WAV: the first file, or the bytes themselves. nullopt,

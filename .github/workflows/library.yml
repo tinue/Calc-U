@@ -2,8 +2,8 @@
 # calcu_library_tests from the repository's root CMake project, which
 # shows that the library builds and passes its tests without a product.
 #
-# Both product workflows (calc-u-59.yml, calc-u-1600.yml) call it
-# as their `library` job, so a release run of either product still runs the
+# Every product workflow (calc-u-59.yml, calc-u-1600.yml, calc-u-1403.yml)
+# calls it as its `library` job, so a release run of any product still runs the
 # library's tests. It can also be dispatched on its own to check a change to
 # the library alone.
 

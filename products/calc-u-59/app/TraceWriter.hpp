@@ -1,13 +1,14 @@
 #pragma once
 #include "../core/TraceTypes.hpp"
 #include "MachineModelInfo.hpp"
+#include "debugger/TraceFormat.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
 
 // The records of Calc-U-59's binary trace file, format version 2
-// (docs/formats/trace.md at the repository root; tools/read_trace.py reads it): a 16-byte file
-// header, then records of [type u8][length u16 LE][payload]. An encoder
+// (docs/formats/trace.md at the repository root; tools/read_trace.py reads it), in the
+// library's trace container (debugger/TraceFormat). An encoder
 // into a byte buffer only: the library's
 // trace session writes the file and keeps its size limit, and
 // TITraceRecorder says what goes in. The key and card records are never
@@ -30,7 +31,7 @@ struct TraceWriter {
     static void sessionEnd(std::vector<std::uint8_t>& out, std::uint32_t events);
 
     static constexpr std::size_t kEventBytes = 3 + 125;
-    static constexpr std::size_t kGapBytes = 3 + 4;
+    static constexpr std::size_t kGapBytes = calcu::debugger::kTraceGapBytes;
     static constexpr std::size_t kEndBytes = 3 + 8;
 };
 

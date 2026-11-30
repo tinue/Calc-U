@@ -69,6 +69,12 @@ public:
     void setChecks(const calcu::machine::Checks&) override;
     std::optional<calcu::machine::DebugStop> takeStop() override;
     void passOnce(std::size_t) override { m_passOnce = true; }
+    /// TIMachine::stepOne feeds it, the fast path and AsmOverlay::enter too,
+    /// into its direct array where the sink gives one.
+    bool setExecutionSink(calcu::machine::ExecutionSink* s) override {
+        m_feed.set(s);
+        return true;
+    }
 
     /// The disassembly of one 13-bit word (the headless tool, decode()).
     static std::string disassemble(std::uint16_t pc, std::uint16_t opcode);
@@ -87,6 +93,7 @@ private:
     std::optional<calcu::machine::DebugStop> m_stop;
     bool m_passOnce = false;
     std::function<bool()> m_runOn;
+    calcu::machine::ExecutionFeed m_feed;
 };
 
 /// The c59.trace-records capability of a TI machine (TraceRecords.hpp).

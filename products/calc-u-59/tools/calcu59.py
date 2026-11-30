@@ -73,8 +73,8 @@ def key_steps(steps):
 class Run:
     """One `calcu --product c59 serve`."""
 
-    def __init__(self, program=None):
-        self.c = Calcu(program or calcu_path(), 'c59', json=False, cwd=ROOT)
+    def __init__(self, program=None, options=()):
+        self.c = Calcu(program or calcu_path(), 'c59', options, json=False, cwd=ROOT)
 
     def close(self):
         self.c.close()

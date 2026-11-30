@@ -1,0 +1,24 @@
+/* The web client's styles, all scoped to .calcu-client so a host page's
+   own styles and this client's don't meet. Colours and the bar's sizes are
+   the product's chrome (app/Chrome1403), set on the root by CalcU1403 from
+   the engine's answer, light or dark with the system; the component set's
+   own rules are the library's (shell.css), the control bar's too. */
+
+.calcu-client {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--calcu-window);
+  color: var(--calcu-text);
+  font: 13px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calcu-client *,
+.calcu-client *::before,
+.calcu-client *::after { box-sizing: border-box; }

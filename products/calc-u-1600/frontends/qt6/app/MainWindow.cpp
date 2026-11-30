@@ -5,18 +5,19 @@
 #include "AudioOutput.hpp"
 #include "Ce158PrinterWidget.hpp"
 #include "DebugPanel.hpp"
-#include "FaceplateWidget.hpp"
-#include "LcdWidget.hpp"
-#include "MachineCodeLoadDialog.hpp"
+#include "app/KeyLayout/Faceplates.hpp"
+#include "app/LcdLayout.hpp"
 #include "MediaControls.hpp"
 #include "Version.h"
 #include "app/SharpChrome.hpp"
 #include "app/SharpControlRules.hpp"
-#include "app/SharpFileKinds.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/DotMatrixLcd.hpp"
+#include "qt6/FaceplateColumn.hpp"
+#include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
@@ -26,7 +27,6 @@
 #include "shell/Inputs.hpp"
 #include "shell/ObjectNames.hpp"
 #include "shell/View.hpp"
-#include "typing/TypingTopics.hpp"
 
 #include <QAction>
 #include <algorithm>
@@ -39,29 +39,21 @@
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
-#include <QFile>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
-#include <QInputDialog>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenuBar>
-#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
 #include <QTimer>
 #include <QUrl>
-#include <QVBoxLayout>
 #include <cstring>
 #include <utility>
 
 namespace {
-// Longest host-Shift press still counted as a tap (see m_shiftTapArmed).
-constexpr qint64 kShiftTapMaxMs = 400;
-
 calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, const char* name) {
     const calcu::sessions::Value* p = controlState.find("product");
     const calcu::sessions::Value* e = p ? p->find(name) : nullptr;
@@ -71,22 +63,19 @@ calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, 
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle(tr("Calc-U-1600"));
-    setFocusPolicy(Qt::StrongFocus);
-    // Take part in input-method composition, or dead keys never compose:
-    // Qt hands a widget without it the raw Key_Dead_* press (empty text,
-    // dropped by resolve()) and the next letter uncombined. Plain keys
-    // still arrive as key events; a composed character comes as
-    // inputMethodEvent()'s commit string.
-    setAttribute(Qt::WA_InputMethodEnabled);
-
     m_controller = std::make_unique<MachineController>(this);
+    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host(),
+                                                      [this](const std::string& key) { m_faceplate->flashKey(key); });
 
     // The layout: the faceplate, below it the bar, below it the panel row
     // (where the view rule gives it room, applyView).
     auto* central = new QWidget(this);
-    m_faceplate = new FaceplateWidget(central);
+    m_faceplate = new calcu::qt6::FaceplateView(cu1600::sharpChrome(), central);
+    m_lcd = new calcu::qt6::DotMatrixLcd(cu1600::sharpChrome());
+    m_faceplate->setLcd(m_lcd);
+    showModel(calcu::machine::ModelId{"PC-1500A"});
     m_faceplate->setObjectName(QStringLiteral("faceplate"));
-    m_faceplate->lcdWidget()->setObjectName(QStringLiteral("lcd"));
+    m_lcd->setObjectName(QStringLiteral("lcd"));
     setCentralWidget(central);
 
     bool serialPorts = true;
@@ -98,24 +87,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     options.windowSettings = &AppSettings::settings().file();
     m_shell = new calcu::qt6::Shell(*this, host(), product(), cu1600::settingsSpec(true, serialPorts), std::move(options));
     m_shell->setChrome(cu1600::sharpChrome());
-    auto* layout = new QVBoxLayout(central);
-    layout->setContentsMargins(6, 6, 6, 4);
-    layout->setSpacing(4);
-    // Faceplate is stretch 0 (pinned to its own aspect-locked heightForWidth
-    // size, top-aligned) so extra vertical space goes to the panel row
-    // instead of letterboxing the calculator body.
-    layout->addWidget(m_faceplate, 0);
-    layout->addWidget(m_shell->romsMissingView(), 0);
-    // The bar centred under the faceplate, as wide as the library's rule
-    // lets it be (fitBar).
-    layout->addLayout(m_shell->centredBarRow(), 0);
-    connect(m_faceplate, &FaceplateWidget::artChanged, this, &MainWindow::fitBar);
+    calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     calcu::qt6::PanelArea* panels = m_shell->panelArea();
-    panels->setParent(central);
-    layout->addWidget(panels, 1);
-    // Without the panels the faceplate keeps its height for its width
-    // and the bar stays right below it.
-    layout->addStretch(0);
     m_panels = panels;
     central->installEventFilter(this);
     // The INSPECTOR always, first, at 2:1 to the paper panel; the
@@ -130,7 +103,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     // The pointer on the faceplate: the hit map in the art's
     // pixels, at the art's scale as shown.
-    m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), faceplateGeometry());
+    m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), m_faceplate->geometry());
     // The library's media controls on the bar: the module slots (with Name &
     // Save, as the product declares) and the cassette by the family rule; the
     // disk controls are the product's.
@@ -151,10 +124,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(m_controller.get(), &MachineController::runStateChanged, this, [this] {
         setWindowTitle(m_controller->machinePaused() ? tr("Calc-U-1600 — Paused (debugger)") : tr("Calc-U-1600"));
     });
-    connect(m_controller.get(), &MachineController::programOpened, this, &MainWindow::onProgramOpened);
-    // A key held while focus moves to another widget (a combo box, a
-    // dialog) releases there, not here -- let go of it now instead.
-    m_focusChanged = connect(qApp, &QApplication::focusChanged, this, [this] { releaseHeldKeys(); });
 
     // The sink is a child of the window, so it outlives m_controller (and
     // with it the session's audio pump).
@@ -171,8 +140,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
 MainWindow::~MainWindow() {
     // ~QWidget clears the focus and so emits focusChanged after this
-    // window's members (m_hostKeys) are gone: let go of it first.
-    disconnect(m_focusChanged);
+    // window's members are gone: the keys let go of it first.
+    m_keys.reset();
     // The widgets send to the host and read the controller: they go first.
     m_controller->host().stop();
     delete takeCentralWidget();
@@ -199,46 +168,39 @@ calcu::shell::ShellProduct MainWindow::product() {
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
     for (auto& item : p.items) {
-        if (item.id == cu1600::kItemLoadBasic) item.act = [this] { chooseProgram(false); };
-        else if (item.id == cu1600::kItemLoadCode) item.act = [this] { chooseProgram(true); };
-        else if (item.id == cu1600::kItemHostDrive) item.act = [this] { mountHostDirectory(); };
+        if (item.id == cu1600::kItemHostDrive) item.act = [this] { mountHostDirectory(); };
         else if (item.id == cu1600::kItemUnmountHostDrive) item.act = [this] { unmountHostDirectory(); };
     }
     return p;
 }
 
 void MainWindow::onTopic(const QString& topic) {
-    if (topic == QLatin1String("display")) {
-        if (const auto* d = m_controller->display()) m_faceplate->lcdWidget()->setOutput(*d);
-    } else if (topic == QLatin1String("held-keys")) {
-        const auto* h = m_controller->state<calcu::typing::HeldKeys>(calcu::typing::kHeldKeysTopic);
-        std::vector<std::string> keys;
-        if (h)
-            for (const auto& k : h->live) keys.push_back(k.value);
-        m_faceplate->setHeldKeys(std::move(keys));
-    } else if (topic == QLatin1String("control-state")) {
-        followControlState();
-    }
+    if (calcu::qt6::showFaceplateTopic(topic, host(), *m_faceplate, *m_lcd)) return;
+    if (topic == QLatin1String("control-state")) followControlState();
+}
+
+// The model's art, its key table and its LCD's layout. The PC-1500 and the
+// PC-1500A share the key table and the LCD; their art differs in the name.
+void MainWindow::showModel(const calcu::machine::ModelId& model) {
+    const QString art = model.value == "PC-1600"    ? QStringLiteral(":/faceplates/pc1600.png")
+                        : model.value == "PC-1500" ? QStringLiteral(":/faceplates/pc1500.png")
+                                                   : QStringLiteral(":/faceplates/pc1500A.png");
+    m_faceplate->setFaceplate(KeyLayout::layoutFor(model), art);
+    m_lcd->setPanel(cu1600::lcd::layoutFor(model));
 }
 
 // The control state: the faceplate's art and hit map, the CE-158's printer
-// panel and the Unmount item's text from the product entries.
-// The art's scale and its origin in the widget (the art is letterboxed: in a
-// widget wider than the art, a hit map from the widget's corner put every
-// press several keys to the right), and every press noted by the faceplate
-// (which of two keys with one name was touched) before the shell takes it.
-calcu::qt6::Shell::FaceplateGeometry MainWindow::faceplateGeometry() {
-    return {[this] { return m_faceplate->artScale(); }, [this] { return m_faceplate->artOrigin(); },
-            [this](double x, double y) { return m_faceplate->notePress(x, y); }};
-}
-
+// panel and the Unmount item's text from the product entries. The pointer
+// takes the art's scale and its origin in the widget (the art is
+// letterboxed) and lets the faceplate note every press (which of two keys
+// with one name was touched) before the shell takes it.
 void MainWindow::followControlState() {
     const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
     const std::string model = calcu::shell::read::text(cs, "model");
     if (!model.empty() && model != m_model) {
         m_model = model;
-        m_faceplate->setModel(calcu::machine::ModelId{model});
-        m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), faceplateGeometry());
+        showModel(calcu::machine::ModelId{model});
+        m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
     applyView();   // the model's faceplate may have other proportions
     applyPanels();
@@ -373,242 +335,29 @@ void MainWindow::unmountHostDirectory() {
     m_shell->sendChecked(cu1600::commands::kMountHostDrive, calcu::sessions::Value::object({{"dir", ""}}));
 }
 
-// File ▸ Load BASIC Program… / Load Machine Code…: the file dialog starts in
-// Settings' folder of its kind ([folders]), which remembers it.
-void MainWindow::chooseProgram(bool code) {
-    const QString title = code ? tr("Load Machine Code") : tr("Load BASIC Program");
-    const std::string kind = code ? "machine-code" : "basic-programs";
-    const QString filter = code ? tr("Machine Code (*.bin *.wav);;All Files (*)") : tr("BASIC Programs (*.bas *.bbin *.wav);;All Files (*)");
-    const QString path = m_shell->choosers().file(this, title, m_shell->startFolder(kind), filter);
-    if (path.isEmpty()) return;
-    m_shell->rememberFolder(kind, path);
-    const auto bytes = readChosen(path, title);
-    if (!bytes) return;
-    if (code) loadMachineCode(QFileInfo(path).fileName(), *bytes);
-    else loadBasicProgram(QFileInfo(path).fileName(), *bytes);
-}
-
-std::optional<QByteArray> MainWindow::readChosen(const QString& path, const QString& title) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        qWarning("%s cannot be read: %s", qPrintable(path), qPrintable(file.errorString()));
-        QMessageBox::warning(this, title, tr("Could not read %1: %2").arg(path, file.errorString()));
-        return std::nullopt;
-    }
-    return file.readAll();
-}
-
-std::optional<calcu::sessions::Value::Object> MainWindow::programArgs(const QString& name, const QByteArray& raw,
-                                                                      const QString& title, std::optional<int> chosen) {
-    namespace sessions = calcu::sessions;
-    sessions::Value::Object args{{"bytes", sessions::Value(sessions::Value::Bytes(raw.begin(), raw.end()))},
-                                 {"name", sessions::Value(name.toStdString())}};
-    if (chosen) {
-        args.push_back({"file", sessions::Value(*chosen)});
-        return args;
-    }
-    // A WAV with several files asks which one.
-    const sessions::ReplyMessage kind = m_controller->ask(
-        cu1600::requests::kFileKind, sessions::Value::object({{"bytes", args.front().value}}));
-    const std::optional<int> file = pickWavFile(title, name, sessions::payloadAs<cu1600::FileKindReply>(kind.result));
-    if (!file) return std::nullopt;
-    if (*file > 0) args.push_back({"file", sessions::Value(*file)});
-    return args;
-}
-
-std::optional<int> MainWindow::pickWavFile(const QString& title, const QString& name, const cu1600::FileKindReply* k) {
-    if (!k || k->tapeFiles.size() <= 1) return 0;
-    QStringList names;
-    for (std::size_t i = 0; i < k->tapeFiles.size(); ++i)
-        names << QStringLiteral("%1. %2").arg(i + 1).arg(QString::fromStdString(k->tapeFiles[i]));
-    bool ok = false;
-    const QString picked = QInputDialog::getItem(
-        this, title, tr("%1 holds %2 files. Load which one?").arg(name).arg(names.size()), names, 0, false, &ok);
-    if (!ok) return std::nullopt;
-    return static_cast<int>(names.indexOf(picked)) + 1;
-}
-
-void MainWindow::loadBasicProgram(const QString& name, const QByteArray& bytes, std::optional<int> file) {
-    const QString title = tr("Load BASIC Program");
-    std::optional<calcu::sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
-    m_shell->sendChecked(cu1600::commands::kLoadBasic, calcu::sessions::Value(std::move(*args)));
-}
-
-void MainWindow::loadMachineCode(const QString& name, const QByteArray& bytes, std::optional<int> file) {
-    namespace sessions = calcu::sessions;
-    const QString title = tr("Load Machine Code");
-    std::optional<sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
-    // The one plan: a refusal is the notice; headerless code
-    // asks the address.
-    const sessions::ReplyMessage planned = m_controller->ask(cu1600::requests::kCodePlan, sessions::Value(*args));
-    const auto* plan = sessions::payloadAs<cu1600::CodePlanReply>(planned.result);
-    if (!planned.done || !plan) {
-        qInfo("Load Machine Code: %s: %s", qPrintable(name), planned.reason.c_str());
-        QMessageBox::warning(this, title, QString::fromStdString(planned.reason));
-        return;
-    }
-    if (plan->needsAddress) {
-        sessions::Value::Object base = *args;
-        MachineCodeLoadDialog dialog(this, [this](const sessions::RequestName& n, sessions::Value a) { return m_controller->ask(n, std::move(a)); }, sessions::Value(std::move(base)), *plan);
-        if (dialog.exec() != QDialog::Accepted) return;
-        args->push_back({"address", sessions::Value(dialog.address().toStdString())});
-    } else if (!plan->refusal.empty()) {
-        qInfo("Load Machine Code: %s: %s", qPrintable(name), plan->refusal.c_str());
-        QMessageBox::warning(this, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
-        return;
-    }
-    m_controller->send(cu1600::commands::kLoadCode, sessions::Value(std::move(*args)),
-                       [this, title, name](const sessions::ReplyMessage& r) {
-                           const auto* loaded = sessions::payloadAs<cu1600::CodeLoadedReply>(r.result);
-                           if (!r.done || !loaded) {
-                               qInfo("Load Machine Code: %s: %s", qPrintable(name), r.reason.c_str());
-                               QMessageBox::warning(this, title, QString::fromStdString(r.reason));
-                               return;
-                           }
-                           showMachineCodeLoaded(*loaded);
-                       });
-}
-
-void MainWindow::showMachineCodeLoaded(const cu1600::CodeLoadedReply& loaded) {
-    QString html = QStringLiteral("<p>%1.</p>").arg(QString::fromStdString(loaded.summary).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br>").arg(tr("Keep BASIC from overwriting it:").toHtmlEscaped());
-    if (!loaded.newCommand.empty())
-        html += QStringLiteral("<b><tt>%1</tt></b><br>").arg(QString::fromStdString(loaded.newCommand).toHtmlEscaped());
-    html += QStringLiteral("<small>%1</small></p>").arg(QString::fromStdString(loaded.newNote).toHtmlEscaped());
-    html += QStringLiteral("<p>%1<br><b><tt>%2</tt></b><br><small>%3</small></p>")
-                .arg(tr("Start it:").toHtmlEscaped(),
-                     QString::fromStdString(loaded.callCommand).toHtmlEscaped(),
-                     QString::fromStdString(loaded.callNote).toHtmlEscaped());
-
-    QMessageBox box(QMessageBox::Information, tr("Machine Code Loaded"), html, QMessageBox::Ok, this);
-    box.setTextFormat(Qt::RichText);
-    box.setTextInteractionFlags(Qt::TextSelectableByMouse);
-    box.exec();
-
-    // Type the proposed CALL, ready to run: the user presses ENTER.
-    m_controller->pasteText(loaded.callCommand);
-}
+// ── Host keys and the SHIFT tap (library/qt6/WindowKeys) ───────────────
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
-    if (event->isAutoRepeat()) {
-        // Qt delivers OS auto-repeat as repeated .down events -- without
-        // this, holding a shift-needing key would re-fire the whole
-        // tapShiftedKey choreography on every repeat tick.
-        event->accept();
-        return;
-    }
-
-    // A Shift press arms the tap; any other key (letters, Cmd/Ctrl/Alt,
-    // Shift+Delete, ...) means Shift is being used as a modifier.
-    if (event->key() == Qt::Key_Shift) {
-        armShiftTap();
-        QWidget::keyPressEvent(event);
-        return;
-    }
-    disarmShiftTap();
-
-    // The host key as Qt reports it; the product's keyboard map in the
-    // session decides what it types. A bare modifier
-    // (the Cmd of a second Cmd-V, Cmd-Tab) is no key: it does not stop a
-    // paste.
-    const auto down = m_hostKeys.press(*event);
-    if (!down) {
-        QWidget::keyPressEvent(event);
-        return;
-    }
-    m_controller->hostKeyDown(*down);
-    if (calcu::qt6::commandModifier(event->modifiers())) {   // a shortcut no action claimed
-        QWidget::keyPressEvent(event);
-        return;
-    }
-    event->accept();
+    if (!m_keys || !m_keys->press(*event)) QWidget::keyPressEvent(event);
 }
 
 void MainWindow::inputMethodEvent(QInputMethodEvent* event) {
-    // The preedit (a pending ¨) isn't shown -- the calculator shows nothing
-    // until the letter either. The committed text goes to the session, which
-    // types each character as a press of the minimum hold by the keyboard
-    // map; one with no key is dropped (a bare ¨ after dead key + Space,
-    // ...).
-    disarmShiftTap();
-    if (!event->commitString().isEmpty()) m_controller->hostText(event->commitString().toStdString());
-    event->accept();
+    if (m_keys) m_keys->inputMethod(*event);
 }
 
 QVariant MainWindow::inputMethodQuery(Qt::InputMethodQuery query) const {
-    switch (query) {
-    case Qt::ImEnabled:
-        return true;
-    case Qt::ImHints:
-        return static_cast<int>(Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase);
-    case Qt::ImCursorRectangle:
-        // No text cursor: put input-method popups (candidate lists, the
-        // character viewer) at the LCD, where the typing shows.
-        if (m_faceplate && m_faceplate->lcdWidget()) {
-            const QWidget* lcd = m_faceplate->lcdWidget();
-            return QRect(lcd->mapTo(this, QPoint(0, 0)), lcd->size());
-        }
-        return QRect();
-    default:
-        return QMainWindow::inputMethodQuery(query);
-    }
+    const QWidget* lcd = m_faceplate ? m_faceplate->lcd() : nullptr;
+    if (const auto answer = m_keys ? m_keys->inputMethodQuery(query, lcd) : std::nullopt) return *answer;
+    return QMainWindow::inputMethodQuery(query);
 }
 
 void MainWindow::keyReleaseEvent(QKeyEvent* event) {
-    if (event->isAutoRepeat()) {
-        event->accept();
-        return;
-    }
-
-    if (event->key() == Qt::Key_Shift) {
-        const bool tapped = m_shiftTapArmed && m_shiftTapClock.elapsed() <= kShiftTapMaxMs;
-        disarmShiftTap();
-        if (tapped) {
-            // One press of the machine's shift key (the tap is measured in
-            // wall time, here); the engine holds it its minimum.
-            m_controller->pressKey("shift");
-            m_controller->releaseKey("shift");
-            m_faceplate->flashKey("shift");   // too short for the held keys to show
-            event->accept();
-            return;
-        }
-    }
-
-    const auto up = m_hostKeys.release(*event);
-    if (!up) {
-        QWidget::keyReleaseEvent(event);
-        return;
-    }
-    m_controller->hostKeyUp(*up);
-    event->accept();
+    if (!m_keys || !m_keys->release(*event)) QWidget::keyReleaseEvent(event);
 }
 
 void MainWindow::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::ActivationChange && !isActiveWindow()) releaseHeldKeys();
+    if (m_keys) m_keys->changed(*event);   // none yet while the window is made, none while it goes
     QMainWindow::changeEvent(event);
-}
-
-void MainWindow::releaseHeldKeys() {
-    if (m_controller) m_controller->focusLost();   // every held key comes up, what waits goes (none while the window is torn down)
-    m_hostKeys.clear();
-    disarmShiftTap(); // the Shift release may land elsewhere
-}
-
-// The app-wide filter is only installed while a tap is armed (at most
-// kShiftTapMaxMs), not for the window's life: it sees every event of
-// every object, just to catch a Shift-click.
-void MainWindow::armShiftTap() {
-    if (!m_shiftTapArmed) qApp->installEventFilter(this);
-    m_shiftTapArmed = true;
-    m_shiftTapClock.start();
-}
-
-void MainWindow::disarmShiftTap() {
-    if (!m_shiftTapArmed) return;
-    m_shiftTapArmed = false;
-    qApp->removeEventFilter(this);
 }
 
 bool MainWindow::panelsShown() const { return m_panels && !m_panels->isHidden(); }
@@ -617,18 +366,7 @@ void MainWindow::applyView() {
     QWidget* central = centralWidget();
     if (!central || !m_panels || !m_faceplate) return;
     const calcu::shell::ChromeSizes& s = cu1600::sharpChrome().sizes;
-    const QMargins margins = central->layout()->contentsMargins();
-    const int spacing = central->layout()->spacing();
-    calcu::shell::ViewInputs in;
-    in.width = central->width();
-    in.height = central->height();
-    const int probe = 1000;
-    in.faceplateAspect = static_cast<double>(probe) / std::max(1, m_faceplate->heightForWidth(probe));
-    in.fixedWidth = margins.left() + margins.right();
-    const int bar = std::max(static_cast<int>(s.barHeight), m_shell->controlBar()->sizeHint().height());
-    in.fixedHeight = margins.top() + margins.bottom() + bar + 2 * spacing;
-    in.panelsMinWidth = s.panelsMinWidth;
-    in.panelsMinHeight = s.panelsMinHeight;
+    calcu::shell::ViewInputs in = calcu::qt6::faceplateColumnInputs(*central, *m_faceplate, *m_shell, s);
     in.debuggerMinWidth = s.debuggerMinWidth;
     in.debuggerMinHeight = s.debuggerMinHeight;
     const calcu::shell::View v = calcu::shell::view(in);
@@ -638,7 +376,7 @@ void MainWindow::applyView() {
         m_debuggerFits = v.debuggerFits;
         applyPanels();
     }
-    fitBar();
+    calcu::qt6::fitBarToFaceplate(*m_shell, *m_faceplate, *central);
 }
 
 void MainWindow::applyPanels() {
@@ -656,16 +394,8 @@ void MainWindow::applyPanels() {
     m_inspector->setVisible(m_debuggerFits || !(paper || printer));
 }
 
-void MainWindow::fitBar() {
-    if (!m_shell || !m_faceplate || !centralWidget()) return;
-    const QMargins margins = centralWidget()->layout()->contentsMargins();
-    const double face = m_faceplate->artWidth();
-    if (face > 0) m_shell->fitBar(face, centralWidget()->width() - margins.left() - margins.right());
-}
-
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (watched == centralWidget() && event->type() == QEvent::Resize) applyView();
-    if (event->type() == QEvent::MouseButtonPress) disarmShiftTap(); // a Shift-click
     return QMainWindow::eventFilter(watched, event);
 }
 
@@ -688,34 +418,3 @@ void MainWindow::openFile(const QString& path, calcu::opening::Way way) {
     // session's notice already.
     calcu::qt6::openFile(*this, host(), path, way, m_controller->app().libraryParts().open().setup().maxBytes);
 }
-
-void MainWindow::onProgramOpened(const QString& name, const QByteArray& bytes, const QString& kind) {
-    namespace sessions = calcu::sessions;
-    if (m_programFlow) {
-        qInfo().noquote() << "Open: a program load is asking already;" << name << "is not opened.";
-        return;
-    }
-    m_programFlow = true;
-    bool code = kind == QStringLiteral("machine-code-program");
-    std::optional<int> chosen;
-    // A WAV with several files asks which one; the file
-    // chosen goes to the flow of its own kind.
-    const sessions::ReplyMessage r = m_controller->ask(
-        cu1600::requests::kFileKind,
-        sessions::Value::object({{"bytes", sessions::Value(sessions::Value::Bytes(bytes.begin(), bytes.end()))}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
-    const std::optional<int> file = pickWavFile(tr("Open"), name, k);
-    if (!file) {
-        m_programFlow = false;
-        return;
-    }
-    if (*file > 0) {
-        chosen = *file;
-        const auto n = static_cast<std::size_t>(*file - 1);
-        if (n < k->tapeKinds.size()) code = k->tapeKinds[n].rfind("code-", 0) == 0;
-    }
-    if (code) loadMachineCode(name, bytes, chosen);
-    else loadBasicProgram(name, bytes, chosen);
-    m_programFlow = false;
-}
-

@@ -5,6 +5,13 @@ obligations.
 
 ## Known issues
 
+- **A watch sees only the first watched access of an instruction.** The
+  library's `WatchSet` latches one hit per step, so further hits of the same
+  instruction are not in the watch log, and a stop watch hit after a log
+  watch hit in the same instruction does not pause. The library's watch hit
+  also carries no bank and no cycles from the PC-1500/1600 yet (`bankAt` and
+  `InstructionEvent::bank` are still empty here).
+
 - **PC-1600 BASIC runs ~0.4-0.65% fast vs a real unit (MODE 0); cause open.**
   Measured from audio recordings (BEEP markers, ms precision; the recorder
   reads 0.22% slow, calibrated from the F-register whistle):
@@ -511,11 +518,6 @@ somewhere else doesn't count.
   per clean start is deliberate, two isn't. Check whether it still happens
   before fixing.
 - **Small leftovers.** Take them when the file is next touched:
-  - `app/SharpFileKinds.cpp` `programKindOf` and the preset's `program:`
-    section (the product's preset keys) both sort `programfile::Kind` into
-    BASIC / code: add `isBasic(Kind)` / `isCode(Kind)` next to
-    `headerName()` in `ProgramFile.hpp` (the headerless rules stay with
-    the callers).
   - `extension.js`: `createDebugAdapterDescriptor` falls back to
     `setting('port') || 32168` although the resolver already filled
     `config.port`.

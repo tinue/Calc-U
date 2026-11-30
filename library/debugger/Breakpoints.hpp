@@ -31,12 +31,17 @@ struct Breakpoint {
     HitTest test;
 };
 
+// What a hit of a watch does: Stop pauses the machine; Log writes the hit
+// into the watch log (WatchLog.hpp) and the run goes on.
+enum class WatchMode { Stop, Log };
+
 struct Watch {
     BreakpointId id = 0;
     Setter setter;
     machine::DebugTargetId target;
     machine::WatchRange range;
     HitTest test;
+    WatchMode mode = WatchMode::Stop;
 };
 
 class BreakpointTable {
@@ -50,7 +55,7 @@ public:
     // A range past the end of its space is refused; so is a target without
     // watches and a written view (views are read-only).
     std::variant<BreakpointId, std::string> addWatch(Setter, const machine::Debugging&, const machine::DebugTargetId&,
-                                                     machine::WatchRange, HitTest = {});
+                                                     machine::WatchRange, HitTest = {}, WatchMode = WatchMode::Stop);
     // Only the setter's own; without an ID every one of them.
     void remove(const Setter&, std::optional<BreakpointId> = {});
     std::vector<Breakpoint> breakpoints(const Setter* = nullptr) const;

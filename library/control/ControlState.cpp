@@ -79,7 +79,7 @@ Value mediaPlaceValue(const MediaPlaceEntry& m) {
 bool ControlState::same(const ControlState& o) const {
     if (!(models == o.models && model == o.model && variants == o.variants && variant == o.variant &&
           places == o.places && mediaPlaces == o.mediaPlaces && panels == o.panels && controls == o.controls &&
-          actions == o.actions))
+          machineControls == o.machineControls && actions == o.actions))
         return false;
     if (productEntries.size() != o.productEntries.size()) return false;
     for (std::size_t i = 0; i < productEntries.size(); ++i) {
@@ -118,19 +118,29 @@ Value ControlState::toValue() const {
         panelValues.push_back(Value(std::move(e)));
     }
     add(o, "panels", Value(std::move(panelValues)));
+    const auto addControl = [](Value::Object& e, const peripherals::ControlInfo& c) {
+        add(e, "id", c.id.value);
+        add(e, "form", c.form == machine::ControlForm::Key ? "key" : "switch");
+        add(e, "on", c.on);
+        add(e, "label", c.label);
+        add(e, "shortLabel", c.shortLabel);
+    };
     Value::Array cs;
     for (const auto& c : controls) {
         Value::Object e;
         add(e, "place", machine::placeText(c.place));
         add(e, "peripheral", c.peripheral.value);
-        add(e, "id", c.control.id.value);
-        add(e, "form", c.control.form == machine::ControlForm::Key ? "key" : "switch");
-        add(e, "on", c.control.on);
-        add(e, "label", c.control.label);
-        add(e, "shortLabel", c.control.shortLabel);
+        addControl(e, c.control);
         cs.push_back(Value(std::move(e)));
     }
     add(o, "controls", Value(std::move(cs)));
+    Value::Array own;
+    for (const auto& c : machineControls) {
+        Value::Object e;
+        addControl(e, c);
+        own.push_back(Value(std::move(e)));
+    }
+    add(o, "machineControls", Value(std::move(own)));
     Value::Array as;
     for (const auto& a : actions) {
         Value::Object e;

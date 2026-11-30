@@ -9,7 +9,7 @@ endif()
 # The minimum macOS for the .app is the root project's
 # CMAKE_OSX_DEPLOYMENT_TARGET (15.8, set before its project()): it matches
 # the vendored libsharpdx (Sharp-Data-Exchange's .cargo/config.toml) and
-# tools/refresh_sharpdx.sh. C++20 and Homebrew's Qt prefix are the root's too.
+# tools/sharpdx/refresh.sh. C++20 and Homebrew's Qt prefix are the root's too.
 if(APPLE)
   # The screenshot scenarios' MacShotSupport.mm needs Objective-C++ (the
   # paper's clipboard path and the macOS host settings are the Qt6 component
@@ -30,7 +30,7 @@ qt_standard_project_setup()
 # The one version: the generated Version.h below, the macOS bundle's
 # versions (calcu_qt6_app further down) and the Windows installer (the
 # generated Version.iss below) take it.
-set(APP_VERSION "0.9.0")
+set(APP_VERSION "0.9.1")
 
 message(STATUS "Calc-U-1600 version ${APP_VERSION}")
 
@@ -58,13 +58,10 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.iss
 set(CALCU1600_QT_SOURCES
   app/MainWindow.cpp
   app/MachineController.cpp
-  app/FaceplateWidget.cpp
-  app/LcdWidget.cpp
   app/DebugPanel.cpp
   app/MediaControls.cpp
   app/Ce158PrinterWidget.cpp
   app/AppPaths.cpp
-  app/MachineCodeLoadDialog.cpp
   app/AudioOutput.cpp
   app/debug/DapSocket.cpp
   resources/calc-u-1600.qrc)

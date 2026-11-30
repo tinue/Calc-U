@@ -100,9 +100,11 @@ drive, a cassette recorder, a module.
 _Avoid_: device, card, periphery
 
 **Control**:
-A switch or key of a peripheral that is not a key of the machine, such
-as the PC-100C's TRACE, PRINT and ADV; set with `set-control`. A machine
-has no controls of its own.
+A switch or key that is not a key of the machine: a peripheral's, such
+as the PC-100C's TRACE, PRINT and ADV, or the machine's own outside its
+key matrix, such as the PC-1403's POWER switch; set with `set-control`
+(the machine's own without a peripheral), a preset's own switch with
+`switch:`.
 
 **Printer**:
 A peripheral that prints or plots: PC-100C, CE-150, CE-1600P.
@@ -628,6 +630,12 @@ User instructions stored in a machine's memory. The kinds are the
 **machine-code program**.
 _Avoid_: code, listing (for this)
 
+**Program loader**:
+What loading a BASIC or machine-code program means on a product's
+machines: what a file holds, where it goes, how it is kept and started.
+The product gives it; the library builds the program file kinds, the
+session's program commands and the preset section `program:` around it.
+
 **Program step**:
 One memory cell of a keystroke program.
 _Avoid_: step (bare), instruction (for this)
@@ -727,7 +735,13 @@ machine before the instruction there is carried out.
 
 **Watch**:
 A range of cells of an address space; the run control pauses the
-machine after an instruction that read or wrote one of them.
+machine after an instruction that read or wrote one of them. A watch
+of mode **log** does not pause: each hit goes into the **watch log**.
+
+**Watch log**:
+The text file of the hits of the log watches, one line each
+(`docs/formats/watch-log.md`); kept where traces are kept.
+_Avoid_: log (alone, for this), watch trace
 
 **History** (of a debug target):
 Its last instructions, each with the registers as they were before
@@ -736,6 +750,10 @@ it.
 **Trace**:
 A recorded per-instruction log of a CPU, saved as a **trace file**.
 _Avoid_: log (for this), trace dump
+
+**Trace container**:
+The layout every product's trace file shares: a 16-byte file header,
+then typed, length-prefixed records (`docs/formats/trace-container.md`).
 
 **Log** (of the session):
 What the calculator ran, as lines of the session's topic `log` at the
@@ -752,10 +770,24 @@ platform's place for logs; on the Web the browser's console. Never the
 session's log.
 _Avoid_: log (alone, for this), console log
 
+**Execution counter**:
+The debugger's count, per cell of each debug target (and bank), of
+the instructions carried out there and, with marks, of its reads and
+writes. The **profile**, the **coverage** and Calc-U-59's heatmap read
+it.
+
 **Profile**:
 The debugger counting how often each address of each debug target is
 carried out while it is on (`profile on|off`); its report lists the
-most frequent addresses. Calc-U-59's coverage is read from it.
+most frequent addresses.
+
+**Coverage**, **Marks**:
+The coverage is the debugger counting, while it is on (`coverage
+on|off`), every cell an instruction was carried out at and, with marks,
+every cell read or written; saved as the **coverage file**
+(`docs/formats/coverage.md`). The marks are those read and write counts,
+given only by a debug target that reports its accesses.
+_Avoid_: code coverage (it counts data cells too)
 
 **Machine state**:
 The full state of a machine in an internal form, written by the
@@ -779,8 +811,9 @@ shows. A character time is the time one character takes on a serial
 port at its set speed: ten bits.
 
 **Heatmap**, **Dump** (in Calc-U-59's debug panel):
-The heatmap shows how often each part of the ROM was carried out (a
-count of its own, not the profile). A dump lists a part of the
+The heatmap shows how often each part of the ROM was carried out since
+the CPU tab came into view (a window of its own on the execution
+counter, apart from the profile and the coverage). A dump lists a part of the
 machine's memory into the log.
 
 **DAP**, **Server**, **Client**, **DAP session**, **Configuration**, **Thread**:

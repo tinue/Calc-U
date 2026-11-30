@@ -1,4 +1,6 @@
 #include "debugger/DebuggerPart.hpp"
+#include "debugger/Coverage.hpp"
+#include "debugger/Profile.hpp"
 #include "files/Files.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
@@ -76,7 +78,8 @@ Value infoValue(const machine::DebugTarget& t) {
         for (const auto& w : s.banked)
             banked.push_back(Value::object({{"first", u64(w.first)}, {"count", u64(w.count)},
                                             {"banks", static_cast<std::int64_t>(w.banks)},
-                                            {"vbanks", static_cast<std::int64_t>(w.vbanks)}}));
+                                            {"vbanks", static_cast<std::int64_t>(w.vbanks)},
+                                            {"firstBank", static_cast<std::int64_t>(w.firstBank)}}));
         spaces.push_back(Value::object({{"name", s.name}, {"cellBits", s.cellBits}, {"size", u64(s.size)},
                                         {"writtenView", s.writtenView}, {"banked", Value(std::move(banked))}}));
     }
@@ -92,6 +95,7 @@ Value infoValue(const machine::DebugTarget& t) {
     Value offers = Value::object({{"watches", info.offers.watches},
                                   {"stepOverOut", info.offers.stepOverOut},
                                   {"decode", info.offers.decode},
+                                  {"accessMarks", info.offers.accessMarks},
                                   {"history", static_cast<std::int64_t>(info.offers.history)},
                                   {"qualifier", Value(std::move(qualifier))}});
     return Value::object({{"name", info.name.value},
@@ -114,6 +118,10 @@ Value cellValue(std::uint64_t address, const machine::CellRead& c) {
 // they are refused (the range lies inside one bank window that has them).
 std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& space, std::uint64_t address,
                                   std::uint64_t count, machine::BankSelect* bank) {
+    for (const char* k : {"bank", "vbank"}) {   // a bank that is no number is refused, not ignored
+        const Value* v = a.find(k);
+        if (v && !v->isNull() && !numberOf(v)) return std::string(k) + " needs a number.";
+    }
     if (auto b = numberOf(a.find("bank"))) bank->bank = static_cast<std::uint32_t>(*b);
     if (auto v = numberOf(a.find("vbank"))) bank->vbank = static_cast<std::uint32_t>(*v);
     if (!bank->bank && !bank->vbank) return std::nullopt;
@@ -121,7 +129,8 @@ std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& spac
         return address >= x.first && address + count <= x.first + x.count;
     });
     if (w == space.banked.end()) return "The range does not lie inside one bank of " + space.name + ".";
-    if (bank->bank && *bank->bank >= w->banks) return "The space " + space.name + " has no bank " + std::to_string(*bank->bank) + ".";
+    if (bank->bank && (*bank->bank < w->firstBank || *bank->bank - w->firstBank >= w->banks))
+        return "The space " + space.name + " has no bank " + std::to_string(*bank->bank) + ".";
     if (bank->vbank && *bank->vbank >= w->vbanks)
         return "The space " + space.name + " has no vertical bank " + std::to_string(*bank->vbank) + ".";
     return std::nullopt;
@@ -131,7 +140,7 @@ std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& spac
 
 DebuggerPart::DebuggerPart(DebuggerSetup s)
     : setup_(std::move(s)), trace_(std::exchange(setup_.trace, {})),
-      control_(setup_.rules ? *setup_.rules : ownRules_, trace_) {}
+      control_(setup_.rules ? *setup_.rules : ownRules_, trace_, watchLog_) {}
 
 DebuggerPart::~DebuggerPart() = default;
 
@@ -278,10 +287,12 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (!address || !count) return Refused{"A watch needs an address and a count."};
         const std::string access = sessions::textArg(a, "access");
         if (access != "read" && access != "write" && access != "both") return Refused{"A watch is read, write or both."};
+        const std::string mode = sessions::textArg(a, "mode");
+        if (!mode.empty() && mode != "stop" && mode != "log") return Refused{"A watch's mode is stop or log."};
         std::string setter = sessions::textArg(a, "setter");
         if (setter.empty()) setter = kHarnessSetter;
         machine::WatchRange range{*sp, *address, *count, access != "write", access != "read"};
-        auto r = rc.table().addWatch(setter, *d, info.name, range);
+        auto r = rc.table().addWatch(setter, *d, info.name, range, {}, mode == "log" ? WatchMode::Log : WatchMode::Stop);
         if (auto* e = std::get_if<std::string>(&r)) return Refused{*e};
         rc.table().apply(*d);
         return Done{sessions::valuePayload("watch", Value::object({{"id", std::get<BreakpointId>(r)}}))};
@@ -354,11 +365,43 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (auto why = trace_.start(c, file, button, false)) return Refused{*why};
         return Done{};
     });
+    s.command(kWatchLogCommand, [this](const Value& a, SessionContext& c) -> CommandOutcome {
+        if (!c.machine()) return Refused{sessions::kNoMachine};
+        if (sessions::flagArg(a, "off")) {
+            watchLog_.end(c, WatchLog::Ending::Asked);
+            return Done{};
+        }
+        if (auto why = watchLog_.start(c, sessions::textArg(a, "file"))) return Refused{*why};
+        return Done{};
+    });
+    // The profile and the coverage share the run control's counter.
     s.command(kProfileCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
         if (auto r = rc.refusal()) return Refused{*r};
-        const bool on = sessions::flagArg(a, "on");
-        if (on && !rc.profile().on()) rc.profile().clear();
-        rc.profile().setOn(on);
+        rc.sync();
+        rc.counter().setUser(ExecutionCounter::Profile, sessions::flagArg(a, "on"));
+        return Done{};
+    });
+    s.command(kCoverageCommand, [&rc](const Value& a, SessionContext&) -> CommandOutcome {
+        if (auto r = rc.refusal()) return Refused{*r};
+        rc.sync();
+        ExecutionCounter& counter = rc.counter();
+        if (!sessions::flagArg(a, "on")) {
+            counter.setUser(ExecutionCounter::Coverage, false);
+            counter.setMarks(false);
+            return Done{};
+        }
+        const bool marks = sessions::flagArg(a, "marks");
+        if (marks && !counter.anyMarks()) return Refused{"No debug target of the machine reports its accesses for marks."};
+        counter.setUser(ExecutionCounter::Coverage, true);
+        counter.setMarks(marks);
+        return Done{};
+    });
+    s.command(kCoverageSaveCommand, [this, &rc](const Value& a, SessionContext& c) -> CommandOutcome {
+        if (auto r = rc.refusal()) return Refused{*r};
+        rc.sync();
+        const std::string text = coverageText(rc.counter(), *c.machine()->debugging(), setup_.product,
+                                              c.machine()->descriptor().model.value);
+        if (auto why = saveCoverage(c, trace_, sessions::textArg(a, "file"), text)) return Refused{*why};
         return Done{};
     });
     s.command(kSymbolsCommand, [this, dbg](const Value& a, SessionContext& c) -> CommandOutcome {
@@ -524,7 +567,8 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
                     out.push_back(Value::object({{"id", w.id}, {"setter", w.setter}, {"target", w.target.value},
                                                  {"space", static_cast<std::int64_t>(w.range.space)},
                                                  {"address", u64(w.range.first)}, {"count", u64(w.range.count)},
-                                                 {"access", w.range.read && w.range.write ? "both" : w.range.read ? "read" : "write"}}));
+                                                 {"access", w.range.read && w.range.write ? "both" : w.range.read ? "read" : "write"},
+                                                 {"mode", w.mode == WatchMode::Log ? "log" : "stop"}}));
             } else {
                 for (const auto& b : rc.table().breakpoints(only)) {
                     Value::Array q;
@@ -544,16 +588,18 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         const std::int64_t n = sessions::integerArg(a, "count", 20);
         machine::Debugging* d = c.machine()->debugging();
         Value::Array out;
-        for (const auto& e : rc.profile().top(static_cast<std::size_t>(std::max<std::int64_t>(0, n)))) {
+        const ProfileReport report = profileReport(rc.counter(), static_cast<std::size_t>(std::max<std::int64_t>(0, n)));
+        for (const auto& e : report.top) {
             const DebugTargetId name = e.target < d->targetCount() ? d->target(e.target).info().name : DebugTargetId{"?"};
-            Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.count)}};
+            Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.exec)}};
+            if (e.bank) o.push_back({"bank", static_cast<std::int64_t>(*e.bank)});
             if (const SymbolTable* syms = symbols(name))
                 if (auto sym = syms->nameAt(e.address)) o.push_back({"symbol", *sym});
             out.push_back(Value(std::move(o)));
         }
         return sessions::replyGiven(sessions::valuePayload(
             "debug-profile", Value::object({{"entries", Value(std::move(out))},
-                                            {"distinct", static_cast<std::int64_t>(rc.profile().distinct())}})));
+                                            {"distinct", static_cast<std::int64_t>(report.distinct)}})));
     });
 }
 

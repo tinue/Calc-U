@@ -305,7 +305,7 @@ void TIDebugPart::machineRestarted(sessions::SessionContext& c, sessions::Restar
     m_ctx = &c;
     machine::Machine* m = machine();
     if (!m) return;
-    if (auto* h = calcu::machine::first<RomHeatmapCounter>(*m)) h->reset();   // a Reset zeroes the counts
+    heatReset();   // a Reset zeroes the counts
     m_heatDirty = true;
     if (r == sessions::Restart::ColdBoot && m_asm.instructions > 0) {   // a cold boot removes the overlay
         m_asm.fileName = kNoFile;
@@ -346,10 +346,17 @@ void TIDebugPart::follow() {
     // removed with the old one, the counts start at zero.
     if (m_ctx->machineSession().generation() != m_generation) {
         m_generation = m_ctx->machineSession().generation();
+        if (debugger::RunControl* rc = runControl()) rc->sync();   // the counter laid out for this machine
+        heatOn(false);
+        m_heat.reset();
+        if (machine::Debugging* d = m->debugging(); d && runControl()) {
+            const auto t = debugger::targetIndex(*d, machine::DebugTargetId{"TMC0501"});
+            if (t) m_heat.emplace(*t, d->target(*t).info().codeSpace, 0, kHeatmapCodeWords);
+        }
         m_debug.attach({});
         refreshModule();
         m_appliedLevel.reset();
-        if (auto* h = calcu::machine::first<RomHeatmapCounter>(*m)) h->setOn(m_cpuShown || m_setup.alwaysShown);
+        heatOn(m_cpuShown || m_setup.alwaysShown);
         if (m_asm.instructions > 0) {
             m_asm.fileName = kNoFile;
             m_asm.instructions = 0;
@@ -428,7 +435,8 @@ void TIDebugPart::publish() {
     }
     if (std::exchange(m_heatDirty, false)) {
         auto p = std::make_shared<TIHeatmap>();
-        if (auto* h = calcu::machine::first<RomHeatmapCounter>(*m)) p->counts = h->counts();
+        debugger::RunControl* rc = runControl();
+        p->counts = m_heat && rc ? m_heat->counts(rc->counter()) : std::vector<std::uint32_t>(kHeatmapCodeWords, 0u);
         p->serial = ++m_serial;
         m_heatTopic->set(std::move(p));
     }
@@ -470,20 +478,27 @@ void TIDebugPart::setCpuShown(bool on) {
     m_cpuShown = on;
     machine::Machine* m = machine();
     if (!m) return;
-    if (auto* h = calcu::machine::first<RomHeatmapCounter>(*m)) {
-        h->setOn(on || m_setup.alwaysShown);
-        // The heatmap shows what ran since the tab came into view; a
-        // paused machine's heatmap is kept.
-        if (on && !paused()) h->reset();
-    }
+    heatOn(on || m_setup.alwaysShown);
+    // The heatmap shows what ran since the tab came into view; a paused
+    // machine's heatmap is kept.
+    if (on && !paused()) heatReset();
     m_heatDirty = true;
     m_cpuDirty = true;
 }
 
 void TIDebugPart::resetHeatmap() {
-    if (machine::Machine* m = machine())
-        if (auto* h = calcu::machine::first<RomHeatmapCounter>(*m)) h->reset();
+    if (machine()) heatReset();
     m_heatDirty = true;
+}
+
+void TIDebugPart::heatOn(bool on) {
+    debugger::RunControl* rc = runControl();
+    if (m_heat && rc) m_heat->setOn(rc->counter(), on);
+}
+
+void TIDebugPart::heatReset() {
+    debugger::RunControl* rc = runControl();
+    if (m_heat && rc) m_heat->reset(rc->counter());
 }
 
 std::vector<std::string> TIDebugPart::dump(std::string_view what) {

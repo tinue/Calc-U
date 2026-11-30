@@ -47,8 +47,10 @@ the server speaks it is [DAP.md](DAP.md).
 
 - **`core/CPU/`:**
   - `HistoryRing.hpp`: the per-CPU history, recorded in `step()`;
-  - `WatchSet.hpp`: memory watches; `BreakpointSet.hpp`; `DebugStop.hpp`: the machines' stop latch;
-  - breakpoint / skip-once / watch hooks in `LH5801` and `SC7852`.
+  - `DebugStop.hpp`: the machines' stop latch;
+  - breakpoint / skip-once / watch hooks in `LH5801` and `SC7852`, on the library's
+    `BreakpointSet`, `WatchSet` (two spaces: ME0 or the Z-80's memory, ME1) and `TraceRing`
+    (`library/debugger/`).
 - **`core/Debug/`:**
   - `Disasm/`;
   - `SharpDebugging` + `CpuViews`: the machine's `calcu::machine::Debugging`, one

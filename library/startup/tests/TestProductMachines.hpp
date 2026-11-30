@@ -106,9 +106,20 @@ inline std::shared_ptr<const roms::RomSet> testRoms() {
         const roms::FullSet full = roms::fullSet(mt::testCatalogue());
         roms::test::writeFullSet(dir, full);
         roms::test::TestTextReader reader;
-        return roms::lookUp(full, roms::DirectoryBundle(dir.path()), &reader).set;
+        return roms::lookUp(full, roms::DirectoryBundle(dir.path()), &reader, roms::RomPolicy::AllOrNothing).set;
     }();
     return set;
+}
+
+// The test catalogue's lookup by RomPolicy::PerModel with the files
+// `without` absent from the bundle.
+inline roms::LookupResult partialRoms(const std::vector<std::string>& without) {
+    roms::test::TempFolder dir("calcu-startup-partial-roms");
+    const roms::FullSet full = roms::fullSet(mt::testCatalogue());
+    roms::test::writeFullSet(dir, full);
+    for (const auto& f : without) dir.remove(f);
+    roms::test::TestTextReader reader;
+    return roms::lookUp(full, roms::DirectoryBundle(dir.path()), &reader, roms::RomPolicy::PerModel);
 }
 
 struct RigOptions {
@@ -121,11 +132,18 @@ struct RigOptions {
     bool start = true;                 // send `start` at once
     std::function<void(TestProductMachines&)> prepare;   // before the start
     sessions::SliceHook* hook = nullptr;                  // on the machine session (where the typing engine goes)
+    // The product's lookup (partialRoms()); nullopt: the full set, everything runs.
+    std::optional<roms::LookupResult> roms;
+    // The models the host draws; null: every model.
+    MachineControl::HostDraws hostDraws;
 };
 
 class Rig {
 public:
-    explicit Rig(RigOptions o = {}) : folder_("calcu-startup") {
+    explicit Rig(RigOptions o = {})
+        : folder_("calcu-startup"),
+          control(o.roms || o.hostDraws ? MachineControl(product, o.roms ? *o.roms : partialRoms({}), o.hostDraws)
+                                        : MachineControl(product, testRoms())) {
         if (o.iniPath) {
             iniPath = *o.iniPath;
             settings = std::make_unique<settings::SettingsFile>(settings::SettingsFile::open(testDecl(), iniPath));
@@ -136,7 +154,7 @@ public:
         } else {
             settings = std::make_unique<settings::SettingsFile>(settings::SettingsFile::defaultsOnly(testDecl()));
         }
-        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader});
+        startup = std::make_unique<StartupPart>(StartupSetup{control, *settings, o.loader, "Test-Product"});
         sessions::AppSessionSetup s;
         s.appLog = &appLog;
         s.clock = clock.fn();
@@ -183,7 +201,7 @@ public:
     calcu::testing::TempFolder folder_;
     std::string iniPath;
     TestProductMachines product;
-    MachineControl control{product, testRoms()};
+    MachineControl control;
     std::unique_ptr<settings::SettingsFile> settings;
     peripherals::PeripheralsPart peripherals;
     sessions::test::TestPart part;

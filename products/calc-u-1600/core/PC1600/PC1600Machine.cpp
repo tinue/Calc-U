@@ -48,10 +48,9 @@ struct PC1600Machine::Kinds {
         }
         PC1600Machine& m;
     } inspector;
-    // Typing support, prompt readiness and the SHIFT and KBII latches.
+    // Typing support, the SHIFT and KBII latches.
     struct Support final : calcu::typing::TypingSupport {
         explicit Support(PC1600Machine& m) : m(m) {}
-        std::optional<bool> promptReady() const override { return pc1600AtBasicPrompt(m); }
         std::vector<std::pair<std::string, bool>> latches() const override {
             const KeyLatches l = pc1600ReadLatches(m);
             return {{"shift", l.shift}, {"kbii", l.kbii}};
@@ -979,8 +978,8 @@ void PC1600Machine::endTraceRecords() {
 }
 
 void PC1600Machine::pumpTraceFile() {
-    // Each CPU's drainTraceEvents() takes that core's
-    // own independent ring mutex -- no lock-ordering concern.
+    // Each CPU has its own ring; the SC7852's frames go first (trace-1600.md
+    // "Order").
     uint32_t lost = 0;
     uint32_t n = m_sc7852.drainTraceEvents(m_z80TraceDrainBuf, kTraceDrainBufFrames, &lost);
     if (lost) m_traceFile->writeGap(lost);

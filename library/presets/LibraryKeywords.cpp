@@ -1,10 +1,11 @@
 // The library's keywords: `keys:` is the reader's; here the steps key, type,
 // wait, regular-speed, full-speed, elapsed-time, expect, not-expect,
-// screenshot and sync-clock.
+// screenshot, sync-clock and switch.
 #include "files/Files.hpp"
 #include "formats/Duration.hpp"
 #include "formats/Flow.hpp"
 #include "machine/Names.hpp"
+#include "peripherals/Controls.hpp"
 #include "peripherals/RealTimeClock.hpp"
 #include "presets/Engine.hpp"
 #include "presets/Expect.hpp"
@@ -318,6 +319,42 @@ public:
     std::string logText() const override { return "sync-clock"; }
 };
 
+// ── switch (one of the machine's own switches) ──────────────────────────
+
+class SwitchItem final : public Item {
+public:
+    SwitchItem(machine::ControlId id, bool on) : id_(std::move(id)), on_(on) {}
+    Task<ItemResult> carryOut(RunContext& run) override {
+        machine::Machine* m = run.machine();
+        if (!m) co_return failed(sessions::kNoMachine);
+        peripherals::Controls* c = peripherals::machineControl(*m, id_.value);
+        if (!c || c->set(id_, on_) != peripherals::ControlCall::Done)
+            co_return failed("The " + m->model().value + " has no switch " + id_.value + ".");
+        co_return ItemResult{};
+    }
+    After after() const override { return After::TakenEffect; }
+    bool needsRunningMachine() const override { return false; }
+    std::string logText() const override { return "switch: " + id_.value + (on_ ? " on" : " off"); }
+
+private:
+    machine::ControlId id_;
+    bool on_;
+};
+
+std::unique_ptr<Item> readSwitch(const YamlNode& v, ReadContext& ctx) {
+    const std::vector<std::string> w = words(formats::scalarText(v));
+    const std::string position = w.size() == 2 ? lowerAscii(w[1]) : "";
+    if (position != "on" && position != "off") {
+        ctx.error(v.line, "switch: is a switch's name and on or off.");
+        return nullptr;
+    }
+    for (const auto& c : ctx.model().controls)
+        if (c.form == machine::ControlForm::Switch && machine::sameIgnoringCase(c.id.value, w[0]))
+            return std::make_unique<SwitchItem>(c.id, position == "on");
+    ctx.error(v.line, "switch: the " + ctx.model().model.value + " has no switch " + w[0] + ".");
+    return nullptr;
+}
+
 } // namespace
 
 void addLibraryKeywords(Vocabulary& v) {
@@ -341,6 +378,7 @@ void addLibraryKeywords(Vocabulary& v) {
     v.add(StepDef{"sync-clock", StepDef::Value::None,
                   [](const YamlNode&, ReadContext&) -> std::unique_ptr<Item> { return std::make_unique<SyncClockItem>(); },
                   true, false});
+    v.add(StepDef{"switch", StepDef::Value::Scalar, readSwitch, true, false});
 }
 
 } // namespace calcu::presets

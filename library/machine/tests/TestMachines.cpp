@@ -28,7 +28,7 @@ MachineDescriptor segModel() {
     SegmentLayout layout;
     for (const char* s : {"A", "B", "C", "D", "E", "F", "G"}) layout.segments.push_back({s, false});
     layout.segments.push_back({"DP", true});
-    d.display = DisplayDescriptor{SegmentGeometry{3, layout, true}, {IndicatorDef{"C", true}}};
+    d.display = DisplayDescriptor{SegmentGeometry{3, layout, true}, {IndicatorDef{"C", true}}, std::nullopt};
     d.hasSound = false;
     d.keys = keys({"0", "1", "2", "3", "clr"});
     d.keys.back().otherSpellings = {"CLR", "clear"};
@@ -67,7 +67,7 @@ MachineDescriptor dotModel() {
     d.defaultVariant = VariantId{"V1"};
     d.tickRate = kDotRate;
     d.display = DisplayDescriptor{DotMatrixGeometry{12, 8, CellGrouping{6, 8, 2, 1}},
-                                  {IndicatorDef{"RUN", false}, IndicatorDef{"BUSY", false}}};
+                                  {IndicatorDef{"RUN", false}, IndicatorDef{"BUSY", false}}, std::nullopt};
     d.hasSound = true;
     d.keys = keys({"a", "b", "c", "off", "on"});
     d.connectors = {
@@ -501,7 +501,7 @@ bool sameDisplay(const DisplayOutput& a, const DisplayOutput& b) {
     }
     const auto& da = std::get<DotMatrixFrame>(a.frame);
     const auto& db = std::get<DotMatrixFrame>(b.frame);
-    return da.width == db.width && da.height == db.height && da.dots == db.dots;
+    return da.width == db.width && da.height == db.height && da.dots == db.dots && da.brightness == db.brightness;
 }
 
 // --- TestMachine -------------------------------------------------------------
@@ -624,7 +624,7 @@ DisplayOutput TestMachine::readDisplay() {
     const bool anyDown = !keysDown_.empty();
     if (isDot()) {
         const auto& g = std::get<DotMatrixGeometry>(desc_.display.geometry);
-        DotMatrixFrame f{g.width, g.height, std::vector<std::uint8_t>(std::size_t(g.width * g.height), 0)};
+        DotMatrixFrame f{g.width, g.height, std::vector<std::uint8_t>(std::size_t(g.width * g.height), 0), {}};
         out.on = displayOn_;
         if (displayOn_) {
             f.dots[(ticks_ / 16) % std::uint64_t(g.width)] = 1;                       // row 0: moves with the ticks

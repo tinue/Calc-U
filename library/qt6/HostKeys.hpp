@@ -32,8 +32,8 @@ typing::HostKeyEvent hostKeyEvent(Qt::Key key, Qt::KeyboardModifiers modifiers, 
 // (a shortcut no action claimed).
 bool commandModifier(Qt::KeyboardModifiers modifiers);
 
-// The host keys a window holds down. The window keeps auto-repeat and its
-// product's own keys (Calc-U-1600's SHIFT tap) before these calls.
+// The host keys a window holds down. WindowKeys keeps auto-repeat and the
+// SHIFT tap before these calls.
 class HostKeys {
 public:
     // The `host-key-down` of a press, recorded as held; none for a bare

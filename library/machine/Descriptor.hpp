@@ -35,9 +35,19 @@ struct IndicatorDef  { std::string name; bool hasBrightness; };
 struct SegmentGeometry   { int positions; SegmentLayout layout; bool positionBrightness; };
 struct CellGrouping      { int cellWidth, cellHeight, columns, rows; };
 struct DotMatrixGeometry { int width, height; std::optional<CellGrouping> cells; };
+// How an LCD's glass follows its drive, for a core whose brightness is the
+// duty since the last reading (sessions/Glass): a dot darkens towards a
+// higher duty with the time constant tauOn and clears towards a lower one
+// with tauOff, both in seconds of emulated time; the level it holds is
+// drawn as level^darknessExponent (1: as it is).
+struct GlassResponse {
+    double tauOn = 0, tauOff = 0;
+    double darknessExponent = 1;
+};
 struct DisplayDescriptor {
     std::variant<SegmentGeometry, DotMatrixGeometry> geometry;     // the display kind
     std::vector<IndicatorDef> indicators;
+    std::optional<GlassResponse> glass;   // none: the brightness is drawn as the core gives it
 };
 
 // Other spellings are resolved by presets and the harness, not by the
@@ -74,7 +84,8 @@ struct MediaPlaceDescriptor {
     bool existsAt(const PinOutId&) const;
 };
 
-// A peripheral's keys and switches; never machine keys. The label is what a
+// A peripheral's keys and switches, or the machine's own outside its keys
+// (a POWER slide switch); never machine keys. The label is what a
 // GUI writes on the control, the short label what it writes in a narrow row;
 // empty: the ID, and the label for the short one.
 enum class ControlForm { Key, Switch };
@@ -100,6 +111,9 @@ struct MachineDescriptor {
     std::vector<ComponentDescriptor> components;
     std::vector<MediaPlaceDescriptor> mediaPlaces;
     std::vector<DebugTargetId> debugTargets;
+    // Its own switches and keys that are not machine keys; a core that
+    // declares any offers them as a controls capability of a component.
+    std::vector<ControlDescriptor> controls;
 
     // The ROM entries of a variant; std::nullopt is the default variant (or
     // no variant). An unknown variant gives an empty list.

@@ -9,7 +9,16 @@ namespace calcu::debugger {
 
 using machine::Ticks;
 
-RunControl::RunControl(LevelRules& rules, TraceSession& trace) : rules_(rules), trace_(trace) {}
+RunControl::RunControl(LevelRules& rules, TraceSession& trace, WatchLog& watchLog)
+    : rules_(rules), trace_(trace), watchLog_(watchLog) {
+    counter_.onStartOrStop([this] { feed(); });
+}
+
+void RunControl::feed() {
+    machine::Debugging* d = debugging();
+    const bool counting = counter_.counting();
+    machineCounts_ = d && d->setExecutionSink(counting ? &counter_ : nullptr) && counting;
+}
 
 machine::Debugging* RunControl::debugging() const {
     machine::Machine* m = ctx_ ? ctx_->machine() : nullptr;
@@ -73,7 +82,10 @@ void RunControl::sync() {
     ms.setPaused(false);
     finishCalls();
     table_.rebind(debugging());   // by target name, the rest dropped
+    counter_.layout(debugging());   // kept for the same targets and spaces
+    feed();
     trace_.end(*ctx_, TraceSession::Ending::NewMachine);
+    watchLog_.end(*ctx_, WatchLog::Ending::NewMachine);
     if (ctx_->machine() && pauseAtStart_) {
         pauseAtStart_ = false;
         enterPaused(kCpu, RunState::Reason::Entry);
@@ -107,7 +119,9 @@ machine::Checks RunControl::checks() {
     const bool free = !ctx_->busy();   // no breakpoint or watch while an operation runs
     c.breakpoints = free && table_.anyBreakpoints();
     c.watches = free && table_.anyWatches();
-    if (mode_ == Mode::PausePending || mode_ == Mode::Stepping || armed_ || profile_.on()) c.observer = this;
+    const bool countHere = counter_.counting() && !machineCounts_;
+    if (mode_ == Mode::PausePending || mode_ == Mode::Stepping || armed_ || countHere) c.observer = this;
+    if (counter_.marks()) c.accesses = &counter_;
     return c;
 }
 
@@ -150,7 +164,7 @@ Ticks RunControl::advance(machine::Machine& m, Ticks atLeast, bool& stoppedEarly
 }
 
 bool RunControl::stopAfter(const machine::InstructionEvent& ev) {
-    if (profile_.on()) profile_.count(ev.target, ev.address);
+    if (counter_.counting() && !machineCounts_) counter_.ran(ev.target, ev.address, ev.bank);
     if (landed_ != Landed::None) return true;
     machine::Machine* m = ctx_->machine();
     if (armed_ && m && rules_.startFiresAfter(*armed_, ev, *m)) {   // also in an operation
@@ -223,23 +237,30 @@ void RunControl::onStop(const machine::DebugStop& stop, machine::Debugging& d) {
         enterPaused(kCpu, RunState::Reason::Breakpoint, std::move(hits));
         return;
     }
-    case machine::DebugStop::Watch: {   // the lowest address hit is named
+    case machine::DebugStop::Watch: {
+        const machine::DebugTarget& t = d.target(stop.target);
+        auto counts = [&](const Watch& w, WatchMode mode) { return w.mode == mode && (!w.test || w.test(t)); };
+        // A hit of a log watch is a line of the watch log, in the order of
+        // the accesses, once however many log watches it hit; the run goes on.
+        for (const auto& h : stop.hits) {
+            const auto ws = table_.hitBy(name, h);
+            if (std::any_of(ws.begin(), ws.end(), [&](const Watch* w) { return counts(*w, WatchMode::Log); }))
+                watchLog_.hit(*ctx_, d, stop.target, h);
+        }
+        // Of the stop watches, the lowest address hit is named.
         std::vector<machine::WatchHit> sorted = stop.hits;
         std::stable_sort(sorted.begin(), sorted.end(),
                          [](const machine::WatchHit& a, const machine::WatchHit& b) { return a.address < b.address; });
-        const machine::DebugTarget& t = d.target(stop.target);
         for (const auto& h : sorted) {
             std::vector<RunState::Hit> hits;
-            for (const Watch* w : table_.hitBy(name, h)) {
-                if (w->test && !w->test(t)) continue;
-                hits.push_back(RunState::Hit{w->id, w->setter});
-            }
+            for (const Watch* w : table_.hitBy(name, h))
+                if (counts(*w, WatchMode::Stop)) hits.push_back(RunState::Hit{w->id, w->setter});
             if (!hits.empty()) {
                 enterPaused(kCpu, RunState::Reason::Watch, std::move(hits));
                 return;
             }
         }
-        land();   // no watch of a matching kind: what the observer said
+        land();   // no stop watch of a matching kind: what the observer said; the advance goes on
         return;
     }
     case machine::DebugStop::Observer: land(); return;

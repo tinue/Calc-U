@@ -1,0 +1,122 @@
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "Loader1403.hpp"
+#include "PresetRules1403.hpp"
+#include "harness/DisplayText.hpp"
+#include "parts/LibraryParts.hpp"
+#include "roms/Bundle.hpp"
+#include "roms/Lookup.hpp"
+#include "settings/Declaration.hpp"
+#include "settings/Paths.hpp"
+#include "settings/SettingsFile.hpp"
+#include "startup/ProductMachines.hpp"
+#include "typing/KeyboardMap.hpp"
+#include "typing/TypingPart.hpp"
+
+// Calc-U-1403's app layer, as every host takes it: the product's machines,
+// typing, settings declaration, ROM lookup, trace recorder, the display font
+// and the library's parts on them (librarySetup: the harness's, and the
+// GUI's in app/AppPart1403 on top).
+
+namespace c1403 {
+
+inline constexpr std::string_view kProductName = "Calc-U-1403";
+
+const calcu::settings::ProductDecl& settingsDecl();
+
+// [window] x / y / width / height: the main window's place and its size at
+// first: the faceplate 900 wide (402 high), the bar and the panels' row
+// below it.
+inline constexpr long kDefaultWindowWidth = 900;
+inline constexpr long kDefaultWindowHeight = 700;
+// [folders] presets: the folder Load Preset… starts in.
+inline constexpr const char* kPresetsFolder = "presets";
+// 1 MiB for a drop, Open With and the start argument; none for the dialog
+// and the harness.
+inline constexpr std::uint64_t kMaxOpenBytes = 1u << 20;
+
+// The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
+// are all good runs.
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
+
+// The display's glyphs, from the character generator in bank 09
+// (PC-1403-Ref PC-140x/PC-140x-Display.md, character generator); empty
+// without the set.
+calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet*);
+
+// The display as text, read with `font` (the harness's, the preset rules',
+// the Web tests'); none for a frame that is not the dot matrix.
+std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::DisplayOutput&,
+                                                       const calcu::harness::GlyphFont& font,
+                                                       const calcu::machine::MachineDescriptor&);
+
+class Machines1403 final : public calcu::startup::ProductMachines {
+public:
+    const calcu::machine::Catalogue& catalogue() const override;
+    calcu::machine::MachineBuilder& builder() override;
+    calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
+        return calcu::startup::MachinePlan{m, {}, {}, nullptr};
+    }
+    calcu::pacing::PacingProfile pacingProfile(const calcu::machine::ModelId&) const override { return {}; }
+    int soundRate(const calcu::machine::ModelId&) const override { return 8000; }
+    calcu::machine::Seconds readinessBound(const calcu::machine::ModelId&) const override {
+        return calcu::machine::Seconds(5.0);
+    }
+};
+
+// The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
+// where the keys match: Return and Enter ENTER, the arrows the cursor keys,
+// Backspace ◀ (the 1403 has no BS key), Forward Delete C·CE (Shift: SHIFT,
+// C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML,
+// Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// BRK. A character goes as the typing profile types it (a letter, a digit,
+// an operator on its own key; a shifted symbol SHIFT, then its key). A
+// command modifier never types. A key held stays down; a 1403 key without
+// a host key is the faceplate's only.
+class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
+public:
+    explicit KeyboardMap1403(const calcu::typing::TypingProfile& profile) : profile_(&profile) {}
+    std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;
+
+private:
+    const calcu::typing::TypingProfile* profile_;
+};
+
+class Typing1403 final : public calcu::typing::TypingProduct {
+public:
+    Typing1403();
+    Typing1403(const Typing1403&) = delete;
+    Typing1403& operator=(const Typing1403&) = delete;
+    const calcu::typing::TypingProfile* profile(const calcu::machine::ModelId&) const override { return &profile_; }
+    const calcu::typing::KeyboardMap* keyboardMap(const calcu::machine::ModelId&) const override { return &map_; }
+    bool typesText() const override { return true; }
+
+private:
+    calcu::typing::TypingProfile profile_;
+    KeyboardMap1403 map_{profile_};
+};
+
+// What the library's parts take of Calc-U-1403 on every host; `font` is
+// the display font of the host's ROM set, which the preset rules read.
+struct ProductData1403 {
+    Machines1403 machines;
+    Typing1403 typing;
+    Loader1403 loader;
+    calcu::harness::GlyphFont font;
+    PresetRules1403 rules{font};
+};
+
+// The library's parts on the product's data, the host's settings and places
+// and its ROM lookup: what every host has, the program loader with it (the
+// harness adds its hosting, a GUI its own, the models it draws and the
+// bundle).
+calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
+                                             const calcu::settings::Paths&, calcu::roms::LookupResult roms);
+
+} // namespace c1403

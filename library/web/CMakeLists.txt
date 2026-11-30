@@ -63,6 +63,7 @@ if(CALCU_TESTS)
                            ${CMAKE_CURRENT_SOURCE_DIR}/tests/embed_props.test.js    # the shared props
                            ${CMAKE_CURRENT_SOURCE_DIR}/tests/streams.test.js        # the stream topics
                            ${CMAKE_CURRENT_SOURCE_DIR}/tests/app_log.test.js        # the app log
+                           ${CMAKE_CURRENT_SOURCE_DIR}/tests/dot_matrix.test.js     # the LCD painter
                    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
   endif()
   if(NOT WIN32)

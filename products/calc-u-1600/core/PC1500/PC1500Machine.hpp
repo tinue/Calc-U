@@ -282,7 +282,7 @@ public:
     DebugStop consumeDebugStop() { return m_debugStop.consume(); }
     /// Memory watches of CPU 1 (the only one); nullptr turns checking off.
     /// Not owned.
-    void setWatches(int cpu, WatchSet* watches) {
+    void setWatches(int cpu, calcu::debugger::WatchSet* watches) {
         if (cpu != 1) return;
         m_watches = watches;
         m_cpu.setWatches(watches);
@@ -316,7 +316,7 @@ private:
     PC1500Memory m_memory;
 
     LH5801       m_cpu;
-    WatchSet*    m_watches{nullptr};
+    calcu::debugger::WatchSet*    m_watches{nullptr};
     DebugStopLatch m_debugStop;
     std::unique_ptr<ExpansionCard> m_attachedExpansionCard; // see attachExpansionCard()
     TapeDeck m_tapeDeck{double(kPC1500CpuHz)};               // see tapePlay()

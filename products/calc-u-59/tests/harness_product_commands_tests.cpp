@@ -71,7 +71,7 @@ TEST(commands_under_c59_on_ti59_ti58_ti58c) {
     if (!r) return;
     std::string usage;
     for (const auto& u : r.server->commands().usage()) usage += u + "\n";
-    for (const char* c : {"c59 coverage", "c59 line-times", "c59 run-time", "c59 hot-steps", "c59 step-trace",
+    for (const char* c : {"c59 line-times", "c59 run-time", "c59 hot-steps", "c59 step-trace",
                           "c59 step-cost", "c59 keycodes", "c59 program", "c59 asm"})
         CHECK(usage.find(c) != std::string::npos);
     for (const char* model : {"TI-59", "TI-58", "TI-58C"}) {
@@ -83,29 +83,50 @@ TEST(commands_under_c59_on_ti59_ti58_ti58c) {
     CHECK_EQ(r("c59 nothing"), std::string("refused: unknown command c59 nothing\n"));
 }
 
-// ── c59 coverage ─────────────────────────────────────────────────────────────
+// ── coverage (the library's, for tools/coverage.py) ─────────────────────────
 
-TEST(refused_without_profile) {
-    SKIP_UNLESS(romsThere(), "the ROMs are not fetched (roms/fetch_roms.sh)");
-    Run r;
-    if (!r) return;
-    CHECK_EQ(r("c59 coverage"), std::string("refused: Profile is off: send `profile on` first.\n"));
-    CHECK_EQ(r("profile on"), std::string("done\n"));
-    CHECK_EQ(r("profile off"), std::string("done\n"));
-    CHECK_EQ(r("c59 coverage"), std::string("refused: Profile is off: send `profile on` first.\n"));
-    CHECK_EQ(r("c59 coverage most"), std::string("refused: usage: c59 coverage [all]\n"));
+namespace {
+
+// The TMC0501 ROM words 0000-17FF of a coverage file carried out, as
+// tools/coverage.py reads them; without `all` the key-detect range
+// 0627-0660 of the TI-59 is left out.
+std::string romWords(const std::filesystem::path& file, bool all) {
+    std::ifstream in(file);
+    std::string l, out;
+    std::getline(in, l);
+    if (l.rfind("calcu-coverage 1 Calc-U-59 ", 0) != 0) return "header " + l;
+    std::size_t n = 0;
+    while (std::getline(in, l)) {
+        std::istringstream f(l);
+        std::string target, space, bank, address;
+        unsigned long long exec = 0;
+        f >> target >> space >> bank >> address >> exec;
+        const unsigned long a = std::stoul(address, nullptr, 16);
+        if (target != "TMC0501" || space != "rom" || bank != "-" || exec == 0 || a > 0x17FF) continue;
+        if (!all && a >= 0x0627 && a <= 0x0660) continue;
+        char b[8];
+        std::snprintf(b, sizeof b, "%04lX", a);
+        out += (n % 16 == 0 ? (n ? "\n" : "") : " ") + std::string(b);
+        ++n;
+    }
+    return out + "\nreached: " + std::to_string(n);
 }
 
-TEST(addresses_of_one_key_in_order_without_key_readiness) {
+} // namespace
+
+TEST(coverage_takes_the_place_of_c59_coverage) {
     SKIP_UNLESS(romsThere(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     Run r;
     if (!r) return;
-    r("profile on");
+    CHECK_EQ(r("c59 coverage"), std::string("refused: unknown command c59 coverage\n"));
+    CHECK_EQ(r("coverage on marks"), std::string("refused: No debug target of the machine reports its accesses for marks.\n"));
+    CHECK_EQ(r("coverage on"), std::string("done\n"));
     r("key 5");
-    // The addresses of the 5 key without the key-detect range: the profile
-    // keeps no idle flag, so the whole range 0627-0660 is left out.
+    CHECK_EQ(r("coverage save k.cov"), std::string("done\n"));
+    CHECK_EQ(r("coverage off"), std::string("done\n"));
+    // The addresses of the 5 key without the key-detect range, as `c59
+    // coverage` gave them.
     const std::string want =
-        "done 9\n"
         "0037 0167 0168 0169 016A 016B 016C 016D 016E 02E2 02E3 02E4 02E5 02E6 02E7 02E8\n"
         "02E9 02EA 02F4 02F5 02F6 02F7 02F8 02FA 02FB 02FC 02FD 02FE 02FF 0300 0301 0302\n"
         "0303 0304 0305 0306 0307 0308 0309 030A 030B 031B 031C 031D 031E 031F 0320 0324\n"
@@ -114,28 +135,15 @@ TEST(addresses_of_one_key_in_order_without_key_readiness) {
         "0619 061A 061B 061C 061D 061E 061F 0620 0621 0622 0623 0624 0625 0626 0661 0662\n"
         "0663 0666 0667 0672 0673 0679 067A 0689 068A 068B 068C 068D 06A2 06A3 06A4 06A5\n"
         "06A6 06A7 06A8 06A9 06AA 06AB 06AC 06AD 06AE 06AF 06B0 06B1 06B2\n"
-        "reached: 125 of 6144\n";
-    CHECK_EQ(r("c59 coverage"), want);
-}
-
-TEST(all_includes_key_readiness) {
-    SKIP_UNLESS(romsThere(), "the ROMs are not fetched (roms/fetch_roms.sh)");
-    Run r;
-    if (!r) return;
-    r("profile on");
-    r("wait 100ms");   // at key readiness only
-    const std::string none = r("c59 coverage");
-    CHECK_EQ(none, std::string("done 1\nreached: 0 of 6144\n"));
-    const auto all = lines(r("c59 coverage all"));
-    CHECK(!all.empty() && all.back().rfind("reached: ", 0) == 0 && all.back() != "reached: 0 of 6144");
-    CHECK(!all.empty() && all.front().find("063C") != std::string::npos);
-    // JSON: the addresses as data.
-    Run j(RunOptions{true});
-    j("profile on");
-    j("wait 100ms");
-    const std::string js = j("c59 coverage all");
-    CHECK(js.rfind("{\"done\":true,\"result\":{\"addresses\":[\"", 0) == 0);
-    CHECK(js.find(",\"of\":6144}") != std::string::npos);
+        "reached: 125";
+    const std::filesystem::path folder = r.server->host().setup().traceFolder();
+    CHECK_EQ(romWords(folder / "k.cov", false), want);
+    // At key readiness only: nothing but the key-detect range.
+    r("coverage on");
+    r("wait 100ms");
+    r("coverage save idle.cov");
+    CHECK_EQ(romWords(folder / "idle.cov", false), std::string("\nreached: 0"));
+    CHECK(romWords(folder / "idle.cov", true).find("063C") != std::string::npos);
 }
 
 // ── c59 line-times ───────────────────────────────────────────────────────────

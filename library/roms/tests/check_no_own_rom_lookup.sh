@@ -10,14 +10,14 @@
 #   the file that reads the host drive's ROM, a bundled file Calc-U-1600
 #   reads outside the lookup).
 #   tests/ and documentation are not checked.
-# CTest CalcU59NoOwnRomLookup, CalcU1600NoOwnRomLookup.
+# CTest CalcU59NoOwnRomLookup, CalcU1600NoOwnRomLookup, CalcU1403NoOwnRomLookup.
 set -eu
 [ $# -ge 1 ] || { echo "usage: $0 <product-dir> [allowed-path ...]" >&2; exit 2; }
 cd "$1"
 shift
 
 opens='(ifstream|fopen|QFile|forResource|fetch[ (]|open\()'
-names='(\.ROM\b|\.rom\b|\.rom\.yaml|\.bin"|TMC05[0-9]{2}[A-Z]?(-CONST-K)?\.txt|CD240[01](-CONST-K)?\.txt|PC-?1[56]00[^"]*\.(ROM|bin)|CE-15[08]\.ROM)'
+names='(\.ROM\b|\.rom\b|\.rom\.yaml|\.bin"|TMC05[0-9]{2}[A-Z]?(-CONST-K)?\.txt|CD240[01](-CONST-K)?\.txt|PC-?1(4[0-9]{2}|[56]00)[^"]*\.(ROM|bin)|CE-15[08]\.ROM)'
 
 dirs=""
 for d in core app frontends tools; do [ -d "$d" ] && dirs="$dirs $d"; done

@@ -1,0 +1,129 @@
+#include "Program/ProgramFile.hpp"
+
+#include <cstring>
+#include <optional>
+
+namespace c1403::program {
+
+using sharpdx::lastError;
+
+namespace {
+
+// The program lines of `bytes`: an FF start marker dropped, then the lines
+// up to an FF end marker or the end. Whether the lines are well formed
+// (each [hi][lo][len][body][0D], the line number below FF00): nullopt if not.
+std::optional<std::vector<std::uint8_t>> programLines(const std::vector<std::uint8_t>& bytes) {
+    std::size_t at = !bytes.empty() && bytes[0] == 0xFF ? 1 : 0;
+    const std::size_t from = at;
+    while (at < bytes.size() && bytes[at] != 0xFF) {
+        if (at + 3 > bytes.size()) return std::nullopt;
+        const std::size_t end = at + 3 + bytes[at + 2];
+        if (bytes[at + 2] == 0 || end > bytes.size() || bytes[end - 1] != 0x0D) return std::nullopt;
+        at = end;
+    }
+    // After the end marker nothing but FF (the area a program image may
+    // carry behind it).
+    for (std::size_t i = at; i < bytes.size(); ++i)
+        if (bytes[i] != 0xFF) return std::nullopt;
+    return std::vector<std::uint8_t>(bytes.begin() + static_cast<std::ptrdiff_t>(from),
+                                     bytes.begin() + static_cast<std::ptrdiff_t>(at));
+}
+
+}  // namespace
+
+ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
+    ProgramFile f;
+    const bool code = wanted == Wanted::Code;
+    const std::optional<SdeFileInfo> info = sharpdx::fileInfo(bytes);
+    if (!info) {
+        f.kind = Kind::Other;
+        f.refusal = "The file cannot be read (" + lastError("libsharpdx gave no reason") + ").";
+        return f;
+    }
+    const SdeFileInfo& fi = *info;
+    f.token = fi.kind;
+    if (f.token == "empty") {
+        f.refusal = sharpdx::kEmptyFile;
+        return f;
+    }
+    if (f.token == "basic-ascii") {
+        f.kind = Kind::Listing;
+        if (code) {
+            f.refusal = "This is a BASIC listing, not machine code.";
+            return f;
+        }
+        sharpdx::Tokenized t = sharpdx::tokenize(SDE_DEVICE_PC1403, bytes);
+        if (!t.ok) {
+            f.refusal = "The listing does not tokenize: " + t.error + ".";
+            return f;
+        }
+        f.payload = std::move(t.bytes);
+        return f;
+    }
+    if (f.token == "basic-pc1403" || f.token == "ml-sc61860") {
+        f.kind = f.token == "ml-sc61860" ? Kind::TapeCode : Kind::TapeBasic;
+        if (code != (f.kind == Kind::TapeCode)) {
+            f.refusal = code ? "This is a PC-1403 BASIC tape image, not machine code."
+                             : "This is a PC-1403 machine-code tape image (CSAVE M), not a BASIC program.";
+            return f;
+        }
+        SdeTapeImage t{};
+        if ((fi.problems & SDE_PROBLEM_FATAL) != 0 || sde_tape_image_info(bytes.data(), bytes.size(), &t) != SDE_OK) {
+            f.refusal = "The tape image is damaged: " + lastError("a checksum or the length does not match") + ".";
+            f.damaged = true;
+            return f;
+        }
+        std::uint8_t* out = nullptr;
+        std::size_t len = 0;
+        if (sde_payload(bytes.data(), bytes.size(), &out, &len) != SDE_OK) {
+            f.refusal = "The tape image is damaged: " + lastError("its payload cannot be read") + ".";
+            f.damaged = true;
+            return f;
+        }
+        f.payload = sharpdx::take(out, len);
+        f.name = std::string(t.name, strnlen(t.name, sizeof t.name));
+        f.hasPassword = t.tape_id == 0x71;
+        f.password = std::string(t.password, strnlen(t.password, sizeof t.password));
+        f.startAddress = static_cast<std::uint16_t>(t.start_addr);
+        if (f.kind == Kind::TapeBasic) {
+            auto lines = programLines(f.payload);
+            if (!lines) {
+                f.refusal = "The tape image's program lines are damaged.";
+                f.damaged = true;
+                return f;
+            }
+            f.payload = std::move(*lines);
+        }
+        return f;
+    }
+    if (f.token == "raw" || f.token == "raw-lh5801" || f.token == "raw-z80") {
+        f.kind = Kind::Headerless;
+        if (code) {
+            f.payload = bytes;
+            return f;
+        }
+        auto lines = programLines(bytes);
+        if (!lines || !sharpdx::detokenize(SDE_DEVICE_PC1403, *lines).ok) {
+            f.refusal = "This is neither a BASIC listing, a PC-1403 tape image nor PC-1403 program lines.";
+            return f;
+        }
+        f.payload = std::move(*lines);
+        return f;
+    }
+    f.kind = Kind::Other;
+    f.refusal = sharpdx::holdsRefusal(f.token, wanted, "PC-1403");
+    return f;
+}
+
+Listing listing(const std::vector<std::uint8_t>& programArea) {
+    return sharpdx::detokenize(SDE_DEVICE_PC1403, programArea);
+}
+
+std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error) {
+    sharpdx::Tokenized t =
+        sharpdx::tokenize(SDE_DEVICE_PC1403, sharpdx::Bytes(listingText.begin(), listingText.end()), name);
+    if (!t.ok && error) *error = t.error;
+    return std::move(t.bytes);
+}
+
+}  // namespace c1403::program

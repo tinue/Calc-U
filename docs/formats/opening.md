@@ -15,9 +15,14 @@ Notice).
 | What follows each result; several files; a file kept | `library/opening/OpenPart.cpp` |
 | How a preset and a medium are opened (the presets and media parts) | `library/opening/OpenPart.cpp` |
 | A product's file kind | `library/opening/FileKind.hpp` |
+| The program file kinds, a program loader | `library/opening/ProgramFileKind.cpp`, `library/opening/ProgramLoader.hpp` |
+| Loading a program: requests and commands (§8) | `library/opening/ProgramPart.cpp` |
+| The program items of File (§8) | `library/shell/MenuModel.cpp` (`ShellProduct::programSuffixes`) |
+| The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
 | The start file | `library/opening/StartFile.cpp` |
 | Calc-U-59's file kinds | `products/calc-u-59/app/TIFileKinds.cpp` |
-| Calc-U-1600's file kinds and size limits | `products/calc-u-1600/app/SharpFileKinds.cpp` |
+| Calc-U-1600's size limits | `products/calc-u-1600/app/SharpFileKinds.cpp` |
+| Calc-U-1600's program loader | `products/calc-u-1600/app/SharpProgramLoader.cpp` |
 
 ---
 
@@ -104,6 +109,7 @@ True when all of these hold, after an optional UTF-8 byte-order mark
 |---|---|---|
 | Calc-U-59 | `.ti59` `.ti58` `.ti58c` | `.magnetcard.yaml` |
 | Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` | `.module.yaml` `.floppy.yaml` `.cassette.yaml` |
+| Calc-U-1403 | `.pc1403h` `.pc1403` | — |
 
 ## 3. File kinds
 
@@ -125,11 +131,23 @@ the same name.
 
 `.u59` and `.bin` files are taken by nothing and refused by check 8.
 
-### 3.2 Calc-U-1600
+### 3.2 Program files
 
-Both kinds take every name (`takesName` is always true); the content
-decides (`programKindOf`, over `programfile::classify` in
-`products/calc-u-1600/core/ProgramFile.hpp`).
+A product with a program loader (`LibraryPartsSetup::programLoader`) has
+the library's two kinds `basic-program` and `machine-code-program`, asked
+after its own kinds, BASIC first. Both take every name (`takesName` is
+always true); the content decides (the loader's `kindOf`, which may also
+read the name).
+
+What follows:
+
+| Way | Then |
+|---|---|
+| `harness` | loaded at once: BASIC by `loadBasic`, machine code by `loadCode` without an address; a container's first program. Code that needs an address is refused |
+| every other way | the stream topic `program-opened {name, kind, bytes, path}` (`kind` the kind's name, `path` empty when the host has none); the frontend runs the flow of File ▸ Load BASIC Program… or Load Machine Code… on it, without their file dialog (§8) |
+
+Calc-U-1600 (over `programfile::classify` in
+`products/calc-u-1600/core/ProgramFile.hpp`):
 
 | The file is | Kind name |
 |---|---|
@@ -141,12 +159,14 @@ decides (`programKindOf`, over `programfile::classify` in
 | a cassette WAV without a readable file | `basic-program` (its loader says why) |
 | empty, or anything else | neither: checks 7 and 8 follow |
 
-What follows:
+Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
+`core/Program/ProgramFile.hpp`):
 
-| Way | Then |
+| The file is | Kind name |
 |---|---|
-| `harness` | loaded at once: BASIC by the BASIC loader, machine code by the code loader without an address; a WAV's first file. Headerless code is refused (it needs an address) |
-| every other way | the stream topic `c1600.program-opened {name, kind, bytes, path}` (`path` empty when the host has none); the frontend runs the flow of File ▸ Load BASIC Program… or Load Machine Code… on it, without their file dialog |
+| named `….bin`, or a `CSAVE M` tape image (ID 76) named `….bas`, `….tap` or `….img` | `machine-code-program` |
+| named `….bas`, `….tap` or `….img` otherwise (any case; its loader says why one is no program) | `basic-program` |
+| named anything else | neither: checks 7 and 8 follow |
 
 ### 3.3 Refusal sentences of the file kinds
 
@@ -157,7 +177,7 @@ What follows:
 | Calc-U-59 | `keystroke-program`, no bytes | "`<name>` could not be read." |
 | Calc-U-59 | `keystroke-program`, not a valid file or a step beyond the model's last step | "`<name>`: `<the keystroke program reader's reason>`" |
 | Calc-U-59 | `asm-overlay` | the ASM overlay reader's sentence |
-| Calc-U-1600 | `harness`, the loader refuses | the Sharp loader's refusal for `<name>` |
+| a program loader | `harness`, the loader refuses | "`<name>`: `<the loader's reason>`" |
 
 ## 4. Media
 
@@ -274,3 +294,65 @@ A drag shows a pointer that accepts only one file the session would take
 its own options and their values (`--grab`, `--after`, `--pacing-probe`)
 out of the arguments before the start file is looked for
 (`programArguments`).
+
+## 8. Loading a program
+
+`opening/ProgramPart.hpp`: the requests and commands of a product with a
+program loader, for File ▸ Load BASIC Program… and Load Machine Code…,
+the flow on `program-opened` (§3.2) and the harness. Each call carries the
+file's bytes; nothing is kept between calls.
+
+| Name | Shape | Arguments | Value |
+|---|---|---|---|
+| `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
+| `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
+| `load-basic` | command | `{bytes, name, file?}` | — |
+| `load-code` | command; an operation with `run` | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
+| `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
+
+- `file`: the program of a container (a cassette WAV), from 1; without
+  it the first. `name`: the file's name, put in front of every refusal
+  ("`<name>`: `<reason>`"). `address`: the text the user typed, read by
+  the loader; `length`: a number of bytes; a product's own arguments
+  follow (Calc-U-1600: `cpu`, `lh5803` or `z80`, for headerless code).
+- `program-kind` answers what a file is: `program` (what it opens as:
+  `basic-program`, `machine-code-program` or empty), `kind` (the
+  product's name of the format), `words`, `looksLike`, `damaged`,
+  `hasHeader`, `headerName`, `loadAddress`, `bank`, `length`, `start`,
+  and for a container `tapeFiles`, `tapeKinds` (as `kind`) and
+  `tapePrograms` (as `program`). A frontend asks which program of a
+  container to load when there are several, and takes the flow of that
+  program's `tapePrograms` entry.
+- `code-plan` is asked again with every change of the address dialog's
+  text: `refusal` (empty: the plan holds), `needsAddress`, `proposed`,
+  `placeholder`, `length`, `cpu` and `cpuNote` (a machine with two
+  processors), `where`. Text that is no address the loader reads gives
+  the plan without an address with the loader's hint as `refusal`,
+  `needsAddress` false and `where` empty.
+- `load-basic` and `load-code` write at once. `load-code` answers
+  `summary`, `range`, `area`, `bank`, `newCommand`, `newNote`,
+  `callCommand`, `callNote` (how to keep BASIC off the code and how to
+  start it; empty where the product has nothing to say, and the
+  frontends then leave that part of their dialog out and type nothing),
+  `warnings` and `started`. With `run`, and a file that names where to start, it is an
+  operation: it types the starting command, then waits until the machine
+  is idle by the product's idle rule (settled, as after a preset's
+  `program:`, preset.md §6), at most one hour of
+  emulated time (then done all the same, with a `log` line); `started`
+  is then true.
+- Every call is refused while an operation runs ("Another operation is
+  running."); every one but `program-kind` needs a machine.
+- The preset section `program:` (`opening/ProgramSection`, preset.md
+  §4.1) carries out the same loads, a `text:` listing as `load-basic`
+  does a file; its keys follow the loader's capabilities: `length:` only
+  where it takes a length.
+- The frontends' side is the library's too. A product with a program
+  loader names the suffixes of its files per kind in its shell product
+  (`shell::ShellProduct::programSuffixes`); the menu model then puts Load
+  BASIC Program… (`load-basic-program`) and Load Machine Code…
+  (`load-machine-code`) into File, and More, before the product's own
+  items there. The flows above (the file dialog with the kind's filter or
+  accept list and its folder of `[folders]`, which program of a container,
+  the address dialog, what was loaded, the flow on `program-opened`) are
+  `qt6/ProgramLoading` with `qt6/CodeAddressDialog` and the Web's
+  `useProgramLoading` with `CodeAddressDialog.jsx`.

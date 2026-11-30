@@ -24,12 +24,15 @@ inline const sessions::CommandName kPauseOnStartCommand{"pause-on-start"};  // {
 inline const sessions::CommandName kPauseAtStartCommand{"pause-at-start"};
 inline const sessions::CommandName kBreakCommand{"break"};                  // {setter, target, address, qualifier?}
 inline const sessions::CommandName kBreakOffCommand{"break-off"};           // {setter, id?}
-inline const sessions::CommandName kWatchCommand{"watch"};                  // {setter, target, space, address, count, access}
+inline const sessions::CommandName kWatchCommand{"watch"};                  // {setter, target, space, address, count, access, mode?}
 inline const sessions::CommandName kWatchOffCommand{"watch-off"};           // {setter, id?}
 inline const sessions::CommandName kSetRegisterCommand{"set-register"};     // {target, register, value}
 inline const sessions::CommandName kPokeCommand{"poke"};                    // {target, space, address, values, bank?, vbank?}
 inline const sessions::CommandName kTraceCommand{"trace"};                  // {file} | {button: true} | {off: true}
+inline const sessions::CommandName kWatchLogCommand{"watch-log"};           // {file} | {off: true}
 inline const sessions::CommandName kProfileCommand{"profile"};              // {on}
+inline const sessions::CommandName kCoverageCommand{"coverage"};            // {on, marks?}
+inline const sessions::CommandName kCoverageSaveCommand{"coverage-save"};   // {file}
 inline const sessions::CommandName kSymbolsCommand{"symbols"};              // {file, target?, bytes?}
 
 inline const sessions::RequestName kTargetsRequest{"targets"};

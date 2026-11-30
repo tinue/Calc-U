@@ -4,9 +4,9 @@
 
 #include "../../TraceTypes.hpp"
 #include "../HistoryRing.hpp"
-#include "../WatchSet.hpp"
-#include "../BreakpointSet.hpp"
-#include "../TraceRing.hpp"
+#include "debugger/BreakpointSet.hpp"
+#include "debugger/TraceRing.hpp"
+#include "debugger/WatchSet.hpp"
 
 // ── Bus interface ────────────────────────────────────────────────────────
 //
@@ -193,7 +193,7 @@ public:
 
     /// Data breakpoints: every data access (not opcode/operand fetches) is
     /// checked against `watches` while it is non-null. Not owned.
-    void setWatches(WatchSet* watches) { m_watches = watches; }
+    void setWatches(calcu::debugger::WatchSet* watches) { m_watches = watches; }
     /// The value the CPU last wrote to ME1 cell `addr` since it was built,
     /// or -1 (the debugger's `me1-written` view of the
     /// cells that read back unreadable). Reading it has no effect.
@@ -335,10 +335,10 @@ private:
     // ── Trace / debug state ──────────────────────────────────────────────
     uint32_t m_traceFlags = TRACE_NONE;
     uint32_t m_traceSeqno{0};
-    TraceRing<CpuFrame, 512> m_trace;
-    BreakpointSet m_breakpoints;
+    calcu::debugger::TraceRing<CpuFrame, 512> m_trace;
+    calcu::debugger::BreakpointSet m_breakpoints;
     History m_history;
-    WatchSet* m_watches{nullptr};
+    calcu::debugger::WatchSet* m_watches{nullptr};
     std::vector<uint16_t> m_me1Written = std::vector<uint16_t>(0x10000, 0x100);   // me1Written(); 0x100: none
     bool m_breakpointsEnabled{false};
     int32_t m_skipBreakpointAt{-1}; // resumePastBreakpoint(); -1 = none

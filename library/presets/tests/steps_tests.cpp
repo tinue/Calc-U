@@ -183,10 +183,14 @@ TEST(screenshot_unwritable_folder_fails) {
     std::filesystem::create_directories(r.shots.path());   // for the folder's own clean-up
 }
 
+// `switch:` sets one of the machine's own switches: a peripheral's control
+// is none of them, and the value is a name and a position.
 TEST(switch_step_refused) {
     Reading rd;
+    CHECK_EQ(rd.error(header() + "printer: test-printer\nkeys:\n  - switch: trace on\n"),
+             std::string("t.test-seg, line 5: switch: the test-seg has no switch trace."));
     CHECK_EQ(rd.error(header() + "printer: test-printer\nkeys:\n  - switch: test-printer trace on\n"),
-             std::string("t.test-seg, line 5: Unknown step switch."));
+             std::string("t.test-seg, line 5: switch: is a switch's name and on or off."));
 }
 
 TEST(syncclock_sets_every_clock_and_logs) {

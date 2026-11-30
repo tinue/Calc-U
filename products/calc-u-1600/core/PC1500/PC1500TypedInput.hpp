@@ -6,14 +6,11 @@
 #include "../SharpShiftedSymbols.hpp"
 #include "PC1500Keyboard.hpp"
 
-class PC1500Machine;
-
 // ── Typed-text helpers shared by every scripted PC-1500 input path ───────
 //
 // the typing engine's PC-1500 profile (app/SharpTyping) turns a host
-// character into a PC-1500 keystroke, and the typing support asks when the
-// ROM is back at its BASIC prompt. Machine-free but for pc1500AtBasicPrompt() (PC1500TypedInput.cpp), so the
-// app layer can resolve keys without a machine class.
+// character into a PC-1500 keystroke. Machine-free, so the app layer can
+// resolve keys without a machine class.
 
 /// Maps a host character to the PC-1500 key that types it. `needsShift`
 /// is set when SHIFT must be tapped first (SHIFT is a one-shot latch on
@@ -40,12 +37,3 @@ inline bool pc1500ResolveTypedChar(char c, std::string* baseKey, bool* needsShif
     }
     return PC1500Keyboard::keyFromName(*baseKey) != PC1500Keyboard::Key::Unknown;
 }
-
-/// True when the interpreter is in its prompt command loop right now -- a
-/// single-frame sample; callers require it to hold for a stretch. Measured
-/// on A04: at the `>` prompt the end-of-frame PC is $E2AA ~90% of frames
-/// and otherwise still within $E2xx-$E4xx (the loop body + the RTC /
-/// key-scan interrupt service it wakes into); a running program or CE-150
-/// plot never sits there (a pen-move busy-wait is at $F7xx). The ROM set
-/// is fixed, so the window is safe to bake in.
-bool pc1500AtBasicPrompt(const PC1500Machine& machine);

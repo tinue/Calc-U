@@ -8,7 +8,6 @@
 #include "peripherals/Controls.hpp"
 #include "qt6/ProductHost.hpp"
 #include "qt6/SessionHost.hpp"
-#include "typing/HostKey.hpp"
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -68,10 +67,8 @@ public:
     double calcIndicatorOpacity() const;
     const std::optional<cu59::CueCardContent>& cueCard() const;
 
-    // ── Keys: the library's typing; the pointer is the shell's ─────
-    void hostKeyDown(const calcu::typing::HostKeyEvent& e);
-    void hostKeyUp(const std::string& physical);
-    void focusLost();
+    // ── Keys: the library's typing (the host keyboard is the SessionHost's);
+    // the pointer is the shell's ─────
     /// The key drawn pressed (row × 5 + col; the last one live input holds), -1 none.
     int keyboardHeldKey() const;
 

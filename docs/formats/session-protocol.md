@@ -105,7 +105,7 @@ nothing is asked.
 | `clipboard-image` | `paper.copy`, `paper.cut {copy: true}`, and the steps `copy-paper` and `cut-paper` where the listener takes it from a step: `{bytes (PNG), text?, name, dotsPerInch}` | `{textOnly?}` |
 | `file-picker` | `media.import` without paths: `{accept (suffixes, comma-separated), multiple: true}` | an array of paths |
 | `folder-picker` | — | — |
-| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; `screenshot` without a folder: `{name, bytes}` | — |
+| `keep-file` | `media.export`: `{name, bytes, mediaType}` per file; a trace kept in memory: `{name, bytes, mediaType, kind: "trace"}`; a watch log: `{name, bytes, mediaType: "text/plain", kind: "watch-log"}`; a coverage file: `{name, bytes, mediaType: "text/plain", kind: "coverage"}`; `screenshot` without a folder: `{name, bytes}` | — |
 | `open-url` | (answered by the frontends for their own use) | — |
 | `haptics` | — | — |
 
@@ -127,7 +127,7 @@ silence.
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `display` | state | — | `{on, frame, indicators: [{name, on, brightness}], parts: [{name, on}]}`; `parts`: the parts switched on and off on their own (empty: the display is switched as a whole); `frame`: `{kind: "segments", positions: [{lit: [bool], brightness, segmentBrightness: [..]}]}` or `{kind: "dots", width, height, dots (bytes, row-major, 0 or 1)}`; a brightness is a real or null |
+| `display` | state | — | `{on, frame, indicators: [{name, on, brightness}], parts: [{name, on}]}`; `parts`: the parts switched on and off on their own (empty: the display is switched as a whole); `frame`: `{kind: "segments", positions: [{lit: [bool], brightness, segmentBrightness: [..]}]}` or `{kind: "dots", width, height, dots (bytes, row-major, 0 or 1: lit at the reading, what a text reader reads), brightness: [real]}` (`brightness` empty: a dot that is 1 at full strength; else per dot, 0 to 1, what a painter draws: a dot lit only for moments is 0 at most readings and still faint; an indicator's `on` and `brightness` are the same pair); a brightness is a real (0 to 1) or null: the duty the core measures since its last reading; for a display whose descriptor gives a glass response (the PC-1403) the session publishes it through the glass instead: per dot and indicator a level that follows the duty, `level += (duty − level)·(1 − e^(−dt/τ))`, dt the emulated time since the last published frame, τ the display's τ_on while the duty is above the level and its τ_off below, given as level^exponent and rounded to 1/256; the first frame of a machine starts at the duty |
 | `busy` | state | — | `{operationRuns, speed: "regular" \| "full"}` |
 | `notices` | stream, no history | — | `{sentence}`: one English sentence for the user |
 | `log` | stream, since reset | — | `{text}` |
@@ -198,17 +198,25 @@ Its members, in this order:
 
 | Key | Value |
 |---|---|
-| `models` | `[{id, available, reason?}]` |
+| `models` | `[{id, available, reason?}]`: the models that can run, in catalogue order |
 | `model` | the running model's ID |
-| `variants` | `[{id, available, reason?}]`: the running model's |
+| `variants` | `[{id, available, reason?}]`: the running model's that can run |
 | `variant` | its variant's ID, or null |
 | `places` | `[{place, connector, pinOut, available, reason?, empty: {available, reason?}, fitting: [choice]}]`; a choice is `{id, name, plugged, variant?, variants: [{id, available, reason?}], available, reason?}` |
 | `mediaPlaces` | `[{id, owner?: {place, peripheral}, kind, passage: "holding" \| "pass-through", sides: [..], insert: {available, reason?}}]` |
 | `panels` | `[{kind, owner?: {place, peripheral}}]`; `paper` is the one panel kind the library knows |
 | `controls` | `[{place, peripheral, id, form: "key" \| "switch", on, label, shortLabel}]` |
+| `machineControls` | `[{id, form: "key" \| "switch", on, label, shortLabel}]` |
 | `actions` | `[{command, available, reason?}]`, in the order `reset`, `cold-boot`, `load-preset`, `open` |
 | `product` | `{<prefixed name>: value, …}`: the product's own entries, unread by the library |
 
+- The lists hold only what can run in the session: a model whose ROM
+  files are good and that the host draws (a GUI: one with a faceplate;
+  the harness: every model), a variant and a peripheral (and a
+  peripheral's variant) whose ROM files are good. A peripheral is listed
+  when the variant an attach uses can run. What cannot run is left out,
+  not shown unavailable; what is in force (the running model and
+  variant, a plugged-in peripheral and its variant) is always listed.
 - `reason` is present only where `available` is false: one English
   sentence, the first that applies.
 - A place is written as its path with `/` between the steps (`a/jack`).
@@ -222,6 +230,11 @@ Its members, in this order:
   panel's below the chrome's `paperRowCompactWidth`, `shell::paperRowCompact`);
   both are the peripheral descriptor's, filled in: `label` is the ID where
   none is declared, `shortLabel` the label where none is declared.
+- `machineControls` lists the machine's own controls, those outside its
+  keys (the PC-1403's POWER switch, `power`; `on` is ON), as `controls`
+  lists a peripheral's: its descriptor's `controls`, with their positions
+  now. Empty for a machine without any. A faceplate that draws one is a
+  `switches` entry of the product's faceplate map.
 
 ## 6. Typing
 
@@ -291,12 +304,14 @@ Its members, in this order:
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `set-control` | command | `{peripheral, place?, control, on}` | — |
+| `set-control` | command | `{peripheral?, place?, control, on}` | — |
 
 The peripheral and control are matched in any case. A switch is set; a
-control of the form key is pressed (`on: true`) or let up. Refused: `No
-<peripheral> is plugged in.`, `The <peripheral> has no controls.`, `The
-<peripheral> has no control <control>.`
+control of the form key is pressed (`on: true`) or let up. Without a
+peripheral (absent or empty) the control is one of the machine's own
+(`machineControls`). Refused: `No <peripheral> is plugged in.`, `The
+<peripheral> has no controls.`, `The <peripheral> has no control
+<control>.`, without a peripheral `The <model> has no control <control>.`
 
 ## 9. Media
 
@@ -382,7 +397,7 @@ delete).
 ## 11. Debugger
 
 `debugger/RunState.hpp`, `debugger/DebuggerPart.cpp`,
-`debugger/TraceSession.cpp`.
+`debugger/TraceSession.cpp`, `debugger/WatchLog.cpp`.
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
@@ -395,21 +410,24 @@ delete).
 | `pause-at-start` | command | — | — |
 | `break` | command | `{setter?, target, address, qualifier?: {<field>: value}}` | `{id}` |
 | `break-off` | command | `{setter?, id?}` | — |
-| `watch` | command | `{setter?, target, space, address, count, access: "read" \| "write" \| "both"}` | `{id}` |
+| `watch` | command | `{setter?, target, space, address, count, access: "read" \| "write" \| "both", mode?: "stop" \| "log"}` | `{id}` |
 | `watch-off` | command | `{setter?, id?}` | — |
 | `set-register` | command | `{target, register, value}` | — |
 | `poke` | command | `{target, space, address, values: [..], bank?, vbank?}` | — |
 | `trace` | command | `{file}` or `{button: true}` or `{off: true}` | — |
+| `watch-log` | command | `{file}` or `{off: true}` | — |
 | `profile` | command | `{on}` | — |
+| `coverage` | command | `{on: true, marks?}` or `{on: false}` | — |
+| `coverage-save` | command | `{file}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
-| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks}]}], codeSpace, offers: {watches, stepOverOut, decode, history, qualifier: [{name, values, now}]}}]}` |
+| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, accessMarks, history, qualifier: [{name, values, now}]}}]}` |
 | `registers` | request | `{target?}` | `{target, registers: [{name, bits, value}]}` |
 | `peek` | request | `{target, space, address, count?, bank?, vbank?}` | `{target, space, cellBits, cells: [{address, value} \| {address, unreadable: true} \| {address, none: true}]}` |
 | `history` | request | `{target?, count?}` | `{target, registers: [names], entries: [{address, registers: [..], text?, symbol?}]}` |
 | `disassemble` | request | `{target, address, count?}` | `{target, instructions: [{address, text, cells, symbol?}]}` |
 | `breakpoints` | request | `{setter?}` | `{entries: [{id, setter, target, address, qualifier: [..]}]}` |
-| `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access}]}` |
-| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, symbol?}], distinct}` |
+| `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access, mode}]}` |
+| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, symbol?}], distinct}` |
 
 - **Run state.** `owner` is the level that paused (null while running);
   `reason` is `pause`, `step`, `breakpoint`, `watch`, `pause-on-start` or
@@ -428,23 +446,59 @@ delete).
   or a string in decimal or hex (`0x`, `$`, `&`). An address may be a
   name loaded by `symbols` for that target. `symbols` reads `bytes`, else
   the file.
-- **Trace file names.** A name without a folder (no `/` or `\`), written
-  into the trace folder and replacing a file of that name; `{button:
-  true}` uses the product's name for a trace started by a button. One
-  trace at a time: a new one ends the running one. A trace ends at the
-  size limit (`[trace] max-file-size-mb`, 50 MB when it is 0 or less) with the notice `The
-  trace <name> reached the size limit of <n> MB and ended.`, or at a new
-  machine (log: `The trace <name> ended: a new machine was built.`).
-  A trace whose writes fail, and a kept trace the listener does not
-  keep, are app log lines at warn, with the system's reason.
-  Without a trace folder it is kept in memory where a listener offers
-  `keep-file`, and handed over when it ends; otherwise `There is no
-  folder for traces.`
-- `profile {on: true}` starts counting afresh; `profile-report` gives the
-  `count` (default 20) most frequent addresses.
+- **Output files.** The trace, the watch log and the coverage file are
+  the debugger's output files, each `<what>` named here as the trace, the
+  watch log, the coverage. A name has no folder (no `/` or `\`); the file
+  goes into the trace folder, replacing a file of that name. Without a
+  trace folder it is kept in memory where a listener offers `keep-file`
+  (kind `trace`, `watch-log` or `coverage`) and handed over when it ends;
+  otherwise `There is no folder for traces.` (`watch logs.`, `coverage
+  files.`). Each keeps the size limit (`[trace] max-file-size-mb`, 50 MB
+  when it is 0 or less). One that reaches it ends with the notice `The
+  <what> <name> reached the size limit of <n> MB and ended.`; one that a
+  new machine ends logs `The <what> <name> ended: a new machine was
+  built.` Failed writes, and a file the listener does not keep, are app
+  log lines at warn, with the system's reason.
+- **Traces.** `{button: true}` uses the product's name for a trace
+  started by a button. One trace at a time: a new one ends the running
+  one. A trace ends at the size limit or at a new machine.
+- **Watch modes.** A watch of mode `stop` (the default) pauses the
+  machine after the instruction that hit it (reason `watch`). One of mode
+  `log` never pauses: each hit is a line of the watch log
+  ([watch-log.md](watch-log.md)), with the value, the instruction's
+  address, bank and starting cycle, and the run goes on. A
+  hit while no watch log runs is lost. As every watch, a log watch sees
+  nothing while an operation runs.
+- **The watch log.** `watch-log {file}` starts it, one at a time (a new
+  one ends the running one). It ends with `{off: true}`, at the size
+  limit or at a new machine.
+- **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
+  banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
+  latch values); a `bank` of `peek` and `poke` is one of them.
+- `profile {on: true}` starts counting; `profile-report` gives the
+  `count` (default 20) most frequent addresses. An address is counted per
+  bank: an entry has `bank`, the bank switched in there when it ran, where
+  the target says (none outside a bank window). `distinct` counts these
+  entries.
+- **Coverage.** `coverage {on: true}` counts every instruction carried
+  out by its cell; with `marks: true` also every read and write of a cell
+  on the targets that offer `accessMarks` (refused with `No debug target
+  of the machine reports its accesses for marks.` where none does).
+  `coverage-save {file}` writes what is counted as the coverage file
+  ([coverage.md](coverage.md)), handed over at once where it is kept in
+  memory, refused when larger than the size limit;
+  `coverage-save takes a file name without a folder.`
+- **The profile and the coverage share one counter.** The first of them
+  turned on clears it and starts counting; the second turned on joins it
+  and keeps what is counted; counting goes on while either is on. Off
+  keeps the counts (`profile-report` and `coverage-save` read them after
+  `off`). A new machine with the same targets and spaces keeps them; a
+  new machine with another layout (other targets or spaces) clears the
+  profile and the coverage alike; Reset and Cold boot keep them. `targets`
+  lists `accessMarks` among a target's offers.
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
-  the product's recorder instead), `break-off`, `watch-off`,
+  the product's recorder instead), `watch-log`, `break-off`, `watch-off`,
   `breakpoints` and `watches`.
 
 ## 12. Opening
@@ -456,6 +510,11 @@ delete).
 | `open` | command | `{files: [{name, path?, bytes?}], way?, upload?, confirmed?}` | `{as, file, detail}` |
 | `open-would-take` | request | `{name, size?}` | `{takes}` |
 | `choose-startup-preset` | command | `{model, ref}` or `{model, files: [{name, bytes}]}` (the Web) | — |
+| `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
+| `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
+| `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
+| `load-basic` | command | `{bytes, name, file?}` | — |
+| `load-code` | command (op with `run`) | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
 
 - `way` is `drop` (the default), `open-with`, `start`, `dialog` or
   `harness`. Several files come only from a Web file dialog. `upload`:
@@ -472,6 +531,9 @@ delete).
   §9) is neither.
 - `open-would-take` answers, during a drag, whether a drop of that file
   would be taken.
+- The program names exist only in a product with a program loader
+  (`opening/ProgramPart.hpp`); their
+  arguments, replies and refusals are `opening.md` §8.
 - `choose-startup-preset` is the settings row's "Choose…": the preset is
   checked as a start reads it, and only then becomes `[preset] <model>`;
   on the Web its files go into the file cache first, and every file of an
@@ -543,12 +605,36 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   <model> could not be loaded: <reason>. The <model> starts as its
   built-in default machine.`; one that fails while it runs `The startup
   preset of the <model> stopped: <reason>.`; the app log has either at
-  warn, with the preset it names. Without the full set of ROM files
-  `start` is refused and the app log has `Cannot start: <the
-  roms-missing text>` at error.
+  warn, with the preset it names. What can run depends on the product's
+  ROM policy (below) and on the host: a GUI runs only the models it has a
+  faceplate for, the harness every model. When no model can run, `start` is refused with the
+  roms-missing text and the app log has that text at error. When some
+  models cannot run, `start` takes the startup model among those that
+  can (the first of `[startup] model`, `last-model` and the fallback
+  model that can run, else the first model in catalogue order that can;
+  the settings are not changed: its machine does not write `[startup]
+  last-model`, the next machine does). Every notice of a model that
+  cannot run says why, then which model starts: `<why> The <other>
+  starts.`, where `<why>` is the refusal of `model` below (`The <model>
+  has no faceplate here.`, `The <model> cannot run: <files> is
+  missing.`). The same notice names the model of `[startup] model`, a
+  `model` named in `start`, or, when the startup model runs, each model
+  the host draws that cannot run (`<why> <why> The <model> starts.`).
+  With files missing or bad that keep no model the host draws from
+  running, the notice is `<files> is missing or bad; every model can
+  run.` (`<a> and <b> are …`). With files missing or bad the app log has
+  `ROM files missing or bad: <files>; they keep the <models> from
+  running. The <model> starts.` (or `; every model can run`) at warn.
 - `model` and `variant` take a name in any case; the same one again is
   done at once. Refused: `There is no model "<name>".`, `The <model> has
-  no variant "<name>".`
+  no variant "<name>".`, and before any build for a model or variant
+  that cannot run: `The <model> has no faceplate here.` for a
+  model the host does not draw, else `The <model> cannot run: <file> is
+  missing.` (`The <model> (variant <v>) cannot run: <a> and <b> are
+  missing.`; `… is missing or bad.` when one of the files is there but
+  bad). A preset (also a startup preset) whose model, variant or
+  peripheral cannot run is not built: its build is refused with that
+  sentence (`The <peripheral> cannot be used: <files> … missing.`).
 - `attach`: `place` is a place path with `/`; the same peripheral and
   variant again is done at once; into a full place that takes one, it
   replaces. `detach` of an empty place is done at once.
@@ -557,16 +643,48 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   `power-cycle` and `start` are refused while one runs.
 - Every operation ends at key readiness.
 
-**`roms-missing`** is set only when the full set of ROM files was not
-found; then no machine is built and `start` is refused with the same
-text:
+**`roms-missing`** is set only when a file of the full set of ROM files
+is missing or bad; the frontends show it while nothing has started, its
+lines left-aligned as they are, indents kept. `<product>` is the
+product's name (the harness, the GUIs); the text names only the models
+the host draws. The product's ROM policy says what can run then. **All
+or nothing** (Calc-U-59, Calc-U-1600): no machine is built and `start`
+is refused with the text:
 
 ```
-<n> ROM files are missing or bad:          (or: 1 ROM file is missing or bad:)
+<product> cannot start: <n> ROM files are missing or bad:          (or: 1 ROM file is missing or bad:)
   <file>: <problem>[ (<detail>)][; needed by <who>[ (variant <v>)], …]
 Looked in: <where>
 The full set of ROM files is needed; no machine starts without it. In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
 ```
+
+**Per model** (Calc-U-1403): a model, variant or peripheral runs when
+every file it needs is good. The text groups who needs which files: the
+models the host draws that cannot run (each variant on its own), then
+the peripherals short of files; those that need the same files are one
+group (`The <a> and the <b> need:`). When no model runs, `start` is
+refused with the text:
+
+```
+<product> cannot start: no model has all its ROM files.
+
+The <model>[ (variant <v>)] needs:
+  <file>  <problem>[ (<detail>)]
+  …
+
+The <model> and the <model> need:
+  …
+
+Looked in: <where>
+In a local build, run the product's roms/fetch_roms.sh
+to fetch them, then build again.
+```
+
+When some run, the start goes on (above) and the topic holds the same
+text with the first line `Some ROM files are missing or bad; the <model>
+and the <model> can run.` (`…; every model can run.` when only
+peripherals are short of files). A file a product's check names that no
+one is known to need is in a last group, `Also missing or bad:`.
 
 | Problem | Text |
 |---|---|

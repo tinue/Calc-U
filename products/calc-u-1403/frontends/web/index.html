@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calc-U-1403 — web client</title>
+<!-- The web client's demo and test page: CalcU1403 with the physical
+     keyboard, sized to the window (?width=, ?height= fix either; ?model=<name>
+     (PC-1403H, PC-1403) and ?preset=<path of the bundle, with or without examples:>
+     start with them; ?layout= is handed on, "auto" the only one; ?mobile=1|0
+     draws the mobile or the desktop page). Every path is relative, like the
+     rest of dist/. The page's colours are the system's. -->
+<link rel="stylesheet" href="calc.css">
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin: 0; height: 100%; background: Canvas; color: CanvasText; font: 13px -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  nav { flex: none; padding: 8px 16px; }
+  nav a { color: LinkText; margin-right: 12px; }
+  main { flex: 1; min-height: 0; padding: 0 16px 16px; }
+  #root { width: 100%; height: 100%; display: flex; justify-content: center; }
+</style>
+</head>
+<body>
+<nav><a href="./">Client</a><a href="app/">App</a></nav>
+<main><div id="root"></div></main>
+
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script src="calc.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  const num = (k) => (q.get(k) ? Number(q.get(k)) : undefined);
+  const root = document.getElementById("root");
+  const reactRoot = ReactDOM.createRoot(root);
+  function render() {
+    reactRoot.render(React.createElement(CalcU1403, {
+      keyboard: true,
+      layout: q.get("layout") || undefined,
+      width: num("width") || Math.floor(root.clientWidth),
+      height: num("height") || Math.floor(root.clientHeight),
+      model: q.get("model") || undefined,
+      preset: q.get("preset") || undefined,
+      // The demo and test page: a fresh start is bare (no startup presets).
+      workerUrl: new URL("calc-engine-worker.js?bare=1", location.href).href,
+    }));
+  }
+  new ResizeObserver(render).observe(root);
+</script>
+</body>
+</html>

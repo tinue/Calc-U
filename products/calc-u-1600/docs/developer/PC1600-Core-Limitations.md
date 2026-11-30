@@ -308,7 +308,7 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
   X35 / X59): which part of the "ローマ字→カナ" caption each lights is
   *inferred* from pin order, and the GUI's `kana` position is estimated.
   The western ROM never sets either bit. `core/Display/StatusLine.hpp`,
-  `frontends/qt6/app/LcdWidget.cpp`
+  `app/LcdLayout.cpp`
 - **DE / G / RAD are three segments of one legend**: the ROM (LH5803
   DEGREE/RADIAN/GRAD, CD7DH) stores 03H / 04H / 06H, so DEG = DE+G and
   GRAD = G+RAD; the GUI and the text read-out join the lit segments into

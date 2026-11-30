@@ -179,6 +179,48 @@ TEST(every_bank_and_vbank_by_name_no_switch) {
     CHECK_EQ(t.peek(kMemory, 0x81, {}).value, std::uint64_t(0x10));
 }
 
+TEST(banks_by_the_window_numbers_from_first_bank) {
+    TestProgram p = simple();
+    p.firstBank = 8;
+    auto m = withCpu(kSeg, p);
+    DebugTarget& t = m->debugging()->target(0);
+    CHECK_EQ(t.info().spaces[kMemory].banked[0].firstBank, std::uint32_t(8));
+    CHECK_EQ(t.peek(kMemory, 0x80, BankSelect{10, std::nullopt}).value, std::uint64_t(0x30));   // the third bank
+    CHECK(t.peek(kMemory, 0x80, BankSelect{2, std::nullopt}).kind == CellRead::Unreadable);
+    CHECK(t.poke(kMemory, 0x81, 0x77, BankSelect{9, std::nullopt}));
+    CHECK_EQ(t.peek(kMemory, 0x81, BankSelect{9, std::nullopt}).value, std::uint64_t(0x77));
+    CHECK(t.info().offers.qualifier[0].values == std::vector<std::string>({"8", "9", "10", "11"}));
+    CHECK(checkDebugging(*m).empty());
+}
+
+TEST(bank_at_an_address_and_of_an_instruction) {
+    // out 0x00, a with a = 2 switches bank 2 in; then jmp 0x80 into the window.
+    TestProgram p({kLdA, 2, kOut, 0x00, kJmp, 0x80});
+    p.firstBank = 4;
+    auto m = withCpu(kSeg, p);
+    DebugTarget& t = m->debugging()->target(0);
+    CHECK(!t.bankAt(kMemory, 0x7f));
+    CHECK(!t.bankAt(kIo, 0x80));
+    CHECK_EQ(t.bankAt(kMemory, 0x80).value_or(99), std::uint32_t(4));
+    struct Seen final : InstructionObserver {
+        std::vector<InstructionEvent> events;
+        bool stopAfter(const InstructionEvent& e) override {
+            events.push_back(e);
+            return false;
+        }
+    } seen;
+    Checks c;
+    c.observer = &seen;
+    m->debugging()->setChecks(c);
+    m->advance(20);   // 5 instructions: ld, out, jmp, two in the window
+    m->debugging()->setChecks({});
+    CHECK(seen.events.size() >= 5);
+    CHECK(!seen.events[0].bank && !seen.events[2].bank);
+    CHECK_EQ(seen.events[3].address, std::uint64_t(0x80));
+    CHECK_EQ(seen.events[3].bank.value_or(99), std::uint32_t(6));
+    CHECK_EQ(t.bankAt(kMemory, 0x90).value_or(99), std::uint32_t(6));
+}
+
 TEST(range_across_banks_refused) {
     // The library refuses a range that leaves its window before the target is
     // asked (the session's peek, DebuggerPart); the target itself refuses a

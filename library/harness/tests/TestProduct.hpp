@@ -1,4 +1,5 @@
 #pragma once
+#include "TestDebugParts.hpp"
 #include "TestMachines.hpp"
 #include "TestRomFiles.hpp"
 #include "harness/Commands.hpp"
@@ -30,8 +31,8 @@
 // catalogue) with a PaperPart, and the settings keys [preset] per model;
 // the test processor in both models' machines
 // (TestCpu.hpp, the program of TestDebugParts.hpp) and a DebuggerPart with
-// the test rules, trace format and symbol table of TestDebugParts.hpp.
-// Used by the library tests and by `calcu_test`, never product code.
+// the test rules, trace format and symbol table of TestDebugParts.hpp;
+// the program loader a test gives (programLoader). Used by the library tests and by `calcu_test`, never product code.
 
 namespace calcu::presets::test {
 class TestPresetRules;
@@ -72,6 +73,14 @@ public:
     // (a bundled disk template `Formatted`) and machines that offer their
     // media places; off by default, so that the other tests' lists stay.
     bool media = false;
+    // The program loader of the program tests (opening/tests); none by
+    // default, so the product has no program kinds.
+    opening::ProgramLoader* programLoader = nullptr;
+    // The product's ROM policy; RomPolicy::PerModel for the tests of a
+    // start with some files missing.
+    roms::RomPolicy policy = roms::RomPolicy::AllOrNothing;
+    // The models the host draws (LibraryPartsSetup::hostDraws); null: every model.
+    startup::MachineControl::HostDraws hostDraws;
 
     // For the tests: the bundle folder (a file can be removed), the
     // model to start with under the default settings (the fallback model of
@@ -86,13 +95,13 @@ public:
     // folder>", "sessionParts").
     roms::LookupResult prepare(RunSetup&) override;
     mutable std::vector<std::string> asked;
-    // The next machines' targets offer none of the optional parts.
-    void setBareCpu(bool b) { builder_.bare = b; }
+    // The test processor's program and options of the next machines.
+    machine::test::TestProgram& nextCpu() { return builder_.cpu; }
 
 private:
     struct Builder final : machine::MachineBuilder {
         machine::test::TestBuilder inner;
-        bool bare = false;
+        machine::test::TestProgram cpu = debugger::test::defaultProgram();
         machine::BuildResult build(const machine::BuildRequest&, const machine::Catalogue&) override;
     };
     struct Part;

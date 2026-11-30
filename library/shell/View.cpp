@@ -16,9 +16,10 @@ View view(const ViewInputs& in) {
     const double least = v.side == ViewSide::Beside ? in.panelsMinWidth : in.panelsMinHeight;
     v.panelsFit = least > 0 && v.room >= least;
     // The natural orientation always shows the faceplate; turned, only a
-    // faceplate too narrow to use gives way to the panels.
+    // faceplate too narrow to use gives way to the panels, and only to
+    // panels there are.
     const bool turned = (aspect >= 1) != (in.width >= in.height);
-    v.panelsAlone = in.mobile && turned && v.side == ViewSide::Below && v.panelsFit &&
+    v.panelsAlone = in.panelsToShow && in.mobile && turned && v.side == ViewSide::Below && v.panelsFit &&
                     v.faceplateWidth < in.faceplateUsableWidth;
     const double across = v.side == ViewSide::Beside ? v.room : in.width;
     const bool besideThem = in.panelsAreDebugger ||

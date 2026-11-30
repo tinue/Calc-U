@@ -1,0 +1,467 @@
+// The program loader on the real ROM, through the harness: each listing of
+// tests/fixtures/pc1403/ loaded with `open` leaves the program area the ROM
+// stored when its lines were typed (*.ram.bin, from FF01 to FF03 with both
+// markers); the tape images load as their listings; a loaded program runs
+// and LISTs; the password of an ID 71 image is stored as PASS stores it;
+// CSAVE M code goes to its address and runs; a preset's `program:`, its
+// listing written in the preset (text:) loaded as the ROM stores it; the
+// refusals. Skipped without roms/.
+
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "HarnessRun1403.hpp"
+#include "Program/ProgramFile.hpp"
+#include "Program/ProgramLoader.hpp"
+#include "Program/ProgramMemory.hpp"
+#include "Test1403.hpp"
+#include "TestHarness.hpp"
+#include "harness/Run.hpp"
+#include "testing/Files.hpp"
+#include "testing/TempFolder.hpp"
+
+namespace {
+
+const std::string kFixtures = "tests/fixtures/pc1403/";
+
+using c1403::test::has;
+using c1403::test::Run;
+using calcu::testing::readBytes;
+using calcu::testing::writeBytes;
+using calcu::testing::writeText;
+
+// Cold-booted, MEMORY ALL CLEAR answered: the prompt.
+bool boot(Run& r, const std::string& model) {
+    if (!c1403::test::coldBooted(r, model)) return false;
+    CHECK(r.done("wait"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    return true;
+}
+
+std::vector<std::uint8_t> peek(Run& r, unsigned address, unsigned count) {
+    char cmd[64];
+    std::snprintf(cmd, sizeof cmd, "peek SC61860 memory 0x%04X %u", address, count);
+    const std::string reply = r.line(cmd);
+    std::vector<std::uint8_t> out;
+    for (std::size_t at = reply.find(": 0x"); at != std::string::npos; at = reply.find(": 0x", at + 1))
+        out.push_back(static_cast<std::uint8_t>(std::stoul(reply.substr(at + 4, 2), nullptr, 16)));
+    return out;
+}
+
+unsigned peek16(Run& r, unsigned address) {
+    const std::vector<std::uint8_t> b = peek(r, address, 2);
+    return b.size() == 2 ? b[0] | (b[1] << 8) : 0;
+}
+
+// The program area from the start to the end pointer, markers included.
+std::vector<std::uint8_t> programArea(Run& r) {
+    const unsigned start = peek16(r, 0xFF01), end = peek16(r, 0xFF03);
+    return end >= start ? peek(r, start, end - start + 1) : std::vector<std::uint8_t>{};
+}
+
+// Into PRO (from RUN after the boot) or back.
+void modeKey(Run& r) {
+    CHECK(r.done("key basic"));
+    CHECK(r.done("wait"));
+}
+
+} // namespace
+
+TEST(loader_listings_store_what_the_rom_stores) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    for (const char* name : {"keywords", "abbrev", "quirks", "program"}) {
+        Run r;
+        if (!boot(r, "PC-1403H")) return;
+        CHECK_EQ(r.line("open " + kFixtures + name + ".bas"),
+                 "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
+        const std::vector<std::uint8_t> want = readBytes(kFixtures + name + ".ram.bin");
+        CHECK(!want.empty());
+        if (programArea(r) != want) {
+            std::fprintf(stderr, "  %s: the program area differs from %s.ram.bin\n", name, name);
+            CHECK(false);
+        }
+        CHECK_EQ(peek16(r, 0xFF01), 0x8030u);
+        CHECK_EQ(peek16(r, 0xFF05), 0x8030u);   // MERGE: the start, as after typing
+    }
+}
+
+// The PC-1403's BASIC area starts at E030; the lines are the same.
+TEST(loader_pc1403_listing) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403")) return;
+    CHECK(r.done("open " + kFixtures + "program.bas"));
+    CHECK(programArea(r) == readBytes(kFixtures + "program.ram.bin"));
+    CHECK_EQ(peek16(r, 0xFF01), 0xE030u);
+}
+
+// A listing that lines its statements up in a column (several spaces after
+// the line number, lowercase keywords) is a listing too: it loads the lines
+// of its plain form.
+TEST(loader_padded_listing) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-padded");
+    const std::string plain = tmp.str() + "/plain.bas";
+    const std::string padded = tmp.str() + "/padded.bas";
+    const std::string a = "10 REM Black Jack\n20 CLEAR :WAIT 50:PRINT \"HI\"\n100 FOR I=1 TO 3:NEXT I\n";
+    const std::string b = "10    rem Black Jack\n20    clear :wait 50:print \"HI\"\n100   for I=1 to 3:next I\n";
+    writeText(plain, a);
+    writeText(padded, b);
+    Run fromPlain;
+    if (!boot(fromPlain, "PC-1403H")) return;
+    CHECK(fromPlain.done("open " + plain));
+    Run fromPadded;
+    if (!boot(fromPadded, "PC-1403H")) return;
+    CHECK_EQ(fromPadded.line("open " + padded), "done 1\nfile-kind padded.bas basic-program\n");
+    CHECK(programArea(fromPadded).size() > 2);
+    CHECK(programArea(fromPadded) == programArea(fromPlain));
+}
+
+// A tape image loads the lines its listing gives. PocketTools, which made
+// these images, drops the space after REM that the ROM keeps (the
+// fixtures' README): the listing is compared without it.
+TEST(loader_tape_images_load_their_listings) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    for (const char* name : {"TEST64", "TEST65", "CHRONO"}) {
+        std::vector<std::uint8_t> bas = readBytes(kFixtures + "tap/" + name + ".bas");
+        std::string text(bas.begin(), bas.end());
+        for (std::size_t at = text.find("REM "); at != std::string::npos; at = text.find("REM ", at)) text.erase(at + 3, 1);
+        const std::string listing = tmp.str() + "/" + name + ".bas";
+        writeText(listing, text);
+
+        Run fromListing;
+        if (!boot(fromListing, "PC-1403H")) return;
+        CHECK(fromListing.done("open " + listing));
+        Run fromTape;
+        if (!boot(fromTape, "PC-1403H")) return;
+        CHECK_EQ(fromTape.line("open " + kFixtures + "tap/" + name + ".tap"),
+                 "done 1\nfile-kind " + std::string(name) + ".tap basic-program\n");
+        const std::vector<std::uint8_t> a = programArea(fromTape);
+        CHECK(a.size() > 2);
+        if (a != programArea(fromListing)) {
+            std::fprintf(stderr, "  %s.tap: the program area differs from its listing's\n", name);
+            CHECK(false);
+        }
+        CHECK_EQ(fromTape.line("c1403 list-basic") == fromListing.line("c1403 list-basic"), true);
+    }
+}
+
+// A loaded program LISTs and RUNs on the ROM.
+TEST(loader_loaded_program_lists_and_runs) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
+    modeKey(r);   // RUN
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect TEST OK"), std::string("done\n"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    modeKey(r);   // PRO
+    CHECK(r.done("type LIST"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect 10:REM AAAA"), std::string("done\n"));
+}
+
+// ID 71: the password as PASS "AB" stores it (FF09 F5, the characters, 00s;
+// FF14 bit 5); a program without one clears it.
+TEST(loader_password_of_a_tape_image) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK(r.done("open " + kFixtures + "tap/TEST64-PASS.tap"));
+    CHECK(peek(r, 0xFF09, 8) == (std::vector<std::uint8_t>{0xF5, 'A', 'B', 0, 0, 0, 0, 0}));
+    CHECK((peek(r, 0xFF14, 1).at(0) & 0x20) != 0);
+    modeKey(r);   // RUN: the program runs, protected or not
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect TEST OK"), std::string("done\n"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
+    CHECK(peek(r, 0xFF09, 8) == std::vector<std::uint8_t>(8, 0));
+    CHECK((peek(r, 0xFF14, 1).at(0) & 0x20) == 0);
+}
+
+// CSAVE M (sde convert --start-address E030 of store5a.bin): LIDP &E100,
+// LIA &5A, STD, RTN at E030; CALL &E030 stores 5A at E100.
+TEST(loader_machine_code_goes_to_its_address_and_runs) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("open " + kFixtures + "store5a.tap"), std::string("done 1\nfile-kind store5a.tap machine-code-program\n"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(kFixtures + "store5a.bin"));
+    CHECK_EQ(peek16(r, 0xFF03), 0x8031u);   // the BASIC area as it was
+    modeKey(r);   // RUN
+    CHECK(r.done("type CALL &E030"));
+    CHECK(r.done("wait"));
+    CHECK(peek(r, 0xE100, 1) == std::vector<std::uint8_t>{0x5A});
+}
+
+TEST(loader_refusals) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    Run r;
+    if (!boot(r, "PC-1403")) return;
+    // E030 is RAM on the PC-1403 too; 8100 is not.
+    CHECK(has(r.line("open " + kFixtures + "store5a.bin"),
+              "refused: store5a.bin: Machine code without a header needs the address it goes to."));
+    const std::string preset = tmp.str() + "/code.pc1403";
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403\nkeys:\n  - key: enter\nprogram:\n  file: " << bin << "\n  address: 0x8100\n";
+    }
+    CHECK(has(r.line("preset " + preset), "The code (&8100-&8106) does not fit into the RAM (&E000-&FFFF)."));
+    // A damaged tape image: one body byte changed, its checksum no longer matches.
+    std::vector<std::uint8_t> tap = readBytes(kFixtures + "tap/TEST64.tap");
+    tap[20] ^= 0x01;
+    writeBytes(tmp.str() + "/BAD.tap", tap);
+    CHECK(has(r.line("open " + tmp.str() + "/BAD.tap"), "refused: BAD.tap: The tape image is damaged: "));
+    // A file of a PC-1500 is not a PC-1403 program.
+    writeText(tmp.str() + "/text.bas", "hello\n");
+    CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
+    // Nothing was written by the refusals.
+    CHECK_EQ(peek16(r, 0xFF03), 0xE031u);
+}
+
+// The harness's program commands: what a file is, BASIC and code loaded
+// with the arguments the PC-1403 takes (an address; no length, no cpu).
+TEST(loader_harness_program_commands) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    const std::string tap = kFixtures + "store5a.tap", bin = kFixtures + "store5a.bin";
+    const std::string kind = r.line("program-kind " + tap);
+    CHECK(has(kind, "load: &E030\n") && has(kind, "length: 7\n"));
+    const std::string loaded = r.line("load-code " + bin + " address=E030");
+    CHECK(has(loaded, "range: ") && has(loaded, "started: no\n"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(bin));
+    CHECK_EQ(r.line("load-code " + bin),
+             "refused: " + bin + ": Machine code without a header needs the address it goes to.\n");
+    CHECK_EQ(r.line("load-code " + bin + " address=E030 cpu=z80"), std::string("refused: unknown argument cpu=z80\n"));
+    CHECK_EQ(r.line("load-code " + bin + " address=E030 length=7"), std::string("refused: unknown argument length=7\n"));
+    CHECK_EQ(r.line("load-basic " + kFixtures + "tap/CHRONO.tap"), std::string("done\n"));
+    CHECK(programArea(r).size() > 2);
+}
+
+// A file of another machine is named by what it is, in the words the 1600
+// uses for it too (sharpdx::words).
+TEST(loader_names_a_file_of_another_machine) {
+    // A PC-1600 header: Z-80 code (RET) at &C100.
+    const std::vector<std::uint8_t> pc1600 = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00,
+                                              0xC1, 0x00, 0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};
+    using c1403::program::Wanted;
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Code).refusal,
+             std::string("This file holds a PC-1600 file, not PC-1403 machine code."));
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Basic).refusal,
+             std::string("This file holds a PC-1600 file, not a PC-1403 BASIC program."));
+    CHECK_EQ(c1403::program::read({}, Wanted::Basic).refusal, std::string("The file is empty."));
+}
+
+// A bare program image (.img): the lines, here with their markers.
+TEST(loader_bare_image) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    writeBytes(tmp.str() + "/quirks.img", readBytes(kFixtures + "quirks.ram.bin"));
+    Run r;
+    if (!boot(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("open " + tmp.str() + "/quirks.img"), std::string("done 1\nfile-kind quirks.img basic-program\n"));
+    CHECK(programArea(r) == readBytes(kFixtures + "quirks.ram.bin"));
+}
+
+// A preset's program: after the boot's ENTER (ENTER at MEMORY ALL CLEAR
+// would clear it again); then saved as a tape image and a listing, which
+// load back to the same program area.
+TEST(loader_preset_program_and_save) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    const std::string preset = tmp.str() + "/prog.pc1403h";
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403H\nkeys:\n  - key: enter\nprogram:\n  file: "
+          << std::filesystem::absolute(kFixtures + "program.bas").generic_string() << "\n";
+    }
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    const std::vector<std::uint8_t> want = readBytes(kFixtures + "program.ram.bin");
+    CHECK(programArea(r) == want);
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/SAVED.tap"));
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/saved.bas"));
+    for (const char* file : {"/SAVED.tap", "/saved.bas"}) {
+        Run back;
+        if (!boot(back, "PC-1403H")) return;
+        CHECK(back.done("open " + tmp.str() + file));
+        CHECK(programArea(back) == want);
+    }
+    // address: goes with code only.
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1403H\nprogram:\n  file: "
+          << std::filesystem::absolute(kFixtures + "program.bas").generic_string() << "\n  address: 0xE030\n";
+    }
+    CHECK(has(r.line("check-preset " + preset), "address: goes with machine code; program.bas is BASIC."));
+}
+
+namespace {
+
+// A preset of `model` that answers MEMORY ALL CLEAR and then has the
+// program block `program`; the program block is on line 5.
+std::string programPreset(const std::string& folder, const std::string& model, const std::string& program) {
+    const std::string path = folder + "/program." + (model == "PC-1403H" ? "pc1403h" : "pc1403");
+    std::ofstream p(path);
+    p << "format-version: 2\nmodel: " << model << "\nkeys:\n  - key: enter\n" << program;
+    return path;
+}
+
+// The lines of a listing as a `text:` block.
+std::string textBlock(const std::string& listing) {
+    const std::vector<std::uint8_t> bytes = readBytes(listing);
+    std::string out = "program:\n  text: |\n";
+    std::string line;
+    for (char c : std::string(bytes.begin(), bytes.end())) {
+        if (c == '\n') {
+            out += "    " + line + "\n";
+            line.clear();
+        } else if (c != '\r') {
+            line += c;
+        }
+    }
+    if (!line.empty()) out += "    " + line + "\n";
+    return out;
+}
+
+} // namespace
+
+// A listing in a preset (text:) loads as the same listing in a file: the
+// program area the ROM stored when the fixture's lines were typed, on both
+// models, in CAL mode as the machine boots (no mode key: a load needs none).
+TEST(loader_preset_text_loaded) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    const std::vector<std::uint8_t> want = readBytes(kFixtures + "program.ram.bin");
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
+        Run r;
+        CHECK(r.server != nullptr);
+        if (!r.server) return;
+        CHECK_EQ(r.line("preset " + programPreset(tmp.str(), model, textBlock(kFixtures + "program.bas"))),
+                 std::string("done\n"));
+        if (programArea(r) != want) {
+            std::fprintf(stderr, "  %s: the program area differs from program.ram.bin\n", model);
+            CHECK(false);
+        }
+    }
+}
+
+// What the section does not take is told when the preset is read, with
+// its line: length: and typed: are no fields on the 1403, and a text:
+// that is no listing is refused as a file of plain text is.
+TEST(loader_preset_read_refusals) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    const std::string length =
+        programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
+    CHECK(has(r.line("check-preset " + length),
+              "line 8: program: has no field length; its fields are file, text and address."));
+    const std::string bas = std::filesystem::absolute(kFixtures + "program.bas").generic_string();
+    const std::string typed = programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bas + "\n  typed: true\n");
+    CHECK(has(r.line("check-preset " + typed),
+              "line 7: program: has no field typed; its fields are file, text and address."));
+    const std::string words = programPreset(tmp.str(), "PC-1403H", "program:\n  text: |\n    Just some words.\n");
+    CHECK(has(r.line("check-preset " + words), "line 7: program: text: is plain text, not a BASIC listing."));
+}
+
+namespace {
+
+// 64 KB with the RAM from `ramStart` and the BASIC pointers set.
+class FakeMemory final : public c1403::ProgramMemory {
+public:
+    FakeMemory(std::uint16_t ramStart, std::uint16_t basic, std::uint16_t variables) : ramStart_(ramStart) {
+        set16(c1403::program::kBasicStart, basic);
+        set16(c1403::program::kVariables, variables);
+    }
+    std::uint16_t ramStart() const override { return ramStart_; }
+    std::uint8_t peek(std::uint16_t a) const override { return bytes_[a]; }
+    Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override {
+        for (std::size_t i = 0; i < size; ++i) bytes_[(a + i) & 0xFFFF] = data[i];
+        return {true, 0};
+    }
+
+private:
+    void set16(std::uint16_t a, std::uint16_t v) {
+        bytes_[a] = static_cast<std::uint8_t>(v);
+        bytes_[a + 1] = static_cast<std::uint8_t>(v >> 8);
+    }
+    std::uint16_t ramStart_;
+    std::vector<std::uint8_t> bytes_ = std::vector<std::uint8_t>(0x10000, 0);
+};
+
+} // namespace
+
+// What the loaded code's reply advises, by where the code lies.
+TEST(loader_code_advice) {
+    using c1403::program::codeAdvice;
+    const FakeMemory h(0x8000, 0x8030, 0xF000);   // PC-1403H, BASIC at its default start
+    const auto inBasic = codeAdvice(h, 0x8030, 0x8036);
+    CHECK_EQ(inBasic.newCommand, std::string("POKE &FF01,&37,&80"));
+    CHECK_EQ(inBasic.newNote, std::string("Type it in RUN mode, then NEW in PRO mode (it erases the BASIC program): "
+                                          "BASIC then starts right after the code, at &8037."));
+    CHECK_EQ(inBasic.callCommand, std::string("CALL &8030"));
+    const auto system = codeAdvice(h, 0x8010, 0x8016);
+    CHECK_EQ(system.newCommand, std::string());
+    CHECK_EQ(system.newNote, std::string("The code lies in &8000-&802F, where the ROM keeps copies of its system "
+                                         "variables; load it at &8030 or higher."));
+    const FakeMemory moved(0xE000, 0xE830, 0xF000);   // PC-1403, BASIC moved up by 2 KB
+    const auto below = codeAdvice(moved, 0xE030, 0xE036);
+    CHECK_EQ(below.newCommand, std::string());
+    CHECK_EQ(below.newNote, std::string("BASIC starts at &E830, after the code, so it does not reach it."));
+    const auto top = codeAdvice(moved, 0xEFF0, 0xEFFF);
+    CHECK_EQ(top.newCommand, std::string());
+    CHECK_EQ(top.newNote, std::string("The code reaches the variables (from &F000), so no BASIC start keeps BASIC off it."));
+    const FakeMemory unset(0x8000, 0x0000, 0x0000);   // MEMORY ALL CLEAR not answered
+    const auto none = codeAdvice(unset, 0x8030, 0x8036);
+    CHECK_EQ(none.newCommand, std::string());
+    CHECK_EQ(none.newNote, std::string("The BASIC pointers frame no BASIC area yet (MEMORY ALL CLEAR not answered?), so "
+                                       "there is no advice on keeping BASIC off the code."));
+    CHECK_EQ(none.callCommand, std::string("CALL &8030"));
+}
+
+// The advice followed on the ROM: POKE in RUN mode, NEW in PRO mode move
+// BASIC behind code loaded at its start, and a line typed then leaves the
+// code as it was.
+TEST(loader_code_advice_on_the_rom) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("preset " + programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0x8030\n")),
+             std::string("done\n"));
+    const std::vector<std::uint8_t> code = readBytes(kFixtures + "store5a.bin");
+    CHECK(peek(r, 0x8030, 7) == code);
+    modeKey(r);   // RUN: one BASIC key after the boot's CAL
+    CHECK(r.done("type POKE &FF01,&37,&80"));
+    CHECK(r.done("wait"));
+    modeKey(r);   // PRO
+    CHECK(r.done("type NEW"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(peek16(r, 0xFF01), 0x8037u);
+    CHECK(r.done("type 10 END"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 END\n"));
+    CHECK(peek(r, 0x8030, 7) == code);
+}

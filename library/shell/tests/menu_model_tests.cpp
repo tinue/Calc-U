@@ -1,6 +1,7 @@
 // The menu model.
 #include "TestHarness.hpp"
 #include "TestShellPart.hpp"
+#include "shell/BarModel.hpp"
 #include "shell/MenuModel.hpp"
 #include <string>
 #include <vector>
@@ -73,9 +74,12 @@ TEST(item_without_function_and_empty_menu_left_out) {
     CHECK(findItem(ms, "cold-boot") == nullptr);
     CHECK(findItem(ms, "reset") != nullptr);
     CHECK_EQ(join(ids(findMenu(ms, "file")->items)), std::string("load-preset - settings quit"));
-    // A product without a help address: no Help item, About stays.
+    // A product without a help address: the Help item disabled, with its reason; About stays.
     p.helpUrl.clear();
-    CHECK_EQ(join(ids(findMenu(menus(in, p, kQt), "help")->items)), std::string("show-app-log about"));
+    const auto noHelp = menus(in, p, kQt);
+    CHECK_EQ(join(ids(findMenu(noHelp, "help")->items)), std::string("help show-app-log about"));
+    const MenuItem* help = findItem(noHelp, actions::kHelp);
+    CHECK(help != nullptr && !help->enabled && help->reason == kNoHelpYet);
 }
 
 TEST(model_menu_marks_running_and_sends_model) {
@@ -174,6 +178,30 @@ TEST(menu_unavailable_disabled_with_reason) {
     CHECK(findItem(menus(in, st::product(), kQt), "resume")->enabled);
 }
 
+// A model that cannot run is not in the control state's list: the menu and
+// the bar's picker leave it out, the other items stay where they are.
+TEST(menu_and_bar_leave_out_a_model_the_list_leaves_out) {
+    auto cs = st::controlState();
+    cs.models.pop_back();   // Model-B cannot run
+    const auto in = st::inputs(cs.toValue());
+    const auto ms = menus(in, st::product(), kQt);
+    CHECK(findItem(ms, "model-Model-A") != nullptr && findItem(ms, "model-Model-A")->checked);
+    CHECK(findItem(ms, "model-Model-B") == nullptr);
+    CHECK_EQ(join(ids(findItem(ms, "model")->children)), std::string("model-Model-A"));
+    auto machineItems = [](const std::vector<Menu>& all) {
+        for (const auto& m : all)
+            if (m.id == "machine") return join(ids(m.items));
+        return std::string();
+    };
+    CHECK_EQ(machineItems(ms), machineItems(menus(st::inputs(), st::product(), kQt)));   // the Machine menu keeps its items
+    const auto b = bar(in, st::product());
+    const BarControl* picker = nullptr;
+    for (const auto& g : b)
+        for (const auto& c : g.controls)
+            if (c.id == "model") picker = &c;
+    CHECK(picker && picker->choices.size() == 1 && picker->choices[0].label == "Model-A");
+}
+
 TEST(menu_roles_and_no_quit_on_web) {
     const auto qt = menus(st::inputs(), st::product(), kQt);
     CHECK(findItem(qt, "settings")->role == MenuItem::Role::Preferences);
@@ -204,6 +232,44 @@ TEST(product_item_in_its_group) {
     CHECK(!disk->enabled);
     CHECK_EQ(disk->reason, std::string("No disk drive."));
     CHECK(disk->command.value.empty());   // the product's act
+}
+
+// A product with a program loader: Load BASIC Program… and Load Machine
+// Code… in FileKinds, before the product's own items there, in More too;
+// none without a loader, none before the start.
+TEST(program_items_only_with_a_program_loader) {
+    auto p = st::product();
+    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadBasicProgram) == nullptr);
+    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadMachineCode) == nullptr);
+    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    const auto ms = menus(st::inputs(), p, kQt);
+    CHECK_EQ(join(ids(findMenu(ms, "file")->items)),
+             std::string("load-preset examples - load-basic-program load-machine-code load-program - mount-drive - settings quit"));
+    const MenuItem* basic = findItem(ms, actions::kLoadBasicProgram);
+    const MenuItem* code = findItem(ms, actions::kLoadMachineCode);
+    CHECK(basic && basic->label == "Load BASIC Program…" && basic->enabled && basic->command.value.empty());
+    CHECK(code && code->label == "Load Machine Code…" && code->enabled && code->command.value.empty());
+    Traits phone = kWeb;
+    phone.mobile = true;
+    const auto more = moreItems(menus(st::inputs(), p, phone));
+    CHECK_EQ(join(ids(more)).find("heading-file load-preset examples - load-basic-program load-machine-code load-program -"),
+             std::size_t{0});
+    ShellInputs notStarted;
+    notStarted.romsMissing = Value::object({{"text", "ROM files are missing."}});
+    CHECK(findItem(menus(notStarted, p, kQt), actions::kLoadBasicProgram) == nullptr);
+}
+
+// The file dialogs' filters by the product's suffixes.
+TEST(program_file_filters_from_the_suffixes) {
+    auto p = st::product();
+    CHECK_EQ(programFileFilter(p, false), std::string());
+    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    CHECK_EQ(programFileFilter(p, false), std::string("BASIC Programs (*.tb *.wav);;All Files (*)"));
+    CHECK_EQ(programFileFilter(p, true), std::string("Machine Code (*.tc);;All Files (*)"));
+    // The shell's item ids are taken: a product item with one is given twice.
+    p.items.push_back(ProductItem{MenuGroup::FileKinds, actions::kLoadMachineCode, "Mine", "", {}});
+    const auto problems = checkShellProduct(p, st::controlValue());
+    CHECK_EQ(problems.size(), std::size_t{1});
 }
 
 TEST(media_items_where_saved_media_and_kinds) {

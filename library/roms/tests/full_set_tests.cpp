@@ -79,7 +79,7 @@ TEST(fullset_conflicting_entries_for_one_name_are_a_catalogue_error) {
     TempFolder folder;
     writeFullSet(folder, set);
     TestTextReader reader;
-    auto r = lookUp(set, DirectoryBundle(folder.path()), &reader);
+    auto r = lookUp(set, DirectoryBundle(folder.path()), &reader, RomPolicy::AllOrNothing);
     CHECK(!r.ok());
     CHECK_EQ(r.missing.files.size(), std::size_t{1});
     CHECK(problemOf(r.missing, "test-seg.rom") && problemOf(r.missing, "test-seg.rom")->problem == Problem::Catalogue);

@@ -8,7 +8,7 @@
 
 // Names written by people (a preset, a harness command, a setting) matched
 // with the catalogue's without regard to case; the catalogue's spelling
-// back. One set of these for every area.
+// back; names listed in a sentence. One set of these for every area.
 
 namespace calcu::machine {
 
@@ -20,5 +20,8 @@ bool sameIgnoringCase(std::string_view, std::string_view);
 const MachineDescriptor* modelNamed(const Catalogue&, std::string_view name);
 const PeripheralDescriptor* peripheralNamed(const Catalogue&, std::string_view name);
 std::optional<VariantId> variantNamed(const std::vector<VariantDescriptor>&, std::string_view name);
+
+// "A", "A and B", "A, B and C"; empty for none.
+std::string listText(const std::vector<std::string>& items);
 
 } // namespace calcu::machine

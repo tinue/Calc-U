@@ -1,34 +1,12 @@
-// What the Calc-U-1600 Web tests share (the page on the React set's
-// shell). Elements are found by the shell's names (library/shell/
-// ObjectNames.hpp: data-calcu); the session through the test hook, the
-// root element's `calcuShell` (the React set's createShell): its commands,
-// requests and topics.
+// What the Calc-U-1600 Web tests share: the library's client helpers
+// (library/web/tests/client-helpers.js) and the product's own.
 const { expect } = require('@playwright/test');
+const { clientHelpers } = require('../../../../../library/web/tests/client-helpers');
 
-const root = '.calcu-client';
+const h = clientHelpers(expect, (page) => screen(page));
+const { c, topic, notBusy } = h;
 
-async function gotoReady(page, query = '') {
-  await page.goto(`./${query}`);
-  await expect(page.locator(`${root}[data-ready=true]`)).toHaveCount(1, { timeout: 30000 });
-}
-
-// A command or request of the session: its reply {done, reason, value}.
-const send = (page, name, args = null) =>
-  page.evaluate(([n, a]) => document.querySelector('.calcu-client').calcuShell.send(n, a), [name, args]);
-const ask = (page, name, args = null) =>
-  page.evaluate(([n, a]) => document.querySelector('.calcu-client').calcuShell.request(n, a), [name, args]);
-const topic = (page, name) =>
-  page.evaluate((n) => document.querySelector('.calcu-client').calcuShell.getState().topics[n] || null, name);
-
-const screen = async (page) => (await ask(page, 'c1600.display-text')).value || '';
-const busy = async (page) => !!((await topic(page, 'busy')) || {}).operationRuns;
-const notBusy = (page) => expect.poll(() => busy(page), { timeout: 30000 }).toBe(false);
-
-async function waitForScreen(page, re, timeout = 20000) {
-  await expect.poll(() => screen(page), { timeout }).toMatch(re);
-}
-
-const c = (name) => `[data-calcu="${name}"]`;
+const screen = async (page) => (await h.ask(page, 'c1600.display-text')).value || '';
 
 // A menu item by the shell's names: menu(page, 'file', 'load-basic-program')
 // or with submenus between: menu(page, 'machine', 'peripherals', 'peripheral-printer-CE-150').
@@ -53,4 +31,4 @@ async function pickModel(page, model) {
 // The label of the option a picker shows.
 const shown = (locator) => locator.evaluate((s) => (s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''));
 
-module.exports = { gotoReady, send, ask, topic, screen, busy, notBusy, waitForScreen, c, menu, pickModel, shown };
+module.exports = { ...h, screen, menu, pickModel, shown };

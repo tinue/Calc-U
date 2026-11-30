@@ -6,7 +6,8 @@
 # and the AppImages stay CI-only.
 #
 #   ci/linux/run.sh                 gcc
-#   ci/linux/run.sh web-1600        a web job, in the larger web image
+#   ci/linux/run.sh web-1600        a web job (web-59, web-1600, web-1403), in the
+#                                   larger web image
 #
 # The jobs are in ci/linux/jobs.sh. The working tree (with uncommitted
 # changes and the ROMs, without .git and what .gitignore ignores) is copied
@@ -59,7 +60,7 @@ image_of() {
 ignored() {
   # .git, and what only the container makes (and the Mac may not have).
   printf '%s\n' /.git /build/ \
-    /products/calc-u-1600/core/Basic/vendor/sharpdx/libsharpdx-linux.a \
+    /vendor/sharpdx/libsharpdx-linux.a \
     '/products/*/frontends/web/dist/' '/products/*/frontends/web/node_modules/' \
     /library/web/node_modules/ test-results/
   git -C "$REPO" ls-files -oi --exclude-standard --directory \

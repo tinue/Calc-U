@@ -6,9 +6,9 @@
 
 #include "AppSettings.hpp"
 #include "Ce158PrinterWidget.hpp"
-#include "LcdWidget.hpp"
+#include "qt6/DotMatrixLcd.hpp"
 #include "DebugPanel.hpp"
-#include "FaceplateWidget.hpp"
+#include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "opening/StartFile.hpp"
@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
 #include <QDropEvent>
 #include <QFileOpenEvent>
 #include <QGroupBox>
@@ -47,6 +48,7 @@
 #include <QToolButton>
 #include <QUrl>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -115,12 +117,21 @@ std::vector<std::string> machineSubmenus(Fixture& f) {
     return out;
 }
 
+// CALCU1600_QT_SHOTS: a folder for the pictures of the loaders' dialogs.
+void shoot(QWidget* w, const char* name) {
+    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
+    if (!dir || !w || !*name) return;
+    QCoreApplication::processEvents();
+    w->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+}
+
 // Answers the next modal dialog (a QMessageBox: its first button; a
-// QDialog: accept) once it shows.
-void answerNextModal() {
-    QTimer::singleShot(50, [] {
+// QDialog: accept) once it shows; `shot`: its picture's name.
+void answerNextModal(const char* shot = "") {
+    QTimer::singleShot(50, [shot] {
         for (int i = 0; i < 200; ++i) {
             if (QWidget* m = QApplication::activeModalWidget()) {
+                shoot(m, shot);
                 if (auto* box = qobject_cast<QMessageBox*>(m)) {
                     if (!box->buttons().isEmpty()) box->buttons().first()->click();
                     else box->accept();
@@ -576,7 +587,7 @@ TEST(key_under_pointer_pc1500_pc1600) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1500A", "PC-1600"}) {
         Fixture f(model);
-        FaceplateWidget* face = f.w().faceplate();
+        calcu::qt6::FaceplateView* face = f.w().faceplate();
         // A key's centre: that key, held while the pointer is down.
         const QPoint e = face->keyCentre(QStringLiteral("enter"));
         CHECK(e.x() > 0);
@@ -587,7 +598,7 @@ TEST(key_under_pointer_pc1500_pc1600) {
         // A point in the gap below a key, within the distance (24 pixels):
         // that key, as a touch on the Web.
         const calcu::shell::HitMap map = cu1600::faceplateHitMap(calcu::machine::ModelId{model});
-        const double s = face->artScale();
+        const double s = face->scale();
         for (const auto& [id, r] : map.keys) {
             if (id.value != "enter") continue;
             const QPoint gap(static_cast<int>((r.x + r.w / 2) * s), static_cast<int>((r.y + r.h) * s) + 6);
@@ -603,9 +614,9 @@ TEST(key_under_pointer_art_letterboxed) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1500A", "PC-1600"}) {
         Fixture f(model);
-        FaceplateWidget* face = f.w().faceplate();
+        calcu::qt6::FaceplateView* face = f.w().faceplate();
         face->resize(face->width() * 2, face->height());
-        CHECK(face->artOrigin().x() > 0);
+        CHECK(face->origin().x() > 0);
         for (const char* key : {"sml", "q", "right"}) {
             const QPoint c = face->keyCentre(QString::fromLatin1(key));
             click(face, c, true);
@@ -621,7 +632,7 @@ TEST(key_under_pointer_art_letterboxed) {
 TEST(shift_tap_flashes_the_key) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1600");
-    FaceplateWidget* face = f.w().faceplate();
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
     const auto shows = [face] {
         const auto k = face->shownKeys();
         return std::find(k.begin(), k.end(), std::string("shift")) != k.end();
@@ -638,8 +649,8 @@ TEST(shift_tap_flashes_the_key) {
 TEST(display_hold_full_speed) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    FaceplateWidget* face = f.w().faceplate();
-    const QPoint lcd = face->lcdWidget()->geometry().center();
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint lcd = face->lcd()->geometry().center();
     click(face, lcd, true);
     CHECK(f.waitFor([&] { return calcu::shell::read::text(f.w().host().value(calcu::sessions::kBusyTopic), "speed") == "full"; }, 1000));
     click(face, lcd, false);
@@ -705,6 +716,11 @@ TEST(roms_missing_in_window) {
     CHECK(checkList("menus", menuTitles(f.w().menuBar()), {"File", "Help"}));
     auto* label = qobject_cast<QLabel*>(missing);
     CHECK(label && label->text().contains(QStringLiteral("PC1600-P2-B6-new.bin")));
+    CHECK(label && label->text().startsWith(QStringLiteral("Calc-U-1600 cannot start: 1 ROM file is missing or bad:\n  ")));
+    CHECK(label && (label->alignment() & Qt::AlignLeft));
+    // CALCU1600_QT_SHOTS: a folder for the picture of the view.
+    if (const char* dir = std::getenv("CALCU1600_QT_SHOTS"))
+        CHECK(f.w().grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.png"))));
     f.action("about")->trigger();
     f.run(50);
     CHECK(f.find<QDialog>(names::kAboutDialog) && f.find<QDialog>(names::kAboutDialog)->isVisible());
@@ -718,8 +734,8 @@ TEST(roms_missing_in_window) {
 TEST(file_items_and_filters) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    f.action(cu1600::kItemLoadBasic)->trigger();
-    f.action(cu1600::kItemLoadCode)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
     CHECK(f.fileAsks.size() == 2);
     if (f.fileAsks.size() != 2) return;
     CHECK(f.fileAsks[0] == "Load BASIC Program" && f.fileFilters[0].startsWith(QStringLiteral("BASIC Programs (*.bas *.bbin *.wav)")));
@@ -727,10 +743,10 @@ TEST(file_items_and_filters) {
     // The start folder of [folders]: the one the dialog of its kind last used.
     f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
     answerNextModal();
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     f.run(300);
     f.fileAnswer.clear();
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     CHECK(f.fileStarts.back().endsWith(QStringLiteral("examples/basic")));
 }
 
@@ -774,8 +790,8 @@ TEST(open_with_bin_runs_the_machine_code_flow) {
     const std::string bin = std::string(CALCU1600_DIR) + "/examples/machine-code/CALCULAT.BIN";
     SKIP_UNLESS(std::filesystem::exists(bin), "no machine-code fixture");
     // The flow's dialogs: the address (headerless) or the result; answered.
-    answerNextModal();
-    QTimer::singleShot(400, [] { answerNextModal(); });
+    answerNextModal("open-bin-1");
+    QTimer::singleShot(400, [] { answerNextModal("open-bin-2"); });
     f.w().openFile(QString::fromStdString(bin), calcu::opening::Way::OpenWith);
     f.run(1500);
     CHECK(QApplication::activeModalWidget() == nullptr);
@@ -797,11 +813,13 @@ TEST(start_with_a_file_name) {
 
 namespace {
 
-// Inspects the next modal dialog once it shows, then rejects it.
-void inspectNextModal(std::function<void(QWidget*)> inspect) {
-    QTimer::singleShot(50, [inspect = std::move(inspect)] {
+// Inspects the next modal dialog once it shows, then rejects it; `shot`:
+// its picture's name.
+void inspectNextModal(std::function<void(QWidget*)> inspect, const char* shot = "") {
+    QTimer::singleShot(50, [inspect = std::move(inspect), shot] {
         for (int i = 0; i < 300; ++i) {
             if (QWidget* m = QApplication::activeModalWidget()) {
+                shoot(m, shot);
                 inspect(m);
                 if (auto* d = qobject_cast<QDialog*>(m)) d->reject();
                 return;
@@ -853,8 +871,8 @@ TEST(qt_wav_with_several_programs_asks_which_one) {
     inspectNextModal([&items](QWidget* m) {
         if (auto* box = m ? m->findChild<QComboBox*>() : nullptr) items = box->count();
         else if (auto* list = m ? m->findChild<QAbstractItemView*>() : nullptr) items = list->model()->rowCount();
-    });
-    f.action(cu1600::kItemLoadBasic)->trigger();
+    }, "load-choice");
+    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
     f.run(100);
     CHECK_EQ(items, 2);
 }
@@ -875,8 +893,8 @@ TEST(qt_headerless_code_asks_the_address) {
         if (!m) return;
         title = m->windowTitle();
         addressField = m->findChild<QLineEdit*>() != nullptr;
-    });
-    f.action(cu1600::kItemLoadCode)->trigger();
+    }, "load-address");
+    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
     f.run(100);
     CHECK(addressField);
     if (!addressField) std::fprintf(stderr, "  dialog: %s\n", qPrintable(title));

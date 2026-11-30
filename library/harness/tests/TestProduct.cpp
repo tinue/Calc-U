@@ -1,7 +1,6 @@
 #include "TestProduct.hpp"
 #include "TestKinds.hpp"
 #include "TestPresetRules.hpp"
-#include "TestDebugParts.hpp"
 #include "formats/Flow.hpp"
 #include "roms/FullSet.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -160,6 +159,7 @@ parts::LibraryPartsSetup TestProduct::partsSetup(settings::SettingsFile& file, c
     s.settings = &file;
     s.paths = &paths;
     s.roms = lookUp();
+    s.hostDraws = hostDraws;
     s.hosting = sessions::Hosting::VirtualTime;
     s.typing = typing_.get();
     s.presetRules = presetRules_.get();
@@ -171,6 +171,7 @@ parts::LibraryPartsSetup TestProduct::partsSetup(settings::SettingsFile& file, c
     s.mediaKinds = mediaKinds();
     s.productName = std::string(name());
     s.presetExtensions = {".test-seg", ".test-dot"};   // the bundled presets'
+    s.programLoader = programLoader;
     return s;
 }
 
@@ -203,7 +204,7 @@ roms::LookupResult TestProduct::prepare(RunSetup& r) {
 
 roms::LookupResult TestProduct::lookUp() const {
     static const roms::FullSet set = roms::fullSet(machine::test::testCatalogue());
-    return roms::lookUp(set, roms::DirectoryBundle(roms_.path()), &reader_);
+    return roms::lookUp(set, roms::DirectoryBundle(roms_.path()), &reader_, policy);
 }
 
 roms::LookupResult TestProduct::lookUpRoms() const { return lookUp(); }
@@ -221,9 +222,7 @@ BuildResult TestProduct::Builder::build(const BuildRequest& req, const Catalogue
     if (r.machine && req.model == machine::test::kSeg)
         static_cast<machine::test::TestMachine&>(*r.machine).offerState(true);
     if (r.machine) {   // the test processor for the debugger
-        machine::test::TestProgram p = debugger::test::defaultProgram();
-        p.bare = bare;
-        static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(p);
+        static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(cpu);
     }
     return r;
 }

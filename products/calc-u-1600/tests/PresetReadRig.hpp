@@ -6,11 +6,13 @@
 
 #include "../app/SharpMediaKinds.hpp"
 #include "../app/SharpPresetRules.hpp"
+#include "../app/SharpProgramLoader.hpp"
 #include "../app/SharpTyping.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
 #include "TempFolder.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "media/PresetMedia.hpp"
+#include "opening/ProgramSection.hpp"
 #include <memory>
 #include "paper/PaperPart.hpp"
 #include "presets/Reader.hpp"
@@ -28,6 +30,7 @@ struct PresetReadRig {
     calcu::testing::TempFolder folder{"calcu1600-preset-read"};
     calcu::machine::Catalogue catalogue = sharp::sharpCatalogue();
     cu1600::SharpPresetRules rules;
+    cu1600::SharpProgramLoader programs;   // the section `program:`
     calcu::presets::Vocabulary vocabulary;
     std::unique_ptr<calcu::media::MediaPart> media;   // the media steps and the slot keys
 
@@ -35,6 +38,7 @@ struct PresetReadRig {
         sharp::addModuleDefinitions(catalogue, "frontends/qt6/resources/cards");
         calcu::presets::addLibraryKeywords(vocabulary);
         rules.addKeywords(vocabulary);
+        calcu::opening::addProgramSection(vocabulary, programs);
         calcu::media::MediaSetup ms;
         ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue);
         ms.listing = cu1600::moduleListing();

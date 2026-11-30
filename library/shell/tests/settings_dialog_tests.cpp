@@ -320,3 +320,16 @@ TEST(remember_window_writes_declared_window_keys) {
     CHECK(!r.fe.reply(no)->done);
     CHECK(r.file.text("window", "paper-y").empty());
 }
+
+// The program folders of a product with a program loader have the family's
+// labels; any other open folder is named after its kind.
+TEST(program_folders_labelled_by_the_family) {
+    sett::ProductDecl decl = sett::test::testProduct();   // its own: presets, programs
+    for (sett::KeyDecl& k : sett::family::programFolders()) decl.keys.push_back(std::move(k));
+    std::vector<std::string> labels;
+    for (const auto& s : familySections(decl).sections)
+        if (s.title == "Folders")
+            for (const auto& row : s.rows) labels.push_back(row.key + "=" + row.label);
+    CHECK_EQ(labels, (std::vector<std::string>{"presets=Presets folder", "programs=Programs folder",
+                                               "basic-programs=BASIC folder", "machine-code=Assembly folder"}));
+}

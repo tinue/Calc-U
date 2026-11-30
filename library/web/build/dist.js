@@ -49,14 +49,16 @@ const COMPONENT_CSS = ["paper.css", "media.css"].map((n) => path.join(WEB, "comp
 // The shell, its models first.
 COMPONENT_SOURCES.push(...["shellModel.js", "useShell.jsx", "ShellModal.jsx", "ShellMenuBar.jsx", "ShellControlBar.jsx",
   "ShellSettings.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
-  "useShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx", "ShellStorageBanner.jsx", "PaperWindow.jsx"].map((n) => path.join(WEB, "components", n)));
+  "useShellFaceplate.jsx", "dotMatrix.js", "ShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx",
+  "ShellStorageBanner.jsx", "PaperWindow.jsx"].map((n) => path.join(WEB, "components", n)));
 COMPONENT_CSS.push(path.join(WEB, "components", "shell.css"));
 // Host keys to `host-key-down` and the keys held down.
 COMPONENT_SOURCES.push(path.join(WEB, "components", "hostKeys.js"));
 // The product glue of a page and the library's media in
 // the shell (the shell product, the faceplate maps, open and drop, Saved
-// Media, the slot picker).
-COMPONENT_SOURCES.push(...["useShellProduct.jsx", "ShellMedia.jsx"].map((n) => path.join(WEB, "components", n)));
+// Media, the slot picker), the program flows of a product with a program
+// loader, and the page of a pictured faceplate (ShellClient).
+COMPONENT_SOURCES.push(...["useShellProduct.jsx", "ShellMedia.jsx", "CodeAddressDialog.jsx", "useProgramLoading.jsx", "ShellClient.jsx"].map((n) => path.join(WEB, "components", n)));
 const WORKER_SOURCES = ["appLog.js", "sentences.js", "storage.js", "worker.js"].map((n) => path.join(WEB, "src", n));
 
 const read = (p) => fs.readFileSync(p, "utf8");
@@ -287,6 +289,8 @@ function copyPresets(dist, bundleFile) {
     fs.mkdirSync(path.join(dist, "presets", path.dirname(f)), { recursive: true });
     fs.copyFileSync(from, path.join(dist, "presets", f));
   }
+  // The folder also for a bundle that lists no file.
+  fs.mkdirSync(path.join(dist, "presets"), { recursive: true });
   fs.copyFileSync(bundleFile, path.join(dist, "presets", "bundle.yaml"));
   return presets;
 }

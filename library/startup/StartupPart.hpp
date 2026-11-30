@@ -10,7 +10,6 @@
 #include "startup/PresetLoader.hpp"
 #include "startup/ProductMachines.hpp"
 #include <memory>
-#include <optional>
 #include <string>
 
 // The startup session part: the commands that
@@ -18,6 +17,11 @@
 // app session. PeripheralsPart comes before it in AppSessionSetup::parts, so
 // that the real-time clocks get the host's time at a build and at the end of
 // every operation.
+//
+// A model or variant that cannot run (MachineControl::runnable: the ROM set,
+// the host) is never built: `start` takes the startup model among those
+// that can run (settings::startupModel), `model` and `variant` refuse it
+// naming the files it lacks, or that the app has no faceplate for it.
 //
 // Commands (library names, no prefix): `start {model?, preset?}`,
 // `model {name}`, `variant {name}`, `attach {place, peripheral, variant?}`,
@@ -40,21 +44,24 @@ inline const sessions::CommandName kPowerCycleCommand{"power-cycle"};
 inline constexpr const char* kStartedAlready = "The product has started already.";   // `start` is accepted once per app session
 
 struct StartupSetup {
-    MachineControl& control;              // the product's machines and the full ROM set
+    MachineControl& control;              // the product's machines, the ROM set and what can run with it
     settings::SettingsFile& settings;     // [startup] model, last-model; [preset]
     PresetLoader* loader = nullptr;       // the PresetsPart; none: [preset] is not read
-    // The ROM lookup found no full set: the start is refused
-    // with its text (the files that are missing), and the topic
-    // `roms-missing` holds it for the frontends.
-    std::optional<roms::RomsMissing> romsMissing;
+    // The product the text of `roms-missing` names ("Calc-U-1403 cannot
+    // start: …"); it names only the models the host draws.
+    std::string productName;
 };
 
-// The topic `roms-missing` {text}, set only without the full set.
+// The topic `roms-missing` {text}, set only when the control's lookup found
+// files missing or bad (MachineControl::romsMissing); the frontends show it
+// while nothing has started. When no model can run the start is refused
+// with it; else the start takes a model that can run, with a notice and an
+// app log warning that name what cannot.
 inline const sessions::TopicName kRomsMissingTopic{"roms-missing"};
 struct RomsMissingState final : sessions::PayloadOf<RomsMissingState> {
     static constexpr sessions::PayloadKind kKind{"roms-missing"};
     roms::RomsMissing missing;
-    std::string text;   // roms::describe(missing)
+    std::string text;   // roms::describe(missing) for the product and the models the host draws
     bool same(const RomsMissingState& o) const { return text == o.text; }
     sessions::Value toValue() const override { return sessions::Value::object({{"text", text}}); }
 };
@@ -65,7 +72,9 @@ public:
     MachineControl& control() { return setup_.control; }
 
     void attach(sessions::SessionSetup&) override;
-    void machineChanged(sessions::SessionContext&) override;   // [startup] last-model
+    // [startup] last-model, but not for the machine of a start that took
+    // another model because the one the settings name cannot run.
+    void machineChanged(sessions::SessionContext&) override;
     void operationEnded(sessions::SessionContext&) override;   // regular speed after a build
 
 private:
@@ -79,9 +88,14 @@ private:
     sessions::Task<sessions::OperationResult> builtInDefault(sessions::OperationContext&, machine::ModelId,
                                                              BuildOrigin);
 
+    // The ROM text for this product and the models the host draws.
+    roms::TextFor romsText() const;
+
     StartupSetup setup_;
     bool started_ = false;
     bool lastModelWarned_ = false;   // a failed write of [startup] last-model, once per run
+    bool keepLastModel_ = false;     // the start's machine stands in for a model that cannot run
+    bool startEnded_ = false;        // the start's operation has ended
 };
 
 } // namespace calcu::startup

@@ -27,13 +27,13 @@ with its debugger) is covered by the help (below, "The help").
 
 | Folder | What's in it |
 |---|---|
-| `core/` | The emulator, free of Qt: CPUs, machines, connectors and cards, loaders, the debugger's targets, views and listings (`core/Debug/`); `tests/` holds the test suite (presets are the library's; the resumable jobs the library's operations). The program loaders are `core/Loaders` (what a file is, BASIC, the one machine-code plan, its write and reply, one sentence per refusal) and `core/BasicTyping` (typing a listing in through the typing engine), on the loader memory access kind (`c1600.loader-memory`, `core/Machine/SharpLoaderMemory`); `core/ProgramFile` and `core/MachineCodeFile` hold the classifier and the plan |
-| `app/` | The app logic every frontend shares, free of Qt: the live machine and its operations, the media kinds of the library's media part, pacing, settings, paths, layouts ([App-Layer.md](App-Layer.md)); the loaders' commands in `app/SharpLoaderPart` (`c1600.file-kind`, `load-basic`, `type-basic`, `code-plan`, `load-code`; the harness's `c1600 …`); `app/tests/` |
+| `core/` | The emulator, free of Qt: CPUs, machines, connectors and cards, loaders, the debugger's targets, views and listings (`core/Debug/`); `tests/` holds the test suite (presets are the library's; the resumable jobs the library's operations). The program loaders are `core/Loaders` (what a file is, BASIC, the one machine-code plan, its write and reply, one sentence per refusal), on the loader memory access kind (`c1600.loader-memory`, `core/Machine/SharpLoaderMemory`); `core/ProgramFile` and `core/MachineCodeFile` hold the classifier and the plan |
+| `app/` | The app logic every frontend shares, free of Qt: the live machine and its operations, the media kinds of the library's media part, pacing, settings, paths, layouts ([App-Layer.md](App-Layer.md)); the program loader `app/SharpProgramLoader` under the library's program part (`program-kind`, `load-basic`, `code-plan`, `load-code`; the harness's `c1600 …`); `app/tests/` |
 | `frontends/web/` | The web client: WASM bindings, worker, React UI, installable app, Playwright tests ([Web-Client.md](Web-Client.md)) |
 | `frontends/qt6/` | The desktop app (`frontends/qt6/app/`) and its bundled resources: cards, faceplates, platform files (`frontends/qt6/resources/`) |
 | `firmware/` | Our own ROMs, e.g. the host-drive driver ROM (`firmware/pc1600-hostdrive/`) |
 | `vscode/` | The VS Code debugger extension ([README](../../vscode/calcu1600-debug/README.md)); `tools/install_vscode_extension.sh` packages and installs it |
-| `tools/` | Build scripts, `fetch_sharpdx.sh` / `refresh_sharpdx.sh`, `build_wasm_check.sh` / `build_sharpdx_wasm.sh`, `dap_smoke.py`, `read_trace.py`, `make_screenshots.sh` |
+| `tools/` | Build scripts, `build_wasm_check.sh`, `dap_smoke.py`, `read_trace.py`, `make_screenshots.sh` |
 | `examples/` | User-facing samples; the release bundles those `examples/bundle.yaml` lists ([README](../../examples/README.md)); `examples/setup/` prepares memory modules ([README](../../examples/setup/README.md)) |
 | `dev/` | Developer material that is not shipped: hardware checks and their presets ([README](../../dev/README.md)) |
 | `headless/` | Gitignored scratch output of `calcu` runs and ad hoc checks ([README](../../headless/README.md)) |

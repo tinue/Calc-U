@@ -115,6 +115,13 @@ TEST(other_with_words) {
     CHECK(t.kind == Kind::Other && t.words == "plain text");
 }
 
+TEST(a_pc1403_tape_image_named) {
+    const sharpdx::Tokenized tap = sharpdx::tokenize(SDE_DEVICE_PC1403, text("10 PRINT 1\n"), std::string("P"));
+    CHECK(tap.ok);
+    const sharp::loaders::FileKind k = fileKind(tap.bytes);
+    CHECK(k.kind == Kind::Other && k.words == "a PC-1403 tape image");
+}
+
 TEST(ce158_header_fields) {
     const sharp::loaders::FileKind k = fileKind(ce158(kCode, 0x42, 0x40C5, 0x40C7));
     CHECK(k.header.has_value());

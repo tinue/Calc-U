@@ -35,7 +35,7 @@ TEST(targets_registers_set_register) {
     CHECK(has(t, "  space memory: 256 cells of 8 bits, banked 0x80+64: 4 banks, 2 vertical banks\n"));
     CHECK(has(t, "  space io-written: 16 cells of 8 bits, the values last written\n"));
     CHECK(has(t, "  code space: memory\n"));
-    CHECK(has(t, "  offers: watches step-over-out decode history 8\n"));
+    CHECK(has(t, "  offers: watches step-over-out decode access-marks history 8\n"));
     CHECK(has(t, "  qualifier bank: 0 1 2 3 (now 0)\n"));
     run.line("pause");
     CHECK_EQ(run.line("set-register test-cpu a 0x5a"), std::string("done\n"));
@@ -90,11 +90,52 @@ TEST(break_watch_on_off_list_own_only) {
     const auto dap = host.ask(calcu::sessions::Request{calcu::sessions::RequestName{"breakpoints"}, {}});
     CHECK(dap.result->toValue().find("entries")->elements()->size() == 1);   // the debugger's stays
     CHECK_EQ(run.line("watch test-cpu memory 0x30 1 write"), std::string("done 1\nwatch 4\n"));
-    CHECK(has(run.line("watch list"), "4 harness test-cpu space 0 0x0030+1 write"));
+    CHECK(has(run.line("watch list"), "4 harness test-cpu space 0 0x0030+1 write stop"));
     CHECK(has(run.line("watch test-cpu memory 0xff 2 both"), "refused: The range runs past the end of the space memory."));
     CHECK(has(run.line("watch test-cpu memory 0x30 1 sideways"), "refused: A watch is read, write or both."));
     CHECK(done(run.line("watch off")));
     CHECK_EQ(run.line("watch list"), std::string("done\n"));
+}
+
+// `watch … log` never pauses; its hits go into the watch log in the run's folder.
+TEST(watch_log_word_and_watch_log_file) {
+    TestRun run;
+    CHECK(done(run.line("watch-log w.log")));
+    CHECK_EQ(run.line("watch test-cpu memory 0x30 1 write log"), std::string("done 1\nwatch 1\n"));
+    CHECK(has(run.line("watch list"), "1 harness test-cpu space 0 0x0030+1 write log"));
+    CHECK(has(run.line("watch test-cpu memory 0x30 1 write often"), "refused: "));
+    CHECK(!has(run.line("wait 10ms"), "run state: paused"));
+    CHECK(has(run.line("state run-state"), "\"paused\":false"));
+    CHECK(done(run.line("watch-log off")));
+    const auto path = std::filesystem::path(run.server->host().setup().traceFolder()) / "w.log";
+    std::ifstream in(path);
+    std::string header, line;
+    std::getline(in, header);
+    std::getline(in, line);
+    CHECK_EQ(header, std::string("calcu-watch-log 1"));
+    CHECK(has(line, " 0x03 - test-cpu memory 0x30 w 0x05"));
+    CHECK(has(run.line("watch-log a/b.log"), "refused: watch-log takes a file name without a folder, or off."));
+    CHECK(has(run.line("watch-log"), "refused: "));
+}
+
+// `coverage on marks`, `save`: the file in the run's folder, the cells with
+// their exec count and marks.
+TEST(coverage_words_and_file) {
+    TestRun run;
+    CHECK(done(run.line("coverage on marks")));
+    run.line("wait 10ms");
+    CHECK(done(run.line("coverage off")));
+    CHECK(done(run.line("coverage save c.cov")));
+    const auto path = std::filesystem::path(run.server->host().setup().traceFolder()) / "c.cov";
+    std::ifstream in(path);
+    std::string header, text;
+    std::getline(in, header);
+    for (std::string l; std::getline(in, l);) text += l + "\n";
+    CHECK(header.rfind("calcu-coverage 1 ", 0) == 0);
+    CHECK(has(text, "test-cpu memory - 0x00 "));
+    CHECK(has(text, "test-cpu memory - 0x30 0 "));
+    CHECK(has(run.line("coverage sideways"), "refused: usage: coverage on [marks]|off|save <file>"));
+    CHECK(has(run.line("coverage save a/b.cov"), "refused: coverage-save takes a file name without a folder."));
 }
 
 TEST(history_disassemble_with_text) {
@@ -124,16 +165,42 @@ TEST(profile_counts_and_report) {
     CHECK(has(run.line("profile sideways"), "refused: usage: profile on|off|report [<count>]"));
 }
 
+TEST(banks_by_the_products_numbers) {
+    TestRun run;
+    run.product.nextCpu().firstBank = 8;
+    CHECK(done(run.line("model test-dot")));
+    CHECK(has(run.line("targets"), "banked 0x80+64: 4 banks from 0x08, 2 vertical banks\n"));
+    run.line("pause");
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=0x0a"), std::string("done 1\n0x80: 0x30\n"));
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=11 vbank=1"), std::string("done 1\n0x80: 0x50\n"));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=3"), "refused: The space memory has no bank 3."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=12"), "refused: The space memory has no bank 12."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=0A"), "refused: bank needs a number."));
+    CHECK(done(run.line("poke main memory 0x81 0x66 bank=9")));
+    CHECK_EQ(run.line("peek main memory 0x81 1 bank=9"), std::string("done 1\n0x81: 0x66\n"));
+    // The main loop's jmp 0x00 made jmp 0x80: its addresses in the window carry bank 8.
+    CHECK(done(run.line("poke main memory 0x0b 0x80")));
+    run.line("resume");
+    CHECK(done(run.line("profile on")));
+    run.line("wait 10ms");
+    CHECK(done(run.line("profile off")));
+    const std::string r = run.line("profile report 1000");
+    CHECK(has(r, "main 0x80 bank=0x08 "));
+    CHECK(has(r, "main 0x00 "));
+    CHECK(!has(r, "main 0x00 bank="));
+    CHECK(!has(r, "inner 0x50 bank="));
+}
+
 TEST(step_over_out_refused_without_offer) {
     TestRun run;
-    run.product.setBareCpu(true);
+    run.product.nextCpu().bare = true;
     CHECK(done(run.line("model test-dot")));
     run.line("pause");
     CHECK(has(run.line("step-over"), "offers no stepping over and out."));
     CHECK(has(run.line("step-out main"), "refused: The target main offers no stepping over and out."));
     CHECK(has(run.line("watch main memory 0x30 1 write"), "refused: The target main offers no watches."));
     CHECK(has(run.line("disassemble main 0"), "refused: The target main does not decode."));
-    run.product.setBareCpu(false);
+    run.product.nextCpu().bare = false;
     CHECK(done(run.line("model test-seg")));
     run.line("pause");
     run.line("resume");

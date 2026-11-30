@@ -10,6 +10,7 @@
 
 namespace calcu::startup {
 
+using machine::listText;
 using machine::Machine;
 using machine::ModelId;
 using machine::PlacePath;
@@ -69,11 +70,22 @@ Refused anotherRuns() { return Refused{sessions::kAnotherOperationRuns}; }
 
 StartupPart::StartupPart(StartupSetup s) : setup_(s) {}
 
+roms::TextFor StartupPart::romsText() const {
+    return {setup_.productName, [this](const ModelId& m) { return setup_.control.hostDraws(m); }};
+}
+
 void StartupPart::machineChanged(SessionContext& c) {
     // On every new machine, whoever built it. A file that is not writable
     // keeps it until the product quits (the start said why).
     const Machine* m = c.machine();
     if (!m) return;
+    // The machine of a start that took another model because the one the
+    // settings name cannot run: last-model keeps that one for when its
+    // files are there.
+    if (keepLastModel_) {
+        keepLastModel_ = false;
+        return;
+    }
     const auto w = setup_.settings.set("startup", "last-model", m->model().value);
     // Once: a write that fails fails the same way on every machine.
     if (!w.ok && setup_.settings.writable() && !lastModelWarned_) {
@@ -84,6 +96,12 @@ void StartupPart::machineChanged(SessionContext& c) {
 
 void StartupPart::operationEnded(SessionContext& c) {
     if (setup_.control.takeRegularSpeedDue()) c.setCommandedSpeed(pacing::Speed::Regular);
+    // The start's operation is the first after `start`; one that built
+    // nothing leaves last-model to the next machine.
+    if (started_ && !startEnded_) {
+        startEnded_ = true;
+        if (!setup_.control.lastBuild()) keepLastModel_ = false;
+    }
 }
 
 Task<OperationResult> StartupPart::builtInDefault(OperationContext& c, ModelId model, BuildOrigin origin) {
@@ -156,36 +174,83 @@ Task<OperationResult> StartupPart::restart(OperationContext& c, Restart what) {
 
 void StartupPart::attach(sessions::SessionSetup& setup) {
     const machine::Catalogue& cat = setup_.control.product().catalogue();
-    // Without the full set no machine is built;
-    // the frontends show the files.
-    if (!setup_.control.hasRoms() && setup_.romsMissing) {
+    const roms::RomsMissing& romsMissing = setup_.control.romsMissing();
+    // Files are missing or bad: the frontends show them while nothing has
+    // started (without a model that can run, nothing starts).
+    if (!romsMissing.files.empty()) {
         auto p = std::make_shared<RomsMissingState>();
-        p->missing = *setup_.romsMissing;
-        p->text = roms::describe(p->missing);
+        p->missing = romsMissing;
+        p->text = roms::describe(p->missing, romsText());
         setup.stateTopic(kRomsMissingTopic).set(std::move(p));
     }
 
     // The start: accepted once per app session, not while an operation runs.
-    setup.command(sessions::kStartCommand, [this, &cat](const Value& args, SessionContext& c) -> CommandOutcome {
+    setup.command(sessions::kStartCommand, [this, &cat, &romsMissing](const Value& args, SessionContext& c) -> CommandOutcome {
         if (started_) return Refused{kStartedAlready};
         if (c.busy()) return anotherRuns();
-        if (!setup_.control.hasRoms() && setup_.romsMissing) {
-            const std::string missing = roms::describe(*setup_.romsMissing);
-            c.appLog().error("Cannot start: " + missing);
+        const std::vector<ModelId> runs = setup_.control.runnableModels();
+        if (runs.empty()) {
+            if (romsMissing.files.empty()) {
+                c.appLog().error("Cannot start: no model can run.");
+                return Refused{"No model can run."};
+            }
+            const std::string missing = roms::describe(romsMissing, romsText());   // "… cannot start: …"
+            c.appLog().error(missing);
             return Refused{missing};
         }
-        ModelId model{settings::startupModel(setup_.settings)};
+        std::vector<std::string> runNames;
+        for (const auto& m : runs) runNames.push_back(m.value);
+        // A model the settings name that cannot run: the first that can, the settings as they are.
+        const ModelId wanted{settings::startupModel(setup_.settings)};
+        ModelId model{settings::startupModel(setup_.settings, runNames)};
+        std::string notice;
+        if (model != wanted) notice = *setup_.control.cannotRun(wanted) + " The " + model.value + " starts.";
+        bool picked = false;   // the start names a model that runs
         const std::string named = sessions::textArg(args, "model");
         if (!named.empty()) {
-            if (const auto* m = machine::modelNamed(cat, named)) model = m->model;
-            else {
+            if (const auto* m = machine::modelNamed(cat, named)) {
+                if (const auto why = setup_.control.cannotRun(m->model)) {
+                    notice = *why + " The " + model.value + " starts.";
+                    const auto files = setup_.control.missingFiles(m->model);
+                    c.appLog().warn("The start names the " + m->model.value + ", which cannot run (" +
+                                    (files.empty() ? *why : listText(files)) + "); the startup model, the " +
+                                    model.value + ", is used.");
+                } else {
+                    model = m->model;
+                    picked = true;
+                    notice.clear();
+                }
+            } else {
                 c.notice("There is no model \"" + named + "\"; the startup model is used.");
                 c.appLog().warn("The start names the model \"" + named + "\", which the product does not have; the startup model, the " +
                                 model.value + ", is used.");
             }
         }
+        if (!romsMissing.files.empty()) {
+            // Some models run: the start goes on, and says what cannot.
+            std::vector<std::string> files, cannot, why;
+            for (const auto& f : romsMissing.files) files.push_back(f.fileName);
+            for (const auto& d : cat.models())   // what the files keep from running
+                if (setup_.control.hostDraws(d.model) && !setup_.control.runnable(d.model)) {
+                    cannot.push_back(d.model.value);
+                    why.push_back(*setup_.control.cannotRun(d.model));
+                }
+            c.appLog().warn("ROM files missing or bad: " + listText(files) +
+                            (cannot.empty() ? std::string("; every model can run")
+                                            : "; they keep the " + listText(cannot) + " from running") +
+                            ". The " + model.value + " starts.");
+            // Why a model cannot run, then which starts; a file no model needs only names itself.
+            if (notice.empty() && cannot.empty())
+                notice = listText(files) + (files.size() == 1 ? " is" : " are") + " missing or bad; every model can run.";
+            else if (notice.empty()) {
+                for (const auto& w : why) notice += w + " ";
+                notice += "The " + model.value + " starts.";
+            }
+        }
+        if (!notice.empty()) c.notice(notice);
         const std::string preset = sessions::textArg(args, "preset");
         started_ = true;
+        keepLastModel_ = !picked && model != wanted;
         return StartOperation{[this, model, preset](OperationContext& o) {
             return buildFor(o, model, preset, BuildOrigin::Start);
         }};
@@ -198,6 +263,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
             const std::string name = sessions::textArg(args, "name");
             const machine::MachineDescriptor* model = machine::modelNamed(cat, name);
             if (!model) return Refused{"There is no model \"" + name + "\"."};
+            if (auto why = setup_.control.cannotRun(model->model)) return Refused{std::move(*why)};   // before any build
             if (const Machine* m = c.machine(); m && m->model() == model->model) return Done{};   // nothing happens
             return StartOperation{[this, m = model->model](OperationContext& o) {
                 return buildFor(o, m, std::string(), BuildOrigin::ModelSwitch);
@@ -213,6 +279,7 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         const std::string name = sessions::textArg(args, "name");
         const auto v = machine::variantNamed(m->descriptor().variants, name);
         if (!v) return Refused{"The " + m->model().value + " has no variant \"" + name + "\"."};
+        if (auto why = setup_.control.cannotRun(m->model(), v)) return Refused{std::move(*why)};
         if (m->variant() == v) return Done{};   // nothing happens
         return StartOperation{[this, chosen = *v](OperationContext& o) { return switchVariant(o, chosen); }};
     });

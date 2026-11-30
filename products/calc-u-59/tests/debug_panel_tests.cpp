@@ -392,24 +392,37 @@ TEST(newest_32_running_up_to_1024_and_next_paused) {
 
 // ── The heatmap ──────────────────────────────────────────────────────────────
 
+// The machine feeds the library's execution counter from its step; the
+// heatmap is a window on the counter's ROM counts 0000-13FF.
 TEST(counts_each_rom_address_once) {
     auto m = testroms::makeMachine(ModelId{kTI59});
     testroms::runToScanLoop(*m, ModelId{kTI59});
-    auto* h = calcu::machine::first<RomHeatmapCounter>(*m);
-    CHECK(h && h->counts().size() == 0x1400);
+    calcu::debugger::ExecutionCounter counter;
+    counter.layout(m->debugging());
+    calcu::debugger::ExecutionWindow h(0, m->debugging()->target(0).info().codeSpace, 0, kHeatmapCodeWords);
+    auto total = [&] {
+        std::uint64_t t = 0;
+        for (auto c : h.counts(counter)) t += c;
+        return t;
+    };
+    CHECK(h.counts(counter).size() == 0x1400);
     testroms::run(*m, 100);
-    CHECK_EQ(std::count(h->counts().begin(), h->counts().end(), 0u), std::ptrdiff_t{0x1400});   // off: nothing
-    h->setOn(true);
+    CHECK_EQ(total(), std::uint64_t{0});   // off: nothing
+    h.setOn(counter, true);
+    CHECK(m->debugging()->setExecutionSink(&counter));   // the machine counts itself
     const std::uint16_t at = testroms::dbg(*m).pc();
     m->advance(1);   // one instruction
-    std::uint64_t total = 0;
-    for (auto c : h->counts()) total += c;
-    CHECK_EQ(total, std::uint64_t{1});
-    CHECK_EQ(h->counts()[at], 1u);
-    h->reset();
-    total = 0;
-    for (auto c : h->counts()) total += c;
-    CHECK_EQ(total, std::uint64_t{0});
+    CHECK_EQ(total(), std::uint64_t{1});
+    CHECK_EQ(h.counts(counter)[at], 1u);
+    h.reset(counter);
+    CHECK_EQ(total(), std::uint64_t{0});
+    // The ASM overlay's entry runs to a step boundary outside an advance:
+    // those instructions count too.
+    auto* o = calcu::machine::first<AsmOverlay>(*m);
+    CHECK(o && o->load({0x0000}));
+    if (o) o->enter(16);
+    CHECK(total() > 0);
+    m->debugging()->setExecutionSink(nullptr);
     CHECK_EQ(heatStep(0), 0);
     CHECK_EQ(heatStep(1), 1);
 }
@@ -438,8 +451,7 @@ TEST(reset_by_command_reset_and_model_switch) {
     CHECK(r.model("TI-58").done);
     r.frame();
     CHECK(sum() < 1'000'000);   // a new machine counts from zero
-    auto* h = calcu::machine::first<RomHeatmapCounter>(r.machine());
-    CHECK(h && h->on());        // and counts while the tab shows
+    CHECK(rc(r).counter().user(calcu::debugger::ExecutionCounter::Product));   // and counts while the tab shows
 }
 
 TEST(apart_from_the_profile) {
@@ -447,7 +459,7 @@ TEST(apart_from_the_profile) {
     CHECK(ready(r));
     r.send(commands::kShowCpuDebug, Value::object({{"on", true}}));
     r.runFor(100ms);
-    CHECK(!rc(r).profile().on());   // the harness's profile is the library's, not switched by the tab
+    CHECK(!rc(r).counter().user(calcu::debugger::ExecutionCounter::Profile));   // the harness's profile is the library's, not switched by the tab
 }
 
 // ── The RUN LOG tab ──────────────────────────────────────────────────────────────

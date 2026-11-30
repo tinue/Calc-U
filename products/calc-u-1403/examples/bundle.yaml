@@ -1,0 +1,7 @@
+# What Calc-U-1403 bundles from examples/ (docs/formats/bundle.md): no
+# startup preset and no examples. Nothing else of this folder is bundled.
+
+format: example-bundle
+format-version: 1
+startup: []
+groups: []

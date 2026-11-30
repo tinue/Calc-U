@@ -399,8 +399,7 @@ function CalcU59(props) {
         {/* Without a machine there is no bar and no More button, so mobile
             shows the menu bar for Help and About too. */}
         {(menuBar || romsMissing) && !failed && <ShellMenuBar shell={s} />}
-        {romsMissing && <ShellRomsMissing shell={s} />}
-        {failed && !romsMissing && <div className="calcu-shell-roms-missing" data-calcu="start-failed" role="alert">{failure}</div>}
+        <ShellRomsMissing shell={s} start={start} failure={failure} />
         {!romsMissing && !failed && (!auto || rules) && <Layout page={page} width={w} height={height} rules={rules || embeddedWide()} />}
         <KeyFeedback shell={shell} enabled={touch} />
         <ShellDialogs shell={s} savedMedia={ShellSavedMedia} />

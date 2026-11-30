@@ -7,7 +7,8 @@
 # result on every host (the help, the source checks) is the Mac's Frequent
 # run.
 #
-#   gcc        one tree with both products, the Qt frontends and the tests:
+#   gcc        one tree with the three products (Calc-U-1403 turned on), the
+#              Qt frontends and the tests:
 #              the build of the workflows' library, core-tests and
 #              qt-desktop.yml's linux jobs, then the CTest entries those
 #              jobs run (not the Qt window tests, which no Linux job runs);
@@ -17,12 +18,14 @@
 #   web-59     calc-u-59.yml `web` up to its tests (web image only; no zip)
 #   web-1600   calc-u-1600.yml `web` up to the release dist/ and its check,
 #              and the library's Web shell tests (web image only; no zip)
+#   web-1403   calc-u-1403.yml `web` up to the release dist/ and its check
+#              (web image only; no zip)
 set -uo pipefail
 cd /work
 
-sharpdx() {  # the 1600 jobs' "Fetch sharpdx", once per volume
-  [ -f products/calc-u-1600/core/Basic/vendor/sharpdx/libsharpdx-linux.a ] \
-    || products/calc-u-1600/tools/fetch_sharpdx.sh
+sharpdx() {  # the jobs' "Fetch sharpdx", once per volume
+  [ -f vendor/sharpdx/libsharpdx-linux.a ] \
+    || tools/sharpdx/fetch.sh
 }
 
 emsdk() {  # the web jobs' setup-emsdk (the image's one release), without ccache
@@ -35,10 +38,10 @@ job() {
   case "$1" in
     gcc)
       sharpdx &&
-      cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo &&
+      cmake -S . -B build/linux -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_PRODUCT_1403=ON &&
       cmake --build build/linux &&
       ctest --test-dir build/linux --output-on-failure -j8 \
-        -E '^(calcu_qt6_tests|calcu_qt6_scenarios|CalcU59QtTests|CalcU1600QtTests)' ;;
+        -E '^(calcu_qt6_tests|calcu_qt6_scenarios|CalcU59QtTests|CalcU1600QtTests|CalcU1403QtTests)' ;;
     web-59)
       emsdk && cd products/calc-u-59 &&
       frontends/web/build.sh &&
@@ -51,6 +54,12 @@ job() {
       (cd frontends/web && npm ci --no-audit --no-fund) &&
       frontends/web/run-tests.sh --reporter=line &&
       (cd /work/library/web && npm ci --no-audit --no-fund && tests/run-tests.sh --reporter=line) &&
+      frontends/web/build.sh --release && tests/web_no_test_aids.sh frontends/web/dist ;;
+    web-1403)
+      emsdk && cd products/calc-u-1403 &&
+      frontends/web/build.sh &&
+      (cd frontends/web && npm ci --no-audit --no-fund) &&
+      frontends/web/run-tests.sh --reporter=line &&
       frontends/web/build.sh --release && tests/web_no_test_aids.sh frontends/web/dist ;;
     *)
       echo "unknown job: $1" >&2; return 2 ;;

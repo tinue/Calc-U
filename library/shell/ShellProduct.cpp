@@ -1,5 +1,6 @@
 #include "shell/ShellProduct.hpp"
 #include "shell/Inputs.hpp"
+#include "shell/MenuModel.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -84,6 +85,14 @@ std::string nameAndSavePrompt(const ShellProduct& p, const std::string& place) {
     return it != p.nameAndSave.prompts.end() ? it->second : p.nameAndSave.prompt;
 }
 
+std::string programFileFilter(const ShellProduct& p, bool code) {
+    if (!p.programSuffixes) return {};
+    std::string patterns;
+    for (const auto& s : code ? p.programSuffixes->code : p.programSuffixes->basic)
+        patterns += (patterns.empty() ? "*" : " *") + s;
+    return std::string(code ? "Machine Code (" : "BASIC Programs (") + patterns + ");;All Files (*)";
+}
+
 namespace {
 
 void eachItem(const std::vector<ProductItem>& items, const std::function<void(const ProductItem&)>& f) {
@@ -110,7 +119,6 @@ void followProductTopics(ShellInputs& in, const ShellProduct& p) {
 std::vector<std::string> checkShellProduct(const ShellProduct& p, const sessions::Value& cs) {
     std::vector<std::string> problems;
     if (p.name.empty()) problems.push_back("The product has no name.");
-    if (p.helpUrl.empty()) problems.push_back("The product has no help address.");
     auto needsLabel = [&](const std::string& id) {
         if (!p.variantLabels.count(id)) problems.push_back(id + " has variants and no menu label.");
     };
@@ -119,6 +127,7 @@ std::vector<std::string> checkShellProduct(const ShellProduct& p, const sessions
         for (const auto& f : read::elements(place, "fitting"))
             if (read::elements(f, "variants").size() > 1) needsLabel(read::text(f, "id"));
     std::set<std::string> ids;
+    if (p.programSuffixes) ids = {actions::kLoadBasicProgram, actions::kLoadMachineCode};   // the shell's own
     eachItem(p.items, [&](const ProductItem& i) {
         if (!ids.insert(i.id).second) problems.push_back("The item id " + i.id + " is given twice.");
         if (i.checkedBy && i.command.value.empty()) problems.push_back("The item " + i.id + " follows a topic and sends no command.");

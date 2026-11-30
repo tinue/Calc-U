@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include "sharpdx/SharpDx.hpp"
+
 // ── A BASIC program file, as the fast loaders take it ──────────────────
 //
 // Load BASIC Program… and a preset's BASIC `program: file:` read either
@@ -44,11 +46,7 @@ BasicProgramSource readBasicProgramFile(const std::string& path, TransferModel l
 // The other way: line records as above, up to and with the model's 0xFF end
 // mark or without it, back to listing lines through sde_detokenize, with
 // `model`'s keyword table. The lines are the detokenizer's, unchanged.
-struct BasicListing {
-    bool ok = false;
-    std::vector<std::string> lines;
-    std::string error;   // set when ok == false
-};
+using BasicListing = sharpdx::Lines;
 
 BasicListing detokenize(const std::vector<uint8_t>& records, TransferModel model);
 

@@ -6,7 +6,8 @@
 //                    them to /uploads and gives the session the paths);
 //                    nothing picked: not given, "cancelled"
 //   keep-file        {name, bytes, mediaType, kind?}: a download;
-//                    kind "trace" for an ended trace
+//                    kind "trace" for an ended trace, "watch-log" for
+//                    an ended watch log, "coverage" for a saved coverage
 //   open-url         {url}: a new tab
 //   clipboard-text   {text}: copied; without text: the clipboard's text, {text}
 //   clipboard-image  {bytes}: PNG bytes copied;
@@ -49,7 +50,7 @@ function calcuNamedFiles(files) {
   return Promise.all(Array.from(files).map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
 }
 
-// Both products' downloadBytes.
+// A file or blob for the user to keep, saved as `name`.
 function calcuDownload(name, bytes, type) {
   const url = URL.createObjectURL(new Blob([bytes], { type: type || "application/octet-stream" }));
   const a = document.createElement("a");

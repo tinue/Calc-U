@@ -33,6 +33,9 @@ void checkDisplay(Machine& m, const MachineDescriptor& d, std::vector<std::strin
                    f->dots.size() != static_cast<std::size_t>(dm.width) * static_cast<std::size_t>(dm.height)) {
             out.push_back("display: " + std::to_string(f->width) + " x " + std::to_string(f->height) +
                           " dots, the descriptor states " + std::to_string(dm.width) + " x " + std::to_string(dm.height));
+        } else if (!f->brightness.empty() && f->brightness.size() != f->dots.size()) {
+            out.push_back("display: " + std::to_string(f->brightness.size()) + " brightness values for " +
+                          std::to_string(f->dots.size()) + " dots");
         }
     }
     bool sameNames = o.indicators.size() == d.display.indicators.size();

@@ -58,8 +58,8 @@ link`.
 | media places | `slot-1`, `slot-2` (modules), `floppy` (CE-1600P, sides 0 and 1), `cassette-recorder` (CE-150 on the PC-1500/1500A, CE-1600P) |
 | media kinds | `battery-backed-module` (`.module.yaml`), `floppy-disk` (`.floppy.yaml`), `cassette` (`.cassette.yaml` with its WAV); codecs in `app/SharpMediaKinds` |
 | media steps | `floppy { name: Formatted, side: 1 }`, `cassette { file: x.cassette.yaml }`, `eject floppy\|cassette`, `saveas { place: slot-1, as: live, name: Mine }` |
-| `open <path>` | presets `.pc1500`, `.pc1500a`, `.pc1600` (or by their `model:` line); media `.module.yaml`, `.floppy.yaml`, `.cassette.yaml`; a BASIC program (`basic-program`) or machine code (`machine-code-program`) loaded at once (a WAV's first file; headerless code is refused, it needs an address) — the kinds in `app/SharpFileKinds` |
-| preset keys and sections | `program:`, `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:` (`app/SharpPresetKeys`, rules `app/SharpPresetRules`) |
+| `open <path>` | presets `.pc1500`, `.pc1500a`, `.pc1600` (or by their `model:` line); media `.module.yaml`, `.floppy.yaml`, `.cassette.yaml`; a BASIC program (`basic-program`) or machine code (`machine-code-program`) loaded at once (a WAV's first file; headerless code is refused, it needs an address) — the library's program kinds (`opening/ProgramFileKind`) over `app/SharpProgramLoader` |
+| preset keys and sections | `program:` (the library's `opening/ProgramSection` over `app/SharpProgramLoader`), `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:` (`app/SharpPresetKeys`, rules `app/SharpPresetRules`) |
 | `state-save`, `state-restore` | the whole machine with its plugged peripherals and their media: processors, all memory with its banks, chips and clocks, modules, the CE-150's and CE-1600P's mechanism, the CE-158, the disk with its side, the cassette with its sound and position, the host drive's open handles (not its folder). Not in it: what a media place is believed to hold, the `cassette record` path, the paper, the serial queues, breakpoints and history. The records: `core/Machine/StateRecords.hpp` |
 
 ## The `c1600` commands
@@ -71,10 +71,6 @@ is none. A file argument is a path relative to the working directory.
 
 | Command | Does |
 |---|---|
-| `c1600 file-kind <file>` | what a program file is |
-| `c1600 load-basic <file> [<n>]` | loads a BASIC program into memory |
-| `c1600 type-basic <file>` | types a BASIC listing in through the ROM's editor |
-| `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803\|z80>] [run]` | loads machine code |
 | `c1600 list-basic` | the BASIC program as listing lines |
 | `c1600 inspect <view>` | an INSPECTOR view as text |
 | `c1600 cassette record <file.wav>` | a new cassette whose recording goes to the WAV |
@@ -92,7 +88,8 @@ is none. A file argument is a path relative to the working directory.
 
 #### The classifier
 
-`c1600 file-kind` and every loader ask one classifier
+The common harness's `program-kind`, `load-basic` and `load-code`
+(`docs/formats/harness.md` §5.4) and every loader ask one classifier
 (`programfile::classify`, `core/ProgramFile.cpp`; `sharp::loaders::fileKind`,
 `core/Loaders.cpp`). It looks at the content, never at the name.
 
@@ -128,107 +125,30 @@ that can be read (<why>)`.
 `damaged`: a header's start without a complete header of a known kind, or
 a payload that does not decode.
 
-#### `c1600 file-kind <file>`
+#### What the PC-1500/1600 adds to the program commands
 
-Reply lines, in this order (each only where it applies):
-
-| Line | When |
-|---|---|
-| `kind: <kind>` | always |
-| `name: <name>` | a headered kind whose header carries a name |
-| `load: &<hex>` | `code-lh5801`, `code-z80` |
-| `bank: <n>` | a header with a bank other than 0 |
-| `length: <n>` | a headered kind |
-| `start: &<hex>` or `start: none` | `code-lh5801`, `code-z80` |
-| `looks-like: lh5803\|z80` | `headerless` bytes that look like LH5801 or Z-80 code (a guess; it never chooses the processor) |
-| `damaged: yes` | damaged |
-| `words: <words>` | `other` |
-| `file <i>: <name>` | a WAV: one line per readable file, from 1; a file without a name is `(no name)` |
-
-`--json`: `{"kind", "name"?, "load"?, "bank"?, "length"?, "start"?,
-"looksLike"?, "words"?, "files"?}`. `name`, `load`, `bank`, `length` and
-`start` come together for a headered kind (`load`, `start` numbers, 0
-where none); `files` is the array of the WAV's file names. `damaged` is not
-in the JSON.
-
-Refusals: `usage: c1600 file-kind <file>`; `The file <file> cannot be
-read.`; the busy sentence while an operation runs.
-
-#### `c1600 load-basic <file> [<n>]`
-
-`<n>` (a decimal number) chooses the file of a cassette WAV, from 1;
-without it the first readable file. A listing or tokenized BASIC is put
-into the program area at once (not typed). The reply is `done`, or
-`refused: <file>: <sentence>`. The sentences include:
-
-- `The file is empty.`
-- `This file holds <words>, not a BASIC program.`
-- `This is neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600 header.`
-- `This is a PC-1600 tokenized BASIC program -- load it on a PC-1600.`
-- `The cassette recording holds <k> file(s).`; `The file is no cassette recording with <n> files.`
-- on a PC-1600 in MODE 1 a listing is read as PC-1500 BASIC, and a refusal says so.
-
-Other refusals: `usage: c1600 load-basic <file> [<n>]`, `unknown argument
-<a>`, `The file <file> cannot be read.`, the busy sentence.
-
-#### `c1600 type-basic <file>`
-
-Types the listing in, line by line, through the ROM's editor, as an
-operation; the machine must be in program mode (PRO) first. Only a listing
-(`basic-listing`, or `other` with the words `plain text`) is typed; a line
-without a number is typed too and then counts as not stored.
-
-| Reply | When |
-|---|---|
-| `done` | every line was stored |
-| `refused: <file>: The file is empty.` | an empty file |
-| `refused: <file>: Only a BASIC listing (text) can be typed in.` | any other kind |
-| `refused: <file>: <N> program line(s) not stored (too long, or rejected by the editor): "<line>", "<line>".` | some lines were not stored |
-| `refused: <file>: No program line was stored -- is the machine in PRO mode? (…): "<line>", ….` | none was stored |
-
-Other refusals: `usage: c1600 type-basic <file>`, `The file <file> cannot be
-read.`, the busy sentence.
-
-#### `c1600 load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]`
-
-| Argument | Meaning |
-|---|---|
-| `<n>` | the file of a cassette WAV, from 1; else the first |
-| `address=<a>` | the load address, hex: `C000`, `&C000`, `$C000`, `0xC000`. A headerless file needs one |
-| `length=<l>` | the number of bytes (decimal), over the header's length |
-| `cpu=lh5803\|z80` | PC-1600: the processor whose address space `address=` is in (any case) |
-| `run` | after the load, type the starting command and wait until the machine is idle (the prompt ready for 20 frames in a row; at most an hour of emulated time, then done all the same with a log line). Only code whose header names a start address is started |
-
-Reply lines, in this order:
-
-| Line | Meaning |
-|---|---|
-| `range: &<first>-&<last>` | the bytes written, in the processor's address space |
-| `area: S0\|S1\|S2` | PC-1600 only: the program area |
-| `bank: <n>` | PC-1600 only: the bank |
-| `new: <command>` or `new: none` | the `NEW` that keeps BASIC off the code (`NEW &<a>`, `NEW "S<n>:",&<a>`) |
-| `new-note: <sentence>` | why that `NEW`, or why none |
-| `start: <command>` | the starting command: `CALL &<a>`, `CALL #<bank>,&<a>`, `XCALL &<a>` |
-| `start-note: <sentence>` | where the start address comes from |
-| `warning: <sentence>` | one per warning (code in a work area BASIC can overwrite) |
-| `started: yes\|no` | whether `run` started it |
-
-`--json`: `{"range", "area"?, "bank"?, "new", "newNote", "start",
-"startNote", "warnings": [], "started"}` (`area` and `bank` on the PC-1600
-only; `new` is empty where the line says `none`).
-
-Refusals: `refused: <file>: <sentence>` from the loader, among them `Not a
-hex address (&0000-&FFFF).`, `There is no processor "<cpu>" (lh5803,
-z80).`, the classifier's sentences for a file that is no machine code
-(`This is a BASIC listing, not machine code -- use Load BASIC Program.`, …);
-the command's own: `usage: c1600 load-code <file> [<n>] [address=<a>]
-[length=<l>] [cpu=<lh5803|z80>] [run]`, `unknown argument <a>`, `length=
-takes a number of bytes`, `The file <file> cannot be read.`; the busy
-sentence.
-
-The load dialog's plan (`c1600.code-plan`: the proposed address, the
-processor and its note, where the code would go) is a session request; the
-harness has no command for it.
+- `program-kind`: the kinds above as `kind:`; `load:` and `start:` for
+  `code-lh5801`, `code-z80`; `bank:` for `code-z80`; `looks-like:
+  lh5803|z80` for `headerless` bytes that look like LH5801 or Z-80 code (a
+  guess; it never chooses the processor); `file <i>:` for each readable
+  file of a cassette WAV (a file without a name is `(no name)`).
+- `load-basic`: `<n>` chooses the file of a cassette WAV. Its sentences
+  include `This file holds <words>, not a BASIC program.`, `This is
+  neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600
+  header.`, `This is a PC-1600 tokenized BASIC program -- load it on a
+  PC-1600.`, `The cassette recording holds <k> file(s).`, `The file is no
+  cassette recording with <n> files.`; on a PC-1600 in MODE 1 a listing is
+  read as PC-1500 BASIC, and a refusal says so.
+- `load-code`: the code option `cpu=lh5803|z80` (PC-1600: the processor
+  whose address space `address=` is in, any case; `There is no processor
+  "<cpu>" (lh5803, z80).`); `length=` is taken. `range:` is in the
+  processor's address space; `area: S0|S1|S2` and `bank:` on the PC-1600
+  only; `new:` is `NEW &<a>` or `NEW "S<n>:",&<a>`; `start:` is `CALL
+  &<a>`, `CALL #<bank>,&<a>` or `XCALL &<a>`; a warning names code in a
+  work area BASIC can overwrite. Other sentences: `Not a hex address
+  (&0000-&FFFF).`, the classifier's for a file that is no machine code
+  (`This is a BASIC listing, not machine code -- use Load BASIC
+  Program.`, …).
 
 ### `c1600 list-basic`
 
@@ -388,8 +308,6 @@ debug target <target>.`
 
 - `key` and `type` do not wait until the machine is idle; `wait` without a
   duration does.
-- `type-basic` needs program mode (PRO) first; in RUN mode no line is
-  stored.
 - Headerless machine code needs `address=`; `open` refuses it.
 - `serial … feed` and `capture` are refused on a port with a host link.
 - The save folder of a run is empty and removed at the end unless

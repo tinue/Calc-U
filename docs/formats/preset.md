@@ -10,8 +10,8 @@ addressing a resource, errors, the markers [both], [59], [1600],
 
 ## 1. The file
 
-- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a` or
-  `.pc1600`. The suffix doesn't choose the model; `model:` does.
+- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
+  `.pc1403h` or `.pc1403`. The suffix doesn't choose the model; `model:` does.
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
     whole file wherever they stand, and each appears at most once.
@@ -195,7 +195,7 @@ section changes the machine in the middle of the script.
 
 | Section | Where | Value |
 |---|---|---|
-| `program` | [both] | A program to put into memory (§4.1) |
+| `program` | [both], [1403] | A program to put into memory (§4.1) |
 | `data` | [59]; [undefined] on the Sharp models | Data to put into memory (§4.2) |
 | `partition` | [59] | The partition, as a value (§4.3) |
 | `cue-card` | [59] | A stand-alone cue card to fit (§4.4) |
@@ -265,19 +265,50 @@ keycodes: |
 | Key | Value |
 |---|---|
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), tokenized BASIC, machine code with or without a header, or the sound of a tape (`.wav`), whose program goes into the program area. A cassette definition is not a program file |
-| `typed: true` | With a listing in `file:`: type it in line by line instead of writing it into memory |
 | `address: <n>` | Machine code: where it goes. Required for headerless code |
 | `length: <n>` | Machine code: load only this many bytes |
-| `text: \|` | A BASIC listing inline, typed in line by line |
+| `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
+- The section is the library's (`library/opening/ProgramSection`) over
+  the product's program loader: the keys, the rules below and their
+  errors are those of every product with a loader; a loader that takes
+  no length has no `length:`.
 - Exactly one of `file:` and `text:`.
-- `address`, `length` and `typed` go with `file:` only; `address` and
-  `length` with machine code only; `typed` with a listing only.
+- `address` and `length` go with a `file:` of machine code only.
+- `text:` lines that are empty or start with `#` are left out; the rest
+  is loaded as the same lines in a `.bas` file would be.
+- The file or the text is read and told when the preset is read; every
+  error has its line (a `text:` that is no BASIC listing is refused there,
+  as a file of plain text is).
 - **PC-1600:** code and BASIC are placed by the machine's MODE, the
   program area `TITLE` selects, and the address. A preset switches MODE
   or `TITLE` in a `keys:` section before the `program:`.
 - **Auto-run:** machine code whose header has an auto-run address is
   started with `CALL`.
+
+**[1403]: a BASIC or machine-code program, written into memory.**
+
+| Key | Value |
+|---|---|
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), a PC-1403 tape image (`.tap`: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
+| `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
+| `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
+
+- The section and its rules are the library's, as for [1600] above;
+  there is no `length:`.
+- **BASIC** goes where the BASIC start pointer points, as the ROM stores
+  typed lines, and replaces the program there; the variables stay. A
+  program that does not fit in front of them is refused. A tape image
+  with a password brings it along (as `PASS` sets it); every other
+  program clears the password.
+- **Machine code** must lie wholly in the model's RAM (PC-1403H
+  &8000–&FFFF, PC-1403 &E000–&FFFF); it is not started. The apps' Load
+  Machine Code… then says how to keep BASIC off it (in RUN mode
+  `POKE &FF01,<low>,<high>` with the address after the code, then `NEW`
+  in PRO mode) and how to start it (`CALL`).
+- After a cold boot the ROM asks MEMORY ALL CLEAR O.K.?; ENTER there
+  clears the RAM again, so a preset answers it in a `keys:` section
+  before the `program:`.
 
 ### 4.2 `data` [59]
 
@@ -457,11 +488,12 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 - Where the trace folder and the folder for screenshots are, and where `elapsed-time: report` is logged,
   is the product's.
 
-### 5.5 Peripheral controls
+### 5.5 Controls
 
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
+| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H and the PC-1403 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
 | `cut-paper:` | [both] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [both] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 
@@ -589,7 +621,9 @@ The harness's `idle-state` shows A, W, `ended` (W and the program has
 ended, now) and the busy list. Which state of the ROM gives each signal,
 and the stretch and the sample, are the product's (Calc-U-59
 `docs/developer/Idle.md`: 100 ms of emulated time, asked every 1 ms;
-Calc-U-1600 `docs/developer/Idle.md`: 20 frames, asked every frame).
+Calc-U-1600 `docs/developer/Idle.md`: 20 frames, asked every frame;
+Calc-U-1403 `app/PresetRules1403`: key readiness for 1/3 s of emulated
+time, asked every 1/60 s).
 
 So a key that starts a program finishes when the program stops:
 `full-speed:` before it runs the whole program at full speed,

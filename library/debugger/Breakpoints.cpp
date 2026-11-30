@@ -37,7 +37,7 @@ std::variant<BreakpointId, std::string> BreakpointTable::addBreakpoint(Setter se
 
 std::variant<BreakpointId, std::string> BreakpointTable::addWatch(Setter setter, const machine::Debugging& d,
                                                                   const DebugTargetId& target, machine::WatchRange range,
-                                                                  HitTest test) {
+                                                                  HitTest test, WatchMode mode) {
     const auto i = targetIndex(d, target);
     if (!i) return noTarget(target);
     const machine::TargetInfo& info = d.target(*i).info();
@@ -48,7 +48,7 @@ std::variant<BreakpointId, std::string> BreakpointTable::addWatch(Setter setter,
     if (range.count == 0 || range.first >= sp.size || range.count > sp.size - range.first)
         return "The range runs past the end of the space " + sp.name + ".";
     if (!range.read && !range.write) return "A watch needs read, write or both.";
-    watches_.push_back(Watch{++next_, std::move(setter), target, range, std::move(test)});
+    watches_.push_back(Watch{++next_, std::move(setter), target, range, std::move(test), mode});
     return next_;
 }
 

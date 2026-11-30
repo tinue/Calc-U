@@ -7,13 +7,15 @@
 // than the faceplate) or below it (relatively taller), and that side picks
 // the view: the panels next to the faceplate, or underneath it. Where that
 // room is less than the panels' minimum, the panels do not go there and the
-// product's fallback applies (Calc-U-59: its pages; Calc-U-1600: the
-// calculator alone).
+// product's fallback applies (Calc-U-59: its pages; Calc-U-1600 and
+// Calc-U-1403: the calculator alone).
 // Every calculator has its natural orientation, its faceplate's (the TI-59
-// portrait, the PC-1500/1600 landscape): a window in it always shows the
-// whole faceplate, and the panels only take what is left. Only a mobile
-// window turned the other way may leave the faceplate out, and only where
-// it would be too narrow to use (a phone): then the panels are alone.
+// portrait, the PC-1403H and PC-1500/1600 landscape): a window in it always
+// shows the whole faceplate, and the panels only take what is left. Only a
+// mobile window turned the other way may leave the faceplate out, and only
+// where it would be too narrow to use (a phone) and there is a panel to
+// show: then the panels are alone. With no panel to show the faceplate
+// stays, as large as the window allows; a window is never empty.
 // A desktop window changes its view with its size, a mobile one with its
 // rotation.
 
@@ -48,6 +50,9 @@ struct ViewInputs {
     // alone where the faceplate would be narrower (a phone; turned, the
     // calculator has the bar); 0: never.
     double faceplateUsableWidth = 0;
+    // The product has a panel to show (Calc-U-1403 has none); false: the
+    // panels are never alone, the faceplate stays.
+    bool panelsToShow = true;
 };
 
 struct View {

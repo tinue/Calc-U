@@ -6,7 +6,7 @@
 //
 // A tiny always-on ring of the last few retired instructions per CPU, for
 // the debugger's call-stack view (frames 1..20: each instruction with the
-// registers it started from -- pre-execution, like the live frame 0). Unlike TraceRing it has no mutex and no
+// registers it started from -- pre-execution, like the live frame 0). Unlike the trace ring (debugger/TraceRing) it has no
 // drain cursor: the CPU writes it from step() and the debugger reads it
 // from the same (emulation == GUI) thread while the machine is paused, so
 // recording one frame costs a handful of plain stores. It is independent of

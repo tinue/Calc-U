@@ -5,27 +5,36 @@
 
 namespace calcu::debugger {
 
-namespace {
-} // namespace
-
-std::unique_ptr<TraceFile> TraceFile::open(const std::string& path, std::string* error) {
-    std::unique_ptr<TraceFile> f(new TraceFile());
+std::unique_ptr<OutputFile> OutputFile::open(sessions::SessionContext& c, const TraceSetup& setup,
+                                             const OutputKind& kind, std::string name, std::string* why) {
+    std::unique_ptr<OutputFile> f(new OutputFile(kind, std::move(name)));
+    const std::optional<settings::Paths::Ensured> folder =
+        setup.folder ? setup.folder() : std::optional<settings::Paths::Ensured>();
+    if (!folder) {
+        // Kept in memory where a listener takes it (the Web).
+        if (!setup.handOver || !c.hostOffers(sessions::HostService::KeepFile)) {
+            *why = std::string("There is no folder for ") + kind.plural + ".";
+            return nullptr;
+        }
+        f->memory_ = true;
+        return f;
+    }
+    if (!folder->ok) {   // one sentence, its final period once (a system message may end in one)
+        *why = "The trace folder cannot be written: " + folder->problem;
+        if (why->back() != '.') *why += '.';
+        return nullptr;
+    }
+    const std::string path = files::fromPath(files::toPath(folder->path) / files::toPath(f->name_));
     errno = 0;
     f->out_.open(files::toPath(path), std::ios::binary | std::ios::trunc);
     if (!f->out_) {
-        if (error) *error = "The trace file " + path + " cannot be made: " + files::osReason(errno) + ".";
+        *why = std::string("The ") + kind.noun + " file " + path + " cannot be made: " + files::osReason(errno) + ".";
         return nullptr;
     }
     return f;
 }
 
-std::unique_ptr<TraceFile> TraceFile::inMemory() {
-    std::unique_ptr<TraceFile> f(new TraceFile());
-    f->memory_ = true;
-    return f;
-}
-
-void TraceFile::write(std::span<const std::uint8_t> b) {
+void OutputFile::write(std::span<const std::uint8_t> b) {
     if (memory_) {
         kept_.insert(kept_.end(), b.begin(), b.end());
     } else {
@@ -36,11 +45,47 @@ void TraceFile::write(std::span<const std::uint8_t> b) {
     bytes_ += b.size();
 }
 
-void TraceFile::close() {
-    if (memory_ || !out_.is_open()) return;
-    errno = 0;
-    out_.close();
-    if (!out_ && problem_.empty()) problem_ = files::osReason(errno);
+std::optional<std::string> OutputFile::finish(sessions::SessionContext& c, Ending why, std::uint64_t limitBytes) {
+    if (!memory_ && out_.is_open()) {
+        errno = 0;
+        out_.close();
+        if (!out_ && problem_.empty()) problem_ = files::osReason(errno);
+    }
+    const std::string what = std::string("The ") + kind_.noun + " " + name_;
+    std::optional<std::string> incomplete;
+    if (!problem_.empty()) {
+        c.appLog().warn(what + " was not written completely: " + problem_);
+        incomplete = what + " was not written completely: " + problem_ + ".";
+    }
+    switch (why) {
+    case Ending::Limit: {
+        const std::string text =
+            what + " reached the size limit of " + std::to_string(limitBytes / (1024 * 1024)) + " MB and ended.";
+        c.notice(text);
+        c.appLog().info(text);
+        break;
+    }
+    case Ending::NewMachine: c.log(what + " ended: a new machine was built."); break;
+    case Ending::Asked: break;
+    }
+    if (memory_) {   // handed to the user to keep
+        c.askHost(sessions::HostService::KeepFile,
+                  sessions::Value::object({{"name", name_},
+                                           {"bytes", sessions::Value(std::move(kept_))},
+                                           {"mediaType", kind_.mediaType},
+                                           {"kind", kind_.kind}}),   // what a page lists it as
+                  // The answer comes later; the host's log outlives the session.
+                  [log = &c.appLog(), what](const sessions::ServiceAnswer& a) {
+                      if (const auto failed = sessions::serviceFailure(a)) log->warn(what + " was not kept: " + *failed);
+                  });
+    }
+    return incomplete;
+}
+
+std::optional<std::string> nameRefusal(const std::string& name, const char* refusal) {
+    if (name.empty() || name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
+        return std::string(refusal);
+    return std::nullopt;
 }
 
 std::function<std::optional<settings::Paths::Ensured>()> traceFolderOf(const settings::Paths& paths) {
@@ -48,12 +93,6 @@ std::function<std::optional<settings::Paths::Ensured>()> traceFolderOf(const set
         if (!paths.folder(settings::Folder::Traces)) return std::nullopt;
         return paths.ensure(settings::Folder::Traces);
     };
-}
-
-std::optional<std::string> traceNameRefusal(const std::string& name) {
-    if (name.empty() || name.find('/') != std::string::npos || name.find('\\') != std::string::npos)
-        return std::string("trace: takes a file name without a folder, or off.");
-    return std::nullopt;
 }
 
 void TraceSession::setTopic(sessions::StateTopic* t) {
@@ -65,7 +104,7 @@ void TraceSession::publish() {
     if (!topic_) return;
     auto s = std::make_shared<TraceState>();
     s->running = running();
-    s->fileName = running() ? name_ : std::string();
+    s->fileName = name();
     topic_->set(std::move(s));
 }
 
@@ -85,27 +124,11 @@ std::optional<std::string> TraceSession::start(sessions::SessionContext& c, std:
     if (auto why = traceNameRefusal(name)) return why;
     if (running()) end(c, Ending::Off);   // one trace at a time
 
-    std::unique_ptr<TraceFile> file;
-    const std::optional<settings::Paths::Ensured> folder =
-        setup_.folder ? setup_.folder() : std::optional<settings::Paths::Ensured>();
-    if (!folder) {
-        // Kept in memory where a listener takes it (the Web).
-        if (!setup_.handOver || !c.hostOffers(sessions::HostService::KeepFile))
-            return std::string("There is no folder for traces.");
-        file = TraceFile::inMemory();
-    } else {
-        if (!folder->ok) {   // one sentence, its final period once (a system message may end in one)
-            std::string why = "The trace folder cannot be written: " + folder->problem;
-            if (why.back() != '.') why += '.';
-            return why;
-        }
-        std::string error;
-        file = TraceFile::open(files::fromPath(files::toPath(folder->path) / files::toPath(name)), &error);
-        if (!file) return error;   // the step fails
-    }
+    std::string why;
+    std::unique_ptr<OutputFile> file = OutputFile::open(c, setup_, kTraceOutput, std::move(name), &why);
+    if (!file) return why;   // the step fails
     recorder_ = std::move(recorder);
     file_ = std::move(file);
-    name_ = std::move(name);
     ofOperation_ = ofOperation;
     recorder_->begin(buffer_);
     write();
@@ -142,37 +165,13 @@ void TraceSession::end(sessions::SessionContext& c, Ending why) {
         else buffer_.clear();
     }
     write();
-    file_->close();
-    const std::string name = name_;
-    if (!file_->problem().empty())
-        c.appLog().warn("The trace " + name + " was not written completely: " + file_->problem());
-    switch (why) {
-    case Ending::Limit:
-        c.notice("The trace " + name + " reached the size limit of " + std::to_string(limitBytes() / (1024 * 1024)) +
-                 " MB and ended.");
-        c.appLog().info("The trace " + name + " reached the size limit of " +
-                        std::to_string(limitBytes() / (1024 * 1024)) + " MB and ended.");
-        break;
-    case Ending::NewMachine: c.log("The trace " + name + " ended: a new machine was built."); break;
-    case Ending::Off:
-    case Ending::OperationEnded: break;
-    }
-    if (file_->memory()) {   // handed to the user to keep
-        std::vector<std::uint8_t> bytes = file_->takeMemory();
-        c.askHost(sessions::HostService::KeepFile,
-                  sessions::Value::object({{"name", name},
-                                           {"bytes", sessions::Value(std::move(bytes))},
-                                           {"mediaType", "application/octet-stream"},
-                                           {"kind", "trace"}}),   // what a page lists as a trace
-                  // The answer comes later; the host's log outlives the session.
-                  [log = &c.appLog(), name](const sessions::ServiceAnswer& a) {
-                      if (const auto failed = sessions::serviceFailure(a))
-                          log->warn("The trace " + name + " was not kept: " + *failed);
-                  });
-    }
+    file_->finish(c,
+                  why == Ending::Limit        ? OutputFile::Ending::Limit
+                  : why == Ending::NewMachine ? OutputFile::Ending::NewMachine
+                                              : OutputFile::Ending::Asked,
+                  limitBytes());
     file_.reset();
     recorder_.reset();
-    name_.clear();
     ofOperation_ = false;
     publish();
 }

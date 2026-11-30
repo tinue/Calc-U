@@ -7,9 +7,7 @@
 #include "../Machine/SharpDisplayOutput.hpp"
 #include "../Machine/SharpLoaderMemory.hpp"
 #include "../Machine/SharpProductKinds.hpp"
-#include "PC1500TypedInput.hpp"
 #include "peripherals/RealTimeClock.hpp"
-#include "typing/TypingSupport.hpp"
 
 using namespace calcu::machine;
 
@@ -27,7 +25,7 @@ const MachineDescriptor& descriptorOf(PC1500Variant model) {
 
 // The capability objects, each over the core.
 struct PC1500Machine::Kinds {
-    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
+    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
 
     sharp::PC1500LoaderMemory memory;
     struct Inspector final : sharp::InspectorViews {
@@ -41,12 +39,6 @@ struct PC1500Machine::Kinds {
         }
         PC1500Machine& m;
     } inspector;
-    // Typing support, prompt readiness (no latches, no sample count).
-    struct Support final : calcu::typing::TypingSupport {
-        explicit Support(PC1500Machine& m) : m(m) {}
-        std::optional<bool> promptReady() const override { return pc1500AtBasicPrompt(m); }
-        PC1500Machine& m;
-    } support;
     struct Trace final : sharp::TraceRecords {
         explicit Trace(PC1500Machine& m) : m(m) {}
         bool begin() override { return m.beginTraceRecords(TRACE_FULL); }
@@ -156,7 +148,6 @@ void PC1500Machine::offer(std::vector<Offered>& out, const std::vector<PlugEntry
     Kinds& k = *m_kinds;
     out.push_back(byComponent("LH5801", k.memory));
     out.push_back(byComponent("LH5801", k.inspector));
-    out.push_back(byComponent("LH5801", k.support));
     out.push_back(byComponent("LH5801", k.trace));
     out.push_back(byComponent("LH5801", k.call));
     out.push_back(byComponent("LH5801", stateCapability()));
@@ -410,7 +401,6 @@ void PC1500Machine::endTraceRecords() {
 }
 
 void PC1500Machine::pumpTraceFile() {
-    // drainTraceEvents() takes LH5801's own ring mutex.
     uint32_t lost = 0;
     uint32_t n = m_cpu.drainTraceEvents(m_traceDrainBuf, kTraceDrainBufFrames, &lost);
     if (lost) m_traceFile->writeGap(lost);

@@ -13,19 +13,22 @@ std::string hex2(std::uint64_t v) {
     return buf;
 }
 
-TargetInfo infoFor(const DebugTargetId& name, bool bare) {
+TargetInfo infoFor(const DebugTargetId& name, bool bare, std::uint32_t firstBank) {
     TargetInfo i;
     i.name = name;
     i.registers = {RegisterInfo{"a", 8, true}, RegisterInfo{"x", 8, true}, RegisterInfo{"pc", 16, false},
                    RegisterInfo{"sp", 16, true}, RegisterInfo{"z", 1, true}};
-    SpaceInfo memory{"memory", 8, 256, false, {BankWindow{kBankFirst, kBankCount, 4, 2}}};
+    SpaceInfo memory{"memory", 8, 256, false, {BankWindow{kBankFirst, kBankCount, 4, 2, firstBank}}};
     i.spaces = {memory, SpaceInfo{"io", 8, 16, false, {}}, SpaceInfo{"io-written", 8, 16, true, {}}};
     i.codeSpace = kMemory;
     i.offers.watches = true;
     i.offers.stepOverOut = true;
     i.offers.decode = true;
+    i.offers.accessMarks = true;
     i.offers.history = 8;
-    i.offers.qualifier = {QualifierField{"bank", {"0", "1", "2", "3"}}};
+    QualifierField bank{"bank", {}};
+    for (std::uint32_t b = 0; b < 4; ++b) bank.values.push_back(std::to_string(firstBank + b));
+    i.offers.qualifier = {bank};
     if (bare) i.offers = TargetOffers{};
     return i;
 }
@@ -61,7 +64,7 @@ Decoded decodeTestInstruction(std::uint8_t op, std::uint8_t arg) {
 class TestCpu::Core final : public DebugTarget {
 public:
     Core(TestCpu& cpu, DebugTargetId name, std::uint64_t pc, std::uint64_t sp)
-        : cpu_(cpu), info_(infoFor(name, cpu.program_.bare)), startPc_(pc), startSp_(sp) {
+        : cpu_(cpu), info_(infoFor(name, cpu.program_.bare, cpu.program_.firstBank)), startPc_(pc), startSp_(sp) {
         reset();
     }
     void reset() {
@@ -119,9 +122,13 @@ public:
     std::optional<Decoded> decode(std::uint64_t a) const override {
         return decodeTestInstruction(cpu_.readMem(a), cpu_.readMem(a + 1));
     }
-    std::vector<std::string> qualifierNow() const override { return {std::to_string(cpu_.bank_)}; }
+    std::vector<std::string> qualifierNow() const override { return {std::to_string(cpu_.bankNumber())}; }
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t) const override {
-        return wanted.empty() || wanted[0].empty() || wanted[0] == std::to_string(cpu_.bank_);
+        return wanted.empty() || wanted[0].empty() || wanted[0] == std::to_string(cpu_.bankNumber());
+    }
+    std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t a) const override {
+        if (space != kMemory || a < kBankFirst || a >= kBankFirst + kBankCount) return std::nullopt;
+        return cpu_.bankNumber();
     }
     Flow flowAt(std::uint64_t a) const override {
         const std::uint8_t op = cpu_.readMem(a);
@@ -152,42 +159,46 @@ public:
             kept_ = std::min(kept_ + 1, past_.size());
         }
         const std::uint64_t at = regs_[kPc];
+        const std::optional<std::uint32_t> bank = bankAt(kMemory, at);   // before an out can switch it
         const std::uint8_t op = cpu_.readMem(at), arg = cpu_.readMem(at + 1);
         std::uint64_t next = (at + static_cast<std::uint64_t>(cellsOf(op))) & 0xff;
         std::uint64_t& a = regs_[kA];
         std::uint64_t& x = regs_[kX];
         std::uint64_t& sp = regs_[kSp];
-        auto data = [&](std::size_t space, std::uint64_t addr, bool write) {
-            if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write)) cpu_.hits_.push_back(WatchHit{space, addr, write});
+        auto data = [&](std::size_t space, std::uint64_t addr, bool write, std::uint64_t value) {
+            if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write))
+                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank, retired_ * kCyclesPerInstruction});
+            if (cpu_.checks_.accesses && info_.offers.accessMarks)
+                cpu_.checks_.accesses->accessed(index, space, addr, bankAt(space, addr), write);
         };
         switch (op) {
         case kLdA: a = arg; regs_[kZ] = a == 0; break;
-        case kLdMem: data(kMemory, arg, false); a = cpu_.readMem(arg); regs_[kZ] = a == 0; break;
+        case kLdMem: a = cpu_.readMem(arg); data(kMemory, arg, false, a); regs_[kZ] = a == 0; break;
         case kSt:
-            data(kMemory, arg, true);
+            data(kMemory, arg, true, a);
             if (arg < kRomFirst)
                 if (std::uint8_t* c = cpu_.cell(arg, {})) *c = static_cast<std::uint8_t>(a);
             break;
         case kIn: {
             const std::uint64_t p = arg & 0x0f;
-            data(kIo, p, false);
             if (p < 8) a = 0xff;
             else a = cpu_.device_[p - 8]++;   // reading disturbs the device
+            data(kIo, p, false, a);
             regs_[kZ] = a == 0;
             break;
         }
-        case kOut: data(kIo, arg & 0x0f, true); cpu_.writeIo(arg & 0x0f, static_cast<std::uint8_t>(a)); break;
+        case kOut: data(kIo, arg & 0x0f, true, a); cpu_.writeIo(arg & 0x0f, static_cast<std::uint8_t>(a)); break;
         case kJmp: next = arg; break;
         case kJz: if (regs_[kZ]) next = arg; break;
         case kCall:
             sp = (sp - 1) & 0xffff;
-            data(kMemory, sp & 0xff, true);
+            data(kMemory, sp & 0xff, true, next);
             if (std::uint8_t* c = cpu_.cell(sp & 0xff, {})) *c = static_cast<std::uint8_t>(next);
             next = arg;
             break;
         case kRet:
-            data(kMemory, sp & 0xff, false);
             next = cpu_.readMem(sp & 0xff);
+            data(kMemory, sp & 0xff, false, next);
             sp = (sp + 1) & 0xffff;
             break;
         case kWait:
@@ -199,7 +210,7 @@ public:
         case kSt2:
             for (std::uint64_t k = 0; k < 2; ++k) {
                 const std::uint64_t to = (arg + k) & 0xff;
-                data(kMemory, to, true);
+                data(kMemory, to, true, a);
                 if (to < kRomFirst)
                     if (std::uint8_t* c = cpu_.cell(to, {})) *c = static_cast<std::uint8_t>(a);
             }
@@ -208,7 +219,7 @@ public:
         }
         regs_[kPc] = next;
         ++retired_;
-        return InstructionEvent{index, at, next, op == kNop ? kProgramStep : 0u};
+        return InstructionEvent{index, at, next, op == kNop ? kProgramStep : 0u, bank};
     }
 
 private:
@@ -272,7 +283,8 @@ void TestCpu::passOnce(std::size_t t) { pass_ = t; }
 const std::uint8_t* TestCpu::cell(std::uint64_t a, BankSelect b) const {
     if (a >= 256) return nullptr;
     if (a < kBankFirst || a >= kBankFirst + kBankCount) return b.bank || b.vbank ? nullptr : &mem_[a];
-    const std::uint32_t bank = b.bank ? *b.bank : bank_;
+    if (b.bank && *b.bank < program_.firstBank) return nullptr;
+    const std::uint32_t bank = b.bank ? *b.bank - program_.firstBank : bank_;
     std::uint32_t v = b.vbank ? *b.vbank : (bank == 3 ? vbank_ : 0);
     if (bank > 3 || v > 1 || (bank != 3 && b.vbank && *b.vbank != 0)) return nullptr;
     if (bank != 3) v = 0;

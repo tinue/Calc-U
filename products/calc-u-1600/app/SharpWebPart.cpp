@@ -39,14 +39,14 @@ Value strings(const std::vector<std::string>& items) {
 
 } // namespace
 
-SharpWebPart::SharpWebPart(SharpAppPart& app, std::string uploadsDir, std::string version)
-    : m_app(app), m_uploadsDir(std::move(uploadsDir)), m_version(std::move(version)) {}
+SharpWebPart::SharpWebPart(SharpAppPart& app, std::string uploadsDir)
+    : m_app(app), m_uploadsDir(std::move(uploadsDir)) {}
 
 SharpWebPart::~SharpWebPart() = default;
 
 calcu::shell::ModelSetup SharpWebPart::shellSetup() const {
     calcu::shell::ModelSetup setup;
-    setup.product = shellProduct(m_version, "", false, false);
+    setup.product = shellProduct({}, {}, false, false);
     setup.spec = settingsSpec(false, false);
     return setup;
 }
@@ -64,9 +64,9 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
     // The product's data for the page (its help address, the uploads'
     // accept list) with its chrome (SharpChrome), and the
     // faceplate's hit map and LCD layout, from the tables Qt6 uses.
-    req("c1600.shell-product", [this](const Value&, SessionContext&) {
+    req("c1600.shell-product", [](const Value&, SessionContext&) {
         return sessions::replyGiven(
-            sessions::valuePayload("c1600.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct(m_version, "", false, false))},
+            sessions::valuePayload("c1600.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}, false, false))},
                                                          {"chrome", calcu::shell::toValue(sharpChrome())}})));
     });
     req("c1600.faceplate-map", [](const Value& a, SessionContext&) {
@@ -95,8 +95,8 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
         return result("c1600.path", Value(path));
     });
 #endif
-    // Load BASIC Program / Load Machine Code: the page sends the loaders'
-    // own commands (app/SharpLoaderPart).
+    // Load BASIC Program / Load Machine Code: the page sends the library's
+    // program commands (opening/ProgramPart).
 
     // ── Inspector ───────────────────────────────────────────────────────
     req("c1600.inspector-menu", [this](const Value& a, SessionContext&) {

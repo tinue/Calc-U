@@ -1,0 +1,57 @@
+#include "ShellProduct1403.hpp"
+
+#include <utility>
+#include <vector>
+
+#include "Faceplate1403Layout.hpp"
+#include "LcdLayout1403.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Product1403.hpp"
+
+namespace c1403 {
+
+namespace shell = calcu::shell;
+
+shell::ShellProduct shellProduct(std::string version, std::string build) {
+    shell::ShellProduct p;
+    p.name = std::string(kProductName);
+    p.version = std::move(version);
+    p.build = std::move(build);
+    p.aboutLabel = "About " + p.name + "…";
+    p.aboutLines = {"A Sharp PC-1403H and PC-1403 pocket-computer emulator.",
+                    "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
+    p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
+    p.presetFilter = "Presets (*.pc1403h *.pc1403)";
+    // What a preset can name: programs (.bas, .tap, .img, .bin).
+    p.presetUploads = ".pc1403h,.pc1403,.bas,.tap,.img,.bin";
+    p.pasteText = true;
+    // Short model names, so that a phone's bar fits; the menus keep the IDs.
+    p.barModelLabels = {{kPc1403H, "1403H"}, {kPc1403, "1403"}};
+    // The program loader's files (app/Loader1403): BASIC as a listing, a
+    // tape image or bare program lines; machine code bare or as a tape image.
+    p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".tap", ".img"}, {".bin", ".tap"}};
+    return p;
+}
+
+const shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId& model) {
+    return model.value == kPc1403H || model.value == kPc1403 ? &faceplate::pc1403Layout() : nullptr;
+}
+
+shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
+    const shell::FaceplateLayout* l = faceplateLayout(model);
+    return l ? shell::hitMap(*l, kFaceplateHitDistance) : shell::HitMap{};
+}
+
+shell::DialogSpec settingsSpec(bool qt6) {
+    const std::vector<std::string> webKeys{"startup.model", "preset.PC-1403H", "preset.PC-1403", "app-log.level"};
+    return shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
+}
+
+calcu::sessions::Value faceplateMapValue(const calcu::machine::ModelId& model) {
+    const shell::FaceplateLayout* l = faceplateLayout(model);
+    const shell::DotMatrixLayout* lcd = lcd::layoutFor(model);
+    if (!l || !lcd) return {};
+    return shell::faceplateValue(model.value, *l, kFaceplateHitDistance, *lcd);
+}
+
+} // namespace c1403

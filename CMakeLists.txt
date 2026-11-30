@@ -40,8 +40,8 @@ cmake_minimum_required(VERSION 3.21)
 # Xcode project runs it before every build.
 
 # One minimum for the whole tree, before project(), so both products' Mac
-# apps (the Qt6 builds) need the same macOS: 15.8, which Calc-U-1600's
-# vendored libsharpdx is built for.
+# apps (the Qt6 builds) need the same macOS: 15.8, which the vendored
+# libsharpdx is built for.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "15.8" CACHE STRING "Minimum macOS version")
 
 if(APPLE)
@@ -53,6 +53,8 @@ endif()
 
 option(CALCU_PRODUCT_59 "Build Calc-U-59" ON)
 option(CALCU_PRODUCT_1600 "Build Calc-U-1600" ON)
+# Off by default: Calc-U-1403's core, app layer, Qt and Web frontends and harness entry.
+option(CALCU_PRODUCT_1403 "Build Calc-U-1403" OFF)
 option(CALCU_FRONTEND_QT "Build the Qt6 desktop apps" ON)
 option(CALCU_TESTS "Build the products' test suites" ON)
 option(CALCU_TESTS_LONGER "Also register the Longer group's tests" OFF)
@@ -177,9 +179,19 @@ endif()
 
 add_subdirectory(library)
 
+# libsharpdx, the program loaders' file formats and tokenizer (Calc-U-1600,
+# Calc-U-1403): only where a product needs it, so a tree without them
+# needs no fetched library.
+if(CALCU_PRODUCT_1600 OR CALCU_PRODUCT_1403)
+  add_subdirectory(vendor/sharpdx)
+endif()
+
 if(CALCU_PRODUCT_59)
   add_subdirectory(products/calc-u-59)
 endif()
 if(CALCU_PRODUCT_1600)
   add_subdirectory(products/calc-u-1600)
+endif()
+if(CALCU_PRODUCT_1403)
+  add_subdirectory(products/calc-u-1403)
 endif()

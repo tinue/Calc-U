@@ -7,7 +7,8 @@ RomsMissingView::RomsMissingView(QWidget* parent) : QLabel(parent) {
     setObjectName(shell::names::kRomsMissing);
     setWordWrap(true);
     setTextInteractionFlags(Qt::TextSelectableByMouse);
-    setAlignment(Qt::AlignCenter);
+    setTextFormat(Qt::PlainText);   // the lines and their indents as the text has them
+    setAlignment(Qt::AlignLeft | Qt::AlignTop);
     setMargin(24);
     hide();
 }

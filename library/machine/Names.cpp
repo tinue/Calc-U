@@ -32,4 +32,13 @@ std::optional<VariantId> variantNamed(const std::vector<VariantDescriptor>& vs, 
     return std::nullopt;
 }
 
+std::string listText(const std::vector<std::string>& items) {
+    std::string s;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        if (i) s += i + 1 == items.size() ? " and " : ", ";
+        s += items[i];
+    }
+    return s;
+}
+
 } // namespace calcu::machine

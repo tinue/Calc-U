@@ -13,7 +13,7 @@
 # (roms/README.md) before configuring; without them the build succeeds
 # (CMake globs an empty roms/) but the app has no firmware and starts no
 # machine. On Linux and Windows the builds fetch libsharpdx too
-# (tools/fetch_sharpdx.sh); macOS links the committed one.
+# (tools/sharpdx/fetch.sh); macOS links the committed one.
 #
 # Every build configures the repository's root CMake project:
 # build/tests (core-tests), build/web (the WebAssembly check and
@@ -57,12 +57,12 @@ jobs:
         shell: bash
         run: roms/fetch_roms.sh
 
-      # Vendors core/Basic/vendor/sharpdx/libsharpdx-linux.a from a
+      # Vendors vendor/sharpdx/libsharpdx-linux.a from a
       # SharpDataExchange GitHub release: every program loader classifies
       # files through it, and CMake refuses to configure without it.
       - name: Fetch sharpdx
         shell: bash
-        run: tools/fetch_sharpdx.sh
+        run: ../../tools/sharpdx/fetch.sh
 
       # Optimized: the test suite runs ~3x faster than at -O0.
       - name: Configure (repository root)
@@ -79,7 +79,7 @@ jobs:
         run: ctest --test-dir ../../build/tests --output-on-failure
 
   library:
-    # The library alone, shared with calc-u-59.yml.
+    # The library alone, shared with calc-u-59.yml and calc-u-1403.yml.
     uses: ./.github/workflows/library.yml
 
   # Core + Shared built for WebAssembly with Emscripten, and a node smoke
@@ -91,7 +91,7 @@ jobs:
   # built again with --release (without the test-only commands c1600.upload
   # and c1600.display-text; only SharpWebPart.cpp is compiled again), checked, and
   # zipped as the Calc-U-1600-web artifact (release.yaml attaches it). libsharpdx-wasm.a
-  # is committed (tools/build_sharpdx_wasm.sh), so no Rust toolchain is
+  # is committed (tools/sharpdx/refresh.sh), so no Rust toolchain is
   # needed here. Same Emscripten as it was built with: Rust's
   # wasm32-unknown-emscripten std uses native wasm exceptions.
   web:
@@ -157,7 +157,7 @@ jobs:
       # The library's Web frontend shell: its test product,
       # built in the same build/web with this workflow's Emscripten, and its
       # Playwright tests in Chromium and WebKit, the container's browsers.
-      # Here only, not in calc-u-59.yml too: once per pipeline, as in
+      # Here only, not in calc-u-59.yml or calc-u-1403.yml too: once per pipeline, as in
       # ci/linux/jobs.sh (web-1600).
       - name: Test the library's Web frontend shell
         working-directory: library/web
@@ -207,7 +207,7 @@ jobs:
 
   desktop:
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
-    # calc-u-59.yml. The buzzer needs Qt Multimedia.
+    # calc-u-59.yml and calc-u-1403.yml. The buzzer needs Qt Multimedia.
     uses: ./.github/workflows/qt-desktop.yml
     with:
       product: calc-u-1600
@@ -216,5 +216,5 @@ jobs:
       cmake-options: -DCALCU_PRODUCT_59=OFF
       apt-packages: qt6-multimedia-dev
       qt-modules: qtmultimedia
-      prepare: SHARPDX_PLATFORM="$CALCU_PLATFORM" tools/fetch_sharpdx.sh
+      prepare: SHARPDX_PLATFORM="$CALCU_PLATFORM" ../../tools/sharpdx/fetch.sh
     secrets: inherit

@@ -284,31 +284,23 @@ TEST(second_paste_appended) {
     s.engine().setObserver(nullptr);
 }
 
-TEST(prompt_readiness_and_latches) {
+// Only the PC-1600 has typing support: its SHIFT and KBII latches.
+TEST(pc1600_latches) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
-    for (const char* model : {"PC-1500A", "PC-1600"}) {
-        SessionFixture s;
-        CHECK(s.start(model));
-        const bool pc1600 = std::string(model) == "PC-1600";
-        if (!pc1600) {
-            s.tap("cl");
-            s.runFor(0.5);
-        }
-        s.runFor(0.5);
-        auto* support = calcu::machine::first<calcu::typing::TypingSupport>(*s.part().machine());
-        CHECK(support != nullptr);
-        if (!support) continue;
-        CHECK(support->promptReady() == std::optional<bool>(true));
-        CHECK(!support->samples(KeyId{"a"}));   // no sample count on a Sharp machine
-        if (pc1600) {
-            CHECK(support->latches().size() == 2 && !support->latched("shift") && !support->latched("kbii"));
-            s.tap("kbii");
-            s.runFor(0.5);
-            CHECK(support->latched("kbii"));
-        } else {
-            CHECK(support->latches().empty());
-        }
-    }
+    SessionFixture s;
+    CHECK(s.start("PC-1600"));
+    s.runFor(1);
+    auto* support = calcu::machine::first<calcu::typing::TypingSupport>(*s.part().machine());
+    CHECK(support != nullptr);
+    if (!support) return;
+    CHECK(!support->samples(KeyId{"a"}));   // no sample count on a Sharp machine
+    CHECK(support->latches().size() == 2 && !support->latched("shift") && !support->latched("kbii"));
+    s.tap("kbii");
+    s.runFor(0.5);
+    CHECK(support->latched("kbii"));
+    SessionFixture p;
+    CHECK(p.start("PC-1500A"));
+    CHECK(!calcu::machine::first<calcu::typing::TypingSupport>(*p.part().machine()));
 }
 
 // ── Busy ──────────────────────────────────────────────────────────────────

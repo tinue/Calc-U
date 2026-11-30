@@ -89,15 +89,11 @@ class Machine(Session):
 
     def load(self, path) -> "Machine":
         """Loads machine code straight into memory (a file with a header brings its address)."""
-        return self._step(f"c1600 load-code {self.path(path)}")
+        return self._step(f"load-code {self.path(path)}")
 
     def load_basic(self, path) -> "Machine":
         """Loads a BASIC program (a listing or tokenized) straight into the program area."""
-        return self._step(f"c1600 load-basic {self.path(path)}")._step("wait")
-
-    def type_basic(self, path) -> "Machine":
-        """Types a BASIC listing in, line by line; the machine is in PRO mode for it."""
-        return self._step(f"c1600 type-basic {self.path(path)}")._step("wait")
+        return self._step(f"load-basic {self.path(path)}")._step("wait")
 
     def floppy(self, path, side: int = 0) -> "Machine":
         """Inserts a floppy disk file (.floppy.yaml) into the CE-1600F; needs printer CE-1600P."""

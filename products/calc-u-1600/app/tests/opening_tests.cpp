@@ -1,5 +1,5 @@
 // Opening a file on the product's app session -- its preset extensions,
-// media suffixes and the two program kinds (app/SharpFileKinds) in the
+// media suffixes and the two program kinds (app/SharpProgramLoader) in the
 // library's open part, what follows for a program file, media, the limits,
 // the start argument and the dialog folders; and the cases of telling a
 // dropped file by its content, through the product's open part. The classification cases build the
@@ -175,12 +175,12 @@ sessions::ReplyMessage openFile(SessionFixture& f, const OpenedFile& file, Way w
 }
 const opening::OpenReply* replyOf(const sessions::ReplyMessage& r) { return sessions::payloadAs<opening::OpenReply>(r.result); }
 
-std::vector<const cu1600::ProgramOpenedPayload*> programsOpened(SessionFixture& f,
+std::vector<const opening::ProgramOpenedPayload*> programsOpened(SessionFixture& f,
                                                                std::vector<sessions::PayloadPtr>& keep) {
-    keep = f.listener.mirror().takeAppended(cu1600::topics::kProgramOpened);
-    std::vector<const cu1600::ProgramOpenedPayload*> out;
+    keep = f.listener.mirror().takeAppended(opening::kProgramOpenedTopic);
+    std::vector<const opening::ProgramOpenedPayload*> out;
     for (const auto& p : keep)
-        if (const auto* o = sessions::payloadAs<cu1600::ProgramOpenedPayload>(p)) out.push_back(o);
+        if (const auto* o = sessions::payloadAs<opening::ProgramOpenedPayload>(p)) out.push_back(o);
     return out;
 }
 
@@ -268,8 +268,8 @@ TEST(wav_goes_to_first_files_kind) {
     CHECK_EQ(takenAs(b.f, doubledTape(wav), "two.wav"), std::string("basic-program"));
     // The file-kind request names each file's kind, for the flow.
     const sessions::ReplyMessage r =
-        b.f.listener.ask(cu1600::requests::kFileKind, sessions::Value::object({{"bytes", sessions::Value(doubledTape(wav))}}));
-    const auto* k = sessions::payloadAs<cu1600::FileKindReply>(r.result);
+        b.f.listener.ask(opening::kProgramKindRequest, sessions::Value::object({{"bytes", sessions::Value(doubledTape(wav))}}));
+    const auto* k = sessions::payloadAs<opening::ProgramKindReply>(r.result);
     CHECK(k && k->tapeKinds == std::vector<std::string>({"basic-pc1500", "basic-pc1500"}));
 }
 
@@ -471,8 +471,8 @@ TEST(open_by_any_way_keeps_dialog_folders) {
     using cu1600::OpenFolder;
     using cu1600::openFolderKind;
     calcu::settings::rememberOpenFolder(f.settings.file(), openFolderKind(OpenFolder::Samples), "/before/presets");
-    calcu::settings::rememberOpenFolder(f.settings.file(), openFolderKind(OpenFolder::Basic), "/before/basic");
-    calcu::settings::rememberOpenFolder(f.settings.file(), openFolderKind(OpenFolder::Assembly), "/before/code");
+    calcu::settings::rememberOpenFolder(f.settings.file(), calcu::settings::family::kBasicProgramsFolder, "/before/basic");
+    calcu::settings::rememberOpenFolder(f.settings.file(), calcu::settings::family::kMachineCodeFolder, "/before/code");
     const fs::path dir = f.root / "files";
     fs::create_directories(dir);
     std::ofstream(dir / "p.bas", std::ios::binary) << "10 PRINT 1\n";
@@ -481,8 +481,8 @@ TEST(open_by_any_way_keeps_dialog_folders) {
         CHECK(openFile(f, onDisk(fs::path(kCards) / "ce161.module.yaml"), w).done);
     }
     CHECK_EQ(f.settings.file().text("folders", openFolderKind(OpenFolder::Samples)), std::string("/before/presets"));
-    CHECK_EQ(f.settings.file().text("folders", openFolderKind(OpenFolder::Basic)), std::string("/before/basic"));
-    CHECK_EQ(f.settings.file().text("folders", openFolderKind(OpenFolder::Assembly)), std::string("/before/code"));
+    CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kBasicProgramsFolder), std::string("/before/basic"));
+    CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kMachineCodeFolder), std::string("/before/code"));
 }
 
 // ---- Telling a dropped file by its content ----

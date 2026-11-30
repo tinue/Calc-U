@@ -1,0 +1,243 @@
+#include "Product1403.hpp"
+
+#include <string>
+#include <utility>
+#include <variant>
+
+#include "Board1403/Board1403.hpp"
+#include "Board1403/Keyboard1403.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Machine/TraceRecords.hpp"
+#include "roms/FullSet.hpp"
+#include "settings/WindowPlace.hpp"
+
+namespace c1403 {
+
+namespace cs = calcu::settings;
+using namespace calcu::machine;
+
+namespace {
+
+cs::ProductDecl makeDecl() {
+    cs::ProductDecl d;
+    d.productName = std::string(kProductName);
+    d.models = {kPc1403H, kPc1403};
+    d.fallbackModel = kPc1403H;
+    d.keys.push_back(cs::family::startupModel());
+    d.keys.push_back(cs::family::startupLastModel());
+    d.keys.push_back(cs::family::presetFor(kPc1403H));
+    d.keys.push_back(cs::family::presetFor(kPc1403));
+    d.keys.push_back(cs::family::saveFolder());
+    d.keys.push_back(cs::family::traceFolder());
+    d.keys.push_back(cs::family::traceMaxFileSizeMb());
+    d.keys.push_back(cs::family::traceLocation());
+    d.keys.push_back(cs::family::appLogLevel());
+    // The GUI's: Load Preset…'s folder, the program loader's, the window's place.
+    d.keys.push_back(cs::family::openFolder(kPresetsFolder));
+    for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
+    for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
+        d.keys.push_back(std::move(k));
+    return d;
+}
+
+// The character generator: code c at 4100 + 5(c - 20) in bank 09, byte 0 the
+// rightmost column; outside the Japanese mode 5C and 7E show the glyphs at
+// 4484 (backslash) and 447F (tilde) [ROM:pc1403/extrom09.bin@44D7].
+constexpr std::uint16_t kGlyphs = 0x4100, kBackslash = 0x4484, kTilde = 0x447F;
+
+calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& bank, std::uint16_t address, std::string text) {
+    calcu::harness::Glyph g;
+    g.text = std::move(text);
+    const std::size_t at = address - 0x4000u;
+    for (int c = 0; c < 5; ++c) g.columns[static_cast<std::size_t>(c)] = bank[at + static_cast<std::size_t>(4 - c)];
+    return g;
+}
+
+// The machine's trace records into the library's trace file.
+class Recorder1403 final : public calcu::debugger::TraceRecorder {
+public:
+    explicit Recorder1403(TraceRecords& r) : records_(&r) {}
+    void begin(std::vector<std::uint8_t>& out) override {
+        if (records_) records_->begin(out);
+    }
+    bool take(std::vector<std::uint8_t>& out, std::uint64_t budget) override {
+        return !records_ || records_->take(out, budget);
+    }
+    std::uint64_t endBytes() const override { return calcu::debugger::kTraceSessionEndBytes; }
+    void end(std::vector<std::uint8_t>& out) override {
+        if (records_) records_->end(out);
+    }
+    std::string buttonFileName() const override { return "CALCU1403_TRACE.bin"; }
+    void machineGone() override { records_ = nullptr; }
+
+private:
+    TraceRecords* records_;
+};
+
+// The suffixes of a Calc-U-1403 preset.
+std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+
+calcu::debugger::DebuggerSetup debuggerSetup() {
+    calcu::debugger::DebuggerSetup d;
+    d.trace.recorder = [](Machine& m) -> std::unique_ptr<calcu::debugger::TraceRecorder> {
+        TraceRecords* r = first<TraceRecords>(m);
+        return r ? std::make_unique<Recorder1403>(*r) : nullptr;
+    };
+    // The preset format leaves pause:, step:, resume: undefined on the Sharp
+    // models; the harness's debugger commands need no steps.
+    d.runControlSteps = [](const ModelId&) { return false; };
+    return d;
+}
+
+} // namespace
+
+const cs::ProductDecl& settingsDecl() {
+    static const cs::ProductDecl decl = makeDecl();
+    return decl;
+}
+
+// Per model: a model starts with its own files, whatever another lacks.
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle) {
+    static const calcu::roms::FullSet set = calcu::roms::fullSet(c1403::catalogue());
+    return calcu::roms::lookUp(set, bundle, nullptr, calcu::roms::RomPolicy::PerModel);
+}
+
+calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet* set) {
+    calcu::harness::GlyphFont f;
+    f.cellWidth = 5;
+    f.cellHeight = 7;
+    const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
+    if (!bank || bank->size() < 0x4000) return f;
+    for (int c = 0x21; c < 0x7F; ++c) {
+        const std::string text(1, static_cast<char>(c));
+        if (c == 0x5C) f.glyphs.push_back(glyphAt(*bank, kBackslash, text));
+        else if (c == 0x7E) f.glyphs.push_back(glyphAt(*bank, kTilde, text));
+        else f.glyphs.push_back(glyphAt(*bank, static_cast<std::uint16_t>(kGlyphs + 5 * (c - 0x20)), text));
+    }
+    return f;
+}
+
+std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, const calcu::harness::GlyphFont& font,
+                                                       const MachineDescriptor& d) {
+    const auto* f = std::get_if<DotMatrixFrame>(&o.frame);
+    if (!f) return std::nullopt;
+    calcu::harness::DisplayText t = calcu::harness::readDotMatrix(*f, font, o.indicators, d.display.indicators);
+    t.on = o.on;
+    return t;
+}
+
+calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
+                                             const calcu::settings::Paths& paths, calcu::roms::LookupResult roms) {
+    calcu::parts::LibraryPartsSetup s;
+    s.machines = &data.machines;
+    s.settings = &settings;
+    s.paths = &paths;
+    s.roms = std::move(roms);
+    s.typing = &data.typing;
+    s.presetRules = &data.rules;
+    s.debugger = debuggerSetup();
+    s.productName = std::string(kProductName);
+    s.presetExtensions = presetExtensions();
+    s.programLoader = &data.loader;
+    s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
+    return s;
+}
+
+const Catalogue& Machines1403::catalogue() const { return c1403::catalogue(); }
+
+MachineBuilder& Machines1403::builder() {
+    static Builder1403 b;
+    return b;
+}
+
+// Text is typed as the keys print it: digits, letters (upper case is the
+// PC-1403's default), space and the operators on their own keys, and the
+// characters of the shifted key table (bank 08, 42EC) as SHIFT then the key;
+// SHIFT holds for the next key, as on the machine.
+Typing1403::Typing1403() {
+    constexpr TickRate rate = Board1403::kCyclesPerSecond;
+    profile_.minHold = calcu::typing::ticksOf(0.060, rate);
+    profile_.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
+    profile_.queuedWaitsForReadiness = true;
+    profile_.readinessPoll = calcu::typing::ticksOf(0.005, rate);
+    profile_.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
+        -> std::optional<std::vector<calcu::typing::Press>> {
+        using calcu::typing::Press;
+        std::string key;
+        bool shift = false;
+        if (c >= U'0' && c <= U'9') key = std::string(1, static_cast<char>(c));
+        else if (c >= U'a' && c <= U'z') key = std::string(1, static_cast<char>(c));
+        else if (c >= U'A' && c <= U'Z') key = std::string(1, static_cast<char>(c - U'A' + U'a'));
+        else {
+            switch (c) {
+            case U' ': key = "spc"; break;
+            case U'+': key = "plus"; break;
+            case U'-': key = "minus"; break;
+            case U'*': key = "mul"; break;
+            case U'/': key = "div"; break;
+            case U'=': key = "eq"; break;
+            case U'.': key = "dot"; break;
+            case U',': key = "comma"; break;
+            case U'(': key = "lpar"; break;
+            case U')': key = "rpar"; break;
+            case U'^': key = "pow"; break;
+            case U'!': key = "q"; shift = true; break;
+            case U'"': key = "w"; shift = true; break;
+            case U'#': key = "e"; shift = true; break;
+            case U'$': key = "r"; shift = true; break;
+            case U'%': key = "t"; shift = true; break;
+            case U'&': key = "y"; shift = true; break;
+            case U'?': key = "u"; shift = true; break;
+            case U'@': key = "i"; shift = true; break;
+            case U':': key = "o"; shift = true; break;
+            case U';': key = "p"; shift = true; break;
+            case U'<': key = "mul"; shift = true; break;
+            case U'>': key = "minus"; shift = true; break;
+            default: return std::nullopt;
+            }
+        }
+        if (shift) return std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{key}}};
+        return std::vector<Press>{Press{KeyId{key}}};
+    };
+    profile_.enter = KeyId{"enter"};
+}
+
+std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::HostKeyEvent& e) const {
+    using calcu::typing::Mapped;
+    using calcu::typing::NamedKey;
+    using calcu::typing::Press;
+    const auto held = [](const char* key) { return Mapped{{Press{KeyId{key}}}, true}; };
+    const auto shifted = [](const char* key) { return Mapped{{Press{KeyId{"shift"}}, Press{KeyId{key}}}, false}; };
+    // Command or Control on a Mac; Control, Alt or the Windows key elsewhere,
+    // but Control+Alt (AltGr).
+    const auto& mods = e.mods;
+    if (mods.macHost) {
+        if (mods.command || mods.control) return std::nullopt;
+    } else {
+        if (mods.meta) return std::nullopt;
+        if (mods.control != mods.alt) return std::nullopt;
+    }
+    switch (e.named) {
+    case NamedKey::Return:
+    case NamedKey::Enter: return held("enter");
+    case NamedKey::Up: return held("up");
+    case NamedKey::Down: return held("down");
+    case NamedKey::Left:
+    case NamedKey::Backspace: return held("left");
+    case NamedKey::Right: return held("right");
+    case NamedKey::Delete: return mods.shift ? shifted("cce") : held("cce");
+    case NamedKey::Tab: return held("basic");
+    case NamedKey::End: return held("sml");
+    case NamedKey::PageUp: return mods.shift ? held("def") : shifted("left");
+    case NamedKey::PageDown: return shifted("right");
+    case NamedKey::Escape: return held(Keyboard1403::kBrk);
+    default: break;
+    }
+    if (e.produced == 0 || !profile_->charKeys) return std::nullopt;
+    std::optional<std::vector<Press>> presses = profile_->charKeys(e.produced, nullptr);
+    if (!presses || presses->empty()) return std::nullopt;
+    if (presses->size() == 1) return Mapped{std::move(*presses), true};
+    return Mapped{std::move(*presses), false};
+}
+
+} // namespace c1403

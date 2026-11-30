@@ -9,8 +9,10 @@
 #include <string_view>
 #include <vector>
 
-// The ROM set: every file of the full set, read
-// once at the start and held in memory. Made only by lookUp(); immutable,
+// The ROM set: the good files of the full set (every one under
+// RomPolicy::AllOrNothing; under PerModel those that passed, so that a model
+// whose files are all here runs), read once at the start and held in
+// memory. Made only by lookUp(); immutable,
 // so the app session shares it as std::shared_ptr<const RomSet> without a
 // lock. No file is read while the product runs.
 
@@ -27,7 +29,7 @@ public:
                                              const std::optional<machine::VariantId>&) const;
     std::vector<machine::RomImage> imagesFor(const machine::PeripheralDescriptor&,
                                              const std::optional<machine::VariantId>&) const;
-    // The full set, in its order (for the Web worker and the tests).
+    // The files of the set, in the full set's order (for the Web worker and the tests).
     std::vector<std::string> fileNames() const { return names_; }
 
 private:

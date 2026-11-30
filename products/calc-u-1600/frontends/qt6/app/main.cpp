@@ -2,7 +2,6 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
-#include <QIcon>
 #include <QTemporaryDir>
 #include <cstdio>
 #include <functional>
@@ -16,10 +15,9 @@
 #include "MachineController.hpp"
 #include "opening/OpenRequest.hpp"
 #include "Version.h"
-#include "qt6/AppLogSink.hpp"
-#include "shell/HostAppLog.hpp"
+#include "qt6/DesktopApp.hpp"
 #include "qt6/FileOpening.hpp"
-#include "qt6/MacHost.hpp"
+#include "shell/HostAppLog.hpp"
 #ifdef CALCU_ATTACH
 #include "app/HarnessProduct.hpp"
 #include "harness/Product.hpp"
@@ -30,38 +28,17 @@
 #endif
 
 int main(int argc, char** argv) {
-    calcu::qt6::installAppLog("Calc-U-1600", APP_VERSION, APP_BUILD_ID, argc, argv);
-#ifdef __APPLE__
-    calcu::qt6::macDisableWindowRestoration(); // the restore prompt deadlocks the startup preset
-    calcu::qt6::macDisablePressAndHold();      // held letters stay held keys
-    calcu::qt6::macKeepTimersPrecise();        // real-time pace in the background
-#endif
-    QApplication app(argc, argv);
-    calcu::qt6::FileOpenFilter fileOpen;
-    app.installEventFilter(&fileOpen);
-    // Without this, the running window's title-bar/taskbar icon is
-    // whatever the platform defaults to (e.g. a generic AppImage icon on
-    // Linux) -- the .desktop file's Icon= only covers desktop-environment
-    // integration (launcher/file-manager icon), not the live window.
-    // Not on macOS: there it would replace the bundle's system-masked
-    // Dock icon (AppIcon.icon) with this full-bleed PNG.
-#ifndef __APPLE__
-    app.setWindowIcon(QIcon(":/app/icon.png"));
-#endif
+    calcu::qt6::DesktopApp desktop("Calc-U-1600", APP_VERSION, APP_BUILD_ID, argc, argv);
 
     QCommandLineParser parser;
     const QCommandLineOption dapOption(QStringLiteral("dap"),
                                        QStringLiteral("Accept a debugger on 127.0.0.1:<port> for this run (Settings unchanged)."),
                                        QStringLiteral("port"));
     parser.addOption(dapOption);
-    // Read by installAppLog before Qt; declared so that parse() takes it.
-    parser.addOption(QCommandLineOption(QStringLiteral("app-log-level"),
-                                        QStringLiteral("The app log's level for this run: error, warn, info or debug."),
-                                        QStringLiteral("level")));
+    calcu::qt6::DesktopApp::addCommonOptions(parser);
 #ifdef CALCU_ATTACH
-    // Development and test builds offer harness attach
-    // (`--attach-port N`, else 59059; 0: the system picks); the screenshot
-    // scenarios and the pacing probe are its clients in this process.
+    // The screenshot scenarios and the pacing probe are clients of harness
+    // attach in this process.
     // Scripted screenshots (docs/developer/screenshots/README.md): play a
     // scenario, write its images, quit with 0 (all written) or 1 (any failed).
     const QCommandLineOption shotsOption(QStringLiteral("shots"),
@@ -78,10 +55,7 @@ int main(int argc, char** argv) {
     const QCommandLineOption pacingProbeOption(QStringLiteral("pacing-probe"),
                                                QStringLiteral("Test hook: check the pacing over <s> seconds, then quit."),
                                                QStringLiteral("s"));
-    const QCommandLineOption attachPortOption(QStringLiteral("attach-port"),
-                                              QStringLiteral("Harness attach on 127.0.0.1:<port> (0: any)."),
-                                              QStringLiteral("port"));
-    parser.addOptions({shotsOption, shotsOutOption, shotsOnlyOption, shotsFailFastOption, pacingProbeOption, attachPortOption});
+    parser.addOptions({shotsOption, shotsOutOption, shotsOnlyOption, shotsFailFastOption, pacingProbeOption});
 #endif
     // parse(), not process(): a normal launch must survive whatever extra
     // arguments macOS or an IDE add (`-NSDocumentRevisionsDebugMode YES`).
@@ -115,20 +89,12 @@ int main(int argc, char** argv) {
         window.show();
 #ifdef CALCU_ATTACH
         std::unique_ptr<calcu::harness::HarnessProduct> attachProduct = cu1600::makeHarnessProduct();
-        // The window runs on without the harness attach.
-        const std::string attachProblem =
-            window.host().openAttach(*attachProduct, calcu::qt6::SessionHost::attachPortFrom(QCoreApplication::arguments()),
-                                     window.controller()->app().libraryParts());
-        if (!attachProblem.empty()) calcu::shell::hostAppLog().warn("The harness attach is not open: " + attachProblem);
+        calcu::qt6::DesktopApp::openAttach(window.host(), *attachProduct, window.controller()->app().libraryParts());
 #endif
         window.start();
-        fileOpen.setHandler([&window](const QString& path) { window.openFile(path, calcu::opening::Way::OpenWith); });
-        // The last argument that names a file is opened; the session keeps it until the start is over.
-        if (const auto start = calcu::qt6::startFile(QCoreApplication::arguments()))
-            window.openFile(*start, calcu::opening::Way::Start);
-        const int result = app.exec();
-        fileOpen.setHandler({});
-        return result;
+        // The last argument that names a file is opened.
+        return desktop.run([&window](const QString& path, calcu::opening::Way way) { window.openFile(path, way); },
+                           calcu::qt6::startFile(QCoreApplication::arguments()));
     }
 
 #ifdef CALCU_ATTACH
@@ -174,7 +140,7 @@ int main(int argc, char** argv) {
     }
     window.show();
     window.start();
-    if (probe) return runPacingProbe(app, window, window.host().attachPort(), parser.value(pacingProbeOption).toDouble());
+    if (probe) return runPacingProbe(desktop.app(), window, window.host().attachPort(), parser.value(pacingProbeOption).toDouble());
 
     ShotRunner::Options options;
     options.outDirOverride = parser.value(shotsOutOption);
@@ -183,9 +149,9 @@ int main(int argc, char** argv) {
     for (QString& name : options.only) name = name.trimmed();
     options.failFast = parser.isSet(shotsFailFastOption);
     ShotRunner runner(&window, scenario, options, window.host().attachPort());
-    QObject::connect(&runner, &ShotRunner::finished, &app, &QCoreApplication::exit);
+    QObject::connect(&runner, &ShotRunner::finished, &desktop.app(), &QCoreApplication::exit);
     runner.start();
-    return app.exec();
+    return desktop.app().exec();
 #else
     (void)parsed;
     return 0;

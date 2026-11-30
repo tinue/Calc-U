@@ -1,6 +1,7 @@
 #include "parts/LibraryParts.hpp"
 
 #include "media/PresetMedia.hpp"
+#include "opening/ProgramSection.hpp"
 #include <filesystem>
 
 namespace calcu::parts {
@@ -28,6 +29,7 @@ debugger::DebuggerSetup withTraces(debugger::DebuggerSetup d, const LibraryParts
     const settings::SettingsFile* file = s.settings;
     d.trace.folder = debugger::traceFolderOf(*s.paths);
     d.trace.limitMb = [file] { return static_cast<long>(file->integer("trace", "max-file-size-mb")); };
+    if (d.product.empty()) d.product = s.productName;
     return d;
 }
 
@@ -37,10 +39,21 @@ std::vector<machine::PeripheralId> printersOf(const std::vector<paper::PrinterPa
     return out;
 }
 
+// The control state lists what the machine control can run.
+control::Runnable runnableOf(const startup::MachineControl& c) {
+    control::Runnable r;
+    r.model = [&c](const machine::ModelId& m) { return c.runnable(m); };
+    r.variant = [&c](const machine::ModelId& m, const std::optional<machine::VariantId>& v) { return c.runnable(m, v); };
+    r.peripheral = [&c](const machine::PeripheralId& p, const std::optional<machine::VariantId>& v) {
+        return c.runnable(p, v);
+    };
+    return r;
+}
+
 } // namespace
 
 LibraryParts::LibraryParts(LibraryPartsSetup s)
-    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms.set) {
+    : setup_(std::move(s)), machineControl_(*setup_.machines, setup_.roms, setup_.hostDraws) {
     const machine::Catalogue& catalogue = setup_.machines->catalogue();
     const settings::Paths& places = *setup_.paths;
     typing_ = std::make_unique<typing::TypingPart>(*setup_.typing, setup_.hosting);
@@ -48,10 +61,8 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     presets_ = std::make_unique<presets::PresetsPart>(
         presets::PresetsSetup{&catalogue, setup_.presetRules, &machineControl_, typing_.get(), setup_.bundle,
                               places.hostDirs().home, screenshotFolderOf(places), setup_.cacheFolder});
-    std::optional<roms::RomsMissing> missing;
-    if (!setup_.roms.ok()) missing = setup_.roms.missing;
     startup_ = std::make_unique<startup::StartupPart>(
-        startup::StartupSetup{machineControl_, *setup_.settings, presets_.get(), std::move(missing)});
+        startup::StartupSetup{machineControl_, *setup_.settings, presets_.get(), setup_.productName});
     paper_ = std::make_unique<paper::PaperPart>(catalogue, setup_.papers, machineControl_);
     paper::addPaperSteps(presets_->vocabulary(), *paper_);
     debugger_ = std::make_unique<debugger::DebuggerPart>(withTraces(setup_.debugger, setup_));
@@ -65,19 +76,25 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     m.files = setup_.mediaFiles;
     media_ = std::make_unique<media::MediaPart>(std::move(m));
     media::addMediaToPresets(presets_->vocabulary(), *media_);
+    if (setup_.programLoader) {
+        program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_, *setup_.presetRules);
+        opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader);
+    }
     opening::OpenSetup open;
     open.productName = setup_.productName;
     open.presets = presets_.get();
     open.presetExtensions = setup_.presetExtensions;
     open.media = media_.get();
     open.kinds = setup_.fileKinds;
+    if (program_)
+        for (opening::FileKind* k : program_->fileKinds()) open.kinds.push_back(k);
     open.maxBytes = setup_.openLimits;
     open.uploadFolder = setup_.uploadFolder;
     open.cacheFolder = setup_.cacheFolder;
     open.settings = setup_.settings;
     open_ = std::make_unique<opening::OpenPart>(std::move(open));
     control_ = std::make_unique<control::ControlPart>(
-        control::ControlSetup{&catalogue, printersOf(setup_.papers), setup_.controlRules});
+        control::ControlSetup{&catalogue, printersOf(setup_.papers), setup_.controlRules, runnableOf(machineControl_)});
 }
 
 LibraryParts::~LibraryParts() = default;
@@ -90,6 +107,7 @@ std::vector<sessions::SessionPart*> LibraryParts::sessionParts(const SessionSlot
     parts.push_back(presets_.get());
     parts.push_back(startup_.get());
     parts.push_back(media_.get());
+    if (program_) parts.push_back(program_.get());
     parts.insert(parts.end(), slots.fileKinds.begin(), slots.fileKinds.end());
     parts.push_back(open_.get());
     parts.push_back(paper_.get());

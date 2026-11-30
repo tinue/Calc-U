@@ -1,6 +1,6 @@
 # Building
 
-How to build Calc-U-59 and Calc-U-1600 from source: prerequisites, the
+How to build Calc-U-59, Calc-U-1600 and Calc-U-1403 from source: prerequisites, the
 ROMs, the tests, the desktop apps, the Swift app and the web clients. For
 how to *use* a product once it's built, see its help (`library/help/` and
 `products/<product>/help/`, rendered at <https://calc-u.org>).
@@ -9,7 +9,8 @@ Everything here is derived from the repository's own recipes: the root
 [`CMakeLists.txt`](../CMakeLists.txt), each product's `CMakeLists.txt`
 and `frontends/qt6/CMakeLists.txt`, and the CI workflows
 [`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml)
-and [`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml)
+[`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml)
+and [`.github/workflows/calc-u-1403.yml`](../.github/workflows/calc-u-1403.yml)
 with their shared desktop packaging
 [`.github/workflows/qt-desktop.yml`](../.github/workflows/qt-desktop.yml),
 which are also where to look first if a step below stops matching
@@ -24,6 +25,7 @@ choose what is built:
 | Option | Default | What it adds |
 |---|---|---|
 | `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600` | ON | the product |
+| `CALCU_PRODUCT_1403` | OFF | Calc-U-1403 |
 | `CALCU_FRONTEND_QT` | ON | the Qt6 apps (when Qt6 is found) |
 | `CALCU_TESTS` | ON | the test programs and the Frequent CTest entries |
 | `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer and Checkpoint entries ([test-groups.md](test-groups.md)) |
@@ -84,19 +86,21 @@ is used in place of another (a missing Old ROM set does not fall back to
 the New one); only the host-drive ROM (`firmware/pc1600-hostdrive/`, our
 own) is bundled and read outside the lookup.
 
-### `libsharpdx` (Calc-U-1600)
+### `libsharpdx` (Calc-U-1600, Calc-U-1403)
 
-Every program loader of Calc-U-1600 (Load BASIC Program…, Load Machine
-Code…, presets, the debugger's Build & Load) reads files through a
-vendored Rust static library, `products/calc-u-1600/core/Basic/vendor/sharpdx/`:
-it tells what a file is and tokenizes BASIC listings.
+Every program loader reads files through a vendored Rust static library,
+`vendor/sharpdx/`: Calc-U-1600's (Load BASIC Program…, Load Machine
+Code…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
+the harness's `open`). It tells what a file is and tokenizes BASIC
+listings. `tools/sharpdx/refresh.sh` builds the committed libraries from
+the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.
 
 - On **macOS** it is committed: nothing to do.
 - On **Linux and Windows** fetch it before configuring, from a
   Sharp-Data-Exchange GitHub release:
-  `products/calc-u-1600/tools/fetch_sharpdx.sh`.
+  `tools/sharpdx/fetch.sh`.
 - Under **Emscripten** the committed `libsharpdx-wasm.a` is used; it was
-  built with Emscripten 6.0.13 (`core/Basic/vendor/sharpdx/README.md`), the
+  built with Emscripten 6.0.13 (`vendor/sharpdx/README.md`), the
   release the workflows pin (`tools/check_toolchain_versions.sh`).
 
 CMake stops with an error if the library is missing. No Rust toolchain is
@@ -141,7 +145,8 @@ as Debug only when it is missing, and uses a tree configured by hand as
 it is.
 
 CI's `core-tests` jobs run the same with one product each
-(`-DCALCU_PRODUCT_1600=OFF` or `-DCALCU_PRODUCT_59=OFF`).
+(`-DCALCU_PRODUCT_1600=OFF`, `-DCALCU_PRODUCT_59=OFF`, or both off and
+`-DCALCU_PRODUCT_1403=ON`).
 
 The cores and the tests compile at `-O1` in a Debug build (the root
 `CMakeLists.txt`'s `calcu_debug_o1`): the suites run about three times
@@ -182,12 +187,13 @@ by hand: `calcu --product c1600 check-preset <file>…`.
 ## The Qt6 desktop apps
 
 ```sh
-tools/run_qt.sh 59 --build      # or 1600
+tools/run_qt.sh 59 --build      # or 1600, 1403
 tools/run_qt.sh 1600            # builds and starts it
 ```
 
-`tools/run_qt.sh <59|1600> --build` configures the root project once
-with the one product (`build/app-59` or `build/app-1600`, Release) and
+`tools/run_qt.sh <59|1600|1403> --build` configures the root project once
+with the one product (`build/app-59`, `build/app-1600` or `build/app-1403`,
+Release) and
 builds the app; `--app-dir` prints the app's directory, and a file
 argument opens it in the started app. The app is in
 `build/app-<n>/products/calc-u-<n>/frontends/qt6/`.
@@ -249,7 +255,7 @@ sudo apt-get install -y \
   build-essential cmake ninja-build patchelf zlib1g-dev \
   qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev qt6-wayland libgl1-mesa-dev \
   qt6-gtk-platformtheme qt6ct
-products/calc-u-1600/tools/fetch_sharpdx.sh
+tools/sharpdx/fetch.sh
 tools/run_qt.sh 1600 --build
 ```
 
@@ -275,7 +281,7 @@ cmake --build build\app-1600
 
 Run this from a shell with the MSVC toolchain on `PATH` (a Visual Studio
 "Developer Command Prompt", or `vcvarsall.bat`/`ilammy/msvc-dev-cmd`'s
-equivalent); Calc-U-1600 needs `products\calc-u-1600\tools\fetch_sharpdx.sh`
+equivalent); Calc-U-1600 needs `tools\sharpdx\fetch.sh`
 first (a POSIX sh script: run it with Git's bash). This produces
 `Calc-U-1600.exe` plus a `resources\` and a `licenses\` folder that must
 stay next to it; `cmake --install build\app-1600` makes a runnable

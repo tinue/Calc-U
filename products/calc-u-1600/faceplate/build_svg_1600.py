@@ -86,7 +86,7 @@ FN_Y, FN_W, FN_H = 820, 114, 48
 FN_X = [241, 487, 773, 1059, 1346, 1632, 1918, 2235]     # DEF, F1..F6, KBII
 LEGEND_GAP = P.LEGEND_GAP
 
-# LCD dot matrix: Calc-U-1600 LcdWidget geometry (panel 272,229,2060,487; 156 x 32 dots, 26 x 4 characters)
+# LCD dot matrix: Calc-U-1600's on-screen LCD geometry (app/LcdLayout; panel 272,229,2060,487; 156 x 32 dots, 26 x 4 characters)
 PANEL_LCD = dict(x=272, y=229, w=2060, h=487)
 COLS, ROWS = 156, 32
 MX0 = PANEL_LCD["x"] + 0.05 * PANEL_LCD["w"]

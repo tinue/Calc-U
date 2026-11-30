@@ -1,0 +1,192 @@
+#include "Loader1403.hpp"
+
+#include <algorithm>
+
+#include "Program/ProgramFile.hpp"
+#include "Program/ProgramLoader.hpp"
+#include "Program/ProgramMemory.hpp"
+#include "opening/Classify.hpp"
+#include "sessions/Args.hpp"
+
+namespace c1403 {
+
+using calcu::opening::CodeChoice;
+using calcu::opening::ProgramBytes;
+using calcu::opening::ProgramClass;
+using calcu::opening::ProgramForm;
+using calcu::opening::ProgramKind;
+using calcu::sessions::Value;
+
+namespace {
+
+constexpr const char* kNoProgramMemory = "This machine takes no program.";
+
+bool named(std::string_view lowerName, std::initializer_list<std::string_view> suffixes) {
+    return std::any_of(suffixes.begin(), suffixes.end(),
+                       [&](std::string_view s) { return calcu::opening::endsWith(lowerName, s); });
+}
+
+bool tapeCode(const ProgramBytes& bytes) {
+    return program::read(bytes, program::Wanted::Code).kind == program::Kind::TapeCode;
+}
+
+// By the name, and a CSAVE M image by its header.
+ProgramKind kindByName(const std::string& lowerName, bool isTapeCode) {
+    if (!named(lowerName, {".bas", ".tap", ".img", ".bin"})) return ProgramKind::None;
+    return calcu::opening::endsWith(lowerName, ".bin") || isTapeCode ? ProgramKind::MachineCode : ProgramKind::Basic;
+}
+
+const char* kindName(program::Kind k) {
+    switch (k) {
+        case program::Kind::Empty: return "empty";
+        case program::Kind::Listing: return "basic-listing";
+        case program::Kind::TapeBasic: return "tape-basic";
+        case program::Kind::TapeCode: return "tape-code";
+        case program::Kind::Headerless: return "headerless";
+        case program::Kind::Other: return "other";
+    }
+    return "other";
+}
+
+// Where the code goes: the choice's address, a CSAVE M image's own, or none.
+struct Placement {
+    program::ProgramFile file;
+    std::optional<std::uint16_t> address;
+};
+
+std::optional<std::uint16_t> chosen(const CodeChoice& c) {
+    return c.address ? std::optional<std::uint16_t>(static_cast<std::uint16_t>(*c.address)) : std::nullopt;
+}
+
+Placement placementOf(const ProgramBytes& image, const CodeChoice& c) {
+    Placement p{program::read(image, program::Wanted::Code), std::nullopt};
+    p.address = program::codeAddress(p.file, chosen(c));
+    return p;
+}
+
+} // namespace
+
+ProgramKind Loader1403::kindOf(const ProgramBytes& bytes, std::string_view name) const {
+    const std::string n = calcu::opening::lowerAscii(name);
+    // Only a named BASIC file needs reading: is it a CSAVE M image?
+    return kindByName(n, named(n, {".bas", ".tap", ".img"}) && tapeCode(bytes));
+}
+
+calcu::opening::ProgramKindReply Loader1403::describe(const ProgramBytes& bytes, std::string_view name) const {
+    // One read as code tells a CSAVE M image; anything else but code is read again as BASIC.
+    const program::ProgramFile code = program::read(bytes, program::Wanted::Code);
+    const bool isTapeCode = code.kind == program::Kind::TapeCode;
+    const ProgramKind k = kindByName(calcu::opening::lowerAscii(name), isTapeCode);
+    const program::ProgramFile f =
+        k == ProgramKind::MachineCode || isTapeCode ? code : program::read(bytes, program::Wanted::Basic);
+    calcu::opening::ProgramKindReply r;
+    r.program = std::string(calcu::opening::programKindName(k));
+    r.kind = kindName(f.kind);
+    if (f.kind == program::Kind::Other) r.words = sharpdx::words(f.token);
+    r.damaged = f.damaged;
+    if (f.kind == program::Kind::TapeBasic || f.kind == program::Kind::TapeCode) {
+        r.hasHeader = true;
+        r.headerName = f.name;
+        if (f.kind == program::Kind::TapeCode) r.loadAddress = f.startAddress;
+        r.length = f.payload.size();
+    }
+    return r;
+}
+
+std::variant<ProgramBytes, std::string> Loader1403::image(const ProgramBytes& bytes, int file) const {
+    if (file > 1) return std::string("The file holds one program.");
+    return bytes;
+}
+
+ProgramClass Loader1403::classify(const ProgramBytes& bytes) const {
+    const program::ProgramFile basic = program::read(bytes, program::Wanted::Basic);
+    switch (basic.kind) {
+        case program::Kind::Empty: return {ProgramForm::Empty, {}};
+        case program::Kind::Listing: return {ProgramForm::Listing, {}};
+        case program::Kind::TapeBasic: return {ProgramForm::Tokenized, {}};
+        case program::Kind::TapeCode: return {ProgramForm::Code, {}};
+        // Program lines (an .img) when they are well formed, else code.
+        case program::Kind::Headerless:
+            return {basic.refusal.empty() ? ProgramForm::Tokenized : ProgramForm::Code, {}};
+        case program::Kind::Other: return {ProgramForm::Other, sharpdx::words(basic.token)};
+    }
+    return {ProgramForm::Other, {}};
+}
+
+std::string Loader1403::loadBasic(calcu::machine::Machine& m, const ProgramBytes& image, calcu::applog::AppLog&) {
+    ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
+    if (!memory) return kNoProgramMemory;
+    const program::Loaded l = program::loadFile(*memory, image, program::Wanted::Basic);
+    return l.ok ? std::string() : l.refusal;
+}
+
+std::variant<CodeChoice, std::string> Loader1403::codeChoice(const Value& a) const {
+    CodeChoice c;
+    if (std::string refusal = calcu::opening::addressArg(a, c); !refusal.empty()) return refusal;
+    return c;
+}
+
+calcu::opening::CodePlanReply Loader1403::planCode(calcu::machine::Machine& m, const ProgramBytes& image,
+                                                   const CodeChoice& choice) {
+    calcu::opening::CodePlanReply r;
+    r.placeholder = "hex, e.g. &E030";
+    const Placement p = placementOf(image, choice);
+    if (!p.file.refusal.empty()) {
+        r.refusal = p.file.refusal;
+        return r;
+    }
+    r.length = p.file.payload.size();
+    if (p.file.kind == program::Kind::TapeCode) r.proposed = program::hex(p.file.startAddress);
+    if (!p.address) {
+        r.needsAddress = true;
+        return r;
+    }
+    const ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
+    if (!memory) {
+        r.refusal = kNoProgramMemory;
+        return r;
+    }
+    r.refusal = program::codeRefusal(*memory, *p.address, p.file.payload.size());
+    if (r.refusal.empty())
+        r.where = "Goes to " + program::hex(*p.address) + "-" + program::hex(*p.address + static_cast<std::uint32_t>(r.length) - 1) + ".";
+    return r;
+}
+
+std::variant<calcu::opening::CodeLoaded, std::string> Loader1403::loadCode(calcu::machine::Machine& m,
+                                                                           const ProgramBytes& image,
+                                                                           const CodeChoice& choice) {
+    ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
+    if (!memory) return std::string(kNoProgramMemory);
+    const program::Loaded l = program::loadFile(*memory, image, program::Wanted::Code, chosen(choice));
+    if (!l.ok) return l.refusal;
+    calcu::opening::CodeLoaded out;
+    out.reply.range = program::hex(l.start) + "-" + program::hex(l.end);
+    out.reply.summary = "Loaded " + std::to_string(l.end - l.start + 1u) + " bytes at " + program::hex(l.start) + "–" + program::hex(l.end);
+    const program::CodeAdvice advice = program::codeAdvice(*memory, l.start, l.end);
+    out.reply.newCommand = advice.newCommand;
+    out.reply.newNote = advice.newNote;
+    out.reply.callCommand = advice.callCommand;
+    out.reply.callNote = advice.callNote;
+    return out;
+}
+
+std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, std::string* error) {
+    const ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
+    if (!memory) {
+        if (error) *error = "This machine has no BASIC program.";
+        return std::nullopt;
+    }
+    const std::vector<std::uint8_t> area = program::programArea(*memory);
+    if (area.empty()) {
+        if (error) *error = "The BASIC pointers frame no program area.";
+        return std::nullopt;
+    }
+    program::Listing l = program::listing(area);
+    if (!l.ok) {
+        if (error) *error = l.error;
+        return std::nullopt;
+    }
+    return std::move(l.lines);
+}
+
+} // namespace c1403

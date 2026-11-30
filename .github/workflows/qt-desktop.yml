@@ -1,7 +1,7 @@
 # The Qt6 desktop packages of one product: an AppImage per Linux
 # architecture, a signed and notarized DMG for Apple Silicon and an Inno
-# Setup installer per Windows architecture. Both product workflows
-# (calc-u-59.yml, calc-u-1600.yml) call it as their `desktop` job; the
+# Setup installer per Windows architecture. Every product workflow
+# (calc-u-59.yml, calc-u-1600.yml, calc-u-1403.yml) calls it as its `desktop` job; the
 # product's release.yaml attaches the artifacts, <app>-linux-<arch>,
 # <app>-mac-aarch64 and <app>-windows-<arch>.
 #

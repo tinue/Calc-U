@@ -1,7 +1,7 @@
 // A product page's glue to its session, the same for both products' pages.
 //
 //   useShellProduct(shell, {request, args, fallback, version, build, buildTime,
-//                   copyScreen, openFiles, acts}) → {product, ready, chrome}
+//                   copyScreen, openFiles, loadProgram, acts}) → {product, ready, chrome}
 //     the product's data: `request` (`<prefix>.shell-product`) with
 //     `args`, once per distinct `args` while the session runs, its answer
 //     {product, chrome} kept; `fallback` (the shell's frame with nothing of
@@ -9,10 +9,11 @@
 //     `build` and `buildTime`; the answer's also Copy Screen (`copyScreen`, or null:
 //     none), Load Preset… (the files picked by the product's
 //     `presetUploads`: the preset with the files it names, through
-//     `openFiles(files, "dialog")`) and the items' acts (`acts`, by id); its
-//     `nameAndSave` the shell carries out. copyScreen, openFiles and acts are read
-//     when used, so they may be new closures at each render. `chrome`: the
-//     answer's chrome (the product's app/ Chrome in shell/Chrome's form),
+//     `openFiles(files, "dialog")`), the program flows (`loadProgram(kind)`,
+//     where the answer has `programSuffixes`) and the items' acts (`acts`, by
+//     id); its `nameAndSave` the shell carries out. copyScreen, openFiles,
+//     loadProgram and acts are read when used, so they may be new closures
+//     at each render. `chrome`: the answer's chrome (the product's app/ Chrome in shell/Chrome's form),
 //     null until it came.
 //   useColourScheme() → true while the system's appearance is dark
 //   calcuChromeStyle(chrome, dark) → the style object of the client's root:
@@ -62,6 +63,8 @@ function useShellProduct(shell, options) {
         const files = await calcuPickFiles(p.presetUploads || "", true);
         if (files.length) latest.current.openFiles(files, "dialog");
       },
+      // The program flows where the product has a program loader.
+      loadProgram: p.programSuffixes ? (kind) => { if (latest.current.loadProgram) latest.current.loadProgram(kind); } : null,
       acts: Object.fromEntries(p.items.map((i) => [i.id, () => { const act = (latest.current.acts || {})[i.id]; if (act) act(); }])),
     };
   }, [data, hasCopyScreen]);

@@ -33,8 +33,11 @@
 // Spaces: `memory` (256 cells of 8 bits; 0x80-0xbf banked: 4 banks, bank 3
 // with 2 vertical banks; 0xf0-0xff ROM, writes refused), `io` (16 cells: 0-7
 // write-only, 8-15 a device whose reading would disturb it, so unreadable)
-// and `io-written`. Qualifier field `bank` (0..3), decoding, a
-// history of 8, watches, step over and out (callDepth: 0x10000 - sp).
+// and `io-written`. An instruction in the window reports its bank (bankAt,
+// the event). Qualifier field `bank` (0..3), decoding, a
+// history of 8, watches (each hit with its value, the instruction's address
+// and bank), access marks (the accesses a watch sees), step over and out
+// (callDepth: 0x10000 - sp); a hit's cycle 3 per instruction before it.
 // Layout: the program at 0x00, its data at 0x30, the inner target's program
 // at 0x50 (its stack below 0x70), the main stack below 0x80.
 
@@ -46,6 +49,7 @@ struct TestProgram : ProductData {
                          std::vector<std::uint8_t> i = {})
         : program(std::move(p)), data(std::move(d)), inner(std::move(i)) {}
     std::vector<std::uint8_t> program, data, inner;
+    std::uint32_t firstBank = 0;   // the window's banks are firstBank … firstBank + 3 (the qualifier too)
     bool bare = false;   // the targets offer none of the optional parts (no watches, stepping over and out, decoding, history, qualifier)
 };
 
@@ -56,6 +60,7 @@ inline constexpr std::uint8_t kNop = 0x00, kLdA = 0x01, kLdMem = 0x02, kSt = 0x0
 inline constexpr std::uint64_t kDataAt = 0x30, kInnerAt = 0x50, kInnerStack = 0x70, kMainStack = 0x80;
 inline constexpr std::uint64_t kBankFirst = 0x80, kBankCount = 0x40, kRomFirst = 0xf0;
 inline constexpr std::uint32_t kProgramStep = 1;   // the mark of a `nop`
+inline constexpr std::uint64_t kCyclesPerInstruction = 3;   // every instruction takes as long
 inline constexpr std::size_t kMemory = 0, kIo = 1, kIoWritten = 2;   // space indexes
 inline constexpr std::size_t kA = 0, kX = 1, kPc = 2, kSp = 3, kZ = 4;   // register indexes
 } // namespace cpu
@@ -85,7 +90,8 @@ public:
 
     // For the tests and the trace recorder of TestDebugParts.hpp.
     std::uint8_t memoryAt(std::uint64_t a) const { return mem_[a & 0xff]; }
-    std::uint32_t bank() const { return bank_; }
+    std::uint32_t bank() const { return bank_; }   // 0-3, whatever the numbers
+    std::uint32_t bankNumber() const { return program_.firstBank + bank_; }
     std::uint32_t vbank() const { return vbank_; }
     std::uint8_t deviceReads(std::size_t port) const { return device_[port & 7]; }
     bool recording = false;

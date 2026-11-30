@@ -4,6 +4,7 @@
 #include "machine/Catalogue.hpp"
 #include "media/MediaPart.hpp"
 #include "opening/OpenPart.hpp"
+#include "opening/ProgramPart.hpp"
 #include "paper/PaperPart.hpp"
 #include "peripherals/PeripheralsPart.hpp"
 #include "presets/PresetsPart.hpp"
@@ -44,8 +45,9 @@
 // first, before the host's own parts (the library adds it, so every
 // session builder and the harness have one); then TypingPart,
 // PeripheralsPart before StartupPart (the clocks at a build), PresetsPart
-// before StartupPart, StartupPart, MediaPart after it, the product's parts
-// the file kinds use, OpenPart after them, PaperPart, DebuggerPart; then
+// before StartupPart, StartupPart, MediaPart after it, the program part
+// (with a program loader) and the product's parts the file kinds use,
+// OpenPart after them, PaperPart, DebuggerPart; then
 // the product's own parts and the host's parts behind them.
 // Single-threaded, on the session's thread.
 
@@ -59,6 +61,11 @@ struct LibraryPartsSetup {
     settings::SettingsFile* settings = nullptr;
     const settings::Paths* paths = nullptr;
     roms::LookupResult roms;
+    // The models this host can draw: a GUI passes "has a faceplate"; null
+    // (the harness, a headless host): every model. A model runs in the
+    // session when its ROM files are good and the host draws it; the model
+    // list, the start and `model` follow (MachineControl::runnable).
+    startup::MachineControl::HostDraws hostDraws;
 
     // The product's typing.
     const typing::TypingProduct* typing = nullptr;
@@ -85,6 +92,11 @@ struct LibraryPartsSetup {
     std::vector<std::string> presetExtensions;
     std::vector<opening::FileKind*> fileKinds;
     std::map<opening::Way, std::uint64_t> openLimits;
+    // The product's program loader (outlives the parts); null: none. With
+    // one, the library adds the program part (the requests and commands of
+    // opening/ProgramPart), its two file kinds after the product's own, and
+    // the preset section `program:`; it needs `presetRules` (the idle rule).
+    opening::ProgramLoader* programLoader = nullptr;
     // Where several files become one folder (the Web hosts'
     // uploads folder); none: several files are opened one by one.
     std::optional<std::string> uploadFolder;
@@ -118,6 +130,8 @@ public:
     peripherals::PeripheralsPart& peripherals() { return *peripherals_; }
     const peripherals::PeripheralsPart& peripherals() const { return *peripherals_; }
     opening::OpenPart& open() { return *open_; }
+    // nullptr without a program loader.
+    opening::ProgramPart* program() { return program_.get(); }
     typing::TypingPart& typing() { return *typing_; }
     const typing::TypingPart& typing() const { return *typing_; }
     presets::PresetsPart& presets() { return *presets_; }
@@ -144,6 +158,7 @@ private:
     std::unique_ptr<paper::PaperPart> paper_;
     std::unique_ptr<debugger::DebuggerPart> debugger_;
     std::unique_ptr<media::MediaPart> media_;
+    std::unique_ptr<opening::ProgramPart> program_;
     std::unique_ptr<opening::OpenPart> open_;
     std::unique_ptr<control::ControlPart> control_;
 };

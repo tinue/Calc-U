@@ -1,7 +1,7 @@
 // The debugger's commands: the debugger's preset steps but `debug-panel:`
 // (pause, resume, step,
 // pause-on-start, trace) and targets, registers, set-register, peek, poke,
-// break, watch, history, disassemble, profile, step-over, step-out,
+// break, watch, watch-log, history, disassemble, profile, coverage, step-over, step-out,
 // pause-at-start, expect-register, expect-memory and symbols, each turned
 // into the session command or request of the DebuggerPart with the
 // setter `harness`. A product without a DebuggerPart in its session
@@ -10,6 +10,7 @@
 // of their width, as the existing tools print hex; a name loaded by
 // `symbols` stands for an address.
 #include "debugger/RunState.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
@@ -32,19 +33,8 @@ using sessions::ReplyMessage;
 
 namespace {
 
-std::string hexOf(std::uint64_t v, int bits) {
-    const int digits = std::max(1, (bits + 3) / 4);
-    char buf[32];
-    std::snprintf(buf, sizeof buf, "0x%0*llx", digits, static_cast<unsigned long long>(v));
-    return buf;
-}
-
-// The bits an address of a space of `size` cells needs.
-int addressBits(std::uint64_t size) {
-    int bits = 4;
-    while (bits < 64 && size > 1 && (size - 1) >> bits) bits += 4;
-    return bits;
-}
+using dbg::addressBits;
+using dbg::hexOf;
 
 std::uint64_t u64(const sessions::Value* v) { return v && v->integer() ? static_cast<std::uint64_t>(*v->integer()) : 0; }
 std::string text(const sessions::Value* v) { return v && v->string() ? *v->string() : std::string(); }
@@ -229,6 +219,13 @@ Reply traceCmd(CommandContext& c) {
     return fromSessionReply(send(c, dbg::kTraceCommand, sessions::Value::object({{"file", c.line.argText}})));
 }
 
+Reply watchLogCmd(CommandContext& c) {
+    if (!hasDebugger(c)) return noTarget();
+    if (c.line.argText.empty()) return needs("watch-log <file>|off");
+    if (c.line.argText == "off") return fromSessionReply(send(c, dbg::kWatchLogCommand, sessions::Value::object({{"off", true}})));
+    return fromSessionReply(send(c, dbg::kWatchLogCommand, sessions::Value::object({{"file", c.line.argText}})));
+}
+
 // ── Targets, registers, memory ───────────────────────────────────────────
 
 Reply targetsCmd(CommandContext& c) {
@@ -251,6 +248,7 @@ Reply targetsCmd(CommandContext& c) {
             for (const auto& w : *sp.find("banked")->elements())
                 l += ", banked " + hexOf(u64(w.find("first")), addressBits(u64(sp.find("size")))) + "+" +
                      std::to_string(u64(w.find("count"))) + ": " + std::to_string(u64(w.find("banks"))) + " banks" +
+                     (u64(w.find("firstBank")) ? " from " + hexOf(u64(w.find("firstBank")), 8) : "") +
                      (u64(w.find("vbanks")) ? ", " + std::to_string(u64(w.find("vbanks"))) + " vertical banks" : "");
             lines.push_back(l);
         }
@@ -260,6 +258,7 @@ Reply targetsCmd(CommandContext& c) {
         if (*o->find("watches")->boolean()) offers += " watches";
         if (*o->find("stepOverOut")->boolean()) offers += " step-over-out";
         if (*o->find("decode")->boolean()) offers += " decode";
+        if (*o->find("accessMarks")->boolean()) offers += " access-marks";
         if (u64(o->find("history"))) offers += " history " + std::to_string(u64(o->find("history")));
         lines.push_back(offers);
         for (const auto& q : *o->find("qualifier")->elements()) {
@@ -366,7 +365,7 @@ Reply listReply(const ReplyMessage& r, bool watches) {
         std::string l = std::to_string(u64(e.find("id"))) + " " + text(e.find("setter")) + " " + text(e.find("target"));
         if (watches)
             l += " space " + std::to_string(u64(e.find("space"))) + " " + hexOf(u64(e.find("address")), 16) + "+" +
-                 std::to_string(u64(e.find("count"))) + " " + text(e.find("access"));
+                 std::to_string(u64(e.find("count"))) + " " + text(e.find("access")) + " " + text(e.find("mode"));
         else
             l += " " + hexOf(u64(e.find("address")), 16);
         lines.push_back(l);
@@ -421,11 +420,12 @@ Reply watchCmd(CommandContext& c) {
     const auto w = words(c.line.argText);
     if (w.size() == 1 && w[0] == "list") return listReply(ask(c, dbg::kWatchesRequest, sessions::Value::object({{"setter", "harness"}})), true);
     if (w.size() == 1 && w[0] == "off") return fromSessionReply(send(c, dbg::kWatchOffCommand, sessions::Value::object({{"setter", "harness"}})));
-    if (w.size() != 5) return needs("watch <target> <space> <address> <count> read|write|both | watch off | watch list");
+    if (w.size() != 5 && !(w.size() == 6 && w[5] == "log"))
+        return needs("watch <target> <space> <address> <count> read|write|both [log] | watch off | watch list");
     const ReplyMessage r = send(c, dbg::kWatchCommand,
                                 sessions::Value::object({{"setter", "harness"}, {"target", w[0]}, {"space", w[1]},
                                                          {"address", numberOrName(w[2])}, {"count", numberOrName(w[3])},
-                                                         {"access", w[4]}}));
+                                                         {"access", w[4]}, {"mode", w.size() == 6 ? "log" : "stop"}}));
     if (!r.done) return refusedReply(r.reason);
     const std::uint64_t id = u64(valueOf(r).find("id"));
     Value res = Value::object();
@@ -497,11 +497,25 @@ Reply profileCmd(CommandContext& c) {
         const auto view = targetView(c, text(e.find("target")));
         const int abits = spaceBits(view, view->codeSpace);
         std::string l = text(e.find("target")) + " " + hexOf(u64(e.find("address")), abits);
+        if (const auto* b = e.find("bank")) l += " bank=" + hexOf(u64(b), 8);   // as peek's bank= takes it
         if (const auto* s = e.find("symbol")) l += " <" + text(s) + ">";
         lines.push_back(l + " " + std::to_string(u64(e.find("count"))));
     }
     lines.push_back(std::to_string(u64(v.find("distinct"))) + " different addresses");
     return doneReply(fromSession(v), std::move(lines));
+}
+
+Reply coverageCmd(CommandContext& c) {
+    if (!hasDebugger(c)) return noTarget();
+    const auto w = words(c.line.argText);
+    if (w.size() == 1 && w[0] == "off")
+        return fromSessionReply(send(c, dbg::kCoverageCommand, sessions::Value::object({{"on", false}})));
+    if (!w.empty() && w[0] == "on" && (w.size() == 1 || (w.size() == 2 && w[1] == "marks")))
+        return fromSessionReply(
+            send(c, dbg::kCoverageCommand, sessions::Value::object({{"on", true}, {"marks", w.size() == 2}})));
+    if (w.size() == 2 && w[0] == "save")
+        return fromSessionReply(send(c, dbg::kCoverageSaveCommand, sessions::Value::object({{"file", w[1]}})));
+    return needs("coverage on [marks]|off|save <file>");
 }
 
 Reply symbolsCmd(CommandContext& c) {
@@ -592,10 +606,12 @@ void addDebugCommands(CommandRegistry& r) {
     r.add("peek", peekCmd, "peek <target> <space> <address> [<count>] [bank=<b>] [vbank=<v>] [file=<file>]");
     r.add("poke", pokeCmd, "poke <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]");
     r.add("break", breakCmd, "break <target> <address> [<field>=<value>…] | off [<target> <address>] | list");
-    r.add("watch", watchCmd, "watch <target> <space> <address> <count> read|write|both | off | list");
+    r.add("watch", watchCmd, "watch <target> <space> <address> <count> read|write|both [log] | off | list");
+    r.add("watch-log", watchLogCmd, "watch-log <file>|off     write each hit of a log watch into a file");
     r.add("history", historyCmd, "history [<target>] [<count>]  the last instructions");
     r.add("disassemble", disassembleCmd, "disassemble <target> <address> [<count>]");
     r.add("profile", profileCmd, "profile on|off|report [<count>]");
+    r.add("coverage", coverageCmd, "coverage on [marks]|off|save <file>  count every cell carried out, read, written");
     r.add("expect-register", expectRegisterCmd, "expect-register <target> <register> <value>");
     r.add("expect-memory", expectMemoryCmd, "expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]");
     r.add("symbols", symbolsCmd, "symbols <file> [<target>]  names for the target's addresses");

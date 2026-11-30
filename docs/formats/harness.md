@@ -3,9 +3,10 @@
 The common protocol of the harness: the program `calcu`, its one-shot
 form, `calcu serve`, and harness attach to a running app. It says what a
 line holds, what a reply looks like and what each common command takes
-and gives. The product commands (`c59 …`, `c1600 …`) are not here: they
-are in `products/calc-u-59/docs/developer/Harness.md` and
-`products/calc-u-1600/docs/developer/Harness.md`.
+and gives. The product commands (`c59 …`, `c1600 …`, `c1403 …`) are not
+here: they are in `products/calc-u-59/docs/developer/Harness.md`,
+`products/calc-u-1600/docs/developer/Harness.md` and
+`products/calc-u-1403/docs/developer/Harness.md`.
 
 Terms follow `docs/GLOSSARY.md`. The code is in `library/harness/`:
 `Protocol.hpp` (lines), `Reply.hpp` (replies), `Commands.hpp` (the
@@ -135,7 +136,10 @@ agree byte for byte between runs. Attach replaces no path.
   the settings folder are inside it, so nothing of the user's is
   reached. It is removed at the end of the run.
 - Bundled ROMs, bundled media and bundled presets are found as a
-  frontend finds them.
+  frontend finds them. A product whose ROM policy is per model
+  (Calc-U-1403) starts with some files missing when a model can run:
+  the run starts that model and the app log has the warning
+  `ROM files missing or bad: …` (standard error, `app-log warn:`).
 
 | Exit status | When |
 |---|---|
@@ -157,7 +161,7 @@ Messages of exit status 2:
 | A product option of another product | `<product name> has no option <option>.` |
 | A `serve` option without `serve` | `<option> is an option of serve.` |
 | A folder | `There is no folder for temporary files: …`, `Cannot make the run folder …`, `Cannot use the save folder <dir>.`, `Cannot use the output folder <dir>.` |
-| ROM files | the text of the ROM lookup ([session-protocol.md, `roms-missing`](session-protocol.md#14-startup-and-machine-control)) |
+| ROM files: no model can run (all or nothing: a file of the full set missing or bad) | the text of the ROM lookup ([session-protocol.md, `roms-missing`](session-protocol.md#14-startup-and-machine-control)) |
 | The start | `The machine was not built: <reason>` |
 
 The products of the build are listed as `The products of this build:`
@@ -195,7 +199,13 @@ A usage error is `refused: usage: <the command's usage>`.
 
 - `on` is false while the display shows nothing, its dots and indicators
   all 0: it has no power or clock, or the program switched it off (the
-  PC-1500's DISP; on the PC-1600 both display controllers, `&3E`).
+  PC-1500's DISP; on the PC-1600 both display controllers, `&3E`; on the
+  PC-1403 the control port's OFF).
+- `display` and `display-text` give a dot or an indicator as it is lit at
+  the reading. A core that measures duty (the PC-1403) also gives in the
+  `display` topic how dark each looks: the duty since the last reading,
+  through the display's glass (session-protocol, `display`), which
+  `display-text` gives for the indicators.
 - `parts` names the parts of a display that are switched on and off on
   their own, each with its own switch: the PC-1600's two display
   controllers, `IC2` (columns 0–63 and 128–155) and `IC3` (columns
@@ -289,13 +299,14 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   how a preset is carried out.
 - `set-control` sets a switch, or presses (`on`) or lets up (`off`) a
   control of the form key. Peripheral and control are matched in any
-  case.
+  case. The machine's own switches are set with `switch`.
 - **Steps as commands.** Every preset step marked as a command is a
   command of the same name, sent as the session command `run-step
   {verb, value}`: `elapsed-time`, `expect`, `not-expect`, `screenshot`,
-  `sync-clock`, the media steps of the product's kinds (`card`,
-  `floppy`, `cassette`, `arm`), `eject`, `saveas`, and the product's
-  own (`printer-trace`). The value of `expect`, `not-expect` and the
+  `sync-clock`, `switch` (one of the machine's own switches: `switch
+  power off`, `switch power on` on the PC-1403H and the PC-1403), the
+  media steps of the product's kinds (`card`, `floppy`, `cassette`,
+  `arm`), `eject`, `saveas`, and the product's own (`printer-trace`). The value of `expect`, `not-expect` and the
   other steps whose value is raw is the rest of the line as written.
   `screenshot` writes into the output folder.
 - Steps that are no command of their own name: `key`, `type`, `wait`,
@@ -303,7 +314,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   commands above and below (`copy-paper` has `paper copy`); `pause`, `resume`, `step`, `pause-on-start` and `trace` have
   the debugger's commands (§5.5); `debug-panel` has none.
 
-### 5.4 Paper, media, open
+### 5.4 Paper, media, open, programs
 
 | Command | Plain result | `result` |
 |---|---|---|
@@ -318,6 +329,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `media export <kind> <name> <path>` | — | `{path}` |
 | `media delete <kind> <name>` | — | — |
 | `open <path>` | `<as> <file>[ <detail>]` | `{as, file, detail}` |
+| `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
+| `load-basic <file> [<n>]` | — | — |
+| `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, warnings, started}` |
 
 - `<printer>` is the owner's name in any case; without it, the printer
   that is plugged in. `cut-paper` cuts without a copy, as the step does in
@@ -329,6 +343,37 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   `refused: <product name> has no media.`
 - `open` sends the file's bytes and its absolute path with the way
   `harness`; `<as>` is `preset`, `medium`, `file-kind` or `kept`.
+- `program-kind`, `load-basic` and `load-code` are offered by a product
+  with a program loader (opening.md §8), each the session's request or
+  command of the same name with the file's bytes and its path as given as
+  the name; a refusal of the loader is `refused: <file>: <sentence>`.
+  Elsewhere they are unknown commands. `<n>` (decimal) chooses a
+  container's program, from 1; without it the first. `load-basic` puts
+  the program into memory at once (not typed).
+- `program-kind` reply lines, each only where it applies: `kind: <the
+  product's format>`; for a file with a header `name: <name>` (when it
+  carries one), `load: &<hex>` and `start: &<hex>` or `start: none` (code),
+  `bank: <n>` (other than 0), `length: <n>`; `looks-like: <processor>`
+  (headerless code, a guess); `damaged: yes`; `words: <what it holds>` (no
+  program format); `file <i>: <name>` per program of a container. In the
+  JSON `name`, `load`, `bank`, `length`, `start` come together for a file
+  with a header; `damaged` is not in it.
+- `load-code` arguments: `address=<a>` the load address, hex (`C000`,
+  `&C000`, `$C000`, `0xC000`; headerless code needs one); `length=<l>` the
+  number of bytes (decimal), only where the loader takes a length;
+  `<option>=<value>` the loader's own code options (Calc-U-1600: `cpu=`);
+  `run`: after the load, type the starting command and wait until the
+  machine is idle by the preset idle rule (as after a preset's `program:`;
+  at most an hour of emulated time, then done all the same with a log
+  line); only code whose file names where to start is started. Reply
+  lines in this order: `range: <bytes written>`, `area: <area>` and `bank:
+  <n>` (a machine with memory areas), `new: <command>` or `new: none`,
+  `new-note: <why>`, `start: <command>`, `start-note: <where the start
+  comes from>`, `warning: <sentence>` per warning, `started: yes|no`.
+- Their own refusals: `usage: <the command's usage>`, `unknown argument
+  <a>` (an argument the loader does not take), `length= takes a number of
+  bytes`, `The file <file> cannot be read.`; the busy sentence while an
+  operation runs. The load dialog's plan (`code-plan`) has no command.
 
 ### 5.5 The debugger
 
@@ -345,6 +390,7 @@ setter `harness`. A machine without a debug target refuses every one with
 | `pause-on-start <level>\|off` | — | — |
 | `pause-at-start` | — | — |
 | `trace <file>\|off` | — | — |
+| `watch-log <file>\|off` | — | — |
 | `targets` | one block per target (below) | `{targets: [..]}` |
 | `registers [<target>]` | `<name> = <value>` per register | `{<name>: "<value>", …}` |
 | `set-register <target> <register> <value>` | — | — |
@@ -354,13 +400,15 @@ setter `harness`. A machine without a debug target refuses every one with
 | `break <target> <address> [<field>=<value>…]` | `breakpoint <id>` | `{id}` |
 | `break off [<target> <address>]` | — | — |
 | `break list` | `<id> <setter> <target> <address>` per breakpoint | `{entries: [..]}` |
-| `watch <target> <space> <address> <count> read\|write\|both` | `watch <id>` | `{id}` |
+| `watch <target> <space> <address> <count> read\|write\|both [log]` | `watch <id>` | `{id}` |
 | `watch off` | — | — |
-| `watch list` | `<id> <setter> <target> space <space index> <address>+<count> <access>` per watch | `{entries: [..]}` |
+| `watch list` | `<id> <setter> <target> space <space index> <address>+<count> <access> stop\|log` per watch | `{entries: [..]}` |
 | `history [<target>] [<count>]` | `<address>[ <<symbol>>][  <text>]  <register>=<value> …` per instruction | the `history` reply |
 | `disassemble <target> <address> [<count>]` | `<address>[ <<symbol>>]  <text>` per instruction | the `disassemble` reply |
 | `profile on`, `profile off` | — | — |
-| `profile report [<count>]` | `<target> <address>[ <<symbol>>] <count>` per address, then `<n> different addresses` | the `profile-report` reply |
+| `profile report [<count>]` | `<target> <address>[ bank=<bank>][ <<symbol>>] <count>` per address and bank, then `<n> different addresses` | the `profile-report` reply |
+| `coverage on [marks]`, `coverage off` | — | — |
+| `coverage save <file>` | — | — |
 | `expect-register <target> <register> <value>` | — | — |
 | `expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]` | — | — |
 | `symbols <file> [<target>]` | `<n> symbols` | `{count}` |
@@ -373,9 +421,9 @@ setter `harness`. A machine without a debug target refuses every one with
 ```
 <target>
   registers: <name>/<bits>[ (read-only)] …
-  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[, <m> vertical banks]]…
+  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[ from <first bank>][, <m> vertical banks]]…
   code space: <space>
-  offers:[ watches][ step-over-out][ decode][ history <n>]
+  offers:[ watches][ step-over-out][ decode][ access-marks][ history <n>]
   qualifier <field>: <value> … (now <value>)
 ```
 
@@ -389,7 +437,14 @@ setter `harness`. A machine without a debug target refuses every one with
   gets ⌈b / 4⌉ digits; an address of a space of n cells gets the digits of
   the smallest multiple of 4 bits that holds n − 1 (4 digits when the
   space is unknown; the addresses of `break list` and `watch list` always
-  4).
+  4). A bank (`from <first bank>`, `bank=<bank>`) gets at least 2 digits.
+- **Banks** are the product's own numbers, those its `targets` block
+  lists (`banks from 0x08`: the PC-1403H's latch values 08 to 0B), and
+  `bank=` takes any number (`bank=0x0a`, `bank=10`); a bank that is no
+  number is refused (`bank needs a number.`). `profile report` gives an
+  address once per bank it ran in. A breakpoint qualifier's values are
+  the target's own text; a bank field lists them as `bank=` prints them
+  (the PC-1403H's `break SC61860 0x4262 bank=0x0a`).
 - `pause` without a level pauses `cpu`. `step` without a level steps
   `cpu`, with a count of 1; the count is 1 to 100000 (`step takes a count
   from 1 to 100000.`). `step-over` and `step-out` take one `cpu` step of
@@ -399,6 +454,22 @@ setter `harness`. A machine without a debug target refuses every one with
   until it comes, at most one hour; then `refused: The machine did not
   pause.` A `wait` ends where the machine pauses, or at once on a paused
   machine.
+- **Log watches.** `watch … log` sets a watch of mode `log`: it never
+  pauses, each hit is a line of the watch log ([watch-log.md](watch-log.md)).
+  `watch-log <file>` writes that log into the output folder of the run
+  (attached, the app's trace folder), as `trace` its file; `watch-log off`
+  ends it, and so does a new machine (`model`, a preset). Without a
+  running watch log, the hits of a log watch are lost.
+- **Coverage.** `coverage on` counts every instruction carried out by
+  its cell, `coverage on marks` also every read and write of a cell on a
+  target that offers `access-marks` (the PC-1403H; refused where no
+  target does); `coverage save <file>` writes what is counted as the
+  coverage file ([coverage.md](coverage.md)) into the output folder of
+  the run (attached, the app's trace folder), as `trace` its file;
+  `coverage off` stops counting and keeps the counts. The profile and the
+  coverage count on one counter: the first of them turned on starts it
+  afresh, the second joins it, and `profile report` and `coverage save`
+  both read it (coverage.md §4).
 - `break off` and `watch off` take away the harness's own only; `break
   off <target> <address>` those at that address.
 - `peek … file=<file>`: the cells as bytes into the file, one byte per

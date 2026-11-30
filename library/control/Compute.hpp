@@ -4,11 +4,18 @@
 #include "machine/Catalogue.hpp"
 #include "machine/Ids.hpp"
 #include "machine/Machine.hpp"
+#include <functional>
+#include <optional>
 #include <vector>
 
 // The computation of the control state: a pure function of the running
 // machine, the product's setup and whether an operation runs. Nothing is
 // cached between computations; the session's topic sends only a change.
+//
+// The lists hold only what can run (ControlSetup::runs): a model, a variant
+// of the running model, a peripheral or a variant of a peripheral that
+// cannot run is left out, not shown disabled. What is in force is always
+// listed.
 //
 // Availability, in this order: the first that applies gives the reason.
 //   1. An operation runs: every entry but the models, `reset` and
@@ -25,10 +32,20 @@
 
 namespace calcu::control {
 
+// What can run in this session: with the ROM set and, for a model, in this
+// host (startup::MachineControl::runnable answers them). Each null:
+// everything.
+struct Runnable {
+    std::function<bool(const machine::ModelId&)> model;   // in at least one variant (or none)
+    std::function<bool(const machine::ModelId&, const std::optional<machine::VariantId>&)> variant;
+    std::function<bool(const machine::PeripheralId&, const std::optional<machine::VariantId>&)> peripheral;
+};
+
 struct ControlSetup {
     const machine::Catalogue* catalogue = nullptr;   // the product's, never null; read at each computation
     std::vector<machine::PeripheralId> printers;     // who can own the paper panel
     const ControlRules* rules = nullptr;             // the product's; null: none
+    Runnable runs;
 };
 
 ControlState computeControlState(const machine::Machine&, const ControlSetup&, bool operationRuns);

@@ -1,9 +1,10 @@
 #pragma once
 #include "debugger/Breakpoints.hpp"
+#include "debugger/ExecutionCounter.hpp"
 #include "debugger/Levels.hpp"
-#include "debugger/Profile.hpp"
 #include "debugger/RunState.hpp"
 #include "debugger/TraceSession.hpp"
+#include "debugger/WatchLog.hpp"
 #include "machine/DebugTarget.hpp"
 #include "sessions/MachineSession.hpp"
 #include "sessions/SessionPart.hpp"
@@ -37,7 +38,7 @@ using StepTest = std::function<bool(const machine::DebugTarget&)>;
 
 class RunControl final : public sessions::AdvanceGate, public machine::InstructionObserver {
 public:
-    RunControl(LevelRules&, TraceSession&);
+    RunControl(LevelRules&, TraceSession&, WatchLog&);
     void bind(sessions::SessionContext& c, sessions::StateTopic* runState) {
         ctx_ = &c;
         topic_ = runState;
@@ -70,7 +71,12 @@ public:
     bool paused() const { return mode_ == Mode::Paused; }
     bool running() const { return mode_ == Mode::Running; }
     BreakpointTable& table() { return table_; }
-    Profile& profile() { return profile_; }
+    // What the profile, the coverage and a product's views count; while it
+    // counts, the machine feeds it (ExecutionSink) or, where the machine
+    // feeds none, the observer sees every instruction; with marks the
+    // targets report their accesses to it.
+    ExecutionCounter& counter() { return counter_; }
+    const ExecutionCounter& counter() const { return counter_; }
     LevelRules& rules() { return rules_; }
     // The refusal when the machine offers no target to control, else none.
     std::optional<std::string> refusal() const;
@@ -80,6 +86,7 @@ private:
     enum class Landed { None, StartFired, PauseLanded, StepDone };
 
     machine::Checks checks();
+    void feed();   // the counter to the machine as its sink while it counts
     void onStop(const machine::DebugStop&, machine::Debugging&);
     void land();
     void enterPaused(LevelName, RunState::Reason, std::vector<RunState::Hit> hits = {});
@@ -91,10 +98,12 @@ private:
 
     LevelRules& rules_;
     TraceSession& trace_;
+    WatchLog& watchLog_;
     sessions::SessionContext* ctx_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
     BreakpointTable table_;
-    Profile profile_;
+    ExecutionCounter counter_;
+    bool machineCounts_ = false;   // the machine feeds the counter itself
     std::uint64_t seenGeneration_ = 0;
 
     Mode mode_ = Mode::Running;

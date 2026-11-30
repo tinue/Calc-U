@@ -1,0 +1,8 @@
+# The cold boot (uninitialised RAM): MEMORY ALL CLEAR O.K.? with BUSY; ENTER
+# first clears the message, BUSY still lit; then BUSY goes and the calculator
+# mode shows 0. with CAL and DEG. All three match the real PC-1403H.
+model PC-1403H
+boot
+run 1
+keys enter
+run 1

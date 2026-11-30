@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "sharpdx/SharpDx.hpp"
+
 // ── What a program file holds ──────────────────────────────────────────
 //
 // The one place that asks libsharpdx (sde_file_info) what a file is: a
@@ -18,7 +20,7 @@
 // the CPU -- all of them are Headerless, and the MODE (or the debugger's
 // `cpu`) decides.
 // The guess survives only as `looksLikeCode`, which decides whether a
-// dropped or opened file is a machine-code program (app/SharpFileKinds).
+// dropped or opened file is a machine-code program (app/SharpProgramLoader).
 
 namespace programfile {
 
@@ -75,11 +77,7 @@ struct TapeFile {
 /// says why.
 std::vector<TapeFile> tapeFiles(const std::vector<uint8_t>& bytes, std::string* error);
 
-/// A Kind::Other file's token in words ("plain text", "a Reserve Area as text", ...).
-std::string describe(const std::string& token);
-
-/// What a loader wants of a file.
-enum class Wanted { Basic, Code };
+using sharpdx::Wanted;
 
 /// The one sentence that refuses `f` for a loader that wants `wanted`,
 /// or "" when `f` is such a
@@ -90,6 +88,10 @@ enum class Wanted { Basic, Code };
 std::string refusal(const ProgramFile& f, Wanted wanted);
 
 /// "CE-158" or "PC-1600" for a headered kind.
+/// Tokenized or listed BASIC, and machine code with a header.
+inline bool isBasic(Kind k) { return k == Kind::BasicListing || k == Kind::BasicPC1500 || k == Kind::BasicPC1600; }
+inline bool isCode(Kind k) { return k == Kind::CodeLH5801 || k == Kind::CodeZ80; }
+
 inline const char* headerName(Kind kind) {
     return kind == Kind::BasicPC1600 || kind == Kind::CodeZ80 ? "PC-1600" : "CE-158";
 }

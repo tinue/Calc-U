@@ -1,4 +1,5 @@
-# The Linux jobs of .github/workflows/calc-u-59.yml, calc-u-1600.yml and qt-desktop.yml
+# The Linux jobs of .github/workflows/calc-u-59.yml, calc-u-1600.yml, calc-u-1403.yml
+# and qt-desktop.yml
 # in a container, to run before dispatching CI (ci/linux/run.sh).
 # Ubuntu 24.04 as on the runners: GCC 13.3, Qt 6.4 from apt.
 #

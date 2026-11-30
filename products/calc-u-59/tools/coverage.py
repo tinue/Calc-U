@@ -10,12 +10,14 @@
 
 Drives the harness (`calcu --product c59 serve`): each scenario
 starts from a cold boot (with or without the PC-100C, TRACE as the scenario
-says); its "setup" keys run unprofiled, then `profile on`, its "keys" (each
+says); its "setup" keys run uncounted, then `coverage on`, its "keys" (each
 typed with `key` and run until idle with `wait`) and a card it feeds, and
-`c59 coverage` reads the ROM words they reached. Boot is a scenario of its
-own ("boot", `profile on` then `cold-boot`, read with `c59 coverage all`).
-The key-detect range is left out of every other scenario (`c59 coverage`
-without `all`), so common idle code doesn't swamp every scenario.
+`coverage save` writes the coverage file (docs/formats/coverage.md, into
+tools/build/coverage-files/) whose TMC0501 ROM words 0000-17FF carried out
+are the scenario's. Boot is a scenario of its own ("boot", `coverage on`
+then `cold-boot`, all words). The idle and key-detect range
+(IDLE_AND_KEY_DETECT) is left out of every other scenario, so common idle
+code doesn't swamp every scenario.
 """
 from __future__ import annotations
 
@@ -35,6 +37,14 @@ if "--variant" in sys.argv:
     del sys.argv[_i:_i + 2]
 OUT = Path(BUILD) / ("coverage.json" if VARIANT == "TI59" else f"coverage-{VARIANT}.json")
 MODEL = {"TI59": "TI-59", "TI58": "TI-58", "TI58C": "TI-58C"}[VARIANT]
+FILES = Path(BUILD) / "coverage-files"   # the harness's output folder
+# The full keyboard scan/detect cycle per model, inclusive spans: the
+# idleAndKeyDetect ranges of core/TIRomRanges.hpp.
+IDLE_AND_KEY_DETECT = {
+    "TI59": [(0x0627, 0x0660)],
+    "TI58": [(0x0627, 0x0660), (0x0459, 0x045B)],
+    "TI58C": [(0x0627, 0x0659), (0x0A25, 0x0A30)],
+}[VARIANT]
 
 # name: (setup keys, traced keys[, options])
 S = lambda *k: list(k)  # noqa: E731
@@ -250,10 +260,22 @@ def fresh(r: Run, printer: bool, trace: bool):
 
 
 def covered(r: Run, all_=False) -> set[int]:
-    reply = r.c.send("c59 coverage" + (" all" if all_ else ""))
+    """The ROM words 0000-17FF the coverage file gives as carried out."""
+    r.cmd("coverage save coverage.txt")
+    lines = (FILES / "coverage.txt").read_text().split("\n")
+    if not lines[0].startswith("calcu-coverage 1 "):
+        raise RuntimeError("not a coverage file: " + lines[0])
     words = set()
-    for line in reply["lines"][:-1]:
-        words |= {int(a, 16) for a in line.split()}
+    for line in lines[1:]:
+        f = line.split()
+        if len(f) != 7 or f[0] != "TMC0501" or f[1] != "rom" or int(f[4]) == 0:
+            continue
+        a = int(f[3], 16)
+        if a > 0x17FF:
+            continue
+        if not all_ and any(lo <= a <= hi for lo, hi in IDLE_AND_KEY_DETECT):
+            continue
+        words.add(a)
     return words
 
 
@@ -262,7 +284,7 @@ def run(r: Run, name: str, spec) -> set[int]:
     opts = spec[2] if len(spec) > 2 else {}
     fresh(r, opts.get("printer", False), opts.get("trace", False))
     press(r, expand(setup))
-    r.cmd("profile on")
+    r.cmd("coverage on")
     card = opts.get("card")
     if card and card[0] == "read":     # a card fed while the calculator waits for keys
         r.cmd(f"card {{ mem: {card[1]}, side: 0 }}")
@@ -272,24 +294,25 @@ def run(r: Run, name: str, spec) -> set[int]:
         r.cmd(f"card {{ mem: {card[1]}, side: 0 }}")
         r.cmd("wait")
     pcs = covered(r)
-    r.cmd("profile off")
+    r.cmd("coverage off")
     run.last_display = r.cmd("display-text")[0]
     run.last_printer = [l for l in r.paper() if l.strip()] if opts.get("printer") else []
     return pcs
 
 
 def build(names=None):
-    r = Run(PROGRAM)
+    FILES.mkdir(parents=True, exist_ok=True)
+    r = Run(PROGRAM, ["--output-folder", str(FILES)])
     try:
         if MODEL != "TI-59":
             r.cmd("model " + MODEL)
         cov: dict[str, list[int]] = {}
         if not names or "boot" in names:
             fresh(r, False, False)
-            r.cmd("profile on")
+            r.cmd("coverage on")
             r.cmd("cold-boot")
             cov["boot"] = sorted(covered(r, all_=True))
-            r.cmd("profile off")
+            r.cmd("coverage off")
         for name, spec in SCENARIOS.items():
             if names and name not in names:
                 continue

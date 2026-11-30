@@ -4,12 +4,14 @@
 #include "machine/Descriptor.hpp"
 #include "machine/Machine.hpp"
 #include <functional>
+#include <string_view>
 #include <vector>
 
 // The generic kind controls: the keys and switches of a peripheral or component
 // that are not machine keys. A control is named by its owner (the
 // capability's) and its ID, unique within that owner. What a control does,
-// and when, is its owner's.
+// and when, is its owner's. The machine's own controls (its descriptor's
+// `controls`) are those of its components: one ID names one of them.
 
 namespace calcu::peripherals {
 
@@ -73,5 +75,12 @@ private:
 std::vector<ControlInfo> controlsOf(const machine::Machine&, const machine::Owner&);
 // The controls capability of an owner, or nullptr.
 Controls* controlsCapability(machine::Machine&, const machine::Owner&);
+
+// The machine's own controls: those of its components, in capability order;
+// empty if it has none.
+std::vector<ControlInfo> machineControlsOf(const machine::Machine&);
+// The controls capability of the component that has the control `id`
+// (matched in any case), or nullptr.
+Controls* machineControl(machine::Machine&, std::string_view id);
 
 } // namespace calcu::peripherals

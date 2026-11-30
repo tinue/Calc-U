@@ -1,10 +1,13 @@
 #include "qt6/SessionHost.hpp"
 #include "qt6/ClipboardService.hpp"
+#include "opening/ProgramFileKind.hpp"
 #include "sessions/LibraryTopics.hpp"
+#include "typing/TypingTopics.hpp"
 #include <QDesktopServices>
 #include <QMetaObject>
 #include <QTimer>
 #include <QUrl>
+#include <optional>
 #include <variant>
 
 #ifdef CALCU_ATTACH
@@ -82,12 +85,32 @@ sessions::CallId SessionHost::ask(const sessions::RequestName& n, sessions::Valu
     return listener_.ask(n, std::move(args), std::move(reply));
 }
 
+sessions::ReplyMessage SessionHost::askNow(const sessions::RequestName& n, sessions::Value args) {
+    std::optional<sessions::ReplyMessage> got;
+    ask(n, std::move(args), [&got](const sessions::ReplyMessage& r) { got = r; });
+    return got ? *got : sessions::ReplyMessage{};
+}
+
 void SessionHost::addMessageHandler(MessageHandler h) { handlers_.push_back(std::move(h)); }
 
 sessions::Value SessionHost::value(const sessions::TopicName& t) const {
     const sessions::PayloadPtr* p = listener_.mirror().state(t);
     return p && *p ? (*p)->toValue() : sessions::Value();
 }
+
+const machine::DisplayOutput* SessionHost::display() const {
+    const auto* d = state<sessions::DisplayState>(sessions::kDisplayTopic);
+    return d ? &d->output : nullptr;
+}
+
+void SessionHost::hostKeyDown(const typing::HostKeyEvent& e) { send(typing::kHostKeyDown, typing::toValue(e)); }
+void SessionHost::hostKeyUp(const std::string& physical) {
+    send(typing::kHostKeyUp, sessions::Value::object({{"physical", physical}}));
+}
+void SessionHost::hostText(const std::string& utf8) {
+    send(typing::kHostText, sessions::Value::object({{"text", utf8}}));
+}
+void SessionHost::focusLost() { send(typing::kFocusLost); }
 
 void SessionHost::take(const sessions::Message& m) {
     if (inCall_) held_.push_back(m);
@@ -110,6 +133,13 @@ void SessionHost::dispatch(const sessions::Message& m) {
     if (const auto* s = std::get_if<sessions::StateMessage>(&m)) emit topicChanged(QString::fromStdString(s->topic.value));
     if (const auto* s = std::get_if<sessions::StreamMessage>(&m)) {
         streams_.insert(s->topic);
+        for (const auto& p : s->appended)
+            if (const auto* o = sessions::payloadAs<opening::ProgramOpenedPayload>(p))
+                // Queued: the flow's dialogs open after the message is handed on.
+                QTimer::singleShot(0, this, [this, name = QString::fromStdString(o->name),
+                                             bytes = QByteArray(reinterpret_cast<const char*>(o->bytes.data()),
+                                                                static_cast<qsizetype>(o->bytes.size())),
+                                             kind = QString::fromStdString(o->kind)] { emit programOpened(name, bytes, kind); });
         emit topicChanged(QString::fromStdString(s->topic.value));
         // The handlers took what they keep; the mirror does not keep it.
         listener_.mirror().takeAppended(s->topic);

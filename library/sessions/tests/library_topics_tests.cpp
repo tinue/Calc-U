@@ -37,6 +37,30 @@ TEST(display_busy_notices_log_and_their_shapes) {
     CHECK(v.find("frame") && *v.find("frame")->find("kind")->string() == "dots");
 }
 
+// A dot matrix's brightness reaches the display topic's value per dot (empty:
+// a dot that is 1 at full strength), and a change of it alone is a new state.
+TEST(display_value_carries_the_dots_brightness) {
+    using calcu::machine::DisplayOutput;
+    using calcu::machine::DotMatrixFrame;
+    DisplayOutput a;
+    a.frame = DotMatrixFrame{2, 1, {1, 0}, {}};
+    const Value plain = DisplayState(a).toValue();
+    const Value* light = plain.find("frame")->find("brightness");
+    CHECK(light && light->elements() && light->elements()->empty());
+    DisplayOutput b;
+    b.frame = DotMatrixFrame{2, 1, {1, 0}, {1.0f, 0.25f}};
+    const Value v = DisplayState(b).toValue();
+    const auto* e = v.find("frame")->find("brightness")->elements();
+    CHECK(e && e->size() == 2);
+    if (!e || e->size() != 2) return;
+    CHECK(*(*e)[0].real() == 1.0 && *(*e)[1].real() == 0.25);
+    CHECK(!sameDisplay(a, b));
+    DisplayOutput c = b;
+    std::get<DotMatrixFrame>(c.frame).brightness[1] = 0.5f;
+    CHECK(!sameDisplay(b, c));
+    CHECK(sameDisplay(b, b));
+}
+
 TEST(notice_is_the_sentence_as_written) {
     Rig r;
     const std::string sentence = "The card could not be read: the file is empty.";

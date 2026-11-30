@@ -19,8 +19,6 @@ namespace {
 const calcu::machine::ModelId kTI59{"TI-59"};
 
 std::string text(const YamlNode& n) { return calcu::formats::scalarText(n); }
-int lineOf(const YamlNode& n, int fallback) { return n.line ? n.line : fallback; }
-
 // A side of an item: the definition, or nullopt with the error given.
 std::optional<TICardSideDef> readSide(const YamlNode& n, const std::string& name, const std::string& side, ReadContext& ctx) {
     const std::string where = "magnetic-cards: " + name + " side " + side + ": ";
@@ -31,21 +29,21 @@ std::optional<TICardSideDef> readSide(const YamlNode& n, const std::string& name
     }
     for (const auto& [k, v] : n.map)
         if (k != "bank" && k != "protected" && k != "partition" && k != "program" && k != "data") {
-            ctx.error(lineOf(v, at), where + "has no key " + k + ".");
+            ctx.error(v.lineOr(at), where + "has no key " + k + ".");
             return std::nullopt;
         }
     TICardSideDef def;
     const YamlNode* bank = n.find("bank");
     const std::string b = bank ? text(*bank) : std::string();
     if (b.size() != 1 || b[0] < '1' || b[0] > '4') {
-        ctx.error(bank ? lineOf(*bank, at) : at, where + "bank: is required, 1 to 4.");
+        ctx.error(bank ? bank->lineOr(at) : at, where + "bank: is required, 1 to 4.");
         return std::nullopt;
     }
     def.bank = b[0] - '0';
     if (const YamlNode* p = n.find("protected")) {
         const std::string t = calcu::presets::lowerAscii(text(*p));
         if (t != "true" && t != "false") {
-            ctx.error(lineOf(*p, at), where + "protected: is true or false.");
+            ctx.error(p->lineOr(at), where + "protected: is true or false.");
             return std::nullopt;
         }
         def.isProtected = t == "true";
@@ -53,19 +51,19 @@ std::optional<TICardSideDef> readSide(const YamlNode& n, const std::string& name
     if (const YamlNode* p = n.find("partition")) {
         auto r = partitionSteps(text(*p), lastStepOf(kTI59));
         if (auto* why = std::get_if<std::string>(&r)) {
-            ctx.error(lineOf(*p, at), where + *why);
+            ctx.error(p->lineOr(at), where + *why);
             return std::nullopt;
         }
         def.partitionSteps = std::get<int>(r);
     }
     if (const YamlNode* p = n.find("program")) {
         if (!p->isScalar()) {
-            ctx.error(lineOf(*p, at), where + "program: is a block of keycodes (program: |).");
+            ctx.error(p->lineOr(at), where + "program: is a block of keycodes (program: |).");
             return std::nullopt;
         }
         auto r = readKeycodes(p->scalar, lastStepOf(kTI59));
         if (auto* e = std::get_if<KeycodeError>(&r)) {
-            ctx.error(lineOf(*p, at), where + "program: " + e->message);
+            ctx.error(p->lineOr(at), where + "program: " + e->message);
             return std::nullopt;
         }
         // Bare keycodes start at the bank's first step; a listing names its steps.
@@ -85,7 +83,7 @@ std::optional<TICardSideDef> readSide(const YamlNode& n, const std::string& name
         for (const ProgramStep& s : std::get<std::vector<ProgramStep>>(r)) {
             const int step = s.step + offset;
             if (!stepInBank(step, def.bank)) {
-                ctx.error(lineOf(*p, at), where + "program: step " + std::to_string(step) + " is not in bank " +
+                ctx.error(p->lineOr(at), where + "program: step " + std::to_string(step) + " is not in bank " +
                                               std::to_string(def.bank) + ".");
                 return std::nullopt;
             }
@@ -94,11 +92,11 @@ std::optional<TICardSideDef> readSide(const YamlNode& n, const std::string& name
     }
     if (const YamlNode* d = n.find("data")) {
         if (!d->isMap()) {
-            ctx.error(lineOf(*d, at), where + "data: is a mapping of registers, NN: value.");
+            ctx.error(d->lineOr(at), where + "data: is a mapping of registers, NN: value.");
             return std::nullopt;
         }
         for (const auto& [k, v] : d->map) {
-            const int line = lineOf(v, at);
+            const int line = v.lineOr(at);
             auto key = dataKey(k, kTI59);
             if (auto* why = std::get_if<std::string>(&key)) {
                 ctx.error(line, where + *why);
@@ -130,7 +128,7 @@ void readMagneticCards(const YamlNode& v, int line, ReadContext& ctx) {
     }
     std::set<std::string> names;
     for (const YamlNode& item : v.seq) {
-        const int at = lineOf(item, line);
+        const int at = item.lineOr(line);
         if (!item.isMap()) {
             ctx.error(at, "magnetic-cards: an item is a card with card-name: and sides:.");
             continue;
@@ -138,7 +136,7 @@ void readMagneticCards(const YamlNode& v, int line, ReadContext& ctx) {
         bool ok = true;
         for (const auto& [k, n] : item.map)
             if (k != "card-name" && k != "description" && k != "cue-card" && k != "sides") {
-                ctx.error(lineOf(n, at), "magnetic-cards: a card has no key " + k + ".");
+                ctx.error(n.lineOr(at), "magnetic-cards: a card has no key " + k + ".");
                 ok = false;
             }
         const YamlNode* nameNode = item.find("card-name");
@@ -148,7 +146,7 @@ void readMagneticCards(const YamlNode& v, int line, ReadContext& ctx) {
             continue;
         }
         if (!names.insert(calcu::presets::lowerAscii(name)).second) {
-            ctx.error(lineOf(*nameNode, at), "magnetic-cards: the card-name " + name + " is given twice.");
+            ctx.error(nameNode->lineOr(at), "magnetic-cards: the card-name " + name + " is given twice.");
             continue;
         }
         auto card = std::make_shared<TIMagneticCardData>();
@@ -163,12 +161,12 @@ void readMagneticCards(const YamlNode& v, int line, ReadContext& ctx) {
         const YamlNode* sides = item.find("sides");
         // A side not given is fresh (preset.md §3.1); `sides: {}`: a fresh card with a cue card.
         if (!sides || !sides->isMap()) {
-            ctx.error(sides ? lineOf(*sides, at) : at, "magnetic-cards: " + name + ": sides: has 0, 1 or both, or {} for a fresh card.");
+            ctx.error(sides ? sides->lineOr(at) : at, "magnetic-cards: " + name + ": sides: has 0, 1 or both, or {} for a fresh card.");
             continue;
         }
         for (const auto& [k, n] : sides->map) {
             if (k != "0" && k != "1") {
-                ctx.error(lineOf(n, at), "magnetic-cards: " + name + ": sides: has 0 and 1 only.");
+                ctx.error(n.lineOr(at), "magnetic-cards: " + name + ": sides: has 0 and 1 only.");
                 ok = false;
                 continue;
             }

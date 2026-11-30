@@ -10,8 +10,8 @@
 // CALCULATOR tab's snapshot and program listing and the CPU tab's
 // instruction history. Rebuilt at frame rate while running (only for tabs
 // shown) and once per pause / step while paused. On the session's thread;
-// reads the machine between two advances. The heatmap is the core's count
-// (c59.rom-heatmap) and the log the library's `log` topic.
+// reads the machine between two advances. The heatmap is the library's
+// execution counter (TIDebugPart) and the log the library's `log` topic.
 
 namespace cu59 {
 

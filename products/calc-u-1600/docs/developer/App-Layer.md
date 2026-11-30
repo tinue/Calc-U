@@ -68,7 +68,7 @@ Both libraries are built by the product's [`CMakeLists.txt`](../../CMakeLists.tx
 | `SharpTyping` | Typing on the library's typing engine (`library/typing/`): the typing profile per model (`typingProfile`: 4 + 4 frames, 6 more after SHIFT and KBII on the PC-1600, readiness rules, the characters, the `key` names), the keyboard map per model (`SharpKeyboardMap`), `typingProduct()` for the session's `TypingPart` |
 | `SharpSession` | `makeSharpSession()`: the library's app session with the control part and the part, which the session owns (on the library's `calcu::shell::makeHostSession`: `SharpSessionOptions` is its `HostSessionSetup`; Qt6 with the library's `SettingsPart` over `AppPaths::folders()`, tests, `tools/wasm_smoke`; the Web engine calls the builder itself); a host talks to it through the library's `calcu::sessions::Listener` (Qt6: the Qt6 component set's `SessionHost`) |
 | `SharpControlRules` | The product's side of the library's control state: the place `host-drive` not available where no folder can be mounted, and the product entries `c1600.disk-controls`, `c1600.ce158-printer-panel`, `c1600.host-drive-folder`, `c1600.host-drive`, `c1600.ce1600p-next-variant`; `SharpAppPart` gives it to `LibraryParts` as the `ControlPart`'s rules (its catalogue and printers, CE-150 and CE-1600P, are `LibraryParts`', from the papers). Every other entry of the control state is the library's generic one, from the descriptors (one pin-out per 60-pin place) |
-| `SharpShellProduct` | What the product gives the library's shell, one source for Qt6 and the Web: `shellProduct()` (name, help address, About texts, variant labels, the product's File items and its Machine items Trace and Run Log ▸, which follow the topics `trace` and `log-level` and send `trace` and `log-level`), `faceplateHitMap()` (the hit map of `KeyLayout`, distance 24), `settingsSpec()` (the dialog's sections, the product's Folders labels, Serial ports, Debugger); their Value forms for the page are the library's (`shell/ValueForms`), `faceplateMapValue()` adds the art's size and the LCD layout |
+| `SharpShellProduct` | What the product gives the library's shell, one source for Qt6 and the Web: `shellProduct()` (name, help address, About texts, variant labels, the product's File items and its Machine items Trace and Run Log ▸, which follow the topics `trace` and `log-level` and send `trace` and `log-level`), `faceplateHitMap()` (the library's `shell::hitMap` of `KeyLayout`, distance 24), `settingsSpec()` (the dialog's sections, the product's Folders labels, Serial ports, Debugger); their Value forms for the page are the library's (`shell/ValueForms`), `faceplateMapValue()` is the library's `shell::faceplateValue` with the model's LCD layout |
 | `SharpWebPart` | What only the Web page asks for (the page is the React set's shell): `c1600.shell-product`, `c1600.faceplate-map`, the INSPECTOR's requests, Copy Screen's picture, the stream `c1600.printer`; with the CMake option `CALCU_WEB_TEST_AIDS` (not in a release Web build) the Web tests' `c1600.upload` and `c1600.display-text` |
 | `SharpMediaKinds` | The three kinds of medium of the library's `MediaPart`: the battery-backed module (`.module.yaml`), the floppy disk (`.floppy.yaml`, version 2) and the cassette (`.cassette.yaml` with its WAV), their codecs, which module fits which slot; the media part keeps the pickers, Name & Save, `saveas:`, autosave and the saved media |
 | `SharpPresetRules`, `SharpPresetKeys`, `SharpDebugBlock` | The product's part of the library's preset loader: its rules per model (when the machine is idle, what `expect:` reads, what `screenshot:` writes), its keys and sections (`program:`, `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:`), and the reader of the `debug:` block (`debugBlockOf`). The bundled presets are the library's preset list from `examples/bundle.yaml` (`calcu::presets::presetList`, the `preset-list` request); a bundled example is addressed as `examples:<path>` |
@@ -76,9 +76,9 @@ Both libraries are built by the product's [`CMakeLists.txt`](../../CMakeLists.tx
 | `PacingProfiles`, `AudioSink` | The Sharp pacing profiles (slices of 2 ms, no jitter); the host's audio output and `SoundFeed`, which plays the session's sound messages into it |
 | `Settings`, `AppPaths` | Every settings key with its default (the declaration of `Calc-U-1600.ini`); the bundled folders and how a label shows a path (the places the app writes to are the library's `calcu::settings::Paths`, `AppPaths::places()`) |
 | `SharpChrome` | The GUIs' look and layout values (the library's `shell::Chrome`, light and dark): the panels' colours as the Qt6 app has them, the window's controls for the Web, the panel header 28 and button bar 40, the pill, the bar, the slot picker's 10.5 em, the view rule's least room for the panels' row below the faceplate (200, none beside it; the library's `shell::view`, which both GUIs use: below it the calculator alone), the least width at which an upright faceplate is still used, `faceplateUsableWidth` (600: in landscape, the faceplate's natural orientation, it is always shown; upright, a narrower faceplate, a phone, gives way to the panels alone, a tablet keeps it), the INSPECTOR beside the paper where the window is at least `debuggerMinWidth` (700) wide (narrower, the paper while a plotter is plugged in, else the INSPECTOR); both GUIs fit the bar below the faceplate by the library's `shell::barFit` (Qt6: `calcu::qt6::Shell::fitBar`, the labels "Cassette:", "Disk:" and "More"); Qt6 builds its stylesheets of it, the Web gets it with `c1600.shell-product` |
-| `KeyLayout/`, `LcdLayout`, `Rgb` | Key hit-regions and the faceplate fit, by `ModelId`; LCD geometry, colours and status indicators (`lcd::indicatorSlots()`, the table the Web lays out by too, and `lcd::indicators()` of a display output) |
-| `SharpLoaderPart` | The loaders in the session: `c1600.file-kind` (what a file is, a WAV's files), `c1600.load-basic`, `c1600.type-basic` (an operation), `c1600.code-plan` (the one plan, asked again as the address is typed), `c1600.load-code` (the load and its advice; an operation with `run`); stateless, each call carries the file. The harness has it too (`c1600 file-kind`, `load-basic`, `type-basic`, `load-code`) |
-| `SharpFileKinds` | Opening a file: a drop, Open With, the file named at the start and Load Preset… send the library's `open` (the `OpenPart` that `SharpAppPart` owns, after the loaders among the parts), and the drag `open-would-take`. The library tells presets (`.pc1500`, `.pc1500a`, `.pc1600`, a `model:` line) and media by their names; `BasicProgramKind` and `MachineCodeKind` take the rest by the loaders' classifier (headerless code only in a `.bin`). A program file opened by a way with a window is the stream topic `c1600.program-opened`, on which the frontend runs its program flow; in the harness it is loaded at once. The limit is 1 MiB for a drop, Open With and the start argument. The library's `opening/StartFile` picks the file named when the Qt6 program starts |
+| `KeyLayout/`, `LcdLayout` | The faceplate of each model as the library's `shell::FaceplateLayout` (`KeyLayout::layoutFor`: the art's size, the key and LCD rectangles, no switch; written by `faceplate/keys.py`) and its LCD as the library's `shell::DotMatrixLayout` (`lcd::layoutFor`: the dot matrix, the status indicators, the names of the glass and ink colours in `SharpChrome`), by `ModelId`; every GUI draws by them (Qt's `FaceplateView` and `DotMatrixLcd`, the Web's `ShellFaceplate` and `paintDotMatrix`) |
+| `SharpProgramLoader` | The product's program loader (`opening::ProgramLoader`) under the library's program loading (`docs/formats/opening.md` §8): `program-kind` (what a file is, a WAV's files), `load-basic`, `code-plan` (the one plan, asked again as the address is typed), `load-code` (the load and its advice; an operation with `run`), the file kinds `basic-program` and `machine-code-program` by the loaders' classifier (headerless code only in a `.bin`), and the preset section `program:`; stateless, each call carries the file. MODE/TITLE, a WAV's files and the auto-run `CALL` stay behind it. The harness has it too (the common `program-kind`, `load-basic`, `load-code`) |
+| `SharpFileKinds` | Opening a file: a drop, Open With, the file named at the start and Load Preset… send the library's `open` (the `OpenPart` that `SharpAppPart` owns, after the program part among the parts), and the drag `open-would-take`. The library tells presets (`.pc1500`, `.pc1500a`, `.pc1600`, a `model:` line) and media by their names; the library's program kinds take the rest by `SharpProgramLoader`. A program file opened by a way with a window is the stream topic `program-opened`, on which each frontend runs the library's program flow (`qt6/ProgramLoading`, the Web's `useProgramLoading`); in the harness it is loaded at once. The limit is 1 MiB for a drop, Open With and the start argument. The library's `opening/StartFile` picks the file named when the Qt6 program starts |
 | `ModuleYamlDump` | The INSPECTOR's Module YAML: each slot's module RAM as an `initial-content:` block |
 | `HarnessProduct`, `SharpHarnessCommands` | The product in the harness `calcu` (`calcu --product c1600`): the library's app session with `SharpAppPart` as the frontends host it, plus `LcdTextPart` and `SerialScripts`; the commands under `c1600` (the loaders, `list-basic`, `inspect`, `cassette`, `serial`, `host-drive`, `call`) ([Harness.md](Harness.md)) |
 | `LcdTextPart`, `SharpDisplayLines` | The display as text with the ROM's own font: the preset steps `expect:`/`not-expect:` and the harness's `display-text` (with the cell under the cursor) |
@@ -111,9 +111,8 @@ file in `app/`, `frontends/`, `tools/` or `dev/` includes or names one.
   off / on sequence runs inside the core, `core/Machine/PowerCycleSequence`),
   driven by the library's machine control until the machine is ready for keys. Keys are key IDs
   (`keyDown`/`keyUp`; `on` is one of them). Typing (holds, gaps, key
-  readiness, Paste Text) is the library's typing engine; the machines offer
-  the generic kind `typing-support` (prompt readiness; on the PC-1600 the
-  SHIFT and KBII latches).
+  readiness, Paste Text) is the library's typing engine; the PC-1600 offers
+  the generic kind `typing-support` (its SHIFT and KBII latches).
 - **Peripherals** are `attach`/`detach`/`replace` in the places `slot-1`,
   `slot-2`, `printer`, `interface`, `host-drive` and `bus-rom` (a ROM on
   the 60-pin connector that only a preset plugs in, any number); a change on a running
@@ -160,7 +159,7 @@ messages: it sends commands and requests, and keeps what the topics send.
    runs the machine at the speed last commanded (`speed {full}` while the
    display is held), or one part of the running operation; the parts do
    their per-call duties (autosave, tape); the topics that changed go out.
-   Repaint from the library's `display` topic (`calcu::sessions::DisplayState`, `lcd::indicators()`).
+   Repaint from the library's `display` topic (`calcu::sessions::DisplayState`; the indicators by `shell::litIndicators` of `lcd::layoutFor`).
 4. Send keys as the library's typing commands: a host key as
    `host-key-down` / `host-key-up` with what the host reported (the
    product's keyboard map in the session decides), an on-screen key as
@@ -182,8 +181,12 @@ the menus, the control bar, Settings, About, the notices, "Loading…" and
 the product's: the faceplate and LCD, the media controls of the bar
 (`MediaControls`: the disk and the cassette on the library's
 media place control `calcu::qt6::MediaPlaceControl`, as the module
-slots' `SlotPicker`), the INSPECTOR and the CE-158 panel, the program flows,
-the physical-key map and the Shift-tap timer. `AudioOutput` is the
+slots' `SlotPicker`), the INSPECTOR and the CE-158 panel; the program
+flows of File ▸ Load BASIC Program… and Load Machine Code… and of an opened
+program file are the library's `calcu::qt6::ProgramLoading` (with
+`CodeAddressDialog`), which the shell makes for a product with program
+suffixes (`SharpShellProduct`); the host keys and the SHIFT tap are the library's
+`calcu::qt6::WindowKeys`, as in Calc-U-1403's window. `AudioOutput` is the
 QAudioSink behind a `SoundFeed`. The `--shots` runner and the pacing probe
 are clients of attach. The Web engine does it in the
 library's worker ([Web-Client.md](Web-Client.md)). The harness `calcu`
@@ -215,7 +218,7 @@ expression that created it.
 `tools/wasm_smoke.cpp` under node: the library's app session in virtual
 time, three presets through `load-preset`, typed input. `libsharpdx-wasm.a` is the
 program loaders' Rust library built for `wasm32-unknown-emscripten`
-(`tools/build_sharpdx_wasm.sh`). Native wasm exceptions
+(`tools/sharpdx/refresh.sh`). Native wasm exceptions
 (`-fwasm-exceptions`), no threads; there are no host links there (the
 library's `NoHostLink.cpp`). The web client builds the same libraries as the `calcu1600_web`
 target ([Web-Client.md](Web-Client.md)).

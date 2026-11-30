@@ -60,7 +60,11 @@ TEST(commands_under_c1600_on_every_model) {
     if (!r.ok()) return;
     std::string usage;
     for (const std::string& u : r.server->commands().usage()) usage += u + "\n";
-    for (const char* c : {"c1600 file-kind", "c1600 load-basic", "c1600 type-basic", "c1600 load-code", "c1600 list-basic",
+    // The library's program commands, with the 1600's code option.
+    for (const char* c : {"program-kind <file>", "load-basic <file> [<n>]",
+                          "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"})
+        CHECK(has(usage, c));
+    for (const char* c : {"c1600 list-basic",
                           "c1600 inspect", "c1600 cassette", "c1600 serial", "c1600 host-drive", "c1600 call"})
         CHECK(has(usage, c));
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it
@@ -148,7 +152,7 @@ TEST(list_basic_pc1600_across_module_banks) {
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
     CHECK(starts(r.line("wait"), "done "));
-    CHECK(starts(r.line("c1600 load-basic " + (dir.path() / "long.bas").string()), "done"));
+    CHECK(starts(r.line("load-basic " + (dir.path() / "long.bas").string()), "done"));
     std::string want = "done 600\n";
     for (const std::string& l : lines) want += l + "\n";
     CHECK_EQ(r.line("c1600 list-basic"), want);
@@ -242,7 +246,7 @@ TEST(record_writes_wav_at_motor_stop_and_eject) {
     const std::string atStop = fileText(wav);
     CHECK(atStop.size() > 44 && atStop.compare(0, 4, "RIFF") == 0);
     // The recording is a tape a loader reads: the file CSAVE wrote.
-    CHECK_EQ(r.line("c1600 file-kind " + wav.string()),
+    CHECK_EQ(r.line("program-kind " + wav.string()),
              std::string("done 4\nkind: basic-pc1500\nname: A\nlength: 7\nfile 1: A\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     CHECK(fileText(wav) == atStop);   // nothing new to write
@@ -366,7 +370,7 @@ void echoProgram(Run& r) {
     CHECK_EQ(r.line("attach interface CE-158"), std::string("done\n"));
     r.line("key cl");
     r.line("type NEW0");
-    CHECK_EQ(r.line("c1600 load-basic tests/fixtures/basic/ce158_echo.bas"), std::string("done\n"));
+    CHECK_EQ(r.line("load-basic tests/fixtures/basic/ce158_echo.bas"), std::string("done\n"));
     CHECK_EQ(r.line("key cl mode"), std::string("done\n"));
 }
 } // namespace
@@ -612,7 +616,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     r.line("wait");
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
-    CHECK(starts(r.line("c1600 load-basic " + (drive.path() / "p.bas").string()), "done"));
+    CHECK(starts(r.line("load-basic " + (drive.path() / "p.bas").string()), "done"));
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     r.line("wait");
     CHECK_EQ(r.line("type SAVE\"S3:P.BAS\""), std::string("done\n"));

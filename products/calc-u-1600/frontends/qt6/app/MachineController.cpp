@@ -1,7 +1,6 @@
 #include "MachineController.hpp"
 
 #include <QDebug>
-#include <QTimer>
 
 #include <algorithm>
 #include <chrono>
@@ -9,7 +8,6 @@
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
 #include "Machine/SharpBuilder.hpp"
-#include "app/SharpFileKinds.hpp"
 #include "app/dap/DapPart.hpp"
 #include "debug/DapSocket.hpp"
 #include "debugger/RunState.hpp"
@@ -76,22 +74,6 @@ bool MachineController::busy() const {
     return b && b->operationRuns;
 }
 
-void MachineController::pressKey(const std::string& name) {
-    send(calcu::typing::kScreenKeyDown, sessions::Value::object({{"key", name}, {"pointer", 0}}));
-}
-void MachineController::releaseKey(const std::string& name) {
-    send(calcu::typing::kScreenKeyUp, sessions::Value::object({{"key", name}, {"pointer", 0}}));
-}
-void MachineController::hostKeyDown(const calcu::typing::HostKeyEvent& e) {
-    send(calcu::typing::kHostKeyDown, calcu::typing::toValue(e));
-}
-void MachineController::hostKeyUp(const std::string& physical) {
-    send(calcu::typing::kHostKeyUp, sessions::Value::object({{"physical", physical}}));
-}
-void MachineController::hostText(const std::string& utf8) {
-    send(calcu::typing::kHostText, sessions::Value::object({{"text", utf8}}));
-}
-void MachineController::focusLost() { send(calcu::typing::kFocusLost); }
 void MachineController::pasteText(const std::string& text) {
     send(calcu::typing::kPaste, sessions::Value::object({{"text", text}}));
 }
@@ -128,32 +110,18 @@ void MachineController::onMessage(const sessions::Message& m) {
         }
         return;
     }
-    if (const auto* st = std::get_if<sessions::StreamMessage>(&m)) {
-        for (const auto& p : st->appended)
-            if (const auto* o = sessions::payloadAs<cu1600::ProgramOpenedPayload>(p))
-                // Queued: the flow's dialogs open after the message is handed on.
-                QTimer::singleShot(0, this, [this, name = QString::fromStdString(o->name),
-                                             bytes = QByteArray(reinterpret_cast<const char*>(o->bytes.data()),
-                                                                static_cast<qsizetype>(o->bytes.size())),
-                                             kind = QString::fromStdString(o->kind)] { emit programOpened(name, bytes, kind); });
-        return;
-    }
+    if (std::holds_alternative<sessions::StreamMessage>(m)) return;
     if (m_sound && !std::holds_alternative<sessions::ReplyMessage>(m) && !std::holds_alternative<sessions::ServiceAsk>(m))
         m_sound->deliver(m);   // SoundStart, SoundSamples, SoundStop
 }
 
-const calcu::machine::DisplayOutput* MachineController::display() const {
-    const auto* d = state<sessions::DisplayState>(sessions::kDisplayTopic);
-    return d ? &d->output : nullptr;
-}
-
 GrayImage MachineController::currentScreenImage() const {
-    const auto* d = display();
+    const auto* d = m_session->host().display();
     return d ? app().screenImage(*d) : GrayImage{};
 }
 
 bool MachineController::lcdText(LcdText* out) const {
-    const auto* d = display();
+    const auto* d = m_session->host().display();
     return d && app().lcdText(*d, out);
 }
 

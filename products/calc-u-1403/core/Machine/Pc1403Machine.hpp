@@ -1,0 +1,77 @@
+#pragma once
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "Board1403/Board1403.hpp"
+#include "Debug/Sc61860Debugging.hpp"
+#include "Program/ProgramMemory.hpp"
+#include "Machine/Sc61860Machine.hpp"
+#include "peripherals/Controls.hpp"
+
+// The PC-1403H and the PC-1403 behind the machine interface: board B
+// with its ROMs. Reset keeps the RAM; a cold boot empties it, after which the
+// ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
+// the machine's own control `power` (on: ON), the keyboard's controls
+// capability; reset and cold boot leave it where it is. The program
+// loaders reach the RAM through c1403.program-memory.
+
+namespace c1403 {
+
+class Pc1403Machine final : public Sc61860Machine {
+public:
+    // `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403); `traceModel`: the
+    // trace header's model; `images`: the CPU ROM, then the banks 08-0B.
+    Pc1403Machine(calcu::machine::MachineDescriptor, std::size_t ramBytes, std::uint16_t traceModel,
+                  const std::array<const std::vector<std::uint8_t>*, 5>& images);
+
+    void reset() override;
+    void powerCycle() override { reset(); }
+    void coldBoot() override;
+    bool isKeyReady() const override;
+    calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
+
+    calcu::machine::Debugging* debugging() override { return &debug_; }
+    std::vector<calcu::machine::CapabilityEntry> capabilities() const override;
+    calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
+    using calcu::machine::Machine::capability;
+
+    Board1403& board() { return board_; }
+
+    static constexpr const char* kPowerSwitch = "power";
+    // The machine's own controls: the POWER switch.
+    static std::vector<calcu::machine::ControlDescriptor> controls();
+
+private:
+    void powerSwitch(bool on);
+    int runOne() override;
+    Registers registers() const override;
+    void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
+    bool executes() const override { return !board_.cpu().off() && !board_.cpu().halted(); }
+    void wakeIfDue() override { board_.cpu().wake(); }
+    Sc61860Debugging* debugger() override { return &debug_; }
+    bool boardKey(const std::string& name, bool down) override;
+
+    // The RAM for the program loaders: the top ramBytes of the address space.
+    class Memory final : public ProgramMemory {
+    public:
+        Memory(Board1403& b, std::size_t ramBytes) : board_(b), start_(static_cast<std::uint16_t>(0x10000 - ramBytes)) {}
+        std::uint16_t ramStart() const override { return start_; }
+        std::uint8_t peek(std::uint16_t a) const override { return board_.peek(a); }
+        Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override;
+
+    private:
+        Board1403& board_;
+        std::uint16_t start_;
+    };
+
+    Board1403 board_;
+    Sc61860Debugging debug_{board_};
+    Memory memory_;
+    calcu::peripherals::ControlTable controls_;
+    calcu::machine::Ticks lastScan_ = 0;
+    bool scanned_ = false;
+};
+
+} // namespace c1403

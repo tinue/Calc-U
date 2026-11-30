@@ -149,7 +149,7 @@ public:
                                  contentFrom(c ? formats::scalarText(*c) : std::string()));
                 }
             }});
-        control = std::make_unique<control::ControlPart>(control::ControlSetup{&mt::mediaTestCatalogue(), {}, nullptr});
+        control = std::make_unique<control::ControlPart>(control::ControlSetup{&mt::mediaTestCatalogue(), {}, nullptr, {}});
         sessions::AppSessionSetup s;
         s.clock = clock.fn();
         s.hostTime = [] { return std::chrono::system_clock::time_point(std::chrono::hours(24 * 365 * 50)); };

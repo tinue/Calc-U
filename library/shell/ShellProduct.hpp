@@ -56,7 +56,7 @@ struct ShellProduct {
     std::string name, version, build;               // "Calc-U-1600"
     std::string buildTime;                          // when it was built, "2026-11-24T12:01:37Z"; empty: unknown
     std::string package;                            // "DMG", "self-built"; empty: no row (the Web)
-    std::string helpUrl;                            // "https://calc-u.org/1600/"
+    std::string helpUrl;                            // "https://calc-u.org/1600/"; empty: Help disabled (no help yet)
     std::string aboutLabel;                         // empty: "About <name>"
     std::vector<std::string> aboutLines;            // the texts in order
     std::vector<std::pair<std::string, std::string>> aboutLinks;   // label, address
@@ -101,8 +101,22 @@ struct ShellProduct {
         std::map<std::string, std::string> prompts;   // place → prompt ("floppy" → "Disk name:")
     };
     NameAndSave nameAndSave;
+    // A product with a program loader (LibraryPartsSetup::programLoader):
+    // the suffixes its files of each kind have (".bas"), for the file
+    // dialogs' filters and the Web's accept lists. Set, File has Load BASIC
+    // Program… and Load Machine Code… (MenuModel), which every frontend
+    // carries out with the library's program flows.
+    struct ProgramSuffixes {
+        std::vector<std::string> basic, code;
+    };
+    std::optional<ProgramSuffixes> programSuffixes;
     std::vector<ProductItem> items;
 };
+
+// The file dialog's filter of a program kind (`code`: machine code):
+// "BASIC Programs (*.bas *.bbin *.wav);;All Files (*)", "Machine Code
+// (*.bin *.wav);;All Files (*)". Empty without a program loader.
+std::string programFileFilter(const ShellProduct&, bool code);
 
 // The Name & Save dialog's prompt for a place.
 std::string nameAndSavePrompt(const ShellProduct&, const std::string& place);
@@ -166,7 +180,7 @@ void followProductTopics(ShellInputs& in, const ShellProduct&);
 
 // The problems of a product's shell data, for its tests: a model or
 // peripheral with variants in `catalogueControlState` and no label, an empty
-// name or help address, duplicate item ids, an item that follows a topic and
+// name, duplicate item ids, an item that follows a topic and
 // sends no command, an item's `mediaPlace` that the
 // control state does not list (pass each model's control state). Empty when
 // sound.

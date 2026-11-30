@@ -25,8 +25,11 @@ Terms follow `docs/GLOSSARY.md`.
 | [web-embed.md](web-embed.md) | The Web frontend for pages that embed it: `calc.js`, the components and props, `MANIFEST.json`, the worker messages, storage and mounts |
 | [harness.md](harness.md) | The harness `calcu`: replies, JSON, options, exit codes, the common commands, serve and attach |
 | [session-protocol.md](session-protocol.md) | The messages between a session and its listeners: kinds, order, the library's topics, commands and requests |
+| [trace-container.md](trace-container.md) | The trace container every product's trace file shares: file header, record framing, unknown types, the session and gap records |
 | [trace.md](trace.md) | Calc-U-59's binary trace file: header, records, the CPU frame of each instruction |
 | [trace-1600.md](trace-1600.md) | Calc-U-1600's binary trace file: header, records, the LH5801/LH5803 and the Z-80 frames of each instruction |
+| [watch-log.md](watch-log.md) | The watch log every product writes for its log watches: the header line, one text line per hit |
+| [coverage.md](coverage.md) | The coverage file every product writes from its execution counter: the header line, one text line per cell with its exec count and read and write marks |
 
 The product commands of the harness and the DAP server are specified next
 to their code: `products/calc-u-59/docs/developer/Harness.md`,
@@ -36,7 +39,7 @@ to their code: `products/calc-u-59/docs/developer/Harness.md`,
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` | — | 2 | `preset-name` | both |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
 | Floppy disk | medium | `.floppy.yaml` | `ce1600f-floppy` | 2 | `disk-name` | Calc-U-1600 (PC-1600) |
 | Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |
@@ -188,7 +191,7 @@ these keys, plus the options its owner allows (`side:` and so on):
 Every keyword says where it applies:
 
 - **[both]**: defined for both products.
-- **[59]**, **[1600]**: one product only. A model in parentheses narrows
+- **[59]**, **[1600]**, **[1403]**: one product only. A model in parentheses narrows
   it further: **[59: TI-59]**, **[1600: PC-1600]**.
 - **[undefined]**: the meaning is clear, but the syntax would be specific
   to one platform and is not defined yet. A file that uses it is

@@ -27,7 +27,7 @@ bool sameDisplay(const DisplayOutput& a, const DisplayOutput& b) {
     }
     const auto& da = std::get<machine::DotMatrixFrame>(a.frame);
     const auto& db = std::get<machine::DotMatrixFrame>(b.frame);
-    return da.width == db.width && da.height == db.height && da.dots == db.dots;
+    return da.width == db.width && da.height == db.height && da.dots == db.dots && da.brightness == db.brightness;
 }
 
 namespace {
@@ -60,7 +60,14 @@ Value DisplayState::toValue() const {
         frame = Value::object({{"kind", "segments"}, {"positions", Value(std::move(positions))}});
     } else {
         const auto& d = std::get<machine::DotMatrixFrame>(output.frame);
-        frame = Value::object({{"kind", "dots"}, {"width", d.width}, {"height", d.height}, {"dots", Value(d.dots)}});
+        Value::Array light;
+        light.reserve(d.brightness.size());
+        for (float b : d.brightness) light.emplace_back(static_cast<double>(b));
+        frame = Value::object({{"kind", "dots"},
+                               {"width", d.width},
+                               {"height", d.height},
+                               {"dots", Value(d.dots)},
+                               {"brightness", Value(std::move(light))}});
     }
     Value::Array indicators;
     for (const auto& i : output.indicators)

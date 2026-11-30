@@ -50,7 +50,7 @@ public:
         else press("cl");   // a fresh PC-1500 is in PRO mode
         typeLine("NEW0");
         if (!lines.empty()) {
-            line("c1600 load-basic " + file.string());
+            line("load-basic " + file.string());
             pause("300ms");
         }
         press("mode");
