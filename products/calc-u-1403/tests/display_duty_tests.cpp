@@ -2,7 +2,7 @@
 // Turning the display on and off): at the prompt the text at full strength
 // and BUSY dark; while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I`
 // runs, BUSY steady and the number nearly invisible, and through the
-// display's glass at 60 frames a second the digits practically invisible and
+// display's glass at 60 frames a second the digits at about 3 % and
 // BUSY full; with DIS kept low, BUSY alone; switched off, nothing. And the
 // board's rule without a ROM. Skipped without roms/ but for the board's.
 
@@ -169,8 +169,8 @@ TEST(pc1403h_duty_while_print_runs_with_wait_0) {
 }
 
 // The session's view: one reading a frame, through the glass of the
-// display's descriptor. Over 2 s no frame shows the digits of the count
-// as more than a trace, and every frame BUSY full.
+// display's descriptor. Over 2 s the digits of the count (the darkest dot of
+// each frame) at about 3 % in every frame, and BUSY full.
 TEST(pc1403h_glass_while_print_runs_with_wait_0) {
     Pc pc;
     SKIP_UNLESS(pc.build(), "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)");
@@ -181,7 +181,8 @@ TEST(pc1403h_glass_while_print_runs_with_wait_0) {
     CHECK(glass.has_value());
     if (!glass) return;
     calcu::sessions::Glass g;
-    float lo = 2, hi = 0, busyLo = 2;
+    float lo = 2, hi = 0, sum = 0, busyLo = 2;
+    int frames = 0;
     for (int f = 0; f < 3 * 60; ++f) {
         pc.run(1.0 / 60);
         DisplayOutput o = pc.machine->readDisplay();
@@ -191,11 +192,43 @@ TEST(pc1403h_glass_while_print_runs_with_wait_0) {
         CHECK(o.on);
         lo = std::min(lo, l.dotsMax);
         hi = std::max(hi, l.dotsMax);
+        sum += l.dotsMax;
+        ++frames;
         busyLo = std::min(busyLo, indicator(o, "BUSY"));
     }
-    std::printf("  WAIT 0 loop through the glass: digits %.3f to %.3f, BUSY at least %.3f\n", lo, hi, busyLo);
-    CHECK(hi < 0.02f);          // practically invisible
-    CHECK(busyLo > 0.95f);      // full
+    const float mean = sum / static_cast<float>(frames);
+    std::printf("  WAIT 0 loop through the glass: digits %.3f to %.3f (mean %.3f), BUSY at least %.3f\n", lo, hi,
+                mean, busyLo);
+    CHECK(mean > 0.02f && mean < 0.04f);   // about 3 %
+    CHECK(lo > 0.01f && hi < 0.06f);       // in every frame
+    CHECK(busyLo > 0.95f);                 // full
+}
+
+// The 1403's glass on a single dot read at 60 frames a second: lit, it
+// reaches full darkness; cleared, it is below 1 % within 0.6 s.
+TEST(lcd1403_glass_full_and_no_ghost) {
+    const auto glass = c1403::Lcd1403::descriptor().glass;
+    CHECK(glass.has_value());
+    if (!glass) return;
+    calcu::sessions::Glass g;
+    auto frame = [](float duty) {
+        DisplayOutput o;
+        o.frame = DotMatrixFrame{1, 1, {std::uint8_t(duty > 0 ? 1 : 0)}, {duty}};
+        return o;
+    };
+    DisplayOutput o = frame(0.0f);
+    g.apply(o, *glass, Seconds(0));
+    int f = 1;
+    for (; f <= 120; ++f) {
+        o = frame(1.0f);
+        g.apply(o, *glass, Seconds(f / 60.0));
+    }
+    CHECK_EQ(std::get<DotMatrixFrame>(o.frame).brightness[0], 1.0f);
+    for (int n = 1; n <= 36; ++n, ++f) {   // 0.6 s
+        o = frame(0.0f);
+        g.apply(o, *glass, Seconds(f / 60.0));
+    }
+    CHECK(std::get<DotMatrixFrame>(o.frame).brightness[0] < 0.01f);
 }
 
 TEST(pc1403h_duty_with_dis_kept_low) {

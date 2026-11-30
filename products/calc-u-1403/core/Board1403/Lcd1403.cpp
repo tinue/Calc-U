@@ -111,13 +111,14 @@ calcu::machine::DisplayDescriptor Lcd1403::descriptor() {
                                                    calcu::machine::CellGrouping{kColumns, kRows, kPositions, 1}};
     for (const Symbol& s : kSymbols) d.indicators.push_back({s.name, true});
     // The glass's constants, the one place they are set. Provisional until
-    // the films of the real PC-1403H are confirmed: read from them so far,
-    // darkening 10-90 % in 230-350 ms, clearing in 130-210 ms; drawn linear
-    // in the duty, so a number driven only ~0.35 ms every ~89 ms (a WAIT 0
-    // PRINT loop) stays practically invisible while BUSY is full, as on the
-    // hardware (PC-1403-Ref PC-140x/PC-140x-Display.md, Turning the display
-    // on and off).
-    constexpr double kTauOn = 0.120, kTauOff = 0.070, kDarknessExponent = 1.0;
+    // measured: the time constants read from films of the real PC-1403H
+    // (darkening 10-90 % in 230-350 ms, clearing in 130-210 ms); the
+    // exponent chosen so that a number driven only ~0.35 ms every ~89 ms (a
+    // WAIT 0 PRINT loop, a level of about 0.25 %) shows at about 3 % while
+    // BUSY is full, as the user sees it on the hardware (PC-1403-Ref
+    // PC-140x/PC-140x-Display.md, Turning the display on and off); full drive
+    // stays full, and a cleared dot is below 1 % after about 0.55 s.
+    constexpr double kTauOn = 0.120, kTauOff = 0.070, kDarknessExponent = 0.59;
     d.glass = calcu::machine::GlassResponse{kTauOn, kTauOff, kDarknessExponent};
     return d;
 }

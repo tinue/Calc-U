@@ -319,7 +319,7 @@ void lcdShot(Fixture& f, const char* name) {
 // while `5 WAIT 0 / 10 FOR I=1 TO 100 / 20 PRINT I / 30 NEXT I` runs, the ROM
 // keeps DIS low but for moments (PC-1403-Ref PC-140x/PC-140x-Display.md,
 // Turning the display on and off), and through the display's glass BUSY is
-// full and the number practically invisible in every frame.
+// full and the number at a few percent in every frame.
 TEST(lcd_draws_the_duty_while_a_program_prints) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -348,12 +348,12 @@ TEST(lcd_draws_the_duty_while_a_program_prints) {
     f.command("type", Value::object({{"text", "RUN"}}));
     f.run(1500);
     // The number's moment of 89 cycles in 22 800 is in one frame of five or
-    // six only; through the glass it stays a trace at most.
+    // six only; through the glass it shows at a few percent in every frame.
     for (int i = 0; i < 6; ++i) {
         CHECK(indicatorBrightness(drawn(f), "BUSY") > 0.95f);
         const float most = dotLight(drawn(f)).first;
-        CHECK(most < 0.02f);
-        if (!(most < 0.02f)) std::fprintf(stderr, "the brightest dot at %.3f\n", most);
+        CHECK(most > 0.01f && most < 0.06f);
+        if (!(most > 0.01f && most < 0.06f)) std::fprintf(stderr, "the brightest dot at %.3f\n", most);
         f.run(100);
     }
     lcdShot(f, "lcd-running-wait0");
