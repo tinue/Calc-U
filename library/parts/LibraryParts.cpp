@@ -77,7 +77,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     media_ = std::make_unique<media::MediaPart>(std::move(m));
     media::addMediaToPresets(presets_->vocabulary(), *media_);
     if (setup_.programLoader) {
-        program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_);
+        program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_, *setup_.presetRules);
         opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader);
     }
     opening::OpenSetup open;

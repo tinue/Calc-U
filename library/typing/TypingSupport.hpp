@@ -8,8 +8,7 @@
 #include <vector>
 
 // Typing support: the generic kind `typing-support`, what a machine tells the typing engine
-// beyond key readiness: whether it waits at its prompt, which keys it holds
-// latched, and on the TI models how often the ROM has read a key.
+// beyond key readiness: which keys it holds latched, and on the TI models how often the ROM has read a key.
 
 namespace calcu::typing {
 
@@ -18,8 +17,6 @@ public:
     static constexpr machine::KindId kKind{"typing-support"};
     machine::KindId kind() const override { return kKind; }
 
-    // The machine waits at its prompt; nullopt: the model has none.
-    virtual std::optional<bool> promptReady() const { return std::nullopt; }
     // The latches by name and whether each is on (PC-1600: shift, kbii).
     virtual std::vector<std::pair<std::string, bool>> latches() const { return {}; }
     // How many times the ROM's key scan found the key down so far (it

@@ -1,9 +1,9 @@
 #include "opening/ProgramPart.hpp"
 
+#include "presets/IdleWatch.hpp"
 #include "sessions/Args.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "typing/Awaitable.hpp"
-#include "typing/TypingSupport.hpp"
 #include <memory>
 #include <variant>
 
@@ -27,9 +27,10 @@ std::variant<ProgramBytes, std::string> imageOf(const ProgramLoader& loader, con
 
 } // namespace
 
-ProgramPart::ProgramPart(ProgramLoader& loader, typing::TypingPart& typing)
+ProgramPart::ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, presets::ProductRules& rules)
     : loader_(loader),
       typing_(typing),
+      rules_(rules),
       basicKind_(ProgramKind::Basic, loader),
       codeKind_(ProgramKind::MachineCode, loader) {}
 
@@ -102,32 +103,23 @@ sessions::Task<OperationResult> ProgramPart::startOperation(ProgramPart* self, O
                                                             sessions::PayloadPtr loaded, std::string command) {
     machine::Machine* m = ctx.session().machine();
     if (!m) co_return OperationResult{false, sessions::kNoMachine};
+    // Idle as after a preset's `program:`: the product's idle rule, waited
+    // for at most the bound (an hour), then done all the same with a log line.
+    presets::IdleWatch watch(self->rules_.forModel(m->model()).idle());
+    const auto bound = static_cast<machine::Ticks>(self->idleBound_ * m->descriptor().tickRate);
     typing::TypeOptions o;
     o.origin = typing::Origin::Preset;
     const typing::TypeResult t = co_await typing::typeTextAndWait(ctx, self->typing_.engine(), command,
                                                                   /*enter=*/true, o);
     if (!t.done) co_return OperationResult{false, t.reason};
-    // Idle is prompt readiness held for 20 frames in a row; waited for at
-    // most the bound (an hour), then done all the same with a log line.
-    const machine::TickRate rate = m->descriptor().tickRate;
-    const machine::Ticks frame = OperationContext::runPiece(rate);
-    const auto bound = static_cast<machine::Ticks>(self->idleBound_ * rate);
-    machine::Ticks spent = 0;
-    int held = 0;
-    while (held < 20) {
-        if (spent >= bound) {
-            ctx.session().log("load-code: " + command + " was not idle after " +
-                              (self->idleBound_ >= 3600 ? std::string("an hour")
-                                                        : std::to_string(static_cast<int>(self->idleBound_)) + " s") +
-                              " of emulated time; done all the same.");
-            break;
-        }
-        spent += co_await ctx.run(frame);
-        machine::Machine* now = ctx.session().machine();
-        auto* support = now ? machine::first<typing::TypingSupport>(*now) : nullptr;
-        if (support && support->promptReady().value_or(false)) held++;
-        else held = 0;
-    }
+    const presets::IdleOutcome w = co_await watch.wait(ctx, bound);
+    if (w.noMachine) co_return OperationResult{false, sessions::kNoMachine};
+    if (w.paused) co_return OperationResult{false, "The machine is paused."};
+    if (w.boundReached)
+        ctx.session().log("load-code: " + command + " was not idle after " +
+                          (self->idleBound_ >= 3600 ? std::string("an hour")
+                                                    : std::to_string(static_cast<int>(self->idleBound_)) + " s") +
+                          " of emulated time; done all the same.");
     co_return OperationResult{true, {}, loaded};
 }
 

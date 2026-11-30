@@ -48,10 +48,9 @@ struct PC1600Machine::Kinds {
         }
         PC1600Machine& m;
     } inspector;
-    // Typing support, prompt readiness and the SHIFT and KBII latches.
+    // Typing support, the SHIFT and KBII latches.
     struct Support final : calcu::typing::TypingSupport {
         explicit Support(PC1600Machine& m) : m(m) {}
-        std::optional<bool> promptReady() const override { return pc1600AtBasicPrompt(m); }
         std::vector<std::pair<std::string, bool>> latches() const override {
             const KeyLatches l = pc1600ReadLatches(m);
             return {{"shift", l.shift}, {"kbii", l.kbii}};

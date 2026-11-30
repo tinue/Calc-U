@@ -17,6 +17,7 @@
 #include "SessionFixture.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
+#include "machine/Idle.hpp"
 
 namespace {
 
@@ -134,6 +135,24 @@ TEST(bound_reached_done_with_log_line) {
     for (const std::string& l : logLines(f))
         if (l.find("not idle after") != std::string::npos) said = true;
     CHECK(said);
+}
+
+TEST(code_waiting_for_a_key_is_idle) {
+    SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
+    SessionFixture f;
+    CHECK(f.start("PC-1600"));
+    f.runFor(1);
+    f.part().programPart().setIdleBound(2);
+    // CALL KEYGET (0166H, the ROM's wait for a key), RET at &C100: it waits
+    // for the user, so the operation ends while the code still runs.
+    std::vector<std::uint8_t> code = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x04, 0x00, 0x00, 0x00, 0xC1, 0x00,
+                                      0x00, 0xC1, 0x00, 0x00, 0x0F, 0xCD, 0x66, 0x01, 0xC9};
+    (void)logLines(f);
+    const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(code), "run", true));
+    CHECK(r.done);
+    for (const std::string& l : logLines(f)) CHECK(l.find("not idle after") == std::string::npos);
+    const calcu::machine::IdleState st = calcu::machine::idleState(*f.part().machine());
+    CHECK(st.waits && !st.ended);
 }
 
 // ---- At once or as an operation; refused while one runs ----

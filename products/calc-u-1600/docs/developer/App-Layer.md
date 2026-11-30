@@ -111,9 +111,8 @@ file in `app/`, `frontends/`, `tools/` or `dev/` includes or names one.
   off / on sequence runs inside the core, `core/Machine/PowerCycleSequence`),
   driven by the library's machine control until the machine is ready for keys. Keys are key IDs
   (`keyDown`/`keyUp`; `on` is one of them). Typing (holds, gaps, key
-  readiness, Paste Text) is the library's typing engine; the machines offer
-  the generic kind `typing-support` (prompt readiness; on the PC-1600 the
-  SHIFT and KBII latches).
+  readiness, Paste Text) is the library's typing engine; the PC-1600 offers
+  the generic kind `typing-support` (its SHIFT and KBII latches).
 - **Peripherals** are `attach`/`detach`/`replace` in the places `slot-1`,
   `slot-2`, `printer`, `interface`, `host-drive` and `bus-rom` (a ROM on
   the 60-pin connector that only a preset plugs in, any number); a change on a running

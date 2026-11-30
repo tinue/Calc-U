@@ -178,7 +178,7 @@ Other refusals: `usage: c1600 load-basic <file> [<n>]`, `unknown argument
 | `address=<a>` | the load address, hex: `C000`, `&C000`, `$C000`, `0xC000`. A headerless file needs one |
 | `length=<l>` | the number of bytes (decimal), over the header's length |
 | `cpu=lh5803\|z80` | PC-1600: the processor whose address space `address=` is in (any case) |
-| `run` | after the load, type the starting command and wait until the machine is idle (the prompt ready for 20 frames in a row; at most an hour of emulated time, then done all the same with a log line). Only code whose header names a start address is started |
+| `run` | after the load, type the starting command and wait until the machine is idle by the preset idle rule (settled for 20 frames, as after a preset's `program:`; at most an hour of emulated time, then done all the same with a log line). Only code whose header names a start address is started |
 
 Reply lines, in this order:
 

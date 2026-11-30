@@ -1,6 +1,7 @@
 #pragma once
 #include "opening/ProgramFileKind.hpp"
 #include "opening/ProgramLoader.hpp"
+#include "presets/ProductRules.hpp"
 #include "sessions/Messages.hpp"
 #include "sessions/SessionPart.hpp"
 #include "typing/TypingPart.hpp"
@@ -20,12 +21,13 @@
 //   load-code     {bytes, name, file?, address?, length?, run?, …} → CodeLoadedReply
 //                 at once; with `run`, and a file that names where to
 //                 start, an operation that types the starting command and
-//                 waits until the machine is idle
+//                 waits until the machine is idle by the product's idle
+//                 rule, as a preset's `program:` does
 //
 // `address` is the text the user typed; the loader reads it and the
 // product's own arguments (ProgramLoader::codeChoice). Every call is refused
-// while an operation runs. It needs only the session's machine and the
-// typing part.
+// while an operation runs. It needs only the session's machine, the
+// typing part and the product's preset rules (for the idle rule).
 
 namespace calcu::opening {
 
@@ -36,7 +38,7 @@ inline const sessions::CommandName kLoadCodeCommand{"load-code"};
 
 class ProgramPart final : public sessions::SessionPart {
 public:
-    ProgramPart(ProgramLoader& loader, typing::TypingPart& typing);
+    ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, presets::ProductRules& rules);
 
     // The two file kinds, BASIC first, for the open part.
     std::vector<FileKind*> fileKinds() { return {&basicKind_, &codeKind_}; }
@@ -54,6 +56,7 @@ private:
 
     ProgramLoader& loader_;
     typing::TypingPart& typing_;
+    presets::ProductRules& rules_;
     ProgramFileKind basicKind_;
     ProgramFileKind codeKind_;
     double idleBound_ = 3600;
