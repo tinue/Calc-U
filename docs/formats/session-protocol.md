@@ -206,6 +206,7 @@ Its members, in this order:
 | `mediaPlaces` | `[{id, owner?: {place, peripheral}, kind, passage: "holding" \| "pass-through", sides: [..], insert: {available, reason?}}]` |
 | `panels` | `[{kind, owner?: {place, peripheral}}]`; `paper` is the one panel kind the library knows |
 | `controls` | `[{place, peripheral, id, form: "key" \| "switch", on, label, shortLabel}]` |
+| `machineControls` | `[{id, form: "key" \| "switch", on, label, shortLabel}]` |
 | `actions` | `[{command, available, reason?}]`, in the order `reset`, `cold-boot`, `load-preset`, `open` |
 | `product` | `{<prefixed name>: value, …}`: the product's own entries, unread by the library |
 
@@ -229,6 +230,11 @@ Its members, in this order:
   panel's below the chrome's `paperRowCompactWidth`, `shell::paperRowCompact`);
   both are the peripheral descriptor's, filled in: `label` is the ID where
   none is declared, `shortLabel` the label where none is declared.
+- `machineControls` lists the machine's own controls, those outside its
+  keys (the PC-1403's POWER switch, `power`; `on` is ON), as `controls`
+  lists a peripheral's: its descriptor's `controls`, with their positions
+  now. Empty for a machine without any. A faceplate that draws one is a
+  `switches` entry of the product's faceplate map.
 
 ## 6. Typing
 
@@ -298,12 +304,14 @@ Its members, in this order:
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `set-control` | command | `{peripheral, place?, control, on}` | — |
+| `set-control` | command | `{peripheral?, place?, control, on}` | — |
 
 The peripheral and control are matched in any case. A switch is set; a
-control of the form key is pressed (`on: true`) or let up. Refused: `No
-<peripheral> is plugged in.`, `The <peripheral> has no controls.`, `The
-<peripheral> has no control <control>.`
+control of the form key is pressed (`on: true`) or let up. Without a
+peripheral (absent or empty) the control is one of the machine's own
+(`machineControls`). Refused: `No <peripheral> is plugged in.`, `The
+<peripheral> has no controls.`, `The <peripheral> has no control
+<control>.`, without a peripheral `The <model> has no control <control>.`
 
 ## 9. Media
 

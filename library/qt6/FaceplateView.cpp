@@ -2,6 +2,7 @@
 #include "qt6/ChromeStyle.hpp"
 
 #include <QPainter>
+#include <QMouseEvent>
 #include <QResizeEvent>
 #include <QTimer>
 #include <algorithm>
@@ -18,14 +19,62 @@ FaceplateView::FaceplateView(const shell::Chrome& chrome, QWidget* parent) : QWi
 void FaceplateView::setFaceplate(const shell::FaceplateLayout& layout, const QString& art) {
     if (art_ == art && layout_ == &layout) return;
     art_ = art;
-    pixmap_.load(art);
+    artPixmap_.load(art);
     layout_ = &layout;
+    overlays_.clear();
+    switchOn_.clear();
+    const QString folder = art.left(art.lastIndexOf(QLatin1Char('/')) + 1);
+    for (std::size_t i = 0; i < layout.switchCount; ++i) {
+        overlays_.emplace_back(folder + QString::fromUtf8(layout.switches[i].overlay));
+        switchOn_.push_back(layout.switches[i].artOn);
+    }
+    compose();
     held_.clear();
     flashed_.clear();
     pressX_ = pressY_ = -1;
     updateGeometry();
     relayout();
     update();
+}
+
+// The overlays go onto the art at its own size, so the art is scaled once
+// as a whole and an overlay's edge cannot show.
+void FaceplateView::compose() {
+    std::vector<std::size_t> shown;
+    for (std::size_t i = 0; layout_ && i < switchOn_.size(); ++i)
+        if (switchOn_[i] != layout_->switches[i].artOn && !overlays_[i].isNull()) shown.push_back(i);
+    if (shown.empty()) {
+        pixmap_ = artPixmap_;
+        return;
+    }
+    pixmap_ = artPixmap_.copy();
+    QPainter painter(&pixmap_);
+    for (std::size_t i : shown) painter.drawPixmap(QPointF(layout_->switches[i].x, layout_->switches[i].y), overlays_[i]);
+}
+
+void FaceplateView::setSwitch(const std::string& name, bool on) {
+    if (!layout_) return;
+    bool changed = false;
+    for (std::size_t i = 0; i < switchOn_.size(); ++i)
+        if (name == layout_->switches[i].name && switchOn_[i] != on) {
+            switchOn_[i] = on;
+            changed = true;
+        }
+    if (!changed) return;
+    compose();
+    update();
+}
+
+bool FaceplateView::overlayShown(const std::string& name) const {
+    for (std::size_t i = 0; layout_ && i < switchOn_.size(); ++i)
+        if (name == layout_->switches[i].name) return switchOn_[i] != layout_->switches[i].artOn;
+    return false;
+}
+
+QPoint FaceplateView::switchCentre(const QString& name) const {
+    for (std::size_t i = 0; layout_ && i < fitted_.switches.size(); ++i)
+        if (name.toStdString() == layout_->switches[i].name) return toQRect(fitted_.switches[i]).center();
+    return QPoint(-1, -1);
 }
 
 void FaceplateView::setLcd(QWidget* lcd) {
@@ -81,9 +130,23 @@ QPoint FaceplateView::keyCentre(const QString& name) const {
 }
 
 bool FaceplateView::notePress(double artX, double artY) {
+    if (layout_ && shell::switchAt(*layout_, artX, artY) >= 0) return true;
     pressX_ = artX;
     pressY_ = artY;
     return false;
+}
+
+void FaceplateView::mousePressEvent(QMouseEvent* event) {
+    const double s = scale();
+    const QPointF at = (event->position() - origin()) / (s > 0 ? s : 1.0);
+    const int i = layout_ && event->button() == Qt::LeftButton ? shell::switchAt(*layout_, at.x(), at.y()) : -1;
+    if (i < 0) {
+        QWidget::mousePressEvent(event);
+        return;
+    }
+    const auto n = static_cast<std::size_t>(i);
+    emit switchSet(QString::fromUtf8(layout_->switches[n].name), !switchOn_[n]);
+    event->accept();
 }
 
 Shell::FaceplateGeometry FaceplateView::geometry() {

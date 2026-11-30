@@ -29,8 +29,11 @@ MachineDescriptor descriptorOf(const char* model) {
     d.tickRate = Board1403::kCyclesPerSecond;
     d.display = Lcd1403::descriptor();
     for (const std::string& name : Keyboard1403::names()) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
-    d.components = {ComponentDescriptor{ComponentId{"cpu"}, "SC61860A31", Depth::Separate, std::nullopt}};
+    d.components = {ComponentDescriptor{ComponentId{"cpu"}, "SC61860A31", Depth::Separate, std::nullopt},
+                    ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
+                                        std::nullopt}};
     d.debugTargets = {DebugTargetId{"SC61860"}};   // Debug/Sc61860Debugging
+    d.controls = Pc1403Machine::controls();
     return d;
 }
 

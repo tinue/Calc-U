@@ -1,0 +1,18 @@
+# The POWER switch: after the cold boot and ENTER, 123 typed in the
+# calculator mode; OFF in the key wait powers the machine down (the display
+# goes off); keys do nothing while it is off; back at ON it wakes as the ON
+# key (BRK) wakes it, the RAM kept. The wake on ON is the emulator's model
+# (the Ref does not say how the real machine wakes), to be compared with
+# the real PC-1403H.
+model PC-1403H
+boot
+keys enter
+run 1
+keys 1 2 3
+switch power off
+run 1
+keys 4
+switch power on
+run 1
+keys 5
+run 1

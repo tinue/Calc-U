@@ -7,8 +7,8 @@
 
 The table is the PC-1403H faceplate's layout as build_svg.build() gives it, without rendering:
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
-the indicator boxes (the core's indicator names) with their captions and font, the power switch
-and the lit-LCD palette.
+the indicator boxes (the core's indicator names) with their captions and font, the POWER switch
+(the core's control `power`; the art shows it ON, OVERLAY at OFF, overlay.py) and the lit-LCD palette.
 Numbers are in the art's units, rounded to 1/1000.
 
 Usage: keys.py [--check]   (build.sh runs it)
@@ -25,6 +25,7 @@ import build_svg  # noqa: E402
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 MODEL = "1403h"
+OVERLAY = "pc1403h-power-off.png"   # build.sh writes it next to the faceplate
 
 
 def num(v):
@@ -59,6 +60,8 @@ def table():
     stops = "\n".join(f"    {{{num(o)}, {rgba(c)}}}," for o, c in pal["background"])
     inverted = ", ".join(f'"{n}"' for n in pal["inverted"])
     stretched = "true" if font["stretched"] else "false"
+    power = lay["power_switch"]
+    art_on = "true" if power["position"] == "on" else "false"
     return f"""// Written by faceplate/keys.py from faceplate/build_svg.py; do not edit
 // (the CTest CalcU1403FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"
@@ -70,10 +73,15 @@ namespace c1403::faceplate {{
 namespace {{
 
 using calcu::shell::FaceplateLayout;
+using calcu::shell::FaceplateSwitch;
 using calcu::shell::KeyRect;
 
 constexpr KeyRect kKeys[] = {{
 {keys}
+}};
+
+constexpr FaceplateSwitch kSwitches[] = {{
+    {{"power", {num(power["x"])}, {num(power["y"])}, {num(power["w"])}, {num(power["h"])}, {art_on}, "{OVERLAY}"}},
 }};
 
 constexpr Indicator kIndicators[] = {{
@@ -92,6 +100,8 @@ constexpr FaceplateLayout kLayout{{
     {rect("lcd", lcd)},
     kKeys,
     std::size(kKeys),
+    kSwitches,
+    std::size(kSwitches),
 }};
 
 constexpr Lcd kLcd{{
@@ -105,13 +115,10 @@ constexpr Lcd kLcd{{
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)}},
 }};
 
-constexpr KeyRect kPowerSwitch{rect("power", lay["power_switch"])};
-
 }} // namespace
 
 const FaceplateLayout& pc1403hLayout() {{ return kLayout; }}
 const Lcd& pc1403hLcd() {{ return kLcd; }}
-const KeyRect& pc1403hPowerSwitch() {{ return kPowerSwitch; }}
 
 }} // namespace c1403::faceplate
 """

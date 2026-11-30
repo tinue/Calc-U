@@ -2,14 +2,18 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "Board1403/Board1403.hpp"
 #include "Debug/Sc61860Debugging.hpp"
 #include "Machine/Sc61860Machine.hpp"
+#include "peripherals/Controls.hpp"
 
 // The PC-1403H and the PC-1403 behind the machine interface: board B
 // with its ROMs. Reset keeps the RAM; a cold boot empties it, after which the
-// ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER.
+// ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
+// the machine's own control `power` (on: ON), the keyboard's controls
+// capability; reset and cold boot leave it where it is.
 
 namespace c1403 {
 
@@ -27,10 +31,18 @@ public:
     calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
     calcu::machine::Debugging* debugging() override { return &debug_; }
+    std::vector<calcu::machine::CapabilityEntry> capabilities() const override;
+    calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
+    using calcu::machine::Machine::capability;
 
     Board1403& board() { return board_; }
 
+    static constexpr const char* kPowerSwitch = "power";
+    // The machine's own controls: the POWER switch.
+    static std::vector<calcu::machine::ControlDescriptor> controls();
+
 private:
+    void powerSwitch(bool on);
     int runOne() override;
     Registers registers() const override;
     void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
@@ -41,6 +53,7 @@ private:
 
     Board1403 board_;
     Sc61860Debugging debug_{board_};
+    calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
 };

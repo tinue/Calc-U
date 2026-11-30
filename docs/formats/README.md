@@ -191,7 +191,7 @@ these keys, plus the options its owner allows (`side:` and so on):
 Every keyword says where it applies:
 
 - **[both]**: defined for both products.
-- **[59]**, **[1600]**: one product only. A model in parentheses narrows
+- **[59]**, **[1600]**, **[1403]**: one product only. A model in parentheses narrows
   it further: **[59: TI-59]**, **[1600: PC-1600]**.
 - **[undefined]**: the meaning is clear, but the syntax would be specific
   to one platform and is not defined yet. A file that uses it is

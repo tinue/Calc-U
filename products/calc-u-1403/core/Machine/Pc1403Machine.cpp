@@ -13,6 +13,7 @@ constexpr std::uint16_t kKeyScan = 0x0E68;
 constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
 // A switched-off machine advances in steps of 2 ms.
 constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
+const CapabilityId kControlsId{"keyboard/controls"};
 
 std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
     return v ? std::span<const std::uint8_t>(*v) : std::span<const std::uint8_t>();
@@ -22,9 +23,35 @@ std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
 
 Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
                              const std::array<const std::vector<std::uint8_t>*, 5>& images)
-    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes) {
+    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes),
+      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
+    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
+}
+
+std::vector<ControlDescriptor> Pc1403Machine::controls() {
+    return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+}
+
+std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
+    std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
+    out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
+    return out;
+}
+
+Capability* Pc1403Machine::capability(const CapabilityId& id) {
+    return id == kControlsId ? &controls_ : Sc61860Machine::capability(id);
+}
+
+// OFF closes the IA7-IA8 contact, which the ROM reads in its key wait and
+// then powers down (PC-1403-Ref PC-140x/PC-140x-Keyboard.md, Key wait). The
+// Ref does not say how the machine wakes when the switch goes back to ON:
+// modelled as the wake of the ON key (BRK), the CPU starting again at 0000
+// with the RAM kept.
+void Pc1403Machine::powerSwitch(bool on) {
+    board_.keyboard().setPowerSwitchOff(!on);
+    if (on && board_.cpu().off()) board_.cpu().powerOn();
 }
 
 void Pc1403Machine::reset() {

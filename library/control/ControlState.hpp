@@ -122,13 +122,15 @@ struct ControlState final : sessions::PayloadOf<ControlState> {
     std::vector<MediaPlaceEntry> mediaPlaces;
     std::vector<PanelEntry> panels;
     std::vector<ControlEntry> controls;   // in the order of the place walk, each owner's in its descriptor's
+    std::vector<peripherals::ControlInfo> machineControls;   // the machine's own (peripherals::machineControlsOf)
     std::vector<ActionEntry> actions;
     std::vector<ProductEntry> productEntries;
 
     // The fields by ==, the product entries by name and Payload::equals.
     bool same(const ControlState&) const;
     // One object, keys in the order of the fields; `reason` only where
-    // `available` is false; `controls` as [{place, peripheral, id, form, on, label, shortLabel}];
+    // `available` is false; `controls` as [{place, peripheral, id, form, on, label, shortLabel}],
+    // `machineControls` as [{id, form, on, label, shortLabel}];
     // `product` as {name: value}.
     sessions::Value toValue() const override;
 

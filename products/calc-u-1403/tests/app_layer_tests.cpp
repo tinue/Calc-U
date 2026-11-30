@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -295,6 +296,35 @@ TEST(app1403_web_part_requests) {
     CHECK(!none.done);
     CHECK_EQ(none.reason, std::string("The PC-1403 has no faceplate here."));
     CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
+}
+
+// The POWER switch as a GUI sets it: `set-control` without a peripheral, the
+// position in the control state's machineControls; the faceplate's switch
+// names the same control.
+TEST(app1403_power_switch_set_control) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Rig r;
+    const auto power = [&r]() -> std::optional<calcu::peripherals::ControlInfo> {
+        const auto* cs = r.controlState();
+        if (!cs || cs->machineControls.size() != 1) return std::nullopt;
+        return cs->machineControls[0];
+    };
+    CHECK(power() && power()->id.value == "power" && power()->on && power()->label == "POWER" &&
+          power()->form == calcu::machine::ControlForm::Switch);
+    const sessions::CommandName set{"set-control"};
+    CHECK(r.send(set, Value::object({{"control", "power"}, {"on", false}})).done);
+    CHECK(r.until([&] { return power() && !power()->on; }));
+    const Value form = r.controlState()->toValue();
+    const Value* own = form.find("machineControls");
+    CHECK(own && own->elements() && own->elements()->size() == 1 &&
+          text(own->elements()->front().find("id")) == "power");
+    CHECK(r.send(set, Value::object({{"control", "POWER"}, {"on", true}})).done);   // any case
+    CHECK(r.until([&] { return power() && power()->on; }));
+    const sessions::ReplyMessage none = r.send(set, Value::object({{"control", "lamp"}, {"on", true}}));
+    CHECK(!none.done);
+    CHECK_EQ(none.reason, std::string("The PC-1403H has no control lamp."));
+    const auto& lay = c1403::faceplate::pc1403hLayout();
+    CHECK(lay.switchCount == 1 && std::string(lay.switches[0].name) == "power");
 }
 
 #ifdef CALCU_WEB_TEST_AIDS

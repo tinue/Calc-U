@@ -25,6 +25,37 @@ test('cold boot, ENTER, a typed line', async ({ page }) => {
   await h.waitForScreen(page, /10 PRINT 1/);
 });
 
+// The POWER switch: a click draws its OFF overlay and the machine, waiting
+// for a key, powers down (the display goes off); a second click sets it ON:
+// the art as it is, and the machine wakes.
+test('the POWER switch off and on', async ({ page }) => {
+  await h.gotoReady(page);
+  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await h.click(page, 'enter');
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  const power = page.locator('.calcu-key[data-switch="power"]');
+  await expect(power).toHaveAttribute('aria-pressed', 'true');
+  const box = await power.boundingBox();
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // The art's pixel where the slider is at ON.
+  const pixel = () => page.evaluate(({ x, y }) => {
+    const c = document.querySelector('.calcu-face-art');
+    const r = c.getBoundingClientRect();
+    const k = c.width / r.width;
+    return Array.from(c.getContext('2d').getImageData(Math.round((x - r.left) * k), Math.round((y - r.top) * k), 1, 1).data);
+  }, { x: at.x, y: box.y + box.height * 0.3 });
+  const on = await pixel();
+  await page.mouse.click(at.x, at.y);
+  await expect(power).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(pixel).not.toEqual(on);
+  await expect.poll(async () => (await h.display(page)).on).toBe(false);
+  await page.mouse.click(at.x, at.y);
+  await expect(power).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(pixel).toEqual(on);
+  await expect.poll(async () => (await h.display(page)).on).toBe(true);
+  await h.waitForScreen(page, /0\./);
+});
+
 test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
   await h.gotoReady(page);
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);

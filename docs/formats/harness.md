@@ -298,13 +298,14 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   how a preset is carried out.
 - `set-control` sets a switch, or presses (`on`) or lets up (`off`) a
   control of the form key. Peripheral and control are matched in any
-  case.
+  case. The machine's own switches are set with `switch`.
 - **Steps as commands.** Every preset step marked as a command is a
   command of the same name, sent as the session command `run-step
   {verb, value}`: `elapsed-time`, `expect`, `not-expect`, `screenshot`,
-  `sync-clock`, the media steps of the product's kinds (`card`,
-  `floppy`, `cassette`, `arm`), `eject`, `saveas`, and the product's
-  own (`printer-trace`). The value of `expect`, `not-expect` and the
+  `sync-clock`, `switch` (one of the machine's own switches: `switch
+  power off`, `switch power on` on the PC-1403H and the PC-1403), the
+  media steps of the product's kinds (`card`, `floppy`, `cassette`,
+  `arm`), `eject`, `saveas`, and the product's own (`printer-trace`). The value of `expect`, `not-expect` and the
   other steps whose value is raw is the rest of the line as written.
   `screenshot` writes into the output folder.
 - Steps that are no command of their own name: `key`, `type`, `wait`,
