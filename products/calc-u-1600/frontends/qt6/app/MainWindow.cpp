@@ -60,9 +60,6 @@
 #include <utility>
 
 namespace {
-// Longest host-Shift press still counted as a tap (see m_shiftTapArmed).
-constexpr qint64 kShiftTapMaxMs = 400;
-
 calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, const char* name) {
     const calcu::sessions::Value* p = controlState.find("product");
     const calcu::sessions::Value* e = p ? p->find(name) : nullptr;
@@ -73,9 +70,8 @@ calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle(tr("Calc-U-1600"));
     m_controller = std::make_unique<MachineController>(this);
-    // The held keys come up, and with them the SHIFT tap (the Shift release
-    // may land elsewhere).
-    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host(), [this] { disarmShiftTap(); });
+    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host(),
+                                                      [this](const std::string& key) { m_faceplate->flashKey(key); });
 
     // The layout: the faceplate, below it the bar, below it the panel row
     // (where the view rule gives it room, applyView).
@@ -466,25 +462,13 @@ void MainWindow::showMachineCodeLoaded(const cu1600::CodeLoadedReply& loaded) {
     m_controller->pasteText(loaded.callCommand);
 }
 
-// ── Host keys (library/qt6/WindowKeys) and the SHIFT tap ───────────────
+// ── Host keys and the SHIFT tap (library/qt6/WindowKeys) ───────────────
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
-    // A Shift press arms the tap; any other key (letters, Cmd/Ctrl/Alt,
-    // Shift+Delete, ...) means Shift is being used as a modifier. An
-    // auto-repeat changes neither.
-    if (!event->isAutoRepeat()) {
-        if (event->key() == Qt::Key_Shift) {
-            armShiftTap();
-            QWidget::keyPressEvent(event);
-            return;
-        }
-        disarmShiftTap();
-    }
     if (!m_keys || !m_keys->press(*event)) QWidget::keyPressEvent(event);
 }
 
 void MainWindow::inputMethodEvent(QInputMethodEvent* event) {
-    disarmShiftTap();
     if (m_keys) m_keys->inputMethod(*event);
 }
 
@@ -495,40 +479,12 @@ QVariant MainWindow::inputMethodQuery(Qt::InputMethodQuery query) const {
 }
 
 void MainWindow::keyReleaseEvent(QKeyEvent* event) {
-    if (!event->isAutoRepeat() && event->key() == Qt::Key_Shift) {
-        const bool tapped = m_shiftTapArmed && m_shiftTapClock.elapsed() <= kShiftTapMaxMs;
-        disarmShiftTap();
-        if (tapped) {
-            // One press of the machine's shift key (the tap is measured in
-            // wall time, here); the engine holds it its minimum.
-            m_controller->pressKey("shift");
-            m_controller->releaseKey("shift");
-            m_faceplate->flashKey("shift");   // too short for the held keys to show
-            event->accept();
-            return;
-        }
-    }
     if (!m_keys || !m_keys->release(*event)) QWidget::keyReleaseEvent(event);
 }
 
 void MainWindow::changeEvent(QEvent* event) {
     if (m_keys) m_keys->changed(*event);   // none yet while the window is made, none while it goes
     QMainWindow::changeEvent(event);
-}
-
-// The app-wide filter is only installed while a tap is armed (at most
-// kShiftTapMaxMs), not for the window's life: it sees every event of
-// every object, just to catch a Shift-click.
-void MainWindow::armShiftTap() {
-    if (!m_shiftTapArmed) qApp->installEventFilter(this);
-    m_shiftTapArmed = true;
-    m_shiftTapClock.start();
-}
-
-void MainWindow::disarmShiftTap() {
-    if (!m_shiftTapArmed) return;
-    m_shiftTapArmed = false;
-    qApp->removeEventFilter(this);
 }
 
 bool MainWindow::panelsShown() const { return m_panels && !m_panels->isHidden(); }
@@ -567,7 +523,6 @@ void MainWindow::applyPanels() {
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     if (watched == centralWidget() && event->type() == QEvent::Resize) applyView();
-    if (event->type() == QEvent::MouseButtonPress) disarmShiftTap(); // a Shift-click
     return QMainWindow::eventFilter(watched, event);
 }
 

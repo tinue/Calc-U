@@ -77,6 +77,6 @@ private:
     // control state lists a panel, else the calculator alone.
     void applyView();
 
-    // The host keyboard and the input method (no SHIFT tap of its own).
+    // The host keyboard, the input method and the SHIFT tap.
     std::unique_ptr<calcu::qt6::WindowKeys> m_keys;
 };

@@ -24,7 +24,8 @@
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle(tr("Calc-U-1403"));
     m_controller = std::make_unique<MachineController>(this);
-    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host());
+    m_keys = std::make_unique<calcu::qt6::WindowKeys>(*this, host(),
+                                                      [this](const std::string& key) { m_faceplate->flashKey(key); });
 
     // The layout: the faceplate, below it the bar, below it the panel area
     // (where the view rule gives it room, applyView). The PC-1403H is the
@@ -114,7 +115,7 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     return QMainWindow::eventFilter(watched, event);
 }
 
-// ── Host keys (library/qt6/WindowKeys) ─────────────────────────────────
+// ── Host keys and the SHIFT tap (library/qt6/WindowKeys) ───────────────
 
 void MainWindow::keyPressEvent(QKeyEvent* event) {
     if (!m_keys || !m_keys->press(*event)) QWidget::keyPressEvent(event);

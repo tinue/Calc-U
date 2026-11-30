@@ -182,8 +182,9 @@ the menus, the control bar, Settings, About, the notices, "Loading…" and
 the product's: the faceplate and LCD, the media controls of the bar
 (`MediaControls`: the disk and the cassette on the library's
 media place control `calcu::qt6::MediaPlaceControl`, as the module
-slots' `SlotPicker`), the INSPECTOR and the CE-158 panel, the program flows,
-the physical-key map and the Shift-tap timer. `AudioOutput` is the
+slots' `SlotPicker`), the INSPECTOR and the CE-158 panel and the program
+flows; the host keys and the SHIFT tap are the library's
+`calcu::qt6::WindowKeys`, as in Calc-U-1403's window. `AudioOutput` is the
 QAudioSink behind a `SoundFeed`. The `--shots` runner and the pacing probe
 are clients of attach. The Web engine does it in the
 library's worker ([Web-Client.md](Web-Client.md)). The harness `calcu`

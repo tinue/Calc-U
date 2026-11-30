@@ -1,7 +1,6 @@
 #pragma once
 #include <QPointer>
 #include <QByteArray>
-#include <QElapsedTimer>
 #include <QImage>
 #include <QMainWindow>
 #include <QString>
@@ -41,8 +40,8 @@ class AudioOutput;
 // plugged in, its printer panel), the faceplate's art and LCD, the host
 // keys and the input method, the drop and Open With, the
 // program flows of File ▸ Load BASIC Program… and Load Machine Code…,
-// the host drive's items, Copy Screen (Copy Log Selection while
-// text of the INSPECTOR is selected) and the SHIFT tap.
+// the host drive's items and Copy Screen (Copy Log Selection while
+// text of the INSPECTOR is selected).
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
@@ -138,12 +137,6 @@ private:
     void mountHostDirectory();
     void unmountHostDirectory();
 
-    // The host keyboard and the input method.
+    // The host keyboard, the input method and the SHIFT tap.
     std::unique_ptr<calcu::qt6::WindowKeys> m_keys;
-    // A host Shift tapped on its own is one press of the machine's SHIFT
-    // (the tap is measured in wall time, here in the frontend).
-    bool m_shiftTapArmed = false;
-    QElapsedTimer m_shiftTapClock;
-    void armShiftTap();
-    void disarmShiftTap();
 };

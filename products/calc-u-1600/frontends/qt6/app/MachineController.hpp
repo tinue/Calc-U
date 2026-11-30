@@ -29,8 +29,7 @@ class DapSocket;
 // set's SessionHost over it (calcu::qt6::ProductHost), which hosts it on the GUI thread (the 60 Hz timer, the listener, the
 // host services, harness attach). The shell draws from the host; this class
 // keeps what only the product needs: the sound feed (a message handler of
-// the host), the DAP server's socket, the screen keys of the
-// SHIFT tap, and the product's reads (the
+// the host), the DAP server's socket and the product's reads (the
 // screen image, the INSPECTOR, the CE-158's printer). It never sends
 // suspend: the Qt6 frontend keeps running in the background.
 class MachineController : public QObject {
@@ -61,8 +60,6 @@ public:
 
     // ---- Keys and typing: the library's typing part (the host keyboard is
     // the SessionHost's) ----
-    void pressKey(const std::string& name);
-    void releaseKey(const std::string& name);
     void pasteText(const std::string& text);
     // The debugger's auto-start: `line`, then ENTER, through the engine (not
     // a user key: not dropped while busy).
