@@ -107,4 +107,35 @@ std::vector<std::uint8_t> programArea(const ProgramMemory& m) {
     return area;
 }
 
+CodeAdvice codeAdvice(const ProgramMemory& m, std::uint16_t start, std::uint16_t end) {
+    CodeAdvice a;
+    a.callCommand = "CALL " + hex(start);
+    a.callNote = "start of the code -- assumes the entry point is its first byte";
+    const std::uint32_t lowest = m.ramStart() + 0x30u;   // the default BASIC start
+    const std::uint16_t basic = peek16(m, kBasicStart);
+    const std::uint16_t variables = peek16(m, kVariables);
+    // The empty program NEW leaves takes two bytes: its start and end markers.
+    const std::uint32_t moved = static_cast<std::uint32_t>(end) + 1u;
+    if (basic < lowest || variables <= basic) {
+        a.newNote = "The BASIC pointers frame no BASIC area yet (MEMORY ALL CLEAR not answered?), so there is no "
+                    "advice on keeping BASIC off the code.";
+    } else if (start < lowest) {
+        a.newNote = "The code lies in " + hex(m.ramStart()) + "-" + hex(lowest - 1) +
+                    ", where the ROM keeps copies of its system variables; load it at " + hex(lowest) + " or higher.";
+    } else if (end < basic) {
+        a.newNote = "BASIC starts at " + hex(basic) + ", after the code, so it does not reach it.";
+    } else if (moved + 2u <= variables) {
+        char poke[32];
+        std::snprintf(poke, sizeof poke, "POKE &FF01,&%02X,&%02X", static_cast<unsigned>(moved & 0xFF),
+                      static_cast<unsigned>(moved >> 8));
+        a.newCommand = poke;
+        a.newNote = "Type it in RUN mode, then NEW in PRO mode (it erases the BASIC program): BASIC then starts "
+                    "right after the code, at " + hex(moved) + ".";
+    } else {
+        a.newNote = "The code reaches the variables (from " + hex(variables) +
+                    "), so no BASIC start keeps BASIC off it.";
+    }
+    return a;
+}
+
 }  // namespace c1403::program

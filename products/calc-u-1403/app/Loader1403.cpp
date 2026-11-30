@@ -30,6 +30,9 @@ constexpr const char* kNoProgramMemory = "This machine takes no program.";
 // PC-140x/PC-140x-Display.md: 303D bit 4; setting it switches the mode).
 constexpr std::uint16_t kModeSegments = 0x303D;
 constexpr std::uint8_t kProBit = 0x10;
+// An input line takes 79 keystrokes; the 80th is refused (PC-1403-Ref
+// PC-140x/PC-140x-BASIC.md, limits).
+constexpr std::size_t kMaxTypedLineLength = 79;
 
 std::string hex(std::uint32_t a) {
     char b[8];
@@ -205,6 +208,10 @@ calcu::sessions::Task<calcu::opening::TypedIn> Loader1403::typeIn(calcu::session
     const calcu::machine::Ticks frame = calcu::sessions::OperationContext::runPiece(rate);
     const calcu::machine::Ticks stableBound = static_cast<calcu::machine::Ticks>(rate) * 6;
     for (const std::string& line : lines) {
+        if (calcu::typing::decodeUtf8(line).size() > kMaxTypedLineLength) {
+            result.rejectedLines.push_back(line);   // not typed: the editor takes no more keys
+            continue;
+        }
         const std::vector<std::uint8_t> before = areaOf(*memory);
         const calcu::typing::TypeResult t = co_await calcu::typing::typeTextAndWait(ctx, engine, line, /*enter=*/true);
         if (!t.done) {
@@ -241,7 +248,7 @@ calcu::sessions::Task<calcu::opening::TypedIn> Loader1403::typeIn(calcu::session
     }
     result.ok = result.rejectedLines.empty();
     if (!result.ok)
-        result.error = std::to_string(result.rejectedLines.size()) + " program line(s) not stored (rejected by the editor)";
+        result.error = std::to_string(result.rejectedLines.size()) + " program line(s) not stored (too long, or rejected by the editor)";
     co_return result;
 }
 
@@ -294,6 +301,11 @@ std::variant<calcu::opening::CodeLoaded, std::string> Loader1403::loadCode(calcu
     calcu::opening::CodeLoaded out;
     out.reply.range = hex(l.start) + "-" + hex(l.end);
     out.reply.summary = "Loaded " + std::to_string(l.end - l.start + 1u) + " bytes at " + hex(l.start) + "–" + hex(l.end);
+    const program::CodeAdvice advice = program::codeAdvice(*memory, l.start, l.end);
+    out.reply.newCommand = advice.newCommand;
+    out.reply.newNote = advice.newNote;
+    out.reply.callCommand = advice.callCommand;
+    out.reply.callNote = advice.callNote;
     return out;
 }
 

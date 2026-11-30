@@ -464,6 +464,7 @@ TEST(load_machine_code_asks_the_address) {
         const bool fits = std::string(model) == "PC-1403H";
         Fixture f(model);
         CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+        pressKey(f, "enter");   // the BASIC pointers set, for the advice
         f.fileAnswer = QString::fromStdString(kFixtures + "store5a.bin");
         QString hint;
         bool asked = false, loadEnabled = false, told = false;
@@ -481,11 +482,12 @@ TEST(load_machine_code_asks_the_address) {
                 d->reject();
                 return;
             }
-            // Loaded: what went where, nothing more to type.
+            // Loaded: what went where, how to keep BASIC off it and start it.
             onNextModal([&](QWidget* loaded) {
                 if (auto* b = qobject_cast<QMessageBox*>(loaded)) {
                     told = b->text().contains(QStringLiteral("Loaded 7 bytes at &amp;8030")) &&
-                           !b->text().contains(QStringLiteral("Start it"));
+                           b->text().contains(QStringLiteral("POKE &amp;FF01,&amp;37,&amp;80")) &&
+                           b->text().contains(QStringLiteral("CALL &amp;8030"));
                     b->accept();
                 }
             });

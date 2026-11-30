@@ -16,6 +16,8 @@
 #include <vector>
 
 #include "HarnessProduct.hpp"
+#include "Program/ProgramLoader.hpp"
+#include "Program/ProgramMemory.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
@@ -347,11 +349,101 @@ TEST(loader_preset_typing_refusals) {
     // the lines after it are stored (a line typed again as it was, too).
     const std::string bad =
         typingPreset(tmp.str(), "PC-1403H", 2, "program:\n  text: |\n    10 END\n    PRINT 1\n    20 END\n    20 END\n");
-    CHECK(has(r.line("preset " + bad), ": 1 program line(s) not stored (rejected by the editor): \"PRINT 1\"."));
+    CHECK(has(r.line("preset " + bad), ": 1 program line(s) not stored (too long, or rejected by the editor): \"PRINT 1\"."));
     CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 END\n20 END\n"));
+    // A line takes 79 characters; a longer one is not typed.
+    const std::string fits = "10 REM " + std::string(72, 'A'), over = "20 REM " + std::string(73, 'B');
+    const std::string longer =
+        typingPreset(tmp.str(), "PC-1403H", 2, "program:\n  text: |\n    " + fits + "\n    " + over + "\n");
+    CHECK(has(r.line("preset " + longer),
+              ": 1 program line(s) not stored (too long, or rejected by the editor): \"" + over + "\"."));
+    CHECK_EQ(r.line("c1403 list-basic"), "done 1\n" + fits + "\n");
     const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
     const std::string length =
         typingPreset(tmp.str(), "PC-1403H", 0, "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
     CHECK(has(r.line("check-preset " + length),
               "program: has no field length; its fields are file, text, typed and address."));
+}
+
+namespace {
+
+// 64 KB with the RAM from `ramStart` and the BASIC pointers set.
+class FakeMemory final : public c1403::ProgramMemory {
+public:
+    FakeMemory(std::uint16_t ramStart, std::uint16_t basic, std::uint16_t variables) : ramStart_(ramStart) {
+        set16(c1403::program::kBasicStart, basic);
+        set16(c1403::program::kVariables, variables);
+    }
+    std::uint16_t ramStart() const override { return ramStart_; }
+    std::uint8_t peek(std::uint16_t a) const override { return bytes_[a]; }
+    Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override {
+        for (std::size_t i = 0; i < size; ++i) bytes_[(a + i) & 0xFFFF] = data[i];
+        return {true, 0};
+    }
+
+private:
+    void set16(std::uint16_t a, std::uint16_t v) {
+        bytes_[a] = static_cast<std::uint8_t>(v);
+        bytes_[a + 1] = static_cast<std::uint8_t>(v >> 8);
+    }
+    std::uint16_t ramStart_;
+    std::vector<std::uint8_t> bytes_ = std::vector<std::uint8_t>(0x10000, 0);
+};
+
+} // namespace
+
+// What the loaded code's reply advises, by where the code lies.
+TEST(loader_code_advice) {
+    using c1403::program::codeAdvice;
+    const FakeMemory h(0x8000, 0x8030, 0xF000);   // PC-1403H, BASIC at its default start
+    const auto inBasic = codeAdvice(h, 0x8030, 0x8036);
+    CHECK_EQ(inBasic.newCommand, std::string("POKE &FF01,&37,&80"));
+    CHECK_EQ(inBasic.newNote, std::string("Type it in RUN mode, then NEW in PRO mode (it erases the BASIC program): "
+                                          "BASIC then starts right after the code, at &8037."));
+    CHECK_EQ(inBasic.callCommand, std::string("CALL &8030"));
+    const auto system = codeAdvice(h, 0x8010, 0x8016);
+    CHECK_EQ(system.newCommand, std::string());
+    CHECK_EQ(system.newNote, std::string("The code lies in &8000-&802F, where the ROM keeps copies of its system "
+                                         "variables; load it at &8030 or higher."));
+    const FakeMemory moved(0xE000, 0xE830, 0xF000);   // PC-1403, BASIC moved up by 2 KB
+    const auto below = codeAdvice(moved, 0xE030, 0xE036);
+    CHECK_EQ(below.newCommand, std::string());
+    CHECK_EQ(below.newNote, std::string("BASIC starts at &E830, after the code, so it does not reach it."));
+    const auto top = codeAdvice(moved, 0xEFF0, 0xEFFF);
+    CHECK_EQ(top.newCommand, std::string());
+    CHECK_EQ(top.newNote, std::string("The code reaches the variables (from &F000), so no BASIC start keeps BASIC off it."));
+    const FakeMemory unset(0x8000, 0x0000, 0x0000);   // MEMORY ALL CLEAR not answered
+    const auto none = codeAdvice(unset, 0x8030, 0x8036);
+    CHECK_EQ(none.newCommand, std::string());
+    CHECK_EQ(none.newNote, std::string("The BASIC pointers frame no BASIC area yet (MEMORY ALL CLEAR not answered?), so "
+                                       "there is no advice on keeping BASIC off the code."));
+    CHECK_EQ(none.callCommand, std::string("CALL &8030"));
+}
+
+// The advice followed on the ROM: POKE in RUN mode, NEW in PRO mode move
+// BASIC behind code loaded at its start, and a line typed then leaves the
+// code as it was.
+TEST(loader_code_advice_on_the_rom) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-loader");
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    // One BASIC key after the boot: RUN.
+    CHECK_EQ(r.line("preset " + typingPreset(tmp.str(), "PC-1403H", 1,
+                                             "program:\n  file: " + bin + "\n  address: 0x8030\n")),
+             std::string("done\n"));
+    const std::vector<std::uint8_t> code = fileBytes(kFixtures + "store5a.bin");
+    CHECK(peek(r, 0x8030, 7) == code);
+    CHECK(r.done("type POKE &FF01,&37,&80"));
+    CHECK(r.done("wait"));
+    modeKey(r);   // PRO
+    CHECK(r.done("type NEW"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(peek16(r, 0xFF01), 0x8037u);
+    CHECK(r.done("type 10 END"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 END\n"));
+    CHECK(peek(r, 0x8030, 7) == code);
 }

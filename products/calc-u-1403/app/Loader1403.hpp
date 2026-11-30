@@ -20,8 +20,9 @@
 //   - any other name: neither.
 // A `.tap` holds one program. Machine code without a header needs its
 // address, typed as hex (E030, &E030, $E030, 0xE030); a CSAVE M image goes
-// to its own. Loaded code is not started, and there is no advice on keeping
-// BASIC off it. A listing is typed in line by line, in PRO mode only: the
+// to its own. Loaded code is not started; the reply says how to keep BASIC
+// off it and start it (program::codeAdvice). A listing is typed in line by
+// line, each of at most 79 characters, in PRO mode only: the
 // PRO bit of the status segments (303D bit 4, PC-1403-Ref
 // PC-140x/PC-140x-Display.md) is the mode; the loader never switches it.
 

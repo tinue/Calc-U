@@ -49,6 +49,21 @@ std::string codeRefusal(const ProgramMemory&, std::uint16_t address, std::size_t
 // Machine code at `address`.
 Loaded loadCode(ProgramMemory&, std::uint16_t address, const std::vector<std::uint8_t>& code);
 
+// How to keep BASIC off code loaded at [start, end] and how to start it
+// (PC-1403-Ref PC-140x/PC-140x-BASIC.md, reserving room for machine code;
+// PC-140x/PC-140x-System-RAM.md): BASIC lives from the start pointer FF01
+// up to the variables (FF07); POKE moves the start pointer behind the
+// code in RUN mode, NEW in PRO mode then sets up the empty program there.
+// RAM base + 00..2F holds the ROM's copies of its system variables, which
+// nothing keeps code safe in. Read from the pointers as they are now.
+struct CodeAdvice {
+    std::string newCommand;    // the POKE, "" when there is none to give
+    std::string newNote;
+    std::string callCommand;   // CALL &start
+    std::string callNote;
+};
+CodeAdvice codeAdvice(const ProgramMemory&, std::uint16_t start, std::uint16_t end);
+
 // A file as `wanted`: BASIC of any kind ProgramFile reads; code from a
 // CSAVE M image at its start address, or headerless code at `address`
 // (required for it; it also overrides a tape image's own).
