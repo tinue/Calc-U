@@ -4,6 +4,7 @@
 #include <utility>
 #include <variant>
 
+#include "Board1403/Board1403.hpp"
 #include "Board1403/Keyboard1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
@@ -154,7 +155,7 @@ MachineBuilder& Machines1403::builder() {
 // characters of the shifted key table (bank 08, 42EC) as SHIFT then the key;
 // SHIFT holds for the next key, as on the machine.
 Typing1403::Typing1403() {
-    constexpr TickRate rate = 256'000;
+    constexpr TickRate rate = Board1403::kCyclesPerSecond;
     profile_.minHold = calcu::typing::ticksOf(0.060, rate);
     profile_.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
     profile_.queuedWaitsForReadiness = true;
