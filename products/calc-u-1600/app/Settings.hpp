@@ -35,10 +35,9 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name);
 // rule -- a fixed folder, else the one last used -- is the library's,
 // settings/OpenFolders, which the shell's dialogs and SettingsPart use):
 //   Samples   -- "Load Preset…" (and Settings' default-preset pickers): presets
-//   Basic     -- "Load BASIC Program…": basic-programs (the library's program folders)
-//   Assembly  -- "Load Machine Code…": machine-code (the same)
 //   HostDrive -- "Host Drive…" (PC-1600 host drive S3:): host-drive
-enum class OpenFolder { Samples, Basic, Assembly, HostDrive };
+// The program folders are the library's (settings family programFolders).
+enum class OpenFolder { Samples, HostDrive };
 const char* openFolderKind(OpenFolder folder);
 
 class Settings {

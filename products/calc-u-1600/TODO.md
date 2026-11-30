@@ -518,10 +518,6 @@ somewhere else doesn't count.
   per clean start is deliberate, two isn't. Check whether it still happens
   before fixing.
 - **Small leftovers.** Take them when the file is next touched:
-  - `app/SharpProgramLoader.cpp` `kindOf`, `classify` and `tapeProgram`
-    each sort `programfile::Kind` into BASIC / code: add `isBasic(Kind)` / `isCode(Kind)` next to
-    `headerName()` in `ProgramFile.hpp` (the headerless rules stay with
-    the callers).
   - `extension.js`: `createDebugAdapterDescriptor` falls back to
     `setting('port') || 32168` although the resolver already filled
     `config.port`.
