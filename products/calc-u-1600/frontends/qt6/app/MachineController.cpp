@@ -76,12 +76,6 @@ bool MachineController::busy() const {
     return b && b->operationRuns;
 }
 
-void MachineController::pressKey(const std::string& name) {
-    send(calcu::typing::kScreenKeyDown, sessions::Value::object({{"key", name}, {"pointer", 0}}));
-}
-void MachineController::releaseKey(const std::string& name) {
-    send(calcu::typing::kScreenKeyUp, sessions::Value::object({{"key", name}, {"pointer", 0}}));
-}
 void MachineController::pasteText(const std::string& text) {
     send(calcu::typing::kPaste, sessions::Value::object({{"text", text}}));
 }

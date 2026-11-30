@@ -23,6 +23,7 @@
 #include <QDropEvent>
 #include <QFile>
 #include <QImage>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMimeData>
@@ -159,6 +160,48 @@ TEST(key_clicks_reach_the_machine) {
     pressKey(f, "shift");   // SHIFT stays lit until the next key
     CHECK(f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 5000));
     shot(f, "landscape-indicators");
+}
+
+// A host Shift tapped on its own is one press of SHIFT: the SHIFT symbol
+// lights, and the faceplate flashes the key (the press is too short for the
+// held keys). Shift held with a key is only a modifier.
+TEST(shift_tap_latches_shift) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.command("cold-boot");
+    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
+    pressKey(f, "enter");
+    CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && indicatorOn(f, "CAL"); }, 10000));
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const auto flashed = [face] {
+        const auto k = face->shownKeys();
+        return std::find(k.begin(), k.end(), std::string("shift")) != k.end();
+    };
+    const auto tap = [&] {
+        QKeyEvent down(QEvent::KeyPress, Qt::Key_Shift, Qt::ShiftModifier);
+        QKeyEvent up(QEvent::KeyRelease, Qt::Key_Shift, Qt::NoModifier);
+        QCoreApplication::sendEvent(&f.w(), &down);
+        QCoreApplication::sendEvent(&f.w(), &up);
+    };
+    CHECK(!indicatorOn(f, "SHIFT"));
+    // Shift as a modifier: a Shift-click is no tap.
+    QKeyEvent shiftDown(QEvent::KeyPress, Qt::Key_Shift, Qt::ShiftModifier);
+    QKeyEvent shiftUp(QEvent::KeyRelease, Qt::Key_Shift, Qt::NoModifier);
+    QCoreApplication::sendEvent(&f.w(), &shiftDown);
+    click(&f.w(), QPoint(1, 1), true);
+    click(&f.w(), QPoint(1, 1), false);
+    QCoreApplication::sendEvent(&f.w(), &shiftUp);
+    CHECK(!flashed());
+    // The ROM may still be busy with ENTER's key and drop a press: a tap
+    // that did not light SHIFT is tapped again.
+    bool lit = false;
+    for (int i = 0; i < 5 && !lit; ++i) {
+        tap();
+        CHECK(flashed());
+        lit = f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 2000);
+    }
+    CHECK(lit);
+    CHECK(f.waitFor([&] { return !flashed(); }, 1000));
 }
 
 // A key held under the pointer is drawn pressed until it comes up.
