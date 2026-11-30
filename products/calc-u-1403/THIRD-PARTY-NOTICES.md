@@ -46,3 +46,9 @@ the PC-1403H's CPU mask ROM and its four banks, dumped from our own machine
 The faceplate art (`faceplate/*.png`) is drawn by `faceplate/build_svg.py`
 with the fonts of `tools/faceplate/fonts/` (see the licenses there); the
 pictures contain no font files.
+
+## Other bundled components
+
+See the repository's `vendor/sharpdx/` for `libsharpdx`, vendored from the
+sibling Sharp-Data-Exchange project (own license terms; not part of
+this project's GPLv3 source).

@@ -13,6 +13,7 @@ with the product's data, `librarySetup` in `app/Product1403`: the harness
 | `Chrome1403` | The GUIs' look and layout values: light in the case's colours, dark in the bezel's, the LCD's from the generator's lit-LCD palette; the view rule's panels' row below the faceplate (200) and `faceplateUsableWidth` (634, the letter-key pitch at which Calc-U-1600's faceplate is still used) |
 | `Faceplate1403Layout` | The PC-1403H faceplate table, written by `faceplate/keys.py`: the image, the LCD and the keys as the library's `shell::FaceplateLayout`, the dot grid, the indicators with their captions and font, the power switch (art only), the palette |
 | `LcdLayout1403` | The LCD as the library's `shell::DotMatrixLayout`, in the units of the LCD rectangle: the dots centred where the generator draws them, a box per core indicator (its caption stretched across its box, M inverted, the mode bars as bars), the glass clear so that the art's shows |
+| `ProgramLoading1403` | Program files above the core's loader (`core/Program/`: `ProgramFile` asks libsharpdx what a file is, `ProgramLoader` writes it into the RAM through the capability `c1403.program-memory`): the preset section `program:`, the harness's file kinds for `open`, the program area as listing lines (`docs/developer/Harness.md`) |
 | `WebPart1403` | The Web page's requests |
 
 ## The Web page's requests

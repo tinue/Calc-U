@@ -1,11 +1,18 @@
 #include <cstdlib>
+#include <fstream>
 #include <memory>
 
 #include "HarnessProduct.hpp"
 #include "PresetRules1403.hpp"
 #include "Product1403.hpp"
+#include "ProgramLoading1403.hpp"
+#include "files/Files.hpp"
+#include "harness/Commands.hpp"
+#include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
 #include "parts/LibraryParts.hpp"
+#include "sessions/AppSession.hpp"
+#include "sessions/LibraryTopics.hpp"
 
 // The ROM folder the product's tests use, set by CMake.
 #ifndef CALCU1403_ROM_DIR
@@ -20,6 +27,53 @@ namespace c1403 {
 namespace {
 
 using namespace calcu;
+using harness::CommandContext;
+using harness::doneReply;
+using harness::refusedReply;
+using harness::Reply;
+
+machine::Machine* machineOf(CommandContext& c) { return c.host.session().context().machine(); }
+
+// The BASIC program as listing lines (the de-tokenizer's).
+Reply listBasicCmd(CommandContext& c) {
+    if (!c.line.argText.empty()) return refusedReply("usage: c1403 list-basic");
+    machine::Machine* m = machineOf(c);
+    if (!m) return refusedReply(sessions::kNoMachine);
+    std::string why;
+    auto lines = listProgram(*m, &why);
+    if (!lines) return refusedReply(why);
+    harness::Value arr = harness::Value::array();
+    for (const std::string& line : *lines) arr.push(line);
+    return doneReply(std::move(arr), std::move(*lines));
+}
+
+// The BASIC program into a file: a CSAVE tape image (ID 70) for .tap, else a
+// listing.
+Reply saveBasicCmd(CommandContext& c) {
+    const std::vector<std::string> w = harness::words(c.line.argText);
+    if (w.size() != 1) return refusedReply("usage: c1403 save-basic <file.bas|file.tap>");
+    machine::Machine* m = machineOf(c);
+    if (!m) return refusedReply(sessions::kNoMachine);
+    std::string why;
+    auto lines = listProgram(*m, &why);
+    if (!lines) return refusedReply(why);
+    std::string text;
+    for (const std::string& line : *lines) text += line + "\n";
+    std::vector<std::uint8_t> bytes(text.begin(), text.end());
+    std::string lower = w[0];
+    for (char& ch : lower)
+        if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+    if (lower.ends_with(".tap")) {
+        std::string name = files::toPath(w[0]).stem().string();
+        if (name.size() > 7) name.resize(7);
+        bytes = program::tapeImage(text, name, &why);
+        if (bytes.empty()) return refusedReply(why);
+    }
+    std::ofstream out(files::toPath(w[0]), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!out) return refusedReply("The file " + w[0] + " cannot be written.");
+    return doneReply();
+}
 
 // Calc-U-1403 in the harness: the library's parts on the run's settings and
 // places, typing in emulated time, the ROM set of roms/ (or of the folder
@@ -38,10 +92,17 @@ public:
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms);
         s.hosting = sessions::Hosting::VirtualTime;
+        // `open` loads a program file at once.
+        s.fileKinds = {&basicKind_, &codeKind_};
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
     }
     parts::LibraryParts& libraryParts() override { return *parts_; }
+    void addCommands(harness::CommandRegistry& r) override {
+        r.addProduct("c1403", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
+        r.addProduct("c1403", "save-basic", saveBasicCmd,
+                     "save-basic <file>  the BASIC program into a listing, or a tape image (.tap)");
+    }
     std::vector<sessions::SessionPart*> sessionParts(const std::vector<sessions::SessionPart*>& host) override {
         return parts_->sessionParts(parts::SessionSlots{host, {}, {}, {}});
     }
@@ -51,6 +112,8 @@ public:
 
 private:
     ProductData1403 data_;   // its preset rules read the font as prepare() sets it
+    ProgramFileKind1403 basicKind_{program::Wanted::Basic};
+    ProgramFileKind1403 codeKind_{program::Wanted::Code};
     std::unique_ptr<parts::LibraryParts> parts_;
 };
 

@@ -195,7 +195,7 @@ section changes the machine in the middle of the script.
 
 | Section | Where | Value |
 |---|---|---|
-| `program` | [both] | A program to put into memory (§4.1) |
+| `program` | [both], [1403] | A program to put into memory (§4.1) |
 | `data` | [59]; [undefined] on the Sharp models | Data to put into memory (§4.2) |
 | `partition` | [59] | The partition, as a value (§4.3) |
 | `cue-card` | [59] | A stand-alone cue card to fit (§4.4) |
@@ -278,6 +278,25 @@ keycodes: |
   or `TITLE` in a `keys:` section before the `program:`.
 - **Auto-run:** machine code whose header has an auto-run address is
   started with `CALL`.
+
+**[1403]: a BASIC or machine-code program, written into memory.**
+
+| Key | Value |
+|---|---|
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), a PC-1403 tape image (`.tap`: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
+| `address: <n>` | Machine code: where it goes. Required for `.bin`; over a `CSAVE M` image's start address |
+
+- `file:` is required; there is no `text:`, `typed:` or `length:`.
+- **BASIC** goes where the BASIC start pointer points, as the ROM stores
+  typed lines, and replaces the program there; the variables stay. A
+  program that does not fit in front of them is refused. A tape image
+  with a password brings it along (as `PASS` sets it); every other
+  program clears the password.
+- **Machine code** must lie wholly in the model's RAM (PC-1403H
+  &8000–&FFFF, PC-1403 &E000–&FFFF); it is not started.
+- After a cold boot the ROM asks MEMORY ALL CLEAR O.K.?; ENTER there
+  clears the RAM again, so a preset answers it in a `keys:` section
+  before the `program:`.
 
 ### 4.2 `data` [59]
 
