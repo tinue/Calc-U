@@ -234,7 +234,7 @@ The tests try every combination of the model, how the program gets in, and the R
 | | Choices |
 |---|---|
 | model | PC-1500, PC-1500A |
-| program entry | typed line by line, `load_basic` (straight into memory), `type_basic` (typed from the file) |
+| program entry | typed line by line, `load_basic` (straight into memory) |
 | command | three that renumber, three that are refused |
 
 `test_renum.py`:
@@ -275,7 +275,7 @@ def machine(request, make_machine):
     return make_machine(model=request.param, bus_rom=[renum])
 
 
-@pytest.fixture(params=["typed", "load_basic", "type_basic"])
+@pytest.fixture(params=["typed", "load_basic"])
 def with_program(request, machine):
     machine.key("cl").type("NEW0")             # a fresh PC-1500 is in PRO mode
     if request.param == "typed":
@@ -297,7 +297,7 @@ def test_renum_refused(with_program, command):
     assert machine.listing() == LISTED
 ```
 
-Two fixtures with two and three choices, two tests with three commands each: 36 runs. A fixture
+Two fixtures with two choices each, two tests with three commands each: 24 runs. A fixture
 with `params` multiplies every test that uses it.
 
 `listing()` gives the lines as the program's detokenizer writes them, which isn't always as they
@@ -514,7 +514,7 @@ Steps, collected until the next read:
 | `wait_finished()` | waits in machine time until the program has ended (back at the BASIC prompt) and the machine has settled |
 | `expect(text)`, `not_expect(text)` | the next read fails unless / if a screen line holds text (`/regex/` too). A character that blinks, such as the `:` after the line number of a listed line on the PC-1600, is in one phase or the other at the check: match both, `expect('/10[ :]PRINT/')` |
 | `load(path)` | machine code straight into memory (its header gives the address) |
-| `load_basic(path)`, `type_basic(path)` | a BASIC listing: straight into memory, or typed line by line |
+| `load_basic(path)` | a BASIC listing or tokenized BASIC, straight into memory |
 | `floppy(path, side=0)`, `cassette(path)`, `eject(place)` | inserts or ejects (`floppy`, `cassette`) a medium |
 | `command(line)` | any harness command |
 

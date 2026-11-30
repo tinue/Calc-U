@@ -21,8 +21,8 @@
 // refusals while one runs are tested on the paced media fixture.
 //
 // The test loader's files are text:
-//   `10 …`          a listing (basic-program; typed in or loaded)
-//   `BAS…`          tokenized BASIC (basic-program; loaded only)
+//   `10 …`          a listing (basic-program)
+//   `BAS…`          tokenized BASIC (basic-program)
 //   `COD…`          code with a header (machine-code-program); with `start`
 //                   in it the header names where to start: its starting
 //                   command is `2`, a key of test-seg
@@ -30,16 +30,15 @@
 //                   it needs an address
 //   `TAPE\n` + programs separated by `\n--\n`: a container (`file`)
 //   other printable text: plain text; anything else: "a picture"
-// Loading BASIC with `bad` in it is refused; typing in `X=` is not stored.
+// Loading BASIC with `bad` in it is refused.
 // An address is `&` and hex; above &F000 the code does not fit.
 
 namespace calcu::opening::test {
 
 class TestLoader final : public ProgramLoader {
 public:
-    Capabilities caps{true, true};
-    std::vector<std::string> basicLoaded, typedIn, codeLoaded;   // what each was given, as text
-    machine::Ticks typeTicks = 1000;                              // how long typing in runs
+    Capabilities caps{true};
+    std::vector<std::string> basicLoaded, codeLoaded;   // what each was given, as text
 
     static std::string text(const ProgramBytes& b) { return std::string(b.begin(), b.end()); }
     static bool tape(const std::string& s) { return s.rfind("TAPE\n", 0) == 0; }
@@ -63,7 +62,7 @@ public:
         if (std::isdigit(static_cast<unsigned char>(s[0]))) return {ProgramForm::Listing, {}};
         for (char c : s)
             if (!std::isprint(static_cast<unsigned char>(c)) && c != '\n') return {ProgramForm::Other, "a picture"};
-        return {ProgramForm::Text, "plain text"};
+        return {ProgramForm::Other, "plain text"};
     }
 
     ProgramKind kindOf(const ProgramBytes& b, std::string_view name) const override {
@@ -116,14 +115,6 @@ public:
         log.warn("loaded as BASIC: " + s);
         basicLoaded.push_back(s);
         return {};
-    }
-
-    sessions::Task<TypedIn> typeIn(sessions::OperationContext& ctx, typing::TypingEngine&, machine::Machine&,
-                                   std::string listing) override {
-        co_await ctx.run(typeTicks);
-        typedIn.push_back(listing);
-        if (listing.find("X=") != std::string::npos) co_return TypedIn{false, "not every line was stored", {"X=1"}};
-        co_return TypedIn{true, {}, {}};
     }
 
     std::variant<CodeChoice, std::string> codeChoice(const sessions::Value& a) const override {
@@ -179,7 +170,6 @@ private:
         switch (classify(b).form) {
             case ProgramForm::Empty: return "empty";
             case ProgramForm::Listing: return "listing";
-            case ProgramForm::Text: return "text";
             case ProgramForm::Tokenized: return "tokenized";
             case ProgramForm::Code: return text(b).rfind("RAW", 0) == 0 ? "raw" : "code";
             case ProgramForm::Other: break;
@@ -195,7 +185,7 @@ struct ProgramRig {
     calcu::testing::TempFolder folder{"calcu-program-tests"};
 
     // Without a loader (`withLoader` false) the product has none.
-    explicit ProgramRig(ProgramLoader::Capabilities caps = {true, true}, bool withLoader = true) {
+    explicit ProgramRig(ProgramLoader::Capabilities caps = {true}, bool withLoader = true) {
         loader.caps = caps;
         if (withLoader) product.programLoader = &loader;
         std::string error;

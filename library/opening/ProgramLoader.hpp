@@ -1,10 +1,8 @@
 #pragma once
 #include "applog/AppLog.hpp"
 #include "machine/Machine.hpp"
-#include "sessions/Operation.hpp"
 #include "sessions/Payload.hpp"
 #include "sessions/Value.hpp"
-#include "typing/TypingEngine.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -35,18 +33,17 @@ using ProgramBytes = std::vector<std::uint8_t>;
 enum class ProgramKind { None, Basic, MachineCode };
 std::string_view programKindName(ProgramKind);   // "basic-program", "machine-code-program", ""
 
-// What one program image holds, for the preset section and typing in.
+// What one program image holds, for the preset section.
 enum class ProgramForm {
     Empty,
-    Listing,     // a BASIC listing (text): loaded, or typed in
-    Text,        // text that is no listing: typed in on request, never loaded
-    Tokenized,   // tokenized BASIC: loaded only
+    Listing,     // a BASIC listing (text)
+    Tokenized,   // tokenized BASIC
     Code,        // machine code, with or without a header
     Other,       // anything else
 };
 struct ProgramClass {
     ProgramForm form = ProgramForm::Other;
-    std::string words;   // Text, Other: what it holds ("plain text")
+    std::string words;   // Other: what it holds ("plain text")
 };
 
 // What a file is: the reply of `program-kind`.
@@ -111,26 +108,14 @@ struct CodeLoaded {
     std::string startCommand;   // what starts it when the file says to (`run`, a preset), else ""
 };
 
-// Typing a listing in.
-struct TypedIn {
-    bool ok = false;
-    std::string error;                        // !ok
-    std::vector<std::string> rejectedLines;   // the lines the machine did not store
-};
-// The sentence of a listing that was not typed in: the error, the lines
-// not stored in quotes, a full stop, a capital first letter.
-std::string typedInReason(const TypedIn&);
-
 // "<name>: <reason>", or the reason alone without a name.
 std::string programRefusal(std::string_view name, const std::string& reason);
 
 class ProgramLoader {
 public:
-    // What the product takes beyond loading a file: typing a listing in
-    // (`type-basic`, the preset keys `text:` and `typed:`) and a length for
-    // machine code (the preset key `length:`, the argument `length`).
+    // What the product takes beyond loading a file: a length for machine
+    // code (the preset key `length:`, the argument `length`).
     struct Capabilities {
-        bool typesIn = false;
         bool takesLength = false;
     };
     virtual Capabilities capabilities() const = 0;
@@ -148,9 +133,6 @@ public:
     // Loads BASIC at once; "" when loaded, else the reason, nothing written.
     // Warnings go into the app log.
     virtual std::string loadBasic(machine::Machine&, const ProgramBytes& image, applog::AppLog&) = 0;
-    // A listing typed in on the machine; only with Capabilities::typesIn.
-    virtual sessions::Task<TypedIn> typeIn(sessions::OperationContext&, typing::TypingEngine&, machine::Machine&,
-                                           std::string listing) = 0;
 
     // What a call's arguments ask for machine code (`address` as the user
     // typed it, `length`, the product's own), or the reason they ask nothing

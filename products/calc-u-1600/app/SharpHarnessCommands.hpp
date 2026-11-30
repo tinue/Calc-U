@@ -4,7 +4,7 @@
 #include "harness/Commands.hpp"
 
 // Calc-U-1600's product commands under `c1600` (docs/formats/harness.md):
-// the loaders (`file-kind`, `load-basic`, `type-basic`,
+// the loaders (`file-kind`, `load-basic`,
 // `load-code`: the library's program part, opening/ProgramPart) and the machine commands: `list-basic`,
 // `inspect`, `cassette record|status`, `serial <port> feed|capture|link|report`,
 // `host-drive`, `call`. Every handler reaches the machine through the

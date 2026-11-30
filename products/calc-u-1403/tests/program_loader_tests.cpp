@@ -4,7 +4,7 @@
 // markers); the tape images load as their listings; a loaded program runs
 // and LISTs; the password of an ID 71 image is stored as PASS stores it;
 // CSAVE M code goes to its address and runs; a preset's `program:`, its
-// listings typed in (text:, typed:) as the ROM stores them; the
+// listing written in the preset (text:) loaded as the ROM stores it; the
 // refusals. Skipped without roms/.
 
 #include <cstdio>
@@ -278,15 +278,12 @@ TEST(loader_preset_program_and_save) {
 
 namespace {
 
-// A preset of `model` that answers MEMORY ALL CLEAR, presses `modeKeys`
-// BASIC keys (after the boot CAL; then RUN, PRO) and then has the program
-// block `program`.
-std::string typingPreset(const std::string& folder, const std::string& model, int modeKeys, const std::string& program) {
-    const std::string path = folder + "/typed." + (model == "PC-1403H" ? "pc1403h" : "pc1403");
+// A preset of `model` that answers MEMORY ALL CLEAR and then has the
+// program block `program`; the program block is on line 5.
+std::string programPreset(const std::string& folder, const std::string& model, const std::string& program) {
+    const std::string path = folder + "/program." + (model == "PC-1403H" ? "pc1403h" : "pc1403");
     std::ofstream p(path);
-    p << "format-version: 2\nmodel: " << model << "\nkeys:\n  - key: enter\n";
-    for (int i = 0; i < modeKeys; ++i) p << "  - key: basic\n";
-    p << program;
+    p << "format-version: 2\nmodel: " << model << "\nkeys:\n  - key: enter\n" << program;
     return path;
 }
 
@@ -309,60 +306,46 @@ std::string textBlock(const std::string& listing) {
 
 } // namespace
 
-// A listing typed in by a preset (typed: true, text:) leaves the program
-// area the ROM stored when the fixture's lines were typed, on both models.
-TEST(loader_preset_types_listings_in) {
+// A listing in a preset (text:) loads as the same listing in a file: the
+// program area the ROM stored when the fixture's lines were typed, on both
+// models, in CAL mode as the machine boots (no mode key: a load needs none).
+TEST(loader_preset_text_loaded) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1403-loader");
-    const std::string bas = std::filesystem::absolute(kFixtures + "program.bas").generic_string();
     const std::vector<std::uint8_t> want = fileBytes(kFixtures + "program.ram.bin");
     for (const char* model : {"PC-1403H", "PC-1403"}) {
-        for (const bool typed : {true, false}) {
-            const std::string program =
-                typed ? "program:\n  file: " + bas + "\n  typed: true\n" : textBlock(kFixtures + "program.bas");
-            Run r;
-            CHECK(r.server != nullptr);
-            if (!r.server) return;
-            CHECK_EQ(r.line("preset " + typingPreset(tmp.str(), model, 2, program)), std::string("done\n"));
-            if (programArea(r) != want) {
-                std::fprintf(stderr, "  %s, %s: the program area differs from program.ram.bin\n", model,
-                             typed ? "typed: true" : "text:");
-                CHECK(false);
-            }
+        Run r;
+        CHECK(r.server != nullptr);
+        if (!r.server) return;
+        CHECK_EQ(r.line("preset " + programPreset(tmp.str(), model, textBlock(kFixtures + "program.bas"))),
+                 std::string("done\n"));
+        if (programArea(r) != want) {
+            std::fprintf(stderr, "  %s: the program area differs from program.ram.bin\n", model);
+            CHECK(false);
         }
     }
 }
 
-// Lines are typed in PRO mode only; length: is no field on the 1403.
-TEST(loader_preset_typing_refusals) {
+// What the section does not take is told when the preset is read, with
+// its line: length: and typed: are no fields on the 1403, and a text:
+// that is no listing is refused as a file of plain text is.
+TEST(loader_preset_read_refusals) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1403-loader");
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
-    // One BASIC key after the boot: RUN (CAL, RUN, PRO in turn).
-    const std::string run = typingPreset(tmp.str(), "PC-1403H", 1, "program:\n  text: |\n    10 END\n");
-    CHECK(has(r.line("preset " + run),
-              "The machine is not in PRO mode, where program lines are typed (the BASIC key switches to it)."));
-    CHECK_EQ(peek16(r, 0xFF03), 0x8031u);   // nothing stored
-    // A line the editor does not store is named; its ERROR is cleared and
-    // the lines after it are stored (a line typed again as it was, too).
-    const std::string bad =
-        typingPreset(tmp.str(), "PC-1403H", 2, "program:\n  text: |\n    10 END\n    PRINT 1\n    20 END\n    20 END\n");
-    CHECK(has(r.line("preset " + bad), ": 1 program line(s) not stored (too long, or rejected by the editor): \"PRINT 1\"."));
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 END\n20 END\n"));
-    // A line takes 79 characters; a longer one is not typed.
-    const std::string fits = "10 REM " + std::string(72, 'A'), over = "20 REM " + std::string(73, 'B');
-    const std::string longer =
-        typingPreset(tmp.str(), "PC-1403H", 2, "program:\n  text: |\n    " + fits + "\n    " + over + "\n");
-    CHECK(has(r.line("preset " + longer),
-              ": 1 program line(s) not stored (too long, or rejected by the editor): \"" + over + "\"."));
-    CHECK_EQ(r.line("c1403 list-basic"), "done 1\n" + fits + "\n");
     const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
     const std::string length =
-        typingPreset(tmp.str(), "PC-1403H", 0, "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
+        programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
     CHECK(has(r.line("check-preset " + length),
-              "program: has no field length; its fields are file, text, typed and address."));
+              "line 8: program: has no field length; its fields are file, text and address."));
+    const std::string bas = std::filesystem::absolute(kFixtures + "program.bas").generic_string();
+    const std::string typed = programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bas + "\n  typed: true\n");
+    CHECK(has(r.line("check-preset " + typed),
+              "line 7: program: has no field typed; its fields are file, text and address."));
+    const std::string words = programPreset(tmp.str(), "PC-1403H", "program:\n  text: |\n    Just some words.\n");
+    CHECK(has(r.line("check-preset " + words), "line 7: program: text: is plain text, not a BASIC listing."));
 }
 
 namespace {
@@ -430,12 +413,11 @@ TEST(loader_code_advice_on_the_rom) {
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
-    // One BASIC key after the boot: RUN.
-    CHECK_EQ(r.line("preset " + typingPreset(tmp.str(), "PC-1403H", 1,
-                                             "program:\n  file: " + bin + "\n  address: 0x8030\n")),
+    CHECK_EQ(r.line("preset " + programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0x8030\n")),
              std::string("done\n"));
     const std::vector<std::uint8_t> code = fileBytes(kFixtures + "store5a.bin");
     CHECK(peek(r, 0x8030, 7) == code);
+    modeKey(r);   // RUN: one BASIC key after the boot's CAL
     CHECK(r.done("type POKE &FF01,&37,&80"));
     CHECK(r.done("wait"));
     modeKey(r);   // PRO

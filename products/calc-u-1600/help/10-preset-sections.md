@@ -30,7 +30,7 @@ Paths are relative to the preset; `~/` is your home folder.
 
 | Section | Value |
 |---|---|
-| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, or machine code with or without a header; with `address:` (needed for headerless machine code), `length:`, or `typed: true` (type a listing through the ROM's editor). Or `text: \|` with the listing in the preset |
+| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, or machine code with or without a header; with `address:` (needed for headerless machine code) or `length:`. Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
 | `keys:` | a list of steps |
 
 Both may appear any number of times, and are carried out in file order.

@@ -265,48 +265,37 @@ keycodes: |
 | Key | Value |
 |---|---|
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), tokenized BASIC, machine code with or without a header, or the sound of a tape (`.wav`), whose program goes into the program area. A cassette definition is not a program file |
-| `typed: true` | With a listing in `file:`: type it in line by line instead of writing it into memory |
 | `address: <n>` | Machine code: where it goes. Required for headerless code |
 | `length: <n>` | Machine code: load only this many bytes |
-| `text: \|` | A BASIC listing inline, typed in line by line |
+| `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section is the library's (`library/opening/ProgramSection`) over
   the product's program loader: the keys, the rules below and their
-  errors are those of every product with a loader; a loader that types
-  nothing in has no `text:` and `typed:`, one that takes no length no
-  `length:`.
+  errors are those of every product with a loader; a loader that takes
+  no length has no `length:`.
 - Exactly one of `file:` and `text:`.
-- `address`, `length` and `typed` go with `file:` only; `address` and
-  `length` with machine code only; `typed` with a listing only.
-- `text:` lines that are empty or start with `#` are left out.
-- The file is read and told when the preset is read; every error has
-  its line.
+- `address` and `length` go with a `file:` of machine code only.
+- `text:` lines that are empty or start with `#` are left out; the rest
+  is loaded as the same lines in a `.bas` file would be.
+- The file or the text is read and told when the preset is read; every
+  error has its line (a `text:` that is no BASIC listing is refused there,
+  as a file of plain text is).
 - **PC-1600:** code and BASIC are placed by the machine's MODE, the
   program area `TITLE` selects, and the address. A preset switches MODE
   or `TITLE` in a `keys:` section before the `program:`.
 - **Auto-run:** machine code whose header has an auto-run address is
   started with `CALL`.
 
-**[1403]: a BASIC or machine-code program, written into memory or typed in.**
+**[1403]: a BASIC or machine-code program, written into memory.**
 
 | Key | Value |
 |---|---|
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), a PC-1403 tape image (`.tap`: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
-| `typed: true` | With a listing in `file:`: type it in line by line instead of writing it into memory |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
-| `text: \|` | A BASIC listing inline, typed in line by line |
+| `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section and its rules are the library's, as for [1600] above;
   there is no `length:`.
-- **Typing in** (`text:`, `typed: true`): each line of at most 79
-  characters (the editor takes no 80th key; a longer line is named as
-  not stored and not typed) with ENTER, in PRO
-  mode only (the PRO indicator); a machine in another mode is refused
-  before anything is typed, so a preset presses BASIC in a `keys:`
-  section first (after the boot's ENTER the machine is in CAL; BASIC
-  goes to RUN, again to PRO). A line the editor does not store is named
-  in the error; its ERROR is cleared with C·CE and the lines after it
-  are typed.
 - **BASIC** goes where the BASIC start pointer points, as the ROM stores
   typed lines, and replaces the program there; the variables stay. A
   program that does not fit in front of them is refused. A tape image

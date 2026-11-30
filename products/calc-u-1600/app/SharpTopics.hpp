@@ -29,7 +29,7 @@ inline const calcu::sessions::TopicName kSerialLinks{"c1600.serial-links"};
 // `detach`, `reset`, `cold-boot`; startup/StartupPart.hpp), presets the preset loader's
 // (`load-preset`, `preset-list`; presets/PresetsPart.hpp), the program
 // loading the library's program part's (`program-kind`, `code-plan`,
-// `load-basic`, `type-basic`, `load-code`; opening/ProgramPart.hpp, over
+// `load-basic`, `load-code`; opening/ProgramPart.hpp, over
 // app/SharpProgramLoader). These need the
 // product's data, each one plug change:
 namespace commands {

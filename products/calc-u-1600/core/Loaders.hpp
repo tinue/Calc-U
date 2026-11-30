@@ -23,8 +23,8 @@ class LoaderMemory;
 // memory only through the loader memory access (sharp::LoaderMemory, the
 // kind `c1600.loader-memory`) and name no machine class; the model follows
 // from the kind (Mode::None: a PC-1500 or PC-1500A). Each comes on the kind
-// and on a calcu::machine::Machine, whose kind it uses. Typing a program in
-// is core/BasicTyping.hpp. Single-threaded; nothing thrown.
+// and on a calcu::machine::Machine, whose kind it uses. Single-threaded;
+// nothing thrown.
 
 namespace sharp::loaders {
 

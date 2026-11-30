@@ -307,7 +307,6 @@ file's bytes; nothing is kept between calls.
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `type-basic` | command, an operation | `{bytes, name}` | — |
 | `load-code` | command; an operation with `run` | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
 | `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
 
@@ -340,17 +339,12 @@ file's bytes; nothing is kept between calls.
   is idle (its prompt ready for 20 frames in a row), at most one hour of
   emulated time (then done all the same, with a `log` line); `started`
   is then true.
-- `type-basic` types a listing in, or other text (a line without a
-  number is typed and then not stored); only where the loader types in.
-  Refused: "`<name>`: The file is empty.", "`<name>`: Only a BASIC
-  listing (text) can be typed in.", or the loader's reason with the lines
-  not stored ("`<name>`: `<Reason>`: "`<line>`", "`<line>`".").
 - Every call is refused while an operation runs ("Another operation is
   running."); every one but `program-kind` needs a machine.
 - The preset section `program:` (`opening/ProgramSection`, preset.md
-  §4.1) carries out the same loads; its keys follow the loader's
-  capabilities: `text:` and `typed:` only where it types in, `length:`
-  only where it takes a length.
+  §4.1) carries out the same loads, a `text:` listing as `load-basic`
+  does a file; its keys follow the loader's capabilities: `length:` only
+  where it takes a length.
 - The frontends' side is the library's too. A product with a program
   loader names the suffixes of its files per kind in its shell product
   (`shell::ShellProduct::programSuffixes`); the menu model then puts Load

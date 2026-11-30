@@ -56,25 +56,6 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         return Done{};
     });
 
-    if (loader_.capabilities().typesIn)
-        setup.command(kTypeBasicCommand, [this, busy](const Value& a, SessionContext& ctx) -> CommandOutcome {
-            if (ctx.busy()) return Refused{busy};
-            const std::string name = sessions::textArg(a, "name");
-            const ProgramBytes bytes = bytesOf(a);
-            const ProgramClass c = loader_.classify(bytes);
-            // A listing, or other text (a line without a number is still
-            // typed, and then not stored).
-            if (c.form != ProgramForm::Listing && c.form != ProgramForm::Text) {
-                const std::string why = c.form == ProgramForm::Empty ? "The file is empty."
-                                                                     : "Only a BASIC listing (text) can be typed in.";
-                return Refused{programRefusal(name, why)};
-            }
-            std::string listing(bytes.begin(), bytes.end());
-            return sessions::StartOperation{[this, listing, name](OperationContext& op) {
-                return typeOperation(this, op, listing, name);
-            }};
-        });
-
     setup.request(kCodePlanRequest, [this, busy](const Value& a, SessionContext& ctx) {
         if (ctx.busy()) return sessions::replyRefused(busy);
         if (!ctx.machine()) return sessions::replyRefused(sessions::kNoMachine);
@@ -115,15 +96,6 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
             return startOperation(this, op, payload, command);
         }};
     });
-}
-
-sessions::Task<OperationResult> ProgramPart::typeOperation(ProgramPart* self, OperationContext& ctx,
-                                                           std::string listing, std::string name) {
-    machine::Machine* m = ctx.session().machine();
-    if (!m) co_return OperationResult{false, sessions::kNoMachine};
-    const TypedIn r = co_await self->loader_.typeIn(ctx, self->typing_.engine(), *m, listing);
-    if (r.ok) co_return OperationResult{};
-    co_return OperationResult{false, programRefusal(name, typedInReason(r))};
 }
 
 sessions::Task<OperationResult> ProgramPart::startOperation(ProgramPart* self, OperationContext& ctx,

@@ -120,7 +120,7 @@ public:
     // commands `media.*`, autosave (app/SharpMediaKinds for the formats).
     calcu::media::MediaPart& mediaPart() { return m_lib.media(); }
     // The program loading (opening/ProgramPart): `program-kind`,
-    // `code-plan`, `load-basic`, `type-basic`, `load-code`.
+    // `code-plan`, `load-basic`, `load-code`.
     calcu::opening::ProgramPart& programPart() { return *m_lib.program(); }
     // The open part: `open`, `open-would-take` (a Web host's upload folder:
     // SharpAppPartOptions::uploadFolder).

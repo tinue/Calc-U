@@ -1,7 +1,5 @@
 #include "opening/ProgramLoader.hpp"
 
-#include <cctype>
-
 namespace calcu::opening {
 
 using sessions::Value;
@@ -23,18 +21,6 @@ std::string_view programKindName(ProgramKind k) {
         case ProgramKind::None: break;
     }
     return "";
-}
-
-std::string typedInReason(const TypedIn& r) {
-    std::string reason = r.error;
-    if (!r.rejectedLines.empty()) {
-        reason += ":";
-        for (std::size_t i = 0; i < r.rejectedLines.size(); ++i)
-            reason += (i == 0 ? " \"" : ", \"") + r.rejectedLines[i] + "\"";
-    }
-    if (!reason.empty() && reason.back() != '.') reason += '.';
-    if (!reason.empty()) reason[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(reason[0])));
-    return reason;
 }
 
 std::string programRefusal(std::string_view name, const std::string& reason) {

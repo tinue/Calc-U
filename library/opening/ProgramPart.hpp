@@ -17,7 +17,6 @@
 //   program-kind  {bytes, name?} → ProgramKindReply          what a file is
 //   code-plan     {bytes, file?, address?, length?, …} → CodePlanReply
 //   load-basic    {bytes, name, file?}                       at once
-//   type-basic    {bytes, name}                              an operation; only where the loader types in
 //   load-code     {bytes, name, file?, address?, length?, run?, …} → CodeLoadedReply
 //                 at once; with `run`, and a file that names where to
 //                 start, an operation that types the starting command and
@@ -33,7 +32,6 @@ namespace calcu::opening {
 inline const sessions::RequestName kProgramKindRequest{"program-kind"};
 inline const sessions::RequestName kCodePlanRequest{"code-plan"};
 inline const sessions::CommandName kLoadBasicCommand{"load-basic"};
-inline const sessions::CommandName kTypeBasicCommand{"type-basic"};
 inline const sessions::CommandName kLoadCodeCommand{"load-code"};
 
 class ProgramPart final : public sessions::SessionPart {
@@ -51,8 +49,6 @@ public:
     void attach(sessions::SessionSetup&) override;
 
 private:
-    static sessions::Task<sessions::OperationResult> typeOperation(ProgramPart* self, sessions::OperationContext& ctx,
-                                                                   std::string listing, std::string name);
     static sessions::Task<sessions::OperationResult> startOperation(ProgramPart* self, sessions::OperationContext& ctx,
                                                                     sessions::PayloadPtr loaded, std::string command);
 

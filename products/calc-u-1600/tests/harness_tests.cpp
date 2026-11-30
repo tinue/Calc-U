@@ -311,7 +311,7 @@ TEST(listed_under_c1600) {
     CommandRegistry r;
     auto product = cu1600::makeHarnessProduct();
     product->addCommands(r);
-    for (const char* name : {"file-kind", "load-basic", "type-basic", "load-code"}) CHECK(r.find({"c1600", name}) != nullptr);
+    for (const char* name : {"file-kind", "load-basic", "load-code"}) CHECK(r.find({"c1600", name}) != nullptr);
     bool usage = false;
     for (const std::string& u : r.usage())
         if (u.rfind("c1600 load-code", 0) == 0) usage = true;
@@ -350,23 +350,6 @@ TEST(load_basic_with_n) {
     CHECK_EQ(server->line("c1600 load-basic tests/fixtures/tape/pc1500_tape.wav 1").text, std::string("done\n"));
     CHECK_EQ(server->line("c1600 load-basic tests/fixtures/basic/lissajou-1500.bas").text, std::string("done\n"));
     CHECK(server->line("c1600 load-basic tests/fixtures/tape/pc1500_tape.wav 2").text.rfind("refused: ", 0) == 0);
-    server->finish();
-}
-
-TEST(type_basic_lines_not_stored) {
-    SKIP_UNLESS(std::filesystem::exists("roms/PC-1500_A04.ROM"), "the ROMs are not fetched (roms/fetch_roms.sh)");
-    std::unique_ptr<HarnessProduct> product;
-    auto server = loaderServer(product);
-    if (!server) return;
-    server->line("key cl");
-    server->line("type NEW0");
-    server->line("wait 1s");
-    const std::string ok = scratch("loader_ok.bas", "10 A=1\n20 END\n");
-    CHECK_EQ(server->line("c1600 type-basic " + ok).text, std::string("done\n"));
-    const std::string bad = scratch("loader_bad.bas", "30 B=2\nB=3\n");
-    const std::string r = server->line("c1600 type-basic " + bad).text;
-    CHECK(r.rfind("refused: ", 0) == 0 && r.find("1 program line(s) not stored") != std::string::npos &&
-          r.find("\"B=3\"") != std::string::npos);
     server->finish();
 }
 
