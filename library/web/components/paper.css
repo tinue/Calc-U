@@ -40,6 +40,7 @@
 }
 .calcu-client .calcu-paper-places .calcu-shell-place.calcu-shell-plugged::after { background: var(--calcu-plugged); }
 .calcu-client .calcu-paper-owner { font-weight: 600; white-space: nowrap; }
+.calcu-client .calcu-paper-owner[data-connected="false"] { color: var(--calcu-paper-owner-off); }
 .calcu-client .calcu-paper-views { display: inline-flex; gap: 4px; justify-self: end; }
 /* The paper's own window: the panel over the whole window. */
 .calcu-client.calcu-paper-window {

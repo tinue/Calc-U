@@ -212,6 +212,7 @@ private:
             if (isPrinter(p->peripheral)) {
                 panel.ownerPlace = p->place;
                 panel.owner = p->peripheral;
+                panel.connected = true;
                 break;
             }
         out.panels.push_back(std::move(panel));

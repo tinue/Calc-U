@@ -114,7 +114,10 @@ Value ControlState::toValue() const {
     for (const auto& p : panels) {
         Value::Object e;
         add(e, "kind", p.kind);
-        if (p.owner && p.ownerPlace) add(e, "owner", owner(*p.ownerPlace, *p.owner));
+        if (p.owner && p.ownerPlace) {
+            add(e, "owner", owner(*p.ownerPlace, *p.owner));
+            add(e, "connected", p.connected);
+        }
         panelValues.push_back(Value(std::move(e)));
     }
     add(o, "panels", Value(std::move(panelValues)));

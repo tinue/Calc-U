@@ -607,9 +607,10 @@ test('PRINT and ADV are held, TRACE is a switch, the view control shows the view
   await view.click();
   await expect(view).toHaveText('Text');
   await expect(printer.locator('[data-calcu=paper-text]')).toBeVisible();
-  // Detached: the panel shows an empty paper without a name.
+  // Detached: the paper stays under the PC-100C's name, dimmed; its controls go.
   await el(page, 'bar-place-printer').click();
-  await expect(printer.locator('[data-calcu=paper-owner]')).toHaveText('');
+  await expect(printer.locator('[data-calcu=paper-owner]')).toHaveAttribute('data-connected', 'false');
+  await expect(printer.locator('[data-calcu=paper-owner]')).toHaveText('PC-100C');
   await expect(control('PRINT')).toHaveCount(0);
 });
 

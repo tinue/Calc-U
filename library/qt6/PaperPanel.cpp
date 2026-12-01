@@ -13,6 +13,7 @@
 #include <QPlainTextEdit>
 #include <QScrollBar>
 #include <QScroller>
+#include <QStyle>
 #include <QStackedWidget>
 #include <QTimer>
 #include <QToolButton>
@@ -352,7 +353,13 @@ void PaperPanel::apply(const std::string& owner, const PaperAppended& a) {
     p.reach = a.reach;
 }
 
-void PaperPanel::setOwner(std::optional<machine::PeripheralId> owner) {
+void PaperPanel::setOwner(std::optional<machine::PeripheralId> owner, bool connected) {
+    if (connected != connected_) {
+        connected_ = connected;
+        ownerLabel_->setProperty("connected", connected);
+        ownerLabel_->style()->unpolish(ownerLabel_);
+        ownerLabel_->style()->polish(ownerLabel_);
+    }
     if (owner == owner_) return;
     owner_ = std::move(owner);
     textLinesShown_ = 0;
@@ -367,8 +374,9 @@ void PaperPanel::setOwner(std::optional<machine::PeripheralId> owner) {
 void PaperPanel::setChrome(const shell::ChromeColours& c, const shell::ChromeSizes& s) {
     using namespace qt6::chrome;
     sizes_ = s;
-    header_->setStyleSheet(QStringLiteral("#paper-header { %1 } #paper-header QLabel { color: %2; font-weight: bold; }")
-                               .arg(header(c, s), qcss(c.headerText)) +
+    header_->setStyleSheet(QStringLiteral("#paper-header { %1 } #paper-header QLabel { color: %2; font-weight: bold; }"
+                                          "#paper-header QLabel[connected=\"false\"] { color: %3; }")
+                               .arg(header(c, s), qcss(c.headerText), qcss(c.named(shell::colour::kPaperOwnerOff))) +
                            pills(c, s, QStringLiteral("QToolButton")));
     footer_->setStyleSheet(panelButtons(c, s, QStringLiteral("QToolButton"), QStringLiteral("paper-footer")) +
                            QStringLiteral("#paper-footer QToolButton[paperSwitch=\"true\"]:checked { background-color: %1; }"

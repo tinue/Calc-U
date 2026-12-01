@@ -87,8 +87,12 @@ its dot.
 - While a printer is plugged in, the panel shows its paper under the
   printer's name, the whole width of the paper scaled to the panel, each
   dot in its shade or each pen stroke in its colour.
-- While none is plugged in, the panel shows an empty paper without a
-  name, and Copy and Cut cannot be used.
+- Once you take the printer out (detach it, or choose "No printer"), the
+  panel keeps its paper under its name, dimmed; its controls go, Copy
+  and Cut still work. Plug in another printer and the panel shows that
+  one's paper. A model the printer does not fit shows no paper of it.
+- While no printer has been plugged in yet, the panel shows an empty
+  paper without a name, and Copy and Cut cannot be used.
 
 The view follows the newest marks while it is at the end of the paper.
 When you scroll further back, it stays where you are. Scroll with the

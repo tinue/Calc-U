@@ -139,6 +139,7 @@ std::vector<Panel> panels(const ShellInputs& in, const ShellProduct& product) {
         if (const sessions::Value* o = e.find("owner")) {
             p.owner = read::text(*o, "peripheral");
             p.ownerPlace = read::text(*o, "place");
+            p.ownerConnected = read::flag(e, "connected");
         }
         if (p.kind == "paper" && p.owner.empty()) p.hint = kNoPrinterAttached;
         if (p.kind == "paper")

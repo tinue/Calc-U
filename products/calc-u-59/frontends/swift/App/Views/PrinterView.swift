@@ -71,12 +71,13 @@ struct PrinterView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("paper-view-mode")
         }
-        // The owner's name, none while no printer is attached: an overlay, so
-        // it never changes the column's width; one line, centred.
+        // The owner's name, none while no printer was ever attached, dimmed
+        // once it is out (its paper stays): an overlay, so it never changes
+        // the column's width; one line, centred.
         .overlay {
             Text(viewModel.paperOwner)
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Chrome.headerText)
+                .foregroundStyle(viewModel.paperOwnerConnected ? Chrome.headerText : Chrome.paperOwnerOff)
                 .lineLimit(1)
                 .fixedSize()
                 .accessibilityIdentifier("paper-owner")

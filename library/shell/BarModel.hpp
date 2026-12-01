@@ -74,6 +74,7 @@ struct Panel {
     std::string kind;    // "paper"
     std::string owner;   // the peripheral ID; empty: none
     std::string ownerPlace;
+    bool ownerConnected = false;   // the owner is plugged in; out, its paper stays and its name is dimmed
     std::string hint;    // the paper panel without an owner: kNoPrinterAttached
 
     // The paper panel: the controls of the product's placesOnPaper, as the

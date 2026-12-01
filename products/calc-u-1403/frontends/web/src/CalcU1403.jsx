@@ -60,7 +60,8 @@ function C1403PaperDock({ shell, paper, onChoose, ownWindow }) {
   return (
     <section className="calcu-panel calcu-paper" data-panel="paper" data-owner={owner || ""}
       data-empty={empty ? "true" : "false"}>
-      <CalcuPaperPanel shell={shell} owner={owner || null} ownerPlace={paper.ownerPlace || null} hint={paper.hint}
+      <CalcuPaperPanel shell={shell} owner={owner || null} ownerPlace={paper.ownerPlace || null}
+        connected={!!paper.ownerConnected} hint={paper.hint}
         places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
     </section>
   );

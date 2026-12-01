@@ -410,9 +410,10 @@ TEST(dropped_preset_loads_by_its_content) {
 
 // ── The PC-100C's paper in the app session ─────────────────────────────────
 
-// Detached, the panel's owner is none (the control state's paper panel) and
-// the papers topic still lists the PC-100C's paper, empty of nothing it had.
-TEST(detached_paper_panel_owner_empty) {
+// Detached, the panel keeps the PC-100C as its owner, not connected (the
+// control state's paper panel), and the papers topic still lists its paper,
+// empty of nothing it had.
+TEST(detached_paper_panel_keeps_its_owner) {
     PartRig r;
     CHECK(r.attach("printer", "PC-100C").done);
     CHECK(r.step("key", "1 2nd Prt").done);
@@ -420,7 +421,8 @@ TEST(detached_paper_panel_owner_empty) {
     CHECK(r.detach("printer").done);
     r.run(50ms);
     const auto* control = r.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
-    CHECK(control && control->panels.size() == 1 && !control->panels[0].owner);
+    CHECK(control && control->panels.size() == 1 && control->panels[0].owner &&
+          control->panels[0].owner->value == "PC-100C" && !control->panels[0].connected);
     CHECK(control && control->controls.empty());   // the PC-100C's PRINT, ADV, TRACE went with it
     const auto* papers = r.state<calcu::paper::PaperList>(calcu::paper::kPapersTopic);
     CHECK(papers && papers->papers.size() == 1 && papers->papers[0].owner == "PC-100C");

@@ -9,7 +9,8 @@
 // so at the end of every host call, command, request and service answer;
 // the session sends it only when it differs from what was last sent.
 // Without a machine nothing is set: a product that could not start sends no
-// control state. It comes
+// control state. The paper panel keeps the printer plugged in last as its
+// owner, not connected, while the running model has a place it fits. It comes
 // among the library's parts, before the product's.
 
 namespace calcu::control {
@@ -23,6 +24,9 @@ public:
 private:
     ControlSetup setup_;
     sessions::StateTopic* topic_ = nullptr;
+    // The printer that owned the paper panel last, at its place: it keeps
+    // the panel (not connected) once it is out.
+    std::optional<std::pair<machine::PlacePath, machine::PeripheralId>> lastOwner_;
 };
 
 } // namespace calcu::control

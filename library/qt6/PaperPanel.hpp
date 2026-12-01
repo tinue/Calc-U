@@ -61,7 +61,10 @@ public:
     ~PaperPanel() override;
 
     void deliver(const sessions::Message&);
-    void setOwner(std::optional<machine::PeripheralId>);
+    // `connected`: the owner is plugged in; out, its paper stays shown and
+    // its name is dimmed (the chrome's paper-owner-off).
+    void setOwner(std::optional<machine::PeripheralId>, bool connected = true);
+    bool ownerConnected() const { return connected_; }
     void setControls(std::vector<peripherals::ControlInfo>);
     // The shell's place controls on the paper, first in the header (the
     // panel area makes them); a button shows the printer icon where the
@@ -113,6 +116,7 @@ private:
     std::vector<paper::PaperEntry> entries_;
     std::map<std::string, Shown> papers_;   // by owner's name
     std::optional<machine::PeripheralId> owner_;
+    bool connected_ = true;
     std::vector<peripherals::ControlInfo> controls_;
 
     QWidget* header_;

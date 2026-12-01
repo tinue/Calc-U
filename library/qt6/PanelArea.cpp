@@ -105,7 +105,8 @@ void PanelArea::set(const std::vector<shell::Panel>& panels) {
             styleChrome();
         }
         if (auto* paper = qobject_cast<PaperPanel*>(w)) {   // always, with or without an owner
-            paper->setOwner(p.owner.empty() ? std::nullopt : std::optional<machine::PeripheralId>(machine::PeripheralId{p.owner}));
+            paper->setOwner(p.owner.empty() ? std::nullopt : std::optional<machine::PeripheralId>(machine::PeripheralId{p.owner}),
+                            p.owner.empty() || p.ownerConnected);
             // The owner's controls: the control state's at its place, as the Web's paper panel takes them.
             std::vector<peripherals::ControlInfo> controls;
             const sessions::Value state = host_.value(control::kControlStateTopic);

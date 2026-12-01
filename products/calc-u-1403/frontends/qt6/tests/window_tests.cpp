@@ -440,8 +440,10 @@ TEST(ce126p_on_the_paper_panel) {
     }, 5000));
     place = f.find<QToolButton>(names::barPlace("printer"));   // made anew with the printer in
     CHECK(place != nullptr);
-    if (place) place->click();   // out again: no owner
-    CHECK(f.waitFor([&] { return panel->ownerName().empty(); }, 5000));
+    if (place) place->click();   // out again: the paper stays, under its name dimmed
+    CHECK(f.waitFor([&] { return !panel->ownerConnected(); }, 5000));
+    CHECK(panel->ownerName() == "CE-126P" && !panel->paperEmpty());
+    CHECK(panel->findChild<QToolButton*>("paper-control-FEED") == nullptr || !panel->findChild<QToolButton*>("paper-control-FEED")->isVisible());
 }
 
 // ── Opening files ───────────────────────────────────────────────────────

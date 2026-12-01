@@ -38,4 +38,10 @@ test('the INSPECTOR and the CE-126P on the paper', async ({ page }) => {
   await expect(paper).toHaveAttribute('data-empty', 'false', { timeout: 30000 });
   await page.locator(c('paper-view')).click();
   await expect(page.locator(c('paper-text'))).toContainText('AB');
+  // Out again: the paper stays under the printer's name, dimmed; FEED goes.
+  await page.locator(c('bar-place-printer')).click();
+  await expect(page.locator(c('paper-owner'))).toHaveAttribute('data-connected', 'false', { timeout: 30000 });
+  await expect(page.locator(c('paper-owner'))).toHaveText('CE-126P');
+  await expect(page.locator(c('paper-text'))).toContainText('AB');
+  await expect(page.locator(c('paper-control-FEED'))).toHaveCount(0);
 });

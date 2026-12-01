@@ -67,6 +67,7 @@ calcu::shell::Chrome make() {
         {std::string(colour::kBannerBorder), Colour::rgb(0xe6d27a)},
         {std::string(colour::kPaper), Colour{245, 240, 224, 255}},   // the PC-100C's cream paper
         {std::string(colour::kPaperText), Colour::rgb(0x1d1d1f)},
+        {std::string(colour::kPaperOwnerOff), white.withAlpha(0.45)},
         {std::string(chrome::kChevron), Colour{60, 60, 60, 179}},
         {std::string(chrome::kInk), Colour::grey(0.12)},
         {std::string(chrome::kStepCurrent), Colour{153, 255, 153, 255}},

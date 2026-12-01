@@ -81,6 +81,7 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kBannerBorder), Colour::rgb(kLogoRule)},
         {std::string(colour::kPaper), Colour::grey(1)},   // white whatever the appearance
         {std::string(colour::kPaperText), Colour::rgb(kBlackPrint)},
+        {std::string(colour::kPaperOwnerOff), k.headerText.withAlpha(0.45)},
         // The Web bar's pickers and buttons as the Qt bar's pills.
         {std::string(colour::kControl), k.pill},
         {std::string(colour::kControlHover), k.pillHover},
@@ -98,6 +99,7 @@ calcu::shell::ChromeColours dark() {
     k.textDim = Colour::rgb(kBrownLabel, 0.45);
     k.header = Colour::rgb(kBezelMid);
     k.headerText = Colour::rgb(kBrownLabel);
+    k.setNamed(colour::kPaperOwnerOff, k.headerText.withAlpha(0.45));
     k.buttonBar = Colour::rgb(kBezelLight);
     k.pill = Colour::rgb(kBrownFace);
     k.pillHover = Colour::rgb(kBrownTop);

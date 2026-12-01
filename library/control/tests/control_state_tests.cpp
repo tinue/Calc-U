@@ -67,7 +67,8 @@ TEST(control_state_value_round_trip) {
                       "{\"id\":\"8k\",\"available\":true}],\"available\":true}]}"));
     CHECK(contains(t, "{\"id\":\"reader\",\"kind\":\"test-card\",\"passage\":\"pass-through\",\"sides\":[0,1],"
                       "\"insert\":{\"available\":true}}"));
-    CHECK(contains(t, "\"panels\":[{\"kind\":\"paper\",\"owner\":{\"place\":\"printer\",\"peripheral\":\"test-printer\"}}]"));
+    CHECK(contains(t, "\"panels\":[{\"kind\":\"paper\",\"owner\":{\"place\":\"printer\",\"peripheral\":\"test-printer\"},"
+                      "\"connected\":true}]"));
     // `reason` only where `available` is false.
     CHECK(contains(t, "{\"command\":\"reset\",\"available\":true}"));
     CHECK(contains(t, std::string("{\"command\":\"open\",\"available\":false,\"reason\":\"") + kProductReason + "\"}"));
