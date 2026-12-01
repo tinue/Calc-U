@@ -20,42 +20,18 @@
 namespace {
 
 namespace fs = std::filesystem;
+using c1403::test::command;
 using c1403::test::has;
+using c1403::test::mode;
 using c1403::test::Run;
 using calcu::testing::TempFolder;
-
-// Pressed until the display shows `mode` (CAL, RUN, PRO in turn).
-bool mode(Run& r, const char* m) {
-    for (int i = 0; i < 3 && !has(r.line("display-text"), m); ++i) {
-        r.line("key basic");
-        r.line("wait");
-    }
-    return has(r.line("display-text"), m);
-}
 
 // Cold booted, MEMORY ALL CLEAR answered, the host drive on `folder`, in
 // RUN mode.
 bool ready(Run& r, const TempFolder& folder) {
-    if (!c1403::test::coldBooted(r, "PC-1403H")) return false;
-    r.line("wait");
-    r.line("key enter");
-    r.line("wait");
+    if (!c1403::test::memoryCleared(r)) return false;
     CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
     return mode(r, "RUN");
-}
-
-// A direct command and the display it leaves; an error shown is cleared
-// (C·CE) after it is read, so the next command is typed whole.
-std::string command(Run& r, const std::string& text) {
-    r.line("type " + text);
-    r.line("key enter");
-    r.line("wait");
-    const std::string shown = r.line("display-text");
-    if (has(shown, "ERROR")) {
-        r.line("key cce");
-        r.line("wait");
-    }
-    return shown;
 }
 
 // The program `lines` typed in PRO mode after NEW, then back in RUN mode.
@@ -226,10 +202,7 @@ namespace {
 // Cold booted, the CE-140F plugged in (no power cycle), Formatted in X: (and
 // in Y: with `both`), in RUN mode.
 bool readyFloppy(Run& r, bool both = false) {
-    if (!c1403::test::coldBooted(r, "PC-1403H")) return false;
-    r.line("wait");
-    r.line("key enter");
-    r.line("wait");
+    if (!c1403::test::memoryCleared(r)) return false;
     CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
     CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
     if (both) CHECK_EQ(r.line("floppy { name: Formatted, place: floppy-y }"), std::string("done\n"));

@@ -67,8 +67,6 @@ public:
     // the same lines, the port's ACK and data lines are the wired-OR of theirs.
     void plugPort11(Port11Device* d);
     void unplugPort11(Port11Device* d);
-    // What the computer drives on the port now.
-    const Port11Lines& port11() const { return lines_; }
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override;
