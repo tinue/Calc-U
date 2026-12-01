@@ -286,13 +286,15 @@ test('paper panel always shown, named while a plotter is plugged in', async ({ p
 
 const PRODUCT = path.join(__dirname, '..', '..', '..');
 const CARDS = path.join(PRODUCT, 'frontends', 'qt6', 'resources', 'cards');
+// The bundled floppy disks are the library's (media/Floppy).
+const FLOPPIES = path.join(__dirname, '..', '..', '..', '..', '..', 'library', 'media', 'floppies');
 const nameAndSave = (page) => page.locator('[data-calcu=name-and-save]');
 const slot1 = (page) => page.locator(c('media-picker-slot-1'));
 const saveSlot1 = (page) => page.locator(c('name-and-save-slot-1'));
 
 // A bundled template's file as an instance of another name (an import).
 function instanceOf(file, key, name) {
-  return fs.readFileSync(path.join(CARDS, file), 'utf8')
+  return fs.readFileSync(path.join(file.endsWith('.floppy.yaml') ? FLOPPIES : CARDS, file), 'utf8')
     .replace(new RegExp(`^${key}: .*$`, 'm'), `${key}: "${name}"`)
     .replace(/^template: true.*\n/m, '');
 }
