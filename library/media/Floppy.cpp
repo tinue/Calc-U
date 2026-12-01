@@ -32,14 +32,6 @@ Header headerOf(const std::string& text) {
     return header;
 }
 
-ReadOutcome unreadable(std::string problem) {
-    ReadOutcome r;
-    r.status = ReadOutcome::Status::Unreadable;
-    r.problem = std::move(problem);
-    if (!r.problem.empty() && r.problem.back() != '.') r.problem += '.';
-    return r;
-}
-
 } // namespace
 
 std::string formatFloppyFile(const std::string& product, const std::string& diskName,
@@ -115,7 +107,7 @@ bool parseFloppyFile(const std::string& text, FloppyFile* out, std::string* erro
 ReadOutcome FloppyCodec::read(const std::string& bytes, const Companion&) const {
     FloppyFile disk;
     std::string error;
-    if (!parseFloppyFile(bytes, &disk, &error)) return unreadable(error);
+    if (!parseFloppyFile(bytes, &disk, &error)) return ReadOutcome::unreadableFor(error);
     ReadOutcome r;
     r.status = ReadOutcome::Status::Read;
     r.info.formatVersion = static_cast<int>(kVersion);
@@ -133,10 +125,7 @@ std::vector<FileOut> FloppyCodec::write(const Write& w, std::string& problem) co
         problem = "It is not a floppy disk.";
         return {};
     }
-    if (w.name.find('"') != std::string::npos || w.name.find('\n') != std::string::npos) {
-        problem = "A disk name has no \" and no line end.";
-        return {};
-    }
+    if (!writableName(w.name, "disk", problem)) return {};
     const Header kept = w.source ? headerOf(*w.source) : Header{};
     return {FileOut{"", formatFloppyFile(product_, w.name, disk->image, w.asTemplate, kept.description, w.savedAt,
                                          kept.insertNotice)}};

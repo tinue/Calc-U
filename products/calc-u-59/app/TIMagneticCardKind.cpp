@@ -102,22 +102,16 @@ class MagneticCardCodec final : public MediumCodec {
 public:
     ReadOutcome read(const std::string& bytes, const Companion&) const override {
         ReadOutcome out;
-        auto unreadable = [&](const std::string& why) {
-            out.status = ReadOutcome::Status::Unreadable;
-            out.problem = why;
-            if (!out.problem.empty() && out.problem.back() != '.') out.problem += '.';
-            return out;
-        };
         // A mark for the byte order, or bytes that are not UTF-8.
-        if (bytes.rfind("\xEF\xBB\xBF", 0) == 0 || !isValidUtf8(bytes)) return unreadable("It is not a text file in UTF-8.");
+        if (bytes.rfind("\xEF\xBB\xBF", 0) == 0 || !isValidUtf8(bytes)) return ReadOutcome::unreadableFor("It is not a text file in UTF-8.");
         YamlNode root;
         std::string error;
-        if (!calcu::formats::parseYaml(bytes, &root, &error)) return unreadable(error);
+        if (!calcu::formats::parseYaml(bytes, &root, &error)) return ReadOutcome::unreadableFor(error);
         calcu::media::Header header;
         if (!calcu::media::readHeader(
                 root, {"ti59-magnetic-card", "magnetic card", kMagneticCardFormatVersion, "card-name", {"cue-card", "sides"}},
                 &header, &error))
-            return unreadable(error);
+            return ReadOutcome::unreadableFor(error);
         auto card = std::make_shared<TIMagneticCardData>();
         auto label = std::make_shared<TICardLabel>();
         label->name = header.name;
@@ -130,21 +124,21 @@ public:
             auto cue = readStandAloneCueCard(*c, [&](int line, const std::string& m) {
                 if (why.empty()) why = m, at = line;
             });
-            if (!cue) return unreadable("line " + std::to_string(at) + ": " + why);
+            if (!cue) return ReadOutcome::unreadableFor("line " + std::to_string(at) + ": " + why);
             label->cueCard = *cue;
         }
         const YamlNode* sides = root.find("sides");
-        if (!sides) return unreadable("It has no sides.");
+        if (!sides) return ReadOutcome::unreadableFor("It has no sides.");
         if (sides->isMap()) {
             for (const auto& [k, n] : sides->map) {
-                if (k != "0" && k != "1") return unreadable("line " + std::to_string(n.line) + ": sides: has 0 and 1 only.");
+                if (k != "0" && k != "1") return ReadOutcome::unreadableFor("line " + std::to_string(n.line) + ": sides: has 0 and 1 only.");
                 Problem p;
                 auto side = readSide(n, k, p);
-                if (!side) return unreadable(p.why);
+                if (!side) return ReadOutcome::unreadableFor(p.why);
                 card->sides[k == "1" ? 1 : 0] = std::move(*side);
             }
         } else if (!sides->isNull()) {
-            return unreadable("line " + std::to_string(sides->line) + ": sides: is a block with 0 and 1.");
+            return ReadOutcome::unreadableFor("line " + std::to_string(sides->line) + ": sides: is a block with 0 and 1.");
         }
         card->label = label;
         out.status = ReadOutcome::Status::Read;
@@ -182,10 +176,7 @@ public:
         }
         std::string name = w.name;
         if (name.empty()) name = w.fileStem;
-        if (name.find('"') != std::string::npos || name.find('\n') != std::string::npos) {
-            problem = "A card name has no \" and no line end.";
-            return {};
-        }
+        if (!calcu::media::writableName(name, "card", problem)) return {};
         return {calcu::media::FileOut{{}, writeMagneticCardFile(out, name, kept.description, w.asTemplate, kept.cueCard, w.savedAt,
                                                                 kept.insertNotice)}};
     }

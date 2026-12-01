@@ -4,6 +4,12 @@
 
 namespace calcu::media {
 
+bool writableName(const std::string& name, const char* what, std::string& problem) {
+    if (name.find('"') == std::string::npos && name.find('\n') == std::string::npos) return true;
+    problem = std::string("A ") + what + " name has no \" and no line end.";
+    return false;
+}
+
 std::string quotedScalar(const std::string& s) {
     const char q = s.find('"') == std::string::npos ? '"' : '\'';
     return std::string(1, q) + s + q;

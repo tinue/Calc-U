@@ -11,6 +11,9 @@
 
 namespace calcu::formats {
 
+// One hex byte pair ("4B") as its value; -1 when it is not two hex digits.
+int hexBytePair(const std::string& pair);
+
 // `bytes` in the canonical form: 16-byte rows, a run of whole uniform rows
 // as one "XX..." line.
 std::vector<std::string> formatAddressedHexLines(std::span<const std::uint8_t> bytes);

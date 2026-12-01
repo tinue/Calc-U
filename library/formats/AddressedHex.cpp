@@ -15,14 +15,14 @@ std::string hex(std::uint32_t v) {
     return std::string(b);
 }
 
-int bytePair(const std::string& tok) {
-    if (tok.size() != 2 || !std::isxdigit(static_cast<unsigned char>(tok[0])) ||
-        !std::isxdigit(static_cast<unsigned char>(tok[1])))
-        return -1;
-    return static_cast<int>(std::strtol(tok.c_str(), nullptr, 16));
-}
-
 } // namespace
+
+int hexBytePair(const std::string& pair) {
+    if (pair.size() != 2 || !std::isxdigit(static_cast<unsigned char>(pair[0])) ||
+        !std::isxdigit(static_cast<unsigned char>(pair[1])))
+        return -1;
+    return static_cast<int>(std::strtol(pair.c_str(), nullptr, 16));
+}
 
 // Encodes `bytes` (a whole bank) using the `addressed-hex` dialect
 // (docs/formats/README.md §1.1): 16-byte rows, or
@@ -139,14 +139,14 @@ bool parseAddressedHex(const std::string& text, std::uint32_t blockLength,
         Line line;
         line.addr = static_cast<std::uint32_t>(addrVal);
         if (toks.size() == 1 && toks[0].size() == 5 && toks[0].substr(2) == "...") {
-            int v = bytePair(toks[0].substr(0, 2));
+            int v = hexBytePair(toks[0].substr(0, 2));
             if (v < 0) { *error = "bad run byte in addressed-hex line: '" + s + "'"; return false; }
             line.isRun = true;
             line.runByte = static_cast<std::uint8_t>(v);
         } else {
             line.isRun = false;
             for (const auto& tok : toks) {
-                int v = bytePair(tok);
+                int v = hexBytePair(tok);
                 if (v < 0) {
                     *error = "'" + tok + "' is not a hex byte pair in addressed-hex line: '" + s + "'";
                     return false;

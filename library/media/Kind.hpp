@@ -46,6 +46,14 @@ struct ReadOutcome {
     bool unreadable() const { return status == Status::Unreadable || status == Status::NotMedium; }
     MediumInfo info;                // Read; NotMedium: the module, if any
     std::string problem;            // Unreadable: why, one sentence
+
+    // Unreadable for `why`, made one sentence (a final '.').
+    static ReadOutcome unreadableFor(std::string why) {
+        ReadOutcome r;
+        r.problem = std::move(why);
+        if (!r.problem.empty() && r.problem.back() != '.') r.problem += '.';
+        return r;
+    }
 };
 
 struct FileOut {                    // the medium's file first, then its companions
