@@ -173,6 +173,9 @@ and T are the state before that step. `currentStep` comes from:
   step boundary it names the byte about to execute. At idle entry it names
   the last one, so the next is counter + 1 — except after RST or a jump,
   which leave the target there with fB[11] (reload) set (`08B9`).
+  In LRN mode (fB[10]) the counter is the step the LRN display shows,
+  the one a key writes or Ins/Del acts on, so `currentStep` is the
+  counter itself.
 - **Solid State:** the library exec latch (`libExecPC`), the module byte
   fetched for dispatch. See `Core-Architecture.md` § "The user-visible
   module step (`libExecPC`)".

@@ -47,7 +47,8 @@ The CALCULATOR tab shows the calculator between two program steps:
 
 - the program steps around the current one, which is marked as the next
   to run (**← next**) or as running; a jump moves the listing to its
-  target, since this is no trace;
+  target, since this is no trace; in LRN mode it is the step the
+  display shows, the one the next key writes or Ins and Del act on;
 - the partition, where the running program comes from (your program,
   the ROM's own, the module), and the return addresses;
 - **X:** and **T:**, the working value and the t register with all 13

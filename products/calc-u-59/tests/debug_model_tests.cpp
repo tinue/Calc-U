@@ -144,6 +144,32 @@ TEST(idle_cursor_matches_lrn_after_sst) {
     }
 }
 
+// In LRN mode the cursor is the step the display shows: the counter itself.
+TEST(lrn_cursor_matches_the_display) {
+    auto m = testroms::makeMachine(ModelId{kTI59});
+    testroms::runToScanLoop(*m, ModelId{kTI59});
+    const uint8_t prog[] = {33, 33, 33, 33, 33};  // x² ×5
+    testroms::mem(*m).writeProgram(prog, sizeof prog);
+    std::vector<uint8_t> romCache;
+    auto next = [&] {
+        return buildLiveSnapshot(*m, ModuleImage{}, romCache, calcViewState(*m)).snap.currentStep;
+    };
+    testroms::tap(*m, ModelId{kTI59}, 81);  // RST
+    CHECK_EQ(next(), 0);
+    testroms::tap(*m, ModelId{kTI59}, 31);  // LRN: 000 33
+    CHECK_EQ(next(), 0);
+    testroms::tap(*m, ModelId{kTI59}, 21);  // 2nd Ins: 000 00
+    testroms::tap(*m, ModelId{kTI59}, 41);
+    CHECK_EQ(next(), 0);
+    CHECK_EQ(testroms::mem(*m).readProgramStep(0), 0);
+    testroms::tap(*m, ModelId{kTI59}, 41);  // SST: 001
+    CHECK_EQ(next(), 1);
+    testroms::tap(*m, ModelId{kTI59}, 51);  // BST: 000
+    CHECK_EQ(next(), 0);
+    testroms::tap(*m, ModelId{kTI59}, 33);  // x² written at 000, on to 001
+    CHECK_EQ(next(), 1);
+}
+
 TEST(program_source_decoding) {
     CHECK(programSourceFrom(0, 0x0100) == ProgramSource::UserProgram);
     CHECK(programSourceFrom(1, 0x0100) == ProgramSource::SolidState);

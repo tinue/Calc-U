@@ -233,6 +233,8 @@ LiveDebugBuild buildLiveSnapshot(const calcu::machine::Machine& m, const ModuleI
     // dispatch it names the fetched byte; between steps it names the last one,
     // except after a jump or RST, which leave the target there with fB[11]
     // (reload) set, so the next fetch reads it without advancing (08B9).
+    // In LRN mode (fB[10]) the counter is the step the display shows, the one
+    // a key writes or Ins/Del acts on, so the cursor stays on it.
     std::optional<ModuleImage::LibStep> lib;
     if (snap.programSource == ProgramSource::SolidState) lib = module.libraryStep(state.libExecPC);
     if (lib) {
@@ -241,7 +243,8 @@ LiveDebugBuild buildLiveSnapshot(const calcu::machine::Machine& m, const ModuleI
         if (scomProgram != lib->program) out.libProgramMismatch = std::make_pair(lib->program, scomProgram);
     } else if (stepsFromScomPC(snap.programSource)) {
         bool reload = (cpu.fB & (1u << 11)) != 0;
-        snap.currentStep = decodeProgramCounter(cpu) + (atStepBoundary || reload ? 0 : 1);
+        bool learn = (cpu.fB & (1u << 10)) != 0;
+        snap.currentStep = decodeProgramCounter(cpu) + (atStepBoundary || reload || learn ? 0 : 1);
     }
 
     // Keycodes of the active source; operands are classified over the whole
