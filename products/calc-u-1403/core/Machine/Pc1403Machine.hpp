@@ -17,7 +17,8 @@
 #include "peripherals/Controls.hpp"
 
 // The PC-1403H and the PC-1403 behind the machine interface: board B
-// with its ROMs. Reset keeps the RAM; a cold boot empties it, after which the
+// with its ROMs. Reset is the RESET button with C·CE held and keeps the
+// RAM; a cold boot empties it, after which the
 // ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
 // the machine's own control `power` (on: ON), the keyboard's controls
 // capability; reset and cold boot leave it where it is. The program
@@ -66,6 +67,7 @@ protected:
 
 private:
     void powerSwitch(bool on);
+    void releaseResetKey();
     int runOne() override;
     Registers registers() const override;
     void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
@@ -93,6 +95,7 @@ private:
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
+    bool resetKeyHeld_ = false;   // C·CE, held by reset() until the ROM's next scan returns
 
     // The drive on the 11-pin port while it is plugged in (one at a time):
     // the host drive (its folder) or the CE-140F (its two disks); the drive

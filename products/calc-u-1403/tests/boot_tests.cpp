@@ -86,6 +86,25 @@ TEST(pc1403h_cold_boot_finds_32_kb) {
     CHECK_EQ(b.peek(0xFF02), 0x80);
 }
 
+// Reset is the RESET button pressed with C·CE held: the ROM finds a key
+// held (bank 0A 4104) and keeps the RAM, memory M with it; no MEMORY ALL
+// CLEAR O.K.?
+TEST(pc1403h_reset_keeps_the_ram) {
+    Booted b;
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 5.0));
+    b.press("enter");
+    CHECK(b.runUntil("0.", 3.0));
+    for (const char* k : {"4", "2", "xm", "cce"}) b.press(k);
+    CHECK(b.runUntil(" 0.", 3.0));
+    b.machine->reset();
+    CHECK(!b.runUntil("MEMORY ALL CLEAR", 3.0));
+    b.press("rm");
+    CHECK(b.runUntil("42.", 3.0));
+    CHECK_EQ(b.text(), std::string("                 42."));
+}
+
 TEST(pc1403h_trace_of_the_cold_start) {
     Booted b;
     SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
