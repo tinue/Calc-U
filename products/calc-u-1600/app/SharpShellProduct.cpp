@@ -44,6 +44,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     // The disk stays on a phone's bar (its own controls, the product's);
     // the cassette is chosen through More there.
     p.mobileBarMedia = {"floppy-disk"};
+    p.mediaPlaceLabels = {{"floppy", "Disk:"}};
     // Name & Save of a module (a button after each slot's picker), a disk
     // and a cassette.
     p.nameAndSave.slotButtons = true;
@@ -96,13 +97,6 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     const std::vector<std::string> webKeys{"startup.model", "preset.PC-1500", "preset.PC-1500A", "preset.PC-1600",
                                           "app-log.level"};
     shell::DialogSpec spec = shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
-    for (auto& s : spec.sections) {
-        if (s.title != "Folders") continue;
-        // Calc-U-1600's labels of its own folder rows; the program folders' are the library's.
-        for (auto& r : s.rows) {
-            if (r.key == openFolderKind(OpenFolder::Samples)) r.label = "Presets folder";
-        }
-    }
     if (!qt6) {
         spec.sections.push_back({"Storage", {{W::Note, "storage", "saved-media", kSavedMediaNote}}});
         return spec;

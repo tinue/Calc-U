@@ -49,19 +49,8 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
 
 namespace {
 
-// The start folders of the dedicated loaders, in the declaration's order,
-// labelled as Calc-U-1600 labels its own.
+// The start folders of the dedicated loaders, in the declaration's order.
 const std::vector<std::string> kFolderKeys{"folders.presets", "folders.asm-overlays"};
-
-void labelFolders(shell::DialogSpec& spec) {
-    for (auto& s : spec.sections) {
-        if (s.title != "Folders") continue;
-        for (auto& r : s.rows) {
-            if (r.key == settings::openFolderKind(settings::OpenFolder::Presets)) r.label = "Presets folder";
-            else if (r.key == settings::openFolderKind(settings::OpenFolder::AsmOverlays)) r.label = "ASM overlay folder";
-        }
-    }
-}
 
 // The rows and labels of the Swift
 // settings (frontends/swift/App/Views/SettingsView.swift at 7bdd51c).
@@ -103,7 +92,6 @@ shell::DialogSpec settingsSpec(ShellFrontend f, const std::string& versionLine) 
     }
     if (f == ShellFrontend::WebWide) keys.push_back("trace.max-file-size-mb");
     shell::DialogSpec spec = shell::familySections(settings::settingsDecl(), keys);
-    labelFolders(spec);
     for (auto& s : spec.sections)
         if (s.title == "General") s.rows.push_back({W::Note, "general", "version", versionLine});
     if (f == ShellFrontend::Qt6) {

@@ -44,9 +44,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(dapPort);
 
     d.keys.push_back(cs::family::serialLinkFolder());
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples), "Presets folder"));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive)));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive), "Host drive folder"));
     for (cs::KeyDecl& k : cs::family::windowPlace("", Settings::kDefaultWindowWidth, Settings::kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::paperWindow()) d.keys.push_back(std::move(k));

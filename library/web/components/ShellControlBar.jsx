@@ -12,7 +12,8 @@
 //                    extra={{AfterModel|Slots|Places|Media|End: [elements]}} compact={bool} />
 //
 // slotPicker and mediaControls get {shell: s, entry} (the place or media place
-// entry); slotPicker also `short` (the bar model's shortShown). A group the
+// entry); slotPicker also `short` (the bar model's shortShown), mediaControls
+// `label` (the media place's, "Disk:"). A group the
 // model pushes (a spread bar) takes up the room before it.
 
 function ShellPicker({ name, choices, onChoose }) {
@@ -74,7 +75,7 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact }) {
         return <ShellMoreMenu key="more" shell={s} items={c.choices} label={c.label} icon={c.icon} />;
       case "media": {
         const Media = mediaControls && mediaControls[c.mediumKind];
-        return Media ? <span key={c.id} data-calcu={`bar-media-${c.id}`}><Media shell={s} entry={c.entry} /></span> : null;
+        return Media ? <span key={c.id} data-calcu={`bar-media-${c.id}`}><Media shell={s} entry={c.entry} label={c.label} /></span> : null;
       }
       default:
         return null;

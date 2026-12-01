@@ -35,7 +35,7 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::appLogLevel());
     // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));
-    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder));
+    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder, "Host drive folder"));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
