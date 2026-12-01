@@ -10,6 +10,7 @@
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
 #include "harness/DisplayText.hpp"
+#include "media/Floppy.hpp"
 #include "parts/LibraryParts.hpp"
 #include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
@@ -112,15 +113,18 @@ struct ProductData1403 {
     calcu::harness::GlyphFont font;
     PresetRules1403 rules{font};
     DriveLogPart1403 driveLog;   // a part of the product's own
+    calcu::media::FloppyCodec floppyCodec{std::string(kProductName)};   // the CE-140F's disks
 };
 
 // The library's parts on the product's data, the host's settings and places
 // and its ROM lookup: what every host has, the program loader with it (the
 // harness adds its hosting, a GUI its own, the models it draws and the
-// bundle). `hostFolders`: the host hands over a folder (the host drive).
+// bundle). `hostFolders`: the host hands over a folder (the host drive);
+// `floppiesFolder`: the bundled disks, Blank and Formatted (the library's
+// media/floppies).
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
                                              const calcu::settings::Paths&, calcu::roms::LookupResult roms,
-                                             bool hostFolders);
+                                             bool hostFolders, const std::string& floppiesFolder);
 
 
 } // namespace c1403

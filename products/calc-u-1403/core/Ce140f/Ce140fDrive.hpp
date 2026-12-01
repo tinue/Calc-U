@@ -16,9 +16,11 @@
 // ROM sends them, kept byte for byte on a volume. It is not a model of the
 // drive's own mechanics or disk format.
 //
-// One drive: X: and Y: are the same drive, a COPY from one letter to the
-// other asks for the other disk (status FF, the PC's "INSERT DISK INTO d:")
-// and writes the copy into whatever volume is in when the PC sends FF.
+// Two drives, X: and Y:, each with its volume (the host drive has X: only).
+// Y: with nothing in it is X:'s disk. A COPY between two letters on one
+// volume asks for the other disk (status FF, the PC's "INSERT DISK INTO d:")
+// and writes the copy into whatever volume is in when the PC sends FF; on
+// two volumes it copies at once.
 // Statuses: 00 done; 01 end of file for EOF(n); FF only for the disk change;
 // 10-1F an error, each with its meaning (Status), which the PC shows as
 // ERROR 8 and the drive's log line names. On an error the ROM stops at the
@@ -52,16 +54,28 @@ public:
         kWrongMode = 0x1C,   // e.g. PRINT# to a file open for INPUT
         kIoError = 0x1D,
         kPastEnd = 0x1E,     // INPUT# after the last item
+        kNotFormatted = 0x1F,
     };
+    static constexpr int kX = 0, kY = 1;
+    // A drive's lamp stays lit this long after its last frame (1/4 s at
+    // 256 000 cycles per second), so a short frame shows.
+    static constexpr std::uint64_t kLampCycles = 64000;
 
     // `log`: one line per thing worth telling (an error, a refused INIT).
-    explicit Ce140fDrive(std::function<void(const std::string&)> log = {});
+    // `who` names the drive in its log lines ("Host drive", "CE-140F").
+    explicit Ce140fDrive(std::function<void(const std::string&)> log = {}, std::string who = "Host drive");
 
     Ce140fWire& wire() { return wire_; }
-    // The medium; null: no disk (every command answers kNoDisk). Open files
-    // stay with the volume they were opened on: a swap writes them out first.
-    void insert(std::unique_ptr<Ce140fVolume> v);
-    Ce140fVolume* volume() { return volume_.get(); }
+    // X:'s volume (the host drive's folder); null: none (every command
+    // answers kNoDisk). Open files on the old volume are written out first.
+    void insert(std::unique_ptr<Ce140fVolume> v) { insert(kX, std::move(v)); }
+    void insert(int letter, std::unique_ptr<Ce140fVolume> v);
+    Ce140fVolume* volume(int letter = kX) { return volumes_[static_cast<std::size_t>(letter)].get(); }
+    // The medium in `letter`'s drive changes (a disk in, out, turned): its
+    // open files are written to it first and then forgotten.
+    void mediumChanging(int letter);
+    // The drive of `letter` worked within kLampCycles before `clock`.
+    bool activeAt(int letter, std::uint64_t clock) const;
 
     // Ce140fWire::Link.
     void selected(std::uint8_t code) override;
@@ -73,6 +87,7 @@ public:
 private:
     struct OpenFile {
         enum class Mode { Input, Output, Append } mode = Mode::Input;
+        Ce140fVolume* volume = nullptr;   // where it was opened, where CLOSE writes it
         std::string name;                 // 11 characters
         std::vector<std::uint8_t> bytes;  // read whole at OPEN, written whole at CLOSE
         std::size_t position = 0;
@@ -103,10 +118,18 @@ private:
     void closeAll();
     std::uint8_t closeFile(int n);
     std::uint8_t volumeStatus(VolumeError e) const;
+    // The volume of a letter (Y: empty: X:'s), marked in use for its lamp.
+    Ce140fVolume* volumeFor(int letter);
+    // The volume, or a failed frame: no disk, or a side not formatted.
+    Ce140fVolume* ready(int letter, const std::string& what, bool formatting = false);
+    static int letterOf(std::uint8_t b) { return b == 'Y' || b == 'y' || b == 0x02 ? kY : kX; }
+    void markUse(const Ce140fVolume* v);
 
     Ce140fWire wire_;
     std::function<void(const std::string&)> log_;
-    std::unique_ptr<Ce140fVolume> volume_;
+    std::string who_;
+    std::array<std::unique_ptr<Ce140fVolume>, 2> volumes_;
+    std::array<std::optional<std::uint64_t>, 2> lastUse_;
     std::array<std::optional<OpenFile>, 8> files_;   // #2-#7 used
 
     Expect expect_ = Expect::Nothing;
@@ -119,12 +142,15 @@ private:
     char letter_ = 'X';           // of the last FILES
 
     // FILES: the listing of 05 and the entry shown (06 next, 07 back).
+    Ce140fVolume* listed_volume_ = nullptr;
     std::vector<VolumeEntry> listing_;
     int listed_ = -1;
     // LOAD (0E, 17, 0F, 12): the file being read and how far.
+    Ce140fVolume* loadVolume_ = nullptr;
     std::vector<std::uint8_t> loading_;
     std::size_t loadPos_ = 0;
     // SAVE (10, 11, 16, data frames): the file being written.
+    Ce140fVolume* saveVolume_ = nullptr;
     std::string saveName_;
     std::vector<std::uint8_t> saving_;
     std::size_t saveSize_ = 0;      // binary: header + data, from 11
@@ -133,6 +159,8 @@ private:
     int printTo_ = 0;
     // COPY between letters: the source while the PC asks for the other disk.
     std::string copyTo_;
+    int copyLetter_ = kX;
+    int initLetter_ = kX;
     std::vector<std::uint8_t> copyBytes_;
     // INPUT# A(*): the file read from.
     int inputFrom_ = 0;

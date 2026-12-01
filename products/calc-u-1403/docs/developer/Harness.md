@@ -53,6 +53,14 @@ swap. The preset key is `host-drive: { folder: … }`. The drive's errors
 (the PC shows ERROR 8) are in the session's log with their meaning
 (`docs/developer/CE-140F-Disk-Drive.md`).
 
+## The CE-140F
+
+`attach disk-drive CE-140F` plugs the CE-140F into the 11-pin port (no power cycle; refused while the host drive is
+in, and the other way round); its drives are the media places `floppy` (X:) and `floppy-y` (Y:). The media steps put
+disks in: `floppy { name: Formatted }` (X:), `floppy { name: Formatted, place: floppy-y }` (Y:); `saveas { place:
+floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The disk files and their filesystem:
+`docs/developer/CE-140F-Disk-Drive.md` §7.
+
 ## The `c1403` commands
 
 | Command | Plain result | `result` |

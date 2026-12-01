@@ -1,9 +1,9 @@
-# CE-140F disk drive — what the user sees, what is fixed, what is free, how to build it
+# CE-140F disk drive — what the user sees, what is fixed, what is free, how it is built
 
-Design for the Calc-U-1403 disk drive: a peripheral on the 11-pin port that the PC-1403's own ROM drives as a CE-140F
-pocket disk drive. It is not a model of the real drive's mechanics, firmware or disk format. It answers the CE-140F
-**protocol**, so the PC-1403 ROM runs unchanged, and keeps the files wherever suits the emulator: a folder on the
-computer or a Calc-U disk file.
+The Calc-U-1403 disk drive: a peripheral on the 11-pin port that the PC-1403's own ROM drives as a CE-140F pocket
+disk drive. It is not a model of the real drive's mechanics or firmware. It answers the CE-140F **protocol**, so the
+PC-1403 ROM runs unchanged, and keeps the files on a folder of the computer (the host drive, §6) or on the Sharp
+pocket floppy (the CE-140F, §7).
 
 Sources: the protocol and the BASIC side are ROM-verified in PC-1403-Ref `Shared/11-Pin-Port.md` (§ Protocol 3 and §
 CE-140F frames) and `PC-140x/PC-140x-BASIC.md`; the hardware in `Shared/Peripherals.md`; the user view in the CE-140F
@@ -192,15 +192,15 @@ hooks are library parts.
 
 ## 5. Decisions
 
-| Question | The host drive (built) | The floppy (later) |
+| Question | The host drive | The CE-140F |
 |---|---|---|
 | X: and Y: | one drive: Y: is the same drive; `COPY` from X: to Y: asks for the other disk (status FF, "INSERT DISK INTO Y:"), Host Drive… swaps the folder, ENTER (the raw FF) writes the copy into the folder in then | two drives, `floppy` (X:) and `floppy-y` (Y:) |
 | Capacity | unlimited: DSKF is the folder's free space, capped at FFFFFF; no file limit (FILES shows the first 255) | authentic: 62 464 bytes, 48 files, 512-byte units |
 | Name in the GUI | File ▸ Host Drive… / Unmount (the library's host drive, as on Calc-U-1600) | CE-140F |
 | Katakana and other bytes ≥ 80, a space inside a name | such host files are not shown; a name with them is refused (status 17) | — |
-| Disk file | — | file level |
-| `INIT` | refused (status 1A, ERROR 8), the folder never touched | empties the side |
-| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same |
+| Disk file | — | the Sharp pocket floppy of Calc-U-1600's CE-1600F (`sharp-floppy`, version 3, docs/formats/media.md §2): two 64 KB sides with the PC-1600's F2H FAT layout, files through libsharpdx; one file per disk, interchangeable between the products |
+| `INIT` | refused (status 1A, ERROR 8), the folder never touched | formats the side in the drive (`sde_disk_format`) |
+| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes one of the two (both answer select 41): two pin-outs of the 11-pin connector, each `Takes::One` |
 
 ## 6. The host drive as built
 
@@ -227,3 +227,25 @@ hooks are library parts.
 - Select 45 (cold start, MEM_PACK_OFF, power-off) closes every open file: a file open for OUTPUT is written then.
 - Tests: `tests/ce140f_wire_tests.cpp`, `ce140f_frame_tests.cpp`, `ce140f_rom_tests.cpp` (the real ROM, BASIC typed
   at the prompt), `docs/test-groups.md`.
+
+## 7. The CE-140F as built
+
+- **The disk.** The CE-140F's published figures (62 464 bytes in 122 units of 512, 48 files per side, two sides of
+  16 × 8 × 512, the disk turned by hand) are exactly the PC-1600's 64 KB floppy row (media ID F2H: two FAT copies,
+  48 directory entries, data from sector 6, MAXCLS 7B; PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5). The drive
+  keeps its files in that layout, on the Sharp pocket floppy of the library (`media/Floppy`), so a disk goes between
+  Calc-U-1403 and Calc-U-1600. That the real CE-140F writes this layout is an inference: a dump of a real CE-140F disk
+  would settle it (PC-1403-Ref, open question).
+- **The drives.** Peripheral `CE-140F` at the place `disk-drive`; its media places `floppy` (X:) and `floppy-y` (Y:),
+  each a library `DiskPlace` over `core/Ce140f/FloppyDrive`; the drive's volumes `FloppySideVolume` (libsharpdx's
+  `sde_disk_*` on the side in, no time stamp: the drive has no clock). Y: with no disk is X:'s disk (the swap prompt
+  of the host drive); with two disks `COPY` copies at once. A side without the FAT answers status 1F ("not
+  formatted", ERROR 8); 48 files or a full side status 13. A disk going out or in first gets the drive's open files
+  (`DiskPlace::Drive::beforeChange`).
+- **The lamp.** A drive's place is `active` (the library's `media-activity`) from each frame the drive works on it
+  to 1/4 s after (`Ce140fDrive::kLampCycles`); the drive answers at once.
+- **GUI.** The place `disk-drive` on the bar (a button: one peripheral fits) and in Machine ▸ Peripherals ▸; plugged
+  in, the shell's disk control for X: and Y: (`mediaPlaceLabels`), on a phone too (`mobileBarMedia`). Presets:
+  `disk-drive: CE-140F`, `- floppy: { name: Formatted }` (X:), `- floppy: { name: Formatted, place: floppy-y }` (Y:).
+- Tests: `tests/ce140f_frame_tests.cpp` (the disk rows), `ce140f_rom_tests.cpp` (the real ROM), the Qt window's
+  `ce140f_on_the_bar`, the Web's `the CE-140F and its disks`.

@@ -8,7 +8,7 @@ battery-backed module, the fourth kind of medium, is a module definition
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding) | [1600: PC-1600] |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600]; Calc-U-1403 |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding) | [1600] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.

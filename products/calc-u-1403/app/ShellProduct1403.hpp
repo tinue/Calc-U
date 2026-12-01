@@ -9,7 +9,8 @@
 #include "shell/ShellProduct.hpp"
 
 // What Calc-U-1403 gives the family shell: one source for the Qt6 and the
-// Web frontend. shellProduct() is the data of ShellProduct (no media; with
+// Web frontend. shellProduct() is the data of ShellProduct (the CE-140F's
+// disks X: and Y: on the bar, the library's disk control; with
 // `withHostFolders` File ▸ Host Drive… and Unmount, media/HostDrive, whose
 // chooser the Qt6 frontend adds; the program loader's suffixes, so File has
 // Load BASIC Program… and Load Machine Code…; no help address, so Help is

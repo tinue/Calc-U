@@ -7,9 +7,11 @@
 #include "Board1403/Board1403.hpp"
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
+#include "Ce140f/FloppySideVolume.hpp"
 #include "Debug/Sc61860Debugging.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Machine/Sc61860Machine.hpp"
+#include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 #include "peripherals/Controls.hpp"
 
@@ -18,9 +20,11 @@
 // ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
 // the machine's own control `power` (on: ON), the keyboard's controls
 // capability; reset and cold boot leave it where it is. The program
-// loaders reach the RAM through c1403.program-memory. The host drive (a
-// CE-140F on the 11-pin port, its disk a folder) is plugged in and out
-// without a power cycle; it offers host-drive-folder and c1403.drive-log.
+// loaders reach the RAM through c1403.program-memory. The 11-pin port takes
+// one device, plugged in and out without a power cycle: the host drive (a
+// CE-140F to the ROM, its disk a folder: host-drive-folder) or the CE-140F
+// with its two disks (the media places floppy, X:, and floppy-y, Y:); both
+// offer c1403.drive-log.
 
 namespace c1403 {
 
@@ -84,27 +88,32 @@ private:
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
 
-    // The host drive while it is plugged in: the drive on the port, its
-    // folder and its log lines, and its two capabilities.
-    struct HostDrive {
-        HostDrive();
+    // The device on the 11-pin port while it is plugged in (one at a time):
+    // the host drive (its folder) or the CE-140F (its two disks); the drive
+    // on the port and its log lines; their capabilities.
+    struct Port11Unit {
+        explicit Port11Unit(const std::string& who);
         void setFolder(const std::string& f);
         Ce140fDrive drive;
-        std::string folder;
         std::vector<std::string> lines;
         bool ioFailed = false;
+        std::string folder;                    // the host drive
+        std::array<FloppyDrive, 2> disks;      // the CE-140F's X: and Y:
+        std::vector<std::unique_ptr<calcu::media::DiskPlace>> places;
     };
     struct FolderFace final : calcu::media::HostDriveFolder {
-        HostDrive* d = nullptr;
+        Port11Unit* d = nullptr;
         std::string folder() const override { return d->folder; }
         void setFolder(const std::string& f) override { d->setFolder(f); }
     } folderFace_;
     struct LogFace final : DriveLog {
-        HostDrive* d = nullptr;
+        Port11Unit* d = nullptr;
         std::vector<std::string> take(bool& ioFailed) override;
     } logFace_;
-    std::unique_ptr<HostDrive> hostDrive_;
-    std::optional<calcu::machine::PlugEntry> hostDriveEntry_;
+    std::unique_ptr<Port11Unit> unit_;
+    std::optional<calcu::machine::PlugEntry> unitEntry_;
+    bool hostDrivePlugged() const { return unitEntry_ && unitEntry_->peripheral.value == calcu::media::kHostDrive; }
+    calcu::media::DiskPlace::Drive diskDrive(int letter);
 };
 
 } // namespace c1403

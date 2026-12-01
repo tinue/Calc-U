@@ -50,6 +50,8 @@ struct AppSetup1403 {
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
     // The host hands over a folder (Qt: the host drive); the Web does not.
     bool hostFolders = false;
+    // The bundled disks of the CE-140F (Blank, Formatted); empty: none.
+    std::string floppiesFolder;
 };
 
 class AppPart1403 final {

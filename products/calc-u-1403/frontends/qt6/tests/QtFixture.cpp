@@ -26,7 +26,8 @@ void setupProcess() {
             if (f.is_regular_file() && f.path().extension() == ".bin") fs::copy_file(f.path(), roms / f.path().filename());
     AppPaths::useHostDirs(calcu::qt6::testing::ownHostDirs(root));
     AppPaths::useBundleDirs(QString::fromStdString(roms.generic_string()),
-                            QString::fromStdString((kProduct / "examples").generic_string()));
+                            QString::fromStdString((kProduct / "examples").generic_string()),
+                            QString::fromStdString((kProduct / "../../library/media/floppies").generic_string()));
 }
 
 } // namespace

@@ -17,12 +17,15 @@ calcu::qt6::HostFolders& folders();
 // Folders of its own for this run instead of the platform's (the tests).
 // Before anything reads a setting or a path.
 void useHostDirs(const calcu::settings::HostDirs& dirs);
-// The tests: a ROM folder and an examples folder of their own, before the first use.
-void useBundleDirs(const QString& roms, const QString& examples);
+// The tests: a ROM folder, an examples folder and a disks folder of their own,
+// before the first use.
+void useBundleDirs(const QString& roms, const QString& examples, const QString& floppies);
 
 // The folder of the bundled ROM images (read by DirectoryBundle).
 QString romsDir();
 // The bundled examples (examples/bundle.yaml and the files it lists).
 QString examplesDir();
+// The CE-140F's bundled disks (floppies/ in the app's data).
+QString floppiesDir();
 
 }  // namespace AppPaths

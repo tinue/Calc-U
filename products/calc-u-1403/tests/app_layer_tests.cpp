@@ -138,7 +138,8 @@ TEST(app1403_shell_product) {
     for (const auto& s : problems) std::fprintf(stderr, "  %s\n", s.c_str());
     CHECK(problems.empty());
     CHECK(p.items.empty());
-    CHECK(p.mobileBarMedia.empty());
+    CHECK(p.mobileBarMedia == std::set<std::string>{"floppy-disk"});   // the CE-140F's drives stay on a phone's bar
+    CHECK(p.mediaPlaceLabels.at("floppy") == "X:" && p.mediaPlaceLabels.at("floppy-y") == "Y:");
     CHECK(p.helpUrl.empty());
     CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403)"));
     // No help: Help is there, disabled, with its reason.
@@ -159,7 +160,7 @@ TEST(app1403_shell_product) {
         CHECK(p.programSuffixes->basic == (std::vector<std::string>{".bas", ".tap", ".img"}));
         CHECK(p.programSuffixes->code == (std::vector<std::string>{".bin", ".tap"}));
     }
-    CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.bas,.tap,.img,.bin"));
+    CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.bas,.tap,.img,.bin,.yaml"));
     for (const char* id : {shell::actions::kLoadBasicProgram, shell::actions::kLoadMachineCode}) {
         const shell::MenuItem* item = shell::findItem(ms, id);
         CHECK(item != nullptr && item->enabled);

@@ -129,7 +129,7 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
 
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
                                              const calcu::settings::Paths& paths, calcu::roms::LookupResult roms,
-                                             bool hostFolders) {
+                                             bool hostFolders, const std::string& floppiesFolder) {
     calcu::parts::LibraryPartsSetup s;
     s.machines = &data.machines;
     s.settings = &settings;
@@ -143,6 +143,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.programLoader = &data.loader;
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
+    s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, floppiesFolder)};
     return s;
 }
 

@@ -29,7 +29,9 @@ buildWebProduct({
   // (Calc-U-1403/). One tab at a time writes it (Web Locks).
   worker: { factory: "createCalcU1403Module", host: "CalcU1403Host", mount: "/persist", lock: "calcu1403-storage" },
   files: [
-    ["bundle/", filesIn(ROMS, /\.bin$/i)],
+    // The ROM set and the CE-140F's bundled disks (the library's, media/Floppy).
+    ["bundle/", [...filesIn(ROMS, /\.bin$/i),
+      ...filesIn(path.join(PRODUCT, "..", "..", "library", "media", "floppies"), /\.floppy\.yaml$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     // The Qt app's icon, one source for both (tools/gen_qt_icons.sh).
     ["app/icon.png", path.join(QT, "linux", "calc-u-1403.png")],
