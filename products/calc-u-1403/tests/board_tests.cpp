@@ -101,3 +101,60 @@ TEST(board1403_key_matrix) {
     CHECK(k.press("brk", true));
     CHECK_EQ(b.testInputs(), 0x08);
 }
+
+namespace {
+
+// A device that records what it sees and drives what the test sets.
+struct ScriptedDevice final : c1403::Port11Device {
+    c1403::Port11Lines seen;
+    std::uint64_t at = 0;
+    int updates = 0;
+    bool ackOut = false;
+    std::uint8_t dataOut = 0;
+    void update(const c1403::Port11Lines& l, std::uint64_t cycle) override {
+        seen = l;
+        at = cycle;
+        ++updates;
+    }
+    bool ack() const override { return ackOut; }
+    std::uint8_t data() const override { return dataOut; }
+};
+
+} // namespace
+
+TEST(board1403_port11_lines) {
+    Board1403 b(0x8000);
+    // No device: ACK low, the pins are what the EXT latch drives.
+    CHECK_EQ(b.read(0x3C00) & 0x80, 0);
+    b.write(0x3A00, c1403::kDout);
+    CHECK_EQ(b.inB() & 0xF0, c1403::kDout << 4);
+    b.write(0x3A00, 0);
+    ScriptedDevice d;
+    b.plugPort11(&d);
+    // The computer's lines reach the device: BUSY (FO b2), XOUT (control
+    // port b4-b6 = 001), the data lines (3A00 b0-b3).
+    b.outF(0x04);
+    CHECK(d.seen.busy);
+    b.outC(0x10);
+    CHECK(d.seen.xout);
+    b.outC(0x30);
+    CHECK(!d.seen.xout);
+    b.write(0x3A00, c1403::kIo1 | c1403::kDin);
+    CHECK_EQ(d.seen.data, c1403::kIo1 | c1403::kDin);
+    b.write(0x3A00, 0);
+    // The device's: ACK at 3C00 b7 (the bank in the low nibble kept), its data
+    // lines at IB b4-b7, ORed with the IB latch.
+    d.ackOut = true;
+    d.dataOut = c1403::kIo2 | c1403::kDout;
+    CHECK_EQ(b.read(0x3C00), 0x88);
+    b.outB(0x01);
+    CHECK_EQ(b.inB(), 0x01 | ((c1403::kIo2 | c1403::kDout) << 4));
+    // On the board's clock.
+    b.elapse(1000);
+    b.outF(0x00);
+    CHECK_EQ(d.at, b.clock());
+    // Unplugged: idle again.
+    b.plugPort11(nullptr);
+    CHECK_EQ(b.read(0x3C00) & 0x80, 0);
+    CHECK_EQ(b.inB() & 0xF0, 0);
+}
