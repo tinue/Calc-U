@@ -268,7 +268,7 @@ TEST(bar_pc1500_pc1500a) {
         CHECK_EQ(barPlaceText(f, "printer"), std::string("CE-150"));
         CHECK_EQ(barPlaceText(f, "interface"), std::string("CE-158"));
         CHECK(!f.find<QWidget>(names::barPlace("bus-rom")) && !f.find<QWidget>(names::barPlace("host-drive")));
-        CHECK(!f.find<QWidget>("bar-disk")->isVisible());
+        CHECK(!f.find<QWidget>("bar-media-floppy"));   // no CE-1600F: no disk control
         CHECK(!f.find<QWidget>("media-picker-cassette"));
         // The CE-150: the button pressed, the tape controls with its cassette.
         f.find<QToolButton>(names::barPlace("printer"))->click();
@@ -290,12 +290,19 @@ TEST(bar_pc1600) {
     CHECK_EQ(barPlaceText(f, "printer"), std::string("picker:No printer,CE-150,CE-1600P"));
     CHECK_EQ(barPlaceText(f, "interface"), std::string("CE-158"));
     CHECK(!f.find<QWidget>(names::barPlace("host-drive")));
-    // No disk controls without the CE-1600P.
-    auto* disk = f.find<QWidget>("bar-disk");
-    CHECK(disk && !disk->isVisible());
-    // The CE-1600P: the tape's controls with its cassette, the disk's after them.
+    // No disk control without the CE-1600P.
+    CHECK(!f.find<QWidget>("bar-media-floppy"));
+    // The CE-1600P: the tape's controls with its cassette, the disk's after
+    // them (the shell's disk control, lamp and side included).
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-1600P"}}));
-    CHECK(f.waitFor([&] { return disk->isVisible() && f.find<QComboBox>("media-picker-floppy")->isEnabled(); }, 5000));
+    QWidget* disk = nullptr;
+    CHECK(f.waitFor([&] {
+        disk = f.find<QWidget>("bar-media-floppy");
+        auto* picker = f.find<QComboBox>("media-picker-floppy");
+        return disk && disk->isVisible() && picker && picker->isEnabled();
+    }, 5000));
+    CHECK(f.find<QWidget>("media-lamp-floppy") && f.find<QWidget>("media-side-floppy"));
+    if (!disk) return;
     CHECK(f.waitFor([&] { return f.find<QWidget>("media-picker-cassette") != nullptr; }, 5000));
     f.run(100);
     auto* tape = f.find<QWidget>("media-picker-cassette");
@@ -304,7 +311,7 @@ TEST(bar_pc1600) {
     CHECK(tape && tapeX < disk->mapTo(bar, QPoint()).x());
     // The CE-150: its cassette where the CE-1600P's was, no disk controls.
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-150"}}));
-    CHECK(f.waitFor([&] { return !disk->isVisible(); }, 5000));
+    CHECK(f.waitFor([&] { return !f.find<QWidget>("bar-media-floppy"); }, 5000));
     f.run(100);
     tape = f.find<QWidget>("media-picker-cassette");
     CHECK(tape && tape->isVisible());

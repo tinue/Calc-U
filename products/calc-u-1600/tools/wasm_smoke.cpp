@@ -45,7 +45,8 @@ int main() {
     const fs::path root = fs::temp_directory_path() / "calcu-wasm-smoke";
     fs::remove_all(root);
     fs::create_directories(root / "bundle");
-    for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
+    for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards"),
+                            fs::path("../../library/media/floppies")})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / f.path().filename());
 

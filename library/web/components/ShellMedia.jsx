@@ -12,6 +12,14 @@
 //     (nameAndSave.slotButtons) a Name & Save button (`icon` its glyph;
 //     data-calcu="name-and-save-<place>"), usable while the place's medium
 //     can be named and saved, which opens the shell's dialog
+//   <ShellControlBar mediaControls={{"floppy-disk": Component}} />, where the component draws
+//   <ShellDiskControl shell={s} entry={entry} icon={element} />
+//     a floppy drive's place (media/Floppy): its label (the product's
+//     mediaPlaceLabels, else "Disk:"), the picker, the side (a click turns the
+//     disk over), Name & Save (`icon` its glyph) and the drive's lamp, lit while
+//     the place is in `media-activity`; disabled with the place's reason while
+//     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,
+//     media-lamp-<place> (data-lamp="<place>")
 //   <ShellNameAndSaveButton shell={s} place={word} label={text?} icon={element} />
 //     the Name & Save button of a media place, for the slot pickers and a
 //     product's own media controls: usable while the place's medium can be
@@ -37,6 +45,33 @@ function ShellSlotPicker({ shell, entry, label, icon, short }) {
     <fieldset className="calcu-bar-fieldset" disabled={!ok.now} title={ok.now ? undefined : ok.reason} aria-label={label}>
       <CalcuMediaPicker place={place} send={(c, a) => shell.shell.send(c, a)} short={short} />
       {button && <ShellNameAndSaveButton shell={shell} place={word} icon={icon} />}
+    </fieldset>
+  );
+}
+
+function ShellDiskControl({ shell, entry, icon }) {
+  const word = calcuShellText(entry, "id");
+  const activity = useTopic(shell.shell, "media-activity");
+  const labels = (shell.product && shell.product.mediaPlaceLabels) || {};
+  const insert = calcuShellAvailability(entry, "insert");
+  const place = insert.now ? calcuMediaPlace(shell.inputs.media, word) : null;
+  const side = place && place.holds && place.holds.side ? 1 : 0;
+  const on = !!(activity && activity.active && activity.active.includes(word));
+  const send = (c, a) => shell.shell.send(c, a);
+  return (
+    <fieldset className="calcu-bar-fieldset" data-calcu={`bar-disk-${word}`} disabled={!insert.now}
+      title={insert.now ? undefined : insert.reason}>
+      <span className="calcu-bar-label">{labels[word] || "Disk:"}</span>
+      {place ? <CalcuMediaPicker place={place} send={send} />
+        : <select className="calcu-media-picker" data-calcu={`media-picker-${word}`} disabled><option>(empty)</option></select>}
+      <button type="button" className="calcu-button calcu-compact" disabled={!place || !place.holds}
+        title="Eject and turn the disk over" data-calcu={`media-side-${word}`} aria-label="Disk side"
+        onClick={() => send("media.turn", { place: word })}>
+        {String(side)}
+      </button>
+      <ShellNameAndSaveButton shell={shell} place={word} label="disk" icon={icon} />
+      <span className={`calcu-lamp${on ? " on" : ""}`} data-calcu={`media-lamp-${word}`} data-lamp={word}
+        title="Drive active -- wait for this to go dark before turning the disk over">●</span>
     </fieldset>
   );
 }

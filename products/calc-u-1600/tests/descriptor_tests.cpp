@@ -134,7 +134,7 @@ TEST(module_slots_and_components) {
     // The battery-backed modules are media of that kind.
     const Catalogue c = catalogueWithModules();
     calcu::machine::Catalogue copy = c;
-    const auto kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", copy);
+    const auto kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", copy, "../../library/media/floppies");
     const auto module = std::find_if(kinds.begin(), kinds.end(), [](const auto& k) { return k.id == cu1600::kModuleKind; });
     CHECK(module != kinds.end() && module->heldBy == calcu::media::HeldBy::ModuleSlot);
     if (module != kinds.end()) {

@@ -48,6 +48,8 @@ public:
     // second after each change: a tape, whose recording is written each time
     // the motor stops and at eject.
     virtual bool writesWhenAsked() const { return false; }
+    // The place's drive works on the medium now: its lamp (a floppy drive's).
+    virtual bool active() const { return false; }
 };
 
 class ModuleMedium : public machine::Capability {

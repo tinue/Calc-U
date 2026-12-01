@@ -10,9 +10,10 @@
 #include <string>
 #include <vector>
 
+#include "formats/AddressedHex.hpp"
 #include "TempFolder.hpp"
 #include "../core/Connector/BatteryCardInstance.hpp"
-#include "../core/Connector/FloppyImageFile.hpp"
+#include "media/Floppy.hpp"
 #include "../core/Connector/MemoryCardCatalog.hpp"
 #include "Files.hpp"
 #include "../core/Connector/MemoryCardDefinition.hpp"
@@ -27,28 +28,28 @@ std::vector<uint8_t> uniformBank(size_t n, uint8_t v) { return std::vector<uint8
 
 TEST(test_addressed_hex_roundtrip_uniform) {
     auto bank = uniformBank(0x4000, 0xFF);
-    auto lines = formatAddressedHexLines(bank);
+    auto lines = calcu::formats::formatAddressedHexLines(bank);
     CHECK(lines.size() == 1);  // whole bank collapses to one run line
 
     std::string text;
     for (const auto& l : lines) { text += l; text += "\n"; }
     std::vector<uint8_t> out;
     std::string err;
-    CHECK(mcd_detail::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
+    CHECK(calcu::formats::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
     CHECK(out == bank);
 }
 
 TEST(test_addressed_hex_roundtrip_mixed) {
     std::vector<uint8_t> bank(0x100, 0);
     for (size_t i = 0; i < bank.size(); ++i) bank[i] = static_cast<uint8_t>(i * 7 + 3);
-    auto lines = formatAddressedHexLines(bank);
+    auto lines = calcu::formats::formatAddressedHexLines(bank);
     CHECK(lines.size() == bank.size() / 16);  // no run collapsing possible
 
     std::string text;
     for (const auto& l : lines) { text += l; text += "\n"; }
     std::vector<uint8_t> out;
     std::string err;
-    CHECK(mcd_detail::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
+    CHECK(calcu::formats::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
     CHECK(out == bank);
 }
 
@@ -57,7 +58,7 @@ TEST(test_addressed_hex_roundtrip_uniform_run_plus_tail) {
     // collapse exactly up to the first row that isn't uniform.
     std::vector<uint8_t> bank(0x40, 0x00);
     for (size_t i = 0x30; i < bank.size(); ++i) bank[i] = static_cast<uint8_t>(i);
-    auto lines = formatAddressedHexLines(bank);
+    auto lines = calcu::formats::formatAddressedHexLines(bank);
     // Rows 0x00,0x10,0x20 uniform-collapse into one run line; row 0x30 is
     // the mixed tail -> one more line.
     CHECK(lines.size() == 2);
@@ -66,21 +67,21 @@ TEST(test_addressed_hex_roundtrip_uniform_run_plus_tail) {
     for (const auto& l : lines) { text += l; text += "\n"; }
     std::vector<uint8_t> out;
     std::string err;
-    CHECK(mcd_detail::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
+    CHECK(calcu::formats::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
     CHECK(out == bank);
 }
 
 TEST(test_addressed_hex_single_differing_byte) {
     std::vector<uint8_t> bank(0x20, 0xAA);
     bank[5] = 0x11;
-    auto lines = formatAddressedHexLines(bank);
+    auto lines = calcu::formats::formatAddressedHexLines(bank);
     CHECK(lines.size() == 2);  // row 0 (mixed), row 1 (uniform)
 
     std::string text;
     for (const auto& l : lines) { text += l; text += "\n"; }
     std::vector<uint8_t> out;
     std::string err;
-    CHECK(mcd_detail::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
+    CHECK(calcu::formats::parseAddressedHex(text, static_cast<uint32_t>(bank.size()), &out, &err));
     CHECK(out == bank);
 }
 
@@ -347,24 +348,25 @@ TEST(test_bundled_files_are_templates) {
     }
     std::string err;
     int disks = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+    // The bundled disks: the library's (media/Floppy).
+    for (const auto& entry : std::filesystem::directory_iterator("../../library/media/floppies")) {
         const std::string path = entry.path().string();
-        if (path.size() < 12 || path.compare(path.size() - 12, 12, kFloppyFileSuffix) != 0) continue;
+        if (path.size() < 12 || path.compare(path.size() - 12, 12, calcu::media::kFloppySuffix) != 0) continue;
         ++disks;
-        FloppyFile disk;
-        CHECK(parseFloppyFile(calcu::testing::readText(entry.path()), &disk, &err));
+        calcu::media::FloppyFile disk;
+        CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(entry.path()), &disk, &err));
         if (!disk.isTemplate) std::fprintf(stderr, "  not a template: %s\n", path.c_str());
         CHECK(disk.isTemplate);
     }
     CHECK(disks > 0);
 }
 
-// A saved floppy is an instance: formatFloppyFile() never writes `template:`.
+// A saved floppy is an instance: calcu::media::formatFloppyFile("Calc-U-1600", ) never writes `template:`.
 TEST(test_saved_floppy_is_instance) {
-    const std::vector<uint8_t> image(CE1600FCard::kImageSize, 0xE5);
-    FloppyFile disk;
+    const std::vector<uint8_t> image(calcu::media::kFloppyImageSize, 0xE5);
+    calcu::media::FloppyFile disk;
     std::string err;
-    CHECK(parseFloppyFile(formatFloppyFile("Mine", image, false, "", "2026-01-01T00:00:00Z"), &disk, &err));
+    CHECK(calcu::media::parseFloppyFile(calcu::media::formatFloppyFile("Calc-U-1600", "Mine", image, false, "", "2026-01-01T00:00:00Z"), &disk, &err));
     CHECK(disk.diskName == "Mine" && !disk.isTemplate);
 }
 

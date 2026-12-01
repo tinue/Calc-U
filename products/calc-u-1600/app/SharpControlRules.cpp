@@ -30,9 +30,6 @@ void SharpControlRules::productEntries(const Machine& m, const calcu::control::C
     const bool pc1600 = m.model().value == sharp::kPC1600;
     const std::string printer = pluggedAt(m, sharp::kPrinter);
     const bool ce1600p = printer == sharp::kCE1600P;
-    // The CE-1600F is in the CE-1600P's box: without it there is no drive,
-    // so no disk controls (they stand last on the bar; nothing moves).
-    out.push_back(entry(kDiskControlsEntry, sessions::Value::object({{"shown", pc1600 && ce1600p}})));
     out.push_back(entry(kCe158PrinterPanelEntry,
                         sessions::Value::object({{"shown", pluggedAt(m, sharp::kInterface) == sharp::kCE158}})));
     if (pc1600 && !ce1600p)

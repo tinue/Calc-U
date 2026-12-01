@@ -101,6 +101,7 @@ public:
     // the paper panel in it, and More a pill of it where the product's bar
     // has pills (ChromeSizes::barPills), else the bar's own style.
     void setChrome(const shell::Chrome&);
+    const shell::Chrome* chrome() const { return chrome_; }   // nullptr until setChrome
 
     // What the shell shows now (the tests, the scenarios).
     const shell::ShellInputs& inputs() const { return inputs_; }
@@ -177,6 +178,7 @@ private:
     QTimer* loadingTimer_;
     std::string runningModel_;
     bool shownOnce_ = false;
+    const shell::Chrome* chrome_ = nullptr;
 };
 
 } // namespace calcu::qt6

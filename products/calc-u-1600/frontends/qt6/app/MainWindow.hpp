@@ -25,7 +25,6 @@ class DotMatrixLcd;
 class FaceplateView;
 }
 class DebugPanel;
-class DiskControl;
 class Ce158PrinterWidget;
 class AudioOutput;
 
@@ -90,7 +89,6 @@ private:
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     DebugPanel* m_inspector = nullptr;
     Ce158PrinterWidget* m_ce158Printer = nullptr;
-    DiskControl* m_disk = nullptr;
     AudioOutput* m_audio = nullptr;
     std::function<void(const QImage&, const QString&)> m_clipboardSink;
     std::string m_model;   // the control state's running model (the faceplate's art)

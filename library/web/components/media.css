@@ -21,3 +21,7 @@
 .calcu-client .calcu-media-none { font-style: italic; }
 /* Inside a modal (ShellModal) the modal gives the room around it. */
 .calcu-client .calcu-shell-modal-body > .calcu-media-dialog { padding: 0; min-width: 0; }
+
+/* A drive's lamp (ShellDiskControl): green while the drive works. */
+.calcu-client .calcu-lamp { flex: none; width: 14px; text-align: center; color: var(--calcu-lamp-off); }
+.calcu-client .calcu-lamp.on { color: var(--calcu-lamp-on); }

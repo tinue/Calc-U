@@ -66,6 +66,9 @@ struct ShellProduct {
     // beside the faceplate; a model not listed shows its ID. The menus
     // keep the ID.
     std::map<std::string, std::string> barModelLabels;
+    // Media place ID → the label before its control on the bar ("X:");
+    // none: the kind's ("Disk:" for a floppy drive).
+    std::map<std::string, std::string> mediaPlaceLabels;
     // The bar as the iOS app draws it: the media group in the middle (else
     // packed left after the places; End is at the right edge on every bar), and each picker
     // showing its short text when closed (the model's bar name, a module's
@@ -121,6 +124,8 @@ std::string programFileFilter(const ShellProduct&, bool code);
 
 // The Name & Save dialog's prompt for a place.
 std::string nameAndSavePrompt(const ShellProduct&, const std::string& place);
+// The label before a media place's control: mediaPlaceLabels, else "Disk:".
+std::string mediaPlaceLabel(const ShellProduct&, const std::string& place);
 
 // The About dialog: the product's name, "Version <v> (<build>)",
 // its texts and links in order, then its sections, each a heading over

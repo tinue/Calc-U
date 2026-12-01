@@ -44,7 +44,7 @@ TEST(entry_runs_sharp_app_part) {
     if (!r.ok()) return;
     // SharpAppPart's own topics (c1600.lamps, c1600.serial-links) ...
     CHECK_EQ(r.line("state c1600.serial-links"), std::string("done 1\n{\"rs232c\":\"\",\"ce158\":\"\",\"moves\":0}\n"));
-    CHECK(starts(r.line("state c1600.lamps"), "done 1\n{\"floppyMotor\":false"));
+    CHECK(starts(r.line("state c1600.lamps"), "done 1\n{\"tapeMode\":\"\""));
     // ... the control state with the product's rules (the paper panel of
     // the plotters among the places' peripherals) and the media.
     const std::string control = r.line("state control-state");

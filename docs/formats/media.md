@@ -8,7 +8,7 @@ battery-backed module, the fourth kind of medium, is a module definition
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 2 | the CE-1600F drive of the CE-1600P (holding) | [1600: PC-1600] |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding) | [1600: PC-1600] |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding) | [1600] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
@@ -46,7 +46,7 @@ is stored:
   name the name gives wins, else the first by file name.
 - **Every file a product writes for a medium** starts with a comment
   line that names the product and the kind (`# Calc-U-59 magnetic card`,
-  `# Calc-U-1600 CE-1600F floppy disk image`, `# Calc-U-1600 cassette`,
+  `# Calc-U-1600 floppy disk image`, `# Calc-U-1600 cassette`,
   `# Calc-U-1600 memory module instance …`) and carries `saved`, the
   time of the write. So does the constant memory file (§4). Readers
   ignore the comment; `saved` is informational.
@@ -57,7 +57,7 @@ is stored:
   has none). A file of another `format` or another `format-version`
   cannot be read, like any other file that breaks its section; the
   reason names the format ("unsupported floppy disk format-version 1
-  (this build reads 2)").
+  (this build reads 3)").
 
 ---
 
@@ -169,10 +169,13 @@ card, from the implicit template.
 
 ## 2. Floppy disk
 
-A disk for the PC-1600's CE-1600F drive, with two sides, 0 and 1, used
-one at a time. The file holds the raw bytes of both sides and nothing
-else. It knows nothing about files: the filesystem inside a side is
-Sharp's, which the CE-1600P ROM reads as on real hardware. The
+The Sharp 2.5" pocket floppy disk, with two sides, 0 and 1, used one at a
+time: the disk of the PC-1600's CE-1600F, and the one file format of every
+product with a floppy drive, so a disk goes from one product to another.
+The file holds the raw bytes of both sides and nothing else. It knows
+nothing about files: the filesystem inside a side is Sharp's, which the
+CE-1600P ROM reads as on real hardware. The reader and writer are the
+library's (`library/media/Floppy`). The
 filesystem inside a side is described in the research repository:
 [PC-1600-Filesystem.md](https://github.com/tinue/PC-1600-Ref/blob/main/Storage/PC-1600-Filesystem.md) §5 and
 [PC-1600-Floppy-CE-1600F.md](https://github.com/tinue/PC-1600-Ref/blob/main/Storage/PC-1600-Floppy-CE-1600F.md) §2.
@@ -180,9 +183,9 @@ filesystem inside a side is described in the research repository:
 ### 2.1 Keys
 
 ```yaml
-# Calc-U-1600 CE-1600F floppy disk image
-format: ce1600f-floppy
-format-version: 2
+# Calc-U floppy disk image
+format: sharp-floppy
+format-version: 3
 disk-name: "Formatted"
 description: "Formatted, both sides empty"
 template: true
@@ -207,8 +210,8 @@ Side 1 of the example is unformatted; side 0 has just been through
 
 | Key | Required | Value |
 |---|---|---|
-| `format` | yes | `ce1600f-floppy` |
-| `format-version` | yes | `2` |
+| `format` | yes | `sharp-floppy` |
+| `format-version` | yes | `3` |
 | `disk-name` | yes | The name tag; non-empty. Writers double-quote it, so it must not contain `"` or a newline |
 | `description` | no | One line, the picker's tooltip. Written double-quoted, or single-quoted when it holds a `"`. Name & Save and autosave keep it |
 | `insert-notice` | no | One line, shown when the template is inserted (Templates and instances). Quoted as `description`; Name & Save and autosave keep it |
@@ -219,7 +222,9 @@ Side 1 of the example is unformatted; side 0 has just been through
 | `…encoding` | yes | `addressed-hex` |
 | `…bytes` | yes | A `\|` block scalar in `addressed-hex` covering exactly `0x10000` bytes |
 
-A file of another version cannot be read, like any other file that does
+Version 2 (Calc-U-1600 0.9: `format: ce1600f-floppy`, `format-version: 2`,
+the same body) is read as version 3; a file is written as version 3. A
+file of another version cannot be read, like any other file that does
 not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
 [preset.md §9.4](preset.md#94-calc-u-1600-floppy-disk-version-1).
 
@@ -238,7 +243,7 @@ not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
 ### 2.3 Writing
 
 - Writers emit, in this order: the comment line
-  `# Calc-U-1600 CE-1600F floppy disk image`, `format`, `format-version`,
+  `# <product> floppy disk image` (`# Calc-U-1600 floppy disk image`), `format`, `format-version`,
   `disk-name`, `description` (when set), `insert-notice` (when set),
   `template` (when true), `saved`, `sides`. Indent 2 spaces per level; `addressed-hex` in its canonical
   form ([README.md §1.1](README.md#11-byte-blocks)).
@@ -249,8 +254,7 @@ not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
   the file while the disk is inserted is lost at the next such write:
   eject the disk (or quit the product) before editing its file, and
   insert it again afterwards.
-- The reader and writer of Calc-U-1600:
-  `products/calc-u-1600/core/Connector/FloppyImageFile.hpp`.
+- The reader and writer: `library/media/Floppy`.
 
 ---
 

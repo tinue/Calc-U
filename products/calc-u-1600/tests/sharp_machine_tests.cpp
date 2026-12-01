@@ -6,7 +6,7 @@
 #include <set>
 
 #include "media/HostDrive.hpp"
-#include "../core/Connector/FloppyImageFile.hpp"
+#include "media/Floppy.hpp"
 #include "Files.hpp"
 #include "../core/Machine/SharpMediaPlaces.hpp"
 #include "media/MediaPlace.hpp"
@@ -24,6 +24,9 @@ using namespace sharptest;
 namespace pp = calcu::peripherals;
 
 namespace {
+
+// The bundled floppy disks (the library's, media/Floppy), from the product folder.
+const char* kFloppies = "../../library/media/floppies";
 
 bool haveAll() { return haveModelRoms("PC-1500A") && haveModelRoms("PC-1600"); }
 
@@ -667,9 +670,9 @@ TEST(ce1600p_variant_keeps_memory_and_disk_side) {
     auto m = buildSharp(c, "PC-1600", std::nullopt, {request(c, "CE-1600P", "printer", VariantId{"New"}, &ok)});
     SKIP_UNLESS(ok && m, "CE-1600P ROMs missing");
     boot(*m);
-    FloppyFile disk;
+    calcu::media::FloppyFile disk;
     std::string err;
-    CHECK(parseFloppyFile(calcu::testing::readText(std::string(cardsDir()) + "/formatted.floppy.yaml"), &disk, &err));
+    CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(std::string(kFloppies) + "/formatted.floppy.yaml"), &disk, &err));
     auto floppyPlace = [&]() -> calcu::media::MediaPlace* {   // the CE-1600F's media place
         for (const auto& e : m->capabilities(calcu::media::MediaPlace::kKind))
             if (auto* p = calcu::machine::capabilityAs<calcu::media::MediaPlace>(*m, e.id); p && p->id().value == "floppy")
@@ -677,11 +680,11 @@ TEST(ce1600p_variant_keeps_memory_and_disk_side) {
         return nullptr;
     };
     auto imageOf = [](calcu::media::MediaPlace* p) {
-        const auto c = p ? std::dynamic_pointer_cast<const sharp::FloppyContent>(p->content()) : nullptr;
+        const auto c = p ? std::dynamic_pointer_cast<const calcu::media::FloppyContent>(p->content()) : nullptr;
         return c ? c->image : std::vector<std::uint8_t>{};
     };
     calcu::media::MediaPlace* drive = floppyPlace();
-    CHECK(drive && drive->insert(std::make_shared<sharp::FloppyContent>(disk.image), 1).ok);
+    CHECK(drive && drive->insert(std::make_shared<calcu::media::FloppyContent>(disk.image), 1).ok);
     const std::uint16_t a = freeRam(*m);
     CHECK(pokePattern(*m, a));
 
@@ -697,7 +700,7 @@ TEST(ce1600p_variant_keeps_memory_and_disk_side) {
     CHECK(e && e->variant && e->variant->value == "Old");   // shows at once
     m->powerCycle();
     runUntilKeyReady(*m);
-    if (auto* d = floppyPlace()) d->insert(std::make_shared<sharp::FloppyContent>(image), side);
+    if (auto* d = floppyPlace()) d->insert(std::make_shared<calcu::media::FloppyContent>(image), side);
     CHECK(runUntilKeyReady(*m));
     CHECK(hasPattern(*m, a));
     drive = floppyPlace();

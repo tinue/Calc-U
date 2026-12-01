@@ -17,8 +17,6 @@ inline constexpr std::string_view kControlPressed = "control-pressed";   // a pr
 inline constexpr std::string_view kSeparator = "separator";
 inline constexpr std::string_view kAccent = "accent";                    // a checked toggle
 inline constexpr std::string_view kAccentText = "accent-text";
-inline constexpr std::string_view kLampOff = "lamp-off";                 // a tape or disk lamp
-inline constexpr std::string_view kLampOn = "lamp-on";
 } // namespace chrome
 
 const calcu::shell::Chrome& sharpChrome();

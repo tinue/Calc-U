@@ -64,7 +64,8 @@ struct SessionFixture {
     explicit SessionFixture(const char* name = "calcu-session-test") : folder(name) {
         const fs::path bundle = root / "bundle";
         fs::create_directories(bundle);
-        for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
+        for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards"),
+                                fs::path("../../library/media/floppies")})
             for (const auto& f : fs::directory_iterator(dir))
                 if (f.is_regular_file()) fs::copy_file(f.path(), bundle / f.path().filename());
         // The host drive's own ROM, bundled beside the set.

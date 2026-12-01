@@ -1,6 +1,6 @@
-# Calc-U-1600 CE-1600F floppy disk image
-format: ce1600f-floppy
-format-version: 2
+# Calc-U floppy disk image
+format: sharp-floppy
+format-version: 3
 disk-name: "Formatted"
 description: "Formatted, both sides empty"
 template: true

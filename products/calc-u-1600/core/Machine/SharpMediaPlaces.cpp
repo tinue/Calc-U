@@ -3,7 +3,6 @@
 #include <string>
 
 #include "../Audio/WavFile.hpp"
-#include "../Connector/CE1600FCard.hpp"
 #include "../Connector/SoftwareDefinedCard.hpp"
 
 namespace sharp {
@@ -36,34 +35,6 @@ MemoryCardDefinition definitionWithContent(const MemoryCardDefinition& def, cons
             if (c.content.hasWriteProtect) c.content.writeProtected = writeProtected;
     }
     return out;
-}
-
-// ── The CE-1600F ────────────────────────────────────────────────────────
-
-calcu::media::MediaPlace::Inserted FloppyPlace::insert(Content c, int side) {
-    const auto* disk = dynamic_cast<const FloppyContent*>(c.get());
-    if (!disk) return {false, "That is not a floppy disk."};
-    if (!m_drive.attached()) return {false, "There is no CE-1600F."};
-    if (disk->image.size() != CE1600FCard::kImageSize) return {false, "The floppy disk has the wrong size."};
-    if (!m_drive.load(disk->image.data(), disk->image.size())) return {false, "The CE-1600F did not take the disk."};
-    m_drive.setSide(side);
-    return {};
-}
-
-Content FloppyPlace::eject() {
-    Content held = content();
-    m_drive.eject();
-    return held;
-}
-
-std::optional<int> FloppyPlace::side() const {
-    if (!m_drive.attached() || !m_drive.hasDisk()) return std::nullopt;
-    return m_drive.side();
-}
-
-Content FloppyPlace::content() const {
-    if (!m_drive.attached() || !m_drive.hasDisk()) return nullptr;
-    return std::make_shared<FloppyContent>(m_drive.image());
 }
 
 // ── The cassette ────────────────────────────────────────────────────────

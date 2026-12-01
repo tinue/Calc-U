@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "media/Floppy.hpp"
 #include "Connector/CE1600FCard.hpp"
 #include "Connector/ExpansionCard.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
@@ -57,7 +58,7 @@ media::MediaPlace* placeCap(SessionFixture& f, const char* id) {
 
 std::vector<std::uint8_t> diskImage(SessionFixture& f) {
     media::MediaPlace* p = placeCap(f, "floppy");
-    const auto c = p ? std::dynamic_pointer_cast<const sharp::FloppyContent>(p->content()) : nullptr;
+    const auto c = p ? std::dynamic_pointer_cast<const calcu::media::FloppyContent>(p->content()) : nullptr;
     return c ? c->image : std::vector<std::uint8_t>{};
 }
 
@@ -68,7 +69,7 @@ void driveWrites(SessionFixture& f, std::size_t at) {
     if (!p || image.empty()) return;
     image[at] ^= 0xFF;
     const int side = p->side().value_or(0);
-    p->insert(std::make_shared<sharp::FloppyContent>(image), side);
+    p->insert(std::make_shared<calcu::media::FloppyContent>(image), side);
 }
 
 std::string fileText(const fs::path& p) {
@@ -248,14 +249,18 @@ TEST(turn_is_eject_and_insert_other_side) {
     CHECK(p && p->side() == 0);
 }
 
-// The lamp: green while the drive's motor runs -- `DSKF"X:"` spins it.
+// The lamp: green while the drive's motor runs -- `DSKF"X:"` spins it; the
+// place is then in the library's `media-activity`.
 TEST(lamp_while_motor_runs) {
     SKIP_UNLESS(fullRomSetPresent(), "no ROMs in roms/");
     SessionFixture f("calcu-media-session-test");
     CHECK(f.start("PC-1600"));
     CHECK(f.attach("CE-1600P"));
     CHECK(f.choose("floppy", "Formatted").done);
-    auto lamp = [&] { return f.state<cu1600::LampsPayload>(cu1600::topics::kLamps)->floppyMotor; };
+    auto lamp = [&] {
+        const auto* a = f.state<calcu::media::MediaActivity>(calcu::media::kMediaActivityTopic);
+        return a && a->active == std::vector<std::string>{"floppy"};
+    };
     f.call();
     CHECK(!lamp());
     f.typeLine("A=DSKF\"X:\"");
@@ -265,7 +270,6 @@ TEST(lamp_while_motor_runs) {
         seen = lamp();
     }
     CHECK(seen);
-    CHECK(f.part().floppyMotorOn() == lamp());
 }
 
 TEST(name_and_save_for_a_template_disk) {

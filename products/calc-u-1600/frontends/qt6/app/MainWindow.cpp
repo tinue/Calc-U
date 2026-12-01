@@ -106,14 +106,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // pixels, at the art's scale as shown.
     m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), m_faceplate->geometry());
     // The library's media controls on the bar: the module slots (with Name &
-    // Save, as the product declares) and the cassette by the family rule; the
-    // disk controls are the product's.
+    // Save, as the product declares) and the CE-1600F's disk (the shell's own
+    // disk control); the cassette's are the product's.
     m_shell->registerMediaControls("cassette", [this](const calcu::sessions::Value&, QWidget* p) -> QWidget* {
         return new TapeControl(*m_controller, *m_shell, p);
     });
-    m_disk = new DiskControl(*m_controller, *m_shell, nullptr);
-    m_shell->addBarControl(calcu::shell::BarGroup::Media, m_disk);
-    m_disk->refresh();
 
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
     connect(&host(), &calcu::qt6::SessionHost::called, this, [this] {
@@ -149,7 +146,6 @@ MainWindow::~MainWindow() {
     m_faceplate = nullptr;
     m_inspector = nullptr;
     m_ce158Printer = nullptr;
-    m_disk = nullptr;
     delete m_shell;
     m_shell = nullptr;
     menuBar()->clear();
@@ -203,7 +199,6 @@ void MainWindow::followControlState() {
     }
     applyView();   // the model's faceplate may have other proportions
     applyPanels();
-    m_disk->refresh();
     // Queued after the shell's own rebuild of the menus (it runs first).
     QTimer::singleShot(0, this, [this] { applyCopyLabel(); });
 }

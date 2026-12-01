@@ -174,6 +174,7 @@ public:
         bundle.roms = kDir + "/roms";
         bundle.modules = kModules;
         bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
+        bundle.floppies = kDir + "/../../library/media/floppies";
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;
         o.canMountHostFolder = true;

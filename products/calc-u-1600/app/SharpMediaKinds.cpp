@@ -7,7 +7,7 @@
 
 #include "Audio/WavFile.hpp"
 #include "Connector/BatteryCardInstance.hpp"
-#include "Connector/FloppyImageFile.hpp"
+#include "media/Floppy.hpp"
 #include "Connector/MemoryCardCatalog.hpp"
 #include "Connector/MemoryCardDefinition.hpp"
 #include "Connector/SoftwareDefinedCard.hpp"
@@ -120,49 +120,6 @@ private:
     std::string m_bundledDir;
 };
 
-// ── Floppy disk (`.floppy.yaml`, version 2) ─────────────────────────────
-
-// The header of a disk's file, read alone (the part before `sides:`, so
-// the image is not decoded); empty when it cannot be read.
-calcu::media::Header floppyHeader(const std::string& text) {
-    calcu::formats::YamlNode root;
-    calcu::media::Header header;
-    std::string error;
-    if (!calcu::formats::parseYaml(text.substr(0, text.find("\nsides:")), &root, &error) ||
-        !calcu::media::readHeader(root, floppyHeaderRules(), &header, &error))
-        return {};
-    return header;
-}
-
-class FloppyCodec final : public MediumCodec {
-public:
-    ReadOutcome read(const std::string& bytes, const Companion&) const override {
-        FloppyFile disk;
-        std::string error;
-        if (!parseFloppyFile(bytes, &disk, &error)) return unreadable(error);
-        ReadOutcome r;
-        r.status = ReadOutcome::Status::Read;
-        r.info.formatVersion = static_cast<int>(kFloppyFormatVersion);
-        r.info.name = disk.diskName;
-        r.info.description = disk.description;
-        r.info.insertNotice = disk.insertNotice;
-        r.info.isTemplate = disk.isTemplate;
-        r.info.content = std::make_shared<sharp::FloppyContent>(std::move(disk.image));
-        return r;
-    }
-
-    std::vector<FileOut> write(const Write& w, std::string& problem) const override {
-        const auto* disk = dynamic_cast<const sharp::FloppyContent*>(w.content.get());
-        if (!disk) {
-            problem = "It is not a floppy disk.";
-            return {};
-        }
-        if (!writableName(w.name, "disk", problem)) return {};
-        const calcu::media::Header kept = w.source ? floppyHeader(*w.source) : calcu::media::Header{};
-        return {FileOut{"", formatFloppyFile(w.name, disk->image, w.asTemplate, kept.description, w.savedAt, kept.insertNotice)}};
-    }
-};
-
 // ── Cassette (`.cassette.yaml`, version 1, with its WAV) ─────────────────────
 
 struct CassetteDefinition {
@@ -253,8 +210,9 @@ const MemoryCardDefinition* definitionOf(const calcu::machine::PeripheralDescrip
 
 } // namespace
 
-std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::machine::Catalogue& catalogue) {
-    static const FloppyCodec floppyCodec;
+std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::machine::Catalogue& catalogue,
+                                        const std::string& floppiesDir) {
+    static const media::FloppyCodec floppyCodec("Calc-U-1600");
     static const CassetteCodec cassetteCodec;
     // One card codec per bundled folder (a test's own, the product's).
     static std::vector<std::unique_ptr<CardCodec>> cardCodecs;
@@ -299,13 +257,7 @@ std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::ma
         return false;
     };
 
-    media::KindDecl floppy;
-    floppy.id = kFloppyKind;
-    floppy.label = "floppy disk";
-    floppy.suffix = kFloppyFileSuffix;
-    floppy.bundledFolder = bundledDir;
-    floppy.codec = &floppyCodec;
-    floppy.words = media::PresetWords{"floppy", "", "floppy", "", false};
+    media::KindDecl floppy = media::floppyKind(floppyCodec, floppiesDir);   // the Sharp pocket floppy
 
     media::KindDecl cassette;
     cassette.id = kCassetteKind;

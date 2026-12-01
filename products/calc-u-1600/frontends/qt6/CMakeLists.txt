@@ -112,9 +112,9 @@ target_link_libraries(CalcU1600Qt PRIVATE calcu1600_shared calcu_qt6)
 # disk) ----
 set(CARD_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/cards)
 file(GLOB MODULE_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.module.yaml)
-# Bundled CE-1600F floppy disks (*.floppy.yaml, Connector/FloppyImageFile.hpp)
+# The bundled floppy disks, Blank and Formatted (the library's, media/Floppy)
 # -- listed in the disk picker ahead of the user's saved ones.
-file(GLOB FLOPPY_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.floppy.yaml)
+file(GLOB FLOPPY_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/floppies/*.floppy.yaml)
 # The bundled cassette template "Blank" (*.cassette.yaml with its sound).
 file(GLOB CASSETTE_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.cassette.yaml ${CARD_RESOURCES_SRC_DIR}/*.wav)
 set(ROM_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../roms)

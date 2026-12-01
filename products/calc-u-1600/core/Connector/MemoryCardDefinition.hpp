@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "formats/AddressedHex.hpp"
 #include "formats/Yaml.hpp"
 
 // ── Parsed + validated module definition ──────────────────────────────
@@ -950,122 +951,6 @@ inline bool parseBase64(const std::string& text, std::vector<uint8_t>* out, std:
     return true;
 }
 
-// This project's own dialect for a labeled, unambiguously-compactable hex
-// dump: lines of "$XXXX: <up to 16 space-separated hex byte pairs>" or
-// "$XXXX: XX..." where the trailing "..." means "byte XX repeats from this
-// address up to (but not including) the next line's address, or the end of
-// `blockLength` for the last line." Lines must partition [0, blockLength)
-// exactly -- no gap, no overlap -- which is what makes "..." exact rather
-// than a guess (unlike the elided `debugDumpMemRegion` console dump this
-// mirrors). Designed to be the direct output of a "dump whole card, ready
-// to paste" debug feature, so a real memory dump needs no reformatting to
-// become a `bytes: |` block.
-inline bool parseAddressedHex(const std::string& text, uint32_t blockLength,
-                              std::vector<uint8_t>* out, std::string* error) {
-    struct Line {
-        uint32_t addr;
-        bool isRun;
-        uint8_t runByte;
-        std::vector<uint8_t> bytes;
-    };
-    std::vector<Line> lines;
-
-    size_t pos = 0;
-    while (pos <= text.size()) {
-        size_t nl = text.find('\n', pos);
-        std::string raw = (nl == std::string::npos) ? text.substr(pos) : text.substr(pos, nl - pos);
-        pos = (nl == std::string::npos) ? text.size() + 1 : nl + 1;
-
-        size_t b = raw.find_first_not_of(" \t\r");
-        if (b == std::string::npos) continue;  // blank line
-        size_t e = raw.find_last_not_of(" \t\r");
-        std::string s = raw.substr(b, e - b + 1);
-
-        if (s[0] != '$') { *error = "addressed-hex line must start with '$': '" + s + "'"; return false; }
-        size_t colon = s.find(':');
-        if (colon == std::string::npos) {
-            *error = "addressed-hex line missing ':': '" + s + "'";
-            return false;
-        }
-        char* endp = nullptr;
-        std::string addrStr = s.substr(1, colon - 1);
-        long addrVal = std::strtol(addrStr.c_str(), &endp, 16);
-        if (addrStr.empty() || !endp || *endp != '\0' || addrVal < 0) {
-            *error = "bad address in addressed-hex line: '" + s + "'";
-            return false;
-        }
-
-        std::vector<std::string> toks;
-        {
-            std::string tok;
-            for (size_t i = colon + 1; i <= s.size(); ++i) {
-                char c = (i < s.size()) ? s[i] : ' ';
-                if (std::isspace(static_cast<unsigned char>(c))) {
-                    if (!tok.empty()) { toks.push_back(tok); tok.clear(); }
-                } else {
-                    tok.push_back(c);
-                }
-            }
-        }
-        if (toks.empty()) { *error = "empty addressed-hex line: '" + s + "'"; return false; }
-
-        Line line;
-        line.addr = static_cast<uint32_t>(addrVal);
-        if (toks.size() == 1 && toks[0].size() == 5 && toks[0].substr(2) == "...") {
-            int v = hexBytePair(toks[0].substr(0, 2));
-            if (v < 0) { *error = "bad run byte in addressed-hex line: '" + s + "'"; return false; }
-            line.isRun = true;
-            line.runByte = static_cast<uint8_t>(v);
-        } else {
-            line.isRun = false;
-            for (const auto& tok : toks) {
-                int v = hexBytePair(tok);
-                if (v < 0) {
-                    *error = "'" + tok + "' is not a hex byte pair in addressed-hex line: '" + s + "'";
-                    return false;
-                }
-                line.bytes.push_back(static_cast<uint8_t>(v));
-            }
-        }
-        lines.push_back(std::move(line));
-    }
-    if (lines.empty()) { *error = "addressed-hex block has no lines"; return false; }
-    std::sort(lines.begin(), lines.end(), [](const Line& a, const Line& b) { return a.addr < b.addr; });
-
-    out->assign(blockLength, 0);
-    uint32_t cursor = 0;
-    for (size_t i = 0; i < lines.size(); ++i) {
-        const Line& line = lines[i];
-        if (line.addr != cursor) {
-            *error = "addressed-hex lines have a gap or overlap at/near $" + hexStr(cursor);
-            return false;
-        }
-        if (line.isRun) {
-            uint32_t end = (i + 1 < lines.size()) ? lines[i + 1].addr : blockLength;
-            if (end <= cursor || end > blockLength) {
-                *error = "addressed-hex run at $" + hexStr(cursor) + " has an invalid length";
-                return false;
-            }
-            std::fill(out->begin() + cursor, out->begin() + end, line.runByte);
-            cursor = end;
-        } else {
-            uint32_t end = cursor + static_cast<uint32_t>(line.bytes.size());
-            if (end > blockLength) {
-                *error = "addressed-hex line at $" + hexStr(cursor) + " overruns the block";
-                return false;
-            }
-            std::copy(line.bytes.begin(), line.bytes.end(), out->begin() + cursor);
-            cursor = end;
-        }
-    }
-    if (cursor != blockLength) {
-        *error = "addressed-hex block covers 0x" + hexStr(cursor) + " bytes but needs 0x" +
-                 hexStr(blockLength);
-        return false;
-    }
-    return true;
-}
-
 // `initial-content` (Format §6): resolves each referenced
 // bank (unbanked regions use key 0) into a full bank-size/`capacity`-length
 // byte buffer, starting from that bank's power-up-fill and overlaying each
@@ -1149,7 +1034,7 @@ inline bool parseInitialContent(const calcu::formats::YamlNode& node, const Regi
             }
             std::string text;
             if (!bN->asString(&text, error)) return false;
-            if (!parseAddressedHex(text, bankSize - offset, &bytes, error)) {
+            if (!calcu::formats::parseAddressedHex(text, bankSize - offset, &bytes, error)) {
                 *error = "line " + std::to_string(bN->line) + ": " + *error;
                 return false;
             }

@@ -3,8 +3,8 @@
 // set's shell by the library's useShellClient and ShellClient: the shell's
 // menu bar, the faceplate scaled to the width with the shell's pointer
 // (ShellFaceplate), the
-// shell's control bar with the product's disk controls (product entry
-// `c1600.disk-controls`) and the cassette controls, and the
+// shell's control bar with the library's disk control (ShellDiskControl,
+// the CE-1600F's) and the product's cassette controls, and the
 // shell's area for panels with the paper panel, the INSPECTOR and the
 // CE-158's printer panel; the shell's settings, About, notices and
 // "Loading…". The session is the React set's (useShell); everything sent is a
@@ -77,38 +77,10 @@ function TapeControls({ shell, entry }) {
   );
 }
 
-// The CE-1600F's disk controls:
-// shown while a PC-1600 has the CE-1600P (the product entry
-// `c1600.disk-controls`), last on the bar; usable while no operation runs
-// (the media place's insert, its reason the tooltip).
-function DiskControls({ s }) {
-  const lamps = useTopic(s.shell, "c1600.lamps");
-  const cs = s.inputs.controlState;
-  const entry = cs && cs.product ? cs.product["c1600.disk-controls"] : null;
-  if (!entry || !entry.shown) return null;
-  const floppy = calcuShellList(cs, "mediaPlaces").find((m) => calcuShellText(m, "id") === "floppy");
-  const insert = floppy ? calcuShellAvailability(floppy, "insert") : { now: true, reason: "" };
-  const place = insert.now ? calcuMediaPlace(s.inputs.media, "floppy") : null;
-  const side = place && place.holds && place.holds.side ? 1 : 0;
-  const send = (c, a) => s.shell.send(c, a);
-  return (
-    <fieldset className="calcu-bar-fieldset" data-calcu="bar-disk" disabled={!insert.now} title={insert.now ? undefined : insert.reason}>
-      <span className="calcu-bar-label">Disk:</span>
-      {place ? <CalcuMediaPicker place={place} send={send} />
-        : <select className="calcu-media-picker" data-calcu="media-picker-floppy" disabled><option>(empty)</option></select>}
-      <button type="button" className="calcu-button calcu-compact" disabled={!place || !place.holds}
-        title="Eject and turn the disk over" data-calcu="disk-side" aria-label="Disk side"
-        onClick={() => send("media.turn", { place: "floppy" })}>
-        {String(side)}
-      </button>
-      <ShellNameAndSaveButton shell={s} place="floppy" label="disk" icon={<SaveIcon />} />
-      <span className={`calcu-lamp${lamps && lamps.floppyMotor ? " on" : ""}`} data-lamp="floppy"
-        title="Drive active -- wait for this to go dark before turning the disk over">●</span>
-    </fieldset>
-  );
-}
-
-const C1600_MEDIA_CONTROLS = { cassette: TapeControls };
+const C1600_MEDIA_CONTROLS = {
+  cassette: TapeControls,
+  "floppy-disk": (props) => <ShellDiskControl {...props} icon={<SaveIcon />} />,
+};
 
 // The paper panel is placed by the product's layout (the INSPECTOR,
 // the paper, the CE-158's printer, in this order; only with room), so the
@@ -179,7 +151,7 @@ function CalcU1600(props) {
   const faceHidden = panelsOnly && !client.romsMissing && !client.failed;
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
-      barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS, extra: { Media: [<DiskControls key="disk" s={s} />] } }}
+      barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }}
       after={<React.Fragment>
         {paperWindow.portal(<PaperDock shell={shell} owner={paperOwner} hint={paperPanel.hint} ownWindow={ownWindow} />, chromeStyle)}
       </React.Fragment>}>

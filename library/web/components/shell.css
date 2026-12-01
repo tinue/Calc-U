@@ -38,6 +38,8 @@
   --calcu-key-pressed: transparent;
   --calcu-control: ButtonFace;
   --calcu-control-hover: ButtonFace;
+  --calcu-lamp-off: GrayText;
+  --calcu-lamp-on: Highlight;
 }
 /* The menu bar is as tall as a page counts it (ShellClient's
    CALCU_CLIENT_MENU_HEIGHT, a page's own). */

@@ -16,6 +16,8 @@
 #include "sessions/LibraryTopics.hpp"
 #include <QClipboard>
 #include <QDesktopServices>
+#include "media/Floppy.hpp"
+#include "qt6/DiskPlaceControl.hpp"
 #include <QDir>
 #include <QEvent>
 #include <QEventLoop>
@@ -65,6 +67,11 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
       options_(std::move(options)), choosers_(defaultChoosers()), loadingTimer_(new QTimer(this)) {
     menuBar_ = new ShellMenus(*window_.menuBar(), *this);
     bar_ = new ShellControlBar(*this);
+    // A floppy drive's place: the library's disk control (media/Floppy).
+    bar_->setMediaFactory(media::kFloppyKind, [this](const sessions::Value& entry, QWidget* parent) -> QWidget* {
+        const std::string place = shell::read::text(entry, "id");
+        return new DiskPlaceControl(*this, place, QString::fromStdString(shell::mediaPlaceLabel(product_, place)), parent);
+    });
     panels_ = new PanelArea(host_);
     panels_->setChoose([this](const shell::MenuItem& i) { choose(i); });
     romsMissing_ = new RomsMissingView();
@@ -172,6 +179,7 @@ void Shell::setChoosers(ShellChoosers c) {
 }
 
 void Shell::setChrome(const shell::Chrome& c) {
+    chrome_ = &c;
     bar_->setChrome(&c);
     panels_->setChrome(&c);
     refresh(QString());

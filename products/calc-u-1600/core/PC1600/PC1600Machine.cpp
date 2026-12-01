@@ -12,6 +12,7 @@
 #include "../Machine/SharpProductKinds.hpp"
 #include "PC1600TypedInput.hpp"
 #include "files/Files.hpp"
+#include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 #include "peripherals/RealTimeClock.hpp"
 #include "typing/TypingSupport.hpp"
@@ -20,14 +21,14 @@ using namespace calcu::machine;
 
 struct PC1600Machine::Kinds {
     explicit Kinds(PC1600Machine& m)
-        : memory(m), inspector(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), floppy(m),
-          drive(driveOf(m)), printerPort(m), hostDrive(m), call(m) {}
+        : memory(m), inspector(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m),
+          drive(calcu::machine::MediaPlaceId{"floppy"}, "CE-1600F", driveOf(m)), printerPort(m), hostDrive(m), call(m) {}
 
-    static sharp::FloppyPlace::Drive driveOf(PC1600Machine& m) {
-        sharp::FloppyPlace::Drive d;
+    static calcu::media::DiskPlace::Drive driveOf(PC1600Machine& m) {
+        calcu::media::DiskPlace::Drive d;
         d.attached = [&m] { return m.ce1600fAttached(); };
         d.hasDisk = [&m] { return m.ce1600fHasDisk(); };
-        d.motorOn = [&m] { return m.ce1600fMotorOn(); };
+        d.active = [&m] { return m.ce1600fMotorOn(); };   // the lamp: the motor runs
         d.load = [&m](const std::uint8_t* p, std::size_t n) { return m.ce1600fLoadImage(p, n); };
         d.eject = [&m] { m.ce1600fEject(); };
         d.image = [&m] { return m.ce1600fDiskImage(); };
@@ -93,12 +94,7 @@ struct PC1600Machine::Kinds {
         }
         PC1600Machine& m;
     } clock;
-    struct Floppy final : sharp::FloppyDriveAccess {
-        explicit Floppy(PC1600Machine& m) : m(m) {}
-        bool motorOn() const override { return m.ce1600fMotorOn(); }
-        PC1600Machine& m;
-    } floppy;
-    sharp::FloppyPlace drive;
+    calcu::media::DiskPlace drive;
     struct PrinterPort final : sharp::Ce158PrinterPort {
         explicit PrinterPort(PC1600Machine& m) : m(m) {}
         std::vector<std::uint8_t> drain() override { return m.drainCE158ParallelOutput(); }
@@ -255,7 +251,6 @@ void PC1600Machine::offer(std::vector<Offered>& out, const std::vector<PlugEntry
             out.push_back(byPeripheral(*e, k.tape));
         } else if (e->peripheral.value == sharp::kCE1600P) {
             if (calcu::paper::PaperOutput* paper = ce1600pPaperOutput()) out.push_back(byPeripheral(*e, *paper));
-            out.push_back(byPeripheral(*e, k.floppy));
             out.push_back(byPeripheral(*e, k.drive, "floppy"));   // the CE-1600F's media place
             out.push_back(byPeripheral(*e, k.cassette, "cassette-recorder"));
             out.push_back(byPeripheral(*e, k.tape));

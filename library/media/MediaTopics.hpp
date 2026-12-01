@@ -17,6 +17,9 @@
 namespace calcu::media {
 
 inline const sessions::TopicName kMediaTopic{"media"};
+// The places whose drive works now (MediaPlace::active: a lamp), apart from
+// `media`, so a lamp's blink sends nothing else.
+inline const sessions::TopicName kMediaActivityTopic{"media-activity"};
 
 inline const sessions::CommandName kRefreshCommand{"media.refresh"};          // —
 inline const sessions::CommandName kChooseCommand{"media.choose"};            // {place, entry}
@@ -82,6 +85,13 @@ struct KindState {
     };
     std::vector<Item> templates, instances;   // the saved media list reads the Saved items
     bool operator==(const KindState&) const = default;
+};
+
+struct MediaActivity final : sessions::PayloadOf<MediaActivity> {
+    static constexpr sessions::PayloadKind kKind{"media-activity"};
+    std::vector<std::string> active;   // the place words, in place order
+    bool same(const MediaActivity& o) const { return active == o.active; }
+    sessions::Value toValue() const override;
 };
 
 struct MediaState final : sessions::PayloadOf<MediaState> {

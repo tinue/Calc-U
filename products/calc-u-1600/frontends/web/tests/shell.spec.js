@@ -117,7 +117,7 @@ test('the control bar per model', async ({ page }) => {
   await expect(page.locator(c('bar-slot-slot-2'))).toHaveCount(0);
   await expect(page.locator(c('bar-place-printer'))).toHaveText('CE-150');
   await expect(page.locator(c('bar-place-interface'))).toHaveText('CE-158');
-  for (const none of ['bar-place-host-drive', 'bar-place-bus-rom', 'bar-disk', 'bar-media-cassette-recorder'])
+  for (const none of ['bar-place-host-drive', 'bar-place-bus-rom', 'bar-disk-floppy', 'bar-media-cassette-recorder'])
     await expect(page.locator(c(none))).toHaveCount(0);
   await page.locator(c('bar-place-printer')).click();
   await expect(page.locator(c('bar-place-printer'))).toHaveAttribute('aria-pressed', 'true', { timeout: 30000 });
@@ -129,14 +129,14 @@ test('the control bar per model', async ({ page }) => {
   await expect(page.locator(`${c('bar-slot-slot-2')} .calcu-shell-slot-number`)).toHaveText('2:');
   await expect(page.locator(`${c('bar-place-printer')} option`)).toHaveText(['No printer', 'CE-150', 'CE-1600P']);
   await expect(page.locator(c('bar-place-interface'))).toHaveText('CE-158');
-  await expect(page.locator(c('bar-disk'))).toHaveCount(0);
+  await expect(page.locator(c('bar-disk-floppy'))).toHaveCount(0);
   await expect(page.locator(c('bar-media-cassette-recorder'))).toHaveCount(0);
   await page.locator(c('bar-place-printer')).selectOption({ label: 'CE-1600P' });
-  await expect.poll(() => page.locator(c('bar-disk')).evaluate((e) => e.disabled), { timeout: 30000 }).toBe(false);
+  await expect.poll(() => page.locator(c('bar-disk-floppy')).evaluate((e) => e.disabled), { timeout: 30000 }).toBe(false);
   await expect(page.locator(c('bar-media-cassette-recorder'))).toBeVisible();
   // The disk after the cassette: the cassette keeps its place.
   const x = async (n) => (await page.locator(c(n)).boundingBox()).x;
-  expect(await x('bar-media-cassette-recorder')).toBeLessThan(await x('bar-disk'));
+  expect(await x('bar-media-cassette-recorder')).toBeLessThan(await x('bar-disk-floppy'));
   // The CE-158 beside the CE-1600P: refused, with the machine's reason.
   await expect(page.locator(c('bar-place-interface'))).toHaveAttribute('aria-disabled', 'true');
 });
@@ -380,7 +380,7 @@ test('peripheral buttons, disk picker and tape controls disabled while loading',
       const q = (n) => document.querySelector(`[data-calcu="${n}"]`);
       const disabled = (n) => { const e = q(n); return e ? (e.disabled || e.getAttribute('aria-disabled') === 'true') : null; };
       window.__whileBusy.push({ printer: disabled('bar-place-printer'), iface: disabled('bar-place-interface'),
-        disk: disabled('bar-disk'), tape: q('bar-media-cassette-recorder') ? !!q('bar-media-cassette-recorder').querySelector('fieldset:disabled') : null,
+        disk: disabled('bar-disk-floppy'), tape: q('bar-media-cassette-recorder') ? !!q('bar-media-cassette-recorder').querySelector('fieldset:disabled') : null,
         model: disabled('bar-model') });
     };
     setInterval(look, 50);

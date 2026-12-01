@@ -43,7 +43,7 @@ struct PresetReadRig {
         calcu::opening::addProgramSection(vocabulary, programs);
         calcu::media::addHostDriveKey(vocabulary, hostFolders);
         calcu::media::MediaSetup ms;
-        ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue);
+        ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue, "../../library/media/floppies");
         ms.listing = cu1600::moduleListing();
         ms.catalogue = &catalogue;
         media = std::make_unique<calcu::media::MediaPart>(std::move(ms));

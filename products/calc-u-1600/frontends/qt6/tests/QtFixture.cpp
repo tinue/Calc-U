@@ -21,7 +21,8 @@ void setupProcess() {
     const fs::path root = calcu::qt6::testing::processTempDir().path().toStdString();
     const fs::path bundle = root / "bundle";
     fs::create_directories(bundle);
-    for (const fs::path dir : {kProduct / "roms", kProduct / "frontends/qt6/resources/cards"})
+    for (const fs::path dir : {kProduct / "roms", kProduct / "frontends/qt6/resources/cards",
+                               kProduct / "../../library/media/floppies"})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), bundle / f.path().filename());
     const fs::path hostDrive = kProduct / "firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin";

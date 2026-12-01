@@ -430,7 +430,7 @@ TEST(harness_state_control_state_has_paper_panel_and_product_entries) {
     CHECK(server->line("attach printer CE-150").text.rfind("done", 0) == 0);
     const std::string s = server->line("state control-state").text;
     CHECK(s.find("\"panels\":[{\"kind\":\"paper\",\"owner\":{\"place\":\"printer\",\"peripheral\":\"CE-150\"") != std::string::npos);
-    CHECK(s.find("c1600.disk-controls") != std::string::npos && s.find("c1600.ce158-printer-panel") != std::string::npos);
-    if (s.find("c1600.disk-controls") == std::string::npos) std::fprintf(stderr, "%s\n", s.c_str());
+    CHECK(s.find("c1600.ce158-printer-panel") != std::string::npos);
+    if (s.find("c1600.ce158-printer-panel") == std::string::npos) std::fprintf(stderr, "%s\n", s.c_str());
     server->finish();
 }

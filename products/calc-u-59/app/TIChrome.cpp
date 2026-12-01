@@ -75,6 +75,9 @@ calcu::shell::Chrome make() {
         // calculator column's bar draws its own, plain text).
         {std::string(colour::kControl), k.pill},
         {std::string(colour::kControlHover), k.pillHover},
+        // A drive's lamp (no TI drive has one; every chrome gives it).
+        {std::string(colour::kLampOff), Colour::grey(0.53)},
+        {std::string(colour::kLampOn), Colour::rgb(0x2ecc40)},
     };
 
     // The dark appearance changes only the Web's menus and dialogs: the
