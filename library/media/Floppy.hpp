@@ -75,6 +75,9 @@ public:
         std::function<std::uint64_t()> revision;
         std::function<int()> side;
         std::function<void(int)> setSide;
+        // Before a disk goes in or out: what the drive still has to write
+        // goes onto the disk in (its open files); none: nothing.
+        std::function<void()> beforeChange = {};
     };
     DiskPlace(machine::MediaPlaceId id, std::string driveName, Drive d)
         : id_(std::move(id)), driveName_(std::move(driveName)), drive_(std::move(d)) {}

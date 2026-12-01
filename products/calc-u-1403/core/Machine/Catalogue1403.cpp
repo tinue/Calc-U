@@ -2,6 +2,7 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Machine/Pc1403Machine.hpp"
+#include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 
 using namespace calcu::machine;
@@ -37,8 +38,11 @@ MachineDescriptor descriptorOf(const char* model) {
     d.controls = Pc1403Machine::controls();
     d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
                                         {PinOutDescriptor{PinOutId{kPort11PinOut}, PinOutLevel::Functional,
-                                                          Takes::Chain, AfterChange::Nothing}}}};
-    d.places = {PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1}};
+                                                          Takes::One, AfterChange::Nothing},
+                                         PinOutDescriptor{PinOutId{kPort11HostDrivePinOut}, PinOutLevel::Functional,
+                                                          Takes::One, AfterChange::Nothing}}}};
+    d.places = {PlaceDescriptor{PlaceName{kDiskDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1},
+                PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11HostDrivePinOut}, 1}};
     return d;
 }
 
@@ -57,8 +61,17 @@ const Catalogue& catalogue() {
     PeripheralDescriptor hostDrive;
     hostDrive.id = PeripheralId{calcu::media::kHostDrive};
     hostDrive.name = "host drive";
-    hostDrive.fits = {PinOutId{kPort11PinOut}};
-    static const Catalogue c({pc1403h(), pc1403()}, {hostDrive});
+    hostDrive.fits = {PinOutId{kPort11HostDrivePinOut}};
+    PeripheralDescriptor ce140f;
+    ce140f.id = PeripheralId{kCe140f};
+    ce140f.name = kCe140f;
+    ce140f.fits = {PinOutId{kPort11PinOut}};
+    ce140f.mediaPlaces = {
+        MediaPlaceDescriptor{MediaPlaceId{kFloppyX}, calcu::media::kFloppyKind, MediaPassage::Holding, {0, 1}},
+        MediaPlaceDescriptor{MediaPlaceId{kFloppyY}, calcu::media::kFloppyKind, MediaPassage::Holding, {0, 1}}};
+    ce140f.components = {ComponentDescriptor{ComponentId{"drive"}, "CE-140F pocket disk drive", Depth::Functional,
+                                             std::nullopt}};
+    static const Catalogue c({pc1403h(), pc1403()}, {ce140f, hostDrive});
     return c;
 }
 

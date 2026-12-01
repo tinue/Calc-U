@@ -63,6 +63,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | `slot-1` | [both] | A module, as a reference by `file:` or `name:`. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)); `name:` is its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)); `name:` is its `module-name` |
 | `slot-2` | [1600: PC-1600] | As `slot-1` |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
+| `disk-drive` | Calc-U-1403 | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
 | `host-drive` | [1600: PC-1600]; Calc-U-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600] | The debugger configuration of a project preset (§3.4) |
@@ -392,7 +393,7 @@ keys:
 |---|---|---|
 | `card: <reference>` | [59: TI-59] | **Insert** a magnetic card: push one side through the card reader. Reference by `file:`, `name:` or `mem:`, with `side: 0\|1` (default 0) |
 | `arm: <reference>` | [59: TI-59] | **Arm** a magnetic card: make it ready for the user to feed. Reference by `file:`, `name:` or `mem:`, without a side |
-| `floppy: <reference>` | [1600: PC-1600 with `printer: CE-1600P`] | **Insert** a floppy disk ([media.md §2](media.md#2-floppy-disk)) into the CE-1600F drive, by `file:` or `name:`, with `side: 0\|1` (default `0`). A disk that is in the drive is ejected first |
+| `floppy: <reference>` | [1600: PC-1600 with `printer: CE-1600P`]; Calc-U-1403 with `disk-drive: CE-140F` | **Insert** a floppy disk ([media.md §2](media.md#2-floppy-disk)) into the CE-1600F drive (Calc-U-1403: the CE-140F's X:), by `file:` or `name:`, with `side: 0\|1` (default `0`) and, for another drive of the kind, `place:` (Calc-U-1403's Y: is `place: floppy-y`). A disk that is in the drive is ejected first |
 | `cassette: <reference>` | [1600: with `printer: CE-150` or `CE-1600P`] | **Insert** a cassette ([media.md §3](media.md#3-cassette)) into the printer's cassette recorder, by `file:` or `name:`. A cassette that is in is ejected first |
 | `eject: <place>` | [1600] | **Eject** the floppy disk (`floppy`) or the cassette (`cassette`): the place is empty afterwards, and its selector shows it so. An empty place: nothing happens. The place is named by its place word (the glossary's **Place word**): the kind's eject word where one place holds the kind, so `cassette` for the place `cassette-recorder` |
 | `saveas: <target>` | [both] | **Name & Save** the medium or module at a place, or an in-file magnetic card [59: TI-59] (§5.2.1) |

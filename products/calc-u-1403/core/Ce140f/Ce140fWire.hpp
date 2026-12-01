@@ -53,6 +53,7 @@ public:
 
     void update(const Port11Lines& lines, std::uint64_t cycle) override;
     bool ack() const override { return ack_; }
+    std::uint64_t now() const { return now_; }   // the board's clock at the last line change
     std::uint8_t data() const override { return data_; }
 
 private:

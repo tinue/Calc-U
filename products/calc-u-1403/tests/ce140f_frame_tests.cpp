@@ -143,3 +143,134 @@ TEST(ce140f_frames_no_disk) {
     CHECK(r.pc.frame(withName(0x0A, "X:A       .BAS")) == std::optional<std::uint8_t>(Ce140fDrive::kNoDisk));
     CHECK(r.pc.frame({0x04, 0xFF}) == std::optional<std::uint8_t>(0x00));
 }
+
+// ── The CE-140F's disks (FloppySideVolume over libsharpdx) ───────────────
+
+#include "Ce140f/FloppySideVolume.hpp"
+#include "sharpdx/sharpdx.h"
+#include "media/Floppy.hpp"
+
+namespace {
+
+std::vector<std::uint8_t> bundledDisk(const char* file) {
+    calcu::media::FloppyFile f;
+    std::string error;
+    const auto text = calcu::files::readText(std::string("../../library/media/floppies/") + file);
+    CHECK(text && calcu::media::parseFloppyFile(*text, &f, &error));
+    return f.image;
+}
+
+// The CE-140F with a disk in X: (and one in Y: where given).
+struct DiskRig {
+    std::array<c1403::FloppyDrive, 2> disks;
+    std::vector<std::string> log;
+    Ce140fDrive drive{[this](const std::string& l) { log.push_back(l); }, "CE-140F"};
+    Computer pc{drive.wire(), {}};
+    explicit DiskRig(const char* x, const char* y = nullptr) {
+        if (x) disks[0].image = bundledDisk(x);
+        if (y) disks[1].image = bundledDisk(y);
+        drive.insert(Ce140fDrive::kX, std::make_unique<c1403::FloppySideVolume>(disks[0], "X:"));
+        drive.insert(Ce140fDrive::kY, std::make_unique<c1403::FloppySideVolume>(disks[1], "Y:"));
+    }
+    std::optional<std::uint8_t> save(const std::string& name, const std::vector<std::uint8_t>& text) {
+        // OPEN for OUTPUT, PRINT# the text, CLOSE: a file of those bytes.
+        if (pc.frame(withName(0x03, name, {0x02, 0x02})) != std::optional<std::uint8_t>(0)) return std::nullopt;
+        if (pc.frame({0x15, 0x02}) != std::optional<std::uint8_t>(0)) return std::nullopt;
+        std::vector<std::uint8_t> data = text;
+        data.push_back(0x00);
+        for (std::uint8_t b : data) pc.sendByte(b);
+        pc.sendByte(sum(0x00, data, 0, data.size()));
+        if (pc.recvByte() != std::optional<std::uint8_t>(0)) return std::nullopt;
+        return pc.frame({0x04, 0x02});
+    }
+};
+
+std::uint32_t freeOf(DiskRig& r, std::uint8_t drive) {
+    if (r.pc.frame({0x1D, drive}) != std::optional<std::uint8_t>(0)) return 0;
+    const auto b = r.pc.recv(4);
+    return b.size() == 4 ? static_cast<std::uint32_t>(b[0] | (b[1] << 8) | (b[2] << 16)) : 0;
+}
+
+} // namespace
+
+// A file written on X: is on the disk's side as Sharp's filesystem keeps it:
+// 62 464 bytes free on a formatted side, 512 less for a short file; the
+// revision tells the media part the disk changed; DSKF of Y: with Y: empty is
+// X:'s.
+TEST(ce140f_floppy_write_and_free) {
+    DiskRig r("formatted.floppy.yaml");
+    CHECK_EQ(freeOf(r, 0x01), 62464u);
+    const std::uint64_t before = r.disks[0].revision;
+    CHECK(r.save("X:DATA    .TXT", {'H', 'I', 0x0D, 0x0A}) == std::optional<std::uint8_t>(0));
+    CHECK(r.disks[0].revision > before);
+    CHECK_EQ(freeOf(r, 0x01), 62464u - 512u);
+    CHECK_EQ(freeOf(r, 0x02), 62464u - 512u);   // Y: empty: X:'s disk
+    std::array<SdeDirEntry, SDE_DISK_MAX_ENTRIES> e{};
+    std::size_t count = 0;
+    CHECK(sde_disk_list(r.disks[0].sideData(), c1403::FloppyDrive::kSideSize, e.data(), e.size(), &count, nullptr) == SDE_OK);
+    CHECK(count == 1 && std::string(e[0].name) == "DATA.TXT" && e[0].size == 4);
+    // No time stamp: the drive has no clock.
+    CHECK(e[0].month == 0 && e[0].day == 0 && e[0].hour == 0);
+    // The lamp: lit after the frames, dark a while later.
+    CHECK(r.drive.activeAt(Ce140fDrive::kX, r.pc.t));
+    CHECK(!r.drive.activeAt(Ce140fDrive::kX, r.pc.t + Ce140fDrive::kLampCycles));
+    CHECK(!r.drive.activeAt(Ce140fDrive::kY, r.pc.t));
+}
+
+// The disk's own limits: 48 files per side, then "disk full".
+TEST(ce140f_floppy_directory_full) {
+    DiskRig r("formatted.floppy.yaml");
+    for (int i = 0; i < 48; ++i) {
+        std::string name = "X:F" + std::to_string(i);
+        name.resize(10, ' ');
+        CHECK(r.save(name + ".TXT", {'x'}) == std::optional<std::uint8_t>(0));
+    }
+    CHECK(r.save("X:ONEMORE .TXT", {'x'}) == std::optional<std::uint8_t>(Ce140fDrive::kDiskFull));
+}
+
+// An unformatted side answers "not formatted"; INIT formats the side in the
+// drive and nothing else.
+TEST(ce140f_floppy_init_and_unformatted) {
+    DiskRig r("blank.floppy.yaml");
+    CHECK(r.pc.frame(withName(0x05, "X:*       .*  ")) == std::optional<std::uint8_t>(Ce140fDrive::kNotFormatted));
+    const std::vector<std::uint8_t> side1(r.disks[0].image.begin() + 0x10000, r.disks[0].image.end());
+    CHECK(r.pc.frame({0x08, 0x01}) == std::optional<std::uint8_t>(0));
+    CHECK(r.pc.frame({0x09}) == std::optional<std::uint8_t>(0));
+    CHECK_EQ(freeOf(r, 0x01), 62464u);
+    CHECK(std::equal(side1.begin(), side1.end(), r.disks[0].image.begin() + 0x10000));
+    // No disk at all.
+    DiskRig none(nullptr);
+    CHECK(none.pc.frame({0x1D, 0x01}) == std::optional<std::uint8_t>(Ce140fDrive::kNoDisk));
+}
+
+// COPY between two drives with a disk each copies at once; SET "P" protects
+// the file on the disk; NAME renames it there.
+TEST(ce140f_floppy_copy_set_name) {
+    DiskRig r("formatted.floppy.yaml", "formatted.floppy.yaml");
+    CHECK(r.save("X:A       .TXT", {'1'}) == std::optional<std::uint8_t>(0));
+    std::vector<std::uint8_t> copy = withName(0x0D, "X:A       .TXT");
+    const auto to = name("Y:B       .TXT");
+    copy.insert(copy.end(), to.begin(), to.end());
+    CHECK(r.pc.frame(copy) == std::optional<std::uint8_t>(0));   // no disk change asked
+    CHECK_EQ(freeOf(r, 0x02), 62464u - 512u);
+    CHECK(r.pc.frame(withName(0x0C, "X:A       .TXT", {0x00, 0x01})) == std::optional<std::uint8_t>(0));
+    CHECK(r.pc.frame(withName(0x0A, "X:A       .TXT")) == std::optional<std::uint8_t>(Ce140fDrive::kProtected));
+    std::vector<std::uint8_t> rename = withName(0x0B, "Y:B       .TXT");
+    const auto c = name("Y:C       .TXT");
+    rename.insert(rename.end(), c.begin(), c.end());
+    CHECK(r.pc.frame(rename) == std::optional<std::uint8_t>(0));
+    CHECK(r.pc.frame(withName(0x05, "Y:C       .TXT")) == std::optional<std::uint8_t>(0));
+    CHECK(r.pc.recv(2)[0] == 1);
+}
+
+// A disk taken out writes the drive's open file onto it first.
+TEST(ce140f_floppy_change_writes_open_file) {
+    DiskRig r("formatted.floppy.yaml");
+    CHECK(r.pc.frame(withName(0x03, "X:OUT     .TXT", {0x02, 0x02})) == std::optional<std::uint8_t>(0));
+    r.drive.mediumChanging(Ce140fDrive::kX);
+    std::array<SdeDirEntry, SDE_DISK_MAX_ENTRIES> e{};
+    std::size_t count = 0;
+    CHECK(sde_disk_list(r.disks[0].sideData(), c1403::FloppyDrive::kSideSize, e.data(), e.size(), &count, nullptr) == SDE_OK);
+    CHECK(count == 1 && std::string(e[0].name) == "OUT.TXT");
+    CHECK(r.pc.frame({0x15, 0x02}) == std::optional<std::uint8_t>(Ce140fDrive::kNotOpen));
+}

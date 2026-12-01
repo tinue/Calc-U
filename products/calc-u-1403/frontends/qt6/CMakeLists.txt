@@ -51,6 +51,9 @@ endif()
 # model on its own files (RomPolicy::PerModel).
 file(GLOB BUNDLED_ROM_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../roms/*.bin)
 calcu_qt6_bundle_files(CalcU1403Qt data ${BUNDLED_ROM_FILES})
+# The CE-140F's bundled disks, Blank and Formatted (the library's, media/Floppy).
+file(GLOB BUNDLED_FLOPPY_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/floppies/*.floppy.yaml)
+calcu_qt6_bundle_files(CalcU1403Qt data/floppies ${BUNDLED_FLOPPY_FILES})
 
 # The app's name, the examples of examples/bundle.yaml, the licences, the
 # macOS bundle and the install rules: the library's calcu_qt6_app

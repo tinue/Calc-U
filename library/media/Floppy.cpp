@@ -157,12 +157,14 @@ MediaPlace::Inserted DiskPlace::insert(Content c, int side) {
     if (!disk) return {false, "That is not a floppy disk."};
     if (!drive_.attached()) return {false, "There is no " + driveName_ + "."};
     if (disk->image.size() != kFloppyImageSize) return {false, "The floppy disk has the wrong size."};
+    if (drive_.beforeChange) drive_.beforeChange();
     if (!drive_.load(disk->image.data(), disk->image.size())) return {false, "The " + driveName_ + " did not take the disk."};
     drive_.setSide(side);
     return {};
 }
 
 Content DiskPlace::eject() {
+    if (drive_.beforeChange) drive_.beforeChange();
     Content held = content();
     drive_.eject();
     return held;

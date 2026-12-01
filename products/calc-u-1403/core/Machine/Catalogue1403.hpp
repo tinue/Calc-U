@@ -15,6 +15,17 @@ inline constexpr const char* kPc1403 = "PC-1403";
 // A device comes and goes without a power cycle.
 inline constexpr const char* kPort11 = "11-pin";
 inline constexpr const char* kPort11PinOut = "pc1403-11-pin";
+// The host drive's own pin-out on the same connector: it fits its place
+// only; the port still takes one device (Takes::One).
+inline constexpr const char* kPort11HostDrivePinOut = "pc1403-11-pin-host-drive";
+// The CE-140F pocket disk drive at the place disk-drive, its drives X: and
+// Y: the media places floppy and floppy-y (the Sharp pocket floppy,
+// media/Floppy). It and the host drive both answer the drive's select
+// code: the port takes one of them.
+inline constexpr const char* kCe140f = "CE-140F";
+inline constexpr const char* kDiskDrivePlace = "disk-drive";
+inline constexpr const char* kFloppyX = "floppy";
+inline constexpr const char* kFloppyY = "floppy-y";
 
 const calcu::machine::Catalogue& catalogue();
 

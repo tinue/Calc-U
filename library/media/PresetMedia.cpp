@@ -46,11 +46,13 @@ std::set<int> sidesOf(const machine::Catalogue& cat, const KindDecl& k) {
 
 // A reference (docs/formats/README.md §3): a mapping with exactly one
 // of name:, file: and (where the kind has in-file media) mem:, plus side:
-// where the places have sides.
+// where the places have sides, and place: for one of several places of the
+// kind (the CE-140F's floppy-y); without it the first.
 struct Reference {
     enum class By { Name, File, Mem } by = By::Name;
     std::string value;
     int side = 0;
+    std::string place;
 };
 
 std::optional<Reference> readReference(const std::string& verb, const YamlNode& v, ReadContext& ctx, const KindDecl& k,
@@ -79,6 +81,12 @@ std::optional<Reference> readReference(const std::string& verb, const YamlNode& 
                 return std::nullopt;
             }
             r.side = s == "1" ? 1 : 0;
+        } else if (key == "place" && k.heldBy == HeldBy::MediaPlace) {
+            r.place = val.isScalar() ? text(val) : std::string();
+            if (r.place.empty()) {
+                ctx.error(line, verb + ": place: needs a value.");
+                return std::nullopt;
+            }
         } else {
             ctx.error(line, verb + ": does not take " + key + ":.");
             return std::nullopt;
@@ -205,8 +213,9 @@ public:
                     }
                 }
         }
-        const auto word = part_.placeOfKind(s, kind_);
+        const auto word = ref_.place.empty() ? part_.placeOfKind(s, kind_) : std::optional<std::string>(ref_.place);
         if (!word) co_return failed("There is no place for a " + kind_.label + " now.");
+        if (!ref_.place.empty() && !part_.hasPlace(s, ref_.place)) co_return failed("There is no place " + ref_.place + " now.");
         if (does_ == Does::Arm) {   // fitted for the user to feed
             if (auto r = part_.arm(s, *word, std::move(b), std::move(content))) co_return failed(*r);
             co_return ItemResult{};

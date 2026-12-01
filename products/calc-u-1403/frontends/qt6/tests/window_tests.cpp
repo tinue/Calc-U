@@ -352,6 +352,26 @@ TEST(host_drive_items) {
     CHECK(!f.find<QWidget>(calcu::shell::names::barPlace("host-drive")));
 }
 
+// The CE-140F: on the bar as a place of its own; plugged in, the shell's
+// disk controls for X: and Y: (picker, side, Name & Save, lamp), labelled by
+// their letters.
+TEST(ce140f_on_the_bar) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    CHECK(f.find<QWidget>(calcu::shell::names::barPlace("disk-drive")) != nullptr);
+    CHECK(!f.find<QWidget>("bar-media-floppy"));
+    f.command("attach", calcu::sessions::Value::object({{"place", "disk-drive"}, {"peripheral", "CE-140F"}}));
+    CHECK(f.waitFor([&] { return f.find<QWidget>("bar-media-floppy") && f.find<QWidget>("bar-media-floppy-y"); }, 5000));
+    for (const char* p : {"floppy", "floppy-y"}) {
+        const std::string place(p);
+        CHECK(f.find<QWidget>("media-picker-" + place) && f.find<QWidget>("media-side-" + place) &&
+              f.find<QWidget>("media-lamp-" + place) && f.find<QWidget>("media-save-" + place));
+    }
+    auto* x = f.find<QWidget>("bar-media-floppy");
+    auto* label = x ? x->findChild<QLabel*>() : nullptr;
+    CHECK(label && label->text() == QStringLiteral("X:"));
+}
+
 // ── Opening files ───────────────────────────────────────────────────────
 
 // A .pc1403h dropped onto the window loads: its build cold boots, its key

@@ -2,12 +2,13 @@
 // together from the React set's shell by the library's useShellClient and
 // ShellClient: the shell's menu bar (desktop), the faceplate scaled to the
 // window with the shell's pointer (ShellFaceplate: the running model's art,
-// its LCD painted by paintDotMatrix), the shell's control bar below it, the
-// shell's settings, About, notices and "Loading…". Everything sent is a
+// its LCD painted by paintDotMatrix), the shell's control bar below it (the
+// CE-140F's drives X: and Y: the library's disk control), the shell's
+// settings, About, Saved Media, notices and "Loading…". Everything sent is a
 // library command, nothing decided here.
 //
-// The product has no media and no panel: the faceplate and its bar fill
-// the window by the library's view rule, in every orientation.
+// The product has no panel: the faceplate and its bar fill the window by
+// the library's view rule, in every orientation.
 
 // The art of each model with a faceplate and its width / height, known
 // before the session is (layout and prerender need it): app/Faceplate1403Layout's
@@ -18,6 +19,17 @@ const FACE_ASPECT = { "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150 };
 // Before `c1403.shell-product` answered: the shell's frame with nothing of
 // the product's yet.
 const C1403_NO_PRODUCT = { name: "Calc-U-1403", items: [], variantLabels: {}, barModelLabels: {}, moduleSlotPinOuts: [], placesWithoutControl: [], placesOnPaper: [] };
+
+// Name & Save's glyph: a disk, in the text's colour.
+function C1403SaveIcon() {
+  return (
+    <svg className="calcu-save-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="currentColor" d="M2.5 1.5h9l2.5 2.5v9.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM4 2.5v3.5h7v-3.5zM3.5 8.5v6h9v-6z" />
+    </svg>
+  );
+}
+
+const C1403_MEDIA_CONTROLS = { "floppy-disk": (p) => <ShellDiskControl {...p} icon={<C1403SaveIcon />} /> };
 
 // The props: the shared ones of embedProps
 // (width, keyboard, layout, preset, height, model, workerUrl). One layout:
@@ -33,7 +45,7 @@ function CalcU1403(props) {
     // the view rule keeps the faceplate in every window.
     panelsToShow: (cs) => !!(cs && Array.isArray(cs.panels) && cs.panels.length > 0),
   });
-  return <ShellClient client={client} />;
+  return <ShellClient client={client} savedMedia={ShellSavedMedia} barProps={{ mediaControls: C1403_MEDIA_CONTROLS }} />;
 }
 
 CalcU1403.version = "__CALC_VERSION__";

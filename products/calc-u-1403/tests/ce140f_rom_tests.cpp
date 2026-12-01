@@ -4,6 +4,7 @@
 // would (NEW in PRO mode: in RUN mode it is an error). Skipped without
 // roms/.
 
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -12,6 +13,8 @@
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "files/Files.hpp"
+#include "media/Floppy.hpp"
+#include "sharpdx/sharpdx.h"
 #include "testing/TempFolder.hpp"
 
 namespace {
@@ -214,4 +217,85 @@ TEST(ce140f_rom_cold_start_with_drive) {
     r.line("key enter");
     r.line("wait");
     CHECK(has(r.line("display-text"), "0."));
+}
+
+// ── The CE-140F with its disks ──────────────────────────────────────────
+
+namespace {
+
+// Cold booted, the CE-140F plugged in (no power cycle), Formatted in X: (and
+// in Y: with `both`), in RUN mode.
+bool readyFloppy(Run& r, bool both = false) {
+    if (!c1403::test::coldBooted(r, "PC-1403H")) return false;
+    r.line("wait");
+    r.line("key enter");
+    r.line("wait");
+    CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+    CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
+    if (both) CHECK_EQ(r.line("floppy { name: Formatted, place: floppy-y }"), std::string("done\n"));
+    return mode(r, "RUN");
+}
+
+} // namespace
+
+// SAVE and LOAD on X:, FILES, DSKF less one cluster; the disk saved as a file
+// is the Sharp pocket floppy (version 3) whose side libsharpdx lists.
+TEST(ce140f_rom_floppy_save_load_and_file) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-ce140f-disk");
+    Run r;
+    if (!readyFloppy(r)) return;
+    program(r, {"10 PRINT 7*6"});
+    CHECK(ok(command(r, "SAVE \"X:T\"")));
+    CHECK(has(command(r, "DSKF(1)"), "61952"));
+    CHECK(has(command(r, "FILES"), "T       .BAS"));
+    r.line("key enter");
+    r.line("wait");
+    program(r, {});
+    CHECK(ok(command(r, "LOAD \"X:T\"")));
+    command(r, "RUN");
+    CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+    const std::string file = (folder.path() / "Mine.floppy.yaml").generic_string();
+    CHECK(has(r.line("saveas { place: floppy, as: live, file: " + file + " }"), "done"));
+    const std::string text = fileText(folder, "Mine.floppy.yaml");
+    CHECK(text.rfind("# Calc-U-1403 floppy disk image\nformat: sharp-floppy\nformat-version: 3\n", 0) == 0);
+    calcu::media::FloppyFile disk;
+    std::string error;
+    CHECK(calcu::media::parseFloppyFile(text, &disk, &error));
+    std::array<SdeDirEntry, SDE_DISK_MAX_ENTRIES> e{};
+    std::size_t count = 0;
+    CHECK(disk.image.size() == 0x20000 &&
+          sde_disk_list(disk.image.data(), 0x10000, e.data(), e.size(), &count, nullptr) == SDE_OK);
+    CHECK(count == 1 && std::string(e[0].name) == "T.BAS");
+}
+
+// Two drives with a disk each: COPY X: to Y: at once, no disk change asked;
+// INIT empties the side in Y: only.
+TEST(ce140f_rom_floppy_two_drives) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!readyFloppy(r, true)) return;
+    program(r, {"10 PRINT 1"});
+    CHECK(ok(command(r, "SAVE \"X:A\"")));
+    const std::string copied = command(r, "COPY \"X:A.BAS\" TO \"Y:B.BAS\"");
+    CHECK(ok(copied) && !has(copied, "INSERT"));
+    CHECK(has(command(r, "FILES \"Y:\""), "B       .BAS"));
+    r.line("key enter");
+    r.line("wait");
+    CHECK(ok(command(r, "INIT \"Y:\"")));
+    CHECK(has(command(r, "DSKF(2)"), "62464"));
+    CHECK(has(command(r, "DSKF(1)"), "61952"));
+}
+
+// The port takes one device: the host drive is refused while the CE-140F is
+// in, and the other way round.
+TEST(ce140f_rom_one_device_on_the_port) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-ce140f-port");
+    Run r;
+    if (!readyFloppy(r)) return;
+    CHECK(has(r.line("host-drive " + folder.str()), "refused: "));
+    CHECK_EQ(r.line("detach disk-drive"), std::string("done\n"));
+    CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
+    CHECK(has(r.line("attach disk-drive CE-140F"), "refused: "));
 }

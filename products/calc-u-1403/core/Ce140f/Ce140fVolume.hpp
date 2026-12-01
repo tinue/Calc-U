@@ -5,7 +5,7 @@
 #include <vector>
 
 // What the CE-140F keeps its files on: a folder on the computer
-// (HostFolderVolume) or, later, a disk file. Names are the 11-character
+// (HostFolderVolume) or a side of the disk in a drive (FloppySideVolume). Names are the 11-character
 // short form "NAMEXXXXEXT" ("NAME    EXT", upper case, space-padded; '?'
 // matches any character in a pattern). Files are read and written whole.
 
@@ -21,6 +21,7 @@ enum class VolumeError {
     DiskFull,
     BadName,          // a name the volume cannot keep
     Refused,          // not done here (INIT on a host folder)
+    NotFormatted,     // a disk side without Sharp's FAT
     Io,
 };
 
@@ -33,6 +34,10 @@ struct VolumeEntry {
 class Ce140fVolume {
 public:
     virtual ~Ce140fVolume() = default;
+    // A medium is in (a floppy drive may be empty).
+    virtual bool present() const { return true; }
+    // Its files can be reached (a disk side with Sharp's FAT; a folder always).
+    virtual bool formatted() { return true; }
     // The files matching `pattern`, sorted by name.
     virtual std::vector<VolumeEntry> list(const std::string& pattern) = 0;
     virtual std::optional<VolumeEntry> find(const std::string& name) = 0;

@@ -17,6 +17,9 @@
 #include "sessions/LibraryTopics.hpp"
 
 // The ROM folder the product's tests use, set by CMake.
+#ifndef CALCU1403_FLOPPY_DIR
+#define CALCU1403_FLOPPY_DIR "../../library/media/floppies"
+#endif
 #ifndef CALCU1403_ROM_DIR
 #define CALCU1403_ROM_DIR "roms"
 #endif
@@ -89,7 +92,7 @@ public:
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
         data_.font = displayFont(roms.set.get());
-        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true);
+        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true, CALCU1403_FLOPPY_DIR);
         s.hosting = sessions::Hosting::VirtualTime;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;

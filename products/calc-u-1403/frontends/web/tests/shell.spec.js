@@ -13,9 +13,9 @@ test('the web menus', async ({ page }) => {
   const menus = await page.locator(`${c('menu-bar')} > div > button`).allTextContents();
   expect(menus).toEqual(['File', 'Edit', 'Machine', 'Help']);
   // No Examples ▸: the bundle has none.
-  expect(await items(page, 'file')).toEqual(['load-preset', 'load-basic-program', 'load-machine-code', 'settings']);
+  expect(await items(page, 'file')).toEqual(['load-preset', 'load-basic-program', 'load-machine-code', 'import-media', 'saved-media', 'settings']);
   expect(await items(page, 'edit')).toEqual(['paste-text']);
-  expect(await items(page, 'machine')).toEqual(['model', 'reset', 'cold-boot', 'resume']);
+  expect(await items(page, 'machine')).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
   expect(await items(page, 'help')).toEqual(['help', 'show-app-log', 'about']);
 });
 
@@ -72,6 +72,26 @@ test('the bar and More', async ({ page }) => {
   // Settings… opens the shell's dialog.
   await menu.locator(c('more-item-settings')).click();
   await expect(page.locator(c('settings-dialog'))).toBeVisible();
+});
+
+// The CE-140F: its place on the bar; plugged in, the library's disk control
+// for X: and Y: (picker with the bundled disks, side, Name & Save, lamp);
+// Formatted goes into X:.
+test('the CE-140F and its disks', async ({ page }) => {
+  await h.gotoReady(page);
+  const place = page.locator(c('bar-place-disk-drive'));
+  await expect(place).toHaveCount(1);
+  await expect(page.locator(c('bar-disk-floppy'))).toHaveCount(0);
+  await place.click();
+  const x = page.locator(c('bar-disk-floppy'));
+  await expect(x).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(c('bar-disk-floppy-y'))).toBeVisible();
+  await expect(x.locator('.calcu-bar-label')).toHaveText('X:');
+  await expect(page.locator(c('media-lamp-floppy'))).toHaveCount(1);
+  const picker = page.locator(c('media-picker-floppy'));
+  await expect.poll(() => picker.locator('option').allTextContents(), { timeout: 30000 }).toContain('Formatted');
+  await picker.selectOption({ label: 'Formatted' });
+  await expect(page.locator(c('media-side-floppy'))).toBeEnabled({ timeout: 30000 });
 });
 
 // The faceplate fills the window's width by the view rule, the bar below
