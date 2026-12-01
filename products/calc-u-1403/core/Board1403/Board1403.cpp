@@ -21,6 +21,7 @@ void Board1403::reset() {
     ia_ = ib_ = 0;
     strobes_ = 0;
     lcd_.setControl(0, clock());
+    drive(Port11Lines{false, false, static_cast<std::uint8_t>(ext_ & 0x0F)});   // FO and the control port cleared
 }
 
 void Board1403::coldStart() {
@@ -38,7 +39,7 @@ std::uint8_t Board1403::peek(std::uint16_t a, std::optional<std::uint8_t> bank) 
     switch (a & 0xFE00) {   // the gate array decodes A9-A15
     case 0x3000: return lcd_.read(static_cast<std::uint8_t>(a & 0xFF));
     case 0x3A00: return static_cast<std::uint8_t>(ext_ & 0x0F);
-    case 0x3C00: return static_cast<std::uint8_t>(bank_ & 0x0F);   // b7 ACK: nothing on the 11-pin port
+    case 0x3C00: return static_cast<std::uint8_t>((bank_ & 0x0F) | (ack_ ? 0x80 : 0x00));
     case 0x3E00: return strobes_;
     default: return kOpenBus;
     }
@@ -60,11 +61,54 @@ void Board1403::write(std::uint16_t a, std::uint8_t v) {
     }
     switch (a & 0xFE00) {
     case 0x3000: lcd_.write(static_cast<std::uint8_t>(a & 0xFF), v, clock()); break;
-    case 0x3A00: ext_ = v; break;
+    case 0x3A00:
+        ext_ = v;
+        drive(Port11Lines{lines_.busy, lines_.xout, static_cast<std::uint8_t>(v & 0x0F)});
+        break;
     case 0x3C00: bank_ = static_cast<std::uint8_t>(v & 0x0F); break;
     case 0x3E00: strobes_ = v; break;
     default: break;   // ROM and open bus
     }
+}
+
+std::uint8_t Board1403::read(std::uint16_t a) {
+    if ((a & 0xFE00) == 0x3C00) syncPort11();   // ACK as the device has it now
+    return peek(a);
+}
+
+// IB b4-b7 read the data pins (the EXT latch and a device share each pin);
+// the low nibble is the latch.
+std::uint8_t Board1403::inB() {
+    syncPort11();
+    const std::uint8_t pins = static_cast<std::uint8_t>((ext_ | pins_) & 0x0F);
+    return static_cast<std::uint8_t>(ib_ | (pins << 4));
+}
+
+void Board1403::outC(std::uint8_t v) {
+    lcd_.setControl(v, clock());
+    drive(Port11Lines{lines_.busy, ((v >> 4) & 0x07) == 0x01, lines_.data});
+}
+
+void Board1403::outF(std::uint8_t v) { drive(Port11Lines{(v & 0x04) != 0, lines_.xout, lines_.data}); }
+
+void Board1403::plugPort11(Port11Device* d) {
+    device_ = d;
+    ack_ = false;
+    pins_ = 0;
+    syncPort11();
+}
+
+void Board1403::syncPort11() {
+    if (!device_) return;
+    device_->update(lines_, clock());
+    ack_ = device_->ack();
+    pins_ = static_cast<std::uint8_t>(device_->data() & 0x0F);
+}
+
+void Board1403::drive(Port11Lines l) {
+    if (l == lines_) return;
+    lines_ = l;
+    syncPort11();
 }
 
 } // namespace c1403

@@ -7,18 +7,21 @@
 
 #include "Board1403/Keyboard1403.hpp"
 #include "Board1403/Lcd1403.hpp"
+#include "Board1403/Port11.hpp"
 #include "CPU/Sc61860.hpp"
 
 // Board B: the PC-1403 and PC-1403H around their SC61860A31. Address
 // decoding (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md):
 //   3000-31FF  display RAM (3000-30BF, image at 3100)
-//   3A00-3BFF  EXT latch (11-pin EXT1-EXT4; read-back unverified)
+//   3A00-3BFF  EXT latch: the 11-pin data lines IO1, IO2, DOUT, DIN
+//              (read-back unverified)
 //   3C00-3DFF  ROM bank latch: write; read: low nibble the bank, b7 ACK
 //   3E00-3FFF  key strobes KO1-KO7 (D0-D6), OUT5 (D7)
 //   4000-7FFF  the selected ROM bank; only its low two bits count
 //   8000-FFFF  RAM: 32 KB (1403H), or 8 KB at E000 with images (1403)
-// Everything else reads as open bus. The 11-pin port is not yet wired:
-// its inputs read idle.
+// Everything else reads as open bus. The 11-pin port (Port11.hpp): BUSY is
+// FO b2, XOUT the control port's b4-b6 = 001, ACK 3C00 b7, and IB b4-b7
+// read the data pins: what the EXT latch drives or a device pulls high.
 
 namespace c1403 {
 
@@ -60,14 +63,20 @@ public:
     // Whether a write to `a` reaches anything: RAM, the display, a latch.
     static bool writable(std::uint16_t a);
 
+    // The device on the 11-pin port, or none; it outlives its plugging.
+    void plugPort11(Port11Device* d);
+    // What the computer drives on the port now.
+    const Port11Lines& port11() const { return lines_; }
+
     // Sc61860Bus.
-    std::uint8_t read(std::uint16_t a) override { return peek(a); }
+    std::uint8_t read(std::uint16_t a) override;
     void write(std::uint16_t a, std::uint8_t v) override;
     std::uint8_t inA() override { return keyboard_.senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)); }
-    std::uint8_t inB() override { return ib_; }
+    std::uint8_t inB() override;
     void outA(std::uint8_t v) override { ia_ = v; }
     void outB(std::uint8_t v) override { ib_ = v; }
-    void outC(std::uint8_t v) override { lcd_.setControl(v, clock()); }
+    void outC(std::uint8_t v) override;
+    void outF(std::uint8_t v) override;
     std::uint8_t testInputs() override { return keyboard_.brk() ? 0x08 : 0x00; }   // TEST 40 (RESET) reads 0
     bool keyHeld() override { return keyboard_.anyHeld(); }
 
@@ -82,6 +91,15 @@ private:
     std::uint8_t strobes_ = 0;
     std::uint8_t ia_ = 0, ib_ = 0;
     std::uint64_t clock_ = 0;
+    Port11Device* device_ = nullptr;
+    Port11Lines lines_;
+    bool ack_ = false;           // as last seen, for peek
+    std::uint8_t pins_ = 0;      // the device's data lines, as last seen
+
+    // The computer's lines changed or are about to be read: the device
+    // catches up to now.
+    void syncPort11();
+    void drive(Port11Lines l);
 };
 
 } // namespace c1403
