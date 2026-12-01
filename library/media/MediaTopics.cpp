@@ -77,6 +77,12 @@ Value MediaState::toValue() const {
     return Value(Value::Object{{"kinds", Value(std::move(ks))}, {"places", Value(std::move(ps))}});
 }
 
+Value MediaActivity::toValue() const {
+    Value::Array a;
+    for (const std::string& w : active) a.push_back(Value(w));
+    return Value(Value::Object{{"active", Value(std::move(a))}});
+}
+
 const PlaceState* MediaState::place(const std::string& word) const {
     for (const auto& p : places)
         if (p.place == word) return &p;

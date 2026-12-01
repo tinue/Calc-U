@@ -71,8 +71,8 @@ cite it as `Ref/<path>`, a path inside that repository, e.g.
 
 ## File formats
 
-- The `*.floppy.yaml` CE-1600F diskette format, for other tools that read
-  or write it: [docs/formats/media.md §2](../../../../docs/formats/media.md#2-floppy-disk).
+- The `*.floppy.yaml` Sharp pocket floppy format (the CE-1600F's and the
+  CE-140F's disk), for other tools that read or write it: [docs/formats/media.md §2](../../../../docs/formats/media.md#2-floppy-disk).
 - The harness commands: [Harness.md](Harness.md); the DAP server:
   [DAP.md](DAP.md).
 - Memory modules (`*.module.yaml`) are user-level:

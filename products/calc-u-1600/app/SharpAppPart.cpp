@@ -120,7 +120,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.papers = sharpPrinterPapers();
     s.debugger = sharpDebuggerSetup();
     // The bundled templates beside the module definitions.
-    s.mediaKinds = mediaKinds(m_paths.bundledModulesDir(), m_catalogue);
+    s.mediaKinds = mediaKinds(m_paths.bundledModulesDir(), m_catalogue, m_paths.bundledFloppiesDir());
     s.moduleListing = moduleListing();
     // The open part's product data.
     s.productName = "Calc-U-1600";
@@ -268,7 +268,6 @@ void SharpAppPart::refreshTopics() {
     lamps->tape = tapeStatus();
     const calcu::media::Binding* tape = m_lib.media().bindingOf("cassette");
     lamps->tapeName = tape ? tape->name : std::string();
-    lamps->floppyMotor = floppyMotorOn();
     m_lampsTopic->set(std::move(lamps));
     auto links = std::make_shared<SerialLinksPayload>();
     links->rs232c = serialLinkStatus();
@@ -405,11 +404,6 @@ TapeDeck::Status SharpAppPart::tapeStatus() const {
     return tape ? tape->status() : TapeDeck::Status{};
 }
 
-bool SharpAppPart::floppyMotorOn() const {
-    auto* drive = kind<sharp::FloppyDriveAccess>();
-    return drive && drive->motorOn();
-}
-
 // ---- Peripherals ----
 
 std::string SharpAppPart::pluggedAt(const char* place) const {
@@ -443,8 +437,7 @@ std::string SharpAppPart::hostDriveDirectory() const {
 
 sessions::Value LampsPayload::toValue() const {
     return sessions::Value::object(
-        {{"floppyMotor", floppyMotor},
-         {"tapeMode", tape.mode == TapeDeck::Mode::Play ? "play" : tape.mode == TapeDeck::Mode::Record ? "record" : ""},
+        {{"tapeMode", tape.mode == TapeDeck::Mode::Play ? "play" : tape.mode == TapeDeck::Mode::Record ? "record" : ""},
          {"tapeMotor", tape.motor},
          {"tapeSeconds", static_cast<int>(tape.position)},
          {"tapeLength", static_cast<int>(tape.length)},

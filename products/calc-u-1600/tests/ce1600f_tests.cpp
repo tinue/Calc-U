@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "../core/Connector/CE1600FCard.hpp"
-#include "../core/Connector/FloppyImageFile.hpp"
 #include "../core/PC1600/PC1600BusDrive.hpp"
 #include "TestHarness.hpp"
 
@@ -381,97 +380,6 @@ TEST(test_claims_only_its_own_ports) {
     CHECK(!card.respondsToRead(ioPins(0x81, false), v));  // read side is CE1600PCard's
     CHECK(!card.respondsToWrite(ioPins(0x82, true), 0));
     CHECK(!card.respondsToRead(ioPins(0x90, false), v));
-}
-
-// ── FloppyImageFile.hpp: the versioned `.floppy.yaml` disk format ──────
-
-std::vector<uint8_t> patternedImage() {
-    std::vector<uint8_t> image(CE1600FCard::kImageSize, 0);
-    uint32_t x = 12345;
-    for (size_t i = 0; i < CE1600FCard::kSideSize; i += 3) {  // side A: noise; side B: blank
-        x = x * 1103515245u + 12345u;
-        image[i] = static_cast<uint8_t>(x >> 16);
-    }
-    return image;
-}
-
-size_t countLines(const std::string& s) {
-    size_t n = 0;
-    for (char c : s) n += (c == '\n');
-    return n;
-}
-
-TEST(test_floppy_file_round_trips_both_sides) {
-    const auto image = patternedImage();
-    const std::string text = formatFloppyFile("My Disk", image, false, "", "2026-01-01T00:00:00Z");
-    CHECK(text.find("format-version: 2\n") != std::string::npos);   // version 2, sides 0 and 1
-    CHECK(text.find("\n  0:\n") != std::string::npos && text.find("\n  1:\n") != std::string::npos);
-    FloppyFile f;
-    std::string err;
-    CHECK(parseFloppyFile(text, &f, &err));
-    CHECK(f.diskName == "My Disk");
-    CHECK(f.image == image);
-}
-
-// `description:` is written when set (single-quoted around a '"') and read
-// back.
-TEST(test_floppy_file_description_round_trips) {
-    const std::vector<uint8_t> blank(CE1600FCard::kImageSize, 0);
-    for (const std::string d : {std::string("Two formatted sides"), std::string("The \"Progs\" disk")}) {
-        const std::string text = formatFloppyFile("D", blank, false, d, "2026-01-01T00:00:00Z");
-        FloppyFile f;
-        std::string err;
-        CHECK(parseFloppyFile(text, &f, &err));
-        CHECK(f.description == d);
-    }
-    FloppyFile f;
-    std::string err;
-    CHECK(parseFloppyFile(formatFloppyFile("D", blank, false, "", "2026-01-01T00:00:00Z"), &f, &err));
-    CHECK(f.description.empty());
-}
-
-TEST(test_floppy_file_blank_disk_is_compact) {
-    const std::vector<uint8_t> blank(CE1600FCard::kImageSize, 0);
-    const std::string text = formatFloppyFile("Empty", blank, false, "", "2026-01-01T00:00:00Z");
-    CHECK(text.find("      $0000: 00...\n") != std::string::npos);
-    CHECK(countLines(text) < 20);
-}
-
-TEST(test_floppy_file_rejects_missing_or_unknown_version) {
-    const std::string good = formatFloppyFile("V", std::vector<uint8_t>(CE1600FCard::kImageSize, 0), false, "", "2026-01-01T00:00:00Z");
-    FloppyFile f;
-    std::string err;
-
-    std::string v1 = good;
-    v1.replace(v1.find("format-version: 2"), 17, "format-version: 1");
-    CHECK(!parseFloppyFile(v1, &f, &err));
-    CHECK(err == "unsupported floppy disk format-version 1 (this build reads 2)");
-
-    std::string noVersion = good;
-    noVersion.erase(noVersion.find("format-version: 2\n"), 18);
-    err.clear();
-    CHECK(!parseFloppyFile(noVersion, &f, &err));
-    CHECK(err == "missing 'format-version'");
-
-    std::string wrongFormat = good;
-    wrongFormat.replace(wrongFormat.find("ce1600f-floppy"), 14, "something-else");
-    CHECK(!parseFloppyFile(wrongFormat, &f, &err));
-}
-
-TEST(test_floppy_file_rejects_wrong_side_size) {
-    const std::string good = formatFloppyFile("S", std::vector<uint8_t>(CE1600FCard::kImageSize, 0), false, "", "2026-01-01T00:00:00Z");
-    // Side 1 cut short: one explicit 16-byte row instead of a run to $10000.
-    std::string shortSide = good;
-    const size_t b = shortSide.find("  1:");
-    const size_t run = shortSide.find("$0000: 00...", b);
-    shortSide.replace(run, 12, "$0000: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00");
-    FloppyFile f;
-    std::string err;
-    CHECK(!parseFloppyFile(shortSide, &f, &err));
-    CHECK(err.find("side '1'") != std::string::npos);
-
-    std::string noB = good.substr(0, b);
-    CHECK(!parseFloppyFile(noB, &f, &err));
 }
 
 }  // namespace

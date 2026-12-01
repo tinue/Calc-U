@@ -256,6 +256,7 @@ private:
     const machine::Catalogue* catalogue_;
     startup::MachineControl* control_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
+    sessions::StateTopic* activity_ = nullptr;   // media-activity
     std::vector<Place> places_;
     std::map<std::string, Binding> bindings_;
     std::map<std::string, Binding> pendingSlot_;   // media.choose: bound when the change has run

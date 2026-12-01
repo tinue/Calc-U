@@ -41,7 +41,7 @@ to their code: `products/calc-u-59/docs/developer/Harness.md`,
 |---|---|---|---|---|---|---|
 | Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
-| Floppy disk | medium | `.floppy.yaml` | `ce1600f-floppy` | 2 | `disk-name` | Calc-U-1600 (PC-1600) |
+| Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600) |
 | Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |
 | Constant memory | — | `ti58c.memory.yaml` | `ti58c-constant-memory` | 1 | `memory-name` | Calc-U-59 (TI-58C) |
 | Module definition | module (memory module) | `.module.yaml` | `memory-module` (optional on read) | 1 | `module-name` | Calc-U-1600 |

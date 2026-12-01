@@ -12,11 +12,12 @@
 #include "machine/ProductData.hpp"
 #include "media/MediaPlace.hpp"
 
-// Calc-U-1600's media places and module media: the CE-1600F drive
-// and the cassette of a CE-150 or CE-1600P are holding media places
-// (`calcu::media::MediaPlace`), a battery-backed module in a slot is a
-// module medium (`calcu::media::ModuleMedium`). The content they take and
-// give is one of the three content types below, which the product's codecs
+// Calc-U-1600's media places and module media: the cassette of a CE-150 or
+// CE-1600P is a holding media place (`calcu::media::MediaPlace`), a
+// battery-backed module in a slot is a module medium
+// (`calcu::media::ModuleMedium`); the CE-1600F's drive is the library's
+// `calcu::media::DiskPlace` (media/Floppy). The content they take and give
+// is one of the content types below, which the product's codecs
 // (app/SharpMediaKinds) read from and write to the files; the library
 // carries it unread.
 
@@ -30,13 +31,6 @@ public:
     explicit ModuleContent(MemoryCardDefinition d) : definition(std::move(d)) {}
     MemoryCardDefinition definition;
     bool writeProtected() const;
-};
-
-// A floppy disk: both sides, CE1600FCard::kImageSize bytes, side 0 first.
-class FloppyContent final : public calcu::machine::ProductData {
-public:
-    explicit FloppyContent(std::vector<std::uint8_t> i) : image(std::move(i)) {}
-    std::vector<std::uint8_t> image;
 };
 
 // A cassette: the bytes of its tape's sound file (WAV). A tape without a
@@ -53,31 +47,6 @@ public:
 // write-protect switch in that position.
 MemoryCardDefinition definitionWithContent(const MemoryCardDefinition& def, const std::vector<std::uint8_t>& image,
                                            bool writeProtected);
-
-// The CE-1600F's disk drive: the media place `floppy` of the CE-1600P.
-class FloppyPlace final : public calcu::media::MediaPlace {
-public:
-    struct Drive {   // the core's CE-1600F, through the machine
-        std::function<bool()> attached, hasDisk, motorOn;
-        std::function<bool(const std::uint8_t*, std::size_t)> load;
-        std::function<void()> eject;
-        std::function<std::vector<std::uint8_t>()> image;
-        std::function<std::uint64_t()> revision;
-        std::function<int()> side;
-        std::function<void(int)> setSide;
-    };
-    explicit FloppyPlace(Drive d) : m_drive(std::move(d)) {}
-    calcu::machine::MediaPlaceId id() const override { return calcu::machine::MediaPlaceId{"floppy"}; }
-    Inserted insert(calcu::media::Content, int side) override;
-    calcu::media::Content eject() override;
-    std::optional<int> side() const override;
-    calcu::media::Content content() const override;
-    std::uint64_t revision() const override { return m_drive.revision(); }
-    bool waitsForMedium() const override { return false; }
-
-private:
-    Drive m_drive;
-};
 
 // The cassette recorder of a CE-150 or CE-1600P: the media place `cassette-recorder`.
 // Recording onto a blank tape keeps the sound in the place; it is written

@@ -14,6 +14,8 @@ const PRODUCT = path.join(WEB, "..", "..");
 // CALCU1600_ROMS_DIR: another ROM folder (tests/rom_missing_build.sh).
 const ROMS = process.env.CALCU1600_ROMS_DIR || path.join(PRODUCT, "roms");
 const QT = path.join(PRODUCT, "frontends", "qt6", "resources");
+// The bundled floppy disks are the library's (media/Floppy).
+const FLOPPIES = path.join(PRODUCT, "..", "..", "library", "media", "floppies");
 
 filesIn(ROMS, /\.bin$/i);   // no dump: roms/fetch_roms.sh was not run, stop before the engine's build
 buildWebProduct({
@@ -34,7 +36,8 @@ buildWebProduct({
     // bundled card and disk templates, the empty tape's sound too. The
     // host-drive ROM stays out: the web has no host drive.
     ["bundle/", [...filesIn(ROMS, /\.(bin|rom)$|\.module\.yaml$/i),
-      ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/)]],
+      ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/),
+      ...filesIn(FLOPPIES, /\.floppy\.yaml$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],
   ],

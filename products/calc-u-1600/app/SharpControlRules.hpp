@@ -17,7 +17,6 @@
 namespace cu1600 {
 
 // The product entries, each a value payload of the same kind.
-inline constexpr const char* kDiskControlsEntry = "c1600.disk-controls";              // {shown}
 inline constexpr const char* kCe158PrinterPanelEntry = "c1600.ce158-printer-panel";   // {shown}
 inline constexpr const char* kCe1600pNextVariantEntry = "c1600.ce1600p-next-variant"; // {variant}, while unplugged
 

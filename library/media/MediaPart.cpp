@@ -95,6 +95,7 @@ MediaPart::MediaPart(MediaSetup s)
 
 void MediaPart::attach(sessions::SessionSetup& s) {
     topic_ = &s.stateTopic(kMediaTopic);
+    activity_ = &s.stateTopic(kMediaActivityTopic);
     refreshShelf(&s.context());   // the lines of the first scan at the start
 
     s.command(kRefreshCommand, [this](const Value&, SessionContext& c) -> CommandOutcome {
@@ -1446,6 +1447,12 @@ std::shared_ptr<const MediaState> MediaPart::state(SessionContext& c) {
 
 void MediaPart::updateTopic(SessionContext& c) {
     if (topic_) topic_->set(state(c));
+    if (!activity_) return;
+    auto a = std::make_shared<MediaActivity>();
+    if (const Machine* m = c.machine())
+        for (const Place& p : places_)
+            if (const MediaPlace* cap = p.slot ? nullptr : placeCap(*m, p); cap && cap->active()) a->active.push_back(p.word);
+    activity_->set(std::move(a));
 }
 
 } // namespace calcu::media

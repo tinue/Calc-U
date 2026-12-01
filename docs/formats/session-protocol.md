@@ -320,6 +320,7 @@ peripheral (absent or empty) the control is one of the machine's own
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
 | `media` | state | — | `{kinds: [kind], places: [place]}` |
+| `media-activity` | state | — | `{active: [place]}` |
 | `media.refresh` | command | — | — |
 | `media.choose` | command | `{place, entry}` | — |
 | `media.eject` | command | `{place}` | — |
@@ -333,6 +334,9 @@ peripheral (absent or empty) the control is one of the machine's own
 | `media.export` | command | `{kind, name}` | — |
 | `media.delete` | command | `{kind, name, confirmed?}` | — |
 
+- `media-activity`: the places (their words, in place order) whose drive
+  works now (`MediaPlace::active`): a floppy drive's lamp. Apart from
+  `media`, so a lamp's blink sends nothing else.
 - A kind: `{kind, label, suffix, templates: [item], instances: [item]}`;
   an item: `{name, description, fileName, origin, template, inPlace?}`; `origin` is `bundled`, `implicit`, `saved` or `opened`.
 - A place: `{place, kind, slot, passThrough, sides: [..], holds?, passing?,

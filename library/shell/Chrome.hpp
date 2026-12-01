@@ -85,6 +85,8 @@ inline constexpr std::string_view kPaper = "paper";                  // a printe
 inline constexpr std::string_view kPaperText = "paper-text";         // its text view
 inline constexpr std::string_view kControl = "control";              // a picker, a button on the control bar
 inline constexpr std::string_view kControlHover = "control-hover";   // a button under the pointer
+inline constexpr std::string_view kLampOff = "lamp-off";             // a drive's lamp (a disk's, a tape's)
+inline constexpr std::string_view kLampOn = "lamp-on";
 } // namespace colour
 std::vector<std::string_view> shellColourNames();
 

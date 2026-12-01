@@ -84,6 +84,9 @@ calcu::shell::ChromeColours light() {
         // The Web bar's pickers and buttons as the Qt bar's pills.
         {std::string(colour::kControl), k.pill},
         {std::string(colour::kControlHover), k.pillHover},
+        // A drive's lamp: the CE-140F's green, off as the faceplate's grey.
+        {std::string(colour::kLampOff), Colour::rgb(kAluEdge)},
+        {std::string(colour::kLampOn), Colour::rgb(0x2ecc40)},
     };
     return k;
 }

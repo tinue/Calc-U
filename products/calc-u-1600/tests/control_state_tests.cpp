@@ -17,6 +17,13 @@
 
 namespace {
 
+// The CE-1600F's place is listed: its disk control is on the bar.
+bool floppyListed(const calcu::control::ControlState& s) {
+    for (const auto& m : s.mediaPlaces)
+        if (m.id.value == "floppy") return true;
+    return false;
+}
+
 using sessionfixture::SessionFixture;
 using sessionfixture::romsPresent;
 namespace control = calcu::control;
@@ -114,11 +121,11 @@ TEST(pc1500_models_variants_and_fields) {
     CHECK(s->place(path("slot-1")) && !s->place(path("slot-2")) && !s->place(path("host-drive")));
     CHECK(fitting(*s, "printer") == (std::vector<std::string>{"CE-150"}));
     CHECK(fitting(*s, "interface") == (std::vector<std::string>{"CE-158"}));
-    // No paper owner, no media places, no product panel, no disk controls.
+    // No paper owner, no media places, no product panel, no disk control.
     CHECK(s->panels.size() == 1 && s->panels[0].kind == "paper" && !s->panels[0].owner);
     CHECK(s->mediaPlaces.empty());
     CHECK(!flag(product(*s, cu1600::kCe158PrinterPanelEntry), "shown"));
-    CHECK(!flag(product(*s, cu1600::kDiskControlsEntry), "shown"));
+    CHECK(!floppyListed(*s));
     CHECK(!product(*s, cu1600::kCe1600pNextVariantEntry).ok);
     // The CE-150: plugged, the paper panel's owner, its cassette listed.
     CHECK(f.attach("CE-150"));
@@ -148,7 +155,7 @@ TEST(pc1600_fields_ce1600p_variants_and_next_variant) {
     CHECK(fitting(*s, "printer") == (std::vector<std::string>{"CE-150", "CE-1600P"}));
     CHECK(fitting(*s, "host-drive") == (std::vector<std::string>{"host-drive"}));
     // No disk controls without the CE-1600P (the CE-1600F is in its box).
-    CHECK(!flag(product(*s, cu1600::kDiskControlsEntry), "shown"));
+    CHECK(!floppyListed(*s));
     // The CE-1600P's variants in `printer`, and the one an attach uses.
     const control::PlaceEntry* printer = s->place(path("printer"));
     const control::PeripheralChoice* p = printer ? control::choice(*printer, machine::PeripheralId{"CE-1600P"}) : nullptr;
@@ -157,14 +164,14 @@ TEST(pc1600_fields_ce1600p_variants_and_next_variant) {
     CHECK(f.ok(cu1600::commands::kCE1600PVariant, Value::object({{"version", "old"}})));
     s = stateOf(f);
     CHECK(text(product(*s, cu1600::kCe1600pNextVariantEntry), "variant") == "Old");
-    // The CE-150 on the PC-1600: its cassette listed, no disk controls.
+    // The CE-150 on the PC-1600: its cassette listed, no disk control.
     CHECK(f.attach("CE-150"));
     s = stateOf(f);
     CHECK(plugged(*s, "printer", "CE-150") && s->mediaPlaces.size() == 1 &&
           s->mediaPlaces[0].id.value == "cassette-recorder" && s->mediaPlaces[0].owner &&
           s->mediaPlaces[0].owner->value == "CE-150");
-    CHECK(!flag(product(*s, cu1600::kDiskControlsEntry), "shown"));
-    // Plugged: the running variant, the disk controls shown, the floppy
+    CHECK(!floppyListed(*s));
+    // Plugged: the running variant, the disk control (the floppy listed), the floppy
     // and the cassette listed with their owner, the paper panel's owner.
     CHECK(f.attach("CE-1600P", "Old"));
     s = stateOf(f);
@@ -172,7 +179,7 @@ TEST(pc1600_fields_ce1600p_variants_and_next_variant) {
     p = printer ? control::choice(*printer, machine::PeripheralId{"CE-1600P"}) : nullptr;
     CHECK(p && p->plugged && p->variant && p->variant->value == "Old");
     CHECK(!product(*s, cu1600::kCe1600pNextVariantEntry).ok);
-    CHECK(flag(product(*s, cu1600::kDiskControlsEntry), "shown"));
+    CHECK(floppyListed(*s));
     std::vector<std::string> media;
     for (const auto& m : s->mediaPlaces) media.push_back(m.id.value + "@" + (m.owner ? m.owner->value : ""));
     CHECK(media == (std::vector<std::string>{"cassette-recorder@CE-1600P", "floppy@CE-1600P"}));

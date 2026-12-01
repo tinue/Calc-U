@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 
+#include "media/Floppy.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
 #include "SessionFixture.hpp"
 #include "TestHarness.hpp"
@@ -27,6 +28,9 @@
 #include "settings/OpenFolders.hpp"
 
 namespace {
+
+// The bundled floppy disks (the library's, media/Floppy), from the product folder.
+const char* kFloppies = "../../library/media/floppies";
 
 namespace fs = std::filesystem;
 namespace opening = calcu::opening;
@@ -348,7 +352,7 @@ TEST(disk_used_where_it_lies_written_back) {
     CHECK(f.start("PC-1600"));
     CHECK(f.attach("CE-1600P"));
     // An instance (no `template: true`) outside the save folder.
-    std::string disk = fileText(fs::path(kCards) / "formatted.floppy.yaml");
+    std::string disk = fileText(fs::path(kFloppies) / "formatted.floppy.yaml");
     const std::size_t t = disk.find("template: true\n");
     CHECK(t != std::string::npos);
     if (t != std::string::npos) disk.erase(t, 15);
@@ -363,12 +367,12 @@ TEST(disk_used_where_it_lies_written_back) {
     CHECK(!fs::exists(fs::path(f.saveFolder()) / "Mine.floppy.yaml"));   // not copied
     // The drive writes: saved back where it lies.
     calcu::media::MediaPlace* p = placeCap(f, "floppy");
-    const auto c = p ? std::dynamic_pointer_cast<const sharp::FloppyContent>(p->content()) : nullptr;
+    const auto c = p ? std::dynamic_pointer_cast<const calcu::media::FloppyContent>(p->content()) : nullptr;
     CHECK(c != nullptr);
     if (p && c) {
         std::vector<std::uint8_t> image = c->image;
         image[100] ^= 0xFF;
-        p->insert(std::make_shared<sharp::FloppyContent>(image), p->side().value_or(0));
+        p->insert(std::make_shared<calcu::media::FloppyContent>(image), p->side().value_or(0));
     }
     for (int i = 0; i < 60; ++i) f.call();
     CHECK(fileText(where) != disk);
@@ -379,7 +383,7 @@ TEST(disk_without_drive_refused_with_notice) {
     SessionFixture f("calcu-opening-test");
     CHECK(f.start("PC-1600"));
     (void)f.notices();
-    const sessions::ReplyMessage r = openFile(f, onDisk(fs::path(kCards) / "formatted.floppy.yaml"), Way::OpenWith);
+    const sessions::ReplyMessage r = openFile(f, onDisk(fs::path(kFloppies) / "formatted.floppy.yaml"), Way::OpenWith);
     CHECK(!r.done);
     CHECK(r.reason.find("formatted.floppy.yaml") != std::string::npos);
     CHECK(contains(f.notices(), "has no place for formatted.floppy.yaml"));
@@ -392,7 +396,7 @@ TEST(upload_disk_imported_then_inserted) {
     CHECK(f.start("PC-1600"));
     CHECK(f.attach("CE-1600P"));
     // A disk of a name not on the shelf yet (the bundled Formatted is).
-    std::string disk = fileText(fs::path(kCards) / "formatted.floppy.yaml");
+    std::string disk = fileText(fs::path(kFloppies) / "formatted.floppy.yaml");
     const std::string formatted = "disk-name: \"Formatted\"";
     const std::size_t n = disk.find(formatted);
     CHECK(n != std::string::npos);

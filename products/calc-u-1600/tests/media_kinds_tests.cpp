@@ -12,7 +12,7 @@
 #include "../app/SharpMediaKinds.hpp"
 #include "../core/Audio/WavFile.hpp"
 #include "../core/Connector/CE1600FCard.hpp"
-#include "../core/Connector/FloppyImageFile.hpp"
+#include "media/Floppy.hpp"
 #include "../core/Connector/SoftwareDefinedCard.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
 #include "../core/Machine/SharpMediaPlaces.hpp"
@@ -27,6 +27,9 @@
 
 namespace {
 
+// The bundled floppy disks (the library's, media/Floppy), from the product folder.
+const char* kFloppies = "../../library/media/floppies";
+
 namespace fs = std::filesystem;
 namespace media = calcu::media;
 using media::ReadOutcome;
@@ -35,7 +38,7 @@ const char* kCards = "frontends/qt6/resources/cards";
 
 struct Kinds {
     calcu::machine::Catalogue catalogue = sharp::sharpCatalogue();
-    std::vector<media::KindDecl> kinds = cu1600::mediaKinds(kCards, catalogue);
+    std::vector<media::KindDecl> kinds = cu1600::mediaKinds(kCards, catalogue, kFloppies);
     const media::KindDecl& operator[](const char* id) const {
         for (const auto& k : kinds)
             if (k.id == id) return k;
@@ -74,37 +77,37 @@ TEST(three_kinds_suffixes_versions_name_keys) {
     // The name tags: module-name, disk-name, cassette-name; template: true.
     const ReadOutcome m = readFile(k[cu1600::kModuleKind], fs::path(kCards) / "ce1600m.module.yaml");
     CHECK(m.status == ReadOutcome::Status::Read && m.info.name == "CE-1600M" && m.info.isTemplate);
-    const ReadOutcome d = readFile(k[cu1600::kFloppyKind], fs::path(kCards) / "formatted.floppy.yaml");
+    const ReadOutcome d = readFile(k[cu1600::kFloppyKind], fs::path(kFloppies) / "formatted.floppy.yaml");
     CHECK(d.status == ReadOutcome::Status::Read && d.info.name == "Formatted" && d.info.isTemplate);
     CHECK_EQ(d.info.description, std::string("Formatted, both sides empty"));
     const ReadOutcome t = readFile(k[cu1600::kCassetteKind], fs::path(kCards) / "blank.cassette.yaml");
     CHECK(t.status == ReadOutcome::Status::Read && t.info.name == "Blank" && t.info.isTemplate);
 }
 
-TEST(floppy_v2_sides_0_1_other_version_unreadable) {
+TEST(floppy_v3_sides_0_1_other_version_unreadable) {
     const Kinds k;
     const media::KindDecl& floppy = k[cu1600::kFloppyKind];
     std::vector<std::uint8_t> image(CE1600FCard::kImageSize, 0);
     image[3] = 0x11;
     image[CE1600FCard::kSideSize + 5] = 0x22;
-    const std::string v2 = formatFloppyFile("Disk", image, false, "", "2026-01-01T00:00:00Z");
-    CHECK(v2.find("format-version: 2") != std::string::npos);
-    CHECK(v2.find("\n  0:\n") != std::string::npos && v2.find("\n  1:\n") != std::string::npos);
-    const ReadOutcome r = floppy.codec->read(v2, {});
+    const std::string v3 = calcu::media::formatFloppyFile("Calc-U-1600", "Disk", image, false, "", "2026-01-01T00:00:00Z");
+    CHECK(v3.find("format-version: 3") != std::string::npos);
+    CHECK(v3.find("\n  0:\n") != std::string::npos && v3.find("\n  1:\n") != std::string::npos);
+    const ReadOutcome r = floppy.codec->read(v3, {});
     CHECK(r.status == ReadOutcome::Status::Read);
-    const auto* c = dynamic_cast<const sharp::FloppyContent*>(r.info.content.get());
+    const auto* c = dynamic_cast<const calcu::media::FloppyContent*>(r.info.content.get());
     CHECK(c && c->image == image);
     // Another version is not read.
-    std::string v1 = v2;
-    v1.replace(v1.find("format-version: 2"), 17, "format-version: 1");
+    std::string v1 = v3;
+    v1.replace(v1.find("format-version: 3"), 17, "format-version: 1");
     v1.replace(v1.find("\n  0:\n"), 6, "\n  a:\n");
     v1.replace(v1.find("\n  1:\n"), 6, "\n  b:\n");
     const ReadOutcome o = floppy.codec->read(v1, {});
     CHECK(o.status == ReadOutcome::Status::Unreadable);
-    CHECK_EQ(o.problem, std::string("unsupported floppy disk format-version 1 (this build reads 2)."));
-    // Sides a and b at version 2: not read.
+    CHECK_EQ(o.problem, std::string("unsupported floppy disk format-version 1 (this build reads 3)."));
+    // Sides a and b at version 3: not read.
     std::string mixed = v1;
-    mixed.replace(mixed.find("format-version: 1"), 17, "format-version: 2");
+    mixed.replace(mixed.find("format-version: 1"), 17, "format-version: 3");
     CHECK(floppy.codec->read(mixed, {}).status == ReadOutcome::Status::Unreadable);
 }
 
@@ -166,7 +169,7 @@ TEST(card_file_kept_but_content_name_template_mark) {
 TEST(disk_written_whole_description_kept) {
     const Kinds k;
     const media::KindDecl& floppy = k[cu1600::kFloppyKind];
-    const std::string source = text(fs::path(kCards) / "formatted.floppy.yaml");
+    const std::string source = text(fs::path(kFloppies) / "formatted.floppy.yaml");
     const ReadOutcome r = floppy.codec->read(source, {});
     media::MediumCodec::Write w;
     w.name = "Work";
@@ -179,8 +182,8 @@ TEST(disk_written_whole_description_kept) {
     CHECK(again.status == ReadOutcome::Status::Read && again.info.name == "Work" && !again.info.isTemplate);
     CHECK_EQ(again.info.description, std::string("Formatted, both sides empty"));
     CHECK(saved.find("saved: 2026-11-16T10:00:00Z") != std::string::npos);
-    const auto* a = dynamic_cast<const sharp::FloppyContent*>(r.info.content.get());
-    const auto* b = dynamic_cast<const sharp::FloppyContent*>(again.info.content.get());
+    const auto* a = dynamic_cast<const calcu::media::FloppyContent*>(r.info.content.get());
+    const auto* b = dynamic_cast<const calcu::media::FloppyContent*>(again.info.content.get());
     CHECK(a && b && a->image == b->image);
 }
 
@@ -198,7 +201,7 @@ TEST(cassette_and_disk_name_without_quote) {
         CHECK(k[cu1600::kCassetteKind].codec->write(w, problem).empty());
         CHECK_EQ(problem, std::string("A cassette name has no \" and no line end."));
         problem.clear();
-        w.content = std::make_shared<sharp::FloppyContent>(std::vector<std::uint8_t>(CE1600FCard::kImageSize, 0));
+        w.content = std::make_shared<calcu::media::FloppyContent>(std::vector<std::uint8_t>(CE1600FCard::kImageSize, 0));
         CHECK(k[cu1600::kFloppyKind].codec->write(w, problem).empty());
         CHECK_EQ(problem, std::string("A disk name has no \" and no line end."));
     }
@@ -294,9 +297,9 @@ TEST(cassette_comment_and_saved) {
     CHECK(tape.codec->read(t, [&](const std::string&) -> std::optional<std::string> {
                   return std::string(files[1].bytes);
               }).status == ReadOutcome::Status::Read);
-    const std::string floppy = formatFloppyFile("Disk", std::vector<std::uint8_t>(CE1600FCard::kImageSize, 0), false, "",
+    const std::string floppy = calcu::media::formatFloppyFile("Calc-U-1600", "Disk", std::vector<std::uint8_t>(CE1600FCard::kImageSize, 0), false, "",
                                                 "2026-11-17T10:00:00Z");
-    CHECK(floppy.rfind("# Calc-U-1600 CE-1600F floppy disk image\n", 0) == 0 &&
+    CHECK(floppy.rfind("# Calc-U-1600 floppy disk image\n", 0) == 0 &&
           floppy.find("\nsaved: 2026-11-17T10:00:00Z\n") != std::string::npos);
 }
 

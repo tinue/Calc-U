@@ -1,4 +1,5 @@
 #pragma once
+#include "formats/AddressedHex.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
@@ -24,59 +25,6 @@
 namespace mcd_detail {
 // Forward decl only -- callers that need round-trip verification include
 // MemoryCardDefinition.hpp themselves; this header doesn't depend on it.
-}
-
-// Encodes `bytes` (a whole bank) using the `addressed-hex` dialect
-// (help/10-module-definition-format.md §6): 16-byte rows, or
-// "$XXXX: XX..." for a run of consecutive whole rows that all share one
-// uniform byte value -- exact, not a guess, since the run's end is always
-// the next line's address (or the end of the bank, for the last line).
-// Never collapses a partial trailing row, so the output stays parseable
-// by MemoryCardDefinition.hpp's parseAddressedHex (which requires lines
-// to partition the block with no gap/overlap).
-inline std::vector<std::string> formatAddressedHexLines(const std::vector<uint8_t>& bytes) {
-    std::vector<std::string> lines;
-    const size_t n = bytes.size();
-    size_t i = 0;
-    while (i < n) {
-        const size_t rowEnd = std::min(i + 16, n);
-        const uint8_t first = bytes[i];
-        bool uniform = true;
-        for (size_t k = i; k < rowEnd; ++k) {
-            if (bytes[k] != first) { uniform = false; break; }
-        }
-        if (!uniform) {
-            // Hand-rolled hex (not snprintf per byte): a whole floppy side is
-            // 4096 rows, rewritten on every autosave.
-            static const char kHex[] = "0123456789ABCDEF";
-            char line[16];
-            std::snprintf(line, sizeof(line), "$%04X: ", static_cast<unsigned>(i));
-            std::string text(line);
-            text.reserve(text.size() + 3 * 16 + 1);
-            for (size_t k = i; k < rowEnd; ++k) {
-                if (k != i) text += (k - i == 8) ? "  " : " ";
-                text += kHex[bytes[k] >> 4];
-                text += kHex[bytes[k] & 0x0F];
-            }
-            lines.push_back(std::move(text));
-            i = rowEnd;
-            continue;
-        }
-        size_t runEnd = rowEnd;
-        while (runEnd + 16 <= n) {
-            bool nextUniform = true;
-            for (size_t k = runEnd; k < runEnd + 16; ++k) {
-                if (bytes[k] != first) { nextUniform = false; break; }
-            }
-            if (!nextUniform) break;
-            runEnd += 16;
-        }
-        char line[24];
-        std::snprintf(line, sizeof(line), "$%04X: %02X...", static_cast<unsigned>(i), first);
-        lines.push_back(line);
-        i = runEnd;
-    }
-    return lines;
 }
 
 // Emits the `initial-content:`/`blocks:` lines (4-space region-field
@@ -116,7 +64,7 @@ inline std::vector<std::string> formatBatteryCardInitialContentBlock(int bankCou
         }
         lines.push_back("          encoding: addressed-hex");
         lines.push_back("          bytes: |");
-        for (const auto& hexLine : formatAddressedHexLines(bytes)) lines.push_back("            " + hexLine);
+        for (const auto& hexLine : calcu::formats::formatAddressedHexLines(bytes)) lines.push_back("            " + hexLine);
     }
     return lines;
 }

@@ -12,8 +12,6 @@
   --calcu-control-pressed: ButtonFace;
   --calcu-accent: Highlight;
   --calcu-accent-text: HighlightText;
-  --calcu-lamp-off: GrayText;
-  --calcu-lamp-on: Highlight;
   --calcu-mono: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
 
   position: relative;
@@ -104,8 +102,6 @@
 .calcu-client .calcu-iconbutton { width: 33px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .calcu-client .calcu-compact { width: 26px; padding: 0; }
 .calcu-client .calcu-save-icon { width: 16px; height: 16px; }
-.calcu-client .calcu-lamp { flex: none; width: 14px; text-align: center; color: var(--calcu-lamp-off); }
-.calcu-client .calcu-lamp.on,
 .calcu-client .calcu-tape-counter.on { color: var(--calcu-lamp-on); }
 .calcu-client .calcu-tape-counter { flex: none; width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 .calcu-client .calcu-tape-counter.empty { color: var(--calcu-text-dim); }

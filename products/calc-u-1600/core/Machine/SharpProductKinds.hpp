@@ -19,7 +19,6 @@
 //   c1600.trace-records        the records of a CPU trace (owner: the main CPU)
 //   c1600.routine-call         a routine called from the current state (owner: the main CPU)
 //   c1600.tape-deck            the cassette's counter and motor (owner: the CE-150 on a PC-1500/1500A, or the CE-1600P)
-//   c1600.floppy-drive         the CE-1600F's lamp (owner: the CE-1600P)
 // The media themselves are the library's media kinds (SharpMediaPlaces.hpp).
 //
 // The owner "the main CPU" (LH5801, SC7852) stands for the machine itself.
@@ -136,14 +135,6 @@ public:
     calcu::machine::KindId kind() const override { return kKind; }
 
     virtual TapeDeck::Status status() const = 0;
-};
-
-class FloppyDriveAccess : public calcu::machine::Capability {
-public:
-    static constexpr calcu::machine::KindId kKind{"c1600.floppy-drive"};
-    calcu::machine::KindId kind() const override { return kKind; }
-
-    virtual bool motorOn() const = 0;
 };
 
 } // namespace sharp

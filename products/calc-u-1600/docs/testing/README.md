@@ -415,8 +415,9 @@ The driver brings no modules, media or programs of its own. A test runs on what 
 ships, and on what the test project brings:
 
 - **Shipped:** the bundled modules by name (`CE-1600M`, `superRAM r4`); the bundled media and the
-  examples as files of the checkout, by `$c1600`: the module definitions, `blank.floppy.yaml`,
-  `formatted.floppy.yaml` and `blank.cassette.yaml` in `$c1600/frontends/qt6/resources/cards/`,
+  examples as files of the checkout, by `$c1600`: the module definitions and `blank.cassette.yaml`
+  in `$c1600/frontends/qt6/resources/cards/`, `blank.floppy.yaml` and `formatted.floppy.yaml` in
+  `$c1600/../../library/media/floppies/`,
   the examples in `$c1600/examples/`, the test fixtures (such as the RENUM ROM) in
   `$c1600/tests/fixtures/`.
 - **Brought:** anything else is a file of the test project, whatever the medium: a module still
@@ -464,7 +465,7 @@ An environment variable `CALCU_PATH_<NAME>` wins over a name, for example on ano
   module fixtures `template: true`, so tests run side by side never see each other's writes; read
   what the machine wrote with `card(n)`. A module file without `battery: true` (a ROM module) is
   plugged as the module it defines and never written.
-  The other media are always paths: `floppy("$c1600/frontends/qt6/resources/cards/formatted.floppy.yaml")`,
+  The other media are always paths: `floppy("$c1600/../../library/media/floppies/formatted.floppy.yaml")`,
   `floppy("disks/progs.floppy.yaml")`.
 - `host_drive` is a folder on your computer, found like any path; usually an absolute one or a
   per-test folder: `host_drive=tmp_path / "drive"`.

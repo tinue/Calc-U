@@ -205,7 +205,6 @@ public:
     // ---- Cassette recorder and CE-1600F (the media: mediaPart()) ----
     bool tapeInterfaceAttached() const;
     TapeDeck::Status tapeStatus() const;   // the counter
-    bool floppyMotorOn() const;            // the drive's lamp
 
 private:
     using CommandOutcome = calcu::sessions::CommandOutcome;

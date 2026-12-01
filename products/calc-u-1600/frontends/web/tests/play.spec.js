@@ -217,16 +217,16 @@ test('the control bar follows the model: peripherals, floppy, tape', async ({ pa
   // PC-1500A: CE-150 and CE-158 on the bar, no disk.
   await expect(page.locator(c('bar-place-printer'))).toHaveText('CE-150');
   await expect(page.locator(c('bar-place-interface'))).toHaveText('CE-158');
-  await expect(page.locator(c('bar-disk'))).toHaveCount(0);
+  await expect(page.locator(c('bar-disk-floppy'))).toHaveCount(0);
   await page.locator(c('bar-place-printer')).click();
   await expect(page.locator(c('bar-place-printer'))).toHaveAttribute('aria-pressed', 'true', { timeout: 30000 });
   await expect(page.locator(c('media-picker-cassette'))).toBeVisible();
   await expect(page.locator('[data-panel=paper]')).toBeVisible();
 
   await pickModel(page, 'PC-1600');
-  await expect(page.locator(c('bar-disk'))).toHaveCount(0);
+  await expect(page.locator(c('bar-disk-floppy'))).toHaveCount(0);
   await page.locator(c('bar-place-printer')).selectOption({ label: 'CE-1600P' });
-  await expect.poll(() => page.locator(c('bar-disk')).evaluate((e) => e.disabled), { timeout: 30000 }).toBe(false);
+  await expect.poll(() => page.locator(c('bar-disk-floppy')).evaluate((e) => e.disabled), { timeout: 30000 }).toBe(false);
   // Machine ▸ Peripherals: the CE-158 is ruled out while the CE-1600P is on.
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-peripherals')).hover();
@@ -286,13 +286,15 @@ test('paper panel always shown, named while a plotter is plugged in', async ({ p
 
 const PRODUCT = path.join(__dirname, '..', '..', '..');
 const CARDS = path.join(PRODUCT, 'frontends', 'qt6', 'resources', 'cards');
+// The bundled floppy disks are the library's (media/Floppy).
+const FLOPPIES = path.join(__dirname, '..', '..', '..', '..', '..', 'library', 'media', 'floppies');
 const nameAndSave = (page) => page.locator('[data-calcu=name-and-save]');
 const slot1 = (page) => page.locator(c('media-picker-slot-1'));
 const saveSlot1 = (page) => page.locator(c('name-and-save-slot-1'));
 
 // A bundled template's file as an instance of another name (an import).
 function instanceOf(file, key, name) {
-  return fs.readFileSync(path.join(CARDS, file), 'utf8')
+  return fs.readFileSync(path.join(file.endsWith('.floppy.yaml') ? FLOPPIES : CARDS, file), 'utf8')
     .replace(new RegExp(`^${key}: .*$`, 'm'), `${key}: "${name}"`)
     .replace(/^template: true.*\n/m, '');
 }
@@ -445,9 +447,9 @@ test('the disk side button turns the disk over', async ({ page }) => {
   await page.locator(c('bar-place-printer')).selectOption({ label: 'CE-1600P' });
   await expect(page.locator(c('media-picker-floppy'))).toBeEnabled({ timeout: 30000 });
   await page.locator(c('media-picker-floppy')).selectOption({ label: 'Formatted' });
-  await expect(page.locator(c('disk-side'))).toHaveText('0', { timeout: 30000 });
-  await page.locator(c('disk-side')).click();
-  await expect(page.locator(c('disk-side'))).toHaveText('1');
+  await expect(page.locator(c('media-side-floppy'))).toHaveText('0', { timeout: 30000 });
+  await page.locator(c('media-side-floppy')).click();
+  await expect(page.locator(c('media-side-floppy'))).toHaveText('1');
   expect(await shown(page.locator(c('media-picker-floppy')))).toBe('Formatted');
 });
 

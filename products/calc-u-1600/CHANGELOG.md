@@ -3,6 +3,7 @@
 ## [0.9.1] - work in progress
 - **Presets:** a listing in the preset (`program:` with `text: |`) is loaded at once, as a `.bas` file is, in any mode; `typed: true`, which typed a listing in through the ROM's editor, is gone (a preset with it is refused), and so is the harness command `c1600 type-basic`.
 - **Loading programs:** a BASIC listing that lines its statements up in a column (several spaces after the line number) loads as a listing (libsharpdx 0.3.7).
+- **Floppy disks:** a disk is saved as the Sharp pocket floppy (`sharp-floppy`, version 3), the one format of every Calc-U drive for this disk; disks saved by 0.9 are read as they are.
 - **Host drive:** Host Drive… while a folder is mounted swaps the folder without a power cycle, as another stick would; the harness command is `host-drive <folder>|off` (was `c1600 host-drive`).
 
 ## [0.9.0] - 2026-11-28
