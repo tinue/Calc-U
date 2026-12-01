@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.1.0] - work in progress
+- **Paper:** detaching the PC-100C leaves its paper in the panel under its name, dimmed, with Copy and Cut still working, until the printer is attached again.
 
 ## [3.0.0] - 2026-11-28
 - **One code base** Calc-U-59 is rebuilt on a library it shares with Calc-U-1600, so menus, Settings, presets, the debugger and the saved files follow one structure on every platform. This release reads nothing 2.3.0 wrote: presets, ASM overlays, magnetic cards and the TI-58C's constant memory have new formats, and the settings start at their defaults; the help's "Media files", "From 2.3.0" shows how to convert your files.
