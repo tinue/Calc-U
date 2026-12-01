@@ -93,6 +93,8 @@ program:
     550 DATA 82,55,120,74,123,55,120,74,19,55
 
 # The cold boot leaves the machine in CAL mode; BASIC goes to RUN mode.
+# The table prints at full speed, to its end.
 keys:
   - key: basic
   - type: RUN
+  - let-it-finish:
