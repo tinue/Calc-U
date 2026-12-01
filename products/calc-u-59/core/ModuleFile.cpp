@@ -1,6 +1,6 @@
 #include "ModuleFile.hpp"
+#include "formats/AddressedHex.hpp"
 #include "formats/Yaml.hpp"
-#include <optional>
 
 using calcu::formats::YamlNode;
 
@@ -11,96 +11,6 @@ int hexDigit(char c) {
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
     if (c >= 'A' && c <= 'F') return c - 'A' + 10;
     return -1;
-}
-
-std::optional<std::uint8_t> hexByte(std::string_view s) {
-    if (s.size() != 2 || hexDigit(s[0]) < 0 || hexDigit(s[1]) < 0) return std::nullopt;
-    return static_cast<std::uint8_t>(hexDigit(s[0]) * 16 + hexDigit(s[1]));
-}
-
-std::vector<std::string_view> lines(std::string_view text) {
-    std::vector<std::string_view> out;
-    size_t start = 0;
-    for (size_t i = 0; i <= text.size(); ++i)
-        if (i == text.size() || text[i] == '\n') {
-            out.push_back(text.substr(start, i - start));
-            start = i + 1;
-        }
-    return out;
-}
-
-std::vector<std::string_view> words(std::string_view s) {
-    std::vector<std::string_view> out;
-    size_t start = 0;
-    for (size_t i = 0; i <= s.size(); ++i)
-        if (i == s.size() || s[i] == ' ' || s[i] == '\t') {
-            if (i > start) out.push_back(s.substr(start, i - start));
-            start = i + 1;
-        }
-    return out;
-}
-
-// docs/formats/README.md §1.1, `addressed-hex`: `$XXXX: <1–16 byte pairs>`, or
-// `$XXXX: XX...` repeating XX up to the next line's address (or the end);
-// the lines cover 0 … size − 1 exactly, in address order.
-bool addressedHex(std::string_view block, size_t size, std::vector<std::uint8_t>& out, std::string& error) {
-    out.clear();
-    std::optional<std::uint8_t> run;
-    for (std::string_view line : lines(block)) {
-        auto w = words(line);
-        if (w.empty()) continue;
-        std::string_view a = w[0];
-        if (a.size() < 3 || a.front() != '$' || a.back() != ':') {
-            error = "rom.bytes: expected \"$XXXX:\" at the start of \"" + std::string(line) + "\"";
-            return false;
-        }
-        unsigned long addr = 0;
-        for (char c : a.substr(1, a.size() - 2)) {
-            if (hexDigit(c) < 0) {
-                error = "rom.bytes: bad address " + std::string(a);
-                return false;
-            }
-            addr = addr * 16 + static_cast<unsigned long>(hexDigit(c));
-        }
-        if (run) {
-            if (addr < out.size()) {
-                error = "rom.bytes: address " + std::string(a) + " overlaps the run before it";
-                return false;
-            }
-            out.resize(addr, *run);
-            run.reset();
-        }
-        if (addr != out.size()) {
-            error = "rom.bytes: address " + std::string(a) + (addr < out.size() ? " overlaps" : " leaves a gap");
-            return false;
-        }
-        if (w.size() == 2 && w[1].size() == 5 && w[1].substr(2) == "...") {
-            run = hexByte(w[1].substr(0, 2));
-            if (!run) {
-                error = "rom.bytes: bad run " + std::string(w[1]);
-                return false;
-            }
-            continue;
-        }
-        if (w.size() < 2 || w.size() > 17) {
-            error = "rom.bytes: a line holds 1 to 16 bytes, at " + std::string(a);
-            return false;
-        }
-        for (size_t i = 1; i < w.size(); ++i) {
-            auto b = hexByte(w[i]);
-            if (!b) {
-                error = "rom.bytes: bad byte \"" + std::string(w[i]) + "\" at " + std::string(a);
-                return false;
-            }
-            out.push_back(*b);
-        }
-    }
-    if (run) out.resize(size > out.size() ? size : out.size() + 1, *run);
-    if (out.size() != size) {
-        error = "rom.bytes covers " + std::to_string(out.size()) + " bytes, rom.size is " + std::to_string(size);
-        return false;
-    }
-    return true;
 }
 
 // `hex`: byte pairs, whitespace and newlines ignored.
@@ -230,8 +140,10 @@ TIModuleFile readModuleFile(std::string_view text, std::string& error) {
     if (!scalar(*rom, "bytes", bytes, error)) return {};
     const size_t n = static_cast<size_t>(size);
     bool ok = false;
-    if (encoding == "addressed-hex") ok = addressedHex(bytes, n, out.rom, error);
-    else if (encoding == "hex") ok = plainHex(bytes, n, out.rom, error);
+    if (encoding == "addressed-hex") {
+        ok = calcu::formats::parseAddressedHex(bytes, static_cast<std::uint32_t>(n), &out.rom, &error);
+        if (!ok) error = "rom.bytes: " + error;
+    } else if (encoding == "hex") ok = plainHex(bytes, n, out.rom, error);
     else if (encoding == "base64") ok = base64(bytes, n, out.rom, error);
     else error = "rom.encoding '" + encoding + "' is not addressed-hex, hex or base64";
     if (!ok) return {};

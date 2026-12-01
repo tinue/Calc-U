@@ -3,6 +3,7 @@
 #include <string>
 
 #include "Ce140f/Ce140fVolume.hpp"
+#include "files/HostFolder.hpp"
 
 // A folder on the computer as the CE-140F's disk (the host drive): the
 // library's host-folder rules (files/HostFolder: 8.3 names, case, P = no
@@ -20,7 +21,6 @@ public:
     explicit HostFolderVolume(std::filesystem::path folder) : folder_(std::move(folder)) {}
 
     std::vector<VolumeEntry> list(const std::string& pattern) override;
-    std::optional<VolumeEntry> find(const std::string& name) override;
     std::optional<std::vector<std::uint8_t>> read(const std::string& name, VolumeError& why) override;
     VolumeError write(const std::string& name, const std::vector<std::uint8_t>& bytes) override;
     VolumeError remove(const std::string& name) override;
@@ -36,7 +36,10 @@ public:
 
 private:
     bool usable() const;
-    std::filesystem::path pathOf(const std::string& name);
+    // The host file of that name, in one scan of the folder.
+    std::optional<calcu::files::HostFolderEntry> entry(const std::string& name) const;
+    // Where a new file of that name goes: its upper-case spelling.
+    std::filesystem::path newPath(const std::string& name) const;
 
     std::filesystem::path folder_;
 };

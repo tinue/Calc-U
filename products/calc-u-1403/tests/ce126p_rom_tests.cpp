@@ -12,38 +12,17 @@
 
 namespace {
 
+using c1403::test::command;
 using c1403::test::has;
+using c1403::test::mode;
 using c1403::test::Run;
-
-bool mode(Run& r, const char* m) {
-    for (int i = 0; i < 3 && !has(r.line("display-text"), m); ++i) {
-        r.line("key basic");
-        r.line("wait");
-    }
-    return has(r.line("display-text"), m);
-}
 
 // Cold booted, MEMORY ALL CLEAR answered, the CE-126P plugged in (with
 // `printer`), in RUN mode.
 bool ready(Run& r, bool printer = true) {
-    if (!c1403::test::coldBooted(r, "PC-1403H")) return false;
-    r.line("wait");
-    r.line("key enter");
-    r.line("wait");
+    if (!c1403::test::memoryCleared(r)) return false;
     if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     return mode(r, "RUN");
-}
-
-std::string command(Run& r, const std::string& text) {
-    r.line("type " + text);
-    r.line("key enter");
-    r.line("wait");
-    const std::string shown = r.line("display-text");
-    if (has(shown, "ERROR")) {
-        r.line("key cce");
-        r.line("wait");
-    }
-    return shown;
 }
 
 } // namespace

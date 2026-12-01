@@ -181,7 +181,8 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         if (error) *error = "The BASIC pointers frame no program area.";
         return std::nullopt;
     }
-    program::Listing l = program::listing(area);
+    // The program area's lines, with or without its FF markers.
+    sharpdx::Lines l = sharpdx::detokenize(SDE_DEVICE_PC1403, area);
     if (!l.ok) {
         if (error) *error = l.error;
         return std::nullopt;

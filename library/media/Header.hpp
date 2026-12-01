@@ -26,6 +26,11 @@ struct Header {
 // processing): double-quoted, or single-quoted when it holds a '"'.
 std::string quotedScalar(const std::string&);
 
+// Whether `name` can be the name key's value: it is written double-quoted
+// as it is, so it has no '"' and no line end. Else false and `problem`
+// ("A <what> name has no \" and no line end.").
+bool writableName(const std::string& name, const char* what, std::string& problem);
+
 // The header's lines, each ending in '\n': the comment, `format`,
 // `format-version`, the name key, `description`, `insert-notice`, `template`,
 // `saved`.

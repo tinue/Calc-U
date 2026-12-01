@@ -426,13 +426,6 @@ std::vector<std::uint8_t> SharpAppPart::drainCE158PrinterOutput() {
     return port ? port->drain() : std::vector<std::uint8_t>{};
 }
 
-bool SharpAppPart::hostDriveAttached() const { return pluggedAt(sharp::kHostDrivePlace) == sharp::kHostDrive; }
-
-std::string SharpAppPart::hostDriveDirectory() const {
-    auto* folder = kind<calcu::media::HostDriveFolder>();
-    return folder ? folder->folder() : std::string();
-}
-
 // ---- Payloads ----
 
 sessions::Value LampsPayload::toValue() const {

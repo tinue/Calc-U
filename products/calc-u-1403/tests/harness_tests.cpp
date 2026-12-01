@@ -248,15 +248,7 @@ TEST(harness_power_switch_off_and_on_keeps_the_program) {
     CHECK_EQ(r.line("switch power on"), std::string("done\n"));
     r.line("wait");
     CHECK(r.line("display-text") != std::string("done 1\ndisplay off\n"));
-    bool run = false;   // the mode after the wake, then on to RUN
-    for (int i = 0; i < 3 && !run; ++i) {
-        run = has(r.line("display-text"), "RUN");
-        if (!run) {
-            r.line("key basic");
-            r.line("wait");
-        }
-    }
-    CHECK(run);
+    CHECK(c1403::test::mode(r, "RUN"));   // the mode after the wake, then on to RUN
     CHECK_EQ(r.line("type RUN"), std::string("done\n"));
     r.line("wait");
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));

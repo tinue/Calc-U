@@ -170,13 +170,12 @@ void addHostDriveKey(presets::Vocabulary& v, bool hostFolders) {
 
 // ── The menu items ──────────────────────────────────────────────────────
 
-void addHostDriveItems(shell::ShellProduct& p, std::function<void()> chooseFolder) {
+void addHostDriveItems(shell::ShellProduct& p) {
     shell::ProductItem mount;
     mount.group = shell::MenuGroup::FileMedia;
     mount.id = kItemHostDrive;
     mount.label = "Host Drive…";
     mount.entry = kHostDriveEntry;
-    mount.act = std::move(chooseFolder);
     p.items.push_back(std::move(mount));
     shell::ProductItem unmount;
     unmount.group = shell::MenuGroup::FileMedia;

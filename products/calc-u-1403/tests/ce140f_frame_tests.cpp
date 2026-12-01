@@ -36,7 +36,7 @@ std::vector<std::uint8_t> withName(std::uint8_t command, const std::string& n, s
 struct Rig {
     TempFolder folder{"c1403-ce140f-frames"};
     std::vector<std::string> log;
-    Ce140fDrive drive{[this](const std::string& l) { log.push_back(l); }};
+    Ce140fDrive drive{[this](const std::string& l, std::uint8_t) { log.push_back(l); }};
     Computer pc{drive.wire(), {}};
     Rig() { drive.insert(std::make_unique<c1403::HostFolderVolume>(folder.path())); }
 };
@@ -164,7 +164,7 @@ std::vector<std::uint8_t> bundledDisk(const char* file) {
 struct DiskRig {
     std::array<c1403::FloppyDrive, 2> disks;
     std::vector<std::string> log;
-    Ce140fDrive drive{[this](const std::string& l) { log.push_back(l); }, "CE-140F"};
+    Ce140fDrive drive{[this](const std::string& l, std::uint8_t) { log.push_back(l); }, "CE-140F"};
     Computer pc{drive.wire(), {}};
     explicit DiskRig(const char* x, const char* y = nullptr) {
         if (x) disks[0].image = bundledDisk(x);

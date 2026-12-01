@@ -17,6 +17,8 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include "media/Floppy.hpp"
+#include "media/HostDrive.hpp"
+#include "qt6/HostDrive.hpp"
 #include "qt6/DiskPlaceControl.hpp"
 #include <QDir>
 #include <QEvent>
@@ -65,6 +67,9 @@ std::optional<QRect> displayRect(const shell::HitMap& map, double scale) {
 Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product, shell::DialogSpec spec, ShellOptions options)
     : QObject(&window), window_(window), host_(host), product_(std::move(product)), spec_(std::move(spec)),
       options_(std::move(options)), choosers_(defaultChoosers()), loadingTimer_(new QTimer(this)) {
+    // File ▸ Host Drive… (media/HostDrive) asks for the folder here.
+    for (auto& item : product_.items)
+        if (item.id == media::kItemHostDrive) item.act = [this] { chooseHostDriveFolder(*this, &window_); };
     menuBar_ = new ShellMenus(*window_.menuBar(), *this);
     bar_ = new ShellControlBar(*this);
     // A floppy drive's place: the library's disk control (media/Floppy).

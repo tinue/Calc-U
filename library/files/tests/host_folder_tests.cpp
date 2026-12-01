@@ -66,18 +66,3 @@ TEST(host_folder_protect_and_free_space) {
     CHECK(es.size() == 1 && !es[0].isProtected);
     CHECK(freeBytes(t.path()) > 0);
 }
-
-TEST(host_folder_whole_file_write) {
-    TempFolder t("host-folder-write");
-    const auto path = t.path() / "OUT.TXT";
-    std::string problem;
-    CHECK(writeWholeFile(path, {'H', 'I'}, &problem));
-    CHECK(readWhole<std::string>(path, nullptr).value_or("") == "HI");
-    CHECK(writeWholeFile(path, {'X'}, &problem));
-    CHECK(readWhole<std::string>(path, nullptr).value_or("") == "X");
-    // Nothing but the file is left behind.
-    CHECK(names(hostFolderListing(t.path(), lettersDigits)) == (std::vector<std::string>{"OUT     TXT"}));
-    int count = 0;
-    for ([[maybe_unused]] const auto& e : std::filesystem::directory_iterator(t.path())) ++count;
-    CHECK_EQ(count, 1);
-}

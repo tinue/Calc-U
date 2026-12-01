@@ -27,22 +27,6 @@ using media::ReadOutcome;
 
 namespace {
 
-ReadOutcome unreadable(std::string problem) {
-    ReadOutcome r;
-    r.status = ReadOutcome::Status::Unreadable;
-    r.problem = std::move(problem);
-    if (!r.problem.empty() && r.problem.back() != '.') r.problem += '.';
-    return r;
-}
-
-// docs/formats/media.md: a name is written double-quoted as it is, so it
-// has no '"' and no line end (as the magnetic card's, Calc-U-59).
-bool writableName(const std::string& name, const char* what, std::string& problem) {
-    if (name.find('"') == std::string::npos && name.find('\n') == std::string::npos) return true;
-    problem = std::string("A ") + what + " name has no \" and no line end.";
-    return false;
-}
-
 // ── Battery-backed module (`.module.yaml`, version 1) ─────────────────────
 
 bool switchOf(const MemoryCardDefinition& d, bool* on) {
@@ -64,7 +48,7 @@ public:
     ReadOutcome read(const std::string& bytes, const Companion&) const override {
         MemoryCardDefinition def;
         std::string error;
-        if (!parseMemoryCardDefinition(bytes, &def, &error)) return unreadable(error);
+        if (!parseMemoryCardDefinition(bytes, &def, &error)) return ReadOutcome::unreadableFor(error);
         ReadOutcome r;
         r.info.formatVersion = static_cast<int>(kCardFormatVersion);
         r.info.name = def.moduleName;
@@ -159,12 +143,12 @@ public:
     ReadOutcome read(const std::string& bytes, const Companion& companion) const override {
         std::string error;
         const auto t = cassetteDefinition(bytes, &error);
-        if (!t) return unreadable(error);
+        if (!t) return ReadOutcome::unreadableFor(error);
         const auto wav = companion ? companion(t->audio) : std::nullopt;
-        if (!wav) return unreadable("its sound file " + t->audio + " is missing");
+        if (!wav) return ReadOutcome::unreadableFor("its sound file " + t->audio + " is missing");
         std::vector<std::uint8_t> sound(wav->begin(), wav->end());
         WavData decoded;
-        if (!readWavBytes(sound, decoded, error)) return unreadable("its sound file " + t->audio + ": " + error);
+        if (!readWavBytes(sound, decoded, error)) return ReadOutcome::unreadableFor("its sound file " + t->audio + ": " + error);
         ReadOutcome r;
         r.status = ReadOutcome::Status::Read;
         r.info.formatVersion = 1;
@@ -183,7 +167,7 @@ public:
             problem = "It is not a cassette.";
             return {};
         }
-        if (!writableName(w.name, "cassette", problem)) return {};
+        if (!media::writableName(w.name, "cassette", problem)) return {};
         // A definition written again keeps its sound file's path; a
         // copy (Name & Save) gets its WAV beside it, named after its file.
         std::string description, insertNotice, audio = w.fileStem + ".wav";

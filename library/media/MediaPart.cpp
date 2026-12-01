@@ -298,10 +298,11 @@ void MediaPart::beforeMachineChange(SessionContext& c) {
         const auto it = bindings_.find(p.word);
         if (it == bindings_.end()) continue;
         Binding b = it->second;
-        if (MediaPlace* cap = placeCap(*m, p); cap && cap->content()) {
-            b.content = cap->content();
-            b.side = cap->side();
-        }
+        if (MediaPlace* cap = placeCap(*m, p))
+            if (Content held = cap->content()) {
+                b.content = std::move(held);
+                b.side = cap->side();
+            }
         carried_.emplace_back(p.word, std::move(b));
     }
 }
@@ -426,7 +427,8 @@ Content MediaPart::contentOf(Machine& m, const Place& p, const Binding& b) const
         ModuleMedium* mm = moduleCap(m, p);
         return mm ? mm->content() : b.content;
     }
-    if (MediaPlace* cap = placeCap(m, p); cap && cap->content()) return cap->content();
+    if (MediaPlace* cap = placeCap(m, p))
+        if (Content held = cap->content()) return held;
     return b.content;
 }
 

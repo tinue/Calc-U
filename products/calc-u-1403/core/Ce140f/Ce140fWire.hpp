@@ -48,8 +48,6 @@ public:
 
     // Queues bytes for the computer; sent when it reads.
     void send(const std::vector<std::uint8_t>& bytes);
-    // Back to waiting for a select, nothing queued.
-    void idle();
 
     void update(const Port11Lines& lines, std::uint64_t cycle) override;
     bool ack() const override { return ack_ || select_.ack(); }
@@ -57,6 +55,9 @@ public:
     std::uint8_t data() const override { return data_; }
 
 private:
+    // Back to waiting for a select, nothing queued.
+    void idle();
+
     enum class State {
         Idle,            // the select (select_)
         SelectAnswer,    // ACK high until answerEnd_

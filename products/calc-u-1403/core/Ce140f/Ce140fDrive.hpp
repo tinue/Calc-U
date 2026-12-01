@@ -63,7 +63,7 @@ public:
 
     // `log`: one line per thing worth telling (an error, a refused INIT).
     // `who` names the drive in its log lines ("Host drive", "CE-140F").
-    explicit Ce140fDrive(std::function<void(const std::string&)> log = {}, std::string who = "Host drive");
+    explicit Ce140fDrive(std::function<void(const std::string&, std::uint8_t status)> log = {}, std::string who = "Host drive");
 
     Ce140fWire& wire() { return wire_; }
     // X:'s volume (the host drive's folder); null: none (every command
@@ -109,7 +109,9 @@ private:
     void textEnded();
     // The status alone, or with data and their sum (the sum from the status on).
     void answer(std::uint8_t status);
-    void answer(std::uint8_t status, const std::vector<std::uint8_t>& data);
+    // The status, the data and their sum; `closing` adds the status once more
+    // (a reply the ROM reads to its end, as INPUT# and a text line).
+    void answer(std::uint8_t status, const std::vector<std::uint8_t>& data, bool closing = false);
     void fail(std::uint8_t status, const std::string& what);
     // The next INPUT# item of file n, or none at its end.
     std::optional<std::vector<std::uint8_t>> nextItem(OpenFile& f, bool number);
@@ -117,7 +119,9 @@ private:
     OpenFile* openFile(std::uint8_t n);
     void closeAll();
     std::uint8_t closeFile(int n);
-    std::uint8_t volumeStatus(VolumeError e) const;
+    static std::uint8_t volumeStatus(VolumeError e);
+    // The SAVE buffer as the file, on the volume SAVE opened (Io without one).
+    VolumeError writeSave();
     // The volume of a letter (Y: empty: X:'s), marked in use for its lamp.
     Ce140fVolume* volumeFor(int letter);
     // The volume, or a failed frame: no disk, or a side not formatted.
@@ -126,7 +130,7 @@ private:
     void markUse(const Ce140fVolume* v);
 
     Ce140fWire wire_;
-    std::function<void(const std::string&)> log_;
+    std::function<void(const std::string&, std::uint8_t status)> log_;   // a line and the status it tells
     std::string who_;
     std::array<std::unique_ptr<Ce140fVolume>, 2> volumes_;
     std::array<std::optional<std::uint64_t>, 2> lastUse_;

@@ -889,14 +889,6 @@ inline bool parseContentSpec(const calcu::formats::YamlNode& node, uint32_t bank
     return true;
 }
 
-// One hex byte pair ("4B") -> its value. -1 if not two valid hex digits.
-inline int hexBytePair(const std::string& tok) {
-    if (tok.size() != 2 || !std::isxdigit(static_cast<unsigned char>(tok[0])) ||
-        !std::isxdigit(static_cast<unsigned char>(tok[1])))
-        return -1;
-    return static_cast<int>(std::strtol(tok.c_str(), nullptr, 16));
-}
-
 // `encoding: hex` -- whitespace/newlines ignored, a flat stream of hex byte
 // pairs (Format §6). Used as-is, at the block's `offset`; bytes it
 // doesn't cover keep the bank's power-up-fill.
@@ -905,7 +897,7 @@ inline bool parsePlainHex(const std::string& text, std::vector<uint8_t>* out, st
     for (char c : text) {
         if (std::isspace(static_cast<unsigned char>(c))) {
             if (tok.empty()) continue;
-            int v = hexBytePair(tok);
+            int v = calcu::formats::hexBytePair(tok);
             if (v < 0) { *error = "'" + tok + "' is not a hex byte pair"; return false; }
             out->push_back(static_cast<uint8_t>(v));
             tok.clear();
@@ -914,7 +906,7 @@ inline bool parsePlainHex(const std::string& text, std::vector<uint8_t>* out, st
         }
     }
     if (!tok.empty()) {
-        int v = hexBytePair(tok);
+        int v = calcu::formats::hexBytePair(tok);
         if (v < 0) { *error = "'" + tok + "' is not a hex byte pair"; return false; }
         out->push_back(static_cast<uint8_t>(v));
     }

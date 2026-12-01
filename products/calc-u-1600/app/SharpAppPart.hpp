@@ -199,8 +199,6 @@ public:
     bool ce1600pAttached() const;
     bool ce158Attached() const;
     std::vector<std::uint8_t> drainCE158PrinterOutput();
-    bool hostDriveAttached() const;
-    std::string hostDriveDirectory() const;
 
     // ---- Cassette recorder and CE-1600F (the media: mediaPart()) ----
     bool tapeInterfaceAttached() const;

@@ -1,5 +1,7 @@
 #include "media/Floppy.hpp"
 
+#include <span>
+
 #include "formats/AddressedHex.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Yaml.hpp"
@@ -30,27 +32,18 @@ Header headerOf(const std::string& text) {
     return header;
 }
 
-ReadOutcome unreadable(std::string problem) {
-    ReadOutcome r;
-    r.status = ReadOutcome::Status::Unreadable;
-    r.problem = std::move(problem);
-    if (!r.problem.empty() && r.problem.back() != '.') r.problem += '.';
-    return r;
-}
-
 } // namespace
 
 std::string formatFloppyFile(const std::string& product, const std::string& diskName,
                              const std::vector<std::uint8_t>& image, bool asTemplate, const std::string& description,
                              const std::string& saved, const std::string& insertNotice) {
     std::string out;
-    out.reserve(4096);
+    out.reserve(2 * 4096 * 64);   // up to 4096 rows of about 60 characters per side
     out += headerText({product + " floppy disk image", kFormat, kVersion, "disk-name", diskName, description,
                        insertNotice, asTemplate, saved});
     out += "sides:\n";
     for (std::size_t side = 0; side < 2; ++side) {
-        const auto first = image.begin() + static_cast<std::ptrdiff_t>(side * kFloppySideSize);
-        const std::vector<std::uint8_t> bytes(first, first + static_cast<std::ptrdiff_t>(kFloppySideSize));
+        const std::span<const std::uint8_t> bytes(image.data() + side * kFloppySideSize, kFloppySideSize);
         out += std::string("  ") + kSideKeys[side] + ":\n";
         out += "    encoding: addressed-hex\n";
         out += "    bytes: |\n";
@@ -114,7 +107,7 @@ bool parseFloppyFile(const std::string& text, FloppyFile* out, std::string* erro
 ReadOutcome FloppyCodec::read(const std::string& bytes, const Companion&) const {
     FloppyFile disk;
     std::string error;
-    if (!parseFloppyFile(bytes, &disk, &error)) return unreadable(error);
+    if (!parseFloppyFile(bytes, &disk, &error)) return ReadOutcome::unreadableFor(error);
     ReadOutcome r;
     r.status = ReadOutcome::Status::Read;
     r.info.formatVersion = static_cast<int>(kVersion);
@@ -132,10 +125,7 @@ std::vector<FileOut> FloppyCodec::write(const Write& w, std::string& problem) co
         problem = "It is not a floppy disk.";
         return {};
     }
-    if (w.name.find('"') != std::string::npos || w.name.find('\n') != std::string::npos) {
-        problem = "A disk name has no \" and no line end.";
-        return {};
-    }
+    if (!writableName(w.name, "disk", problem)) return {};
     const Header kept = w.source ? headerOf(*w.source) : Header{};
     return {FileOut{"", formatFloppyFile(product_, w.name, disk->image, w.asTemplate, kept.description, w.savedAt,
                                          kept.insertNotice)}};

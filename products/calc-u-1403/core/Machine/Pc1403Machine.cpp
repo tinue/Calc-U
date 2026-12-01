@@ -46,19 +46,8 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
     out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
-    if (unitEntry_) {
-        const PeripheralOwner owner{unitEntry_->peripheral, unitEntry_->place};
-        const std::string at = unitEntry_->place.steps.front().value + "/";
-        if (hostDrivePlugged()) {
-            out.push_back(CapabilityEntry{calcu::media::HostDriveFolder::kKind, kHostDriveFolderId, owner});
-        } else {
-            for (const char* place : {kFloppyX, kFloppyY})
-                out.push_back(CapabilityEntry{calcu::media::MediaPlace::kKind,
-                                              CapabilityId{at + std::string(calcu::media::MediaPlace::kKind.value) + "/" + place},
-                                              owner});
-        }
-        out.push_back(CapabilityEntry{DriveLog::kKind, CapabilityId{at + std::string(DriveLog::kKind.value)}, owner});
-    }
+    if (unit_)
+        for (const auto& c : unit_->caps) out.push_back(c.entry);
     if (printerEntry_) {
         const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
         out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kPrinterControlsId, owner});
@@ -72,23 +61,17 @@ Capability* Pc1403Machine::capability(const CapabilityId& id) {
     if (id == kProgramMemoryId) return &memory_;
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
-    if (unit_ && unitEntry_) {
-        const std::string at = unitEntry_->place.steps.front().value + "/";
-        if (hostDrivePlugged() && id == kHostDriveFolderId) return &folderFace_;
-        if (id.value == at + std::string(DriveLog::kKind.value)) return &logFace_;
-        for (std::size_t i = 0; i < unit_->places.size(); ++i)
-            if (id.value == at + std::string(calcu::media::MediaPlace::kKind.value) + "/" + unit_->places[i]->id().value)
-                return unit_->places[i].get();
-    }
+    if (unit_)
+        for (const auto& c : unit_->caps)
+            if (c.entry.id == id) return c.target;
     return Sc61860Machine::capability(id);
 }
 
 // ── The device on the 11-pin port ───────────────────────────────────────
 
 Pc1403Machine::Port11Unit::Port11Unit(const std::string& who)
-    : drive([this](const std::string& line) {
-          lines.push_back(line);
-          if (line.find(Ce140fDrive::meaning(Ce140fDrive::kIoError)) != std::string::npos) ioFailed = true;
+    : drive([this](const std::string& line, std::uint8_t status) {
+          lines.push_back(DriveLog::Line{line, status == Ce140fDrive::kIoError});
       }, who) {}
 
 void Pc1403Machine::Port11Unit::setFolder(const std::string& f) {
@@ -96,10 +79,8 @@ void Pc1403Machine::Port11Unit::setFolder(const std::string& f) {
     drive.insert(f.empty() ? nullptr : std::make_unique<HostFolderVolume>(calcu::files::toPath(f)));
 }
 
-std::vector<std::string> Pc1403Machine::LogFace::take(bool& ioFailed) {
-    ioFailed = d->ioFailed;
-    d->ioFailed = false;
-    std::vector<std::string> out;
+std::vector<DriveLog::Line> Pc1403Machine::LogFace::take() {
+    std::vector<Line> out;
     out.swap(d->lines);
     return out;
 }
@@ -175,6 +156,17 @@ void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
         }
     }
     unitEntry_ = PlugEntry{req.place, req.peripheral, req.variant};
+    // The unit's capabilities, named once: "<place>/<kind>[/<media place>]".
+    const PeripheralOwner owner{req.peripheral, req.place};
+    const std::string at = req.place.steps.front().value + "/";
+    auto add = [&](calcu::machine::KindId kind, CapabilityId id, calcu::machine::Capability* target) {
+        unit_->caps.push_back(Port11Unit::Cap{CapabilityEntry{kind, std::move(id), owner}, target});
+    };
+    if (host) add(calcu::media::HostDriveFolder::kKind, kHostDriveFolderId, &folderFace_);
+    for (const auto& place : unit_->places)
+        add(calcu::media::MediaPlace::kKind,
+            CapabilityId{at + std::string(calcu::media::MediaPlace::kKind.value) + "/" + place->id().value}, place.get());
+    add(DriveLog::kKind, CapabilityId{at + std::string(DriveLog::kKind.value)}, &logFace_);
     board_.plugPort11(&unit_->drive.wire());
 }
 

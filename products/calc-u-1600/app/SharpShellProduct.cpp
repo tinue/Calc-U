@@ -62,7 +62,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     };
     // The host drive needs a folder (File ▸ Host Drive…; the host adds the
     // chooser).
-    if (withHostFolders) calcu::media::addHostDriveItems(p, {});
+    if (withHostFolders) calcu::media::addHostDriveItems(p);
     if (withTrace) {
         // Trace: a toggle on the library's trace (the file is named after
         // the model, CALCU1600_TRACE.bin; the trace session limits and ends

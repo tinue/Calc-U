@@ -4,12 +4,11 @@
 #include "harness/Commands.hpp"
 
 // Calc-U-1600's product commands under `c1600` (docs/formats/harness.md):
-// the loaders (`file-kind`, `load-basic`,
-// `load-code`: the library's program part, opening/ProgramPart) and the machine commands: `list-basic`,
-// `inspect`, `cassette record|status`, `serial <port> feed|capture|link|report`,
-// `call` (the host drive is the library's `host-drive`). Every handler reaches the machine through the
-// product's machine kinds and the generic kinds, or through the session's
-// commands; none names a machine class.
+// `list-basic`, `inspect`, `cassette record|status`,
+// `serial <port> feed|capture|link|report`, `call` (the loaders and the host
+// drive are the library's commands). Every handler reaches the machine
+// through the product's machine kinds and the generic kinds, or through the
+// session's commands; none names a machine class.
 
 namespace cu1600 {
 

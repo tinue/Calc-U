@@ -65,9 +65,4 @@ bool setHidden(const std::filesystem::path&, bool on);
 // The bytes free for the user on the volume of `dir` (0 when unknown).
 std::uint64_t freeBytes(const std::filesystem::path& dir);
 
-// Writes `bytes` as the whole file `p`: into a temporary file next to it,
-// then renamed into place, so the file is never left half written. False
-// with the system's reason in `problem`.
-bool writeWholeFile(const std::filesystem::path& p, const std::vector<std::uint8_t>& bytes, std::string* problem);
-
 } // namespace calcu::files
