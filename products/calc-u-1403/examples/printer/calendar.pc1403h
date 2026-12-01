@@ -2,8 +2,9 @@
 # Mo-Su, for any year from 1752 (Gregorian leap years: 1900 is none, 2000
 # is one). By Martin Erzberger.
 #
-# The program shows its title: ENTER, then it asks "Year=?": type the year
-# and ENTER.
+# The preset prints this year's calendar at full speed, the year taken from
+# the computer's clock. RUN prints another: the program shows its title,
+# ENTER, then it asks "Year=?": type the year and ENTER.
 
 format-version: 2
 preset-name: Calendar
@@ -20,6 +21,11 @@ program:
   file: calendar.bas
 
 # The cold boot leaves the machine in CAL mode; BASIC goes to RUN mode.
+# RUN stops at the title (PRINT waits for ENTER), ENTER goes on to
+# "Year=?".
 keys:
   - key: basic
   - type: RUN
+  - key: enter
+  - type: {{ year }}
+  - let-it-finish:

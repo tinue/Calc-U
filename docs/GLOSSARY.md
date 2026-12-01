@@ -277,6 +277,11 @@ ROMs bundled with the product. There is no user-chosen ROM folder.
 Something only a frontend can give an app session: the audio sink, the
 clipboard, a file or folder picker, opening a URL.
 
+**Host value**:
+A part of the host's local date or time that a preset's `type:` text
+names as a placeholder, `{{ year }}`, typed as digits when the step runs.
+_Avoid_: variable, macro, template (for this)
+
 ## Sessions
 
 **Machine session**:

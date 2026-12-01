@@ -379,13 +379,46 @@ keys:
 | Step | Where | Meaning |
 |---|---|---|
 | `key: <id> [<id> …]` | [both] | **Press**: press and release each key, one after the other. Each press waits for key readiness before it goes down, except the first press of a step right after a `skip-wait:`, which goes down at once, ready or not; each press holds the key long enough for the machine to register it, but not much longer; the exact time is the product's. Key IDs (§8) are separated by spaces and compared in any case |
-| `type: <text>` | [1600] | **Typing**: type the text as key presses, then ENTER. The text runs verbatim to the end of the line: `#` and quotes are typed, not read as a comment or quotes |
+| `type: <text>` | [1600]; Calc-U-1403 | **Typing**: type the text as key presses, then ENTER. The text runs verbatim to the end of the line: `#` and quotes are typed, not read as a comment or quotes; only host values (§5.1.1) are replaced |
 
 - `key:` presses keys; it doesn't type text. `key: PRINT` is an error,
   not five letters; text is typed with `type:`. Several keys on one line
   are still separate presses.
 - A word that is not a key ID is an error. On the TI models a two-digit
   number such as `12` is an error; `1 2` is two digit keys.
+
+#### 5.1.1 Host values
+
+A `type:` text may hold host values: the host's local date and time,
+typed as digits.
+
+```yaml
+keys:
+  - type: {{ year }}
+  - type: D$="{{ day:02 }}.{{ month:02 }}.{{ year }}"
+```
+
+| Placeholder | Value |
+|---|---|
+| `{{ year }}` | the year, `2026` |
+| `{{ month }}` | the month, 1–12 |
+| `{{ day }}` | the day of the month, 1–31 |
+| `{{ hour }}` | the hour, 0–23 |
+| `{{ minute }}` | the minute, 0–59 |
+| `{{ second }}` | the second, 0–59 |
+
+- A value is plain digits. `:0N` after the name pads it with zeros to
+  the width N (1–9): `{{ minute:02 }}` at 9:05 is `05`. Spaces inside
+  the braces are allowed; names are lower case.
+- There is no date or time format of the host's: a program reads one
+  layout whatever the host, so a preset builds it from the parts.
+- The values are those of the session's host time when the step runs,
+  not when the preset is read: the computer's local time in the apps,
+  the harness's `--clock` there (2000-01-01T00:00:00 unless named).
+- Every `{{` opens a placeholder. An unknown name, a format other than
+  `:0N` and a `{{` without `}}` are errors when the preset is read, with
+  their line; so is a host value on a model that does not type all ten
+  digits.
 
 ### 5.2 Media
 
