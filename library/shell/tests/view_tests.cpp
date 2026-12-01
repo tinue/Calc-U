@@ -214,3 +214,29 @@ TEST(view_panels_are_the_debugger) {
     CHECK(!shell::view(in).panelsFit);
     CHECK(!shell::view(in).debuggerFits);
 }
+
+// The panel row of the wide faceplates: the paper beside the INSPECTOR
+// where the debugger fits; narrower one of them; alone the paper only.
+TEST(panel_row_by_view) {
+    auto in = wide(1000, 900, false);
+    in.debuggerMinWidth = 700;
+    shell::PanelRow r = shell::panelRow(shell::view(in), {});
+    CHECK(r.room && r.paper && r.inspector && !r.other);
+    r = shell::panelRow(shell::view(in), {false, true, false});   // the paper in its own window
+    CHECK(!r.paper && r.inspector);
+    in = wide(600, 900, false);   // narrower than the debugger takes
+    in.debuggerMinWidth = 700;
+    r = shell::panelRow(shell::view(in), {});
+    CHECK(r.room && !r.paper && r.inspector);
+    r = shell::panelRow(shell::view(in), {true, false, false});   // a printer owns the paper
+    CHECK(r.paper && !r.inspector);
+    r = shell::panelRow(shell::view(in), {false, false, true});   // a product's own panel
+    CHECK(!r.paper && r.other && !r.inspector);
+    in = wide(393, 852, true);   // a phone upright: the panels alone
+    in.debuggerMinWidth = 700;
+    r = shell::panelRow(shell::view(in), {});
+    CHECK(r.room && r.paper && !r.inspector);
+    in = wide(1400, 500, false);   // no room below
+    r = shell::panelRow(shell::view(in), {true, false, true});
+    CHECK(!r.room && !r.any());
+}

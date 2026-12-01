@@ -31,7 +31,6 @@
 #include <QAction>
 #include <algorithm>
 #include <QApplication>
-#include <QBoxLayout>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDebug>
@@ -94,11 +93,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // CE-158's printer panel last, while its product entry says so.
     m_inspector = new DebugPanel(m_controller.get(), panels);
     m_inspector->setObjectName(QStringLiteral("debugpanel"));
-    if (auto* box = qobject_cast<QBoxLayout*>(panels->layout())) box->insertWidget(0, m_inspector, 2);
+    panels->insertPanel(m_inspector, 0, 2);
     m_ce158Printer = new Ce158PrinterWidget(m_controller.get(), panels);
     m_ce158Printer->setObjectName(QStringLiteral("ce158printer"));
+    panels->insertPanel(m_ce158Printer, -1, 1);
     m_ce158Printer->hide();
-    if (auto* box = qobject_cast<QBoxLayout*>(panels->layout())) box->addWidget(m_ce158Printer, 1);
 
     // The pointer on the faceplate: the hit map in the art's
     // pixels, at the art's scale as shown.
@@ -193,8 +192,7 @@ void MainWindow::followControlState() {
         showModel(calcu::machine::ModelId{model});
         m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
-    applyView();   // the model's faceplate may have other proportions
-    applyPanels();
+    applyView();   // the model's faceplate may have other proportions; the panels with it
     // Queued after the shell's own rebuild of the menus (it runs first).
     QTimer::singleShot(0, this, [this] { applyCopyLabel(); });
 }
@@ -336,13 +334,8 @@ void MainWindow::applyView() {
     calcu::shell::ViewInputs in = calcu::qt6::faceplateColumnInputs(*central, *m_faceplate, *m_shell, s);
     in.debuggerMinWidth = s.debuggerMinWidth;
     in.debuggerMinHeight = s.debuggerMinHeight;
-    const calcu::shell::View v = calcu::shell::view(in);
-    // The panels have a row of their own only below the faceplate.
-    m_panels->setVisible(v.side == calcu::shell::ViewSide::Below && v.panelsFit);
-    if (v.debuggerFits != m_debuggerFits) {
-        m_debuggerFits = v.debuggerFits;
-        applyPanels();
-    }
+    m_view = calcu::shell::view(in);
+    applyPanels();
     calcu::qt6::fitBarToFaceplate(*m_shell, *m_faceplate, *central);
 }
 
@@ -354,11 +347,12 @@ void MainWindow::applyPanels() {
         if (calcu::shell::read::text(p, "kind") == "paper")
             if (const calcu::sessions::Value* o = p.find("owner")) paperOwner = calcu::shell::read::text(*o, "peripheral");
     const bool printer = calcu::shell::read::flag(productEntry(cs, cu1600::kCe158PrinterPanelEntry), "shown");
-    // The paper in its own window is never in the row: the INSPECTOR takes it.
-    const bool paper = !m_shell->panelArea()->paperOwnWindow() && (m_debuggerFits || !paperOwner.empty());
-    m_panels->setShown("paper", paper);
-    m_ce158Printer->setVisible(printer);
-    m_inspector->setVisible(m_debuggerFits || !(paper || printer));
+    const calcu::shell::PanelRow row =
+        calcu::shell::panelRow(m_view, {!paperOwner.empty(), m_shell->panelArea()->paperOwnWindow(), printer});
+    m_panels->setVisible(row.room);
+    m_panels->setShown("paper", row.paper);
+    m_ce158Printer->setVisible(row.other);
+    m_inspector->setVisible(row.inspector);
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {

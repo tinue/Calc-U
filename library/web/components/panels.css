@@ -1,0 +1,86 @@
+/* The Sharp products' panel row (Panels.jsx): the INSPECTOR, the paper and
+   a product's own panels, side by side below the faceplate. Panels side by
+   side line up: every header and every button bar has one height, the
+   paper panel's too. The colours and heights are the product's chrome. */
+.calcu-client .calcu-panels { flex: 1; min-height: 0; display: flex; gap: var(--calcu-panel-inset, 0); padding: 0 var(--calcu-panel-inset, 0) var(--calcu-panel-inset, 0); }
+.calcu-client .calcu-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.calcu-client .calcu-panels .calcu-shell-panels { flex: 1; min-height: 0; gap: var(--calcu-panel-inset, 0); }
+.calcu-client .calcu-panels .calcu-inspector,
+.calcu-client .calcu-shell-panels > .calcu-inspector { flex: 2 1 0; }
+.calcu-client .calcu-panels .calcu-paper { flex: 1 1 0; }
+.calcu-client .calcu-panel-header {
+  flex: none;
+  height: var(--calcu-panel-header-height, auto);
+  padding: 6px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--calcu-header);
+  color: var(--calcu-header-text);
+}
+.calcu-client .calcu-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--calcu-output);
+  border: 1px solid var(--calcu-output-border);
+  border-top: none;
+}
+.calcu-client .calcu-panel-buttons {
+  flex: none;
+  height: var(--calcu-panel-buttons-height, auto);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--calcu-button-bar);
+}
+/* A panel's text output (the INSPECTOR's, a printer's). */
+.calcu-client .calcu-panel .calcu-panel-output {
+  flex: 1;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  font: 11px/1.35 var(--calcu-mono, monospace);
+  color: var(--calcu-output-text);
+  white-space: pre;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* The pill: the panels' buttons, the paper panel's too. */
+.calcu-client .calcu-panel .calcu-pill,
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-header button,
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-footer button {
+  height: var(--calcu-pill-height, auto);
+  padding: var(--calcu-pill-padding, 0);
+  border: none;
+  border-radius: var(--calcu-pill-radius, 0);
+  background: var(--calcu-pill);
+  color: var(--calcu-pill-text);
+  font: inherit;
+  font-size: var(--calcu-pill-font-size, inherit);
+  font-weight: var(--calcu-pill-font-weight, inherit);
+  cursor: default;
+}
+.calcu-client .calcu-panel .calcu-pill:hover:not(:disabled),
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-footer button:hover:not(:disabled) { background: var(--calcu-pill-hover); }
+.calcu-client .calcu-panel .calcu-pill:active:not(:disabled),
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-footer button:active:not(:disabled),
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-control.calcu-paper-down { background: var(--calcu-pill-pressed); }
+.calcu-client .calcu-panel .calcu-pill:disabled,
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-footer button:disabled { background: var(--calcu-pill-off); color: var(--calcu-pill-text-off); }
+/* The paper panel (the library's) in the panels' frame: the header and the
+   button bar of the others. */
+.calcu-client .calcu-panel.calcu-paper > .calcu-paper-panel { flex: 1; background: var(--calcu-button-bar); color: var(--calcu-text); }
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-header {
+  height: var(--calcu-panel-header-height, auto); min-height: 0; padding: 0 6px;
+  background: var(--calcu-header); color: var(--calcu-header-text); font-size: 12px;
+}
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-owner { font-weight: 700; }
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-scroll,
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-text { border: 1px solid var(--calcu-output-border); border-top: none; }
+.calcu-client .calcu-panel.calcu-paper .calcu-paper-footer {
+  height: var(--calcu-panel-buttons-height, auto); min-height: 0; gap: 8px; padding: 0 10px;
+  background: var(--calcu-button-bar);
+}

@@ -72,6 +72,7 @@ private:
     calcu::qt6::FaceplateView* m_faceplate = nullptr;
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     calcu::qt6::PanelArea* m_panels = nullptr;
+    QWidget* m_inspector = nullptr;   // in m_panels
 
     std::string m_model;   // the control state's running model (the faceplate's art)
 

@@ -10,7 +10,8 @@
 //
 //   calcuShellBarFit(faceplate, withoutLabels, withLabels, room?) → {width, labels}
 //   calcuShellPaperRowCompact(sizes, rowWidth) → bool
-//   calcuShellView(inputs) → {side, panelsFit, panelsAlone, faceplateWidth, faceplateHeight, room}
+//   calcuShellView(inputs) → {side, panelsFit, panelsAlone, debuggerFits, faceplateWidth, faceplateHeight, room}
+//   calcuShellPanelRow(view, {paperOwned, paperOwnWindow, otherPanel}) → {room, paper, inspector, other, any}
 //   calcuShellLoading() → {busy(runs, full, now), shown(now), due()}
 //   calcuShellNotices() → {push, refusal, current, close, answer, waiting}; current() is
 //     {seq, text, question, command}, seq numbering the notices queued
@@ -93,6 +94,18 @@ function calcuShellView(inputs) {
     ((i.debuggerMinWidth || 0) > 0 && across >= (i.panelsMinWidth || 0) + i.debuggerMinWidth);
   const debuggerFits = panelsFit && !panelsAlone && besideThem && i.height >= (i.debuggerMinHeight || 0);
   return { side, panelsFit, panelsAlone, debuggerFits, faceplateWidth, faceplateHeight, room };
+}
+
+// The panel row (C++ shell::panelRow) below a wide faceplate:
+// which of its panels show, by the view and what there is.
+// inputs: {paperOwned, paperOwnWindow, otherPanel} → {room, paper, inspector, other, any}
+function calcuShellPanelRow(view, inputs) {
+  const i = inputs || {};
+  const room = !!view.panelsAlone || (view.side === "below" && !!view.panelsFit);
+  const paper = room && !i.paperOwnWindow && (!!view.panelsAlone || !!view.debuggerFits || !!i.paperOwned);
+  const other = room && !!i.otherPanel;
+  const inspector = room && !view.panelsAlone && (!!view.debuggerFits || !(paper || other));
+  return { room, paper, inspector, other, any: paper || inspector || other };
 }
 
 // "Loading…": shown when an operation has run at full speed for 500 ms
@@ -272,7 +285,7 @@ function calcuShellHostRows(nav, hints, loc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    calcuShellBarFit, calcuShellPaperRowCompact, calcuShellView, calcuShellLoading, calcuShellNotices, calcuShellKeyAt,
+    calcuShellBarFit, calcuShellPaperRowCompact, calcuShellView, calcuShellPanelRow, calcuShellLoading, calcuShellNotices, calcuShellKeyAt,
     calcuShellPointer, calcuShellHostRows, calcuShellDisplayFacts, calcuShellAvailability, CALCU_SHELL_LOADING_MS,
   };
 }

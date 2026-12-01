@@ -33,51 +33,26 @@ using inspect::fmt;
 }  // namespace
 
 DebugPanel::DebugPanel(MachineController* controller, QWidget* parent)
-    : QWidget(parent), m_controller(controller) {
-    auto* outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
-    outer->setSpacing(0);
-
-    // ── Header ───────────────────────────────────────────────────────
-    m_header = new QLabel(tr("INSPECTOR"), this);
-    m_header->setAlignment(Qt::AlignCenter);
-    QFont headerFont = m_header->font();
-    headerFont.setBold(true);
-    headerFont.setPointSize(headerFont.pointSize() - 1);
-    m_header->setFont(headerFont);
-    outer->addWidget(m_header);
-
+    : PanelFrame(cu1600::sharpChrome(), tr("INSPECTOR"), parent), m_controller(controller) {
     // ── Output area ──────────────────────────────────────────────────
-    m_output = new QPlainTextEdit(this);
-    m_output->setReadOnly(true);
-    m_output->setLineWrapMode(QPlainTextEdit::NoWrap);
+    m_output = addOutput();
     // Tables don't wrap; a table wider than the panel needs a scroll bar the
     // user can see (macOS hides overlay scroll bars until one scrolls).
     m_output->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-    // Never take keyboard focus from MainWindow (which owns physical-
-    // keyboard typing for the calculator) -- same convention as
-    // ControlBar's widgets.
-    m_output->setFocusPolicy(Qt::NoFocus);
     connect(m_output, &QPlainTextEdit::copyAvailable, this, &DebugPanel::outputSelectionChanged);
-    QFont monoFont = calcu::qt6::fixedFont();
+    QFont monoFont = m_output->font();
     monoFont.setPointSize(11);
     m_output->setFont(monoFont);
     m_output->setMinimumHeight(120);
-    outer->addWidget(m_output, /*stretch=*/1);
 
     // ── Button bar ───────────────────────────────────────────────────
-    m_buttonBar = new QWidget(this);
-    m_buttonBar->setObjectName(QStringLiteral("panel-buttons"));
-    m_buttonBar->setAttribute(Qt::WA_StyledBackground, true);
-    auto* row = new QHBoxLayout(m_buttonBar);
-    row->setContentsMargins(10, 0, 10, 0);
-    row->setSpacing(8);
-    m_pointersButton = new QPushButton(tr("Pointers"), m_buttonBar);
-    m_memoryButton = new QPushButton(tr("Memory ▾"), m_buttonBar);
-    m_dumpButton = new QPushButton(tr("Dump ▾"), m_buttonBar);
-    m_moduleYamlButton = new QPushButton(tr("Module YAML"), m_buttonBar);
+    QWidget* bar = buttons()->parentWidget();
+    m_pointersButton = new QPushButton(tr("Pointers"), bar);
+    m_memoryButton = new QPushButton(tr("Memory ▾"), bar);
+    m_dumpButton = new QPushButton(tr("Dump ▾"), bar);
+    m_moduleYamlButton = new QPushButton(tr("Module YAML"), bar);
     m_moduleYamlButton->setToolTip(tr("The module in each slot, as initial-content: YAML for a module definition"));
-    m_clearButton = new QPushButton(m_buttonBar);
+    m_clearButton = new QPushButton(bar);
     m_clearButton->setIcon(style()->standardIcon(QStyle::SP_TrashIcon));
     m_clearButton->setToolTip(tr("Clear"));
     m_clearButton->setEnabled(false);
@@ -95,13 +70,13 @@ DebugPanel::DebugPanel(MachineController* controller, QWidget* parent)
     m_dumpButton->setMenu(new QMenu(m_dumpButton));
     connect(m_memoryButton->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(m_memoryButton->menu(), false); });
     connect(m_dumpButton->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(m_dumpButton->menu(), true); });
+    QHBoxLayout* row = buttons();
     row->addWidget(m_pointersButton);
     row->addWidget(m_memoryButton);
     row->addWidget(m_dumpButton);
     row->addStretch(1);
     row->addWidget(m_moduleYamlButton);
     row->addWidget(m_clearButton);
-    outer->addWidget(m_buttonBar);
 
     connect(m_pointersButton, &QPushButton::clicked, this, [this] { showView(inspect::View::Pointers); });
     connect(m_moduleYamlButton, &QPushButton::clicked, this, &DebugPanel::debugDumpModuleAsYaml);
@@ -116,22 +91,6 @@ QString DebugPanel::selectedOutputText() const {
 }
 
 DebugPanel::~DebugPanel() = default;
-
-void DebugPanel::changeEvent(QEvent* event) {
-    QWidget::changeEvent(event);
-    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
-        applyChrome();
-    }
-}
-
-void DebugPanel::applyChrome() {
-    namespace ch = calcu::qt6::chrome;
-    const calcu::shell::Chrome& chrome = cu1600::sharpChrome();
-    const calcu::shell::ChromeColours& c = chrome.colours(ch::darkAppearance(this));
-    m_header->setStyleSheet(ch::header(c, chrome.sizes));
-    m_output->setStyleSheet(ch::output(c, QStringLiteral("QPlainTextEdit")));
-    m_buttonBar->setStyleSheet(ch::panelButtons(c, chrome.sizes, QStringLiteral("QPushButton")));
-}
 
 // ── Ring buffer / paging ──────────────────────────────────────────────
 

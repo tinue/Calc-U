@@ -19,7 +19,6 @@
 #include "shell/Inputs.hpp"
 #include "shell/View.hpp"
 
-#include <QBoxLayout>
 #include <QCloseEvent>
 #include <QMenuBar>
 
@@ -49,9 +48,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     m_panels = m_shell->panelArea();
     // The INSPECTOR first, at 2:1 to the paper panel, as on Calc-U-1600.
-    auto* inspector = new InspectorPanel(m_panels);
-    inspector->setObjectName(QStringLiteral("inspector"));
-    if (auto* box = qobject_cast<QBoxLayout*>(m_panels->layout())) box->insertWidget(0, inspector, 2);
+    m_inspector = new InspectorPanel(m_panels);
+    m_inspector->setObjectName(QStringLiteral("inspector"));
+    m_panels->insertPanel(m_inspector, 0, 2);
+    connect(m_panels, &calcu::qt6::PanelArea::paperOwnWindowChanged, this, [this] { applyView(); });
     central->installEventFilter(this);
 
     // The pointer on the faceplate: the hit map in the art's units, at the
@@ -76,6 +76,7 @@ MainWindow::~MainWindow() {
     m_faceplate = nullptr;
     m_lcd = nullptr;
     m_panels = nullptr;
+    m_inspector = nullptr;
     delete m_shell;
     m_shell = nullptr;
     menuBar()->clear();
@@ -127,11 +128,20 @@ void MainWindow::applyView() {
     const calcu::shell::ChromeSizes& s = c1403::chrome1403().sizes;
     calcu::shell::ViewInputs in = calcu::qt6::faceplateColumnInputs(*central, *m_faceplate, *m_shell, s);
     in.faceplateUsableWidth = s.faceplateUsableWidth;
-    in.panelsToShow =
-        !calcu::shell::read::elements(host().value(calcu::control::kControlStateTopic), "panels").empty();
+    in.debuggerMinWidth = s.debuggerMinWidth;
+    in.debuggerMinHeight = s.debuggerMinHeight;
+    const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
+    in.panelsToShow = !calcu::shell::read::elements(cs, "panels").empty();
     const calcu::shell::View v = calcu::shell::view(in);
-    // The panels have a row of their own only below the faceplate.
-    m_panels->setVisible(in.panelsToShow && v.side == calcu::shell::ViewSide::Below && v.panelsFit);
+    // The library's panel row: the paper beside the INSPECTOR where the
+    // debugger fits, narrower one of them.
+    bool paperOwned = false;
+    for (const auto& p : calcu::shell::read::elements(cs, "panels"))
+        if (calcu::shell::read::text(p, "kind") == "paper") paperOwned = p.find("owner") != nullptr;
+    const calcu::shell::PanelRow row = calcu::shell::panelRow(v, {paperOwned, m_panels->paperOwnWindow(), false});
+    m_panels->setVisible(in.panelsToShow && row.room);
+    m_panels->setShown("paper", row.paper);
+    m_inspector->setVisible(row.inspector);
     calcu::qt6::fitBarToFaceplate(*m_shell, *m_faceplate, *central);
 }
 

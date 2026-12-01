@@ -1,19 +1,8 @@
-// The product's panels in the shell's panel area, as in the desktop app: the INSPECTOR (Qt6/app/DebugPanel, without
-// TRACE/LOG) always, and the CE-158 printer output (Ce158PrinterWidget)
-// while the product entry `c1600.ce158-printer-panel` says so, in the same
-// chrome: a header strip, the output, a button bar with pill buttons. The
-// plotters' paper is the library's paper panel (CalcuPaperPanel),
-// which the shell's area draws from the control state's panel entry.
-
-function Panel({ title, className, children, buttons, panel, empty }) {
-  return (
-    <section className={`calcu-panel ${className || ""}`} data-panel={panel} data-empty={empty ? "true" : "false"}>
-      <header className="calcu-panel-header">{title}</header>
-      <div className="calcu-panel-body">{children}</div>
-      <div className="calcu-panel-buttons">{buttons}</div>
-    </section>
-  );
-}
+// The product's panels in the library's frame (ShellPanel, Panels.jsx of
+// the component set), as in the desktop app: the INSPECTOR
+// (Qt6/app/DebugPanel, without TRACE/LOG) and the CE-158 printer output
+// (Ce158PrinterWidget) while the product entry `c1600.ce158-printer-panel`
+// says so. The plotters' paper is the library's ShellPaperDock.
 
 // A pill button with a drop-down menu; `entries()` resolves to its
 // MenuList items ({label, disabled, onClick}).
@@ -62,7 +51,7 @@ function Inspector({ shell }) {
   };
 
   return (
-    <Panel title="INSPECTOR" className="calcu-inspector" panel="inspector"
+    <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"
       buttons={
         <React.Fragment>
           <button type="button" className="calcu-pill" onClick={() => showView(0)}>Pointers</button>
@@ -77,23 +66,8 @@ function Inspector({ shell }) {
           </button>
         </React.Fragment>
       }>
-      <pre className="calcu-inspector-output" ref={outRef}>{entries.join("\n")}</pre>
-    </Panel>
-  );
-}
-
-// The library's paper panel in the product's chrome: always
-// there, named after the plotter the control state's panel entry names;
-// `ownWindow`: the paper's own window where the page offers it.
-function PaperDock({ shell, owner, connected, hint, ownWindow }) {
-  const papers = useCalcuPaper(shell);
-  const entry = owner ? papers.papers.find((p) => p.printer === owner) : null;
-  const empty = !entry || papers.paper(entry.owner).empty;
-  return (
-    <section className="calcu-panel calcu-paper" data-panel="paper" data-owner={owner || ""}
-      data-empty={empty ? "true" : "false"}>
-      <CalcuPaperPanel shell={shell} owner={owner || null} connected={connected} hint={hint} ownWindow={ownWindow} />
-    </section>
+      <pre className="calcu-panel-output calcu-inspector-output" ref={outRef}>{entries.join("\n")}</pre>
+    </ShellPanel>
   );
 }
 
@@ -112,7 +86,7 @@ function Ce158Printer({ shell }) {
   }, [text]);
   const empty = items.length === 0;
   return (
-    <Panel title="CE-158" className="calcu-printer" panel="printer" empty={empty}
+    <ShellPanel title="CE-158" className="calcu-printer" panel="printer" empty={empty}
       buttons={
         <React.Fragment>
           <button type="button" className="calcu-pill" disabled={empty} title="Save the printed bytes, exactly as sent, to a file."
@@ -121,8 +95,8 @@ function Ce158Printer({ shell }) {
         </React.Fragment>
       }>
       <div className="calcu-printer-serial">RS-232C: not available in the browser</div>
-      <pre className="calcu-printer-output" ref={outRef}>{text}</pre>
-    </Panel>
+      <pre className="calcu-panel-output calcu-printer-output" ref={outRef}>{text}</pre>
+    </ShellPanel>
   );
 }
 

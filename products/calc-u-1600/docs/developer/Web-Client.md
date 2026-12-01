@@ -25,11 +25,14 @@ always shown; upright, a faceplate narrower than `faceplateUsableWidth`
 (600 px, a phone) gives way to the panels alone, a tablet keeps it with
 the panels below. The paper panel is the library's (`CalcuPaperPanel`)
 and is always there, named after the plotter plugged in.
-The inspector sits beside the paper where the view rule's debugger fits
-(`debuggerMinWidth`, 700 px across the window); narrower, it gives way to
-the printer, or to the paper while a plotter is plugged in. The panels
-alone (mobile, upright) are the paper, with its hint "No printer
-attached." without a plotter, and never the inspector.
+Which panels show is the library's panel row (`shell::panelRow`, in JS
+`calcuShellPanelRow`): the inspector sits beside the paper where the view
+rule's debugger fits (`debuggerMinWidth`, 700 px across the window);
+narrower, it gives way to the printer, or to the paper while a plotter is
+plugged in. The panels alone (mobile, upright) are the paper, with its
+hint "No printer attached." without a plotter, and never the inspector.
+The panels are in the library's frame (`ShellPanel`, `ShellPaperDock`,
+`library/web/components/Panels.jsx` and `panels.css`).
 
 The page is desktop or mobile (the library's `calcuShellMobile`,
 `library/web/components/useShell.jsx`; `?mobile=0|1` in a

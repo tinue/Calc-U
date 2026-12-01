@@ -10,6 +10,7 @@
 #include <string>
 
 #include "MachineController.hpp"
+#include "shell/View.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/WindowKeys.hpp"
@@ -106,13 +107,11 @@ private:
     // calculator alone; the INSPECTOR beside the paper where the rule's
     // debugger fits (debuggerMinWidth).
     void applyView();
-    // Which panels the row holds (applyPanels): the paper with or without
-    // a plotter and the INSPECTOR beside it where the debugger fits;
-    // narrower, the paper only while a plotter is plugged in, the INSPECTOR
-    // while neither paper nor the CE-158's printer is shown.
+    // Which panels the row holds (applyPanels): the library's panel row
+    // (shell::panelRow) of the view as last applied.
     void applyPanels();
     calcu::qt6::PanelArea* m_panels = nullptr;
-    bool m_debuggerFits = false;   // the view rule's, as last applied
+    calcu::shell::View m_view;   // the view rule's, as last applied
 
     // The host keyboard, the input method and the SHIFT tap.
     std::unique_ptr<calcu::qt6::WindowKeys> m_keys;

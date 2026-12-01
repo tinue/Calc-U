@@ -147,6 +147,10 @@ calcu::shell::Chrome make() {
     // the faceplate; a phone upright (at most 440) the panels alone where
     // there are panels to show, else the faceplate as large as it fits.
     s.faceplateUsableWidth = 634;
+    // The INSPECTOR beside the paper in that row (shell::panelRow): the
+    // window at least this wide, as Calc-U-1600's; narrower, one of them
+    // at a time.
+    s.debuggerMinWidth = 700;
     return c;
 }
 

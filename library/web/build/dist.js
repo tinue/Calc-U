@@ -45,12 +45,12 @@ const VENDOR = path.join(WEB, "vendor");
 const LIBRARY_SOURCES = ["base.js", "canvas.js", "sentences.js", "audio.js", "hostServices.js", "appLog.js", "shell.js", "embed.js"]
   .map((n) => path.join(WEB, "src", n));
 const COMPONENT_SOURCES = ["paper.js", "PaperPanel.jsx", "RunControlButtons.jsx", "MediaPicker.jsx", "NameAndSaveDialog.jsx", "SavedMediaDialog.jsx"].map((n) => path.join(WEB, "components", n));
-const COMPONENT_CSS = ["paper.css", "media.css"].map((n) => path.join(WEB, "components", n));
+const COMPONENT_CSS = ["paper.css", "media.css", "panels.css"].map((n) => path.join(WEB, "components", n));
 // The shell, its models first.
 COMPONENT_SOURCES.push(...["shellModel.js", "useShell.jsx", "ShellModal.jsx", "ShellMenuBar.jsx", "ShellControlBar.jsx",
   "ShellSettings.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
   "useShellFaceplate.jsx", "dotMatrix.js", "ShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx",
-  "ShellStorageBanner.jsx", "PaperWindow.jsx"].map((n) => path.join(WEB, "components", n)));
+  "ShellStorageBanner.jsx", "PaperWindow.jsx", "Panels.jsx"].map((n) => path.join(WEB, "components", n)));
 COMPONENT_CSS.push(path.join(WEB, "components", "shell.css"));
 // Host keys to `host-key-down` and the keys held down.
 COMPONENT_SOURCES.push(path.join(WEB, "components", "hostKeys.js"));

@@ -335,3 +335,21 @@ test("view_panels_are_the_debugger", () => {
   assert.equal(debugged(tallView(800, 500, false), own), false);
   assert.equal(debugged(tallView(600, 900, false), own), false);
 });
+
+test("panel_row_by_view", () => {
+  const row = (view, inputs) => m.calcuShellPanelRow(m.calcuShellView(view), inputs);
+  let r = row({ ...wideView(1000, 900, false), debuggerMinWidth: 700 }, {});
+  assert.ok(r.room && r.paper && r.inspector && !r.other);
+  r = row({ ...wideView(1000, 900, false), debuggerMinWidth: 700 }, { paperOwnWindow: true });
+  assert.ok(!r.paper && r.inspector);
+  r = row({ ...wideView(600, 900, false), debuggerMinWidth: 700 }, {});
+  assert.ok(r.room && !r.paper && r.inspector);
+  r = row({ ...wideView(600, 900, false), debuggerMinWidth: 700 }, { paperOwned: true });
+  assert.ok(r.paper && !r.inspector);
+  r = row({ ...wideView(600, 900, false), debuggerMinWidth: 700 }, { otherPanel: true });
+  assert.ok(!r.paper && r.other && !r.inspector);
+  r = row({ ...wideView(393, 852, true), debuggerMinWidth: 700 }, {});
+  assert.ok(r.room && r.paper && !r.inspector);
+  r = row(wideView(1400, 500, false), { paperOwned: true, otherPanel: true });
+  assert.ok(!r.room && !r.any);
+});
