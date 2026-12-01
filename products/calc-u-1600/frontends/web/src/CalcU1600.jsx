@@ -38,22 +38,10 @@ function grayPng(image) {
   return canvasPng(canvas);
 }
 
-// The standard "save" glyph: a diskette.
-function SaveIcon() {
-  return (
-    <svg className="calcu-save-icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2.5 1.5h9l2.5 2.5v9.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1z" fill="#3d6fb6" />
-      <rect x="4" y="1.5" width="7" height="4.5" fill="#e9eef6" />
-      <rect x="8.5" y="2.3" width="1.6" height="2.9" fill="#3d6fb6" />
-      <rect x="3.5" y="8.5" width="9" height="6" rx="0.5" fill="#fff" />
-    </svg>
-  );
-}
-
 // The module picker of a slot (the library's ShellSlotPicker), with its
 // Name & Save button (the product's nameAndSave.slotButtons).
 function SlotControls(props) {
-  return <ShellSlotPicker {...props} icon={<SaveIcon />} />;
+  return <ShellSlotPicker {...props} icon={<ShellSaveIcon />} />;
 }
 
 // The cassette's controls (the shell's media control of the kind
@@ -68,7 +56,7 @@ function TapeControls({ shell, entry }) {
     <fieldset className="calcu-bar-fieldset" disabled={!ok.now} title={ok.now ? undefined : ok.reason}>
       <span className="calcu-bar-label">Cassette:</span>
       <CalcuMediaPicker place={place} send={(c, a) => shell.shell.send(c, a)} />
-      <ShellNameAndSaveButton shell={shell} place="cassette" icon={<SaveIcon />} />
+      <ShellNameAndSaveButton shell={shell} place="cassette" icon={<ShellSaveIcon />} />
       <span className={`calcu-tape-counter${lamps && lamps.tapeMotor ? " on" : ""}${!lamps || lamps.tapeEmpty ? " empty" : ""}`}
         data-lamp="tape" title={lamps ? lamps.tapeTip : "No cassette"}>
         {lamps ? lamps.tapeCounter : "0:00"}
@@ -79,7 +67,7 @@ function TapeControls({ shell, entry }) {
 
 const C1600_MEDIA_CONTROLS = {
   cassette: TapeControls,
-  "floppy-disk": (props) => <ShellDiskControl {...props} icon={<SaveIcon />} />,
+  "floppy-disk": (props) => <ShellDiskControl {...props} icon={<ShellSaveIcon />} />,
 };
 
 // The paper panel is placed by the product's layout (the INSPECTOR,
@@ -128,39 +116,29 @@ function CalcU1600(props) {
   const paperWindow = useCalcuPaperWindow(shell, { paperWindow: embedded.paperWindow, product: "Calc-U-1600", notify: tell });
   const ownWindow = paperWindow.ownWindow;
 
-  // The library's view rule: the panels' row below the faceplate where the
-  // room below takes it, else the calculator alone (a phone in landscape);
-  // a phone upright (mobile, the faceplate too narrow to use) the panels
-  // alone.
-  const panelRoom = view.panelsAlone || (view.side === "below" && view.panelsFit);
+  // The library's panel row (shell::panelRow): the paper beside the
+  // INSPECTOR where the debugger fits, narrower the paper while a plotter
+  // owns it, else the INSPECTOR; the CE-158's output while it is listed.
+  // A phone upright (mobile, the faceplate too narrow to use) shows the
+  // panels alone: the paper, the CE-158's output. The keys are too small
+  // to use there, so the calculator is used turned; the bar goes with the
+  // faceplate.
   const paperPanel = s.panels.find((p) => p.kind === "paper") || {};
-  const paperOwner = paperPanel.owner || "";
   const printerEntry = cs && cs.product ? cs.product["c1600.ce158-printer-panel"] : null;
-  // The paper panel with or without a plotter, the inspector beside it
-  // where the view rule's debugger fits. Narrower, the paper gives way to
-  // the inspector while no plotter is plugged in. The panels alone (mobile)
-  // are the paper, with its hint without a plotter, and never the inspector.
-  const showPaper = panelRoom && !paperWindow.own && (view.panelsAlone || view.debuggerFits || !!paperOwner);
-  const showPrinter = panelRoom && !!(printerEntry && printerEntry.shown);
-  const showInspector = panelRoom && !view.panelsAlone && (view.debuggerFits || !(showPaper || showPrinter));
-  const anyPanel = showInspector || showPaper || showPrinter;
-  // The panels alone: the paper over the whole width; the keys are too
-  // small to use there, so the calculator is used turned. The bar goes
-  // with the faceplate: turned, the calculator has it.
-  const panelsOnly = view.panelsAlone && anyPanel;
-  const faceHidden = panelsOnly && !client.romsMissing && !client.failed;
+  const row = calcuShellPanelRow(view, { paperOwned: !!paperPanel.owner, paperOwnWindow: paperWindow.own,
+                                        otherPanel: !!(printerEntry && printerEntry.shown) });
+  const faceHidden = view.panelsAlone && row.any && !client.romsMissing && !client.failed;
+  const dock = () => <ShellPaperDock shell={shell} paper={paperPanel} onChoose={s.choose} ownWindow={ownWindow} />;
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
       barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }}
-      after={<React.Fragment>
-        {paperWindow.portal(<PaperDock shell={shell} owner={paperOwner} connected={!!paperPanel.ownerConnected} hint={paperPanel.hint} ownWindow={ownWindow} />, chromeStyle)}
-      </React.Fragment>}>
-      {anyPanel && s.started && (
+      after={paperWindow.portal(dock(), chromeStyle)}>
+      {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1600_PANELS}>
-            {showInspector && <Inspector shell={shell} />}
-            {showPaper && <PaperDock shell={shell} owner={paperOwner} connected={!!paperPanel.ownerConnected} hint={paperPanel.hint} ownWindow={ownWindow} />}
-            {showPrinter && <Ce158Printer shell={shell} />}
+            {row.inspector && <Inspector shell={shell} />}
+            {row.paper && dock()}
+            {row.other && <Ce158Printer shell={shell} />}
           </ShellPanelArea>
         </div>
       )}

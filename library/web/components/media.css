@@ -25,3 +25,31 @@
 /* A drive's lamp (ShellDiskControl): green while the drive works. */
 .calcu-client .calcu-lamp { flex: none; width: 14px; text-align: center; color: var(--calcu-lamp-off); }
 .calcu-client .calcu-lamp.on { color: var(--calcu-lamp-on); }
+
+/* The disk control's and the slot picker's row (ShellMedia.jsx): a fieldset
+   without its frame, the side button, Name & Save with its glyph. */
+.calcu-client .calcu-bar-fieldset {
+  display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0;
+}
+.calcu-client .calcu-bar-label { flex: none; }
+.calcu-client .calcu-bar-fieldset .calcu-button,
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton {
+  height: 22px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 6px;
+  background: var(--calcu-control);
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+.calcu-client .calcu-bar-fieldset .calcu-button:hover:not(:disabled),
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton:hover:not(:disabled) { background: var(--calcu-control-hover); }
+.calcu-client .calcu-bar-fieldset .calcu-button:active:not(:disabled),
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton:active:not(:disabled) { background: var(--calcu-control-pressed, var(--calcu-control-hover)); box-shadow: none; }
+.calcu-client .calcu-bar-fieldset .calcu-button:disabled,
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton:disabled { color: var(--calcu-text-dim); }
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton:disabled .calcu-save-icon { opacity: 0.4; }
+.calcu-client .calcu-bar-fieldset .calcu-iconbutton { width: 33px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.calcu-client .calcu-bar-fieldset .calcu-compact { width: 26px; padding: 0; }
+.calcu-client .calcu-bar-fieldset .calcu-save-icon { width: 16px; height: 16px; }

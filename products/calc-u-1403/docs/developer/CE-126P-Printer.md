@@ -41,9 +41,11 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
 - App: `librarySetup` declares the paper (`s.papers`), so the library's paper panel appears; `placesOnPaper =
   {printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a
   preset's peripherals in at the build).
-- GUI: the panel row below the faceplate (where the view rule gives it room) holds an INSPECTOR (empty for now) and
-  the paper at 2:1, as Calc-U-1600's; Qt `frontends/qt6/app/InspectorPanel`, Web `C1403Inspector` and
-  `C1403PaperDock`. An upright phone shows the paper alone.
+- GUI: the library's panel row below the faceplate (`shell::panelRow`, where the view rule gives it room) holds an
+  INSPECTOR (empty for now) and the paper at 2:1, as Calc-U-1600's: both where the window is `debuggerMinWidth`
+  (700) wide, narrower the paper while the CE-126P owns it, else the INSPECTOR; Qt `frontends/qt6/app/InspectorPanel`
+  in the library's `qt6::PanelFrame`, Web `C1403Inspector` in `ShellPanel` and the library's `ShellPaperDock`. An
+  upright phone shows the paper alone.
 - Tests: `tests/ce126p_tests.cpp` (select, bytes, busy time, line, font, feeds), `tests/ce126p_rom_tests.cpp` (the
   real ROM: LPRINT, LLIST, no printer, FEED, beside the CE-140F, a preset), Qt `ce126p_on_the_paper_panel` and
   `inspector_beside_the_paper`, Web `tests/paper.spec.js`.

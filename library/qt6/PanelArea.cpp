@@ -81,9 +81,9 @@ void PanelArea::registerPanel(std::string kind, Factory f) {
     factories_[std::move(kind)] = std::move(f);
 }
 
-void PanelArea::addPanel(QWidget* w) {
+void PanelArea::insertPanel(QWidget* w, int position, int stretch) {
     w->setParent(this);
-    layout_->addWidget(w);
+    layout_->insertWidget(position, w, stretch);
     w->show();
 }
 

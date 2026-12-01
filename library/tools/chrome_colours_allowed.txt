@@ -6,3 +6,5 @@ web/src/shell.js	background:rgba
 # The installed app's install banner, drawn by the app page around the
 # client: iOS's share symbol in the system's blue.
 web/app/app.jsx	SymbolShare
+# The diskette of Name & Save (web/components/Panels.jsx): an icon's artwork.
+web/components/Panels.jsx	fill="#

@@ -47,6 +47,7 @@ target_sources(calcu_qt6 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellNotices.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellAbout.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/PanelArea.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/PanelFrame.cpp           # a product panel's header, body and button bar
   ${CMAKE_CURRENT_SOURCE_DIR}/FaceplateInput.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/FaceplateView.cpp        # a faceplate drawn from a picture and its layout
   ${CMAKE_CURRENT_SOURCE_DIR}/DotMatrixLcd.cpp         # a dot-matrix LCD by its layout

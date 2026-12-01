@@ -1,5 +1,5 @@
 #pragma once
-#include <QWidget>
+#include "qt6/PanelFrame.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -15,7 +15,8 @@ class MachineController;
 // INSPECTOR: the docked machine inspector -- a header, a scrolling
 // monospaced output log, and a button bar of pills (Pointers, the Memory ▾
 // and Dump ▾ menus, Module YAML, Clear) in the product's chrome
-// (app/SharpChrome), lined up with the panels beside it. The
+// (app/SharpChrome), lined up with the panels beside it: the library's
+// frame (qt6::PanelFrame). The
 // views themselves are built in Core (core/Debug/Inspect, via
 // MachineController::inspectorView()); stepping and breakpoints are the
 // debugger's (help/07-debugger.md), not this panel's. Always visible under the
@@ -25,7 +26,7 @@ class MachineController;
 // rather than floating -- see MainWindow's m_debugRow, which also reserves
 // the layout slot a future plotter-paper widget will share it with at a
 // 2:1 width split.
-class DebugPanel : public QWidget {
+class DebugPanel : public calcu::qt6::PanelFrame {
     Q_OBJECT
 public:
     explicit DebugPanel(MachineController* controller, QWidget* parent = nullptr);
@@ -39,16 +40,9 @@ public:
 signals:
     void outputSelectionChanged(bool hasSelection);
 
-protected:
-    // The system's light/dark appearance changed (PaletteChange,
-    // ApplicationPaletteChange): the chrome follows.
-    void changeEvent(QEvent* event) override;
-
 private:
     MachineController* m_controller;               // not owned
 
-    QLabel* m_header = nullptr;
-    QWidget* m_buttonBar = nullptr;
     QPlainTextEdit* m_output = nullptr;
     QPushButton* m_pointersButton = nullptr;
     QPushButton* m_memoryButton = nullptr; // Memory ▾
@@ -72,8 +66,4 @@ private:
     void showView(inspect::View view);
     void debugDumpModuleAsYaml();
     void clearDebug();
-
-    // The chrome's light or dark colours as the window's appearance is,
-    // again at each palette change (changeEvent).
-    void applyChrome();
 };

@@ -17,7 +17,7 @@ class QBoxLayout;
 // each made once by its factory (the library's paper panel by default) and
 // kept, so that a change of owner keeps their content; the paper panel gets
 // its owner, the owner's controls and the place controls; a product puts its
-// own panels into the same area (addPanel). A QWidget with a box layout the
+// own panels into the same area (insertPanel). A QWidget with a box layout the
 // product may replace (Calc-U-59's splitter). Object name `panel-area`.
 // On a desktop window the paper panel may live in a window of its own
 // (setPaperOwnWindow, its button on the panel): the same panel, moved, so
@@ -39,7 +39,9 @@ public:
     void set(const std::vector<shell::Panel>&);
     void setChoose(Choose c) { choose_ = std::move(c); }   // for the place controls on the paper
     void registerPanel(std::string kind, Factory);
-    void addPanel(QWidget*);   // a product's panel, from its own product entry
+    // A product's panel (a PanelFrame) at `position` among the panels (-1:
+    // last), its share of the row's width `stretch`.
+    void insertPanel(QWidget*, int position = -1, int stretch = 0);
     QWidget* panel(const std::string& kind) const;
     // A listed panel the product's view leaves out for now (Calc-U-1600's
     // paper without a plotter in a narrow window); shown again with true.

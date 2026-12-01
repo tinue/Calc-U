@@ -28,4 +28,13 @@ View view(const ViewInputs& in) {
     return v;
 }
 
+PanelRow panelRow(const View& v, const PanelRowInputs& in) {
+    PanelRow r;
+    r.room = v.panelsAlone || (v.side == ViewSide::Below && v.panelsFit);
+    r.paper = r.room && !in.paperOwnWindow && (v.panelsAlone || v.debuggerFits || in.paperOwned);
+    r.other = r.room && in.otherPanel;
+    r.inspector = r.room && !v.panelsAlone && (v.debuggerFits || !(r.paper || r.other));
+    return r;
+}
+
 } // namespace calcu::shell

@@ -606,7 +606,7 @@ TEST(paper_panel_always_on_widgets) {
     CHECK(area->panel("paper") == paper && paper->isVisible());
     // A product's panel goes into the same area.
     auto* own = new QLabel(QStringLiteral("INSPECTOR"));
-    area->addPanel(own);
+    area->insertPanel(own);
     CHECK(own->parentWidget() == area);
 }
 

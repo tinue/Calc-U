@@ -71,13 +71,10 @@
 .calcu-client .calcu-menu-separator { height: 1px; margin: 5px 8px; background: var(--calcu-menu-border); }
 .calcu-client .calcu-menu-heading { padding: 4px 8px 2px 20px; font-size: 11px; font-weight: 600; opacity: 0.55; }
 
-/* ── Control bar (its layout is the library's, shell.css) ───────────── */
+/* ── Control bar (its layout is the library's, shell.css; the disk
+   control's buttons media.css) ───────────────────────────────────── */
 .calcu-client .calcu-bar-stretch { flex: 1; }
-.calcu-client .calcu-bar-label { flex: none; }
-/* The bar's pickers and actions are the library's (shell.css); the other
-   buttons and the places in the same look, a place pressed while plugged. */
-.calcu-client .calcu-button,
-.calcu-client .calcu-iconbutton,
+/* The places in the look of the bar's buttons, pressed while plugged. */
 .calcu-client .calcu-controlbar .calcu-shell-place {
   height: 22px;
   padding: 0 12px;
@@ -88,126 +85,23 @@
   font: inherit;
   cursor: default;
 }
-.calcu-client .calcu-button:hover:not(:disabled),
-.calcu-client .calcu-iconbutton:hover:not(:disabled),
 .calcu-client .calcu-controlbar .calcu-shell-place:hover { background: var(--calcu-control-hover); }
-.calcu-client .calcu-button:active:not(:disabled),
-.calcu-client .calcu-iconbutton:active:not(:disabled),
 .calcu-client .calcu-controlbar .calcu-shell-place:active,
 .calcu-client .calcu-controlbar .calcu-shell-place.calcu-shell-plugged { background: var(--calcu-control-pressed); box-shadow: none; }
 .calcu-client .calcu-controlbar .calcu-shell-place[aria-disabled="true"] { color: var(--calcu-text-dim); }
-.calcu-client .calcu-button:disabled,
-.calcu-client .calcu-iconbutton:disabled { color: var(--calcu-text-dim); }
-.calcu-client .calcu-iconbutton:disabled .calcu-save-icon { opacity: 0.4; }
-.calcu-client .calcu-iconbutton { width: 33px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
-.calcu-client .calcu-compact { width: 26px; padding: 0; }
-.calcu-client .calcu-save-icon { width: 16px; height: 16px; }
 .calcu-client .calcu-tape-counter.on { color: var(--calcu-lamp-on); }
 .calcu-client .calcu-tape-counter { flex: none; width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 .calcu-client .calcu-tape-counter.empty { color: var(--calcu-text-dim); }
+/* The slot pickers: one fixed width, the longest module ID ("CE-1600M"),
+   whatever they show; the list keeps the full names. */
+.calcu-client .calcu-shell-slot .calcu-media-picker { width: var(--calcu-slot-picker-width, auto); max-width: none; }
 
-/* ── Docked panels ────────────────────────────────────────────────── */
-.calcu-client .calcu-panels { flex: 1; min-height: 0; display: flex; gap: var(--calcu-panel-inset, 0); padding: 0 var(--calcu-panel-inset, 0) var(--calcu-panel-inset, 0); }
-.calcu-client .calcu-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.calcu-client .calcu-inspector { flex: 2; }
-.calcu-client .calcu-paper,
-.calcu-client .calcu-printer { flex: 1; }
-/* Panels side by side line up: every header and every button bar has one
-   height, the paper panel's too. */
-.calcu-client .calcu-panel-header {
-  flex: none;
-  box-sizing: border-box;
-  height: var(--calcu-panel-header-height, auto);
-  padding: 6px 0;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--calcu-header);
-  color: var(--calcu-header-text);
-}
-.calcu-client .calcu-panel-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--calcu-output);
-  border: 1px solid var(--calcu-output-border);
-  border-top: none;
-}
-.calcu-client .calcu-panel-buttons {
-  flex: none;
-  box-sizing: border-box;
-  height: var(--calcu-panel-buttons-height, auto);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 10px;
-  background: var(--calcu-button-bar);
-}
-/* The pill: the panels' buttons, the paper panel's too. */
-.calcu-client .calcu-pill,
-.calcu-client .calcu-paper .calcu-paper-header button,
-.calcu-client .calcu-paper .calcu-paper-footer button {
-  height: var(--calcu-pill-height, auto);
-  padding: var(--calcu-pill-padding, 0);
-  border: none;
-  border-radius: var(--calcu-pill-radius, 0);
-  background: var(--calcu-pill);
-  color: var(--calcu-pill-text);
-  font: inherit;
-  font-size: var(--calcu-pill-font-size, inherit);
-  font-weight: var(--calcu-pill-font-weight, inherit);
-  cursor: default;
-}
-.calcu-client .calcu-pill:hover:not(:disabled),
-.calcu-client .calcu-paper .calcu-paper-footer button:hover:not(:disabled) { background: var(--calcu-pill-hover); }
-.calcu-client .calcu-pill:active:not(:disabled),
-.calcu-client .calcu-paper .calcu-paper-footer button:active:not(:disabled),
-.calcu-client .calcu-paper .calcu-paper-control.calcu-paper-down { background: var(--calcu-pill-pressed); }
-.calcu-client .calcu-pill:disabled,
-.calcu-client .calcu-paper .calcu-paper-footer button:disabled { background: var(--calcu-pill-off); color: var(--calcu-pill-text-off); }
+/* ── The product's panels in the library's row (panels.css) ────────── */
+.calcu-client .calcu-panels .calcu-printer { flex: 1 1 0; }
 .calcu-client .calcu-pill-icon { width: 30px; display: inline-flex; align-items: center; justify-content: center; }
 .calcu-client .calcu-pill-icon svg { width: 14px; height: 14px; }
 .calcu-client .calcu-pill-arrow { font-size: 9px; opacity: 0.7; }
 .calcu-client .calcu-pillmenu { position: relative; }
 .calcu-client .calcu-pillmenu-list { top: auto; bottom: 100%; margin-bottom: 4px; }
-.calcu-client .calcu-inspector-output,
-.calcu-client .calcu-printer-output {
-  flex: 1;
-  margin: 0;
-  padding: 6px 8px;
-  overflow: auto;
-  font: 11px/1.35 var(--calcu-mono);
-  color: var(--calcu-output-text);
-  white-space: pre;
-  user-select: text;
-  -webkit-user-select: text;
-}
-.calcu-client .calcu-printer-output { white-space: pre-wrap; }
+.calcu-client .calcu-panel.calcu-printer .calcu-printer-output { white-space: pre-wrap; }
 .calcu-client .calcu-printer-serial { flex: none; padding: 4px 8px; font-size: 11px; opacity: 0.7; border-bottom: 1px solid var(--calcu-output-border); }
-.calcu-client .calcu-paper > .calcu-paper-panel { flex: 1; }
-
-/* ── The shell of the React set in this page ─────────────────────────── */
-.calcu-client .calcu-bar-fieldset {
-  display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0;
-}
-.calcu-client .calcu-shell-panels { flex: 1; min-height: 0; gap: var(--calcu-panel-inset, 0); }
-.calcu-client .calcu-shell-panels > .calcu-inspector { flex: 2 1 0; }
-/* The slot pickers: one fixed width, the longest module ID ("CE-1600M"),
-   whatever they show; the list keeps the full names. */
-.calcu-client .calcu-shell-slot .calcu-media-picker { width: var(--calcu-slot-picker-width, auto); max-width: none; }
-
-/* The paper panel (the library's) in the panels' chrome: the header and the
-   button bar of the INSPECTOR and the CE-158, the Copy and Cut pills. */
-.calcu-client .calcu-paper > .calcu-paper-panel { flex: 1; background: var(--calcu-button-bar); color: var(--calcu-text); }
-.calcu-client .calcu-paper .calcu-paper-header {
-  box-sizing: border-box; height: var(--calcu-panel-header-height, auto); min-height: 0; padding: 0 6px;
-  background: var(--calcu-header); color: var(--calcu-header-text); font-size: 12px;
-}
-.calcu-client .calcu-paper .calcu-paper-owner { font-weight: 700; }
-.calcu-client .calcu-paper .calcu-paper-scroll,
-.calcu-client .calcu-paper .calcu-paper-text { border: 1px solid var(--calcu-output-border); border-top: none; }
-.calcu-client .calcu-paper .calcu-paper-footer {
-  box-sizing: border-box; height: var(--calcu-panel-buttons-height, auto); min-height: 0; gap: 8px; padding: 0 10px;
-  background: var(--calcu-button-bar);
-}

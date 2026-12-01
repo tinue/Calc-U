@@ -68,4 +68,23 @@ struct View {
 
 View view(const ViewInputs&);
 
+// The panel row of Calc-U-1600 and Calc-U-1403 below the faceplate (Calc-U-59
+// has its pages): which of its panels show. The row has room below the
+// faceplate where the panels fit, or alone (a phone upright). The paper
+// shows there unless it is in a window of its own, beside the INSPECTOR
+// where the debugger fits; narrower, the paper while a printer owns it,
+// else the INSPECTOR. Alone, the panels are the paper (with its hint
+// without a printer) and a product's own panel, never the INSPECTOR.
+struct PanelRowInputs {
+    bool paperOwned = false;       // a printer owns the paper panel
+    bool paperOwnWindow = false;   // the paper is in a window of its own
+    bool otherPanel = false;       // a product's own panel is listed (Calc-U-1600's CE-158 output)
+};
+struct PanelRow {
+    bool room = false;   // the row is shown
+    bool paper = false, inspector = false, other = false;
+    bool any() const { return paper || inspector || other; }
+};
+PanelRow panelRow(const View&, const PanelRowInputs&);
+
 } // namespace calcu::shell

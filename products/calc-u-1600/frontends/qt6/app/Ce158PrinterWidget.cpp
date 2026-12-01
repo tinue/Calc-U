@@ -18,53 +18,29 @@
 #include <QVBoxLayout>
 
 Ce158PrinterWidget::Ce158PrinterWidget(MachineController* controller, QWidget* parent)
-    : QWidget(parent), m_controller(controller) {
-    auto* outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
-    outer->setSpacing(0);
-
-    m_header = new QLabel(tr("CE-158"), this);
-    m_header->setAlignment(Qt::AlignCenter);
-    QFont headerFont = m_header->font();
-    headerFont.setBold(true);
-    headerFont.setPointSize(headerFont.pointSize() - 1);
-    m_header->setFont(headerFont);
-    outer->addWidget(m_header);
-
+    : PanelFrame(cu1600::sharpChrome(), tr("CE-158"), parent), m_controller(controller) {
     m_serialLabel = new QLabel(this);
     m_serialLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_serialLabel->setWordWrap(true);
     m_serialLabel->setContentsMargins(8, 4, 8, 4);
     m_serialLabel->setFocusPolicy(Qt::NoFocus);
-    outer->addWidget(m_serialLabel);
+    addToBody(m_serialLabel);
 
-    m_output = new QPlainTextEdit(this);
-    m_output->setReadOnly(true);
-    m_output->setLineWrapMode(QPlainTextEdit::NoWrap);
-    m_output->setFont(calcu::qt6::fixedFont());
+    m_output = addOutput();
     m_output->setPlaceholderText(tr("Parallel-port output (OPN \"LPRT\" / PRINT#-9) appears here."));
-    // Never take keyboard focus from MainWindow, which owns typing.
-    m_output->setFocusPolicy(Qt::NoFocus);
-    outer->addWidget(m_output, /*stretch=*/1);
 
-    m_buttonBar = new QWidget(this);
-    m_buttonBar->setObjectName(QStringLiteral("panel-buttons"));
-    m_buttonBar->setAttribute(Qt::WA_StyledBackground, true);
-    auto* buttonBarLayout = new QHBoxLayout(m_buttonBar);
-    buttonBarLayout->setContentsMargins(10, 0, 10, 0);
-    buttonBarLayout->setSpacing(8);
-    m_saveButton = new QPushButton(tr("Save…"), m_buttonBar);
+    QWidget* bar = buttons()->parentWidget();
+    m_saveButton = new QPushButton(tr("Save…"), bar);
     m_saveButton->setToolTip(tr("Save the printed bytes, exactly as sent, to a file."));
     m_saveButton->setFocusPolicy(Qt::NoFocus);
     m_saveButton->setObjectName(QStringLiteral("ce158printer.save"));
-    m_clearButton = new QPushButton(tr("Clear"), m_buttonBar);
+    m_clearButton = new QPushButton(tr("Clear"), bar);
     m_clearButton->setToolTip(tr("Tear off the paper (clears the printed output)."));
     m_clearButton->setFocusPolicy(Qt::NoFocus);
     m_clearButton->setObjectName(QStringLiteral("ce158printer.clear"));
-    buttonBarLayout->addWidget(m_saveButton);
-    buttonBarLayout->addWidget(m_clearButton);
-    buttonBarLayout->addStretch(1);
-    outer->addWidget(m_buttonBar);
+    buttons()->addWidget(m_saveButton);
+    buttons()->addWidget(m_clearButton);
+    buttons()->addStretch(1);
 
     connect(m_saveButton, &QPushButton::clicked, this, &Ce158PrinterWidget::saveToFile);
     connect(m_clearButton, &QPushButton::clicked, this, &Ce158PrinterWidget::clearOutput);
@@ -75,21 +51,9 @@ Ce158PrinterWidget::Ce158PrinterWidget(MachineController* controller, QWidget* p
     refreshSerialLabel();
 }
 
-void Ce158PrinterWidget::changeEvent(QEvent* event) {
-    QWidget::changeEvent(event);
-    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
-        applyChrome();
-    }
-}
-
-void Ce158PrinterWidget::applyChrome() {
+void Ce158PrinterWidget::chromeChanged(const calcu::shell::ChromeColours& c) {
     namespace ch = calcu::qt6::chrome;
-    const calcu::shell::Chrome& chrome = cu1600::sharpChrome();
-    const calcu::shell::ChromeColours& c = chrome.colours(ch::darkAppearance(this));
-    m_header->setStyleSheet(ch::header(c, chrome.sizes));
     m_serialLabel->setStyleSheet(QString("background-color: %1; color: %2;").arg(ch::qcss(c.buttonBar), ch::qcss(c.outputText)));
-    m_output->setStyleSheet(ch::output(c, QStringLiteral("QPlainTextEdit")));
-    m_buttonBar->setStyleSheet(ch::panelButtons(c, chrome.sizes, QStringLiteral("QPushButton")));
 }
 
 void Ce158PrinterWidget::onFrameTick() {
