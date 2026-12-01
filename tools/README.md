@@ -78,6 +78,14 @@ sources `tools/fetch_roms_common.sh`, which downloads, joins the parts of
 a file kept upstream per bank, checks the md5 and skips a file that is
 already there.
 
+## download_common.sh: every download, with retries
+
+`download URL DEST [SHA256]` is the one download of the scripts that fetch
+what the repository does not hold (the ROMs, libsharpdx, the AppImage tools
+in `qt-desktop.yml`): curl retries what a server or CDN refuses for a
+moment, and DEST appears only whole and, given SHA256, checked. A CI step
+cannot be restarted on its own, so a download never gets a single try.
+
 ## run_qt.sh: a product's Qt6 app, built and started
 
 ```sh

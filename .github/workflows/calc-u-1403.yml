@@ -47,6 +47,8 @@ jobs:
       # No Qt: core/, app/ and the tests build without it.
       - name: Install build tools
         run: |
+          # A mirror's moment of 503 is retried, not a failed run.
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build python3
 
@@ -60,6 +62,13 @@ jobs:
       # Vendors vendor/sharpdx/libsharpdx-linux.a from a
       # SharpDataExchange GitHub release: the program loader classifies
       # files through it, and CMake refuses to configure without it.
+      - name: Cache sharpdx
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/sharpdx/libsharpdx-linux.a
+            vendor/sharpdx/.fetched-linux-x86_64
+          key: sharpdx-linux-x86_64-${{ hashFiles('vendor/sharpdx/TAG', 'vendor/sharpdx/SHA256SUMS') }}
       - name: Fetch sharpdx
         shell: bash
         run: ../../tools/sharpdx/fetch.sh
@@ -119,11 +128,14 @@ jobs:
       # emsdk's archives, zip for the release zip. Root in the container.
       - name: Install build tools
         run: |
+          echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
           apt-get update
           apt-get install -y --no-install-recommends cmake ninja-build zip unzip xz-utils
 
       - uses: mymindstorm/setup-emsdk@v16
         with:
+          # The SDK from the Actions cache once fetched.
+          actions-cache-folder: emsdk-cache
           # The release the build images run (7.x does not); one version
           # everywhere (tools/check_toolchain_versions.sh), not the local
           # toolchain's.
@@ -143,7 +155,7 @@ jobs:
 
       - name: Install Playwright
         working-directory: products/calc-u-1403/frontends/web
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --fetch-retries=5
 
       - name: Test the web client
         shell: bash

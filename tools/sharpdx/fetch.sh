@@ -7,7 +7,7 @@
 # Counterpart to tools/sharpdx/refresh.sh, which builds the committed macOS
 # and WebAssembly libraries from a release's source. The files this writes
 # are NOT meant to be committed (.gitignore): a local/CI-only build
-# artifact, fetched fresh each time.
+# artifact, fetched again when vendor/sharpdx/TAG names another release.
 #
 # Usage: tools/sharpdx/fetch.sh   (from anywhere)
 # Env vars:
@@ -86,12 +86,34 @@ esac
 
 ARCHIVE="sharpdx-${PLATFORM}.${EXT}"
 URL="https://github.com/tinue/Sharp-Data-Exchange/releases/download/${TAG}/${ARCHIVE}"
+case "$PLATFORM" in
+  windows-*) LIB="$DST/sharpdx.lib" ;;
+  linux-*)   LIB="$DST/libsharpdx-linux.a" ;;
+esac
+
+# The stamp names the release the vendored library came from: a library of
+# an earlier TAG (a CI cache, ci/linux's volume) is fetched again.
+STAMP="$DST/.fetched-$PLATFORM"
+if [ -f "$LIB" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$TAG" ]; then
+  echo "fetch.sh: up to date: $PLATFORM sharpdx ($TAG)"
+  exit 0
+fi
+
+# The archives' sha256 are pinned for the TAG's release only (refresh.sh
+# writes them); another SHARPDX_TAG is fetched unchecked.
+SHA=
+if [ "$TAG" = "$(cat "$DST/TAG")" ]; then
+  SHA=$(awk -v a="$ARCHIVE" '$2 == a {print $1}' "$DST/SHA256SUMS")
+  [ -n "$SHA" ] || { echo "fetch.sh: no sha256 for $ARCHIVE in $DST/SHA256SUMS" >&2; exit 1; }
+fi
+
+. "$REPO_ROOT/tools/download_common.sh"
 
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 echo "fetch.sh: downloading $URL"
-curl -sSfL -o "$WORK/$ARCHIVE" "$URL"
+download "$URL" "$WORK/$ARCHIVE" "$SHA"
 
 cd "$WORK"
 case "$EXT" in
@@ -117,5 +139,6 @@ case "$PLATFORM" in
     ;;
 esac
 
+echo "$TAG" > "$STAMP"
 echo "fetch.sh: vendored $PLATFORM sharpdx ($TAG) into $DST"
 ls -l "$DST"
