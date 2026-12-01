@@ -10,6 +10,12 @@ namespace c1403 {
 inline constexpr const char* kPc1403H = "PC-1403H";
 inline constexpr const char* kPc1403 = "PC-1403";
 
+// The 11-pin port: the connector, and the host drive on it (a CE-140F to the
+// ROM, its disk a folder on the computer: Ce140f/; File ▸ Host Drive…).
+// A device comes and goes without a power cycle.
+inline constexpr const char* kPort11 = "11-pin";
+inline constexpr const char* kPort11PinOut = "pc1403-11-pin";
+
 const calcu::machine::Catalogue& catalogue();
 
 class Builder1403 final : public calcu::machine::MachineBuilder {

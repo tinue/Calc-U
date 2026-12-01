@@ -101,7 +101,6 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
         // Calc-U-1600's labels of its own folder rows; the program folders' are the library's.
         for (auto& r : s.rows) {
             if (r.key == openFolderKind(OpenFolder::Samples)) r.label = "Presets folder";
-            else if (r.key == openFolderKind(OpenFolder::HostDrive)) r.label = "Host drive folder";
         }
     }
     if (!qt6) {

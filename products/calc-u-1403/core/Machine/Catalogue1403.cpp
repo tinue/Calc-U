@@ -2,6 +2,7 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Machine/Pc1403Machine.hpp"
+#include "media/HostDriveFolder.hpp"
 
 using namespace calcu::machine;
 
@@ -34,6 +35,10 @@ MachineDescriptor descriptorOf(const char* model) {
                                         std::nullopt}};
     d.debugTargets = {DebugTargetId{"SC61860"}};   // Debug/Sc61860Debugging
     d.controls = Pc1403Machine::controls();
+    d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
+                                        {PinOutDescriptor{PinOutId{kPort11PinOut}, PinOutLevel::Functional,
+                                                          Takes::Chain, AfterChange::Nothing}}}};
+    d.places = {PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1}};
     return d;
 }
 
@@ -49,7 +54,11 @@ const RomImage* imageOf(const BuildRequest& req, const std::string& name) {
 } // namespace
 
 const Catalogue& catalogue() {
-    static const Catalogue c({pc1403h(), pc1403()}, {});
+    PeripheralDescriptor hostDrive;
+    hostDrive.id = PeripheralId{calcu::media::kHostDrive};
+    hostDrive.name = "host drive";
+    hostDrive.fits = {PinOutId{kPort11PinOut}};
+    static const Catalogue c({pc1403h(), pc1403()}, {hostDrive});
     return c;
 }
 

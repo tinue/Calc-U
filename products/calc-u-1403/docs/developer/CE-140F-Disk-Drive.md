@@ -190,10 +190,40 @@ hooks are library parts.
 - Against hardware (if a CE-140F is at hand): logic-analyser captures of the same scenarios settle the open questions
   and become reference runs.
 
-## 5. Open decisions
+## 5. Decisions
 
-1. Two independent drives X: and Y:, or one drive with the swap prompt?
-2. Default capacity: unlimited, or authentic (62 464 bytes / 48 files) with unlimited as the option?
-3. The name of the peripheral in the GUI: "CE-140F", or "Disk drive" since it isn't a faithful CE-140F?
-4. Katakana and other non-ASCII name bytes: escape (`%A3`) or leave such files out?
-5. The disk file: file level as proposed, or wait until the CE-140F's on-disk format is decoded and store sectors?
+| Question | The host drive (built) | The floppy (later) |
+|---|---|---|
+| X: and Y: | one drive: Y: is the same drive; `COPY` from X: to Y: asks for the other disk (status FF, "INSERT DISK INTO Y:"), Host Drive… swaps the folder, ENTER (the raw FF) writes the copy into the folder in then | two drives, `floppy` (X:) and `floppy-y` (Y:) |
+| Capacity | unlimited: DSKF is the folder's free space, capped at FFFFFF; no file limit (FILES shows the first 255) | authentic: 62 464 bytes, 48 files, 512-byte units |
+| Name in the GUI | File ▸ Host Drive… / Unmount (the library's host drive, as on Calc-U-1600) | CE-140F |
+| Katakana and other bytes ≥ 80, a space inside a name | such host files are not shown; a name with them is refused (status 17) | — |
+| Disk file | — | file level |
+| `INIT` | refused (status 1A, ERROR 8), the folder never touched | empties the side |
+| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same |
+
+## 6. The host drive as built
+
+- `core/Ce140f/`: `Ce140fWire` (§4.2 layer 2), `Ce140fDrive` (layers 3 and 4: the frames and the drive's logic in one),
+  `Ce140fVolume` with `HostFolderVolume` on the library's `files/HostFolder` (the 8.3 visible-name, case and P rules
+  that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board1403/Port11.hpp`; the device runs on
+  the board's clock. Place `host-drive` on the connector `11-pin` of both models; the capabilities
+  `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the RUN LOG, a
+  failure of the computer's files also into the app log).
+- The library's `media/HostDrive` gives File ▸ Host Drive… and Unmount (Qt; the Web hands over no folder), the
+  command `mount-host-drive`, the preset key `host-drive: { folder: … }` and the harness's `host-drive`.
+- Timing: the drive answers each handshake at once; the select answer is ACK high from XOUT's fall for 8 ms (the ROM
+  looks after 2 ms, within 5 ms, and for the fall within 20 ms); the first byte the drive sends after the computer's
+  own waits 1 ms, so the computer sees ACK low first.
+- Statuses: 00; 01 only for `EOF(n)` at the end; FF only for the disk change; 10–1E errors with a meaning each
+  (`Ce140fDrive::Status`). On an error status the ROM stops, so nothing follows it. INPUT# past the last item is
+  status 1E (ERROR 8): a status 01–0F there would make the ROM wait for an item.
+- What the ROM needs that the Ref's table leaves open (from the bank 0A code, PC-1403-ROM-Dev's listing): 0F sends
+  the rest in blocks of 256 counted from the start of its reply (file offset 16), the first block's sum from the
+  status on, the later ones from 0, then a closing status; 12 sends a line up to its CR and no LF after it in the same
+  reply (the ROM reads the sum right after CR), the end of the file as 1A; 13/14 and 1F/20 send the item, 00, the
+  sum and a closing status, and the drive splits the items (manual p.22); PRINT#'s data frame ends at its 00,
+  `SAVE ,A`'s at LF or the lone 1A of the last frame.
+- Select 45 (cold start, MEM_PACK_OFF, power-off) closes every open file: a file open for OUTPUT is written then.
+- Tests: `tests/ce140f_wire_tests.cpp`, `ce140f_frame_tests.cpp`, `ce140f_rom_tests.cpp` (the real ROM, BASIC typed
+  at the prompt), `docs/test-groups.md`.

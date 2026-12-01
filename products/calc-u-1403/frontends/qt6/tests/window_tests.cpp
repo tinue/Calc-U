@@ -7,6 +7,7 @@
 #include "AppPaths.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Chrome1403.hpp"
+#include "media/HostDrive.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/PanelArea.hpp"
@@ -337,6 +338,18 @@ TEST(help_is_disabled_with_its_reason) {
     if (!help) return;
     CHECK(!help->isEnabled());
     CHECK(help->toolTip() == QString::fromLatin1(calcu::shell::kNoHelpYet));
+}
+
+// File ▸ Host Drive… is there and enabled (a folder can be mounted); Unmount
+// is disabled while no folder is mounted; the host drive has no bar control.
+TEST(host_drive_items) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    QAction* mount = f.action(calcu::media::kItemHostDrive);
+    QAction* unmount = f.action(calcu::media::kItemUnmountHostDrive);
+    CHECK(mount && mount->isEnabled());
+    CHECK(unmount && !unmount->isEnabled());
+    CHECK(!f.find<QWidget>(calcu::shell::names::barPlace("host-drive")));
 }
 
 // ── Opening files ───────────────────────────────────────────────────────

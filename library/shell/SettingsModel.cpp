@@ -48,6 +48,8 @@ DialogSpec familySections(const settings::ProductDecl& decl, const std::vector<s
             folders.rows.push_back({Widget::Folder, d.section, d.key, "BASIC folder"});
         else if (d.section == "folders" && d.key == settings::family::kMachineCodeFolder)
             folders.rows.push_back({Widget::Folder, d.section, d.key, "Assembly folder"});
+        else if (d.section == "folders" && d.key == settings::family::kHostDriveFolder)
+            folders.rows.push_back({Widget::Folder, d.section, d.key, "Host drive folder"});
         else if (d.section == "folders")
             folders.rows.push_back({Widget::Folder, d.section, d.key, capitalised(d.key) + " folder"});
         else if (d.section == "trace" && d.key == "folder")

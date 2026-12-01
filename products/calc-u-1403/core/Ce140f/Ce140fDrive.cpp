@@ -1,0 +1,597 @@
+#include "Ce140f/Ce140fDrive.hpp"
+
+#include <algorithm>
+#include <cctype>
+
+// The frames as the PC-1403 ROM sends and reads them (bank 0A; PC-1403-Ref
+// Shared/11-Pin-Port.md, CE-140F frames, with the ROM's routines named at
+// each command). Every frame after select 41: command, parameters, sum
+// (command and parameters); the answer: the status, then any data and their
+// sum from the status on.
+
+namespace c1403 {
+
+namespace {
+
+constexpr std::uint8_t kCr = 0x0D, kLf = 0x0A, kEof = 0x1A;
+constexpr std::size_t kBlock = 256;
+constexpr std::size_t kMaxListed = 255;   // FILES counts in one byte
+constexpr std::uint64_t kMaxSize = 0xFFFFFF;
+
+// The parameters after each command, the sum not counted.
+std::size_t parameterCount(std::uint8_t command) {
+    switch (command) {
+    case 0x03: return 16;   // OPEN: name, mode, file
+    case 0x05: case 0x0A: case 0x0E: return 14;   // a name
+    case 0x06: case 0x07: case 0x09: return 0;
+    case 0x0B: case 0x0D: return 28;   // two names
+    case 0x0C: return 16;   // SET: name, two bytes
+    case 0x10: return 15;   // name, 20
+    case 0x11: return 4;    // 00/01, size (3)
+    default: return 1;      // a file, a drive or 00/01
+    }
+}
+
+std::uint8_t sumOf(std::uint8_t start, const std::vector<std::uint8_t>& bytes) {
+    for (std::uint8_t b : bytes) start = static_cast<std::uint8_t>(start + b);
+    return start;
+}
+
+std::vector<std::uint8_t> threeBytes(std::uint64_t v) {
+    v = std::min(v, kMaxSize);
+    return {static_cast<std::uint8_t>(v), static_cast<std::uint8_t>(v >> 8), static_cast<std::uint8_t>(v >> 16)};
+}
+
+// The 11-character name of a name on the wire, "X:NNNNNNNN.EEE" from
+// `at`: upper case; a '*' fills the rest of its field with '?'.
+std::string shortName(const std::vector<std::uint8_t>& p, std::size_t at) {
+    std::string out(11, ' ');
+    auto field = [&](std::size_t from, std::size_t length, std::size_t to) {
+        for (std::size_t i = 0; i < length; ++i) {
+            const char c = static_cast<char>(std::toupper(p[at + from + i]));
+            if (c == '*') {
+                std::fill(out.begin() + static_cast<long>(to + i), out.begin() + static_cast<long>(to + length), '?');
+                return;
+            }
+            out[to + i] = c;
+        }
+    };
+    field(2, 8, 0);
+    field(11, 3, 8);
+    return out;
+}
+
+std::string shown(const std::string& name) {
+    std::string base = name.substr(0, 8), ext = name.substr(8, 3);
+    base.erase(base.find_last_not_of(' ') + 1);
+    ext.erase(ext.find_last_not_of(' ') + 1);
+    return ext.empty() ? base : base + "." + ext;
+}
+
+bool wildcard(const std::string& name) { return name.find('?') != std::string::npos; }
+
+// A text file written on the computer: CR LF and a bare LF become CR (the
+// ROM drops LF and ends a line at CR); it ends at its first 1A, which is
+// added when missing.
+std::vector<std::uint8_t> asText(const std::vector<std::uint8_t>& in) {
+    std::vector<std::uint8_t> out;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+        const std::uint8_t c = in[i];
+        if (c == kEof) break;
+        if (c == kLf) {
+            if (i == 0 || in[i - 1] != kCr) out.push_back(kCr);
+            continue;
+        }
+        out.push_back(c);
+    }
+    out.push_back(kEof);
+    return out;
+}
+
+} // namespace
+
+Ce140fDrive::Ce140fDrive(std::function<void(const std::string&)> log) : wire_(*this), log_(std::move(log)) {}
+
+const char* Ce140fDrive::meaning(std::uint8_t s) {
+    switch (s) {
+    case kNotFound: return "file not found";
+    case kExists: return "the file exists";
+    case kProtected: return "the file is protected";
+    case kDiskFull: return "the disk is full";
+    case kWriteProtected: return "the disk is write-protected";
+    case kNoDisk: return "no disk";
+    case kNotOpen: return "the file is not open";
+    case kBadName: return "a name the drive cannot keep";
+    case kBadSum: return "a wrong sum";
+    case kUnknownCommand: return "an unknown command";
+    case kRefused: return "the host drive does not format a folder";
+    case kAlreadyOpen: return "the file number is open";
+    case kWrongMode: return "the file is open the other way";
+    case kIoError: return "the computer's file cannot be read or written";
+    case kPastEnd: return "read past the end of the file";
+    default: return "an error";
+    }
+}
+
+void Ce140fDrive::insert(std::unique_ptr<Ce140fVolume> v) {
+    closeAll();   // written to the disk they were opened on
+    volume_ = std::move(v);
+    listing_.clear();
+    listed_ = -1;
+    loading_.clear();
+    loadPos_ = 0;
+}
+
+// ── The link ────────────────────────────────────────────────────────────
+
+void Ce140fDrive::selected(std::uint8_t code) {
+    if (code == Ce140fWire::kSelectAlone) {   // cold start, power-off: the files closed
+        closeAll();
+        expect_ = Expect::Nothing;
+        return;
+    }
+    expect_ = Expect::Command;
+}
+
+void Ce140fDrive::received(std::uint8_t b) {
+    switch (expect_) {
+    case Expect::Nothing:
+        return;
+    case Expect::Command:
+        command_ = b;
+        sum_ = b;
+        params_.clear();
+        paramCount_ = parameterCount(b);
+        expect_ = Expect::Parameters;
+        return;
+    case Expect::Parameters:
+        if (params_.size() < paramCount_) {
+            params_.push_back(b);
+            sum_ = static_cast<std::uint8_t>(sum_ + b);
+            return;
+        }
+        expect_ = Expect::Nothing;
+        if (b != sum_) return fail(kBadSum, "a frame");
+        return frame(command_, params_);
+    case Expect::SaveData: {
+        const std::size_t length = std::min(kBlock, saveSize_ - saving_.size());
+        if (block_.size() < length) {
+            block_.push_back(b);
+            return;
+        }
+        expect_ = Expect::Nothing;
+        if (b != sumOf(status_, block_)) return fail(kBadSum, "SAVE " + shown(saveName_));
+        saving_.insert(saving_.end(), block_.begin(), block_.end());
+        block_.clear();
+        if (saving_.size() < saveSize_) {
+            answer(kOk);
+            expect_ = Expect::SaveData;
+            return;
+        }
+        const VolumeError e = volume_->write(saveName_, saving_);
+        if (e != VolumeError::None) return fail(volumeStatus(e), "SAVE " + shown(saveName_));
+        return answer(kOk);
+    }
+    case Expect::TextData:
+        if (sumNext_) {
+            sumNext_ = false;
+            expect_ = Expect::Nothing;
+            if (b != sumOf(status_, block_)) return fail(kBadSum, "a text frame");
+            return textEnded();
+        }
+        block_.push_back(b);
+        // PRINT# ends at 00; SAVE ,A at LF, or the single 1A of the last frame.
+        if (command_ == 0x15 ? b == 0x00 : (b == kLf || (b == kEof && block_.size() == 1))) sumNext_ = true;
+        return;
+    case Expect::DiskChange: {
+        expect_ = Expect::Nothing;
+        if (b != 0xFF) return;
+        if (!volume_) return fail(kNoDisk, "COPY");
+        const VolumeError e = volume_->write(copyTo_, copyBytes_);
+        copyBytes_.clear();
+        if (e != VolumeError::None) return fail(volumeStatus(e), "COPY to " + shown(copyTo_));
+        return answer(kOk);
+    }
+    case Expect::Continue: {
+        expect_ = Expect::Nothing;
+        if (b != 0xFF) return;   // 00: the array is full
+        OpenFile* f = openFile(static_cast<std::uint8_t>(inputFrom_));
+        std::vector<std::uint8_t> item;
+        if (f)
+            if (auto next = nextItem(*f, inputCommand_ == 0x20)) item = std::move(*next);
+        item.push_back(0x00);
+        // Each further element sums from 0 (the ROM clears its sum after FF).
+        std::vector<std::uint8_t> out = item;
+        out.push_back(sumOf(0, item));
+        out.push_back(kOk);
+        wire_.send(out);
+        expect_ = Expect::Continue;
+        return;
+    }
+    }
+}
+
+// ── Answers ─────────────────────────────────────────────────────────────
+
+void Ce140fDrive::answer(std::uint8_t status) {
+    status_ = status;
+    wire_.send({status});
+}
+
+void Ce140fDrive::answer(std::uint8_t status, const std::vector<std::uint8_t>& data) {
+    status_ = status;
+    std::vector<std::uint8_t> out{status};
+    out.insert(out.end(), data.begin(), data.end());
+    out.push_back(sumOf(status, data));
+    wire_.send(out);
+}
+
+void Ce140fDrive::fail(std::uint8_t status, const std::string& what) {
+    if (log_) log_("Host drive: " + what + ": " + meaning(status) + ".");
+    expect_ = Expect::Nothing;
+    answer(status);
+}
+
+std::uint8_t Ce140fDrive::volumeStatus(VolumeError e) const {
+    switch (e) {
+    case VolumeError::None: return kOk;
+    case VolumeError::NotFound: return kNotFound;
+    case VolumeError::Exists: return kExists;
+    case VolumeError::Protected: return kProtected;
+    case VolumeError::WriteProtected: return kWriteProtected;
+    case VolumeError::DiskFull: return kDiskFull;
+    case VolumeError::BadName: return kBadName;
+    case VolumeError::Refused: return kRefused;
+    case VolumeError::Io: return kIoError;
+    }
+    return kIoError;
+}
+
+// ── Open files ──────────────────────────────────────────────────────────
+
+Ce140fDrive::OpenFile* Ce140fDrive::openFile(std::uint8_t n) {
+    if (n < 2 || n > 7 || !files_[n]) return nullptr;
+    return &*files_[n];
+}
+
+std::uint8_t Ce140fDrive::closeFile(int n) {
+    if (n < 2 || n > 7 || !files_[static_cast<std::size_t>(n)]) return kOk;
+    OpenFile f = std::move(*files_[static_cast<std::size_t>(n)]);
+    files_[static_cast<std::size_t>(n)].reset();
+    if (f.mode == OpenFile::Mode::Input || !f.dirty || !volume_) return kOk;
+    const VolumeError e = volume_->write(f.name, f.bytes);
+    if (e != VolumeError::None) {
+        const std::uint8_t s = volumeStatus(e);
+        if (log_) log_("Host drive: CLOSE " + shown(f.name) + ": " + meaning(s) + ".");
+        return s;
+    }
+    return kOk;
+}
+
+void Ce140fDrive::closeAll() {
+    for (int n = 2; n <= 7; ++n) closeFile(n);
+}
+
+// The rest is only spaces, line ends and the end mark: EOF(n) is true after
+// the last item even with a line end behind it (manual p.20).
+bool Ce140fDrive::atEnd(const OpenFile& f) {
+    for (std::size_t i = f.position; i < f.bytes.size(); ++i) {
+        const std::uint8_t c = f.bytes[i];
+        if (c == kEof) return true;
+        if (c != ' ' && c != kCr && c != kLf) return false;
+    }
+    return true;
+}
+
+// INPUT# items (manual p.22): leading spaces skipped; a number ends at a
+// comma, a space or a line end, a string at a comma or a line end; a string
+// that starts with '"' runs to the next '"', and what follows up to the end
+// of the item is ignored, as is the rest of an item after a '"' inside it.
+std::optional<std::vector<std::uint8_t>> Ce140fDrive::nextItem(OpenFile& f, bool number) {
+    auto& b = f.bytes;
+    std::size_t& i = f.position;
+    while (i < b.size() && (b[i] == ' ' || b[i] == kLf)) ++i;
+    if (atEnd(f)) return std::nullopt;
+    auto ends = [&](std::uint8_t c) { return c == ',' || c == kCr || c == kLf || c == kEof || (number && c == ' '); };
+    std::vector<std::uint8_t> item;
+    bool skipping = false;
+    if (b[i] == '"') {
+        for (++i; i < b.size() && b[i] != '"' && b[i] != kCr && b[i] != kEof; ++i) item.push_back(b[i]);
+        if (i < b.size() && b[i] == '"') ++i;
+        skipping = true;
+    }
+    for (; i < b.size() && !ends(b[i]); ++i) {
+        if (b[i] == '"') skipping = true;
+        if (!skipping) item.push_back(b[i]);
+    }
+    if (i < b.size() && b[i] != kEof) {
+        const std::uint8_t delimiter = b[i++];
+        if (delimiter == kCr && i < b.size() && b[i] == kLf) ++i;
+    }
+    if (!number) {   // a string keeps no trailing spaces of its field
+        while (!item.empty() && item.back() == ' ') item.pop_back();
+    }
+    return item;
+}
+
+// ── The frames ──────────────────────────────────────────────────────────
+
+void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p) {
+    if (!volume_ && command != 0x04) return fail(kNoDisk, "the drive");
+    switch (command) {
+    case 0x03: {   // OPEN name mode file (7B12)
+        const std::string name = shortName(p, 0);
+        const std::uint8_t mode = p[14], n = p[15];
+        if (n < 2 || n > 7) return fail(kNotOpen, "OPEN #" + std::to_string(n));
+        if (files_[n]) return fail(kAlreadyOpen, "OPEN #" + std::to_string(n));
+        if (wildcard(name)) return fail(kBadName, "OPEN " + shown(name));
+        OpenFile f;
+        f.name = name;
+        const auto entry = volume_->find(name);
+        if (mode == 0x01) {   // INPUT
+            if (!entry) return fail(kNotFound, "OPEN " + shown(name));
+            VolumeError e = VolumeError::None;
+            auto bytes = volume_->read(name, e);
+            if (!bytes) return fail(volumeStatus(e), "OPEN " + shown(name));
+            f.bytes = std::move(*bytes);
+            f.mode = OpenFile::Mode::Input;
+        } else {
+            if (entry && entry->isProtected) return fail(kProtected, "OPEN " + shown(name));
+            f.mode = mode == 0x03 ? OpenFile::Mode::Append : OpenFile::Mode::Output;
+            if (f.mode == OpenFile::Mode::Append && entry) {
+                VolumeError e = VolumeError::None;
+                auto bytes = volume_->read(name, e);
+                if (!bytes) return fail(volumeStatus(e), "OPEN " + shown(name));
+                f.bytes = std::move(*bytes);
+                // Appended after the text, not after a 1A that ends it.
+                if (const auto at = std::find(f.bytes.begin(), f.bytes.end(), kEof); at != f.bytes.end())
+                    f.bytes.erase(at, f.bytes.end());
+            }
+            f.dirty = true;   // an OUTPUT file exists once it is closed, empty or not
+        }
+        files_[n] = std::move(f);
+        return answer(kOk);
+    }
+    case 0x04: {   // CLOSE file / FF all (7C35, 7C67)
+        std::uint8_t s = kOk;
+        if (p[0] == 0xFF) {
+            for (int n = 2; n <= 7; ++n)
+                if (const std::uint8_t e = closeFile(n); e != kOk) s = e;
+        } else {
+            s = closeFile(p[0]);
+        }
+        expect_ = Expect::Nothing;
+        return answer(s);
+    }
+    case 0x05: {   // FILES: the count (77F1)
+        letter_ = static_cast<char>(p[0]);
+        listing_ = volume_->list(shortName(p, 0));
+        if (listing_.size() > kMaxListed) listing_.resize(kMaxListed);
+        listed_ = -1;
+        return answer(kOk, {static_cast<std::uint8_t>(listing_.size())});
+    }
+    case 0x06: case 0x07: {   // the next / the previous entry (79B4, 79B0)
+        const int at = command == 0x06 ? listed_ + 1 : listed_ - 1;
+        if (at < 0 || at >= static_cast<int>(listing_.size())) return fail(kNotFound, "FILES");
+        listed_ = at;
+        const VolumeEntry& e = listing_[static_cast<std::size_t>(at)];
+        std::vector<std::uint8_t> entry{static_cast<std::uint8_t>(letter_), ':'};
+        for (int i = 0; i < 8; ++i) entry.push_back(static_cast<std::uint8_t>(e.name[static_cast<std::size_t>(i)]));
+        entry.push_back('.');
+        for (int i = 8; i < 11; ++i) entry.push_back(static_cast<std::uint8_t>(e.name[static_cast<std::size_t>(i)]));
+        entry.push_back(e.isProtected ? 0x01 : 0x00);
+        return answer(kOk, entry);
+    }
+    case 0x08: case 0x09: {   // INIT (7DB1): never on a host folder
+        const VolumeError e = volume_->format();
+        if (e != VolumeError::None) return fail(volumeStatus(e), "INIT");
+        return answer(kOk);
+    }
+    case 0x0A: {   // KILL (7D7A)
+        const std::string name = shortName(p, 0);
+        if (wildcard(name)) return fail(kBadName, "KILL " + shown(name));
+        const VolumeError e = volume_->remove(name);
+        if (e != VolumeError::None) return fail(volumeStatus(e), "KILL " + shown(name));
+        return answer(kOk);
+    }
+    case 0x0B: {   // NAME old AS new (7C8C)
+        const std::string from = shortName(p, 0), to = shortName(p, 14);
+        if (wildcard(from) || wildcard(to)) return fail(kBadName, "NAME " + shown(from));
+        const VolumeError e = volume_->rename(from, to);
+        if (e != VolumeError::None) return fail(volumeStatus(e), "NAME " + shown(from) + " AS " + shown(to));
+        return answer(kOk);
+    }
+    case 0x0C: {   // SET name, "P" (00 01) or " " (FF FE) (7D15)
+        const std::string pattern = shortName(p, 0);
+        const bool protect = p[15] & 0x01;
+        const auto found = volume_->list(pattern);
+        if (found.empty()) return fail(kNotFound, "SET " + shown(pattern));
+        for (const VolumeEntry& e : found)
+            if (const VolumeError r = volume_->setProtected(e.name, protect); r != VolumeError::None)
+                return fail(volumeStatus(r), "SET " + shown(e.name));
+        return answer(kOk);
+    }
+    case 0x0D: {   // COPY src TO dst (7A05)
+        const std::string from = shortName(p, 0), to = shortName(p, 14);
+        if (wildcard(from) || wildcard(to)) return fail(kBadName, "COPY " + shown(from));
+        VolumeError e = VolumeError::None;
+        auto bytes = volume_->read(from, e);
+        if (!bytes) return fail(volumeStatus(e), "COPY " + shown(from));
+        if (p[0] == p[14]) {
+            e = volume_->write(to, *bytes);
+            if (e != VolumeError::None) return fail(volumeStatus(e), "COPY to " + shown(to));
+            return answer(kOk);
+        }
+        // Another letter: the other disk. The PC asks for it and sends FF
+        // when it is in; the copy goes to the volume in then.
+        copyTo_ = to;
+        copyBytes_ = std::move(*bytes);
+        expect_ = Expect::DiskChange;
+        status_ = kChangeDisk;
+        wire_.send({kChangeDisk});
+        return;
+    }
+    case 0x0E: {   // open for LOAD, MERGE, CHAIN, LOAD M: type, size (6EA4, 7524)
+        const std::string name = shortName(p, 0);
+        const auto entry = wildcard(name) ? std::nullopt : volume_->find(name);
+        if (!entry) return fail(kNotFound, "LOAD " + shown(name));
+        VolumeError e = VolumeError::None;
+        auto bytes = volume_->read(name, e);
+        if (!bytes) return fail(volumeStatus(e), "LOAD " + shown(name));
+        loading_ = !bytes->empty() && (*bytes)[0] == 0xFF ? std::move(*bytes) : asText(*bytes);
+        loadPos_ = 0;
+        std::vector<std::uint8_t> reply{static_cast<std::uint8_t>(entry->isProtected ? 0x21 : 0x20)};
+        const auto size = threeBytes(loading_.size());
+        reply.insert(reply.end(), size.begin(), size.end());
+        return answer(kOk, reply);
+    }
+    case 0x17: {   // one byte (6EF5, 723B)
+        const std::uint8_t b = loadPos_ < loading_.size() ? loading_[loadPos_++] : kEof;
+        return answer(kOk, {b});
+    }
+    case 0x0F: {   // the rest of a binary file, in blocks of 256 from here (7026, 75D9)
+        std::vector<std::uint8_t> out{kOk};
+        std::uint8_t sum = kOk;
+        std::size_t inBlock = 0;
+        for (; loadPos_ < loading_.size(); ++loadPos_) {
+            out.push_back(loading_[loadPos_]);
+            sum = static_cast<std::uint8_t>(sum + loading_[loadPos_]);
+            if (++inBlock == kBlock || loadPos_ + 1 == loading_.size()) {
+                out.push_back(sum);
+                sum = 0;
+                inBlock = 0;
+            }
+        }
+        out.push_back(kOk);   // the closing status
+        status_ = kOk;
+        wire_.send(out);
+        return;
+    }
+    case 0x12: {   // one text line, to CR or 1A (6F41)
+        std::vector<std::uint8_t> line;
+        while (loadPos_ < loading_.size()) {
+            const std::uint8_t c = loading_[loadPos_++];
+            line.push_back(c);
+            if (c == kCr || c == kEof) break;
+        }
+        if (line.empty() || (line.back() != kCr && line.back() != kEof)) line.push_back(kEof);
+        std::vector<std::uint8_t> out{kOk};
+        out.insert(out.end(), line.begin(), line.end());
+        out.push_back(sumOf(kOk, line));
+        out.push_back(kOk);   // the closing status
+        status_ = kOk;
+        wire_.send(out);
+        return;
+    }
+    case 0x10: {   // create for SAVE, SAVE M, SAVE ,A (72EF, 76CF)
+        const std::string name = shortName(p, 0);
+        if (wildcard(name)) return fail(kBadName, "SAVE " + shown(name));
+        if (const auto e = volume_->find(name); e && e->isProtected) return fail(kProtected, "SAVE " + shown(name));
+        saveName_ = name;
+        saving_.clear();
+        block_.clear();
+        saveSize_ = 0;
+        return answer(kOk);
+    }
+    case 0x11: {   // the size of SAVE / SAVE M; the data frames follow (7350, 76E7)
+        if (saveName_.empty()) return fail(kNotOpen, "SAVE");
+        saveSize_ = static_cast<std::size_t>(p[1] | (p[2] << 8) | (p[3] << 16));
+        saving_.clear();
+        block_.clear();
+        answer(kOk);
+        if (saveSize_ == 0) {
+            const VolumeError e = volume_->write(saveName_, saving_);
+            if (e != VolumeError::None && log_) log_("Host drive: SAVE " + shown(saveName_) + ": " + meaning(volumeStatus(e)) + ".");
+            return;
+        }
+        expect_ = Expect::SaveData;
+        return;
+    }
+    case 0x15: {   // PRINT#: a data frame follows (67FA)
+        OpenFile* f = openFile(p[0]);
+        if (!f) return fail(kNotOpen, "PRINT #" + std::to_string(p[0]));
+        if (f->mode == OpenFile::Mode::Input) return fail(kWrongMode, "PRINT #" + std::to_string(p[0]));
+        printTo_ = p[0];
+        block_.clear();
+        sumNext_ = false;
+        answer(kOk);
+        expect_ = Expect::TextData;
+        return;
+    }
+    case 0x16: {   // SAVE ,A: one line follows (7490)
+        if (saveName_.empty()) return fail(kNotOpen, "SAVE");
+        block_.clear();
+        sumNext_ = false;
+        answer(kOk);
+        expect_ = Expect::TextData;
+        return;
+    }
+    case 0x13: case 0x14: case 0x1F: case 0x20: {   // INPUT#, INPUT# A(*) (6DE5, 6CF2)
+        OpenFile* f = openFile(p[0]);
+        const std::string what = "INPUT #" + std::to_string(p[0]);
+        if (!f) return fail(kNotOpen, what);
+        if (f->mode != OpenFile::Mode::Input) return fail(kWrongMode, what);
+        const bool number = command == 0x14 || command == 0x20;
+        auto item = nextItem(*f, number);
+        if (!item) return fail(kPastEnd, what);
+        item->push_back(0x00);
+        std::vector<std::uint8_t> out{kOk};
+        out.insert(out.end(), item->begin(), item->end());
+        out.push_back(sumOf(kOk, *item));
+        out.push_back(kOk);   // the closing status
+        status_ = kOk;
+        wire_.send(out);
+        if (command == 0x1F || command == 0x20) {
+            inputFrom_ = p[0];
+            inputCommand_ = command;
+            expect_ = Expect::Continue;
+        }
+        return;
+    }
+    case 0x1A: {   // EOF (7E05): 01 at the end
+        OpenFile* f = openFile(p[0]);
+        if (!f) return fail(kNotOpen, "EOF(" + std::to_string(p[0]) + ")");
+        return answer(f->mode == OpenFile::Mode::Input && atEnd(*f) ? kEndOfFile : kOk);
+    }
+    case 0x1B: {   // LOF (7E6B): the size in bytes
+        OpenFile* f = openFile(p[0]);
+        if (!f) return fail(kNotOpen, "LOF " + std::to_string(p[0]));
+        return answer(kOk, threeBytes(f->bytes.size()));
+    }
+    case 0x1C: {   // LOC (7E2F): records of 256 read or written
+        OpenFile* f = openFile(p[0]);
+        if (!f) return fail(kNotOpen, "LOC " + std::to_string(p[0]));
+        const std::size_t done = f->mode == OpenFile::Mode::Input ? f->position : f->bytes.size();
+        const std::size_t records = std::min<std::size_t>(done / kBlock, 0xFFFF);
+        return answer(kOk, {static_cast<std::uint8_t>(records), static_cast<std::uint8_t>(records >> 8)});
+    }
+    case 0x1D:   // DSKF (7E63): the free bytes
+        return answer(kOk, threeBytes(volume_->freeBytes()));
+    default:
+        return fail(kUnknownCommand, "command " + std::to_string(command));
+    }
+}
+
+// A data frame of PRINT# or SAVE ,A has come with its sum.
+void Ce140fDrive::textEnded() {
+    if (command_ == 0x15) {
+        OpenFile* f = openFile(static_cast<std::uint8_t>(printTo_));
+        if (!f) return fail(kNotOpen, "PRINT #" + std::to_string(printTo_));
+        f->bytes.insert(f->bytes.end(), block_.begin(), block_.end() - 1);   // without the 00
+        f->dirty = true;
+        block_.clear();
+        return answer(kOk);
+    }
+    // SAVE ,A: a line, or the 1A that ends the file.
+    saving_.insert(saving_.end(), block_.begin(), block_.end());
+    const bool last = block_.size() == 1 && block_[0] == kEof;
+    block_.clear();
+    if (last) {
+        const VolumeError e = volume_->write(saveName_, saving_);
+        saveName_.clear();
+        if (e != VolumeError::None) return fail(volumeStatus(e), "SAVE");
+    }
+    return answer(kOk);
+}
+
+} // namespace c1403

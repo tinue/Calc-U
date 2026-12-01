@@ -3,7 +3,7 @@
 `calcu --product c1403` runs the PC-1403H and the PC-1403 without a window
 (`app/HarnessProduct.cpp`), in emulated time only. This file holds what is
 Calc-U-1403's: program files through `open` and the common program
-commands, and the `c1403` commands. The
+commands, the host drive, and the `c1403` commands. The
 common harness is in `docs/formats/harness.md` at the repository root.
 
 ## Program files
@@ -41,6 +41,17 @@ tape image's `name:` and `length:`, and for `tape-code` its `load:` (the
 start address of `CSAVE M`) and `start: none`. `load-code` takes
 `address=` and `run`, no `length=` and no other option; nothing it loads
 names where to start, so `run` starts nothing.
+
+## The host drive
+
+`host-drive <folder>|off` (the library's, `docs/formats/harness.md` §5.4)
+plugs a CE-140F into the 11-pin port, its disk the folder: the ROM's own
+disk commands (`SAVE "X:…"`, `LOAD`, `OPEN`, `PRINT #`, `INPUT #`,
+`FILES`, `KILL`, `NAME`, `SET`, `COPY`, `DSKF`) work on it. It comes and
+goes without a power cycle, as on the real port; a second folder is a disk
+swap. The preset key is `host-drive: { folder: … }`. The drive's errors
+(the PC shows ERROR 8) are in the session's log with their meaning
+(`docs/developer/CE-140F-Disk-Drive.md`).
 
 ## The `c1403` commands
 

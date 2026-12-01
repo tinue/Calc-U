@@ -69,6 +69,8 @@ KeyDecl openFolder(const std::string& kind);         // [folders] <kind> (app)
 // Load Machine Code… start in them.
 inline constexpr const char* kBasicProgramsFolder = "basic-programs";
 inline constexpr const char* kMachineCodeFolder = "machine-code";
+// [folders] host-drive: where File ▸ Host Drive… starts (media/HostDrive).
+inline constexpr const char* kHostDriveFolder = "host-drive";
 std::vector<KeyDecl> programFolders();               // [folders] basic-programs, machine-code (app)
 } // namespace family
 

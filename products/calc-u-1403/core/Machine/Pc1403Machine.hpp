@@ -5,9 +5,12 @@
 #include <vector>
 
 #include "Board1403/Board1403.hpp"
+#include "Ce140f/Ce140fDrive.hpp"
+#include "Ce140f/DriveLog.hpp"
 #include "Debug/Sc61860Debugging.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Machine/Sc61860Machine.hpp"
+#include "media/HostDriveFolder.hpp"
 #include "peripherals/Controls.hpp"
 
 // The PC-1403H and the PC-1403 behind the machine interface: board B
@@ -15,7 +18,9 @@
 // ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
 // the machine's own control `power` (on: ON), the keyboard's controls
 // capability; reset and cold boot leave it where it is. The program
-// loaders reach the RAM through c1403.program-memory.
+// loaders reach the RAM through c1403.program-memory. The host drive (a
+// CE-140F on the 11-pin port, its disk a folder) is plugged in and out
+// without a power cycle; it offers host-drive-folder and c1403.drive-log.
 
 namespace c1403 {
 
@@ -33,6 +38,7 @@ public:
     calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
     calcu::machine::Debugging* debugging() override { return &debug_; }
+    calcu::machine::Plugged plugged() const override;
     std::vector<calcu::machine::CapabilityEntry> capabilities() const override;
     calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
     using calcu::machine::Machine::capability;
@@ -42,6 +48,11 @@ public:
     static constexpr const char* kPowerSwitch = "power";
     // The machine's own controls: the POWER switch.
     static std::vector<calcu::machine::ControlDescriptor> controls();
+
+protected:
+    void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
+              calcu::machine::TickRate) override;
+    void unplug(const calcu::machine::PlacePath&, const calcu::machine::PeripheralId&) override;
 
 private:
     void powerSwitch(bool on);
@@ -72,6 +83,28 @@ private:
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
+
+    // The host drive while it is plugged in: the drive on the port, its
+    // folder and its log lines, and its two capabilities.
+    struct HostDrive {
+        HostDrive();
+        void setFolder(const std::string& f);
+        Ce140fDrive drive;
+        std::string folder;
+        std::vector<std::string> lines;
+        bool ioFailed = false;
+    };
+    struct FolderFace final : calcu::media::HostDriveFolder {
+        HostDrive* d = nullptr;
+        std::string folder() const override { return d->folder; }
+        void setFolder(const std::string& f) override { d->setFolder(f); }
+    } folderFace_;
+    struct LogFace final : DriveLog {
+        HostDrive* d = nullptr;
+        std::vector<std::string> take(bool& ioFailed) override;
+    } logFace_;
+    std::unique_ptr<HostDrive> hostDrive_;
+    std::optional<calcu::machine::PlugEntry> hostDriveEntry_;
 };
 
 } // namespace c1403

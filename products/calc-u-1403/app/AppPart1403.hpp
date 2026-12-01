@@ -23,9 +23,9 @@
 // app/Loader1403) and adds what a GUI has: paced
 // hosting, the models it draws (those with a faceplate: the PC-1403H and
 // the PC-1403), the bundle of examples/, Load Preset…'s presets, the Web's upload
-// folder and file cache. The product has no session part of its own (no
-// commands or topics of its own) and no control rules: the control state is
-// the library's.
+// folder and file cache. The product's own part is the host drive's log
+// (app/DriveLog1403); it has no control rules: the control state is the
+// library's (with the host drive's entries, media/HostDrive).
 //
 // The host builds it, hands sessionParts() to its session (make1403Session
 // does both) and sends `start`. Single-threaded: on the session's thread.
@@ -48,6 +48,8 @@ struct AppSetup1403 {
     std::optional<std::string> uploadFolder;
     std::optional<std::string> cacheFolder;
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
+    // The host hands over a folder (Qt: the host drive); the Web does not.
+    bool hostFolders = false;
 };
 
 class AppPart1403 final {

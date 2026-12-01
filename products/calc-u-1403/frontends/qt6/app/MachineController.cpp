@@ -18,6 +18,7 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     setup.settings = &settings.file();
     setup.paths = &settings.paths();
     setup.examplesFolder = calcu::qt6::toFsPath(AppPaths::examplesDir()).string();
+    setup.hostFolders = true;   // the host drive
     // The settings dialog reads and writes the product's file through the
     // session (the shell's SettingsPart).
     calcu::shell::HostSessionSetup host;
@@ -25,7 +26,8 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     host.appLog = &calcu::shell::hostAppLog();
     host.appLogLevel = calcu::shell::hostAppLogLevelOfRun();
     sessions::HostServices services;
-    services.offered = {sessions::HostService::ClipboardText, sessions::HostService::OpenUrl};
+    services.offered = {sessions::HostService::ClipboardText, sessions::HostService::OpenUrl,
+                        sessions::HostService::FolderPicker};
     services.clipboardInSteps = true;
     m_session = std::make_unique<calcu::qt6::ProductHost<c1403::AppPart1403>>(
         c1403::make1403Session(std::move(setup), std::move(host)), std::move(services));
