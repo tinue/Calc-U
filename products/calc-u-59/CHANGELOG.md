@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.1.0] - work in progress
+- **Host keyboard:** a key typed right after a Shift binding (Shift+A types 2nd A) waits for it: the second press is no longer dropped, which left 2nd in front of the next key.
 - **Paper:** detaching the PC-100C leaves its paper in the panel under its name, dimmed, with Copy and Cut still working, until the printer is attached again.
 
 ## [3.0.0] - 2026-11-28
