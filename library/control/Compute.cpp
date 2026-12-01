@@ -23,8 +23,8 @@ namespace {
 
 class Computation {
 public:
-    Computation(const machine::Machine& m, const ControlSetup& s, bool runs)
-        : m_(m), setup_(s), cat_(*s.catalogue), runs_(runs), plugged_(m.plugged()) {}
+    Computation(const machine::Machine& m, const ControlSetup& s, bool runs, const std::optional<PaperOwner>& last)
+        : m_(m), setup_(s), cat_(*s.catalogue), runs_(runs), lastOwner_(last), plugged_(m.plugged()) {}
 
     ControlState run() {
         ControlState out;
@@ -198,7 +198,8 @@ private:
     }
 
     // One paper panel when a printer of the product's list fits a place
-    // the machine lists; owned by the first plugged-in printer of the walk.
+    // the machine lists; owned by the first plugged-in printer of the walk,
+    // else by the last owner while it fits a listed place.
     void panels(ControlState& out) const {
         auto isPrinter = [&](const PeripheralId& id) {
             return std::find(setup_.printers.begin(), setup_.printers.end(), id) != setup_.printers.end();
@@ -215,6 +216,15 @@ private:
                 panel.connected = true;
                 break;
             }
+        if (!panel.owner && lastOwner_) {
+            bool lastFits = false;
+            for (const auto& p : out.places)
+                for (const auto& c : p.fitting) lastFits = lastFits || c.id == lastOwner_->peripheral;
+            if (lastFits) {
+                panel.ownerPlace = lastOwner_->place;
+                panel.owner = lastOwner_->peripheral;
+            }
+        }
         out.panels.push_back(std::move(panel));
     }
 
@@ -238,14 +248,16 @@ private:
     const ControlSetup& setup_;
     const machine::Catalogue& cat_;
     bool runs_;
+    const std::optional<PaperOwner>& lastOwner_;
     machine::Plugged plugged_;
     std::vector<const machine::PlugEntry*> walked_;   // what is plugged in, in the order of the place walk
 };
 
 } // namespace
 
-ControlState computeControlState(const machine::Machine& m, const ControlSetup& setup, bool operationRuns) {
-    return Computation(m, setup, operationRuns).run();
+ControlState computeControlState(const machine::Machine& m, const ControlSetup& setup, bool operationRuns,
+                                 const std::optional<PaperOwner>& lastOwner) {
+    return Computation(m, setup, operationRuns, lastOwner).run();
 }
 
 } // namespace calcu::control

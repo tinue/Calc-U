@@ -255,6 +255,38 @@ TEST(control_state_place_media_place_panel_absent_where_model_lacks_them) {
     CHECK(!contains(toText(s.toValue()), "card-1") && !contains(toText(s.toValue()), "drive"));
 }
 
+// ── The paper panel's last owner ────────────────────────────────────────
+
+TEST(control_state_paper_panel_keeps_last_owner_not_connected) {
+    const PaperOwner last{at({"printer"}), mt::kPrinter};
+    const ControlState s = computeControlState(*seg(), testSetup(), false, last);
+    CHECK_EQ(s.panels.size(), std::size_t(1));
+    if (s.panels.empty()) return;
+    CHECK(s.panels[0].owner == std::optional<PeripheralId>(mt::kPrinter));
+    CHECK(s.panels[0].ownerPlace == std::optional<PlacePath>(at({"printer"})));
+    CHECK(!s.panels[0].connected);
+    CHECK(!computeControlState(*seg(), testSetup(), false).panels[0].owner);   // no last owner: none
+}
+
+TEST(control_state_paper_panel_drops_last_owner_where_it_fits_nowhere) {
+    // The hub, owner last on test-dot, fits no place of test-seg; the panel
+    // stays for the printer that fits there, without an owner.
+    ControlSetup setup = testSetup();
+    setup.printers = {mt::kPrinter, mt::kHub};
+    const ControlState s = computeControlState(*seg(), setup, false, PaperOwner{at({"a"}), mt::kHub});
+    CHECK_EQ(s.panels.size(), std::size_t(1));
+    if (!s.panels.empty()) CHECK(!s.panels[0].owner && !s.panels[0].ownerPlace);
+}
+
+TEST(control_state_paper_panel_plugged_printer_wins_over_last_owner) {
+    const ControlState s =
+        computeControlState(*seg({plug("aux", mt::kPrinter)}), testSetup(), false, PaperOwner{at({"printer"}), mt::kPrinter});
+    CHECK_EQ(s.panels.size(), std::size_t(1));
+    if (s.panels.empty()) return;
+    CHECK(s.panels[0].ownerPlace == std::optional<PlacePath>(at({"aux"})));
+    CHECK(s.panels[0].connected);
+}
+
 // ── Later definitions, a peripheral's media ─────────────────────────────
 
 TEST(control_state_module_added_to_catalogue_listed_next_time) {

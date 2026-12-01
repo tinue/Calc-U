@@ -9,8 +9,9 @@
 #include <vector>
 
 // The computation of the control state: a pure function of the running
-// machine, the product's setup and whether an operation runs. Nothing is
-// cached between computations; the session's topic sends only a change.
+// machine, the product's setup, whether an operation runs and the paper
+// panel's last owner. Nothing is cached between computations; the caller
+// carries the last owner, the session's topic sends only a change.
 //
 // The lists hold only what can run (ControlSetup::runs): a model, a variant
 // of the running model, a peripheral or a variant of a peripheral that
@@ -48,6 +49,16 @@ struct ControlSetup {
     Runnable runs;
 };
 
-ControlState computeControlState(const machine::Machine&, const ControlSetup&, bool operationRuns);
+// The printer that owned the paper panel last, at its place. With no
+// printer plugged in it keeps the panel, not connected, while it fits a
+// place of the running model, so its paper stays shown.
+struct PaperOwner {
+    machine::PlacePath place;
+    machine::PeripheralId peripheral;
+    bool operator==(const PaperOwner&) const = default;
+};
+
+ControlState computeControlState(const machine::Machine&, const ControlSetup&, bool operationRuns,
+                                 const std::optional<PaperOwner>& lastOwner = std::nullopt);
 
 } // namespace calcu::control
