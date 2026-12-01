@@ -35,7 +35,6 @@ inline const calcu::sessions::TopicName kSerialLinks{"c1600.serial-links"};
 namespace commands {
 inline const calcu::sessions::CommandName& kStart = calcu::sessions::kStartCommand;                       // (op) {model?, preset?}
 inline const calcu::sessions::CommandName kCE1600PVariant{"c1600.ce1600p-variant"};      // (op) {version: old|new}
-inline const calcu::sessions::CommandName kMountHostDrive{"c1600.mount-host-drive"};      // (op) {dir}
 } // namespace commands
 
 // The tape counter with the name of the tape in, and

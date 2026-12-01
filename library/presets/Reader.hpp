@@ -53,7 +53,7 @@ struct LoadPlan {
     std::vector<PlaceRequest> places;   // the place keys
     HeaderInfo header;
     std::map<std::string, std::shared_ptr<const ProductValue>> productHeader;   // a product's header keys
-    // What a product's header keys plug in (Calc-U-1600's host-drive,
+    // What a product's header keys plug in (the host drive,
     // bus-rom; ReadContext::addPeripheral), after the places in the machine plan.
     std::vector<machine::PeripheralRequest> headerPeripherals;
     std::vector<PlannedItem> items;      // sections and steps in file order
@@ -92,7 +92,7 @@ public:
         return it == kept_.end() ? nullptr : it->second;
     }
     void error(int line, std::string message);   // collected; the lowest line wins
-    // A header key's own peripheral (Calc-U-1600's host-drive, bus-rom): a
+    // A header key's own peripheral (the host drive, bus-rom): a
     // request of the machine plan after the place keys', in the order of the
     // model's places, those of one place in the order added.
     void addPeripheral(machine::PeripheralRequest);

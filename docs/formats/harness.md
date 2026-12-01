@@ -332,6 +332,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
 | `load-basic <file> [<n>]` | — | — |
 | `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, warnings, started}` |
+| `host-drive <folder>\|off` | — | — |
 
 - `<printer>` is the owner's name in any case; without it, the printer
   that is plugged in. `cut-paper` cuts without a copy, as the step does in
@@ -343,6 +344,13 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   `refused: <product name> has no media.`
 - `open` sends the file's bytes and its absolute path with the way
   `harness`; `<as>` is `preset`, `medium`, `file-kind` or `kept`.
+- `host-drive` is offered by a product with a host drive (the session
+  command `mount-host-drive`, `media/HostDrive`): the rest of the line is
+  the folder, made absolute; the drive is plugged in with it (as by
+  `attach`), or, when it is plugged in already, swaps to it without a
+  power cycle; `off` unplugs it (`done` when none is). Refusals: `usage:
+  host-drive <folder> | off`; `The path <path> is no folder.`; `The <model>
+  has no host drive.`; the plug check's sentence; the busy sentence.
 - `program-kind`, `load-basic` and `load-code` are offered by a product
   with a program loader (opening.md §8), each the session's request or
   command of the same name with the file's bytes and its path as given as

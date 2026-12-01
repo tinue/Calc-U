@@ -81,9 +81,8 @@ SharpAppPart::SharpAppPart(Settings& settings, AppPaths& paths, SharpAppPartOpti
       m_hostDriveRom(hostDriveRomOf(paths, options.canMountHostFolder ? &m_startProblems : nullptr)),
       m_catalogue(catalogueOf(paths, m_found.set.get(), m_startProblems)),
       m_machines(m_catalogue, m_hostDriveRom),
-      m_rules(SharpKeywordSetup{[this] { return canMountHostFolder(); }}),
       m_bundle(calcu::files::toPath(paths.bundledExamplesDir())),
-      m_controlRules(SharpControlRules::Inputs{options.canMountHostFolder, [this] { return ce1600pVariant(); }}),
+      m_controlRules(SharpControlRules::Inputs{[this] { return ce1600pVariant(); }}),
       m_lib(librarySetup()) {
 #ifndef __EMSCRIPTEN__
     // The DAP server on the library's parts.
@@ -131,6 +130,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;
+    s.hostFolders = m_options.canMountHostFolder;
     return s;
 }
 
@@ -173,25 +173,6 @@ void SharpAppPart::attach(sessions::SessionSetup& setup) {
     namespace c = commands;
     const char* busy = sessions::kAnotherOperationRuns;
 
-    // The host drive with its folder (a second folder: a replace), or none.
-    setup.command(c::kMountHostDrive, [this, busy](const Value& args, SessionContext& s) -> CommandOutcome {
-        if (s.busy()) return Refused{busy};
-        Machine* m = machine();
-        if (!m) return Refused{sessions::kNoMachine};
-        const std::string dir = textArg(args, "dir");
-        startup::PlugChange ch;
-        ch.place = placeOf(sharp::kHostDrivePlace);
-        if (dir.empty()) {
-            if (!hostDriveAttached()) return Done{};
-            ch.kind = startup::PlugChange::Kind::Detach;
-        } else {
-            ch.kind = hostDriveAttached() ? startup::PlugChange::Kind::Replace : startup::PlugChange::Kind::Attach;
-            ch.request = machineControl().requestFor(ch.place, PeripheralId{sharp::kHostDrive}, std::nullopt);
-            ch.request.content = std::make_shared<sharp::HostDriveRequest>(dir);
-        }
-        if (auto refused = machineControl().check(*m, ch)) return Refused{refused->reason};
-        return change(std::move(ch));
-    });
     // The CE-1600P's ROM: a replace by the other variant, or the
     // choice for the next attach.
     setup.command(c::kCE1600PVariant, [this, busy](const Value& args, SessionContext& s) -> CommandOutcome {
@@ -454,7 +435,7 @@ std::vector<std::uint8_t> SharpAppPart::drainCE158PrinterOutput() {
 bool SharpAppPart::hostDriveAttached() const { return pluggedAt(sharp::kHostDrivePlace) == sharp::kHostDrive; }
 
 std::string SharpAppPart::hostDriveDirectory() const {
-    auto* folder = kind<sharp::HostDriveFolder>();
+    auto* folder = kind<calcu::media::HostDriveFolder>();
     return folder ? folder->folder() : std::string();
 }
 

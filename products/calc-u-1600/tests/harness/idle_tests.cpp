@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "HarnessRun.hpp"
 #include "TempFolder.hpp"
 #include "TestHarness.hpp"
@@ -328,7 +329,7 @@ TEST(idle_pc1600_direct_load_is_busy_until_it_ends) {
     std::vector<std::string> lines;
     for (int i = 1; i <= 200; ++i)
         lines.push_back(std::to_string(10 * i) + " PRINT \"LINE " + std::to_string(i) + " ABCDEFGHIJKLMNOPQRSTUVWXYZ\"");
-    s.line("c1600 host-drive " + s.folder().string());
+    s.line("host-drive " + s.folder().string());
     s.pause("1s");
     s.program(lines);
     s.typeLine("SAVE\"S3:P.BAS\"");

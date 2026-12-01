@@ -12,6 +12,7 @@
 #include "../Machine/SharpProductKinds.hpp"
 #include "PC1600TypedInput.hpp"
 #include "files/Files.hpp"
+#include "media/HostDriveFolder.hpp"
 #include "peripherals/RealTimeClock.hpp"
 #include "typing/TypingSupport.hpp"
 
@@ -103,7 +104,7 @@ struct PC1600Machine::Kinds {
         std::vector<std::uint8_t> drain() override { return m.drainCE158ParallelOutput(); }
         PC1600Machine& m;
     } printerPort;
-    struct HostDrive final : sharp::HostDriveFolder {
+    struct HostDrive final : calcu::media::HostDriveFolder {
         explicit HostDrive(PC1600Machine& m) : m(m) {}
         std::string folder() const override { return calcu::files::fromPath(m.hostDriveDirectory()); }
         void setFolder(const std::string& f) override { m.setHostDriveDirectory(calcu::files::toPath(f)); }
@@ -221,7 +222,7 @@ void PC1600Machine::corePlug(const PeripheralRequest& req, const PeripheralDescr
     } else if (id == sharp::kCE158) {
         attachCE158(rom->data(), rom->size());
     } else if (id == sharp::kHostDrive) {
-        const auto* folder = dynamic_cast<const sharp::HostDriveRequest*>(req.content.get());
+        const auto* folder = dynamic_cast<const calcu::media::HostDriveRequest*>(req.content.get());
         attachHostDrive(rom->data(), rom->size(), calcu::files::toPath(folder ? folder->folder : std::string()));
     }
 }

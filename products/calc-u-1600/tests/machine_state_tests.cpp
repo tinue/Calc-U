@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "TempFolder.hpp"
 #include "TestHarness.hpp"
 #include "harness/HarnessRun.hpp"
@@ -158,7 +159,7 @@ TEST(full_pc1600_with_ce1600p_disk_tape_ce158_modules) {
             CHECK_EQ(r.line("attach slot-2 CE-161"), std::string("done\n"));
             CHECK_EQ(r.line("floppy { name: Formatted, side: 1 }"), std::string("done\n"));
             fs::create_directories(folder / "drive");
-            CHECK(starts(r.line("c1600 host-drive " + (folder / "drive").string()), "done"));
+            CHECK(starts(r.line("host-drive " + (folder / "drive").string()), "done"));
             CHECK_EQ(r.line("key cl"), std::string("done\n"));
             CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
             CHECK_EQ(r.line("type 10 A=A+1:PRINT A:BEEP 1:GOTO 10"), std::string("done\n"));

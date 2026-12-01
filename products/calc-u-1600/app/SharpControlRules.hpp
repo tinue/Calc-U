@@ -19,23 +19,15 @@ namespace cu1600 {
 // The product entries, each a value payload of the same kind.
 inline constexpr const char* kDiskControlsEntry = "c1600.disk-controls";              // {shown}
 inline constexpr const char* kCe158PrinterPanelEntry = "c1600.ce158-printer-panel";   // {shown}
-inline constexpr const char* kHostDriveFolderEntry = "c1600.host-drive-folder";       // {folder ("" none), available, reason}: Unmount
-inline constexpr const char* kHostDriveEntry = "c1600.host-drive";                   // {available, reason}: Host Drive…
 inline constexpr const char* kCe1600pNextVariantEntry = "c1600.ce1600p-next-variant"; // {variant}, while unplugged
-
-inline constexpr const char* kNoHostFolderHere = "A host folder cannot be mounted here.";
-inline constexpr const char* kHostDriveIsPc1600s = "The host drive is the PC-1600's.";
-inline constexpr const char* kNoFolderMounted = "No folder is mounted.";
 
 class SharpControlRules final : public calcu::control::ControlRules {
 public:
     struct Inputs {
-        bool canMountHostFolder = true;                   // Qt6 and the harness yes, the Web no
         std::function<std::string()> ce1600pNextVariant;  // "New" or "Old"
     };
     explicit SharpControlRules(Inputs in) : m_in(std::move(in)) {}
 
-    std::optional<std::string> unavailable(const calcu::control::EntryKey&, const calcu::machine::Machine&) const override;
     void productEntries(const calcu::machine::Machine&, const calcu::control::ControlState&,
                         std::vector<calcu::control::ProductEntry>&) const override;
 

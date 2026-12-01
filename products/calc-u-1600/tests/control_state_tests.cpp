@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "../app/tests/SessionFixture.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "TestHarness.hpp"
@@ -181,16 +182,16 @@ TEST(pc1600_fields_ce1600p_variants_and_next_variant) {
     const control::PeripheralChoice* ce158 = iface ? control::choice(*iface, machine::PeripheralId{"CE-158"}) : nullptr;
     CHECK(ce158 && !ce158->available.now && !ce158->available.reason.empty());
     // The host drive's folder (hostDriveDir) and File ▸ Unmount.
-    CHECK(text(product(*s, cu1600::kHostDriveFolderEntry), "folder").empty());
-    CHECK(!flag(product(*s, cu1600::kHostDriveFolderEntry), "available"));
-    CHECK(flag(product(*s, cu1600::kHostDriveEntry), "available"));
+    CHECK(text(product(*s, calcu::media::kHostDriveFolderEntry), "folder").empty());
+    CHECK(!flag(product(*s, calcu::media::kHostDriveFolderEntry), "available"));
+    CHECK(flag(product(*s, calcu::media::kHostDriveEntry), "available"));
     const std::string dir = (f.root / "drive").generic_string();
     std::filesystem::create_directories(f.root / "drive");
-    CHECK(f.ok(cu1600::commands::kMountHostDrive, Value::object({{"dir", dir}})));
+    CHECK(f.ok(calcu::media::kMountHostDriveCommand, Value::object({{"dir", dir}})));
     s = stateOf(f);
     CHECK(plugged(*s, "host-drive", "host-drive"));
-    CHECK_EQ(text(product(*s, cu1600::kHostDriveFolderEntry), "folder"), dir);
-    CHECK(flag(product(*s, cu1600::kHostDriveFolderEntry), "available"));
+    CHECK_EQ(text(product(*s, calcu::media::kHostDriveFolderEntry), "folder"), dir);
+    CHECK(flag(product(*s, calcu::media::kHostDriveFolderEntry), "available"));
 }
 
 // Two sessions on the same machine, one that cannot
@@ -208,14 +209,14 @@ TEST(host_drive_refused_where_no_folder_can_be_mounted) {
     const control::PlaceEntry* pa = a->place(path("host-drive"));
     const control::PlaceEntry* pb = b->place(path("host-drive"));
     CHECK(pa && pa->available.now);
-    CHECK(pb && !pb->available.now && pb->available.reason == cu1600::kNoHostFolderHere);
+    CHECK(pb && !pb->available.now && pb->available.reason == calcu::media::kNoHostFolderHere);
     CHECK(pb && !pb->empty.now && pb->fitting.size() == 1 && !pb->fitting[0].available.now);
     // Everything else the same; the product entry of Host Drive… follows.
     CHECK(a->models == b->models && a->variants == b->variants && a->mediaPlaces == b->mediaPlaces &&
           a->panels == b->panels && a->actions == b->actions);
     for (std::size_t i = 0; i < a->places.size() && i < b->places.size(); ++i)
         if (a->places[i].path != path("host-drive")) CHECK(a->places[i] == b->places[i]);
-    CHECK(!flag(product(*b, cu1600::kHostDriveEntry), "available"));
+    CHECK(!flag(product(*b, calcu::media::kHostDriveEntry), "available"));
 }
 
 // While a preset loads, the variants, the places'

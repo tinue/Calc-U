@@ -11,6 +11,7 @@
 #include "../core/Machine/SharpCatalogue.hpp"
 #include "TempFolder.hpp"
 #include "debugger/DebuggerPart.hpp"
+#include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramSection.hpp"
 #include <memory>
@@ -34,11 +35,13 @@ struct PresetReadRig {
     calcu::presets::Vocabulary vocabulary;
     std::unique_ptr<calcu::media::MediaPart> media;   // the media steps and the slot keys
 
-    explicit PresetReadRig(cu1600::SharpKeywordSetup setup = {}) : rules(std::move(setup)) {
+    // `hostFolders`: the host can hand over a folder (the host drive).
+    explicit PresetReadRig(bool hostFolders = true) {
         sharp::addModuleDefinitions(catalogue, "frontends/qt6/resources/cards");
         calcu::presets::addLibraryKeywords(vocabulary);
         rules.addKeywords(vocabulary);
         calcu::opening::addProgramSection(vocabulary, programs);
+        calcu::media::addHostDriveKey(vocabulary, hostFolders);
         calcu::media::MediaSetup ms;
         ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue);
         ms.listing = cu1600::moduleListing();

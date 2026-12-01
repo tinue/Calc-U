@@ -263,7 +263,7 @@ TEST(missing_folder_or_not_pc1600_refused_at_read) {
 }
 
 TEST(refused_where_frontend_mounts_no_folder) {
-    PresetReadRig r(cu1600::SharpKeywordSetup{[] { return false; }});
+    PresetReadRig r(false);
     fs::create_directories(r.folder.path() / "shared");
     CHECK(has(r.error(kPc1600 + "host-drive: { folder: shared }\n"), "The host drive is not available in this frontend."));
 }

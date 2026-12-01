@@ -9,6 +9,7 @@
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "debugger/RunState.hpp"
+#include "media/HostDrive.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "shell/ValueForms.hpp"
 
@@ -36,9 +37,8 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.copyScreen = true;
     p.pasteText = true;
     p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut};
-    // The host drive needs a folder (File ▸ Host Drive…); a bus
-    // ROM is plugged in by a preset only.
-    p.placesWithoutControl = {sharp::kHostDrivePlace, sharp::kBusRomPlace};
+    // A bus ROM is plugged in by a preset only.
+    p.placesWithoutControl = {sharp::kBusRomPlace};
     // Short model names, so that a phone's bar fits; the menus keep the IDs.
     p.barModelLabels = {{sharp::kPC1500, "1500"}, {sharp::kPC1500A, "1500A"}, {sharp::kPC1600, "1600"}};
     // The disk stays on a phone's bar (its own controls, the product's);
@@ -60,10 +60,9 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
         i.entry = entry;
         return i;
     };
-    if (withHostFolders) {
-        p.items.push_back(item(shell::MenuGroup::FileMedia, kItemHostDrive, "Host Drive…", kHostDriveEntry));
-        p.items.push_back(item(shell::MenuGroup::FileMedia, kItemUnmountHostDrive, "Unmount", kHostDriveFolderEntry));
-    }
+    // The host drive needs a folder (File ▸ Host Drive…; the host adds the
+    // chooser).
+    if (withHostFolders) calcu::media::addHostDriveItems(p, {});
     if (withTrace) {
         // Trace: a toggle on the library's trace (the file is named after
         // the model, CALCU1600_TRACE.bin; the trace session limits and ends

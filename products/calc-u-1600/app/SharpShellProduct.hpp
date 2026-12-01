@@ -19,8 +19,6 @@
 namespace cu1600 {
 
 // The ids of the product's items (object names `item-<id>`).
-inline constexpr const char* kItemHostDrive = "host-drive";
-inline constexpr const char* kItemUnmountHostDrive = "unmount-host-drive";
 // Machine ▸ Trace (the trace file, CALCU1600_TRACE.bin) and Run Log ▸
 // Off, Info, Debug (the session's `log-level`).
 inline constexpr const char* kItemTrace = "trace";

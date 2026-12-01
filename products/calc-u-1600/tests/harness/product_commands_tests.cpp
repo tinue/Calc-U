@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "Connector/PrintableBytes.hpp"
 #include "Debug/Inspect/Inspector.hpp"
 #include "HarnessRun.hpp"
@@ -65,7 +66,7 @@ TEST(commands_under_c1600_on_every_model) {
                           "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"})
         CHECK(has(usage, c));
     for (const char* c : {"c1600 list-basic",
-                          "c1600 inspect", "c1600 cassette", "c1600 serial", "c1600 host-drive", "c1600 call"})
+                          "c1600 inspect", "c1600 cassette", "c1600 serial", "host-drive", "c1600 call"})
         CHECK(has(usage, c));
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
@@ -582,19 +583,22 @@ TEST(host_drive_attach_folder_and_off) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 host-drive " + one.str()), std::string("done\n"));
+    CHECK_EQ(r.line("host-drive " + one.str()), std::string("done\n"));
     CHECK(has(r.line("capabilities"), "place host-drive host-drive\n"));
     // A listing of S3: as help/09-host-drive.md describes it.
     CHECK_EQ(r.line("type FILES \"S3:\""), std::string("done\n"));
     r.line("wait");
     CHECK(has(r.line("display-text"), "\nHELLO   .TXT,"));
-    // Attached already, it shows the other folder from then on.
-    CHECK_EQ(r.line("c1600 host-drive " + two.str()), std::string("done\n"));
+    // Attached already, a media swap: the other folder from then on, the
+    // machine goes on (the old listing still on the screen until CLS).
+    CHECK_EQ(r.line("host-drive " + two.str()), std::string("done\n"));
+    r.line("type CLS");
+    r.line("wait");
     r.line("type FILES \"S3:\"");
     r.line("wait");
     const std::string lcd = r.line("display-text");
     CHECK(has(lcd, "\nOTHER   .TXT,") && !has(lcd, "HELLO"));
-    CHECK_EQ(r.line("c1600 host-drive off"), std::string("done\n"));
+    CHECK_EQ(r.line("host-drive off"), std::string("done\n"));
     CHECK(has(r.line("capabilities"), "place host-drive empty\n"));
 }
 
@@ -612,7 +616,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 host-drive " + drive.str()), std::string("done\n"));
+    CHECK_EQ(r.line("host-drive " + drive.str()), std::string("done\n"));
     r.line("wait");
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
@@ -643,11 +647,11 @@ TEST(refused_on_pc1500_and_for_no_folder) {
     if (!r.ok()) return;
     for (const char* model : {"PC-1500", "PC-1500A"}) {
         CHECK_EQ(r.line(std::string("model ") + model), std::string("done\n"));
-        CHECK_EQ(r.line("c1600 host-drive " + one.str()), std::string("refused: The host drive is a PC-1600 peripheral.\n"));
+        CHECK_EQ(r.line("host-drive " + one.str()), "refused: The " + std::string(model) + " has no host drive.\n");
     }
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
     const std::string notFolder = (one.path() / "file").string();
-    CHECK_EQ(r.line("c1600 host-drive " + notFolder), "refused: The path " + notFolder + " is no folder.\n");
+    CHECK_EQ(r.line("host-drive " + notFolder), "refused: The path " + notFolder + " is no folder.\n");
     CHECK(has(r.line("capabilities"), "place host-drive empty\n"));
 }
 

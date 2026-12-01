@@ -68,9 +68,10 @@ std::optional<MenuItem> productItem(const ProductItem& item, const ShellInputs& 
         if (!place) return std::nullopt;
         applyAvailability(i, availabilityOf(*place, "insert"));
     }
-    if (!item.entry.empty() && i.enabled) {   // a product item follows its product entry
+    if (!item.entry.empty()) {   // a product item follows its product entry, and takes its label
         const Value* e = entries ? entries->find(item.entry) : nullptr;
-        applyAvailability(i, e ? availabilityOf(*e) : Availability{false, ""});
+        if (i.enabled) applyAvailability(i, e ? availabilityOf(*e) : Availability{false, ""});
+        if (const std::string label = e ? read::text(*e, "label") : std::string(); !label.empty()) i.label = label;
     }
     i.command = item.command;
     i.args = item.args;

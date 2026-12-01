@@ -3,7 +3,6 @@
 #include <variant>
 
 #include "Machine/SharpCatalogue.hpp"
-#include "Machine/SharpProductKinds.hpp"
 #include "sessions/Payload.hpp"
 #include "sessions/Value.hpp"
 
@@ -20,23 +19,11 @@ std::string pluggedAt(const Machine& m, const char* place) {
     return {};
 }
 
-std::string hostDriveFolder(const Machine& m) {
-    auto* f = calcu::machine::first<sharp::HostDriveFolder>(m);
-    return f ? f->folder() : std::string();
-}
-
 calcu::control::ProductEntry entry(const char* name, sessions::Value v) {
     return calcu::control::ProductEntry{name, sessions::valuePayload(name, std::move(v))};
 }
 
 } // namespace
-
-std::optional<std::string> SharpControlRules::unavailable(const calcu::control::EntryKey& key, const Machine&) const {
-    if (const auto* p = std::get_if<calcu::control::PlaceKey>(&key))
-        if (!m_in.canMountHostFolder && p->path.steps.size() == 1 && p->path.steps[0].value == sharp::kHostDrivePlace)
-            return std::string(kNoHostFolderHere);
-    return std::nullopt;
-}
 
 void SharpControlRules::productEntries(const Machine& m, const calcu::control::ControlState&,
                                        std::vector<calcu::control::ProductEntry>& out) const {
@@ -48,16 +35,6 @@ void SharpControlRules::productEntries(const Machine& m, const calcu::control::C
     out.push_back(entry(kDiskControlsEntry, sessions::Value::object({{"shown", pc1600 && ce1600p}})));
     out.push_back(entry(kCe158PrinterPanelEntry,
                         sessions::Value::object({{"shown", pluggedAt(m, sharp::kInterface) == sharp::kCE158}})));
-    // File ▸ Host Drive… and Unmount (the place's owner
-    // adds its own items) follow these two.
-    sessions::Value::Object mount{{"available", sessions::Value(pc1600 && m_in.canMountHostFolder)}};
-    if (!pc1600) mount.push_back({"reason", sessions::Value(kHostDriveIsPc1600s)});
-    else if (!m_in.canMountHostFolder) mount.push_back({"reason", sessions::Value(kNoHostFolderHere)});
-    out.push_back(entry(kHostDriveEntry, sessions::Value(std::move(mount))));
-    const std::string folder = hostDriveFolder(m);
-    sessions::Value::Object hostDrive{{"folder", sessions::Value(folder)}, {"available", sessions::Value(!folder.empty())}};
-    if (folder.empty()) hostDrive.push_back({"reason", sessions::Value(kNoFolderMounted)});
-    out.push_back(entry(kHostDriveFolderEntry, sessions::Value(std::move(hostDrive))));
     if (pc1600 && !ce1600p)
         out.push_back(entry(kCe1600pNextVariantEntry,
                             sessions::Value::object({{"variant", m_in.ce1600pNextVariant ? m_in.ce1600pNextVariant()

@@ -1,6 +1,7 @@
 // CalcU1600QtTests: the Qt6 window of Calc-U-1600 put together from the
 // shell, on the real ROMs, offscreen. The Web cases of the same scenarios
 // are in frontends/web/tests/shell.spec.js.
+#include "media/HostDrive.hpp"
 #include "QtFixture.hpp"
 #include "TestHarness.hpp"
 
@@ -174,7 +175,7 @@ TEST(qt_menus_in_family_order) {
     CHECK(checkList("ROM Revision", labels(f.find<QMenu>(names::item("variants-model"))), {"A01", "A03", "A04"}));
     CHECK(checkList("Peripherals", labels(f.find<QMenu>(names::item("peripherals"))), {"CE-150", "-", "CE-158"}));
     // Host Drive… is the PC-1600's (its product entry); Resume while paused.
-    CHECK(f.action(cu1600::kItemHostDrive) && !f.action(cu1600::kItemHostDrive)->isEnabled());
+    CHECK(f.action(calcu::media::kItemHostDrive) && !f.action(calcu::media::kItemHostDrive)->isEnabled());
     CHECK(f.action("resume") && !f.action("resume")->isEnabled());
     // The platform's places.
     CHECK(f.action("settings")->menuRole() == QAction::PreferencesRole);
@@ -184,8 +185,8 @@ TEST(qt_menus_in_family_order) {
     f.command("model", Value::object({{"name", "PC-1600"}}));
     f.run(100);
     CHECK(checkList("PC-1600 submenus", machineSubmenus(f), {"Model ▸", "ROM Version ▸", "Peripherals ▸", "Run Log ▸"}));
-    CHECK(f.action(cu1600::kItemHostDrive)->isEnabled());
-    CHECK(!f.action(cu1600::kItemUnmountHostDrive)->isEnabled());
+    CHECK(f.action(calcu::media::kItemHostDrive)->isEnabled());
+    CHECK(!f.action(calcu::media::kItemUnmountHostDrive)->isEnabled());
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-1600P"}}));
     f.run(100);
     CHECK(checkList("PC-1600 + CE-1600P", machineSubmenus(f),

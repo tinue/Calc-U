@@ -2,6 +2,7 @@
 #include "files/Files.hpp"
 #include "machine/Names.hpp"
 #include "debugger/DebuggerPart.hpp"
+#include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramPart.hpp"
 #include "harness/StatePart.hpp"
@@ -223,6 +224,7 @@ void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessPro
     addMediaCommands(r, parts.media());
     addOpenCommand(r);
     if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loader());
+    if (media::hasHostDrive(parts.catalogue())) addHostDriveCommand(r);
     product.addCommands(r);
 }
 

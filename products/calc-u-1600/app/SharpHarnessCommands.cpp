@@ -288,23 +288,6 @@ Reply serialCmd(CommandContext& c, const SharpHarnessParts& parts) {
     return refusedReply(usage);
 }
 
-// ── host-drive ──────────────────────────────────────────────────────────
-
-Reply hostDriveCmd(CommandContext& c) {
-    const std::string arg = c.line.argText;
-    if (arg.empty()) return refusedReply("usage: c1600 host-drive <folder> | off");
-    machine::Machine* m = machineOf(c);
-    if (!m) return noMachine();
-    if (m->descriptor().model.value != sharp::kPC1600) return refusedReply("The host drive is a PC-1600 peripheral.");
-    std::string dir;
-    if (arg != "off") {
-        std::error_code ec;
-        if (!fs::is_directory(calcu::files::toPath(arg), ec)) return refusedReply("The path " + arg + " is no folder.");
-        dir = calcu::files::fromPathNative(fs::absolute(calcu::files::toPath(arg), ec));
-    }
-    return harness::fromSessionReply(c.host.command(sessions::Command{commands::kMountHostDrive, sessions::Value::object({{"dir", dir}})}));
-}
-
 // ── call ────────────────────────────────────────────────────────────────
 
 std::vector<std::string> registerLines(CommandContext& c, const std::string& target, harness::Value& out) {
@@ -395,7 +378,6 @@ void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts part
                  "cassette record <file.wav> | cassette status  record the cassette into a WAV; the tape counter");
     r.addProduct("c1600", "serial", [parts](CommandContext& c) { return serialCmd(c, parts); },
                  "serial ce158|rs232c feed <file> [hold=<n>] | capture <file> | link | report  a serial port's peer");
-    r.addProduct("c1600", "host-drive", hostDriveCmd, "host-drive <folder> | off  the PC-1600's host drive");
     r.addProduct("c1600", "call", callCmd,
                  "call <target> <address> [timeout=<duration>]  run a routine until it returns (machine paused)");
 }

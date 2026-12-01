@@ -595,6 +595,7 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 | `reset` | command, operation; ends a running one | — | — |
 | `cold-boot` | command, operation; ends a running one | — | — |
 | `power-cycle` | command, operation | — | — |
+| `mount-host-drive` | command, operation for a plug | `{dir}` | — |
 | `roms-missing` | state | — | `{text}` |
 
 - `start` is taken once (`The product has started already.`): it builds
@@ -641,6 +642,16 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 - `model`, `reset` and `cold-boot` stop a running operation when they
   start their own (its reply: `Stopped.`). `variant`, `attach`, `detach`,
   `power-cycle` and `start` are refused while one runs.
+- `mount-host-drive` (`media/HostDrive`, only in a product with a host
+  drive): `dir` plugs the host drive in with that folder (an operation, as
+  `attach`), or, when it is plugged in, swaps its folder at once (the
+  machine goes on); an empty `dir` unplugs it (done at once when none is).
+  Refused: `The <model> has no host drive.`, `A host folder cannot be
+  mounted here.` (a host that hands over no folder, the Web), the plug
+  check's sentence, the busy sentence. The control state's product
+  entries `host-drive` (`{available, reason}`, File ▸ Host Drive…) and
+  `host-drive-folder` (`{folder, available, reason, label}`, File ▸
+  Unmount "<folder>") follow it.
 - Every operation ends at key readiness.
 
 **`roms-missing`** is set only when a file of the full set of ROM files

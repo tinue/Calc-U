@@ -454,7 +454,7 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
             continue;
         }
         // The vocabulary first, so a product's header key may stand
-        // under a place's name (Calc-U-1600's `host-drive:`).
+        // under a place's name (the host drive's `host-drive:`).
         if (const HeaderKeyDef* h = setup.vocabulary.header(c.key)) {
             if (!once(c) || !applies(ctx, c.key, c.line)) continue;
             h->read(c.value, c.line, ctx);

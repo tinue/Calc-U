@@ -91,9 +91,8 @@ struct SharpAppPartOptions {
 //   file kinds and preset section `program:` on it), the rules of the
 //   control state (app/SharpControlRules); after them the DAP server
 //   and this part;
-// - the product's commands that need its own data, each one
-//   MachineControl::change:
-//   `c1600.mount-host-drive`, `c1600.ce1600p-variant` (SharpTopics.hpp);
+// - the product's command that needs its own data, a
+//   MachineControl::change: `c1600.ce1600p-variant` (SharpTopics.hpp);
 // - the product's topics (`c1600.lamps`, `c1600.serial-links`).
 //
 // The host builds it, hands sessionParts() (every part, the ControlPart
@@ -153,9 +152,6 @@ public:
     // from now on; its path, or empty where the host has no pseudo-terminals.
     std::string requestSerialLink(const std::string& fileName);
     bool serialLinked(const std::string& fileName) const;
-
-    // The place host-drive can be used: not in a browser.
-    bool canMountHostFolder() const { return m_options.canMountHostFolder; }
 
     // ---- SessionPart ----
     void attach(calcu::sessions::SessionSetup&) override;

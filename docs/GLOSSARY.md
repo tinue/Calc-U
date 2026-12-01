@@ -192,8 +192,9 @@ kind (`cassette`, `floppy`), else the place's ID (`card-reader`,
 `slot-1`). A preset step never names `cassette-recorder`.
 
 **Host drive**:
-A PC-1600 drive (S3:) that the emulator backs with a folder on the
-computer. It has no real counterpart.
+A drive that the emulator backs with a folder on the computer, chosen
+with File ▸ Host Drive… (the PC-1600's S3:, the PC-1403's X:). It has no
+real counterpart (the PC-1403 sees a CE-140F).
 _Avoid_: mounted directory, virtual drive
 
 **Constant memory**:

@@ -1,5 +1,6 @@
 #include "parts/LibraryParts.hpp"
 
+#include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramSection.hpp"
 #include <filesystem>
@@ -93,8 +94,17 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     open.cacheFolder = setup_.cacheFolder;
     open.settings = setup_.settings;
     open_ = std::make_unique<opening::OpenPart>(std::move(open));
+    // The host drive, where the product has one: its command, preset key and
+    // control entries (in front of the product's).
+    const control::ControlRules* rules = setup_.controlRules;
+    if (media::hasHostDrive(catalogue)) {
+        hostDrive_ = std::make_unique<media::HostDrivePart>(machineControl_, setup_.hostFolders);
+        media::addHostDriveKey(presets_->vocabulary(), setup_.hostFolders);
+        hostDriveRules_ = std::make_unique<media::HostDriveRules>(rules, setup_.hostFolders);
+        rules = hostDriveRules_.get();
+    }
     control_ = std::make_unique<control::ControlPart>(
-        control::ControlSetup{&catalogue, printersOf(setup_.papers), setup_.controlRules, runnableOf(machineControl_)});
+        control::ControlSetup{&catalogue, printersOf(setup_.papers), rules, runnableOf(machineControl_)});
 }
 
 LibraryParts::~LibraryParts() = default;
@@ -107,6 +117,7 @@ std::vector<sessions::SessionPart*> LibraryParts::sessionParts(const SessionSlot
     parts.push_back(presets_.get());
     parts.push_back(startup_.get());
     parts.push_back(media_.get());
+    if (hostDrive_) parts.push_back(hostDrive_.get());
     if (program_) parts.push_back(program_.get());
     parts.insert(parts.end(), slots.fileKinds.begin(), slots.fileKinds.end());
     parts.push_back(open_.get());

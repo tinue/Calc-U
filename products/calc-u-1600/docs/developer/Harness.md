@@ -33,7 +33,7 @@ The run finds, in the source tree:
 
 It starts the startup model (the PC-1500A under the default settings),
 cold booted, at key readiness. The host drive may be given a host folder
-(`c1600 host-drive`); serial ports get a host link only on `c1600 serial …
+(`host-drive`, the library's command); serial ports get a host link only on `c1600 serial …
 link`.
 
 ## Product values of the common commands
@@ -79,7 +79,6 @@ is none. A file argument is a path relative to the working directory.
 | `c1600 serial ce158\|rs232c capture <file>` | writes what the port sends into a file |
 | `c1600 serial ce158\|rs232c link` | gives the port a host link |
 | `c1600 serial ce158\|rs232c report` | the port's settings and traffic |
-| `c1600 host-drive <folder>\|off` | the PC-1600's host drive with a host folder, or detached |
 | `c1600 call <target> <address> [timeout=<duration>]` | runs a routine on a paused machine until it returns |
 
 `calcu --help` lists them.
@@ -264,17 +263,6 @@ are refused for it.`; `The file <file> cannot be read.`; for `capture` the
 reason the file cannot be written; `This host has no pseudo-terminals: the
 port gets no host link.`; through `attach`: `This command needs a run of
 calcu; it is not offered through attach.`
-
-### `c1600 host-drive <folder>|off`
-
-On a PC-1600, attaches the host drive with that folder (the whole rest of
-the line is the folder, made absolute), or, when it is attached already,
-gives it the new folder; `off` detaches it (`done` when none is attached).
-The machine is changed as by `attach` and `detach`.
-
-Refusals: `usage: c1600 host-drive <folder> | off`; `The host drive is a
-PC-1600 peripheral.`; `The path <path> is no folder.`; the plug check's
-sentence; the busy sentence.
 
 ### `c1600 call <target> <address> [timeout=<duration>]`
 
