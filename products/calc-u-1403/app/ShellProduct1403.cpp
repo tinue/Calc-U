@@ -38,7 +38,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     // tape image or bare program lines; machine code bare or as a tape image.
     p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".tap", ".img"}, {".bin", ".tap"}};
     // The host drive needs a folder: a host that hands one over.
-    if (withHostFolders) calcu::media::addHostDriveItems(p, {});
+    if (withHostFolders) calcu::media::addHostDriveItems(p);
     return p;
 }
 

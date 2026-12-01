@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -12,7 +13,7 @@ namespace calcu::formats {
 
 // `bytes` in the canonical form: 16-byte rows, a run of whole uniform rows
 // as one "XX..." line.
-std::vector<std::string> formatAddressedHexLines(const std::vector<std::uint8_t>& bytes);
+std::vector<std::string> formatAddressedHexLines(std::span<const std::uint8_t> bytes);
 
 // The block of `blockLength` bytes the lines give; false with the reason.
 bool parseAddressedHex(const std::string& text, std::uint32_t blockLength, std::vector<std::uint8_t>* out,

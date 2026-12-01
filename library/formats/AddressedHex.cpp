@@ -32,7 +32,7 @@ int bytePair(const std::string& tok) {
 // Never collapses a partial trailing row, so the output stays parseable
 // by parseAddressedHex (which requires lines
 // to partition the block with no gap/overlap).
-std::vector<std::string> formatAddressedHexLines(const std::vector<std::uint8_t>& bytes) {
+std::vector<std::string> formatAddressedHexLines(std::span<const std::uint8_t> bytes) {
     std::vector<std::string> lines;
     const size_t n = bytes.size();
     size_t i = 0;

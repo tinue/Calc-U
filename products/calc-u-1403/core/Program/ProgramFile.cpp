@@ -115,10 +115,6 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
     return f;
 }
 
-Listing listing(const std::vector<std::uint8_t>& programArea) {
-    return sharpdx::detokenize(SDE_DEVICE_PC1403, programArea);
-}
-
 std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error) {
     sharpdx::Tokenized t =
         sharpdx::tokenize(SDE_DEVICE_PC1403, sharpdx::Bytes(listingText.begin(), listingText.end()), name);

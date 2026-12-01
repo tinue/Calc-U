@@ -12,9 +12,7 @@
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
-#include "media/HostDrive.hpp"
 #include "qt6/FileOpening.hpp"
-#include "qt6/HostDrive.hpp"
 #include "qt6/PanelArea.hpp"
 #include "qt6/WindowPlacing.hpp"
 #include "settings/WindowPlace.hpp"
@@ -92,8 +90,6 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 
 calcu::shell::ShellProduct MainWindow::product() {
     calcu::shell::ShellProduct p = c1403::shellProduct(APP_VERSION, APP_BUILD_ID, /*withHostFolders=*/true);
-    for (auto& item : p.items)
-        if (item.id == calcu::media::kItemHostDrive) item.act = [this] { calcu::qt6::chooseHostDriveFolder(*m_shell, this); };
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
     return p;

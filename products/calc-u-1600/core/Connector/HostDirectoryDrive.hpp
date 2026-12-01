@@ -216,10 +216,6 @@ public:
     /// Host file name ("NAME.EXT") for an 11-byte FCB name without wildcards.
     static std::string toHostName(const std::string& fcbName) { return calcu::files::hostNameOf(fcbName); }
 
-    static bool matches(const std::string& pattern, const std::string& name) {
-        return calcu::files::shortNameMatches(pattern, name);
-    }
-
     /// The date/time words of a directory entry (+16H time, +18H date),
     /// FAT style: the year counts from 1980 (0..127).
     static void packTimestamp(std::time_t t, uint16_t& time, uint16_t& date) {

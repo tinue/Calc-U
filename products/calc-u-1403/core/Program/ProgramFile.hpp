@@ -51,11 +51,6 @@ struct ProgramFile {
 // `bytes` as a loader that wants `wanted` takes them.
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted);
 
-// The lines of a program area, with or without its FF markers, as a
-// listing (LF-separated lines, the de-tokenizer's), or not ok and its error.
-using Listing = sharpdx::Lines;
-Listing listing(const std::vector<std::uint8_t>& programArea);
-
 // A CSAVE tape image (ID 70) of `listingText` under `name` (up to 7
 // characters), or empty and *error.
 std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error);

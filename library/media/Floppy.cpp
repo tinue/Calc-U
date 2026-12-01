@@ -1,5 +1,7 @@
 #include "media/Floppy.hpp"
 
+#include <span>
+
 #include "formats/AddressedHex.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Yaml.hpp"
@@ -44,13 +46,12 @@ std::string formatFloppyFile(const std::string& product, const std::string& disk
                              const std::vector<std::uint8_t>& image, bool asTemplate, const std::string& description,
                              const std::string& saved, const std::string& insertNotice) {
     std::string out;
-    out.reserve(4096);
+    out.reserve(2 * 4096 * 64);   // up to 4096 rows of about 60 characters per side
     out += headerText({product + " floppy disk image", kFormat, kVersion, "disk-name", diskName, description,
                        insertNotice, asTemplate, saved});
     out += "sides:\n";
     for (std::size_t side = 0; side < 2; ++side) {
-        const auto first = image.begin() + static_cast<std::ptrdiff_t>(side * kFloppySideSize);
-        const std::vector<std::uint8_t> bytes(first, first + static_cast<std::ptrdiff_t>(kFloppySideSize));
+        const std::span<const std::uint8_t> bytes(image.data() + side * kFloppySideSize, kFloppySideSize);
         out += std::string("  ") + kSideKeys[side] + ":\n";
         out += "    encoding: addressed-hex\n";
         out += "    bytes: |\n";

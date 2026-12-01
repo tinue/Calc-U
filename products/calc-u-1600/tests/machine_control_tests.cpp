@@ -30,6 +30,13 @@ bool plugged(SessionFixture& f, const char* peripheral) {
     return false;
 }
 
+// The host drive's folder, "" without one.
+std::string hostFolder(SessionFixture& f) {
+    calcu::machine::Machine* m = f.part().machine();
+    auto* drive = m ? calcu::machine::first<calcu::media::HostDriveFolder>(*m) : nullptr;
+    return drive ? drive->folder() : std::string();
+}
+
 std::size_t pluggedCount(SessionFixture& f) {
     const calcu::machine::Machine* m = f.part().machine();
     return m ? m->plugged().byPlace.size() : 0;
@@ -130,7 +137,7 @@ TEST(variant_switch_replugs_printer_interface_host_drive_modules) {
     CHECK(f.variant("Old"));
     CHECK(f.part().machine()->variant() && f.part().machine()->variant()->value == "Old");
     CHECK(plugged(f, "CE-150") && plugged(f, "CE-158") && plugged(f, "host-drive"));
-    CHECK_EQ(f.part().hostDriveDirectory(), dir.generic_string());
+    CHECK_EQ(hostFolder(f), dir.generic_string());
     CHECK(f.part().slotModuleName(2) == "CE-1601M");
     CHECK(f.held("slot-2") && f.held("slot-2")->name == "Disk RAM" && f.held("slot-2")->instance());
 }
@@ -202,11 +209,11 @@ TEST(host_drive_mount_swap_unmount) {
     fs::create_directories(a);
     fs::create_directories(b);
     CHECK(f.ok(calcu::media::kMountHostDriveCommand, Value::object({{"dir", a.generic_string()}})));
-    CHECK(f.part().hostDriveAttached() && f.part().hostDriveDirectory() == a.generic_string());
+    CHECK(plugged(f, "host-drive") && hostFolder(f) == a.generic_string());
     CHECK(f.ok(calcu::media::kMountHostDriveCommand, Value::object({{"dir", b.generic_string()}})));   // a media swap
-    CHECK(f.part().hostDriveDirectory() == b.generic_string());
+    CHECK(hostFolder(f) == b.generic_string());
     CHECK(f.ok(calcu::media::kMountHostDriveCommand, Value::object({{"dir", ""}})));
-    CHECK(!f.part().hostDriveAttached());
+    CHECK(!plugged(f, "host-drive"));
 }
 
 TEST(off_machine_change_nothing_follows_found_on_switch_on) {

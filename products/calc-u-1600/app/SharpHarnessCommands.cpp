@@ -5,11 +5,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -49,7 +46,6 @@ using harness::CommandContext;
 using harness::doneReply;
 using harness::refusedReply;
 using harness::Reply;
-
 
 // The file's bytes, or nullopt (it cannot be read).
 std::optional<std::vector<std::uint8_t>> readFile(const std::string& path) {

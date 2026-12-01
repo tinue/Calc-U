@@ -1,5 +1,4 @@
 #pragma once
-#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -78,9 +77,9 @@ private:
 // preset's folder).
 void addHostDriveKey(presets::Vocabulary&, bool hostFolders);
 
-// File ▸ Host Drive… (its `act` the host's folder chooser, which then sends
+// File ▸ Host Drive… (the host binds its folder chooser, which then sends
 // kMountHostDriveCommand) and Unmount, after the product's media items; the
 // place gets no control of its own.
-void addHostDriveItems(shell::ShellProduct&, std::function<void()> chooseFolder);
+void addHostDriveItems(shell::ShellProduct&);
 
 } // namespace calcu::media

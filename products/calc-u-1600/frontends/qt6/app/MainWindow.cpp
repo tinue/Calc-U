@@ -13,14 +13,12 @@
 #include "app/SharpControlRules.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
-#include "media/HostDrive.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
-#include "qt6/HostDrive.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
 #include "qt6/PaperPanel.hpp"
@@ -164,8 +162,6 @@ calcu::shell::ShellProduct MainWindow::product() {
     calcu::shell::ShellProduct p = cu1600::shellProduct(APP_VERSION, APP_BUILD_ID, /*withHostFolders=*/true, /*withTrace=*/true);
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
-    for (auto& item : p.items)
-        if (item.id == calcu::media::kItemHostDrive) item.act = [this] { calcu::qt6::chooseHostDriveFolder(*m_shell, this); };
     return p;
 }
 
