@@ -19,9 +19,11 @@
 #include "typing/TypingTopics.hpp"
 
 #include <QAction>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QApplication>
+#include <QGuiApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -427,6 +429,15 @@ TEST(ce126p_on_the_paper_panel) {
     auto* text = panel->findChild<QPlainTextEdit*>("paper-text");
     CHECK(text != nullptr);
     if (text) CHECK(f.waitFor([&] { return text->toPlainText().contains(QStringLiteral("HELLO")); }, 5000));
+    // Copy: the picture and the text in one clipboard entry (offscreen: the application's clipboard).
+    QGuiApplication::clipboard()->clear();
+    auto* copy = panel->findChild<QToolButton*>("paper-copy");
+    CHECK(copy && copy->isEnabled());
+    if (copy) copy->click();
+    CHECK(f.waitFor([&] {
+        const QMimeData* d = QGuiApplication::clipboard()->mimeData();
+        return d && d->hasImage() && d->text().contains(QStringLiteral("HELLO"));
+    }, 5000));
     place = f.find<QToolButton>(names::barPlace("printer"));   // made anew with the printer in
     CHECK(place != nullptr);
     if (place) place->click();   // out again: no owner
