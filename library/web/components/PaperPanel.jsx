@@ -2,16 +2,16 @@
 // any paper from its marks and names no printer; the shell places it in its
 // area for panels.
 //
-//   <CalcuPaperPanel shell={shell} owner={peripheralId | null} ownerPlace={place | null} connected={bool}
+//   <CalcuPaperPanel shell={shell} owner={peripheralId | null} connected={bool}
 //                    hint={text} controls={[{id, form: "key" | "switch", on, label?, shortLabel?}]?}
 //                    send={fn?} places={[bar control]} onChoose={fn}
 //                    ownWindow={{own, toggle}?} />
 //
-// owner, ownerPlace: the printer plugged in and its place, from the control
+// owner: the printer plugged in, from the control
 // state's panel, or the one plugged in last with connected false (its paper
 // stays, its name is dimmed: paper-owner-off); hint: what shows where the paper would start while there is
-// none (the panel model's); controls: that printer's controls, by default the
-// control state's of the owner on its place; places: the shell's place controls on the paper
+// none (the panel model's); controls: that printer's controls (the panel
+// model's, the control state's of the owner on its place); places: the shell's place controls on the paper
 // (the panel model's), first in the header, onChoose(item) carrying out
 // their choice (the shell's choose); send(command, args) defaults to
 // shell.send; ownWindow: the paper's own window where the page offers it
@@ -118,10 +118,9 @@ function calcuViewOf(el) {
   return (el && el.ownerDocument && el.ownerDocument.defaultView) || window;
 }
 
-function CalcuPaperPanel({ shell, owner, ownerPlace, connected = true, hint, controls: given, send, places, onChoose, ownWindow }) {
+function CalcuPaperPanel({ shell, owner, connected = true, hint, controls: given, send, places, onChoose, ownWindow }) {
   const state = useCalcuPaper(shell);
-  const all = useTopic(shell, "control-state", (cs) => (cs && cs.controls) || CALCU_PAPER_NO_CONTROLS);
-  const controls = given || all.filter((c) => c.peripheral === owner && c.place === ownerPlace);
+  const controls = given || CALCU_PAPER_NO_CONTROLS;
   const entry = calcuPaperOf(state.papers, owner);
   const name = entry ? entry.owner : "";
   const description = entry ? entry.description : null;

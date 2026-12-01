@@ -1,7 +1,6 @@
 #include "qt6/PanelArea.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include <QEvent>
-#include "control/ControlState.hpp"
 #include "qt6/PaperPanel.hpp"
 #include "qt6/PaperWindow.hpp"
 #include "settings/WindowPlace.hpp"
@@ -107,15 +106,12 @@ void PanelArea::set(const std::vector<shell::Panel>& panels) {
         if (auto* paper = qobject_cast<PaperPanel*>(w)) {   // always, with or without an owner
             paper->setOwner(p.owner.empty() ? std::nullopt : std::optional<machine::PeripheralId>(machine::PeripheralId{p.owner}),
                             p.owner.empty() || p.ownerConnected);
-            // The owner's controls: the control state's at its place, as the Web's paper panel takes them.
+            // The owner's controls: the panel model's.
             std::vector<peripherals::ControlInfo> controls;
-            const sessions::Value state = host_.value(control::kControlStateTopic);
-            for (const auto& c : shell::read::elements(state, "controls"))
-                if (shell::read::text(c, "peripheral") == p.owner && shell::read::text(c, "place") == p.ownerPlace)
-                    controls.push_back(peripherals::ControlInfo{
-                        machine::ControlId{shell::read::text(c, "id")},
-                        shell::read::text(c, "form") == "key" ? machine::ControlForm::Key : machine::ControlForm::Switch,
-                        shell::read::flag(c, "on"), shell::read::text(c, "label"), shell::read::text(c, "shortLabel")});
+            for (const auto& c : p.controls)
+                controls.push_back(peripherals::ControlInfo{machine::ControlId{c.id},
+                                                            c.key ? machine::ControlForm::Key : machine::ControlForm::Switch,
+                                                            c.on, c.label, c.shortLabel});
             paper->setControls(std::move(controls));
             if (p.places != placesShown_) {   // built anew only when they changed
                 placesShown_ = p.places;

@@ -143,8 +143,13 @@ Value toValue(const std::vector<Panel>& panels) {
     for (const auto& p : panels) {
         Value::Array places;
         for (const auto& c : p.places) places.push_back(control(c));
+        Value::Array controls;   // in the control state's form
+        for (const auto& c : p.controls)
+            controls.push_back(Value::object({{"id", c.id}, {"form", c.key ? "key" : "switch"}, {"on", c.on},
+                                              {"label", c.label}, {"shortLabel", c.shortLabel}}));
         out.push_back(Value::object({{"kind", p.kind}, {"owner", p.owner}, {"ownerPlace", p.ownerPlace},
-                                     {"ownerConnected", p.ownerConnected}, {"hint", p.hint}, {"places", Value(std::move(places))}}));
+                                     {"ownerConnected", p.ownerConnected}, {"hint", p.hint}, {"places", Value(std::move(places))},
+                                     {"controls", Value(std::move(controls))}}));
     }
     return Value(std::move(out));
 }
