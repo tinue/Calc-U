@@ -63,8 +63,10 @@ public:
     // Whether a write to `a` reaches anything: RAM, the display, a latch.
     static bool writable(std::uint16_t a);
 
-    // The device on the 11-pin port, or none; it outlives its plugging.
+    // The devices on the 11-pin port; each outlives its plugging. They see
+    // the same lines, the port's ACK and data lines are the wired-OR of theirs.
     void plugPort11(Port11Device* d);
+    void unplugPort11(Port11Device* d);
     // What the computer drives on the port now.
     const Port11Lines& port11() const { return lines_; }
 
@@ -91,13 +93,13 @@ private:
     std::uint8_t strobes_ = 0;
     std::uint8_t ia_ = 0, ib_ = 0;
     std::uint64_t clock_ = 0;
-    Port11Device* device_ = nullptr;
+    std::vector<Port11Device*> devices_;
     Port11Lines lines_;
     bool ack_ = false;           // as last seen, for peek
-    std::uint8_t pins_ = 0;      // the device's data lines, as last seen
+    std::uint8_t pins_ = 0;      // the devices' data lines, as last seen
 
-    // The computer's lines changed or are about to be read: the device
-    // catches up to now.
+    // The computer's lines changed or are about to be read: the devices
+    // catch up to now.
     void syncPort11();
     void drive(Port11Lines l);
 };

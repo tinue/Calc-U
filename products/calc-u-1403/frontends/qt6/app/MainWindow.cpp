@@ -1,6 +1,7 @@
 #include "MainWindow.hpp"
 
 #include "AppPaths.hpp"
+#include "InspectorPanel.hpp"
 #include "Version.h"
 #include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
@@ -20,6 +21,7 @@
 #include "shell/Inputs.hpp"
 #include "shell/View.hpp"
 
+#include <QBoxLayout>
 #include <QCloseEvent>
 #include <QMenuBar>
 
@@ -48,6 +50,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_shell->setChrome(chrome);
     calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     m_panels = m_shell->panelArea();
+    // The INSPECTOR first, at 2:1 to the paper panel, as on Calc-U-1600.
+    auto* inspector = new InspectorPanel(m_panels);
+    inspector->setObjectName(QStringLiteral("inspector"));
+    if (auto* box = qobject_cast<QBoxLayout*>(m_panels->layout())) box->insertWidget(0, inspector, 2);
     central->installEventFilter(this);
 
     // The pointer on the faceplate: the hit map in the art's units, at the

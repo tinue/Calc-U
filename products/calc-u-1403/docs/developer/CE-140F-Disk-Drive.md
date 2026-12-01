@@ -125,18 +125,18 @@ The drive is emulated at the 11-pin port's lines, and the PC-1403 ROM's own bank
 FDD_SENDBYTE/FDD_RECVBYTE would be smaller, but it would bypass the select phase, the time-outs, BRK during transfers
 and the printer sharing the same lines, and it would not exist for a different ROM version or a program that talks to
 the drive itself. The signal-level drive also gives the trace and debugger real port activity, and the same wire
-layer later serves the CE-126P printer and cassette remote.
+layer serves the CE-126P printer too (CE-126P-Printer.md), later the cassette remote.
 
 ### 4.2 Layers
 
 ```
 SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140fWire ─▶ Ce140fFrames ─▶ Ce140fDrive ─▶ Ce140fVolume
- (3A00 b0–b3, IB b4–b7,     (lines, wired-OR ACK)      └─▶ CE-126P (later)                              ├ HostFolderVolume
+ (3A00 b0–b3, IB b4–b7,     (lines, wired-OR ACK)      └─▶ Ce126p (printer)                             ├ HostFolderVolume
   control port XOUT, BUSY, 3C00 b7 ACK)                                                                  └ DiskFileVolume
 ```
 
-1. **Board1403 / Port11** (product `core/Board1403/`). Board1403 today reads the port idle ("not yet wired"). It gets an
-   11-pin bus object: the computer's outputs (XOUT, BUSY, DOUT, IO1, IO2, DIN when driven) and the inputs as the
+1. **Board1403 / Port11** (product `core/Board1403/`). The board takes the port's devices (a drive and the printer) as one
+   11-pin bus: the computer's outputs (XOUT, BUSY, DOUT, IO1, IO2, DIN when driven) and the inputs as the
    wired-OR of all attached devices (ACK; the data lines when the computer reads). Every device sees every line change
    with its cycle time. Pin assignment: Ref `Shared/11-Pin-Port.md` and `PC-140x-Machine-Overview.md`.
 2. **Ce140fWire**: a state machine on line changes and **machine time** (Board1403's 256 000 cycles/s), never host time.
@@ -200,7 +200,7 @@ hooks are library parts.
 | Katakana and other bytes ≥ 80, a space inside a name | such host files are not shown; a name with them is refused (status 17) | — |
 | Disk file | — | the Sharp pocket floppy of Calc-U-1600's CE-1600F (`sharp-floppy`, version 3, docs/formats/media.md §2): two 64 KB sides with the PC-1600's F2H FAT layout, files through libsharpdx; one file per disk, interchangeable between the products |
 | `INIT` | refused (status 1A, ERROR 8), the folder never touched | formats the side in the drive (`sde_disk_format`) |
-| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes one of the two (both answer select 41): two pin-outs of the 11-pin connector, each `Takes::One` |
+| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes one of the two (both answer select 41): two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third), one drive at a time the machine's rule (`Pc1403Machine::productRefusal`) |
 
 ## 6. The host drive as built
 

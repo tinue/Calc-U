@@ -119,6 +119,10 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU1403OpcodeTable frequent
                    COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_opcodes.py --check
                    PROPERTIES SKIP_RETURN_CODE 77)
+    # The checked-in CE-126P font matches PC-1403-Ref's character set (skipped without it).
+    calcu_add_test(CalcU1403Ce126pFont frequent
+                   COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_ce126p_font.py --check
+                   PROPERTIES SKIP_RETURN_CODE 77)
   endif()
   # app/Faceplate1403Layout.cpp is what faceplate/keys.py writes from the
   # generator (no rendering). Where uv is: it brings the generator's fontTools.

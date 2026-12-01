@@ -92,17 +92,23 @@ void Board1403::outC(std::uint8_t v) {
 void Board1403::outF(std::uint8_t v) { drive(Port11Lines{(v & 0x04) != 0, lines_.xout, lines_.data}); }
 
 void Board1403::plugPort11(Port11Device* d) {
-    device_ = d;
-    ack_ = false;
-    pins_ = 0;
+    if (std::find(devices_.begin(), devices_.end(), d) == devices_.end()) devices_.push_back(d);
+    syncPort11();
+}
+
+void Board1403::unplugPort11(Port11Device* d) {
+    devices_.erase(std::remove(devices_.begin(), devices_.end(), d), devices_.end());
     syncPort11();
 }
 
 void Board1403::syncPort11() {
-    if (!device_) return;
-    device_->update(lines_, clock());
-    ack_ = device_->ack();
-    pins_ = static_cast<std::uint8_t>(device_->data() & 0x0F);
+    ack_ = false;
+    pins_ = 0;
+    for (Port11Device* d : devices_) {
+        d->update(lines_, clock());
+        ack_ = ack_ || d->ack();
+        pins_ = static_cast<std::uint8_t>(pins_ | (d->data() & 0x0F));
+    }
 }
 
 void Board1403::drive(Port11Lines l) {

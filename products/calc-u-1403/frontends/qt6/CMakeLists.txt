@@ -26,6 +26,7 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.iss
 # The window's sources; the app adds main.cpp, CalcU1403QtTests its tests.
 set(CALCU1403_QT_SOURCES
   app/MainWindow.cpp
+  app/InspectorPanel.cpp
   app/MachineController.cpp
   app/AppPaths.cpp
   resources/calc-u-1403.qrc)

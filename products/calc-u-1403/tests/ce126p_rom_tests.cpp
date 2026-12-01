@@ -1,0 +1,126 @@
+// The CE-126P with the PC-1403H's own ROM: LPRINT and LLIST (bank 09) talk
+// to the emulated printer on the 11-pin port, the lines land on the
+// library's paper, read back through the harness's `paper text`. Typed at
+// the prompt as a user would. Skipped without roms/.
+
+#include <string>
+
+#include "HarnessRun1403.hpp"
+#include "Test1403.hpp"
+#include "TestHarness.hpp"
+#include "testing/TempFolder.hpp"
+
+namespace {
+
+using c1403::test::has;
+using c1403::test::Run;
+
+bool mode(Run& r, const char* m) {
+    for (int i = 0; i < 3 && !has(r.line("display-text"), m); ++i) {
+        r.line("key basic");
+        r.line("wait");
+    }
+    return has(r.line("display-text"), m);
+}
+
+// Cold booted, MEMORY ALL CLEAR answered, the CE-126P plugged in (with
+// `printer`), in RUN mode.
+bool ready(Run& r, bool printer = true) {
+    if (!c1403::test::coldBooted(r, "PC-1403H")) return false;
+    r.line("wait");
+    r.line("key enter");
+    r.line("wait");
+    if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    return mode(r, "RUN");
+}
+
+std::string command(Run& r, const std::string& text) {
+    r.line("type " + text);
+    r.line("key enter");
+    r.line("wait");
+    const std::string shown = r.line("display-text");
+    if (has(shown, "ERROR")) {
+        r.line("key cce");
+        r.line("wait");
+    }
+    return shown;
+}
+
+} // namespace
+
+// LPRINT of a string and of a number: the PC-1403's O and 0 reach the
+// printer as its own codes (30 and the slashed F0), the text layer shows
+// the characters.
+TEST(ce126p_rom_lprint) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!ready(r)) return;
+    CHECK(!has(command(r, "LPRINT \"HELLO\""), "ERROR"));
+    CHECK(!has(command(r, "LPRINT 10"), "ERROR"));
+    const std::string text = r.line("paper text");
+    CHECK(has(text, "HELLO\n"));
+    CHECK(has(text, "10"));
+    CHECK(!has(text, "\xC3\x98"));   // no Ø: the ROM sends 30 for O
+}
+
+// LLIST prints the program's lines.
+TEST(ce126p_rom_llist) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!ready(r)) return;
+    mode(r, "PRO");
+    command(r, "10 A=1");
+    command(r, "20 PRINT A");
+    mode(r, "RUN");
+    CHECK(!has(command(r, "LLIST"), "ERROR"));
+    const std::string text = r.line("paper text");
+    CHECK(has(text, "10"));
+    CHECK(has(text, "A=1"));
+    CHECK(has(text, "PRINT A"));
+}
+
+// Without a printer LPRINT shows no error (the ROM's printer test finds
+// none) and no paper comes out; FEED on the plugged-in printer feeds.
+TEST(ce126p_rom_without_printer_and_feed) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!ready(r, false)) return;
+    CHECK(!has(command(r, "LPRINT \"X\""), "ERROR"));
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    CHECK(!has(r.line("paper text"), "X"));
+    CHECK(r.done("set-control CE-126P FEED on"));
+    CHECK(r.done("set-control CE-126P FEED off"));
+    CHECK(r.line("paper text").starts_with("done 1\n"));   // one empty line
+}
+
+// The printer and the CE-140F together on the port: a SAVE to X:, then an
+// LPRINT.
+TEST(ce126p_rom_beside_the_ce140f) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!ready(r)) return;
+    CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+    CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
+    mode(r, "PRO");
+    command(r, "10 A=1");
+    mode(r, "RUN");
+    CHECK(!has(command(r, "SAVE \"X:A\""), "ERROR"));
+    CHECK(!has(command(r, "LPRINT \"DISK\""), "ERROR"));
+    CHECK(has(r.line("paper text"), "DISK"));
+    CHECK(has(command(r, "DSKF(1)"), "61952"));
+}
+
+// A preset plugs the printer in with `printer: CE-126P`, beside the drive of
+// `disk-drive: CE-140F`; its keys LPRINT.
+TEST(ce126p_rom_preset) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder t("calcu1403-ce126p");
+    t.write("print.pc1403h", "format-version: 2\nmodel: PC-1403H\nprinter: CE-126P\ndisk-drive: CE-140F\nkeys:\n"
+                             "  - key: enter\n  - wait: 1s\n  - key: basic\n  - wait: 1s\n"
+                             "  - type: LPRINT 4711\n  - wait: 3s\n");
+    Run r;
+    if (!c1403::test::started(r, "PC-1403H")) return;
+    CHECK_EQ(r.line("preset " + (t / "print.pc1403h")), std::string("done\n"));
+    CHECK(has(r.line("paper text"), "4711"));
+    CHECK(has(r.line("state control-state"), "\"id\":\"CE-140F\",\"name\":\"CE-140F\",\"plugged\":true"));
+}

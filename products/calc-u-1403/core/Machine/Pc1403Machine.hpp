@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Board1403/Board1403.hpp"
+#include "Ce126p/Ce126p.hpp"
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
 #include "Ce140f/FloppySideVolume.hpp"
@@ -21,10 +22,11 @@
 // the machine's own control `power` (on: ON), the keyboard's controls
 // capability; reset and cold boot leave it where it is. The program
 // loaders reach the RAM through c1403.program-memory. The 11-pin port takes
-// one device, plugged in and out without a power cycle: the host drive (a
-// CE-140F to the ROM, its disk a folder: host-drive-folder) or the CE-140F
-// with its two disks (the media places floppy, X:, and floppy-y, Y:); both
-// offer c1403.drive-log.
+// one drive and the printer, each plugged in and out without a power cycle:
+// the host drive (a CE-140F to the ROM, its disk a folder:
+// host-drive-folder) or the CE-140F with its two disks (the media places
+// floppy, X:, and floppy-y, Y:), both offering c1403.drive-log; the CE-126P
+// printer (its FEED key: controls, its paper: paper-output).
 
 namespace c1403 {
 
@@ -54,6 +56,10 @@ public:
     static std::vector<calcu::machine::ControlDescriptor> controls();
 
 protected:
+    // The port takes one drive: the host drive and the CE-140F both answer
+    // the drive's select code.
+    std::optional<std::string> productRefusal(const calcu::machine::PeripheralRequest&,
+                                              const std::optional<calcu::machine::PeripheralId>& replacing) const override;
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
               calcu::machine::TickRate) override;
     void unplug(const calcu::machine::PlacePath&, const calcu::machine::PeripheralId&) override;
@@ -88,7 +94,7 @@ private:
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
 
-    // The device on the 11-pin port while it is plugged in (one at a time):
+    // The drive on the 11-pin port while it is plugged in (one at a time):
     // the host drive (its folder) or the CE-140F (its two disks); the drive
     // on the port and its log lines; their capabilities.
     struct Port11Unit {
@@ -112,6 +118,9 @@ private:
     } logFace_;
     std::unique_ptr<Port11Unit> unit_;
     std::optional<calcu::machine::PlugEntry> unitEntry_;
+    // The printer on the port while it is plugged in.
+    std::unique_ptr<Ce126p> printer_;
+    std::optional<calcu::machine::PlugEntry> printerEntry_;
     bool hostDrivePlugged() const { return unitEntry_ && unitEntry_->peripheral.value == calcu::media::kHostDrive; }
     calcu::media::DiskPlace::Drive diskDrive(int letter);
 };

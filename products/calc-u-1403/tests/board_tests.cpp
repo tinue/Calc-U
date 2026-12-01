@@ -153,8 +153,24 @@ TEST(board1403_port11_lines) {
     b.elapse(1000);
     b.outF(0x00);
     CHECK_EQ(d.at, b.clock());
-    // Unplugged: idle again.
-    b.plugPort11(nullptr);
+    // A second device: ACK and the data lines are the wired-OR of both.
+    ScriptedDevice e;
+    b.plugPort11(&e);
+    d.ackOut = false;
+    d.dataOut = c1403::kIo1;
+    e.dataOut = c1403::kDin;
+    CHECK_EQ(b.read(0x3C00) & 0x80, 0);
+    e.ackOut = true;
+    CHECK_EQ(b.read(0x3C00) & 0x80, 0x80);
+    b.outB(0x00);
+    CHECK_EQ(b.inB() & 0xF0, (c1403::kIo1 | c1403::kDin) << 4);
+    b.outF(0x04);
+    CHECK(d.seen.busy && e.seen.busy);
+    // Unplugged: the other alone, then idle again.
+    b.unplugPort11(&e);
+    CHECK_EQ(b.read(0x3C00) & 0x80, 0);
+    CHECK_EQ(b.inB() & 0xF0, c1403::kIo1 << 4);
+    b.unplugPort11(&d);
     CHECK_EQ(b.read(0x3C00) & 0x80, 0);
     CHECK_EQ(b.inB() & 0xF0, 0);
 }

@@ -10,6 +10,7 @@ void Ce140fWire::send(const std::vector<std::uint8_t>& bytes) {
 
 void Ce140fWire::idle() {
     state_ = State::Idle;
+    select_.reset();
     queue_.clear();
     ack_ = false;
     data_ = 0;
@@ -32,12 +33,17 @@ void Ce140fWire::update(const Port11Lines& lines, std::uint64_t cycle) {
     const Port11Lines was = lines_;
     lines_ = lines;
     if (!was.xout && lines.xout) idle();   // a new select, whatever was under way
-    edges(was, lines, cycle);
-    if (state_ == State::Idle && lines.xout && (lines.data & kDout)) {
-        state_ = State::SelectBit;
-        ack_ = true;
-        bits_ = 0;
-        code_ = 0;
+    if (state_ == State::Idle) {
+        if (const auto code = select_.step(was, lines)) {
+            if (*code == kSelectDisk || *code == kSelectAlone) {
+                code_ = *code;
+                ack_ = true;
+                answerEnd_ = cycle + kAnswerCycles;
+                state_ = State::SelectAnswer;
+            }   // else another device's code
+        }
+    } else {
+        edges(was, lines, cycle);
     }
     timed(cycle);   // a byte that follows at once
 }
@@ -62,43 +68,9 @@ void Ce140fWire::timed(std::uint64_t cycle) {
 void Ce140fWire::edges(const Port11Lines& was, const Port11Lines& now, std::uint64_t cycle) {
     const bool busyRise = !was.busy && now.busy;
     const bool busyFall = was.busy && !now.busy;
-    const bool xoutFall = was.xout && !now.xout;
     switch (state_) {
     case State::Idle:
     case State::SelectAnswer:
-        break;
-    case State::SelectBit:
-        if (xoutFall) {
-            idle();
-        } else if (busyRise) {
-            if (now.data & kDout) code_ = static_cast<std::uint8_t>(code_ | (1u << bits_));
-            ++bits_;
-            ack_ = false;
-            state_ = State::SelectBitTaken;
-        }
-        break;
-    case State::SelectBitTaken:
-        if (xoutFall) {
-            idle();
-        } else if (busyFall) {
-            if (bits_ < 8) {
-                ack_ = true;
-                state_ = State::SelectBit;
-            } else {
-                state_ = State::SelectEnd;
-            }
-        }
-        break;
-    case State::SelectEnd:
-        if (xoutFall) {
-            if (code_ == kSelectDisk || code_ == kSelectAlone) {
-                ack_ = true;
-                answerEnd_ = cycle + kAnswerCycles;
-                state_ = State::SelectAnswer;
-            } else {
-                idle();   // another device's code
-            }
-        }
         break;
     case State::Receive:
         if (busyRise && !held_) {

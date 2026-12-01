@@ -1,10 +1,10 @@
-// The CE-140F's wire layer against the computer's side (Ce140fComputer.hpp).
+// The CE-140F's wire layer against the computer's side (Port11Computer.hpp).
 
 #include <cstdint>
 #include <optional>
 #include <vector>
 
-#include "Ce140fComputer.hpp"
+#include "Port11Computer.hpp"
 #include "TestHarness.hpp"
 
 using c1403::Ce140fWire;

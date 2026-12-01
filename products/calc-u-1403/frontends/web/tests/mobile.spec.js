@@ -5,9 +5,9 @@ const { c } = h;
 // The mobile page (?mobile=1: the installed app, a browser asking for the
 // mobile site) in the faceplate's own orientation, a phone in landscape:
 // no menu bar, the whole faceplate, the bar below it with the model picker
-// and More, which holds every menu item. Upright, the product has no panel
-// to show alone: the faceplate stays, as large as the window allows, in a
-// phone and in a narrow desktop window alike.
+// and More, which holds every menu item. An upright phone shows the panels
+// alone: the paper, without the INSPECTOR and the bar. A narrow desktop
+// window keeps the faceplate, as large as the window allows.
 
 test.describe.configure({ timeout: 90000 });
 
@@ -47,12 +47,18 @@ test('a phone in landscape shows the whole faceplate and the bar', async ({ page
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);
 });
 
-test('an upright phone shows the whole faceplate and the bar', async ({ page }) => {
+test('an upright phone shows the paper alone, turned the calculator', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await h.gotoReady(page, 'app/?mobile=1');
   await expect(page.locator(c('menu-bar'))).toHaveCount(0);
-  await expectWholeFaceplate(page, { upright: true });
-  await expect(page.locator(c('bar-model'))).toBeVisible();
+  await expect(page.locator(c('paper-panel'))).toBeVisible();
+  await expect(page.locator(c('paper-hint'))).toHaveText('No printer attached.');
+  await expect(page.locator('[data-panel=inspector]')).toHaveCount(0);
+  await expect(page.locator('.calcu-controlbar')).toBeHidden();
+  await page.setViewportSize({ width: 852, height: 393 });
+  await expect(page.locator('.calcu-controlbar')).toBeVisible();
+  await expect(page.locator('.calcu-face')).toBeVisible();
+  await expectWholeFaceplate(page, { upright: false });
   // A tap on a key reaches the machine: ENTER answers the cold boot.
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);
   await h.click(page, 'enter');

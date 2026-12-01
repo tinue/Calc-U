@@ -4,7 +4,7 @@ One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
 for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
-PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F floppy drive, its Qt and Web frontends (both load programs), its harness entry
+PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F floppy drive, its CE-126P printer (the library's paper, beside an INSPECTOR still empty), its Qt and Web frontends (both load programs), its harness entry
 (`CALCU_PRODUCT_1403`, off by default) and its release workflow (`calc-u-1403.yml`, no help yet). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
@@ -124,8 +124,8 @@ pointer, About's page and display rows).
   room left over. The other orientation has its own rule per product:
   Calc-U-1600 and Calc-U-1403 upright keep the faceplate where it is wide
   enough to use (the chrome's `faceplateUsableWidth`, a tablet), else the
-  panels alone (a phone); with no panel to show (Calc-U-1403) the faceplate
-  stays, as large as the window allows, never an empty window; Calc-U-59
+  panels alone (a phone); with no panel to show the faceplate stays, as
+  large as the window allows, never an empty window; Calc-U-59
   turned keeps the faceplate with the panels beside it.
 - One view rule for every GUI, `shell::view` (`library/shell/View`, in
   JS `calcuShellView`): the faceplate as large as the window allows; the

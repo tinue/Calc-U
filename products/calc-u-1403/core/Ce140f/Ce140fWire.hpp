@@ -4,15 +4,15 @@
 #include <vector>
 
 #include "Board1403/Port11.hpp"
+#include "Board1403/Port11Select.hpp"
 
 // The CE-140F's side of the 11-pin port: the device select and the nibble
 // transfer (PC-1403-Ref Shared/11-Pin-Port.md, protocols 2 and 3). It turns
 // line changes into select codes and bytes for its link (the frames) and
 // sends the bytes the link queues. It knows no command.
 //
-// Select: XOUT and DOUT high raise ACK; per bit ACK high, DOUT taken at BUSY
-// high, ACK low, ACK high again at BUSY low (not after the eighth bit).
-// After XOUT drops, a select code the drive answers (41, 45) gets ACK high
+// Select: the port's (Port11Select). After XOUT drops, a select code the
+// drive answers (41, 45) gets ACK high
 // at once and low kAnswerCycles later: the ROM looks for it 2 ms after XOUT
 // drops, within about 5 ms, and for its fall within about 20 ms.
 // Computer to drive: a nibble taken at each BUSY rise (ACK high), ACK low at
@@ -52,16 +52,13 @@ public:
     void idle();
 
     void update(const Port11Lines& lines, std::uint64_t cycle) override;
-    bool ack() const override { return ack_; }
+    bool ack() const override { return ack_ || select_.ack(); }
     std::uint64_t now() const { return now_; }   // the board's clock at the last line change
     std::uint8_t data() const override { return data_; }
 
 private:
     enum class State {
-        Idle,            // waiting for XOUT and DOUT
-        SelectBit,       // ACK high: waiting for BUSY high with the bit on DOUT
-        SelectBitTaken,  // ACK low: waiting for BUSY low
-        SelectEnd,       // eight bits: waiting for XOUT low
+        Idle,            // the select (select_)
         SelectAnswer,    // ACK high until answerEnd_
         Receive,         // a nibble at each BUSY rise
         Send,            // the queue's bytes
@@ -78,7 +75,7 @@ private:
     std::uint8_t data_ = 0;
     std::uint64_t now_ = 0;
     // Select.
-    int bits_ = 0;
+    Port11Select select_;
     std::uint8_t code_ = 0;
     std::uint64_t answerEnd_ = 0;
     // A byte: its nibble (0, 1) and, while receiving, the low one taken.

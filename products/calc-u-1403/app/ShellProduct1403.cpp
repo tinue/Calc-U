@@ -33,6 +33,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.mobileBarMedia = {calcu::media::kFloppyKind};
     p.mediaPlaceLabels = {{kFloppyX, "X:"}, {kFloppyY, "Y:"}};
     p.nameAndSave.prompt = "Disk name:";
+    p.placesOnPaper = {kPrinterPlace};   // the CE-126P's button over its paper
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.
     p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".tap", ".img"}, {".bin", ".tap"}};

@@ -93,12 +93,6 @@ MainWindow::MainWindow(QWidget* parent, calcu::pacing::WallClock clock)
         connect(cards, &CardControls::armFreshRequested, this, &MainWindow::armFreshCard);
         return cards;
     });
-    connect(m_controller.get(), &EmulatorController::printerChanged, this, &MainWindow::followPrinter);
-    // The PC-100C's controls on the paper panel from the moment the shell shows it.
-    connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, [this] {
-        auto* paper = m_shell->panelArea()->panel("paper");
-        if (paper && paper != m_paperStyled) followPrinter();
-    });
     connect(m_debug, &DebugPanel::selectAsmFileRequested, this, &MainWindow::selectAsmFile);
 
     // The pages' chevron, over the column's top corner (not one of the
@@ -152,16 +146,6 @@ calcu::shell::ShellProduct MainWindow::product() {
         else if (item.id == cu59::kItemArmFreshCard) item.act = [this] { armFreshCard(); };
     }
     return p;
-}
-
-// The PC-100C's controls on the paper panel while it owns it:
-// PRINT and ADV keys, TRACE a switch at its position, as the control state
-// lists them.
-void MainWindow::followPrinter() {
-    auto* paper = qobject_cast<calcu::qt6::PaperPanel*>(m_shell->panelArea()->panel("paper"));
-    if (!paper) return;
-    m_paperStyled = paper;
-    paper->setControls(m_controller->printerControls());
 }
 
 void MainWindow::openFile(const QString& path, calcu::opening::Way way) {

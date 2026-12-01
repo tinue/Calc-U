@@ -150,12 +150,6 @@ void EmulatorController::topicChanged(const QString& name) {
             emit modelChanged();
             emit cardStateChanged();
         }
-        // The PC-100C plugged in or out, a control of it moved.
-        auto printer = std::make_pair(printerConnected(), printerControls());
-        if (printer != m_printerSeen) {
-            m_printerSeen = std::move(printer);
-            emit printerChanged();
-        }
         emit entriesChanged();
     } else if (t == calcu::debugger::kTraceTopic) {
         emit traceChanged();
