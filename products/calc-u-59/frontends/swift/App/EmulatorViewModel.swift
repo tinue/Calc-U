@@ -85,6 +85,7 @@ class EmulatorViewModel {
     private(set) var settingsSections: [TIDialogSection] = []
     /// The paper panel's owner, "" while no printer is attached.
     private(set) var paperOwner: String = ""
+    private(set) var paperOwnerConnected = false
     /// The paper panel's hint while no printer is attached, else "".
     private(set) var paperHint: String = ""
     /// "Loading…" is shown.
@@ -441,6 +442,7 @@ class EmulatorViewModel {
         }
         settingsSections = shell.settingsDialog
         if paperOwner != shell.paperOwner { paperOwner = shell.paperOwner }
+        if paperOwnerConnected != shell.paperOwnerConnected { paperOwnerConnected = shell.paperOwnerConnected }
         if paperHint != shell.paperHint { paperHint = shell.paperHint }
         let led = LEDFontStyle(setting: shell.setting("display", "led-style"))
         if ledStyle != led { ledStyle = led }

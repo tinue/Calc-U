@@ -20,6 +20,8 @@ constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
 const CapabilityId kControlsId{"keyboard/controls"};
 const CapabilityId kProgramMemoryId{"cpu/program-memory"};
 const CapabilityId kHostDriveFolderId{"host-drive/host-drive-folder"};
+const CapabilityId kPrinterControlsId{"printer/controls"};
+const CapabilityId kPrinterPaperId{"printer/paper-output"};
 
 std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
     return v ? std::span<const std::uint8_t>(*v) : std::span<const std::uint8_t>();
@@ -57,12 +59,19 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
         }
         out.push_back(CapabilityEntry{DriveLog::kKind, CapabilityId{at + std::string(DriveLog::kKind.value)}, owner});
     }
+    if (printerEntry_) {
+        const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
+        out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kPrinterControlsId, owner});
+        out.push_back(CapabilityEntry{calcu::paper::PaperOutput::kKind, kPrinterPaperId, owner});
+    }
     return out;
 }
 
 Capability* Pc1403Machine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
     if (id == kProgramMemoryId) return &memory_;
+    if (printer_ && id == kPrinterControlsId) return &printer_->controls();
+    if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
     if (unit_ && unitEntry_) {
         const std::string at = unitEntry_->place.steps.front().value + "/";
         if (hostDrivePlugged() && id == kHostDriveFolderId) return &folderFace_;
@@ -123,14 +132,33 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
 
 Plugged Pc1403Machine::plugged() const {
     Plugged p;
-    if (unitEntry_) {
-        p.byPlace.push_back(*unitEntry_);
-        p.byConnector.push_back(ConnectorPlugs{PlacePath{}, ConnectorId{kPort11}, {*unitEntry_}});
-    }
+    std::vector<PlugEntry> port;
+    for (const auto* e : {&unitEntry_, &printerEntry_})
+        if (*e) {
+            p.byPlace.push_back(**e);
+            port.push_back(**e);
+        }
+    if (!port.empty()) p.byConnector.push_back(ConnectorPlugs{PlacePath{}, ConnectorId{kPort11}, std::move(port)});
     return p;
 }
 
+std::optional<std::string> Pc1403Machine::productRefusal(const PeripheralRequest& req,
+                                                         const std::optional<PeripheralId>& replacing) const {
+    const auto drive = [](const PeripheralId& id) { return id.value == kCe140f || id.value == calcu::media::kHostDrive; };
+    if (drive(req.peripheral) && unitEntry_ && !(replacing && *replacing == unitEntry_->peripheral))
+        return "The 11-pin port already holds the " +
+               std::string(unitEntry_->peripheral.value == kCe140f ? kCe140f : "host drive") + ".";
+    return std::nullopt;
+}
+
 void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
+    if (req.peripheral.value == kCe126p) {
+        if (printer_) board_.unplugPort11(printer_.get());
+        printer_ = std::make_unique<Ce126p>();
+        printerEntry_ = PlugEntry{req.place, req.peripheral, req.variant};
+        board_.plugPort11(printer_.get());
+        return;
+    }
     const bool host = req.peripheral.value == calcu::media::kHostDrive;
     if (!host && req.peripheral.value != kCe140f) return;
     unit_ = std::make_unique<Port11Unit>(host ? "Host drive" : kCe140f);
@@ -151,8 +179,14 @@ void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
 }
 
 void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
+    if (printer_ && printerEntry_ && printerEntry_->peripheral == id) {
+        board_.unplugPort11(printer_.get());
+        printer_.reset();
+        printerEntry_.reset();
+        return;
+    }
     if (!unit_ || !unitEntry_ || unitEntry_->peripheral != id) return;
-    board_.plugPort11(nullptr);
+    board_.unplugPort11(&unit_->drive.wire());
     for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY}) unit_->drive.mediumChanging(letter);   // open files written out
     unit_.reset();
     unitEntry_.reset();

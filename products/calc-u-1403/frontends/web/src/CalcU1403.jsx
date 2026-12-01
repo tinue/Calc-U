@@ -7,8 +7,10 @@
 // settings, About, Saved Media, notices and "Loading…". Everything sent is a
 // library command, nothing decided here.
 //
-// The product has no panel: the faceplate and its bar fill the window by
-// the library's view rule, in every orientation.
+// Below them, where the view rule gives the panels room, the INSPECTOR
+// (empty for now) and the library's paper panel for the CE-126P, at 2:1, in
+// the frame of Calc-U-1600's; the paper may have its own window
+// (useCalcuPaperWindow). An upright phone shows the paper alone.
 
 // The art of each model with a faceplate and its width / height, known
 // before the session is (layout and prerender need it): app/Faceplate1403Layout's
@@ -31,6 +33,40 @@ function C1403SaveIcon() {
 
 const C1403_MEDIA_CONTROLS = { "floppy-disk": (p) => <ShellDiskControl {...p} icon={<C1403SaveIcon />} /> };
 
+// The panels are the product's: the shell's area draws none of its own.
+const C1403_PANELS = { paper: () => null };
+
+// The INSPECTOR: the header, the output, the button bar; no view yet.
+function C1403Inspector() {
+  return (
+    <section className="calcu-panel calcu-inspector" data-panel="inspector">
+      <header className="calcu-panel-header">INSPECTOR</header>
+      <div className="calcu-panel-body"><pre className="calcu-inspector-output" /></div>
+      <div className="calcu-panel-buttons" />
+    </section>
+  );
+}
+
+// The library's paper panel in the product's chrome, named after the
+// printer the control state's panel entry names; its controls (FEED) the
+// panel takes from the control state.
+// `paper`: the shell's paper panel ({owner, ownerPlace, hint, places}): the
+// CE-126P's place control on its header; `onChoose`: the shell's choose.
+function C1403PaperDock({ shell, paper, onChoose, ownWindow }) {
+  const owner = paper.owner;
+  const papers = useCalcuPaper(shell);
+  const entry = owner ? papers.papers.find((p) => p.printer === owner) : null;
+  const empty = !entry || papers.paper(entry.owner).empty;
+  return (
+    <section className="calcu-panel calcu-paper" data-panel="paper" data-owner={owner || ""}
+      data-empty={empty ? "true" : "false"}>
+      <CalcuPaperPanel shell={shell} owner={owner || null} ownerPlace={paper.ownerPlace || null}
+        connected={!!paper.ownerConnected} hint={paper.hint}
+        places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
+    </section>
+  );
+}
+
 // The props: the shared ones of embedProps
 // (width, keyboard, layout, preset, height, model, workerUrl). One layout:
 // `layout` takes "auto" only (the default). `model` is the model's name
@@ -41,11 +77,38 @@ function CalcU1403(props) {
     defaultModel: "PC-1403H", faceArt: FACE_ART, faceAspect: FACE_ASPECT, fallbackSize: { w: 900, h: 500 },
     // Function keys stay the browser's.
     browserKeys: /^F\d+$/,
-    // The panels are the ones the control state lists; with none to show,
-    // the view rule keeps the faceplate in every window.
+    // The panels are the ones the control state lists (the paper); with
+    // none to show, the view rule keeps the faceplate in every window.
     panelsToShow: (cs) => !!(cs && Array.isArray(cs.panels) && cs.panels.length > 0),
   });
-  return <ShellClient client={client} savedMedia={ShellSavedMedia} barProps={{ mediaControls: C1403_MEDIA_CONTROLS }} />;
+  const { embedded, shell, s, notify: tell, chromeStyle, view } = client;
+  const paperWindow = useCalcuPaperWindow(shell, { paperWindow: embedded.paperWindow, product: "Calc-U-1403", notify: tell });
+  const ownWindow = paperWindow.ownWindow;
+  // The library's view rule: the panels' row below the faceplate where the
+  // room below takes it; the panels alone (an upright phone) the paper only.
+  const panelRoom = view.panelsAlone || (view.side === "below" && view.panelsFit);
+  const paperPanel = s.panels.find((p) => p.kind === "paper") || {};
+  const showPaper = panelRoom && !paperWindow.own;
+  const showInspector = panelRoom && !view.panelsAlone;
+  const anyPanel = showPaper || showInspector;
+  const faceHidden = view.panelsAlone && anyPanel && !client.romsMissing && !client.failed;
+  const dock = () => (
+    <C1403PaperDock shell={shell} paper={paperPanel} onChoose={s.choose} ownWindow={ownWindow} />
+  );
+  return (
+    <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
+      barProps={{ mediaControls: C1403_MEDIA_CONTROLS }}
+      after={paperWindow.portal(dock(), chromeStyle)}>
+      {anyPanel && s.started && (
+        <div className="calcu-panels">
+          <ShellPanelArea shell={s} panels={C1403_PANELS}>
+            {showInspector && <C1403Inspector />}
+            {showPaper && dock()}
+          </ShellPanelArea>
+        </div>
+      )}
+    </ShellClient>
+  );
 }
 
 CalcU1403.version = "__CALC_VERSION__";

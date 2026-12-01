@@ -1,5 +1,5 @@
 // The CE-140F's frames on a host folder, through the wire, with the
-// computer's side of Ce140fComputer.hpp: what typing at the prompt does not
+// computer's side of Port11Computer.hpp: what typing at the prompt does not
 // reach cheaply (a file of several blocks, INPUT# into an array, a long
 // listing, names the folder hides, a swap while a file is open).
 
@@ -10,7 +10,7 @@
 
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
-#include "Ce140fComputer.hpp"
+#include "Port11Computer.hpp"
 #include "TestHarness.hpp"
 #include "files/Files.hpp"
 #include "testing/TempFolder.hpp"

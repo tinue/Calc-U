@@ -123,7 +123,7 @@ TEST(card_reader_on_the_ti59_only) {
     }
 }
 
-TEST(paper_panel_owned_by_pc100c_or_none) {
+TEST(paper_panel_owned_by_pc100c_or_the_last_one) {
     SKIP_UNLESS(roms(), kSkip);
     Rig r;
     auto paper = [&]() -> const c::PanelEntry* {
@@ -136,11 +136,12 @@ TEST(paper_panel_owned_by_pc100c_or_none) {
     CHECK(paper() != nullptr);
     CHECK(paper() && !paper()->owner);
     r.send(calcu::startup::kAttachCommand, apprig::attach("printer", "PC-100C"));
-    CHECK(paper() && paper()->owner && paper()->owner->value == "PC-100C");
+    CHECK(paper() && paper()->owner && paper()->owner->value == "PC-100C" && paper()->connected);
     r.send(calcu::startup::kModelCommand, Value::object({{"name", "TI-58"}}));
     CHECK(paper() != nullptr);   // always listed
+    // Detached: the PC-100C keeps the panel, not connected (its paper stays).
     r.send(calcu::startup::kDetachCommand, apprig::detach("printer"));
-    CHECK(paper() && !paper()->owner);
+    CHECK(paper() && paper()->owner && paper()->owner->value == "PC-100C" && !paper()->connected);
 }
 
 TEST(debug_panel_entries_carried) {

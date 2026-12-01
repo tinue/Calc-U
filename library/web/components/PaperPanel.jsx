@@ -2,13 +2,14 @@
 // any paper from its marks and names no printer; the shell places it in its
 // area for panels.
 //
-//   <CalcuPaperPanel shell={shell} owner={peripheralId | null} ownerPlace={place | null}
+//   <CalcuPaperPanel shell={shell} owner={peripheralId | null} ownerPlace={place | null} connected={bool}
 //                    hint={text} controls={[{id, form: "key" | "switch", on, label?, shortLabel?}]?}
 //                    send={fn?} places={[bar control]} onChoose={fn}
 //                    ownWindow={{own, toggle}?} />
 //
 // owner, ownerPlace: the printer plugged in and its place, from the control
-// state's panel; hint: what shows where the paper would start while there is
+// state's panel, or the one plugged in last with connected false (its paper
+// stays, its name is dimmed: paper-owner-off); hint: what shows where the paper would start while there is
 // none (the panel model's); controls: that printer's controls, by default the
 // control state's of the owner on its place; places: the shell's place controls on the paper
 // (the panel model's), first in the header, onChoose(item) carrying out
@@ -117,7 +118,7 @@ function calcuViewOf(el) {
   return (el && el.ownerDocument && el.ownerDocument.defaultView) || window;
 }
 
-function CalcuPaperPanel({ shell, owner, ownerPlace, hint, controls: given, send, places, onChoose, ownWindow }) {
+function CalcuPaperPanel({ shell, owner, ownerPlace, connected = true, hint, controls: given, send, places, onChoose, ownWindow }) {
   const state = useCalcuPaper(shell);
   const all = useTopic(shell, "control-state", (cs) => (cs && cs.controls) || CALCU_PAPER_NO_CONTROLS);
   const controls = given || all.filter((c) => c.peripheral === owner && c.place === ownerPlace);
@@ -243,7 +244,7 @@ function CalcuPaperPanel({ shell, owner, ownerPlace, hint, controls: given, send
             <ShellPlaceControl key={c.id} control={c} onChoose={onChoose || (() => {})}>{"\u{1F5A8}\uFE0E"}</ShellPlaceControl>
           ))}
         </span>
-        <span className="calcu-paper-owner" data-calcu="paper-owner">{name}</span>
+        <span className="calcu-paper-owner" data-calcu="paper-owner" data-connected={connected ? "true" : "false"}>{name}</span>
         <span className="calcu-paper-views">
           {textLayer && (
             <button type="button" className="calcu-paper-view" data-calcu="paper-view" data-view={view}

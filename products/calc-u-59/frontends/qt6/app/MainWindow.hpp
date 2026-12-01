@@ -61,14 +61,12 @@ protected:
     bool eventFilter(QObject* o, QEvent* e) override;
 
 private:
-    QPointer<QWidget> m_paperStyled;   // the paper panel that has the PC-100C's controls
     calcu::shell::ShellProduct product();
     void restoreWindowState();
     void saveWindowState();
     void armCard();
     void armFreshCard();
     void selectAsmFile();
-    void followPrinter();
     void applyView();
 
     std::unique_ptr<EmulatorController> m_controller;

@@ -77,7 +77,10 @@ inline constexpr const char* kPaperPanel = "paper";
 struct PanelEntry {
     std::string kind;
     std::optional<machine::PlacePath> ownerPlace;
-    std::optional<machine::PeripheralId> owner;   // the plugged-in printer, or none
+    // The plugged-in printer; with none plugged in, the one plugged in last
+    // (its paper stays shown) while the model has a place it fits; or none.
+    std::optional<machine::PeripheralId> owner;
+    bool connected = false;   // the owner is plugged in
     bool operator==(const PanelEntry&) const = default;
 };
 

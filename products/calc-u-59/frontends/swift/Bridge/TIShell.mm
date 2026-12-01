@@ -282,6 +282,12 @@ static TIBarControl *controlFrom(const shell::BarControl &c, shell::BarGroup gro
     return @"";
 }
 
+- (BOOL)paperOwnerConnected {
+    for (const auto &p : shell::panels(self.inputs, product()))
+        if (p.kind == "paper") return p.ownerConnected;
+    return NO;
+}
+
 - (NSString *)paperHint {
     for (const auto &p : shell::panels(self.inputs, product()))
         if (p.kind == "paper") return ns(p.hint);

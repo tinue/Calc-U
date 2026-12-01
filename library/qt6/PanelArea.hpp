@@ -15,7 +15,8 @@ class QBoxLayout;
 
 // The area for panels of the Qt6 shell: the panels the control state lists,
 // each made once by its factory (the library's paper panel by default) and
-// kept, so that a change of owner keeps their content; a product puts its
+// kept, so that a change of owner keeps their content; the paper panel gets
+// its owner, the owner's controls and the place controls; a product puts its
 // own panels into the same area (addPanel). A QWidget with a box layout the
 // product may replace (Calc-U-59's splitter). Object name `panel-area`.
 // On a desktop window the paper panel may live in a window of its own

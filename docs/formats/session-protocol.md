@@ -204,7 +204,7 @@ Its members, in this order:
 | `variant` | its variant's ID, or null |
 | `places` | `[{place, connector, pinOut, available, reason?, empty: {available, reason?}, fitting: [choice]}]`; a choice is `{id, name, plugged, variant?, variants: [{id, available, reason?}], available, reason?}` |
 | `mediaPlaces` | `[{id, owner?: {place, peripheral}, kind, passage: "holding" \| "pass-through", sides: [..], insert: {available, reason?}}]` |
-| `panels` | `[{kind, owner?: {place, peripheral}}]`; `paper` is the one panel kind the library knows |
+| `panels` | `[{kind, owner?: {place, peripheral}, connected?}]`; `paper` is the one panel kind the library knows; its owner is the printer plugged in (`connected: true`), else the one plugged in last while the model has a place it fits (`connected: false`: its paper stays shown, its name dimmed), else none |
 | `controls` | `[{place, peripheral, id, form: "key" \| "switch", on, label, shortLabel}]` |
 | `machineControls` | `[{id, form: "key" \| "switch", on, label, shortLabel}]` |
 | `actions` | `[{command, available, reason?}]`, in the order `reset`, `cold-boot`, `load-preset`, `open` |

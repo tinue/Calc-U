@@ -1,6 +1,7 @@
 #include "Machine/Catalogue1403.hpp"
 
 #include "Board1403/Board1403.hpp"
+#include "Ce126p/Ce126p.hpp"
 #include "Machine/Pc1403Machine.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
@@ -38,11 +39,14 @@ MachineDescriptor descriptorOf(const char* model) {
     d.controls = Pc1403Machine::controls();
     d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
                                         {PinOutDescriptor{PinOutId{kPort11PinOut}, PinOutLevel::Functional,
-                                                          Takes::One, AfterChange::Nothing},
+                                                          Takes::Chain, AfterChange::Nothing},
                                          PinOutDescriptor{PinOutId{kPort11HostDrivePinOut}, PinOutLevel::Functional,
-                                                          Takes::One, AfterChange::Nothing}}}};
+                                                          Takes::Chain, AfterChange::Nothing},
+                                         PinOutDescriptor{PinOutId{kPort11PrinterPinOut}, PinOutLevel::Functional,
+                                                          Takes::Chain, AfterChange::Nothing}}}};
     d.places = {PlaceDescriptor{PlaceName{kDiskDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1},
-                PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11HostDrivePinOut}, 1}};
+                PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11HostDrivePinOut}, 1},
+                PlaceDescriptor{PlaceName{kPrinterPlace}, ConnectorId{kPort11}, PinOutId{kPort11PrinterPinOut}, 1}};
     return d;
 }
 
@@ -71,7 +75,15 @@ const Catalogue& catalogue() {
         MediaPlaceDescriptor{MediaPlaceId{kFloppyY}, calcu::media::kFloppyKind, MediaPassage::Holding, {0, 1}}};
     ce140f.components = {ComponentDescriptor{ComponentId{"drive"}, "CE-140F pocket disk drive", Depth::Functional,
                                              std::nullopt}};
-    static const Catalogue c({pc1403h(), pc1403()}, {ce140f, hostDrive});
+    // The CE-126P: the FEED key; its paper the capability printer/paper-output
+    // while it is plugged in.
+    PeripheralDescriptor ce126p;
+    ce126p.id = PeripheralId{kCe126p};
+    ce126p.name = kCe126p;
+    ce126p.fits = {PinOutId{kPort11PrinterPinOut}};
+    ce126p.controls = Ce126p::controlDescriptors();
+    ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
+    static const Catalogue c({pc1403h(), pc1403()}, {ce140f, hostDrive, ce126p});
     return c;
 }
 
@@ -96,8 +108,17 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
     // The PC-1403H: 32 KB at 8000-FFFF; the PC-1403: 8 KB at E000-FFFF, with
     // images at 8000, A000 and C000.
     const bool small = d->model.value == kPc1403;
-    r.machine = std::make_unique<Pc1403Machine>(*d, small ? 0x2000 : 0x8000,
-                                                small ? kTraceModelPc1403 : kTraceModelPc1403H, images);
+    auto machine = std::make_unique<Pc1403Machine>(*d, small ? 0x2000 : 0x8000,
+                                                   small ? kTraceModelPc1403 : kTraceModelPc1403H, images);
+    // The peripherals of the request (a preset's), plugged in at the build:
+    // the build is the start, so nothing follows.
+    for (const PeripheralRequest& p : req.peripherals)
+        if (const ChangeResult c = machine->attach(p, cat); c.refused) {
+            r.refusal = c.refused->reason;
+            r.missingRoms = c.refused->missingRoms;
+            return r;
+        }
+    r.machine = std::move(machine);
     return r;
 }
 

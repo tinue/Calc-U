@@ -5,7 +5,7 @@ const { webTests } = require('../../../../library/web/tools/playwright-config.js
 // sub-path (the client must work wherever it is hosted).
 module.exports = defineConfig(webTests(devices, {
   projects: [
-    { name: 'root', testMatch: /play|prerender|rom-missing|mobile/, engine: 'chromium', at: 'root' },
+    { name: 'root', testMatch: /play|paper|prerender|rom-missing|mobile/, engine: 'chromium', at: 'root' },
     { name: 'subpath', testMatch: /play/, grep: /cold boot/, engine: 'chromium', at: 'subpath' },
     // The page on the React set's shell, in both engines.
     { name: 'shell-chromium', testMatch: /shell/, engine: 'chromium', at: 'root' },

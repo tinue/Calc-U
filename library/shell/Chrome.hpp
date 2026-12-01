@@ -83,6 +83,7 @@ inline constexpr std::string_view kBannerText = "banner-text";
 inline constexpr std::string_view kBannerBorder = "banner-border";   // its edge towards the client
 inline constexpr std::string_view kPaper = "paper";                  // a printer's paper
 inline constexpr std::string_view kPaperText = "paper-text";         // its text view
+inline constexpr std::string_view kPaperOwnerOff = "paper-owner-off";   // the paper's printer name, the printer out
 inline constexpr std::string_view kControl = "control";              // a picker, a button on the control bar
 inline constexpr std::string_view kControlHover = "control-hover";   // a button under the pointer
 inline constexpr std::string_view kLampOff = "lamp-off";             // a drive's lamp (a disk's, a tape's)

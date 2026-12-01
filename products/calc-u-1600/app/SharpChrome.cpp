@@ -59,6 +59,7 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kBannerBorder), Colour::rgb(0xe6d27a)},
         {std::string(colour::kPaper), grey(255)},   // white whatever the appearance: the pens' inks
         {std::string(colour::kPaperText), Colour::rgb(0x1d1d1f)},
+        {std::string(colour::kPaperOwnerOff), grey(0, 63)},   // the header text at 45 %
     };
     return k;
 }
@@ -70,6 +71,7 @@ calcu::shell::ChromeColours dark() {
     k.textDim = grey(255, 89);
     k.header = grey(60);
     k.headerText = grey(255, 150);
+    k.setNamed(colour::kPaperOwnerOff, grey(255, 68));
     k.buttonBar = grey(48);
     k.pill = grey(120);
     k.pillHover = grey(138);

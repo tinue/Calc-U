@@ -159,7 +159,6 @@ signals:
     void modelChanged();         ///< the running model (the control state)
     void displayChanged();
     void cueCardChanged();
-    void printerChanged();       ///< the PC-100C plugged in or out, TRACE
     void cardStateChanged();
     void settingsChanged();      ///< the `settings` topic (the LED style)
     void runStateChanged();      ///< the run control's state, full speed, playback, held key
@@ -188,7 +187,6 @@ private:
     // the destructor.
     std::unique_ptr<calcu::qt6::ProductHost<cu59::TIAppPart>> m_session;
     std::string m_model;               ///< the model last seen in the control state
-    std::pair<bool, std::vector<calcu::peripherals::ControlInfo>> m_printerSeen;   ///< last drawn: plugged in, its controls
     cu59::RingLog m_log;               ///< the RUN LOG tab's view
     QString m_logText;
     bool m_logDirty = false;

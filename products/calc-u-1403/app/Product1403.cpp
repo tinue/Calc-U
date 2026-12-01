@@ -6,6 +6,7 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Board1403/Keyboard1403.hpp"
+#include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
 #include "roms/FullSet.hpp"
@@ -144,6 +145,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
     s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, floppiesFolder)};
+    s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
     return s;
 }
 

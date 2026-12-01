@@ -265,9 +265,9 @@ test('cold boot menu item', async ({ page }) => {
   await waitForScreen(page, /NEW0\?/);
 });
 
-// The paper panel is always shown, named while a plotter is
-// plugged in; a detach keeps the paper.
-test('paper panel always shown, named while a plotter is plugged in', async ({ page }) => {
+// The paper panel is always shown: without a name until a plotter is
+// plugged in; a detach keeps the paper under the plotter's name, dimmed.
+test('paper panel always shown, the plotter plugged in last dimmed once out', async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);
   const panel = page.locator('[data-panel=paper]');
@@ -279,7 +279,8 @@ test('paper panel always shown, named while a plotter is plugged in', async ({ p
   await page.locator(c('bar-place-printer')).click();
   await expect(page.locator(c('bar-place-printer'))).toHaveAttribute('aria-pressed', 'false', { timeout: 30000 });
   await expect(panel).toBeVisible();
-  await expect(panel.locator('[data-calcu=paper-owner]')).toHaveText('');
+  await expect(panel.locator('[data-calcu=paper-owner]')).toHaveText('CE-150');
+  await expect(panel.locator('[data-calcu=paper-owner]')).toHaveAttribute('data-connected', 'false');
 });
 
 // ── The media of the topic `media` on the control bar ────────────────────

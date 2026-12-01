@@ -117,6 +117,35 @@ TEST(ce1600p_paper_kept_through_detach_and_its_rom_variant) {
     CHECK_EQ(points(f, "CE-150"), std::size_t{0});
 }
 
+// The paper panel's owner: none before a plotter was plugged in; the one
+// plugged in, connected; out (detached, "No printer"), still the one plugged
+// in last, not connected, its paper shown; on a model it does not fit, none.
+TEST(paper_panel_keeps_the_plotter_plugged_in_last) {
+    SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
+    SessionFixture f;
+    CHECK(f.start("PC-1600"));
+    auto panel = [&]() -> const calcu::control::PanelEntry* {
+        const auto* s = f.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
+        return s && s->panels.size() == 1 ? &s->panels[0] : nullptr;
+    };
+    CHECK(panel() && !panel()->owner);
+    CHECK(f.toggle("CE-1600P"));
+    CHECK(panel() && panel()->owner && panel()->owner->value == "CE-1600P" && panel()->connected);
+    CHECK(f.toggle("CE-1600P"));   // out
+    CHECK(panel() && panel()->owner && panel()->owner->value == "CE-1600P" && !panel()->connected);
+    CHECK(f.toggle("CE-150"));     // the other one in: it owns the panel
+    CHECK(panel() && panel()->owner && panel()->owner->value == "CE-150" && panel()->connected);
+    CHECK(f.toggle("CE-150"));
+    CHECK(panel() && panel()->owner && panel()->owner->value == "CE-150" && !panel()->connected);
+    CHECK(f.model("PC-1500A"));    // the CE-150 fits the PC-1500A too: kept
+    CHECK(panel() && panel()->owner && panel()->owner->value == "CE-150" && !panel()->connected);
+    CHECK(f.model("PC-1600"));
+    CHECK(f.toggle("CE-1600P"));
+    CHECK(f.toggle("CE-1600P"));
+    CHECK(f.model("PC-1500A"));    // the CE-1600P has no place on the PC-1500A
+    CHECK(panel() && !panel()->owner);
+}
+
 // A preset the user loads starts the paper of the plotter it plugs in
 // empty.
 TEST(user_preset_naming_a_plotter_starts_it_empty) {

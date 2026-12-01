@@ -100,7 +100,9 @@ TEST(paper_panel_print_adv_held_trace_switch_view_control) {
     CHECK(f.waitFor([&] { return !traceOn(); }));
     f.find<QToolButton>(names::barPlace("printer"))->click();
     CHECK(f.waitFor([&] { return !f.c().printerConnected(); }));
-    CHECK(f.waitFor([&] { return panel->ownerName().empty(); }, 2000));
+    // Out: its paper stays, under its name dimmed.
+    CHECK(f.waitFor([&] { return !panel->ownerConnected(); }, 2000));
+    CHECK(panel->ownerName() == "PC-100C");
 }
 
 // The PC-100C prints a number, the text view shows it, Cut

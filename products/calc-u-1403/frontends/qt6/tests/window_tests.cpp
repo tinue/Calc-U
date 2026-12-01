@@ -11,6 +11,7 @@
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/PanelArea.hpp"
+#include "qt6/PaperPanel.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/ShellSettingsDialog.hpp"
 #include "shell/MenuModel.hpp"
@@ -18,9 +19,11 @@
 #include "typing/TypingTopics.hpp"
 
 #include <QAction>
+#include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QApplication>
+#include <QGuiApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -33,6 +36,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -261,7 +265,7 @@ TEST(held_key_is_drawn) {
 // ── The views ───────────────────────────────────────────────────────────
 
 // Landscape, the natural orientation: the whole faceplate, the bar below
-// it; no panel area (Calc-U-1403 has no panel).
+// it; no room left for the panels (the paper) below.
 TEST(view_landscape) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -274,9 +278,9 @@ TEST(view_landscape) {
     CHECK(!f.w().panelsShown());
 }
 
-// Upright: with no panel to show the faceplate stays, as large as the
-// window allows: narrow (a phone's width, below the chrome's
-// faceplateUsableWidth) and wide (at least that width).
+// Upright on a desktop: the faceplate stays, as large as the window
+// allows, narrow (a phone's width, below the chrome's
+// faceplateUsableWidth) and wide (at least that width); the paper below it.
 TEST(view_upright_keeps_the_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -286,12 +290,12 @@ TEST(view_upright_keeps_the_faceplate) {
     f.run(150);
     CHECK(face->isVisible() && f.find<QWidget>(names::kControlBar)->isVisible());
     CHECK(face->artWidth() >= 393 - 20 && face->artWidth() < usable);
-    CHECK(!f.w().panelsShown());
+    CHECK(f.w().panelsShown());
     shot(f, "upright-narrow");
     f.w().resize(700, 1000);
     f.run(150);
     CHECK(face->isVisible() && face->artWidth() >= usable);
-    CHECK(!f.w().panelsShown());
+    CHECK(f.w().panelsShown());
 }
 
 // No control moves because another comes or goes: the bar and its
@@ -370,6 +374,76 @@ TEST(ce140f_on_the_bar) {
     auto* x = f.find<QWidget>("bar-media-floppy");
     auto* label = x ? x->findChild<QLabel*>() : nullptr;
     CHECK(label && label->text() == QStringLiteral("X:"));
+}
+
+// The panel row: the INSPECTOR (empty) first, the paper beside it, at 2:1.
+TEST(inspector_beside_the_paper) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.w().resize(1200, 1000);
+    f.run(100);
+    CHECK(f.w().panelsShown());
+    QWidget* inspector = f.find<QWidget>("inspector");
+    QWidget* paper = f.w().shell().panelArea()->panel("paper");
+    CHECK(inspector && paper && inspector->isVisible() && paper->isVisible());
+    if (!inspector || !paper) return;
+    CHECK(inspector->x() < paper->x());
+    CHECK(inspector->width() > paper->width());
+    auto* output = f.find<QPlainTextEdit>("inspector-output");
+    CHECK(output && output->toPlainText().isEmpty());
+}
+
+// The CE-126P: its place on the paper panel; plugged in, it owns the paper,
+// FEED a held button on the paper's row, the view control there (a text
+// layer); LPRINT puts its line on the paper, in the text view as typed.
+TEST(ce126p_on_the_paper_panel) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    f.w().resize(1200, 1000);
+    f.run(100);
+    CHECK(f.w().panelsShown());
+    auto* panel = qobject_cast<calcu::qt6::PaperPanel*>(f.w().shell().panelArea()->panel("paper"));
+    CHECK(panel != nullptr);
+    if (!panel) return;
+    auto* place = f.find<QToolButton>(names::barPlace("printer"));
+    CHECK(place != nullptr && panel->isAncestorOf(place));
+    if (!place) return;
+    place->click();
+    CHECK(f.waitFor([&] { return panel->ownerName() == "CE-126P"; }, 5000));
+    CHECK(f.waitFor([&] { return panel->findChild<QToolButton*>("paper-control-FEED") != nullptr; }, 2000));
+    auto* feed = panel->findChild<QToolButton*>("paper-control-FEED");
+    CHECK(feed && !feed->isCheckable() && feed->text() == QStringLiteral("FEED"));
+    auto* view = panel->findChild<QToolButton*>("paper-view-toggle");
+    CHECK(view != nullptr && view->isVisible());
+    if (!f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000)) return;
+    pressKey(f, "enter");
+    CHECK(f.waitFor([&] { return f.displayShows("0."); }, 10000));
+    f.run(1000);
+    pressKey(f, "basic");
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
+    f.run(1500);   // the ROM takes the next key once it has finished with the mode's
+    CHECK(f.command("type", calcu::sessions::Value::object({{"text", "LPRINT \"HELLO\""}})).done);
+    CHECK(f.waitFor([&] { return !panel->paperEmpty(); }, 10000));
+    shot(f, "paper-printed");
+    panel->showText(true);
+    auto* text = panel->findChild<QPlainTextEdit*>("paper-text");
+    CHECK(text != nullptr);
+    if (text) CHECK(f.waitFor([&] { return text->toPlainText().contains(QStringLiteral("HELLO")); }, 5000));
+    // Copy: the picture and the text in one clipboard entry (offscreen: the application's clipboard).
+    QGuiApplication::clipboard()->clear();
+    auto* copy = panel->findChild<QToolButton*>("paper-copy");
+    CHECK(copy && copy->isEnabled());
+    if (copy) copy->click();
+    CHECK(f.waitFor([&] {
+        const QMimeData* d = QGuiApplication::clipboard()->mimeData();
+        return d && d->hasImage() && d->text().contains(QStringLiteral("HELLO"));
+    }, 5000));
+    place = f.find<QToolButton>(names::barPlace("printer"));   // made anew with the printer in
+    CHECK(place != nullptr);
+    if (place) place->click();   // out again: the paper stays, under its name dimmed
+    CHECK(f.waitFor([&] { return !panel->ownerConnected(); }, 5000));
+    CHECK(panel->ownerName() == "CE-126P" && !panel->paperEmpty());
+    CHECK(panel->findChild<QToolButton*>("paper-control-FEED") == nullptr || !panel->findChild<QToolButton*>("paper-control-FEED")->isVisible());
 }
 
 // ── Opening files ───────────────────────────────────────────────────────

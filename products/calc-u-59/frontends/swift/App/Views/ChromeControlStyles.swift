@@ -56,6 +56,7 @@ enum Chrome {
     static let outputBorder = Color(TIChrome.outputBorder)
     static let plugged = Color(TIChrome.plugged)
     static let unplugged = Color(TIChrome.unplugged)
+    static let paperOwnerOff = named("paper-owner-off")   // the library's: the paper's printer, out
     // The product's own (cu59::chrome).
     static let debugBackground = named("debug-background")
     static let debugHeader = named("debug-header")

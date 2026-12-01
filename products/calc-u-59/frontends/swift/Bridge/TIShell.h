@@ -136,8 +136,10 @@ extern NSString *const TIShellActionShowAppLog;
 @property (nonatomic, readonly) NSArray<TIDialogSection *> *settingsDialog;
 /// The running model (the control state's `model`), "" before the start.
 @property (nonatomic, readonly) NSString *modelID;
-/// The paper panel's owner (the paper panel shows its paper), "" while none is attached.
+/// The paper panel's owner (the paper panel shows its paper): the printer plugged in, else the one plugged in last; "" while none was.
 @property (nonatomic, readonly) NSString *paperOwner;
+/// The paper's owner is plugged in; out, its paper stays and its name is dimmed.
+@property (nonatomic, readonly) BOOL paperOwnerConnected;
 /// What the paper panel shows where the paper would start while none is attached, else "".
 @property (nonatomic, readonly) NSString *paperHint;
 /// The place controls on the paper panel (the product's placesOnPaper: the PC-100C), group Places.

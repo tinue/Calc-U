@@ -1,8 +1,9 @@
 #pragma once
-// The computer's side of the 11-pin port for the CE-140F tests: lines set
+// The computer's side of the 11-pin port for the device tests: lines set
 // and ACK polled in the order of the PC-1403 ROM (PC-1403-Ref
 // Shared/11-Pin-Port.md: FDD_SELECT 658E, FDD_SENDBYTE 6672, FDD_RECVBYTE
-// 6707), on the board's clock.
+// 6707; DEV_SELECT 4A82 and LPRINT_BYTE 4A13 for the printer), on the
+// board's clock.
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -12,13 +13,14 @@
 namespace c1403::test {
 
 using c1403::Ce140fWire;
+using c1403::Port11Device;
 using c1403::Port11Lines;
 
 constexpr std::uint64_t kMs = 256;   // cycles per millisecond
 
 // The computer: sets lines and polls ACK every 20 cycles.
 struct Computer {
-    Ce140fWire& w;
+    Port11Device& w;
     Port11Lines l;
     std::uint64_t t = 0;
 
@@ -62,6 +64,48 @@ struct Computer {
         pass(2 * kMs);
         if (!waitAck(true, 5 * kMs)) return false;
         return waitAck(false, 20 * kMs);
+    }
+    // The printer's select: 0F wants ACK within about 38 ms of XOUT's fall
+    // (DEV_SELECT, answer required); 20 none, a pause of 30 ms.
+    bool selectPrinter(std::uint8_t code, bool answer) {
+        l = Port11Lines{};
+        pass(18 * kMs);
+        l.xout = true;
+        apply();
+        l.data = c1403::kDout;
+        pass(42 * kMs);
+        if (!waitAck(true, 36 * kMs)) return false;
+        for (int bit = 0; bit < 8; ++bit) {
+            l.data = (code >> bit) & 1 ? c1403::kDout : 0;
+            pass(6 * kMs);
+            if (!waitAck(true, 3000 * kMs)) return false;
+            busy(true);
+            if (!waitAck(false, 3000 * kMs)) return false;
+            t += 7;
+            busy(false);
+        }
+        l.data = 0;
+        l.xout = false;
+        apply();
+        if (answer) return waitAck(true, 38 * kMs);
+        pass(30 * kMs);
+        return true;
+    }
+    // A data byte to the printer (LPRINT_BYTE): per bit, LSB first, DOUT,
+    // ACK low (ready: no time-out, `ready` bounds the test), BUSY high, ACK
+    // high, BUSY low.
+    bool printByte(std::uint8_t b, std::uint64_t ready = 3000 * kMs) {
+        for (int bit = 0; bit < 8; ++bit) {
+            l.data = (b >> bit) & 1 ? c1403::kDout : 0;
+            apply();
+            if (!waitAck(false, ready)) return false;
+            busy(true);
+            if (!waitAck(true, 3000 * kMs)) return false;
+            busy(false);
+        }
+        l.data = 0;
+        apply();
+        return true;
     }
     bool sendByte(std::uint8_t b) {
         l.data = b & 0x0F;

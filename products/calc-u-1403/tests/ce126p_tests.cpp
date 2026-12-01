@@ -1,0 +1,215 @@
+// The CE-126P against the computer's side of the port (Port11Computer.hpp):
+// its select, its data bytes and busy time, its line on the paper (dots
+// from the printer's own font, the text layer) and its FEED key.
+
+#include <cstdint>
+#include <set>
+#include <string>
+#include <vector>
+
+#include "Ce126p/Ce126p.hpp"
+#include "Ce126p/Ce126pPaper.hpp"
+#include "Port11Computer.hpp"
+#include "TestHarness.hpp"
+#include "paper/Paper.hpp"
+
+using c1403::Ce126p;
+using c1403::Port11Device;
+using c1403::Port11Lines;
+using c1403::test::Computer;
+using c1403::test::kMs;
+namespace paper = calcu::paper;
+namespace p126 = ce126ppaper;
+
+namespace {
+
+// Two devices on one port, as the board joins them: the same lines, ACK
+// and the data lines wired-OR.
+struct Both final : Port11Device {
+    Port11Device& a;
+    Port11Device& b;
+    Both(Port11Device& x, Port11Device& y) : a(x), b(y) {}
+    void update(const Port11Lines& l, std::uint64_t cycle) override {
+        a.update(l, cycle);
+        b.update(l, cycle);
+    }
+    bool ack() const override { return a.ack() || b.ack(); }
+    std::uint8_t data() const override { return static_cast<std::uint8_t>(a.data() | b.data()); }
+};
+
+// The ROM's print line: select 20, the codes, 0D, 0E.
+bool printLine(Computer& c, const std::vector<std::uint8_t>& codes) {
+    if (!c.selectPrinter(Ce126p::kSelectPrinter, false)) return false;
+    for (std::uint8_t b : codes)
+        if (!c.printByte(b)) return false;
+    return c.printByte(0x0D) && c.printByte(0x0E);
+}
+
+std::vector<std::uint8_t> codesOf(const std::string& s) { return std::vector<std::uint8_t>(s.begin(), s.end()); }
+
+// The paper's dots as (x, y) in dot pitches from the line's top left.
+std::set<std::pair<int, int>> dotCells(const paper::Paper& p, paper::Coord top) {
+    std::set<std::pair<int, int>> out;
+    for (const auto& m : p.marks())
+        if (const auto* d = std::get_if<paper::Dot>(&m)) {
+            const auto x = (d->at.x - p126::kMargin) / p126::kDotAcross;
+            const auto y = (d->at.y - top) / p126::kDotDown;
+            out.insert({static_cast<int>(x), static_cast<int>(y)});
+        }
+    return out;
+}
+
+} // namespace
+
+// Select 0F gets ACK within the ROM's window and lets it fall again; 20 no
+// answer; the drive's 41 and 45 none either.
+TEST(ce126p_select_codes) {
+    Ce126p p;
+    Computer c{p, {}};
+    CHECK(c.selectPrinter(Ce126p::kSelectTest, true));
+    CHECK(c.waitAck(false, 20 * kMs));
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
+    CHECK(!p.ack());
+    CHECK(!c.selectPrinter(0x41, true));
+    CHECK(!c.selectPrinter(0x45, true));
+    CHECK(!c.selectPrinter(0x10, true));
+}
+
+// The bytes after select 20 go into the line; 0D prints it; 0E and 0F do
+// nothing; after 0D ACK stays high (busy) for kLineCycles.
+TEST(ce126p_bytes_and_busy_time) {
+    Ce126p p;
+    paper::Paper paperRoll(p126::description());
+    paperRoll.bind(&p);
+    Computer c{p, {}};
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
+    CHECK(c.printByte(0x0F));   // the ROM's printer init
+    for (std::uint8_t b : codesOf("HELL\x30")) CHECK(c.printByte(b));   // the printer's O is 30
+    CHECK(p.line() == codesOf("HELL\x30"));
+    CHECK(paperRoll.empty());
+    CHECK(c.printByte(0x0D));
+    CHECK(p.line().empty());
+    CHECK_EQ(paperRoll.text().size(), std::size_t{1});
+    CHECK_EQ(paperRoll.text()[0].text, std::string("HELLO"));
+    // Busy: 0E waits for ACK low about 1.25 s.
+    const std::uint64_t from = c.t;
+    CHECK(!c.printByte(0x0E, 1000 * kMs));
+    c.t = from;
+    CHECK(c.printByte(0x0E, 2000 * kMs));
+    CHECK(c.t - from >= Ce126p::kLineCycles - 10 * kMs);
+    CHECK(c.t - from <= Ce126p::kLineCycles + 10 * kMs);
+}
+
+// A line takes 24 positions, more are dropped; a new select starts a new
+// byte, the line kept.
+TEST(ce126p_line_of_24_positions) {
+    Ce126p p;
+    Computer c{p, {}};
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
+    for (int i = 0; i < 30; ++i) CHECK(c.printByte(static_cast<std::uint8_t>('A' + i % 26)));
+    CHECK_EQ(p.line().size(), std::size_t{24});
+    CHECK_EQ(p.line().back(), std::uint8_t{'X'});
+}
+
+// With the CE-140F's select code the printer stays deaf: its data phase
+// starts only after its own 20.
+TEST(ce126p_deaf_to_other_devices) {
+    Ce126p p;
+    Computer c{p, {}};
+    c.selectPrinter(0x41, false);
+    c.printByte(0x41);   // a byte to another device: ACK never comes, nothing taken
+    CHECK(p.line().empty());
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
+    CHECK(c.printByte('A'));
+    CHECK(p.line() == codesOf("A"));
+}
+
+// The printer and a drive stub on one port: select 0F is answered by the
+// printer alone, the select phase itself by both together.
+TEST(ce126p_beside_another_device) {
+    struct Silent final : Port11Device {
+        c1403::Port11Select s;
+        Port11Lines was;
+        void update(const Port11Lines& l, std::uint64_t) override {
+            s.step(was, l);
+            was = l;
+        }
+        bool ack() const override { return s.ack(); }
+        std::uint8_t data() const override { return 0; }
+    } other;
+    Ce126p p;
+    Both port(p, other);
+    Computer c{port, {}};
+    CHECK(c.selectPrinter(Ce126p::kSelectTest, true));
+    CHECK(c.waitAck(false, 20 * kMs));
+    CHECK(printLine(c, codesOf("AB")));
+}
+
+// The paper: the description; a line's dots are the font's bitmaps, 7 dot
+// columns a position, the character's 5 first; its text the
+// characters; the paper fed one line.
+TEST(ce126p_line_on_the_paper) {
+    const auto& d = p126::description();
+    CHECK(d.unit == (paper::Millimetres{1, 100}));
+    CHECK_EQ(d.width, paper::units(5740));                          // 57.4 mm
+    CHECK_EQ(d.printableWidth, 168 * p126::kDotAcross);              // 168 dot columns of 0.2766 mm
+    CHECK_EQ(d.printableLeft + p126::kDotAcross / 2, paper::units(629));   // the first dot's centre 6.29 mm in
+    CHECK(d.form == paper::MarkForm::Dots);
+    CHECK_EQ(d.pictureDotsPerInch, 600);
+    CHECK(d.textLayer);
+
+    Ce126p p;
+    paper::Paper paperRoll(d);
+    paperRoll.bind(&p);
+    Computer c{p, {}};
+    // The PC-1403 sends F0 for its 0 and 30 for its O.
+    CHECK(printLine(c, {0xF0, 0x30, 'A'}));
+    CHECK_EQ(paperRoll.text()[0].text, std::string("0OA"));
+    CHECK_EQ(p.standing(), p126::kLine);
+    std::set<std::pair<int, int>> want;
+    const std::uint8_t codes[3] = {0xF0, 0x30, 'A'};
+    for (int i = 0; i < 3; ++i)
+        for (int col = 0; col < 5; ++col)
+            for (int row = 0; row < 7; ++row)
+                if (p126::kGlyphs[codes[i]].columns[static_cast<std::size_t>(col)] & (1u << row))
+                    want.insert({i * 7 + col, row});
+    CHECK(dotCells(paperRoll, 0) == want);
+}
+
+// Every code's character: ASCII where the printer has it, the
+// printer's own where it differs; a blank for a code that prints nothing;
+// U+FFFD for a glyph nobody identified; 0D-0F take no position.
+TEST(ce126p_characters_of_the_codes) {
+    CHECK_EQ(std::string(p126::kGlyphs['A'].text), std::string("A"));
+    CHECK_EQ(std::string(p126::kGlyphs[0x30].text), std::string("O"));
+    CHECK_EQ(std::string(p126::kGlyphs[0xF0].text), std::string("0"));
+    CHECK_EQ(std::string(p126::kGlyphs[0x5C].text), std::string("\xC2\xA5"));          // ¥
+    CHECK_EQ(std::string(p126::kGlyphs[0x19].text), std::string("\xCF\x80"));          // π
+    CHECK_EQ(std::string(p126::kGlyphs[0xB1].text), std::string("\xEF\xBD\xB1"));      // ｱ
+    CHECK_EQ(std::string(p126::kGlyphs[0x06].text), std::string("\xEF\xBF\xBD"));      // unidentified
+    CHECK_EQ(std::string(p126::kGlyphs[0x00].text), std::string(" "));
+    CHECK_EQ(std::string(p126::kGlyphs[0x0D].text), std::string());
+    for (int code = 0; code < 256; ++code) CHECK(p126::kGlyphs[code].text != nullptr);
+    CHECK_EQ(p126::lineText({'A', ' ', 'B', ' ', ' '}), std::string("A B"));
+}
+
+// 0A feeds an empty line first and takes a position; 08 takes one; FEED
+// feeds one empty line and keeps the printer busy as a printed line does.
+TEST(ce126p_feeds) {
+    Ce126p p;
+    paper::Paper paperRoll(p126::description());
+    paperRoll.bind(&p);
+    Computer c{p, {}};
+    CHECK(printLine(c, {'A', 0x0A, 'B', 0x08, 'C'}));
+    CHECK_EQ(paperRoll.text().size(), std::size_t{2});
+    CHECK_EQ(paperRoll.text()[0].text, std::string());
+    CHECK_EQ(paperRoll.text()[1].text, std::string("A B C"));
+    CHECK_EQ(p.standing(), 2 * p126::kLine);
+    c.pass(3000 * kMs);
+    p.controls().press(Ce126p::kFeed);
+    p.controls().release(Ce126p::kFeed);
+    CHECK_EQ(paperRoll.text().size(), std::size_t{3});
+    CHECK_EQ(p.standing(), 3 * p126::kLine);
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
+    CHECK(!c.printByte('D', 500 * kMs));   // still feeding
+}

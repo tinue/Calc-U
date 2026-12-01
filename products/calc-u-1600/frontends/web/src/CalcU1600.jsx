@@ -153,13 +153,13 @@ function CalcU1600(props) {
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
       barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }}
       after={<React.Fragment>
-        {paperWindow.portal(<PaperDock shell={shell} owner={paperOwner} hint={paperPanel.hint} ownWindow={ownWindow} />, chromeStyle)}
+        {paperWindow.portal(<PaperDock shell={shell} owner={paperOwner} connected={!!paperPanel.ownerConnected} hint={paperPanel.hint} ownWindow={ownWindow} />, chromeStyle)}
       </React.Fragment>}>
       {anyPanel && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1600_PANELS}>
             {showInspector && <Inspector shell={shell} />}
-            {showPaper && <PaperDock shell={shell} owner={paperOwner} hint={paperPanel.hint} ownWindow={ownWindow} />}
+            {showPaper && <PaperDock shell={shell} owner={paperOwner} connected={!!paperPanel.ownerConnected} hint={paperPanel.hint} ownWindow={ownWindow} />}
             {showPrinter && <Ce158Printer shell={shell} />}
           </ShellPanelArea>
         </div>

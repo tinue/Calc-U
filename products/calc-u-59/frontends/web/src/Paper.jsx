@@ -17,6 +17,7 @@ function PaperPane({ shell, paper, onChoose, ownWindow }) {
   return (
     <div className="calcu-printer" data-panel="paper">
       <CalcuPaperPanel shell={shell} owner={paper.owner || null} ownerPlace={paper.ownerPlace || null}
+        connected={!!paper.ownerConnected}
         hint={paper.hint} places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
     </div>
   );
