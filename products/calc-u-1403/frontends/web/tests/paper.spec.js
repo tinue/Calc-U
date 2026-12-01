@@ -45,3 +45,17 @@ test('the INSPECTOR and the CE-126P on the paper', async ({ page }) => {
   await expect(page.locator(c('paper-text'))).toContainText('AB');
   await expect(page.locator(c('paper-control-FEED'))).toHaveCount(0);
 });
+
+// File ▸ Examples ▸ Printer ▸ the character table: the preset plugs the
+// CE-126P in, loads its listing and runs it; the header line comes first.
+test('an example prints on the CE-126P', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await h.gotoReady(page);
+  await page.locator(c('menu-file')).click();
+  await page.locator(c('item-examples')).hover();
+  await page.locator(c('item-examples-Printer')).hover();
+  await page.locator(c('item-example-examples:printer/ce126p-charset.pc1403h')).click();
+  await expect(page.locator('[data-panel=paper]')).toHaveAttribute('data-owner', 'CE-126P', { timeout: 30000 });
+  await page.locator(c('paper-view')).click();
+  await expect(page.locator(c('paper-text'))).toContainText('0123456789ABCDEF', { timeout: 60000 });
+});

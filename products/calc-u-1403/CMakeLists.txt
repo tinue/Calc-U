@@ -76,6 +76,7 @@ add_library(calcu1403_harness STATIC ${SHARED_ROOT}/HarnessProduct.cpp)
 target_link_libraries(calcu1403_harness PUBLIC calcu1403_shared)
 target_link_libraries(calcu1403_harness PRIVATE calcu_warnings)
 target_compile_definitions(calcu1403_harness PRIVATE "CALCU1403_ROM_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/roms\""
+                                                     "CALCU1403_EXAMPLES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/examples\""
                                                      "CALCU1403_FLOPPY_DIR=\"${CMAKE_SOURCE_DIR}/library/media/floppies\""
                                                      "CALCU1403_VERSION=\"${APP_VERSION}\"")
 calcu_harness_add_product(calcu1403_harness c1403::makeHarnessProduct)
@@ -89,6 +90,9 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # Every preset of the repository is read by the library's reader through
+  # `calcu check-preset`.
+  calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403)
   # The file types the Qt6 app is opened with, on every platform.
   calcu_add_test(CalcU1403OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403")
