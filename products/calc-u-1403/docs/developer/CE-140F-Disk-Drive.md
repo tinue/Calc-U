@@ -8,7 +8,7 @@ pocket floppy (the CE-140F, §7).
 Sources: the protocol and the BASIC side are ROM-verified in PC-1403-Ref `Shared/11-Pin-Port.md` (§ Protocol 3 and §
 CE-140F frames) and `PC-140x/PC-140x-BASIC.md`; the hardware in `Shared/Peripherals.md`; the user view in the CE-140F
 operation manual (`_text/CE-140F-OPERATION-MANUAL-EN-DE-FR`, pages cited as "manual p.N"). Open points are in
-PC-1403-Ref `Open-Questions.md` (§ CE-140F select code 45, § CE-140F parameter 01 …, § CE-140F on-disk format). The
+PC-1403-Ref `Open-Questions.md` (§ CE-140F select code 45, § CE-140F parameter 01 …). The
 disk format (§8) is the CE-1600F's, from PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5 and
 `Storage/PC-1600-Floppy-CE-1600F.md` §2. This page repeats only what the design needs.
 
@@ -78,7 +78,7 @@ full", "protected" alike.
 | Write protection | a tab per side | manual p.9 |
 | Speed | ≈1700 bit/s to the PC-1403 | SM-CE140F p.2 |
 | Case of names | unknown whether the drive folds case | — |
-| On-disk format | GCR, 16 tracks × 8 sectors × 512 bytes; Sharp never published the CE-140F's directory and FAT layout, but its figures are the CE-1600F's (§8) | Ref: open question |
+| On-disk format | GCR, 16 tracks × 8 sectors × 512 bytes; the CE-1600F's layout (§8): a disk a CE-1600F wrote reads in a CE-140F | Ref § Protocol 3 |
 | Error statuses | which codes 10–FE it sends: unknown (the ROM doesn't care) | — |
 | Item parsing | the drive splits INPUT# items (commands 13/14/1F/20 return one item each) | Ref § frames |
 | Power order | PC on first, then the drive, insert the disk last | manual p.7 |
@@ -278,9 +278,8 @@ in every published figure:
 | Allocation unit | 512 bytes (p.19, p.29) | one sector per cluster |
 | Files per side | 48 (p.33, p.35) | 48 directory entries |
 
-No CE-140F document gives its sector layout, so whether a real CE-140F writes exactly this format, and whether its
-disks go into a CE-1600F and back, is still unverified. A sector dump of a disk the CE-140F formatted would settle it
-(PC-1403-Ref `Open-Questions.md` § CE-140F on-disk format).
+No CE-140F document gives its sector layout, but the format is the same on real hardware: a user reported that a disk
+written in a CE-1600F reads in a CE-140F (PC-1403-Ref `Shared/11-Pin-Port.md`, the end of § Protocol 3).
 
 ### 8.1 A side
 
