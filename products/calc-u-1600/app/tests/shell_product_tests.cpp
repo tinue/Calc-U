@@ -16,7 +16,7 @@ using sessionfixture::romsPresent;
 
 TEST(shell_product_complete) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
-    const calcu::shell::ShellProduct p = cu1600::shellProduct("1.0", "test", true, true);
+    const calcu::shell::ShellProduct p = cu1600::shellProduct("1.0", "test", true);
     SessionFixture f;
     std::vector<calcu::sessions::Value> states;
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
@@ -41,7 +41,9 @@ TEST(shell_product_complete) {
     std::vector<std::string> items;
     for (const auto& i : p.items) items.push_back(i.label);
     CHECK(items == (std::vector<std::string>{"Host Drive…", "Unmount", "Trace", "Run Log"}));
-    CHECK(cu1600::shellProduct("1.0", "", false, false).items.empty());   // no host folders and no trace on the Web
+    std::vector<std::string> web;   // no trace on the Web; the host drive's items follow the session
+    for (const auto& i : cu1600::shellProduct("1.0", "", false).items) web.push_back(i.label);
+    CHECK(web == (std::vector<std::string>{"Host Drive…", "Unmount"}));
     // The program loader's files: the library's File items and filters.
     CHECK(p.programSuffixes.has_value());
     CHECK_EQ(calcu::shell::programFileFilter(p, false), std::string("BASIC Programs (*.bas *.bbin *.wav);;All Files (*)"));
@@ -49,7 +51,7 @@ TEST(shell_product_complete) {
 }
 
 TEST(help_address_and_about_texts) {
-    const calcu::shell::ShellProduct p = cu1600::shellProduct("0.9.0", "abc123", true, true);
+    const calcu::shell::ShellProduct p = cu1600::shellProduct("0.9.0", "abc123", true);
     CHECK_EQ(p.helpUrl, std::string("https://calc-u.org/1600/"));
     const calcu::shell::AboutModel a = calcu::shell::about(p);
     CHECK_EQ(a.name, std::string("Calc-U-1600"));

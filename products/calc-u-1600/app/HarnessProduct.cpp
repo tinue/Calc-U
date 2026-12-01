@@ -177,7 +177,7 @@ public:
         bundle.floppies = kDir + "/../../library/media/floppies";
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;
-        o.canMountHostFolder = true;
+        o.hostFolders = true;
         o.hosting = sessions::Hosting::VirtualTime;
         o.serialLinksOnRequest = true;
         part_ = std::make_unique<SharpAppPart>(*settings_, *paths_, std::move(o));

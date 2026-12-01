@@ -218,12 +218,14 @@ TEST(host_drive_refused_where_no_folder_can_be_mounted) {
     CHECK(pa && pa->available.now);
     CHECK(pb && !pb->available.now && pb->available.reason == calcu::media::kNoHostFolderHere);
     CHECK(pb && !pb->empty.now && pb->fitting.size() == 1 && !pb->fitting[0].available.now);
-    // Everything else the same; the product entry of Host Drive… follows.
+    // Everything else the same; the entries of Host Drive… and Unmount are
+    // not there, so neither are the items.
     CHECK(a->models == b->models && a->variants == b->variants && a->mediaPlaces == b->mediaPlaces &&
           a->panels == b->panels && a->actions == b->actions);
     for (std::size_t i = 0; i < a->places.size() && i < b->places.size(); ++i)
         if (a->places[i].path != path("host-drive")) CHECK(a->places[i] == b->places[i]);
-    CHECK(!flag(product(*b, calcu::media::kHostDriveEntry), "available"));
+    CHECK(product(*a, calcu::media::kHostDriveEntry).ok && !product(*b, calcu::media::kHostDriveEntry).ok);
+    CHECK(!product(*b, calcu::media::kHostDriveFolderEntry).ok);
 }
 
 // While a preset loads, the variants, the places'

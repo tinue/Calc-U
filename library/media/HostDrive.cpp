@@ -77,10 +77,13 @@ std::optional<std::string> HostDriveRules::unavailable(const control::EntryKey& 
 
 void HostDriveRules::productEntries(const Machine& m, const control::ControlState& s,
                                     std::vector<control::ProductEntry>& out) const {
+    if (!hostFolders_) {   // no entries: the items are not there
+        if (product_) product_->productEntries(m, s, out);
+        return;
+    }
     const std::optional<std::string> none = noHostDrive(m);
-    Value::Object mount{{"available", Value(!none && hostFolders_)}};
+    Value::Object mount{{"available", Value(!none)}};
     if (none) mount.push_back({"reason", Value(*none)});
-    else if (!hostFolders_) mount.push_back({"reason", Value(kNoHostFolderHere)});
     out.push_back(entry(kHostDriveEntry, Value(std::move(mount))));
     const std::string folder = folderOf(m);
     Value::Object unmount{{"folder", Value(folder)}, {"available", Value(!folder.empty())}};
@@ -176,12 +179,14 @@ void addHostDriveItems(shell::ShellProduct& p) {
     mount.id = kItemHostDrive;
     mount.label = "Host Drive…";
     mount.entry = kHostDriveEntry;
+    mount.onlyWithEntry = true;
     p.items.push_back(std::move(mount));
     shell::ProductItem unmount;
     unmount.group = shell::MenuGroup::FileMedia;
     unmount.id = kItemUnmountHostDrive;
     unmount.label = "Unmount";
     unmount.entry = kHostDriveFolderEntry;
+    unmount.onlyWithEntry = true;
     unmount.command = kMountHostDriveCommand;
     unmount.args = Value::object({{"dir", ""}});
     p.items.push_back(std::move(unmount));

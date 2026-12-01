@@ -70,6 +70,7 @@ std::optional<MenuItem> productItem(const ProductItem& item, const ShellInputs& 
     }
     if (!item.entry.empty()) {   // a product item follows its product entry, and takes its label
         const Value* e = entries ? entries->find(item.entry) : nullptr;
+        if (!e && item.onlyWithEntry) return std::nullopt;
         if (i.enabled) applyAvailability(i, e ? availabilityOf(*e) : Availability{false, ""});
         if (const std::string label = e ? read::text(*e, "label") : std::string(); !label.empty()) i.label = label;
     }

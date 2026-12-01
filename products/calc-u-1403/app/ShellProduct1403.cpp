@@ -14,7 +14,7 @@ namespace c1403 {
 
 namespace shell = calcu::shell;
 
-shell::ShellProduct shellProduct(std::string version, std::string build, bool withHostFolders) {
+shell::ShellProduct shellProduct(std::string version, std::string build) {
     shell::ShellProduct p;
     p.name = std::string(kProductName);
     p.version = std::move(version);
@@ -37,8 +37,8 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.
     p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".bas", ".tap", ".img"}, {".bin", ".tap"}};
-    // The host drive needs a folder: a host that hands one over.
-    if (withHostFolders) calcu::media::addHostDriveItems(p);
+    // The host drive's items, there where the host hands over a folder.
+    calcu::media::addHostDriveItems(p);
     return p;
 }
 

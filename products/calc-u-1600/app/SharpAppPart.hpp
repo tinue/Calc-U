@@ -63,7 +63,7 @@ struct OpResult {
 // What differs by frontend: a browser cannot mount a
 // host folder.
 struct SharpAppPartOptions {
-    bool canMountHostFolder = true;
+    bool hostFolders = true;
     // The harness: typing in emulated time, no serial port file
     // unless asked for (requestSerialLink).
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
