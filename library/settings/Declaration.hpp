@@ -35,6 +35,11 @@ struct KeyDecl {
     // than the default: a model's startup preset. A run without a file
     // (the harness) and a file that lacks the key take the default.
     std::string firstValue;
+    // The settings dialog's row (shell::familySections): its label, and
+    // for a Choice the label of each of `choices`, in their order. No
+    // label: the key has no row there.
+    std::string label;
+    std::vector<std::string> choiceLabels;
 };
 
 struct ProductDecl {
@@ -64,7 +69,8 @@ KeyDecl traceMaxFileSizeMb();                        // [trace] max-file-size-mb
 KeyDecl traceLocation();                             // [trace] location = app-support
 KeyDecl appLogLevel();                               // [app-log] level = default
 KeyDecl serialLinkFolder();                          // [serial] link-folder
-KeyDecl openFolder(const std::string& kind);         // [folders] <kind> (app)
+// [folders] <kind> (app); `label` its dialog row's, else "<Kind> folder".
+KeyDecl openFolder(const std::string& kind, std::string label = {});
 // The folders of a product with a program loader: Load BASIC Program… and
 // Load Machine Code… start in them.
 inline constexpr const char* kBasicProgramsFolder = "basic-programs";

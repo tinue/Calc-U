@@ -105,6 +105,8 @@ std::vector<std::string> checkDeclaration(const ProductDecl& product) {
             problems.push_back(where + ": the key does not accept its default");
         if (!d.firstValue.empty() && !accepts(product, d, d.firstValue))
             problems.push_back(where + ": the key does not accept its first value");
+        if (!d.choiceLabels.empty() && d.choiceLabels.size() != d.choices.size())
+            problems.push_back(where + ": not one label per choice");
     }
     return problems;
 }
@@ -112,8 +114,10 @@ std::vector<std::string> checkDeclaration(const ProductDecl& product) {
 namespace family {
 
 KeyDecl startupModel() {
-    return key("startup", "model", ValueKind::ModelOrLast, "last",
-               "The model at start: last (the model used last) or a model's name.");
+    KeyDecl d = key("startup", "model", ValueKind::ModelOrLast, "last",
+                    "The model at start: last (the model used last) or a model's name.");
+    d.label = "Startup model";
+    return d;
 }
 KeyDecl startupLastModel() {
     KeyDecl d = key("startup", "last-model", ValueKind::ModelName, "", "The model used last (written by the app).");
@@ -123,20 +127,30 @@ KeyDecl startupLastModel() {
 KeyDecl presetFor(const std::string& model, const std::string& firstPreset) {
     KeyDecl d = key("preset", model, ValueKind::Text, "", "The startup preset of the " + model + "; empty: none.");
     d.firstValue = firstPreset;
+    d.label = model;
     return d;
 }
 KeyDecl saveFolder() {
-    return key("storage", "save-folder", ValueKind::Path, "",
-               "The save folder; empty: the product's folder in the home folder (Qt6 only).");
+    KeyDecl d = key("storage", "save-folder", ValueKind::Path, "",
+                    "The save folder; empty: the product's folder in the home folder (Qt6 only).");
+    d.label = "Save folder";
+    return d;
 }
 KeyDecl cassetteFolder() {
-    return key("storage", "cassette-folder", ValueKind::Path, "", "The folder for cassettes; empty: Cassettes in the save folder.");
+    KeyDecl d = key("storage", "cassette-folder", ValueKind::Path, "",
+                    "The folder for cassettes; empty: Cassettes in the save folder.");
+    d.label = "Cassettes";
+    return d;
 }
 KeyDecl traceFolder() {
-    return key("trace", "folder", ValueKind::Path, "", "The folder for traces; empty: the save folder.");
+    KeyDecl d = key("trace", "folder", ValueKind::Path, "", "The folder for traces; empty: the save folder.");
+    d.label = "Trace folder";
+    return d;
 }
 KeyDecl traceMaxFileSizeMb() {
-    return key("trace", "max-file-size-mb", ValueKind::Integer, "50", "The largest trace file in MiB; zero or less: 50.");
+    KeyDecl d = key("trace", "max-file-size-mb", ValueKind::Integer, "50", "The largest trace file in MiB; zero or less: 50.");
+    d.label = "Maximum file size (MB)";
+    return d;
 }
 KeyDecl traceLocation() {
     KeyDecl d = key("trace", "location", ValueKind::Choice, "app-support",
@@ -148,19 +162,31 @@ KeyDecl appLogLevel() {
     KeyDecl d = key("app-log", "level", ValueKind::Choice, "default",
                     "How much the app log keeps: default (warn; info in a development build), error, warn, info or debug.");
     d.choices = {"default", "error", "warn", "info", "debug"};
+    d.label = "App log level";
+    d.choiceLabels = {"Default", "Error", "Warning", "Info", "Debug"};
     return d;
 }
 KeyDecl serialLinkFolder() {
     return key("serial", "link-folder", ValueKind::Path, "", "The folder for serial links; empty: the save folder.");
 }
-KeyDecl openFolder(const std::string& kind) {
+KeyDecl openFolder(const std::string& kind, std::string label) {
     KeyDecl d = key("folders", kind, ValueKind::Text, "",
                     "Where the dialog for " + kind + " starts: the folder last used, or fixed:<folder>.");
     d.writtenByApp = true;
+    if (label.empty()) {   // "<Kind> folder"
+        label = kind;
+        if (!label.empty() && label[0] >= 'a' && label[0] <= 'z') label[0] = static_cast<char>(label[0] - 'a' + 'A');
+        for (auto& ch : label)
+            if (ch == '-') ch = ' ';
+        label += " folder";
+    }
+    d.label = std::move(label);
     return d;
 }
 
-std::vector<KeyDecl> programFolders() { return {openFolder(kBasicProgramsFolder), openFolder(kMachineCodeFolder)}; }
+std::vector<KeyDecl> programFolders() {
+    return {openFolder(kBasicProgramsFolder, "BASIC folder"), openFolder(kMachineCodeFolder, "Assembly folder")};
+}
 
 } // namespace family
 

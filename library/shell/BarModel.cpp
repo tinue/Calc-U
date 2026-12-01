@@ -101,6 +101,7 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
         c.kind = BarControl::Kind::Media;
         c.id = read::text(m, "id");
         c.mediumKind = read::text(m, "kind");
+        c.label = mediaPlaceLabel(p, c.id);
         // Mobile: only the media the product names; the others are chosen
         // in their submenu of More.
         if (mobile && !p.mobileBarMedia.count(c.mediumKind)) continue;

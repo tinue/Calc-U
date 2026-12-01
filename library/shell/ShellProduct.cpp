@@ -82,7 +82,7 @@ std::string aboutText(const AboutModel& a) {
 
 std::string mediaPlaceLabel(const ShellProduct& p, const std::string& place) {
     const auto it = p.mediaPlaceLabels.find(place);
-    return it != p.mediaPlaceLabels.end() ? it->second : std::string("Disk:");
+    return it != p.mediaPlaceLabels.end() ? it->second : std::string();
 }
 
 std::string nameAndSavePrompt(const ShellProduct& p, const std::string& place) {

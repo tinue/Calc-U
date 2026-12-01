@@ -3,6 +3,8 @@
 #include "settings/Paths.hpp"
 #include "shell/Inputs.hpp"
 #include <algorithm>
+#include <iterator>
+#include <optional>
 
 namespace calcu::shell {
 
@@ -16,11 +18,24 @@ bool wanted(const std::vector<std::string>& keysShown, const settings::KeyDecl& 
            std::find(keysShown.begin(), keysShown.end(), d.section + "." + d.key) != keysShown.end();
 }
 
-std::string capitalised(std::string s) {
-    if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = static_cast<char>(s[0] - 'a' + 'A');
-    for (auto& c : s)
-        if (c == '-') c = ' ';
-    return s;
+// The dialog's sections, in order, by the declared section; a key of
+// another section has no row.
+struct SectionTitle {
+    const char* section;
+    const char* title;
+};
+constexpr SectionTitle kSections[] = {{"startup", "General"}, {"preset", "Startup presets"}, {"storage", "Storage"},
+                                      {"folders", "Folders"},  {"trace", "Tracing"},          {"app-log", kAppLogSection}};
+
+// The row's widget, by what the key holds.
+std::optional<Widget> widgetOf(const settings::KeyDecl& d) {
+    using K = settings::ValueKind;
+    if (d.kind == K::ModelOrLast) return Widget::StartupModel;
+    if (d.section == "preset") return Widget::StartupPreset;
+    if (d.section == "folders" || d.kind == K::Path) return Widget::Folder;   // [folders] keeps "fixed:<folder>" as text
+    if (d.kind == K::Integer) return Widget::Integer;
+    if (d.kind == K::Choice) return Widget::Choice;
+    return std::nullopt;
 }
 
 const Value* rowOf(const Value& settings, const std::string& section, const std::string& key) {
@@ -32,40 +47,22 @@ const Value* rowOf(const Value& settings, const std::string& section, const std:
 } // namespace
 
 DialogSpec familySections(const settings::ProductDecl& decl, const std::vector<std::string>& keysShown) {
-    DialogSection general{"General", {}}, presets{"Startup presets", {}}, storage{"Storage", {}},
-        folders{"Folders", {}}, tracing{"Tracing", {}}, appLog{kAppLogSection, {}};
+    std::vector<DialogSection> sections;
+    for (const auto& s : kSections) sections.push_back({s.title, {}});
     for (const auto& d : decl.keys) {
-        if (!wanted(keysShown, d)) continue;
-        if (d.section == "startup" && d.key == "model")
-            general.rows.push_back({Widget::StartupModel, d.section, d.key, "Startup model"});
-        else if (d.section == "preset")
-            presets.rows.push_back({Widget::StartupPreset, d.section, d.key, d.key});
-        else if (d.section == "storage" && d.key == "save-folder")
-            storage.rows.push_back({Widget::Folder, d.section, d.key, "Save folder"});
-        else if (d.section == "storage" && d.key == "cassette-folder")
-            storage.rows.push_back({Widget::Folder, d.section, d.key, "Cassettes"});
-        else if (d.section == "folders" && d.key == settings::family::kBasicProgramsFolder)
-            folders.rows.push_back({Widget::Folder, d.section, d.key, "BASIC folder"});
-        else if (d.section == "folders" && d.key == settings::family::kMachineCodeFolder)
-            folders.rows.push_back({Widget::Folder, d.section, d.key, "Assembly folder"});
-        else if (d.section == "folders" && d.key == settings::family::kHostDriveFolder)
-            folders.rows.push_back({Widget::Folder, d.section, d.key, "Host drive folder"});
-        else if (d.section == "folders")
-            folders.rows.push_back({Widget::Folder, d.section, d.key, capitalised(d.key) + " folder"});
-        else if (d.section == "trace" && d.key == "folder")
-            tracing.rows.push_back({Widget::Folder, d.section, d.key, "Trace folder"});
-        else if (d.section == "trace" && d.key == "max-file-size-mb")
-            tracing.rows.push_back({Widget::Integer, d.section, d.key, "Maximum file size (MB)"});
-        else if (d.section == "app-log" && d.key == "level") {
-            DialogRow level{Widget::Choice, d.section, d.key, "App log level"};
-            level.choices = {{"default", "Default"}, {"error", "Error"}, {"warn", "Warning"},
-                             {"info", "Info"},       {"debug", "Debug"}};
-            appLog.rows.push_back(std::move(level));
-        }
+        if (d.label.empty() || !wanted(keysShown, d)) continue;
+        const auto widget = widgetOf(d);
+        std::size_t i = 0;
+        while (i < std::size(kSections) && d.section != kSections[i].section) ++i;
+        if (!widget || i == std::size(kSections)) continue;
+        DialogRow row{*widget, d.section, d.key, d.label};
+        for (std::size_t c = 0; c < d.choiceLabels.size() && c < d.choices.size(); ++c)
+            row.choices.push_back({d.choices[c], d.choiceLabels[c]});
+        sections[i].rows.push_back(std::move(row));
     }
     DialogSpec spec;
-    for (auto* s : {&general, &presets, &storage, &folders, &tracing, &appLog})
-        if (!s->rows.empty()) spec.sections.push_back(std::move(*s));
+    for (auto& s : sections)
+        if (!s.rows.empty()) spec.sections.push_back(std::move(s));
     return spec;
 }
 

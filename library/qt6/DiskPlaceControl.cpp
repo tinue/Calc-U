@@ -18,9 +18,11 @@ namespace calcu::qt6 {
 
 DiskPlaceControl::DiskPlaceControl(Shell& shell, std::string place, QString label, QWidget* parent)
     : MediaPlaceControl(shell, std::move(place), parent) {
-    auto* name = new QLabel(label, this);
-    row()->insertWidget(0, name);
-    barLabel(name);   // left out where the bar would not fit the faceplate
+    if (!label.isEmpty()) {
+        auto* name = new QLabel(label, this);
+        row()->insertWidget(0, name);
+        barLabel(name);   // left out where the bar would not fit the faceplate
+    }
     picker()->setMinimumContentsLength(9);
     const QString p = QString::fromStdString(this->place());
     side_ = new QPushButton(QStringLiteral("0"), this);

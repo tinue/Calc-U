@@ -5,7 +5,7 @@ class QLabel;
 class QPushButton;
 
 // A floppy drive's place on the Qt6 control bar (media/Floppy), every
-// product's: "Disk:" (the place's label), the picker, the side (a click
+// product's: the place's label ("Disk:", shell::mediaPlaceLabel), the picker, the side (a click
 // turns the disk over: `media.turn`), Name & Save and the drive's lamp,
 // lit while the place is in `media-activity`. The shell's control for the
 // kind floppy-disk: shown while the control state lists the place.

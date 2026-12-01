@@ -13,9 +13,9 @@
 //     data-calcu="name-and-save-<place>"), usable while the place's medium
 //     can be named and saved, which opens the shell's dialog
 //   <ShellControlBar mediaControls={{"floppy-disk": Component}} />, where the component draws
-//   <ShellDiskControl shell={s} entry={entry} icon={element} />
-//     a floppy drive's place (media/Floppy): its label (the product's
-//     mediaPlaceLabels, else "Disk:"), the picker, the side (a click turns the
+//   <ShellDiskControl shell={s} entry={entry} label={text} icon={element} />
+//     a floppy drive's place (media/Floppy): its label (the bar model's,
+//     the product's mediaPlaceLabels; none without one), the picker, the side (a click turns the
 //     disk over), Name & Save (`icon` its glyph) and the drive's lamp, lit while
 //     the place is in `media-activity`; disabled with the place's reason while
 //     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,
@@ -49,10 +49,9 @@ function ShellSlotPicker({ shell, entry, label, icon, short }) {
   );
 }
 
-function ShellDiskControl({ shell, entry, icon }) {
+function ShellDiskControl({ shell, entry, label, icon }) {
   const word = calcuShellText(entry, "id");
   const activity = useTopic(shell.shell, "media-activity");
-  const labels = (shell.product && shell.product.mediaPlaceLabels) || {};
   const insert = calcuShellAvailability(entry, "insert");
   const place = insert.now ? calcuMediaPlace(shell.inputs.media, word) : null;
   const side = place && place.holds && place.holds.side ? 1 : 0;
@@ -61,7 +60,7 @@ function ShellDiskControl({ shell, entry, icon }) {
   return (
     <fieldset className="calcu-bar-fieldset" data-calcu={`bar-disk-${word}`} disabled={!insert.now}
       title={insert.now ? undefined : insert.reason}>
-      <span className="calcu-bar-label">{labels[word] || "Disk:"}</span>
+      {label && <span className="calcu-bar-label">{label}</span>}
       {place ? <CalcuMediaPicker place={place} send={send} />
         : <select className="calcu-media-picker" data-calcu={`media-picker-${word}`} disabled><option>(empty)</option></select>}
       <button type="button" className="calcu-button calcu-compact" disabled={!place || !place.holds}
