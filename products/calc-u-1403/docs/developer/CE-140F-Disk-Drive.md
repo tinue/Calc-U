@@ -78,7 +78,7 @@ full", "protected" alike.
 | Write protection | a tab per side | manual p.9 |
 | Speed | ≈1700 bit/s to the PC-1403 | SM-CE140F p.2 |
 | Case of names | unknown whether the drive folds case | — |
-| On-disk format | GCR, 16 tracks × 8 sectors × 512 bytes; the CE-1600F's layout (§8): a disk a CE-1600F wrote reads in a CE-140F | Ref § Protocol 3 |
+| On-disk format | GCR, 16 tracks × 8 sectors × 512 bytes; the CE-1600F's layout (§8): disks go from a CE-1600F to a CE-140F and back | Ref § Protocol 3 |
 | Error statuses | which codes 10–FE it sends: unknown (the ROM doesn't care) | — |
 | Item parsing | the drive splits INPUT# items (commands 13/14/1F/20 return one item each) | Ref § frames |
 | Power order | PC on first, then the drive, insert the disk last | manual p.7 |
@@ -278,8 +278,8 @@ in every published figure:
 | Allocation unit | 512 bytes (p.19, p.29) | one sector per cluster |
 | Files per side | 48 (p.33, p.35) | 48 directory entries |
 
-No CE-140F document gives its sector layout, but the format is the same on real hardware: a user reported that a disk
-written in a CE-1600F reads in a CE-140F (PC-1403-Ref `Shared/11-Pin-Port.md`, the end of § Protocol 3).
+No CE-140F document gives its sector layout, but the format is the same on real hardware: a user reported that disks go
+both ways, from a CE-1600F to a CE-140F and back, so the CE-140F writes this layout itself (PC-1403-Ref `Shared/11-Pin-Port.md`, the end of § Protocol 3).
 
 ### 8.1 A side
 
