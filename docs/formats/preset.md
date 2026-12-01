@@ -63,7 +63,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | `slot-1` | [both] | A module, as a reference by `file:` or `name:`. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)); `name:` is its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)); `name:` is its `module-name` |
 | `slot-2` | [1600: PC-1600] | As `slot-1` |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
-| `host-drive` | [1600: PC-1600] | The folder that backs drive `S3:`, by `folder:` |
+| `host-drive` | [1600: PC-1600]; Calc-U-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |

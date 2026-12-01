@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "DriveLog1403.hpp"
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
 #include "harness/DisplayText.hpp"
@@ -110,13 +111,16 @@ struct ProductData1403 {
     Loader1403 loader;
     calcu::harness::GlyphFont font;
     PresetRules1403 rules{font};
+    DriveLogPart1403 driveLog;   // a part of the product's own
 };
 
 // The library's parts on the product's data, the host's settings and places
 // and its ROM lookup: what every host has, the program loader with it (the
 // harness adds its hosting, a GUI its own, the models it draws and the
-// bundle).
+// bundle). `hostFolders`: the host hands over a folder (the host drive).
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
-                                             const calcu::settings::Paths&, calcu::roms::LookupResult roms);
+                                             const calcu::settings::Paths&, calcu::roms::LookupResult roms,
+                                             bool hostFolders);
+
 
 } // namespace c1403

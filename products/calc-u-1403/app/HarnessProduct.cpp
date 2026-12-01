@@ -89,7 +89,7 @@ public:
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
         data_.font = displayFont(roms.set.get());
-        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms);
+        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true);
         s.hosting = sessions::Hosting::VirtualTime;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
@@ -101,7 +101,7 @@ public:
                      "save-basic <file>  the BASIC program into a listing, or a tape image (.tap)");
     }
     std::vector<sessions::SessionPart*> sessionParts(const std::vector<sessions::SessionPart*>& host) override {
-        return parts_->sessionParts(parts::SessionSlots{host, {}, {}, {}});
+        return parts_->sessionParts(parts::SessionSlots{host, {}, {&data_.driveLog}, {}});
     }
     harness::DisplayText readDisplay(const machine::DisplayOutput& o, const machine::MachineDescriptor& d) override {
         return c1403::readDisplay(o, data_.font, d).value_or(harness::DisplayText{});

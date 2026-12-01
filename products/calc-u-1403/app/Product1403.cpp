@@ -32,8 +32,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::traceLocation());
     d.keys.push_back(cs::family::appLogLevel());
-    // The GUI's: Load Preset…'s folder, the program loader's, the window's place.
+    // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));
+    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
@@ -127,7 +128,8 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
 }
 
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
-                                             const calcu::settings::Paths& paths, calcu::roms::LookupResult roms) {
+                                             const calcu::settings::Paths& paths, calcu::roms::LookupResult roms,
+                                             bool hostFolders) {
     calcu::parts::LibraryPartsSetup s;
     s.machines = &data.machines;
     s.settings = &settings;
@@ -140,6 +142,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.presetExtensions = presetExtensions();
     s.programLoader = &data.loader;
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
+    s.hostFolders = hostFolders;
     return s;
 }
 

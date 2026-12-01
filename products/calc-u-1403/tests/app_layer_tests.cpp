@@ -129,7 +129,7 @@ TEST(app1403_startup_pc1403_starts_the_pc1403) {
 
 TEST(app1403_shell_product) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
-    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test");
+    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test", false);
     Rig r;
     const auto* cs = r.controlState();
     CHECK(cs != nullptr);
@@ -166,13 +166,13 @@ TEST(app1403_shell_product) {
     }
 }
 
-// The settings declare the folders File ▸ Load BASIC Program… and Load
-// Machine Code… start in, beside Load Preset…'s.
+// The settings declare the folders File ▸ Load BASIC Program…, Load
+// Machine Code… and Host Drive… start in, beside Load Preset…'s.
 TEST(app1403_program_folders) {
     std::set<std::string> folders;
     for (const calcu::settings::KeyDecl& k : c1403::settingsDecl().keys)
         if (k.section == "folders") folders.insert(k.key);
-    CHECK((folders == std::set<std::string>{"presets", "basic-programs", "machine-code"}));
+    CHECK((folders == std::set<std::string>{"presets", "host-drive", "basic-programs", "machine-code"}));
 }
 
 TEST(app1403_chrome) {
