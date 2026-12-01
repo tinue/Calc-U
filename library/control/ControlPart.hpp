@@ -2,6 +2,7 @@
 #include "control/Compute.hpp"
 #include "sessions/SessionPart.hpp"
 #include "sessions/Topics.hpp"
+#include <optional>
 #include <utility>
 
 // The control state in the app session: declares the state topic
@@ -25,8 +26,8 @@ private:
     ControlSetup setup_;
     sessions::StateTopic* topic_ = nullptr;
     // The printer that owned the paper panel last, at its place: it keeps
-    // the panel (not connected) once it is out.
-    std::optional<std::pair<machine::PlacePath, machine::PeripheralId>> lastOwner_;
+    // the panel (not connected) once it is out; carried into each computation.
+    std::optional<PaperOwner> lastOwner_;
 };
 
 } // namespace calcu::control
