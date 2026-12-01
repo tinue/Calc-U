@@ -13,6 +13,10 @@ namespace {
 // The key scan routine of the CPU ROM [ROM:pc1403/introm.bin@0E68]: while the
 // ROM keeps calling it, it reads the keyboard as input.
 constexpr std::uint16_t kKeyScan = 0x0E68;
+// Its return (the routine's only RTN).
+constexpr std::uint16_t kKeyScanReturn = 0x0EC6;
+// The key held with the RESET button so that the ROM keeps the RAM.
+constexpr const char* kResetKey = "cce";
 // Ready for this long after the last scan (the ROM scans several times a second).
 constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
 // A switched-off machine advances in steps of 2 ms.
@@ -201,14 +205,28 @@ void Pc1403Machine::powerSwitch(bool on) {
     if (on && board_.cpu().off()) board_.cpu().powerOn();
 }
 
+// The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start
+// finds the A5 marker of an orderly power-off missing and keeps the RAM
+// only when its one keyboard scan finds a key held (PC-1403-Ref
+// PC-140x/PC-140x-Keyboard.md, Reset button; ROM bank 0A 4104). So a reset
+// holds C·CE until that scan returns.
 void Pc1403Machine::reset() {
     board_.reset();
+    board_.keyboard().press(kResetKey, true);
+    resetKeyHeld_ = true;
     scanned_ = false;
 }
 
 void Pc1403Machine::coldBoot() {
+    releaseResetKey();
     board_.coldStart();
     scanned_ = false;
+}
+
+void Pc1403Machine::releaseResetKey() {
+    if (!resetKeyHeld_) return;
+    board_.keyboard().press(kResetKey, false);
+    resetKeyHeld_ = false;
 }
 
 bool Pc1403Machine::isKeyReady() const {
@@ -229,8 +247,10 @@ int Pc1403Machine::runOne() {
         scanned_ = true;
         lastScan_ = tickCount();
     }
+    const bool scanEnds = resetKeyHeld_ && cpu.pc() == kKeyScanReturn && !cpu.halted();
     const int n = cpu.step();
     board_.elapse(n);
+    if (scanEnds) releaseResetKey();
     return n;
 }
 
