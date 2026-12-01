@@ -14,9 +14,12 @@ public:
     static constexpr calcu::machine::KindId kKind{"c1403.drive-log"};
     calcu::machine::KindId kind() const override { return kKind; }
 
-    // The lines since the last call; `ioFailed`: one of them is a failure of
-    // the computer's files (for the app log).
-    virtual std::vector<std::string> take(bool& ioFailed) = 0;
+    struct Line {
+        std::string text;
+        bool ioFailed = false;   // a failure of the computer's files (for the app log too)
+    };
+    // The lines since the last call.
+    virtual std::vector<Line> take() = 0;
 };
 
 } // namespace c1403

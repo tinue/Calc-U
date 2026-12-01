@@ -8,10 +8,9 @@ void DriveLogPart1403::afterCall(calcu::sessions::SessionContext& s, calcu::paci
     calcu::machine::Machine* m = s.machine();
     DriveLog* log = m ? calcu::machine::first<DriveLog>(*m) : nullptr;
     if (!log) return;
-    bool ioFailed = false;
-    for (const std::string& line : log->take(ioFailed)) {
-        s.log(line);
-        if (ioFailed) s.appLog().warn(line);
+    for (const DriveLog::Line& line : log->take()) {
+        s.log(line.text);
+        if (line.ioFailed) s.appLog().warn(line.text);
     }
 }
 

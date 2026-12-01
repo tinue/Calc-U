@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 
+#include "files/HostFolder.hpp"
+
 // The frames as the PC-1403 ROM sends and reads them (bank 0A; PC-1403-Ref
 // Shared/11-Pin-Port.md, CE-140F frames, with the ROM's routines named at
 // each command). Every frame after select 41: command, parameters, sum
@@ -61,12 +63,7 @@ std::string shortName(const std::vector<std::uint8_t>& p, std::size_t at) {
     return out;
 }
 
-std::string shown(const std::string& name) {
-    std::string base = name.substr(0, 8), ext = name.substr(8, 3);
-    base.erase(base.find_last_not_of(' ') + 1);
-    ext.erase(ext.find_last_not_of(' ') + 1);
-    return ext.empty() ? base : base + "." + ext;
-}
+std::string shown(const std::string& name) { return calcu::files::hostNameOf(name); }
 
 bool wildcard(const std::string& name) { return name.find('?') != std::string::npos; }
 
@@ -90,7 +87,7 @@ std::vector<std::uint8_t> asText(const std::vector<std::uint8_t>& in) {
 
 } // namespace
 
-Ce140fDrive::Ce140fDrive(std::function<void(const std::string&)> log, std::string who)
+Ce140fDrive::Ce140fDrive(std::function<void(const std::string&, std::uint8_t)> log, std::string who)
     : wire_(*this), log_(std::move(log)), who_(std::move(who)) {}
 
 const char* Ce140fDrive::meaning(std::uint8_t s) {
@@ -218,7 +215,7 @@ void Ce140fDrive::received(std::uint8_t b) {
             return;
         }
         markUse(saveVolume_);
-        const VolumeError e = saveVolume_ ? saveVolume_->write(saveName_, saving_) : VolumeError::Io;
+        const VolumeError e = writeSave();
         if (e != VolumeError::None) return fail(volumeStatus(e), "SAVE " + shown(saveName_));
         return answer(kOk);
     }
@@ -262,6 +259,8 @@ void Ce140fDrive::received(std::uint8_t b) {
     }
 }
 
+VolumeError Ce140fDrive::writeSave() { return saveVolume_ ? saveVolume_->write(saveName_, saving_) : VolumeError::Io; }
+
 // ── Answers ─────────────────────────────────────────────────────────────
 
 void Ce140fDrive::answer(std::uint8_t status) {
@@ -269,21 +268,22 @@ void Ce140fDrive::answer(std::uint8_t status) {
     wire_.send({status});
 }
 
-void Ce140fDrive::answer(std::uint8_t status, const std::vector<std::uint8_t>& data) {
+void Ce140fDrive::answer(std::uint8_t status, const std::vector<std::uint8_t>& data, bool closing) {
     status_ = status;
     std::vector<std::uint8_t> out{status};
     out.insert(out.end(), data.begin(), data.end());
     out.push_back(sumOf(status, data));
+    if (closing) out.push_back(status);
     wire_.send(out);
 }
 
 void Ce140fDrive::fail(std::uint8_t status, const std::string& what) {
-    if (log_) log_(who_ + ": " + what + ": " + meaning(status) + ".");
+    if (log_) log_(who_ + ": " + what + ": " + meaning(status) + ".", status);
     expect_ = Expect::Nothing;
     answer(status);
 }
 
-std::uint8_t Ce140fDrive::volumeStatus(VolumeError e) const {
+std::uint8_t Ce140fDrive::volumeStatus(VolumeError e) {
     switch (e) {
     case VolumeError::None: return kOk;
     case VolumeError::NotFound: return kNotFound;
@@ -316,7 +316,7 @@ std::uint8_t Ce140fDrive::closeFile(int n) {
     const VolumeError e = f.volume->write(f.name, f.bytes);
     if (e != VolumeError::None) {
         const std::uint8_t s = volumeStatus(e);
-        if (log_) log_(who_ + ": CLOSE " + shown(f.name) + ": " + meaning(s) + ".");
+        if (log_) log_(who_ + ": CLOSE " + shown(f.name) + ": " + meaning(s) + ".", s);
         return s;
     }
     return kOk;
@@ -555,13 +555,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
             if (c == kCr || c == kEof) break;
         }
         if (line.empty() || (line.back() != kCr && line.back() != kEof)) line.push_back(kEof);
-        std::vector<std::uint8_t> out{kOk};
-        out.insert(out.end(), line.begin(), line.end());
-        out.push_back(sumOf(kOk, line));
-        out.push_back(kOk);   // the closing status
-        status_ = kOk;
-        wire_.send(out);
-        return;
+        return answer(kOk, line, true);
     }
     case 0x10: {   // create for SAVE, SAVE M, SAVE ,A (72EF, 76CF)
         const std::string name = shortName(p, 0);
@@ -583,8 +577,8 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         block_.clear();
         answer(kOk);
         if (saveSize_ == 0) {
-            const VolumeError e = saveVolume_ ? saveVolume_->write(saveName_, saving_) : VolumeError::Io;
-            if (e != VolumeError::None && log_) log_(who_ + ": SAVE " + shown(saveName_) + ": " + meaning(volumeStatus(e)) + ".");
+            const VolumeError e = writeSave();
+            if (e != VolumeError::None && log_) log_(who_ + ": SAVE " + shown(saveName_) + ": " + meaning(volumeStatus(e)) + ".", volumeStatus(e));
             return;
         }
         expect_ = Expect::SaveData;
@@ -618,12 +612,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         auto item = nextItem(*f, number);
         if (!item) return fail(kPastEnd, what);
         item->push_back(0x00);
-        std::vector<std::uint8_t> out{kOk};
-        out.insert(out.end(), item->begin(), item->end());
-        out.push_back(sumOf(kOk, *item));
-        out.push_back(kOk);   // the closing status
-        status_ = kOk;
-        wire_.send(out);
+        answer(kOk, *item, true);
         if (command == 0x1F || command == 0x20) {
             inputFrom_ = p[0];
             inputCommand_ = command;
@@ -674,7 +663,7 @@ void Ce140fDrive::textEnded() {
     block_.clear();
     if (last) {
         markUse(saveVolume_);
-        const VolumeError e = saveVolume_ ? saveVolume_->write(saveName_, saving_) : VolumeError::Io;
+        const VolumeError e = writeSave();
         saveName_.clear();
         if (e != VolumeError::None) return fail(volumeStatus(e), "SAVE");
     }

@@ -8,8 +8,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cerrno>
-#include <fstream>
 #include <map>
 #include <tuple>
 
@@ -141,31 +139,6 @@ std::uint64_t freeBytes(const fs::path& dir) {
     std::error_code ec;
     const auto space = fs::space(dir, ec);
     return ec ? 0 : static_cast<std::uint64_t>(space.available);
-}
-
-bool writeWholeFile(const fs::path& p, const std::vector<std::uint8_t>& bytes, std::string* problem) {
-    fs::path temp = p;
-    temp += ".calcu-tmp";
-    {
-        errno = 0;
-        std::ofstream f(temp, std::ios::binary | std::ios::trunc);
-        if (f) f.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        if (f) f.flush();
-        if (!f) {
-            if (problem) *problem = osReason(errno);
-            std::error_code ec;
-            fs::remove(temp, ec);
-            return false;
-        }
-    }
-    std::error_code ec;
-    fs::rename(temp, p, ec);
-    if (ec) {
-        if (problem) *problem = ec.message();
-        fs::remove(temp, ec);
-        return false;
-    }
-    return true;
 }
 
 } // namespace calcu::files

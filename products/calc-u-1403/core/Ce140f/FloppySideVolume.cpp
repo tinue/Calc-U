@@ -4,7 +4,7 @@
 #include <array>
 
 #include "files/HostFolder.hpp"
-#include "sharpdx/sharpdx.h"
+#include "sharpdx/SharpDx.hpp"
 
 namespace c1403 {
 
@@ -72,12 +72,6 @@ std::vector<VolumeEntry> FloppySideVolume::list(const std::string& pattern) {
     return out;
 }
 
-std::optional<VolumeEntry> FloppySideVolume::find(const std::string& name) {
-    const auto found = list(name);
-    if (found.empty()) return std::nullopt;
-    return found.front();
-}
-
 std::optional<std::vector<std::uint8_t>> FloppySideVolume::read(const std::string& name, VolumeError& why) {
     if (!present()) {
         why = VolumeError::Io;
@@ -91,9 +85,7 @@ std::optional<std::vector<std::uint8_t>> FloppySideVolume::read(const std::strin
         why = errorOf(rc);
         return std::nullopt;
     }
-    std::vector<std::uint8_t> bytes(out, out + len);
-    sde_buf_free(out, len);
-    return bytes;
+    return sharpdx::take(out, len);
 }
 
 VolumeError FloppySideVolume::write(const std::string& name, const std::vector<std::uint8_t>& bytes) {

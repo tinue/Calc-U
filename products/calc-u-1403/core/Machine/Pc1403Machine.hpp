@@ -101,11 +101,15 @@ private:
         explicit Port11Unit(const std::string& who);
         void setFolder(const std::string& f);
         Ce140fDrive drive;
-        std::vector<std::string> lines;
-        bool ioFailed = false;
+        std::vector<DriveLog::Line> lines;
         std::string folder;                    // the host drive
         std::array<FloppyDrive, 2> disks;      // the CE-140F's X: and Y:
         std::vector<std::unique_ptr<calcu::media::DiskPlace>> places;
+        struct Cap {
+            calcu::machine::CapabilityEntry entry;
+            calcu::machine::Capability* target;
+        };
+        std::vector<Cap> caps;
     };
     struct FolderFace final : calcu::media::HostDriveFolder {
         Port11Unit* d = nullptr;
@@ -114,14 +118,13 @@ private:
     } folderFace_;
     struct LogFace final : DriveLog {
         Port11Unit* d = nullptr;
-        std::vector<std::string> take(bool& ioFailed) override;
+        std::vector<Line> take() override;
     } logFace_;
     std::unique_ptr<Port11Unit> unit_;
     std::optional<calcu::machine::PlugEntry> unitEntry_;
     // The printer on the port while it is plugged in.
     std::unique_ptr<Ce126p> printer_;
     std::optional<calcu::machine::PlugEntry> printerEntry_;
-    bool hostDrivePlugged() const { return unitEntry_ && unitEntry_->peripheral.value == calcu::media::kHostDrive; }
     calcu::media::DiskPlace::Drive diskDrive(int letter);
 };
 

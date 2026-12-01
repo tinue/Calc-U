@@ -40,7 +40,12 @@ public:
     virtual bool formatted() { return true; }
     // The files matching `pattern`, sorted by name.
     virtual std::vector<VolumeEntry> list(const std::string& pattern) = 0;
-    virtual std::optional<VolumeEntry> find(const std::string& name) = 0;
+    // The file of that name (no wildcards), if there is one.
+    std::optional<VolumeEntry> find(const std::string& name) {
+        auto found = list(name);
+        if (found.empty()) return std::nullopt;
+        return std::move(found.front());
+    }
     virtual std::optional<std::vector<std::uint8_t>> read(const std::string& name, VolumeError& why) = 0;
     // Creates or replaces the file; a protected one is refused.
     virtual VolumeError write(const std::string& name, const std::vector<std::uint8_t>& bytes) = 0;
