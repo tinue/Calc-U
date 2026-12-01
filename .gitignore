@@ -18,6 +18,9 @@ __pycache__/
 # IntelliJ IDEA and CLion
 .idea/
 *.iml
+
+# clangd's index (any editor with clangd)
+/.cache/
 *.ipr
 *.iws
 
