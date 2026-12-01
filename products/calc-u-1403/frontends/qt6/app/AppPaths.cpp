@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "Product1403.hpp"
+#include "media/Floppy.hpp"
 #include "qt6/BundledData.hpp"
 #include "qt6/MacHost.hpp"
 
@@ -50,7 +51,8 @@ QString examplesDir() {
     return chosenBundleDirs() ? chosenBundleDirs()->examples : bundledData() + QStringLiteral("/examples");
 }
 QString floppiesDir() {
-    return chosenBundleDirs() ? chosenBundleDirs()->floppies : bundledData() + QStringLiteral("/floppies");
+    return chosenBundleDirs() ? chosenBundleDirs()->floppies
+                              : QString::fromStdString(calcu::media::bundledFloppies(bundledData().toStdString()));
 }
 
 }  // namespace AppPaths

@@ -13,6 +13,7 @@
 
 #include "Machine/SharpRoms.hpp"
 #include "app/SharpSession.hpp"
+#include "media/SourceTreeFloppies.hpp"
 #include "presets/PresetsPart.hpp"
 #include "sessions/Listener.hpp"
 #include "app/tests/TestSettings.hpp"
@@ -45,10 +46,13 @@ int main() {
     const fs::path root = fs::temp_directory_path() / "calcu-wasm-smoke";
     fs::remove_all(root);
     fs::create_directories(root / "bundle");
-    for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards"),
-                            fs::path("../../library/media/floppies")})
+    for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / f.path().filename());
+    // The library's disks in floppies/, as the page bundles them.
+    fs::create_directories(root / "bundle" / calcu::media::kBundledFloppiesFolder);
+    for (const auto& f : fs::directory_iterator(calcu::media::sourceTreeFloppies()))
+        if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / calcu::media::kBundledFloppiesFolder / f.path().filename());
 
     int failures = 0;
     {

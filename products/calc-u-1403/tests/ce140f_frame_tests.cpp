@@ -149,13 +149,14 @@ TEST(ce140f_frames_no_disk) {
 #include "Ce140f/FloppySideVolume.hpp"
 #include "sharpdx/sharpdx.h"
 #include "media/Floppy.hpp"
+#include "media/SourceTreeFloppies.hpp"
 
 namespace {
 
 std::vector<std::uint8_t> bundledDisk(const char* file) {
     calcu::media::FloppyFile f;
     std::string error;
-    const auto text = calcu::files::readText(std::string("../../library/media/floppies/") + file);
+    const auto text = calcu::files::readText(calcu::media::sourceTreeFloppies() + "/" + file);
     CHECK(text && calcu::media::parseFloppyFile(*text, &f, &error));
     return f.image;
 }

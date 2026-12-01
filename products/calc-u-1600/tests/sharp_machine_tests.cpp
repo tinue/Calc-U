@@ -18,6 +18,7 @@
 #include "paper/PaperOutput.hpp"
 #include "peripherals/RealTimeClock.hpp"
 #include "../core/PC1500/PC1500MachineCodeLoader.hpp"
+#include "media/SourceTreeFloppies.hpp"
 
 using namespace calcu::machine;
 using namespace sharptest;
@@ -26,7 +27,7 @@ namespace pp = calcu::peripherals;
 namespace {
 
 // The bundled floppy disks (the library's, media/Floppy), from the product folder.
-const char* kFloppies = "../../library/media/floppies";
+const std::string kFloppies = calcu::media::sourceTreeFloppies();
 
 bool haveAll() { return haveModelRoms("PC-1500A") && haveModelRoms("PC-1600"); }
 

@@ -21,6 +21,7 @@
 #include "AppPart1403.hpp"
 #include "Product1403.hpp"
 #include "WebPart1403.hpp"
+#include "media/Floppy.hpp"
 #include "roms/Bundle.hpp"
 #include "shell/HostSession.hpp"
 #include "web/glue/Bind.hpp"
@@ -50,7 +51,7 @@ calcu::web::WebSession makeWebAppSession(const calcu::web::WebStart& start) {
     setup.settings = &parts->settings.file();
     setup.paths = &parts->settings.paths();
     setup.examplesFolder = start.presetsDir;   // the bundle
-    setup.floppiesFolder = start.bundleDir;    // the CE-140F's disks, beside the ROMs
+    setup.floppiesFolder = calcu::media::bundledFloppies(start.bundleDir);   // the CE-140F's disks
     setup.uploadFolder = start.uploadsDir;     // several files of the preset picker's upload
     if (!start.cacheDir.empty()) setup.cacheFolder = start.cacheDir;   // the file cache
     parts->app = std::make_unique<c1403::AppPart1403>(std::move(setup));

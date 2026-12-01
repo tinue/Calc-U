@@ -14,8 +14,6 @@ const PRODUCT = path.join(WEB, "..", "..");
 // CALCU1600_ROMS_DIR: another ROM folder (tests/rom_missing_build.sh).
 const ROMS = process.env.CALCU1600_ROMS_DIR || path.join(PRODUCT, "roms");
 const QT = path.join(PRODUCT, "frontends", "qt6", "resources");
-// The bundled floppy disks are the library's (media/Floppy).
-const FLOPPIES = path.join(PRODUCT, "..", "..", "library", "media", "floppies");
 
 filesIn(ROMS, /\.bin$/i);   // no dump: roms/fetch_roms.sh was not run, stop before the engine's build
 buildWebProduct({
@@ -33,11 +31,11 @@ buildWebProduct({
   files: [
     // What the engine reads as bundled resources (AppPaths::bundledResourcesDir):
     // the ROM full set (the dumps and the CE-502B's module definition) and the
-    // bundled card and disk templates, the empty tape's sound too. The
-    // host-drive ROM stays out: the web has no host drive.
+    // bundled card templates, the empty tape's sound too; the disks are the
+    // library's (libraryFloppies). The host-drive ROM stays out: the web has
+    // no host drive.
     ["bundle/", [...filesIn(ROMS, /\.(bin|rom)$|\.module\.yaml$/i),
-      ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/),
-      ...filesIn(FLOPPIES, /\.floppy\.yaml$/)]],
+      ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],
   ],
@@ -46,4 +44,5 @@ buildWebProduct({
   component: "CalcU1600", props: { layout: "auto", paperWindow: true },
   installSentence: "Install Calc-U-1600 to run it offline in its own window.",
   swId: "calc-u-1600",
+  libraryFloppies: true,
 });

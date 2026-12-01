@@ -19,6 +19,7 @@
 #include "Connector/ExpansionCard.hpp"
 #include "TempFolder.hpp"
 #include "applog/AppLog.hpp"
+#include "media/SourceTreeFloppies.hpp"
 #include "TestFrontend.hpp"
 #include "TestSettings.hpp"
 #include "app/SharpSession.hpp"
@@ -64,10 +65,13 @@ struct SessionFixture {
     explicit SessionFixture(const char* name = "calcu-session-test") : folder(name) {
         const fs::path bundle = root / "bundle";
         fs::create_directories(bundle);
-        for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards"),
-                                fs::path("../../library/media/floppies")})
+        for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
             for (const auto& f : fs::directory_iterator(dir))
                 if (f.is_regular_file()) fs::copy_file(f.path(), bundle / f.path().filename());
+        // The library's disks in floppies/, as an app bundles them.
+        fs::create_directories(bundle / calcu::media::kBundledFloppiesFolder);
+        for (const auto& f : fs::directory_iterator(calcu::media::sourceTreeFloppies()))
+            if (f.is_regular_file()) fs::copy_file(f.path(), bundle / calcu::media::kBundledFloppiesFolder / f.path().filename());
         // The host drive's own ROM, bundled beside the set.
         const fs::path hostDrive = "firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin";
         if (fs::exists(hostDrive)) fs::copy_file(hostDrive, bundle / hostDrive.filename());

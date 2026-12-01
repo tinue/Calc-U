@@ -131,6 +131,10 @@ std::vector<FileOut> FloppyCodec::write(const Write& w, std::string& problem) co
                                          kept.insertNotice)}};
 }
 
+std::string bundledFloppies(const std::string& dataFolder) {
+    return dataFolder.empty() ? std::string(kBundledFloppiesFolder) : dataFolder + "/" + kBundledFloppiesFolder;
+}
+
 KindDecl floppyKind(const FloppyCodec& codec, std::string bundledFolder) {
     KindDecl k;
     k.id = kFloppyKind;

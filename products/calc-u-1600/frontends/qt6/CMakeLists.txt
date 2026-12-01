@@ -112,9 +112,6 @@ target_link_libraries(CalcU1600Qt PRIVATE calcu1600_shared calcu_qt6)
 # disk) ----
 set(CARD_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/cards)
 file(GLOB MODULE_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.module.yaml)
-# The bundled floppy disks, Blank and Formatted (the library's, media/Floppy)
-# -- listed in the disk picker ahead of the user's saved ones.
-file(GLOB FLOPPY_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/floppies/*.floppy.yaml)
 # The bundled cassette template "Blank" (*.cassette.yaml with its sound).
 file(GLOB CASSETTE_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.cassette.yaml ${CARD_RESOURCES_SRC_DIR}/*.wav)
 set(ROM_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../roms)
@@ -126,7 +123,7 @@ file(GLOB BUNDLED_ROM_FILES CONFIGURE_DEPENDS ${ROM_RESOURCES_SRC_DIR}/*.ROM ${R
 # (roms/ holds only the gitignored original dumps).
 list(APPEND BUNDLED_ROM_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin)
-set(BUNDLED_RESOURCE_FILES ${MODULE_FILES} ${FLOPPY_FILES} ${CASSETTE_FILES} ${BUNDLED_ROM_FILES})
+set(BUNDLED_RESOURCE_FILES ${MODULE_FILES} ${CASSETTE_FILES} ${BUNDLED_ROM_FILES})
 
 # The app's data: inside the .app bundle Contents/Resources, else a
 # "resources" folder next to the executable, so a plain `cmake --build`
@@ -134,6 +131,9 @@ set(BUNDLED_RESOURCE_FILES ${MODULE_FILES} ${FLOPPY_FILES} ${CASSETTE_FILES} ${B
 # installed on Linux (AppPaths::bundledResourcesDir(), the library's
 # calcu::qt6::bundledDataDir).
 calcu_qt6_bundle_files(CalcU1600Qt data ${BUNDLED_RESOURCE_FILES})
+# The bundled floppy disks, Blank and Formatted (the library's, media/Floppy;
+# data/floppies) -- listed in the disk picker ahead of the user's saved ones.
+calcu_qt6_bundle_library_floppies(CalcU1600Qt)
 
 # ---- The app's name, the bundled files every app carries (the examples of
 # examples/bundle.yaml, the licences), the macOS bundle (the icon:
