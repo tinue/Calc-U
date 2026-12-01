@@ -2,6 +2,7 @@
 #include "qt6/MediaPlaceControl.hpp"
 
 class MachineController;
+namespace calcu::qt6 { class MediaLamp; }
 class QLabel;
 class QPushButton;
 
@@ -10,7 +11,8 @@ class QPushButton;
 // (the CE-1600F's disk control is the shell's, qt6/DiskPlaceControl):
 //
 // - TapeControl: "Cassette:", the cassette's picker, Name & Save (the blank
-//   tape kept under a name) and the counter (`c1600.lamps`); the shell's
+//   tape kept under a name) and the counter (`c1600.tape-counter`, in the
+//   lamp's colour while the motor runs: the library's MediaLamp); the shell's
 //   media factory of the kind cassette, shown while a peripheral with a
 //   cassette is plugged in.
 //
@@ -27,4 +29,5 @@ private:
     void refreshCounter();
     MachineController& m_controller;
     QLabel* m_counter = nullptr;
+    calcu::qt6::MediaLamp* m_lamp = nullptr;
 };

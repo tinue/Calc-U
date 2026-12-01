@@ -48,8 +48,15 @@ public:
     // second after each change: a tape, whose recording is written each time
     // the motor stops and at eject.
     virtual bool writesWhenAsked() const { return false; }
-    // The place's drive works on the medium now: its lamp (a floppy drive's).
+    // The place's drive works on the medium now, a state that lasts (a
+    // motor runs): its lamp.
     virtual bool active() const { return false; }
+    // A count of the work the place's drive has done, moving with each
+    // access (a frame, a sector): the media part lists the place as active
+    // while it moved since the last flush, so an access shorter than the
+    // time between two is not missed. The GUIs keep the lamp lit a moment
+    // longer (shell/Lamp).
+    virtual std::uint64_t activity() const { return 0; }
 };
 
 class ModuleMedium : public machine::Capability {

@@ -212,10 +212,9 @@ TEST(ce140f_floppy_write_and_free) {
     CHECK(count == 1 && std::string(e[0].name) == "DATA.TXT" && e[0].size == 4);
     // No time stamp: the drive has no clock.
     CHECK(e[0].month == 0 && e[0].day == 0 && e[0].hour == 0);
-    // The lamp: lit after the frames, dark a while later.
-    CHECK(r.drive.activeAt(Ce140fDrive::kX, r.pc.t));
-    CHECK(!r.drive.activeAt(Ce140fDrive::kX, r.pc.t + Ce140fDrive::kLampCycles));
-    CHECK(!r.drive.activeAt(Ce140fDrive::kY, r.pc.t));
+    // The lamp: X:'s drive worked, Y:'s (empty) not on its own disk.
+    CHECK(r.drive.uses(Ce140fDrive::kX) > 0);
+    CHECK_EQ(r.drive.uses(Ce140fDrive::kY), std::uint64_t{0});
 }
 
 // The disk's own limits: 48 files per side, then "disk full".

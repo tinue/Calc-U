@@ -20,6 +20,8 @@
 //     the place is in `media-activity`; disabled with the place's reason while
 //     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,
 //     media-lamp-<place> (data-lamp="<place>")
+//   useCalcuMediaLamp(shell, word) → whether the media place's lamp is lit
+//     (calcuShellLamp: while in `media-activity`, a moment longer)
 //   <ShellNameAndSaveButton shell={s} place={word} label={text?} icon={element} />
 //     the Name & Save button of a media place, for the slot pickers and a
 //     product's own media controls: usable while the place's medium can be
@@ -49,13 +51,30 @@ function ShellSlotPicker({ shell, entry, label, icon, short }) {
   );
 }
 
+// Whether the lamp of the media place `word` is lit (calcuShellLamp): while
+// the place is in `media-activity` and the hold's moment after.
+function useCalcuMediaLamp(shell, word) {
+  const activity = useTopic(shell.shell, "media-activity");
+  const active = !!(activity && activity.active && activity.active.includes(word));
+  const hold = React.useRef(null);
+  if (!hold.current) hold.current = calcuShellLamp();
+  const [, look] = React.useState(0);
+  const now = Date.now();
+  const lit = hold.current.lit(active, now);
+  React.useEffect(() => {
+    if (!lit || active) return undefined;
+    const t = setTimeout(() => look((n) => n + 1), Math.max(1, hold.current.offAt() - Date.now() + 1));
+    return () => clearTimeout(t);
+  });
+  return lit;
+}
+
 function ShellDiskControl({ shell, entry, label, icon }) {
   const word = calcuShellText(entry, "id");
-  const activity = useTopic(shell.shell, "media-activity");
+  const on = useCalcuMediaLamp(shell, word);
   const insert = calcuShellAvailability(entry, "insert");
   const place = insert.now ? calcuMediaPlace(shell.inputs.media, word) : null;
   const side = place && place.holds && place.holds.side ? 1 : 0;
-  const on = !!(activity && activity.active && activity.active.includes(word));
   const send = (c, a) => shell.shell.send(c, a);
   return (
     <fieldset className="calcu-bar-fieldset" data-calcu={`bar-disk-${word}`} disabled={!insert.now}

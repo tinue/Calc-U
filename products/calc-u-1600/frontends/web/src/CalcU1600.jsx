@@ -46,10 +46,11 @@ function SlotControls(props) {
 
 // The cassette's controls (the shell's media control of the kind
 // `cassette`): the tape picker (Blank records into memory), Name & Save,
-// the counter with the motor (`c1600.lamps`, read here: a running tape
+// the counter (`c1600.tape-counter`, read here: a running tape
 // re-renders these controls only).
 function TapeControls({ shell, entry }) {
-  const lamps = useTopic(shell.shell, "c1600.lamps");
+  const counter = useTopic(shell.shell, "c1600.tape-counter");
+  const motor = useCalcuMediaLamp(shell, "cassette");
   const place = calcuMediaPlace(shell.inputs.media, "cassette");
   const ok = calcuShellAvailability(entry, "insert");
   return (
@@ -57,9 +58,9 @@ function TapeControls({ shell, entry }) {
       <span className="calcu-bar-label">Cassette:</span>
       <CalcuMediaPicker place={place} send={(c, a) => shell.shell.send(c, a)} />
       <ShellNameAndSaveButton shell={shell} place="cassette" icon={<ShellSaveIcon />} />
-      <span className={`calcu-tape-counter${lamps && lamps.tapeMotor ? " on" : ""}${!lamps || lamps.tapeEmpty ? " empty" : ""}`}
-        data-lamp="tape" title={lamps ? lamps.tapeTip : "No cassette"}>
-        {lamps ? lamps.tapeCounter : "0:00"}
+      <span className={`calcu-tape-counter${motor ? " on" : ""}${!counter || counter.tapeEmpty ? " empty" : ""}`}
+        data-lamp="tape" title={counter ? counter.tapeTip : "No cassette"}>
+        {counter ? counter.tapeCounter : "0:00"}
       </span>
     </fieldset>
   );

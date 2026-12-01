@@ -93,7 +93,7 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     FloppyDrive* disk = &u->disks[static_cast<std::size_t>(letter)];
     d.attached = [] { return true; };
     d.hasDisk = [disk] { return disk->hasDisk(); };
-    d.active = [this, u, letter] { return u->drive.activeAt(letter, board_.clock()); };
+    d.activity = [u, letter] { return u->drive.uses(letter); };
     d.beforeChange = [u, letter] { u->drive.mediumChanging(letter); };
     d.load = [disk](const std::uint8_t* p, std::size_t n) {
         disk->image.assign(p, p + n);

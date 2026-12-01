@@ -130,9 +130,9 @@ bool MachineController::machinePaused() const {
     return s && s->paused;
 }
 
-cu1600::LampsPayload MachineController::lamps() const {
-    const auto* p = state<cu1600::LampsPayload>(cu1600::topics::kLamps);
-    return p ? *p : cu1600::LampsPayload{};
+cu1600::TapeCounterPayload MachineController::tapeCounter() const {
+    const auto* p = state<cu1600::TapeCounterPayload>(cu1600::topics::kTapeCounter);
+    return p ? *p : cu1600::TapeCounterPayload{};
 }
 
 std::optional<std::string> MachineController::setDapRunPort(long port) {

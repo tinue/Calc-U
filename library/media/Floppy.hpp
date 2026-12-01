@@ -75,7 +75,8 @@ std::string bundledFloppies(const std::string& dataFolder);
 class DiskPlace final : public MediaPlace {
 public:
     struct Drive {
-        std::function<bool()> attached, hasDisk, active;
+        std::function<bool()> attached, hasDisk, active;   // active: MediaPlace::active (none: never)
+        std::function<std::uint64_t()> activity = {};         // MediaPlace::activity (none: 0)
         std::function<bool(const std::uint8_t*, std::size_t)> load;
         std::function<void()> eject;
         std::function<std::vector<std::uint8_t>()> image;
@@ -96,6 +97,7 @@ public:
     std::uint64_t revision() const override { return drive_.revision(); }
     bool waitsForMedium() const override { return false; }
     bool active() const override { return drive_.active && drive_.active(); }
+    std::uint64_t activity() const override { return drive_.activity ? drive_.activity() : 0; }
 
 private:
     machine::MediaPlaceId id_;

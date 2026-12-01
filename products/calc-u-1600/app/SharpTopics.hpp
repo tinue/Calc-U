@@ -11,15 +11,14 @@
 
 // Calc-U-1600's topics, commands and requests on the library's app session.
 // The control state, the model and the builds are the library's topics.
-// What is the product's own: `c1600.lamps` (the tape counter and the
-// floppy lamp), `c1600.serial-links` (the serial
+// What is the product's own: `c1600.tape-counter` (the tape counter), `c1600.serial-links` (the serial
 // link files). `roms-missing` is the ROM lookup's topic; its
 // payload lives here until a second product sends it.
 
 namespace cu1600 {
 
 namespace topics {
-inline const calcu::sessions::TopicName kLamps{"c1600.lamps"};
+inline const calcu::sessions::TopicName kTapeCounter{"c1600.tape-counter"};
 inline const calcu::sessions::TopicName kSerialLinks{"c1600.serial-links"};
 } // namespace topics
 
@@ -38,15 +37,16 @@ inline const calcu::sessions::CommandName kCE1600PVariant{"c1600.ce1600p-variant
 } // namespace commands
 
 // The tape counter with the name of the tape in. The media themselves are
-// the media part's topic `media`, the CE-1600F's lamp its `media-activity`.
-// toValue: {tapeMode ("play", "record", ""),
-// tapeMotor, tapeSeconds, tapeFile}, as the Web page draws it.
-struct LampsPayload final : calcu::sessions::PayloadOf<LampsPayload> {
-    static constexpr calcu::sessions::PayloadKind kKind{"c1600.lamps"};
+// the media part's topic `media`, the lamps (the CE-1600F's, the tape's
+// motor) its `media-activity`.
+// toValue: {tapeMode ("play", "record", ""), tapeSeconds, tapeLength,
+// tapeFile, tapeEmpty, tapeCounter, tapeTip}, as the Web page draws it.
+struct TapeCounterPayload final : calcu::sessions::PayloadOf<TapeCounterPayload> {
+    static constexpr calcu::sessions::PayloadKind kKind{"c1600.tape-counter"};
     TapeDeck::Status tape;   // the counter: position while playing, length while recording
     std::string tapeName;    // the tape in the cassette, "" none
-    bool same(const LampsPayload& o) const {
-        return tape.mode == o.tape.mode && tape.motor == o.tape.motor && tape.position == o.tape.position &&
+    bool same(const TapeCounterPayload& o) const {
+        return tape.mode == o.tape.mode && tape.position == o.tape.position &&
                tape.length == o.tape.length && tapeName == o.tapeName;
     }
     calcu::sessions::Value toValue() const override;

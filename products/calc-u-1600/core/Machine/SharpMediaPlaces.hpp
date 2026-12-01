@@ -65,6 +65,7 @@ public:
     bool waitsForMedium() const override { return m_awaited(); }
     bool takeWriteNow() override { return m_deck.takeStopped(); }
     bool writesWhenAsked() const override { return true; }
+    bool active() const override { return m_deck.status().motor; }   // the lamp: the motor runs
 
     /// The machine state (StateRecords.hpp): the tape in
     /// play mode as it came. The deck is the core's record.

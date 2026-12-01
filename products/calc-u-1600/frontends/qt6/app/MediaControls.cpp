@@ -4,6 +4,7 @@
 #include "control/ControlState.hpp"
 #include "media/MediaTopics.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/MediaLamp.hpp"
 #include "qt6/MediaPicker.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
@@ -43,8 +44,10 @@ TapeControl::TapeControl(MachineController& c, calcu::qt6::Shell& shell, QWidget
     m_counter->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     row()->addWidget(m_counter);
     connect(&c.host(), &calcu::qt6::SessionHost::topicChanged, this, [this](const QString& topic) {
-        if (topic == QLatin1String("c1600.lamps")) refreshCounter();
+        if (topic == QLatin1String("c1600.tape-counter")) refreshCounter();
     });
+    m_lamp = new calcu::qt6::MediaLamp(c.host(), "cassette", this);
+    connect(m_lamp, &calcu::qt6::MediaLamp::changed, this, [this] { refreshCounter(); });
     refresh();
 }
 
@@ -54,8 +57,14 @@ void TapeControl::refresh() {
 }
 
 void TapeControl::refreshCounter() {
-    const cu1600::LampsPayload lamps = m_controller.lamps();
-    m_counter->setText(QString::fromStdString(lamps.tapeCounter()));
-    m_counter->setToolTip(QString::fromStdString(lamps.tapeTip()));
-    m_counter->setEnabled(!lamps.tapeEmpty());   // dimmed without a cassette
+    const cu1600::TapeCounterPayload counter = m_controller.tapeCounter();
+    m_counter->setText(QString::fromStdString(counter.tapeCounter()));
+    m_counter->setToolTip(QString::fromStdString(counter.tapeTip()));
+    m_counter->setEnabled(!counter.tapeEmpty());   // dimmed without a cassette
+    // The motor's lamp (media-activity, held a moment): the counter in the lamp's colour.
+    const calcu::shell::Chrome& chrome = cu1600::sharpChrome();
+    const calcu::shell::ChromeColours& k = chrome.colours(calcu::qt6::chrome::darkAppearance(m_counter));
+    m_counter->setStyleSheet(m_lamp && m_lamp->lit()
+                                 ? QStringLiteral("color: %1;").arg(calcu::qt6::chrome::qcss(k.named(calcu::shell::colour::kLampOn)))
+                                 : QString());
 }

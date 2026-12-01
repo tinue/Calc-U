@@ -57,10 +57,6 @@ public:
         kNotFormatted = 0x1F,
     };
     static constexpr int kX = 0, kY = 1;
-    // A drive's lamp stays lit this long after its last frame (1/4 s at
-    // 256 000 cycles per second), so a short frame shows.
-    static constexpr std::uint64_t kLampCycles = 64000;
-
     // `log`: one line per thing worth telling (an error, a refused INIT).
     // `who` names the drive in its log lines ("Host drive", "CE-140F").
     explicit Ce140fDrive(std::function<void(const std::string&, std::uint8_t status)> log = {}, std::string who = "Host drive");
@@ -74,8 +70,9 @@ public:
     // The medium in `letter`'s drive changes (a disk in, out, turned): its
     // open files are written to it first and then forgotten.
     void mediumChanging(int letter);
-    // The drive of `letter` worked within kLampCycles before `clock`.
-    bool activeAt(int letter, std::uint64_t clock) const;
+    // How many times the drive of `letter` worked on its disk (a frame, a
+    // block): its lamp (MediaPlace::activity).
+    std::uint64_t uses(int letter) const { return uses_[static_cast<std::size_t>(letter)]; }
 
     // Ce140fWire::Link.
     void selected(std::uint8_t code) override;
@@ -133,7 +130,7 @@ private:
     std::function<void(const std::string&, std::uint8_t status)> log_;   // a line and the status it tells
     std::string who_;
     std::array<std::unique_ptr<Ce140fVolume>, 2> volumes_;
-    std::array<std::optional<std::uint64_t>, 2> lastUse_;
+    std::array<std::uint64_t, 2> uses_{};
     std::array<std::optional<OpenFile>, 8> files_;   // #2-#7 used
 
     Expect expect_ = Expect::Nothing;

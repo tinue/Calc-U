@@ -242,8 +242,9 @@ hooks are library parts.
   of the host drive); with two disks `COPY` copies at once. A side without the FAT answers status 1F ("not
   formatted", ERROR 8); 48 files or a full side status 13. A disk going out or in first gets the drive's open files
   (`DiskPlace::Drive::beforeChange`).
-- **The lamp.** A drive's place is `active` (the library's `media-activity`) from each frame the drive works on it
-  to 1/4 s after (`Ce140fDrive::kLampCycles`); the drive answers at once.
+- **The lamp.** The drive counts each frame it works on a disk (`Ce140fDrive::uses`, the place's
+  `MediaPlace::activity`); the library's `media-activity` lists the place while the count moved since the last flush,
+  and the GUIs keep the lamp lit a moment longer (`shell::LampHold`, 250 ms of wall time); the drive answers at once.
 - **GUI.** The place `disk-drive` on the bar (a button: one peripheral fits) and in Machine ▸ Peripherals ▸; plugged
   in, the shell's disk control for X: and Y: (`mediaPlaceLabels`), on a phone too (`mobileBarMedia`). Presets:
   `disk-drive: CE-140F`, `- floppy: { name: Formatted }` (X:), `- floppy: { name: Formatted, place: floppy-y }` (Y:).
