@@ -46,7 +46,7 @@ SharpWebPart::~SharpWebPart() = default;
 
 calcu::shell::ModelSetup SharpWebPart::shellSetup() const {
     calcu::shell::ModelSetup setup;
-    setup.product = shellProduct({}, {}, false, false);
+    setup.product = shellProduct({}, {}, false);
     setup.spec = settingsSpec(false, false);
     return setup;
 }
@@ -66,7 +66,7 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
     // faceplate's hit map and LCD layout, from the tables Qt6 uses.
     req("c1600.shell-product", [](const Value&, SessionContext&) {
         return sessions::replyGiven(
-            sessions::valuePayload("c1600.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}, false, false))},
+            sessions::valuePayload("c1600.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}, false))},
                                                          {"chrome", calcu::shell::toValue(sharpChrome())}})));
     });
     req("c1600.faceplate-map", [](const Value& a, SessionContext&) {

@@ -234,6 +234,18 @@ TEST(product_item_in_its_group) {
     CHECK(disk->command.value.empty());   // the product's act
 }
 
+// An item that exists only with its entry: not there while the control
+// state leaves the entry out (a host that cannot do it).
+TEST(product_item_only_with_its_entry) {
+    auto p = st::product();
+    p.items.push_back(ProductItem{MenuGroup::MachineEnd, "mount-thing", "Mount Thing…", "tp.mount", {}});
+    p.items.back().onlyWithEntry = true;
+    CHECK(findItem(menus(st::inputs(), p, kQt), "mount-thing") == nullptr);
+    p.items.back().entry = "tp.disk";   // an entry the control state lists
+    const MenuItem* listed = findItem(menus(st::inputs(), p, kQt), "mount-thing");
+    CHECK(listed && !listed->enabled && listed->reason == "No disk drive.");
+}
+
 // A product with a program loader: Load BASIC Program… and Load Machine
 // Code… in FileKinds, before the product's own items there, in More too;
 // none without a loader, none before the start.

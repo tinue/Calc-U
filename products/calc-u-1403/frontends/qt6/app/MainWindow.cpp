@@ -89,7 +89,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
 }
 
 calcu::shell::ShellProduct MainWindow::product() {
-    calcu::shell::ShellProduct p = c1403::shellProduct(APP_VERSION, APP_BUILD_ID, /*withHostFolders=*/true);
+    calcu::shell::ShellProduct p = c1403::shellProduct(APP_VERSION, APP_BUILD_ID);
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
     return p;

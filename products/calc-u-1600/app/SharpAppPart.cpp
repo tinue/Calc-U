@@ -78,7 +78,7 @@ SharpAppPart::SharpAppPart(Settings& settings, AppPaths& paths, SharpAppPartOpti
       m_paths(paths),
       m_options(options),
       m_found(lookUp(paths)),
-      m_hostDriveRom(hostDriveRomOf(paths, options.canMountHostFolder ? &m_startProblems : nullptr)),
+      m_hostDriveRom(hostDriveRomOf(paths, options.hostFolders ? &m_startProblems : nullptr)),
       m_catalogue(catalogueOf(paths, m_found.set.get(), m_startProblems)),
       m_machines(m_catalogue, m_hostDriveRom),
       m_bundle(calcu::files::toPath(paths.bundledExamplesDir())),
@@ -130,7 +130,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;
-    s.hostFolders = m_options.canMountHostFolder;
+    s.hostFolders = m_options.hostFolders;
     return s;
 }
 

@@ -9,7 +9,7 @@ namespace sessions = calcu::sessions;
 sessions::ProductSession<SharpAppPart> makeSharpSession(Settings& settings, AppPaths& paths,
                                                         SharpSessionOptions options) {
     SharpAppPartOptions partOptions;
-    partOptions.canMountHostFolder = options.canMountHostFolder;
+    partOptions.hostFolders = options.hostFolders;
     auto part = std::make_shared<SharpAppPart>(settings, paths, std::move(partOptions));
     SharpAppPart& p = *part;
     calcu::shell::HostSessionSetup host = std::move(options);

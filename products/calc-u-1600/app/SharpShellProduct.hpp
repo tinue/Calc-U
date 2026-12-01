@@ -33,12 +33,12 @@ inline constexpr const char* kHelpUrl = "https://calc-u.org/1600/";
 // logical pixels.
 inline constexpr double kFaceplateHitDistance = 24;
 
-// `withHostFolders`: the Qt6 frontend's FileMedia items (Host Drive…,
-// Unmount); `withTrace`: its Machine items Trace and Run Log ▸, which
-// follow the topics `trace` and `log-level` and send their commands. The
-// Web has neither: a page has no folder to mount, cannot reach the trace
-// file and shows no log.
-calcu::shell::ShellProduct shellProduct(std::string version, std::string build, bool withHostFolders, bool withTrace);
+// The FileMedia items Host Drive… and Unmount are there where the
+// session's host hands over a folder (not on the Web). `withTrace`: the
+// Qt6 frontend's Machine items Trace and Run Log ▸, which follow the
+// topics `trace` and `log-level` and send their commands; a page cannot
+// reach the trace file and shows no log.
+calcu::shell::ShellProduct shellProduct(std::string version, std::string build, bool withTrace);
 
 // The hit map of the model's faceplate in the art's own pixels (the scale
 // is the art's shown width over its width), the display area the LCD.

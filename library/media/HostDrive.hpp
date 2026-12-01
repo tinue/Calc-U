@@ -16,9 +16,11 @@
 // File ▸ Host Drive… and Unmount, the command behind them, the two control
 // entries that enable them, and the preset key `host-drive: { folder: … }`.
 // The library parts add them when the product's catalogue has the
-// peripheral kHostDrive (parts/LibraryParts). A host that cannot hand the
-// session a folder (the Web) has the items disabled and the preset key
-// refused.
+// peripheral kHostDrive (parts/LibraryParts). Whether the host hands the
+// session a folder is said once, in the session's setup
+// (LibraryPartsSetup::hostFolders): a host that cannot (the Web) gets no
+// entries, so the items are not there, and the command and the preset key
+// are refused.
 
 namespace calcu::media {
 
@@ -78,8 +80,9 @@ private:
 void addHostDriveKey(presets::Vocabulary&, bool hostFolders);
 
 // File ▸ Host Drive… (the host binds its folder chooser, which then sends
-// kMountHostDriveCommand) and Unmount, after the product's media items; the
-// place gets no control of its own.
+// kMountHostDriveCommand) and Unmount, after the product's media items,
+// each there while the control state lists its entry; the place gets no
+// control of its own.
 void addHostDriveItems(shell::ShellProduct&);
 
 } // namespace calcu::media

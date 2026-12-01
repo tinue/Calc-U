@@ -129,7 +129,7 @@ TEST(app1403_startup_pc1403_starts_the_pc1403) {
 
 TEST(app1403_shell_product) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
-    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test", false);
+    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test");
     Rig r;
     const auto* cs = r.controlState();
     CHECK(cs != nullptr);
@@ -137,7 +137,9 @@ TEST(app1403_shell_product) {
     const auto problems = shell::checkShellProduct(p, cs->toValue());
     for (const auto& s : problems) std::fprintf(stderr, "  %s\n", s.c_str());
     CHECK(problems.empty());
-    CHECK(p.items.empty());
+    std::vector<std::string> items;   // the host drive's, there where the host hands over a folder
+    for (const auto& i : p.items) items.push_back(i.label);
+    CHECK(items == (std::vector<std::string>{"Host Drive…", "Unmount"}));
     CHECK(p.mobileBarMedia == std::set<std::string>{"floppy-disk"});   // the CE-140F's drives stay on a phone's bar
     CHECK(p.mediaPlaceLabels.at("floppy") == "X:" && p.mediaPlaceLabels.at("floppy-y") == "Y:");
     CHECK(p.helpUrl.empty());

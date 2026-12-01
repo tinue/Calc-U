@@ -19,7 +19,7 @@ namespace sessions = calcu::sessions;
 namespace shell = calcu::shell;
 using sessions::Value;
 
-shell::ShellProduct shellProduct(std::string version, std::string build, bool withHostFolders, bool withTrace) {
+shell::ShellProduct shellProduct(std::string version, std::string build, bool withTrace) {
     shell::ShellProduct p;
     p.name = "Calc-U-1600";
     p.version = std::move(version);
@@ -60,9 +60,9 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
         i.entry = entry;
         return i;
     };
-    // The host drive needs a folder (File ▸ Host Drive…; the host adds the
-    // chooser).
-    if (withHostFolders) calcu::media::addHostDriveItems(p);
+    // The host drive needs a folder (File ▸ Host Drive…, there where the
+    // host hands one over; the host adds the chooser).
+    calcu::media::addHostDriveItems(p);
     if (withTrace) {
         // Trace: a toggle on the library's trace (the file is named after
         // the model, CALCU1600_TRACE.bin; the trace session limits and ends

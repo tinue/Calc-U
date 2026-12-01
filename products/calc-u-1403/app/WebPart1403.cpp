@@ -21,7 +21,7 @@ using sessions::Value;
 
 calcu::shell::ModelSetup WebPart1403::shellSetup() const {
     calcu::shell::ModelSetup setup;
-    setup.product = shellProduct({}, {}, false);
+    setup.product = shellProduct({}, {});
     setup.spec = settingsSpec(false);
     return setup;
 }
@@ -31,7 +31,7 @@ void WebPart1403::attach(sessions::SessionSetup& setup) {
     // hit map and LCD layout, from the tables Qt6 uses.
     setup.request(sessions::RequestName{"c1403.shell-product"}, [](const Value&, SessionContext&) {
         return sessions::replyGiven(sessions::valuePayload(
-            "c1403.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}, false))},
+            "c1403.shell-product", Value::object({{"product", calcu::shell::toValue(shellProduct({}, {}))},
                                                   {"chrome", calcu::shell::toValue(chrome1403())}})));
     });
     setup.request(sessions::RequestName{"c1403.faceplate-map"}, [](const Value& a, SessionContext&) {

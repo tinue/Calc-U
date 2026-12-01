@@ -20,7 +20,7 @@ namespace cu1600 {
 // (Qt6), its own parts, the clock (default: the steady clock), the host time
 // (default: the system clock), the hosting; `owned` is the part's.
 struct SharpSessionOptions : calcu::shell::HostSessionSetup {
-    bool canMountHostFolder = true;   // a browser cannot
+    bool hostFolders = true;   // the host hands over a folder (the host drive); a browser cannot
 };
 
 calcu::sessions::ProductSession<SharpAppPart> makeSharpSession(Settings& settings, AppPaths& paths,

@@ -91,7 +91,7 @@ struct SessionFixture {
             const auto t = fixedTime;
             o.hostTime = [t] { return t; };
         }
-        o.canMountHostFolder = hostDirectories;
+        o.hostFolders = hostDirectories;
         o.appLog = &appLog;
         o.appLogLevel = calcu::applog::AppLogLevel::Debug;
         app = cu1600::makeSharpSession(settings, *paths, std::move(o));

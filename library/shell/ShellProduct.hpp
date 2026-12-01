@@ -29,6 +29,9 @@ struct ProductItem {
     // that says whether the item can be used now, and its label where it
     // gives one; empty: always, with `label`.
     std::string entry;
+    // The item exists only while the control state lists `entry` (the
+    // session leaves out what its host cannot do: Host Drive… on the Web).
+    bool onlyWithEntry = false;
     std::function<void()> act;
     // The item exists while the control state lists this media place, and
     // is enabled exactly when its `insert` is. Empty: none.

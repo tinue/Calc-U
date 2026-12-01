@@ -10,9 +10,9 @@
 
 // What Calc-U-1403 gives the family shell: one source for the Qt6 and the
 // Web frontend. shellProduct() is the data of ShellProduct (the CE-140F's
-// disks X: and Y: on the bar, the library's disk control; with
-// `withHostFolders` File ▸ Host Drive… and Unmount, media/HostDrive, whose
-// chooser the Qt6 frontend adds; the program loader's suffixes, so File has
+// disks X: and Y: on the bar, the library's disk control; File ▸ Host
+// Drive… and Unmount, media/HostDrive, there where the session's host hands
+// over a folder, whose chooser the Qt6 frontend adds; the program loader's suffixes, so File has
 // Load BASIC Program… and Load Machine Code…; no help address, so Help is
 // shown disabled); the page
 // gets it through the request `c1403.shell-product`. The faceplate's hit map
@@ -24,7 +24,7 @@ namespace c1403 {
 // The distance a pointer in a gap still finds its key, in logical pixels.
 inline constexpr double kFaceplateHitDistance = 24;
 
-calcu::shell::ShellProduct shellProduct(std::string version, std::string build, bool withHostFolders);
+calcu::shell::ShellProduct shellProduct(std::string version, std::string build);
 
 // The faceplate of the model (the PC-1403H's and the PC-1403's), or null:
 // a model without one no GUI draws (the app part's hostDraws).
