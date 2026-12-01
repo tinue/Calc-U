@@ -327,14 +327,15 @@ void TypingEngine::runOnce(Ticks now) {
     }
 }
 
-// What waits goes, but the presses that must finish; live keys
-// that wait stay unless the focus went.
-void TypingEngine::dropWaiting(const char* reason, bool keepLiveSingles) {
+// What waits goes, but the presses that must finish; live presses that
+// wait (single keys and the sequence of a shifted character) stay unless
+// the focus went: a fast typist's next key must not cut the last one short.
+void TypingEngine::dropWaiting(const char* reason, bool keepLive) {
     std::vector<Token> dropped;
     std::deque<Item> kept;
     for (Item& it : queue_) {
         if (it.press.mustFinish && !it.isChar) kept.push_back(std::move(it));
-        else if (keepLiveSingles && it.liveSingle) kept.push_back(std::move(it));
+        else if (keepLive && it.origin == Origin::Live) kept.push_back(std::move(it));
         else if (it.token) dropped.push_back(it.token);
     }
     queue_ = std::move(kept);

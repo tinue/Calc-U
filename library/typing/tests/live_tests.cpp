@@ -67,6 +67,27 @@ TEST(live_drops_waiting_but_finishes_must_finish) {
     if (log.size() == 6) CHECK(log[4].find("b down") != std::string::npos);
 }
 
+// A shifted character typed fast: the next live key waits behind its
+// sequence and drops none of it.
+TEST(live_keeps_a_live_sequence) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    r.hostDown(letter('a', "KeyA", true));   // Shift+A: shift, then a
+    r.hostUp("KeyA");
+    r.run(100);                              // shift is down, a waits
+    r.hostDown(digit('7', "Digit7"));
+    r.hostUp("Digit7");
+    r.run(20'000);
+    const auto log = r.log(from);
+    CHECK_EQ(log.size(), std::size_t(6));
+    if (log.size() == 6) {
+        CHECK(log[0].find("shift down") != std::string::npos);
+        CHECK(log[2].find("a down") != std::string::npos);
+        CHECK(log[4].find("7 down") != std::string::npos);
+    }
+}
+
 TEST(live_input_stops_a_key_command) {
     TypingRig r;
     r.run(100);

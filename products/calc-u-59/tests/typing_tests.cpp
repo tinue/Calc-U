@@ -541,15 +541,15 @@ TEST(typing_key_up_deferred) {
     CHECK(r.log.held(0) >= r.minHold());
 }
 
-TEST(shift_binding_two_presses_new_key_drops_second) {
+TEST(shift_binding_two_presses_new_key_waits) {
     TIRig r;
     CHECK(r.idleWait());
     r.host(letter('a', true));
     r.runFor(20ms);
-    r.host(produced('5', "Digit5"));   // drops the A still waiting
+    r.host(produced('5', "Digit5"));   // waits behind the A, which is typed
     r.hostUp("Digit5");
-    r.runFor(1s);
-    CHECK(r.log.keys() == (std::vector<std::string>{"2nd+", "2nd-", "5+", "5-"}));
+    r.runFor(2s);
+    CHECK(r.log.keys() == (std::vector<std::string>{"2nd+", "2nd-", "A+", "A-", "5+", "5-"}));
 }
 
 TEST(keyboard_map_rules) {

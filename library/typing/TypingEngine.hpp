@@ -165,7 +165,7 @@ private:
     bool blocked(machine::Ticks now, bool forLive) const;
     bool startFront(machine::Ticks now);
     void keyDown(const machine::KeyId&, machine::Ticks now);
-    void dropWaiting(const char* reason, bool keepLiveSingles);
+    void dropWaiting(const char* reason, bool keepLive);
     void finish(Token, TypeResult);
     void heldChanged();
     void liveDown(const machine::KeyId&, const std::string& holder);
