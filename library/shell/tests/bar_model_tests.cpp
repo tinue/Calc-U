@@ -149,6 +149,28 @@ TEST(paper_panel_always_with_or_without_owner) {
     CHECK_EQ(ps[0].ownerPlace, std::string("printer"));
 }
 
+// The paper's owner's controls are the control state's at the owner's
+// place; another peripheral's, or the owner's at another place, are not.
+TEST(paper_panel_carries_its_owner_controls) {
+    auto cs = st::controlState();
+    st::plug(cs, "printer", "test-dotter");
+    using F = machine::ControlForm;
+    const auto at = [](const char* place) { return machine::PlacePath{{machine::PlaceName{place}}}; };
+    cs.controls.push_back({at("printer"), machine::PeripheralId{"test-dotter"},
+                           peripherals::ControlInfo{machine::ControlId{"feed"}, F::Key, false, "FEED", "FD"}});
+    cs.controls.push_back({at("printer"), machine::PeripheralId{"test-dotter"},
+                           peripherals::ControlInfo{machine::ControlId{"online"}, F::Switch, true, "ONLINE", ""}});
+    cs.controls.push_back({at("aux"), machine::PeripheralId{"test-dotter"},
+                           peripherals::ControlInfo{machine::ControlId{"other"}, F::Key, false, "OTHER", ""}});
+    const auto ps = panels(st::inputs(cs.toValue()), st::product());
+    CHECK(ps.size() == 1 && ps[0].controls.size() == 2);
+    if (ps.size() != 1 || ps[0].controls.size() != 2) return;
+    CHECK(ps[0].controls[0] == (PanelControl{"feed", true, false, "FEED", "FD"}));
+    CHECK(ps[0].controls[1] == (PanelControl{"online", false, true, "ONLINE", ""}));
+    cs = st::controlState();   // no owner: no controls
+    CHECK(panels(st::inputs(cs.toValue()), st::product())[0].controls.empty());
+}
+
 TEST(shell_reads_no_product_entry) {
     auto cs = st::controlState();
     const auto before = describe(bar(st::inputs(cs.toValue()), st::product()));

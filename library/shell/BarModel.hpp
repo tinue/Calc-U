@@ -70,6 +70,17 @@ inline constexpr const char* kNoPrinterAttached = "No printer attached.";
 
 // The panels the control state lists (the paper panel always),
 // each with its owner's peripheral ID or none.
+// A control of the paper's owner (the control state's, at the owner's
+// place): a key held while pressed or a switch, its labels (the short one
+// where the row is compact).
+struct PanelControl {
+    std::string id;
+    bool key = false;   // else a switch
+    bool on = false;
+    std::string label, shortLabel;
+    bool operator==(const PanelControl&) const = default;
+};
+
 struct Panel {
     std::string kind;    // "paper"
     std::string owner;   // the peripheral ID; empty: none
@@ -80,6 +91,8 @@ struct Panel {
     // The paper panel: the controls of the product's placesOnPaper, as the
     // bar would have them (a place button or picker).
     std::vector<BarControl> places;
+    // The paper panel: its owner's controls, in their order.
+    std::vector<PanelControl> controls;
 };
 std::vector<Panel> panels(const ShellInputs&, const ShellProduct&);
 

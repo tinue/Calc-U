@@ -7,7 +7,7 @@
 //   <ShellPaperDock shell paper onChoose? ownWindow? />
 //     the library's paper panel (CalcuPaperPanel) in that frame, named after
 //     the printer the shell's paper panel entry names; `paper` is that entry
-//     ({owner, ownerPlace, ownerConnected, hint, places}), `onChoose` the
+//     ({owner, ownerPlace, ownerConnected, hint, places, controls}), `onChoose` the
 //     shell's choose for the place controls on its header.
 //   <ShellSaveIcon />
 //     the diskette of Name & Save.
@@ -30,8 +30,8 @@ function ShellPaperDock({ shell, paper, onChoose, ownWindow }) {
   return (
     <section className="calcu-panel calcu-paper" data-panel="paper" data-owner={owner}
       data-empty={empty ? "true" : "false"}>
-      <CalcuPaperPanel shell={shell} owner={owner || null} ownerPlace={paper.ownerPlace || null}
-        connected={!!paper.ownerConnected} hint={paper.hint}
+      <CalcuPaperPanel shell={shell} owner={owner || null}
+        connected={!!paper.ownerConnected} hint={paper.hint} controls={paper.controls || []}
         places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
     </section>
   );

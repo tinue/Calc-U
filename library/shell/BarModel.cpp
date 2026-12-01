@@ -143,6 +143,11 @@ std::vector<Panel> panels(const ShellInputs& in, const ShellProduct& product) {
             p.ownerConnected = read::flag(e, "connected");
         }
         if (p.kind == "paper" && p.owner.empty()) p.hint = kNoPrinterAttached;
+        if (p.kind == "paper" && !p.owner.empty())
+            for (const auto& c : read::elements(in.controlState, "controls"))
+                if (read::text(c, "peripheral") == p.owner && read::text(c, "place") == p.ownerPlace)
+                    p.controls.push_back(PanelControl{read::text(c, "id"), read::text(c, "form") == "key", read::flag(c, "on"),
+                                                      read::text(c, "label"), read::text(c, "shortLabel")});
         if (p.kind == "paper")
             for (const auto& place : read::elements(in.controlState, "places"))
                 if (product.placesOnPaper.count(read::text(place, "place")))

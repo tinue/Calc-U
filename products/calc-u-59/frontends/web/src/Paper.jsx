@@ -10,14 +10,14 @@
 // Copy and Cut are the panel's: the session's paper.copy / paper.cut through
 // the page's clipboard service.
 
-// `paper`: the shell's paper panel ({owner, ownerPlace, hint, places});
+// `paper`: the shell's paper panel ({owner, ownerPlace, hint, places, controls});
 // `onChoose`: the shell's choose, for the place controls on the paper;
 // `ownWindow`: the paper's own window where the page offers it.
 function PaperPane({ shell, paper, onChoose, ownWindow }) {
   return (
     <div className="calcu-printer" data-panel="paper">
-      <CalcuPaperPanel shell={shell} owner={paper.owner || null} ownerPlace={paper.ownerPlace || null}
-        connected={!!paper.ownerConnected}
+      <CalcuPaperPanel shell={shell} owner={paper.owner || null}
+        connected={!!paper.ownerConnected} controls={paper.controls || []}
         hint={paper.hint} places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
     </div>
   );
