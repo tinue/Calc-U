@@ -62,6 +62,13 @@ private:
 // in `bundledFolder`.
 KindDecl floppyKind(const FloppyCodec&, std::string bundledFolder);
 
+// The library's bundled disks (Blank, Formatted) lie in `floppies/` of an
+// app's or a Web page's bundled data, whichever product carries them; the
+// source tree's folder, for the harness and the tests, is
+// media/SourceTreeFloppies.hpp.
+inline constexpr const char* kBundledFloppiesFolder = "floppies";
+std::string bundledFloppies(const std::string& dataFolder);
+
 // A drive's place for the disk, over the drive's own calls (a holding place
 // with sides 0 and 1). `driveName` words the refusals ("There is no
 // CE-1600F.").

@@ -102,6 +102,9 @@ calcu_qt6_moc_compat(calcu_qt6)
 #     the product's own files: <place> is `data` or `data/<folder>` (the
 #     app's bundled data: module definitions, ROM images, media templates)
 #     or `licenses`.
+#   calcu_qt6_bundle_library_floppies(<target>)
+#     the library's bundled disks (Blank, Formatted; media/Floppy) in
+#     data/floppies, where media::bundledFloppies finds them.
 #   calcu_qt6_app(<target> NAME <App> VERSION <version>)
 #     after the product's calcu_qt6_bundle_files, in the product's
 #     frontends/qt6/CMakeLists.txt. It names the program <App> (OUTPUT_NAME)
@@ -152,6 +155,11 @@ function(calcu_qt6_bundle_files target place)
     get_filename_component(f "${f}" ABSOLUTE)
     set_property(TARGET ${target} APPEND PROPERTY CALCU_BUNDLE_FILES "${place}|${f}")
   endforeach()
+endfunction()
+
+function(calcu_qt6_bundle_library_floppies target)
+  file(GLOB floppies CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/floppies/*.floppy.yaml)
+  calcu_qt6_bundle_files(${target} data/floppies ${floppies})
 endfunction()
 
 function(calcu_qt6_app target)

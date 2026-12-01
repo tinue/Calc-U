@@ -21,6 +21,7 @@
 #include "app/dap/DapPart.hpp"
 #include "harness/Run.hpp"
 #include "harness/ServeAddOn.hpp"
+#include "media/SourceTreeFloppies.hpp"
 #include "roms/Bundle.hpp"
 #include "sessions/AppSession.hpp"
 #ifdef CALCU_ATTACH
@@ -174,7 +175,7 @@ public:
         bundle.roms = kDir + "/roms";
         bundle.modules = kModules;
         bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
-        bundle.floppies = kDir + "/../../library/media/floppies";
+        bundle.floppies = calcu::media::sourceTreeFloppies();
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;
         o.hostFolders = true;

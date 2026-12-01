@@ -21,6 +21,7 @@
 
 #include <filesystem>
 #include "TestHarness.hpp"
+#include "media/SourceTreeFloppies.hpp"
 
 namespace {
 
@@ -349,7 +350,7 @@ TEST(test_bundled_files_are_templates) {
     std::string err;
     int disks = 0;
     // The bundled disks: the library's (media/Floppy).
-    for (const auto& entry : std::filesystem::directory_iterator("../../library/media/floppies")) {
+    for (const auto& entry : std::filesystem::directory_iterator(calcu::media::sourceTreeFloppies())) {
         const std::string path = entry.path().string();
         if (path.size() < 12 || path.compare(path.size() - 12, 12, calcu::media::kFloppySuffix) != 0) continue;
         ++disks;

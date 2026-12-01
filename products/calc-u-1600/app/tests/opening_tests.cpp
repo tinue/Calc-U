@@ -26,11 +26,12 @@
 #include "opening/Classify.hpp"
 #include "opening/OpenPart.hpp"
 #include "settings/OpenFolders.hpp"
+#include "media/SourceTreeFloppies.hpp"
 
 namespace {
 
 // The bundled floppy disks (the library's, media/Floppy), from the product folder.
-const char* kFloppies = "../../library/media/floppies";
+const std::string kFloppies = calcu::media::sourceTreeFloppies();
 
 namespace fs = std::filesystem;
 namespace opening = calcu::opening;

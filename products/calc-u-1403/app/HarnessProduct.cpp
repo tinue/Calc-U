@@ -11,6 +11,7 @@
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
+#include "media/SourceTreeFloppies.hpp"
 #include "opening/Classify.hpp"
 #include "parts/LibraryParts.hpp"
 #include "presets/Source.hpp"
@@ -18,9 +19,6 @@
 #include "sessions/LibraryTopics.hpp"
 
 // The ROM folder the product's tests use, set by CMake.
-#ifndef CALCU1403_FLOPPY_DIR
-#define CALCU1403_FLOPPY_DIR "../../library/media/floppies"
-#endif
 #ifndef CALCU1403_ROM_DIR
 #define CALCU1403_ROM_DIR "roms"
 #endif
@@ -94,7 +92,8 @@ public:
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
         data_.font = displayFont(roms.set.get());
-        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true, CALCU1403_FLOPPY_DIR);
+        parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
+                                                  calcu::media::sourceTreeFloppies());
         s.hosting = sessions::Hosting::VirtualTime;
         s.bundle = &examples_;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
