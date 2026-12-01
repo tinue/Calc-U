@@ -25,6 +25,14 @@ keys:
 up`); `type:` types a line, then ENTER. Everything after `type: ` is typed
 as written, `#` and quotes included, so a `#` in BASIC (`PRINT #1`) stays.
 
+A `type:` text can also take the computer's date and time, typed as
+digits when the step runs: `{{ year }}`, `{{ month }}`, `{{ day }}`,
+`{{ hour }}`, `{{ minute }}` and `{{ second }}`. `:0N` pads a value
+with zeros to N digits, so `- type: D$="{{ day:02 }}.{{ month:02 }}.{{ year }}"`
+types `D$="01.12.2026"` on 1 December 2026. The layout is always the
+one the preset writes, never the computer's own date format, so a
+program reading it gets the same on every computer.
+
 ## Adding hardware
 
 ```yaml

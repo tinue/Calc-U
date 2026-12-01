@@ -9,6 +9,7 @@
 #include "peripherals/RealTimeClock.hpp"
 #include "presets/Engine.hpp"
 #include "presets/Expect.hpp"
+#include "presets/HostValues.hpp"
 #include "presets/Reader.hpp"
 #include "presets/Vocabulary.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -92,8 +93,10 @@ public:
     Task<ItemResult> carryOut(RunContext& run) override {
         typing::TypingEngine* engine = run.typing();
         if (!engine) co_return failed("This product types no text.");
+        // The host values as the step runs, not as the preset was read.
+        const std::string text = fillHostValues(text_, peripherals::hostDateTime(run.session().hostTime()));
         const typing::TypeResult r = co_await typing::typeTextAndWait(
-            run.op(), *engine, text_, true, typing::TypeOptions{typing::Origin::Preset, run.firstPressAtOnce()});
+            run.op(), *engine, text, true, typing::TypeOptions{typing::Origin::Preset, run.firstPressAtOnce()});
         co_return r.done ? ItemResult{} : failed(r.reason);
     }
     After after() const override { return After::Idle; }
@@ -111,7 +114,20 @@ std::unique_ptr<Item> readType(const YamlNode& v, ReadContext& ctx) {
         return nullptr;
     }
     const std::string text = rawOrScalarText(v);
-    for (char32_t c : typing::decodeUtf8(text))
+    if (const auto wrong = hostValuesError(text)) {
+        ctx.error(v.line, "type: " + *wrong);
+        return nullptr;
+    }
+    // A host value types digits; the rest as written.
+    const std::string typed = withoutHostValues(text);
+    if (typed != text)
+        for (char32_t d = U'0'; d <= U'9'; ++d)
+            if (!p->charKeys(d, nullptr)) {
+                ctx.error(v.line, "No key types the digit " + typing::encodeUtf8(d) + " of a host value on the " +
+                                      ctx.model().model.value + ".");
+                return nullptr;
+            }
+    for (char32_t c : typing::decodeUtf8(typed))
         if (!p->charKeys(c, nullptr)) {
             ctx.error(v.line, "No key types the character \"" + typing::encodeUtf8(c) + "\" on the " +
                                   ctx.model().model.value + ".");

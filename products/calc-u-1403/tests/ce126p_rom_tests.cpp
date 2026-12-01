@@ -125,26 +125,33 @@ TEST(ce126p_rom_preset) {
     CHECK(has(r.line("state control-state"), "\"id\":\"CE-140F\",\"name\":\"CE-140F\",\"plugged\":true"));
 }
 
-// The bundled examples print what they are made for: the character table
-// (its machine code sends each line unconverted: the katakana, 年, the
-// slashed zero F0 at the end of row 0) and, after the title and the year,
-// the calendar (1 January 2027 is a Friday).
+// The bundled examples print what they are made for, each to its end at
+// full speed: the character table (its machine code sends each line
+// unconverted: the katakana, 年, the slashed zero F0 at the end of row 0);
+// the calendar of the year of the host's clock (the harness's: 2000, a leap
+// year, 1 January a Saturday), then by RUN the one of a year typed (1
+// January 2027 is a Friday).
 TEST(ce126p_rom_bundled_examples_print) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     {
         Run r;
         if (!c1403::test::started(r, "PC-1403H")) return;
         CHECK_EQ(r.line("preset examples:printer/ce126p-charset.pc1403h"), std::string("done\n"));
-        CHECK(r.line("wait-finished").starts_with("done"));
         const std::string paper = r.line("paper text");
         CHECK(has(paper, "  0123456789ABCDEF"));
         CHECK(has(paper, "0  + O@P`p⁰+ ｰﾀﾐÄ0"));
         CHECK(has(paper, "1 ≠−!1AQaq¹−｡ｱﾁﾑË年"));
+        CHECK(has(paper, "F  Ø/?Ø_o▒㏘‾ｯｿﾏﾟß£"));
     }
     {
         Run r;
         if (!c1403::test::started(r, "PC-1403H")) return;
         CHECK_EQ(r.line("preset examples:printer/calendar.pc1403h"), std::string("done\n"));
+        std::string paper = r.line("paper text");
+        CHECK(has(paper, "Calendar 2000"));
+        CHECK(has(paper, "February 2000\nMo     7 14 21 28\nTu  1  8 15 22 29\n"));
+        CHECK(has(paper, "December 2000"));
+        r.line("type RUN");
         r.line("wait 1s");
         CHECK_EQ(r.line("expect Year calendar"), std::string("done\n"));
         r.line("key enter");
@@ -152,7 +159,7 @@ TEST(ce126p_rom_bundled_examples_print) {
         CHECK_EQ(r.line("expect Year=?"), std::string("done\n"));
         r.line("type 2027");
         CHECK(r.line("wait-finished").starts_with("done"));
-        const std::string paper = r.line("paper text");
+        paper = r.line("paper text");
         CHECK(has(paper, "Calendar 2027"));
         CHECK(has(paper, "Fr  1  8 15 22 29"));
         CHECK(has(paper, "December 2027"));
