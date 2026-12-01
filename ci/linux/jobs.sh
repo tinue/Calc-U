@@ -23,9 +23,8 @@
 set -uo pipefail
 cd /work
 
-sharpdx() {  # the jobs' "Fetch sharpdx", once per volume
-  [ -f vendor/sharpdx/libsharpdx-linux.a ] \
-    || tools/sharpdx/fetch.sh
+sharpdx() {  # the jobs' "Fetch sharpdx"; a skip while the volume has TAG's
+  tools/sharpdx/fetch.sh
 }
 
 emsdk() {  # the web jobs' setup-emsdk (the image's one release), without ccache

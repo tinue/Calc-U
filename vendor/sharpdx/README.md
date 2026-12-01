@@ -53,7 +53,10 @@ temporary worktree of the sibling Sharp-Data-Exchange checkout, with
 `--release --lib --no-default-features`, for macOS and WebAssembly, and copies
 both libraries and `include/sharpdx.h` here. Commit the result. Linux and
 Windows fetch the same release's prebuilt library instead
-(`tools/sharpdx/fetch.sh`; not committed).
+(`tools/sharpdx/fetch.sh`; not committed), checked against `SHA256SUMS`,
+the sha256 GitHub records for the release's archives, which `refresh.sh`
+writes with `TAG`. `fetch.sh` skips the download while the library there
+came from `TAG`'s release (the stamp `.fetched-<platform>`).
 
 ## WebAssembly
 

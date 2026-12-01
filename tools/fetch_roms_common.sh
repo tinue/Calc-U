@@ -12,6 +12,9 @@
 # files go into ROMS_DIR (that directory).
 
 ROMS_DIR=.
+# The repository's download with retries, by the same relative path the
+# products' scripts source this file.
+. ../../../tools/download_common.sh
 
 log() { echo "fetch_roms.sh: $*" >&2; }
 die() { log "error: $*"; exit 1; }
@@ -45,13 +48,16 @@ fetch_if_needed() {
   fi
 
   tmp="$dest.tmp$$"
+  part="$dest.url$$"
   : > "$tmp"
   for url in "$@"; do
     log "fetching $dest <- $url"
-    if ! curl -fsSL "$url" >> "$tmp"; then
+    if ! download "$url" "$part"; then
       rm -f "$tmp"
       die "download failed: $url"
     fi
+    cat "$part" >> "$tmp"
+    rm -f "$part"
   done
 
   actual_md5=$(md5_of "$tmp")

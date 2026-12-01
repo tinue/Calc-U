@@ -33,3 +33,4 @@ __pycache__/
 /vendor/sharpdx/libsharpdx-linux.a
 /vendor/sharpdx/*.lib
 /vendor/sharpdx/native-libs-windows.txt
+/vendor/sharpdx/.fetched-*

@@ -17,7 +17,8 @@
 # so what is vendored is the release's source, whatever branch the checkout
 # is on. Needs rustup's toolchain with the targets aarch64-apple-darwin
 # (x86_64-apple-darwin for --universal) and wasm32-unknown-emscripten, and
-# emcc on the PATH. Commit the changed vendor/sharpdx/ files after.
+# emcc on the PATH, and gh (the release's archive digests, SHA256SUMS).
+# Commit the changed vendor/sharpdx/ files after.
 set -e
 cd "$(dirname "$0")/../.."
 REPO_ROOT=$(pwd)
@@ -102,6 +103,13 @@ if [ $CHECKOUT = 1 ]; then
   echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
 else
   echo "$TAG" > "$DST/TAG"
+  # The sha256 GitHub records for the release's Linux and Windows archives,
+  # which tools/sharpdx/fetch.sh checks its downloads against.
+  gh release view "$TAG" -R tinue/Sharp-Data-Exchange --json assets \
+    -q '.assets[] | select(.name | test("^sharpdx-(linux|windows)-")) | (.digest | ltrimstr("sha256:")) + "  " + .name' \
+    > "$DST/SHA256SUMS"
+  [ "$(wc -l < "$DST/SHA256SUMS")" -eq 4 ] || {
+    echo "refresh.sh: the release $TAG lacks archive digests (gh release view)" >&2; exit 1; }
 fi
 
 echo "refreshed $DST ($TAG):"

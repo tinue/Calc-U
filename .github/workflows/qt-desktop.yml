@@ -72,6 +72,12 @@ env:
   # The packaging tree, relative to the product directory; the .iss files
   # name it too.
   RELEASE_BUILD: ../../build/release
+  # The AppImage tools, pinned (the arch's sha256 in the linux matrix) so
+  # they can be cached and checked, and the runtime handed to linuxdeploy's
+  # appimage plugin, which otherwise downloads the latest one on every run.
+  LINUXDEPLOY_TAG: 1-alpha-20251107-1
+  LINUXDEPLOY_QT_TAG: 1-alpha-20250213-1
+  APPIMAGE_RUNTIME_TAG: '20251108'
 
 jobs:
   # Ubuntu 24.04: the apps need Qt 6.3+ (qt_standard_project_setup), which
@@ -85,8 +91,14 @@ jobs:
         include:
           - arch: x86_64
             runner: ubuntu-24.04
+            linuxdeploy-sha256: c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d
+            linuxdeploy-qt-sha256: 15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724
+            runtime-sha256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
           - arch: aarch64
             runner: ubuntu-24.04-arm
+            linuxdeploy-sha256: 620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff
+            linuxdeploy-qt-sha256: bf1c24aff6d749b5cf423afad6f15abd4440f81dec1aab95706b25f6667cdcf1
+            runtime-sha256: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -95,6 +107,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install Qt6 + build tools
         run: |
+          # A mirror's moment of 503 is retried, not a failed run.
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build patchelf \
             qt6-base-dev qt6-base-dev-tools qt6-wayland libgl1-mesa-dev qt6-gtk-platformtheme qt6ct \
@@ -117,6 +131,29 @@ jobs:
       - name: Run calcu (the harness CLI with the product)
         if: hashFiles(format('products/{0}/tests/calcu_runs.cmake', inputs.product)) != ''
         run: cmake -DCALCU=${{ env.RELEASE_BUILD }}/library/harness/cli/calcu -P tests/calcu_runs.cmake
+      - name: Cache the AppImage tools
+        id: appimage-tools
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/calcu-appimage-tools
+          key: appimage-tools-${{ matrix.arch }}-${{ env.LINUXDEPLOY_TAG }}-${{ env.LINUXDEPLOY_QT_TAG }}-${{ env.APPIMAGE_RUNTIME_TAG }}
+      - name: Fetch the AppImage tools
+        if: steps.appimage-tools.outputs.cache-hit != 'true'
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          . ../../tools/download_common.sh
+          d=~/.cache/calcu-appimage-tools
+          mkdir -p "$d"
+          download "https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY_TAG/linuxdeploy-$ARCH.AppImage" \
+            "$d/linuxdeploy.AppImage" ${{ matrix.linuxdeploy-sha256 }}
+          download "https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/$LINUXDEPLOY_QT_TAG/linuxdeploy-plugin-qt-$ARCH.AppImage" \
+            "$d/linuxdeploy-plugin-qt.AppImage" ${{ matrix.linuxdeploy-qt-sha256 }}
+          download "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_TAG/runtime-$ARCH" \
+            "$d/runtime" ${{ matrix.runtime-sha256 }}
+          chmod +x "$d/linuxdeploy.AppImage" "$d/linuxdeploy-plugin-qt.AppImage"
       - name: Build AppImage
         env:
           APP: ${{ inputs.app }}
@@ -137,13 +174,11 @@ jobs:
           # among them), the .desktop file, the icon and the presets' MIME
           # type, which linuxdeploy takes from usr/share.
           cmake --install "$RELEASE_BUILD" --prefix "$PWD/AppDir/usr"
-          curl -fsSL -o linuxdeploy.AppImage \
-            "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-$ARCH.AppImage"
-          curl -fsSL -o linuxdeploy-plugin-qt.AppImage \
-            "https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-$ARCH.AppImage"
-          chmod +x linuxdeploy.AppImage linuxdeploy-plugin-qt.AppImage
-          export PATH="$PWD:$PATH"
-          ./linuxdeploy.AppImage --appdir=AppDir --executable="AppDir/usr/bin/$APP" --plugin=qt
+          # linuxdeploy finds its Qt plugin on the PATH.
+          tools=~/.cache/calcu-appimage-tools
+          export PATH="$tools:$PATH"
+          export LDAI_RUNTIME_FILE="$tools/runtime"
+          linuxdeploy.AppImage --appdir=AppDir --executable="AppDir/usr/bin/$APP" --plugin=qt
           # Plugin folders the Qt plugin does not deploy, each with its own
           # dependencies: libqwayland-egl.so's EGL integration; the platform
           # themes, which tell Qt the desktop's palette (dark or light) and
@@ -154,7 +189,7 @@ jobs:
           for dir in wayland-graphics-integration-client platformthemes styles; do
             if [ -d "$QT_PLUGINS_DIR/$dir" ]; then
               cp -r "$QT_PLUGINS_DIR/$dir" AppDir/usr/plugins/
-              ./linuxdeploy.AppImage --appdir=AppDir --deploy-deps-only="AppDir/usr/plugins/$dir"
+              linuxdeploy.AppImage --appdir=AppDir --deploy-deps-only="AppDir/usr/plugins/$dir"
             else
               echo "::warning::$dir plugins not found in $QT_PLUGINS_DIR"
             fi
@@ -169,7 +204,7 @@ jobs:
             'HERE="$(dirname "$(readlink -f "$0")")"' \
             'exec "$HERE/AppRun.qt" "$@"' > AppDir/AppRun
           chmod +x AppDir/AppRun
-          ./linuxdeploy.AppImage --appdir=AppDir --output=appimage
+          linuxdeploy.AppImage --appdir=AppDir --output=appimage
       - name: Upload artifact
         uses: actions/upload-artifact@v6
         with:
@@ -187,6 +222,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install Qt6 + build tools
+        env:
+          HOMEBREW_CURL_RETRIES: '5'
         run: brew install qt cmake ninja
       - name: Fetch ROMs
         shell: bash
@@ -274,12 +311,31 @@ jobs:
           target: 'desktop'
           arch: ${{ matrix.qt-arch }}
           modules: ${{ inputs.qt-modules }}
+          # The kit from the Actions cache once fetched: no Qt mirror needed.
+          cache: true
       - name: Set up MSVC dev environment
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.msvc-arch }}
-      - name: Install Ninja
-        uses: seanmiddleditch/gha-setup-ninja@v6
+      # Visual Studio's own Ninja, on the PATH msvc-dev-cmd set: nothing to
+      # download. Only an image without it fetches the release, with retries.
+      - name: Ninja
+        shell: bash
+        env:
+          NINJA_ZIP: ${{ matrix.arch == 'arm64' && 'ninja-winarm64.zip' || 'ninja-win.zip' }}
+          NINJA_SHA256: ${{ matrix.arch == 'arm64' && '79c96a50e0deafec212cfa85aa57c6b74003f52d9d1673ddcd1eab1c958c5900' || 'f550fec705b6d6ff58f2db3c374c2277a37691678d6aba463adcbb129108467a' }}
+        run: |
+          set -euo pipefail
+          if ! command -v ninja >/dev/null 2>&1; then
+            . ../../tools/download_common.sh
+            d="$RUNNER_TEMP/ninja"
+            mkdir -p "$d"
+            download "https://github.com/ninja-build/ninja/releases/download/v1.12.1/$NINJA_ZIP" "$d/ninja.zip" "$NINJA_SHA256"
+            (cd "$d" && unzip -q ninja.zip)
+            cygpath -w "$d" >> "$GITHUB_PATH"
+            export PATH="$d:$PATH"
+          fi
+          ninja --version
       # Git's bash on the runners: the scripts are POSIX sh.
       - name: Fetch ROMs
         shell: bash
@@ -307,9 +363,17 @@ jobs:
         # MSVC runtime's installer (windeployqt --compiler-runtime, run by
         # the install); the .iss packages that folder.
         run: cmake --install ${{ env.RELEASE_BUILD }} --prefix ${{ env.RELEASE_BUILD }}/install
+      # The images carry Inno Setup; choco (retried) only where one does not.
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup -y
+        run: |
+          if (Get-Command ISCC.exe -ErrorAction SilentlyContinue) { exit 0 }
+          foreach ($try in 1..3) {
+            choco install innosetup -y
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 20
+          }
+          exit 1
       - name: Build installer
         # The library's installer (library/qt6/windows/CalcUApp.iss) through
         # the product's .iss; it writes <app>-<installer>.exe into the
