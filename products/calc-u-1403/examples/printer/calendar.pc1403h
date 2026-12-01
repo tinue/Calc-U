@@ -1,8 +1,9 @@
-# A year's calendar on the CE-126P (in German): every month with its days
-# in rows Mo-So, for any year from 1752. By Martin Erzberger.
+# A year's calendar on the CE-126P: every month with its days in rows
+# Mo-Su, for any year from 1752 (Gregorian leap years: 1900 is none, 2000
+# is one). By Martin Erzberger.
 #
-# The program shows its title: ENTER, then it asks "fuer Jahr=?": type the
-# year and ENTER.
+# The program shows its title: ENTER, then it asks "Year=?": type the year
+# and ENTER.
 
 format-version: 2
 preset-name: Calendar

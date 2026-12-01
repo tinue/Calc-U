@@ -146,15 +146,15 @@ TEST(ce126p_rom_bundled_examples_print) {
         if (!c1403::test::started(r, "PC-1403H")) return;
         CHECK_EQ(r.line("preset examples:printer/calendar.pc1403h"), std::string("done\n"));
         r.line("wait 1s");
-        CHECK_EQ(r.line("expect Jahreskalender"), std::string("done\n"));
+        CHECK_EQ(r.line("expect Year calendar"), std::string("done\n"));
         r.line("key enter");
         r.line("wait 1s");
-        CHECK_EQ(r.line("expect fuer Jahr=?"), std::string("done\n"));
+        CHECK_EQ(r.line("expect Year=?"), std::string("done\n"));
         r.line("type 2027");
         CHECK(r.line("wait-finished").starts_with("done"));
         const std::string paper = r.line("paper text");
-        CHECK(has(paper, "Kalender fuer 2027."));
+        CHECK(has(paper, "Calendar 2027"));
         CHECK(has(paper, "Fr  1  8 15 22 29"));
-        CHECK(has(paper, "Dezember 2027."));
+        CHECK(has(paper, "December 2027"));
     }
 }
