@@ -136,7 +136,7 @@ TEST(test_tape_status_follows_calls) {
     CHECK(f.start("PC-1500A"));
     CHECK(f.toggle("CE-150"));
     CHECK(f.part().tapeInterfaceAttached());
-    auto tapes = [&] { return f.state<cu1600::LampsPayload>(cu1600::topics::kLamps)->tape.mode; };
+    auto tapes = [&] { return f.state<cu1600::TapeCounterPayload>(cu1600::topics::kTapeCounter)->tape.mode; };
     CHECK(tapes() == TapeDeck::Mode::Empty);
     const sessions::CallId id = f.send(calcu::media::kStartNewCommand,
                                        Value::object({{"place", "cassette"}, {"template", f.entry("cassette", "Blank")}, {"name", "side a"}}));

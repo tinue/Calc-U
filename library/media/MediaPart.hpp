@@ -257,6 +257,12 @@ private:
     startup::MachineControl* control_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
     sessions::StateTopic* activity_ = nullptr;   // media-activity
+    // Each place's activity count at the last flush, and whose it was.
+    struct ActivitySeen {
+        const MediaPlace* place = nullptr;
+        std::uint64_t count = 0;
+    };
+    std::map<std::string, ActivitySeen> activitySeen_;
     std::vector<Place> places_;
     std::map<std::string, Binding> bindings_;
     std::map<std::string, Binding> pendingSlot_;   // media.choose: bound when the change has run

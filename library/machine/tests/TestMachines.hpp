@@ -167,6 +167,8 @@ public:
         return back;
     }
     bool writesWhenAsked() const override { return onlyWhenAsked; }
+    bool active() const override { return runs; }
+    std::uint64_t activity() const override { return work; }
     bool takeWriteNow() override {
         const bool w = writeNow_;
         writeNow_ = false;
@@ -185,6 +187,8 @@ public:
     std::optional<std::string> refuse;   // insert refused with this reason
     bool holdsBack = false;              // a pass-through medium never passes
     bool onlyWhenAsked = false;          // writesWhenAsked(), as a tape does
+    bool runs = false;                   // active(): a motor runs
+    std::uint64_t work = 0;              // activity(): its accesses
     int inserts = 0;
 
 private:

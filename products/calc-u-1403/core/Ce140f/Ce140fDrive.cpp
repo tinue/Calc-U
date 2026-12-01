@@ -147,12 +147,7 @@ Ce140fVolume* Ce140fDrive::volumeFor(int letter) {
 
 void Ce140fDrive::markUse(const Ce140fVolume* v) {
     for (std::size_t i = 0; i < volumes_.size(); ++i)
-        if (v && volumes_[i].get() == v) lastUse_[i] = wire_.now();
-}
-
-bool Ce140fDrive::activeAt(int letter, std::uint64_t clock) const {
-    const auto& at = lastUse_[static_cast<std::size_t>(letter)];
-    return at && clock >= *at && clock - *at < kLampCycles;
+        if (v && volumes_[i].get() == v) ++uses_[i];
 }
 
 Ce140fVolume* Ce140fDrive::ready(int letter, const std::string& what, bool formatting) {

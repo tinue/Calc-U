@@ -74,7 +74,7 @@ public:
     std::vector<inspect::MenuEntry> inspectorMenu(bool dumps) const { return app().inspectorMenu(dumps); }
     bool machinePaused() const;   // the library's `run-state` topic
     std::vector<std::uint8_t> drainCE158PrinterOutput() { return app().drainCE158PrinterOutput(); }
-    cu1600::LampsPayload lamps() const;   // the tape counter, the floppy lamp
+    cu1600::TapeCounterPayload tapeCounter() const;
     void refreshSerialLinkDirectory() { app().refreshSerialLinkDirectory(); }
     QString serialLinkStatus() const { return QString::fromStdString(app().serialLinkStatus()); }
     QString ce158SerialLinkStatus() const { return QString::fromStdString(app().ce158SerialLinkStatus()); }

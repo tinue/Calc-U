@@ -324,7 +324,7 @@ TEST(name_with_slash_or_colon_refused) {
 
 // The cassette's counter as every GUI shows it.
 TEST(tape_counter_text) {
-    cu1600::LampsPayload l;
+    cu1600::TapeCounterPayload l;
     CHECK(l.tapeEmpty());
     CHECK_EQ(l.tapeCounter(), std::string("0:00"));
     CHECK_EQ(l.tapeTip(), std::string("No cassette"));

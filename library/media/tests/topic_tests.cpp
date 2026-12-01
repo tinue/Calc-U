@@ -1,5 +1,7 @@
 #include "MediaFixture.hpp"
 #include "TestHarness.hpp"
+#include "media/MediaTopics.hpp"
+#include <algorithm>
 
 // The topic `media`.
 
@@ -69,4 +71,29 @@ TEST(media_topic_outside_change_not_seen_until_refresh) {
     CHECK(f.state()->kindState("test-disk")->instances.size() == 1);   // not watched
     CHECK(f.ok("media.refresh"));                                      // a picker or the list opened
     CHECK(f.state()->kindState("test-disk")->instances.size() == 2);
+}
+
+// `media-activity`: a place while its drive runs, and after an access since
+// the last flush, however short; at the next flush without one it is out
+// (a command flushes).
+TEST(media_activity_lists_running_and_worked_places) {
+    MediaFixture f(onDot());
+    auto listed = [&] {
+        const auto* a = f.fe.state<MediaActivity>(kMediaActivityTopic);
+        return a && std::find(a->active.begin(), a->active.end(), "disk") != a->active.end();
+    };
+    CHECK(!listed());
+    f.drive()->work += 3;   // an access between two flushes
+    CHECK(f.ok("media.refresh"));
+    CHECK(listed());
+    CHECK(f.ok("media.refresh"));   // none since
+    CHECK(!listed());
+    f.drive()->runs = true;
+    CHECK(f.ok("media.refresh"));
+    CHECK(listed());
+    CHECK(f.ok("media.refresh"));
+    CHECK(listed());        // still running
+    f.drive()->runs = false;
+    CHECK(f.ok("media.refresh"));
+    CHECK(!listed());
 }

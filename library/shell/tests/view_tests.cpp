@@ -4,6 +4,7 @@
 // the PC-1500's wide one (4000 × 1760) with its bar; a desktop window has
 // the Web's menu bar above them.
 #include "TestHarness.hpp"
+#include "shell/Lamp.hpp"
 #include "shell/View.hpp"
 
 using namespace calcu;
@@ -239,4 +240,16 @@ TEST(panel_row_by_view) {
     in = wide(1400, 500, false);   // no room below
     r = shell::panelRow(shell::view(in), {true, false, true});
     CHECK(!r.room && !r.any());
+}
+
+// A media place's lamp: lit while active and the hold's moment after.
+TEST(lamp_hold_keeps_a_short_access_lit) {
+    shell::LampHold h;
+    CHECK(!h.lit(false, 0));
+    CHECK(h.lit(true, 1000));
+    CHECK(h.lit(false, 1000 + shell::kLampHoldMs - 1));
+    CHECK(!h.lit(false, 1000 + shell::kLampHoldMs));
+    CHECK(h.lit(true, 2000));
+    CHECK(h.lit(true, 3000));   // lasting: lit throughout
+    CHECK_EQ(h.offAt(), 3000 + shell::kLampHoldMs);
 }

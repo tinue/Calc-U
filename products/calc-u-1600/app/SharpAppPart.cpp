@@ -163,7 +163,7 @@ void SharpAppPart::attach(sessions::SessionSetup& setup) {
     for (const std::string& p : m_startProblems) m_ctx->appLog().warn(p);
     m_startProblems.clear();
 
-    m_lampsTopic = &setup.stateTopic(topics::kLamps);
+    m_tapeCounterTopic = &setup.stateTopic(topics::kTapeCounter);
     m_serialTopic = &setup.stateTopic(topics::kSerialLinks);
 
     using sessions::Done;
@@ -263,12 +263,12 @@ void SharpAppPart::operationEnded(sessions::SessionContext&) {
 }
 
 void SharpAppPart::refreshTopics() {
-    if (!m_lampsTopic) return;
-    auto lamps = std::make_shared<LampsPayload>();
-    lamps->tape = tapeStatus();
+    if (!m_tapeCounterTopic) return;
+    auto counter = std::make_shared<TapeCounterPayload>();
+    counter->tape = tapeStatus();
     const calcu::media::Binding* tape = m_lib.media().bindingOf("cassette");
-    lamps->tapeName = tape ? tape->name : std::string();
-    m_lampsTopic->set(std::move(lamps));
+    counter->tapeName = tape ? tape->name : std::string();
+    m_tapeCounterTopic->set(std::move(counter));
     auto links = std::make_shared<SerialLinksPayload>();
     links->rs232c = serialLinkStatus();
     links->ce158 = ce158SerialLinkStatus();
@@ -428,10 +428,9 @@ std::vector<std::uint8_t> SharpAppPart::drainCE158PrinterOutput() {
 
 // ---- Payloads ----
 
-sessions::Value LampsPayload::toValue() const {
+sessions::Value TapeCounterPayload::toValue() const {
     return sessions::Value::object(
         {{"tapeMode", tape.mode == TapeDeck::Mode::Play ? "play" : tape.mode == TapeDeck::Mode::Record ? "record" : ""},
-         {"tapeMotor", tape.motor},
          {"tapeSeconds", static_cast<int>(tape.position)},
          {"tapeLength", static_cast<int>(tape.length)},
          {"tapeFile", tapeName},
@@ -440,7 +439,7 @@ sessions::Value LampsPayload::toValue() const {
          {"tapeTip", tapeTip()}});
 }
 
-std::string LampsPayload::tapeCounter() const {
+std::string TapeCounterPayload::tapeCounter() const {
     if (tapeEmpty()) return "0:00";
     const bool recording = tape.mode == TapeDeck::Mode::Record;
     const int s = static_cast<int>(recording ? tape.length : tape.position);
@@ -449,7 +448,7 @@ std::string LampsPayload::tapeCounter() const {
     return std::string(recording ? "\u25CF " : "\u25B6 ") + time;
 }
 
-std::string LampsPayload::tapeTip() const {
+std::string TapeCounterPayload::tapeTip() const {
     if (tape.mode == TapeDeck::Mode::Play) return "Playing " + tapeName;
     if (tape.mode == TapeDeck::Mode::Record) return "Recording onto " + tapeName;
     return "No cassette";

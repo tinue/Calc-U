@@ -1452,8 +1452,17 @@ void MediaPart::updateTopic(SessionContext& c) {
     if (!activity_) return;
     auto a = std::make_shared<MediaActivity>();
     if (const Machine* m = c.machine())
-        for (const Place& p : places_)
-            if (const MediaPlace* cap = p.slot ? nullptr : placeCap(*m, p); cap && cap->active()) a->active.push_back(p.word);
+        for (const Place& p : places_) {
+            const MediaPlace* cap = p.slot ? nullptr : placeCap(*m, p);
+            if (!cap) continue;
+            // Active now, or worked since the last flush; another place (a
+            // machine built anew) starts its count without a flash.
+            ActivitySeen& seen = activitySeen_[p.word];
+            const std::uint64_t count = cap->activity();
+            const bool worked = seen.place == cap && count != seen.count;
+            seen = ActivitySeen{cap, count};
+            if (cap->active() || worked) a->active.push_back(p.word);
+        }
     activity_->set(std::move(a));
 }
 

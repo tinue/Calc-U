@@ -8,6 +8,7 @@
 
 #include "media/MediaTopics.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/MediaLamp.hpp"
 #include "qt6/MediaPicker.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
@@ -41,9 +42,8 @@ DiskPlaceControl::DiskPlaceControl(Shell& shell, std::string place, QString labe
     connect(side_, &QPushButton::clicked, this, [this] {
         shell_.sendChecked(media::kTurnCommand, sessions::Value::object({{"place", this->place()}}));
     });
-    connect(&shell.host(), &SessionHost::topicChanged, this, [this](const QString& topic) {
-        if (topic.toStdString() == media::kMediaActivityTopic.value) refreshLamp();
-    });
+    lampState_ = new MediaLamp(shell.host(), this->place(), this);
+    connect(lampState_, &MediaLamp::changed, this, [this] { refreshLamp(); });
     refresh();
 }
 
@@ -55,8 +55,7 @@ void DiskPlaceControl::refresh() {
 }
 
 void DiskPlaceControl::refreshLamp() {
-    const auto* a = shell_.host().topics().stateOf<media::MediaActivity>(media::kMediaActivityTopic);
-    const bool on = a && std::find(a->active.begin(), a->active.end(), place()) != a->active.end();
+    const bool on = lampState_ && lampState_->lit();
     const shell::Chrome* c = shell_.chrome();
     if (!c) return;
     const shell::ChromeColours& k = c->colours(chrome::darkAppearance(lamp_));

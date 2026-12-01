@@ -353,3 +353,14 @@ test("panel_row_by_view", () => {
   r = row(wideView(1400, 500, false), { paperOwned: true, otherPanel: true });
   assert.ok(!r.room && !r.any);
 });
+
+test("lamp_hold_keeps_a_short_access_lit", () => {
+  const h = m.calcuShellLamp();
+  assert.equal(h.lit(false, 0), false);
+  assert.equal(h.lit(true, 1000), true);
+  assert.equal(h.lit(false, 1000 + m.CALCU_SHELL_LAMP_HOLD_MS - 1), true);
+  assert.equal(h.lit(false, 1000 + m.CALCU_SHELL_LAMP_HOLD_MS), false);
+  assert.equal(h.lit(true, 2000), true);
+  assert.equal(h.lit(true, 3000), true);
+  assert.equal(h.offAt(), 3000 + m.CALCU_SHELL_LAMP_HOLD_MS);
+});

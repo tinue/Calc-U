@@ -93,7 +93,7 @@ struct SharpAppPartOptions {
 //   and this part;
 // - the product's command that needs its own data, a
 //   MachineControl::change: `c1600.ce1600p-variant` (SharpTopics.hpp);
-// - the product's topics (`c1600.lamps`, `c1600.serial-links`).
+// - the product's topics (`c1600.tape-counter`, `c1600.serial-links`).
 //
 // The host builds it, hands sessionParts() (every part, the ControlPart
 // first, its own among them) to its AppSessionSetup (and the part to
@@ -253,7 +253,7 @@ private:
     std::shared_ptr<dap::DapPart> m_dap;   // shared: no complete type where Emscripten leaves it out
 
     // The topics (attach).
-    calcu::sessions::StateTopic* m_lampsTopic = nullptr;
+    calcu::sessions::StateTopic* m_tapeCounterTopic = nullptr;
     calcu::sessions::StateTopic* m_serialTopic = nullptr;
     std::uint64_t m_serialMoves = 0;
 };
