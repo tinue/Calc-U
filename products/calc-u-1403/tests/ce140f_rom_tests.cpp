@@ -260,6 +260,20 @@ TEST(ce140f_rom_floppy_two_drives) {
     CHECK(has(command(r, "DSKF(1)"), "61952"));
 }
 
+// An empty side: after INIT, FILES "X:" (the ROM sends X:*.*) counts 0 and
+// ends without an error; DSKF(1) is the whole side; DSKF of a string is
+// the ROM's own ERROR 9, before any frame.
+TEST(ce140f_rom_floppy_empty_side) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!readyFloppy(r)) return;
+    CHECK(ok(command(r, "INIT \"X:\"")));
+    CHECK(ok(command(r, "FILES \"X:\"")));
+    CHECK(ok(command(r, "FILES")));
+    CHECK(has(command(r, "DSKF(1)"), "62464"));
+    CHECK(has(command(r, "DSKF \"X:\""), "ERROR 9"));
+}
+
 // The port takes one device: the host drive is refused while the CE-140F is
 // in, and the other way round.
 TEST(ce140f_rom_one_device_on_the_port) {
