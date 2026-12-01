@@ -69,9 +69,11 @@ TEST(held_keys_lists_live_only) {
     r.run(100);
     r.screenDown("a");
     CHECK(r.held() == std::vector<KeyId>{KeyId{"a"}});
-    r.hostDown(digit('2', "Digit2"));
-    CHECK(r.held() == (std::vector<KeyId>{KeyId{"a"}, KeyId{"2"}}));
+    r.hostDown(digit('2', "Digit2"));   // waits until a is up: not held yet
+    CHECK(r.held() == std::vector<KeyId>{KeyId{"a"}});
     r.screenUp("a");   // let go: no longer held by the user (still down for its minimum)
+    CHECK(r.held().empty());
+    r.run(2000);
     CHECK(r.held() == std::vector<KeyId>{KeyId{"2"}});
     r.hostUp("Digit2");
     r.run(5000);

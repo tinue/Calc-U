@@ -24,9 +24,6 @@ TEST(live_key_down_at_once_when_not_ready) {
     r.screenDown("a");
     CHECK_EQ(r.log(from).size(), std::size_t(1));
     CHECK(r.log(from).size() > 0 && r.log(from)[0] == std::to_string(t) + " a down");
-    r.hostDown(digit('7', "Digit7"));   // a host key too, held together with a
-    CHECK_EQ(r.log(from).size(), std::size_t(2));
-    CHECK(r.log(from).size() > 1 && r.log(from)[1] == std::to_string(t) + " 7 down");
 }
 
 TEST(live_key_after_engine_hold_and_gap) {
@@ -145,25 +142,53 @@ TEST(auto_repeat_ignored) {
     CHECK_EQ(r.log(from).size(), std::size_t(2));
 }
 
-TEST(two_keys_held_together_both_down) {
+// Rolled over (b down before a is up): b waits until a is up and the gap
+// has passed, then is held as long as the user holds it.
+TEST(rolled_over_key_waits_for_the_last) {
     TypingRig r;
     r.run(100);
     const std::size_t from = r.m->keyEvents().size();
     r.screenDown("a", 1);
     r.run(300);
+    r.hostDown(digit('7', "Digit7"));
     r.screenDown("b", 2);
-    CHECK_EQ(r.m->keysDown().size(), std::size_t(2));
+    CHECK_EQ(r.m->keysDown().size(), std::size_t(1));
+    r.run(5000);
+    CHECK_EQ(r.m->keysDown().size(), std::size_t(1));
+    r.screenUp("a", 1);
+    r.hostUp("Digit7");   // let go while it waits: one press of the minimum
     r.run(5000);
     r.screenUp("b", 2);
-    CHECK_EQ(r.m->keysDown().size(), std::size_t(1));
-    r.run(500);
-    r.screenUp("a", 1);
+    r.run(5000);
+    const auto log = r.log(from);
+    CHECK_EQ(log.size(), std::size_t(6));
+    if (log.size() == 6) {
+        CHECK(log[0].find("a down") != std::string::npos && log[1].find("a up") != std::string::npos);
+        CHECK(log[2].find("7 down") != std::string::npos && log[3].find("7 up") != std::string::npos);
+        CHECK(log[4].find("b down") != std::string::npos && log[5].find("b up") != std::string::npos);
+        CHECK(tickOf(log[2]) >= tickOf(log[1]) + 500 && tickOf(log[4]) >= tickOf(log[3]) + 500);
+        CHECK(tickOf(log[3]) - tickOf(log[2]) == 1000);
+    }
+}
+
+// A key that waited behind another also waits until the machine takes keys
+// again (queuedWaitsForReadiness), as a typed press does.
+TEST(waiting_live_key_waits_for_readiness) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    r.screenDown("a");
+    r.screenDown("b", 2);   // behind a
+    r.screenUp("a");
+    r.screenUp("b", 2);
+    r.m->readiness = notReady;   // busy with a
+    r.run(10'000);
+    CHECK_EQ(r.log(from).size(), std::size_t(2));
+    r.m->readiness = nullptr;
+    r.run(5'000);
     const auto log = r.log(from);
     CHECK_EQ(log.size(), std::size_t(4));
-    if (log.size() == 4) {
-        CHECK(log[0].find("a down") != std::string::npos && log[1].find("b down") != std::string::npos);
-        CHECK(log[2].find("b up") != std::string::npos && log[3].find("a up") != std::string::npos);
-    }
+    if (log.size() == 4) CHECK(log[2].find("b down") != std::string::npos);
 }
 
 TEST(engine_never_overlaps) {

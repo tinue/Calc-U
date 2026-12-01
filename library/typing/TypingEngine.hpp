@@ -126,7 +126,8 @@ private:
         Press press;
         char32_t ch = 0;
         Origin origin = Origin::Live;
-        bool liveSingle = false;            // a live key: no readiness wait, kept by later live input
+        bool liveSingle = false;            // a live key, kept by later live input
+        bool behind = false;                // liveSingle: came while a key was down or waited
         std::vector<std::string> holders;   // liveSingle: who holds it; empty: one press of minHold
         bool firstOfStep = false;
         bool atOnce = false;
@@ -163,6 +164,7 @@ private:
     void requestRelease(Down&);
     void notePaused(bool paused);   // the pause taken over, the holds seen afresh
     bool blocked(machine::Ticks now, bool forLive) const;
+    bool keyBusy(machine::Ticks now) const;   // a key down, waiting, or in the gap
     bool startFront(machine::Ticks now);
     void keyDown(const machine::KeyId&, machine::Ticks now);
     void dropWaiting(const char* reason, bool keepLive);

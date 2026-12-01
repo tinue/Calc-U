@@ -159,8 +159,9 @@ TEST(key_clicks_reach_the_machine) {
     CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && f.displayShows("0.") && indicatorOn(f, "CAL"); }, 10000));
     // DRG turns DEG to RAD (PC-1403-Ref PC-140x/PC-140x-Display.md): SHIFT,
     // then the key under DRG (the dot).
-    // The ROM takes the next key once it has finished with ENTER's.
-    f.run(1000);
+    // A faceplate key with nothing before it goes down at once: the ROM
+    // takes it once it has finished with ENTER's.
+    CHECK(f.command("wait-idle").done);
     pressKey(f, "shift");
     pressKey(f, "dot");
     CHECK(f.waitFor([&] { return indicatorOn(f, "RAD"); }, 5000));
@@ -173,6 +174,7 @@ TEST(key_clicks_reach_the_machine) {
     shot(f, "landscape-cal-indicators");
     pressKey(f, "basic");   // BASIC: RUN
     CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
+    CHECK(f.command("wait-idle").done);   // the mode change done
     pressKey(f, "shift");   // SHIFT stays lit until the next key
     CHECK(f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 5000));
     shot(f, "landscape-indicators");

@@ -166,6 +166,10 @@ Typing1403::Typing1403() {
     profile_.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
     profile_.queuedWaitsForReadiness = true;
     profile_.readinessPoll = calcu::typing::ticksOf(0.005, rate);
+    // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
+    // runs, outside its key wait: it waits for key readiness only briefly.
+    profile_.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
+    profile_.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
     profile_.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;
