@@ -1,7 +1,14 @@
-# What Calc-U-1403 bundles from examples/ (docs/formats/bundle.md): no
-# startup preset and no examples. Nothing else of this folder is bundled.
+# What Calc-U-1403 bundles from examples/ (docs/formats/bundle.md): the
+# examples of File ▸ Examples, in groups; no startup preset. Each entry
+# lists every file its preset needs; nothing else of this folder is bundled.
 
 format: example-bundle
 format-version: 1
 startup: []
-groups: []
+groups:
+  - group: Printer
+    examples:
+      - preset: { file: printer/calendar.pc1403h }
+        files:
+          - { file: printer/calendar.bas }
+      - preset: { file: printer/ce126p-charset.pc1403h }

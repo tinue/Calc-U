@@ -13,6 +13,7 @@
 #include "harness/Run.hpp"
 #include "opening/Classify.hpp"
 #include "parts/LibraryParts.hpp"
+#include "presets/Source.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/LibraryTopics.hpp"
 
@@ -79,7 +80,8 @@ Reply saveBasicCmd(CommandContext& c) {
 
 // Calc-U-1403 in the harness: the library's parts on the run's settings and
 // places, typing in emulated time, the ROM set of roms/ (or of the folder
-// CALCU1403_ROMS_DIR names).
+// CALCU1403_ROMS_DIR names), the bundled examples where the source tree has
+// them.
 class HarnessProduct1403 final : public harness::HarnessProduct {
 public:
     std::string_view name() const override { return kProductName; }
@@ -94,6 +96,7 @@ public:
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true, CALCU1403_FLOPPY_DIR);
         s.hosting = sessions::Hosting::VirtualTime;
+        s.bundle = &examples_;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
     }
@@ -112,6 +115,7 @@ public:
 
 private:
     ProductData1403 data_;   // its preset rules read the font as prepare() sets it
+    presets::DirectoryPresetBundle examples_{files::toPath(CALCU1403_EXAMPLES_DIR)};
     std::unique_ptr<parts::LibraryParts> parts_;
 };
 

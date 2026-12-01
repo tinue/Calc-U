@@ -1,0 +1,24 @@
+# A year's calendar on the CE-126P (in German): every month with its days
+# in rows Mo-So, for any year from 1752. By Martin Erzberger.
+#
+# The program shows its title: ENTER, then it asks "fuer Jahr=?": type the
+# year and ENTER.
+
+format-version: 2
+preset-name: Calendar
+description: A year's calendar on the CE-126P
+model: PC-1403H
+printer: CE-126P
+
+# The cold boot asks MEMORY ALL CLEAR O.K.?; ENTER answers it before the
+# program goes in.
+keys:
+  - key: enter
+
+program:
+  file: calendar.bas
+
+# The cold boot leaves the machine in CAL mode; BASIC goes to RUN mode.
+keys:
+  - key: basic
+  - type: RUN

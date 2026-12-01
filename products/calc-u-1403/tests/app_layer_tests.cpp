@@ -366,11 +366,18 @@ TEST(app1403_web_part_display_text) {
 }
 #endif
 
-// examples/bundle.yaml reads: no startup preset, no examples.
+// examples/bundle.yaml reads: no startup preset, the examples in its order,
+// each with the files it needs.
 TEST(app1403_bundle_file_reads) {
     const calcu::presets::DirectoryPresetBundle bundle("examples");
     const auto read = calcu::presets::readBundleFile(bundle);
     const auto* entries = std::get_if<std::vector<calcu::presets::BundleEntry>>(&read);
     CHECK(entries != nullptr);
-    CHECK(entries && entries->empty());
+    if (!entries) return;
+    std::vector<std::string> got;
+    for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
+    const std::vector<std::string> want = {"Printer printer/calendar.pc1403h", "Printer printer/ce126p-charset.pc1403h"};
+    CHECK(got == want);
+    for (const auto& e : *entries)
+        if (e.preset == "printer/calendar.pc1403h") CHECK(e.files == std::vector<std::string>{"printer/calendar.bas"});
 }

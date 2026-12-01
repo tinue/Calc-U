@@ -12,8 +12,7 @@ test('the web menus', async ({ page }) => {
   await h.gotoReady(page);
   const menus = await page.locator(`${c('menu-bar')} > div > button`).allTextContents();
   expect(menus).toEqual(['File', 'Edit', 'Machine', 'Help']);
-  // No Examples ▸: the bundle has none.
-  expect(await items(page, 'file')).toEqual(['load-preset', 'load-basic-program', 'load-machine-code', 'import-media', 'saved-media', 'settings']);
+  expect(await items(page, 'file')).toEqual(['load-preset', 'examples', 'load-basic-program', 'load-machine-code', 'import-media', 'saved-media', 'settings']);
   expect(await items(page, 'edit')).toEqual(['paste-text']);
   expect(await items(page, 'machine')).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
   expect(await items(page, 'help')).toEqual(['help', 'show-app-log', 'about']);

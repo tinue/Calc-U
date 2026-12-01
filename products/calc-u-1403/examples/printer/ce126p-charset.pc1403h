@@ -1,0 +1,98 @@
+# The CE-126P's own character set: all 256 codes as a 16 x 16 table,
+# a row per line, the code's low digit at the left, its high digit in the
+# header. By Martin Erzberger.
+#
+# LPRINT converts what it prints (codes 80-FF come out as BASIC keywords),
+# so every line goes out through a short machine-code routine instead,
+# unconverted. The codes 08, 0A and 0D-0F act on the printer rather than
+# printing, so the table has a space in their place.
+#
+# The routine: POKEd to FB10-FB55, the fixed variables R-Z, which the
+# program therefore leaves alone. CALL &FB10 sends the 24 bytes at
+# FB98-FBAF (the fixed variables I, H, G: row label, space, 16 codes,
+# 6 spaces) as one line, through the ROM's own routines in bank 09.
+#
+#   FB10  EA D3        CAL  0AD3    ; X to FF49/FF4A, where the ROM's error exit restores it from
+#   FB12  10 3C 00     LIDP 3C00    ; save the selected bank:
+#   FB15  57           LDD
+#   FB16  64 0F        ANIA 0F
+#   FB18  34           PUSH
+#   FB19  02 09        LIA  09      ; select bank 09
+#   FB1B  52           STD
+#   FB1C  78 FB 4E     CALL FB4E    ; select the printer (code 20)
+#   FB1F  3A 28        JRCP FB48    ;   error: out
+#   FB21  EA B1        CAL  0AB1    ; pause 4-6 ms, as the ROM does
+#   FB23  02 17        LIA  17      ; K := 23 (24 bytes)
+#   FB25  88           LP   08
+#   FB26  DB           EXAM
+#   FB27  02 97        LIA  97      ; X := FB97 (IXL steps first)
+#   FB29  84           LP   04
+#   FB2A  DB           EXAM
+#   FB2B  02 FB        LIA  FB
+#   FB2D  85           LP   05
+#   FB2E  DB           EXAM
+#   FB2F  24           IXL          ; next byte
+#   FB30  78 FB 52     CALL FB52    ; send it
+#   FB33  3A 14        JRCP FB48    ;   error: out
+#   FB35  49           DECK
+#   FB36  2B 08        JRNCM FB2F
+#   FB38  02 0D        LIA  0D      ; send 0D: print the line
+#   FB3A  78 FB 52     CALL FB52
+#   FB3D  3A 0A        JRCP FB48
+#   FB3F  02 0E        LIA  0E      ; send 0E, as the ROM does after 0D
+#   FB41  78 FB 52     CALL FB52
+#   FB44  3A 03        JRCP FB48
+#   FB46  EA E0        CAL  0AE0    ; X back from FF49/FF4A
+#   FB48  5B           POP          ; reselect the saved bank
+#   FB49  10 3C 00     LIDP 3C00
+#   FB4C  52           STD
+#   FB4D  37           RTN
+#   FB4E  78 4A 7B     CALL 4A7B    ; stub: select 20
+#   FB51  37           RTN
+#   FB52  78 4A 13     CALL 4A13    ; stub: send A
+#   FB55  37           RTN
+#
+# The stubs are there for errors: on a time-out or a printer error, 4A13
+# and 4A82 drop their own return address and return from their caller with
+# ERROR 8. With the stub as that caller, the error lands back in the
+# routine with the carry set, which still reselects the bank before it
+# returns to BASIC.
+
+format-version: 2
+preset-name: CE-126P Charset
+description: The CE-126P's 256 characters as a table
+model: PC-1403H
+printer: CE-126P
+
+# The cold boot asks MEMORY ALL CLEAR O.K.?; ENTER answers it before the
+# program goes in.
+keys:
+  - key: enter
+
+program:
+  text: |
+    10 REM CE-126P CHARACTER TABLE, PC-1403
+    20 REM MACHINE CODE IN R$-Z$, LINE IN G$-I$
+    30 FOR J=0 TO 69: READ D: POKE &FB10+J,D: NEXT J
+    40 FOR J=&FBAA TO &FBAF: POKE J,32: NEXT J
+    50 HX$="0123456789ABCDEF"
+    60 LPRINT "  ";HX$
+    70 FOR L=0 TO 15
+    80 POKE &FB98,L+48+(L=0)*192+(L>9)*7,32
+    90 FOR M=0 TO 15: N=16*M+L
+    100 IF (N=8)+(N=10)+(N>12)*(N<16) THEN LET N=32
+    110 POKE &FB9A+M,N: NEXT M
+    120 CALL &FB10
+    130 NEXT L
+    140 END
+    500 DATA 234,211,16,60,0,87,100,15,52,2,9,82
+    510 DATA 120,251,78,58,40,234,177,2,23,136,219,2
+    520 DATA 151,132,219,2,251,133,219,36,120,251,82,58
+    530 DATA 20,73,43,8,2,13,120,251,82,58,10,2
+    540 DATA 14,120,251,82,58,3,234,224,91,16,60,0
+    550 DATA 82,55,120,74,123,55,120,74,19,55
+
+# The cold boot leaves the machine in CAL mode; BASIC goes to RUN mode.
+keys:
+  - key: basic
+  - type: RUN
