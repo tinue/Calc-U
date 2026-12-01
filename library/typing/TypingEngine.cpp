@@ -177,15 +177,14 @@ bool TypingEngine::releaseDue(const Down& d, Ticks now) const {
     return true;
 }
 
-// What the next press waits for: the gap after a release; for
-// a live key, an engine press down (a press of a sequence, of text, of a
-// command) or a key in its minimum hold after the user let go; for any other
-// press, any key the engine holds down (it never overlaps keys the user did
-// not hold together).
+// What the next press waits for: any key the engine holds down, then the
+// gap after its release. Keys go one at a time, live keys too: a pocket
+// computer never needs two keys down together (SHIFT is a press of its own),
+// and its ROM takes no second key while one is held, so a key the user rolls
+// over to waits until the last one is up.
 bool TypingEngine::blocked(Ticks now, bool forLive) const {
     if (now < gapUntil_ && !(forLive && paused_)) return true;   // paused: the gap passes in host time too
-    if (!forLive) return !down_.empty();
-    return std::any_of(down_.begin(), down_.end(), [](const Down& d) { return !d.liveSingle || d.releaseAsked; });
+    return !down_.empty();
 }
 
 void TypingEngine::keyDown(const KeyId& k, Ticks now) {
@@ -264,12 +263,16 @@ bool TypingEngine::startFront(Ticks now) {
 }
 
 // Whether the press, not blocked, still needs key readiness to start: a
-// live key never; the first press of a step by its rule (and its
-// bound); any other by queuedWaitsForReadiness.
+// live key that came with nothing before it never (a running program's
+// INKEY$ reads it), one that waited behind another key by
+// queuedWaitsForReadiness, as a typed press, so the ROM has finished with
+// the last key; the first press of a step by its rule (and its bound); any
+// other by queuedWaitsForReadiness.
 bool TypingEngine::waitsForReadiness(const Item& f, Ticks now) const {
-    if (f.liveSingle || f.isChar) return false;
+    if (f.isChar) return false;
+    if (f.liveSingle && (!f.behind || paused_)) return false;
     bool ready = profile_->queuedWaitsForReadiness;
-    if (f.firstOfStep) {
+    if (f.firstOfStep && !f.liveSingle) {
         const StartRule r = f.atOnce ? StartRule::AtOnce : profile_->firstPressOfStep;
         if (r == StartRule::AtOnce) ready = false;
         else if (r == StartRule::KeyReadiness) ready = true;
@@ -282,8 +285,10 @@ bool TypingEngine::waitsForReadiness(const Item& f, Ticks now) const {
 // A preset's keys are excepted: its items run in order, and there R/S
 // continues a program once it has stopped.
 bool TypingEngine::doesNotWait(const Item& f) const {
-    return f.origin == Origin::Typed && !f.isChar && profile_->doesNotWait && profile_->doesNotWait(f.press.key);
+    return f.origin != Origin::Preset && !f.isChar && profile_->doesNotWait && profile_->doesNotWait(f.press.key);
 }
+
+bool TypingEngine::keyBusy(Ticks now) const { return !down_.empty() || !queue_.empty() || now < gapUntil_; }
 
 // Something waits for the machine (readiness, a key read, readiness again):
 // the engine looks again every readinessPoll ticks from the tick it last
@@ -364,6 +369,7 @@ void TypingEngine::liveDown(const KeyId& key, const std::string& holder) {
     it.press = Press{key};
     it.origin = Origin::Live;
     it.liveSingle = true;
+    it.behind = keyBusy(t);
     it.holders = {holder};
     queue_.push_back(std::move(it));   // at once when nothing blocks, else right after
     run(t);
@@ -423,6 +429,7 @@ void TypingEngine::hostText(std::u32string_view text) {
             it.press = m->presses.front();
             it.origin = Origin::Live;
             it.liveSingle = true;
+            it.behind = keyBusy(now());
             queue_.push_back(std::move(it));
         } else {
             queueLiveSequence(m->presses);

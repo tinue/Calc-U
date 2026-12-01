@@ -11,10 +11,10 @@ TEST(reset_power_cycle_cold_boot_replace_all_up_nothing_waits) {
         r.run(100);
         const std::size_t from = r.m->keyEvents().size();
         r.screenDown("a");
-        r.hostDown(letter('b', "KeyB"));
-        const auto k = r.key({"1", "2"});   // waits: a and b are down
+        r.hostDown(letter('b', "KeyB"));   // waits: a is down
+        const auto k = r.key({"1", "2"});
         r.paste("123");
-        CHECK_EQ(r.m->keysDown().size(), std::size_t(2));
+        CHECK_EQ(r.m->keysDown().size(), std::size_t(1));
         if (how < 3) {
             r.session->machineSession().dropInput();   // what machine control and the products' flows call first
             if (how == 0) r.m->reset();
@@ -22,7 +22,7 @@ TEST(reset_power_cycle_cold_boot_replace_all_up_nothing_waits) {
             if (how == 2) r.m->coldBoot();
             r.session->advanceUnpaced(0);   // the session sends what changed
             CHECK(r.m->keysDown().empty());   // up at once, without the minimum
-            CHECK_EQ(r.log(from).size(), std::size_t(4));
+            CHECK_EQ(r.log(from).size(), std::size_t(2));
         } else {
             r.build();   // replaced: the old machine's keys went with it
             CHECK(r.m->keysDown().empty());

@@ -399,33 +399,23 @@ TEST(host_key_reaches_the_machine_through_the_session) {
 
 // ── Two keys, names ─────────────────────────────────────────────────────────
 
-TEST(second_key_does_not_release_first) {
+// Rolled over: the second key waits until the first is up, then is read on
+// its own (two keys of one matrix row would make the ROM read neither).
+TEST(second_key_waits_for_the_first) {
     TIRig r;
     CHECK(r.idleWait());
     r.host(produced('7', "Digit7"));
     r.runFor(300ms);
-    r.host(produced('1', "Digit1"));   // held together: both down
-    CHECK(r.log.keys() == (std::vector<std::string>{"7+", "1+"}));
-    CHECK(r.held() == (std::vector<KeyId>{KeyId{"7"}, KeyId{"1"}}));
-    r.hostUp("Digit1");
+    r.host(produced('8', "Digit8"));   // one row with 7
+    CHECK(r.log.keys() == std::vector<std::string>{"7+"});
+    CHECK(r.held() == std::vector<KeyId>{KeyId{"7"}});
+    r.hostUp("Digit8");                 // let go while it waits: one press of the minimum
     r.runFor(200ms);
     r.hostUp("Digit7");
-    r.runFor(200ms);
-    CHECK(r.log.keys() == (std::vector<std::string>{"7+", "1+", "1-", "7-"}));
-    // Two keys of one matrix row: the ROM rejects the pair and reads neither
-    // (TMC0501's multi-key rule), so the later one is held until maxHold.
-    TIRig s;
-    CHECK(s.idleWait());
-    s.host(produced('7', "Digit7"));
-    s.runFor(300ms);
-    s.host(produced('8', "Digit8"));
-    s.hostUp("Digit8");
-    s.runFor(300ms);
-    CHECK(s.log.keys() == (std::vector<std::string>{"7+", "8+"}));
-    s.hostUp("Digit7");
-    s.runFor(1500ms);
-    CHECK(s.log.keys() == (std::vector<std::string>{"7+", "8+", "7-", "8-"}));
-    CHECK(s.log.held(1) <= typingProfile(ModelId{kTI59}).holdUntilSampled->maxHold + 512);
+    r.runFor(1500ms);
+    CHECK(r.log.keys() == (std::vector<std::string>{"7+", "7-", "8+", "8-"}));
+    CHECK(r.held().empty());
+    CHECK_EQ(testroms::displayText(r.machine()), std::string("78"));
 }
 
 TEST(screen_key_through_the_engine_minimum_hold) {

@@ -176,8 +176,7 @@ of its settings. What each setting means is in [Settings](08-settings.md).
 You press the keys of the machine in these ways:
 
 - **On the faceplate.** Click or touch a key. A click near a key, in the
-  gap between two keys, presses the nearest one. You can hold several
-  keys at once with several fingers.
+  gap between two keys, presses the nearest one.
 - **On your keyboard.** A host key presses the key or keys the product's
   keyboard map gives for it. A character that needs several keys on the
   machine, such as a shifted character, is typed as those keys one
@@ -187,9 +186,12 @@ You press the keys of the machine in these ways:
   text of the clipboard ([the product's part of this chapter](chapter:2)).
 
 A key you press is held for at least the shortest time the machine
-needs to see it, also when you let go sooner. When you hold two keys at
-once, the machine sees both down together. When the window loses the
-focus, every key you hold is let go.
+needs to see it, also when you let go sooner. The machine gets one key
+at a time, as its own keyboard does (SHIFT and the other prefix keys are
+pressed on their own, before the key): keys you type faster than it
+takes them wait in turn, and a key you press while another is still down
+goes down once that one is up. When the window loses the focus, every
+key you hold is let go and the keys that wait are dropped.
 
 While an operation runs (a preset loads, the machine is built), the keys
 you press are not passed on.
