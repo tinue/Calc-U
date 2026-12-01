@@ -95,11 +95,15 @@ void addOpenCommand(CommandRegistry&);
 // session request or command of opening::ProgramPart; `load-code` takes the
 // loader's length and code options. Only for a product with a loader.
 void addProgramCommands(CommandRegistry&, const opening::ProgramLoader&);
+// `host-drive <folder>|off` (HostDriveCommand.cpp), the session command
+// media::kMountHostDriveCommand. Only for a product with a host drive.
+void addHostDriveCommand(CommandRegistry&);
 
 // Every command of `calcu serve` in its order (the first commands, the
 // startup commands, the preset commands on the parts' vocabulary, paper,
 // debugger, media on their media part, open, the program commands where the
-// product has a loader, then the product's); the
+// product has a loader, host-drive where it has a host drive, then the
+// product's); the
 // attached harness has the same, on the app's parts.
 void addServeCommands(CommandRegistry&, parts::LibraryParts& parts, HarnessProduct& product);
 

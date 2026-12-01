@@ -82,8 +82,9 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
   modules at power-on; the memory is kept. The dialog starts in
   **File ▸ Settings… ▸ Folders ▸ Host drive folder** (`[folders] host-drive`):
   the folder last mounted by default, or a fixed folder.
-- **Host Drive… again** while a folder is mounted replaces the drive's
-  folder, with a power cycle as well.
+- **Host Drive… again** while a folder is mounted swaps the folder, as
+  another stick would be: the machine goes on, and the drive works in the
+  new folder from then on.
 - **File ▸ Unmount "<folder>"** unplugs the drive, with a power cycle.
 - The mount survives a change of ROM variant but not a model switch, and is
   not kept across starts.
@@ -92,7 +93,7 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
   `~/`. The window then shows the drive as **File ▸ Unmount "<folder>"**
   (the example `dwx/DiskWorks.pc1600`). A preset whose folder does not
   exist is refused before the machine is touched.
-- **Without a window:** the harness's `c1600 host-drive <folder>|off`.
+- **Without a window:** the harness's `host-drive <folder>|off`.
 
 ## Compared with a real MEP rev3
 

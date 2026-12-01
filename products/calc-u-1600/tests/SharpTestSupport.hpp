@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "../core/Display/DisplayOutputText.hpp"
 #include "../core/Machine/SharpBuilder.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
@@ -103,7 +104,7 @@ inline PeripheralRequest request(const Catalogue& cat, const char* id, const cha
 
 inline PeripheralRequest hostDriveRequest(const Catalogue& cat, const std::string& folder) {
     PeripheralRequest r = request(cat, sharp::kHostDrive, sharp::kHostDrivePlace);
-    r.content = std::make_shared<sharp::HostDriveRequest>(folder);
+    r.content = std::make_shared<calcu::media::HostDriveRequest>(folder);
     return r;
 }
 

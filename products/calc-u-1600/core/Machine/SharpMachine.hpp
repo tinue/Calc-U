@@ -39,13 +39,6 @@ public:
     mutable std::unique_ptr<ExpansionCard> card;
 };
 
-// The host drive's folder (UTF-8): PeripheralRequest::content of the host drive.
-class HostDriveRequest final : public calcu::machine::ProductData {
-public:
-    explicit HostDriveRequest(std::string f) : folder(std::move(f)) {}
-    std::string folder;
-};
-
 // A ROM on the 60-pin connector: the content of a
 // request for the peripheral bus-rom at the place bus-rom. `bank` (4-7, the
 // PC-1600's system bus) or `address` (the PC-1500's connector or the

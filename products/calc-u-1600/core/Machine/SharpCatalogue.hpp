@@ -6,6 +6,7 @@
 #include "../Connector/MemoryCardDefinition.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/ProductData.hpp"
+#include "media/HostDriveFolder.hpp"
 
 // Calc-U-1600's catalogue: the PC-1500, PC-1500A and PC-1600, and the CE-150, CE-158,
 // CE-1600P (with the CE-1600F) and the host drive. The memory modules are
@@ -25,7 +26,7 @@ inline constexpr const char* kPC1600 = "PC-1600";
 inline constexpr const char* kCE150 = "CE-150";
 inline constexpr const char* kCE158 = "CE-158";
 inline constexpr const char* kCE1600P = "CE-1600P";
-inline constexpr const char* kHostDrive = "host-drive";
+inline constexpr const char* kHostDrive = calcu::media::kHostDrive;   // its folder: media/HostDriveFolder
 // A ROM on the 60-pin connector that only a preset plugs in: its bytes
 // come with the request (BusRomRequest); it has no ROM entry of its own.
 inline constexpr const char* kBusRom = "bus-rom";
@@ -35,7 +36,7 @@ inline constexpr const char* kSlot1 = "slot-1";
 inline constexpr const char* kSlot2 = "slot-2";
 inline constexpr const char* kPrinter = "printer";
 inline constexpr const char* kInterface = "interface";
-inline constexpr const char* kHostDrivePlace = "host-drive";
+inline constexpr const char* kHostDrivePlace = calcu::media::kHostDrivePlace;
 inline constexpr const char* kBusRomPlace = "bus-rom";   // any number, in plug order
 
 // Pin-outs. Both PC-1500 models share one memory slot pin-out; the module definition's own host list is checked at the attach

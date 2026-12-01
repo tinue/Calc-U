@@ -9,6 +9,7 @@
 #include <variant>
 #include <vector>
 
+#include "media/HostDrive.hpp"
 #include "../../app/SharpDisplayLines.hpp"
 #include "HarnessRun.hpp"
 #include "TempFolder.hpp"
@@ -53,7 +54,7 @@ TEST(entry_runs_sharp_app_part) {
     // SharpAppPart's commands: the host drive with its folder.
     calcu::testing::TempFolder folder("harness-entry-host-drive");
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 host-drive " + folder.str()), std::string("done\n"));
+    CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
     CHECK(has(r.line("capabilities"), "place host-drive host-drive\n"));
 }
 

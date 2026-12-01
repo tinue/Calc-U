@@ -2,6 +2,7 @@
 #include "control/ControlPart.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "machine/Catalogue.hpp"
+#include "media/HostDrive.hpp"
 #include "media/MediaPart.hpp"
 #include "opening/OpenPart.hpp"
 #include "opening/ProgramPart.hpp"
@@ -104,6 +105,9 @@ struct LibraryPartsSetup {
     std::optional<std::string> cacheFolder;
     // The product's control rules (null: none).
     const control::ControlRules* controlRules = nullptr;
+    // Whether this host can hand the session a folder (a native GUI and the
+    // harness; not the Web): the host drive (media/HostDrive) is usable.
+    bool hostFolders = false;
 };
 
 // The parts of others, in their places of the session's order (above).
@@ -158,6 +162,8 @@ private:
     std::unique_ptr<paper::PaperPart> paper_;
     std::unique_ptr<debugger::DebuggerPart> debugger_;
     std::unique_ptr<media::MediaPart> media_;
+    std::unique_ptr<media::HostDrivePart> hostDrive_;
+    std::unique_ptr<media::HostDriveRules> hostDriveRules_;
     std::unique_ptr<opening::ProgramPart> program_;
     std::unique_ptr<opening::OpenPart> open_;
     std::unique_ptr<control::ControlPart> control_;

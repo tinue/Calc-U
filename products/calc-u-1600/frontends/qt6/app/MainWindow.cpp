@@ -13,12 +13,14 @@
 #include "app/SharpControlRules.hpp"
 #include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
+#include "media/HostDrive.hpp"
 #include "opening/OpenRequest.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
+#include "qt6/HostDrive.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
 #include "qt6/PaperPanel.hpp"
@@ -35,7 +37,6 @@
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDebug>
-#include <QDir>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
@@ -167,10 +168,8 @@ calcu::shell::ShellProduct MainWindow::product() {
     calcu::shell::ShellProduct p = cu1600::shellProduct(APP_VERSION, APP_BUILD_ID, /*withHostFolders=*/true, /*withTrace=*/true);
     p.buildTime = calcuAppBuildTime();
     p.package = APP_PACKAGE;
-    for (auto& item : p.items) {
-        if (item.id == cu1600::kItemHostDrive) item.act = [this] { mountHostDirectory(); };
-        else if (item.id == cu1600::kItemUnmountHostDrive) item.act = [this] { unmountHostDirectory(); };
-    }
+    for (auto& item : p.items)
+        if (item.id == calcu::media::kItemHostDrive) item.act = [this] { calcu::qt6::chooseHostDriveFolder(*m_shell, this); };
     return p;
 }
 
@@ -210,19 +209,12 @@ void MainWindow::followControlState() {
 }
 
 // Edit ▸ Copy Screen reads "Copy Log Selection" while text of the INSPECTOR
-// is selected; File ▸ Unmount names the folder mounted.
+// is selected.
 void MainWindow::applyCopyLabel() {
     if (!m_inspector) return;
     const QString copyName = QString::fromStdString(calcu::shell::names::item(calcu::shell::actions::kCopyScreen));
     if (QAction* copy = menuBar()->findChild<QAction*>(copyName))
         copy->setText(m_inspector->selectedOutputText().isEmpty() ? tr("Copy Screen") : tr("Copy Log Selection"));
-    const QString unmountName = QString::fromStdString(calcu::shell::names::item(cu1600::kItemUnmountHostDrive));
-    if (QAction* unmount = menuBar()->findChild<QAction*>(unmountName)) {
-        const std::string dir = calcu::shell::read::text(
-            productEntry(host().value(calcu::control::kControlStateTopic), cu1600::kHostDriveFolderEntry), "folder");
-        unmount->setText(dir.empty() ? tr("Unmount") : tr("Unmount \"%1\"").arg(QDir(QString::fromStdString(dir)).dirName()));
-        unmount->setToolTip(QString::fromStdString(dir));
-    }
 }
 
 // The two status lines of Serial ports (not settings) and the debug server's
@@ -317,22 +309,6 @@ QImage MainWindow::toQImage(const GrayImage& screen) {
     image.setDotsPerMeterX(dotsPerMeter);
     image.setDotsPerMeterY(dotsPerMeter);
     return image;
-}
-
-// File ▸ Host Drive…: the host directory becomes drive S3: (alias Y:
-// without a CE-1600F). The first mount plugs the host drive in, with the
-// power cycle every peripheral attach gets; mounting another directory
-// while one is mounted is a live media swap.
-void MainWindow::mountHostDirectory() {
-    const QString dir = m_shell->choosers().folder(this, tr("Host Drive (S3:)"), m_shell->startFolder("host-drive"));
-    if (dir.isEmpty()) return;
-    host().send(calcu::shell::commands::kRememberFolder,
-                calcu::sessions::Value::object({{"kind", "host-drive"}, {"folder", dir.toStdString()}}));
-    m_shell->sendChecked(cu1600::commands::kMountHostDrive, calcu::sessions::Value::object({{"dir", dir.toStdString()}}));
-}
-
-void MainWindow::unmountHostDirectory() {
-    m_shell->sendChecked(cu1600::commands::kMountHostDrive, calcu::sessions::Value::object({{"dir", ""}}));
 }
 
 // ── Host keys and the SHIFT tap (library/qt6/WindowKeys) ───────────────

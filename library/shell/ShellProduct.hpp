@@ -25,8 +25,9 @@ enum class BarGroup { AfterModel, Slots, Places, Media, End };
 struct ProductItem {
     MenuGroup group = MenuGroup::FileKinds;
     std::string id, label;   // id: stable, for the object name `item-<id>`
-    // A product entry of the control state ({available, reason}) that says
-    // whether the item can be used now; empty: always.
+    // A product entry of the control state ({available, reason, label?})
+    // that says whether the item can be used now, and its label where it
+    // gives one; empty: always, with `label`.
     std::string entry;
     std::function<void()> act;
     // The item exists while the control state lists this media place, and

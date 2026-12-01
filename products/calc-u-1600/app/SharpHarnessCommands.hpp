@@ -7,7 +7,7 @@
 // the loaders (`file-kind`, `load-basic`,
 // `load-code`: the library's program part, opening/ProgramPart) and the machine commands: `list-basic`,
 // `inspect`, `cassette record|status`, `serial <port> feed|capture|link|report`,
-// `host-drive`, `call`. Every handler reaches the machine through the
+// `call` (the host drive is the library's `host-drive`). Every handler reaches the machine through the
 // product's machine kinds and the generic kinds, or through the session's
 // commands; none names a machine class.
 

@@ -116,10 +116,6 @@ private:
     calcu::qt6::PanelArea* m_panels = nullptr;
     bool m_debuggerFits = false;   // the view rule's, as last applied
 
-    // File ▸ Host Drive… / Unmount (the host drive's owner's items).
-    void mountHostDirectory();
-    void unmountHostDirectory();
-
     // The host keyboard, the input method and the SHIFT tap.
     std::unique_ptr<calcu::qt6::WindowKeys> m_keys;
 };

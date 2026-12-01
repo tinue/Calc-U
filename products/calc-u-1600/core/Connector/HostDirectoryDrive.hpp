@@ -1,10 +1,4 @@
 #pragma once
-#include <sys/stat.h>
-#include <sys/types.h>
-#if defined(__APPLE__)
-#include <unistd.h>  // chflags
-#endif
-
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -16,9 +10,10 @@
 #include <map>
 #include <string>
 #include <system_error>
-#include <tuple>
 #include <utility>
 #include <vector>
+
+#include "files/HostFolder.hpp"
 
 // ── Host directory as a PC-1600 file device (S3: / Y:) ────────────────────
 //
@@ -216,38 +211,13 @@ public:
 
     /// The 11-byte FCB form ("NAME    EXT") of a host file name, or "" when
     /// the PC-1600 cannot address the file.
-    static std::string toFcbName(const std::string& hostName) {
-        const size_t dot = hostName.find('.');
-        const std::string base = hostName.substr(0, dot);
-        const std::string ext = dot == std::string::npos ? "" : hostName.substr(dot + 1);
-        if (base.empty() || base.size() > 8 || ext.size() > 3) return {};
-        if (ext.find('.') != std::string::npos) return {};
-        std::string out(11, ' ');
-        for (size_t i = 0; i < base.size(); ++i) {
-            const char c = upper(base[i]);
-            if (!nameCharOk(c)) return {};
-            out[i] = c;
-        }
-        for (size_t i = 0; i < ext.size(); ++i) {
-            const char c = upper(ext[i]);
-            if (!nameCharOk(c)) return {};
-            out[8 + i] = c;
-        }
-        return out;
-    }
+    static std::string toFcbName(const std::string& hostName) { return calcu::files::shortName(hostName, nameCharOk); }
 
     /// Host file name ("NAME.EXT") for an 11-byte FCB name without wildcards.
-    static std::string toHostName(const std::string& fcbName) {
-        std::string base = fcbName.substr(0, 8), ext = fcbName.substr(8, 3);
-        base.erase(base.find_last_not_of(' ') + 1);
-        ext.erase(ext.find_last_not_of(' ') + 1);
-        return ext.empty() ? base : base + "." + ext;
-    }
+    static std::string toHostName(const std::string& fcbName) { return calcu::files::hostNameOf(fcbName); }
 
     static bool matches(const std::string& pattern, const std::string& name) {
-        for (size_t i = 0; i < 11; ++i)
-            if (pattern[i] != '?' && pattern[i] != name[i]) return false;
-        return true;
+        return calcu::files::shortNameMatches(pattern, name);
     }
 
     /// The date/time words of a directory entry (+16H time, +18H date),
@@ -372,27 +342,22 @@ private:
     /// Attributes, size and time stamp of a host file (or, with
     /// `directory`, a subdirectory), from one stat.
     static void statInto(Entry& e, bool directory = false) {
-        struct stat st{};
-        const bool ok = ::stat(e.path.string().c_str(), &st) == 0;
-        e.mtime = ok ? st.st_mtime : std::time(nullptr);
+        calcu::files::HostFolderEntry h;
+        h.path = e.path;
+        calcu::files::statInto(h, directory);
+        fromHost(e, h, directory);
+    }
+
+    static void fromHost(Entry& e, const calcu::files::HostFolderEntry& h, bool directory) {
+        e.mtime = h.mtime;
+        e.size = static_cast<uint32_t>(std::min<uint64_t>(h.size, 0xFFFFFFFFu));
         if (directory) {
             e.attr = kAttrDirectory;
             return;
         }
         e.attr = kAttrArchive;
-        if (!ok) {
-            e.size = 0;
-            return;
-        }
-#if defined(S_IWUSR)
-        if (!(st.st_mode & S_IWUSR)) e.attr |= kAttrProtected;
-#else
-        if (!(st.st_mode & _S_IWRITE)) e.attr |= kAttrProtected;
-#endif
-#if defined(__APPLE__)
-        if (st.st_flags & UF_HIDDEN) e.attr |= kAttrInvisible;
-#endif
-        e.size = static_cast<uint32_t>(std::min<uintmax_t>(static_cast<uintmax_t>(st.st_size), 0xFFFFFFFFu));
+        if (h.isProtected) e.attr |= kAttrProtected;
+        if (h.hidden) e.attr |= kAttrInvisible;
     }
 
     /// The host folder for a current directory `cwd`.
@@ -420,51 +385,18 @@ private:
     }
 
     /// Every file (or, with `directories`, every subdirectory) of `dir` the
-    /// PC-1600 can see, sorted by FCB name. A second host entry that folds
-    /// to the same 8.3 name (case-sensitive file systems) is hidden; the
-    /// exact upper-case spelling wins. Symlinked directories are left out,
-    /// so a current directory never leaves the mounted folder.
+    /// PC-1600 can see, sorted by FCB name (files/HostFolder: the case and
+    /// symlink rules).
     std::vector<Entry> listing(const std::filesystem::path& dir, bool directories = false,
                                const std::string* pattern = nullptr) const {
-        struct Candidate {
-            bool inexact;      // not the exact upper-case spelling of its 8.3 name
-            std::string host;  // host file name
-            std::string name;  // 8.3 FCB name
-            std::filesystem::path path;
-        };
-        std::vector<Candidate> files;
-        std::error_code ec;
-        for (auto it = std::filesystem::directory_iterator(dir, ec);
-             !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) {
-            std::error_code fec;
-            const bool wanted = directories ? it->is_directory(fec) && !it->is_symlink(fec)
-                                            : it->is_regular_file(fec);
-            if (!wanted) continue;
-            std::string host = it->path().filename().string();
-            std::string name = toFcbName(host);
-            if (name.empty()) continue;
-            const bool inexact = host != toHostName(name);
-            files.push_back({inexact, std::move(host), std::move(name), it->path()});
-        }
-        // Exact upper-case spellings first, then by host name: the first
-        // file claiming an 8.3 name keeps it.
-        std::sort(files.begin(), files.end(), [](const Candidate& a, const Candidate& b) {
-            return std::tie(a.inexact, a.host) < std::tie(b.inexact, b.host);
-        });
-        std::map<std::string, Entry> byName;
-        for (auto& c : files) {
-            // Only the entries asked for get stat'ed (a pattern matches on the
-            // 8.3 name, so every host file claiming that name matches alike).
-            if (byName.count(c.name) || (pattern && !matches(*pattern, c.name))) continue;
-            Entry e;
-            e.fcbName = c.name;
-            e.path = std::move(c.path);
-            statInto(e, directories);
-            byName.emplace(c.name, std::move(e));
-        }
         std::vector<Entry> out;
-        out.reserve(byName.size());
-        for (auto& [name, e] : byName) out.push_back(std::move(e));
+        for (const auto& h : calcu::files::hostFolderListing(dir, nameCharOk, directories, pattern)) {
+            Entry e;
+            e.fcbName = h.shortName;
+            e.path = h.path;
+            fromHost(e, h, directories);
+            out.push_back(std::move(e));
+        }
         return out;
     }
 
@@ -705,10 +637,8 @@ private:
     }
 
     Response& doGetAlloc(Response& r) {
-        std::error_code ec;
-        const auto space = std::filesystem::space(m_dir, ec);
         const uint64_t cluster = static_cast<uint64_t>(kBytesPerSector) * kSectorsPerCluster;
-        const uint64_t clusters = ec ? 0 : space.available / cluster;
+        const uint64_t clusters = calcu::files::freeBytes(m_dir) / cluster;
         r.bc = kBytesPerSector;
         r.de = kSectorsPerCluster;
         r.hl = static_cast<uint16_t>(std::min<uint64_t>(clusters, 0xFFFF));
@@ -724,18 +654,9 @@ private:
         if (!findOne(name, e)) return fail(r, kErlNotFound);
         const uint8_t attr = req.fcb[kFcbAttr];
         std::error_code ec;
-        std::filesystem::permissions(e.path, std::filesystem::perms::owner_write,
-                                     (attr & kAttrProtected) ? std::filesystem::perm_options::remove
-                                                             : std::filesystem::perm_options::add,
-                                     ec);
+        calcu::files::setProtected(e.path, (attr & kAttrProtected) != 0, ec);
         if (ec) return fail(r, kErlIo);
-#if defined(__APPLE__)
-        struct stat st{};
-        if (::stat(e.path.c_str(), &st) == 0) {
-            const auto flags = (attr & kAttrInvisible) ? (st.st_flags | UF_HIDDEN) : (st.st_flags & ~UF_HIDDEN);
-            if (flags != st.st_flags && ::chflags(e.path.c_str(), flags) != 0) return fail(r, kErlIo);
-        }
-#endif
+        if (!calcu::files::setHidden(e.path, (attr & kAttrInvisible) != 0)) return fail(r, kErlIo);
         return r;
     }
 

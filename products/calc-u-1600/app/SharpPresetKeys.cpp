@@ -26,7 +26,6 @@ namespace {
 using calcu::formats::YamlNode;
 using calcu::presets::ReadContext;
 
-constexpr const char* kHostDriveKey = "host-drive";
 constexpr const char* kBusRomKey = "bus-rom";
 
 std::string text(const YamlNode& n) { return calcu::formats::scalarText(n); }
@@ -35,8 +34,6 @@ std::string fileNameOf(const std::string& path) {
     const std::size_t slash = path.find_last_of("/\\:");
     return slash == std::string::npos ? path : path.substr(slash + 1);
 }
-
-// ---- host-drive: ----
 
 // `{ <key>: <text> }` with only that key; the text, or nullopt with the error.
 std::optional<std::string> referenceOf(const YamlNode& n, int line, const char* owner, const char* key, ReadContext& ctx) {
@@ -165,36 +162,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
 
 } // namespace
 
-void addSharpKeywords(calcu::presets::Vocabulary& v, const SharpKeywordSetup& setup) {
-    const std::function<bool()> hostFolders = setup.hostFolders;
-    v.add(calcu::presets::HeaderKeyDef{
-        kHostDriveKey,
-        [hostFolders](const YamlNode& n, int line, ReadContext& ctx) {
-            const auto folder = referenceOf(n, line, kHostDriveKey, "folder", ctx);
-            if (!folder) return;
-            if (hostFolders && !hostFolders()) {
-                ctx.error(line, "The host drive is not available in this frontend.");
-                return;
-            }
-            const std::string resolved = ctx.source().resolvedName(*folder);
-            const std::filesystem::path p = calcu::files::toPath(resolved);
-            if (!p.is_absolute()) {
-                ctx.error(line, "The preset " + ctx.source().name() + " was handed over without its folder, so the folder " +
-                                    *folder + " it names cannot be used.");
-                return;
-            }
-            std::error_code ec;
-            if (!std::filesystem::is_directory(p, ec)) {
-                ctx.error(line, "host-drive: the folder " + resolved + " does not exist.");
-                return;
-            }
-            calcu::machine::PeripheralRequest r;
-            r.place = calcu::machine::PlacePath{{calcu::machine::PlaceName{sharp::kHostDrivePlace}}};
-            r.peripheral = calcu::machine::PeripheralId{sharp::kHostDrive};
-            r.content = std::make_shared<sharp::HostDriveRequest>(resolved);
-            ctx.addPeripheral(std::move(r));
-        }});
-
+void addSharpKeywords(calcu::presets::Vocabulary& v) {
     for (const char* slot : {sharp::kSlot1, sharp::kSlot2}) {
         const std::string key = std::string(slot) + "-rom";
         v.add(calcu::presets::HeaderKeyDef{

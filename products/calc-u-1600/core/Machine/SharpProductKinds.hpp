@@ -16,7 +16,6 @@
 //   c1600.loader-memory        memory for the BASIC and machine-code loaders (owner: the main CPU)
 //   c1600.inspector            the INSPECTOR views (owner: the main CPU)
 //   c1600.ce158-printer-port   bytes sent to the CE-158's printer port (owner: the CE-158)
-//   c1600.host-drive-folder    the host drive's folder (owner: the host drive)
 //   c1600.trace-records        the records of a CPU trace (owner: the main CPU)
 //   c1600.routine-call         a routine called from the current state (owner: the main CPU)
 //   c1600.tape-deck            the cassette's counter and motor (owner: the CE-150 on a PC-1500/1500A, or the CE-1600P)
@@ -94,15 +93,6 @@ public:
     calcu::machine::KindId kind() const override { return kKind; }
 
     virtual std::vector<std::uint8_t> drain() = 0;   // the bytes since the last call
-};
-
-class HostDriveFolder : public calcu::machine::Capability {
-public:
-    static constexpr calcu::machine::KindId kKind{"c1600.host-drive-folder"};
-    calcu::machine::KindId kind() const override { return kKind; }
-
-    virtual std::string folder() const = 0;            // UTF-8
-    virtual void setFolder(const std::string& folder) = 0;   // a live media swap
 };
 
 // The records of a CPU trace in Calc-U-1600's trace format, version 3: the header and SESSION_START at begin(), the

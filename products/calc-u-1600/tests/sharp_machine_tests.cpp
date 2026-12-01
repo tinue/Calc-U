@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <set>
 
+#include "media/HostDrive.hpp"
 #include "../core/Connector/FloppyImageFile.hpp"
 #include "Files.hpp"
 #include "../core/Machine/SharpMediaPlaces.hpp"
@@ -756,12 +757,12 @@ TEST(product_kinds_with_owners) {
         CHECK(port.size() == 1 && peripheralIs(port[0], "CE-158", "interface"));
         CHECK(!memoryOf(*m).internalRam().empty() == (std::string(model) == "PC-1600"));
         CHECK(!calcu::machine::first<sharp::InspectorViews>(*m)->menu(false).empty());
-        CHECK(m->capabilities(sharp::HostDriveFolder::kKind).empty());
+        CHECK(m->capabilities(calcu::media::HostDriveFolder::kKind).empty());
     }
     auto m = buildSharp(c, "PC-1600", std::nullopt, {hostDriveRequest(c, "/tmp")});
-    const auto hd = m->capabilities(sharp::HostDriveFolder::kKind);
+    const auto hd = m->capabilities(calcu::media::HostDriveFolder::kKind);
     CHECK(hd.size() == 1 && peripheralIs(hd[0], "host-drive", "host-drive"));
-    auto* folder = calcu::machine::first<sharp::HostDriveFolder>(*m);
+    auto* folder = calcu::machine::first<calcu::media::HostDriveFolder>(*m);
     CHECK(folder && folder->folder() == "/tmp");
     folder->setFolder("/var");
     CHECK(folder->folder() == "/var");

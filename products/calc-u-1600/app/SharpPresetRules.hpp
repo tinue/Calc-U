@@ -34,14 +34,12 @@ private:
 
 class SharpPresetRules final : public calcu::presets::ProductRules {
 public:
-    explicit SharpPresetRules(SharpKeywordSetup setup = {}) : m_setup(std::move(setup)) {}
     std::string_view productName() const override { return "Calc-U-1600"; }
     // The hint of a refused preset (a user-visible sentence).
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
-    void addKeywords(calcu::presets::Vocabulary& v) override { addSharpKeywords(v, m_setup); }
+    void addKeywords(calcu::presets::Vocabulary& v) override { addSharpKeywords(v); }
 
 private:
-    SharpKeywordSetup m_setup;
     SharpModelRules m_pc1500{"PC-1500"}, m_pc1500a{"PC-1500A"}, m_pc1600{"PC-1600"};
 };
 
