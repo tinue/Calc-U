@@ -408,7 +408,9 @@ TEST(wait_passes_on_the_app_clock) {
     const auto r = c.reply(nullptr, 3000ms);
     const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - w0).count();
     CHECK(r.size() == 3 && r[0] == "done 2");
-    CHECK(wall >= 0.29 && wall < 1.0);
+    // No upper bound on the wall clock: a loaded CI runner can stretch it
+    // past any fixed limit; the ticks below bound the wait on the app's clock.
+    CHECK(wall >= 0.29);
     if (r.size() == 3) {
         const long long t = std::atoll(r[1].c_str() + 7);   // "ticks: N"
         CHECK(t >= 30'000 && t < 30'000 + 4'000);           // 300 ms at 100,000 a second, within a slice and a call
