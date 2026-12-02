@@ -236,18 +236,24 @@ test('a letter counts by the letter the key carries, not its position', async ({
   await expect(page.getByRole('button', { name: 'A', exact: true })).toHaveAttribute('aria-pressed', 'false', { timeout: 500 });
 });
 
-test('a held host key stays down until let go; two keys held together are both down', async ({ page }) => {
+// One key at a time, as the calculator's own keyboard: a key pressed while
+// another is held goes down once that one is up (library/help, Getting started).
+test('a held host key stays down until let go; a key rolled over to waits for it', async ({ page }) => {
   await gotoReady(page);
+  const seventyOne = await showing(page, ['7', '1']);
+  await pressKey(page, 'CLR');
   await page.locator('.calcu-device').focus();
   await page.keyboard.down('7');
   await page.waitForTimeout(400);
   await expect(page.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.down('1');   // the last one held is drawn pressed
-  await expect(page.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 300 });
-  await page.keyboard.up('1');
-  await expect(page.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'true', { timeout: 300 });
+  await page.keyboard.down('1');   // waits while 7 is held
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('button', { name: '1', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.up('1');     // let go while it waits: still one press
   await page.keyboard.up('7');
   await expect(page.getByRole('button', { name: '7', exact: true })).toHaveAttribute('aria-pressed', 'false', { timeout: 300 });
+  expect(await ledDistance(page, seventyOne, await settledLed(page))).toBeLessThanOrEqual(4);
 });
 
 test('a click shorter than the debounce still types the key', async ({ page }) => {
