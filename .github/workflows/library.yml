@@ -16,6 +16,14 @@ on:
 jobs:
   library:
     runs-on: ubuntu-24.04
+    # ccache, kept in the Actions cache: a rerun or a run soon after compiles
+    # only what changed. Every run saves its own entry (run id and attempt in
+    # the key), the next one restores the newest of the job's prefix.
+    env:
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_MAXSIZE: 800M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v5
       - name: Install build tools
@@ -23,12 +31,28 @@ jobs:
           # A mirror's moment of 503 is retried, not a failed run.
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build
+          sudo apt-get install -y build-essential cmake ninja-build ccache
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-library-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-library-
       - name: Configure
         run: >-
           cmake -S . -B build/library -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           -DCALCU_PRODUCT_59=OFF -DCALCU_PRODUCT_1600=OFF -DCALCU_FRONTEND_QT=OFF
       - name: Build
-        run: cmake --build build/library
+        run: |
+          cmake --build build/library
+          ccache --show-stats
+      # Also when the build or a later step fails: the objects compiled so
+      # far serve the rerun.
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-library-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Run tests
         run: ctest --test-dir build/library --output-on-failure

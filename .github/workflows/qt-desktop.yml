@@ -45,7 +45,7 @@ on:
         type: string
         default: ''
       qt-modules:
-        description: Qt add-on modules the app needs (Windows, install-qt-action)
+        description: Qt add-on modules the app needs beyond qtbase (Windows, install-qt-action; macOS, the Homebrew formulae of the same names)
         type: string
         default: ''
       prepare:
@@ -214,6 +214,10 @@ jobs:
 
   # Apple Silicon (arm64). macOS 15 so Homebrew's Qt bottles (embedded by
   # macdeployqt) are built for 15.x too, matching CMAKE_OSX_DEPLOYMENT_TARGET.
+  # Only qtbase and the app's add-on modules: Homebrew's `qt` is every
+  # module (WebEngine, Quick, …), about 80 formulae against qtbase's 32.
+  # Homebrew links every formula's CMake packages and plugins into its
+  # prefix, where CMake and macdeployqt find them.
   mac-aarch64:
     runs-on: macos-15
     defaults:
@@ -224,7 +228,7 @@ jobs:
       - name: Install Qt6 + build tools
         env:
           HOMEBREW_CURL_RETRIES: '5'
-        run: brew install qt cmake ninja
+        run: brew install qtbase ${{ inputs.qt-modules }} cmake ninja
       - name: Fetch ROMs
         shell: bash
         run: roms/fetch_roms.sh
@@ -236,7 +240,7 @@ jobs:
         run: ${{ inputs.prepare }}
       - name: Configure (repository root)
         run: >-
-          cmake -S ../.. -B ${{ env.RELEASE_BUILD }} -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+          cmake -S ../.. -B ${{ env.RELEASE_BUILD }} -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix)"
           -DCMAKE_BUILD_TYPE=Release -DCALCU_TESTS=OFF -DCALCU_PACKAGE=DMG ${{ inputs.cmake-options }}
       - name: Build
         run: cmake --build ${{ env.RELEASE_BUILD }} --target ${{ inputs.target }} calcu
@@ -252,7 +256,7 @@ jobs:
         # copies the frameworks into Contents/Frameworks and rewrites the
         # rpaths; only then does it run on a Mac without that Qt.
         run: >-
-          "$(brew --prefix qt)/bin/macdeployqt" "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}.app"
+          "$(brew --prefix qtbase)/bin/macdeployqt" "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}.app"
       - name: Sign, notarize and package the DMG
         uses: ./.github/actions/mac-sign-dmg
         with:

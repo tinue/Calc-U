@@ -138,24 +138,29 @@ if(CALCU_TESTS AND NOT EMSCRIPTEN)
     list(APPEND CALCU_LIBRARY_TEST_SOURCES ${CALCU_ATTACH_TEST_SOURCES})
   endif()
   list(REMOVE_ITEM CALCU_LIBRARY_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/peripherals/tests/pty_tests.cpp)
-  add_executable(calcu_library_tests ${CALCU_LIBRARY_TEST_SOURCES})
-  target_link_libraries(calcu_library_tests PRIVATE calcu_test_machines calcu_test_runner calcu_warnings)
-  # The fixtures of the preset tests.
-  target_compile_definitions(calcu_library_tests PRIVATE CALCU_PRESET_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/presets/tests/fixtures"
-                                                     CALCU_PAPER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/paper/tests/fixtures"
-                                                     CALCU_SHELL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/shell/tests")
-  calcu_add_test(calcu_library_tests frequent COMMAND calcu_library_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-  # The runner's Longer TESTs (TEST_IN(longer, …)): the harness giving up
-  # on a key after an hour of emulated time.
-  calcu_add_test(calcu_library_tests.longer longer COMMAND calcu_library_tests --group longer
-                 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+  # CALCU_LIBRARY_TESTS off: a product's tree without the library's two
+  # test programs, the longest part of its build; they build and run
+  # without a product anyway.
+  if(CALCU_LIBRARY_TESTS)
+    add_executable(calcu_library_tests ${CALCU_LIBRARY_TEST_SOURCES})
+    target_link_libraries(calcu_library_tests PRIVATE calcu_test_machines calcu_test_runner calcu_warnings)
+    # The fixtures of the preset tests.
+    target_compile_definitions(calcu_library_tests PRIVATE CALCU_PRESET_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/presets/tests/fixtures"
+                                                       CALCU_PAPER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/paper/tests/fixtures"
+                                                       CALCU_SHELL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/shell/tests")
+    calcu_add_test(calcu_library_tests frequent COMMAND calcu_library_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # The runner's Longer TESTs (TEST_IN(longer, …)): the harness giving up
+    # on a key after an hour of emulated time.
+    calcu_add_test(calcu_library_tests.longer longer COMMAND calcu_library_tests --group longer
+                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-  # The host links on real pseudo-terminals (Frequent; macOS and
-  # Linux only), a program of their own so that they can move to Longer.
-  if(CALCU_HAS_PTY)
-    add_executable(calcu_library_pty_tests ${CMAKE_CURRENT_SOURCE_DIR}/peripherals/tests/pty_tests.cpp)
-    target_link_libraries(calcu_library_pty_tests PRIVATE calcu_test_machines calcu_test_runner calcu_warnings)
-    calcu_add_test(calcu_library_pty_tests frequent COMMAND calcu_library_pty_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # The host links on real pseudo-terminals (Frequent; macOS and
+    # Linux only), a program of their own so that they can move to Longer.
+    if(CALCU_HAS_PTY)
+      add_executable(calcu_library_pty_tests ${CMAKE_CURRENT_SOURCE_DIR}/peripherals/tests/pty_tests.cpp)
+      target_link_libraries(calcu_library_pty_tests PRIVATE calcu_test_machines calcu_test_runner calcu_warnings)
+      calcu_add_test(calcu_library_pty_tests frequent COMMAND calcu_library_pty_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    endif()
   endif()
 
   # The suite check of presets with calcu_test (Frequent): the
