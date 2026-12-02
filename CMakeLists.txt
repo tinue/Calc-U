@@ -17,6 +17,9 @@ cmake_minimum_required(VERSION 3.21)
 #   CALCU_FRONTEND_QT   the Qt6 desktop apps; without it nothing needs Qt
 #   CALCU_TESTS         the products' test suites; the release packaging in
 #                       CI turns them off (build/release, the Qt6 apps only)
+#   CALCU_LIBRARY_TESTS the library's own test programs (with CALCU_TESTS);
+#                       CI's core-tests jobs turn them off, its library job
+#                       builds and runs them
 #   CALCU_TESTS_LONGER      also the Longer group's tests: Playwright,
 #                           the WASM smoke, XCUITest, screenshot scenarios, DAP
 #   CALCU_TESTS_CHECKPOINT  also the Checkpoint group's tests: the screenshot
@@ -57,6 +60,7 @@ option(CALCU_PRODUCT_1600 "Build Calc-U-1600" ON)
 option(CALCU_PRODUCT_1403 "Build Calc-U-1403" OFF)
 option(CALCU_FRONTEND_QT "Build the Qt6 desktop apps" ON)
 option(CALCU_TESTS "Build the products' test suites" ON)
+option(CALCU_LIBRARY_TESTS "Build the library's own test programs (with CALCU_TESTS)" ON)
 option(CALCU_TESTS_LONGER "Also register the Longer group's tests" OFF)
 option(CALCU_TESTS_CHECKPOINT "Also register the Checkpoint group's tests" OFF)
 

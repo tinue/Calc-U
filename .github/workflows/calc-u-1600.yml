@@ -40,6 +40,14 @@ jobs:
   # build only the GUI app and the harness.
   core-tests:
     runs-on: ubuntu-24.04
+    # ccache, kept in the Actions cache: a rerun or a run soon after compiles
+    # only what changed. Every run saves its own entry (run id and attempt in
+    # the key), the next one restores the newest of the job's prefix.
+    env:
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_MAXSIZE: 800M
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v5
 
@@ -50,7 +58,7 @@ jobs:
           # A mirror's moment of 503 is retried, not a failed run.
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev
+          sudo apt-get install -y build-essential cmake ninja-build zlib1g-dev ccache
 
       # CalcU1600CoreTests loads roms/PC-1500_A04.ROM relative to the product
       # directory (which is also the CTest working directory), so this
@@ -73,16 +81,36 @@ jobs:
         shell: bash
         run: ../../tools/sharpdx/fetch.sh
 
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-core-tests-calc-u-1600-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ccache-core-tests-calc-u-1600-
+
       # Optimized: the test suite runs ~3x faster than at -O0.
+      # Without the library's own test programs (CALCU_LIBRARY_TESTS): the
+      # library job builds and runs them.
       - name: Configure (repository root)
         run: >-
           cmake -S ../.. -B ../../build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          -DCALCU_PRODUCT_59=OFF -DCALCU_FRONTEND_QT=OFF
+          -DCALCU_PRODUCT_59=OFF -DCALCU_FRONTEND_QT=OFF -DCALCU_LIBRARY_TESTS=OFF
 
       # Builds every target the product defines without Qt -- the harness
       # `calcu` and the test programs -- which is the drift check.
       - name: Build
-        run: cmake --build ../../build/tests
+        run: |
+          cmake --build ../../build/tests
+          ccache --show-stats
+
+      # Also when the build or a later step fails: the objects compiled so
+      # far serve the rerun.
+      - name: Save ccache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-core-tests-calc-u-1600-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Run tests
         run: ctest --test-dir ../../build/tests --output-on-failure

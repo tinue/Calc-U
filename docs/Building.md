@@ -28,6 +28,7 @@ choose what is built:
 | `CALCU_PRODUCT_1403` | OFF | Calc-U-1403 |
 | `CALCU_FRONTEND_QT` | ON | the Qt6 apps (when Qt6 is found) |
 | `CALCU_TESTS` | ON | the test programs and the Frequent CTest entries |
+| `CALCU_LIBRARY_TESTS` | ON | with `CALCU_TESTS`, the library's own test programs (`calcu_library_tests`, `calcu_library_pty_tests`) |
 | `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer and Checkpoint entries ([test-groups.md](test-groups.md)) |
 | `CALCU_TESTS_DEBUG` | OFF | the cores and the tests at `-O0`, for stepping through |
 
@@ -146,7 +147,9 @@ it is.
 
 CI's `core-tests` jobs run the same with one product each
 (`-DCALCU_PRODUCT_1600=OFF`, `-DCALCU_PRODUCT_59=OFF`, or both off and
-`-DCALCU_PRODUCT_1403=ON`).
+`-DCALCU_PRODUCT_1403=ON`) and without the library's own test programs
+(`-DCALCU_LIBRARY_TESTS=OFF`), which the `library` job of the same run
+builds and runs without a product.
 
 The cores and the tests compile at `-O1` in a Debug build (the root
 `CMakeLists.txt`'s `calcu_debug_o1`): the suites run about three times
@@ -240,7 +243,7 @@ do:
 
 ```sh
 cmake --install build/app-1600 --prefix /tmp/mac
-"$(brew --prefix qt)/bin/macdeployqt" /tmp/mac/Calc-U-1600.app
+"$(brew --prefix qtbase)/bin/macdeployqt" /tmp/mac/Calc-U-1600.app
 ```
 
 Not the build tree's `.app`: each build brings its `Contents/Resources`
