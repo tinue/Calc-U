@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const h = require('./helpers');
 const { c } = h;
 
-// The panels' row of a desktop window: the INSPECTOR (empty: no views yet,
-// Clear its only button) and the paper beside it, at 2:1. The CE-126P comes in with its place control on
+// The panels' row of a desktop window: the INSPECTOR (Pointers shows the
+// system RAM's pointers) and the paper beside it, at 2:1. The CE-126P comes in with its place control on
 // the paper's header; it owns the paper then, FEED on the paper's row;
 // LPRINT puts its line on the paper, the text view shows it.
 
@@ -15,8 +15,9 @@ test('the INSPECTOR and the CE-126P on the paper', async ({ page }) => {
   const inspector = page.locator('[data-panel=inspector]');
   const paper = page.locator('[data-panel=paper]');
   await expect(inspector).toBeVisible();
-  await expect(inspector.locator('button')).toHaveCount(1);
   await expect(inspector.locator('button[title=Clear]')).toBeVisible();
+  await inspector.locator('button', { hasText: 'Pointers' }).click();
+  await expect(page.locator('.calcu-inspector-output')).toContainText('BASIC start');
   await expect(paper).toBeVisible();
   const i = await inspector.boundingBox();
   const p = await paper.boundingBox();

@@ -42,7 +42,7 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
   {printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a
   preset's peripherals in at the build).
 - GUI: the library's panel row below the faceplate (`shell::panelRow`, where the view rule gives it room) holds an
-  INSPECTOR (the library's; the machine has no views yet) and the paper at 2:1, as Calc-U-1600's: both where the window is `debuggerMinWidth`
+  INSPECTOR (the library's, `Inspector.md`) and the paper at 2:1, as Calc-U-1600's: both where the window is `debuggerMinWidth`
   (700) wide, narrower the paper while the CE-126P owns it, else the INSPECTOR; Qt the library's `qt6::InspectorPanel`
   (in its `qt6::PanelFrame`), Web the library's `ShellInspector` (in `ShellPanel`) and `ShellPaperDock`. An
   upright phone shows the paper alone.

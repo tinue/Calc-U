@@ -1,0 +1,193 @@
+// The INSPECTOR's views of the PC-1403 (core/Debug/Inspect): through the
+// harness's `inspect` on the real ROMs, after a cold boot of both models,
+// with a program halted in a FOR loop and a GOSUB, and with devices on the
+// 11-pin port; on made-up ROMs, the far call's bank stack and the views of
+// a RAM the ROM never set up. The real-ROM tests are skipped without roms/.
+
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "HarnessRun1403.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Machine/Pc1403Machine.hpp"
+#include "Test1403.hpp"
+#include "TestHarness.hpp"
+#include "debugger/Inspector.hpp"
+
+namespace {
+
+using c1403::test::has;
+using c1403::test::Run;
+
+// MEMORY ALL CLEAR answered on `model`.
+bool cleared(Run& r, const std::string& model) {
+    if (!c1403::test::coldBooted(r, model)) return false;
+    r.line("wait");
+    r.line("key enter");
+    r.line("wait");
+    return true;
+}
+
+// A PC-1403H on made-up ROMs (every bank FF), its RAM as the board's cold
+// start leaves it: empty.
+struct Rig {
+    std::vector<std::uint8_t> cpuRom = std::vector<std::uint8_t>(0x2000, 0x00);
+    std::array<std::vector<std::uint8_t>, 4> banks;
+    std::unique_ptr<c1403::Pc1403Machine> machine;
+    const calcu::debugger::InspectorViews* views = nullptr;
+
+    Rig() {
+        for (auto& b : banks) b.assign(0x4000, 0xFF);
+        const calcu::machine::MachineDescriptor& d = *c1403::catalogue().model(calcu::machine::ModelId{c1403::kPc1403H});
+        machine = std::make_unique<c1403::Pc1403Machine>(
+            d, 0x8000, c1403::kTraceModelPc1403H,
+            std::array<const std::vector<std::uint8_t>*, 5>{&cpuRom, &banks[0], &banks[1], &banks[2], &banks[3]});
+        calcu::machine::Machine& m = *machine;   // the interface's lookup by kind
+        views = calcu::machine::first<calcu::debugger::InspectorViews>(m);
+    }
+    void poke(std::uint16_t a, std::initializer_list<std::uint8_t> bytes) {
+        for (std::uint8_t b : bytes) machine->board().write(a++, b);
+    }
+    std::string text(const std::string& view) const {
+        std::string s;
+        if (auto lines = views->view(view))
+            for (const std::string& l : *lines) s += l + "\n";
+        return s;
+    }
+    bool enabled(const std::string& view) const {
+        for (const auto& e : views->menu())
+            if (e.name == view) return e.enabled;
+        return false;
+    }
+};
+
+} // namespace
+
+TEST(inspector_menu_and_views_after_cold_boot) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!cleared(r, "PC-1403H")) return;
+    const std::string menu = r.line("inspect");
+    CHECK(has(menu, "pointers: Pointers\n"));
+    CHECK(has(menu, "sc61860: Memory ▸ SC61860 View\n"));
+    CHECK(has(menu, "dump-program: Dump ▸ Program\n"));
+    CHECK(has(menu, "dump-iram: Dump ▸ Internal RAM\n"));
+    CHECK(!has(menu, "(not now)"));
+
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ Start         │ FF01 │ 8030 "));
+    CHECK(has(p, "│ Variables     │ FF07 │ FB10 "));
+    CHECK(has(p, "│ MEM           │      │ 31454 "));
+    CHECK(has(p, "│ RAM size      │ FF1F │ 10                │ 32 KB "));
+    CHECK(has(p, "20 21 22 23 24 25 │ intact"));
+    CHECK(!has(p, "11-pin port"));   // nothing plugged in
+
+    const std::string b = r.line("inspect basic");
+    CHECK(has(b, "│ 8000–802F │    48 B │ small system RAM "));
+    CHECK(has(b, "│ 8030–8031 │     2 B │ program (FF01 … FF03) "));
+    CHECK(has(b, "│ 8032–FB0F │ 31454 B │ free "));
+    CHECK(has(b, "MEM 31454 bytes free."));
+    CHECK(has(r.line("inspect dump-program"), "── Program 8030–8031 ──\n8030: FF FF "));
+    CHECK(has(r.line("inspect sc61860"), "│ 8000–FFFF │ RAM (32K) "));
+    CHECK(has(r.line("inspect nothing"), "refused: No view nothing. The views: pointers, inventory,"));
+}
+
+// The PC-1403: 8 KB at E000, MEM 6878 (PC-1403-Memory-Map.md, RAM placement).
+TEST(inspector_pc1403_eight_kilobytes) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!cleared(r, "PC-1403")) return;
+    CHECK(has(r.line("inspect basic"), "│ E032–FB0F │ 6878 B │ free "));
+    const std::string v = r.line("inspect sc61860");
+    CHECK(has(v, "│ 8000–DFFF │ RAM again   │ images of E000–FFFF "));
+    CHECK(has(v, "│ E000–FFFF │ RAM (8K) "));
+    const std::string inv = r.line("inspect inventory");
+    CHECK(has(inv, "│    8K │ E000–FFFF │ again at 8000, A000 and C000 "));
+    CHECK(has(r.line("inspect dump-small-system"), "── Small System RAM E000–E02F ──\nE000: 20 21 22 23 24 25 "));
+}
+
+// A program halted by STOP in a subroutine called from a FOR loop: the
+// state byte, one FOR loop, one GOSUB level, the array area; the view's MEM
+// is what MEM says.
+TEST(inspector_halted_program) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!cleared(r, "PC-1403H") || !c1403::test::mode(r, "PRO")) return;
+    for (const char* l : {"10 DIM B(5):AB=3", "20 FOR I=1 TO 3:GOSUB 40", "30 NEXT I:END", "40 STOP:RETURN"}) {
+        r.line(std::string("type ") + l);
+        r.line("key enter");
+    }
+    if (!c1403::test::mode(r, "RUN")) return;
+    CHECK(has(c1403::test::command(r, "RUN"), "BREAK IN 40"));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ State         │ (35) │ 11                │ halted, program active "));
+    CHECK(has(p, "│ FOR           │ FF35 │ 18                │ 1 open FOR loop of 5 "));
+    CHECK(has(p, "│ GOSUB         │ FF36 │ AE                │ 1 GOSUB level of 10 "));
+    CHECK(has(p, "│ Line          │ (3C) │") && has(p, "the running program's line number"));
+    CHECK(has(r.line("inspect basic"), "arrays and two-letter variables (FF07 …)"));
+
+    // MEM as the harness's own MEM test types it (harness_tests.cpp), the
+    // BREAK message cleared first.
+    r.line("key cce");
+    r.line("wait");
+    r.line("type MEM");
+    r.line("wait");
+    const std::string mem = r.line("display-text");
+    std::string digits;   // the number on the display's line, after the reply's "done n" line
+    for (char c : mem.substr(mem.find('\n') + 1))
+        if (c >= '0' && c <= '9') digits += c;
+        else if (!digits.empty()) break;
+    CHECK(!digits.empty());
+    CHECK(has(p, "│ MEM           │      │ " + digits + " "));
+}
+
+// The 11-pin port's devices in the inventory, and the port's rows of the
+// pointers only while something is plugged in.
+TEST(inspector_port11_devices) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!cleared(r, "PC-1403H")) return;
+    CHECK(has(r.line("inspect inventory"), "│ (nothing plugged in)"));
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+    const std::string inv = r.line("inspect inventory");
+    CHECK(has(inv, "│ CE-126P      │ printer │"));
+    CHECK(has(inv, "│ CE-140F X:   │ floppy  │       │           │ no disk "));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ 11-pin port "));
+    CHECK(has(p, "│ FILES         │ FF97 │"));
+}
+
+// The far call's bank stack: two frames poked in, the newest first, each
+// with the caller's bank and its return address (low byte first).
+TEST(inspector_bank_stack_frames) {
+    Rig rig;
+    CHECK(rig.views != nullptr);
+    if (!rig.views) return;
+    rig.poke(0xFF72, {0x79, 0xFF});                     // last byte FF79: two frames
+    rig.poke(0xFF74, {0x0A, 0x34, 0x12, 0x89, 0x78, 0x56});
+    rig.poke(0xFF8F, {0x0B});
+    const std::string v = rig.text("sc61860");
+    CHECK(has(v, "│ 2     │ FF77 │ bank 09, ACK  │ 5678 in bank 09 │"));
+    CHECK(has(v, "│ 1     │ FF74 │ bank 0A       │ 1234            │"));
+    CHECK(v.find("│ 2 ") < v.find("│ 1 "));
+    CHECK(has(v, "Bank stack depth 2 of 7 (FF72 = FF79)"));
+    CHECK(has(v, "bank 0B (FF8F)."));
+    rig.poke(0xFF72, {0x75, 0xFF});
+    CHECK(has(rig.text("sc61860"), "Bank stack: FF72 = FF75, not a frame boundary"));
+}
+
+// A RAM the ROM never set up: no BASIC layout, the program dump not now.
+TEST(inspector_pointers_not_set) {
+    Rig rig;
+    if (!rig.views) return;
+    CHECK(!rig.enabled("dump-program"));
+    CHECK(rig.enabled("dump-basic"));
+    CHECK(has(rig.text("pointers"), "The BASIC pointers are not set."));
+    CHECK(has(rig.text("basic"), "program and variables (the pointers are not set)"));
+    CHECK(has(rig.text("dump-program"), "The BASIC pointers are not set."));
+    CHECK(!rig.views->view("nothing"));
+}

@@ -23,6 +23,7 @@ constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
 constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
 const CapabilityId kControlsId{"keyboard/controls"};
 const CapabilityId kProgramMemoryId{"cpu/program-memory"};
+const CapabilityId kInspectorId{"cpu/inspector"};
 const CapabilityId kHostDriveFolderId{"host-drive/host-drive-folder"};
 const CapabilityId kPrinterControlsId{"printer/controls"};
 const CapabilityId kPrinterPaperId{"printer/paper-output"};
@@ -36,6 +37,7 @@ std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
 Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
                              const std::array<const std::vector<std::uint8_t>*, 5>& images)
     : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes), memory_(board_, ramBytes),
+      inspector_(board_, ramBytes, [this] { return port11Plugs(); }),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
@@ -50,6 +52,7 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
     out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
+    out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     if (unit_)
         for (const auto& c : unit_->caps) out.push_back(c.entry);
     if (printerEntry_) {
@@ -63,6 +66,7 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
 Capability* Pc1403Machine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
     if (id == kProgramMemoryId) return &memory_;
+    if (id == kInspectorId) return &inspector_;
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
     if (unit_)
@@ -113,6 +117,21 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     d.side = [disk] { return disk->side; };
     d.setSide = [disk](int side) { disk->side = side == 1 ? 1 : 0; };
     return d;
+}
+
+Port11Plugs Pc1403Machine::port11Plugs() const {
+    Port11Plugs p;
+    p.printer = printer_ != nullptr;
+    if (unit_ && unitEntry_) {
+        if (unitEntry_->peripheral.value == calcu::media::kHostDrive) {
+            p.drive = Port11Plugs::Drive::HostDrive;
+            p.folder = unit_->folder;
+        } else {
+            p.drive = Port11Plugs::Drive::Ce140f;
+            for (std::size_t d = 0; d < p.disks.size(); ++d) p.disks[d] = {unit_->disks[d].hasDisk(), unit_->disks[d].side};
+        }
+    }
+    return p;
 }
 
 Plugged Pc1403Machine::plugged() const {

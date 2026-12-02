@@ -4,7 +4,7 @@ One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
 for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
-PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F floppy drive, its CE-126P printer (the library's paper, beside the library's INSPECTOR, which has no views of the PC-1403 yet), its examples (two printer programs), its Qt and Web frontends (both load programs), its harness entry
+PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F floppy drive, its CE-126P printer (the library's paper, beside the library's INSPECTOR with the PC-1403's views), its examples (two printer programs), its Qt and Web frontends (both load programs), its harness entry
 (`CALCU_PRODUCT_1403`, off by default) and its release workflow (`calc-u-1403.yml`, no help yet). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 

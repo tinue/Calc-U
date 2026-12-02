@@ -43,6 +43,10 @@ public:
     const Lcd1403& lcd() const { return lcd_; }
     Keyboard1403& keyboard() { return keyboard_; }
     std::uint8_t bankLatch() const { return bank_; }
+    // The EXT and the key strobe latch as last written (whether a read
+    // gives them back is unverified, so the INSPECTOR asks here).
+    std::uint8_t extLatch() const { return ext_; }
+    std::uint8_t keyStrobes() const { return strobes_; }
 
     // The board's time in CPU cycles, run or switched off, as the machine
     // tells it after each step (elapse); the display's duty runs on it.

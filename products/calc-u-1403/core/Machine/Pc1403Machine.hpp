@@ -9,6 +9,7 @@
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
 #include "Ce140f/FloppySideVolume.hpp"
+#include "Debug/Inspect/Inspector1403.hpp"
 #include "Debug/Sc61860Debugging.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Machine/Sc61860Machine.hpp"
@@ -27,7 +28,8 @@
 // the host drive (a CE-140F to the ROM, its disk a folder:
 // host-drive-folder) or the CE-140F with its two disks (the media places
 // floppy, X:, and floppy-y, Y:), both offering c1403.drive-log; the CE-126P
-// printer (its FEED key: controls, its paper: paper-output).
+// printer (its FEED key: controls, its paper: paper-output). The INSPECTOR's
+// views are the CPU's capability inspector (core/Debug/Inspect).
 
 namespace c1403 {
 
@@ -92,6 +94,7 @@ private:
     Board1403 board_;
     Sc61860Debugging debug_{board_};
     Memory memory_;
+    Inspector1403 inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
@@ -129,6 +132,7 @@ private:
     std::unique_ptr<Ce126p> printer_;
     std::optional<calcu::machine::PlugEntry> printerEntry_;
     calcu::media::DiskPlace::Drive diskDrive(int letter);
+    Port11Plugs port11Plugs() const;
 };
 
 } // namespace c1403
