@@ -16,6 +16,7 @@
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Inspector.hpp"
+#include "testing/TempFolder.hpp"
 
 namespace {
 
@@ -160,6 +161,11 @@ TEST(inspector_port11_devices) {
     const std::string p = r.line("inspect pointers");
     CHECK(has(p, "│ 11-pin port "));
     CHECK(has(p, "│ FILES         │ FF97 │"));
+    calcu::testing::TempFolder folder("c1403-inspector-host");
+    CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
+    const std::string both = r.line("inspect inventory");
+    CHECK(has(both, "no disk; Y: is the host drive"));
+    CHECK(has(both, "│ Host drive Y: │"));
 }
 
 // The far call's bank stack: two frames poked in, the newest first, each

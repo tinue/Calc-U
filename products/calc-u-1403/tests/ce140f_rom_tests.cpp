@@ -274,15 +274,38 @@ TEST(ce140f_rom_floppy_empty_side) {
     CHECK(has(command(r, "DSKF \"X:\""), "ERROR 9"));
 }
 
-// The port takes one device: the host drive is refused while the CE-140F is
-// in, and the other way round.
-TEST(ce140f_rom_one_device_on_the_port) {
+// The CE-140F and the host drive together: X: is the CE-140F's disk, Y: the
+// folder. COPY between them runs at once; the CE-140F's Y: takes no disk
+// while the folder is Y:, and its disk there is Y: again once the host
+// drive goes. Without the CE-140F the folder is X: again.
+TEST(ce140f_rom_floppy_and_host_drive) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    TempFolder folder("c1403-ce140f-port");
+    TempFolder folder("c1403-ce140f-and-host");
     Run r;
-    if (!readyFloppy(r)) return;
-    CHECK(has(r.line("host-drive " + folder.str()), "refused: "));
-    CHECK_EQ(r.line("detach disk-drive"), std::string("done\n"));
+    if (!readyFloppy(r, true)) return;
+    program(r, {"10 PRINT 7*6"});
+    CHECK(ok(command(r, "SAVE \"Y:K\"")));   // on the Y: disk, before the host drive
     CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
-    CHECK(has(r.line("attach disk-drive CE-140F"), "refused: "));
+    CHECK(has(r.line("floppy { name: Formatted, place: floppy-y }"), "Y: is the host drive."));
+    CHECK(ok(command(r, "SAVE \"X:A\"")));
+    CHECK(!fs::exists(folder.path() / "A.BAS"));
+    CHECK(ok(command(r, "SAVE \"Y:B\"")));
+    CHECK(fs::exists(folder.path() / "B.BAS"));
+    const std::string copied = command(r, "COPY \"X:A.BAS\" TO \"Y:C.BAS\"");
+    CHECK(ok(copied) && !has(copied, "INSERT"));
+    CHECK(fs::exists(folder.path() / "C.BAS"));
+    CHECK(has(command(r, "FILES \"X:\""), "A       .BAS"));
+    r.line("key enter");
+    r.line("wait");
+    CHECK(has(command(r, "INIT \"Y:\""), "ERROR"));   // never a folder
+    CHECK_EQ(r.line("host-drive off"), std::string("done\n"));
+    CHECK(has(command(r, "FILES \"Y:\""), "K       .BAS"));   // the Y: disk again
+    r.line("key enter");
+    r.line("wait");
+    CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
+    CHECK_EQ(r.line("detach disk-drive"), std::string("done\n"));
+    program(r, {});
+    CHECK(ok(command(r, "LOAD \"X:B\"")));   // the folder is X: again
+    command(r, "RUN");
+    CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }

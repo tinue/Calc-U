@@ -27,6 +27,8 @@ inline constexpr const char* kCe140f = "CE-140F";
 inline constexpr const char* kDiskDrivePlace = "disk-drive";
 inline constexpr const char* kFloppyX = "floppy";
 inline constexpr const char* kFloppyY = "floppy-y";
+// Why the CE-140F's Y: takes no disk while the host drive is in beside it.
+inline constexpr const char* kYIsTheHostDrive = "Y: is the host drive.";
 // The CE-126P printer at the place printer, on its own pin-out of the same
 // connector: the drive passes the port through, so a printer and a drive
 // are on the port together (Ce126p/).

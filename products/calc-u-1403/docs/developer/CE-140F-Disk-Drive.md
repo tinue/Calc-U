@@ -184,10 +184,11 @@ hooks are library parts.
 As built (§6, §7). This replaces the plan for one drive whose places took either a disk file or a host folder.
 
 - Offered on the PC-1403 and PC-1403H only (the PC-1401/1402/1421 have no IO1/IO2 lines).
-- Two drive peripherals for the 11-pin port, one at a time: the **host drive** (place `host-drive`, a folder, File ▸
+- Two drive peripherals for the 11-pin port, each on its own or both: the **host drive** (place `host-drive`, a folder, File ▸
   Host Drive… / Unmount; preset `host-drive: { folder: … }`) and the **CE-140F** (place `disk-drive`, with the media
   places `floppy` (X:) and `floppy-y` (Y:), each holding a disk file of kind `floppy-disk`, sides 0 and 1; preset
   `disk-drive: CE-140F` and `- floppy: { …, place: floppy-y }`). A host folder is not a medium of the floppy places.
+  Both in: X: is the CE-140F's `floppy`, Y: the folder (§5).
 - No disk inserted: commands answer the "no disk" status 15 (ERROR 8), the drive is still present (cold start
   passes).
 
@@ -207,14 +208,14 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 
 | Question | The host drive | The CE-140F |
 |---|---|---|
-| X: and Y: | one drive: Y: is the same drive; `COPY` from X: to Y: asks for the other disk (status FF, "INSERT DISK INTO Y:"), Host Drive… swaps the folder, ENTER (the raw FF) writes the copy into the folder in then | two drives, `floppy` (X:) and `floppy-y` (Y:) |
+| X: and Y: | alone, one drive: X: is the folder, Y: the same drive; `COPY` from X: to Y: asks for the other disk (status FF, "INSERT DISK INTO Y:"), Host Drive… swaps the folder, ENTER (the raw FF) writes the copy into the folder in then. Beside the CE-140F: Y: | two drives, `floppy` (X:) and `floppy-y` (Y:). With the host drive in too, Y: is the folder: `floppy-y` takes no disk ("Y: is the host drive.", the control state's reason and the insert's refusal), the disk in it stays and is Y: again when the host drive goes; `COPY` between X: and Y: runs at once |
 | Capacity | unlimited: DSKF is the folder's free space, capped at FFFFFF; no file limit (FILES shows the first 255) | authentic: 62 464 bytes, 48 files, 512-byte units |
 | Name in the GUI | File ▸ Host Drive… / Unmount (the library's host drive, as on Calc-U-1600) | CE-140F |
 | Katakana and other bytes ≥ 80, a space inside a name | such host files are not shown; a name with them is refused (status 17) | — |
 | Disk file | — | the Sharp pocket floppy of Calc-U-1600's CE-1600F (`sharp-floppy`, version 3, docs/formats/media.md §2): two 64 KB sides with the PC-1600's F2H FAT layout, files through libsharpdx; one file per disk, interchangeable between the products |
 | `INIT` | refused (status 1A, ERROR 8), the folder never touched | formats the side in the drive (`sde_disk_format`) |
 | Write protection | the file's P by the library's host-folder rule | the file's P is attribute bit 0 in its directory entry (§8); the disk's write-protect tab is not modelled (status 14 unused) |
-| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes one of the two (both answer select 41): two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third), one drive at a time the machine's rule (`Pc1403Machine::productRefusal`) |
+| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes both: two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third); one `Ce140fDrive` answers select 41 while either is in, and what is in decides the volume behind each letter (`Pc1403Machine::assignVolumes`); the log lines name the drive of the volume ("CE-140F", "Host drive") |
 
 ## 6. The host drive as built
 
