@@ -125,9 +125,11 @@ std::string decodeRstCause(uint8_t v) {
 }
 std::string decodeBintreq(uint8_t v) { return bits(v, {{7, "WAKE$"}, {6, "ON TIME$"}, {5, "ALARM$"}}); }
 std::string decodeRamPart(uint8_t v) { return sizeLabel(uint32_t(v) * 2048); }
+// An entry is the slot code of SSLOTMP: (bank << 4) + slot, b7 a program
+// module's block (P1-B3 SMAPMOD 6981H; SELADTBL 0F9FH maps bits 6-4).
 std::string decodeAdtbl(uint8_t v) {
     if (v == 0) return "unused";
-    return fmt("slot %u, bank %u%s", v & 0x0F, (v >> 4) & 3, v & 0x80 ? ", leading bank" : "");
+    return fmt("slot %u, bank %u%s", v & 0x03, (v >> 4) & 7, v & 0x80 ? ", program module" : "");
 }
 std::string decodeMtb(uint8_t v) {
     if (v == 0xFE) return "folded into S0";
