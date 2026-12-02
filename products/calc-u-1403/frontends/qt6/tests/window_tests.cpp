@@ -7,6 +7,7 @@
 #include "AppPaths.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Chrome1403.hpp"
+#include "Machine/Catalogue1403.hpp"
 #include "media/HostDrive.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateView.hpp"
@@ -377,6 +378,25 @@ TEST(ce140f_on_the_bar) {
     auto* x = f.find<QWidget>("bar-media-floppy");
     auto* label = x ? x->findChild<QLabel*>() : nullptr;
     CHECK(label && label->text() == QStringLiteral("X:"));
+}
+
+// The CE-140F with the host drive: the folder is Y:, so the CE-140F's Y:
+// control is disabled with the reason; X: stays; Unmount frees Y: again.
+TEST(ce140f_y_while_the_host_drive_is_y) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    QTemporaryDir folder;
+    f.command("attach", calcu::sessions::Value::object({{"place", "disk-drive"}, {"peripheral", "CE-140F"}}));
+    const auto y = [&] { return f.find<QWidget>("bar-media-floppy-y"); };
+    CHECK(f.waitFor([&] { return y() && y()->isEnabled(); }, 5000));
+    f.command(calcu::media::kMountHostDriveCommand.value,
+              calcu::sessions::Value::object({{"dir", folder.path().toStdString()}}));
+    CHECK(f.waitFor([&] { return y() && !y()->isEnabled(); }, 5000));
+    CHECK(y() && y()->toolTip() == QString::fromLatin1(c1403::kYIsTheHostDrive));
+    auto* x = f.find<QWidget>("bar-media-floppy");
+    CHECK(x && x->isEnabled());
+    f.command(calcu::media::kMountHostDriveCommand.value, calcu::sessions::Value::object({{"dir", ""}}));
+    CHECK(f.waitFor([&] { return y() && y()->isEnabled(); }, 5000));
 }
 
 // The panel row: the INSPECTOR first, the paper beside it, at 2:1. The
