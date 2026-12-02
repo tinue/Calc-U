@@ -45,9 +45,10 @@ struct TapeCounterPayload final : calcu::sessions::PayloadOf<TapeCounterPayload>
     static constexpr calcu::sessions::PayloadKind kKind{"c1600.tape-counter"};
     TapeDeck::Status tape;   // the counter: position while playing, length while recording
     std::string tapeName;    // the tape in the cassette, "" none
+    // By what is shown: whole seconds, so a running tape sends once a second.
     bool same(const TapeCounterPayload& o) const {
-        return tape.mode == o.tape.mode && tape.position == o.tape.position &&
-               tape.length == o.tape.length && tapeName == o.tapeName;
+        return tape.mode == o.tape.mode && int(tape.position) == int(o.tape.position) &&
+               int(tape.length) == int(o.tape.length) && tapeName == o.tapeName;
     }
     calcu::sessions::Value toValue() const override;
     // The cassette's counter as every GUI shows it: "0:00" without a

@@ -26,11 +26,12 @@ inline std::string range(std::uint32_t lo, std::uint32_t hi, int digits = 4) {
     return fmt("%0*X–%0*X", digits, unsigned(lo), digits, unsigned(hi));
 }
 
-/// The names of the set bits of `v`, "—" for none.
-inline std::string bits(std::uint8_t v, std::initializer_list<std::pair<int, const char*>> names) {
+/// The names of the set bits of `v`, separated by `sep`; "—" for none.
+inline std::string bits(std::uint8_t v, std::initializer_list<std::pair<int, const char*>> names,
+                        const char* sep = " ") {
     std::string s;
     for (const auto& [bit, name] : names)
-        if (v & (1u << bit)) s += (s.empty() ? "" : " ") + std::string(name);
+        if (v & (1u << bit)) s += (s.empty() ? "" : sep) + std::string(name);
     return s.empty() ? "—" : s;
 }
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "debugger/Inspector.hpp"
 #include "qt6/PanelFrame.hpp"
 #include <QString>
 #include <string>
@@ -19,8 +20,8 @@ class QPushButton;
 // machine has views of its group, filled anew each time it opens: what
 // applies depends on what is plugged in), the stretch, the product's own
 // pills (addPill, Calc-U-1600's Module YAML), Clear last. The pills follow
-// the machine: the menu is asked again when the control state changes (a
-// new model). The output is a ring of the last entries, a page of the
+// the machine: the menu is asked again when the control state's model
+// changes. The output is a ring of the last entries, a page of the
 // newest shown after a long view.
 //
 // Object names, under the panel's `name`: `<name>` the panel,
@@ -53,18 +54,16 @@ signals:
     void outputSelectionChanged(bool hasSelection);
 
 private:
-    struct Entry {
-        std::string name, title, group;
-        bool enabled = true;
-    };
-    std::vector<Entry> menu() const;
-    void fillMenu(QMenu*, const std::string& group);
+    QPushButton* insertPill(int at, const QString& text, const QString& objectName, const QString& toolTip = {});
+    std::vector<debugger::InspectorEntry> menu() const;
+    void fillMenu(QMenu*, debugger::InspectorGroup);
     void showView(const std::string& name);
     void refreshOutput();
     void clear();
 
     SessionHost& host_;
     QString name_;
+    std::string model_;   // the control state's model the pills were last asked for
     QPlainTextEdit* output_ = nullptr;
     std::vector<QPushButton*> viewPills_;
     std::vector<std::string> viewPillNames_;
@@ -73,10 +72,11 @@ private:
     QPushButton* clear_ = nullptr;
 
     // The ring of entries and its paging: after a burst longer than a page
-    // only the newest page, else up to kPageCap pages.
-    static constexpr int kRingCap = 2000;
+    // only the newest page, else up to kPageCap pages; the ring holds no
+    // more than can be shown.
     static constexpr int kLinesPerPage = 40;
     static constexpr int kPageCap = 10;
+    static constexpr int kRingCap = kLinesPerPage * kPageCap;
     std::vector<std::string> ring_ = std::vector<std::string>(kRingCap);
     int head_ = 0;
     int lastShownHead_ = 0;

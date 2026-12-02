@@ -42,21 +42,15 @@ function CalcU1403(props) {
     // none to show, the view rule keeps the faceplate in every window.
     panelsToShow: (cs) => !!(cs && Array.isArray(cs.panels) && cs.panels.length > 0),
   });
-  const { embedded, shell, s, notify: tell, chromeStyle, view } = client;
-  const paperWindow = useCalcuPaperWindow(shell, { paperWindow: embedded.paperWindow, product: "Calc-U-1403", notify: tell });
-  const ownWindow = paperWindow.ownWindow;
+  const { shell, s } = client;
   // The library's panel row (shell::panelRow): the paper beside the
   // INSPECTOR where the debugger fits, narrower the paper while the CE-126P
   // owns it, else the INSPECTOR; the panels alone (an upright phone) the
   // paper only.
-  const paperPanel = s.panels.find((p) => p.kind === "paper") || {};
-  const row = calcuShellPanelRow(view, { paperOwned: !!paperPanel.owner, paperOwnWindow: paperWindow.own });
-  const faceHidden = view.panelsAlone && row.any && !client.romsMissing && !client.failed;
-  const dock = () => <ShellPaperDock shell={shell} paper={paperPanel} onChoose={s.choose} ownWindow={ownWindow} />;
+  const { row, faceHidden, dock, after } = useShellPanelRow(client, { product: "Calc-U-1403" });
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
-      barProps={{ mediaControls: C1403_MEDIA_CONTROLS }}
-      after={paperWindow.portal(dock(), chromeStyle)}>
+      barProps={{ mediaControls: C1403_MEDIA_CONTROLS }} after={after}>
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1403_PANELS}>

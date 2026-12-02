@@ -39,7 +39,7 @@ cs::ProductDecl makeDecl() {
                             "The display's segments: modernized or classic."));
     d.keys.push_back(choice("keyboard", "feedback", {"off", "haptic", "click"},
                             "Feedback on a key press: off, haptic or click (Swift on iOS, Web)."));
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Presets), "Presets folder"));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Presets)));
     d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::AsmOverlays), "ASM overlay folder"));
     for (cs::KeyDecl& k : cs::family::windowPlace("", WindowState{}.place.width, WindowState{}.place.height))
         d.keys.push_back(std::move(k));

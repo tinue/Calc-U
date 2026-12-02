@@ -49,10 +49,7 @@ int main() {
     for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / f.path().filename());
-    // The library's disks in floppies/, as the page bundles them.
-    fs::create_directories(root / "bundle" / calcu::media::kBundledFloppiesFolder);
-    for (const auto& f : fs::directory_iterator(calcu::media::sourceTreeFloppies()))
-        if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / calcu::media::kBundledFloppiesFolder / f.path().filename());
+    calcu::media::copySourceTreeFloppies(root / "bundle");   // the library's disks, as bundled
 
     int failures = 0;
     {

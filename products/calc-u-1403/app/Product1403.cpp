@@ -35,7 +35,7 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::appLogLevel());
     // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));
-    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder, "Host drive folder"));
+    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
@@ -138,7 +138,6 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.roms = std::move(roms);
     s.typing = &data.typing;
     s.presetRules = &data.rules;
-    s.controlRules = &data.controlRules;
     s.debugger = debuggerSetup();
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions();

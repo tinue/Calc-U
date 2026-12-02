@@ -354,10 +354,7 @@ std::vector<std::string> physicalRamView(const Ctx& c) {
 // ── Dumps ────────────────────────────────────────────────────────────────
 
 std::vector<std::string> dumpRange(const Ctx& c, uint32_t lo, uint32_t hi) {
-    std::vector<uint8_t> bytes;
-    bytes.reserve(hi - lo + 1);
-    for (uint32_t a = lo; a <= hi; ++a) bytes.push_back(c.peek(uint16_t(a)));
-    return hexDump(bytes, lo);
+    return hexDump(lo, hi, [&](uint32_t a) { return c.peek(uint16_t(a)); });
 }
 
 }  // namespace

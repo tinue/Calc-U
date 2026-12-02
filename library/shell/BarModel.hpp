@@ -95,5 +95,8 @@ struct Panel {
     std::vector<PanelControl> controls;
 };
 std::vector<Panel> panels(const ShellInputs&, const ShellProduct&);
+// Whether a printer owns the paper panel the control state lists (a
+// panel's `owner` as panels() reads it): the panel row's paperOwned.
+bool paperOwned(const sessions::Value& controlState);
 
 } // namespace calcu::shell

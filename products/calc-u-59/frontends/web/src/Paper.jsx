@@ -10,7 +10,7 @@
 // Copy and Cut are the panel's: the session's paper.copy / paper.cut through
 // the page's clipboard service.
 
-// `paper`: the shell's paper panel ({owner, ownerPlace, hint, places, controls});
+// `paper`: the shell's paper panel ({owner, hint, places, controls});
 // `onChoose`: the shell's choose, for the place controls on the paper;
 // `ownWindow`: the paper's own window where the page offers it.
 function PaperPane({ shell, paper, onChoose, ownWindow }) {

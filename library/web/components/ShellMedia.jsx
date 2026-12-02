@@ -14,8 +14,8 @@
 //     can be named and saved, which opens the shell's dialog
 //   <ShellControlBar mediaControls={{"floppy-disk": Component}} />, where the component draws
 //   <ShellDiskControl shell={s} entry={entry} label={text} icon={element} />
-//     a floppy drive's place (media/Floppy): its label (the bar model's,
-//     the product's mediaPlaceLabels; none without one), the picker, the side (a click turns the
+//     a floppy drive's place (media/Floppy): its label (the bar model's; none
+//     without one), the picker, the side (a click turns the
 //     disk over), Name & Save (`icon` its glyph) and the drive's lamp, lit while
 //     the place is in `media-activity`; disabled with the place's reason while
 //     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,

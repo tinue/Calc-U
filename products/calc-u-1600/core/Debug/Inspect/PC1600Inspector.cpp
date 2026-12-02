@@ -831,10 +831,7 @@ std::vector<std::string> dumpSegments(const Ctx& c, const std::vector<pc1600::Pr
         const bool internal = s.kind == pc1600::ProgramSegment::Kind::InternalRam;
         const uint16_t lo = s.windowBase, hi = internal ? uint16_t(kWorkArea - 1) : s.top;
         out.push_back(fmt("── %s, Z80 %s ──", segmentName(c, s).c_str(), range(lo, hi).c_str()));
-        std::vector<uint8_t> bytes;
-        bytes.reserve(hi - lo + 1u);
-        for (uint32_t a = lo; a <= hi; ++a) bytes.push_back(c.read(s.adtblBank, uint16_t(a)));
-        const auto rows = hexDump(bytes, lo);
+        const auto rows = hexDump(lo, hi, [&](uint32_t a) { return c.read(s.adtblBank, uint16_t(a)); });
         out.insert(out.end(), rows.begin(), rows.end());
     }
     return out;

@@ -112,6 +112,9 @@ private:
     void applyPanels();
     calcu::qt6::PanelArea* m_panels = nullptr;
     calcu::shell::View m_view;   // the view rule's, as last applied
+    // The control state's panels, read as it changes (not per resize).
+    bool m_paperOwned = false;
+    bool m_ce158Shown = false;
 
     // The host keyboard, the input method and the SHIFT tap.
     std::unique_ptr<calcu::qt6::WindowKeys> m_keys;

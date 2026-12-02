@@ -171,16 +171,6 @@ Value toValue(const std::vector<ShownSection>& sections) {
 
 Value toValue(const Rect& r) { return Value::object({{"x", r.x}, {"y", r.y}, {"w", r.w}, {"h", r.h}}); }
 
-namespace {
-
-Value labels(const std::map<std::string, std::string>& m) {
-    Value::Object o;
-    for (const auto& [k, v] : m) o.push_back({k, Value(v)});
-    return Value(std::move(o));
-}
-
-} // namespace
-
 Value toValue(const ShellProduct& p) {
     Value::Array items;
     for (const auto& i : p.items) items.push_back(Value::object({{"id", i.id}, {"label", i.label}}));
@@ -192,7 +182,6 @@ Value toValue(const ShellProduct& p) {
                                                                    {"code", strings(p.programSuffixes->code)}})
                                                   : Value()},
                           {"nameAndSave", Value::object({{"slotButtons", p.nameAndSave.slotButtons}})},
-                          {"mediaPlaceLabels", labels(p.mediaPlaceLabels)},
                           {"items", Value(std::move(items))}});
 }
 

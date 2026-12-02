@@ -1467,4 +1467,17 @@ void MediaPart::updateTopic(SessionContext& c) {
     activity_->set(std::move(a));
 }
 
+// ── MediaPlaceRules ─────────────────────────────────────────────────────
+
+std::optional<std::string> MediaPlaceRules::unavailable(const control::EntryKey& key, const machine::Machine& m) const {
+    if (const auto* k = std::get_if<control::InsertKey>(&key))
+        for (const auto& e : m.capabilities(MediaPlace::kKind)) {
+            const auto* owner = std::get_if<machine::PeripheralOwner>(&e.owner);
+            if ((owner ? owner->place : machine::PlacePath{}) != k->ownerPlace) continue;
+            if (const auto* cap = machine::capabilityAs<MediaPlace>(m, e.id); cap && cap->id() == k->id)
+                if (auto why = cap->refusesMedium()) return why;
+        }
+    return next_ ? next_->unavailable(key, m) : std::nullopt;
+}
+
 } // namespace calcu::media

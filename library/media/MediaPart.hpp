@@ -1,4 +1,5 @@
 #pragma once
+#include "control/ControlRules.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/Machine.hpp"
 #include "media/FileAccess.hpp"
@@ -275,6 +276,22 @@ private:
     bool fromPlan_ = false;
     std::uint64_t armSerial_ = 0;
     pacing::WallTime lastCall_{0}, gap_{0}, callStart_{0};
+};
+
+// The control rules with each media place's own refusal (refusesMedium) on
+// its insert entry, in front of the `next` ones: the control state shows
+// the place disabled for the reason the insert would give.
+class MediaPlaceRules final : public control::ControlRules {
+public:
+    explicit MediaPlaceRules(const control::ControlRules* next) : next_(next) {}
+    std::optional<std::string> unavailable(const control::EntryKey&, const machine::Machine&) const override;
+    void productEntries(const machine::Machine& m, const control::ControlState& s,
+                        std::vector<control::ProductEntry>& out) const override {
+        if (next_) next_->productEntries(m, s, out);
+    }
+
+private:
+    const control::ControlRules* next_;
 };
 
 } // namespace calcu::media

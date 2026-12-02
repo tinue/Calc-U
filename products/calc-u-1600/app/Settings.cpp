@@ -44,9 +44,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(dapPort);
 
     d.keys.push_back(cs::family::serialLinkFolder());
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples), "Presets folder"));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive), "Host drive folder"));
+    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive)));
     for (cs::KeyDecl& k : cs::family::windowPlace("", Settings::kDefaultWindowWidth, Settings::kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::paperWindow()) d.keys.push_back(std::move(k));
@@ -76,7 +76,7 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name) {
 const char* openFolderKind(OpenFolder folder) {
     switch (folder) {
         case OpenFolder::Samples: return "presets";
-        case OpenFolder::HostDrive: return "host-drive";
+        case OpenFolder::HostDrive: return cs::family::kHostDriveFolder;
     }
     return "presets";
 }

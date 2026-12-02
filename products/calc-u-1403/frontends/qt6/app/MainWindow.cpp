@@ -112,11 +112,14 @@ void MainWindow::showModel(const calcu::machine::ModelId& model) {
 
 // The control state: the running model's art, and the panels it lists.
 void MainWindow::followControlState() {
-    const std::string model = calcu::shell::read::text(host().value(calcu::control::kControlStateTopic), "model");
+    const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
+    const std::string model = calcu::shell::read::text(cs, "model");
     if (!model.empty() && model != m_model) {
         m_model = model;
         showModel(calcu::machine::ModelId{model});
     }
+    m_panelsToShow = !calcu::shell::read::elements(cs, "panels").empty();
+    m_paperOwned = calcu::shell::paperOwned(cs);
     applyView();
 }
 
@@ -130,15 +133,11 @@ void MainWindow::applyView() {
     in.faceplateUsableWidth = s.faceplateUsableWidth;
     in.debuggerMinWidth = s.debuggerMinWidth;
     in.debuggerMinHeight = s.debuggerMinHeight;
-    const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
-    in.panelsToShow = !calcu::shell::read::elements(cs, "panels").empty();
+    in.panelsToShow = m_panelsToShow;
     const calcu::shell::View v = calcu::shell::view(in);
     // The library's panel row: the paper beside the INSPECTOR where the
     // debugger fits, narrower one of them.
-    bool paperOwned = false;
-    for (const auto& p : calcu::shell::read::elements(cs, "panels"))
-        if (calcu::shell::read::text(p, "kind") == "paper") paperOwned = p.find("owner") != nullptr;
-    const calcu::shell::PanelRow row = calcu::shell::panelRow(v, {paperOwned, m_panels->paperOwnWindow(), false});
+    const calcu::shell::PanelRow row = calcu::shell::panelRow(v, {m_paperOwned, m_panels->paperOwnWindow(), false});
     m_panels->setVisible(in.panelsToShow && row.room);
     m_panels->setShown("paper", row.paper);
     m_inspector->setVisible(row.inspector);
