@@ -157,4 +157,11 @@ std::vector<Panel> panels(const ShellInputs& in, const ShellProduct& product) {
     return out;
 }
 
+bool paperOwned(const sessions::Value& controlState) {
+    for (const auto& e : read::elements(controlState, "panels"))
+        if (read::text(e, "kind") == "paper")
+            if (const sessions::Value* o = e.find("owner")) return !read::text(*o, "peripheral").empty();
+    return false;
+}
+
 } // namespace calcu::shell

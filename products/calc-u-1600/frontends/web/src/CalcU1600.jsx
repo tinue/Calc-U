@@ -94,7 +94,7 @@ function CalcU1600(props) {
     browserKeys: /^F([7-9]|1\d)$/,
     copyScreen: () => copyScreen(),
   });
-  const { embedded, shell, s, notify: tell, chromeStyle, view } = client;
+  const { shell, s } = client;
   const cs = client.controlState;
 
   const copyScreen = () => {
@@ -113,10 +113,6 @@ function CalcU1600(props) {
     }).catch((e) => notMade(calcuErrorText(e)));
   };
 
-  // The paper's own window: never in the row then.
-  const paperWindow = useCalcuPaperWindow(shell, { paperWindow: embedded.paperWindow, product: "Calc-U-1600", notify: tell });
-  const ownWindow = paperWindow.ownWindow;
-
   // The library's panel row (shell::panelRow): the paper beside the
   // INSPECTOR where the debugger fits, narrower the paper while a plotter
   // owns it, else the INSPECTOR; the CE-158's output while it is listed.
@@ -124,16 +120,12 @@ function CalcU1600(props) {
   // panels alone: the paper, the CE-158's output. The keys are too small
   // to use there, so the calculator is used turned; the bar goes with the
   // faceplate.
-  const paperPanel = s.panels.find((p) => p.kind === "paper") || {};
   const printerEntry = cs && cs.product ? cs.product["c1600.ce158-printer-panel"] : null;
-  const row = calcuShellPanelRow(view, { paperOwned: !!paperPanel.owner, paperOwnWindow: paperWindow.own,
-                                        otherPanel: !!(printerEntry && printerEntry.shown) });
-  const faceHidden = view.panelsAlone && row.any && !client.romsMissing && !client.failed;
-  const dock = () => <ShellPaperDock shell={shell} paper={paperPanel} onChoose={s.choose} ownWindow={ownWindow} />;
+  const { row, faceHidden, dock, after } =
+    useShellPanelRow(client, { product: "Calc-U-1600", otherPanel: !!(printerEntry && printerEntry.shown) });
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
-      barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }}
-      after={paperWindow.portal(dock(), chromeStyle)}>
+      barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }} after={after}>
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1600_PANELS}>

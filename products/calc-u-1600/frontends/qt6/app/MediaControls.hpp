@@ -26,7 +26,8 @@ public:
     void refresh() override;
 
 private:
-    void refreshCounter();
+    void refreshCounter();         // text and tooltip, as the counter topic changes
+    void refreshCounterColour();   // the lamp's colour, as the lamp changes
     MachineController& m_controller;
     QLabel* m_counter = nullptr;
     calcu::qt6::MediaLamp* m_lamp = nullptr;

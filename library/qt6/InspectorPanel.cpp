@@ -16,11 +16,8 @@
 
 namespace calcu::qt6 {
 
-namespace {
-
-std::string textOf(const sessions::Value* v) { return v && v->string() ? *v->string() : std::string(); }
-
-} // namespace
+using debugger::InspectorEntry;
+using debugger::InspectorGroup;
 
 InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, const QString& name, QWidget* parent)
     : PanelFrame(chrome, tr("INSPECTOR"), parent), host_(host), name_(name) {
@@ -49,8 +46,8 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     for (QPushButton* b : {memory_, dump_, clear_}) b->setFocusPolicy(Qt::NoFocus);
     memory_->setMenu(new QMenu(memory_));
     dump_->setMenu(new QMenu(dump_));
-    connect(memory_->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(memory_->menu(), "memory"); });
-    connect(dump_->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(dump_->menu(), "dump"); });
+    connect(memory_->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(memory_->menu(), InspectorGroup::Memory); });
+    connect(dump_->menu(), &QMenu::aboutToShow, this, [this] { fillMenu(dump_->menu(), InspectorGroup::Dump); });
     // Shown once the machine has views of their group (refreshPills).
     memory_->hide();
     dump_->hide();
@@ -61,9 +58,14 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     row->addWidget(clear_);
     connect(clear_, &QPushButton::clicked, this, &InspectorPanel::clear);
 
-    // A new machine may have other views: the pills follow the control state.
+    // A new model may have other views: the pills follow the control state's model.
     connect(&host_, &SessionHost::topicChanged, this, [this](const QString& topic) {
-        if (topic.toStdString() == control::kControlStateTopic.value) refreshPills();
+        if (topic != QLatin1String(control::kControlStateTopic.value.c_str())) return;
+        const auto* cs = host_.state<control::ControlState>(control::kControlStateTopic);
+        const std::string model = cs ? cs->model.value : std::string();
+        if (model == model_) return;
+        model_ = model;
+        refreshPills();
     });
     applyChrome();
     refreshPills();
@@ -72,37 +74,32 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
 InspectorPanel::~InspectorPanel() = default;
 
 QPushButton* InspectorPanel::addPill(const QString& text, const QString& objectName, const QString& toolTip) {
+    return insertPill(buttons()->indexOf(clear_), text, objectName, toolTip);
+}
+
+QPushButton* InspectorPanel::insertPill(int at, const QString& text, const QString& objectName, const QString& toolTip) {
     auto* b = new QPushButton(text, buttons()->parentWidget());
     b->setObjectName(objectName);
     b->setFocusPolicy(Qt::NoFocus);
     if (!toolTip.isEmpty()) b->setToolTip(toolTip);
-    buttons()->insertWidget(buttons()->indexOf(clear_), b);
+    buttons()->insertWidget(at, b);
     return b;
 }
 
-std::vector<InspectorPanel::Entry> InspectorPanel::menu() const {
-    std::vector<Entry> out;
+std::vector<InspectorEntry> InspectorPanel::menu() const {
     const sessions::ReplyMessage r = host_.askNow(debugger::kInspectorMenuRequest);
-    if (!r.done || !r.result) return out;
-    const sessions::Value v = r.result->toValue();
-    const sessions::Value* entries = v.find("entries");
-    if (!entries || !entries->elements()) return out;
-    for (const sessions::Value& e : *entries->elements()) {
-        const sessions::Value* on = e.find("enabled");
-        out.push_back({textOf(e.find("name")), textOf(e.find("title")), textOf(e.find("group")),
-                       !on || !on->boolean() || *on->boolean()});
-    }
-    return out;
+    if (!r.done || !r.result) return {};
+    return debugger::inspectorEntries(r.result->toValue());
 }
 
 void InspectorPanel::refreshPills() {
-    const std::vector<Entry> entries = menu();
+    const std::vector<InspectorEntry> entries = menu();
     std::vector<std::string> names;
     bool memory = false, dump = false;
-    for (const Entry& e : entries) {
-        if (e.group == "pill") names.push_back(e.name);
-        memory = memory || e.group == "memory";
-        dump = dump || e.group == "dump";
+    for (const InspectorEntry& e : entries) {
+        if (e.group == InspectorGroup::Pill) names.push_back(e.name);
+        memory = memory || e.group == InspectorGroup::Memory;
+        dump = dump || e.group == InspectorGroup::Dump;
     }
     memory_->setVisible(memory);
     dump_->setVisible(dump);
@@ -111,21 +108,19 @@ void InspectorPanel::refreshPills() {
     viewPills_.clear();
     viewPillNames_ = names;
     int at = 0;
-    for (const Entry& e : entries) {
-        if (e.group != "pill") continue;
-        auto* b = new QPushButton(QString::fromStdString(e.title), buttons()->parentWidget());
-        b->setObjectName(name_ + QStringLiteral(".") + QString::fromStdString(e.name));
-        b->setFocusPolicy(Qt::NoFocus);
+    for (const InspectorEntry& e : entries) {
+        if (e.group != InspectorGroup::Pill) continue;
+        QPushButton* b = insertPill(at++, QString::fromStdString(e.title),
+                                    name_ + QStringLiteral(".") + QString::fromStdString(e.name));
         const std::string view = e.name;
         connect(b, &QPushButton::clicked, this, [this, view] { showView(view); });
-        buttons()->insertWidget(at++, b);
         viewPills_.push_back(b);
     }
 }
 
-void InspectorPanel::fillMenu(QMenu* m, const std::string& group) {
+void InspectorPanel::fillMenu(QMenu* m, InspectorGroup group) {
     m->clear();
-    for (const Entry& e : menu()) {
+    for (const InspectorEntry& e : menu()) {
         if (e.group != group) continue;
         QAction* a = m->addAction(QString::fromStdString(e.title));
         a->setEnabled(e.enabled);
@@ -138,14 +133,13 @@ void InspectorPanel::showView(const std::string& name) {
     const sessions::ReplyMessage r =
         host_.askNow(debugger::kInspectorViewRequest, sessions::Value::object({{"view", name}}));
     if (!r.done || !r.result) return;
-    const sessions::Value v = r.result->toValue();
-    const sessions::Value* lines = v.find("lines");
-    if (!lines || !lines->elements() || lines->elements()->empty()) return;
+    const std::vector<std::string> lines = debugger::inspectorLines(r.result->toValue());
+    if (lines.empty()) return;
     // One ring entry, so a long dump isn't cut to the last page.
     std::string text;
-    for (const sessions::Value& l : *lines->elements()) {
+    for (const std::string& l : lines) {
         if (!text.empty()) text += '\n';
-        text += textOf(&l);
+        text += l;
     }
     append({text});
 }

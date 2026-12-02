@@ -163,6 +163,7 @@ private:
     std::unique_ptr<debugger::DebuggerPart> debugger_;
     std::unique_ptr<media::MediaPart> media_;
     std::unique_ptr<media::HostDrivePart> hostDrive_;
+    std::unique_ptr<media::MediaPlaceRules> mediaPlaceRules_;
     std::unique_ptr<media::HostDriveRules> hostDriveRules_;
     std::unique_ptr<opening::ProgramPart> program_;
     std::unique_ptr<opening::OpenPart> open_;

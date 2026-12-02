@@ -272,7 +272,7 @@ bool TypingEngine::waitsForReadiness(const Item& f, Ticks now) const {
     if (f.isChar) return false;
     if (f.liveSingle && (!f.behind || paused_)) return false;
     bool ready = profile_->queuedWaitsForReadiness;
-    if (f.firstOfStep && !f.liveSingle) {
+    if (f.firstOfStep) {
         const StartRule r = f.atOnce ? StartRule::AtOnce : profile_->firstPressOfStep;
         if (r == StartRule::AtOnce) ready = false;
         else if (r == StartRule::KeyReadiness) ready = true;

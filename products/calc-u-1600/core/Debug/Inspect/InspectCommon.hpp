@@ -20,11 +20,9 @@ namespace inspect {
 using calcu::formats::addNote;
 using calcu::formats::bits;
 using calcu::formats::decodeOnOff;
-using calcu::formats::displayWidth;
 using calcu::formats::fmt;
 using calcu::formats::hexDump;
 using calcu::formats::joinDots;
-using calcu::formats::padTo;
 using calcu::formats::range;
 using calcu::formats::Run;
 using calcu::formats::scan;

@@ -75,6 +75,9 @@ private:
     QWidget* m_inspector = nullptr;   // in m_panels
 
     std::string m_model;   // the control state's running model (the faceplate's art)
+    // The control state's panels, read as it changes (not per resize).
+    bool m_panelsToShow = false;
+    bool m_paperOwned = false;
 
     calcu::shell::ShellProduct product();
     void onTopic(const QString& topic);

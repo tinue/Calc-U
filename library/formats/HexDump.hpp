@@ -22,4 +22,13 @@ inline std::vector<std::string> hexDump(const std::vector<std::uint8_t>& bytes, 
     return hexDump(bytes.data(), bytes.size(), base, addrDigits);
 }
 
+/// The bytes `lo`–`hi` as `peek(address)` reads them, labelled from `lo`.
+template <class Peek>
+std::vector<std::string> hexDump(std::uint32_t lo, std::uint32_t hi, Peek peek, int addrDigits = 4) {
+    std::vector<std::uint8_t> bytes;
+    bytes.reserve(hi - lo + 1);
+    for (std::uint32_t a = lo; a <= hi; ++a) bytes.push_back(peek(a));
+    return hexDump(bytes, lo, addrDigits);
+}
+
 } // namespace calcu::formats

@@ -19,7 +19,7 @@ MediaLamp::MediaLamp(SessionHost& host, std::string place, QObject* parent)
     off_.setSingleShot(true);
     connect(&off_, &QTimer::timeout, this, &MediaLamp::refresh);
     connect(&host_, &SessionHost::topicChanged, this, [this](const QString& topic) {
-        if (topic.toStdString() == media::kMediaActivityTopic.value) refresh();
+        if (topic == QLatin1String(media::kMediaActivityTopic.value.c_str())) refresh();
     });
     refresh();
 }

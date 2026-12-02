@@ -37,6 +37,12 @@ struct InspectorEntry {
     bool enabled = true;   // false: the view does not apply right now (no RAM disk, no module there)
 };
 
+// The requests' replies read back, for the panels and `inspect`: the
+// entries of an `inspector-menu` reply (a group it does not name is
+// Memory, a missing `enabled` true), the lines of an `inspector-view` reply.
+std::vector<InspectorEntry> inspectorEntries(const sessions::Value& menuReply);
+std::vector<std::string> inspectorLines(const sessions::Value& viewReply);
+
 class InspectorViews : public machine::Capability {
 public:
     static constexpr machine::KindId kKind{"inspector"};

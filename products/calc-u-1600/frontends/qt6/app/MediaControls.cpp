@@ -47,13 +47,14 @@ TapeControl::TapeControl(MachineController& c, calcu::qt6::Shell& shell, QWidget
         if (topic == QLatin1String("c1600.tape-counter")) refreshCounter();
     });
     m_lamp = new calcu::qt6::MediaLamp(c.host(), "cassette", this);
-    connect(m_lamp, &calcu::qt6::MediaLamp::changed, this, [this] { refreshCounter(); });
+    connect(m_lamp, &calcu::qt6::MediaLamp::changed, this, [this] { refreshCounterColour(); });
     refresh();
 }
 
 void TapeControl::refresh() {
     MediaPlaceControl::refresh();
     refreshCounter();
+    refreshCounterColour();
 }
 
 void TapeControl::refreshCounter() {
@@ -61,6 +62,9 @@ void TapeControl::refreshCounter() {
     m_counter->setText(QString::fromStdString(counter.tapeCounter()));
     m_counter->setToolTip(QString::fromStdString(counter.tapeTip()));
     m_counter->setEnabled(!counter.tapeEmpty());   // dimmed without a cassette
+}
+
+void TapeControl::refreshCounterColour() {
     // The motor's lamp (media-activity, held a moment): the counter in the lamp's colour.
     const calcu::shell::Chrome& chrome = cu1600::sharpChrome();
     const calcu::shell::ChromeColours& k = chrome.colours(calcu::qt6::chrome::darkAppearance(m_counter));

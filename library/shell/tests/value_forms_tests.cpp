@@ -20,7 +20,6 @@ TEST(shell_product_value_form) {
                                       {"presetUploads", ".tp,.yaml"},
                                       {"programSuffixes", Value()},
                                       {"nameAndSave", Value::object({{"slotButtons", false}})},
-                                      {"mediaPlaceLabels", Value::object({})},
                                       {"items", Value(Value::Array{Value::object({{"id", "mount"}, {"label", "Mount…"}})})}});
     CHECK_EQ(sessions::toText(shell::toValue(p)), sessions::toText(want));
     // A program loader's suffixes per kind, for the page's accept lists.

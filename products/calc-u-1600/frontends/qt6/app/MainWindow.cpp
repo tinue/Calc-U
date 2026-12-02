@@ -198,6 +198,8 @@ void MainWindow::followControlState() {
         showModel(calcu::machine::ModelId{model});
         m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
+    m_paperOwned = calcu::shell::paperOwned(cs);
+    m_ce158Shown = calcu::shell::read::flag(productEntry(cs, cu1600::kCe158PrinterPanelEntry), "shown");
     applyView();   // the model's faceplate may have other proportions; the panels with it
     // Queued after the shell's own rebuild of the menus (it runs first).
     QTimer::singleShot(0, this, [this] { applyCopyLabel(); });
@@ -347,14 +349,8 @@ void MainWindow::applyView() {
 
 void MainWindow::applyPanels() {
     if (!m_panels || !m_inspector || !m_ce158Printer) return;
-    const calcu::sessions::Value cs = host().value(calcu::control::kControlStateTopic);
-    std::string paperOwner;
-    for (const auto& p : calcu::shell::read::elements(cs, "panels"))
-        if (calcu::shell::read::text(p, "kind") == "paper")
-            if (const calcu::sessions::Value* o = p.find("owner")) paperOwner = calcu::shell::read::text(*o, "peripheral");
-    const bool printer = calcu::shell::read::flag(productEntry(cs, cu1600::kCe158PrinterPanelEntry), "shown");
     const calcu::shell::PanelRow row =
-        calcu::shell::panelRow(m_view, {!paperOwner.empty(), m_shell->panelArea()->paperOwnWindow(), printer});
+        calcu::shell::panelRow(m_view, {m_paperOwned, m_shell->panelArea()->paperOwnWindow(), m_ce158Shown});
     m_panels->setVisible(row.room);
     m_panels->setShown("paper", row.paper);
     m_ce158Printer->setVisible(row.other);

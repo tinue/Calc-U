@@ -7,8 +7,14 @@
 //   <ShellPaperDock shell paper onChoose? ownWindow? />
 //     the library's paper panel (CalcuPaperPanel) in that frame, named after
 //     the printer the shell's paper panel entry names; `paper` is that entry
-//     ({owner, ownerPlace, ownerConnected, hint, places, controls}), `onChoose` the
+//     ({owner, ownerConnected, hint, places, controls}), `onChoose` the
 //     shell's choose for the place controls on its header.
+//   useShellPanelRow(client, {product, otherPanel?}) → {row, faceHidden, dock, after}
+//     the panel row of a useShellClient page (shell::panelRow): the paper
+//     may have its own window (useCalcuPaperWindow, never in the row then);
+//     `otherPanel` whether the product's own panel is listed. `row` which
+//     panels the row holds, `faceHidden` ShellClient's (the panels alone),
+//     `dock()` the paper's ShellPaperDock, `after` its own window's portal.
 //   <ShellSaveIcon />
 //     the diskette of Name & Save.
 //   <ShellInspector shell buttons? />
@@ -44,8 +50,19 @@ function ShellPaperDock({ shell, paper, onChoose, ownWindow }) {
   );
 }
 
-// A pill button with a drop-down menu; `entries()` resolves to its
-// ShellPillMenuList items ({label, disabled, onClick}).
+function useShellPanelRow(client, { product, otherPanel }) {
+  const { embedded, shell, s, notify, chromeStyle, view } = client;
+  const paperWindow = useCalcuPaperWindow(shell, { paperWindow: embedded.paperWindow, product, notify });
+  const paperPanel = s.panels.find((p) => p.kind === "paper") || {};
+  const row = calcuShellPanelRow(view, { paperOwned: !!paperPanel.owner, paperOwnWindow: paperWindow.own,
+                                        otherPanel: !!otherPanel });
+  const faceHidden = view.panelsAlone && row.any && !client.romsMissing && !client.failed;
+  const dock = () => <ShellPaperDock shell={shell} paper={paperPanel} onChoose={s.choose} ownWindow={paperWindow.ownWindow} />;
+  return { row, faceHidden, dock, after: paperWindow.portal(dock(), chromeStyle) };
+}
+
+// A pill button with a drop-down menu, opening upwards; `entries()`
+// resolves to its items ({label, disabled, onClick}).
 function ShellPillMenu({ label, entries }) {
   const [open, setOpen] = React.useState(false);
   const [items, setItems] = React.useState([]);
@@ -61,30 +78,23 @@ function ShellPillMenu({ label, entries }) {
         }}>
         {label} <span className="calcu-pill-arrow">▾</span>
       </button>
-      {open && <ShellPillMenuList items={items} onDone={() => setOpen(false)} className="calcu-pillmenu-list" />}
-    </span>
-  );
-}
-
-// A pill menu's list.
-function ShellPillMenuList({ items, onDone, className }) {
-  return (
-    <div className={`calcu-menu ${className || ""}`} role="menu">
-      {items.filter(Boolean).map((item, i) => (
-        <div key={i} className={`calcu-menu-item${item.disabled ? " disabled" : ""}`} role="menuitem"
-          aria-disabled={!!item.disabled}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (item.disabled) return;
-            onDone();
-            if (item.onClick) item.onClick();
-          }}>
-          <span className="calcu-menu-check"></span>
-          <span className="calcu-menu-label">{item.label}</span>
-          <span className="calcu-menu-shortcut"></span>
+      {open && (
+        <div className="calcu-menu calcu-pillmenu-list" role="menu">
+          {items.map((item, i) => (
+            <div key={i} className={`calcu-menu-item${item.disabled ? " disabled" : ""}`} role="menuitem"
+              aria-disabled={!!item.disabled}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (item.disabled) return;
+                setOpen(false);
+                item.onClick();
+              }}>
+              {item.label}
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </span>
   );
 }
 
@@ -135,6 +145,8 @@ function ShellInspector({ shell, buttons }) {
   const groupMenu = (group) => async () => (await menu()).filter((e) => e.group === group)
     .map((e) => ({ label: e.title, disabled: !e.enabled, onClick: () => showView(e.name) }));
   const has = (group) => views.some((e) => e.group === group);
+  // Joined once per change of the output, not on every render of the page.
+  const text = React.useMemo(() => entries.join("\n"), [entries]);
 
   return (
     <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"
@@ -154,7 +166,7 @@ function ShellInspector({ shell, buttons }) {
           </button>
         </React.Fragment>
       }>
-      <pre className="calcu-panel-output calcu-inspector-output" ref={outRef}>{entries.join("\n")}</pre>
+      <pre className="calcu-panel-output calcu-inspector-output" ref={outRef}>{text}</pre>
     </ShellPanel>
   );
 }

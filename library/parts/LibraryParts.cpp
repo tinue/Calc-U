@@ -94,9 +94,11 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     open.cacheFolder = setup_.cacheFolder;
     open.settings = setup_.settings;
     open_ = std::make_unique<opening::OpenPart>(std::move(open));
-    // The host drive, where the product has one: its command, preset key and
-    // control entries (in front of the product's).
-    const control::ControlRules* rules = setup_.controlRules;
+    // The media places' refusals in front of the product's control rules;
+    // the host drive, where the product has one: its command, preset key and
+    // control entries (in front of both).
+    mediaPlaceRules_ = std::make_unique<media::MediaPlaceRules>(setup_.controlRules);
+    const control::ControlRules* rules = mediaPlaceRules_.get();
     if (media::hasHostDrive(catalogue)) {
         hostDrive_ = std::make_unique<media::HostDrivePart>(machineControl_, setup_.hostFolders);
         media::addHostDriveKey(presets_->vocabulary(), setup_.hostFolders);

@@ -64,10 +64,7 @@ const ViewName* viewNamed(const std::string& name) {
 // The names of the set bits of `v`, "—" for none; comma-separated, as the
 // names have several words.
 std::string bits(std::uint8_t v, std::initializer_list<std::pair<int, const char*>> names) {
-    std::string s;
-    for (const auto& [bit, name] : names)
-        if (v & (1u << bit)) s += (s.empty() ? "" : ", ") + std::string(name);
-    return s.empty() ? "—" : s;
+    return calcu::formats::bits(v, names, ", ");
 }
 
 std::string decodeProgramState(std::uint8_t v) {
@@ -184,11 +181,8 @@ std::optional<std::vector<std::string>> Inspector1403::view(const std::string& n
     if (n == "dump-small-system") return dump(v->title, base_, base_ + kBasicOffset - 1);
     if (n == "dump-display") return dump(v->title, 0x3000, 0x30BF);
     // dump-iram: the SC61860's 96 bytes.
-    std::vector<std::uint8_t> bytes;
-    for (std::uint8_t a = 0; a < 0x60; ++a) bytes.push_back(board_.cpu().ram(a));
-    std::vector<std::string> out = calcu::formats::hexDump(bytes, 0, 2);
-    out.insert(out.begin(), "── Internal RAM 00–5F ──");
-    return out;
+    return titled("Internal RAM 00–5F",
+                  calcu::formats::hexDump(0, 0x5F, [&](std::uint32_t a) { return board_.cpu().ram(std::uint8_t(a)); }, 2));
 }
 
 // ── Pointers ─────────────────────────────────────────────────────────────
@@ -209,7 +203,7 @@ std::vector<std::string> Inspector1403::pointers() const {
         const std::uint8_t v = board_.cpu().ram(a);
         t.addRow({name, fmt("(%02X)", a), fmt("%02X", v), d(v)});
     };
-    const Port11Plugs plugs = plugs_ ? plugs_() : Port11Plugs{};
+    const Port11Plugs plugs = plugs_();
 
     t.addSpan("Program");
     ptr("Start", kStart, "BASIC start: the FF start marker");
@@ -318,7 +312,7 @@ std::vector<std::string> Inspector1403::inventory() const {
     t.addRow({"Gate array", "I/O", "", "3A00–3FFF", "EXT latch, bank latch, key strobes"});
 
     t.addSpan("11-pin port");
-    const Port11Plugs plugs = plugs_ ? plugs_() : Port11Plugs{};
+    const Port11Plugs plugs = plugs_();
     if (!plugs.printer && !plugs.ce140f && !plugs.hostDrive) t.addRow({"(nothing plugged in)"});
     if (plugs.printer) t.addRow({"CE-126P", "printer"});
     if (plugs.ce140f)
@@ -424,12 +418,7 @@ std::vector<std::string> Inspector1403::basicArea() const {
 // ── Dumps ────────────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::dump(const std::string& title, std::uint32_t lo, std::uint32_t hi) const {
-    std::vector<std::uint8_t> bytes;
-    bytes.reserve(hi - lo + 1);
-    for (std::uint32_t a = lo; a <= hi; ++a) bytes.push_back(peek(a));
-    std::vector<std::string> out = calcu::formats::hexDump(bytes, lo);
-    out.insert(out.begin(), "── " + title + " " + range(lo, hi) + " ──");
-    return out;
+    return titled(title + " " + range(lo, hi), calcu::formats::hexDump(lo, hi, [this](std::uint32_t a) { return peek(a); }));
 }
 
 } // namespace c1403
