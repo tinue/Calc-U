@@ -5,6 +5,7 @@
 // LCD layout against the core's keys and indicators, the host keyboard map
 // and the Web part's requests. The session tests are skipped without roms/.
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -29,11 +30,13 @@
 #include "Machine/Catalogue1403.hpp"
 #include "control/ControlState.hpp"
 #include "media/HostDrive.hpp"
+#include "media/MediaTopics.hpp"
 #include "presets/BundleFile.hpp"
 #include "presets/Source.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "startup/StartupPart.hpp"
 #include "testing/TempFolder.hpp"
+#include "typing/TypingTopics.hpp"
 #include "shell/MenuModel.hpp"
 #include "shell/ValueForms.hpp"
 
@@ -324,7 +327,8 @@ TEST(app1403_web_part_requests) {
 }
 
 // The CE-140F and the host drive together: the CE-140F's Y: takes no disk
-// while the folder is Y:, the reason in the control state; Unmount frees it.
+// while the folder is Y:, the reason in the control state, and its lamp
+// lights for the folder; Unmount frees it.
 TEST(app1403_y_is_the_host_drive) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     calcu::testing::TempFolder folder("c1403-app-y-host");
@@ -340,6 +344,35 @@ TEST(app1403_y_is_the_host_drive) {
     CHECK(r.send(calcu::media::kMountHostDriveCommand, Value::object({{"dir", folder.str()}})).done);
     CHECK(r.until([&] { return y() && !y()->now; }));
     CHECK(y() && y()->reason == c1403::kYIsTheHostDrive);
+    // Y:'s lamp is the letter's: FILES "Y:" lights it (the typing runs
+    // inside the send, so the lamp is looked for in what arrived meanwhile).
+    const auto key = [&r](const char* names) {
+        r.send(calcu::typing::kKey, Value::object({{"names", names}}));
+        r.until([] { return false; }, std::chrono::seconds(2));
+    };
+    const auto yLitSince = [&r](std::size_t mark) {
+        for (const auto& m : r.fe.since(mark))
+            if (const auto* s = std::get_if<sessions::StateMessage>(&m); s && s->topic == calcu::media::kMediaActivityTopic)
+                if (const auto* a = sessions::payloadAs<calcu::media::MediaActivity>(s->state);
+                    a && std::find(a->active.begin(), a->active.end(), "floppy-y") != a->active.end())
+                    return true;
+        return false;
+    };
+    CHECK(r.send(sessions::CommandName{"cold-boot"}).done);
+    r.until([] { return false; }, std::chrono::seconds(3));
+    key("enter");   // MEMORY ALL CLEAR
+    bool seen = false;
+    for (int tries = 0; tries < 3 && !seen; ++tries) {   // the mode key until RUN takes the command
+        const std::size_t mark = r.fe.log.size();
+        r.send(calcu::typing::kType, Value::object({{"text", "FILES \"Y:\""}}));
+        r.until([] { return false; }, std::chrono::seconds(2));
+        seen = yLitSince(mark);
+        if (!seen) {
+            key("cce");
+            key("basic");
+        }
+    }
+    CHECK(seen);
     CHECK(r.send(calcu::media::kMountHostDriveCommand, Value::object({{"dir", ""}})).done);
     CHECK(r.until([&] { return y() && y()->now; }));
 }

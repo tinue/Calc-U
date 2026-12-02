@@ -102,8 +102,6 @@ void Pc1403Machine::assignVolumes(bool folderChanged) {
     for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY}) {
         const std::size_t l = static_cast<std::size_t>(letter);
         if (want[l] == volumes_[l] && !(folderChanged && want[l] == Volume::Folder)) continue;
-        // Y:'s lamp stays where it is while the folder holds Y:.
-        if (ce140f_ && volumes_[l] == Volume::FloppyY) ce140f_->yUses = drive_->drive.uses(letter);
         volumes_[l] = want[l];
         switch (want[l]) {
         case Volume::None: drive_->drive.insert(letter, nullptr); break;
@@ -126,7 +124,8 @@ void Pc1403Machine::assignVolumes(bool folderChanged) {
 
 // A CE-140F drive as its media place sees it: a disk in or out (first the
 // drive writes its open files onto the disk in), its side, its lamp. While
-// the host drive holds Y:, the Y: disk is not reached.
+// the host drive holds Y:, the Y: disk is not reached; the lamp is the
+// letter's, so it lights for the folder then.
 calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     calcu::media::DiskPlace::Drive d;
     Ce140fUnit* u = ce140f_.get();
@@ -136,7 +135,7 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     };
     d.attached = [] { return true; };
     d.hasDisk = [disk] { return disk->hasDisk(); };
-    d.activity = [this, u, letter, reached] { return reached() ? drive_->drive.uses(letter) : u->yUses; };
+    d.activity = [this, letter] { return drive_ ? drive_->drive.uses(letter) : 0; };
     d.beforeChange = [this, letter, reached] {
         if (reached()) drive_->drive.mediumChanging(letter);
     };

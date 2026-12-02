@@ -111,7 +111,6 @@ private:
         calcu::machine::PlugEntry entry;
         std::array<FloppyDrive, 2> disks;   // X: and Y:
         std::vector<std::unique_ptr<calcu::media::DiskPlace>> places;
-        std::uint64_t yUses = 0;            // Y:'s lamp while the host drive holds Y:
     };
     struct HostUnit {
         calcu::machine::PlugEntry entry;
