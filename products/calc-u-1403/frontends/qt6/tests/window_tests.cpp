@@ -33,6 +33,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
@@ -378,8 +379,9 @@ TEST(ce140f_on_the_bar) {
     CHECK(label && label->text() == QStringLiteral("X:"));
 }
 
-// The panel row: the INSPECTOR (empty: no views yet, Clear its only pill)
-// first, the paper beside it, at 2:1.
+// The panel row: the INSPECTOR first, the paper beside it, at 2:1. The
+// INSPECTOR's pills come with the machine's views: Pointers, Memory ▾,
+// Dump ▾, then Clear; a view is the session's `inspector-view`.
 TEST(inspector_beside_the_paper) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -394,11 +396,30 @@ TEST(inspector_beside_the_paper) {
     CHECK(inspector->width() > paper->width());
     auto* output = f.find<QPlainTextEdit>("inspector-output");
     CHECK(output && output->toPlainText().isEmpty());
-    auto* memory = f.find<QWidget>("inspector.memory");
-    auto* dump = f.find<QWidget>("inspector.dump");
-    auto* clear = f.find<QWidget>("inspector.clear");
-    CHECK(memory && !memory->isVisible() && dump && !dump->isVisible());
-    CHECK(clear && clear->isVisible() && !clear->isEnabled());
+    QPushButton* pointers = nullptr;
+    auto* memory = f.find<QPushButton>("inspector.memory");
+    auto* dump = f.find<QPushButton>("inspector.dump");
+    auto* clear = f.find<QPushButton>("inspector.clear");
+    CHECK(memory && dump && clear);
+    if (!memory || !dump || !clear) return;
+    CHECK(f.waitFor([&] {
+        pointers = f.find<QPushButton>("inspector.pointers");
+        return pointers && pointers->isVisible() && memory->isVisible() && dump->isVisible();
+    }, 5000));
+    if (!pointers) return;
+    CHECK(pointers->x() < memory->x() && memory->x() < dump->x() && dump->x() < clear->x());
+    emit memory->menu()->aboutToShow();
+    QStringList titles;
+    for (QAction* a : memory->menu()->actions()) titles << a->text();
+    CHECK(titles == QStringList({"Inventory", "SC61860 View", "BASIC Area"}));
+    emit dump->menu()->aboutToShow();
+    CHECK(dump->menu()->actions().size() == 6);
+    CHECK(!clear->isEnabled());
+    pointers->click();
+    CHECK(output && output->toPlainText().startsWith(QStringLiteral("── Pointers ──")));
+    CHECK(clear->isEnabled());
+    clear->click();
+    CHECK(output && output->toPlainText().isEmpty() && !clear->isEnabled());
 }
 
 // The CE-126P: its place on the paper panel; plugged in, it owns the paper,

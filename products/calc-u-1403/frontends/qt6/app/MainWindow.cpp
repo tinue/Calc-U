@@ -48,7 +48,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     m_panels = m_shell->panelArea();
     // The INSPECTOR first, at 2:1 to the paper panel, as on Calc-U-1600:
-    // the library's panel, its pills the machine's views (none yet: Clear).
+    // the library's panel, its pills the machine's views.
     m_inspector = new calcu::qt6::InspectorPanel(chrome, host(), QStringLiteral("inspector"), m_panels);
     m_panels->insertPanel(m_inspector, 0, 2);
     connect(m_panels, &calcu::qt6::PanelArea::paperOwnWindowChanged, this, [this] { applyView(); });

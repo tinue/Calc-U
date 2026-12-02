@@ -506,7 +506,8 @@ only the INSPECTOR's views (below).
   through the session's requests `inspector-menu` and `inspector-view`
   (session-protocol.md), as the panel does; every product has the
   command, the views are the product's (Calc-U-1600: its
-  `docs/developer/Harness.md`). Without a view: the machine's views in the
+  `docs/developer/Harness.md`; Calc-U-1403: its
+  `docs/developer/Inspector.md`). Without a view: the machine's views in the
   panel's order, each with where the panel has it (a pill of its own, or
   `Memory ▸` / `Dump ▸` and the entry) and ` (not now)` for one that does
   not apply now (no RAM disk, no module there). Refusals: `usage: inspect

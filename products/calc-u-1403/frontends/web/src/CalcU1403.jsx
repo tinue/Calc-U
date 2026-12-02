@@ -8,7 +8,7 @@
 // library command, nothing decided here.
 //
 // Below them, the library's panel row (shell::panelRow): the library's
-// INSPECTOR (ShellInspector; the machine has no views yet, so only Clear)
+// INSPECTOR (ShellInspector, the machine's views)
 // and the library's paper panel for the CE-126P, at 2:1, in the library's
 // frame (ShellPanel, ShellPaperDock); the paper may have its
 // own window (useCalcuPaperWindow). An upright phone shows the paper alone.

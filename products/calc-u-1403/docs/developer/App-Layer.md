@@ -22,9 +22,8 @@ Both frontends show the library's INSPECTOR beside the paper (Qt6
 `calcu::qt6::InspectorPanel`, the Web's `ShellInspector`); its views are a
 machine's capability `inspector` (`library/debugger/Inspector.hpp`),
 reached through the session's `inspector-menu` and `inspector-view` and
-the harness's `inspect`. The PC-1403H and the PC-1403 offer no views yet:
-the panel has Clear alone, and `inspect` is refused with `The machine has
-no INSPECTOR.`
+the harness's `inspect`. The PC-1403's views are the core's
+(`core/Debug/Inspect/`), described in `Inspector.md`.
 
 ## The Web page's requests
 
