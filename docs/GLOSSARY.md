@@ -807,13 +807,16 @@ Hand-assembled TI-59 CPU code that the debugger loads into an extra ROM
 area beyond the real ROM and runs there.
 
 **Debug panel**:
-The view of a machine's state inside a frontend. Calc-U-1600's debug
-panel is labelled INSPECTOR, and its texts are **views**.
+The view of a machine's state inside a frontend. The library's debug
+panel is labelled INSPECTOR (Qt6 `InspectorPanel`, the Web's
+`ShellInspector`); its texts are **views**, which the product's machine
+offers (capability `inspector`). Calc-U-1600's machines have views,
+Calc-U-1403's none yet.
 _Avoid_: inspector, debug view (as general terms)
 
 **View** (of the INSPECTOR), **Character time**:
-A view is one of the texts the INSPECTOR, Calc-U-1600's debug panel,
-shows. A character time is the time one character takes on a serial
+A view is one of the texts the INSPECTOR, the library's debug panel,
+shows; the harness's `inspect` prints it. A character time is the time one character takes on a serial
 port at its set speed: ten bits.
 
 **Heatmap**, **Dump** (in Calc-U-59's debug panel):

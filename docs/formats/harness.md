@@ -387,7 +387,8 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 
 Each command is the debugger's session command or request with the
 setter `harness`. A machine without a debug target refuses every one with
-`The machine offers no debug target.`
+`The machine offers no debug target.` `inspect` needs no debug target,
+only the INSPECTOR's views (below).
 
 | Command | Plain result | `result` |
 |---|---|---|
@@ -420,6 +421,8 @@ setter `harness`. A machine without a debug target refuses every one with
 | `expect-register <target> <register> <value>` | — | — |
 | `expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]` | — | — |
 | `symbols <file> [<target>]` | `<n> symbols` | `{count}` |
+| `inspect` | `<view>: [Memory ▸ \| Dump ▸ ]<title>[ (not now)]` per view | `[{name, title, group, enabled}]` |
+| `inspect <view>` | the view's lines | `[..]`, the lines |
 
 **The run-state line:** `running[, armed <level>]`, or `paused, owner
 <level>, reason <reason>[, target <target>][, hit <id> (<setter>)]…`.
@@ -499,6 +502,16 @@ setter `harness`. A machine without a debug target refuses every one with
   one ends a one-shot run with exit status 1.
 - `state run-state` and `state trace` read the run state and the trace
   state.
+- **`inspect`** reads the INSPECTOR's views, the machine's state as text,
+  through the session's requests `inspector-menu` and `inspector-view`
+  (session-protocol.md), as the panel does; every product has the
+  command, the views are the product's (Calc-U-1600: its
+  `docs/developer/Harness.md`). Without a view: the machine's views in the
+  panel's order, each with where the panel has it (a pill of its own, or
+  `Memory ▸` / `Dump ▸` and the entry) and ` (not now)` for one that does
+  not apply now (no RAM disk, no module there). Refusals: `usage: inspect
+  [<view>]` (more than one word); `No view <name>. The views: <the
+  names>.`; `The machine has no INSPECTOR.` for a machine without views.
 
 ## 6. Harness attach
 

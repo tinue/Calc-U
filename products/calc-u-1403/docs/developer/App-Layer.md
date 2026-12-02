@@ -16,6 +16,16 @@ with the product's data, `librarySetup` in `app/Product1403`: the harness
 | `Loader1403` | The library's `opening::ProgramLoader` over the core's loader (`core/Program/`: `ProgramFile` asks libsharpdx what a file is, `ProgramLoader` writes it into the RAM through the capability `c1403.program-memory`), and with it the library's file kinds of `open`, the session's program requests and commands, the GUIs' program flows and the preset section `program:`. A file opens by its name and content: `.bin` and a `CSAVE M` tape image are machine code, `.bas`, `.tap`, `.img` BASIC, other names neither; a `.tap` holds one program. Machine code without a header asks its address (hex: `E030`, `&E030`, `$E030`, `0xE030`); the plan names where it goes or the core's refusal (outside the model's RAM); loaded code is not started; its reply advises how to keep BASIC off it and start it (`program::codeAdvice`: in RUN mode `POKE &FF01` with the address after the code, then `NEW` in PRO mode; none for code in RAM base + 00–2F, below the BASIC start, or reaching the variables, or before MEMORY ALL CLEAR is answered; `CALL` its start). Also the program area as listing lines (`docs/developer/Harness.md`) |
 | `WebPart1403` | The Web page's requests |
 
+## The INSPECTOR
+
+Both frontends show the library's INSPECTOR beside the paper (Qt6
+`calcu::qt6::InspectorPanel`, the Web's `ShellInspector`); its views are a
+machine's capability `inspector` (`library/debugger/Inspector.hpp`),
+reached through the session's `inspector-menu` and `inspector-view` and
+the harness's `inspect`. The PC-1403H and the PC-1403 offer no views yet:
+the panel has Clear alone, and `inspect` is refused with `The machine has
+no INSPECTOR.`
+
 ## The Web page's requests
 
 | Request | Reply |
