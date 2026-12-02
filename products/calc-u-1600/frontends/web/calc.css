@@ -32,48 +32,8 @@
 .calcu-client *::before,
 .calcu-client *::after { box-sizing: border-box; }
 
-/* ── The panels' menus (Panels.jsx's MenuList) ───────────────────────── */
-.calcu-client .calcu-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  min-width: 200px;
-  padding: 5px;
-  color: var(--calcu-text);
-  background: var(--calcu-menu);
-  border: 1px solid var(--calcu-menu-border);
-  border-radius: 7px;
-  box-shadow: 0 8px 24px var(--calcu-shadow);
-  z-index: 30;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-}
-.calcu-client .calcu-submenu { top: -6px; left: 100%; }
-.calcu-client .calcu-menu-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: 3px 8px 3px 2px;
-  border-radius: 4px;
-  white-space: nowrap;
-  cursor: default;
-}
-.calcu-client .calcu-menu-item:hover:not(.disabled),
-.calcu-client .calcu-menu-item.open:not(.disabled) { background: var(--calcu-menu-hover); color: var(--calcu-accent-text); }
-/* Touch screens: taller rows. */
-@media (pointer: coarse) {
-  .calcu-client .calcu-menu-item { padding-top: 8px; padding-bottom: 8px; }
-}
-.calcu-client .calcu-menu-item.disabled { color: var(--calcu-text-dim); }
-.calcu-client .calcu-menu-check { width: 18px; text-align: center; flex: none; }
-.calcu-client .calcu-menu-label { flex: 1; }
-.calcu-client .calcu-menu-shortcut { margin-left: 24px; opacity: 0.6; }
-.calcu-client .calcu-menu-separator { height: 1px; margin: 5px 8px; background: var(--calcu-menu-border); }
-.calcu-client .calcu-menu-heading { padding: 4px 8px 2px 20px; font-size: 11px; font-weight: 600; opacity: 0.55; }
-
 /* ── Control bar (its layout is the library's, shell.css; the disk
    control's buttons media.css) ───────────────────────────────────── */
-.calcu-client .calcu-bar-stretch { flex: 1; }
 /* The places in the look of the bar's buttons, pressed while plugged. */
 .calcu-client .calcu-controlbar .calcu-shell-place {
   height: 22px;
@@ -98,10 +58,5 @@
 
 /* ── The product's panels in the library's row (panels.css) ────────── */
 .calcu-client .calcu-panels .calcu-printer { flex: 1 1 0; }
-.calcu-client .calcu-pill-icon { width: 30px; display: inline-flex; align-items: center; justify-content: center; }
-.calcu-client .calcu-pill-icon svg { width: 14px; height: 14px; }
-.calcu-client .calcu-pill-arrow { font-size: 9px; opacity: 0.7; }
-.calcu-client .calcu-pillmenu { position: relative; }
-.calcu-client .calcu-pillmenu-list { top: auto; bottom: 100%; margin-bottom: 4px; }
 .calcu-client .calcu-panel.calcu-printer .calcu-printer-output { white-space: pre-wrap; }
 .calcu-client .calcu-printer-serial { flex: none; padding: 4px 8px; font-size: 11px; opacity: 0.7; border-bottom: 1px solid var(--calcu-output-border); }

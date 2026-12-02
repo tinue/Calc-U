@@ -20,6 +20,9 @@ module.exports = defineConfig(webTests(devices, {
     // The run-control buttons and the trace download, at the root, in both engines.
     { name: 'run-control-chromium', testMatch: /run-control\.spec\.js/, engine: 'chromium', at: 'root', use: downloads },
     { name: 'run-control-webkit', testMatch: /run-control\.spec\.js/, engine: 'webkit', at: 'root', use: downloads },
+    // The INSPECTOR, at the root, in both engines.
+    { name: 'inspector-chromium', testMatch: /inspector\.spec\.js/, engine: 'chromium', at: 'root' },
+    { name: 'inspector-webkit', testMatch: /inspector\.spec\.js/, engine: 'webkit', at: 'root' },
     // The shell of the React set, at the root, in both engines.
     { name: 'shell-chromium', testMatch: /shell\.spec\.js/, engine: 'chromium', at: 'root' },
     { name: 'shell-webkit', testMatch: /shell\.spec\.js/, engine: 'webkit', at: 'root' },

@@ -3,6 +3,7 @@
 #include "machine/Build.hpp"
 #include "machine/Capability.hpp"
 #include "machine/Catalogue.hpp"
+#include "debugger/Inspector.hpp"
 #include "harness/MachineState.hpp"
 #include "machine/Machine.hpp"
 #include "media/MediaPlace.hpp"
@@ -407,6 +408,9 @@ public:
     std::uint64_t loopPosition() const { return timing_ ? generic_.instructions % timing_->loopLength : 0; }
     // The machine-state capability (not by default).
     void offerState(bool on) { offersState_ = on; }
+    // The INSPECTOR's views (not by default): `presses` a pill, `keys` in
+    // Memory ▾, `program` in Dump ▾, not enabled without a program.
+    void offerInspector(bool on) { offersInspector_ = on; }
     // The media places as MediaPlace capabilities (not by default).
     void enableMedia();
     TestMediaPlace* mediaPlace(const std::string& id, const PlacePath& owner = {});
@@ -475,6 +479,16 @@ private:
     };
     State state_{*this};
     bool offersState_ = false;
+    class Inspector final : public debugger::InspectorViews {
+    public:
+        explicit Inspector(const TestMachine& m) : m_(m) {}
+        std::vector<debugger::InspectorEntry> menu() const override;
+        std::optional<std::vector<std::string>> view(const std::string& name) const override;
+    private:
+        const TestMachine& m_;
+    };
+    Inspector inspector_{*this};
+    bool offersInspector_ = false;
     bool media_ = false;
     std::vector<std::unique_ptr<TestMediaPlace>> places_;
     std::shared_ptr<const TestSegTiming> timing_;

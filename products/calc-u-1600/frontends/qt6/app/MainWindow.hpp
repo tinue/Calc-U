@@ -24,8 +24,8 @@ class QDropEvent;
 namespace calcu::qt6 {
 class DotMatrixLcd;
 class FaceplateView;
+class InspectorPanel;
 }
-class DebugPanel;
 class Ce158PrinterWidget;
 class AudioOutput;
 
@@ -54,7 +54,7 @@ public:
     calcu::qt6::SessionHost& host() { return m_controller->host(); }
     MachineController* controller() const { return m_controller.get(); }
     calcu::qt6::FaceplateView* faceplate() const { return m_faceplate; }
-    DebugPanel* inspector() const { return m_inspector; }
+    calcu::qt6::InspectorPanel* inspector() const { return m_inspector; }
     // Copy Screen's picture: the display at its physical size (dots
     // per metre set); null for an empty screen.
     QImage screenImage() const;
@@ -88,7 +88,7 @@ private:
     calcu::qt6::Shell* m_shell = nullptr;
     calcu::qt6::FaceplateView* m_faceplate = nullptr;
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
-    DebugPanel* m_inspector = nullptr;
+    calcu::qt6::InspectorPanel* m_inspector = nullptr;
     Ce158PrinterWidget* m_ce158Printer = nullptr;
     AudioOutput* m_audio = nullptr;
     std::function<void(const QImage&, const QString&)> m_clipboardSink;

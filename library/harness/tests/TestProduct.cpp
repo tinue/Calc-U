@@ -219,8 +219,10 @@ std::vector<media::KindDecl> TestProduct::mediaKinds() {
 
 BuildResult TestProduct::Builder::build(const BuildRequest& req, const Catalogue& cat) {
     BuildResult r = inner.build(req, cat);
-    if (r.machine && req.model == machine::test::kSeg)
+    if (r.machine && req.model == machine::test::kSeg) {
         static_cast<machine::test::TestMachine&>(*r.machine).offerState(true);
+        static_cast<machine::test::TestMachine&>(*r.machine).offerInspector(true);   // test-dot has none
+    }
     if (r.machine) {   // the test processor for the debugger
         static_cast<machine::test::TestMachine&>(*r.machine).enableCpu(cpu);
     }

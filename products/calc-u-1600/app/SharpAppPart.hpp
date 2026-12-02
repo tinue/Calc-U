@@ -9,7 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include "Debug/Inspect/Inspector.hpp"
 #include "Display/LcdScreenshot.hpp"
 #include "Display/LcdText.hpp"
 #include "Machine/SharpCatalogue.hpp"
@@ -189,9 +188,7 @@ public:
     std::string serialLinkStatus() const;
     std::string ce158SerialLinkStatus() const;
 
-    // ---- Debug panel ----
-    std::vector<std::string> inspectorView(inspect::View view) const;
-    std::vector<inspect::MenuEntry> inspectorMenu(bool dumps) const;
+    // ---- Module YAML (the INSPECTOR's views are the library's requests) ----
     std::vector<std::uint8_t> debugSlotCardImage(int slot, int* bankCount) const;
 
     // ---- Peripherals (what is plugged in) ----

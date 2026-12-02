@@ -8,7 +8,7 @@
 #include "AppSettings.hpp"
 #include "Ce158PrinterWidget.hpp"
 #include "qt6/DotMatrixLcd.hpp"
-#include "DebugPanel.hpp"
+#include "qt6/InspectorPanel.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "app/SharpShellProduct.hpp"
@@ -44,6 +44,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
@@ -235,6 +236,38 @@ TEST(copy_log_selection_while_inspector_text_selected) {
     out->setTextCursor(c);
     f.run(50);
     CHECK(text(copy) == "Copy Screen");
+}
+
+// The INSPECTOR, the library's panel over the product's views: Pointers, the
+// pill menus with the model's entries, Module YAML before Clear; a view is
+// the session's `inspector-view`.
+TEST(inspector_pills_and_views) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    QPushButton* pointers = nullptr;
+    auto* memory = f.find<QPushButton>("debugpanel.memory");
+    auto* dump = f.find<QPushButton>("debugpanel.dump");
+    auto* yaml = f.find<QPushButton>("debugpanel.module-yaml");
+    auto* clear = f.find<QPushButton>("debugpanel.clear");
+    CHECK(memory && dump && yaml && clear);
+    if (!memory || !dump || !yaml || !clear) return;
+    // The view pills come with the machine's menu.
+    CHECK(f.waitFor([&] {
+        pointers = f.find<QPushButton>("debugpanel.pointers");
+        return pointers && pointers->isVisible() && memory->isVisible() && dump->isVisible();
+    }, 5000));
+    if (!pointers) return;
+    CHECK(pointers->x() < memory->x() && memory->x() < dump->x() && dump->x() < yaml->x() && yaml->x() < clear->x());
+    emit memory->menu()->aboutToShow();
+    CHECK(checkList("Memory", labels(memory->menu()), {"Inventory", "LH5801 View", "BASIC Area", "Physical RAM"}));
+    emit dump->menu()->aboutToShow();
+    CHECK(checkList("Dump", labels(dump->menu()), {"BASIC Area", "Machine-Language Area"}));
+    pointers->click();
+    auto* out = f.w().inspector()->findChild<QPlainTextEdit*>("debugpanel-output");
+    CHECK(out && out->toPlainText().startsWith(QStringLiteral("── Pointers ──")));
+    CHECK(clear->isEnabled());
+    clear->click();
+    CHECK(out && out->toPlainText().isEmpty() && !clear->isEnabled());
 }
 
 TEST(shortcuts_ctrl_o_r_shift_r) {

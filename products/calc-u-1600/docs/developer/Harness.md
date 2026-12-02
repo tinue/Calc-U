@@ -72,7 +72,6 @@ is none. A file argument is a path relative to the working directory.
 | Command | Does |
 |---|---|
 | `c1600 list-basic` | the BASIC program as listing lines |
-| `c1600 inspect <view>` | an INSPECTOR view as text |
 | `c1600 cassette record <file.wav>` | a new cassette whose recording goes to the WAV |
 | `c1600 cassette status` | the tape counter and the motor |
 | `c1600 serial ce158\|rs232c feed <file> [hold=<n>]` | feeds a file into a serial port |
@@ -167,9 +166,12 @@ no BASIC memory.`; `list-basic reads a program in MODE 0 only.` (a PC-1600
 in MODE 1); the placement's reason when the program area can't be worked
 out; `The program can't be read: <the detokenizer's reason>`.
 
-### `c1600 inspect <view>`
+### The INSPECTOR's views: `inspect [<view>]`
 
-The view of the INSPECTOR, one reply line per line of the view.
+The INSPECTOR's views are the library's command `inspect`
+(docs/formats/harness.md §5.5), the session's requests `inspector-menu`
+and `inspector-view` the panel sends too; Calc-U-1600's machines offer
+these views by name:
 
 | View | Shows |
 |---|---|
@@ -190,15 +192,12 @@ The BASIC program's pointers (BASPRG_ST, BASPRG_END, the edit head, the
 variables' start) are rows of `pointers`; its bytes are in `dump-basic`,
 the whole BASIC area (PC-1600: S0) as a dump.
 
-A view the model lacks is a done reply of one line, `<title>: not on the
-PC-1500` or `<title>: not on the PC-1600`.
-
-`--json`: the array of the lines.
-
-Refusals: `usage: c1600 inspect <view>`; `No view <name>. The views:
-pointers, inventory, z80, lh, basic, programs, disks, physical,
-dump-basic, dump-s1, dump-s2, dump-disk-s1, dump-disk-s2, dump-ml.`; `The
-machine has no INSPECTOR.`
+`inspect` alone lists the model's views (the PC-1500 and PC-1500A have no
+`z80`, `programs`, `disks`, `dump-s1`, `dump-s2`, `dump-disk-s1`,
+`dump-disk-s2`; the PC-1600 no `dump-ml`). A view the model lacks, asked
+by name, is a done reply of one line, `<title>: not on the PC-1500` or
+`<title>: not on the PC-1600`. Module YAML is the Web's request
+`c1600.module-yaml`, no harness command.
 
 ### `c1600 cassette record <file.wav>`, `c1600 cassette status`
 

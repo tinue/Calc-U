@@ -6,7 +6,7 @@ Slot2:    30208
 >
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┐
 │ Name         │ Addr │ Value           │ Meaning                                                            │
@@ -107,7 +107,7 @@ not text: 0
 │ PTR5         │ F038 │ EBD7–EFFF       │ EXROM work area, 1065 B                                            │
 │ PTRF         │ F04C │ CBD7–EBD6       │ communication buffer, 8K                                           │
 └──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area S0 ──
 ── Slot 2 — CE-1601M, bank 2, Z80 8000–BFFF ──
 8000: FF FF FF FF FF FF FF FF  00 00 00 00 00 00 00 00  ................

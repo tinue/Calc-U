@@ -138,9 +138,10 @@ TEST(capabilities_with_kind_id_owner_and_places) {
     TestRun run;
     CHECK(run.server != nullptr);
     if (!run.server) return;
-    CHECK_EQ(run.line("capabilities"), std::string("done 5\n"
+    CHECK_EQ(run.line("capabilities"), std::string("done 6\n"
                                                    "capability test-generic cpu/test-generic component:cpu\n"
                                                    "capability machine-state cpu/machine-state component:cpu\n"
+                                                   "capability inspector cpu/inspector component:cpu\n"
                                                    "place slot-1 empty\nplace printer empty\nplace aux empty\n"));
     RunOptions o;
     o.json = true;

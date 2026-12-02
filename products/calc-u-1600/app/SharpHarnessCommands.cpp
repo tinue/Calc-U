@@ -12,7 +12,6 @@
 
 #include "Audio/WavFile.hpp"
 #include "Connector/PrintableBytes.hpp"
-#include "Debug/Inspect/Inspector.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
 #include "Machine/SharpProductKinds.hpp"
@@ -78,34 +77,6 @@ Reply listBasicCmd(CommandContext& c) {
     harness::Value arr = harness::Value::array();
     for (const std::string& line : l.lines) arr.push(line);
     return doneReply(std::move(arr), std::move(l.lines));
-}
-
-// ── inspect ─────────────────────────────────────────────────────────────
-
-constexpr inspect::View kViews[] = {
-    inspect::View::Pointers,      inspect::View::Inventory,     inspect::View::Z80View,     inspect::View::LhView,
-    inspect::View::BasicArea,     inspect::View::ProgramAreas,  inspect::View::DiskAreas,   inspect::View::PhysicalRam,
-    inspect::View::DumpBasicArea, inspect::View::DumpProgramS1, inspect::View::DumpProgramS2, inspect::View::DumpDiskS1,
-    inspect::View::DumpDiskS2,    inspect::View::DumpMlArea,
-};
-
-Reply inspectCmd(CommandContext& c) {
-    const std::vector<std::string> w = harness::words(c.line.argText);
-    if (w.size() != 1) return refusedReply("usage: c1600 inspect <view>");
-    inspect::View view;
-    if (!inspect::viewFromName(w[0], &view)) {
-        std::string names;
-        for (inspect::View x : kViews) names += std::string(names.empty() ? "" : ", ") + inspect::viewName(x);
-        return refusedReply("No view " + w[0] + ". The views: " + names + ".");
-    }
-    machine::Machine* m = machineOf(c);
-    if (!m) return noMachine();
-    const sharp::InspectorViews* k = calcu::machine::first<sharp::InspectorViews>(*m);
-    if (!k) return refusedReply("The machine has no INSPECTOR.");
-    std::vector<std::string> lines = k->view(view);
-    harness::Value arr = harness::Value::array();
-    for (const std::string& l : lines) arr.push(l);
-    return doneReply(std::move(arr), std::move(lines));
 }
 
 // ── cassette ────────────────────────────────────────────────────────────
@@ -369,7 +340,6 @@ Reply callCmd(CommandContext& c) {
 
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
     r.addProduct("c1600", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
-    r.addProduct("c1600", "inspect", inspectCmd, "inspect <view>  an INSPECTOR view as text");
     r.addProduct("c1600", "cassette", [parts](CommandContext& c) { return cassetteCmd(c, parts); },
                  "cassette record <file.wav> | cassette status  record the cassette into a WAV; the tape counter");
     r.addProduct("c1600", "serial", [parts](CommandContext& c) { return serialCmd(c, parts); },

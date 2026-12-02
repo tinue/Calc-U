@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../Debug/Inspect/Inspector.hpp"
 #include "../Tape/TapeDeck.hpp"
 #include "machine/Capability.hpp"
 
@@ -14,12 +13,14 @@
 //
 // Product kinds, which stay:
 //   c1600.loader-memory        memory for the BASIC and machine-code loaders (owner: the main CPU)
-//   c1600.inspector            the INSPECTOR views (owner: the main CPU)
+//   c1600.module-image         a slot's module as one image, for Module YAML (owner: the main CPU)
 //   c1600.ce158-printer-port   bytes sent to the CE-158's printer port (owner: the CE-158)
 //   c1600.trace-records        the records of a CPU trace (owner: the main CPU)
 //   c1600.routine-call         a routine called from the current state (owner: the main CPU)
 //   c1600.tape-deck            the cassette's counter and motor (owner: the CE-150 on a PC-1500/1500A, or the CE-1600P)
-// The media themselves are the library's media kinds (SharpMediaPlaces.hpp).
+// The media themselves are the library's media kinds (SharpMediaPlaces.hpp),
+// the INSPECTOR's views the library's kind `inspector`
+// (debugger/Inspector.hpp, core/Debug/Inspect).
 //
 // The owner "the main CPU" (LH5801, SC7852) stands for the machine itself.
 
@@ -74,13 +75,13 @@ public:
     bool pc1600() const { return mode() != Mode::None; }
 };
 
-class InspectorViews : public calcu::machine::Capability {
+// The INSPECTOR's Module YAML (app/ModuleYamlDump): what a slot holds, as
+// the module definition's initial content takes it.
+class ModuleImages : public calcu::machine::Capability {
 public:
-    static constexpr calcu::machine::KindId kKind{"c1600.inspector"};
+    static constexpr calcu::machine::KindId kKind{"c1600.module-image"};
     calcu::machine::KindId kind() const override { return kKind; }
 
-    virtual std::vector<std::string> view(inspect::View) const = 0;
-    virtual std::vector<inspect::MenuEntry> menu(bool dumps) const = 0;
     // The module in `slot` (from 1) as one image, and its bank count (-1:
     // none or unbanked).
     virtual std::vector<std::uint8_t> slotImage(int slot, int* bankCount) const = 0;

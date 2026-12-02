@@ -696,6 +696,7 @@ Two items of the **Machine** menu belong with it (desktop only):
   is done; Debug adds nothing yet.
 
 The harness prints the same views without a window:
-`calcu --product c1600 c1600 inspect <view>` with `pointers`, `inventory`,
+`calcu --product c1600 inspect <view>` with `pointers`, `inventory`,
 `z80`, `lh`, `basic`, `programs`, `disks`, `physical`, `dump-basic`,
-`dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`.
+`dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`;
+`inspect` alone lists the views of the model.

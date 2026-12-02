@@ -195,10 +195,10 @@ TEST(every_function_of_the_table) {
     // Memory as a hex dump.
     CHECK(starts(r.line("peek SC7852 memory 0xF865 2"), "done 2\n0xf865: 0x"));
     // An INSPECTOR view.
-    CHECK(starts(r.line("c1600 inspect pointers"), "done "));
+    CHECK(starts(r.line("inspect pointers"), "done "));
     // The BASIC pointers and the program area, two INSPECTOR views.
-    CHECK(has(r.line("c1600 inspect pointers"), "BASPRG_ST"));
-    CHECK(starts(r.line("c1600 inspect dump-basic"), "done "));
+    CHECK(has(r.line("inspect pointers"), "BASPRG_ST"));
+    CHECK(starts(r.line("inspect dump-basic"), "done "));
     // The summary after a run: registers, the last instructions, where the
     // program counter spent its time.
     r.line("pause");

@@ -1,7 +1,6 @@
 #include "MainWindow.hpp"
 
 #include "AppPaths.hpp"
-#include "InspectorPanel.hpp"
 #include "Version.h"
 #include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
@@ -13,6 +12,7 @@
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
+#include "qt6/InspectorPanel.hpp"
 #include "qt6/PanelArea.hpp"
 #include "qt6/WindowPlacing.hpp"
 #include "settings/WindowPlace.hpp"
@@ -47,9 +47,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_shell->setChrome(chrome);
     calcu::qt6::layOutFaceplateColumn(*central, *m_faceplate, *m_shell);
     m_panels = m_shell->panelArea();
-    // The INSPECTOR first, at 2:1 to the paper panel, as on Calc-U-1600.
-    m_inspector = new InspectorPanel(m_panels);
-    m_inspector->setObjectName(QStringLiteral("inspector"));
+    // The INSPECTOR first, at 2:1 to the paper panel, as on Calc-U-1600:
+    // the library's panel, its pills the machine's views (none yet: Clear).
+    m_inspector = new calcu::qt6::InspectorPanel(chrome, host(), QStringLiteral("inspector"), m_panels);
     m_panels->insertPanel(m_inspector, 0, 2);
     connect(m_panels, &calcu::qt6::PanelArea::paperOwnWindowChanged, this, [this] { applyView(); });
     central->installEventFilter(this);

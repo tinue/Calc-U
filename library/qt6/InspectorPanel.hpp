@@ -1,0 +1,85 @@
+#pragma once
+#include "qt6/PanelFrame.hpp"
+#include <QString>
+#include <string>
+#include <vector>
+
+class QMenu;
+class QPlainTextEdit;
+class QPushButton;
+
+// The INSPECTOR of the Qt6 component set (the Web's ShellInspector): the
+// machine's state as text, in the library's panel frame. The views are the
+// product's (debugger/Inspector.hpp); the panel reaches them through the
+// session's requests `inspector-menu` and `inspector-view`, as the Web page
+// and the harness's `inspect` do, so it names no product.
+//
+// The button bar, left to right: a pill per view of the group `pill`
+// (Pointers), the pill menus Memory ▾ and Dump ▾ (each only when the
+// machine has views of its group, filled anew each time it opens: what
+// applies depends on what is plugged in), the stretch, the product's own
+// pills (addPill, Calc-U-1600's Module YAML), Clear last. The pills follow
+// the machine: the menu is asked again when the control state changes (a
+// new model). The output is a ring of the last entries, a page of the
+// newest shown after a long view.
+//
+// Object names, under the panel's `name`: `<name>` the panel,
+// `<name>-output` the output, `<name>.<view>` a view's pill,
+// `<name>.memory`, `<name>.dump`, `<name>.clear`.
+
+namespace calcu::qt6 {
+
+class SessionHost;
+
+class InspectorPanel : public PanelFrame {
+    Q_OBJECT
+public:
+    InspectorPanel(const shell::Chrome&, SessionHost&, const QString& name, QWidget* parent = nullptr);
+    ~InspectorPanel() override;
+
+    // A product's pill, before Clear: `objectName` as given.
+    QPushButton* addPill(const QString& text, const QString& objectName, const QString& toolTip = {});
+    // Entries at the end of the output, each one ring entry (a view is one).
+    void append(const std::vector<std::string>& entries);
+    // Asks the menu again and puts the view pills and the pill menus up.
+    void refreshPills();
+
+    // Text selected (with the mouse) in the output, "" if none;
+    // `outputSelectionChanged` fires when that changes -- Edit ▸ Copy then
+    // copies it instead of the screen.
+    QString selectedOutputText() const;
+
+signals:
+    void outputSelectionChanged(bool hasSelection);
+
+private:
+    struct Entry {
+        std::string name, title, group;
+        bool enabled = true;
+    };
+    std::vector<Entry> menu() const;
+    void fillMenu(QMenu*, const std::string& group);
+    void showView(const std::string& name);
+    void refreshOutput();
+    void clear();
+
+    SessionHost& host_;
+    QString name_;
+    QPlainTextEdit* output_ = nullptr;
+    std::vector<QPushButton*> viewPills_;
+    std::vector<std::string> viewPillNames_;
+    QPushButton* memory_ = nullptr;   // Memory ▾
+    QPushButton* dump_ = nullptr;     // Dump ▾
+    QPushButton* clear_ = nullptr;
+
+    // The ring of entries and its paging: after a burst longer than a page
+    // only the newest page, else up to kPageCap pages.
+    static constexpr int kRingCap = 2000;
+    static constexpr int kLinesPerPage = 40;
+    static constexpr int kPageCap = 10;
+    std::vector<std::string> ring_ = std::vector<std::string>(kRingCap);
+    int head_ = 0;
+    int lastShownHead_ = 0;
+};
+
+} // namespace calcu::qt6

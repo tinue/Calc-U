@@ -1,8 +1,8 @@
 // Each bundled example (every preset of examples/), loaded through the
 // harness until the harness `wait` finds the machine idle, leaves what its
 // reference run left: the rows of the display (`display-text`), the BASIC
-// pointers (`c1600 inspect pointers`), the BASIC area and on the PC-1500
-// models the machine-language area (`c1600 inspect dump-basic`,
+// pointers (`inspect pointers`), the BASIC area and on the PC-1500
+// models the machine-language area (`inspect dump-basic`,
 // `dump-ml`), and each plotter's strokes (`paper marks`). A reference is
 // tests/references/examples/<folder>_<name>.<ext>.reference, the replies
 // of those commands, and <…>.<plotter>.paper-marks. The runs are made in
@@ -87,8 +87,8 @@ bool is1600(const std::string& base) { return base.size() > 7 && base.substr(bas
 
 // The commands whose replies a reference holds, each a section `=== <command>`.
 std::vector<std::string> commandsOf(const std::string& base) {
-    std::vector<std::string> c = {"display-text", "c1600 inspect pointers", "c1600 inspect dump-basic"};
-    if (!is1600(base)) c.push_back("c1600 inspect dump-ml");
+    std::vector<std::string> c = {"display-text", "inspect pointers", "inspect dump-basic"};
+    if (!is1600(base)) c.push_back("inspect dump-ml");
     return c;
 }
 
@@ -119,11 +119,11 @@ Reference parse(const std::string& text) {
         if (section == "display-text") {
             if (l.rfind("indicators:", 0) == 0 || l.rfind("not text:", 0) == 0 || l == "display off") rows = false;
             if (rows) r.lcd.push_back(rtrim(l));
-        } else if (section == "c1600 inspect pointers") {
+        } else if (section == "inspect pointers") {
             if (std::regex_search(l, m, word))
                 r.words.push_back({static_cast<unsigned>(std::stoul(m[1], nullptr, 16)),
                                    static_cast<unsigned>(std::stoul(m[2], nullptr, 16))});
-        } else if (section.rfind("c1600 inspect dump-", 0) == 0) {
+        } else if (section.rfind("inspect dump-", 0) == 0) {
             if (l.rfind("── ", 0) == 0) {   // a heading: a range of its own
                 r.ranges.push_back(Range{});
                 continue;

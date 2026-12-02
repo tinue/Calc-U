@@ -6,7 +6,7 @@ LLINE -(X,0)-(X,-X)-(0,-X)
 >
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┐
 │ Name         │ Addr │ Value           │ Meaning                                                            │
@@ -106,7 +106,7 @@ not text: 0
 │ S2 free      │ F01F │ —               │ no program module                                                  │
 │ PTR5         │ F038 │ EBD7–EFFF       │ EXROM work area, 1065 B                                            │
 └──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area S0 ──
 ── Internal RAM, Z80 C000–EFFF ──
 C000: FF FF FF FF FF FF FF FF  00 00 00 00 00 00 00 00  ................

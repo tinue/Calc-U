@@ -8,7 +8,6 @@
 #include "../../PC1600/PC1600ProgramPlacement.hpp"
 #include "../BasicPointerTable.hpp"
 #include "InspectCommon.hpp"
-#include "TextTable.hpp"
 
 namespace inspect {
 namespace {
@@ -889,20 +888,20 @@ std::vector<std::string> pc1600View(const PC1600Machine& m, View v) {
     return {fmt("%s: not on the PC-1600", viewTitle(v))};
 }
 
-std::vector<MenuEntry> pc1600Menu(const PC1600Machine& m, bool dumps) {
-    if (!dumps)
-        return {{View::Inventory, true},   {View::Z80View, true},      {View::LhView, true},
-                {View::BasicArea, true},   {View::ProgramAreas, true}, {View::DiskAreas, true},
-                {View::PhysicalRam, true}};
+std::vector<calcu::debugger::InspectorEntry> pc1600Menu(const PC1600Machine& m) {
+    std::vector<calcu::debugger::InspectorEntry> out;
+    for (View v : {View::Pointers, View::Inventory, View::Z80View, View::LhView, View::BasicArea, View::ProgramAreas,
+                   View::DiskAreas, View::PhysicalRam, View::DumpBasicArea})
+        out.push_back(menuEntry(v, false));
     const Ctx c(m);
     auto programModule = [&](int slot) {
         return pc1600::readSlotDescriptor([&](uint16_t a) { return c.wa(a); }, slot).programModule();
     };
-    return {{View::DumpBasicArea, true},
-            {View::DumpProgramS1, programModule(1)},
-            {View::DumpProgramS2, programModule(2)},
-            {View::DumpDiskS1, diskOf(c, 1).boot},
-            {View::DumpDiskS2, diskOf(c, 2).boot}};
+    out.push_back(menuEntry(View::DumpProgramS1, false, programModule(1)));
+    out.push_back(menuEntry(View::DumpProgramS2, false, programModule(2)));
+    out.push_back(menuEntry(View::DumpDiskS1, false, diskOf(c, 1).boot));
+    out.push_back(menuEntry(View::DumpDiskS2, false, diskOf(c, 2).boot));
+    return out;
 }
 
 }  // namespace inspect

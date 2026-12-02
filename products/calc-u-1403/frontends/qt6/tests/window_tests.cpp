@@ -378,7 +378,8 @@ TEST(ce140f_on_the_bar) {
     CHECK(label && label->text() == QStringLiteral("X:"));
 }
 
-// The panel row: the INSPECTOR (empty) first, the paper beside it, at 2:1.
+// The panel row: the INSPECTOR (empty: no views yet, Clear its only pill)
+// first, the paper beside it, at 2:1.
 TEST(inspector_beside_the_paper) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
@@ -393,6 +394,11 @@ TEST(inspector_beside_the_paper) {
     CHECK(inspector->width() > paper->width());
     auto* output = f.find<QPlainTextEdit>("inspector-output");
     CHECK(output && output->toPlainText().isEmpty());
+    auto* memory = f.find<QWidget>("inspector.memory");
+    auto* dump = f.find<QWidget>("inspector.dump");
+    auto* clear = f.find<QWidget>("inspector.clear");
+    CHECK(memory && !memory->isVisible() && dump && !dump->isVisible());
+    CHECK(clear && clear->isVisible() && !clear->isEnabled());
 }
 
 // The CE-126P: its place on the paper panel; plugged in, it owns the paper,

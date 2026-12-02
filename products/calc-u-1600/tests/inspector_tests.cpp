@@ -1,6 +1,8 @@
-// Tests for the debug panel's inspector (core/Debug/Inspect): the table and
-// dump formatting, the bank-state and LH5803 reads it builds on, and the
-// views on machines set up by preset (modules, INIT, NEW, TITLE).
+// Tests for the INSPECTOR's views of the Sharp machines (core/Debug/Inspect):
+// their names and menu entries, the bank-state and LH5803 reads they build
+// on, and the views on machines set up by preset (modules, INIT, NEW,
+// TITLE). The tables and dumps they are drawn with are the library's
+// (library/formats/tests/text_tests.cpp).
 
 #include <cctype>
 #include <algorithm>
@@ -9,11 +11,9 @@
 #include <string>
 #include <vector>
 
-#include "../core/Debug/Inspect/HexDump.hpp"
 #include "../core/Debug/Inspect/Inspector.hpp"
 #include "../core/Debug/Inspect/PC1500Inspector.hpp"
 #include "../core/Debug/Inspect/PC1600Inspector.hpp"
-#include "../core/Debug/Inspect/TextTable.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "support/Typing.hpp"
@@ -50,13 +50,9 @@ std::vector<std::string> view1600(const PC1600Machine& m, inspect::View v) {
 }
 
 bool enabled1600(const PC1600Machine& m, inspect::View v) {
-    const auto entries = m.debugInspect([&](const PC1600Machine& x) {
-        auto a = inspect::pc1600Menu(x, false), b = inspect::pc1600Menu(x, true);
-        a.insert(a.end(), b.begin(), b.end());
-        return a;
-    });
-    for (const inspect::MenuEntry& e : entries)
-        if (e.view == v) return e.enabled;
+    const auto entries = m.debugInspect([&](const PC1600Machine& x) { return inspect::pc1600Menu(x); });
+    for (const calcu::debugger::InspectorEntry& e : entries)
+        if (e.name == inspect::viewName(v)) return e.enabled;
     return false;
 }
 
@@ -101,49 +97,7 @@ bool preset1600(PC1600Machine& m, const std::string& yaml) {
     return true;
 }
 
-// ── Formatting ───────────────────────────────────────────────────────────
-
-TEST(test_text_table_draws_boxes_and_spans) {
-    inspect::TextTable t({"Name", "Size"}, {inspect::TextTable::Align::Left, inspect::TextTable::Align::Right});
-    t.addSpan("Built in");
-    t.addRow({"RAM", "16K"});
-    t.addRow({"Σ", "1"});
-    const auto out = t.render();
-    CHECK(out.size() == 8);
-    CHECK(out[0] == "┌──────┬──────┐");
-    CHECK(out[1] == "│ Name │ Size │");
-    CHECK(out[2] == "├──────┴──────┤");  // the columns end above a span
-    CHECK(out[3] == "│ Built in    │");
-    CHECK(out[4] == "├──────┬──────┤");  // and start again below it
-    CHECK(out[5] == "│ RAM  │  16K │");
-    CHECK(out[6] == "│ Σ    │    1 │");  // a multi-byte character counts once
-    CHECK(out[7] == "└──────┴──────┘");
-    for (const std::string& l : out) CHECK(inspect::displayWidth(l) == 15);
-}
-
-TEST(test_text_table_widens_for_a_long_span) {
-    inspect::TextTable t({"A", "B"});
-    t.addSpan("a span longer than the columns");
-    t.addRow({"x", "y"});
-    const auto out = t.render();
-    for (const std::string& l : out) CHECK(inspect::displayWidth(l) == inspect::displayWidth(out[0]));
-}
-
-TEST(test_hex_dump_folds_filler_rows) {
-    std::vector<uint8_t> bytes(0x60, 0x00);
-    bytes[0x00] = 'H';
-    bytes[0x01] = 'I';
-    bytes[0x3F] = 0xFF;
-    bytes[0x50] = 0x41;
-    const auto out = inspect::hexDump(bytes, 0xC000);
-    CHECK(out.size() == 3);
-    CHECK(out[0].rfind("C000: 48 49 00", 0) == 0);
-    CHECK(out[0].find("HI..") != std::string::npos);
-    CHECK(out[1] == "C010–C04F: (00/FF only)");
-    CHECK(out[2].rfind("C050: 41", 0) == 0);
-    CHECK(inspect::sizeLabel(0x4000) == "16K");
-    CHECK(inspect::sizeLabel(197) == "197 B");
-}
+// ── Names and the menu ───────────────────────────────────────────────────
 
 TEST(test_view_names_round_trip) {
     for (inspect::View v : {inspect::View::Pointers, inspect::View::Z80View, inspect::View::DumpDiskS2,
@@ -155,6 +109,14 @@ TEST(test_view_names_round_trip) {
     CHECK(!inspect::viewFromName("nonsense", &v));
     CHECK(std::string(inspect::viewTitle(inspect::View::LhView)) == "LH5803 View");
     CHECK(std::string(inspect::viewTitle(inspect::View::LhView, true)) == "LH5801 View");
+    // The menu entries: Pointers a pill, the dumps Dump ▾, the rest Memory ▾.
+    using calcu::debugger::InspectorGroup;
+    CHECK(inspect::menuEntry(inspect::View::Pointers, false).group == InspectorGroup::Pill);
+    CHECK(inspect::menuEntry(inspect::View::PhysicalRam, false).group == InspectorGroup::Memory);
+    CHECK(inspect::menuEntry(inspect::View::DumpBasicArea, false).group == InspectorGroup::Dump);
+    CHECK(inspect::menuEntry(inspect::View::DumpMlArea, true).group == InspectorGroup::Dump);
+    const auto e = inspect::menuEntry(inspect::View::DumpDiskS2, false, false);
+    CHECK(e.name == "dump-disk-s2" && e.title == "Disk S2:" && !e.enabled);
 }
 
 // ── What the views read ──────────────────────────────────────────────────

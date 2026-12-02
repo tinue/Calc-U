@@ -52,6 +52,14 @@ const char* viewName(View v) {
     return "?";
 }
 
+calcu::debugger::InspectorEntry menuEntry(View v, bool pc1500, bool enabled) {
+    using calcu::debugger::InspectorGroup;
+    const InspectorGroup group = v == View::Pointers                              ? InspectorGroup::Pill
+                                 : v >= View::DumpBasicArea && v <= View::DumpMlArea ? InspectorGroup::Dump
+                                                                                     : InspectorGroup::Memory;
+    return {viewName(v), viewTitle(v, pc1500), group, enabled};
+}
+
 bool viewFromName(const std::string& name, View* v) {
     for (View x : kAllViews)
         if (name == viewName(x)) {

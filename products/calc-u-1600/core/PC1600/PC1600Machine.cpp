@@ -21,7 +21,7 @@ using namespace calcu::machine;
 
 struct PC1600Machine::Kinds {
     explicit Kinds(PC1600Machine& m)
-        : memory(m), inspector(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m),
+        : memory(m), inspector(m), moduleImages(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m),
           drive(calcu::machine::MediaPlaceId{"floppy"}, "CE-1600F", driveOf(m)), printerPort(m), hostDrive(m), call(m) {}
 
     static calcu::media::DiskPlace::Drive driveOf(PC1600Machine& m) {
@@ -39,17 +39,26 @@ struct PC1600Machine::Kinds {
     }
 
     sharp::PC1600LoaderMemory memory;
-    struct Inspector final : sharp::InspectorViews {
+    // The INSPECTOR's views by their short names (core/Debug/Inspect).
+    struct Inspector final : calcu::debugger::InspectorViews {
         explicit Inspector(PC1600Machine& m) : m(m) {}
-        std::vector<std::string> view(inspect::View v) const override { return inspect::pc1600View(m, v); }
-        std::vector<inspect::MenuEntry> menu(bool dumps) const override { return inspect::pc1600Menu(m, dumps); }
+        std::vector<calcu::debugger::InspectorEntry> menu() const override { return inspect::pc1600Menu(m); }
+        std::optional<std::vector<std::string>> view(const std::string& name) const override {
+            inspect::View v;
+            if (!inspect::viewFromName(name, &v)) return std::nullopt;
+            return inspect::pc1600View(m, v);
+        }
+        PC1600Machine& m;
+    } inspector;
+    struct ModuleImages final : sharp::ModuleImages {
+        explicit ModuleImages(PC1600Machine& m) : m(m) {}
         std::vector<std::uint8_t> slotImage(int slot, int* bankCount) const override {
             const ExpansionCard* card = slot == 1 || slot == 2 ? m.memory().slotCard(slot) : nullptr;
             *bankCount = card ? card->debugBankCount() : -1;
             return card ? card->debugImage() : std::vector<std::uint8_t>{};
         }
         PC1600Machine& m;
-    } inspector;
+    } moduleImages;
     // Typing support, the SHIFT and KBII latches.
     struct Support final : calcu::typing::TypingSupport {
         explicit Support(PC1600Machine& m) : m(m) {}
@@ -237,6 +246,7 @@ void PC1600Machine::offer(std::vector<Offered>& out, const std::vector<PlugEntry
     Kinds& k = *m_kinds;
     out.push_back(byComponent("SC7852", k.memory));
     out.push_back(byComponent("SC7852", k.inspector));
+    out.push_back(byComponent("SC7852", k.moduleImages));
     out.push_back(byComponent("SC7852", k.support));
     out.push_back(byComponent("SC7852", k.trace));
     out.push_back(byComponent("SC7852", k.call));

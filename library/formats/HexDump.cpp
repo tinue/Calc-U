@@ -1,23 +1,10 @@
-#include "HexDump.hpp"
+#include "formats/HexDump.hpp"
+#include "formats/TextFormat.hpp"
 
 #include <algorithm>
-#include <cstdarg>
 #include <cstdio>
 
-namespace inspect {
-
-std::string fmt(const char* format, ...) {
-    char buf[512];
-    va_list args;
-    va_start(args, format);
-    std::vsnprintf(buf, sizeof(buf), format, args);
-    va_end(args);
-    return buf;
-}
-
-std::string sizeLabel(uint32_t bytes) {
-    return bytes != 0 && bytes % 1024 == 0 ? fmt("%uK", bytes / 1024) : fmt("%u B", bytes);
-}
+namespace calcu::formats {
 
 std::vector<std::string> hexDump(const uint8_t* data, size_t n, uint32_t base, int addrDigits) {
     std::vector<std::string> out;
@@ -61,4 +48,4 @@ std::vector<std::string> hexDump(const uint8_t* data, size_t n, uint32_t base, i
     return out;
 }
 
-}  // namespace inspect
+} // namespace calcu::formats

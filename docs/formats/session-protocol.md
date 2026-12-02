@@ -432,6 +432,8 @@ delete).
 | `breakpoints` | request | `{setter?}` | `{entries: [{id, setter, target, address, qualifier: [..]}]}` |
 | `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access, mode}]}` |
 | `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, symbol?}], distinct}` |
+| `inspector-menu` | request | — | `{entries: [{name, title, group: "pill" \| "memory" \| "dump", enabled}]}` |
+| `inspector-view` | request | `{view}` | `{view, lines: [..]}` |
 
 - **Run state.** `owner` is the level that paused (null while running);
   `reason` is `pause`, `step`, `breakpoint`, `watch`, `pause-on-start` or
@@ -503,7 +505,19 @@ delete).
 - A machine without a debug target refuses the commands and requests
   with `The machine offers no debug target.`, except `trace` (refused by
   the product's recorder instead), `watch-log`, `break-off`, `watch-off`,
-  `breakpoints` and `watches`.
+  `breakpoints`, `watches` and the INSPECTOR's two requests.
+- **The INSPECTOR** (`debugger/Inspector.hpp`): the machine's views as
+  text, from its capability `inspector` (the product builds them; the
+  library's panels and the harness's `inspect` show them). `inspector-menu`
+  lists them in the bar's order: `name` the short name `inspector-view`
+  and `inspect` take, `title` the pill's or the entry's text, `group`
+  where the panel puts it (`pill` a button of its own, `memory` the
+  Memory ▾ menu, `dump` the Dump ▾ menu), `enabled` false for a view that
+  does not apply right now; a view the model never has is not listed.
+  Without a machine or one without views, the list is empty.
+  `inspector-view {view}` gives the view's lines, read without an effect
+  on the machine; refused with `The machine has no INSPECTOR.`, or `No
+  view <name>. The views: <the names>.`
 
 ## 12. Opening
 

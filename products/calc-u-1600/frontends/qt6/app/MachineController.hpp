@@ -9,7 +9,6 @@
 #include <string>
 #include <vector>
 
-#include "Debug/Inspect/Inspector.hpp"
 #include "Display/LcdScreenshot.hpp"
 #include "Display/LcdText.hpp"
 #include "app/AudioSink.hpp"
@@ -29,7 +28,7 @@ class DapSocket;
 // host services, harness attach). The shell draws from the host; this class
 // keeps what only the product needs: the sound feed (a message handler of
 // the host), the DAP server's socket and the product's reads (the
-// screen image, the INSPECTOR, the CE-158's printer). It never sends
+// screen image, the CE-158's printer; the INSPECTOR asks the session). It never sends
 // suspend: the Qt6 frontend keeps running in the background.
 class MachineController : public QObject {
     Q_OBJECT
@@ -70,8 +69,6 @@ public:
     bool lcdText(LcdText* out) const;
     calcu::machine::Machine* machine() const { return app().machine(); }
     bool hasLiveMachine() const { return app().hasLiveMachine(); }
-    std::vector<std::string> inspectorView(inspect::View view) const { return app().inspectorView(view); }
-    std::vector<inspect::MenuEntry> inspectorMenu(bool dumps) const { return app().inspectorMenu(dumps); }
     bool machinePaused() const;   // the library's `run-state` topic
     std::vector<std::uint8_t> drainCE158PrinterOutput() { return app().drainCE158PrinterOutput(); }
     cu1600::TapeCounterPayload tapeCounter() const;

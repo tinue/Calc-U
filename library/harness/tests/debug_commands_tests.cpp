@@ -327,3 +327,17 @@ TEST(unknown_name_refused) {
     f.write("prog.lst", "routine 0x10\n");
     CHECK(has(run.line("symbols " + (f / "prog.lst")), "refused: No assembler that this product supports wrote"));
 }
+
+// `inspect`: the INSPECTOR's views through the session's requests, on
+// test-seg's views (TestMachine::offerInspector); test-dot has none.
+TEST(inspect_lists_and_shows_the_views) {
+    TestRun run;
+    CHECK_EQ(run.line("inspect"),
+             std::string("done 3\npresses: Presses\nkeys: Memory ▸ Keys Down\nprogram: Dump ▸ Program (not now)\n"));
+    CHECK_EQ(run.line("inspect presses"), std::string("done 2\n── Presses ──\npresses: 0\n"));
+    CHECK_EQ(run.line("inspect nothing"), std::string("refused: No view nothing. The views: presses, keys, program.\n"));
+    CHECK(has(run.line("inspect presses keys"), "refused: usage: inspect [<view>]"));
+    CHECK(done(run.line("model test-dot")));
+    CHECK_EQ(run.line("inspect"), std::string("refused: The machine has no INSPECTOR.\n"));
+    CHECK_EQ(run.line("inspect presses"), std::string("refused: The machine has no INSPECTOR.\n"));
+}

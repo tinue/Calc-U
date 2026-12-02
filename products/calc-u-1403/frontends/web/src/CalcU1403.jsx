@@ -7,9 +7,10 @@
 // settings, About, Saved Media, notices and "Loading…". Everything sent is a
 // library command, nothing decided here.
 //
-// Below them, the library's panel row (shell::panelRow): the INSPECTOR
-// (empty for now) and the library's paper panel for the CE-126P, at 2:1, in
-// the library's frame (ShellPanel, ShellPaperDock); the paper may have its
+// Below them, the library's panel row (shell::panelRow): the library's
+// INSPECTOR (ShellInspector; the machine has no views yet, so only Clear)
+// and the library's paper panel for the CE-126P, at 2:1, in the library's
+// frame (ShellPanel, ShellPaperDock); the paper may have its
 // own window (useCalcuPaperWindow). An upright phone shows the paper alone.
 
 // The art of each model with a faceplate and its width / height, known
@@ -26,16 +27,6 @@ const C1403_MEDIA_CONTROLS = { "floppy-disk": (p) => <ShellDiskControl {...p} ic
 
 // The panels are the product's: the shell's area draws none of its own.
 const C1403_PANELS = { paper: () => null };
-
-// The INSPECTOR in the library's frame: the header, the output, the
-// button bar; no view yet.
-function C1403Inspector() {
-  return (
-    <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector">
-      <pre className="calcu-panel-output calcu-inspector-output" />
-    </ShellPanel>
-  );
-}
 
 // The props: the shared ones of embedProps
 // (width, keyboard, layout, preset, height, model, workerUrl). One layout:
@@ -69,7 +60,7 @@ function CalcU1403(props) {
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1403_PANELS}>
-            {row.inspector && <C1403Inspector />}
+            {row.inspector && <ShellInspector shell={shell} />}
             {row.paper && dock()}
           </ShellPanelArea>
         </div>

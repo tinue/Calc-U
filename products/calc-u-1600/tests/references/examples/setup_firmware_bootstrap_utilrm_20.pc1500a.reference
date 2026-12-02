@@ -3,7 +3,7 @@ preset: examples/setup/firmware_bootstrap_utilrm_20.pc1500a
 >
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌─────────────────┬──────┬───────┬───────────────────────────────────────────────┐
 │ Name            │ Addr │ Value │ Meaning                                       │
@@ -63,7 +63,7 @@ not text: 0
 │ ML reserve      │      │ 77    │ Machine-language area 00C5 up to BASPRG_ST    │
 │ Variables       │      │ 0     │ RAM_END:00 − VAR_START                        │
 └─────────────────┴──────┴───────┴───────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area 0000–57FF ──
 0000: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
 0010–004F: (00/FF only)
@@ -99,7 +99,7 @@ not text: 0
 4220: 55 B5 55 AE 68 08 AE 2A  AA 9A FF 00 00 00 00 00  U.U.h..*........
 4230–57EF: (00/FF only)
 57F0: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
-=== c1600 inspect dump-ml
+=== inspect dump-ml
 ── Machine-language area 7C00–7FFF ──
 7C00: 0D 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
 7C10–7FEF: (00/FF only)

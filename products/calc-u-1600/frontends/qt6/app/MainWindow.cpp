@@ -4,9 +4,9 @@
 #include "AppSettings.hpp"
 #include "AudioOutput.hpp"
 #include "Ce158PrinterWidget.hpp"
-#include "DebugPanel.hpp"
 #include "app/KeyLayout/Faceplates.hpp"
 #include "app/LcdLayout.hpp"
+#include "app/ModuleYamlDump.hpp"
 #include "MediaControls.hpp"
 #include "Version.h"
 #include "app/SharpChrome.hpp"
@@ -19,6 +19,7 @@
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
+#include "qt6/InspectorPanel.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
 #include "qt6/PaperPanel.hpp"
@@ -91,8 +92,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     central->installEventFilter(this);
     // The INSPECTOR always, first, at 2:1 to the paper panel; the
     // CE-158's printer panel last, while its product entry says so.
-    m_inspector = new DebugPanel(m_controller.get(), panels);
-    m_inspector->setObjectName(QStringLiteral("debugpanel"));
+    m_inspector = new calcu::qt6::InspectorPanel(cu1600::sharpChrome(), host(), QStringLiteral("debugpanel"), panels);
+    // The product's own pill: the modules as module definitions' content.
+    QPushButton* moduleYaml = m_inspector->addPill(
+        tr("Module YAML"), QStringLiteral("debugpanel.module-yaml"),
+        tr("The module in each slot, as initial-content: YAML for a module definition"));
+    connect(moduleYaml, &QPushButton::clicked, this,
+            [this] { m_inspector->append(cu1600::moduleYamlDump(m_controller->app())); });
     panels->insertPanel(m_inspector, 0, 2);
     m_ce158Printer = new Ce158PrinterWidget(m_controller.get(), panels);
     m_ce158Printer->setObjectName(QStringLiteral("ce158printer"));
@@ -114,7 +120,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         if (m_ce158Printer->isVisible()) m_ce158Printer->onFrameTick();
         if (auto* d = m_shell->settingsDialog(); d && d->isVisible()) refreshSerialStatus();
     });
-    connect(m_inspector, &DebugPanel::outputSelectionChanged, this, [this] { applyCopyLabel(); });
+    connect(m_inspector, &calcu::qt6::InspectorPanel::outputSelectionChanged, this, [this] { applyCopyLabel(); });
     // A paused machine shows in the title bar, whoever paused it.
     connect(m_controller.get(), &MachineController::runStateChanged, this, [this] {
         setWindowTitle(m_controller->machinePaused() ? tr("Calc-U-1600 — Paused (debugger)") : tr("Calc-U-1600"));

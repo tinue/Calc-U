@@ -11,6 +11,13 @@
 //     shell's choose for the place controls on its header.
 //   <ShellSaveIcon />
 //     the diskette of Name & Save.
+//   <ShellInspector shell buttons? />
+//     the INSPECTOR (Qt6's qt6/InspectorPanel): the machine's views as
+//     text, through the session's requests `inspector-menu` and
+//     `inspector-view`; its bar a pill per view of the group `pill`, the
+//     pill menus Memory and Dump where the machine has views of their
+//     group, the product's `buttons`, Clear last. `buttons` is an element,
+//     or a function of `add` (text chunks to the output) giving one.
 
 function ShellPanel({ title, className, children, buttons, panel, empty }) {
   return (
@@ -34,6 +41,121 @@ function ShellPaperDock({ shell, paper, onChoose, ownWindow }) {
         connected={!!paper.ownerConnected} hint={paper.hint} controls={paper.controls || []}
         places={paper.places || []} onChoose={onChoose} ownWindow={ownWindow} />
     </section>
+  );
+}
+
+// A pill button with a drop-down menu; `entries()` resolves to its
+// ShellPillMenuList items ({label, disabled, onClick}).
+function ShellPillMenu({ label, entries }) {
+  const [open, setOpen] = React.useState(false);
+  const [items, setItems] = React.useState([]);
+  const ref = React.useRef(null);
+  useShellPillDismiss(ref, open, () => setOpen(false));
+  return (
+    <span className="calcu-pillmenu" ref={ref}>
+      <button type="button" className="calcu-pill" aria-haspopup="true" aria-expanded={open}
+        onClick={async () => {
+          if (open) { setOpen(false); return; }
+          setItems(await entries());
+          setOpen(true);
+        }}>
+        {label} <span className="calcu-pill-arrow">▾</span>
+      </button>
+      {open && <ShellPillMenuList items={items} onDone={() => setOpen(false)} className="calcu-pillmenu-list" />}
+    </span>
+  );
+}
+
+// A pill menu's list.
+function ShellPillMenuList({ items, onDone, className }) {
+  return (
+    <div className={`calcu-menu ${className || ""}`} role="menu">
+      {items.filter(Boolean).map((item, i) => (
+        <div key={i} className={`calcu-menu-item${item.disabled ? " disabled" : ""}`} role="menuitem"
+          aria-disabled={!!item.disabled}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (item.disabled) return;
+            onDone();
+            if (item.onClick) item.onClick();
+          }}>
+          <span className="calcu-menu-check"></span>
+          <span className="calcu-menu-label">{item.label}</span>
+          <span className="calcu-menu-shortcut"></span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// While `active`: a pointer down outside `ref`'s element or Escape calls
+// `close` (an open pill menu).
+function useShellPillDismiss(ref, active, close) {
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const outside = (e) => { if (!ref.current || !ref.current.contains(e.target)) close(); };
+    const escape = (e) => { if (e.key === "Escape") close(); };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [active]);
+}
+
+const CALCU_INSPECTOR_MAX_ENTRIES = 200;
+
+function ShellInspector({ shell, buttons }) {
+  const [entries, setEntries] = React.useState([]);
+  const [views, setViews] = React.useState([]);
+  const outRef = React.useRef(null);
+  const add = (chunks) => setEntries((e) => e.concat(chunks).slice(-CALCU_INSPECTOR_MAX_ENTRIES));
+  const ask = (name, args) => (shell ? shell.request(name, args) : Promise.resolve({ value: null })).then((r) => r.value);
+  const menu = async () => (((await ask("inspector-menu", null)) || {}).entries) || [];
+  // The pills follow the machine: its menu, asked again for a new model.
+  const model = useTopic(shell, "control-state", (cs) => (cs ? cs.model : null));
+  React.useEffect(() => {
+    let live = true;
+    menu().then((list) => { if (live) setViews(list); });
+    return () => { live = false; };
+  }, [shell, model]);
+
+  React.useEffect(() => {
+    const el = outRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [entries]);
+
+  const showView = async (view) => {
+    const lines = ((await ask("inspector-view", { view })) || {}).lines;
+    if (lines && lines.length) add([lines.join("\n")]);
+  };
+  // A pill menu's entries, asked when it opens: what applies depends on
+  // what is plugged in.
+  const groupMenu = (group) => async () => (await menu()).filter((e) => e.group === group)
+    .map((e) => ({ label: e.title, disabled: !e.enabled, onClick: () => showView(e.name) }));
+  const has = (group) => views.some((e) => e.group === group);
+
+  return (
+    <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"
+      buttons={
+        <React.Fragment>
+          {views.filter((e) => e.group === "pill").map((e) => (
+            <button key={e.name} type="button" className="calcu-pill" data-view={e.name}
+              onClick={() => showView(e.name)}>{e.title}</button>
+          ))}
+          {has("memory") && <ShellPillMenu label="Memory" entries={groupMenu("memory")} />}
+          {has("dump") && <ShellPillMenu label="Dump" entries={groupMenu("dump")} />}
+          <span className="calcu-bar-stretch" />
+          {typeof buttons === "function" ? buttons(add) : buttons}
+          <button type="button" className="calcu-pill calcu-pill-icon" title="Clear" aria-label="Clear"
+            onClick={() => setEntries([])}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10l-1 10H4L3 4zm2-2h6v1.5H5z" fill="currentColor" opacity="0.6" /></svg>
+          </button>
+        </React.Fragment>
+      }>
+      <pre className="calcu-panel-output calcu-inspector-output" ref={outRef}>{entries.join("\n")}</pre>
+    </ShellPanel>
   );
 }
 

@@ -175,6 +175,11 @@ function CalcUTest(props) {
         <CalcuPaperPanel shell={shell} owner={(printer && printer.owner) || null}
           controls={(printer && printer.controls) || []} />
       </div>
+      {/* The INSPECTOR over the machine's test views, last: nothing above moves. */}
+      <div className="calcu-test-inspector">
+        <ShellInspector shell={shell}
+          buttons={(add) => <button type="button" className="calcu-pill" data-calcu="test-inspector-own" onClick={() => add(["own text"])}>Own</button>} />
+      </div>
     </div>
   );
 }

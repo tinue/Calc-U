@@ -3,7 +3,7 @@ preset: examples/plotter/ce150_demo.pc1500a
 >
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌─────────────────┬──────┬───────┬───────────────────────────────────────────────┐
 │ Name            │ Addr │ Value │ Meaning                                       │
@@ -73,7 +73,7 @@ not text: 0
 │ ML reserve      │      │ 0     │ Machine-language area 40C5 up to BASPRG_ST    │
 │ Variables       │      │ 0     │ RAM_END:00 − VAR_START                        │
 └─────────────────┴──────┴───────┴───────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area 4000–57FF ──
 4000: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
 4010–40BF: (00/FF only)
@@ -88,7 +88,7 @@ not text: 0
 4140: 30 20 4F 4B 22 0D 00 6E  03 F1 8E 0D FF 00 00 00  0 OK"..n........
 4150–57EF: (00/FF only)
 57F0: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
-=== c1600 inspect dump-ml
+=== inspect dump-ml
 ── Machine-language area 7C00–7FFF ──
 7C00: 0D 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
 7C10–7FEF: (00/FF only)

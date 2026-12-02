@@ -17,6 +17,9 @@
 /* The paper panel's place in the test product. */
 .calcu-client .calcu-test-paper { display: flex; flex-direction: column; height: 200px; }
 .calcu-client .calcu-test-paper .calcu-paper-panel { flex: 1 1 auto; }
+/* The INSPECTOR's place in the test product. */
+.calcu-client .calcu-test-inspector { display: flex; flex-direction: column; height: 200px; }
+.calcu-client .calcu-test-inspector .calcu-inspector { flex: 1 1 auto; }
 /* The shell in the test product (shell=1); the modal frame and
    "Loading…" stand over it. */
 .calcu-client .calcu-test-shell { position: relative; min-height: 600px; }

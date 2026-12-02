@@ -1,5 +1,6 @@
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/Coverage.hpp"
+#include "debugger/Inspector.hpp"
 #include "debugger/Profile.hpp"
 #include "files/Files.hpp"
 #include "formats/Number.hpp"
@@ -600,6 +601,34 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         return sessions::replyGiven(sessions::valuePayload(
             "debug-profile", Value::object({{"entries", Value(std::move(out))},
                                             {"distinct", static_cast<std::int64_t>(report.distinct)}})));
+    });
+    // The INSPECTOR's views: no debug target needed, only the machine's
+    // InspectorViews (a machine without it has an empty menu).
+    s.request(kInspectorMenuRequest, [](const Value&, SessionContext& c) {
+        Value::Array out;
+        if (machine::Machine* m = c.machine())
+            if (const InspectorViews* k = machine::first<InspectorViews>(*m))
+                for (const InspectorEntry& e : k->menu())
+                    out.push_back(Value::object({{"name", e.name}, {"title", e.title},
+                                                 {"group", inspectorGroupName(e.group)}, {"enabled", e.enabled}}));
+        return sessions::replyGiven(sessions::valuePayload("inspector-menu", Value::object({{"entries", Value(std::move(out))}})));
+    });
+    s.request(kInspectorViewRequest, [](const Value& a, SessionContext& c) {
+        machine::Machine* m = c.machine();
+        if (!m) return sessions::replyRefused(sessions::kNoMachine);
+        const InspectorViews* k = machine::first<InspectorViews>(*m);
+        if (!k) return sessions::replyRefused(kNoInspector);
+        const std::string name = sessions::textArg(a, "view");
+        std::optional<std::vector<std::string>> lines = k->view(name);
+        if (!lines) {
+            std::string names;
+            for (const InspectorEntry& e : k->menu()) names += (names.empty() ? "" : ", ") + e.name;
+            return sessions::replyRefused("No view " + name + ". The views: " + names + ".");
+        }
+        Value::Array out;
+        for (std::string& l : *lines) out.emplace_back(std::move(l));
+        return sessions::replyGiven(
+            sessions::valuePayload("inspector-view", Value::object({{"view", name}, {"lines", Value(std::move(out))}})));
     });
 }
 

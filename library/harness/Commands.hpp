@@ -84,6 +84,10 @@ void addPaperCommands(CommandRegistry&);
 // request of the DebuggerPart with the setter `harness`; refused with "The
 // machine offers no debug target." in a product without a DebuggerPart.
 void addDebugCommands(CommandRegistry&);
+// `inspect [<view>]` (InspectCommand.cpp), the session requests
+// `inspector-view` and `inspector-menu`; refused with "The machine has no
+// INSPECTOR." where the machine has no views.
+void addInspectCommand(CommandRegistry&);
 // media, media import, media export, media delete
 // (MediaCommands.cpp) on the run's media part; refused where the product
 // has no kind of medium. The media steps come with addPresetCommands.
@@ -101,7 +105,7 @@ void addHostDriveCommand(CommandRegistry&);
 
 // Every command of `calcu serve` in its order (the first commands, the
 // startup commands, the preset commands on the parts' vocabulary, paper,
-// debugger, media on their media part, open, the program commands where the
+// debugger, inspect, media on their media part, open, the program commands where the
 // product has a loader, host-drive where it has a host drive, then the
 // product's); the
 // attached harness has the same, on the app's parts.

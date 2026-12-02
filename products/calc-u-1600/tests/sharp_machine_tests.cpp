@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <set>
 
+#include "debugger/Inspector.hpp"
 #include "media/HostDrive.hpp"
 #include "media/Floppy.hpp"
 #include "Files.hpp"
@@ -752,7 +753,7 @@ TEST(product_kinds_with_owners) {
     for (const char* model : {"PC-1500A", "PC-1600"}) {
         const char* cpu = std::string(model) == "PC-1600" ? "SC7852" : "LH5801";
         auto m = buildSharp(c, model, std::nullopt, {request(c, "CE-158", "interface")});
-        for (KindId k : {sharp::LoaderMemory::kKind, sharp::InspectorViews::kKind}) {
+        for (KindId k : {sharp::LoaderMemory::kKind, calcu::debugger::InspectorViews::kKind, sharp::ModuleImages::kKind}) {
             const auto e = m->capabilities(k);
             CHECK_EQ(e.size(), std::size_t{1});
             if (!e.empty()) CHECK(ownerIs(e[0], cpu) && m->capability(e[0].id) != nullptr);
@@ -760,7 +761,7 @@ TEST(product_kinds_with_owners) {
         const auto port = m->capabilities(sharp::Ce158PrinterPort::kKind);
         CHECK(port.size() == 1 && peripheralIs(port[0], "CE-158", "interface"));
         CHECK(!memoryOf(*m).internalRam().empty() == (std::string(model) == "PC-1600"));
-        CHECK(!calcu::machine::first<sharp::InspectorViews>(*m)->menu(false).empty());
+        CHECK(!calcu::machine::first<calcu::debugger::InspectorViews>(*m)->menu().empty());
         CHECK(m->capabilities(calcu::media::HostDriveFolder::kKind).empty());
     }
     auto m = buildSharp(c, "PC-1600", std::nullopt, {hostDriveRequest(c, "/tmp")});

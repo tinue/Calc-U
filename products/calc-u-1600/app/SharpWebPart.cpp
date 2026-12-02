@@ -23,9 +23,7 @@ using sessions::Refused;
 using sessions::SessionContext;
 using sessions::Value;
 using sessions::bytesArg;
-using sessions::flagArg;
 using sessions::textArg;
-using sessions::truncatedIntegerArg;
 
 namespace {
 
@@ -98,20 +96,8 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
     // Load BASIC Program / Load Machine Code: the page sends the library's
     // program commands (opening/ProgramPart).
 
-    // ── Inspector ───────────────────────────────────────────────────────
-    req("c1600.inspector-menu", [this](const Value& a, SessionContext&) {
-        const bool pc1500 = !m_app.isPC1600();
-        Value::Array out;
-        for (const inspect::MenuEntry& e : m_app.inspectorMenu(flagArg(a, "dumps")))
-            out.push_back(Value::object({{"view", static_cast<int>(e.view)},
-                                         {"title", std::string(inspect::viewTitle(e.view, pc1500))},
-                                         {"enabled", e.enabled}}));
-        return sessions::replyGiven(sessions::valuePayload("c1600.inspector-menu", Value(std::move(out))));
-    });
-    req("c1600.inspector-view", [this](const Value& a, SessionContext&) {
-        return sessions::replyGiven(sessions::valuePayload(
-            "c1600.inspector-view", Value(joinLines(m_app.inspectorView(static_cast<inspect::View>(truncatedIntegerArg(a, "view")))))));
-    });
+    // ── The INSPECTOR's Module YAML (its views are the library's
+    // `inspector-menu` and `inspector-view`) ─────────────────────────────
     req("c1600.module-yaml", [this](const Value&, SessionContext&) {
         return sessions::replyGiven(sessions::valuePayload("c1600.module-yaml", strings(moduleYamlDump(m_app))));
     });

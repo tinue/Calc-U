@@ -374,8 +374,8 @@ public:
     // ── Debug reads ─────────────────────────────────────────────────────────
     //
     // For the debug panel's "Pointers" / "Dump Mem" buttons and the loaders
-    // (reached above the core through the c1600.inspector and
-    // c1600.loader-memory kinds).
+    // (reached above the core through the library's inspector kind and
+    // the c1600.loader-memory kind).
 
     /// One byte, read through the currently-selected banks (Port 31H/28H/3DH
     /// state as-is) -- same semantics as PC1500Machine::debugPeek().

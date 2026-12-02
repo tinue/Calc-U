@@ -47,6 +47,8 @@
 // TestKinds.hpp: test-card in test-seg's `reader`, test-disk in test-dot's
 // `drive`, test-module) on the save folder, its machines offering their media
 // places; its TestShellPart scripts no `media` topic then.
+// Every machine offers the INSPECTOR's test views (TestMachine::offerInspector)
+// for inspector.spec.js.
 
 #include "debugger/DebuggerPart.hpp"
 #include "machine/tests/TestMachines.hpp"
@@ -344,6 +346,7 @@ private:
         if (!m) return s::Refused{"The machine could not be built."};
         // The test processor; a loop of nop; ld a, #5; st a, [0x30]; jmp 0.
         static_cast<mt::TestMachine&>(*m).enableCpu(mt::TestProgram({0x00, 0x01, 0x05, 0x03, 0x30, 0x06, 0x00}));
+        static_cast<mt::TestMachine&>(*m).offerInspector(true);   // the INSPECTOR's test views
         c.machineSession().setMachine(std::move(m), calcu::pacing::PacingProfile{}, 8000);
         machine_->set(std::make_shared<Machine>(model, loaded));
         listFiles();
