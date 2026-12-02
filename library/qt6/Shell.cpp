@@ -75,7 +75,8 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
     // A floppy drive's place: the library's disk control (media/Floppy).
     bar_->setMediaFactory(media::kFloppyKind, [this](const sessions::Value& entry, QWidget* parent) -> QWidget* {
         const std::string place = shell::read::text(entry, "id");
-        return new DiskPlaceControl(*this, place, QString::fromStdString(shell::mediaPlaceLabel(product_, place)), parent);
+        return new DiskPlaceControl(*this, place, QString::fromStdString(shell::mediaPlaceLabel(product_, place)),
+                                    shell::availabilityOf(entry, "insert"), parent);
     });
     panels_ = new PanelArea(host_);
     panels_->setChoose([this](const shell::MenuItem& i) { choose(i); });

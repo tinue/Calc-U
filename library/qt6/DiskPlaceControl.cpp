@@ -17,8 +17,12 @@
 
 namespace calcu::qt6 {
 
-DiskPlaceControl::DiskPlaceControl(Shell& shell, std::string place, QString label, QWidget* parent)
+DiskPlaceControl::DiskPlaceControl(Shell& shell, std::string place, QString label, shell::Availability insert,
+                                   QWidget* parent)
     : MediaPlaceControl(shell, std::move(place), parent) {
+    // The bar builds the control anew when the entry changes.
+    setEnabled(insert.now);
+    if (!insert.now) setToolTip(QString::fromStdString(insert.reason));
     if (!label.isEmpty()) {
         auto* name = new QLabel(label, this);
         row()->insertWidget(0, name);
