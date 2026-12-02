@@ -1,73 +1,20 @@
 // The product's panels in the library's frame (ShellPanel, Panels.jsx of
-// the component set), as in the desktop app: the INSPECTOR
-// (Qt6/app/DebugPanel, without TRACE/LOG) and the CE-158 printer output
-// (Ce158PrinterWidget) while the product entry `c1600.ce158-printer-panel`
-// says so. The plotters' paper is the library's ShellPaperDock.
+// the component set), as in the desktop app: the INSPECTOR (the library's
+// ShellInspector with the product's Module YAML) and the CE-158 printer
+// output (Ce158PrinterWidget) while the product entry
+// `c1600.ce158-printer-panel` says so. The plotters' paper is the library's
+// ShellPaperDock.
 
-// A pill button with a drop-down menu; `entries()` resolves to its
-// MenuList items ({label, disabled, onClick}).
-function PillMenu({ label, entries }) {
-  const [open, setOpen] = React.useState(false);
-  const [items, setItems] = React.useState([]);
-  const ref = React.useRef(null);
-  useDismiss(ref, open, () => setOpen(false));
-  return (
-    <span className="calcu-pillmenu" ref={ref}>
-      <button type="button" className="calcu-pill" aria-haspopup="true" aria-expanded={open}
-        onClick={async () => {
-          if (open) { setOpen(false); return; }
-          setItems(await entries());
-          setOpen(true);
-        }}>
-        {label} <span className="calcu-pill-arrow">▾</span>
-      </button>
-      {open && <MenuList items={items} onDone={() => setOpen(false)} className="calcu-pillmenu-list" />}
-    </span>
-  );
-}
-
-const INSPECTOR_MAX_ENTRIES = 200;
-
-// `shell`: the React set's shell; the views are the product's requests
-// `c1600.inspector-menu`, `c1600.inspector-view`, `c1600.module-yaml`.
+// The INSPECTOR: the library's ShellInspector over the machine's views,
+// with the product's Module YAML (`c1600.module-yaml`) before Clear.
 function Inspector({ shell }) {
-  const [entries, setEntries] = React.useState([]);
-  const outRef = React.useRef(null);
-  const add = (chunks) => setEntries((e) => e.concat(chunks).slice(-INSPECTOR_MAX_ENTRIES));
-  const ask = (name, args) => (shell ? shell.request(name, args) : Promise.resolve({ value: null })).then((r) => r.value);
-
-  React.useEffect(() => {
-    const el = outRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [entries]);
-
-  const showView = async (view) => {
-    const text = await ask("c1600.inspector-view", { view });
-    if (text) add([text]);
-  };
-  const menu = (dumps) => async () => {
-    const list = (await ask("c1600.inspector-menu", { dumps })) || [];
-    return list.map((e) => ({ label: e.title, disabled: !e.enabled, onClick: () => showView(e.view) }));
-  };
-
+  const ask = () => (shell ? shell.request("c1600.module-yaml", null) : Promise.resolve({ value: null })).then((r) => r.value);
   return (
-    <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"
-      buttons={
-        <React.Fragment>
-          <button type="button" className="calcu-pill" onClick={() => showView(0)}>Pointers</button>
-          <PillMenu label="Memory" entries={menu(false)} />
-          <PillMenu label="Dump" entries={menu(true)} />
-          <span className="calcu-bar-stretch" />
-          <button type="button" className="calcu-pill" title="The module in each slot, as initial-content: YAML for a module definition"
-            onClick={async () => add((await ask("c1600.module-yaml", null)) || [])}>Module YAML</button>
-          <button type="button" className="calcu-pill calcu-pill-icon" title="Clear" aria-label="Clear"
-            onClick={() => setEntries([])}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10l-1 10H4L3 4zm2-2h6v1.5H5z" fill="currentColor" opacity="0.6" /></svg>
-          </button>
-        </React.Fragment>
-      }>
-      <pre className="calcu-panel-output calcu-inspector-output" ref={outRef}>{entries.join("\n")}</pre>
-    </ShellPanel>
+    <ShellInspector shell={shell}
+      buttons={(add) => (
+        <button type="button" className="calcu-pill" title="The module in each slot, as initial-content: YAML for a module definition"
+          onClick={async () => add((await ask()) || [])}>Module YAML</button>
+      )} />
   );
 }
 
@@ -98,53 +45,4 @@ function Ce158Printer({ shell }) {
       <pre className="calcu-panel-output calcu-printer-output" ref={outRef}>{text}</pre>
     </ShellPanel>
   );
-}
-
-// The pill menus' list and their dismissal.
-function MenuList({ items, onDone, className }) {
-  const [open, setOpen] = React.useState(-1);
-  return (
-    <div className={`calcu-menu ${className || ""}`} role="menu">
-      {items.filter(Boolean).map((item, i) => {
-        if (item.separator) return <div key={i} className="calcu-menu-separator" role="separator" />;
-        if (item.heading) return <div key={i} className="calcu-menu-heading">{item.heading}</div>;
-        const hasSub = !!item.submenu;
-        return (
-          <div key={i} className={`calcu-menu-item${item.disabled ? " disabled" : ""}${open === i ? " open" : ""}`}
-            role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-            aria-checked={item.checked === undefined ? undefined : !!item.checked}
-            aria-disabled={!!item.disabled}
-            onPointerEnter={() => setOpen(hasSub ? i : -1)}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (item.disabled) return;
-              if (hasSub) { setOpen(i); return; }
-              onDone();
-              if (item.onClick) item.onClick();
-            }}>
-            <span className="calcu-menu-check">{item.checked ? "✓" : ""}</span>
-            <span className="calcu-menu-label">{item.label}</span>
-            <span className="calcu-menu-shortcut">{hasSub ? "▸" : item.shortcut || ""}</span>
-            {hasSub && open === i && !item.disabled && <MenuList items={item.submenu} onDone={onDone} className="calcu-submenu" />}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// While `active`: a pointer down outside `ref`'s element or Escape calls
-// `close` (an open menu, the menu bar's or a pill's).
-function useDismiss(ref, active, close) {
-  React.useEffect(() => {
-    if (!active) return undefined;
-    const outside = (e) => { if (!ref.current || !ref.current.contains(e.target)) close(); };
-    const escape = (e) => { if (e.key === "Escape") close(); };
-    document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("keydown", escape, true);
-    return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("keydown", escape, true);
-    };
-  }, [active]);
 }
