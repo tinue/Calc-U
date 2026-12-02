@@ -6,7 +6,7 @@ F1 to load comm.
 
 indicators: DE G RUN II
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┐
 │ Name         │ Addr │ Value           │ Meaning                                                            │
@@ -107,7 +107,7 @@ not text: 0
 │ PTR5         │ F038 │ EFFF–EFFF       │ EXROM work area, 1 B                                               │
 │ PTRF         │ F04C │ DFFF–EFFE       │ communication buffer, 4K                                           │
 └──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area S0 ──
 ── Slot 2 — CE-1601M, bank 2, Z80 8000–BFFF ──
 8000: FF FF FF FF FF FF FF FF  00 00 00 00 00 00 00 00  ................

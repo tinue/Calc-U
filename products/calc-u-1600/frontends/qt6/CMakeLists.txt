@@ -58,7 +58,6 @@ file(CONFIGURE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/Version.iss
 set(CALCU1600_QT_SOURCES
   app/MainWindow.cpp
   app/MachineController.cpp
-  app/DebugPanel.cpp
   app/MediaControls.cpp
   app/Ce158PrinterWidget.cpp
   app/AppPaths.cpp

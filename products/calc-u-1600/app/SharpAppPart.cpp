@@ -351,21 +351,11 @@ GrayImage SharpAppPart::screenImage(const DisplayOutput& output) const {
     return renderLcdImage(lcdBitmapOf(output), isPC1600() ? kPC1600ScreenMm : kPC1500ScreenMm);
 }
 
-// ---- Debug panel ----
-
-std::vector<std::string> SharpAppPart::inspectorView(inspect::View view) const {
-    auto* k = kind<sharp::InspectorViews>();
-    return k ? k->view(view) : std::vector<std::string>{};
-}
-
-std::vector<inspect::MenuEntry> SharpAppPart::inspectorMenu(bool dumps) const {
-    auto* k = kind<sharp::InspectorViews>();
-    return k ? k->menu(dumps) : std::vector<inspect::MenuEntry>{};
-}
+// ---- Module YAML ----
 
 std::vector<std::uint8_t> SharpAppPart::debugSlotCardImage(int slot, int* bankCount) const {
     *bankCount = -1;
-    auto* k = kind<sharp::InspectorViews>();
+    auto* k = kind<sharp::ModuleImages>();
     return k ? k->slotImage(slot, bankCount) : std::vector<std::uint8_t>{};
 }
 

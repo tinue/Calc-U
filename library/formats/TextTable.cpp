@@ -1,8 +1,8 @@
-#include "TextTable.hpp"
+#include "formats/TextTable.hpp"
 
 #include <algorithm>
 
-namespace inspect {
+namespace calcu::formats {
 
 size_t displayWidth(const std::string& utf8) {
     size_t n = 0;
@@ -137,4 +137,4 @@ std::vector<std::string> TextTable::render() const {
     return out;
 }
 
-}  // namespace inspect
+} // namespace calcu::formats

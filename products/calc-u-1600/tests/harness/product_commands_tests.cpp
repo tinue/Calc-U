@@ -12,7 +12,7 @@
 
 #include "media/HostDrive.hpp"
 #include "Connector/PrintableBytes.hpp"
-#include "Debug/Inspect/Inspector.hpp"
+#include "debugger/Inspector.hpp"
 #include "HarnessRun.hpp"
 #include "Machine/SharpProductKinds.hpp"
 #include "TempFolder.hpp"
@@ -65,13 +65,13 @@ TEST(commands_under_c1600_on_every_model) {
     for (const char* c : {"program-kind <file>", "load-basic <file> [<n>]",
                           "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"})
         CHECK(has(usage, c));
-    for (const char* c : {"c1600 list-basic",
-                          "c1600 inspect", "c1600 cassette", "c1600 serial", "host-drive", "c1600 call"})
+    for (const char* c : {"c1600 list-basic", "inspect [<view>]", "c1600 cassette", "c1600 serial", "host-drive", "c1600 call"})
         CHECK(has(usage, c));
+    CHECK(!has(usage, "c1600 inspect"));      // the library's `inspect`
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
         CHECK_EQ(r.line(std::string("model ") + model), std::string("done\n"));
-        CHECK(starts(r.line("c1600 inspect pointers"), "done "));
+        CHECK(starts(r.line("inspect pointers"), "done "));
         CHECK(starts(r.line("c1600 cassette status"), "refused: "));   // no cassette, but the command is there
     }
 }
@@ -86,14 +86,14 @@ TEST(basic_pointers_and_area_pc1500a) {
     CHECK(r.ok());
     if (!r.ok()) return;
     onePrintLine(r);
-    const std::string pointers = r.line("c1600 inspect pointers");
+    const std::string pointers = r.line("inspect pointers");
     CHECK(has(pointers, "│ BASPRG_ST       │ 7865 │ 40C5  │"));
     CHECK(has(pointers, "│ BASPRG_END      │ 7867 │ 40CC  │"));
     CHECK(has(pointers, "│ BASPRG_EDT      │ 7869 │ 40C5  │"));
     CHECK(has(pointers, "│ VAR_START       │ 7899 │ 5800  │"));
     CHECK(has(pointers, "│ DATA_PTR        │ 78BE │ C0C8  │"));
     CHECK(has(pointers, "│ RAM_END         │ 7864 │ 58    │"));
-    const std::string area = r.line("c1600 inspect dump-basic");
+    const std::string area = r.line("inspect dump-basic");
     CHECK(has(area, "\n── BASIC area 4000–57FF ──\n"));
     CHECK(has(area, "\n40C0: 00 00 00 00 00 00 0A 04  F0 97 31 0D FF 00 00 00  ..........1.....\n"));
 }
@@ -108,11 +108,11 @@ TEST(basic_pointers_and_area_pc1600) {
     CHECK_EQ(r.line("type NEW"), std::string("done\n"));
     CHECK_EQ(r.line("type 10 PRINT 1"), std::string("done\n"));
     CHECK(starts(r.line("wait"), "done "));
-    const std::string pointers = r.line("c1600 inspect pointers");
+    const std::string pointers = r.line("inspect pointers");
     CHECK(has(pointers, "│ BASPRG_ST    │ F865 │ 40C5 → Z80 C0C5 │"));
     CHECK(has(pointers, "│ BASPRG_END   │ F867 │ 40CC → Z80 C0CC │"));
     CHECK(has(pointers, "│ VARPTR       │ F899 │ 6F00 → Z80 EF00 │"));
-    const std::string area = r.line("c1600 inspect dump-basic");
+    const std::string area = r.line("inspect dump-basic");
     CHECK(has(area, "\n── BASIC area S0 ──\n── Internal RAM, Z80 C000–EFFF ──\n"));
     CHECK(has(area, "\nC0C0: 00 00 00 00 00 00 0A 04  F0 97 31 0D FF 00 FF FF  ..........1.....\n"));
 }
@@ -185,21 +185,30 @@ TEST(every_view_per_model) {
         std::vector<std::string> all = both;
         all.push_back("dump-ml");
         all.insert(all.end(), only1600.begin(), only1600.end());
+        const auto* k = calcu::machine::first<calcu::debugger::InspectorViews>(*r.machine());
+        CHECK(k != nullptr);
+        if (!k) return;
+        // The menu lists the model's views, Pointers a pill of its own.
+        const std::vector<calcu::debugger::InspectorEntry> menu = k->menu();
+        CHECK(!menu.empty() && menu.front().name == "pointers" && menu.front().group == calcu::debugger::InspectorGroup::Pill);
+        const std::string list = r.line("inspect");
+        CHECK(starts(list, "done " + std::to_string(menu.size()) + "\n"));
+        CHECK(has(list, "\npointers: Pointers\n"));
+        CHECK(has(list, "\ndump-basic: Dump ▸ BASIC Area\n"));
+        CHECK(has(list, pc1600 ? "\nlh: Memory ▸ LH5803 View\n" : "\nlh: Memory ▸ LH5801 View\n"));
         for (const std::string& name : all) {
-            inspect::View v;
-            CHECK(inspect::viewFromName(name, &v));
-            // The reply is the view as the INSPECTOR shows it, on the same machine.
-            const auto* k = calcu::machine::first<sharp::InspectorViews>(*r.machine());
-            CHECK(k != nullptr);
-            if (!k) return;
-            const std::vector<std::string> lines = k->view(v);
-            std::string want = "done " + std::to_string(lines.size()) + "\n";
-            for (const std::string& l : lines) want += l + "\n";
-            const std::string got = r.line("c1600 inspect " + name);
-            CHECK_EQ(got, want);
             const bool onModel = name == "dump-ml" ? !pc1600
                                  : std::find(only1600.begin(), only1600.end(), name) != only1600.end() ? pc1600
                                                                                                        : true;
+            CHECK_EQ(std::any_of(menu.begin(), menu.end(), [&](const auto& e) { return e.name == name; }), onModel);
+            // The reply is the view as the INSPECTOR shows it, on the same machine.
+            const std::optional<std::vector<std::string>> lines = k->view(name);
+            CHECK(lines.has_value());
+            if (!lines) return;
+            std::string want = "done " + std::to_string(lines->size()) + "\n";
+            for (const std::string& l : *lines) want += l + "\n";
+            const std::string got = r.line("inspect " + name);
+            CHECK_EQ(got, want);
             if (!onModel) {   // the one line of a view the model does not have
                 CHECK(starts(got, "done 1\n"));
                 CHECK(has(got, pc1600 ? ": not on the PC-1600\n" : ": not on the PC-1500\n"));
@@ -215,10 +224,11 @@ TEST(unknown_view_refused) {
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
-    CHECK_EQ(r.line("c1600 inspect registers"),
+    CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
+    CHECK_EQ(r.line("inspect registers"),
              std::string("refused: No view registers. The views: pointers, inventory, z80, lh, basic, programs, disks, "
-                         "physical, dump-basic, dump-s1, dump-s2, dump-disk-s1, dump-disk-s2, dump-ml.\n"));
-    CHECK(starts(r.line("c1600 inspect"), "refused: usage: "));
+                         "physical, dump-basic, dump-s1, dump-s2, dump-disk-s1, dump-disk-s2.\n"));
+    CHECK(starts(r.line("inspect pointers basic"), "refused: usage: "));
 }
 
 // ── cassette ─────────────────────────────────────────────────────────────

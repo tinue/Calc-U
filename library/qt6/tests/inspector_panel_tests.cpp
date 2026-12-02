@@ -1,0 +1,91 @@
+// The INSPECTOR of the Qt6 component set on the offscreen platform: an app
+// session with the DebuggerPart and test-seg offering the INSPECTOR's test
+// views (TestMachine::offerInspector), hosted as a frontend hosts it.
+#include "TestHarness.hpp"
+#include "debugger/DebuggerPart.hpp"
+#include "TestMachines.hpp"
+#include "qt6/InspectorPanel.hpp"
+#include "qt6/SessionHost.hpp"
+#include "sessions/AppSession.hpp"
+#include "sessions/MachineSession.hpp"
+#include <QAction>
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QPlainTextEdit>
+#include <QPushButton>
+
+namespace {
+
+using namespace calcu;
+
+struct InspectorRig {
+    debugger::DebuggerPart part{debugger::DebuggerSetup{}};
+    std::unique_ptr<sessions::AppSession> session;
+    std::unique_ptr<qt6::SessionHost> host;
+    shell::Chrome chrome;
+    explicit InspectorRig(bool views) {
+        sessions::AppSessionSetup s;
+        s.clock = [] { return pacing::WallTime{0}; };
+        s.parts = {&part};
+        s.hosting = sessions::Hosting::VirtualTime;
+        session = std::make_unique<sessions::AppSession>(std::move(s));
+        auto m = machine::test::buildTestMachine(machine::test::kSeg);
+        m->offerInspector(views);
+        session->machineSession().setMachine(std::move(m), {}, 0);
+        session->advanceUnpaced(100);   // tells the parts of the machine
+        host = std::make_unique<qt6::SessionHost>(*session, sessions::HostServices{});
+    }
+};
+
+std::vector<std::string> labels(QMenu* m) {
+    std::vector<std::string> out;
+    for (QAction* a : m->actions()) out.push_back(a->text().toStdString() + (a->isEnabled() ? "" : " (off)"));
+    return out;
+}
+
+} // namespace
+
+TEST(qt6_inspector_pills_from_the_menu_and_views_as_text) {
+    InspectorRig r(true);
+    qt6::InspectorPanel panel(r.chrome, *r.host, QStringLiteral("insp"));
+    QPushButton* own = panel.addPill(QStringLiteral("Own"), QStringLiteral("insp.own"));
+    panel.resize(600, 300);
+    panel.show();
+    auto* presses = panel.findChild<QPushButton*>("insp.presses");
+    auto* memory = panel.findChild<QPushButton*>("insp.memory");
+    auto* dump = panel.findChild<QPushButton*>("insp.dump");
+    auto* clear = panel.findChild<QPushButton*>("insp.clear");
+    CHECK(presses && memory && dump && clear);
+    if (!presses || !memory || !dump || !clear) return;
+    CHECK(presses->isVisible() && presses->text() == QStringLiteral("Presses"));
+    CHECK(memory->isVisible() && dump->isVisible());
+    // Left to right: the view pills, the pill menus, the product's, Clear.
+    QHBoxLayout* row = static_cast<QHBoxLayout*>(presses->parentWidget()->layout());
+    CHECK(row->indexOf(presses) < row->indexOf(memory) && row->indexOf(memory) < row->indexOf(dump) &&
+          row->indexOf(dump) < row->indexOf(own) && row->indexOf(own) + 1 == row->indexOf(clear));
+    emit memory->menu()->aboutToShow();
+    CHECK(labels(memory->menu()) == std::vector<std::string>{"Keys Down"});
+    emit dump->menu()->aboutToShow();
+    CHECK(labels(dump->menu()) == std::vector<std::string>{"Program (off)"});
+    auto* out = panel.findChild<QPlainTextEdit*>("insp-output");
+    CHECK(out && out->toPlainText().isEmpty() && !clear->isEnabled());
+    presses->click();
+    CHECK(out && out->toPlainText() == QStringLiteral("── Presses ──\npresses: 0"));
+    panel.append({"product text"});
+    CHECK(out && out->toPlainText().endsWith(QStringLiteral("\nproduct text")));
+    clear->click();
+    CHECK(out && out->toPlainText().isEmpty() && !clear->isEnabled());
+}
+
+TEST(qt6_inspector_without_views_has_clear_only) {
+    InspectorRig r(false);
+    qt6::InspectorPanel panel(r.chrome, *r.host, QStringLiteral("insp"));
+    panel.show();
+    CHECK(!panel.findChild<QPushButton*>("insp.memory")->isVisible());
+    CHECK(!panel.findChild<QPushButton*>("insp.dump")->isVisible());
+    CHECK(panel.findChild<QPushButton*>("insp.clear")->isVisible());
+    int pills = 0;
+    for (QPushButton* b : panel.findChildren<QPushButton*>())
+        if (b->isVisible()) ++pills;
+    CHECK_EQ(pills, 1);
+}

@@ -23,8 +23,8 @@ namespace cu1600 {
 // - the stream topic `c1600.printer` (the CE-158's printer output);
 // - the requests `c1600.shell-product` (SharpShellProduct, SharpChrome),
 //   `c1600.faceplate-map {model}` (the hit map, the LCD's layout),
-//   `c1600.inspector-menu`, `c1600.inspector-view`, `c1600.module-yaml`,
-//   `c1600.screen-image`;
+//   `c1600.module-yaml` (the INSPECTOR's Module YAML; its views are the
+//   library's `inspector-menu`, `inspector-view`), `c1600.screen-image`;
 // - test aids, only with the CMake option CALCU_WEB_TEST_AIDS (on, but off
 //   in a release Web build, `frontends/web/build.sh --release`):
 //   the command `c1600.upload` (a file into the uploads folder; the

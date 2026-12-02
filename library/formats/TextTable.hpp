@@ -3,9 +3,9 @@
 #include <string>
 #include <vector>
 
-// ── Box-drawn text tables for the inspector views ────────────────────────
+// ── Box-drawn text tables ────────────────────────────────────────────────
 //
-// The debug panel shows monospaced text, so the inspector's tables are drawn
+// The INSPECTOR's views are monospaced text, so their tables are drawn
 // with box characters: a header row, then body rows, optional rules between
 // groups, and span rows (a group's title across every column). Column widths
 // follow the content; cells are UTF-8 and measured in code points, which is
@@ -17,7 +17,7 @@
 //   │ Built-in    │   <- span row
 //   │ RAM  │  16K │
 //   └──────┴──────┘
-namespace inspect {
+namespace calcu::formats {
 
 /// Width of `utf8` in code points (each continuation byte is skipped).
 size_t displayWidth(const std::string& utf8);
@@ -59,4 +59,4 @@ private:
     std::vector<Row> m_rows;
 };
 
-}  // namespace inspect
+} // namespace calcu::formats

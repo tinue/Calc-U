@@ -221,6 +221,7 @@ void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessPro
     addPresetCommands(r, &parts.presets().vocabulary());
     addPaperCommands(r);
     addDebugCommands(r);
+    addInspectCommand(r);
     addMediaCommands(r, parts.media());
     addOpenCommand(r);
     if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loader());

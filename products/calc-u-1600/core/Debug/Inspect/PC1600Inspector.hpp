@@ -22,7 +22,7 @@ namespace inspect {
 
 std::vector<std::string> pc1600View(const PC1600Machine& m, View v);
 
-/// The Memory ▾ (`dumps` false) or Dump ▾ (`dumps` true) entries.
-std::vector<MenuEntry> pc1600Menu(const PC1600Machine& m, bool dumps);
+/// The INSPECTOR's menu: Pointers, the Memory ▾ entries, the Dump ▾ entries.
+std::vector<calcu::debugger::InspectorEntry> pc1600Menu(const PC1600Machine& m);
 
 }  // namespace inspect

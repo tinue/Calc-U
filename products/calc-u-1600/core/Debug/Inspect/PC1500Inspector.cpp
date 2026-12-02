@@ -6,7 +6,6 @@
 #include "../../Connector/PC1500SignalDecode.hpp"
 #include "../../PC1500/PC1500Machine.hpp"
 #include "InspectCommon.hpp"
-#include "TextTable.hpp"
 
 namespace inspect {
 namespace {
@@ -389,10 +388,12 @@ std::vector<std::string> pc1500View(const PC1500Machine& m, View v) {
     return {fmt("%s: not on the PC-1500", viewTitle(v, true))};
 }
 
-std::vector<MenuEntry> pc1500Menu(const PC1500Machine&, bool dumps) {
-    if (!dumps)
-        return {{View::Inventory, true}, {View::LhView, true}, {View::BasicArea, true}, {View::PhysicalRam, true}};
-    return {{View::DumpBasicArea, true}, {View::DumpMlArea, true}};
+std::vector<calcu::debugger::InspectorEntry> pc1500Menu(const PC1500Machine&) {
+    std::vector<calcu::debugger::InspectorEntry> out;
+    for (View v : {View::Pointers, View::Inventory, View::LhView, View::BasicArea, View::PhysicalRam,
+                   View::DumpBasicArea, View::DumpMlArea})
+        out.push_back(menuEntry(v, true));
+    return out;
 }
 
 }  // namespace inspect

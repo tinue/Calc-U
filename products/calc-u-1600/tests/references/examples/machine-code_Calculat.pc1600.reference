@@ -6,7 +6,7 @@ preset: examples/machine-code/Calculat.pc1600
 :
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┐
 │ Name         │ Addr │ Value           │ Meaning                                                            │
@@ -107,7 +107,7 @@ not text: 0
 │ PTR5         │ F038 │ EFFF–EFFF       │ EXROM work area, 1 B                                               │
 │ PTRG         │ F04E │ EEC6–EFFE       │ FCB / file buffers, 313 B                                          │
 └──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area S0 ──
 ── Slot 2 — CE-1601M, bank 2, Z80 8000–BFFF ──
 8000: FF FF FF FF FF FF FF FF  F2 00 02 0F 04 00 01 01  ................

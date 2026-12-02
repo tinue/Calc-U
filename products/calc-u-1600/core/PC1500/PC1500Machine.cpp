@@ -25,20 +25,29 @@ const MachineDescriptor& descriptorOf(PC1500Variant model) {
 
 // The capability objects, each over the core.
 struct PC1500Machine::Kinds {
-    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
+    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), moduleImages(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
 
     sharp::PC1500LoaderMemory memory;
-    struct Inspector final : sharp::InspectorViews {
+    // The INSPECTOR's views by their short names (core/Debug/Inspect).
+    struct Inspector final : calcu::debugger::InspectorViews {
         explicit Inspector(PC1500Machine& m) : m(m) {}
-        std::vector<std::string> view(inspect::View v) const override { return inspect::pc1500View(m, v); }
-        std::vector<inspect::MenuEntry> menu(bool dumps) const override { return inspect::pc1500Menu(m, dumps); }
+        std::vector<calcu::debugger::InspectorEntry> menu() const override { return inspect::pc1500Menu(m); }
+        std::optional<std::vector<std::string>> view(const std::string& name) const override {
+            inspect::View v;
+            if (!inspect::viewFromName(name, &v)) return std::nullopt;
+            return inspect::pc1500View(m, v);
+        }
+        PC1500Machine& m;
+    } inspector;
+    struct ModuleImages final : sharp::ModuleImages {
+        explicit ModuleImages(PC1500Machine& m) : m(m) {}
         std::vector<std::uint8_t> slotImage(int slot, int* bankCount) const override {
             const ExpansionCard* card = slot == 1 ? m.memory().expansionConnector().attachedCard() : nullptr;
             *bankCount = card ? card->debugBankCount() : -1;
             return card ? card->debugImage() : std::vector<std::uint8_t>{};
         }
         PC1500Machine& m;
-    } inspector;
+    } moduleImages;
     struct Trace final : sharp::TraceRecords {
         explicit Trace(PC1500Machine& m) : m(m) {}
         bool begin() override { return m.beginTraceRecords(TRACE_FULL); }
@@ -148,6 +157,7 @@ void PC1500Machine::offer(std::vector<Offered>& out, const std::vector<PlugEntry
     Kinds& k = *m_kinds;
     out.push_back(byComponent("LH5801", k.memory));
     out.push_back(byComponent("LH5801", k.inspector));
+    out.push_back(byComponent("LH5801", k.moduleImages));
     out.push_back(byComponent("LH5801", k.trace));
     out.push_back(byComponent("LH5801", k.call));
     out.push_back(byComponent("LH5801", stateCapability()));

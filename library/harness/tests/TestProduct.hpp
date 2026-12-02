@@ -17,7 +17,7 @@
 // The product made for the harness tests: Calc-U-Test,
 // short form `test`, command word `test`; the test machines' models test-seg
 // and test-dot (library/machine/tests/TestMachines.hpp), test-seg offering
-// the machine state; a segment rule and a three-glyph font; a product topic
+// the machine state and the INSPECTOR's views; a segment rule and a three-glyph font; a product topic
 // `test.count`; the commands `test mapping` (echoes its parsed value), `test
 // operation <ticks>` (an operation of that length), `test fail` (a notice
 // that names a file in the save folder, then refused) and `test count`; the

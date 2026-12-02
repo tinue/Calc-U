@@ -699,6 +699,11 @@ std::vector<TestMachine::CapRef> TestMachine::capRefs() const {
                                              CapabilityId{cpu.value + "/" + std::string(harness::MachineState::kKind.value)},
                                              ComponentOwner{cpu}},
                              &self->state_});
+    if (offersInspector_)
+        out.push_back(CapRef{CapabilityEntry{debugger::InspectorViews::kKind,
+                                             CapabilityId{cpu.value + "/" + std::string(debugger::InspectorViews::kKind.value)},
+                                             ComponentOwner{cpu}},
+                             &self->inspector_});
     if (clock_)
         out.push_back(CapRef{CapabilityEntry{peripherals::RealTimeClock::kKind, CapabilityId{"rtc/real-time-clock"},
                                              ComponentOwner{ComponentId{"rtc"}}},
@@ -894,6 +899,24 @@ bool get(const std::vector<std::uint8_t>& in, std::size_t& at, std::uint64_t& v)
 
 // Everything that decides what follows: the counters, the keys down, the
 // sound not yet taken, the printer's counter. No host file is part of it.
+std::vector<debugger::InspectorEntry> TestMachine::Inspector::menu() const {
+    using debugger::InspectorGroup;
+    return {{"presses", "Presses", InspectorGroup::Pill, true},
+            {"keys", "Keys Down", InspectorGroup::Memory, true},
+            {"program", "Program", InspectorGroup::Dump, m_.programLength_ != 0}};
+}
+
+std::optional<std::vector<std::string>> TestMachine::Inspector::view(const std::string& name) const {
+    if (name == "presses") return std::vector<std::string>{"── Presses ──", "presses: " + std::to_string(m_.presses_)};
+    if (name == "keys") {
+        std::vector<std::string> out{"── Keys Down ──"};
+        for (const KeyId& k : m_.keysDown_) out.push_back(k.value);
+        return out;
+    }
+    if (name == "program") return std::vector<std::string>{"── Program ──", "left: " + std::to_string(m_.programLeft_)};
+    return std::nullopt;
+}
+
 std::vector<std::uint8_t> TestMachine::State::save() const {
     std::vector<std::uint8_t> out;
     const TestMachine& m = m_;

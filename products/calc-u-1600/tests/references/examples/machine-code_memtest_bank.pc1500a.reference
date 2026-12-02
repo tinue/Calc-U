@@ -3,7 +3,7 @@ preset: examples/machine-code/memtest_bank.pc1500a
 Test ok
 indicators: DE G RUN I
 not text: 0
-=== c1600 inspect pointers
+=== inspect pointers
 ── Pointers ──
 ┌─────────────────┬──────┬───────┬───────────────────────────────────────────────┐
 │ Name            │ Addr │ Value │ Meaning                                       │
@@ -63,7 +63,7 @@ not text: 0
 │ ML reserve      │      │ 0     │ Machine-language area 00C5 up to BASPRG_ST    │
 │ Variables       │      │ 0     │ RAM_END:00 − VAR_START                        │
 └─────────────────┴──────┴───────┴───────────────────────────────────────────────┘
-=== c1600 inspect dump-basic
+=== inspect dump-basic
 ── BASIC area 0000–57FF ──
 0000: 90 90 90 90 90 90 90 90  90 90 90 90 90 90 90 90  ................
 0010: 90 90 90 90 90 90 90 90  90 90 90 90 90 90 90 90  ................
@@ -1091,7 +1091,7 @@ not text: 0
 3FF0: 90 90 90 90 90 90 90 90  90 90 90 90 90 90 90 90  ................
 4000–57EF: (00/FF only)
 57F0: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
-=== c1600 inspect dump-ml
+=== inspect dump-ml
 ── Machine-language area 7C00–7FFF ──
 7C00: 0D 8E 06 00 00 00 00 00  00 AE 7F 8F A5 7F 8F AE  ................
 7C10: 7F 90 B5 00 AE 7F 91 AE  7F 92 A5 7F 90 B7 00 8B  ................
