@@ -257,6 +257,8 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 - **The lamp.** The drive counts each frame it works on a disk (`Ce140fDrive::uses`, the place's
   `MediaPlace::activity`); the library's `media-activity` lists the place while the count moved since the last flush,
   and the GUIs keep the lamp lit a moment longer (`shell::LampHold`, 250 ms of wall time); the drive answers at once.
+  The count is the letter's, whatever volume it holds: while the host drive's folder is Y:, the Y: control is
+  disabled but its lamp lights for the folder.
 - **GUI.** The place `disk-drive` on the bar (a button: one peripheral fits) and in Machine ▸ Peripherals ▸; plugged
   in, the shell's disk control for X: and Y: (`mediaPlaceLabels`), on a phone too (`mobileBarMedia`). Presets:
   `disk-drive: CE-140F`, `- floppy: { name: Formatted }` (X:), `- floppy: { name: Formatted, place: floppy-y }` (Y:).
