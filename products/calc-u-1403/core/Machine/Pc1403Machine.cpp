@@ -39,6 +39,7 @@ Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uin
     : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes), memory_(board_, ramBytes),
       inspector_(board_, ramBytes, [this] { return port11Plugs(); }),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+    folderFace_.m = logFace_.m = this;
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
@@ -53,8 +54,7 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
     out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
     out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
-    if (unit_)
-        for (const auto& c : unit_->caps) out.push_back(c.entry);
+    for (const auto& c : driveCaps_) out.push_back(c.entry);
     if (printerEntry_) {
         const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
         out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kPrinterControlsId, owner});
@@ -69,40 +69,81 @@ Capability* Pc1403Machine::capability(const CapabilityId& id) {
     if (id == kInspectorId) return &inspector_;
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
-    if (unit_)
-        for (const auto& c : unit_->caps)
-            if (c.entry.id == id) return c.target;
+    for (const auto& c : driveCaps_)
+        if (c.entry.id == id) return c.target;
     return Sc61860Machine::capability(id);
 }
 
-// ── The device on the 11-pin port ───────────────────────────────────────
+// ── The drives on the 11-pin port ───────────────────────────────────────
 
-Pc1403Machine::Port11Unit::Port11Unit(const std::string& who)
+Pc1403Machine::DriveUnit::DriveUnit()
     : drive([this](const std::string& line, std::uint8_t status) {
           lines.push_back(DriveLog::Line{line, status == Ce140fDrive::kIoError});
-      }, who) {}
-
-void Pc1403Machine::Port11Unit::setFolder(const std::string& f) {
-    folder = f;
-    drive.insert(f.empty() ? nullptr : std::make_unique<HostFolderVolume>(calcu::files::toPath(f)));
-}
+      }) {}
 
 std::vector<DriveLog::Line> Pc1403Machine::LogFace::take() {
     std::vector<Line> out;
-    out.swap(d->lines);
+    if (m->drive_) out.swap(m->drive_->lines);
     return out;
 }
 
+void Pc1403Machine::setFolder(const std::string& f) {
+    if (!host_) return;
+    host_->folder = f;
+    assignVolumes(true);
+}
+
+void Pc1403Machine::assignVolumes(bool folderChanged) {
+    if (!drive_) return;
+    const std::array<Volume, 2> want =
+        ce140f_ ? std::array<Volume, 2>{Volume::FloppyX, host_ ? Volume::Folder : Volume::FloppyY}
+        : host_ ? std::array<Volume, 2>{Volume::Folder, Volume::None}
+                : std::array<Volume, 2>{Volume::None, Volume::None};
+    for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY}) {
+        const std::size_t l = static_cast<std::size_t>(letter);
+        if (want[l] == volumes_[l] && !(folderChanged && want[l] == Volume::Folder)) continue;
+        // Y:'s lamp stays where it is while the folder holds Y:.
+        if (ce140f_ && volumes_[l] == Volume::FloppyY) ce140f_->yUses = drive_->drive.uses(letter);
+        volumes_[l] = want[l];
+        switch (want[l]) {
+        case Volume::None: drive_->drive.insert(letter, nullptr); break;
+        case Volume::FloppyX:
+        case Volume::FloppyY:
+            drive_->drive.insert(letter,
+                                 std::make_unique<FloppySideVolume>(ce140f_->disks[l], letter == Ce140fDrive::kX ? "X:" : "Y:"),
+                                 kCe140f);
+            break;
+        case Volume::Folder:
+            drive_->drive.insert(letter,
+                                 host_->folder.empty()
+                                     ? nullptr
+                                     : std::make_unique<HostFolderVolume>(calcu::files::toPath(host_->folder)),
+                                 "Host drive");
+            break;
+        }
+    }
+}
+
 // A CE-140F drive as its media place sees it: a disk in or out (first the
-// drive writes its open files onto the disk in), its side, its lamp.
+// drive writes its open files onto the disk in), its side, its lamp. While
+// the host drive holds Y:, the Y: disk is not reached.
 calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     calcu::media::DiskPlace::Drive d;
-    Port11Unit* u = unit_.get();
+    Ce140fUnit* u = ce140f_.get();
     FloppyDrive* disk = &u->disks[static_cast<std::size_t>(letter)];
+    const auto reached = [this, letter] {
+        return drive_ && volumes_[static_cast<std::size_t>(letter)] != Volume::Folder;
+    };
     d.attached = [] { return true; };
     d.hasDisk = [disk] { return disk->hasDisk(); };
-    d.activity = [u, letter] { return u->drive.uses(letter); };
-    d.beforeChange = [u, letter] { u->drive.mediumChanging(letter); };
+    d.activity = [this, u, letter, reached] { return reached() ? drive_->drive.uses(letter) : u->yUses; };
+    d.beforeChange = [this, letter, reached] {
+        if (reached()) drive_->drive.mediumChanging(letter);
+    };
+    d.refusesDisk = [reached]() -> std::optional<std::string> {
+        if (reached()) return std::nullopt;
+        return std::string(kYIsTheHostDrive);
+    };
     d.load = [disk](const std::uint8_t* p, std::size_t n) {
         disk->image.assign(p, p + n);
         ++disk->revision;
@@ -122,14 +163,13 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
 Port11Plugs Pc1403Machine::port11Plugs() const {
     Port11Plugs p;
     p.printer = printer_ != nullptr;
-    if (unit_ && unitEntry_) {
-        if (unitEntry_->peripheral.value == calcu::media::kHostDrive) {
-            p.drive = Port11Plugs::Drive::HostDrive;
-            p.folder = unit_->folder;
-        } else {
-            p.drive = Port11Plugs::Drive::Ce140f;
-            for (std::size_t d = 0; d < p.disks.size(); ++d) p.disks[d] = {unit_->disks[d].hasDisk(), unit_->disks[d].side};
-        }
+    if (host_) {
+        p.hostDrive = true;
+        p.folder = host_->folder;
+    }
+    if (ce140f_) {
+        p.ce140f = true;
+        for (std::size_t d = 0; d < p.disks.size(); ++d) p.disks[d] = {ce140f_->disks[d].hasDisk(), ce140f_->disks[d].side};
     }
     return p;
 }
@@ -137,22 +177,33 @@ Port11Plugs Pc1403Machine::port11Plugs() const {
 Plugged Pc1403Machine::plugged() const {
     Plugged p;
     std::vector<PlugEntry> port;
-    for (const auto* e : {&unitEntry_, &printerEntry_})
-        if (*e) {
-            p.byPlace.push_back(**e);
-            port.push_back(**e);
-        }
+    const auto add = [&](const PlugEntry& e) {
+        p.byPlace.push_back(e);
+        port.push_back(e);
+    };
+    if (ce140f_) add(ce140f_->entry);
+    if (host_) add(host_->entry);
+    if (printerEntry_) add(*printerEntry_);
     if (!port.empty()) p.byConnector.push_back(ConnectorPlugs{PlacePath{}, ConnectorId{kPort11}, std::move(port)});
     return p;
 }
 
-std::optional<std::string> Pc1403Machine::productRefusal(const PeripheralRequest& req,
-                                                         const std::optional<PeripheralId>& replacing) const {
-    const auto drive = [](const PeripheralId& id) { return id.value == kCe140f || id.value == calcu::media::kHostDrive; };
-    if (drive(req.peripheral) && unitEntry_ && !(replacing && *replacing == unitEntry_->peripheral))
-        return "The 11-pin port already holds the " +
-               std::string(unitEntry_->peripheral.value == kCe140f ? kCe140f : "host drive") + ".";
-    return std::nullopt;
+void Pc1403Machine::rebuildCaps() {
+    driveCaps_.clear();
+    const auto add = [&](const PlugEntry& e, KindId kind, std::string id, Capability* target) {
+        driveCaps_.push_back(
+            Cap{CapabilityEntry{kind, CapabilityId{std::move(id)}, PeripheralOwner{e.peripheral, e.place}}, target});
+    };
+    const auto at = [](const PlugEntry& e) { return e.place.steps.front().value + "/"; };
+    if (ce140f_)
+        for (const auto& place : ce140f_->places)
+            add(ce140f_->entry, calcu::media::MediaPlace::kKind,
+                at(ce140f_->entry) + std::string(calcu::media::MediaPlace::kKind.value) + "/" + place->id().value,
+                place.get());
+    if (host_) add(host_->entry, calcu::media::HostDriveFolder::kKind, kHostDriveFolderId.value, &folderFace_);
+    // One log for the one drive on the wire: under the CE-140F while it is in.
+    if (const PlugEntry* e = ce140f_ ? &ce140f_->entry : host_ ? &host_->entry : nullptr)
+        add(*e, DriveLog::kKind, at(*e) + std::string(DriveLog::kKind.value), &logFace_);
 }
 
 void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
@@ -165,32 +216,23 @@ void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
     }
     const bool host = req.peripheral.value == calcu::media::kHostDrive;
     if (!host && req.peripheral.value != kCe140f) return;
-    unit_ = std::make_unique<Port11Unit>(host ? "Host drive" : kCe140f);
-    folderFace_.d = logFace_.d = unit_.get();
+    if (!drive_) {
+        drive_ = std::make_unique<DriveUnit>();
+        board_.plugPort11(&drive_->drive.wire());
+    }
+    const PlugEntry entry{req.place, req.peripheral, req.variant};
     if (host) {
         const auto* content = dynamic_cast<const calcu::media::HostDriveRequest*>(req.content.get());
-        unit_->setFolder(content ? content->folder : std::string());
+        host_ = std::make_unique<HostUnit>(HostUnit{entry, content ? content->folder : std::string()});
     } else {
-        for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY}) {
-            auto& disk = unit_->disks[static_cast<std::size_t>(letter)];
-            unit_->drive.insert(letter, std::make_unique<FloppySideVolume>(disk, letter == Ce140fDrive::kX ? "X:" : "Y:"));
-            unit_->places.push_back(std::make_unique<calcu::media::DiskPlace>(
+        ce140f_ = std::make_unique<Ce140fUnit>();
+        ce140f_->entry = entry;
+        for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY})
+            ce140f_->places.push_back(std::make_unique<calcu::media::DiskPlace>(
                 MediaPlaceId{letter == Ce140fDrive::kX ? kFloppyX : kFloppyY}, kCe140f, diskDrive(letter)));
-        }
     }
-    unitEntry_ = PlugEntry{req.place, req.peripheral, req.variant};
-    // The unit's capabilities, named once: "<place>/<kind>[/<media place>]".
-    const PeripheralOwner owner{req.peripheral, req.place};
-    const std::string at = req.place.steps.front().value + "/";
-    auto add = [&](calcu::machine::KindId kind, CapabilityId id, calcu::machine::Capability* target) {
-        unit_->caps.push_back(Port11Unit::Cap{CapabilityEntry{kind, std::move(id), owner}, target});
-    };
-    if (host) add(calcu::media::HostDriveFolder::kKind, kHostDriveFolderId, &folderFace_);
-    for (const auto& place : unit_->places)
-        add(calcu::media::MediaPlace::kKind,
-            CapabilityId{at + std::string(calcu::media::MediaPlace::kKind.value) + "/" + place->id().value}, place.get());
-    add(DriveLog::kKind, CapabilityId{at + std::string(DriveLog::kKind.value)}, &logFace_);
-    board_.plugPort11(&unit_->drive.wire());
+    assignVolumes(host);
+    rebuildCaps();
 }
 
 void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
@@ -200,12 +242,17 @@ void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
         printerEntry_.reset();
         return;
     }
-    if (!unit_ || !unitEntry_ || unitEntry_->peripheral != id) return;
-    board_.unplugPort11(&unit_->drive.wire());
-    for (int letter : {Ce140fDrive::kX, Ce140fDrive::kY}) unit_->drive.mediumChanging(letter);   // open files written out
-    unit_.reset();
-    unitEntry_.reset();
-    folderFace_.d = logFace_.d = nullptr;
+    std::unique_ptr<Ce140fUnit> goneDisks;   // kept until its volumes are off the drive (open files written out)
+    if (ce140f_ && ce140f_->entry.peripheral == id) goneDisks = std::move(ce140f_);
+    else if (host_ && host_->entry.peripheral == id) host_.reset();
+    else return;
+    assignVolumes();
+    if (!ce140f_ && !host_) {
+        board_.unplugPort11(&drive_->drive.wire());
+        drive_.reset();
+        volumes_ = {Volume::None, Volume::None};
+    }
+    rebuildCaps();
 }
 
 ProgramMemory::Write Pc1403Machine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {

@@ -277,11 +277,11 @@ std::vector<std::string> Inspector1403::pointers() const {
                   intact ? "intact" : packed ? "a packed image" : "missing: MEMORY ALL CLEAR O.K.? at power-on"});
     }
 
-    if (plugs.printer || plugs.drive != Port11Plugs::Drive::None) {
+    if (plugs.printer || plugs.ce140f || plugs.hostDrive) {
         t.addSpan("11-pin port");
         byte("Devices", 0xFF57, "", decodeFf57);
         byte("Scratch", 0xFF94, "flags of the 11-pin and CE-140F code");
-        if (plugs.drive != Port11Plugs::Drive::None) {
+        if (plugs.ce140f || plugs.hostDrive) {
             byte("File", 0xFF96, "file number of the current PRINT# / INPUT#");
             byte("FILES", 0xFF97, "drive of the last FILES", decodeDriveLetter);
         }
@@ -319,16 +319,18 @@ std::vector<std::string> Inspector1403::inventory() const {
 
     t.addSpan("11-pin port");
     const Port11Plugs plugs = plugs_ ? plugs_() : Port11Plugs{};
-    if (!plugs.printer && plugs.drive == Port11Plugs::Drive::None) t.addRow({"(nothing plugged in)"});
+    if (!plugs.printer && !plugs.ce140f && !plugs.hostDrive) t.addRow({"(nothing plugged in)"});
     if (plugs.printer) t.addRow({"CE-126P", "printer"});
-    if (plugs.drive == Port11Plugs::Drive::HostDrive)
-        t.addRow({"Host drive", "disk", "", "", plugs.folder.empty() ? "no folder" : plugs.folder});
-    if (plugs.drive == Port11Plugs::Drive::Ce140f)
+    if (plugs.ce140f)
         for (int d = 0; d < 2; ++d) {
             const Port11Plugs::Disk& disk = plugs.disks[static_cast<std::size_t>(d)];
+            const std::string state = disk.in ? fmt("disk in, side %d", disk.side + 1) : std::string("no disk");
             t.addRow({d == 0 ? "CE-140F X:" : "CE-140F Y:", "floppy", disk.in ? "62 464 B" : "", "",
-                      disk.in ? fmt("disk in, side %d", disk.side + 1) : std::string("no disk")});
+                      d == 1 && plugs.hostDrive ? state + "; Y: is the host drive" : state});
         }
+    if (plugs.hostDrive)
+        t.addRow({plugs.ce140f ? "Host drive Y:" : "Host drive", "disk", "", "",
+                  plugs.folder.empty() ? "no folder" : plugs.folder});
     return t.render();
 }
 

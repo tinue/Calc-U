@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -86,11 +87,17 @@ public:
         // Before a disk goes in or out: what the drive still has to write
         // goes onto the disk in (its open files); none: nothing.
         std::function<void()> beforeChange = {};
+        // Why the user puts no disk in now, though the drive is there (one
+        // put back after a variant switch still goes in); none: it takes one.
+        std::function<std::optional<std::string>()> refusesDisk = {};
     };
     DiskPlace(machine::MediaPlaceId id, std::string driveName, Drive d)
         : id_(std::move(id)), driveName_(std::move(driveName)), drive_(std::move(d)) {}
     machine::MediaPlaceId id() const override { return id_; }
     Inserted insert(Content, int side) override;
+    std::optional<std::string> refusesMedium() const override {
+        return drive_.refusesDisk ? drive_.refusesDisk() : std::nullopt;
+    }
     Content eject() override;
     std::optional<int> side() const override;
     Content content() const override;

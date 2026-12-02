@@ -138,6 +138,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.roms = std::move(roms);
     s.typing = &data.typing;
     s.presetRules = &data.rules;
+    s.controlRules = &data.controlRules;
     s.debugger = debuggerSetup();
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions();

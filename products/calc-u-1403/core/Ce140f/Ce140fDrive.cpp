@@ -88,7 +88,11 @@ std::vector<std::uint8_t> asText(const std::vector<std::uint8_t>& in) {
 } // namespace
 
 Ce140fDrive::Ce140fDrive(std::function<void(const std::string&, std::uint8_t)> log, std::string who)
-    : wire_(*this), log_(std::move(log)), who_(std::move(who)) {}
+    : wire_(*this), log_(std::move(log)), who_{who, who} {}
+
+const std::string& Ce140fDrive::whoOf(const Ce140fVolume* v) const {
+    return v && volumes_[kY].get() == v ? who_[kY] : who_[kX];
+}
 
 const char* Ce140fDrive::meaning(std::uint8_t s) {
     switch (s) {
@@ -112,9 +116,10 @@ const char* Ce140fDrive::meaning(std::uint8_t s) {
     }
 }
 
-void Ce140fDrive::insert(int letter, std::unique_ptr<Ce140fVolume> v) {
+void Ce140fDrive::insert(int letter, std::unique_ptr<Ce140fVolume> v, std::string who) {
     mediumChanging(letter);
     volumes_[static_cast<std::size_t>(letter)] = std::move(v);
+    if (!who.empty()) who_[static_cast<std::size_t>(letter)] = std::move(who);
 }
 
 void Ce140fDrive::mediumChanging(int letter) {
@@ -136,12 +141,14 @@ void Ce140fDrive::mediumChanging(int letter) {
         saveName_.clear();
         saveVolume_ = nullptr;
     }
+    if (lastVolume_ == v) lastVolume_ = nullptr;
 }
 
 Ce140fVolume* Ce140fDrive::volumeFor(int letter) {
     Ce140fVolume* v = volumes_[static_cast<std::size_t>(letter)].get();
     if (letter == kY && (!v || !v->present())) v = volumes_[kX].get();   // Y: empty: X:'s disk
     markUse(v);
+    lastVolume_ = v;
     return v;
 }
 
@@ -273,7 +280,7 @@ void Ce140fDrive::answer(std::uint8_t status, const std::vector<std::uint8_t>& d
 }
 
 void Ce140fDrive::fail(std::uint8_t status, const std::string& what) {
-    if (log_) log_(who_ + ": " + what + ": " + meaning(status) + ".", status);
+    if (log_) log_(whoOf(lastVolume_) + ": " + what + ": " + meaning(status) + ".", status);
     expect_ = Expect::Nothing;
     answer(status);
 }
@@ -311,7 +318,7 @@ std::uint8_t Ce140fDrive::closeFile(int n) {
     const VolumeError e = f.volume->write(f.name, f.bytes);
     if (e != VolumeError::None) {
         const std::uint8_t s = volumeStatus(e);
-        if (log_) log_(who_ + ": CLOSE " + shown(f.name) + ": " + meaning(s) + ".", s);
+        if (log_) log_(whoOf(f.volume) + ": CLOSE " + shown(f.name) + ": " + meaning(s) + ".", s);
         return s;
     }
     return kOk;
@@ -573,7 +580,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         answer(kOk);
         if (saveSize_ == 0) {
             const VolumeError e = writeSave();
-            if (e != VolumeError::None && log_) log_(who_ + ": SAVE " + shown(saveName_) + ": " + meaning(volumeStatus(e)) + ".", volumeStatus(e));
+            if (e != VolumeError::None && log_) log_(whoOf(saveVolume_) + ": SAVE " + shown(saveName_) + ": " + meaning(volumeStatus(e)) + ".", volumeStatus(e));
             return;
         }
         expect_ = Expect::SaveData;

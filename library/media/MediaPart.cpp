@@ -706,6 +706,7 @@ std::optional<std::string> MediaPart::insert(SessionContext& c, const std::strin
     if (!cap) return noPlace(word);
     if (!p->sides.empty() && std::find(p->sides.begin(), p->sides.end(), side) == p->sides.end())
         return "The " + p->kind->label + " has no side " + std::to_string(side) + ".";
+    if (auto why = cap->refusesMedium()) return why;   // the medium held stays
     if (p->passThrough) {   // fitted, then fed (a `card:` step)
         if (auto e = arm(c, word, std::move(b), std::move(content))) return e;
         return feed(c, word, side);

@@ -24,10 +24,12 @@
 // the machine's own control `power` (on: ON), the keyboard's controls
 // capability; reset and cold boot leave it where it is. The program
 // loaders reach the RAM through c1403.program-memory. The 11-pin port takes
-// one drive and the printer, each plugged in and out without a power cycle:
+// two drives and the printer, each plugged in and out without a power cycle:
 // the host drive (a CE-140F to the ROM, its disk a folder:
-// host-drive-folder) or the CE-140F with its two disks (the media places
-// floppy, X:, and floppy-y, Y:), both offering c1403.drive-log; the CE-126P
+// host-drive-folder) and the CE-140F with its two disks (the media places
+// floppy, X:, and floppy-y, Y:), together offering c1403.drive-log. Alone,
+// the host drive's folder is X:; with the CE-140F it is Y:, beside the
+// CE-140F's X: disk (its Y: disk stays in, unreached); the CE-126P
 // printer (its FEED key: controls, its paper: paper-output). The INSPECTOR's
 // views are the CPU's capability inspector (core/Debug/Inspect).
 
@@ -59,10 +61,6 @@ public:
     static std::vector<calcu::machine::ControlDescriptor> controls();
 
 protected:
-    // The port takes one drive: the host drive and the CE-140F both answer
-    // the drive's select code.
-    std::optional<std::string> productRefusal(const calcu::machine::PeripheralRequest&,
-                                              const std::optional<calcu::machine::PeripheralId>& replacing) const override;
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
               calcu::machine::TickRate) override;
     void unplug(const calcu::machine::PlacePath&, const calcu::machine::PeripheralId&) override;
@@ -100,34 +98,51 @@ private:
     bool scanned_ = false;
     bool resetKeyHeld_ = false;   // C·CE, held by reset() until the ROM's next scan returns
 
-    // The drive on the 11-pin port while it is plugged in (one at a time):
-    // the host drive (its folder) or the CE-140F (its two disks); the drive
-    // on the port and its log lines; their capabilities.
-    struct Port11Unit {
-        explicit Port11Unit(const std::string& who);
-        void setFolder(const std::string& f);
+    // The drives on the 11-pin port: the CE-140F (its two disks) and the
+    // host drive (its folder), each plugged in and out on its own. One
+    // Ce140fDrive answers the select code while either is in; what is in
+    // decides the volume behind each letter (assignVolumes).
+    struct DriveUnit {
+        DriveUnit();
         Ce140fDrive drive;
         std::vector<DriveLog::Line> lines;
-        std::string folder;                    // the host drive
-        std::array<FloppyDrive, 2> disks;      // the CE-140F's X: and Y:
-        std::vector<std::unique_ptr<calcu::media::DiskPlace>> places;
-        struct Cap {
-            calcu::machine::CapabilityEntry entry;
-            calcu::machine::Capability* target;
-        };
-        std::vector<Cap> caps;
     };
+    struct Ce140fUnit {
+        calcu::machine::PlugEntry entry;
+        std::array<FloppyDrive, 2> disks;   // X: and Y:
+        std::vector<std::unique_ptr<calcu::media::DiskPlace>> places;
+        std::uint64_t yUses = 0;            // Y:'s lamp while the host drive holds Y:
+    };
+    struct HostUnit {
+        calcu::machine::PlugEntry entry;
+        std::string folder;
+    };
+    // What a letter holds now.
+    enum class Volume { None, FloppyX, FloppyY, Folder };
     struct FolderFace final : calcu::media::HostDriveFolder {
-        Port11Unit* d = nullptr;
-        std::string folder() const override { return d->folder; }
-        void setFolder(const std::string& f) override { d->setFolder(f); }
+        Pc1403Machine* m = nullptr;
+        std::string folder() const override { return m->host_ ? m->host_->folder : std::string(); }
+        void setFolder(const std::string& f) override { m->setFolder(f); }
     } folderFace_;
     struct LogFace final : DriveLog {
-        Port11Unit* d = nullptr;
+        Pc1403Machine* m = nullptr;
         std::vector<Line> take() override;
     } logFace_;
-    std::unique_ptr<Port11Unit> unit_;
-    std::optional<calcu::machine::PlugEntry> unitEntry_;
+    std::unique_ptr<DriveUnit> drive_;
+    std::unique_ptr<Ce140fUnit> ce140f_;
+    std::unique_ptr<HostUnit> host_;
+    std::array<Volume, 2> volumes_{Volume::None, Volume::None};
+    void setFolder(const std::string& f);
+    // The volumes behind X: and Y:: the CE-140F's disks (Y: the folder while
+    // the host drive is in too), else the folder on X:.
+    void assignVolumes(bool folderChanged = false);
+    struct Cap {
+        calcu::machine::CapabilityEntry entry;
+        calcu::machine::Capability* target;
+    };
+    std::vector<Cap> driveCaps_;
+    // The drives' capabilities, named once: "<place>/<kind>[/<media place>]".
+    void rebuildCaps();
     // The printer on the port while it is plugged in.
     std::unique_ptr<Ce126p> printer_;
     std::optional<calcu::machine::PlugEntry> printerEntry_;

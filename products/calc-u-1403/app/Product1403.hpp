@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "ControlRules1403.hpp"
 #include "DriveLog1403.hpp"
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
@@ -113,6 +114,7 @@ struct ProductData1403 {
     calcu::harness::GlyphFont font;
     PresetRules1403 rules{font};
     DriveLogPart1403 driveLog;   // a part of the product's own
+    ControlRules1403 controlRules;
     calcu::media::FloppyCodec floppyCodec{std::string(kProductName)};   // the CE-140F's disks
 };
 

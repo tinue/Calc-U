@@ -16,8 +16,9 @@
 // ROM sends them, kept byte for byte on a volume. It is not a model of the
 // drive's own mechanics or disk format.
 //
-// Two drives, X: and Y:, each with its volume (the host drive has X: only).
-// Y: with nothing in it is X:'s disk. A COPY between two letters on one
+// Two drives, X: and Y:, each with its volume and the name its log lines
+// give (the host drive alone: X:; with the CE-140F: Y:). Y: with nothing in
+// it is X:'s disk. A COPY between two letters on one
 // volume asks for the other disk (status FF, the PC's "INSERT DISK INTO d:")
 // and writes the copy into whatever volume is in when the PC sends FF; on
 // two volumes it copies at once.
@@ -65,7 +66,8 @@ public:
     // X:'s volume (the host drive's folder); null: none (every command
     // answers kNoDisk). Open files on the old volume are written out first.
     void insert(std::unique_ptr<Ce140fVolume> v) { insert(kX, std::move(v)); }
-    void insert(int letter, std::unique_ptr<Ce140fVolume> v);
+    // `who`: the drive the letter's log lines name; empty: kept.
+    void insert(int letter, std::unique_ptr<Ce140fVolume> v, std::string who = {});
     Ce140fVolume* volume(int letter = kX) { return volumes_[static_cast<std::size_t>(letter)].get(); }
     // The medium in `letter`'s drive changes (a disk in, out, turned): its
     // open files are written to it first and then forgotten.
@@ -125,10 +127,13 @@ private:
     Ce140fVolume* ready(int letter, const std::string& what, bool formatting = false);
     static int letterOf(std::uint8_t b) { return b == 'Y' || b == 'y' || b == 0x02 ? kY : kX; }
     void markUse(const Ce140fVolume* v);
+    // The name in the log lines of a volume's letter (none: X:'s).
+    const std::string& whoOf(const Ce140fVolume* v) const;
 
     Ce140fWire wire_;
     std::function<void(const std::string&, std::uint8_t status)> log_;   // a line and the status it tells
-    std::string who_;
+    std::array<std::string, 2> who_;
+    const Ce140fVolume* lastVolume_ = nullptr;   // the last one a command asked for: its errors' drive
     std::array<std::unique_ptr<Ce140fVolume>, 2> volumes_;
     std::array<std::uint64_t, 2> uses_{};
     std::array<std::optional<OpenFile>, 8> files_;   // #2-#7 used

@@ -26,6 +26,10 @@ public:
         std::string refusal;   // the content is the kind's; a refusal names why
     };
     virtual Inserted insert(Content, int side) = 0;   // in at once, no power cycle
+    // Why the user puts no medium in now (asked before the one held comes
+    // out; insert itself still takes one put back after a variant switch);
+    // none: it takes one.
+    virtual std::optional<std::string> refusesMedium() const { return std::nullopt; }
     virtual Content eject() = 0;                      // what it holds now; nullptr when empty
     virtual std::optional<int> side() const = 0;      // std::nullopt: empty
     virtual Content content() const = 0;              // for saving

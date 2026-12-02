@@ -22,7 +22,8 @@ namespace c1403 {
 // What is plugged into the 11-pin port, as the views name it.
 struct Port11Plugs {
     bool printer = false;   // the CE-126P
-    enum class Drive { None, HostDrive, Ce140f } drive = Drive::None;
+    bool ce140f = false;    // the CE-140F
+    bool hostDrive = false; // the host drive: X: alone, Y: beside the CE-140F
     std::string folder;     // the host drive's; empty: none chosen
     struct Disk {
         bool in = false;

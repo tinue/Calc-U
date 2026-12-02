@@ -26,10 +26,14 @@
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
 #include "WebPart1403.hpp"
+#include "Machine/Catalogue1403.hpp"
 #include "control/ControlState.hpp"
+#include "media/HostDrive.hpp"
 #include "presets/BundleFile.hpp"
 #include "presets/Source.hpp"
 #include "sessions/LibraryTopics.hpp"
+#include "startup/StartupPart.hpp"
+#include "testing/TempFolder.hpp"
 #include "shell/MenuModel.hpp"
 #include "shell/ValueForms.hpp"
 
@@ -44,7 +48,7 @@ using c1403::test::romsPresent;
 
 // The app session as a GUI hosts it, on the test's own wall time; the
 // settings set before the start (`model`: [startup] model), the Web part
-// among the host's parts.
+// among the host's parts; `hostFolders`: the host hands over folders.
 struct Rig {
     calcu::settings::SettingsFile settings = calcu::settings::SettingsFile::defaultsOnly(c1403::settingsDecl());
     std::unique_ptr<calcu::settings::Paths> paths;
@@ -54,7 +58,7 @@ struct Rig {
     sessions::ProductSession<c1403::AppPart1403> app;
     sessions::ListenerId me = 0;
 
-    explicit Rig(const std::string& model = "") {
+    explicit Rig(const std::string& model = "", bool hostFolders = false) {
         if (!model.empty()) settings.set("startup", "model", model);
         calcu::settings::HostDirs dirs;
         dirs.frontend = calcu::settings::FrontendKind::Given;
@@ -64,6 +68,7 @@ struct Rig {
         s.settings = &settings;
         s.paths = paths.get();
         s.examplesFolder = "examples";
+        s.hostFolders = hostFolders;
         calcu::shell::HostSessionSetup host;
         host.clock = [this] { return now += std::chrono::milliseconds(1); };
         host.jitterSeed = 1403u;
@@ -316,6 +321,27 @@ TEST(app1403_web_part_requests) {
     const sessions::ReplyMessage small = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403"}}));
     CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
     CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
+}
+
+// The CE-140F and the host drive together: the CE-140F's Y: takes no disk
+// while the folder is Y:, the reason in the control state; Unmount frees it.
+TEST(app1403_y_is_the_host_drive) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    calcu::testing::TempFolder folder("c1403-app-y-host");
+    Rig r("", true);
+    const auto y = [&r]() -> std::optional<calcu::control::Availability> {
+        if (const auto* cs = r.controlState())
+            for (const auto& e : cs->mediaPlaces)
+                if (e.id.value == "floppy-y") return e.insert;
+        return std::nullopt;
+    };
+    CHECK(r.send(calcu::startup::kAttachCommand, Value::object({{"place", "disk-drive"}, {"peripheral", "CE-140F"}})).done);
+    CHECK(r.until([&] { return y() && y()->now; }));
+    CHECK(r.send(calcu::media::kMountHostDriveCommand, Value::object({{"dir", folder.str()}})).done);
+    CHECK(r.until([&] { return y() && !y()->now; }));
+    CHECK(y() && y()->reason == c1403::kYIsTheHostDrive);
+    CHECK(r.send(calcu::media::kMountHostDriveCommand, Value::object({{"dir", ""}})).done);
+    CHECK(r.until([&] { return y() && y()->now; }));
 }
 
 // The POWER switch as a GUI sets it: `set-control` without a peripheral, the
