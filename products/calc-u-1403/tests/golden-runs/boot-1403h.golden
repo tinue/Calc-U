@@ -9,12 +9,12 @@
   indicators BUSY
   key-ready yes
 > keys enter
-  cycles 332841
+  cycles 332845
   lcd ||
   indicators BUSY
   key-ready no
 > run 1
-  cycles 589282
+  cycles 589247
   lcd |                  0.|
   indicators CAL G DE
   key-ready yes

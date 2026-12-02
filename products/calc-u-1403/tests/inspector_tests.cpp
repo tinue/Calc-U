@@ -83,6 +83,7 @@ TEST(inspector_menu_and_views_after_cold_boot) {
     CHECK(has(p, "│ MEM           │      │ 31454 "));
     CHECK(has(p, "│ RAM size      │ FF1F │ 10                │ 32 KB "));
     CHECK(has(p, "20 21 22 23 24 25 │ intact"));
+    CHECK(has(p, "│ Mode          │ FF16 │ 00                │ BASIC "));   // the OUT5–IA8 link is there
     CHECK(!has(p, "11-pin port"));   // nothing plugged in
 
     const std::string b = r.line("inspect basic");

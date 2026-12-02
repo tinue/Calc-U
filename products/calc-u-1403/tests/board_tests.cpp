@@ -174,3 +174,16 @@ TEST(board1403_port11_lines) {
     CHECK_EQ(b.read(0x3C00) & 0x80, 0);
     CHECK_EQ(b.inB() & 0xF0, 0);
 }
+
+// OUT5 (3E00 b7) reads back on IA8, as the ROM's start-up test (0F3B)
+// expects of every PC-1403; the strobes KO1-KO7 do not.
+TEST(board1403_out5_reaches_ia8) {
+    Board1403 b(0x8000);
+    b.outA(0x00);
+    b.write(0x3E00, 0x80);
+    CHECK_EQ(b.inA() & 0x80, 0x80);
+    b.write(0x3E00, 0x7F);
+    CHECK_EQ(b.inA() & 0x80, 0x00);
+    b.write(0x3E00, 0x00);
+    CHECK_EQ(b.inA(), 0x00);
+}
