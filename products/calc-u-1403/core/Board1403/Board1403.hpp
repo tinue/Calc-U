@@ -16,7 +16,7 @@
 //   3A00-3BFF  EXT latch: the 11-pin data lines IO1, IO2, DOUT, DIN
 //              (read-back unverified)
 //   3C00-3DFF  ROM bank latch: write; read: low nibble the bank, b7 ACK
-//   3E00-3FFF  key strobes KO1-KO7 (D0-D6), OUT5 (D7)
+//   3E00-3FFF  key strobes KO1-KO7 (D0-D6), OUT5 (D7), which IA8 reads back
 //   4000-7FFF  the selected ROM bank; only its low two bits count
 //   8000-FFFF  RAM: 32 KB (1403H), or 8 KB at E000 with images (1403)
 // Everything else reads as open bus. The 11-pin port (Port11.hpp): BUSY is
@@ -75,7 +75,12 @@ public:
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override;
     void write(std::uint16_t a, std::uint8_t v) override;
-    std::uint8_t inA() override { return keyboard_.senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)); }
+    // OUT5 is wired to IA8, as on every PC-1403 sold: the ROM drives OUT5 at
+    // each start and sets FF16 b7 (Japanese printer mode) when IA8 does not
+    // follow (PC-1403-Ref PC-140x-System-RAM.md, FF16).
+    std::uint8_t inA() override {
+        return static_cast<std::uint8_t>(keyboard_.senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)) | (strobes_ & 0x80));
+    }
     std::uint8_t inB() override;
     void outA(std::uint8_t v) override { ia_ = v; }
     void outB(std::uint8_t v) override { ib_ = v; }

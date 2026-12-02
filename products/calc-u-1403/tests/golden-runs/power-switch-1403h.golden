@@ -4,52 +4,52 @@
   indicators BUSY
   key-ready yes
 > keys enter
-  cycles 76863
+  cycles 76860
   lcd ||
   indicators BUSY
   key-ready no
 > run 1
-  cycles 333275
+  cycles 333240
   lcd |                  0.|
   indicators CAL G DE
   key-ready yes
 > keys 1 2 3
-  cycles 487884
+  cycles 487753
   lcd |                123.|
   indicators CAL G DE
   key-ready yes
 > switch power off
-  cycles 487884
+  cycles 487753
   lcd |                123.|
   indicators CAL G DE
   key-ready yes
 > run 1
-  cycles 744315
+  cycles 744184
   lcd (off)
   indicators
   key-ready no
 > keys 4
-  cycles 795515
+  cycles 795384
   lcd (off)
   indicators
   key-ready no
 > switch power on
-  cycles 795515
+  cycles 795384
   lcd (off)
   indicators
   key-ready no
 > run 1
-  cycles 1051985
+  cycles 1051820
   lcd |                  0.|
   indicators CAL G DE
   key-ready yes
 > keys 5
-  cycles 1103582
+  cycles 1103385
   lcd |                  5.|
   indicators CAL G DE
   key-ready yes
 > run 1
-  cycles 1359582
+  cycles 1359385
   lcd |                  5.|
   indicators CAL G DE
   key-ready yes
