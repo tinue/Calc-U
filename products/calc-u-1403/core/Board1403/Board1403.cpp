@@ -7,6 +7,15 @@ namespace c1403 {
 Board1403::Board1403(std::size_t ramBytes, int soundRate)
     : cpu_(*this, kCyclesPerSecond), buzzer_(kCyclesPerSecond, soundRate), ram_(ramBytes, 0) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
+    buzzer_.setTap([this](bool level, std::uint64_t cycles) {
+        for (Port11Device* d : devices_) d->tapeOut(level, cycles);
+    });
+}
+
+bool Board1403::xin(std::uint32_t after) {
+    for (const Port11Device* d : devices_)
+        if (d->xin(after)) return true;
+    return false;
 }
 
 void Board1403::loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks) {

@@ -112,12 +112,12 @@ TEST(test_pc1600_csave_cload_round_trip) {
     type(a, "CSAVE \"ROUNDTRIP\"");
     CHECK(screen(a).find("ERROR") == std::string::npos);
     const std::vector<int16_t> recording = a.tapeDeck().recording();
-    CHECK(recording.size() > 10 * TapeDeck::kRecordSampleRate);
+    CHECK(recording.size() > 10 * calcu::peripherals::TapeDeck::kRecordSampleRate);
 
     PC1600Machine b;
     CHECK(bootWithCE1600P(b));
     type(b, "NEW0");
-    b.tapeDeck().loadForPlay(asPlayback(recording), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(recording), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD \"ROUNDTRIP\"");
     const std::string lcd = screen(b);
     CHECK(lcd.find("ROUNDTRIP") != std::string::npos);
@@ -125,7 +125,7 @@ TEST(test_pc1600_csave_cload_round_trip) {
     CHECK(programIs(b, image));
 
     // CLOAD? compares the tape with memory.
-    b.tapeDeck().loadForPlay(asPlayback(recording), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(recording), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD? \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") == std::string::npos);
 
@@ -136,10 +136,10 @@ TEST(test_pc1600_csave_cload_round_trip) {
     std::vector<int16_t> damaged = recording;
     size_t end = damaged.size();
     while (end > 0 && std::abs(damaged[end - 1]) < 1000) --end;
-    const size_t rate = TapeDeck::kRecordSampleRate;
+    const size_t rate = calcu::peripherals::TapeDeck::kRecordSampleRate;
     CHECK(end > 2 * rate);
     for (size_t i = end - rate; i < end - rate + rate / 5; ++i) damaged[i] = 0;
-    b.tapeDeck().loadForPlay(asPlayback(damaged), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(damaged), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD? \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") != std::string::npos);
 }
@@ -195,9 +195,9 @@ TEST(test_pc1600_mode1_ce150_csave_cload_round_trip) {
     type(a, "CSAVE \"ROUNDTRIP\"");
     CHECK(screen(a).find("ERROR") == std::string::npos);
     const std::vector<int16_t> recording = a.tapeDeck().recording();
-    CHECK(recording.size() > 8 * TapeDeck::kRecordSampleRate);
+    CHECK(recording.size() > 8 * calcu::peripherals::TapeDeck::kRecordSampleRate);
     // The leader's tone: zero crossings over one second of it, 2 s in.
-    const size_t rate = TapeDeck::kRecordSampleRate;
+    const size_t rate = calcu::peripherals::TapeDeck::kRecordSampleRate;
     size_t first = 0;
     while (first < recording.size() && std::abs(recording[first]) < 1000) ++first;
     size_t crossings = 0;
@@ -208,7 +208,7 @@ TEST(test_pc1600_mode1_ce150_csave_cload_round_trip) {
 
     PC1600Machine b;
     CHECK(bootMode1WithCE150(b));
-    b.tapeDeck().loadForPlay(asPlayback(recording), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(recording), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") == std::string::npos);
     CHECK(mode1ProgramIs(b, image));
@@ -233,7 +233,7 @@ TEST(test_recording_independent_of_pacing) {
     const std::vector<int16_t> small = csaveInSlices(997);
     SKIP_UNLESS(!small.empty(), "PC-1600 ROM images not found");
     const std::vector<int16_t> large = csaveInSlices(kSecond / 3);
-    CHECK(small.size() > 5 * TapeDeck::kRecordSampleRate);
+    CHECK(small.size() > 5 * calcu::peripherals::TapeDeck::kRecordSampleRate);
     const size_t n = std::min(small.size(), large.size());
     CHECK(std::equal(small.begin(), small.begin() + n, large.begin()));
 }

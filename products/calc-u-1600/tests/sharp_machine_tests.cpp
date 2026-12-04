@@ -6,6 +6,7 @@
 #include <set>
 
 #include "debugger/Inspector.hpp"
+#include "media/Cassette.hpp"
 #include "media/HostDrive.hpp"
 #include "media/Floppy.hpp"
 #include "Files.hpp"
@@ -19,7 +20,7 @@
 #include "paper/PaperOutput.hpp"
 #include "peripherals/RealTimeClock.hpp"
 #include "../core/PC1500/PC1500MachineCodeLoader.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 using namespace calcu::machine;
 using namespace sharptest;
@@ -792,6 +793,6 @@ TEST(display_on_slots_cassette_one_way_on_every_model) {
         CHECK(e && e->peripheral.value == "CE-161");
         CHECK(sharptest::moduleIn(*m, 1) != nullptr);
         // The cassette is the CE-150's or CE-1600P's media place: none without one.
-        CHECK(calcu::machine::first<sharp::TapeDeckAccess>(*m) == nullptr);
+        CHECK(calcu::machine::first<calcu::peripherals::TapeDeckAccess>(*m) == nullptr);
     }
 }

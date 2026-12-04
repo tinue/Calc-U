@@ -6,6 +6,7 @@
 #include "Faceplate1403Layout.hpp"
 #include "LcdLayout1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "Product1403.hpp"
 #include "media/HostDrive.hpp"
@@ -31,8 +32,10 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.barModelLabels = {{kPc1403H, "1403H"}, {kPc1403, "1403"}};
     // The CE-140F's drives on the bar, on a phone too, named by their letters.
     p.mobileBarMedia = {calcu::media::kFloppyKind};
-    p.mediaPlaceLabels = {{kFloppyX, "X:"}, {kFloppyY, "Y:"}};
+    // The CE-126P's cassette goes to More ▸ Peripherals ▸ on a phone.
+    p.mediaPlaceLabels = {{kFloppyX, "X:"}, {kFloppyY, "Y:"}, {calcu::media::kCassettePlace, "Cassette:"}};
     p.nameAndSave.prompt = "Disk name:";
+    p.nameAndSave.prompts = {{calcu::media::kCassetteWord, "Cassette name:"}};   // as Calc-U-1600 asks
     p.placesOnPaper = {kPrinterPlace};   // the CE-126P's button over its paper
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.

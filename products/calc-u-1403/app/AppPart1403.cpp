@@ -21,7 +21,7 @@ AppPart1403::~AppPart1403() = default;
 calcu::parts::LibraryPartsSetup AppPart1403::librarySetup() {
     data_.font = c1403::displayFont(setup_.roms.set.get());
     calcu::parts::LibraryPartsSetup s = c1403::librarySetup(data_, *setup_.settings, *setup_.paths, setup_.roms, setup_.hostFolders,
-                                                            setup_.floppiesFolder);
+                                                            setup_.mediaFolder);
     s.hosting = setup_.hosting;
     // A GUI draws the models with a faceplate.
     s.hostDraws = [](const calcu::machine::ModelId& m) { return faceplateLayout(m) != nullptr; };

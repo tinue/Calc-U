@@ -10,7 +10,7 @@ const { prerender } = require('../../../../../library/web/tests/dist-helpers');
 test('CalcU1600 renders server-side without fetch or Worker', async () => {
   const ctx = prerender(path.join(__dirname, '..', 'dist', 'calc.js'));
 
-  expect(Object.keys(ctx).filter((k) => /^(ShellClient|FACE_ART|Inspector|paintLcd|DiskControls|TapeControls|useDialogs)$/.test(k)),
+  expect(Object.keys(ctx).filter((k) => /^(ShellClient|FACE_ART|Inspector|paintLcd|DiskControls|useDialogs)$/.test(k)),
          'calc.js leaks its internals into the global scope').toEqual([]);
   const html = ctx.ReactDOMServer.renderToStaticMarkup(ctx.React.createElement(ctx.CalcU1600, { width: 1000, height: 700 }));
   expect(html).toContain('calcu-client');

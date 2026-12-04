@@ -509,12 +509,12 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d, Ram& m) {
         // Unverified: P counts the polls (the ROM reads the time waited with
         // LDP); Z is set when Xin ended low.
         const bool level = op == 0x6F;
-        bool x = bus_.xin();
+        bool x = bus_.xin(1);
         d = 0;
         for (unsigned i = 0; i <= m[kI]; ++i) {
             p_ = (p_ + 1) & 0x7F;
             ++d;
-            x = bus_.xin();
+            x = bus_.xin(1 + 4 * d);   // 1 + 4d cycles in all
             if (x != level) break;
         }
         z_ = !x;

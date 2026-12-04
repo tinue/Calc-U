@@ -9,7 +9,7 @@ battery-backed module, the fourth kind of medium, is a module definition
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
 | Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600]; Calc-U-1403 |
-| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding) | [1600] |
+| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); Calc-U-1403: the CE-126P's | [1600]; Calc-U-1403 |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
 
@@ -260,8 +260,9 @@ not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
 
 ## 3. Cassette
 
-A cassette for the cassette recorder of a CE-150 or CE-1600P (the media
-place `cassette-recorder`). What the cassette holds, its tape, is sound,
+A cassette for the cassette recorder of a CE-150 or CE-1600P, or of
+Calc-U-1403's CE-126P (the media place `cassette-recorder`, the place word
+`cassette`). What the cassette holds, its tape, is sound,
 in a `.wav` file. The **cassette definition** (`.cassette.yaml`) gives
 it a name and a description, like any other medium, and refers to the
 sound file, as a preset refers to a `.bas` or `.bin` file.
@@ -292,12 +293,20 @@ position: 0
 | `position` | no | Reserved for future use (where the tape stands, in seconds from the start of the sound). Must be `0`, the default; any other value is an error |
 
 - The sound file is a WAV file of the tape's sound. Its sample format is
-  the product's.
+  PCM of 8, 16, 24 or 32 bits or 32-bit float, any rate, the channels
+  mixed down when read; a recording
+  is written as mono 16-bit PCM at 48 000 samples per second.
+- A cassette is the same file in both products; what is on its tape is
+  the machine's own format, so a PC-1403's CLOAD finds nothing on a
+  PC-1500's tape.
+- The library bundles one template, **Blank** (`library/media/cassettes/`):
+  a tape without sound, which records.
 - Recording onto an instance writes into its sound file. Name & Save
   copies the definition and the sound file, and writes them side by
   side. A definition written by hand around an existing WAV may name it
   by any relative path.
-- Writers emit, in this order: the comment line `# Calc-U-1600 cassette`,
+- Writers emit, in this order: the comment line `# <product> cassette`
+  (`# Calc-U-1600 cassette`, `# Calc-U-1403 cassette`),
   `format`, `format-version`, `cassette-name`, `description` (when set),
   `insert-notice` (when set), `template` (when true), `saved`, `audio`,
   `position`.

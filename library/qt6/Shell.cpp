@@ -19,7 +19,9 @@
 #include "media/Floppy.hpp"
 #include "media/HostDrive.hpp"
 #include "qt6/HostDrive.hpp"
+#include "media/Cassette.hpp"
 #include "qt6/DiskPlaceControl.hpp"
+#include "qt6/TapeControl.hpp"
 #include <QDir>
 #include <QEvent>
 #include <QEventLoop>
@@ -77,6 +79,14 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
         const std::string place = shell::read::text(entry, "id");
         return new DiskPlaceControl(*this, place, QString::fromStdString(shell::mediaPlaceLabel(product_, place)),
                                     shell::availabilityOf(entry, "insert"), parent);
+    });
+    // The cassette's place: the library's tape control (media/Cassette).
+    // The media part's word for it is the kind's (`cassette`), its id
+    // the recorder's (`cassette-recorder`), which names its label.
+    bar_->setMediaFactory(media::kCassetteKind, [this](const sessions::Value& entry, QWidget* parent) -> QWidget* {
+        const std::string id = shell::read::text(entry, "id");
+        return new TapeControl(*this, media::kCassetteWord, QString::fromStdString(shell::mediaPlaceLabel(product_, id)),
+                               parent);
     });
     panels_ = new PanelArea(host_);
     panels_->setChoose([this](const shell::MenuItem& i) { choose(i); });

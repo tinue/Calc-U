@@ -321,6 +321,7 @@ peripheral (absent or empty) the control is one of the machine's own
 |---|---|---|---|
 | `media` | state | — | `{kinds: [kind], places: [place]}` |
 | `media-activity` | state | — | `{active: [place]}` |
+| `tape-counter` | state | — | `{tapeMode, tapeSeconds, tapeLength, tapeFile, tapeEmpty, tapeCounter, tapeTip}` |
 | `media.refresh` | command | — | — |
 | `media.choose` | command | `{place, entry}` | — |
 | `media.eject` | command | `{place}` | — |
@@ -335,8 +336,15 @@ peripheral (absent or empty) the control is one of the machine's own
 | `media.delete` | command | `{kind, name, confirmed?}` | — |
 
 - `media-activity`: the places (their words, in place order) whose drive
-  works now (`MediaPlace::active`): a floppy drive's lamp. Apart from
-  `media`, so a lamp's blink sends nothing else.
+  works now (`MediaPlace::active`): a floppy drive's lamp, a cassette's
+  motor. Apart from `media`, so a lamp's blink sends nothing else.
+- `tape-counter` (`media/Cassette.hpp`), where the product has the kind
+  `cassette`: the cassette's counter. `tapeMode` is `play`, `record` or
+  `""` (no cassette); `tapeSeconds` the position, `tapeLength` the length
+  (while recording: recorded so far), whole seconds; `tapeFile` the name
+  of the tape in; `tapeCounter` the text every GUI shows (`0:00` without
+  a cassette, `▶ m:ss` playing, `● m:ss` recording), `tapeTip` its
+  tooltip. Sent at most once a second while the tape runs.
 - A kind: `{kind, label, suffix, templates: [item], instances: [item]}`;
   an item: `{name, description, fileName, origin, template, inPlace?}`; `origin` is `bundled`, `implicit`, `saved` or `opened`.
 - A place: `{place, kind, slot, passThrough, sides: [..], holds?, passing?,

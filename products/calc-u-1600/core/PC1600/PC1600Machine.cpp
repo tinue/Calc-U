@@ -12,6 +12,7 @@
 #include "../Machine/SharpProductKinds.hpp"
 #include "PC1600TypedInput.hpp"
 #include "files/Files.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 #include "peripherals/RealTimeClock.hpp"
@@ -76,12 +77,12 @@ struct PC1600Machine::Kinds {
         void end() override { m.endTraceRecords(); }
         PC1600Machine& m;
     } trace;
-    struct Tape final : sharp::TapeDeckAccess {
+    struct Tape final : calcu::peripherals::TapeDeckAccess {
         explicit Tape(PC1600Machine& m) : m(m) {}
-        TapeDeck::Status status() const override { return m.tapeStatus(); }
+        calcu::peripherals::TapeDeck::Status status() const override { return m.tapeStatus(); }
         PC1600Machine& m;
     } tape;
-    sharp::CassettePlace cassette;
+    calcu::media::CassettePlace cassette;
     struct Clock final : calcu::peripherals::RealTimeClock {
         explicit Clock(PC1600Machine& m) : m(m) {}
         calcu::peripherals::ClockFields read() const override {
@@ -476,7 +477,7 @@ bool PC1600Machine::tapeEject(std::string* error) {
     return m_tapeDeck.eject(error);
 }
 
-TapeDeck::Status PC1600Machine::tapeStatus() const {
+calcu::peripherals::TapeDeck::Status PC1600Machine::tapeStatus() const {
     return m_tapeDeck.status();
 }
 
@@ -808,8 +809,8 @@ void PC1600Machine::noteReceiveWait(uint16_t pc) {
 
 bool PC1600Machine::tapeAwaited() const {
     if (!(m_mediumWaits.tape || m_lastMediumWaits.tape)) return false;
-    const TapeDeck::Status st = m_tapeDeck.status();
-    return st.mode != TapeDeck::Mode::Play || !st.motor || m_tapeDeck.atEnd();
+    const calcu::peripherals::TapeDeck::Status st = m_tapeDeck.status();
+    return st.mode != calcu::peripherals::TapeDeck::Mode::Play || !st.motor || m_tapeDeck.atEnd();
 }
 
 bool PC1600Machine::receiveWaitSeen(bool oldRom) const {

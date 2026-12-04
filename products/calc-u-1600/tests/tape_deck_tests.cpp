@@ -1,6 +1,7 @@
-// Headless C++ tests for the cassette building blocks: core/Tape/TapeDeck.hpp
-// (the WAV-backed recorder), core/Audio/WavFile.hpp's reader, and
-// core/CPU/LH5811Serial.hpp (the PC-1500's tape transmitter and timer).
+// Headless C++ tests for the cassette building blocks: the library's
+// peripherals/TapeDeck.hpp (the WAV-backed recorder) and formats/Wav.hpp's
+// reader, and core/CPU/LH5811Serial.hpp (the PC-1500's tape transmitter and
+// timer).
 // Synthetic only -- the machine-level CSAVE/CLOAD tests drive the real ROMs
 // in pc1500_tape_tests.cpp / pc1600_tape_tests.cpp.
 //
@@ -17,9 +18,9 @@
 #include <string>
 #include <vector>
 
-#include "../core/Audio/WavFile.hpp"
+#include "formats/Wav.hpp"
 #include "../core/CPU/LH5811Serial.hpp"
-#include "../core/Tape/TapeDeck.hpp"
+#include "peripherals/TapeDeck.hpp"
 #include "TestHarness.hpp"
 
 namespace {
@@ -40,7 +41,7 @@ void writeBytes(const std::string& path, const std::vector<uint8_t>& bytes) {
 }
 
 // A RIFF/WAVE file with an arbitrary fmt chunk -- for the encodings
-// writeWavMono16() doesn't produce.
+// calcu::peripherals::writeWavFile() doesn't produce.
 std::vector<uint8_t> wavBytes(uint16_t format, uint16_t channels, uint32_t rate, uint16_t bits,
                               const std::vector<uint8_t>& data) {
     std::vector<uint8_t> b;
@@ -59,7 +60,7 @@ std::vector<uint8_t> wavBytes(uint16_t format, uint16_t channels, uint32_t rate,
 }
 
 // Level changes of the deck's input line while playing, in CPU cycles.
-std::vector<uint64_t> inputEdges(TapeDeck& deck, uint64_t totalCycles, uint64_t step = 20) {
+std::vector<uint64_t> inputEdges(calcu::peripherals::TapeDeck& deck, uint64_t totalCycles, uint64_t step = 20) {
     std::vector<uint64_t> edges;
     bool level = deck.inputLevel();
     for (uint64_t t = 0; t < totalCycles; t += step) {
@@ -84,10 +85,10 @@ void appendTone(std::vector<float>& out, int rate, double hz, int cycles, double
 TEST(testWavRoundTrip16) {
     const std::string path = tempPath("calcu_tape_rt16.wav");
     std::vector<int16_t> samples = {0, 1000, -1000, 32767, -32768, 12345};
-    CHECK(writeWavMono16(path, samples, 44100));
-    WavData wav;
+    CHECK(calcu::peripherals::writeWavFile(path, samples, 44100));
+    calcu::formats::WavData wav;
     std::string error;
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     CHECK(wav.sampleRate == 44100);
     CHECK(wav.samples.size() == samples.size());
     for (size_t i = 0; i < samples.size() && i < wav.samples.size(); ++i)
@@ -97,12 +98,12 @@ TEST(testWavRoundTrip16) {
 
 TEST(testWavEncodings) {
     const std::string path = tempPath("calcu_tape_enc.wav");
-    WavData wav;
+    calcu::formats::WavData wav;
     std::string error;
 
     // 8-bit unsigned stereo: mixed down, 0x80 is silence.
     writeBytes(path, wavBytes(1, 2, 48000, 8, {0x80, 0x80, 0xFF, 0x01, 0xC0, 0xC0}));
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     CHECK(wav.samples.size() == 3);
     if (wav.samples.size() == 3) {
         CHECK(near(wav.samples[0], 0.0, 1e-6));
@@ -112,7 +113,7 @@ TEST(testWavEncodings) {
 
     // 24-bit mono, negative full scale.
     writeBytes(path, wavBytes(1, 1, 22050, 24, {0x00, 0x00, 0x80, 0x00, 0x00, 0x40}));
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     CHECK(wav.sampleRate == 22050);
     if (wav.samples.size() == 2) {
         CHECK(near(wav.samples[0], -1.0, 1e-6));
@@ -124,18 +125,18 @@ TEST(testWavEncodings) {
     std::vector<uint8_t> fdata(4);
     std::memcpy(fdata.data(), &f, 4);
     writeBytes(path, wavBytes(3, 1, 48000, 32, fdata));
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     CHECK(wav.samples.size() == 1 && near(wav.samples[0], -0.25, 1e-6));
 
     // Unsupported: ADPCM.
     writeBytes(path, wavBytes(2, 1, 48000, 4, {0, 0}));
-    CHECK(!readWav(path, wav, error));
+    CHECK(!calcu::peripherals::readWavFile(path, wav, error));
     CHECK(!error.empty());
 
     // Not a WAV at all.
     writeBytes(path, {'h', 'e', 'l', 'l', 'o'});
-    CHECK(!readWav(path, wav, error));
-    CHECK(!readWav(tempPath("calcu_tape_missing.wav"), wav, error));
+    CHECK(!calcu::peripherals::readWavFile(path, wav, error));
+    CHECK(!calcu::peripherals::readWavFile(tempPath("calcu_tape_missing.wav"), wav, error));
     std::filesystem::remove(path);
 }
 
@@ -152,9 +153,9 @@ TEST(testPlayFsk) {
     appendTone(s, rate, 1000.0, 200, 0.0, true); // trailing silence
     for (size_t i = toneEnd; i < s.size(); ++i) s[i] += float(0.005 * std::sin(i * 1.7));
 
-    TapeDeck deck(kCpuHz);
+    calcu::peripherals::TapeDeck deck(kCpuHz);
     deck.loadForPlay(s, rate);
-    CHECK(deck.mode() == TapeDeck::Mode::Play);
+    CHECK(deck.mode() == calcu::peripherals::TapeDeck::Mode::Play);
     deck.setMotor(true);
     const uint64_t total = static_cast<uint64_t>(double(s.size()) / rate * kCpuHz);
     const auto edges = inputEdges(deck, total);
@@ -178,7 +179,7 @@ TEST(testPlayFsk) {
 
 // Motor off: the tape doesn't move and nothing is recorded.
 TEST(testMotorGating) {
-    TapeDeck deck(kCpuHz);
+    calcu::peripherals::TapeDeck deck(kCpuHz);
     std::vector<float> s;
     appendTone(s, 48000, 1200.0, 50, 0.8, true);
     deck.loadForPlay(s, 48000);
@@ -198,7 +199,7 @@ TEST(testMotorGating) {
 }
 
 // Toggle the output line at `hz` for `seconds`, in CPU cycles.
-void driveTone(TapeDeck& deck, double hz, double seconds) {
+void driveTone(calcu::peripherals::TapeDeck& deck, double hz, double seconds) {
     const double half = kCpuHz / hz / 2.0;
     const int halves = static_cast<int>(std::lround(seconds * hz * 2.0));
     double carry = 0.0;
@@ -224,7 +225,7 @@ int zeroCrossings(const std::vector<int16_t>& s, size_t from, size_t to) {
 // motor runs; eject() writes a WAV that reads back the same.
 TEST(testRecord) {
     const std::string path = tempPath("calcu_tape_rec.wav");
-    TapeDeck deck(kCpuHz);
+    calcu::peripherals::TapeDeck deck(kCpuHz);
     deck.armRecord(path);
     deck.setMotor(true);
     driveTone(deck, 3000.0, 0.5);
@@ -242,17 +243,17 @@ TEST(testRecord) {
     CHECK(peak > 13000 && peak < 32767);
 
     CHECK(deck.eject());
-    CHECK(deck.mode() == TapeDeck::Mode::Empty);
-    WavData wav;
+    CHECK(deck.mode() == calcu::peripherals::TapeDeck::Mode::Empty);
+    calcu::formats::WavData wav;
     std::string error;
-    CHECK(readWav(path, wav, error));
-    CHECK(wav.sampleRate == TapeDeck::kRecordSampleRate);
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
+    CHECK(wav.sampleRate == calcu::peripherals::TapeDeck::kRecordSampleRate);
     CHECK(wav.samples.size() == deck.recording().size());
     std::filesystem::remove(path);
 
     // A recording that can't be written reports it: at eject, and from a
     // motor stop through takeLastError(), once.
-    TapeDeck bad(kCpuHz);
+    calcu::peripherals::TapeDeck bad(kCpuHz);
     bad.armRecord("/nonexistent-dir/x.wav");
     bad.setMotor(true);
     driveTone(bad, 1200.0, 0.1);
@@ -272,15 +273,15 @@ TEST(testRecord) {
 TEST(testAutoSaveOnMotorOff) {
     const std::string path = tempPath("calcu_tape_autosave.wav");
     std::filesystem::remove(path);
-    TapeDeck deck(kCpuHz);
+    calcu::peripherals::TapeDeck deck(kCpuHz);
     deck.armRecord(path);
     deck.setMotor(true);
     driveTone(deck, 3000.0, 0.25);
     CHECK(!std::filesystem::exists(path)); // still recording
     deck.setMotor(false);
-    WavData wav;
+    calcu::formats::WavData wav;
     std::string error;
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     const size_t first = wav.samples.size();
     CHECK(first > 11000 && first == deck.recording().size());
 
@@ -295,7 +296,7 @@ TEST(testAutoSaveOnMotorOff) {
     deck.setMotor(true);
     driveTone(deck, 1200.0, 0.25);
     deck.setMotor(false);
-    CHECK(readWav(path, wav, error));
+    CHECK(calcu::peripherals::readWavFile(path, wav, error));
     CHECK(wav.samples.size() > first + 11000 && wav.samples.size() == deck.recording().size());
 
     // Eject only un-arms: nothing left to write.
@@ -310,7 +311,7 @@ TEST(testAutoSaveOnMotorOff) {
 // silence, not a click.
 TEST(testRecordStartsQuiet) {
     for (bool level : {true, false}) {
-        TapeDeck deck(kCpuHz);
+        calcu::peripherals::TapeDeck deck(kCpuHz);
         deck.armRecord("");
         deck.setOutputLevel(level);
         deck.setMotor(true);
@@ -322,7 +323,7 @@ TEST(testRecordStartsQuiet) {
     }
     // A tone already running when the motor starts records at its normal
     // level from the first cycle, without the blocker's start-up swing.
-    TapeDeck deck(kCpuHz);
+    calcu::peripherals::TapeDeck deck(kCpuHz);
     deck.armRecord("");
     deck.setMotor(true);
     driveTone(deck, 2539.0, 0.05);
@@ -333,7 +334,7 @@ TEST(testRecordStartsQuiet) {
 
 // What one deck records, another plays back with the same edge timing.
 TEST(testRecordThenPlay) {
-    TapeDeck rec(kCpuHz);
+    calcu::peripherals::TapeDeck rec(kCpuHz);
     rec.armRecord("");
     rec.setMotor(true);
     driveTone(rec, 1200.0, 0.2);
@@ -341,8 +342,8 @@ TEST(testRecordThenPlay) {
 
     std::vector<float> samples;
     for (int16_t v : rec.recording()) samples.push_back(v / 32768.0f);
-    TapeDeck play(kCpuHz);
-    play.loadForPlay(samples, TapeDeck::kRecordSampleRate);
+    calcu::peripherals::TapeDeck play(kCpuHz);
+    play.loadForPlay(samples, calcu::peripherals::TapeDeck::kRecordSampleRate);
     play.setMotor(true);
     const auto edges = inputEdges(play, static_cast<uint64_t>(0.4 * kCpuHz));
     int slow = 0, fast = 0;

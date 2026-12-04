@@ -82,10 +82,11 @@ if(NOT EMSCRIPTEN)   # SessionThread, the pseudo-terminal link, harness attach
   target_link_libraries(calcu_library PUBLIC Threads::Threads)
 endif()
 target_include_directories(calcu_library PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-# The bundled disks' source folder, for the harness and the tests
-# (media/SourceTreeFloppies.hpp); apps and pages read their own bundle.
+# The bundled media's source folder (floppies/, cassettes/), for the harness
+# and the tests (media/SourceTreeMedia.hpp); apps and pages read their own
+# bundle.
 target_compile_definitions(calcu_library INTERFACE
-  "CALCU_LIBRARY_FLOPPIES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/media/floppies\"")
+  "CALCU_LIBRARY_MEDIA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/media\"")
 if(CALCU_ATTACH)
   target_compile_definitions(calcu_library PUBLIC CALCU_ATTACH=1)
 endif()

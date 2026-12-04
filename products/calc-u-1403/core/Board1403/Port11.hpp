@@ -9,6 +9,9 @@
 //         by the computer through the EXT latch 3A00 b0-b3 and by a device;
 //         the computer reads the pins at IB b4-b7
 //   ACK   pin 9   the devices' (wired-OR): 3C00 b7
+//   XIN   pin 6   the devices' (wired-OR): TEST 80, the tape in
+// XOUT is also the tape out: whatever 5F makes of it (a tone, Xin passed
+// through) reaches a device's cassette jack (tapeOut).
 // A device runs on the board's clock (CPU cycles), never on host time, so a
 // run replays exactly.
 
@@ -35,6 +38,11 @@ public:
     virtual void update(const Port11Lines& lines, std::uint64_t cycle) = 0;
     virtual bool ack() const = 0;
     virtual std::uint8_t data() const = 0;   // the data lines it pulls high
+    // The cassette jacks: XOUT held at `level` for `cycles` more, in the
+    // order the board's clock runs; XIN as the device drives it `after`
+    // cycles on from the last tapeOut.
+    virtual void tapeOut(bool /*level*/, std::uint64_t /*cycles*/) {}
+    virtual bool xin(std::uint64_t /*after*/) const { return false; }
 };
 
 } // namespace c1403

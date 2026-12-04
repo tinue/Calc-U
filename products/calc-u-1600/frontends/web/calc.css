@@ -49,9 +49,6 @@
 .calcu-client .calcu-controlbar .calcu-shell-place:active,
 .calcu-client .calcu-controlbar .calcu-shell-place.calcu-shell-plugged { background: var(--calcu-control-pressed); box-shadow: none; }
 .calcu-client .calcu-controlbar .calcu-shell-place[aria-disabled="true"] { color: var(--calcu-text-dim); }
-.calcu-client .calcu-tape-counter.on { color: var(--calcu-lamp-on); }
-.calcu-client .calcu-tape-counter { flex: none; width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
-.calcu-client .calcu-tape-counter.empty { color: var(--calcu-text-dim); }
 /* The slot pickers: one fixed width, the longest module ID ("CE-1600M"),
    whatever they show; the list keeps the full names. */
 .calcu-client .calcu-shell-slot .calcu-media-picker { width: var(--calcu-slot-picker-width, auto); max-width: none; }

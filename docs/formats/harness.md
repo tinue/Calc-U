@@ -328,6 +328,8 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `media import <file>` | — | — |
 | `media export <kind> <name> <path>` | — | `{path}` |
 | `media delete <kind> <name>` | — | — |
+| `tape record <file.wav>` | — | — |
+| `tape status` | `cassette: playing <position> of <length>`, `cassette: recording <length>` or `cassette: empty`; `motor: on\|off` | `{cassette: "playing"\|"recording"\|"empty", position, length, motor}` |
 | `open <path>` | `<as> <file>[ <detail>]` | `{as, file, detail}` |
 | `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
 | `load-basic <file> [<n>]` | — | — |
@@ -342,6 +344,15 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   confirmation. `media export` writes the medium's file at `<path>` and
   its other files beside it. A product without kinds of medium:
   `refused: <product name> has no media.`
+- `tape record` takes the cassette out (written as the media part writes
+  it) and puts a new, empty tape in whose recording goes to the WAV at
+  the path, written each time the motor stops and at its eject; no
+  cassette definition; a path that cannot be written fails at that write
+  with a notice (`state notices`), the command itself is done. `tape
+  status` is the tape counter with the motor, the seconds with nine
+  decimals (in JSON as text, `motor` a boolean).
+  Both are refused (`The machine has no cassette recorder.`) while no
+  peripheral with a cassette recorder is plugged in.
 - `open` sends the file's bytes and its absolute path with the way
   `harness`; `<as>` is `preset`, `medium`, `file-kind` or `kept`.
 - `host-drive` is offered by a product with a host drive (the session

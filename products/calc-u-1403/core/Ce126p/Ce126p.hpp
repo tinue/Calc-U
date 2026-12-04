@@ -8,14 +8,24 @@
 #include "machine/Descriptor.hpp"
 #include "paper/PaperOutput.hpp"
 #include "peripherals/Controls.hpp"
+#include "peripherals/TapeDeck.hpp"
 
 // The CE-126P printer on the 11-pin port (PC-1403-Ref Shared/CE-126P.md and
 // Shared/11-Pin-Port.md, protocol 2 and "CE-126P print data"), in the place
-// `printer`. Its cassette half is not here.
+// `printer`, with its cassette half.
 //
 // Select (Port11Select): 0F gets the answer the ROM's printer test waits
 // for (ACK high from XOUT's fall for kAnswerCycles); after 20 the data
-// bytes follow, with no answer; other codes are other devices'.
+// bytes follow, with no answer; 10 latches the cassette remote (the motor
+// runs), 00 releases it; other codes are other devices'. The ROM sends 10
+// before a CSAVE and a CLOAD search, 00 after them and on BRK
+// (PC-1403-Ref Shared/11-Pin-Port.md); a CE-126P clicks its relay at
+// CSAVE's start and again at its end (observed on a PC-1403H).
+//
+// The cassette: the recorder on the CE-126P's jacks (the library's
+// TapeDeck). XOUT is its MIC: the tape records the line while the motor
+// runs; its EAR is XIN. The tape's own format is the ROM's (PC-1403-Ref
+// Shared/Tape-Format.md).
 // A data byte: 8 bits LSB first; per bit DOUT taken at BUSY high, ACK high,
 // ACK low at BUSY low. ACK low is "ready": while a line is printed or fed
 // ACK stays high, and the ROM waits (no time-out while DIN is low, and the
@@ -37,12 +47,14 @@ class Ce126p final : public Port11Device, public calcu::paper::PaperOutputBase {
 public:
     static constexpr std::uint8_t kSelectTest = 0x0F;      // answer required
     static constexpr std::uint8_t kSelectPrinter = 0x20;   // data bytes follow
+    static constexpr std::uint8_t kSelectRemoteOn = 0x10;  // the cassette's motor runs
+    static constexpr std::uint8_t kSelectRemoteOff = 0x00;
     static constexpr std::uint64_t kAnswerCycles = 2048;   // 8 ms at 256 000 cycles per second
     static constexpr std::uint64_t kLineCycles = 320'000;  // 1.25 s: 0.8 line/s
     static inline const calcu::machine::ControlId kFeed{"FEED"};
     static std::vector<calcu::machine::ControlDescriptor> controlDescriptors();
 
-    Ce126p();
+    explicit Ce126p(std::uint32_t cyclesPerSecond);
     Ce126p(const Ce126p&) = delete;
     Ce126p& operator=(const Ce126p&) = delete;
 
@@ -50,6 +62,11 @@ public:
     void update(const Port11Lines& lines, std::uint64_t cycle) override;
     bool ack() const override { return ack_ || select_.ack(); }
     std::uint8_t data() const override { return 0; }
+    void tapeOut(bool level, std::uint64_t cycles) override;
+    bool xin(std::uint64_t after) const override { return deck_.inputLevelAfter(after); }
+
+    calcu::peripherals::TapeDeck& deck() { return deck_; }
+    const calcu::peripherals::TapeDeck& deck() const { return deck_; }
 
     // PaperOutput
     const calcu::paper::PaperDescription& description() const override { return ce126ppaper::description(); }
@@ -85,6 +102,7 @@ private:
     std::uint8_t byte_ = 0;
     std::vector<std::uint8_t> line_;
     calcu::paper::Coord standing_ = 0;
+    calcu::peripherals::TapeDeck deck_;
 };
 
 } // namespace c1403

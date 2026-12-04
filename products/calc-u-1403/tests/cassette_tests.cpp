@@ -1,0 +1,195 @@
+// The CE-126P's cassette on the real ROM, through the harness: CSAVE records
+// onto a tape (`tape record`) while the remote (select 10) runs the motor,
+// 00 stops it; the tape, inserted as a cassette, loads by CLOAD, is checked
+// by CLOAD?, keeps two files of which CLOAD takes the one named; CSAVE M and
+// CLOAD M, PRINT# and INPUT#; MERGE; CSAVE without a CE-126P sounds and ends; CLOAD
+// with no tape waits for a medium until BRK.
+#include <fstream>
+#include <string>
+
+#include "HarnessRun1403.hpp"
+#include "Test1403.hpp"
+#include "TestHarness.hpp"
+#include "testing/TempFolder.hpp"
+
+using c1403::test::has;
+using c1403::test::mode;
+using c1403::test::Run;
+
+namespace {
+
+// A tape in a folder of its own: the sound `tape record` writes, and the
+// cassette file that names it.
+struct Tape {
+    calcu::testing::TempFolder dir{"calcu1403-tape"};
+    std::string wav() const { return (dir.path() / "tape.wav").string(); }
+    std::string cassette() const { return (dir.path() / "tape.cassette.yaml").string(); }
+};
+
+// The PC-1403H with a CE-126P, cleared, in RUN mode, a blank tape recording
+// into `t`.
+bool recording(Run& r, const Tape& t) {
+    if (!c1403::test::memoryCleared(r)) return false;
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
+    return mode(r, "RUN");
+}
+
+// The program typed in PRO mode; RUN mode again.
+void program(Run& r, std::initializer_list<const char*> lines) {
+    mode(r, "PRO");
+    for (const char* l : lines) r.line(std::string("type ") + l);
+    r.line("wait");
+    mode(r, "RUN");
+}
+
+// The recording out of the cassette, written, and back in as a tape that plays.
+void playBack(Run& r, const Tape& t) {
+    CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
+    std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+                                   "audio: { file: tape.wav }\nposition: 0\n";
+    CHECK_EQ(r.line("cassette { file: " + t.cassette() + " }"), std::string("done\n"));
+}
+
+// A direct command typed (`type` ends it with ENTER) and the display it
+// leaves; an error shown is cleared after it is read.
+std::string typed(Run& r, const std::string& text) {
+    r.line("type " + text);
+    r.line("wait");
+    const std::string shown = r.line("display-text");
+    if (has(shown, "ERROR")) {
+        r.line("key cce");
+        r.line("wait");
+    }
+    return shown;
+}
+
+void newProgram(Run& r) {
+    mode(r, "PRO");
+    typed(r, "NEW");
+    mode(r, "RUN");
+}
+
+} // namespace
+
+// CSAVE runs the motor for the leader and the file (about 8.5 s), stops it at
+// the end; after NEW, CLOAD brings the program back and CLOAD? finds it the same.
+TEST(cassette_csave_cload) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    Tape t;
+    if (!recording(r, t)) return;
+    program(r, {"10 PRINT 42", "20 END"});
+    CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
+    const std::string status = r.line("tape status");
+    CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 9."));
+    CHECK(has(status, "motor: off"));
+    playBack(r, t);
+    newProgram(r);
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done\n"));
+    CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
+    CHECK(has(r.line("tape status"), "motor: off"));
+    playBack(r, t);   // rewound
+    CHECK(!has(typed(r, "CLOAD? \"A\""), "ERROR"));
+}
+
+// Two files on one tape: CLOAD "B" passes over A and loads B.
+TEST(cassette_cload_finds_the_named_file) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    Tape t;
+    if (!recording(r, t)) return;
+    program(r, {"10 PRINT 1"});
+    typed(r, "CSAVE \"A\"");
+    newProgram(r);
+    program(r, {"10 PRINT 2"});
+    typed(r, "CSAVE \"B\"");
+    playBack(r, t);
+    newProgram(r);
+    CHECK(!has(typed(r, "CLOAD \"B\""), "ERROR"));
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 PRINT 2\n"));
+}
+
+// MERGE puts the tape's program after the one in memory, as a block of its own.
+TEST(cassette_merge) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    Tape t;
+    if (!recording(r, t)) return;
+    program(r, {"10 PRINT 2"});
+    typed(r, "CSAVE \"B\"");
+    playBack(r, t);
+    newProgram(r);
+    program(r, {"10 PRINT 1"});
+    CHECK(!has(typed(r, "MERGE \"B\""), "ERROR"));
+    // Two blocks: the one in memory, then the tape's, each with its line 10.
+    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 1\n10 PRINT 2\n"));
+}
+
+// CSAVE M of four bytes, the bytes cleared, CLOAD M puts them back.
+TEST(cassette_csave_m_cload_m) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    Tape t;
+    if (!recording(r, t)) return;
+    typed(r, "POKE &8100,1,2,3,4");
+    CHECK(!has(typed(r, "CSAVE M \"AB\";&8100,&8103"), "ERROR"));
+    typed(r, "POKE &8100,0,0,0,0");
+    playBack(r, t);
+    CHECK(!has(typed(r, "CLOAD M \"AB\""), "ERROR"));
+    CHECK(has(typed(r, "PEEK &8100*1000+PEEK &8101*100+PEEK &8102*10+PEEK &8103"), "1234."));
+}
+
+// PRINT# writes a variable's value to the tape, INPUT# reads it back.
+TEST(cassette_print_input) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    Tape t;
+    if (!recording(r, t)) return;
+    typed(r, "A=57");
+    CHECK(!has(typed(r, "PRINT# \"D\";A"), "ERROR"));
+    typed(r, "A=0");
+    playBack(r, t);
+    CHECK(!has(typed(r, "INPUT# \"D\";A"), "ERROR"));
+    CHECK(has(typed(r, "A"), "57."));
+}
+
+// Without a CE-126P the ROM still writes the tape: the buzzer sounds it and
+// CSAVE ends, as on a PC-1403H without the unit. There is no recorder.
+TEST(cassette_csave_without_ce126p) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!c1403::test::memoryCleared(r)) return;
+    mode(r, "PRO");
+    r.line("type 10 END");
+    mode(r, "RUN");
+    r.line("type CSAVE \"A\"");
+    r.line("wait 2s");
+    CHECK(has(r.line("idle-state"), "busy: the buzzer"));
+    r.line("wait");
+    const std::string after = r.line("idle-state");
+    CHECK(has(after, "takes keys: yes"));
+    CHECK(!has(r.line("display-text"), "ERROR"));
+    CHECK(r.line("tape status").starts_with("refused"));
+}
+
+// CLOAD with no tape in: the ROM waits for a leader, the machine waits for a
+// medium (`wait` ends, the cassette's place waits); BRK ends the search.
+TEST(cassette_cload_waits_for_a_tape) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!c1403::test::memoryCleared(r)) return;
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    if (!mode(r, "RUN")) return;
+    r.line("type CLOAD");
+    r.line("wait");
+    const std::string waiting = r.line("idle-state");
+    CHECK(has(waiting, "takes keys: no"));
+    CHECK(has(waiting, "waits: yes"));
+    CHECK(has(r.line("media"), "\"place\":\"cassette\",\"kind\":\"cassette\",\"slot\":false,\"passThrough\":false,\"sides\":[],\"waits\":true"));
+    r.line("key brk");
+    r.line("wait");
+    CHECK(has(r.line("idle-state"), "takes keys: yes"));
+    CHECK(has(r.line("tape status"), "motor: off"));
+}

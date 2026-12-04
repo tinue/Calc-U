@@ -127,28 +127,26 @@ TEST(test_cassette_for_ce150_on_pc1600) {
     CHECK(f.mediaPlace("cassette") != nullptr);
 }
 
-// The tape counter in the machine topic is what the deck had at the last
-// call -- and an operation ends with one, so it is current right after.
-// `media.start-new` on the blank tape: a new tape under a name.
+// The tape counter (the media part's `tape-counter`) is what the deck has at
+// each flush, the reply's too. `media.start-new` on the blank tape: a new
+// tape under a name.
 TEST(test_tape_status_follows_calls) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     CHECK(f.toggle("CE-150"));
     CHECK(f.part().tapeInterfaceAttached());
-    auto tapes = [&] { return f.state<cu1600::TapeCounterPayload>(cu1600::topics::kTapeCounter)->tape.mode; };
-    CHECK(tapes() == TapeDeck::Mode::Empty);
+    auto tapes = [&] { return f.state<calcu::media::TapeCounterPayload>(calcu::media::kTapeCounterTopic)->tape.mode; };
+    CHECK(tapes() == calcu::peripherals::TapeDeck::Mode::Empty);
     const sessions::CallId id = f.send(calcu::media::kStartNewCommand,
                                        Value::object({{"place", "cassette"}, {"template", f.entry("cassette", "Blank")}, {"name", "side a"}}));
     const auto r = f.takeReply(id);
     CHECK(r && r->done);
-    CHECK(tapes() == TapeDeck::Mode::Empty);   // not seen yet
-    f.call();
-    CHECK(tapes() == TapeDeck::Mode::Record);
+    CHECK(tapes() == calcu::peripherals::TapeDeck::Mode::Record);
     CHECK(f.held("cassette") && f.held("cassette")->name == "side a");
     CHECK(f.run(calcu::media::kEjectCommand, Value::object({{"place", "cassette"}})).done);
     CHECK(f.reset());
-    CHECK(tapes() == TapeDeck::Mode::Empty);
+    CHECK(tapes() == calcu::peripherals::TapeDeck::Mode::Empty);
     // Nothing was recorded: no file (the file comes at the first write).
     CHECK(!fs::exists(fs::path(f.cassetteFolder()) / "side a.cassette.yaml"));
 }

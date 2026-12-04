@@ -30,7 +30,7 @@ namespace cu1600 {
 //   the command `c1600.upload` (a file into the uploads folder; the
 //   Web tests' way to hand over a preset, the page does not send it) and
 //   the request `c1600.display-text` (the display as text).
-// The tape counter and the floppy lamp are SharpAppPart's `c1600.tape-counter`.
+// The tape counter is the media part's `tape-counter`, the lamps its `media-activity`.
 // It lives in the app layer so that it builds and is tested natively; the
 // Web engine (bindings.cpp) only adds it to the session.
 class SharpWebPart final : public calcu::sessions::SessionPart {

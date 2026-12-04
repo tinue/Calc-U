@@ -149,7 +149,7 @@ TEST(ce140f_frames_no_disk) {
 #include "Ce140f/FloppySideVolume.hpp"
 #include "sharpdx/sharpdx.h"
 #include "media/Floppy.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 namespace {
 

@@ -570,7 +570,7 @@ one at a time.
 _Avoid_: disk image, floppy (bare)
 
 **Cassette**:
-The medium of the cassette recorder of a CE-150 or CE-1600P, stored as a
+The medium of the cassette recorder of a CE-150, a CE-1600P or a CE-126P, stored as a
 **cassette definition** (`.cassette.yaml`) that names its sound file
 (`.wav`). What it holds is a tape, whose sound the recorder plays or
 records; the tape counter counts it.
@@ -578,7 +578,7 @@ _Avoid_: tape image, WAV (for this), cassette tape (as the name of the file)
 
 **Cassette recording**:
 A sound file (`.wav`) the harness records from the cassette recorder with
-`c1600 cassette record <path>`, written each time the motor stops and at
+`tape record <path>`, written each time the motor stops and at
 the eject. It is only written, never read.
 _Avoid_: tape recording
 

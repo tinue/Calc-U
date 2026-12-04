@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../Tape/TapeDeck.hpp"
 #include "machine/Capability.hpp"
 
 // Calc-U-1600's capability kinds (capabilities.md, product kinds). The app layer reaches what only a Sharp machine offers
@@ -17,8 +16,9 @@
 //   c1600.ce158-printer-port   bytes sent to the CE-158's printer port (owner: the CE-158)
 //   c1600.trace-records        the records of a CPU trace (owner: the main CPU)
 //   c1600.routine-call         a routine called from the current state (owner: the main CPU)
-//   c1600.tape-deck            the cassette's counter and motor (owner: the CE-150 on a PC-1500/1500A, or the CE-1600P)
 // The media themselves are the library's media kinds (SharpMediaPlaces.hpp),
+// the cassette's counter and motor the library's kind `tape-deck`
+// (peripherals/TapeDeck.hpp),
 // the INSPECTOR's views the library's kind `inspector`
 // (debugger/Inspector.hpp, core/Debug/Inspect).
 //
@@ -124,18 +124,6 @@ public:
 
     // False: the model has no processor of that debug target name.
     virtual bool call(const std::string& target, std::uint16_t address) = 0;
-};
-
-// The tape and the disk themselves are the media
-// places `cassette` and `floppy` (core/Machine/SharpMediaPlaces.hpp); these
-// two product kinds keep what the control bar shows: the tape counter, its
-// motor and whether it plays or records, and the drive's lamp.
-class TapeDeckAccess : public calcu::machine::Capability {
-public:
-    static constexpr calcu::machine::KindId kKind{"c1600.tape-deck"};
-    calcu::machine::KindId kind() const override { return kKind; }
-
-    virtual TapeDeck::Status status() const = 0;
 };
 
 } // namespace sharp
