@@ -130,6 +130,12 @@ places' controls are in **More ▸ Peripherals ▸** (unless the product
 shows them on a panel), and each other media place has a submenu in
 More: its media to choose, then **Name & Save…**.
 
+Where the window is too narrow for the whole bar below the faceplate,
+the bar first drops its labels, then the controls the menus also have:
+the places' controls from the right, then the model picker. They are
+still in **Machine ▸ Peripherals ▸**, **Machine ▸ Model ▸** and More, and
+come back as the window grows.
+
 A model without such a place has no control for it, and no gap where it
 would be. Which controls your product shows for each model is in
 [the product's part of chapter 5](chapter:5).

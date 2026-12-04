@@ -2,6 +2,7 @@
 #include "TestHarness.hpp"
 #include "TestShellPart.hpp"
 #include "shell/BarModel.hpp"
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -307,6 +308,40 @@ TEST(bar_fit_labels_and_width) {
     CHECK(!f.labels);
     CHECK_EQ(f.width, 250.0);   // wider than the faceplate: the icons need it
     CHECK_EQ(barFit(200, 250, 380, 220).width, 220.0);   // never past the room
+}
+
+// Where the room is too narrow even without labels, the droppable
+// controls go, in the order given (right to left), as few as make it fit;
+// the labels go before any control.
+TEST(bar_fit_drops_controls) {
+    const std::vector<double> drop = {40, 60, 50};   // CE-158, printer, model
+    auto f = barFit(200, 250, 380, 260, drop);
+    CHECK_EQ(f.dropped, std::size_t{0});
+    CHECK_EQ(f.width, 250.0);
+    f = barFit(200, 250, 380, 240, drop);
+    CHECK_EQ(f.dropped, std::size_t{1});
+    CHECK(!f.labels);
+    CHECK_EQ(f.width, 210.0);
+    f = barFit(140, 250, 380, 150, drop);
+    CHECK_EQ(f.dropped, std::size_t{2});
+    CHECK_EQ(f.width, 150.0);
+    f = barFit(80, 250, 380, 90, drop);
+    CHECK_EQ(f.dropped, std::size_t{3});
+    CHECK_EQ(f.width, 90.0);   // never past the room
+    f = barFit(400, 250, 380, 300, drop);   // the room takes it: nothing goes
+    CHECK_EQ(f.dropped, std::size_t{0});
+    CHECK_EQ(f.width, 300.0);
+    CHECK_EQ(barFit(100, 250, 380, std::numeric_limits<double>::infinity(), drop).dropped, std::size_t{0});
+    CHECK_EQ(barFit(100, 250, 380, 120).dropped, std::size_t{0});   // nothing droppable
+}
+
+// The model picker and the places' controls are droppable (the menus have
+// them); the slots, the media and More are not.
+TEST(bar_droppable_controls) {
+    const auto b = bar(st::inputs(), st::product());
+    for (const auto& g : b)
+        for (const auto& c : g.controls)
+            CHECK_EQ(c.droppable, g.group == BarGroup::AfterModel || g.group == BarGroup::Places);
 }
 
 // A place on the paper: its control on the paper panel, not on the bar.
