@@ -1,6 +1,6 @@
 // The shell's rules that run on the page's own clock and measurements, in
 // plain JS: the same rules as library/shell/ (barFit, paperRowCompact, view, LoadingRule,
-// NoticeQueue, the hit rule, PointerTracker), rule by rule, and About's rows
+// NoticeQueue, the hit rule, PointerTracker, fitTextSize), rule by rule, and About's rows
 // of where the page runs. The menus, the bar, the panels, the settings
 // dialog and About are the C++ models', which the worker serves (topic
 // `web.shell`, shell::ModelHost). No React,
@@ -13,6 +13,7 @@
 //   calcuShellView(inputs) → {side, panelsFit, panelsAlone, debuggerFits, faceplateWidth, faceplateHeight, room}
 //   calcuShellPanelRow(view, {paperOwned, paperOwnWindow, otherPanel}) → {room, paper, inspector, other, any}
 //   calcuShellLamp() → {lit(active, now), offAt()}: a media place's lamp
+//   calcuShellFitTextSize(upper, room, widthAt) → px: fixed-width text fitted to its width
 //   calcuShellLoading() → {busy(runs, full, now), shown(now), due()}
 //   calcuShellNotices() → {push, refusal, current, close, answer, waiting}; current() is
 //     {seq, text, question, command}, seq numbering the notices queued
@@ -112,6 +113,21 @@ function calcuShellPanelRow(view, inputs) {
 // A media place's lamp (C++ shell::LampHold): lit while the place is in
 // `media-activity` and at least CALCU_SHELL_LAMP_HOLD_MS after, in wall time.
 // calcuShellLamp() → {lit(active, now), offAt()}
+// Fixed-width text shrunk to fit its width (C++ shell::fitTextSize): the
+// largest whole pixel size at which the widest line, widthAt(px) wide, fits
+// `room`, between 8/11 of `upper` and `upper`; smaller sizes are tried while
+// a size's hinting makes it wider than its share.
+const CALCU_SHELL_TEXT_FIT_LEAST = 8 / 11;
+function calcuShellTextFitLeast(upper) { return Math.max(1, Math.round(upper * CALCU_SHELL_TEXT_FIT_LEAST)); }
+function calcuShellFitTextSize(upper, room, widthAt) {
+  const full = widthAt(upper);
+  if (full <= room || full <= 0 || room <= 0) return full <= room ? upper : calcuShellTextFitLeast(upper);
+  const least = calcuShellTextFitLeast(upper);
+  let px = Math.min(upper, Math.max(least, Math.floor(upper * room / full)));
+  while (px > least && widthAt(px) > room) px--;
+  return px;
+}
+
 const CALCU_SHELL_LAMP_HOLD_MS = 250;
 function calcuShellLamp() {
   let offAt = -1;
@@ -301,7 +317,7 @@ function calcuShellHostRows(nav, hints, loc) {
 
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    calcuShellBarFit, calcuShellPaperRowCompact, calcuShellView, calcuShellPanelRow, calcuShellLamp, calcuShellLoading, calcuShellNotices, calcuShellKeyAt,
+    calcuShellBarFit, calcuShellPaperRowCompact, calcuShellView, calcuShellFitTextSize, calcuShellTextFitLeast, calcuShellPanelRow, calcuShellLamp, calcuShellLoading, calcuShellNotices, calcuShellKeyAt,
     calcuShellPointer, calcuShellHostRows, calcuShellDisplayFacts, calcuShellAvailability, CALCU_SHELL_LOADING_MS, CALCU_SHELL_LAMP_HOLD_MS,
   };
 }

@@ -22,7 +22,9 @@ class QPushButton;
 // pills (addPill, Calc-U-1600's Module YAML), Clear last. The pills follow
 // the machine: the menu is asked again when the control state's model
 // changes. The output is a ring of the last entries, a page of the
-// newest shown after a long view.
+// newest shown after a long view. Its text shrinks to fit the panel's
+// width (shell::fitTextSize), between the fixed font's size and 8/11 of it;
+// below that it scrolls sideways.
 //
 // Object names, under the panel's `name`: `<name>` the panel,
 // `<name>-output` the output, `<name>.<view>` a view's pill,
@@ -53,7 +55,11 @@ public:
 signals:
     void outputSelectionChanged(bool hasSelection);
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
+    void fitToWidth();
     QPushButton* insertPill(int at, const QString& text, const QString& objectName, const QString& toolTip = {});
     std::vector<debugger::InspectorEntry> menu() const;
     void fillMenu(QMenu*, debugger::InspectorGroup);
@@ -65,6 +71,7 @@ private:
     QString name_;
     std::string model_;   // the control state's model the pills were last asked for
     QPlainTextEdit* output_ = nullptr;
+    QString widestLine_;   // the shown text's widest line at the fixed font's size
     std::vector<QPushButton*> viewPills_;
     std::vector<std::string> viewPillNames_;
     QPushButton* memory_ = nullptr;   // Memory ▾

@@ -1,5 +1,7 @@
 #include "qt6/InspectorPanel.hpp"
 
+#include <QEvent>
+#include <QFontMetricsF>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -11,7 +13,9 @@
 
 #include "control/ControlState.hpp"
 #include "debugger/Inspector.hpp"
+#include "qt6/FixedFont.hpp"
 #include "qt6/SessionHost.hpp"
+#include "shell/TextFit.hpp"
 
 namespace calcu::qt6 {
 
@@ -28,6 +32,7 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     output_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     connect(output_, &QPlainTextEdit::copyAvailable, this, &InspectorPanel::outputSelectionChanged);
     output_->setMinimumHeight(120);
+    output_->installEventFilter(this);   // its width fits the text (fitToWidth)
 
     QWidget* bar = buttons()->parentWidget();
     memory_ = new QPushButton(tr("Memory ▾"), bar);
@@ -154,6 +159,7 @@ void InspectorPanel::refreshOutput() {
     lastShownHead_ = head;
     const int available = std::min(head, kRingCap);
     if (available <= 0) {
+        widestLine_.clear();
         output_->setPlainText(QString());
         clear_->setEnabled(false);
         return;
@@ -175,11 +181,46 @@ void InspectorPanel::refreshOutput() {
     output_->setTextCursor(cursor);
     output_->horizontalScrollBar()->setValue(0);
     clear_->setEnabled(true);
+    widestLine_.clear();
+    const QFontMetricsF upper(fixedFont());
+    double widest = 0;
+    for (const QStringView line : QStringView(text).split(QLatin1Char('\n'))) {
+        const double w = upper.horizontalAdvance(line.toString());
+        if (w > widest) {
+            widest = w;
+            widestLine_ = line.toString();
+        }
+    }
+    fitToWidth();
+}
+
+bool InspectorPanel::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == output_ && event->type() == QEvent::Resize) fitToWidth();
+    return PanelFrame::eventFilter(watched, event);
+}
+
+void InspectorPanel::fitToWidth() {
+    // The room whether the vertical scroll bar shows or not: a smaller font
+    // that hides it must not make the room wider and the font larger again.
+    QScrollBar* bar = output_->verticalScrollBar();
+    const bool overlay = output_->style()->styleHint(QStyle::SH_ScrollBar_Transient, nullptr, bar) != 0;
+    const int barWidth = overlay ? 0 : output_->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, bar);
+    const double room = output_->contentsRect().width() - barWidth - 2 * output_->document()->documentMargin();
+    QFont font = fixedFont();
+    const int px = shell::fitTextSize(font.pixelSize(), room, [&](int size) {
+        QFont f = font;
+        f.setPixelSize(size);
+        return QFontMetricsF(f).horizontalAdvance(widestLine_);
+    });
+    if (output_->font().pixelSize() == px) return;
+    font.setPixelSize(px);
+    output_->setFont(font);
 }
 
 void InspectorPanel::clear() {
     head_ = 0;
     lastShownHead_ = 0;
+    widestLine_.clear();
     output_->setPlainText(QString());
     clear_->setEnabled(false);
 }
