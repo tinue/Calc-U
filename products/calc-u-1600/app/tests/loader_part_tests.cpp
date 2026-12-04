@@ -52,21 +52,6 @@ std::vector<std::uint8_t> doubledTape(const std::vector<std::uint8_t>& wav) {
     return {};
 }
 
-// A CE-158 machine-code file: `payload` at `load`, auto-run `start` (0: none).
-std::vector<std::uint8_t> ce158Code(const std::vector<std::uint8_t>& payload, std::uint16_t load, std::uint16_t start) {
-    std::vector<std::uint8_t> f(27, 0x00);
-    f[0] = 0x01;
-    f[1] = 0x42;
-    f[2] = 'C'; f[3] = 'O'; f[4] = 'M';
-    const std::uint16_t wire = static_cast<std::uint16_t>(payload.size() - 1);
-    for (auto [at, v] : {std::pair<int, std::uint16_t>{0x15, load}, {0x17, wire}, {0x19, start}}) {
-        f[at] = static_cast<std::uint8_t>(v >> 8);
-        f[at + 1] = static_cast<std::uint8_t>(v & 0xFF);
-    }
-    f.insert(f.end(), payload.begin(), payload.end());
-    return f;
-}
-
 Value file(const std::vector<std::uint8_t>& bytes, const char* name = "code.bin") {
     return Value::object({{"bytes", Value::Bytes(bytes)}, {"name", name}});
 }

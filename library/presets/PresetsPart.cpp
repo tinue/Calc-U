@@ -214,7 +214,7 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
                       return StartOperation{[rule, finished](OperationContext& op) { return waitIdle(op, rule, finished); }};
                   });
 
-    s.request(kIdleStateRequest, [this](const Value&, SessionContext& c) {
+    s.request(kIdleStateRequest, [](const Value&, SessionContext& c) {
         const machine::Machine* m = c.machine();
         if (!m) return sessions::replyRefused(std::string(sessions::kNoMachine));
         const machine::IdleState st = machine::idleState(*m);

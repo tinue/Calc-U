@@ -49,7 +49,6 @@ bool slot1Protected(cu1600::SharpAppPart& part) {
     return false;
 }
 
-Value toggle(const char* p) { return Value::object({{"peripheral", p}}); }
 Value preset(const char* path) { return Value::object({{"ref", path}}); }
 
 int busyMessages(const SessionFixture& f, bool runs) {

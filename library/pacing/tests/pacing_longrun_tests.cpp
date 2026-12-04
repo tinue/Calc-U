@@ -35,7 +35,6 @@ LongRun longRun(const PacingProfile& profile) {
     pacer.setMachine(profile, kSegRate);
     const WallTime start = clock.now;
     const WallTime base{16'666'667};
-    const WallTime longest = base + WallTime(4'000'000) + WallTime(50'000'000);
     const std::int64_t bound = static_cast<std::int64_t>(ticksIn(profile.slice, kSegRate) + kLen);
     ScriptRandom rnd{7};
     LongRun out;
