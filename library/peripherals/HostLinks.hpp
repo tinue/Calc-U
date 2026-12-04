@@ -13,13 +13,12 @@
 // advances. A product's rules say which serial port gets which serial port
 // file and when.
 //
-// - A link is made by rule: at once when the port first exists
-//   (openAtOnce), or else when the port is first used. Once made, it
-//   lives as long as the HostLinks, so its file keeps its name for as long
-//   as the product runs.
-// - When its port goes away (a model switch, a detach), the link stays,
-//   unbound, so a program that has the file open is not cut off; it is bound
-//   again to the next port the rules give the same file name.
+// - A link lives as long as its port: it is made when a machine with the
+//   port comes (a build, an attach) and closed, its file removed, when the
+//   port goes (a model switch, a detach, no machine). A program that has the
+//   file open loses it then, as with a cable unplugged. A new machine with
+//   the same port (Reset, Cold boot, a preset) keeps the link, so a program
+//   stays connected.
 // - pump() moves every byte the machine sent to the link, and what the link
 //   received into the machine as far as the port takes it; the line
 //   settings are never read.
@@ -29,11 +28,9 @@
 
 namespace calcu::peripherals {
 
-struct HostLinkRule {
-    std::string fileName;   // "calcu1600-rs232c.serial"
-    bool openAtOnce = false;
-};
-using HostLinkRules = std::function<std::optional<HostLinkRule>(const machine::CapabilityEntry&)>;
+// The serial port file of a serial port ("calcu1600-rs232c.serial"); none:
+// the port gets no link.
+using HostLinkRules = std::function<std::optional<std::string>(const machine::CapabilityEntry&)>;
 // openHostLink's signature: `problem` takes why no link was made.
 using HostLinkFactory = std::function<std::unique_ptr<HostLink>(const std::optional<std::string>& folder,
                                                                  const std::string& fileName, std::string* problem)>;
@@ -42,7 +39,6 @@ struct HostLinkStatus {
     std::string fileName;
     std::string path;        // the serial port file; empty without a link
     bool open = false;       // a pseudo-terminal is behind it
-    bool connected = false;  // bound to a serial port of the machine now
 };
 
 class HostLinks {
@@ -51,8 +47,8 @@ public:
     // test's own.
     HostLinks(HostLinkRules, std::optional<std::string> folder, HostLinkFactory = openHostLink);
 
-    void machineChanged(machine::Machine&);   // after a build, attach, detach, replace: rebind by rule
-    void machineGone();                       // no machine: every link unbound
+    void machineChanged(machine::Machine&);   // after a build, attach, detach, replace: links by rule
+    void machineGone();                       // no machine: every link closed
     void pump(machine::Machine&);             // between two advances; rebinds first
     void moveTo(std::optional<std::string> folder);
     std::vector<HostLinkStatus> status() const;
@@ -65,7 +61,7 @@ private:
     struct Link {
         std::string fileName;
         std::unique_ptr<HostLink> link;   // null: none on this platform
-        std::optional<machine::CapabilityId> bound;
+        machine::CapabilityId port;
         std::vector<std::uint8_t> pending;   // received, not yet taken by the port
         std::string reported;                // the link's problem() last reported
     };

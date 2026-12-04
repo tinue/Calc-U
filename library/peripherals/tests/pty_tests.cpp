@@ -33,10 +33,10 @@ const PlacePath kA{{PlaceName{"a"}}};
 const PlacePath kB{{PlaceName{"b"}}};
 const char* const kFile = "test-uart.serial";
 
-HostLinkRules uartRule(bool openAtOnce = true) {
-    return [openAtOnce](const CapabilityEntry& e) -> std::optional<HostLinkRule> {
+HostLinkRules uartRule() {
+    return [](const CapabilityEntry& e) -> std::optional<std::string> {
         const auto* o = std::get_if<PeripheralOwner>(&e.owner);
-        if (o && o->peripheral == kUart) return HostLinkRule{kFile, openAtOnce};
+        if (o && o->peripheral == kUart) return std::string(kFile);
         return std::nullopt;
     };
 }
@@ -139,6 +139,7 @@ TEST(fixed_name_in_the_folder) {
     // The same name after a detach, an attach elsewhere, and another machine.
     CHECK(!m->detach(kA, kUart, cat).refused);
     links.machineChanged(*m);
+    CHECK(links.status().empty() && !isLink(want));   // the file goes with its port
     CHECK(!m->attach(peripheralAt(cat, "b", kUart), cat).refused);
     links.pump(*m);
     auto other = buildTestMachine(kDot, std::nullopt, {peripheralAt(cat, "b", kUart)}, 0);
@@ -151,7 +152,7 @@ TEST(fixed_name_in_the_folder) {
     CHECK(bare.status().size() == 1 && bare.status()[0].path.rfind("/dev/", 0) == 0);
 }
 
-TEST(file_outlives_port_and_reconnects) {
+TEST(file_goes_with_its_port_and_stays_with_the_next_machine) {
     TempFolder dir("calcu-pty");
     const Catalogue& cat = testCatalogue();
     HostLinks links(uartRule(), dir.str());
@@ -164,18 +165,12 @@ TEST(file_outlives_port_and_reconnects) {
     m->advance(kDotRate / 10);
     links.pump(*m);
     CHECK(readPeer(fd, 10) == counting(0, 10));
-    // The port goes away (a detach): the file stays, the program is not cut off.
-    CHECK(!m->detach(kA, kUart, cat).refused);
-    links.machineChanged(*m);
-    CHECK(links.status().size() == 1 && !links.status()[0].connected && links.status()[0].open);
-    CHECK(isLink(file));
-    pollfd p{fd, POLLOUT, 0};
-    CHECK(::poll(&p, 1, 100) >= 0 && (p.revents & POLLHUP) == 0);
-    CHECK(writePeer(fd, "AB"));   // still a terminal that takes bytes
-    // A port of the same kind again (another machine): connected again.
+    CHECK(writePeer(fd, "AB"));
+    // Another machine with a port of the same kind (Reset, a preset): the
+    // link stays, the program stays connected.
     auto next = buildTestMachine(kDot, std::nullopt, {peripheralAt(cat, "b", kUart)}, 0);
     links.machineChanged(*next);
-    CHECK(links.status()[0].connected);
+    CHECK(links.status().size() == 1 && isLink(file));
     next->advance(kDotRate / 20);
     links.pump(*next);
     CHECK(readPeer(fd, 5) == counting(0, 5));
@@ -186,7 +181,18 @@ TEST(file_outlives_port_and_reconnects) {
         next->advance(10);
     }
     CHECK(next->uartAt(kB)->received == std::vector<std::uint8_t>({'A', 'B'}));
+    // The port goes away (a detach): the file goes, the program is cut off.
+    CHECK(!next->detach(kB, kUart, cat).refused);
+    links.machineChanged(*next);
+    CHECK(links.status().empty());
+    CHECK(!isLink(file));
+    pollfd p{fd, POLLIN, 0};
+    CHECK(::poll(&p, 1, 1000) == 1 && (p.revents & (POLLHUP | POLLERR)) != 0);
     ::close(fd);
+    // The port again: the file again.
+    CHECK(!next->attach(peripheralAt(cat, "a", kUart), cat).refused);
+    links.machineChanged(*next);
+    CHECK(links.status().size() == 1 && isLink(file));
 }
 
 TEST(no_reader_machine_not_held_up) {
