@@ -335,7 +335,7 @@ public:
     void discardAudio() {
         m_z80Mem.piezo().discard();
     }
-    int audioSampleRate() const { return PiezoSampler::kDefaultSampleRate; }
+    int audioSampleRate() const { return calcu::machine::PiezoSampler::kDefaultSampleRate; }
 
     /// T-states consumed since the machine was built (both CPUs and the
     /// switched-off time alike); no reset clears it. The tick count of the

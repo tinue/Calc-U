@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-#include "../Audio/PiezoSampler.hpp"
+#include "../Audio/BuzzerTransducers.hpp"
 #include "../CPU/LH5801/LH5801.hpp"
 #include "../CPU/LH5811Serial.hpp"
 #include "../Connector/ExpansionConnector.hpp"
@@ -148,7 +148,7 @@ public:
     void advanceRtc(uint32_t cycles) { m_rtc.advance(cycles); }
     const Upd1990ac& rtc() const { return m_rtc; }
 
-    PiezoSampler& piezo() { return m_piezo; }
+    calcu::machine::PiezoSampler& piezo() { return m_piezo; }
 
     /// The LH5811's serial block (divider, serial clock, SDO), the buzzer
     /// and the 60-pin cards' cassette recorder, advanced together once per
@@ -287,7 +287,7 @@ private:
                         // (which looks like the "obvious" flag-register convention)
                         // is actually what breaks BREAK.
     Upd1990ac m_rtc;
-    PiezoSampler m_piezo{static_cast<double>(kPC1500CpuHz), PiezoSampler::Transducer::PC1500}; // LH5801 clock; see updateBuzzerLine()
+    calcu::machine::PiezoSampler m_piezo{static_cast<double>(kPC1500CpuHz), sharp::kPC1500Transducer}; // LH5801 clock; see updateBuzzerLine()
     // The buzzer's drive gate (PC-1500 Service Manual p.16): a NAND of SD0
     // (CMT OUT) and the wired-AND of PC6 and PB2 (CMT IN, through diodes,
     // pulled up). The piezo sounds when any of the three toggles while the

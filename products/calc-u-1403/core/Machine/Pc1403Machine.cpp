@@ -35,8 +35,8 @@ std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
 } // namespace
 
 Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
-                             const std::array<const std::vector<std::uint8_t>*, 5>& images)
-    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes), memory_(board_, ramBytes),
+                             const std::array<const std::vector<std::uint8_t>*, 5>& images, int soundRate)
+    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes, soundRate), memory_(board_, ramBytes),
       inspector_(board_, ramBytes, [this] { return port11Plugs(); }),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
@@ -299,6 +299,11 @@ bool Pc1403Machine::isKeyReady() const {
     if (cpu.off()) return false;
     if (cpu.halted()) return true;
     return scanned_ && tickCount() - lastScan_ < kScanWindow;
+}
+
+std::vector<std::string> Pc1403Machine::busyWith() const {
+    if (board_.buzzer().toneOn()) return {"the buzzer"};
+    return {};
 }
 
 int Pc1403Machine::runOne() {

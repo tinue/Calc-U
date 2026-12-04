@@ -27,7 +27,6 @@ class FaceplateView;
 class InspectorPanel;
 }
 class Ce158PrinterWidget;
-class AudioOutput;
 
 // The window of Calc-U-1600: a QMainWindow put together
 // from the Qt6 component set's shell (calcu::qt6::Shell) over the session
@@ -90,7 +89,6 @@ private:
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     calcu::qt6::InspectorPanel* m_inspector = nullptr;
     Ce158PrinterWidget* m_ce158Printer = nullptr;
-    AudioOutput* m_audio = nullptr;
     std::function<void(const QImage&, const QString&)> m_clipboardSink;
     std::string m_model;   // the control state's running model (the faceplate's art)
 

@@ -117,6 +117,27 @@ TEST(recorder_gets_all) {
     CHECK_EQ(samplesIn(r.fe), madeFor(r.ticks(), 8000));   // every sample, whatever the speed
 }
 
+// In virtual time an operation runs to its end at once (the harness); a
+// recorder still gets its sound piece by piece, before a machine's buffer
+// (about a second) could drop any.
+TEST(recorder_gets_an_operation_in_virtual_time_as_it_runs) {
+    RigOptions o;
+    o.hosting = Hosting::VirtualTime;
+    o.services.recordsSound = true;
+    Rig r(o);
+    r.build(mt::kDot, 8000);
+    const std::size_t mark = r.fe.log.size();
+    const Ticks t0 = r.ticks();
+    r.part.operation = runningFor(2 * mt::kDotRate);   // two seconds
+    r.send("tp.op");
+    CHECK_EQ(r.ticks() - t0, Ticks{2 * mt::kDotRate});
+    std::size_t pieces = 0;
+    for (std::size_t i = mark; i < r.fe.log.size(); ++i)
+        if (std::holds_alternative<SoundSamples>(r.fe.log[i])) ++pieces;
+    CHECK(pieces >= 60);   // a piece per 1/60 s of the machine's time, at least
+    CHECK_EQ(samplesIn(r.fe, mark), madeFor(r.ticks(), 8000) - madeFor(t0, 8000));
+}
+
 TEST(session_states_machine_rate_whatever_device) {
     // The sink is told the machine's rate; matching a device of another rate
     // is the frontend's (Web/audio-worklet.js today).

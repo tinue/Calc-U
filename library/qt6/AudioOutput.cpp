@@ -1,4 +1,4 @@
-#include "AudioOutput.hpp"
+#include "qt6/AudioOutput.hpp"
 
 #include <QAudioDevice>
 #include <QAudioFormat>
@@ -6,14 +6,34 @@
 #include <QDebug>
 #include <QIODevice>
 #include <QMediaDevices>
+#include <QTimer>
 #include <algorithm>
+#include <variant>
 
+#include "qt6/SessionHost.hpp"
+
+
+namespace calcu::qt6 {
 
 namespace {
 constexpr int kBytesPerSample = 2;
 } // namespace
 
-AudioOutput::AudioOutput(QObject* parent) : QObject(parent) {}
+AudioOutput::AudioOutput(SessionHost& host, int sampleRate, QObject* parent)
+    : QObject(parent),
+      m_feed(std::make_unique<shell::SoundFeed>(static_cast<shell::AudioSink&>(*this), [](const std::string& text) {
+          qDebug().noquote() << QString::fromStdString(text);
+      })) {
+    host.addMessageHandler([this](const sessions::Message& m) {
+        if (std::holds_alternative<sessions::SoundStart>(m) || std::holds_alternative<sessions::SoundSamples>(m) ||
+            std::holds_alternative<sessions::SoundStop>(m))
+            m_feed->deliver(m);
+    });
+    QTimer::singleShot(0, this, [this, sampleRate] { m_feed->warmUp(sampleRate); });
+}
+
+// The feed stops the sink while this object is still whole.
+AudioOutput::~AudioOutput() { m_feed.reset(); }
 
 bool AudioOutput::start(int sampleRate, int bufferMs) {
     const QAudioDevice device = QMediaDevices::defaultAudioOutput();
@@ -59,3 +79,5 @@ void AudioOutput::write(const std::int16_t* samples, std::size_t count) {
 }
 
 bool AudioOutput::ranDry() const { return m_sink && m_sink->state() == QAudio::IdleState; }
+
+} // namespace calcu::qt6

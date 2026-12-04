@@ -16,6 +16,20 @@ with the product's data, `librarySetup` in `app/Product1403`: the harness
 | `Loader1403` | The library's `opening::ProgramLoader` over the core's loader (`core/Program/`: `ProgramFile` asks libsharpdx what a file is, `ProgramLoader` writes it into the RAM through the capability `c1403.program-memory`), and with it the library's file kinds of `open`, the session's program requests and commands, the GUIs' program flows and the preset section `program:`. A file opens by its name and content: `.bin` and a `CSAVE M` tape image are machine code, `.bas`, `.tap`, `.img` BASIC, other names neither; a `.tap` holds one program. Machine code without a header asks its address (hex: `E030`, `&E030`, `$E030`, `0xE030`); the plan names where it goes or the core's refusal (outside the model's RAM); loaded code is not started; its reply advises how to keep BASIC off it and start it (`program::codeAdvice`: in RUN mode `POKE &FF01` with the address after the code, then `NEW` in PRO mode; none for code in RAM base + 00–2F, below the BASIC start, or reaching the variables, or before MEMORY ALL CLEAR is answered; `CALL` its start). Also the program area as listing lines (`docs/developer/Harness.md`) |
 | `WebPart1403` | The Web page's requests |
 
+## The buzzer
+
+The control port's BZ1-BZ3 (5F b4-b6) drive Xout, the buzzer's line
+(`core/Board1403/Buzzer1403`): low, high, the CPU's own 2 kHz or 4 kHz
+tone, or Xin passed through. The ROM writes 5F once per tone and the tone
+runs on the board's clock until the next write; `BEEP n` is n tones of
+4 kHz, each about 203 ms, with as long a pause between. The library's
+`machine::PiezoSampler` turns the line into the machine's sound at the
+session's rate (48 000 samples per second, `Product1403::soundRate`), with
+no transducer model; while a tone sounds the machine is busy with "the
+buzzer" (`busyWith`), so presets and `wait` wait for a BEEP. The Qt window
+plays it through the library's `qt6::AudioOutput`, the Web page through
+the library's audio worklet; the harness records it with `audio`.
+
 ## The INSPECTOR
 
 Both frontends show the library's INSPECTOR beside the paper (Qt6

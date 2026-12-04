@@ -8,6 +8,8 @@
 #include "Machine/Catalogue1403.hpp"
 #include "ShellProduct1403.hpp"
 #include "control/ControlState.hpp"
+#include "machine/PiezoSampler.hpp"
+#include "qt6/AudioOutput.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
@@ -59,6 +61,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_shell->setFaceplate(m_faceplate, c1403::faceplateHitMap(model), m_faceplate->geometry());
 
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
+    // The buzzer; a child of the window, so it outlives m_controller and its session.
+    new calcu::qt6::AudioOutput(host(), calcu::machine::PiezoSampler::kDefaultSampleRate, this);
 
     // The main window's place and normal size as it was closed.
     calcu::qt6::applyWindowPlace(this, calcu::settings::windowPlace(AppPaths::folders().file(), ""));

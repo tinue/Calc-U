@@ -27,9 +27,11 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     host.appLog = &calcu::shell::hostAppLog();
     host.appLogLevel = calcu::shell::hostAppLogLevelOfRun();
     sessions::HostServices services;
-    // The image clipboard: the paper's Copy (its picture and text).
-    services.offered = {sessions::HostService::ClipboardText, sessions::HostService::ClipboardImage,
-                        sessions::HostService::OpenUrl, sessions::HostService::FolderPicker};
+    // The image clipboard: the paper's Copy (its picture and text). The
+    // audio sink: the window's qt6::AudioOutput plays the buzzer.
+    services.offered = {sessions::HostService::AudioSink, sessions::HostService::ClipboardText,
+                        sessions::HostService::ClipboardImage, sessions::HostService::OpenUrl,
+                        sessions::HostService::FolderPicker};
     services.clipboardInSteps = true;
     m_session = std::make_unique<calcu::qt6::ProductHost<c1403::AppPart1403>>(
         c1403::make1403Session(std::move(setup), std::move(host)), std::move(services));

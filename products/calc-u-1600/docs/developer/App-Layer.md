@@ -6,7 +6,7 @@ and the same app logic:
 
 ```mermaid
 flowchart TB
-    Qt["frontends/qt6/app/ — desktop GUI<br/>(widgets, dialogs, menus, QAudioSink, the DAP's socket)"]
+    Qt["frontends/qt6/app/ — desktop GUI<br/>(widgets, dialogs, menus, the DAP's socket)"]
     Web["frontends/web/ — web client<br/>(React, canvas, IndexedDB, AudioWorklet)"]
     App["app/ — the app layer, no GUI<br/>SharpAppPart on the library's app session, media kinds, settings, paths, layouts"]
     Core["core/ — the hardware<br/>CPUs, machines, modules, loaders"]
@@ -73,7 +73,7 @@ Both libraries are built by the product's [`CMakeLists.txt`](../../CMakeLists.tx
 | `SharpMediaKinds` | The three kinds of medium of the library's `MediaPart`: the battery-backed module (`.module.yaml`), the floppy disk (the library's, `media/Floppy`: `.floppy.yaml`, version 3) and the cassette (`.cassette.yaml` with its WAV), their codecs, which module fits which slot; the media part keeps the pickers, Name & Save, `saveas:`, autosave and the saved media |
 | `SharpPresetRules`, `SharpPresetKeys`, `SharpDebugBlock` | The product's part of the library's preset loader: its rules per model (when the machine is idle, what `expect:` reads, what `screenshot:` writes), its keys and sections (`program:`, `host-drive:`, `slot-N-rom:`, `bus-rom:`, `debug:`), and the reader of the `debug:` block (`debugBlockOf`). The bundled presets are the library's preset list from `examples/bundle.yaml` (`calcu::presets::presetList`, the `preset-list` request); a bundled example is addressed as `examples:<path>` |
 | `SharpProductMachines` | The machines for the library's start, model and variant switches and plug changes |
-| `PacingProfiles`, `AudioSink` | The Sharp pacing profiles (slices of 2 ms, no jitter); the host's audio output and `SoundFeed`, which plays the session's sound messages into it |
+| `PacingProfiles` | The Sharp pacing profiles (slices of 2 ms, no jitter) |
 | `Settings`, `AppPaths` | Every settings key with its default (the declaration of `Calc-U-1600.ini`); the bundled folders and how a label shows a path (the places the app writes to are the library's `calcu::settings::Paths`, `AppPaths::places()`) |
 | `SharpChrome` | The GUIs' look and layout values (the library's `shell::Chrome`, light and dark): the panels' colours as the Qt6 app has them, the window's controls for the Web, the panel header 28 and button bar 40, the pill, the bar, the slot picker's 10.5 em, the view rule's least room for the panels' row below the faceplate (200, none beside it; the library's `shell::view`, which both GUIs use: below it the calculator alone), the least width at which an upright faceplate is still used, `faceplateUsableWidth` (600: in landscape, the faceplate's natural orientation, it is always shown; upright, a narrower faceplate, a phone, gives way to the panels alone, a tablet keeps it), the INSPECTOR beside the paper where the window is at least `debuggerMinWidth` (700) wide (narrower, the paper while a plotter is plugged in, else the INSPECTOR); both GUIs fit the bar below the faceplate by the library's `shell::barFit` (Qt6: `calcu::qt6::Shell::fitBar`, the labels "Cassette:", "Disk:" and "More"); Qt6 builds its stylesheets of it, the Web gets it with `c1600.shell-product` |
 | `KeyLayout/`, `LcdLayout` | The faceplate of each model as the library's `shell::FaceplateLayout` (`KeyLayout::layoutFor`: the art's size, the key and LCD rectangles, no switch; written by `faceplate/keys.py`) and its LCD as the library's `shell::DotMatrixLayout` (`lcd::layoutFor`: the dot matrix, the status indicators, the names of the glass and ink colours in `SharpChrome`), by `ModelId`; every GUI draws by them (Qt's `FaceplateView` and `DotMatrixLcd`, the Web's `ShellFaceplate` and `paintDotMatrix`) |
@@ -188,8 +188,9 @@ flows of File ▸ Load BASIC Program… and Load Machine Code… and of an opene
 program file are the library's `calcu::qt6::ProgramLoading` (with
 `CodeAddressDialog`), which the shell makes for a product with program
 suffixes (`SharpShellProduct`); the host keys and the SHIFT tap are the library's
-`calcu::qt6::WindowKeys`, as in Calc-U-1403's window. `AudioOutput` is the
-QAudioSink behind a `SoundFeed`. The `--shots` runner and the pacing probe
+`calcu::qt6::WindowKeys`, as in Calc-U-1403's window. The buzzer plays
+through the library's `calcu::qt6::AudioOutput` (a QAudioSink behind the
+library's `shell::SoundFeed`), as in Calc-U-1403's window. The `--shots` runner and the pacing probe
 are clients of attach. The Web engine does it in the
 library's worker ([Web-Client.md](Web-Client.md)). The harness `calcu`
 runs the library's app session on the product's machine.
