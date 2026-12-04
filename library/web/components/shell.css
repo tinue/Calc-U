@@ -356,6 +356,12 @@
 .calcu-client .calcu-shell-bar-group.calcu-shell-pushed { margin-left: auto; }
 /* A compact bar keeps its labels unseen and out of the flow (measurable). */
 .calcu-client .calcu-shell-compact .calcu-bar-label { position: absolute; visibility: hidden; pointer-events: none; }
+/* A droppable control (the model picker, a place's) wraps nothing of its
+   own; one the bar leaves out, and a group left without a control, is
+   unseen and out of the flow, measurable (useShellBarFit). */
+.calcu-client .calcu-bar-droppable { display: inline-flex; align-items: center; }
+.calcu-client .calcu-shell-bar { position: relative; }
+.calcu-client .calcu-bar-dropped { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 /* A faceplate drawn from a picture (ShellFaceplate): the art, the LCD over
    it, transparent key buttons that take no pointer (the faceplate's); a held
    key in the chrome's key-pressed colour. */

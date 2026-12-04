@@ -27,7 +27,10 @@ class QToolButton;
 // (a slot's media picker: the entries' `short`). Below a faceplate the bar
 // is fitted by the library's rule (fitBelow, shell::barFit): its labels
 // (More's "More", the controls' BarLabels) only where the whole bar fits
-// the faceplate's width with them.
+// the faceplate's width with them. Where the room is too narrow even then,
+// the droppable controls (the model picker, the places') leave it, the
+// rightmost first, and its minimum width is that of the bar without them,
+// so that the window can shrink until they are all gone.
 
 namespace calcu::qt6 {
 
@@ -87,6 +90,8 @@ public:
     void fitBelow(double faceplate, double room = std::numeric_limits<double>::infinity());
     bool showsLabels() const { return labels_; }
 
+    QSize minimumSizeHint() const override;
+
 protected:
     void changeEvent(QEvent*) override;
     bool event(QEvent*) override;
@@ -102,6 +107,9 @@ private:
     void styleMore();
     void layoutGroup(shell::BarGroup);
     void refit();
+    bool isDropped(const QWidget*) const;
+    void showGroups();
+    int dropWidth(const QWidget*, bool minimum) const;   // with the spacing it takes
     QString moreText(bool labels) const;
 
     Shell& shell_;
@@ -120,7 +128,9 @@ private:
     std::string moreIcon_, moreLabel_;
     bool labels_ = true;
     double faceplate_ = 0, room_ = std::numeric_limits<double>::infinity();   // fitBelow's; 0: not fitted
-    int without_ = 0, with_ = 0;   // the bar's widths as last measured
+    int without_ = 0, with_ = 0;   // the bar's widths as last measured, every control shown
+    std::vector<QWidget*> droppable_;   // the droppable shell controls, left to right
+    std::size_t dropped_ = 0;           // the last this many of them are left out
 };
 
 } // namespace calcu::qt6

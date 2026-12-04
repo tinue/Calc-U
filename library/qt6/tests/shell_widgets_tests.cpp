@@ -818,6 +818,47 @@ TEST(bar_fitted_below_a_faceplate) {
     CHECK(std::abs(bar->maximumWidth() - bar->sizeHint().width()) < 4);
 }
 
+// A room too narrow for the bar: its droppable controls go, the rightmost
+// first (aux, printer, then the model), and come back as it widens; the
+// slots stay where they are. Its least width is the bar's without them.
+TEST(bar_drops_controls_where_the_room_is_too_narrow) {
+    TestWindow w;
+    w.window.resize(1200, 600);
+    w.window.show();
+    w.settle();
+    auto* bar = w.find<qt6::ShellControlBar>(names::kControlBar);
+    auto* model = w.find<QComboBox>(names::kBarModel);
+    auto* printer = w.find<QWidget>(names::barPlace("printer"));
+    auto* aux = w.find<QWidget>(names::barPlace("aux"));
+    auto* slot = w.find<QWidget>(names::barSlot("slot-1"));
+    CHECK(bar && model && printer && aux && slot);
+    if (!bar || !model || !printer || !aux || !slot) return;
+    w.shell->fitBar(10, 4000);
+    w.settle();
+    CHECK(model->isVisibleTo(bar) && printer->isVisibleTo(bar) && aux->isVisibleTo(bar));
+    const int all = bar->sizeHint().width();
+    const int least = bar->minimumSizeHint().width();
+    const int auxWidth = aux->sizeHint().width(), printerWidth = printer->sizeHint().width();
+    w.shell->fitBar(10, all - auxWidth / 2);
+    w.settle();
+    CHECK(model->isVisibleTo(bar) && printer->isVisibleTo(bar) && !aux->isVisibleTo(bar));
+    w.shell->fitBar(10, all - auxWidth - printerWidth / 2);
+    w.settle();
+    CHECK(model->isVisibleTo(bar) && !printer->isVisibleTo(bar) && !aux->isVisibleTo(bar));
+    w.shell->fitBar(10, 1);
+    w.settle();
+    CHECK(!model->isVisibleTo(bar) && !printer->isVisibleTo(bar) && !aux->isVisibleTo(bar));
+    CHECK(slot->isVisibleTo(bar));
+    CHECK(bar->minimumSizeHint().width() <= least);   // already the bar without them
+    CHECK(least < all - auxWidth - printerWidth);
+    w.shell->fitBar(10, 4000);
+    w.settle();
+    CHECK(model->isVisibleTo(bar) && printer->isVisibleTo(bar) && aux->isVisibleTo(bar));
+    w.shell->fitBar(10);   // no room set: every control, at its full least width
+    w.settle();
+    CHECK(bar->minimumSizeHint().width() > least);
+}
+
 // The paper's own window: the same panel moved there and back, its place
 // and the setting in the settings file; closing it puts the paper back.
 TEST(paper_own_window_moves_the_panel_and_remembers) {

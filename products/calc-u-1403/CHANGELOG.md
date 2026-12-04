@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.1.0] - work in progress
+- **Control bar.** A window too narrow for the whole bar below the faceplate leaves out the controls the menus also have, the places' from the right, then the model picker; they stay in Machine ▸ Peripherals ▸, Machine ▸ Model ▸ and More, and come back as the window grows.
 - **Volume.** Settings ▸ Sound ▸ Volume sets how loud the buzzer plays, 0 (off) to 100, heard as you move the slider and kept in the settings file (`[sound] volume`, default 50).
 - **Cassette.** With the CE-126P in, a cassette goes on the bar beside the printer: `CSAVE`, `CSAVE M` and `PRINT#` record onto it while the CE-126P's relay runs the tape, `CLOAD`, `CLOAD?`, `MERGE`, `CLOAD M` and `INPUT#` play it back, with a tape counter and Name & Save; a cassette is a WAV with its `.cassette.yaml`, the same files as Calc-U-1600's; presets use `- cassette: { name: … }` and `- eject: cassette`, the harness records with `tape record`.
 - **Buzzer.** `BEEP` sounds in the desktop and Web apps: the PC-1403's 4 kHz tone, about 0.2 s per beep with as long a pause between, and BRK ends it; presets wait until it is over, and the harness records it with `audio`. The short double click when the PC-1403 leaves MEMORY ALL CLEAR O.K.? (here after every start) or leaves CAL comes from the real machine too; here it sounds duller.

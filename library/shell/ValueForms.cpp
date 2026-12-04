@@ -103,7 +103,7 @@ Value pairs(const std::vector<std::pair<std::string, std::string>>& list) {
 
 Value control(const BarControl& c) {
     return Value::object({{"kind", controlName(c.kind)}, {"id", c.id}, {"label", c.label}, {"icon", c.icon}, {"shown", c.shown},
-                          {"shortShown", c.shortShown}, {"plugged", c.plugged}, {"choices", items(c.choices)},
+                          {"shortShown", c.shortShown}, {"plugged", c.plugged}, {"droppable", c.droppable}, {"choices", items(c.choices)},
                           {"entry", c.entry}, {"mediumKind", c.mediumKind}});
 }
 

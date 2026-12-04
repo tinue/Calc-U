@@ -88,8 +88,46 @@ test('the control bar fits the faceplate', async ({ page }) => {
   await expect(label).toBeVisible();
 });
 
+// A window too narrow for the whole bar: the CE-158, then the printer, then
+// the model leave it (the menus have them), the slots stay where they are;
+// wide again, they come back.
+test('the control bar drops controls where it is too narrow', async ({ page }) => {
+  await page.setViewportSize(TALL);
+  await h.gotoReady(page);
+  const model = page.locator(c('bar-model')), printer = page.locator(c('bar-place-printer'));
+  const ce158 = page.locator(c('bar-place-interface')), slot = page.locator(c('bar-slot-slot-1'));
+  await expect(model).toBeVisible();
+  await expect(printer).toBeVisible();
+  await expect(ce158).toBeVisible();
+  const slotX = async () => (await slot.boundingBox()).x - (await page.locator('.calcu-controlbar').boundingBox()).x;
+  const wide = await slotX();
+  for (let width = 700; width >= 260; width -= 10) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const [m, p, i] = [await model.isVisible(), await printer.isVisible(), await ce158.isVisible()];
+    // Right to left: a control goes only after every droppable right of it.
+    if (!p) expect(i).toBe(false);
+    if (!m) expect(p).toBe(false);
+    await expect(slot).toBeVisible();
+    const bar = await page.locator('.calcu-controlbar').boundingBox();
+    const more = await page.locator(c('bar-more')).boundingBox();
+    // Nothing cut off while the model is still there to go (narrower than
+    // the bar without its droppable controls, it is clipped).
+    if (m) expect(more.x + more.width).toBeLessThanOrEqual(bar.x + bar.width + 1);
+  }
+  await expect(ce158).toBeHidden();
+  await expect(printer).toBeHidden();
+  await expect(model).toBeHidden();
+  await page.setViewportSize(TALL);
+  await expect(model).toBeVisible();
+  await expect(printer).toBeVisible();
+  await expect(ce158).toBeVisible();
+  expect(Math.abs((await slotX()) - wide)).toBeLessThanOrEqual(1);
+});
+
 // Every width settles: the labels never switch at every render (More's
-// label is measured as the others are), with the PC-1600's longest bar.
+// label is measured as the others are), nor the droppable controls, with
+// the PC-1600's longest bar.
 test('the control bar settles at every width', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -98,7 +136,7 @@ test('the control bar settles at every width', async ({ page }) => {
   await h.pickModel(page, 'PC-1600');
   await page.locator(c('bar-place-printer')).selectOption({ label: 'CE-1600P' });
   await expect(page.locator(c('media-picker-floppy'))).toBeEnabled({ timeout: 30000 });
-  for (let width = 1600; width >= 600; width -= 7) {
+  for (let width = 1600; width >= 300; width -= 7) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   }
