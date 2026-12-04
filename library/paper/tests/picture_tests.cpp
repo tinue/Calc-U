@@ -56,26 +56,6 @@ void checkReference(const std::string& name, const std::vector<std::uint8_t>& pn
     if (!same) std::fprintf(stderr, "  %s differs from the reference picture (CALCU_PAPER_PICTURES=1 writes it)\n", name.c_str());
 }
 
-Paper fromFixture(const PaperDescription& d, const std::string& name) {
-    Paper p(d);
-    FakePrinter pr(d);
-    p.bind(&pr);
-    const auto read = readMarksReply(fixtureLines(name));
-    if (!read) return p;
-    for (const Mark& m : read->marks) {
-        if (const auto* dot = std::get_if<Dot>(&m)) {
-            pr.dot(dot->at.x, dot->at.y, dot->darkness);
-            continue;
-        }
-        const Stroke& s = std::get<Stroke>(m);
-        pr.down(s.colour, s.path.front().x, s.path.front().y);
-        for (std::size_t i = 1; i < s.path.size(); ++i) pr.to(s.path[i].x, s.path[i].y);
-        pr.up();
-    }
-    pr.feedTo(read->reach.to);
-    return p;
-}
-
 } // namespace
 
 TEST(full_width_all_it_reaches_at_stated_resolution) {

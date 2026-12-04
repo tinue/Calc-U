@@ -21,7 +21,7 @@ using testroms::run;
 
 namespace {
 
-constexpr int k2nd = 21, kPrtKey = 94, kAdvKey = 93, kClr = 25;
+constexpr int k2nd = 21, kPrtKey = 94, kAdvKey = 93;
 constexpr int kDigit[10] = {92, 82, 83, 84, 72, 73, 74, 62, 63, 64};
 
 const std::string kFixtures = "tests/fixtures/paper/";

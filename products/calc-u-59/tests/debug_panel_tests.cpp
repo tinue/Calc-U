@@ -413,7 +413,8 @@ TEST(counts_each_rom_address_once) {
     const std::uint16_t at = testroms::dbg(*m).pc();
     m->advance(1);   // one instruction
     CHECK_EQ(total(), std::uint64_t{1});
-    CHECK_EQ(h.counts(counter)[at], 1u);
+    const std::vector<std::uint32_t> counts = h.counts(counter);
+    CHECK_EQ(counts[at], 1u);
     h.reset(counter);
     CHECK_EQ(total(), std::uint64_t{0});
     // The ASM overlay's entry runs to a step boundary outside an advance:

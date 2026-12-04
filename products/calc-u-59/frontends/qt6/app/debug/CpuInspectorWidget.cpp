@@ -11,18 +11,9 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
-
-QToolButton* headerButton(const QString& text, const QColor& color, QWidget* parent) {
-    auto* b = new QToolButton(parent);
-    b->setText(text);
-    b->setStyleSheet(ChromeStyle::headerButton(color));
-    b->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);  // the title gives way first
-    return b;
-}
 
 QWidget* sectionBox(const QString& title, QLabel*& body, QWidget* parent, QWidget* extraHeader = nullptr) {
     auto* box = new QWidget(parent);

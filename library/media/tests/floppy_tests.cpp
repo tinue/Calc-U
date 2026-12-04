@@ -64,7 +64,7 @@ TEST(floppy_file_reads_version_2) {
 
 TEST(floppy_file_description_round_trips) {
     const std::vector<std::uint8_t> blank(kFloppyImageSize, 0);
-    for (const std::string d : {std::string("Two formatted sides"), std::string("The \"Progs\" disk")}) {
+    for (const std::string& d : {std::string("Two formatted sides"), std::string("The \"Progs\" disk")}) {
         FloppyFile f;
         std::string err;
         CHECK(parseFloppyFile(formatFloppyFile("Calc-U-1600", "D", blank, false, d, kSaved), &f, &err));

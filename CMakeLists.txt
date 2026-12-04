@@ -146,12 +146,23 @@ endfunction()
 
 # The warnings of every target the repository compiles (linked PRIVATE):
 # -Wall -Wextra, or MSVC's /W4 with /utf-8 (the sources are UTF-8 without a
-# BOM; MSVC would read them in the ANSI code page).
+# BOM; MSVC would read them in the ANSI code page). Not
+# -Wmissing-field-initializers: an aggregate initialized up to its last
+# needed member leaves the rest to their default member initializers, as
+# intended. Apple's linker warns about a static library named twice, which
+# CMake does on purpose for libraries that use each other.
 add_library(calcu_warnings INTERFACE)
 if(MSVC)
   target_compile_options(calcu_warnings INTERFACE /W4 /utf-8)
 else()
-  target_compile_options(calcu_warnings INTERFACE -Wall -Wextra)
+  target_compile_options(calcu_warnings INTERFACE -Wall -Wextra -Wno-missing-field-initializers)
+endif()
+if(APPLE)
+  include(CheckLinkerFlag)
+  check_linker_flag(CXX "-Wl,-no_warn_duplicate_libraries" CALCU_LD_NO_DUPLICATE_WARNING)
+  if(CALCU_LD_NO_DUPLICATE_WARNING)
+    target_link_options(calcu_warnings INTERFACE "-Wl,-no_warn_duplicate_libraries")
+  endif()
 endif()
 
 # calcu_debug_o1(<target>…): a core or a test program at -O1 in Debug, so
