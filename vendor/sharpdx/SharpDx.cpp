@@ -63,6 +63,7 @@ std::string words(std::string_view token) {
     if (token == "basic-pc1500" || token == "ml-lh5801") return "a PC-1500 file (CE-158 header)";
     if (token == "basic-pc1600" || token == "ml-z80") return "a PC-1600 file";
     if (token == "basic-pc1403" || token == "ml-sc61860") return "a PC-1403 tape image";
+    if (token == "data-pc1403") return "PC-1403 PRINT# data";
     if (token == "reserve") return "a Reserve Area (CE-158 header)";
     if (token == "reserve-text") return "a Reserve Area as text";
     if (token == "variables") return "variables (CE-158 header)";
