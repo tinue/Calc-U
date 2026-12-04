@@ -115,9 +115,9 @@ function calcuShellPanelRow(view, inputs) {
 // calcuShellLamp() → {lit(active, now), offAt()}
 // Fixed-width text shrunk to fit its width (C++ shell::fitTextSize): the
 // largest whole pixel size at which the widest line, widthAt(px) wide, fits
-// `room`, between 8/11 of `upper` and `upper`; smaller sizes are tried while
+// `room`, between 9/14 of `upper` and `upper`; smaller sizes are tried while
 // a size's hinting makes it wider than its share.
-const CALCU_SHELL_TEXT_FIT_LEAST = 8 / 11;
+const CALCU_SHELL_TEXT_FIT_LEAST = 9 / 14;
 function calcuShellTextFitLeast(upper) { return Math.max(1, Math.round(upper * CALCU_SHELL_TEXT_FIT_LEAST)); }
 function calcuShellFitTextSize(upper, room, widthAt) {
   const full = widthAt(upper);
