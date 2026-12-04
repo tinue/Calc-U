@@ -34,7 +34,7 @@ test('the inspector draws the machine\'s views and shows them as text', async ({
   expect((await request(page, 'inspector-view', { view: 'nothing' })).reason).toBe('No view nothing. The views: presses, keys, program.');
 });
 
-test('the inspector\'s text shrinks to its width, between its size and 9/14 of it', async ({ page }) => {
+test('the inspector\'s text shrinks to its width, between its size and 7 px', async ({ page }) => {
   await open(page, 'Test-A', 'width=480&height=1200');
   const panel = page.locator('.calcu-test-inspector [data-panel=inspector]');
   const out = panel.locator('.calcu-inspector-output');

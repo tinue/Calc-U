@@ -256,20 +256,21 @@ TEST(lamp_hold_keeps_a_short_access_lit) {
 }
 
 // Fixed-width text fitted to its width: today's size while it fits, smaller
-// in whole pixels while it does not, never below 9/14 of it.
+// in whole pixels while it does not, never below 7 px.
 TEST(text_fit_shrinks_to_the_room_within_its_bounds) {
     const auto mono = [](double perPx) { return [perPx](int px) { return px * perPx; }; };
     CHECK_EQ(shell::textFitLeast(11), 7);
-    CHECK_EQ(shell::textFitLeast(14), 9);
+    CHECK_EQ(shell::textFitLeast(14), 7);
+    CHECK_EQ(shell::textFitLeast(6), 6);
     CHECK_EQ(shell::fitTextSize(14, 1000, mono(60)), 14);   // 840 px: fits
     CHECK_EQ(shell::fitTextSize(14, 840, mono(60)), 14);    // exactly
     CHECK_EQ(shell::fitTextSize(14, 720, mono(60)), 12);
     CHECK_EQ(shell::fitTextSize(14, 719, mono(60)), 11);
-    CHECK_EQ(shell::fitTextSize(14, 300, mono(60)), 9);    // the least: it scrolls
+    CHECK_EQ(shell::fitTextSize(14, 300, mono(60)), 7);    // the least: it scrolls
     CHECK_EQ(shell::fitTextSize(11, 400, mono(60)), 7);
     // A size wider than its share (hinting) is passed over.
     const auto hinted = [](int px) { return px == 12 ? 730.0 : px * 60.0; };
     CHECK_EQ(shell::fitTextSize(14, 720, hinted), 11);
-    CHECK_EQ(shell::fitTextSize(14, 0, mono(60)), 9);
+    CHECK_EQ(shell::fitTextSize(14, 0, mono(60)), 7);
     CHECK_EQ(shell::fitTextSize(14, 500, [](int) { return 0.0; }), 14);   // nothing shown
 }
