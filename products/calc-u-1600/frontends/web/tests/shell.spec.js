@@ -159,11 +159,17 @@ test('the web settings', async ({ page }) => {
     throw new Error(`options: ${labels.join(' | ')}`);
   });
   await dialog.locator(c('setting-startup-model')).selectOption('PC-1600');
+  // Sound ▸ Volume: a slider, 50 until moved.
+  const volume = dialog.locator(c('setting-sound-volume'));
+  await expect(volume).toHaveAttribute('type', 'range');
+  await expect(volume).toHaveValue('50');
+  await volume.fill('30');
+  await expect(dialog.locator(c('setting-sound-volume-shown'))).toHaveText('30');
   await expect.poll(async () => {
     const rows = ((await h.topic(page, 'settings')) || {}).rows || [];
     const v = (s, k) => (rows.find((r) => r.section === s && r.key === k) || {}).value;
-    return [v('startup', 'model'), v('preset', 'PC-1500A')];
-  }).toEqual(['PC-1600', 'examples:startup/default-pc1500a.pc1500a']);
+    return [v('startup', 'model'), v('preset', 'PC-1500A'), v('sound', 'volume')];
+  }).toEqual(['PC-1600', 'examples:startup/default-pc1500a.pc1500a', '30']);
   // Kept in Calc-U-1600.ini over a reload, once the file has reached the
   // browser's storage (IndexedDB "/persist", written a moment later).
   await expect.poll(() => page.evaluate(() => new Promise((resolve) => {

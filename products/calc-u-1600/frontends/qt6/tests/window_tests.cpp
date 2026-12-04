@@ -33,6 +33,7 @@
 #include <QGroupBox>
 #include <QAbstractItemView>
 #include <QLabel>
+#include <QSlider>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
@@ -368,6 +369,7 @@ TEST(settings_sections_and_rows) {
         sections.push_back(line);
     }
     std::vector<std::string> want{"General: Startup model",
+                                  "Sound: Volume",
                                   "Startup presets: PC-1500 PC-1500A PC-1600",
                                   "Storage: Save folder Cassettes",
                                   "Folders: Presets folder BASIC folder Assembly folder Host drive folder",
@@ -384,6 +386,15 @@ TEST(settings_sections_and_rows) {
     CHECK(d->findChild<QLabel*>("serial-status-rs232c") && d->findChild<QLabel*>("serial-status-ce158"));
 #endif
     CHECK(d->findChild<QLabel*>("debug-status") != nullptr);
+    // The volume's slider: moved, the file has the value and the number beside it shows it.
+    auto* volume = d->findChild<QSlider*>("setting-sound-volume");
+    CHECK(volume && volume->value() == 50);
+    if (volume) {
+        volume->setValue(30);
+        f.run(100);
+        auto* shown = d->findChild<QLabel*>("setting-sound-volume-shown");
+        CHECK(shown && shown->text() == QStringLiteral("30"));
+    }
     // A change is written at once: the startup model by its name.
     auto* model = d->findChild<QComboBox*>(QString::fromStdString(names::setting("startup", "model")));
     CHECK(model != nullptr);

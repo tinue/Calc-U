@@ -2,6 +2,7 @@
 #include "sessions/Glass.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
+#include "sessions/SoundVolume.hpp"
 #include <algorithm>
 #include <cstdlib>
 #include <deque>
@@ -125,6 +126,7 @@ struct AppSession::Impl final : SessionContext, SessionSetup {
     void setCommandedSpeed(Speed sp) override {
         if (!running) commanded = sp;   // nothing while an operation runs
     }
+    void setSoundVolume(int percent) override { volume = volumeGain(percent); }
     const machine::DisplayOutput* display() const override {
         const auto* d = payloadAs<DisplayState>(this->displayTopic());
         return d ? &d->output : nullptr;
@@ -220,6 +222,7 @@ struct AppSession::Impl final : SessionContext, SessionSetup {
     std::int64_t silentSamples = 0;
     std::vector<ListenerId> recordersStarted;
     std::vector<std::int16_t> drained;
+    double volume = 1.0;   // the sink's factor (setSoundVolume); recorders get the sound as made
 };
 
 AppSession::Impl::Impl(AppSessionSetup s) : setup(std::move(s)), ms(setup.clock, setup.jitterSeed) {
@@ -521,6 +524,8 @@ void AppSession::Impl::sound(bool discard) {
         silentSamples = 0;
     }
     if (!sink || discard || drained.empty()) return;
+    if (volume != 1.0)
+        for (std::int16_t& x : drained) x = static_cast<std::int16_t>(x * volume);   // |factor| <= 1: no overflow
     const bool quiet = silent(drained);
     if (!sinkOpen) {
         if (quiet) return;

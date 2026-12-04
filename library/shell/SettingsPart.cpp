@@ -85,6 +85,17 @@ void SettingsPart::attach(sessions::SessionSetup& s) {
     });
 }
 
+void SettingsPart::applyVolume(sessions::SessionContext& c) const {
+    if (setup_.file->product().find("sound", "volume"))
+        c.setSoundVolume(static_cast<int>(setup_.file->integer("sound", "volume")));
+}
+
+void SettingsPart::beforeCall(sessions::SessionContext& c, pacing::WallTime) {
+    if (volumeApplied_) return;
+    volumeApplied_ = true;
+    applyVolume(c);
+}
+
 void SettingsPart::beforeFlush(sessions::SessionContext&) {
     if (topic_) topic_->set(sessions::valuePayload("settings", state()));
 }
@@ -174,6 +185,7 @@ sessions::CommandOutcome SettingsPart::set(const Value& args, sessions::SessionC
         w = f.set(d->section, d->key, text);
     }
     if (!w.ok) tellNotSaved(c, "[" + d->section + "] " + d->key, w);
+    if (d->section == "sound" && d->key == "volume") applyVolume(c);
     if (setup_.changed) setup_.changed(d->section, d->key);
     topic_->set(sessions::valuePayload("settings", state()));
     return sessions::Done{};

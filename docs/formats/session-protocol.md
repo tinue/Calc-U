@@ -114,12 +114,20 @@ nothing is asked.
 | Listener | Gets |
 |---|---|
 | A recorder (states that it records sound) | every sample at every speed; a sound start before the first samples of each machine |
-| The audio sink (the first listener that offers `audio-sink` and is no recorder) | the sound of regular speed outside an operation only |
+| The audio sink (the first listener that offers `audio-sink` and is no recorder) | the sound of regular speed outside an operation only, scaled by the calculator's volume |
 
 The audio sink is opened (sound start, then 40 ms of silence) at the
 first sound that is not silence, and closed (sound stop) after one second
 of silence or when the machine changes. A sample of magnitude 8 or less is
 silence.
+
+The volume is the setting `[sound] volume`, 0 to 100, which the settings
+part hands to the session at its first host call and at each
+`set-setting` of it (`SessionContext::setSoundVolume`); each sample the
+sink gets is the machine's multiplied by (volume / 100)², so 50 is a
+quarter of the amplitude and 0 is silence (`sessions/SoundVolume.hpp`). A
+product without the setting plays at 100. Recorders get the sound as
+made.
 
 ## 4. Sessions
 

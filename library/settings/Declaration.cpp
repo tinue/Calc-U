@@ -166,6 +166,15 @@ KeyDecl appLogLevel() {
     d.choiceLabels = {"Default", "Error", "Warning", "Info", "Debug"};
     return d;
 }
+KeyDecl soundVolume() {
+    KeyDecl d = key("sound", "volume", ValueKind::Integer, "50",
+                    "The calculator's sound: 0 (off) to 100 (as loud as the machine makes it); the system volume applies on top.");
+    d.min = 0;
+    d.max = 100;
+    d.label = "Volume";
+    d.slider = true;
+    return d;
+}
 KeyDecl serialLinkFolder() {
     return key("serial", "link-folder", ValueKind::Path, "", "The folder for serial links; empty: the save folder.");
 }

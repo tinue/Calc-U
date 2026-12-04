@@ -22,7 +22,7 @@ inline std::string settingsKeysFileText(const settings::ProductDecl& decl, std::
     auto add = [&](const settings::KeyDecl& d) { fixed.insert("[" + d.section + "] " + d.key); };
     for (const settings::KeyDecl& d :
          {family::startupModel(), family::startupLastModel(), family::saveFolder(), family::cassetteFolder(),
-          family::traceFolder(), family::traceMaxFileSizeMb(), family::traceLocation(), family::appLogLevel(),
+          family::traceFolder(), family::traceMaxFileSizeMb(), family::traceLocation(), family::soundVolume(), family::appLogLevel(),
           family::serialLinkFolder()})
         add(d);
     for (const settings::KeyDecl& d : family::paperWindow()) add(d);

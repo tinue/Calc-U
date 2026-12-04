@@ -11,6 +11,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <limits>
@@ -136,6 +137,26 @@ QWidget* ShellSettingsDialog::rowWidget(const shell::ShownRow& r, QWidget* paren
         connect(spin, &QSpinBox::valueChanged, this, [this, row](int v) { send(row, QString::number(v)); });
         return spin;
     }
+    case Widget::Slider: {
+        // Sent as it moves, so the change is heard at once; the number beside it.
+        auto* w = new QWidget(parent);
+        auto* h = new QHBoxLayout(w);
+        h->setContentsMargins(0, 0, 0, 0);
+        auto* slider = new QSlider(Qt::Horizontal, w);
+        slider->setObjectName(name);
+        slider->setRange(r.min ? static_cast<int>(*r.min) : 0, r.max ? static_cast<int>(*r.max) : 100);
+        auto* shown = new QLabel(w);
+        shown->setObjectName(name + QStringLiteral("-shown"));
+        shown->setMinimumWidth(shown->fontMetrics().horizontalAdvance(QStringLiteral("000")));
+        shown->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        h->addWidget(slider, 1);
+        h->addWidget(shown);
+        connect(slider, &QSlider::valueChanged, this, [this, row, shown](int v) {
+            shown->setText(QString::number(v));
+            send(row, QString::number(v));
+        });
+        return w;
+    }
     case Widget::Text: {
         auto* edit = new QLineEdit(parent);
         edit->setObjectName(name);
@@ -193,6 +214,13 @@ void ShellSettingsDialog::update() {
                     QSignalBlocker block(spin);
                     spin->setValue(QString::fromStdString(r.value).toInt());
                 }
+                break;
+            case Widget::Slider:
+                if (auto* slider = content_->findChild<QSlider*>(name)) {
+                    QSignalBlocker block(slider);
+                    if (!slider->isSliderDown()) slider->setValue(QString::fromStdString(r.value).toInt());
+                }
+                if (auto* shown = content_->findChild<QLabel*>(name + QStringLiteral("-shown"))) shown->setText(q(r.value));
                 break;
             case Widget::Text:
                 if (auto* edit = content_->findChild<QLineEdit*>(name)) {
