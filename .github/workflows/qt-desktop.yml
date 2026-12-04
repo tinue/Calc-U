@@ -180,13 +180,16 @@ jobs:
           export LDAI_RUNTIME_FILE="$tools/runtime"
           linuxdeploy.AppImage --appdir=AppDir --executable="AppDir/usr/bin/$APP" --plugin=qt
           # Plugin folders the Qt plugin does not deploy, each with its own
-          # dependencies: libqwayland-egl.so's EGL integration; the platform
+          # dependencies: the Wayland shell integration (xdg-shell), without
+          # which the Wayland platform plugin opens no window at all, and the
+          # window decorations; libqwayland-egl.so's EGL integration; the platform
           # themes, which tell Qt the desktop's palette (dark or light) and
           # dialogs: qt6-gtk-platformtheme's gtk3 and qt6ct's (Raspberry Pi
           # OS's PIXEL sets QT_QPA_PLATFORMTHEME=qt5ct, which qt6ct's plugin
           # answers to); qt6ct's styles, which a native install loads with it.
           QT_PLUGINS_DIR=$("$QMAKE" -query QT_INSTALL_PLUGINS)
-          for dir in wayland-graphics-integration-client platformthemes styles; do
+          for dir in wayland-shell-integration wayland-decoration-client wayland-graphics-integration-client \
+                     platformthemes styles; do
             if [ -d "$QT_PLUGINS_DIR/$dir" ]; then
               cp -r "$QT_PLUGINS_DIR/$dir" AppDir/usr/plugins/
               linuxdeploy.AppImage --appdir=AppDir --deploy-deps-only="AppDir/usr/plugins/$dir"
