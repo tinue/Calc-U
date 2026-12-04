@@ -171,8 +171,8 @@ pointer, About's page and display rows).
   (`products/calc-u-59/docs/developer/`, `products/calc-u-1600/docs/developer/`).
   A change to a format, protocol or interface updates its specification
   in the same branch.
-- Hardware and firmware facts come from the research skills (`PC1500`,
-  `SC61860`, `pc1500-build`, `ti-58-59`) and the research repository
+- Hardware and firmware facts come from the research skills (`sharp` for
+  every Sharp machine, `ti-58-59`) and the research repository
   `~/Development/ti/TI-59/TI-59-Ref`. Don't invent facts
   (sizes, behaviour, limits); ask.
 - A new TI-58/58C/59 hardware fact found here (a measurement, an
