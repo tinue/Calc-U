@@ -640,8 +640,7 @@ with the other sections in [Preset sections](10-preset-sections.md).
 The INSPECTOR panel shows what is in the machine right now, as text you can
 select and copy (while text is selected, **Edit ▸ Copy Screen** reads
 **Copy Log Selection** and copies it). Its text gets smaller to fit the
-panel's width, down to about two thirds of its size; a narrower panel
-scrolls sideways. To step through a program or set breakpoints, use the
+panel's width, down to 7 pixels; a narrower panel scrolls sideways. To step through a program or set breakpoints, use the
 debugger above.
 
 ![The INSPECTOR after Pointers](images/09-debug-panel.png)

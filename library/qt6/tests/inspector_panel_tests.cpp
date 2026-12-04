@@ -94,8 +94,8 @@ TEST(qt6_inspector_without_views_has_clear_only) {
     CHECK_EQ(pills, 1);
 }
 
-// The output's text shrinks to the panel's width, down to 9/14 of the fixed
-// font's size, and grows back to it when the panel is wide again.
+// The output's text shrinks to the panel's width from the fixed font's size
+// down to 7 px, and grows back when the panel is wide again.
 TEST(qt6_inspector_text_fits_the_width) {
     InspectorRig r(true);
     qt6::InspectorPanel panel(r.chrome, *r.host, QStringLiteral("insp"));
