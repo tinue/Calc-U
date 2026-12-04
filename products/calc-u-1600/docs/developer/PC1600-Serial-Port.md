@@ -22,11 +22,14 @@ is the TC8576F's `SerialLink` over `calcu::peripherals::SerialPortQueues`
 (component `rs232c`), with no thread and no host. The host side is a host
 link: the library's peripherals session part (`calcu::peripherals::PeripheralsPart` in the
 library's app session) holds one `calcu::peripherals::HostLinks`, whose
-rule gives the RS-232C port `calcu1600-rs232c.serial` at once and the CE-158
-`calcu1600-ce158.serial` when it is first used; its `PtyHostLink`
+rule gives the RS-232C port `calcu1600-rs232c.serial` and the CE-158
+`calcu1600-ce158.serial`; its `PtyHostLink`
 (`library/peripherals/PtyHostLink.cpp`) is the
-pseudo-terminal. A link lives for the session, so the file keeps its name
-across machine rebuilds; `HostLinks::pump` moves the bytes before and after
+pseudo-terminal. A link lives as long as its port: it is made when a machine
+with the port comes and closed, its file removed, when the port goes (a model
+switch to a PC-1500, the CE-158 unplugged). A new machine with the same port
+(Reset, Cold boot, a preset, the power cycle of an attach) keeps the link and
+its file; `HostLinks::pump` moves the bytes before and after
 each host call (`PeripheralsPart::beforeCall`, `afterCall`). The UART gets its peer when the port is first
 taken, which the session's `HostLinks::machineChanged` does right after a
 build, before the cold boot;
