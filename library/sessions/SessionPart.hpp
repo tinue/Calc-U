@@ -72,7 +72,7 @@ public:
     virtual void setCommandedSpeed(pacing::Speed) = 0;
     // The calculator's volume, 0-100 (SoundVolume.hpp): what the audio sink
     // gets; recorders get the sound as made. The settings part sets it.
-    virtual void setSoundVolume(int percent) {}
+    virtual void setSoundVolume(int /*percent*/) {}
     // The display as the `display` topic holds it now (read in this host
     // call before afterCall), or nullptr: for a part that sends the display
     // in a product's own form (Calc-U-1600's Web page). Nobody else
