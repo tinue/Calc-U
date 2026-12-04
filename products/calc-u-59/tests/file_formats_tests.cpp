@@ -26,12 +26,6 @@ std::string hexNib(const uint8_t* b, size_t n) {
     return s;
 }
 
-std::string num(double d) {
-    char b[64];
-    std::snprintf(b, sizeof b, "%.17g", d);
-    return b;
-}
-
 /// Golden records: header line → body (lines up to END).
 struct Record { std::string header, body; };
 
@@ -98,15 +92,6 @@ TEST(bcd_regline_math_match_swift) {
     CHECK(n > 400);
 }
 
-
-namespace {
-std::vector<uint8_t> testBank(int bank) {
-    std::vector<uint8_t> b(kCardBankBytes);
-    for (size_t i = 0; i < b.size(); ++i) b[i] = static_cast<uint8_t>((i * 37 + 11) & 0xFF);
-    b[0] = 0x1C; b[1] = 0x11; b[2] = static_cast<uint8_t>(0x10 | ((bank - 1) * 3)); b[3] = 0x00; b[245] = b[244];
-    return b;
-}
-}  // namespace
 
 // The content
 // survives a round trip through constant memory format 1; zero registers are

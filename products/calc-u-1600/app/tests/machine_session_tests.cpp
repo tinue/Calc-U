@@ -19,11 +19,11 @@ using Model = calcu::machine::ModelId;
 
 namespace c = cu1600::commands;
 
-const char* settingsName(Model m) { return m.value.c_str(); }
+std::string settingsName(Model m) { return m.value; }
 
 void test_switch_and_paste(Model model) {
     SessionFixture f;
-    CHECK(f.start(settingsName(model)));
+    CHECK(f.start(settingsName(model).c_str()));
     CHECK(f.part().model() == model);
     const auto* cs = f.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
     CHECK(cs && cs->model == model && f.session().machineSession().generation() == 1);
@@ -75,7 +75,7 @@ TEST(test_timed_tap_pc1600) {
 // one key; a double tap is two; a fast sequence comes out in order.
 void test_minimum_key_hold(Model model) {
     SessionFixture f;
-    CHECK(f.start(settingsName(model)));
+    CHECK(f.start(settingsName(model).c_str()));
     if (model != calcu::machine::ModelId{"PC-1600"}) {
         f.tap("cl");
         f.runFor(0.5);

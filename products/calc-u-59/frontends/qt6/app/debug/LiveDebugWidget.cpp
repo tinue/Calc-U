@@ -9,7 +9,6 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QScrollArea>
-#include <QToolButton>
 #include <QVBoxLayout>
 
 namespace {
@@ -41,14 +40,6 @@ QLabel* section(QVBoxLayout* into, const QString& title, QWidget* parent) {
     col->addWidget(body);
     into->addWidget(box);
     return body;
-}
-
-QToolButton* headerButton(const QString& text, const QColor& color, QWidget* parent) {
-    auto* b = new QToolButton(parent);
-    b->setText(text);
-    b->setStyleSheet(ChromeStyle::headerButton(color));
-    b->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);  // the title gives way first
-    return b;
 }
 
 } // namespace

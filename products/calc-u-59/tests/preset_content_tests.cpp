@@ -29,16 +29,6 @@ std::string head(const std::string& model = "TI-59") { return "format-version: 2
 
 cu59::RegisterNibbles nibbles(const std::string& value) { return *cu59::parseDecimal(value); }
 
-// The reply's lines without `done <n>`.
-std::vector<std::string> body(const std::string& reply) {
-    std::vector<std::string> out;
-    std::istringstream in(reply);
-    std::string l;
-    std::getline(in, l);
-    while (std::getline(in, l)) out.push_back(l);
-    return out;
-}
-
 } // namespace
 
 // ── The kind ────────────────────────────────────────────────────────────────

@@ -8,7 +8,6 @@
 
 #include <cstdio>
 #include <cstdint>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -286,17 +285,6 @@ TEST(test_ce150_and_internal_lh5811_coexist) {
 }
 
 // ── preset loader: plotter: CE-150 ────────────────────────────────────
-
-const char* kSysRom = "roms/PC-1500_A04.ROM";
-const char* kCe150Rom = "roms/CE-150.ROM";
-
-bool fileExists(const char* p) { std::ifstream f(p); return f.good(); }
-
-bool writeScratchPreset(const std::string& path, const std::string& body) {
-    std::ofstream f(path);
-    f << body;
-    return f.good();
-}
 
 // The CE-150 on the bus before the cold boot (a preset's `printer: CE-150`,
 // built by the library's builder; here on the class built directly with its ROMs).

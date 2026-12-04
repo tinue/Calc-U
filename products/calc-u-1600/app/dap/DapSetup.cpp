@@ -223,7 +223,7 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     co_return true;
 }
 
-Task<void> DapSession::pauseNow(OperationContext& op) {
+Task<void> DapSession::pauseNow(OperationContext& /*op*/) {
     calcu::debugger::RunControl& rc = runControl();
     if (rc.paused() || !ctx_.machine()) co_return;
     rc.pause(calcu::debugger::kCpu);
