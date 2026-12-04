@@ -368,15 +368,16 @@ test("lamp_hold_keeps_a_short_access_lit", () => {
 test("text_fit_shrinks_to_the_room_within_its_bounds", () => {
   const mono = (perPx) => (px) => px * perPx;
   assert.equal(m.calcuShellTextFitLeast(11), 7);
-  assert.equal(m.calcuShellTextFitLeast(14), 9);
+  assert.equal(m.calcuShellTextFitLeast(14), 7);
+  assert.equal(m.calcuShellTextFitLeast(6), 6);
   assert.equal(m.calcuShellFitTextSize(14, 1000, mono(60)), 14);
   assert.equal(m.calcuShellFitTextSize(14, 840, mono(60)), 14);
   assert.equal(m.calcuShellFitTextSize(14, 720, mono(60)), 12);
   assert.equal(m.calcuShellFitTextSize(14, 719, mono(60)), 11);
-  assert.equal(m.calcuShellFitTextSize(14, 300, mono(60)), 9);
+  assert.equal(m.calcuShellFitTextSize(14, 300, mono(60)), 7);
   assert.equal(m.calcuShellFitTextSize(11, 400, mono(60)), 7);
   const hinted = (px) => (px === 12 ? 730 : px * 60);
   assert.equal(m.calcuShellFitTextSize(14, 720, hinted), 11);
-  assert.equal(m.calcuShellFitTextSize(14, 0, mono(60)), 9);
+  assert.equal(m.calcuShellFitTextSize(14, 0, mono(60)), 7);
   assert.equal(m.calcuShellFitTextSize(14, 500, () => 0), 14);
 });
