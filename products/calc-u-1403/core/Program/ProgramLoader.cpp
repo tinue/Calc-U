@@ -1,5 +1,6 @@
 #include "Program/ProgramLoader.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cstdio>
 
@@ -41,11 +42,9 @@ Loaded loadBasic(ProgramMemory& m, const std::vector<std::uint8_t>& lines, const
                        std::to_string(room) + ".");
     }
     if (password && password->size() > 7) return refused("The password has more than 7 characters.");
-    std::vector<std::uint8_t> area;
-    area.reserve(lines.size() + 2);
-    area.push_back(0xFF);
-    area.insert(area.end(), lines.begin(), lines.end());
-    area.push_back(0xFF);
+    // The lines between the two FF markers.
+    std::vector<std::uint8_t> area(lines.size() + 2, 0xFF);
+    std::copy(lines.begin(), lines.end(), area.begin() + 1);
     if (!m.write(start, area.data(), area.size()).stored)
         return refused("The program does not fit into the RAM.");
     const std::array<std::uint8_t, 4> pointers{static_cast<std::uint8_t>(end), static_cast<std::uint8_t>(end >> 8),
