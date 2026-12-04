@@ -34,7 +34,7 @@ test('the inspector draws the machine\'s views and shows them as text', async ({
   expect((await request(page, 'inspector-view', { view: 'nothing' })).reason).toBe('No view nothing. The views: presses, keys, program.');
 });
 
-test('the inspector\'s text shrinks to its width, between its size and 8/11 of it', async ({ page }) => {
+test('the inspector\'s text shrinks to its width, between its size and 9/14 of it', async ({ page }) => {
   await open(page, 'Test-A', 'width=480&height=1200');
   const panel = page.locator('.calcu-test-inspector [data-panel=inspector]');
   const out = panel.locator('.calcu-inspector-output');
@@ -46,9 +46,9 @@ test('the inspector\'s text shrinks to its width, between its size and 8/11 of i
   // "── Presses ──" is 13 characters, 0.6 em each: 85.8 px at 11 px.
   await fitsAt('96px');   // 96 less the padding (16) and borders: room for about 10 px
   await expect.poll(size).toBeLessThan(11);
-  expect(await size()).toBeGreaterThanOrEqual(8);
+  expect(await size()).toBeGreaterThanOrEqual(7);
   await fitsAt('40px');
-  await expect.poll(size).toBe(8);
+  await expect.poll(size).toBe(7);
   await fitsAt('400px');
   await expect.poll(size).toBe(11);
 });

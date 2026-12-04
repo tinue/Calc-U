@@ -23,7 +23,7 @@ class QPushButton;
 // the machine: the menu is asked again when the control state's model
 // changes. The output is a ring of the last entries, a page of the
 // newest shown after a long view. Its text shrinks to fit the panel's
-// width (shell::fitTextSize), between the fixed font's size and 8/11 of it;
+// width (shell::fitTextSize), between the fixed font's size and 9/14 of it;
 // below that it scrolls sideways.
 //
 // Object names, under the panel's `name`: `<name>` the panel,

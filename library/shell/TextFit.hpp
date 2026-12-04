@@ -4,7 +4,7 @@
 
 // Fixed-width text shrunk to fit its width (the INSPECTOR's tables): the
 // largest whole pixel size at which the widest line fits `room`, never above
-// `upper` (the text's own size) and never below kTextFitLeast of it, where
+// `upper` (the text's own size) and never below kTextFitLeast of it (9 px under 14), where
 // the text keeps its size and scrolls sideways instead. Every GUI measures
 // with its own fonts: `widthAt(px)` is the widest line's width at `px`
 // pixels. The first guess scales `upper` by the room; a GUI's hinting may
@@ -13,7 +13,7 @@
 
 namespace calcu::shell {
 
-inline constexpr double kTextFitLeast = 8.0 / 11.0;
+inline constexpr double kTextFitLeast = 9.0 / 14.0;
 
 inline int textFitLeast(int upper) { return std::max(1, static_cast<int>(std::lround(upper * kTextFitLeast))); }
 
