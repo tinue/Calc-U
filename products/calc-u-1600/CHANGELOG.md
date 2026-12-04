@@ -2,7 +2,7 @@
 
 ## [0.9.1] - work in progress
 - **Fixed-width text:** the INSPECTOR, the paper's text and the display's status words use one font the app carries, JetBrains Mono, the same on macOS, Windows, Linux and the Web; in the desktop app its size follows the system's text size, so a Linux desktop no longer shows the INSPECTOR too large, nor in a proportional font when the desktop names one as its fixed font.
-- **INSPECTOR:** its text gets smaller to fit the panel's width, down to about three quarters of its size, so a table's columns stay in view; a narrower panel scrolls sideways.
+- **INSPECTOR:** its text gets smaller to fit the panel's width, down to about two thirds of its size, so a table's columns stay in view; a narrower panel scrolls sideways.
 - **COM ports:** a serial port file is there only while its port is: `calcu1600-rs232c.serial` while a PC-1600 runs, `calcu1600-ce158.serial` from the moment the CE-158 is plugged in until it is unplugged; a model switch or unplugging removes it, and a serial program that has it open loses it.
 - **Sound:** Settings ▸ Sound ▸ Volume sets how loud the buzzer plays, 0 (off) to 100, heard as you move the slider and kept in the settings file (`[sound] volume`, default 50); the system volume applies on top.
 - **Harness:** the cassette commands are `tape record <file.wav>` and `tape status` (was `c1600 cassette …`); the tape counter is the topic `tape-counter` (was `c1600.tape-counter`).

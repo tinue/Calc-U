@@ -118,7 +118,7 @@ function useShellPillDismiss(ref, active, close) {
 const CALCU_INSPECTOR_MAX_ENTRIES = 200;
 
 // The INSPECTOR's text shrunk to fit its width (calcuShellFitTextSize),
-// between the output's own size (--calcu-panel-output-size) and 8/11 of
+// between the output's own size (--calcu-panel-output-size) and 9/14 of
 // it; below that it scrolls sideways. Measured on a canvas in the output's
 // font; again when the panel's width changes, the text changes or the
 // bundled font has loaded.
