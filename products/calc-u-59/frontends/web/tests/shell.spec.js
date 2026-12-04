@@ -76,7 +76,9 @@ test('the desktop page has the menus and more at the end of the bar', async ({ p
   await expect.poll(() => menuIds(page, 'item-', el(page, 'menu-bar'))).toEqual(
     ['load-preset', 'examples', 'import-media', 'saved-media', 'arm-card', 'arm-fresh-card', 'settings']);   // no Quit
   await expect(el(page, 'item-load-preset')).toHaveText(/Load Preset…/);
-  await el(page, 'menu-machine').click();
+  // With a menu open, the pointer on another title opens that one; a click
+  // after the hover had been drawn would close it again.
+  await el(page, 'menu-machine').hover();
   await expect.poll(() => menuIds(page, 'item-', el(page, 'menu-bar'))).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
   await expect(el(page, 'item-resume')).toHaveAttribute('aria-disabled', 'true');
   // The bar has More at its end, and no button of Reset, Preset or Settings; More holds every menu's items.
