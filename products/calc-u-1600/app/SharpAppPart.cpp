@@ -36,13 +36,13 @@ namespace {
 
 PlacePath placeOf(const char* place) { return PlacePath{{PlaceName{place}}}; }
 
-// Which serial port gets which serial port file: the PC-1600's
-// RS-232C at once, the CE-158's when it is first used.
-std::optional<calcu::peripherals::HostLinkRule> serialFileFor(const CapabilityEntry& e) {
+// Which serial port gets which serial port file: the PC-1600's RS-232C and
+// the CE-158's port, each for as long as it is there.
+std::optional<std::string> serialFileFor(const CapabilityEntry& e) {
     if (const auto* c = std::get_if<ComponentOwner>(&e.owner); c && c->component.value == sharp::kRs232cComponent)
-        return calcu::peripherals::HostLinkRule{"calcu1600-rs232c.serial", true};
+        return std::string("calcu1600-rs232c.serial");
     if (const auto* p = std::get_if<PeripheralOwner>(&e.owner); p && p->peripheral.value == sharp::kCE158)
-        return calcu::peripherals::HostLinkRule{"calcu1600-ce158.serial", false};
+        return std::string("calcu1600-ce158.serial");
     return std::nullopt;
 }
 
@@ -106,14 +106,13 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.roms = m_found;
     s.typing = &typingProduct();
     s.hosting = m_options.hosting;
-    s.hostLinks = [this](const CapabilityEntry& e) -> std::optional<calcu::peripherals::HostLinkRule> {
-        std::optional<calcu::peripherals::HostLinkRule> rule = serialFileFor(e);
-        if (!rule || !m_options.serialLinksOnRequest) return rule;
-        // Only a file asked for, made at once.
-        if (std::find(m_requestedLinks.begin(), m_requestedLinks.end(), rule->fileName) == m_requestedLinks.end())
+    s.hostLinks = [this](const CapabilityEntry& e) -> std::optional<std::string> {
+        std::optional<std::string> file = serialFileFor(e);
+        if (!file || !m_options.serialLinksOnRequest) return file;
+        // Only a file asked for.
+        if (std::find(m_requestedLinks.begin(), m_requestedLinks.end(), *file) == m_requestedLinks.end())
             return std::nullopt;
-        rule->openAtOnce = true;
-        return rule;
+        return file;
     };
     s.serialLinkFolder = m_paths.places().serialLinkFolder();
     s.presetRules = &m_rules;
@@ -300,7 +299,7 @@ bool SharpAppPart::serialLinked(const std::string& fileName) const {
         std::find(m_requestedLinks.begin(), m_requestedLinks.end(), fileName) == m_requestedLinks.end())
         return false;
     for (const auto& st : m_lib.peripherals().hostLinks().status())
-        if (st.fileName == fileName) return st.connected;
+        if (st.fileName == fileName) return true;
     return false;
 }
 

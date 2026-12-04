@@ -202,7 +202,8 @@ by name, is a done reply of one line, `<title>: not on the PC-1500` or
 `ce158` is the CE-158's port, `rs232c` the PC-1600's own. The port is the
 running machine's; a port it does not offer is refused, and nothing is
 kept for a machine built later. No port has a host link unless `link`
-asks.
+asks; once asked, the file follows its port as in the app: it goes when the
+port goes (a model switch, a detach) and comes back with it.
 
 | Sub-command | Does | Reply |
 |---|---|---|
