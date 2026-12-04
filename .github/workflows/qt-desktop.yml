@@ -261,6 +261,9 @@ jobs:
         run: >-
           "$(brew --prefix qtbase)/bin/macdeployqt" "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}.app"
       - name: Sign, notarize and package the DMG
+        # Backstop above notarize.sh's own limits (two notarizations, each at
+        # most two tries of 35 minutes): a hang fails the job, not after hours.
+        timeout-minutes: 150
         uses: ./.github/actions/mac-sign-dmg
         with:
           app: build/release/install/${{ inputs.app }}.app
