@@ -24,7 +24,7 @@
 #include "../Machine/StateRecords.hpp"
 #include "../PC1500/PC1500TraceFile.hpp"
 #include "../Serial/SerialPortCapability.hpp"
-#include "../Tape/TapeDeck.hpp"
+#include "peripherals/TapeDeck.hpp"
 #include "PC1600Bank.hpp"
 #include "PC1600BusArbiter.hpp"
 #include "PC1600Clocks.hpp"
@@ -205,12 +205,12 @@ public:
     bool tapePlay(const std::string& path, std::string& error);
     void tapeRecord(const std::string& path);
     bool tapeEject(std::string* error = nullptr);
-    TapeDeck::Status tapeStatus() const;
+    calcu::peripherals::TapeDeck::Status tapeStatus() const;
     /// Why the last automatic save (at a motor stop) failed, once; empty if
-    /// it didn't (TapeDeck::takeLastError()).
+    /// it didn't (calcu::peripherals::TapeDeck::takeLastError()).
     std::string tapeTakeLastError();
     /// Direct access, for the core and its tests.
-    TapeDeck& tapeDeck() { return m_tapeDeck; }
+    calcu::peripherals::TapeDeck& tapeDeck() { return m_tapeDeck; }
 
     // ── Host-directory drive S3: / Y: (60-pin system bus, page-1 bank 7) ─
     //
@@ -556,7 +556,7 @@ private:
     LH5803 m_lh5803;
     PC1600BusArbiter m_arbiter;
 
-    TapeDeck m_tapeDeck{double(kPC1600TStateHz)}; // see tapePlay()
+    calcu::peripherals::TapeDeck m_tapeDeck{double(kPC1600TStateHz)}; // see tapePlay()
     std::unique_ptr<CE1600PCard> m_ce1600pCard; // see attachCE1600P()
     uint64_t m_elapsedTStates{0};                 // see elapsedTStates()
     // keyReady(): the frame grid since the build and how many frames in a

@@ -62,3 +62,50 @@ test('an example prints on the CE-126P', async ({ page }) => {
   await page.locator(c('paper-view')).click();
   await expect(page.locator(c('paper-text'))).toContainText('0123456789ABCDEF', { timeout: 60000 });
 });
+
+// The CE-126P brings its cassette onto the bar: the Blank tape goes in, CSAVE
+// of a line records onto it while the relay runs (the counter lit), then the counter
+// stands at the recording's length and Name & Save is there. Taken out, the
+// printer takes its cassette with it.
+test('the CE-126P records CSAVE on its cassette', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await h.gotoReady(page);
+  const tape = page.locator(c('bar-tape-cassette'));
+  await expect(tape).toHaveCount(0);
+  await page.locator(c('bar-place-printer')).click();
+  await expect(tape).toBeVisible({ timeout: 30000 });
+  await expect(tape.locator('.calcu-bar-label')).toHaveText('Cassette:');
+  const counter = tape.locator('.calcu-tape-counter');
+  await expect(counter).toHaveText('0:00');
+  await expect(page.locator(c('name-and-save-cassette'))).toBeDisabled();
+  await page.locator(c('media-picker-cassette')).selectOption({ label: 'Blank' });
+  await expect(page.locator(c('name-and-save-cassette'))).toBeEnabled({ timeout: 30000 });
+
+  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await h.click(page, 'enter');
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.takesKeys(page);
+  // A line to save (with no program CSAVE does nothing), typed in PRO mode.
+  const toMode = async (m) => {
+    for (let i = 0; i < 3 && !(await h.indicators(page)).includes(m); ++i) {
+      await h.click(page, 'basic');
+      await h.takesKeys(page);
+    }
+    await expect.poll(() => h.indicators(page)).toContain(m);
+  };
+  await toMode('PRO');
+  await page.locator('.calcu-client').focus();
+  await page.keyboard.type('10 END', { delay: 300 });
+  await page.keyboard.press('Enter');
+  await h.takesKeys(page);
+  await toMode('RUN');
+  await page.locator('.calcu-client').focus();
+  await page.keyboard.type('CSAVE "A"', { delay: 300 });
+  await page.keyboard.press('Enter');
+  await expect(counter).toHaveClass(/\bon\b/, { timeout: 30000 });
+  await expect(counter).not.toHaveClass(/\bon\b/, { timeout: 60000 });
+  await expect(counter).toHaveText(/● 0:0[89]/);
+
+  await page.locator(c('bar-place-printer')).click();
+  await expect(tape).toHaveCount(0, { timeout: 30000 });
+});

@@ -1,5 +1,6 @@
 #include "media/MediaPart.hpp"
 #include "files/Files.hpp"
+#include "media/Cassette.hpp"
 #include "media/Names.hpp"
 #include "media/Writer.hpp"
 #include "peripherals/Controls.hpp"
@@ -96,6 +97,8 @@ MediaPart::MediaPart(MediaSetup s)
 void MediaPart::attach(sessions::SessionSetup& s) {
     topic_ = &s.stateTopic(kMediaTopic);
     activity_ = &s.stateTopic(kMediaActivityTopic);
+    for (const KindDecl& k : kinds())
+        if (k.id == kCassetteKind) tapeCounter_ = &s.stateTopic(kTapeCounterTopic);
     refreshShelf(&s.context());   // the lines of the first scan at the start
 
     s.command(kRefreshCommand, [this](const Value&, SessionContext& c) -> CommandOutcome {
@@ -1465,6 +1468,12 @@ void MediaPart::updateTopic(SessionContext& c) {
             if (cap->active() || worked) a->active.push_back(p.word);
         }
     activity_->set(std::move(a));
+    if (!tapeCounter_) return;
+    auto counter = std::make_shared<TapeCounterPayload>();
+    if (const Machine* m = c.machine())
+        if (const auto* deck = machine::first<peripherals::TapeDeckAccess>(*m)) counter->tape = deck->status();
+    if (const Binding* tape = bindingOf(kCassetteWord)) counter->tapeName = tape->name;
+    tapeCounter_->set(std::move(counter));
 }
 
 // ── MediaPlaceRules ─────────────────────────────────────────────────────

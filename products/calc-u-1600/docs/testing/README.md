@@ -415,9 +415,10 @@ The driver brings no modules, media or programs of its own. A test runs on what 
 ships, and on what the test project brings:
 
 - **Shipped:** the bundled modules by name (`CE-1600M`, `superRAM r4`); the bundled media and the
-  examples as files of the checkout, by `$c1600`: the module definitions and `blank.cassette.yaml`
-  in `$c1600/frontends/qt6/resources/cards/`, `blank.floppy.yaml` and `formatted.floppy.yaml` in
-  `$c1600/../../library/media/floppies/`,
+  examples as files of the checkout, by `$c1600`: the module definitions in
+  `$c1600/frontends/qt6/resources/cards/`, `blank.floppy.yaml` and `formatted.floppy.yaml` in
+  `$c1600/../../library/media/floppies/`, `blank.cassette.yaml` in
+  `$c1600/../../library/media/cassettes/`,
   the examples in `$c1600/examples/`, the test fixtures (such as the RENUM ROM) in
   `$c1600/tests/fixtures/`.
 - **Brought:** anything else is a file of the test project, whatever the medium: a module still

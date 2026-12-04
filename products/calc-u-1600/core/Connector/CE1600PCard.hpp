@@ -7,7 +7,7 @@
 #include "AlpsPlotterMechanism.hpp"
 #include "PlotterPaperOutput.hpp"
 #include "SystemBusCard.hpp"
-#include "../Tape/TapeDeck.hpp"
+#include "peripherals/TapeDeck.hpp"
 
 // ── CE-1600P plotter, attached to the PC-1600's 60-pin system bus ───────
 //
@@ -93,7 +93,7 @@ public:
     }
 
     /// The cassette recorder on the CE-152 jacks, or null for none.
-    void connectRecorder(TapeDeck* deck) {
+    void connectRecorder(calcu::peripherals::TapeDeck* deck) {
         m_recorder = deck;
         if (m_recorder) m_recorder->setMotor(m_relayClosed);
     }
@@ -174,7 +174,7 @@ private:
     AlpsPlotterMechanism m_mechanism;
     uint8_t m_port82 = 0;
     bool m_relayClosed = false;
-    TapeDeck* m_recorder = nullptr;
+    calcu::peripherals::TapeDeck* m_recorder = nullptr;
 
     void setRelay(bool closed) {
         m_relayClosed = closed;

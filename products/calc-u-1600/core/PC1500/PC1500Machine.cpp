@@ -7,6 +7,7 @@
 #include "../Machine/SharpDisplayOutput.hpp"
 #include "../Machine/SharpLoaderMemory.hpp"
 #include "../Machine/SharpProductKinds.hpp"
+#include "media/Cassette.hpp"
 #include "peripherals/RealTimeClock.hpp"
 
 using namespace calcu::machine;
@@ -56,12 +57,12 @@ struct PC1500Machine::Kinds {
         void end() override { m.endTraceRecords(); }
         PC1500Machine& m;
     } trace;
-    struct Tape final : sharp::TapeDeckAccess {
+    struct Tape final : calcu::peripherals::TapeDeckAccess {
         explicit Tape(PC1500Machine& m) : m(m) {}
-        TapeDeck::Status status() const override { return m.tapeStatus(); }
+        calcu::peripherals::TapeDeck::Status status() const override { return m.tapeStatus(); }
         PC1500Machine& m;
     } tape;
-    sharp::CassettePlace cassette;
+    calcu::media::CassettePlace cassette;
     struct Clock final : calcu::peripherals::RealTimeClock {
         explicit Clock(PC1500Machine& m) : m(m) {}
         calcu::peripherals::ClockFields read() const override {
@@ -226,7 +227,7 @@ bool PC1500Machine::tapeEject(std::string* error) {
     return m_tapeDeck.eject(error);
 }
 
-TapeDeck::Status PC1500Machine::tapeStatus() const {
+calcu::peripherals::TapeDeck::Status PC1500Machine::tapeStatus() const {
     return m_tapeDeck.status();
 }
 

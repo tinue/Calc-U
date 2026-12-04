@@ -1,7 +1,7 @@
 #include "QtFixture.hpp"
 
 #include "AppPaths.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -28,7 +28,7 @@ void setupProcess() {
     AppPaths::useHostDirs(calcu::qt6::testing::ownHostDirs(root));
     AppPaths::useBundleDirs(QString::fromStdString(roms.generic_string()),
                             QString::fromStdString((kProduct / "examples").generic_string()),
-                            QString::fromStdString(calcu::media::sourceTreeFloppies()));
+                            QString::fromStdString(calcu::media::sourceTreeMedia()));
 }
 
 } // namespace

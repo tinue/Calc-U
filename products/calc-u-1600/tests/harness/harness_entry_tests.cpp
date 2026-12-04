@@ -42,9 +42,9 @@ TEST(entry_runs_sharp_app_part) {
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
-    // SharpAppPart's own topics (c1600.tape-counter, c1600.serial-links) ...
+    // SharpAppPart's own topic (c1600.serial-links), the media part's tape counter ...
     CHECK_EQ(r.line("state c1600.serial-links"), std::string("done 1\n{\"rs232c\":\"\",\"ce158\":\"\",\"moves\":0}\n"));
-    CHECK(starts(r.line("state c1600.tape-counter"), "done 1\n{\"tapeMode\":\"\""));
+    CHECK(starts(r.line("state tape-counter"), "done 1\n{\"tapeMode\":\"\""));
     // ... the control state with the product's rules (the paper panel of
     // the plotters among the places' peripherals) and the media.
     const std::string control = r.line("state control-state");
@@ -210,11 +210,11 @@ TEST(every_function_of_the_table) {
     CHECK(starts(r.line("profile report 3"), "done "));
     CHECK_EQ(r.line("profile off"), std::string("done\n"));
     // A cassette played and recorded.
-    CHECK_EQ(r.line("c1600 cassette record " + (out.path() / "tape.wav").string()), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: recording 0.000000000\nmotor: off\n"));
+    CHECK_EQ(r.line("tape record " + (out.path() / "tape.wav").string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 0.000000000\nmotor: off\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     CHECK_EQ(r.line("cassette { name: Blank }"), std::string("done\n"));   // the bundled blank tape
-    CHECK(starts(r.line("c1600 cassette status"), "done 2\ncassette: recording "));
+    CHECK(starts(r.line("tape status"), "done 2\ncassette: recording "));
     // The save folder; the bundled module
     // definitions.
     CHECK_EQ(r.line("saveas { place: cassette, as: live, name: Mine }"), std::string("done\n"));

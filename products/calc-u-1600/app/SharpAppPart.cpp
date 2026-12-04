@@ -18,6 +18,7 @@
 #include "app/dap/DapPart.hpp"
 #endif
 #include "files/Files.hpp"
+#include "media/Cassette.hpp"
 #include "media/PresetMedia.hpp"
 #include "peripherals/Controls.hpp"
 #include "peripherals/RealTimeClock.hpp"
@@ -120,7 +121,8 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.papers = sharpPrinterPapers();
     s.debugger = sharpDebuggerSetup();
     // The bundled templates beside the module definitions.
-    s.mediaKinds = mediaKinds(m_paths.bundledModulesDir(), m_catalogue, m_paths.bundledFloppiesDir());
+    s.mediaKinds = mediaKinds(m_paths.bundledModulesDir(), m_catalogue, m_paths.bundledFloppiesDir(),
+                              m_paths.bundledCassettesDir());
     s.moduleListing = moduleListing();
     // The open part's product data.
     s.productName = "Calc-U-1600";
@@ -163,7 +165,6 @@ void SharpAppPart::attach(sessions::SessionSetup& setup) {
     for (const std::string& p : m_startProblems) m_ctx->appLog().warn(p);
     m_startProblems.clear();
 
-    m_tapeCounterTopic = &setup.stateTopic(topics::kTapeCounter);
     m_serialTopic = &setup.stateTopic(topics::kSerialLinks);
 
     using sessions::Done;
@@ -263,12 +264,7 @@ void SharpAppPart::operationEnded(sessions::SessionContext&) {
 }
 
 void SharpAppPart::refreshTopics() {
-    if (!m_tapeCounterTopic) return;
-    auto counter = std::make_shared<TapeCounterPayload>();
-    counter->tape = tapeStatus();
-    const calcu::media::Binding* tape = m_lib.media().bindingOf("cassette");
-    counter->tapeName = tape ? tape->name : std::string();
-    m_tapeCounterTopic->set(std::move(counter));
+    if (!m_serialTopic) return;
     auto links = std::make_shared<SerialLinksPayload>();
     links->rs232c = serialLinkStatus();
     links->ce158 = ce158SerialLinkStatus();
@@ -389,9 +385,9 @@ bool SharpAppPart::tapeInterfaceAttached() const {
     return printer == sharp::kCE150 || printer == sharp::kCE1600P;
 }
 
-TapeDeck::Status SharpAppPart::tapeStatus() const {
-    auto* tape = kind<sharp::TapeDeckAccess>();
-    return tape ? tape->status() : TapeDeck::Status{};
+calcu::peripherals::TapeDeck::Status SharpAppPart::tapeStatus() const {
+    auto* tape = kind<calcu::peripherals::TapeDeckAccess>();
+    return tape ? tape->status() : calcu::peripherals::TapeDeck::Status{};
 }
 
 // ---- Peripherals ----
@@ -418,31 +414,6 @@ std::vector<std::uint8_t> SharpAppPart::drainCE158PrinterOutput() {
 
 // ---- Payloads ----
 
-sessions::Value TapeCounterPayload::toValue() const {
-    return sessions::Value::object(
-        {{"tapeMode", tape.mode == TapeDeck::Mode::Play ? "play" : tape.mode == TapeDeck::Mode::Record ? "record" : ""},
-         {"tapeSeconds", static_cast<int>(tape.position)},
-         {"tapeLength", static_cast<int>(tape.length)},
-         {"tapeFile", tapeName},
-         {"tapeEmpty", tapeEmpty()},
-         {"tapeCounter", tapeCounter()},
-         {"tapeTip", tapeTip()}});
-}
-
-std::string TapeCounterPayload::tapeCounter() const {
-    if (tapeEmpty()) return "0:00";
-    const bool recording = tape.mode == TapeDeck::Mode::Record;
-    const int s = static_cast<int>(recording ? tape.length : tape.position);
-    char time[16];
-    std::snprintf(time, sizeof time, "%d:%02d", s / 60, s % 60);
-    return std::string(recording ? "\u25CF " : "\u25B6 ") + time;
-}
-
-std::string TapeCounterPayload::tapeTip() const {
-    if (tape.mode == TapeDeck::Mode::Play) return "Playing " + tapeName;
-    if (tape.mode == TapeDeck::Mode::Record) return "Recording onto " + tapeName;
-    return "No cassette";
-}
 sessions::Value SerialLinksPayload::toValue() const {
     return sessions::Value::object({{"rs232c", rs232c}, {"ce158", ce158}, {"moves", static_cast<std::int64_t>(moves)}});
 }

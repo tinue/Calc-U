@@ -194,8 +194,8 @@ Not counted as waiting for a medium:
   `SerialPortQueues::incoming()`, bytes queued or still with the other side,
   which the feed (`app/SerialScripts.cpp`) and a host link report
   (`SerialPort::setPeerSending`).
-- The media topic: the cassette place (`sharp::CassettePlace`,
-  `core/Machine/SharpMediaPlaces.hpp`) waits for a medium while
+- The media topic: the cassette place (the library's
+  `calcu::media::CassettePlace`, `media/Cassette`) waits for a medium while
   `tapeAwaited()` holds, so the topic `media` shows the place `cassette`
   with `waits` as Calc-U-59's shows its card reader. The serial ports are
   peripherals, not media places: their wait is the idle signal only. The

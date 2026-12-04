@@ -29,7 +29,7 @@ buildWebProduct({
   // (Calc-U-1403/). One tab at a time writes it (Web Locks).
   worker: { factory: "createCalcU1403Module", host: "CalcU1403Host", mount: "/persist", lock: "calcu1403-storage" },
   files: [
-    // The ROM set; the CE-140F's bundled disks are the library's (libraryFloppies).
+    // The ROM set; the CE-140F's bundled disks are the library's (libraryMedia).
     ["bundle/", filesIn(ROMS, /\.bin$/i)],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     // The Qt app's icon, one source for both (tools/gen_qt_icons.sh).
@@ -40,5 +40,5 @@ buildWebProduct({
   component: "CalcU1403", props: { layout: "auto" },
   installSentence: "Install Calc-U-1403 to run it offline in its own window.",
   swId: "calc-u-1403",
-  libraryFloppies: true,
+  libraryMedia: true,
 });

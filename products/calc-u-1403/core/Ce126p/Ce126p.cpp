@@ -10,10 +10,16 @@ namespace c1403 {
 
 std::vector<ControlDescriptor> Ce126p::controlDescriptors() { return {{kFeed, ControlForm::Key, "FEED"}}; }
 
-Ce126p::Ce126p()
+Ce126p::Ce126p(std::uint32_t cyclesPerSecond)
     : controls_(controlDescriptors(), [this](const ControlId& id, bool on) {
           if (id == kFeed && on) feed();
-      }) {}
+      }),
+      deck_(static_cast<double>(cyclesPerSecond)) {}
+
+void Ce126p::tapeOut(bool level, std::uint64_t cycles) {
+    deck_.setOutputLevel(level);
+    deck_.advance(cycles);
+}
 
 void Ce126p::update(const Port11Lines& lines, std::uint64_t cycle) {
     timed(cycle);   // what was due, with the lines as they were
@@ -36,6 +42,10 @@ void Ce126p::update(const Port11Lines& lines, std::uint64_t cycle) {
                 bits_ = 0;
                 byte_ = 0;
                 held_ = false;
+            } else if (*code == kSelectRemoteOn) {
+                deck_.setMotor(true);
+            } else if (*code == kSelectRemoteOff) {
+                deck_.setMotor(false);
             }   // else another device's code
         }
     } else if (state_ == State::Data) {

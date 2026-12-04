@@ -21,7 +21,7 @@
 
 #include <filesystem>
 #include "TestHarness.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 namespace {
 

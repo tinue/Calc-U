@@ -111,11 +111,11 @@ TEST(test_csave_cload_round_trip) {
     CHECK(a.memory().piezo().edgeCount() - buzzerEdges > 10000); // SDO through the buzzer gate
     CHECK(screen(a).find("ERROR") == std::string::npos);
     const std::vector<int16_t> recording = a.tapeDeck().recording();
-    CHECK(recording.size() > 10 * TapeDeck::kRecordSampleRate);
+    CHECK(recording.size() > 10 * calcu::peripherals::TapeDeck::kRecordSampleRate);
 
     PC1500Machine b(PC1500Variant::PC1500A);
     CHECK(bootWithCE150(b));
-    b.tapeDeck().loadForPlay(asPlayback(recording), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(recording), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") == std::string::npos);
     CHECK(programIs(b, image));
@@ -123,17 +123,17 @@ TEST(test_csave_cload_round_trip) {
     // CLOAD? compares the tape with memory; a dropout in the data makes it
     // fail. The recording starts with ~8 s of leader tone and its data ends
     // where the signal does, so 3 s before that end is inside the data.
-    b.tapeDeck().loadForPlay(asPlayback(recording), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(recording), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD? \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") == std::string::npos);
 
     std::vector<int16_t> damaged = recording;
     size_t end = damaged.size();
     while (end > 0 && std::abs(damaged[end - 1]) < 1000) --end;
-    const size_t rate = TapeDeck::kRecordSampleRate;
+    const size_t rate = calcu::peripherals::TapeDeck::kRecordSampleRate;
     CHECK(end > 4 * rate);
     for (size_t i = end - 3 * rate; i < end - 3 * rate + rate / 5; ++i) damaged[i] = 0;
-    b.tapeDeck().loadForPlay(asPlayback(damaged), TapeDeck::kRecordSampleRate);
+    b.tapeDeck().loadForPlay(asPlayback(damaged), calcu::peripherals::TapeDeck::kRecordSampleRate);
     type(b, "CLOAD? \"ROUNDTRIP\"");
     CHECK(screen(b).find("ERROR") != std::string::npos);
 }

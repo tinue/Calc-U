@@ -25,6 +25,7 @@ add_library(calcu_qt6 STATIC
   ${CMAKE_CURRENT_SOURCE_DIR}/RunControlButtons.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/MediaPicker.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/DiskPlaceControl.cpp    # a floppy drive on the bar
+  ${CMAKE_CURRENT_SOURCE_DIR}/TapeControl.cpp         # a cassette recorder on the bar
   ${CMAKE_CURRENT_SOURCE_DIR}/HostDrive.cpp           # File ▸ Host Drive…'s folder chooser
   ${CMAKE_CURRENT_SOURCE_DIR}/NameAndSaveDialog.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/AskedSend.cpp)           # the `asks:` round trip of media commands
@@ -116,9 +117,10 @@ endif()
 #     the product's own files: <place> is `data` or `data/<folder>` (the
 #     app's bundled data: module definitions, ROM images, media templates)
 #     or `licenses`.
-#   calcu_qt6_bundle_library_floppies(<target>)
+#   calcu_qt6_bundle_library_media(<target>)
 #     the library's bundled disks (Blank, Formatted; media/Floppy) in
-#     data/floppies, where media::bundledFloppies finds them.
+#     data/floppies and its Blank tape (media/Cassette) in data/cassettes,
+#     where media::bundledFloppies and media::bundledCassettes find them.
 #   calcu_qt6_app(<target> NAME <App> VERSION <version>)
 #     after the product's calcu_qt6_bundle_files, in the product's
 #     frontends/qt6/CMakeLists.txt. It names the program <App> (OUTPUT_NAME)
@@ -171,9 +173,12 @@ function(calcu_qt6_bundle_files target place)
   endforeach()
 endfunction()
 
-function(calcu_qt6_bundle_library_floppies target)
+function(calcu_qt6_bundle_library_media target)
   file(GLOB floppies CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/floppies/*.floppy.yaml)
   calcu_qt6_bundle_files(${target} data/floppies ${floppies})
+  file(GLOB cassettes CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/library/media/cassettes/*.cassette.yaml
+       ${CMAKE_SOURCE_DIR}/library/media/cassettes/*.wav)
+  calcu_qt6_bundle_files(${target} data/cassettes ${cassettes})
 endfunction()
 
 function(calcu_qt6_app target)
