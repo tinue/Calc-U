@@ -47,9 +47,14 @@ function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
     const colour = (name) => colours[name] || "";
     const draw = () => paintDotMatrix(ctx, lcd, shell ? shell.frames.display : null, rect.w, rect.h, colour);
     draw();
-    if (!shell) return undefined;
+    let live = true;
+    calcuLcdFontLoaded(lcd.fontWeight || 400).then(() => { if (live) draw(); });
+    if (!shell) return () => { live = false; };
     shell.frames.onFrame = draw;
-    return () => { if (shell.frames.onFrame === draw) shell.frames.onFrame = null; };
+    return () => {
+      live = false;
+      if (shell.frames.onFrame === draw) shell.frames.onFrame = null;
+    };
   }, [shell, lcd, rect.w, rect.h, colours]);
   return (
     <canvas ref={ref} className="calcu-lcd" data-calcu="lcd"
