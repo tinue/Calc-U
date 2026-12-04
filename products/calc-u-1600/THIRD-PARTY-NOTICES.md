@@ -34,6 +34,16 @@ McKenzie and contributors), used only at build time to compile the JSX.
 The tests use [Playwright](https://playwright.dev/) (Apache License 2.0),
 a development dependency that isn't shipped.
 
+## Fixed-width font
+
+The desktop app and the web client carry the
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font, its NL
+cut (Regular and Bold), (c) 2020 The JetBrains Mono Project Authors, under
+the SIL Open Font License 1.1: the app embeds it and ships the licence as
+`licenses/JetBrainsMono-OFL.txt`, the web client serves it from its own
+`fonts/` with `fonts/JetBrainsMono-OFL.txt`. Source: the repository's
+`vendor/jetbrains-mono/`.
+
 ## Other bundled components
 
 See `vendor/sharpdx/` for `libsharpdx`, vendored from the

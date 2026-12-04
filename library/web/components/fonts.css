@@ -1,0 +1,10 @@
+/* The fixed-width font of every Web client: JetBrains Mono NL
+   (vendor/jetbrains-mono, SIL OFL 1.1), served from the client's own
+   fonts/ beside calc.css and precached by its service worker; never loaded
+   from another server. Tables, paper and listings line up the same in every
+   browser. */
+@font-face { font-family: "Calc-U Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/JetBrainsMonoNL-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Calc-U Mono"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("fonts/JetBrainsMonoNL-Bold.woff2") format("woff2"); }
+.calcu-client { --calcu-mono: "Calc-U Mono", ui-monospace, Menlo, Consolas, monospace; }

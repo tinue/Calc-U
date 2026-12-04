@@ -12,7 +12,6 @@
   --calcu-control-pressed: ButtonFace;
   --calcu-accent: Highlight;
   --calcu-accent-text: HighlightText;
-  --calcu-mono: "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
 
   position: relative;
   display: flex;

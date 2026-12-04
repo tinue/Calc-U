@@ -222,7 +222,7 @@
 .calcu-client .calcu-shell-modal-body p { margin: 0; }
 .calcu-client .calcu-shell-modal-body small { opacity: 0.7; }
 .calcu-client .calcu-shell-modal-body a { color: var(--calcu-link); }
-.calcu-client .calcu-shell-modal-body tt { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.calcu-client .calcu-shell-modal-body tt { font-family: var(--calcu-mono); }
 .calcu-client .calcu-shell-notice-text { white-space: pre-wrap; }
 /* About's Support Information: set off from the links, selectable. */
 .calcu-client .calcu-shell-about-section { margin-top: 1em; user-select: text; -webkit-user-select: text; }
