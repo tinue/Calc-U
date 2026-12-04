@@ -173,6 +173,7 @@ struct AppSession::Impl final : SessionContext, SessionSetup {
     void endOperation();
     void stopOperation();
     void stepOperation(pacing::PaceResult&);
+    void runInVirtualTime();
     void syncMachine();
     void readDisplay();
     void rereadDisplay(bool ran);
@@ -395,11 +396,26 @@ void AppSession::Impl::start(ListenerId l, CallId id, Operation op, std::string 
     running = std::move(r);
     running->step(0);   // up to its first run request
     if (setup.hosting == Hosting::VirtualTime && !running->over()) {   // in one go
-        running->step(std::numeric_limits<std::uint64_t>::max());
+        runInVirtualTime();
         if (!running->over()) running->failure = OperationResult{false, "The operation did not finish."};
         rereadDisplay(true);
     }
     if (running->over()) endOperation();
+}
+
+// The operation of a virtual-time host to its end, or to a wait for the
+// host's call, which no host gives: as one step would, in pieces, so that a
+// recorder gets the sound as it comes (a machine keeps about a second).
+void AppSession::Impl::runInVirtualTime() {
+    const std::uint64_t gen = ms.generation();
+    const machine::Machine* m = ms.machine();
+    const Ticks piece = m ? OperationContext::runPiece(m->descriptor().tickRate) : std::numeric_limits<Ticks>::max();
+    while (!running->over()) {
+        const bool hostWait = running->job.waitsOnHost();
+        running->step(piece);
+        if (ms.generation() == gen) sound(true);
+        if (hostWait) break;
+    }
 }
 
 // The reply says how it ended and goes out at the end of the operation, a

@@ -5,27 +5,8 @@ const { test, expect } = require('@playwright/test');
 // hidden tab, and pacing (the last only with CALCU1600_WEB_PACING=1: a
 // minute of wall time, Checkpoint).
 
-// Records what crosses postMessage between the page and the worker.
-async function recordMessages(page) {
-  await page.addInitScript(() => {
-    window.__calcuSent = [];
-    window.__calcuReceived = [];
-    const Base = window.Worker;
-    window.Worker = class extends Base {
-      constructor(...args) {
-        super(...args);
-        this.addEventListener('message', (e) => window.__calcuReceived.push(e.data));
-      }
-      postMessage(m, t) {
-        window.__calcuSent.push(m);
-        return super.postMessage(m, t);
-      }
-    };
-  });
-}
-
 const h = require('./helpers');
-const { gotoReady, notBusy } = h;
+const { gotoReady, notBusy, recordMessages } = h;
 
 const send = h.send;
 const log = (page) => page.evaluate(() => (document.querySelector('.calcu-client').calcuShell.getState().streams.log || []).map((l) => l.text));

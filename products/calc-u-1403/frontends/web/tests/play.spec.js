@@ -120,3 +120,24 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
   await page.keyboard.press('Enter');
   await h.waitForScreen(page, /42/);
 });
+
+// BEEP reaches the page as sound at the machine's rate: the session opens
+// the sink on the first sound after silence (the library's audio worklet
+// plays it; it takes the samples over, so only their messages are counted).
+test('BEEP sounds', async ({ page }) => {
+  await h.recordMessages(page);
+  await h.gotoReady(page);
+  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await h.click(page, 'enter');
+  await h.takesKeys(page);
+  await h.click(page, 'basic');
+  await h.waitForScreen(page, />/);
+  await page.locator('.calcu-client').focus();
+  await page.keyboard.type('BEEP 2', { delay: 80 });
+  await page.keyboard.press('Enter');
+  const sounds = () => page.evaluate(() => window.__calcuReceived.filter((m) => m && m.kind === 'sound').length);
+  await expect.poll(sounds, { timeout: 20000 }).toBeGreaterThan(0);
+  const rates = await page.evaluate(() =>
+    window.__calcuReceived.filter((m) => m && m.kind === 'sound-start').map((m) => m.value));
+  expect(rates).toContain(48000);
+});

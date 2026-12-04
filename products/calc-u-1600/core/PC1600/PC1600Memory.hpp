@@ -7,7 +7,7 @@
 #include <memory>
 #include <vector>
 
-#include "../Audio/PiezoSampler.hpp"
+#include "../Audio/BuzzerTransducers.hpp"
 #include "../CPU/SC7852/SC7852.hpp"
 #include "../Connector/ExpansionCard.hpp"
 #include "../Connector/MemorySlotConnector.hpp"
@@ -105,7 +105,7 @@ public:
     /// Buzzer drive line as PCM, in SC-7852 T-states -- advanced by
     /// PC1600Machine::step() on both CPUs' branches (via advanceSerial()).
     /// See m_opc and m_serial.
-    PiezoSampler&        piezo() { return m_piezo; }
+    calcu::machine::PiezoSampler&        piezo() { return m_piezo; }
     /// Credits `tstates` of elapsed time to the serial block (SDO at its
     /// exact edge times), the buzzer, the cassette write line and the
     /// cards' cassette recorder. `lh5803Runs` picks the block's phi.
@@ -533,7 +533,7 @@ private:
         m_piezo.setLevel((m_opc & 0xC0) == 0xC0 && sdo && m_systemBus.cmtIn(true));
     }
     // Sampled in SC-7852 T-states.
-    PiezoSampler m_piezo{double(kPC1600TStateHz), PiezoSampler::Transducer::PC1600};
+    calcu::machine::PiezoSampler m_piezo{double(kPC1600TStateHz), sharp::kPC1600Transducer};
     // Live PB *pin* levels for the bits driven from outside the CPU, kept
     // apart from the m_opb output latch above and merged in on a read of
     // 1FH (see readIO()). PB5 = the sub-CPU's 64Hz timer square wave

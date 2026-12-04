@@ -6,7 +6,8 @@
 // @playwright/test); `screen(page)` the display as text, the product's.
 //
 //   const h = clientHelpers(expect, screen)
-//     → {gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c}
+//     → {gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c,
+//        recordMessages}
 
 function clientHelpers(expect, screen) {
   const root = '.calcu-client';
@@ -56,7 +57,27 @@ function clientHelpers(expect, screen) {
     return ids;
   }
 
-  return { gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c };
+  // Records what crosses postMessage between the page and the worker, from
+  // the next page load on: window.__calcuSent, window.__calcuReceived.
+  async function recordMessages(page) {
+    await page.addInitScript(() => {
+      window.__calcuSent = [];
+      window.__calcuReceived = [];
+      const Base = window.Worker;
+      window.Worker = class extends Base {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', (e) => window.__calcuReceived.push(e.data));
+        }
+        postMessage(m, t) {
+          window.__calcuSent.push(m);
+          return super.postMessage(m, t);
+        }
+      };
+    });
+  }
+
+  return { gotoReady, send, ask, topic, busy, notBusy, takesKeys, waitForScreen, items, c, recordMessages };
 }
 
 module.exports = { clientHelpers };

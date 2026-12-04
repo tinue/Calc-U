@@ -38,14 +38,18 @@ namespace c1403 {
 class Pc1403Machine final : public Sc61860Machine {
 public:
     // `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403); `traceModel`: the
-    // trace header's model; `images`: the CPU ROM, then the banks 08-0B.
+    // trace header's model; `images`: the CPU ROM, then the banks 08-0B;
+    // `soundRate`: the buzzer's samples per second, 0 for none.
     Pc1403Machine(calcu::machine::MachineDescriptor, std::size_t ramBytes, std::uint16_t traceModel,
-                  const std::array<const std::vector<std::uint8_t>*, 5>& images);
+                  const std::array<const std::vector<std::uint8_t>*, 5>& images, int soundRate);
 
     void reset() override;
     void powerCycle() override { reset(); }
     void coldBoot() override;
     bool isKeyReady() const override;
+    // A tone (BEEP) keeps the machine busy until it stops.
+    std::vector<std::string> busyWith() const override;
+    std::size_t takeSound(std::span<std::int16_t> out) override { return board_.buzzer().take(out.data(), out.size()); }
     calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
     calcu::machine::Debugging* debugging() override { return &debug_; }

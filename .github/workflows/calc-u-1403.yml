@@ -211,12 +211,14 @@ jobs:
 
   desktop:
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
-    # calc-u-59.yml and calc-u-1600.yml.
+    # calc-u-59.yml and calc-u-1600.yml. The buzzer needs Qt Multimedia.
     uses: ./.github/workflows/qt-desktop.yml
     with:
       product: calc-u-1403
       app: Calc-U-1403
       target: CalcU1403Qt
       cmake-options: -DCALCU_PRODUCT_59=OFF -DCALCU_PRODUCT_1600=OFF -DCALCU_PRODUCT_1403=ON
+      apt-packages: qt6-multimedia-dev
+      qt-modules: qtmultimedia
       prepare: SHARPDX_PLATFORM="$CALCU_PLATFORM" ../../tools/sharpdx/fetch.sh
     secrets: inherit

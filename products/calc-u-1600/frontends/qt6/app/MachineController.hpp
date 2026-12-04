@@ -11,7 +11,6 @@
 
 #include "Display/LcdScreenshot.hpp"
 #include "Display/LcdText.hpp"
-#include "app/AudioSink.hpp"
 #include "app/SharpSession.hpp"
 #include "app/SharpTopics.hpp"
 #include "qt6/ProductHost.hpp"
@@ -52,9 +51,6 @@ public:
     template <class P> const P* state(const calcu::sessions::TopicName& t) const { return m_session->host().state<P>(t); }
 
     bool busy() const;   // the busy topic: an operation runs
-    // The sound messages go to `sink` from now on; the platform's audio
-    // backend is started once now (its first start can block).
-    void attachAudio(cu1600::AudioSink& sink);
 
     // ---- Keys and typing: the library's typing part (the host keyboard is
     // the SessionHost's) ----
@@ -98,11 +94,10 @@ private:
     void onMessage(const calcu::sessions::Message& message);
 
     // The session (with the library's SettingsPart) and its host; ended first in
-    // the destructor, while the sound feed is still there.
+    // the destructor.
     std::unique_ptr<calcu::qt6::ProductHost<cu1600::SharpAppPart>> m_session;
     // Declared after the session so it goes first on destruction.
     std::unique_ptr<DapSocket> m_dapSocket;
-    std::unique_ptr<cu1600::SoundFeed> m_sound;
     bool m_busy = false;
     std::uint64_t m_serialMoves = 0;
     std::uint64_t m_calls = 0;

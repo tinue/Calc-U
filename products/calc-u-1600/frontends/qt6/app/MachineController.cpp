@@ -7,7 +7,6 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
-#include "Machine/SharpBuilder.hpp"
 #include "app/dap/DapPart.hpp"
 #include "debug/DapSocket.hpp"
 #include "debugger/RunState.hpp"
@@ -82,13 +81,6 @@ void MachineController::typeCommand(const std::string& line) {
 }
 void MachineController::cancelPaste() { app().typingPart().engine().focusLost(); }
 
-void MachineController::attachAudio(cu1600::AudioSink& sink) {
-    m_sound = std::make_unique<cu1600::SoundFeed>(sink, [](const std::string& text) {
-        qDebug().noquote() << QString::fromStdString(text);
-    });
-    m_sound->warmUp(sharp::kSoundRate);
-}
-
 void MachineController::onMessage(const sessions::Message& m) {
     if (const auto* s = std::get_if<sessions::StateMessage>(&m)) {
         if (s->topic == sessions::kBusyTopic) {
@@ -108,11 +100,7 @@ void MachineController::onMessage(const sessions::Message& m) {
                 emit serialLinksMoved();
             }
         }
-        return;
     }
-    if (std::holds_alternative<sessions::StreamMessage>(m)) return;
-    if (m_sound && !std::holds_alternative<sessions::ReplyMessage>(m) && !std::holds_alternative<sessions::ServiceAsk>(m))
-        m_sound->deliver(m);   // SoundStart, SoundSamples, SoundStop
 }
 
 GrayImage MachineController::currentScreenImage() const {

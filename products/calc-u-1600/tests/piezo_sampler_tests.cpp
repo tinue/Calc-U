@@ -1,4 +1,5 @@
-// Headless C++ tests for core/Audio/PiezoSampler.cpp and for the buzzer
+// Headless C++ tests for the library's PiezoSampler with the Sharp buzzer
+// transducers (core/Audio/BuzzerTransducers.hpp) and for the buzzer
 // drive lines feeding it: PC-1500 LH5811 OPC bit 6 (PC6) and PC-1600
 // SC-7852 OPC port 18H (bit 7 wave, bit 6 gate).
 //
@@ -19,13 +20,15 @@
 #include <string>
 #include <vector>
 
-#include "../core/Audio/PiezoSampler.hpp"
+#include "../core/Audio/BuzzerTransducers.hpp"
 #include "support/Typing.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "../core/PC1600/PC1600Memory.hpp"
 #include "TestRoms.hpp"
 #include "TestHarness.hpp"
+
+using calcu::machine::PiezoSampler;
 
 namespace {
 
@@ -149,7 +152,7 @@ double toneLevel(const std::vector<int16_t>& pcm, double hz) {
 TEST(test_pc1600_transducer_shape) {
     const double cpuHz = 3580000.0;
     const uint32_t halfPeriod = 6221; // 60*200+441 T per period, /2
-    PiezoSampler raw(cpuHz), piezo(cpuHz, PiezoSampler::Transducer::PC1600);
+    PiezoSampler raw(cpuHz), piezo(cpuHz, sharp::kPC1600Transducer);
     bool level = false;
     for (int i = 0; i < 2 * 287; ++i) { // ~1 s
         level = !level;
@@ -169,7 +172,7 @@ TEST(test_pc1600_transducer_shape) {
     CHECK(rawDb > 15.0);
     CHECK(piezoDb < -25.0);
     // No clipping even at the resonance (BEEP A=20, ~2.2 kHz).
-    PiezoSampler loud(cpuHz, PiezoSampler::Transducer::PC1600);
+    PiezoSampler loud(cpuHz, sharp::kPC1600Transducer);
     for (int i = 0; i < 2 * 2182; ++i) { level = !level; loud.setLevel(level); loud.advance(820); }
     int peak = 0;
     for (int16_t v : drainAll(loud)) peak = std::max(peak, std::abs(static_cast<int>(v)));
@@ -182,7 +185,7 @@ TEST(test_pc1600_transducer_shape) {
 TEST(test_pc1500_transducer_shape) {
     const double cpuHz = 1300000.0;
     const uint32_t halfPeriod = 1181; // (161 + 22*100) cycles per period, /2
-    PiezoSampler raw(cpuHz), piezo(cpuHz, PiezoSampler::Transducer::PC1500);
+    PiezoSampler raw(cpuHz), piezo(cpuHz, sharp::kPC1500Transducer);
     bool level = false;
     for (int i = 0; i < 2 * 550; ++i) { // ~1 s
         level = !level;
@@ -202,7 +205,7 @@ TEST(test_pc1500_transducer_shape) {
     CHECK(rawDb > 15.0);
     CHECK(piezoDb < -20.0);
     // No clipping even on the 6 kHz resonance (BEEP A=2, 6.34 kHz).
-    PiezoSampler loud(cpuHz, PiezoSampler::Transducer::PC1500);
+    PiezoSampler loud(cpuHz, sharp::kPC1500Transducer);
     for (int i = 0; i < 2 * 6341; ++i) { level = !level; loud.setLevel(level); loud.advance(102); }
     int peak = 0;
     for (int16_t v : drainAll(loud)) peak = std::max(peak, std::abs(static_cast<int>(v)));
@@ -260,7 +263,7 @@ TEST(test_pc1500_beep) {
     PC1500Machine m;
     SKIP_UNLESS(bootPC1500(m), "PC-1500 ROM image not found");
     // Measure the ROM's drive signal, not the buzzer's acoustic response.
-    m.memory().piezo().setTransducer(PiezoSampler::Transducer::None);
+    m.memory().piezo().setTransducer(calcu::machine::Transducer{});
     ToneStats t = analyse(runAndCapture(m, "BEEP 1"));
     std::printf("  PC-1500 BEEP 1: %.1f ms at %.1f Hz\n",
                 1000.0 * t.audibleSamples / kRate, t.hz);
@@ -316,7 +319,7 @@ TEST(test_pc1600_beep) {
     PC1600Machine m;
     SKIP_UNLESS(bootPC1600(m), "PC-1600 ROM images not found");
     // Measure the ROM's drive signal, not the buzzer's acoustic response.
-    m.memory().piezo().setTransducer(PiezoSampler::Transducer::None);
+    m.memory().piezo().setTransducer(calcu::machine::Transducer{});
     ToneStats t = analyse(runAndCapture(m, "BEEP 1"));
     std::printf("  PC-1600 BEEP 1: %.1f ms at %.1f Hz\n",
                 1000.0 * t.audibleSamples / kRate, t.hz);
@@ -361,7 +364,7 @@ TEST(test_pc1600_beep_repeat_spacing) {
     PC1600Machine m;
     SKIP_UNLESS(bootPC1600(m), "PC-1600 ROM images not found");
     CHECK((m.memory().read(0xF0B8) & 0x01) != 0);
-    m.memory().piezo().setTransducer(PiezoSampler::Transducer::None);
+    m.memory().piezo().setTransducer(calcu::machine::Transducer{});
 
     const std::vector<int16_t> pcm = runAndCapture(m, "BEEP 12,200,20", 3.0);
     std::vector<size_t> starts;
@@ -391,7 +394,7 @@ TEST(test_pc1600_beep_repeat_spacing) {
 TEST(test_pc1600_f_register_modulator) {
     PC1600Machine m;
     SKIP_UNLESS(bootPC1600(m), "PC-1600 ROM images not found");
-    m.memory().piezo().setTransducer(PiezoSampler::Transducer::None);
+    m.memory().piezo().setTransducer(calcu::machine::Transducer{});
     ToneStats on = analyse(runAndCapture(m, "OUT 23,65", 3.0));
     std::printf("  PC-1600 OUT 23,65: %.1f ms at %.1f Hz\n", 1000.0 * on.audibleSamples / kRate, on.hz);
     CHECK(near(on.hz, 1300000.0 / 512, 0.003));

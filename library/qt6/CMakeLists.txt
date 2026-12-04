@@ -95,6 +95,17 @@ function(calcu_qt6_moc_compat target)
 endfunction()
 calcu_qt6_moc_compat(calcu_qt6)
 
+# The host's audio output (AudioOutput, a QAudioSink behind the session's
+# sound), a target of its own: only the products with a buzzer need Qt
+# Multimedia, and they ask for it with REQUIRED.
+find_package(Qt6 QUIET COMPONENTS Multimedia)
+if(TARGET Qt6::Multimedia)
+  add_library(calcu_qt6_audio STATIC ${CMAKE_CURRENT_SOURCE_DIR}/AudioOutput.cpp)
+  set_target_properties(calcu_qt6_audio PROPERTIES AUTOMOC ON)
+  target_link_libraries(calcu_qt6_audio PUBLIC calcu_qt6 Qt6::Multimedia PRIVATE calcu_warnings)
+  calcu_qt6_moc_compat(calcu_qt6_audio)
+endif()
+
 # A product's Qt6 app: the files it carries beside its program, in the
 # build tree and in an install, its macOS bundle and its install rules.
 # CMake's own copies (MACOSX_PACKAGE_LOCATION, POST_BUILD copies) only add

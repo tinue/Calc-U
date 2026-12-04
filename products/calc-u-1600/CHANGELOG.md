@@ -9,6 +9,7 @@
 - **Loading programs:** a BASIC listing that lines its statements up in a column (several spaces after the line number) loads as a listing (libsharpdx 0.3.7).
 - **Floppy disks:** a disk is saved as the Sharp pocket floppy (`sharp-floppy`, version 3), the one format of every Calc-U drive for this disk; disks saved by 0.9 are read as they are.
 - **Host drive:** Host Drive… while a folder is mounted swaps the folder without a power cycle, as another stick would; the harness command is `host-drive <folder>|off` (was `c1600 host-drive`).
+- **Harness:** `audio` records the whole sound of a `wait` or a typed line; of one longer than a second it kept only the last second.
 - **Harness:** the INSPECTOR's views are the command `inspect <view>` (was `c1600 inspect <view>`); `inspect` alone lists the views of the model.
 
 ## [0.9.0] - 2026-11-28

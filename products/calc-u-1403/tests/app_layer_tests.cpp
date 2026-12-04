@@ -51,7 +51,8 @@ using c1403::test::romsPresent;
 
 // The app session as a GUI hosts it, on the test's own wall time; the
 // settings set before the start (`model`: [startup] model), the Web part
-// among the host's parts; `hostFolders`: the host hands over folders.
+// among the host's parts; `hostFolders`: the host hands over folders;
+// `audioSink`: the host offers one.
 struct Rig {
     calcu::settings::SettingsFile settings = calcu::settings::SettingsFile::defaultsOnly(c1403::settingsDecl());
     std::unique_ptr<calcu::settings::Paths> paths;
@@ -61,7 +62,7 @@ struct Rig {
     sessions::ProductSession<c1403::AppPart1403> app;
     sessions::ListenerId me = 0;
 
-    explicit Rig(const std::string& model = "", bool hostFolders = false) {
+    explicit Rig(const std::string& model = "", bool hostFolders = false, bool audioSink = false) {
         if (!model.empty()) settings.set("startup", "model", model);
         calcu::settings::HostDirs dirs;
         dirs.frontend = calcu::settings::FrontendKind::Given;
@@ -78,7 +79,9 @@ struct Rig {
         host.after = {&web};
         app = c1403::make1403Session(std::move(s), std::move(host));
         web.bind(*app.part);
-        me = session().listen(fe, {});
+        sessions::HostServices services;
+        if (audioSink) services.offered.insert(sessions::HostService::AudioSink);
+        me = session().listen(fe, services);
         send(sessions::kStartCommand);
     }
     ~Rig() {
@@ -441,4 +444,43 @@ TEST(app1403_bundle_file_reads) {
     CHECK(got == want);
     for (const auto& e : *entries)
         if (e.preset == "printer/calendar.pc1403h") CHECK(e.files == std::vector<std::string>{"printer/calendar.bas"});
+}
+
+// BEEP through the audio sink at regular speed, at 48 000 samples per
+// second; at full speed nothing is heard.
+TEST(app1403_buzzer_heard_at_regular_speed_only) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Rig r("", false, true);
+    CHECK(r.machine() != nullptr);
+    auto key = [&](const char* k) {
+        r.send(sessions::kKeyDownCommand, Value::object({{"key", k}}));
+        calcu::testing::pumpFor(r.session(), r.now, std::chrono::milliseconds(100));
+        r.send(sessions::kKeyUpCommand, Value::object({{"key", k}}));
+        calcu::testing::pumpFor(r.session(), r.now, std::chrono::milliseconds(300));
+    };
+    auto loudFrom = [&](std::size_t mark) {
+        int loudest = 0;
+        for (const auto& m : r.fe.since(mark))
+            if (const auto* s = std::get_if<sessions::SoundSamples>(&m))
+                for (std::int16_t x : s->mono) loudest = std::max(loudest, std::abs(int(x)));
+        return loudest;
+    };
+    auto typeBeep = [&] {
+        for (const char* k : {"b", "e", "e", "p", "1", "enter"}) key(k);
+        calcu::testing::pumpFor(r.session(), r.now, std::chrono::seconds(1));
+    };
+    key("enter");   // MEMORY ALL CLEAR O.K.?
+    key("basic");   // RUN
+    std::size_t mark = r.fe.log.size();
+    typeBeep();
+    bool started = false;
+    for (const auto& m : r.fe.since(mark))
+        if (const auto* s = std::get_if<sessions::SoundStart>(&m)) started = s->sampleRate == 48000;
+    CHECK(started);
+    CHECK(loudFrom(mark) > 5000);
+
+    r.send(sessions::kSpeedCommand, Value::object({{"full", true}}));
+    mark = r.fe.log.size();
+    typeBeep();
+    CHECK(loudFrom(mark) == 0);
 }

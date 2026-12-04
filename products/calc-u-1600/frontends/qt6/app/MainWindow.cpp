@@ -2,7 +2,8 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
-#include "AudioOutput.hpp"
+#include "Machine/SharpBuilder.hpp"
+#include "qt6/AudioOutput.hpp"
 #include "Ce158PrinterWidget.hpp"
 #include "app/KeyLayout/Faceplates.hpp"
 #include "app/LcdLayout.hpp"
@@ -126,11 +127,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         setWindowTitle(m_controller->machinePaused() ? tr("Calc-U-1600 — Paused (debugger)") : tr("Calc-U-1600"));
     });
 
-    // The sink is a child of the window, so it outlives m_controller (and
-    // with it the session's audio pump).
-    m_audio = new AudioOutput(this);
-    // Pay the audio backend's first-start cost right after startup.
-    QTimer::singleShot(0, this, [this] { m_controller->attachAudio(m_audio->sink()); });
+    // A child of the window, so it outlives m_controller and its session.
+    new calcu::qt6::AudioOutput(host(), sharp::kSoundRate, this);
 
     // The main window's place and normal size as it was closed.
     calcu::qt6::applyWindowPlace(this, calcu::settings::windowPlace(AppSettings::settings().file(), ""));
