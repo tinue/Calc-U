@@ -4,11 +4,15 @@
 #include "TestHarness.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "TestMachines.hpp"
+#include "qt6/FixedFont.hpp"
 #include "qt6/InspectorPanel.hpp"
 #include "qt6/SessionHost.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/MachineSession.hpp"
+#include "shell/TextFit.hpp"
 #include <QAction>
+#include <QApplication>
+#include <QFontMetricsF>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -88,4 +92,36 @@ TEST(qt6_inspector_without_views_has_clear_only) {
     for (QPushButton* b : panel.findChildren<QPushButton*>())
         if (b->isVisible()) ++pills;
     CHECK_EQ(pills, 1);
+}
+
+// The output's text shrinks to the panel's width, down to 8/11 of the fixed
+// font's size, and grows back to it when the panel is wide again.
+TEST(qt6_inspector_text_fits_the_width) {
+    InspectorRig r(true);
+    qt6::InspectorPanel panel(r.chrome, *r.host, QStringLiteral("insp"));
+    panel.resize(2000, 300);
+    panel.show();
+    auto* out = panel.findChild<QPlainTextEdit*>("insp-output");
+    CHECK(out);
+    if (!out) return;
+    const int upper = qt6::fixedFont().pixelSize();
+    const QString line(80, QLatin1Char('x'));
+    panel.append({line.toStdString()});
+    QApplication::processEvents();
+    CHECK_EQ(out->font().pixelSize(), upper);
+    // Room for the line at about 0.85 of the size.
+    const double full = QFontMetricsF(qt6::fixedFont()).horizontalAdvance(line);
+    panel.resize(static_cast<int>(full * 0.85) + 60, 300);
+    QApplication::processEvents();
+    const int fitted = out->font().pixelSize();
+    CHECK(fitted < upper && fitted >= shell::textFitLeast(upper));
+    QFont f = qt6::fixedFont();
+    f.setPixelSize(fitted);
+    CHECK(QFontMetricsF(f).horizontalAdvance(line) <= out->viewport()->width());
+    panel.resize(200, 300);   // too narrow even at the least size: it scrolls
+    QApplication::processEvents();
+    CHECK_EQ(out->font().pixelSize(), shell::textFitLeast(upper));
+    panel.resize(2000, 300);
+    QApplication::processEvents();
+    CHECK_EQ(out->font().pixelSize(), upper);
 }

@@ -33,3 +33,22 @@ test('the inspector draws the machine\'s views and shows them as text', async ({
   expect(menu.entries.map((e) => `${e.name}:${e.group}:${e.enabled}`)).toEqual(['presses:pill:true', 'keys:memory:true', 'program:dump:false']);
   expect((await request(page, 'inspector-view', { view: 'nothing' })).reason).toBe('No view nothing. The views: presses, keys, program.');
 });
+
+test('the inspector\'s text shrinks to its width, between its size and 8/11 of it', async ({ page }) => {
+  await open(page, 'Test-A', 'width=480&height=1200');
+  const panel = page.locator('.calcu-test-inspector [data-panel=inspector]');
+  const out = panel.locator('.calcu-inspector-output');
+  await panel.locator('button[data-view=presses]').click();
+  await expect(out).toHaveText('── Presses ──\npresses: 0');
+  const size = () => out.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(await size()).toBe(11);
+  const fitsAt = (width) => panel.evaluate((el, w) => { el.style.width = w; el.style.flex = 'none'; }, width);
+  // "── Presses ──" is 13 characters, 0.6 em each: 85.8 px at 11 px.
+  await fitsAt('96px');   // 96 less the padding (16) and borders: room for about 10 px
+  await expect.poll(size).toBeLessThan(11);
+  expect(await size()).toBeGreaterThanOrEqual(8);
+  await fitsAt('40px');
+  await expect.poll(size).toBe(8);
+  await fitsAt('400px');
+  await expect.poll(size).toBe(11);
+});

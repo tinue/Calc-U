@@ -24,6 +24,7 @@
 //     pill menus Memory and Dump where the machine has views of their
 //     group, the product's `buttons`, Clear last. `buttons` is an element,
 //     or a function of `add` (text chunks to the output) giving one.
+//     Its text shrinks to fit the panel's width (calcuFitInspectorText).
 
 function ShellPanel({ title, className, children, buttons, panel, empty }) {
   return (
@@ -116,6 +117,33 @@ function useShellPillDismiss(ref, active, close) {
 
 const CALCU_INSPECTOR_MAX_ENTRIES = 200;
 
+// The INSPECTOR's text shrunk to fit its width (calcuShellFitTextSize),
+// between the output's own size (--calcu-panel-output-size) and 8/11 of
+// it; below that it scrolls sideways. Measured on a canvas in the output's
+// font; again when the panel's width changes, the text changes or the
+// bundled font has loaded.
+let calcuInspectorCanvas = null;
+function calcuFitInspectorText(el, text, scrollBar) {
+  const style = getComputedStyle(el);
+  const upper = parseFloat(style.getPropertyValue("--calcu-panel-output-size")) || 11;
+  let widest = "";
+  for (const line of text.split("\n")) if (line.length > widest.length) widest = line;
+  calcuInspectorCanvas = calcuInspectorCanvas || document.createElement("canvas");
+  const ctx = calcuInspectorCanvas.getContext("2d");
+  const widthAt = (px) => {
+    ctx.font = `${px}px ${style.fontFamily}`;
+    return ctx.measureText(widest).width;
+  };
+  const px = (v) => parseFloat(v) || 0;
+  // The room with a classic scroll bar's width taken off whether it shows or
+  // not: a smaller size that hides it must not make the text grow again.
+  const borders = px(style.borderLeftWidth) + px(style.borderRightWidth);
+  scrollBar.current = Math.max(scrollBar.current, el.offsetWidth - el.clientWidth - borders);
+  const room = el.offsetWidth - borders - scrollBar.current - px(style.paddingLeft) - px(style.paddingRight);
+  const size = calcuShellFitTextSize(upper, room, widthAt);
+  el.style.fontSize = size < upper ? `${size}px` : "";
+}
+
 function ShellInspector({ shell, buttons }) {
   const [entries, setEntries] = React.useState([]);
   const [views, setViews] = React.useState([]);
@@ -147,6 +175,21 @@ function ShellInspector({ shell, buttons }) {
   const has = (group) => views.some((e) => e.group === group);
   // Joined once per change of the output, not on every render of the page.
   const text = React.useMemo(() => entries.join("\n"), [entries]);
+  const scrollBar = React.useRef(0);
+  React.useLayoutEffect(() => {
+    const el = outRef.current;
+    if (!el) return undefined;
+    let live = true;
+    const fit = () => { if (live) calcuFitInspectorText(el, text, scrollBar); };
+    fit();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    if (observer) observer.observe(el);
+    if (document.fonts) document.fonts.ready.then(fit);
+    return () => {
+      live = false;
+      if (observer) observer.disconnect();
+    };
+  }, [text]);
 
   return (
     <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"
