@@ -8,7 +8,7 @@
 // whose cases carry the C++ cases' names). A classic script of the component
 // set's closure; every top-level name starts with `calcuShell` or `CALCU_SHELL`.
 //
-//   calcuShellBarFit(faceplate, withoutLabels, withLabels, room?) → {width, labels}
+//   calcuShellBarFit(faceplate, withoutLabels, withLabels, room?, droppable?) → {width, labels, dropped}
 //   calcuShellPaperRowCompact(sizes, rowWidth) → bool
 //   calcuShellView(inputs) → {side, panelsFit, panelsAlone, debuggerFits, faceplateWidth, faceplateHeight, room}
 //   calcuShellPanelRow(view, {paperOwned, paperOwnWindow, otherPanel}) → {room, paper, inspector, other, any}
@@ -49,9 +49,11 @@ function calcuShellAvailability(entry, key) {
   const now = holder.available !== false;
   return { now, reason: now ? "" : calcuShellText(holder, "reason") };
 }
-function calcuShellBarFit(faceplate, withoutLabels, withLabels, room = Infinity) {
-  const labels = withLabels <= faceplate;
-  return { labels, width: Math.min(room, Math.max(faceplate, labels ? withLabels : withoutLabels)) };
+function calcuShellBarFit(faceplate, withoutLabels, withLabels, room = Infinity, droppable = []) {
+  let needed = withoutLabels, dropped = 0;
+  while (needed > room && dropped < droppable.length) needed -= droppable[dropped++];
+  const labels = dropped === 0 && withLabels <= faceplate;
+  return { labels, width: Math.min(room, Math.max(faceplate, labels ? withLabels : needed)), dropped };
 }
 
 // The paper panel's control row (C++ shell::paperRowCompact): compact below

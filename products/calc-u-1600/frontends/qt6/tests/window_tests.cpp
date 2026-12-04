@@ -603,6 +603,41 @@ TEST(bar_fitted_below_the_faceplate) {
     CHECK(bar->width() >= f.w().faceplate()->artWidth() - 2);
 }
 
+// A window too narrow for the whole bar: the CE-158, then the printer, then
+// the model leave it (the menus have them), so that the window and its
+// faceplate shrink further; the slots stay where they were.
+TEST(bar_drops_controls_in_a_narrow_window) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* bar = f.find<QWidget>(names::kControlBar);
+    auto* model = f.find<QWidget>(names::kBarModel);
+    auto* printer = f.find<QWidget>(names::barPlace("printer"));
+    auto* interface = f.find<QWidget>(names::barPlace("interface"));
+    auto* slot = f.find<QWidget>(names::barSlot("slot-1"));
+    CHECK(bar && model && printer && interface && slot);
+    if (!bar || !model || !printer || !interface || !slot) return;
+    f.w().resize(1430, 1000);
+    f.run(100);
+    CHECK(model->isVisible() && printer->isVisible() && interface->isVisible());
+    const int slotX = slot->mapTo(bar, QPoint(0, 0)).x();
+    const double wide = f.w().faceplate()->artWidth();
+    // As narrow as it goes, short enough for the calculator alone (the
+    // panels have their own least width). Twice: the window's least width
+    // follows the bar's once the bar is fitted in its room.
+    for (int i = 0; i < 2; ++i) {
+        f.w().resize(100, 260);
+        f.run(200);
+    }
+    CHECK(!interface->isVisible() && !printer->isVisible() && !model->isVisible());
+    CHECK(slot->isVisible());
+    CHECK(f.w().faceplate()->artWidth() < wide);
+    CHECK(bar->width() <= f.w().centralWidget()->width());
+    f.w().resize(1430, 1000);
+    f.run(200);
+    CHECK(model->isVisible() && printer->isVisible() && interface->isVisible());
+    CHECK_EQ(slot->mapTo(bar, QPoint(0, 0)).x(), slotX);
+}
+
 // ── Copy Screen ─────────────────────────────────────────────────────────
 
 TEST(copy_screen_picture_and_text) {

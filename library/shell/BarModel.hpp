@@ -26,6 +26,9 @@ struct BarControl {
     std::string shown;
     bool shortShown = false;
     bool plugged = false;     // a button: shown as pressed
+    // The bar may leave it out where its room is too narrow: a menu (and
+    // More) has it too. The model picker and the places' controls.
+    bool droppable = false;
     // A picker: its empty entry ("No printer") and what fits; a button: its
     // one choice; More: moreItems().
     std::vector<MenuItem> choices;
@@ -55,14 +58,21 @@ std::vector<BarGroupModel> bar(const ShellInputs&, const ShellProduct&, Traits =
 // The bar below a faceplate: its labels ("Crd", "Preset") only where the
 // whole bar fits the faceplate's width with them; then as wide as the
 // faceplate, wider only where the controls need more, and never wider than
-// the room. The frontend measures the bar with and without its labels, in
-// its own units; the room defaults to none set.
+// the room. Where even the bar without labels is wider than the room, its
+// droppable controls leave it, the rightmost first (the controls left of
+// it stay where they are), as few as make it fit; the labels go before
+// any control. The frontend measures the bar with and without its labels
+// as if every control were shown, and each droppable control (with the
+// spacing it takes), in its own units, `droppable` in the order they go
+// (right to left); the room defaults to none set.
 struct BarFit {
     double width = 0;
     bool labels = false;
+    std::size_t dropped = 0;   // the first this many of `droppable` are left out
 };
 BarFit barFit(double faceplate, double withoutLabels, double withLabels,
-              double room = std::numeric_limits<double>::infinity());
+              double room = std::numeric_limits<double>::infinity(),
+              const std::vector<double>& droppable = {});
 
 // What the paper panel shows where the paper would start while no printer
 // is attached.

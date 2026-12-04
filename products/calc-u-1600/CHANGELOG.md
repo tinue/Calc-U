@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.9.1] - work in progress
+- **Control bar:** a window too narrow for the whole bar below the faceplate leaves out the controls the menus also have, the CE-158 first, then the printer, then the model picker, so the window and its faceplate shrink much further; they stay in Machine ▸ Peripherals ▸, Machine ▸ Model ▸ and More, and come back as the window grows.
 - **Fixed-width text:** the INSPECTOR, the paper's text and the display's status words use one font the app carries, JetBrains Mono, the same on macOS, Windows, Linux and the Web; in the desktop app its size follows the system's text size, so a Linux desktop no longer shows the INSPECTOR too large, nor in a proportional font when the desktop names one as its fixed font.
 - **INSPECTOR:** its text gets smaller to fit the panel's width, down to 7 pixels, so a table's columns stay in view; a narrower panel scrolls sideways.
 - **COM ports:** a serial port file is there only while its port is: `calcu1600-rs232c.serial` while a PC-1600 runs, `calcu1600-ce158.serial` from the moment the CE-158 is plugged in until it is unplugged; a model switch or unplugging removes it, and a serial program that has it open loses it.
