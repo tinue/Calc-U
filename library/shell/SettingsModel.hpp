@@ -15,7 +15,7 @@
 namespace calcu::shell {
 
 struct DialogRow {
-    enum class Widget { StartupModel, StartupPreset, Folder, Integer, Choice, Text, Note };
+    enum class Widget { StartupModel, StartupPreset, Folder, Integer, Slider, Choice, Text, Note };
     Widget widget = Widget::Text;
     std::string section, key, label;
     // Choice: the values offered, with their labels, in order; empty:
@@ -30,7 +30,7 @@ struct DialogSpec {   // the frontend's, in order
     std::vector<DialogSection> sections;
 };
 
-// General, Startup presets, Storage, Folders, Tracing, App log for the family
+// General, Sound, Startup presets, Storage, Folders, Tracing, App log for the family
 // keys the declaration has and this frontend shows ("section.key"; empty:
 // every family key it declares). The product appends its own sections.
 DialogSpec familySections(const settings::ProductDecl&, const std::vector<std::string>& keysShown = {});

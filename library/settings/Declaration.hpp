@@ -40,6 +40,7 @@ struct KeyDecl {
     // label: the key has no row there.
     std::string label;
     std::vector<std::string> choiceLabels;
+    bool slider = false;               // Integer: the row is a slider from min to max
 };
 
 struct ProductDecl {
@@ -68,6 +69,7 @@ KeyDecl traceFolder();                               // [trace] folder
 KeyDecl traceMaxFileSizeMb();                        // [trace] max-file-size-mb = 50
 KeyDecl traceLocation();                             // [trace] location = app-support
 KeyDecl appLogLevel();                               // [app-log] level = default
+KeyDecl soundVolume();                               // [sound] volume = 50 (0-100, sessions/SoundVolume)
 KeyDecl serialLinkFolder();                          // [serial] link-folder
 // [folders] <kind> (app); `label` its dialog row's, else "<Kind> folder".
 KeyDecl openFolder(const std::string& kind, std::string label = {});

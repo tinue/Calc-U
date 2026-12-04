@@ -22,6 +22,7 @@ const char* widgetName(DialogRow::Widget w) {
         case W::StartupPreset: return "startup-preset";
         case W::Folder: return "folder";
         case W::Integer: return "integer";
+        case W::Slider: return "slider";
         case W::Choice: return "choice";
         case W::Note: return "note";
         case W::Text: break;

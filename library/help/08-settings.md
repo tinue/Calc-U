@@ -17,6 +17,7 @@ sections, each shown when the frontend has one of its settings:
 | Section | Settings |
 |---|---|
 | General | Startup model: "Last used" or one of the product's models |
+| Sound | Volume: a slider from 0 (off) to 100, heard as you move it (products whose calculator has a buzzer) |
 | Startup presets | one row per model: "None", the bundled startup presets for that model, or a file chosen with "Choose…" (checked before it is set) |
 | Storage | the save folder, and the product's further folders |
 | Folders | the folder in which each file dialog starts |
@@ -76,6 +77,7 @@ product itself.
 | `[trace] folder` | empty | The folder for traces. Empty: the save folder |
 | `[trace] max-file-size-mb` | `50` | The largest trace file, in MB (MiB: 1 MB is 1 048 576 bytes); zero or less counts as 50; read when a trace starts ([Debugger](07-debugger.md#traces)) |
 | `[trace] location` | `app-support` | Where traces go in the frontends that offer the choice: `app-support` or `icloud` |
+| `[sound] volume` | `50` | The calculator's own volume, 0 (off) to 100 (as loud as the emulated buzzer is); your computer's or phone's volume applies on top. Applied at once; recordings the harness makes keep the full sound |
 | `[app-log] level` | `default` | How much the app log keeps: `default` (`warn`; `info` in a development build), `error`, `warn`, `info` or `debug`; applied at once ([The app log](#the-app-log)) |
 | `[serial] link-folder` | empty | The folder for the files of serial links. Empty: the save folder |
 | `[folders] <kind>` | empty | One key per kind of file the product opens: the folder its file dialog starts in. Written by the product: the folder last used, or `fixed:<folder>` for a folder set in the Settings dialog, which later picks do not change |

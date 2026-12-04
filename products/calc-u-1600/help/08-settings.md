@@ -14,6 +14,8 @@ opens the settings dialog; a change applies at once.
 
 - **General ▸ Startup model:** the model to start with: the one used last,
   PC-1500, PC-1500A or PC-1600 (`[startup] model`).
+- **Sound ▸ Volume:** how loud the buzzer plays, 0 (off) to 100; you hear a
+  change at once (`[sound] volume`, default 50).
 - **Startup presets:** one per model, see
   [Startup presets](#startup-presets) below.
 - **Storage ▸ Save folder** and **Cassettes:** where your saved modules, disks
@@ -29,8 +31,8 @@ opens the settings dialog; a change applies at once.
 - **App log ▸ App log level:** how much the app log keeps
   ([The app log](../../../library/help/08-settings.md#the-app-log)).
 
-The Web frontend shows the startup model, the startup presets, the app
-log level and, under Storage, a note that it keeps your modules, disks and cassettes in the
+The Web frontend shows the startup model, the startup presets, the
+volume, the app log level and, under Storage, a note that it keeps your modules, disks and cassettes in the
 browser's storage for the page.
 
 ## Startup presets

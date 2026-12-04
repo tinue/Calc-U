@@ -32,6 +32,7 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::traceLocation());
+    d.keys.push_back(cs::family::soundVolume());
     d.keys.push_back(cs::family::appLogLevel());
     // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));

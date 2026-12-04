@@ -33,6 +33,7 @@
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QSlider>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
@@ -335,7 +336,14 @@ TEST(settings_opens) {
     f.run(50);
     auto* d = f.w().shell().settingsDialog();
     CHECK(d && d->isVisible());
-    if (d) d->close();
+    if (!d) return;
+    // Sound ▸ Volume, a slider, after General.
+    std::vector<std::string> titles;
+    for (const auto& s : d->shown()) titles.push_back(s.title);
+    CHECK(titles.size() >= 2 && titles[0] == "General" && titles[1] == "Sound");
+    auto* volume = d->findChild<QSlider*>("setting-sound-volume");
+    CHECK(volume && volume->value() == 50);
+    d->close();
 }
 
 TEST(help_is_disabled_with_its_reason) {

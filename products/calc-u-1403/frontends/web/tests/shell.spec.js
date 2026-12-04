@@ -71,6 +71,9 @@ test('the bar and More', async ({ page }) => {
   // Settings… opens the shell's dialog.
   await menu.locator(c('more-item-settings')).click();
   await expect(page.locator(c('settings-dialog'))).toBeVisible();
+  // Sound ▸ Volume: a slider, 50 until moved.
+  await expect(page.locator(c('setting-sound-volume'))).toHaveAttribute('type', 'range');
+  await expect(page.locator(c('setting-sound-volume'))).toHaveValue('50');
 });
 
 // The CE-140F: its place on the bar; plugged in, the library's disk control

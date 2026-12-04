@@ -28,7 +28,9 @@ session's rate (48 000 samples per second, `Product1403::soundRate`), with
 no transducer model; while a tone sounds the machine is busy with "the
 buzzer" (`busyWith`), so presets and `wait` wait for a BEEP. The Qt window
 plays it through the library's `qt6::AudioOutput`, the Web page through
-the library's audio worklet; the harness records it with `audio`.
+the library's audio worklet, both at the calculator's volume (`[sound]
+volume`, which the session applies to what the sink gets); the harness
+records it with `audio`, as made.
 
 ## The INSPECTOR
 

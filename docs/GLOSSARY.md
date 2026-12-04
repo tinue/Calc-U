@@ -445,6 +445,12 @@ _Avoid_: turbo, fast mode, maximum speed
 The emulator running a machine paced to the real device's speed.
 _Avoid_: normal speed, real time
 
+**Volume**:
+The calculator's own loudness, the setting `[sound] volume` from 0 (off)
+to 100 (the sound as the emulated buzzer makes it); the system's volume
+applies on top. It scales what is played, never what the harness records.
+_Avoid_: gain (for the setting), level
+
 **Slice**:
 The stretch of emulated time that the pacer runs in one go. Its length
 is part of the pacing profile.
