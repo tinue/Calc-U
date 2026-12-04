@@ -1,6 +1,5 @@
 #include "qt6/InspectorPanel.hpp"
 
-#include <QFont>
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QPlainTextEdit>
@@ -28,9 +27,6 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     // user can see (macOS hides overlay scroll bars until one scrolls).
     output_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     connect(output_, &QPlainTextEdit::copyAvailable, this, &InspectorPanel::outputSelectionChanged);
-    QFont mono = output_->font();
-    mono.setPointSize(11);
-    output_->setFont(mono);
     output_->setMinimumHeight(120);
 
     QWidget* bar = buttons()->parentWidget();

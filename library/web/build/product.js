@@ -11,7 +11,7 @@
 //      and .wasm, the product's `files`, its index.html (the demo page),
 //      app/index.html, app.css and manifest.json, React 18 in vendor/ (for
 //      the app and the demo page; a host page brings its own) and
-//      calc-engine-worker.js from `worker`;
+//      calc-engine-worker.js from `worker`, the fixed-width font in fonts/;
 //   3. the library's product build (dist.js buildProduct): calc.css, calc.js
 //      from src/<sources>, the app, the presets of examples/bundle.yaml,
 //      files.json, the service worker (it precaches vendor/, wasm/, img/
@@ -119,6 +119,9 @@ function copyFiles(out, files) {
 // (media/Cassette) in bundle/cassettes/, where media::bundledFloppies and
 // media::bundledCassettes find them.
 const LIBRARY_FLOPPIES = path.join(ROOT, "library", "media", "floppies");
+// The fixed-width font of every client (components/fonts.css) and its
+// licence, in fonts/ beside calc.css: served by the client itself.
+const MONO_FONT = path.join(ROOT, "vendor", "jetbrains-mono");
 const LIBRARY_CASSETTES = path.join(ROOT, "library", "media", "cassettes");
 
 function buildWebProduct({ web, name, target, engine, worker, files, sources, component, props, installSentence, swId, cmakeArgs = [],
@@ -134,6 +137,7 @@ function buildWebProduct({ web, name, target, engine, worker, files, sources, co
     ["vendor/", ["react.production.min.js", "react-dom.production.min.js"].map((f) => path.join(dist.VENDOR, f))],
     ["index.html", path.join(web, "index.html")],
     ["app/", ["index.html", "manifest.json"].map((f) => path.join(web, "app", f))],
+    ["fonts/", filesIn(MONO_FONT, /\.woff2$|-OFL\.txt$/)],
     ...files,
     ...(libraryMedia ? [["bundle/floppies/", filesIn(LIBRARY_FLOPPIES, /\.floppy\.yaml$/)],
                         ["bundle/cassettes/", filesIn(LIBRARY_CASSETTES, /\.(cassette\.yaml|wav)$/)]] : []),

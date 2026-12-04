@@ -10,6 +10,7 @@
 #include "paper/Picture.hpp"
 #include "peripherals/PeripheralsPart.hpp"
 #include "qt6/ClipboardService.hpp"
+#include "qt6/FixedFont.hpp"
 #include "qt6/MacClipboard.h"
 #include "qt6/PaperPanel.hpp"
 #include "qt6/PaperPainter.hpp"
@@ -19,6 +20,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QElapsedTimer>
+#include <QFontInfo>
 #include <QImage>
 #include <QImageReader>
 #include <QLabel>
@@ -257,10 +259,9 @@ TEST(paper_view_control_shows_view_on_text_selectable_fixed_width) {
     CHECK_EQ(text->toPlainText().toStdString(), std::string("KEY 1   \nKEY 2   "));
     CHECK(text->isReadOnly());
     CHECK((text->textInteractionFlags() & Qt::TextSelectableByMouse) != 0);
-    // A fixed-width font asked for (what the platform resolves it to is its own;
-    // the offscreen platform of the tests may have no monospaced family).
-    CHECK(text->font().fixedPitch());
-    CHECK(text->font().styleHint() == QFont::TypeWriter);
+    // The bundled fixed-width font, as the platform resolves it.
+    CHECK(text->font().family() == calcu::qt6::fixedFontFamily());
+    CHECK(QFontInfo(text->font()).fixedPitch());
     toggle->click();
     settle();
     CHECK(!r.panel.showsText());

@@ -34,7 +34,7 @@ target_sources(calcu_qt6 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/SessionHost.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/AppLogSink.cpp           # the app log: its file, Qt's messages
   ${CMAKE_CURRENT_SOURCE_DIR}/HostInfo.cpp             # the OS and the hardware, for About and the app log
-  ${CMAKE_CURRENT_SOURCE_DIR}/FixedFont.cpp            # the platform's fixed-width font
+  ${CMAKE_CURRENT_SOURCE_DIR}/FixedFont.cpp            # the bundled fixed-width font
   ${CMAKE_CURRENT_SOURCE_DIR}/HostFolders.cpp          # settings and folders on a Qt6 host
   ${CMAKE_CURRENT_SOURCE_DIR}/BundledData.cpp          # where an app finds the files it carries
   ${CMAKE_CURRENT_SOURCE_DIR}/FileOpening.cpp          # opening files on a Qt6 host
@@ -83,6 +83,11 @@ endif()
 set_target_properties(calcu_qt6 PROPERTIES AUTOMOC ON)
 target_link_libraries(calcu_qt6 PUBLIC calcu_library Qt6::Widgets PRIVATE calcu_warnings)
 target_include_directories(calcu_qt6 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+# The fixed-width font (FixedFont), carried in the binary: the same on every
+# platform, whatever the system names as its fixed font.
+qt_add_resources(calcu_qt6 calcu_fonts PREFIX /calcu/fonts BASE ${CMAKE_SOURCE_DIR}/vendor/jetbrains-mono
+  FILES ${CMAKE_SOURCE_DIR}/vendor/jetbrains-mono/JetBrainsMonoNL-Regular.ttf
+        ${CMAKE_SOURCE_DIR}/vendor/jetbrains-mono/JetBrainsMonoNL-Bold.ttf)
 target_compile_features(calcu_qt6 PUBLIC cxx_std_20)
 # Qt before 6.5 (Ubuntu 24.04's 6.4.2): its moc cannot parse `concept`, and
 # with the target's own -std=gnu++20 AutoMoc's compiler predefines make it
@@ -128,8 +133,9 @@ endif()
 #     examples/bundle.yaml and exactly the files it lists, each
 #     `{ file: … }`, in data/examples; the licence and notice files in
 #     licenses (the repository's LICENSE, the product's NOTICE,
-#     THIRD-PARTY-NOTICES.md, licenses/LGPL-3.0.txt for the bundled Qt and
-#     licenses/GPL-3.0.txt); on macOS the bundle: resources/macos/AppIcon.icns
+#     THIRD-PARTY-NOTICES.md, licenses/LGPL-3.0.txt for the bundled Qt,
+#     licenses/GPL-3.0.txt and the fixed-width font's
+#     JetBrainsMono-OFL.txt); on macOS the bundle: resources/macos/AppIcon.icns
 #     and Assets.car in its data, resources/macos/Info.plist.in, the bundle
 #     identifier ch.erzberger.<target>. Then the target <target>_bundle, run
 #     before each build of the app (BundleSync.cmake), owns the build tree's
@@ -226,11 +232,12 @@ function(calcu_qt6_app target)
     calcu_qt6_bundle_files(${target} data/examples/${dir} ${examples}/${file})
   endforeach()
 
-  # GPLv3 (the product) and LGPLv3 (the bundled Qt6) travel with every
-  # distributed build.
+  # GPLv3 (the product), LGPLv3 (the bundled Qt6) and the OFL of the
+  # bundled fixed-width font travel with every distributed build.
   calcu_qt6_bundle_files(${target} licenses ${CMAKE_SOURCE_DIR}/LICENSE
                          ${product_dir}/NOTICE ${product_dir}/THIRD-PARTY-NOTICES.md
-                         ${product_dir}/licenses/LGPL-3.0.txt ${product_dir}/licenses/GPL-3.0.txt)
+                         ${product_dir}/licenses/LGPL-3.0.txt ${product_dir}/licenses/GPL-3.0.txt
+                         ${CMAKE_SOURCE_DIR}/vendor/jetbrains-mono/JetBrainsMono-OFL.txt)
 
   # The build tree's and the install's folder of each top place.
   if(APPLE)

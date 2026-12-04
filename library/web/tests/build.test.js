@@ -76,6 +76,20 @@ test("scope check finds an unscoped selector", () => {
   assert.deepEqual(dist.checkScopedCss(fs.readFileSync(path.join(__dirname, "product", "calc.css"), "utf8")), []);
 });
 
+test("stylesheet addresses stay in the client", () => {
+  const css = `
+    /* url(https://in.a/comment.woff2) */
+    @font-face { font-family: "A"; src: url("fonts/a.woff2") format("woff2"); }
+    @font-face { font-family: "B"; src: url(https://fonts.example/b.woff2); }
+    @import "//cdn.example/x.css";
+    .calcu-client .k { background: url('img/k.png'); mask: url(data:image/svg+xml;utf8,x); }
+    .calcu-client .h { background: url( http://example/h.png ); }
+  `;
+  assert.deepEqual(dist.remoteCssUrls(css), ["https://fonts.example/b.woff2", "//cdn.example/x.css", "http://example/h.png"]);
+  const shipped = [path.join(__dirname, "product", "calc.css"), ...dist.COMPONENT_CSS].map((f) => fs.readFileSync(f, "utf8")).join("\n");
+  assert.deepEqual(dist.remoteCssUrls(shipped), []);
+});
+
 test("service worker stamp: every precached file exists, a hash per release", () => {
   const { dir, put } = tempDist();
   for (const f of ["app/index.html", "app/app.js", "app/app.css", "app/engine-worker.js", "app/manifest.json",
