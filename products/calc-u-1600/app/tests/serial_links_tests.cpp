@@ -48,20 +48,34 @@ TEST(pc1600_rs232c_file) {
     // No CE-158, no file of its own.
     CHECK(f.part().ce158SerialLinkStatus().empty());
     CHECK(!linkExists(f.links / "calcu1600-ce158.serial"));
+    // A PC-1500 has no RS-232C: the file goes, and comes back with the PC-1600.
+    CHECK(f.model("PC-1500"));
+    CHECK(f.part().serialLinkStatus().empty());
+    CHECK(!linkExists(f.links / "calcu1600-rs232c.serial"));
+    CHECK(f.model("PC-1600"));
+    CHECK(!f.part().serialLinkStatus().empty());
+    CHECK(linkExists(f.links / "calcu1600-rs232c.serial"));
 }
 
-TEST(ce158_file_on_first_use_all_models) {
+TEST(ce158_file_while_plugged_in_all_models) {
     SKIP_UNLESS(fullRomSetPresent(), "no ROMs in roms/");
     for (Model model : {calcu::machine::ModelId{"PC-1500"}, calcu::machine::ModelId{"PC-1500A"}, calcu::machine::ModelId{"PC-1600"}}) {
         Fixture f;
         CHECK(f.start(model.value.c_str()));
+        const fs::path file = f.links / "calcu1600-ce158.serial";
         CHECK(f.part().ce158SerialLinkStatus().empty());
+        // Plugged in: the file at once, before the machine uses the port.
         CHECK(f.toggle("CE-158"));
-        f.runFor(1.0);
         const bool made = !f.part().ce158SerialLinkStatus().empty();
         if (!made) std::fprintf(stderr, "  model %s: no CE-158 serial port file\n", model.value.c_str());
         CHECK(made);
-        CHECK(linkExists(f.links / "calcu1600-ce158.serial"));
+        CHECK(linkExists(file));
+        // Unplugged: gone; plugged in again: there again.
+        CHECK(f.toggle("CE-158"));
+        CHECK(f.part().ce158SerialLinkStatus().empty());
+        CHECK(!linkExists(file));
+        CHECK(f.toggle("CE-158"));
+        CHECK(linkExists(file));
     }
 }
 

@@ -19,8 +19,12 @@ flowchart LR
 
 Both files are in the link folder (**File ▸ Settings… ▸ Serial ports ▸ Link
 folder**, `[serial] link-folder`; the save folder, `~/Calc-U-1600`, by
-default). The settings dialog also shows their full paths while the ports
-are open:
+default). Each file is there only while its port is: the RS-232C's while a
+PC-1600 runs, the CE-158's while the CE-158 is plugged in. Switching to
+another model or unplugging the CE-158 removes the file, and a serial
+program that has it open loses the connection; it comes back with the port.
+Reset, Cold boot and loading a preset keep it. The settings dialog also
+shows their full paths while the ports are open:
 
 ![Settings, Serial ports](images/07-settings-serial.png)
 

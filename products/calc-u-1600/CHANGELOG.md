@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.9.1] - work in progress
+- **COM ports:** a serial port file is there only while its port is: `calcu1600-rs232c.serial` while a PC-1600 runs, `calcu1600-ce158.serial` from the moment the CE-158 is plugged in until it is unplugged; a model switch or unplugging removes it, and a serial program that has it open loses it.
 - **Sound:** Settings ▸ Sound ▸ Volume sets how loud the buzzer plays, 0 (off) to 100, heard as you move the slider and kept in the settings file (`[sound] volume`, default 50); the system volume applies on top.
 - **Harness:** the cassette commands are `tape record <file.wav>` and `tape status` (was `c1600 cassette …`); the tape counter is the topic `tape-counter` (was `c1600.tape-counter`).
 - **Keys:** the computer gets one key at a time: a key pressed while another is still down (on the keyboard or the faceplate) goes down once that one is up, on the PC-1500 also once the ROM takes keys again, so fast typing with keys rolled over loses none.

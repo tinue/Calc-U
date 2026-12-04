@@ -33,10 +33,10 @@ struct FakeLink final : HostLink {
     bool moveTo(const std::optional<std::string>&) override { return true; }
 };
 
-HostLinkRules uartRule(bool openAtOnce) {
-    return [openAtOnce](const CapabilityEntry& e) -> std::optional<HostLinkRule> {
+HostLinkRules uartRule() {
+    return [](const CapabilityEntry& e) -> std::optional<std::string> {
         const auto* o = std::get_if<PeripheralOwner>(&e.owner);
-        if (o && o->peripheral == kUart) return HostLinkRule{"test-uart.serial", openAtOnce};
+        if (o && o->peripheral == kUart) return std::string("test-uart.serial");
         return std::nullopt;
     };
 }
@@ -44,7 +44,7 @@ HostLinkRules uartRule(bool openAtOnce) {
 
 TEST(without_pty_machine_runs_and_bytes_go_nowhere) {
     int made = 0;
-    HostLinks links(uartRule(true), std::string("/nowhere"), [&](const std::optional<std::string>&, const std::string&, std::string*) {
+    HostLinks links(uartRule(), std::string("/nowhere"), [&](const std::optional<std::string>&, const std::string&, std::string*) {
         ++made;
         return std::unique_ptr<HostLink>();   // a platform without pseudo-terminals
     });
@@ -64,18 +64,18 @@ TEST(without_pty_machine_runs_and_bytes_go_nowhere) {
     CHECK(m->uartAt(kA)->received.empty());
     CHECK_EQ(made, 1);
     const auto s = links.status();
-    CHECK(s.size() == 1 && s[0].fileName == "test-uart.serial" && !s[0].open && s[0].connected && s[0].path.empty());
+    CHECK(s.size() == 1 && s[0].fileName == "test-uart.serial" && !s[0].open && s[0].path.empty());
     // And with no rules at all, nothing happens to a port.
     HostLinks none({}, std::nullopt);
     none.pump(*m);
     CHECK(none.status().empty());
 }
 
-TEST(host_links_move_bytes_by_rule_and_rebind) {
+TEST(host_links_move_bytes_and_follow_their_port) {
     std::vector<std::uint8_t> written;
     std::deque<std::uint8_t> toMachine{'O', 'K'};
     int made = 0;
-    HostLinks links(uartRule(false), std::nullopt, [&](const std::optional<std::string>&, const std::string&, std::string*) {
+    HostLinks links(uartRule(), std::nullopt, [&](const std::optional<std::string>&, const std::string&, std::string*) {
         ++made;
         return std::make_unique<FakeLink>(&written, &toMachine);
     });
@@ -85,19 +85,28 @@ TEST(host_links_move_bytes_by_rule_and_rebind) {
     if (!m) return;
     CHECK(!m->attach(peripheralAt(cat, "a", kUart), cat).refused);
     links.machineChanged(*m);
-    CHECK_EQ(made, 0);   // not at once: not used yet (the CE-158's rule)
-    m->advance(kDotRate / 20);   // 50 ms: the UART sends, so it is used
+    CHECK_EQ(made, 1);   // at once, before the port is used
+    m->advance(kDotRate / 20);   // 50 ms: the UART sends
     links.pump(*m);
-    CHECK_EQ(made, 1);
     CHECK_EQ(written.size(), std::size_t{5});
     m->advance(10);
     CHECK(m->uartAt(kA)->received == std::vector<std::uint8_t>({'O', 'K'}));
-    // The port goes away: the link stays, unbound; then it is bound again.
+    // The port goes away: so does its link; a port again: a new link.
     CHECK(!m->detach(kA, kUart, cat).refused);
     links.machineChanged(*m);
-    CHECK(links.status().size() == 1 && !links.status()[0].connected);
+    CHECK(links.status().empty());
     CHECK(!m->attach(peripheralAt(cat, "b", kUart), cat).refused);
     links.pump(*m);
-    CHECK(links.status().size() == 1 && links.status()[0].connected);
-    CHECK_EQ(made, 1);
+    CHECK(links.status().size() == 1);
+    CHECK_EQ(made, 2);
+    // Another machine with the port keeps the link.
+    auto other = buildTestMachine(kDot, std::nullopt, {peripheralAt(cat, "a", kUart)}, 0);
+    CHECK(other != nullptr);
+    if (!other) return;
+    links.machineChanged(*other);
+    CHECK(links.status().size() == 1);
+    CHECK_EQ(made, 2);
+    // No machine: no link.
+    links.machineGone();
+    CHECK(links.status().empty());
 }

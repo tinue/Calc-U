@@ -14,49 +14,37 @@ HostLinks::Link* HostLinks::find(const std::string& fileName) {
     return nullptr;
 }
 
-void HostLinks::machineGone() {
-    for (auto& l : links_) {
-        l.bound.reset();
-        l.pending.clear();
-    }
-}
+void HostLinks::machineGone() { links_.clear(); }
 
 void HostLinks::machineChanged(machine::Machine& m) {
-    std::vector<std::string> boundNow;
+    std::vector<Link> now;
     if (rules_) {
         for (const auto& e : m.capabilities(SerialPort::kKind)) {
-            const auto rule = rules_(e);
-            if (!rule) continue;
-            if (std::find(boundNow.begin(), boundNow.end(), rule->fileName) != boundNow.end()) continue;   // first wins
-            Link* l = find(rule->fileName);
-            if (!l) {
-                auto* port = machine::capabilityAs<SerialPort>(m, e.id);
-                if (!port || !(rule->openAtOnce || port->used())) continue;
-                std::string why;
-                std::unique_ptr<HostLink> made = factory_(folder_, rule->fileName, &why);
-                if (!made && !why.empty())
-                    problems_.push_back("The serial port file " + rule->fileName + " has no host link: " + why + ".");
-                links_.push_back(Link{rule->fileName, std::move(made), std::nullopt, {}, {}});
-                l = &links_.back();
+            const std::optional<std::string> fileName = rules_(e);
+            if (!fileName || !machine::capabilityAs<SerialPort>(m, e.id)) continue;
+            const bool taken = std::any_of(now.begin(), now.end(), [&](const Link& l) { return l.fileName == *fileName; });
+            if (taken) continue;   // first wins
+            if (Link* l = find(*fileName)) {
+                if (l->port != e.id) l->pending.clear();
+                l->port = e.id;
+                now.push_back(std::move(*l));
+                continue;
             }
-            if (l->bound != e.id) l->pending.clear();
-            l->bound = e.id;
-            boundNow.push_back(rule->fileName);
+            std::string why;
+            std::unique_ptr<HostLink> made = factory_(folder_, *fileName, &why);
+            if (!made && !why.empty())
+                problems_.push_back("The serial port file " + *fileName + " has no host link: " + why + ".");
+            now.push_back(Link{*fileName, std::move(made), e.id, {}, {}});
         }
     }
-    for (auto& l : links_)
-        if (std::find(boundNow.begin(), boundNow.end(), l.fileName) == boundNow.end()) {
-            l.bound.reset();   // the port went away; the file stays
-            l.pending.clear();
-        }
+    links_ = std::move(now);   // the links of ports that went are closed here, their files removed
 }
 
 void HostLinks::pump(machine::Machine& m) {
     machineChanged(m);
     std::uint8_t buf[1024];
     for (auto& l : links_) {
-        if (!l.bound) continue;
-        auto* port = machine::capabilityAs<SerialPort>(m, *l.bound);
+        auto* port = machine::capabilityAs<SerialPort>(m, l.port);
         if (!port) continue;
         // Machine → link: everything sent; dropped without a link.
         for (;;) {
@@ -106,8 +94,7 @@ void HostLinks::moveTo(std::optional<std::string> folder) {
 std::vector<HostLinkStatus> HostLinks::status() const {
     std::vector<HostLinkStatus> out;
     for (const auto& l : links_)
-        out.push_back(HostLinkStatus{l.fileName, l.link ? l.link->path() : std::string(), l.link != nullptr,
-                                     l.bound.has_value()});
+        out.push_back(HostLinkStatus{l.fileName, l.link ? l.link->path() : std::string(), l.link != nullptr});
     return out;
 }
 
