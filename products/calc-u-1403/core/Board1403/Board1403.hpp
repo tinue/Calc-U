@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+#include "Board1403/Buzzer1403.hpp"
 #include "Board1403/Keyboard1403.hpp"
 #include "Board1403/Lcd1403.hpp"
 #include "Board1403/Port11.hpp"
@@ -22,6 +23,7 @@
 // Everything else reads as open bus. The 11-pin port (Port11.hpp): BUSY is
 // FO b2, XOUT the control port's b4-b6 = 001, ACK 3C00 b7, and IB b4-b7
 // read the data pins: what the EXT latch drives or a device pulls high.
+// The control port's b4-b6 also sound the buzzer (Buzzer1403.hpp).
 
 namespace c1403 {
 
@@ -31,8 +33,9 @@ public:
     static constexpr std::size_t kBankSize = 0x4000;
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 
-    // `ramBytes`: 0x8000 (1403H) or 0x2000 (1403).
-    explicit Board1403(std::size_t ramBytes);
+    // `ramBytes`: 0x8000 (1403H) or 0x2000 (1403); `soundRate`: the
+    // buzzer's samples per second, 0 for none.
+    explicit Board1403(std::size_t ramBytes, int soundRate = 0);
 
     // The CPU ROM and the four banks, latch 08-0B in order.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks);
@@ -42,6 +45,8 @@ public:
     Lcd1403& lcd() { return lcd_; }
     const Lcd1403& lcd() const { return lcd_; }
     Keyboard1403& keyboard() { return keyboard_; }
+    Buzzer1403& buzzer() { return buzzer_; }
+    const Buzzer1403& buzzer() const { return buzzer_; }
     std::uint8_t bankLatch() const { return bank_; }
     // The EXT and the key strobe latch as last written (whether a read
     // gives them back is unverified, so the INSPECTOR asks here).
@@ -51,7 +56,10 @@ public:
     // The board's time in CPU cycles, run or switched off, as the machine
     // tells it after each step (elapse); the display's duty runs on it.
     std::uint64_t clock() const { return clock_; }
-    void elapse(int cycles) { clock_ += static_cast<std::uint64_t>(cycles); }
+    void elapse(int cycles) {
+        clock_ += static_cast<std::uint64_t>(cycles);
+        buzzer_.advanceTo(clock_);
+    }
     // The display since the last reading (Lcd1403::output).
     calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
 
@@ -93,6 +101,7 @@ private:
     Sc61860 cpu_;
     Lcd1403 lcd_;
     Keyboard1403 keyboard_;
+    Buzzer1403 buzzer_;
     std::array<std::vector<std::uint8_t>, 4> banks_;
     std::vector<std::uint8_t> ram_;
     std::uint8_t bank_ = 0x08;

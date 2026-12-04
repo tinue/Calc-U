@@ -61,7 +61,6 @@ set(CALCU1600_QT_SOURCES
   app/MediaControls.cpp
   app/Ce158PrinterWidget.cpp
   app/AppPaths.cpp
-  app/AudioOutput.cpp
   app/debug/DapSocket.cpp
   resources/calc-u-1600.qrc)
 qt_add_executable(CalcU1600Qt
@@ -103,7 +102,7 @@ if(CALCU_ATTACH)
   endif()
 endif()
 
-target_link_libraries(CalcU1600Qt PRIVATE calcu1600_shared calcu_qt6)
+target_link_libraries(CalcU1600Qt PRIVATE calcu1600_shared calcu_qt6 calcu_qt6_audio)
 
 # ---- Memory-card resource files, and bundled ROMs (loose, NOT .qrc --
 # Core's scanMemoryCardDirectory() and the ROM lookup (DirectoryBundle)
@@ -171,7 +170,7 @@ if(CALCU_TESTS)
   calcu_use_build_id(CalcU1600QtBuildId CalcU1600QtTests)
   target_include_directories(CalcU1600QtTests PRIVATE app tests ${CMAKE_CURRENT_BINARY_DIR}/generated
                              ${CMAKE_CURRENT_SOURCE_DIR}/../../../../library/testing)
-  target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Widgets Qt6::Multimedia Qt6::Network calcu1600_shared calcu_qt6)
+  target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Widgets Qt6::Multimedia Qt6::Network calcu1600_shared calcu_qt6 calcu_qt6_audio)
   if(APPLE)
     target_link_libraries(CalcU1600QtTests PRIVATE "-framework Cocoa")
   endif()

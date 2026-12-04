@@ -7,10 +7,10 @@
 
 #include "sessions/Messages.hpp"
 
-namespace cu1600 {
+namespace calcu::shell {
 
 // The host's audio output, push mode, mono int16 at the rate the session's
-// SoundStart names (Qt: QAudioSink).
+// SoundStart names (Qt: qt6::AudioOutput, a QAudioSink).
 class AudioSink {
 public:
     virtual ~AudioSink() = default;
@@ -63,4 +63,4 @@ private:
     std::vector<std::int16_t> m_pending;   // given but not yet accepted by the sink
 };
 
-} // namespace cu1600
+} // namespace calcu::shell

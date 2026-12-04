@@ -37,7 +37,7 @@ struct Rig {
         }
         const MachineDescriptor& desc = *c1403::catalogue().model(ModelId{c1403::kPc1403H});
         machine = std::make_unique<c1403::Pc1403Machine>(
-            desc, 0x8000, c1403::kTraceModelPc1403H, std::array<const std::vector<std::uint8_t>*, 5>{&cpuRom, &banks[0], &banks[1], &banks[2], &banks[3]});
+            desc, 0x8000, c1403::kTraceModelPc1403H, std::array<const std::vector<std::uint8_t>*, 5>{&cpuRom, &banks[0], &banks[1], &banks[2], &banks[3]}, 0);
         d = machine->debugging();
         t = &d->target(0);
         for (std::size_t i = 0; i < code.size(); ++i) t->poke(kMemory, kCode + i, code[i], {});

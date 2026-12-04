@@ -17,12 +17,15 @@ inline calcu::roms::LookupResult roms() { return lookUpRoms(calcu::roms::Directo
 inline bool romsPresent() { return roms().ok(); }
 inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
 
-// The model on the images of `set`, or null with the reason in `error`.
+// The model on the images of `set`, or null with the reason in `error`;
+// with sound at `soundRate` samples per second (0: none).
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
-                                                             const std::string& model, std::string* error = nullptr) {
+                                                             const std::string& model, std::string* error = nullptr,
+                                                             int soundRate = 0) {
     using namespace calcu::machine;
     BuildRequest req;
     req.model = ModelId{model};
+    req.soundRate = soundRate;
     const MachineDescriptor* d = catalogue().model(req.model);
     if (!d || !set.set) {
         if (error) *error = d ? "no ROM set" : "unknown model " + model;

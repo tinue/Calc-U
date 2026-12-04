@@ -1,9 +1,9 @@
-#include "app/AudioSink.hpp"
+#include "shell/SoundFeed.hpp"
 
 #include <algorithm>
 #include <variant>
 
-namespace cu1600 {
+namespace calcu::shell {
 
 SoundFeed::SoundFeed(AudioSink& sink, Gap gap) : m_sink(sink), m_gap(std::move(gap)) {}
 
@@ -62,4 +62,4 @@ void SoundFeed::stopSink() {
     m_pending.clear();
 }
 
-} // namespace cu1600
+} // namespace calcu::shell

@@ -1,0 +1,54 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+
+#include "machine/PiezoSampler.hpp"
+
+// Xout, the buzzer's line: the control port's BZ1-BZ3 (5F b4-b6) choose it
+// (PC-1403-Ref CPU/SC61860-IO-and-Timers.md, Control port):
+//   000, 100  low          010  2 kHz        11x  Xin passed through
+//   001, 101  high         011  4 kHz
+// The tones come from the CPU itself: the ROM writes 5F once and the tone
+// runs until the next write (BEEP: 30 for about 0.2 s, then 00). At
+// 256 000 cycles per second, 4 kHz is a period of 64 cycles, 2 kHz one of
+// 128. Where in its period a tone starts is not known; here the periods
+// run on the board's clock.
+//
+// The board tells each write of 5F (setCode) and the time that passed
+// (advanceTo); the buzzer's sound is the library's PiezoSampler over that
+// line, with no transducer model (no recording of a PC-1403's buzzer yet).
+
+namespace c1403 {
+
+class Buzzer1403 {
+public:
+    // `sampleRate`: the sound's samples per second; 0: no sound is made
+    // (the line is still followed).
+    Buzzer1403(std::uint32_t cyclesPerSecond, int sampleRate);
+
+    // BZ1-BZ3 (0-7) as written to 5F at `clock`.
+    void setCode(std::uint8_t code, std::uint64_t clock);
+    // Xin's level, for 11x, from `clock` on.
+    void setXin(bool high, std::uint64_t clock);
+    // The line up to `clock`, into the sound.
+    void advanceTo(std::uint64_t clock);
+
+    std::uint8_t code() const { return code_; }
+    // 010 or 011: a tone sounds (BEEP, a tape being written).
+    bool toneOn() const { return code_ == 2 || code_ == 3; }
+    // Xout at `clock` (at or after the last advanceTo).
+    bool level(std::uint64_t clock) const;
+
+    // The sound so far, at the sample rate; 0 without sound.
+    std::size_t take(std::int16_t* out, std::size_t max) { return sampler_ ? sampler_->drain(out, max) : 0; }
+    calcu::machine::PiezoSampler* sampler() { return sampler_ ? &*sampler_ : nullptr; }
+
+private:
+    std::uint8_t code_ = 0;
+    bool xin_ = false;
+    std::uint64_t at_ = 0;   // the line is in the sound up to here
+    std::optional<calcu::machine::PiezoSampler> sampler_;
+};
+
+} // namespace c1403

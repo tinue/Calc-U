@@ -10,6 +10,7 @@
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
 #include "harness/DisplayText.hpp"
+#include "machine/PiezoSampler.hpp"
 #include "media/Floppy.hpp"
 #include "parts/LibraryParts.hpp"
 #include "roms/Bundle.hpp"
@@ -66,7 +67,7 @@ public:
         return calcu::startup::MachinePlan{m, {}, {}, nullptr};
     }
     calcu::pacing::PacingProfile pacingProfile(const calcu::machine::ModelId&) const override { return {}; }
-    int soundRate(const calcu::machine::ModelId&) const override { return 8000; }
+    int soundRate(const calcu::machine::ModelId&) const override { return calcu::machine::PiezoSampler::kDefaultSampleRate; }
     calcu::machine::Seconds readinessBound(const calcu::machine::ModelId&) const override {
         return calcu::machine::Seconds(5.0);
     }
