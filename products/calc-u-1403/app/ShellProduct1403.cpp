@@ -55,7 +55,7 @@ shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
 }
 
 shell::DialogSpec settingsSpec(bool qt6) {
-    const std::vector<std::string> webKeys{"startup.model", "preset.PC-1403H", "preset.PC-1403", "app-log.level"};
+    const std::vector<std::string> webKeys{"startup.model", "preset.PC-1403H", "preset.PC-1403", "sound.volume", "app-log.level"};
     return shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
 }
 

@@ -4,7 +4,8 @@
 // held back by nothing. Folder rows show the folder in use with "Reset" (a
 // Web frontend has no folder picker). A startup preset row ends with the
 // model's "Choose…" (`row.choose`), which opens the file picker; the row
-// shows the stored value until the settings topic changes. Names: settings-dialog,
+// shows the stored value until the settings topic changes. A slider row sends
+// as it moves. Names: settings-dialog,
 // setting-<section>-<key>, settings-close.
 
 // No setting has it as its value: a file path or bundle path never starts with NUL.
@@ -37,6 +38,15 @@ function ShellSettingRow({ s, row }) {
         max={row.max === null ? undefined : row.max} defaultValue={row.value} key={row.value}
         onBlur={(e) => { if (e.target.value !== row.value) set(Number(e.target.value)); }}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+    );
+  } else if (r.widget === "slider") {
+    // Sent as it moves, so the change is heard at once; the number beside it.
+    control = (
+      <span className="calcu-shell-slider">
+        <input type="range" data-calcu={name} min={row.min === null ? 0 : row.min} max={row.max === null ? 100 : row.max}
+          value={Number(row.value)} onChange={(e) => set(Number(e.target.value))} />
+        <span className="calcu-shell-slider-value" data-calcu={`${name}-shown`}>{row.value}</span>
+      </span>
     );
   } else if (r.widget === "text") {
     control = <input type="text" data-calcu={name} defaultValue={row.value} key={row.value} onBlur={(e) => set(e.target.value)} />;
