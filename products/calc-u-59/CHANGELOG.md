@@ -1,7 +1,7 @@
 # Changelog
 
 ## [3.1.0] - work in progress
-- **Fixed-width text:** the paper's text and the debugger (desktop and Web) use one font the app carries, JetBrains Mono, the same on macOS, Windows, Linux and the Web; a Linux desktop that names a proportional font as its fixed font no longer breaks the debugger's columns.
+- **Fixed-width text:** the paper's text and the debugger (desktop and Web) use one font the app carries, JetBrains Mono, the same on macOS, Windows, Linux and the Web; a Linux desktop that names a proportional font as its fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
 - **Keys:** the calculator gets one key at a time: a key pressed while another is still down (on the keyboard or the faceplate) goes down once that one is up and the calculator has read it, so fast typing loses no key.
 - **Host keyboard:** a key typed right after a Shift binding (Shift+A types 2nd A) waits for it: the second press is no longer dropped, which left 2nd in front of the next key.
 - **Paper:** detaching the PC-100C leaves its paper in the panel under its name, dimmed, with Copy and Cut still working, until the printer is attached again.
