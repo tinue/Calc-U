@@ -31,6 +31,7 @@ MachineDescriptor descriptorOf(const char* model) {
     d.roms = kPc1403Roms;
     d.tickRate = Board1403::kCyclesPerSecond;
     d.display = Lcd1403::descriptor();
+    d.hasSound = true;   // the buzzer (Board1403/Buzzer1403)
     for (const std::string& name : Keyboard1403::names()) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
     d.components = {ComponentDescriptor{ComponentId{"cpu"}, "SC61860A31", Depth::Separate, std::nullopt},
                     ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
@@ -109,7 +110,7 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
     // images at 8000, A000 and C000.
     const bool small = d->model.value == kPc1403;
     auto machine = std::make_unique<Pc1403Machine>(*d, small ? 0x2000 : 0x8000,
-                                                   small ? kTraceModelPc1403 : kTraceModelPc1403H, images);
+                                                   small ? kTraceModelPc1403 : kTraceModelPc1403H, images, req.soundRate);
     // The peripherals of the request (a preset's), plugged in at the build:
     // the build is the start, so nothing follows.
     for (const PeripheralRequest& p : req.peripherals)

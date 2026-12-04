@@ -29,7 +29,6 @@ public:
     calcu::machine::Ticks tickCount() const override { return ticks_; }
     calcu::machine::KeyCall keyDown(const calcu::machine::KeyId&) override;
     calcu::machine::KeyCall keyUp(const calcu::machine::KeyId&) override;
-    std::size_t takeSound(std::span<std::int16_t>) override { return 0; }
     calcu::machine::Plugged plugged() const override { return {}; }
     std::vector<calcu::machine::CapabilityEntry> capabilities() const override;
     calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;

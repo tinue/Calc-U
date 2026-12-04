@@ -106,7 +106,7 @@ public:
     void discardAudio() {
         m_memory.piezo().discard();
     }
-    int audioSampleRate() const { return PiezoSampler::kDefaultSampleRate; }
+    int audioSampleRate() const { return calcu::machine::PiezoSampler::kDefaultSampleRate; }
 
     /// LH5801 cycles consumed since the machine was built (step() and
     /// runCycles() alike, halted and powered-off time included); no reset

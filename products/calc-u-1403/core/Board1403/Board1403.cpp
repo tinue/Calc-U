@@ -4,7 +4,8 @@
 
 namespace c1403 {
 
-Board1403::Board1403(std::size_t ramBytes) : cpu_(*this, kCyclesPerSecond), ram_(ramBytes, 0) {
+Board1403::Board1403(std::size_t ramBytes, int soundRate)
+    : cpu_(*this, kCyclesPerSecond), buzzer_(kCyclesPerSecond, soundRate), ram_(ramBytes, 0) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
 }
 
@@ -21,6 +22,7 @@ void Board1403::reset() {
     ia_ = ib_ = 0;
     strobes_ = 0;
     lcd_.setControl(0, clock());
+    buzzer_.setCode(0, clock());
     drive(Port11Lines{false, false, static_cast<std::uint8_t>(ext_ & 0x0F)});   // FO and the control port cleared
 }
 
@@ -86,6 +88,7 @@ std::uint8_t Board1403::inB() {
 
 void Board1403::outC(std::uint8_t v) {
     lcd_.setControl(v, clock());
+    buzzer_.setCode(static_cast<std::uint8_t>((v >> 4) & 0x07), clock());
     drive(Port11Lines{lines_.busy, ((v >> 4) & 0x07) == 0x01, lines_.data});
 }
 
