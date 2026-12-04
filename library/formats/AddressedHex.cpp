@@ -90,9 +90,9 @@ std::vector<std::string> formatAddressedHexLines(std::span<const std::uint8_t> b
 bool parseAddressedHex(const std::string& text, std::uint32_t blockLength,
                               std::vector<std::uint8_t>* out, std::string* error) {
     struct Line {
-        std::uint32_t addr;
-        bool isRun;
-        std::uint8_t runByte;
+        std::uint32_t addr = 0;
+        bool isRun = false;
+        std::uint8_t runByte = 0;
         std::vector<std::uint8_t> bytes;
     };
     std::vector<Line> lines;
