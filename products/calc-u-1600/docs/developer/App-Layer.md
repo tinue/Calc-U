@@ -189,7 +189,9 @@ program file are the library's `calcu::qt6::ProgramLoading` (with
 suffixes (`SharpShellProduct`); the host keys and the SHIFT tap are the library's
 `calcu::qt6::WindowKeys`, as in Calc-U-1403's window. The buzzer plays
 through the library's `calcu::qt6::AudioOutput` (a QAudioSink behind the
-library's `shell::SoundFeed`), as in Calc-U-1403's window. The `--shots` runner and the pacing probe
+library's `shell::SoundFeed`), as in Calc-U-1403's window, at the
+calculator's volume (`[sound] volume`, applied by the session to what the
+sink gets). The `--shots` runner and the pacing probe
 are clients of attach. The Web engine does it in the
 library's worker ([Web-Client.md](Web-Client.md)). The harness `calcu`
 runs the library's app session on the product's machine.

@@ -24,8 +24,9 @@ struct SectionTitle {
     const char* section;
     const char* title;
 };
-constexpr SectionTitle kSections[] = {{"startup", "General"}, {"preset", "Startup presets"}, {"storage", "Storage"},
-                                      {"folders", "Folders"},  {"trace", "Tracing"},          {"app-log", kAppLogSection}};
+constexpr SectionTitle kSections[] = {{"startup", "General"}, {"sound", "Sound"},   {"preset", "Startup presets"},
+                                      {"storage", "Storage"},  {"folders", "Folders"}, {"trace", "Tracing"},
+                                      {"app-log", kAppLogSection}};
 
 // The row's widget, by what the key holds.
 std::optional<Widget> widgetOf(const settings::KeyDecl& d) {
@@ -33,7 +34,7 @@ std::optional<Widget> widgetOf(const settings::KeyDecl& d) {
     if (d.kind == K::ModelOrLast) return Widget::StartupModel;
     if (d.section == "preset") return Widget::StartupPreset;
     if (d.section == "folders" || d.kind == K::Path) return Widget::Folder;   // [folders] keeps "fixed:<folder>" as text
-    if (d.kind == K::Integer) return Widget::Integer;
+    if (d.kind == K::Integer) return d.slider ? Widget::Slider : Widget::Integer;
     if (d.kind == K::Choice) return Widget::Choice;
     return std::nullopt;
 }
@@ -122,6 +123,7 @@ std::vector<ShownSection> dialog(const Value& settings, const Value& presetList,
                     if (c.string()) s.choices.emplace_back(*c.string(), *c.string());
                 break;
             case Widget::Integer:
+            case Widget::Slider:
             case Widget::Text:
             case Widget::Note:
                 break;

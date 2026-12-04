@@ -270,6 +270,9 @@
 .calcu-client .calcu-shell-section { margin: 0; min-width: 0; border: 1px solid var(--calcu-menu-border); }
 .calcu-client .calcu-shell-setting { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
 .calcu-client .calcu-shell-setting-label { min-width: 160px; }
+.calcu-client .calcu-shell-slider { display: flex; align-items: center; gap: 8px; flex: 1; }
+.calcu-client .calcu-shell-slider input { flex: 1; }
+.calcu-client .calcu-shell-slider-value { min-width: 3ch; text-align: right; }
 .calcu-client .calcu-shell-folder { display: inline-flex; align-items: center; gap: 6px; }
 .calcu-client .calcu-shell-loading {
   position: absolute;
