@@ -42,7 +42,7 @@
   margin: 0;
   padding: 6px 8px;
   overflow: auto;
-  font: 11px/1.35 var(--calcu-mono);
+  font: var(--calcu-panel-output-size, 11px)/1.35 var(--calcu-mono);
   color: var(--calcu-output-text);
   white-space: pre;
   user-select: text;

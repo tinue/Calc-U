@@ -5,6 +5,7 @@
 // the Web's menu bar above them.
 #include "TestHarness.hpp"
 #include "shell/Lamp.hpp"
+#include "shell/TextFit.hpp"
 #include "shell/View.hpp"
 
 using namespace calcu;
@@ -252,4 +253,23 @@ TEST(lamp_hold_keeps_a_short_access_lit) {
     CHECK(h.lit(true, 2000));
     CHECK(h.lit(true, 3000));   // lasting: lit throughout
     CHECK_EQ(h.offAt(), 3000 + shell::kLampHoldMs);
+}
+
+// Fixed-width text fitted to its width: today's size while it fits, smaller
+// in whole pixels while it does not, never below 8/11 of it.
+TEST(text_fit_shrinks_to_the_room_within_its_bounds) {
+    const auto mono = [](double perPx) { return [perPx](int px) { return px * perPx; }; };
+    CHECK_EQ(shell::textFitLeast(11), 8);
+    CHECK_EQ(shell::textFitLeast(14), 10);
+    CHECK_EQ(shell::fitTextSize(14, 1000, mono(60)), 14);   // 840 px: fits
+    CHECK_EQ(shell::fitTextSize(14, 840, mono(60)), 14);    // exactly
+    CHECK_EQ(shell::fitTextSize(14, 720, mono(60)), 12);
+    CHECK_EQ(shell::fitTextSize(14, 719, mono(60)), 11);
+    CHECK_EQ(shell::fitTextSize(14, 300, mono(60)), 10);    // the least: it scrolls
+    CHECK_EQ(shell::fitTextSize(11, 400, mono(60)), 8);
+    // A size wider than its share (hinting) is passed over.
+    const auto hinted = [](int px) { return px == 12 ? 730.0 : px * 60.0; };
+    CHECK_EQ(shell::fitTextSize(14, 720, hinted), 11);
+    CHECK_EQ(shell::fitTextSize(14, 0, mono(60)), 10);
+    CHECK_EQ(shell::fitTextSize(14, 500, [](int) { return 0.0; }), 14);   // nothing shown
 }
