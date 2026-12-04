@@ -131,12 +131,12 @@ TEST(restore_continues_identically_pc1500a) {
             CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
             CHECK_EQ(r.line("type 10 A=A+1:PRINT A:BEEP 1:GOTO 10"), std::string("done\n"));
             CHECK_EQ(r.line("key mode"), std::string("done\n"));
-            CHECK(starts(r.line("c1600 cassette record " + (folder / "tape.wav").string()), "done"));
+            CHECK(starts(r.line("tape record " + (folder / "tape.wav").string()), "done"));
             CHECK_EQ(r.line("type CSAVE \"A\""), std::string("done\n"));
             r.line("wait 500ms");
-            CHECK(has(r.line("c1600 cassette status"), "motor: on"));   // saved while the CSAVE records
+            CHECK(has(r.line("tape status"), "motor: on"));   // saved while the CSAVE records
         },
-        {"c1600 cassette status", "c1600 serial ce158 report", "inspect inventory", "inspect dump-basic"});
+        {"tape status", "c1600 serial ce158 report", "inspect inventory", "inspect dump-basic"});
 }
 
 TEST(restore_continues_identically_pc1600) {
@@ -164,12 +164,12 @@ TEST(full_pc1600_with_ce1600p_disk_tape_ce158_modules) {
             CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
             CHECK_EQ(r.line("type 10 A=A+1:PRINT A:BEEP 1:GOTO 10"), std::string("done\n"));
             CHECK_EQ(r.line("key mode"), std::string("done\n"));
-            CHECK(starts(r.line("c1600 cassette record " + (folder / "tape.wav").string()), "done"));
+            CHECK(starts(r.line("tape record " + (folder / "tape.wav").string()), "done"));
             CHECK_EQ(r.line("type CSAVE \"CAS:P\""), std::string("done\n"));
             r.line("wait 500ms");
-            CHECK(has(r.line("c1600 cassette status"), "motor: on"));   // saved while the CSAVE records
+            CHECK(has(r.line("tape status"), "motor: on"));   // saved while the CSAVE records
         },
-        {"c1600 cassette status", "inspect disks", "inspect inventory", "inspect dump-basic"});
+        {"tape status", "inspect disks", "inspect inventory", "inspect dump-basic"});
 
     restoreContinuesIdentically(
         [](Run& r, const fs::path&) {
@@ -180,7 +180,7 @@ TEST(full_pc1600_with_ce1600p_disk_tape_ce158_modules) {
             CHECK_EQ(r.line("attach slot-2 CE-1601M"), std::string("done\n"));
             runCountingLoop(r);
         },
-        {"c1600 cassette status", "c1600 serial ce158 report", "inspect inventory"});
+        {"tape status", "c1600 serial ce158 report", "inspect inventory"});
 }
 
 // A state of another set of plugged peripherals, or of

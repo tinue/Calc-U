@@ -44,30 +44,8 @@ function SlotControls(props) {
   return <ShellSlotPicker {...props} icon={<ShellSaveIcon />} />;
 }
 
-// The cassette's controls (the shell's media control of the kind
-// `cassette`): the tape picker (Blank records into memory), Name & Save,
-// the counter (`c1600.tape-counter`, read here: a running tape
-// re-renders these controls only).
-function TapeControls({ shell, entry }) {
-  const counter = useTopic(shell.shell, "c1600.tape-counter");
-  const motor = useCalcuMediaLamp(shell, "cassette");
-  const place = calcuMediaPlace(shell.inputs.media, "cassette");
-  const ok = calcuShellAvailability(entry, "insert");
-  return (
-    <fieldset className="calcu-bar-fieldset" disabled={!ok.now} title={ok.now ? undefined : ok.reason}>
-      <span className="calcu-bar-label">Cassette:</span>
-      <CalcuMediaPicker place={place} send={(c, a) => shell.shell.send(c, a)} />
-      <ShellNameAndSaveButton shell={shell} place="cassette" icon={<ShellSaveIcon />} />
-      <span className={`calcu-tape-counter${motor ? " on" : ""}${!counter || counter.tapeEmpty ? " empty" : ""}`}
-        data-lamp="tape" title={counter ? counter.tapeTip : "No cassette"}>
-        {counter ? counter.tapeCounter : "0:00"}
-      </span>
-    </fieldset>
-  );
-}
-
 const C1600_MEDIA_CONTROLS = {
-  cassette: TapeControls,
+  cassette: (props) => <ShellTapeControl {...props} icon={<ShellSaveIcon />} />,
   "floppy-disk": (props) => <ShellDiskControl {...props} icon={<ShellSaveIcon />} />,
 };
 

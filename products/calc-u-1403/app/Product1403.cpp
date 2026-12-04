@@ -130,7 +130,7 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
 
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
                                              const calcu::settings::Paths& paths, calcu::roms::LookupResult roms,
-                                             bool hostFolders, const std::string& floppiesFolder) {
+                                             bool hostFolders, const std::string& mediaFolder) {
     calcu::parts::LibraryPartsSetup s;
     s.machines = &data.machines;
     s.settings = &settings;
@@ -144,7 +144,8 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.programLoader = &data.loader;
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
-    s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, floppiesFolder)};
+    s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
+                    calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder))};
     s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
     return s;
 }

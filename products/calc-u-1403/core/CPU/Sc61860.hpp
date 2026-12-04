@@ -37,8 +37,9 @@ public:
     // The TEST inputs that are not the CPU's timers: 08 ON/BRK (Kon),
     // 40 (RESET, unverified), 80 Xin.
     virtual std::uint8_t testInputs() = 0;
-    // Xin as CUP and CDN poll it.
-    virtual bool xin() { return false; }
+    // Xin `after` cycles into the instruction: CUP and CDN poll it as their
+    // time passes (4 cycles a poll), before the board is told that time.
+    virtual bool xin(std::uint32_t /*after*/) { return false; }
     // A key holds a sense line: what wakes a halted CPU.
     virtual bool keyHeld() = 0;
 };

@@ -380,6 +380,24 @@ TEST(ce140f_on_the_bar) {
     CHECK(label && label->text() == QStringLiteral("X:"));
 }
 
+// The CE-126P brings its cassette onto the bar (picker, Name & Save, the
+// tape counter); unplugged, the cassette goes with it.
+TEST(ce126p_cassette_on_the_bar) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    CHECK(!f.find<QWidget>("bar-media-cassette-recorder"));
+    f.command("attach", calcu::sessions::Value::object({{"place", "printer"}, {"peripheral", "CE-126P"}}));
+    CHECK(f.waitFor([&] { return f.find<QWidget>("bar-media-cassette-recorder") != nullptr; }, 5000));
+    CHECK(f.find<QWidget>("media-picker-cassette") && f.find<QWidget>("media-save-cassette"));
+    auto* counter = f.find<QLabel>("media-counter-tape");
+    CHECK(counter && counter->text() == QStringLiteral("0:00"));
+    auto* bar = f.find<QWidget>("bar-media-cassette-recorder");
+    auto* label = bar ? bar->findChild<QLabel*>() : nullptr;
+    CHECK(label && label->text() == QStringLiteral("Cassette:"));
+    f.command("detach", calcu::sessions::Value::object({{"place", "printer"}}));
+    CHECK(f.waitFor([&] { return !f.find<QWidget>("bar-media-cassette-recorder"); }, 5000));
+}
+
 // The CE-140F with the host drive: the folder is Y:, so the CE-140F's Y:
 // control is disabled with the reason; X: stays; Unmount frees Y: again.
 TEST(ce140f_y_while_the_host_drive_is_y) {

@@ -1,16 +1,50 @@
 #pragma once
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include "../Audio/WavFile.hpp"
+#include "files/Files.hpp"
+#include "formats/Wav.hpp"
+#include "machine/Capability.hpp"
+
+namespace calcu::peripherals {
+
+// A WAV file read whole (formats::readWavBytes); false with the reason in
+// `error`.
+inline bool readWavFile(const std::string& path, formats::WavData& out, std::string& error) {
+    const auto bytes = files::readBytes(files::toPath(path));
+    if (!bytes) {
+        error = "cannot open " + path;
+        return false;
+    }
+    return formats::readWavBytes(*bytes, out, error);
+}
+
+// Mono 16-bit samples as a WAV file; false with the system's reason in
+// `error` when it is not written.
+inline bool writeWavFile(const std::string& path, const std::vector<std::int16_t>& samples, int sampleRate,
+                         std::string* error = nullptr) {
+    const std::vector<std::uint8_t> bytes = formats::wavMono16Bytes(samples, sampleRate);
+    errno = 0;
+    std::ofstream out(files::toPath(path), std::ios::binary | std::ios::trunc);
+    if (out) out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (out) out.close();
+    if (!out) {   // errno of the step that failed: the open, the write or the close
+        if (error) *error = files::osReason(errno);
+        return false;
+    }
+    return true;
+}
 
 // ── Cassette recorder (CE-152 class) backed by a WAV file ────────────────
 //
-// The recorder a CE-150 or CE-1600P drives through its MIC/EAR/REM jacks.
+// The recorder an interface drives through its MIC/EAR/REM jacks (the
+// CE-150 and CE-1600P of the PC-1500/1600, the CE-126P of the PC-1403).
 // It knows nothing about the machine or the tape format: the interface
 // card reports the remote relay (setMotor) and the cassette-output line
 // (setOutputLevel), credits elapsed CPU time (advance), and reads the
@@ -55,8 +89,8 @@ public:
     /// Inserts `path` for playback (CLOAD), rewound. False with a reason in
     /// `error` if the file can't be read; the deck is then left as it was.
     bool loadForPlay(const std::string& path, std::string& error) {
-        WavData wav;
-        if (!readWav(path, wav, error)) return false;
+        formats::WavData wav;
+        if (!readWavFile(path, wav, error)) return false;
         loadForPlay(wav.samples, wav.sampleRate);
         m_path = path;
         return true;
@@ -155,6 +189,15 @@ public:
         return m_lastIn;
     }
 
+    /// The same `cycles` CPU cycles on, as the tape will have moved by then
+    /// (the motor running): for a CPU that polls the line within one of its
+    /// steps, before the step's time is credited.
+    bool inputLevelAfter(uint64_t cycles) const {
+        if (m_mode != Mode::Play || m_levels.empty() || !m_motor) return inputLevel();
+        const uint64_t i = sampleIndexAt(m_posCycles + cycles);
+        return i < m_levels.size() ? m_levels[i] != 0 : m_levels.back() != 0;
+    }
+
     /// Credits `cycles` CPU cycles of emulated time.
     void advance(uint64_t cycles) {
         if (!m_motor || m_mode == Mode::Empty) return;
@@ -211,7 +254,7 @@ private:
     bool saveRecording(std::string* error) {
         if (m_mode != Mode::Record || m_path.empty() || m_recording.size() == m_savedSamples) return true;
         std::string why;
-        if (!writeWavMono16(m_path, m_recording, m_rate, &why)) {
+        if (!writeWavFile(m_path, m_recording, m_rate, &why)) {
             if (error) *error = "cannot write " + m_path + ": " + why;
             return false;
         }
@@ -229,8 +272,9 @@ private:
     // tape; 0.45 keeps that below full scale (-1 dBFS).
     static constexpr double kRecordGain = 0.45 * 32767.0;
 
-    uint64_t sampleIndex() const {
-        return static_cast<uint64_t>(static_cast<long double>(m_posCycles) * m_rate / m_cpuHz);
+    uint64_t sampleIndex() const { return sampleIndexAt(m_posCycles); }
+    uint64_t sampleIndexAt(uint64_t posCycles) const {
+        return static_cast<uint64_t>(static_cast<long double>(posCycles) * m_rate / m_cpuHz);
     }
 
     static double highPassCoefficient(int rate, double hz) {
@@ -311,3 +355,15 @@ private:
         return out;
     }
 };
+
+// The machine's cassette recorder, for its tape counter (media/Cassette's
+// topic `tape-counter`): the tape itself is the media place `cassette`.
+class TapeDeckAccess : public machine::Capability {
+public:
+    static constexpr machine::KindId kKind{"tape-deck"};
+    machine::KindId kind() const override { return kKind; }
+
+    virtual TapeDeck::Status status() const = 0;
+};
+
+} // namespace calcu::peripherals

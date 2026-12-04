@@ -8,7 +8,7 @@
 #include "../app/SharpPresetRules.hpp"
 #include "../app/SharpProgramLoader.hpp"
 #include "../app/SharpTyping.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
 #include "TempFolder.hpp"
 #include "debugger/DebuggerPart.hpp"
@@ -44,7 +44,8 @@ struct PresetReadRig {
         calcu::opening::addProgramSection(vocabulary, programs);
         calcu::media::addHostDriveKey(vocabulary, hostFolders);
         calcu::media::MediaSetup ms;
-        ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue, calcu::media::sourceTreeFloppies());
+        ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue, calcu::media::sourceTreeFloppies(),
+                                     calcu::media::sourceTreeCassettes());
         ms.listing = cu1600::moduleListing();
         ms.catalogue = &catalogue;
         media = std::make_unique<calcu::media::MediaPart>(std::move(ms));

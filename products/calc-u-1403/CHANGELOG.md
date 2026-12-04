@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.1.0] - work in progress
+- **Cassette.** With the CE-126P in, a cassette goes on the bar beside the printer: `CSAVE`, `CSAVE M` and `PRINT#` record onto it while the CE-126P's relay runs the tape, `CLOAD`, `CLOAD?`, `MERGE`, `CLOAD M` and `INPUT#` play it back, with a tape counter and Name & Save; a cassette is a WAV with its `.cassette.yaml`, the same files as Calc-U-1600's; presets use `- cassette: { name: … }` and `- eject: cassette`, the harness records with `tape record`.
 - **Buzzer.** `BEEP` sounds in the desktop and Web apps: the PC-1403's 4 kHz tone, about 0.2 s per beep with as long a pause between, and BRK ends it; presets wait until it is over, and the harness records it with `audio`.
 - **INSPECTOR.** Beside the paper (desktop), the machine's state as text: Pointers (the system RAM's pointers and flags decoded, the interpreter's state, FOR and GOSUB levels, MEM and the program's size), Memory ▸ Inventory, SC61860 View (with the ROM's bank stack) and BASIC Area, and hex dumps under Dump ▸; the harness reads them with `inspect`.
 - **Examples.** File ▸ Examples ▸ Printer (on the phone in More): this year's calendar and the CE-126P's whole character set as a table, each printed on the CE-126P at full speed.

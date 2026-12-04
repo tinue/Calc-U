@@ -8,7 +8,6 @@
 #include "app/KeyLayout/Faceplates.hpp"
 #include "app/LcdLayout.hpp"
 #include "app/ModuleYamlDump.hpp"
-#include "MediaControls.hpp"
 #include "Version.h"
 #include "app/SharpChrome.hpp"
 #include "app/SharpControlRules.hpp"
@@ -110,11 +109,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // pixels, at the art's scale as shown.
     m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1500A"}), m_faceplate->geometry());
     // The library's media controls on the bar: the module slots (with Name &
-    // Save, as the product declares) and the CE-1600F's disk (the shell's own
-    // disk control); the cassette's are the product's.
-    m_shell->registerMediaControls("cassette", [this](const calcu::sessions::Value&, QWidget* p) -> QWidget* {
-        return new TapeControl(*m_controller, *m_shell, p);
-    });
+    // Save, as the product declares), the CE-1600F's disk and the cassette.
 
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
     connect(&host(), &calcu::qt6::SessionHost::called, this, [this] {

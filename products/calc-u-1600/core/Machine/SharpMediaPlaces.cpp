@@ -2,7 +2,6 @@
 
 #include <string>
 
-#include "../Audio/WavFile.hpp"
 #include "../Connector/SoftwareDefinedCard.hpp"
 
 namespace sharp {
@@ -35,49 +34,6 @@ MemoryCardDefinition definitionWithContent(const MemoryCardDefinition& def, cons
             if (c.content.hasWriteProtect) c.content.writeProtected = writeProtected;
     }
     return out;
-}
-
-// ── The cassette ────────────────────────────────────────────────────────
-
-calcu::media::MediaPlace::Inserted CassettePlace::insert(Content c, int) {
-    auto tape = std::dynamic_pointer_cast<const TapeContent>(c);
-    if (!tape) return {false, "That is not a cassette."};
-    WavData wav;
-    std::string error;
-    if (!readWavBytes(tape->wav, wav, error)) return {false, "The tape's sound cannot be read: " + error + "."};
-    if (wav.samples.empty()) {
-        m_deck.armRecord({});   // a blank tape records; the place keeps the sound
-        m_played.reset();
-        return {};
-    }
-    m_deck.loadForPlay(wav.samples, wav.sampleRate);
-    m_played = std::move(tape);
-    return {};
-}
-
-Content CassettePlace::eject() {
-    Content held = content();
-    m_deck.eject();
-    m_played.reset();
-    return held;
-}
-
-std::optional<int> CassettePlace::side() const {
-    if (m_deck.mode() == TapeDeck::Mode::Empty) return std::nullopt;
-    return 0;
-}
-
-Content CassettePlace::content() const {
-    switch (m_deck.mode()) {
-        case TapeDeck::Mode::Empty: return nullptr;
-        case TapeDeck::Mode::Play: return m_played;
-        case TapeDeck::Mode::Record: break;
-    }
-    return std::make_shared<TapeContent>(wavMono16Bytes(m_deck.recording(), TapeDeck::kRecordSampleRate));
-}
-
-std::uint64_t CassettePlace::revision() const {
-    return m_deck.mode() == TapeDeck::Mode::Record ? m_deck.recording().size() : 0;
 }
 
 // ── A battery-backed module ─────────────────────────────────────────────

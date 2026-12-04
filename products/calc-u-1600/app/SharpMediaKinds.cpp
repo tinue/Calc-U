@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "Audio/WavFile.hpp"
 #include "Connector/BatteryCardInstance.hpp"
 #include "media/Floppy.hpp"
 #include "Connector/MemoryCardCatalog.hpp"
@@ -16,6 +15,7 @@
 #include "Machine/SharpMediaPlaces.hpp"
 #include "files/Files.hpp"
 #include "formats/Yaml.hpp"
+#include "media/Cassette.hpp"
 #include "media/Header.hpp"
 
 namespace cu1600 {
@@ -104,89 +104,6 @@ private:
     std::string m_bundledDir;
 };
 
-// ── Cassette (`.cassette.yaml`, version 1, with its WAV) ─────────────────────
-
-struct CassetteDefinition {
-    std::string name, description, insertNotice, audio;
-    bool isTemplate = false;
-};
-std::optional<CassetteDefinition> cassetteDefinition(const std::string& text, std::string* error) {
-    calcu::formats::YamlNode root;
-    if (!calcu::formats::parseYaml(text, &root, error)) return std::nullopt;
-    calcu::media::Header header;
-    if (!calcu::media::readHeader(root, {"cassette", "cassette definition", 1, "cassette-name", {"audio", "position"}}, &header,
-                                  error))
-        return std::nullopt;
-    CassetteDefinition t;
-    t.name = header.name;
-    t.description = header.description;
-    t.insertNotice = header.insertNotice;
-    t.isTemplate = header.isTemplate;
-    const auto* a = root.find("audio");
-    const auto* file = a && a->isMap() ? a->find("file") : nullptr;
-    if (!file || !a->requireOnlyKeys({"file"}, error) || !file->asString(&t.audio, error) || t.audio.empty()) {
-        *error = "'audio' must be { file: <sound file> }";
-        return std::nullopt;
-    }
-    if (const auto* p = root.find("position")) {   // reserved: 0
-        long pos = -1;
-        if (!p->asInt(&pos, error) || pos != 0) {
-            *error = "'position' is reserved and must be 0";
-            return std::nullopt;
-        }
-    }
-    return t;
-}
-
-class CassetteCodec final : public MediumCodec {
-public:
-    ReadOutcome read(const std::string& bytes, const Companion& companion) const override {
-        std::string error;
-        const auto t = cassetteDefinition(bytes, &error);
-        if (!t) return ReadOutcome::unreadableFor(error);
-        const auto wav = companion ? companion(t->audio) : std::nullopt;
-        if (!wav) return ReadOutcome::unreadableFor("its sound file " + t->audio + " is missing");
-        std::vector<std::uint8_t> sound(wav->begin(), wav->end());
-        WavData decoded;
-        if (!readWavBytes(sound, decoded, error)) return ReadOutcome::unreadableFor("its sound file " + t->audio + ": " + error);
-        ReadOutcome r;
-        r.status = ReadOutcome::Status::Read;
-        r.info.formatVersion = 1;
-        r.info.name = t->name;
-        r.info.description = t->description;
-        r.info.insertNotice = t->insertNotice;
-        r.info.isTemplate = t->isTemplate;
-        r.info.companions = {t->audio};
-        r.info.content = std::make_shared<sharp::TapeContent>(std::move(sound));
-        return r;
-    }
-
-    std::vector<FileOut> write(const Write& w, std::string& problem) const override {
-        const auto* tape = dynamic_cast<const sharp::TapeContent*>(w.content.get());
-        if (!tape) {
-            problem = "It is not a cassette.";
-            return {};
-        }
-        if (!media::writableName(w.name, "cassette", problem)) return {};
-        // A definition written again keeps its sound file's path; a
-        // copy (Name & Save) gets its WAV beside it, named after its file.
-        std::string description, insertNotice, audio = w.fileStem + ".wav";
-        if (w.source) {
-            std::string error;
-            if (const auto t = cassetteDefinition(*w.source, &error)) {
-                description = t->description;
-                insertNotice = t->insertNotice;
-                if (t->name == w.name) audio = t->audio;
-            }
-        }
-        std::string text = media::headerText(
-            {"Calc-U-1600 cassette", "cassette", 1, "cassette-name", w.name, description, insertNotice, w.asTemplate, w.savedAt});
-        text += "audio: { file: " + media::quotedScalar(audio) + " }\nposition: 0\n";
-        return {FileOut{"", text}, FileOut{audio, std::string(tape->wav.begin(), tape->wav.end())}};
-    }
-};
-
-
 const MemoryCardDefinition* definitionOf(const calcu::machine::PeripheralDescriptor& d) {
     const auto* data = dynamic_cast<const sharp::ModuleDefinitionData*>(d.productData.get());
     return data ? &data->definition : nullptr;
@@ -195,9 +112,9 @@ const MemoryCardDefinition* definitionOf(const calcu::machine::PeripheralDescrip
 } // namespace
 
 std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::machine::Catalogue& catalogue,
-                                        const std::string& floppiesDir) {
+                                        const std::string& floppiesDir, const std::string& cassettesDir) {
     static const media::FloppyCodec floppyCodec("Calc-U-1600");
-    static const CassetteCodec cassetteCodec;
+    static const media::CassetteCodec cassetteCodec("Calc-U-1600");
     // One card codec per bundled folder (a test's own, the product's).
     static std::vector<std::unique_ptr<CardCodec>> cardCodecs;
     cardCodecs.push_back(std::make_unique<CardCodec>(bundledDir));
@@ -243,15 +160,7 @@ std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::ma
 
     media::KindDecl floppy = media::floppyKind(floppyCodec, floppiesDir);   // the Sharp pocket floppy
 
-    media::KindDecl cassette;
-    cassette.id = kCassetteKind;
-    cassette.label = "cassette";
-    cassette.suffix = kCassetteFileSuffix;
-    cassette.companionSuffixes = {".wav"};   // its sound, beside it
-    cassette.folder = calcu::settings::Folder::Cassettes;
-    cassette.bundledFolder = bundledDir;
-    cassette.codec = &cassetteCodec;
-    cassette.words = media::PresetWords{"cassette", "", "cassette", "", false};
+    media::KindDecl cassette = media::cassetteKind(cassetteCodec, cassettesDir);   // the tapes of a CE-150 or CE-1600P
 
     return {module, floppy, cassette};
 }

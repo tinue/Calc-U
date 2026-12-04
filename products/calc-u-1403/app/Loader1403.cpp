@@ -181,13 +181,30 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         if (error) *error = "The BASIC pointers frame no program area.";
         return std::nullopt;
     }
-    // The program area's lines, with or without its FF markers.
-    sharpdx::Lines l = sharpdx::detokenize(SDE_DEVICE_PC1403, area);
-    if (!l.ok) {
-        if (error) *error = l.error;
-        return std::nullopt;
+    // MERGE leaves blocks, each ended by an FF where the next line would
+    // start (a line number's high byte is never FF): every block's lines in
+    // memory order.
+    std::vector<std::string> out;
+    auto block = [&](std::size_t from, std::size_t to) {
+        if (to <= from) return true;
+        using Diff = std::ptrdiff_t;
+        sharpdx::Lines l = sharpdx::detokenize(
+            SDE_DEVICE_PC1403, std::vector<std::uint8_t>(area.begin() + static_cast<Diff>(from), area.begin() + static_cast<Diff>(to)));
+        if (!l.ok && error) *error = l.error;
+        out.insert(out.end(), l.lines.begin(), l.lines.end());
+        return l.ok;
+    };
+    std::size_t from = 1, at = 1;
+    while (at + 2 < area.size()) {
+        if (area[at] == 0xFF) {
+            if (!block(from, at)) return std::nullopt;
+            from = ++at;
+        } else {
+            at += 3u + area[at + 2];   // number, length, the bytes
+        }
     }
-    return std::move(l.lines);
+    if (!block(from, area.size())) return std::nullopt;   // the last block, its FF too
+    return out;
 }
 
 } // namespace c1403

@@ -10,12 +10,9 @@
 #include <string>
 #include <vector>
 
-#include "Audio/WavFile.hpp"
 #include "Connector/PrintableBytes.hpp"
 #include "Machine/SharpCatalogue.hpp"
-#include "Machine/SharpMediaPlaces.hpp"
 #include "Machine/SharpProductKinds.hpp"
-#include "Tape/TapeDeck.hpp"
 #include "app/BasicListing.hpp"
 #include "app/SerialScripts.hpp"
 #include "app/SharpAppPart.hpp"
@@ -77,97 +74,6 @@ Reply listBasicCmd(CommandContext& c) {
     harness::Value arr = harness::Value::array();
     for (const std::string& line : l.lines) arr.push(line);
     return doneReply(std::move(arr), std::move(l.lines));
-}
-
-// ── cassette ────────────────────────────────────────────────────────────
-
-// The recording of `cassette record <path>`: the tape's sound alone, as a WAV
-// at the path; no cassette definition.
-class RecordingCodec final : public media::MediumCodec {
-public:
-    media::ReadOutcome read(const std::string&, const Companion&) const override {
-        media::ReadOutcome r;
-        r.problem = "A recording is only written.";
-        return r;
-    }
-    std::vector<media::FileOut> write(const Write& w, std::string& problem) const override {
-        const auto* tape = dynamic_cast<const sharp::TapeContent*>(w.content.get());
-        if (!tape) {
-            problem = "It is not a cassette.";
-            return {};
-        }
-        return {media::FileOut{"", std::string(tape->wav.begin(), tape->wav.end())}};
-    }
-};
-
-const media::KindDecl& recordingKind() {
-    static const RecordingCodec codec;
-    static const media::KindDecl k = [] {
-        media::KindDecl d;
-        d.id = "cassette-recording";
-        d.label = "cassette recording";
-        d.suffix = ".wav";
-        d.codec = &codec;
-        return d;
-    }();
-    return k;
-}
-
-const char* const kNoCassette =
-    "The machine has no cassette: a CE-150, or a CE-1600P on the PC-1600, brings one.";
-
-bool hasCassette(machine::Machine& m) {
-    for (const auto& e : m.capabilities(media::MediaPlace::kKind))
-        if (auto* p = machine::capabilityAs<media::MediaPlace>(m, e.id); p && p->id().value == "cassette-recorder") return true;
-    return false;
-}
-
-std::string seconds(double s) {
-    char b[40];
-    std::snprintf(b, sizeof b, "%.9f", s);
-    return b;
-}
-
-Reply cassetteCmd(CommandContext& c, const SharpHarnessParts& parts) {
-    const std::vector<std::string> w = harness::words(c.line.argText);
-    machine::Machine* m = machineOf(c);
-    if (!m) return noMachine();
-    if (!w.empty() && w[0] == "status" && w.size() == 1) {
-        const sharp::TapeDeckAccess* deck = calcu::machine::first<sharp::TapeDeckAccess>(*m);
-        if (!deck) return refusedReply(kNoCassette);
-        const TapeDeck::Status s = deck->status();
-        const char* mode = s.mode == TapeDeck::Mode::Play ? "playing" : s.mode == TapeDeck::Mode::Record ? "recording" : "empty";
-        std::vector<std::string> lines;
-        if (s.mode == TapeDeck::Mode::Play) lines.push_back("cassette: playing " + seconds(s.position) + " of " + seconds(s.length));
-        else if (s.mode == TapeDeck::Mode::Record) lines.push_back("cassette: recording " + seconds(s.length));
-        else lines.push_back("cassette: empty");
-        lines.push_back(std::string("motor: ") + (s.motor ? "on" : "off"));
-        harness::Value v = harness::Value::object();
-        v.set("cassette", mode);
-        v.set("position", seconds(s.position));
-        v.set("length", seconds(s.length));
-        v.set("motor", s.motor);
-        return doneReply(std::move(v), std::move(lines));
-    }
-    if (w.size() != 2 || w[0] != "record") return refusedReply("usage: c1600 cassette record <file.wav> | cassette status");
-    if (!hasCassette(*m)) return refusedReply(kNoCassette);
-    SharpAppPart* app = parts.app ? parts.app() : nullptr;
-    if (!app) return notInThisRun();
-    std::error_code ec;
-    const fs::path target = fs::absolute(calcu::files::toPath(w[1]), ec);
-    media::Binding b;
-    b.kind = &recordingKind();
-    b.name = calcu::files::fromPathNative(target.filename());
-    b.origin = media::Origin::Saved;
-    b.isTemplate = false;   // an instance: written each time the motor stops and at eject
-    b.path = calcu::files::fromPathNative(target);
-    // A tape in the cassette is written as the media part writes it and
-    // taken out first; a new, empty tape records.
-    sessions::SessionContext& ctx = c.host.session().context();
-    app->mediaPart().eject(ctx, "cassette");
-    const media::Content blank = std::make_shared<sharp::TapeContent>(wavMono16Bytes({}, TapeDeck::kRecordSampleRate));
-    if (std::optional<std::string> refused = app->mediaPart().insert(ctx, "cassette", std::move(b), blank, 0)) return refusedReply(*refused);
-    return doneReply();
 }
 
 // ── serial ──────────────────────────────────────────────────────────────
@@ -340,8 +246,6 @@ Reply callCmd(CommandContext& c) {
 
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
     r.addProduct("c1600", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
-    r.addProduct("c1600", "cassette", [parts](CommandContext& c) { return cassetteCmd(c, parts); },
-                 "cassette record <file.wav> | cassette status  record the cassette into a WAV; the tape counter");
     r.addProduct("c1600", "serial", [parts](CommandContext& c) { return serialCmd(c, parts); },
                  "serial ce158|rs232c feed <file> [hold=<n>] | capture <file> | link | report  a serial port's peer");
     r.addProduct("c1600", "call", callCmd,

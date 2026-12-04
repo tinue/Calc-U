@@ -36,7 +36,7 @@ bool Buzzer1403::level(std::uint64_t clock) const {
 
 void Buzzer1403::advanceTo(std::uint64_t clock) {
     if (clock <= at_) return;
-    if (!sampler_) {
+    if (!sampler_ && !tap_) {
         at_ = clock;
         return;
     }
@@ -45,8 +45,12 @@ void Buzzer1403::advanceTo(std::uint64_t clock) {
         // To the next edge of a tone, else to `clock` at one level.
         const std::uint64_t end =
             std::min({clock, half ? (at_ / half + 1) * half : clock, at_ + std::uint64_t{UINT32_MAX}});
-        sampler_->setLevel(level(at_));
-        sampler_->advance(static_cast<std::uint32_t>(end - at_));
+        const bool high = level(at_);
+        if (sampler_) {
+            sampler_->setLevel(high);
+            sampler_->advance(static_cast<std::uint32_t>(end - at_));
+        }
+        if (tap_) tap_(high, end - at_);
         at_ = end;
     }
 }

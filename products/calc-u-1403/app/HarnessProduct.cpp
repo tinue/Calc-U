@@ -11,7 +11,7 @@
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 #include "opening/Classify.hpp"
 #include "parts/LibraryParts.hpp"
 #include "presets/Source.hpp"
@@ -93,7 +93,7 @@ public:
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
-                                                  calcu::media::sourceTreeFloppies());
+                                                  calcu::media::sourceTreeMedia());
         s.hosting = sessions::Hosting::VirtualTime;
         s.bundle = &examples_;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));

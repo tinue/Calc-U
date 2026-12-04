@@ -160,7 +160,7 @@ TEST(buzzer_heard_at_regular_speed_only) {
 // What a frontend is told arrives
 // as messages a test frontend keeps, under the owners' names: the
 // library's `control-state`, `media`, `run-state`, `notices`, `log`,
-// `busy`, `roms-missing` and serial links; the product's own `c1600.tape-counter`.
+// `busy`, `roms-missing`, `tape-counter` and serial links.
 TEST(mirror_holds_every_callback) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
 
@@ -251,11 +251,11 @@ TEST(mirror_holds_every_callback) {
     (void)f.notices();
     CHECK(!f.choose("slot-1", "No such module").done);
 
-    // tapesChanged -> the topic `media`; the tape status -> c1600.tape-counter.
+    // tapesChanged -> the topic `media`; the tape status -> tape-counter.
     CHECK(f.part().tapeInterfaceAttached());
     CHECK(f.run(calcu::media::kStartNewCommand, Value::object({{"place", "cassette"}, {"template", f.entry("cassette", "Blank")}, {"name", "mirror"}})).done);
     f.call();
-    CHECK(f.state<cu1600::TapeCounterPayload>(t::kTapeCounter)->tape.mode == TapeDeck::Mode::Record);
+    CHECK(f.state<calcu::media::TapeCounterPayload>(calcu::media::kTapeCounterTopic)->tape.mode == calcu::peripherals::TapeDeck::Mode::Record);
 
     // serialLinksRelinked -> c1600.serial-links.
     const auto moves = f.state<cu1600::SerialLinksPayload>(t::kSerialLinks)->moves;

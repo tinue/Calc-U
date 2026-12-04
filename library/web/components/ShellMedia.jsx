@@ -20,6 +20,13 @@
 //     the place is in `media-activity`; disabled with the place's reason while
 //     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,
 //     media-lamp-<place> (data-lamp="<place>")
+//   <ShellControlBar mediaControls={{cassette: Component}} />, where the component draws
+//   <ShellTapeControl shell={s} entry={entry} label={text} icon={element} />
+//     the cassette's place (media/Cassette): its label (the bar model's), the
+//     tape picker (Blank records into memory), Name & Save (`icon` its glyph)
+//     and the counter (the topic `tape-counter`, read here: a running tape
+//     re-renders this control only), in the lamp's colour while the motor
+//     runs. data-calcu: bar-tape-<place>; the counter data-lamp="tape"
 //   useCalcuMediaLamp(shell, word) → whether the media place's lamp is lit
 //     (calcuShellLamp: while in `media-activity`, a moment longer)
 //   <ShellNameAndSaveButton shell={s} place={word} label={text?} icon={element} />
@@ -90,6 +97,26 @@ function ShellDiskControl({ shell, entry, label, icon }) {
       <ShellNameAndSaveButton shell={shell} place={word} label="disk" icon={icon} />
       <span className={`calcu-lamp${on ? " on" : ""}`} data-calcu={`media-lamp-${word}`} data-lamp={word}
         title="Drive active -- wait for this to go dark before turning the disk over">●</span>
+    </fieldset>
+  );
+}
+
+function ShellTapeControl({ shell, entry, label, icon }) {
+  const word = "cassette";   // the media part's word for the one cassette place (its id: cassette-recorder)
+  const counter = useTopic(shell.shell, "tape-counter");
+  const motor = useCalcuMediaLamp(shell, word);
+  const place = calcuMediaPlace(shell.inputs.media, word);
+  const ok = calcuShellAvailability(entry, "insert");
+  return (
+    <fieldset className="calcu-bar-fieldset" data-calcu={`bar-tape-${word}`} disabled={!ok.now}
+      title={ok.now ? undefined : ok.reason}>
+      {label && <span className="calcu-bar-label">{label}</span>}
+      <CalcuMediaPicker place={place} send={(c, a) => shell.shell.send(c, a)} />
+      <ShellNameAndSaveButton shell={shell} place={word} icon={icon} />
+      <span className={`calcu-tape-counter${motor ? " on" : ""}${!counter || counter.tapeEmpty ? " empty" : ""}`}
+        data-lamp="tape" title={counter ? counter.tapeTip : "No cassette"}>
+        {counter ? counter.tapeCounter : "0:00"}
+      </span>
     </fieldset>
   );
 }

@@ -10,8 +10,9 @@
 #include <vector>
 
 #include "../app/SharpMediaKinds.hpp"
-#include "../core/Audio/WavFile.hpp"
+#include "formats/Wav.hpp"
 #include "../core/Connector/CE1600FCard.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "../core/Connector/SoftwareDefinedCard.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
@@ -24,7 +25,7 @@
 #include "media/Kind.hpp"
 #include "media/MediaPlace.hpp"
 #include "media/Shelf.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 namespace {
 
@@ -39,7 +40,7 @@ const char* kCards = "frontends/qt6/resources/cards";
 
 struct Kinds {
     calcu::machine::Catalogue catalogue = sharp::sharpCatalogue();
-    std::vector<media::KindDecl> kinds = cu1600::mediaKinds(kCards, catalogue, kFloppies);
+    std::vector<media::KindDecl> kinds = cu1600::mediaKinds(kCards, catalogue, kFloppies, calcu::media::sourceTreeCassettes());
     const media::KindDecl& operator[](const char* id) const {
         for (const auto& k : kinds)
             if (k.id == id) return k;
@@ -81,7 +82,7 @@ TEST(three_kinds_suffixes_versions_name_keys) {
     const ReadOutcome d = readFile(k[cu1600::kFloppyKind], fs::path(kFloppies) / "formatted.floppy.yaml");
     CHECK(d.status == ReadOutcome::Status::Read && d.info.name == "Formatted" && d.info.isTemplate);
     CHECK_EQ(d.info.description, std::string("Formatted, both sides empty"));
-    const ReadOutcome t = readFile(k[cu1600::kCassetteKind], fs::path(kCards) / "blank.cassette.yaml");
+    const ReadOutcome t = readFile(k[cu1600::kCassetteKind], fs::path(calcu::media::sourceTreeCassettes()) / "blank.cassette.yaml");
     CHECK(t.status == ReadOutcome::Status::Read && t.info.name == "Blank" && t.info.isTemplate);
 }
 
@@ -198,7 +199,7 @@ TEST(cassette_and_disk_name_without_quote) {
     for (const char* name : {"Say \"hi\"", "Two\nlines"}) {
         w.name = name;
         std::string problem;
-        w.content = std::make_shared<sharp::TapeContent>(wavMono16Bytes(std::vector<std::int16_t>(48, 0), 48000));
+        w.content = std::make_shared<calcu::media::TapeContent>(calcu::formats::wavMono16Bytes(std::vector<std::int16_t>(48, 0), 48000));
         CHECK(k[cu1600::kCassetteKind].codec->write(w, problem).empty());
         CHECK_EQ(problem, std::string("A cassette name has no \" and no line end."));
         problem.clear();
@@ -215,7 +216,7 @@ TEST(definition_with_wav_is_a_medium) {
     const media::KindDecl& tape = k[cu1600::kCassetteKind];
     calcu::testing::TempFolder tmp("calcu1600-tape-codec");
     fs::create_directories(tmp.path() / "sounds");
-    const std::vector<std::uint8_t> wav = wavMono16Bytes(std::vector<std::int16_t>(480, 1000), 48000);
+    const std::vector<std::uint8_t> wav = calcu::formats::wavMono16Bytes(std::vector<std::int16_t>(480, 1000), 48000);
     std::ofstream(tmp.path() / "sounds" / "games.wav", std::ios::binary).write(reinterpret_cast<const char*>(wav.data()),
                                                                                 static_cast<std::streamsize>(wav.size()));
     const std::string def = "format: cassette\nformat-version: 1\ncassette-name: \"Games\"\n"
@@ -225,7 +226,7 @@ TEST(definition_with_wav_is_a_medium) {
     CHECK(r.status == ReadOutcome::Status::Read && r.info.name == "Games" && !r.info.isTemplate);
     CHECK_EQ(r.info.description, std::string("Three games"));
     CHECK(r.info.companions.size() == 1 && r.info.companions[0] == "sounds/games.wav");
-    const auto* c = dynamic_cast<const sharp::TapeContent*>(r.info.content.get());
+    const auto* c = dynamic_cast<const calcu::media::TapeContent*>(r.info.content.get());
     CHECK(c && c->wav == wav);
     // Written back in place: the same sound file; a copy: beside it.
     media::MediumCodec::Write w;
@@ -286,7 +287,7 @@ TEST(cassette_comment_and_saved) {
     media::MediumCodec::Write w;
     w.name = "Rec";
     w.fileStem = "Rec";
-    w.content = std::make_shared<sharp::TapeContent>(wavMono16Bytes(std::vector<std::int16_t>(48, 0), 48000));
+    w.content = std::make_shared<calcu::media::TapeContent>(calcu::formats::wavMono16Bytes(std::vector<std::int16_t>(48, 0), 48000));
     w.savedAt = "2026-11-17T10:00:00Z";
     std::string problem;
     const auto files = tape.codec->write(w, problem);
@@ -307,12 +308,12 @@ TEST(cassette_comment_and_saved) {
 // The cassette place: a blank tape records, the sound stays in the place
 // and is written when the motor stops (takeWriteNow) -- the deck's part.
 TEST(cassette_place_blank_records_tape_with_sound_plays) {
-    TapeDeck deck(1'000'000.0);
-    sharp::CassettePlace place(deck, [] { return false; });
+    calcu::peripherals::TapeDeck deck(1'000'000.0);
+    calcu::media::CassettePlace place(deck, [] { return false; });
     CHECK(place.writesWhenAsked());
     CHECK(!place.side());
-    CHECK(place.insert(std::make_shared<sharp::TapeContent>(wavMono16Bytes({}, 48000)), 0).ok);
-    CHECK(deck.mode() == TapeDeck::Mode::Record && place.side() == 0);
+    CHECK(place.insert(std::make_shared<calcu::media::TapeContent>(calcu::formats::wavMono16Bytes({}, 48000)), 0).ok);
+    CHECK(deck.mode() == calcu::peripherals::TapeDeck::Mode::Record && place.side() == 0);
     deck.setMotor(true);
     deck.setOutputLevel(true);
     deck.advance(500'000);   // half a second
@@ -322,13 +323,13 @@ TEST(cassette_place_blank_records_tape_with_sound_plays) {
     deck.setMotor(false);
     CHECK(place.takeWriteNow());
     CHECK(!place.takeWriteNow());
-    const auto recorded = std::dynamic_pointer_cast<const sharp::TapeContent>(place.content());
+    const auto recorded = std::dynamic_pointer_cast<const calcu::media::TapeContent>(place.content());
     CHECK(recorded && recorded->wav.size() > 44);
     // That sound inserted again plays.
     CHECK(place.eject() != nullptr && !place.side());
     CHECK(place.insert(recorded, 0).ok);
-    CHECK(deck.mode() == TapeDeck::Mode::Play && place.content() == recorded);
-    CHECK(!place.insert(std::make_shared<sharp::TapeContent>(std::vector<std::uint8_t>{1, 2, 3}), 0).ok);
+    CHECK(deck.mode() == calcu::peripherals::TapeDeck::Mode::Play && place.content() == recorded);
+    CHECK(!place.insert(std::make_shared<calcu::media::TapeContent>(std::vector<std::uint8_t>{1, 2, 3}), 0).ok);
 }
 
 // Through the harness: the empty tape, a recording kept in the place,

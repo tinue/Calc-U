@@ -23,7 +23,10 @@ const FACE_ASPECT = { "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150 };
 // the product's yet.
 const C1403_NO_PRODUCT = { name: "Calc-U-1403", items: [], variantLabels: {}, barModelLabels: {}, moduleSlotPinOuts: [], placesWithoutControl: [], placesOnPaper: [] };
 
-const C1403_MEDIA_CONTROLS = { "floppy-disk": (p) => <ShellDiskControl {...p} icon={<ShellSaveIcon />} /> };
+const C1403_MEDIA_CONTROLS = {
+  "floppy-disk": (p) => <ShellDiskControl {...p} icon={<ShellSaveIcon />} />,
+  cassette: (p) => <ShellTapeControl {...p} icon={<ShellSaveIcon />} />,
+};
 
 // The panels are the product's: the shell's area draws none of its own.
 const C1403_PANELS = { paper: () => null };

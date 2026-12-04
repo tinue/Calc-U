@@ -114,13 +114,15 @@ function copyFiles(out, files) {
   }
 }
 
-// The library's bundled disks (Blank, Formatted; media/Floppy), for a
-// product with `libraryFloppies`: bundle/floppies/, where
-// media::bundledFloppies finds them.
+// The library's bundled media, for a product with `libraryMedia`: the disks
+// (Blank, Formatted; media/Floppy) in bundle/floppies/ and the Blank tape
+// (media/Cassette) in bundle/cassettes/, where media::bundledFloppies and
+// media::bundledCassettes find them.
 const LIBRARY_FLOPPIES = path.join(ROOT, "library", "media", "floppies");
+const LIBRARY_CASSETTES = path.join(ROOT, "library", "media", "cassettes");
 
 function buildWebProduct({ web, name, target, engine, worker, files, sources, component, props, installSentence, swId, cmakeArgs = [],
-                           libraryFloppies = false }) {
+                           libraryMedia = false }) {
   const product = path.join(web, "..", "..");
   const out = path.resolve(process.env.CALCU_WEB_DIST || path.join(web, "dist"));
   buildEngine(target, releaseBuild(process.argv.slice(2)) ? "OFF" : "ON", cmakeArgs);
@@ -133,7 +135,8 @@ function buildWebProduct({ web, name, target, engine, worker, files, sources, co
     ["index.html", path.join(web, "index.html")],
     ["app/", ["index.html", "manifest.json"].map((f) => path.join(web, "app", f))],
     ...files,
-    ...(libraryFloppies ? [["bundle/floppies/", filesIn(LIBRARY_FLOPPIES, /\.floppy\.yaml$/)]] : []),
+    ...(libraryMedia ? [["bundle/floppies/", filesIn(LIBRARY_FLOPPIES, /\.floppy\.yaml$/)],
+                        ["bundle/cassettes/", filesIn(LIBRARY_CASSETTES, /\.(cassette\.yaml|wav)$/)]] : []),
   ]);
   dist.writeProductWorker(out, { name, wasm: engine, ...worker });
 

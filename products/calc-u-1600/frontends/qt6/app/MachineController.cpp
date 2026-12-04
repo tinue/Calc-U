@@ -118,11 +118,6 @@ bool MachineController::machinePaused() const {
     return s && s->paused;
 }
 
-cu1600::TapeCounterPayload MachineController::tapeCounter() const {
-    const auto* p = state<cu1600::TapeCounterPayload>(cu1600::topics::kTapeCounter);
-    return p ? *p : cu1600::TapeCounterPayload{};
-}
-
 std::optional<std::string> MachineController::setDapRunPort(long port) {
     std::optional<std::string> refused;
     send(cu1600::dap::kDapPortCommand, sessions::Value::object({{"port", static_cast<std::int64_t>(port)}}),

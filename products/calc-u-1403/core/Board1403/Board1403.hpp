@@ -56,9 +56,12 @@ public:
     // The board's time in CPU cycles, run or switched off, as the machine
     // tells it after each step (elapse); the display's duty runs on it.
     std::uint64_t clock() const { return clock_; }
+    // XOUT goes to the devices' cassette jacks as it runs; XIN, read after
+    // each step, is what the buzzer passes through for 11x.
     void elapse(int cycles) {
         clock_ += static_cast<std::uint64_t>(cycles);
         buzzer_.advanceTo(clock_);
+        buzzer_.setXin(xin(0), clock_);
     }
     // The display since the last reading (Lcd1403::output).
     calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
@@ -94,7 +97,13 @@ public:
     void outB(std::uint8_t v) override { ib_ = v; }
     void outC(std::uint8_t v) override;
     void outF(std::uint8_t v) override;
-    std::uint8_t testInputs() override { return keyboard_.brk() ? 0x08 : 0x00; }   // TEST 40 (RESET) reads 0
+    // TEST 08 the ON key (BRK), TEST 80 XIN; TEST 40 (RESET) reads 0.
+    std::uint8_t testInputs() override {
+        return static_cast<std::uint8_t>((keyboard_.brk() ? 0x08 : 0x00) | (xin(0) ? 0x80 : 0x00));
+    }
+    // XIN (11-pin pin 6), the wired-OR of the devices': low without one;
+    // `after` cycles on from the board's clock.
+    bool xin(std::uint32_t after) override;
     bool keyHeld() override { return keyboard_.anyHeld(); }
 
 private:

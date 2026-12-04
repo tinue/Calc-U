@@ -72,8 +72,6 @@ is none. A file argument is a path relative to the working directory.
 | Command | Does |
 |---|---|
 | `c1600 list-basic` | the BASIC program as listing lines |
-| `c1600 cassette record <file.wav>` | a new cassette whose recording goes to the WAV |
-| `c1600 cassette status` | the tape counter and the motor |
 | `c1600 serial ce158\|rs232c feed <file> [hold=<n>]` | feeds a file into a serial port |
 | `c1600 serial ce158\|rs232c capture <file>` | writes what the port sends into a file |
 | `c1600 serial ce158\|rs232c link` | gives the port a host link |
@@ -198,22 +196,6 @@ the whole BASIC area (PC-1600: S0) as a dump.
 by name, is a done reply of one line, `<title>: not on the PC-1500` or
 `<title>: not on the PC-1600`. Module YAML is the Web's request
 `c1600.module-yaml`, no harness command.
-
-### `c1600 cassette record <file.wav>`, `c1600 cassette status`
-
-| Command | Reply |
-|---|---|
-| `record <file.wav>` | `done`. A tape in the cassette recorder is ejected first (written as the media part writes it); a new, empty tape goes in, bound to the WAV. The tape's sound is written to the WAV each time the motor stops and at `eject`; no cassette definition is written. A path that cannot be written fails at that write with a notice (`state notices`); the command itself is done |
-| `status` | `cassette: playing <position> of <length>`, `cassette: recording <length>` or `cassette: empty`; then `motor: on\|off`. Seconds with nine decimals |
-
-`status --json`: `{"cassette": "playing|recording|empty", "position",
-"length", "motor"}`; `position` and `length` are the seconds as text with
-nine decimals, `motor` a boolean.
-
-Refusals: `usage: c1600 cassette record <file.wav> | cassette status`;
-`The machine has no cassette: a CE-150, or a CE-1600P on the PC-1600,
-brings one.`; `record` through `attach`: `This command needs a run of calcu; it is
-not offered through attach.`
 
 ### `c1600 serial ce158|rs232c …`
 

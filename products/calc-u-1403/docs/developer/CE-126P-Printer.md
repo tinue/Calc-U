@@ -1,8 +1,8 @@
-# CE-126P printer — what is fixed, what is chosen, how it is built
+# CE-126P printer and cassette interface — what is fixed, what is chosen, how it is built
 
 The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the port's lines as the CE-140F is
 (CE-140F-Disk-Drive.md §4.1): the PC-1403's own ROM (bank 09) drives it. Facts: PC-1403-Ref `Shared/CE-126P.md` and
-`Shared/11-Pin-Port.md` (protocol 2, "CE-126P print data").
+`Shared/11-Pin-Port.md` (protocol 2, "CE-126P print data"), the tape `Shared/Tape-Format.md`.
 
 ## 1. Fixed by the ROM and the printer
 
@@ -16,6 +16,8 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
 | Geometry (measured on a print) | dot pitch 0.2766 mm across, 0.348 mm down; a position 7 dot columns, the character's 5 first; line pitch 3.99 mm; roll 57.4 mm, the first dot column's centre 6.29 mm from its left edge |
 | Speed | about 0.8 line/s, print and feed |
 | Controls | a feed key (and the power switch) |
+| Cassette remote | select 10 before `CSAVE`, `CSAVE M`, `PRINT#` and every tape read search clicks the relay on, 00 after the operation and on BRK lets it go; no answer is looked for. Without a CE-126P the ROM sounds and writes the tape all the same |
+| Tape signal | Xout (the buzzer's line, control port 5F) is the recorder's MIC; Xin (`TEST 80`, CUP/CDN) its EAR. The ROM writes 2 kHz for a 0, 4 kHz for a 1, and reads with 5F = 70, so the buzzer plays the tape |
 
 ## 2. Chosen
 
@@ -26,7 +28,14 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
 - FEED feeds one line per press, busy for the same time (holding it: open in the Ref).
 - The text layer: each code's character from the Ref's code points; a glyph nobody identified is U+FFFD; a code that
   prints nothing a blank; the blanks at a line's end dropped.
-- No paper or head error (DIN never rises); no cassette half (relay, tape plugs).
+- No paper or head error (DIN never rises).
+- The cassette recorder is part of the CE-126P: its place `cassette-recorder` exists only with the CE-126P in. Its tape
+  is the library's (`peripherals/TapeDeck`): it moves only while the relay is on, records Xout as a WAV of 48 000
+  samples a second, plays a WAV into Xin, and is written at each relay release and at its eject. A cassette is the
+  library's `.cassette.yaml` with its WAV (`docs/formats/media.md` §3); the tape counter and Name & Save are the
+  library's.
+- A ROM that waits for a leader with no tape playing (relay on, Xin passed through, nothing or the end in the deck)
+  waits for a medium: `wait` and presets end there, as on Calc-U-1600's CE-150.
 
 ## 3. As built
 
@@ -37,8 +46,13 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
   `tools/gen_ce126p_font.py` from the Ref's CSV (CTest `CalcU1403Ce126pFont`).
 - Catalogue: peripheral `CE-126P` at the place `printer`, its own pin-out of the connector `11-pin`. The three pin-outs
   are `Takes::Chain` (one device per place); that the port takes one drive (CE-140F or host drive) is
-  `Pc1403Machine::productRefusal`. Capabilities `printer/controls`, `printer/paper-output`.
-- App: `librarySetup` declares the paper (`s.papers`), so the library's paper panel appears; `placesOnPaper =
+  `Pc1403Machine::productRefusal`. Capabilities `printer/controls`, `printer/paper-output`, `printer/tape-deck` and
+  `printer/media-place/cassette-recorder` (`Pc1403Machine`, the library's `media::CassettePlace` on the CE-126P's deck).
+- The tape line: `Board1403` hands each Xout segment of `Buzzer1403` to every device's `Port11Device::tapeOut`, and
+  ORs their `xin(after)` into `TEST 80` and CUP/CDN, which ask at the cycle of their poll (1 + 4d), so a leader is
+  timed on a moving tape. `Ce126p` runs its `TapeDeck` on the board's clock; `Pc1403Machine::tapeAwaited` is the wait
+  for a medium.
+- App: `librarySetup` declares the paper (`s.papers`) and the library's media kinds floppy and cassette, so the library's paper panel appears; `placesOnPaper =
   {printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a
   preset's peripherals in at the build).
 - GUI: the library's panel row below the faceplate (`shell::panelRow`, where the view rule gives it room) holds an
@@ -46,6 +60,8 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
   (700) wide, narrower the paper while the CE-126P owns it, else the INSPECTOR; Qt the library's `qt6::InspectorPanel`
   (in its `qt6::PanelFrame`), Web the library's `ShellInspector` (in `ShellPanel`) and `ShellPaperDock`. An
   upright phone shows the paper alone.
-- Tests: `tests/ce126p_tests.cpp` (select, bytes, busy time, line, font, feeds), `tests/ce126p_rom_tests.cpp` (the
-  real ROM: LPRINT, LLIST, no printer, FEED, beside the CE-140F, a preset), Qt `ce126p_on_the_paper_panel` and
+- Tests: `tests/ce126p_tests.cpp` (select, the remote, bytes, busy time, line, font, feeds), `tests/ce126p_rom_tests.cpp` (the
+  real ROM: LPRINT, LLIST, no printer, FEED, beside the CE-140F, a preset), `tests/cassette_tests.cpp` (the real ROM:
+  CSAVE/CLOAD/CLOAD?, two files on a tape, CSAVE M/CLOAD M, PRINT#/INPUT#, CSAVE without a CE-126P, CLOAD waiting
+  for a tape), Qt `ce126p_on_the_paper_panel` and
   `inspector_beside_the_paper`, Web `tests/paper.spec.js`.

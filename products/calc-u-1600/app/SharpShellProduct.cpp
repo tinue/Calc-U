@@ -9,6 +9,7 @@
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "debugger/RunState.hpp"
+#include "media/Cassette.hpp"
 #include "media/HostDrive.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "shell/ValueForms.hpp"
@@ -44,7 +45,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     // The disk stays on a phone's bar (its own controls, the product's);
     // the cassette is chosen through More there.
     p.mobileBarMedia = {"floppy-disk"};
-    p.mediaPlaceLabels = {{"floppy", "Disk:"}};
+    p.mediaPlaceLabels = {{"floppy", "Disk:"}, {calcu::media::kCassettePlace, "Cassette:"}};
     // Name & Save of a module (a button after each slot's picker), a disk
     // and a cassette.
     p.nameAndSave.slotButtons = true;
