@@ -32,6 +32,12 @@ the library's audio worklet, both at the calculator's volume (`[sound]
 volume`, which the session applies to what the sink gets); the harness
 records it with `audio`, as made.
 
+Leaving CAL, and leaving MEMORY ALL CLEAR O.K.? (which a start shows, so
+it is heard after every start), the PC-1403 makes a short double click; the
+real PC-1403H does too (PC-1403-Ref `PC-140x/PC-140x-Machine-Overview.md`,
+§ Buzzer). With no transducer model the click here is duller than the
+real one's sharp click, which is accepted.
+
 ## The INSPECTOR
 
 Both frontends show the library's INSPECTOR beside the paper (Qt6
