@@ -2,7 +2,7 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -25,7 +25,7 @@ void setupProcess() {
     for (const fs::path dir : {kProduct / "roms", kProduct / "frontends/qt6/resources/cards"})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), bundle / f.path().filename());
-    calcu::media::copySourceTreeFloppies(bundle);   // the library's disks, as bundled
+    calcu::media::copySourceTreeMedia(bundle);   // the library's disks and tapes, as bundled
     const fs::path hostDrive = kProduct / "firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin";
     if (fs::exists(hostDrive)) fs::copy_file(hostDrive, bundle / hostDrive.filename());
     if (romsMissingRun()) fs::remove(bundle / "PC1600-P2-B6-new.bin");

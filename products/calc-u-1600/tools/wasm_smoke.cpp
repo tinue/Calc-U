@@ -13,7 +13,7 @@
 
 #include "Machine/SharpRoms.hpp"
 #include "app/SharpSession.hpp"
-#include "media/SourceTreeFloppies.hpp"
+#include "media/SourceTreeMedia.hpp"
 #include "presets/PresetsPart.hpp"
 #include "sessions/Listener.hpp"
 #include "app/tests/TestSettings.hpp"
@@ -49,7 +49,7 @@ int main() {
     for (const auto& dir : {fs::path("roms"), fs::path("frontends/qt6/resources/cards")})
         for (const auto& f : fs::directory_iterator(dir))
             if (f.is_regular_file()) fs::copy_file(f.path(), root / "bundle" / f.path().filename());
-    calcu::media::copySourceTreeFloppies(root / "bundle");   // the library's disks, as bundled
+    calcu::media::copySourceTreeMedia(root / "bundle");   // the library's disks and tapes, as bundled
 
     int failures = 0;
     {

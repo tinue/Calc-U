@@ -65,14 +65,14 @@ TEST(commands_under_c1600_on_every_model) {
     for (const char* c : {"program-kind <file>", "load-basic <file> [<n>]",
                           "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"})
         CHECK(has(usage, c));
-    for (const char* c : {"c1600 list-basic", "inspect [<view>]", "c1600 cassette", "c1600 serial", "host-drive", "c1600 call"})
+    for (const char* c : {"c1600 list-basic", "inspect [<view>]", "tape record <file.wav> | tape status", "c1600 serial", "host-drive", "c1600 call"})
         CHECK(has(usage, c));
     CHECK(!has(usage, "c1600 inspect"));      // the library's `inspect`
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
         CHECK_EQ(r.line(std::string("model ") + model), std::string("done\n"));
         CHECK(starts(r.line("inspect pointers"), "done "));
-        CHECK(starts(r.line("c1600 cassette status"), "refused: "));   // no cassette, but the command is there
+        CHECK(starts(r.line("tape status"), "refused: "));   // no cassette, but the command is there
     }
 }
 
@@ -250,7 +250,7 @@ TEST(record_writes_wav_at_motor_stop_and_eject) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette record " + wav.string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));
     CHECK(!fs::exists(wav));   // nothing recorded yet
     csave(r);
     CHECK(fs::exists(wav));   // written when the motor stopped
@@ -261,13 +261,13 @@ TEST(record_writes_wav_at_motor_stop_and_eject) {
              std::string("done 4\nkind: basic-pc1500\nname: A\nlength: 7\nfile 1: A\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     CHECK(fileText(wav) == atStop);   // nothing new to write
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
     // Taken out while the motor runs.
     const fs::path second = dir.path() / "second.wav";
-    CHECK_EQ(r.line("c1600 cassette record " + second.string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape record " + second.string()), std::string("done\n"));
     CHECK_EQ(r.line("type CSAVE \"B\""), std::string("done\n"));
     r.line("wait 2s");
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: recording 2.049703077\nmotor: on\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 2.049703077\nmotor: on\n"));
     const std::size_t before = fs::exists(second) ? fileText(second).size() : 0;   // to the last stop of the motor
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     // Written: what the deck holds, to its last motor stop.
@@ -281,18 +281,18 @@ TEST(record_ejects_the_tape_in_first) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette record " + (dir.path() / "a.wav").string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape record " + (dir.path() / "a.wav").string()), std::string("done\n"));
     csave(r);
     const std::string a = fileText(dir.path() / "a.wav");
     // A second record: the first tape is written and taken out, a new one goes in.
-    CHECK_EQ(r.line("c1600 cassette record " + (dir.path() / "b.wav").string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape record " + (dir.path() / "b.wav").string()), std::string("done\n"));
     CHECK(fileText(dir.path() / "a.wav") == a && a.size() > 44);
     CHECK(!fs::exists(dir.path() / "b.wav"));
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: recording 0.000000000\nmotor: off\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 0.000000000\nmotor: off\n"));
 }
 
 // The CE-150's cassette on the PC-1600: the `cassette` step and
-// `c1600 cassette` take it; without a printer both are refused.
+// `tape` take it; without a printer both are refused.
 TEST(ce150_on_pc1600_has_its_cassette) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-ce150-pc1600-tape");
@@ -305,11 +305,11 @@ TEST(ce150_on_pc1600_has_its_cassette) {
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
     CHECK_EQ(r.line("cassette { file: " + (dir.path() / "t.cassette.yaml").string() + " }"), std::string("done\n"));
-    CHECK(has(r.line("c1600 cassette status"), "cassette: playing"));
+    CHECK(has(r.line("tape status"), "cassette: playing"));
     CHECK_EQ(r.line("detach printer"), std::string("done\n"));
-    const std::string none = "refused: The machine has no cassette: a CE-150, or a CE-1600P on the PC-1600, brings one.\n";
-    CHECK_EQ(r.line("c1600 cassette status"), none);
-    CHECK_EQ(r.line("c1600 cassette record " + (dir.path() / "rec.wav").string()), none);
+    const std::string none = "refused: The machine has no cassette recorder.\n";
+    CHECK_EQ(r.line("tape status"), none);
+    CHECK_EQ(r.line("tape record " + (dir.path() / "rec.wav").string()), none);
 }
 
 TEST(status_playing_recording_empty) {
@@ -320,23 +320,23 @@ TEST(status_playing_recording_empty) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
-    CHECK_EQ(r.line("c1600 cassette record " + wav.string()), std::string("done\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
+    CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));
     csave(r);
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: recording 12.399006923\nmotor: off\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 12.399006923\nmotor: off\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     // The recording played back: a cassette definition beside it.
     writeFile(dir.path() / "rec.cassette.yaml",
               "format: cassette\nformat-version: 1\ncassette-name: \"Rec\"\naudio: { file: \"rec.wav\" }\n");
     CHECK_EQ(r.line("cassette { file: " + (dir.path() / "rec.cassette.yaml").string() + " }"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: playing 0.000000000 of 12.399000000\nmotor: off\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: playing 0.000000000 of 12.399000000\nmotor: off\n"));
     calcu::harness::RunOptions o;
     o.json = true;
     Run j(o);
     CHECK(j.ok());
     if (!j.ok()) return;
     j.line("attach printer CE-150");
-    CHECK_EQ(j.line("c1600 cassette status"),
+    CHECK_EQ(j.line("tape status"),
              std::string("{\"done\":true,\"result\":{\"cassette\":\"empty\",\"position\":\"0.000000000\",\"length\":"
                          "\"0.000000000\",\"motor\":false},\"reason\":null}\n"));
 }
@@ -347,13 +347,13 @@ TEST(tape_without_cassette_refused) {
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
-    const std::string no = "refused: The machine has no cassette: a CE-150, or a CE-1600P on the PC-1600, brings one.\n";
-    CHECK_EQ(r.line("c1600 cassette record " + (dir.path() / "x.wav").string()), no);
-    CHECK_EQ(r.line("c1600 cassette status"), no);
+    const std::string no = "refused: The machine has no cassette recorder.\n";
+    CHECK_EQ(r.line("tape record " + (dir.path() / "x.wav").string()), no);
+    CHECK_EQ(r.line("tape status"), no);
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette status"), no);
+    CHECK_EQ(r.line("tape status"), no);
     CHECK_EQ(r.line("attach printer CE-1600P"), std::string("done\n"));   // its cassette
-    CHECK_EQ(r.line("c1600 cassette status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
+    CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
 }
 
 TEST(unwritable_path_notice_at_motor_stop) {
@@ -365,7 +365,7 @@ TEST(unwritable_path_notice_at_motor_stop) {
     CHECK(r.ok());
     if (!r.ok()) return;
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
-    CHECK_EQ(r.line("c1600 cassette record " + wav.string()), std::string("done\n"));   // the command itself is done
+    CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));   // the command itself is done
     r.line("state notices");
     csave(r);
     const std::string n = r.line("state notices");

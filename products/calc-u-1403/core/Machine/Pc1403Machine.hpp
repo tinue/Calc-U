@@ -13,6 +13,7 @@
 #include "Debug/Sc61860Debugging.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "Machine/Sc61860Machine.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 #include "peripherals/Controls.hpp"
@@ -30,7 +31,8 @@
 // floppy, X:, and floppy-y, Y:), together offering c1403.drive-log. Alone,
 // the host drive's folder is X:; with the CE-140F it is Y:, beside the
 // CE-140F's X: disk (its Y: disk stays in, unreached); the CE-126P
-// printer (its FEED key: controls, its paper: paper-output). The INSPECTOR's
+// printer (its FEED key: controls, its paper: paper-output) with its
+// cassette (the media place cassette-recorder, its counter tape-deck). The INSPECTOR's
 // views are the CPU's capability inspector (core/Debug/Inspect).
 
 namespace c1403 {
@@ -47,8 +49,12 @@ public:
     void powerCycle() override { reset(); }
     void coldBoot() override;
     bool isKeyReady() const override;
-    // A tone (BEEP) keeps the machine busy until it stops.
+    // A tone (BEEP, CSAVE) keeps the machine busy until it stops.
     std::vector<std::string> busyWith() const override;
+    // The ROM reads the tape (Xin on, the motor running) and the cassette
+    // gives nothing: none in, or it has played to its end.
+    bool awaitsMedium() const override { return tapeAwaited(); }
+    bool tapeAwaited() const;
     std::size_t takeSound(std::span<std::int16_t> out) override { return board_.buzzer().take(out.data(), out.size()); }
     calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
@@ -146,8 +152,13 @@ private:
     std::vector<Cap> driveCaps_;
     // The drives' capabilities, named once: "<place>/<kind>[/<media place>]".
     void rebuildCaps();
-    // The printer on the port while it is plugged in.
+    // The printer on the port while it is plugged in, with its cassette.
+    struct TapeFace final : calcu::peripherals::TapeDeckAccess {
+        Pc1403Machine* m = nullptr;
+        calcu::peripherals::TapeDeck::Status status() const override { return m->printer_->deck().status(); }
+    } tapeFace_;
     std::unique_ptr<Ce126p> printer_;
+    std::unique_ptr<calcu::media::CassettePlace> cassette_;
     std::optional<calcu::machine::PlugEntry> printerEntry_;
     calcu::media::DiskPlace::Drive diskDrive(int letter);
     Port11Plugs port11Plugs() const;

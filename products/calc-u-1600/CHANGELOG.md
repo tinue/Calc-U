@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.9.1] - work in progress
+- **Harness:** the cassette commands are `tape record <file.wav>` and `tape status` (was `c1600 cassette …`); the tape counter is the topic `tape-counter` (was `c1600.tape-counter`).
 - **Keys:** the computer gets one key at a time: a key pressed while another is still down (on the keyboard or the faceplate) goes down once that one is up, on the PC-1500 also once the ROM takes keys again, so fast typing with keys rolled over loses none.
 - **Host keyboard:** a shifted character typed fast (`"`, `;`, `:`, an accented letter on the PC-1600) is no longer lost when the next key comes before its SHIFT and key have gone down.
 - **Presets:** a `type:` text takes the computer's date and time as digits: `{{ year }}`, `{{ month }}`, `{{ day }}`, `{{ hour }}`, `{{ minute }}`, `{{ second }}`, padded with zeros by `:0N` (`{{ minute:02 }}`).

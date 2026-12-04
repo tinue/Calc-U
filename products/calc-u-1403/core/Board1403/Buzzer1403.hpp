@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 
 #include "machine/PiezoSampler.hpp"
@@ -18,6 +19,8 @@
 // The board tells each write of 5F (setCode) and the time that passed
 // (advanceTo); the buzzer's sound is the library's PiezoSampler over that
 // line, with no transducer model (no recording of a PC-1403's buzzer yet).
+// The same line is the 11-pin port's XOUT, the tape out: a tap
+// (setTap) gets it piece by piece, each at one level.
 
 namespace c1403 {
 
@@ -31,8 +34,10 @@ public:
     void setCode(std::uint8_t code, std::uint64_t clock);
     // Xin's level, for 11x, from `clock` on.
     void setXin(bool high, std::uint64_t clock);
-    // The line up to `clock`, into the sound.
+    // The line up to `clock`, into the sound and the tap.
     void advanceTo(std::uint64_t clock);
+    // Where the line goes besides the sound: `level` held for `cycles`.
+    void setTap(std::function<void(bool level, std::uint64_t cycles)> tap) { tap_ = std::move(tap); }
 
     std::uint8_t code() const { return code_; }
     // 010 or 011: a tone sounds (BEEP, a tape being written).
@@ -49,6 +54,7 @@ private:
     bool xin_ = false;
     std::uint64_t at_ = 0;   // the line is in the sound up to here
     std::optional<calcu::machine::PiezoSampler> sampler_;
+    std::function<void(bool, std::uint64_t)> tap_;
 };
 
 } // namespace c1403

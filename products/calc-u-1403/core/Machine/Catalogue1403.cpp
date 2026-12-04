@@ -3,6 +3,7 @@
 #include "Board1403/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Machine/Pc1403Machine.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
 
@@ -77,12 +78,14 @@ const Catalogue& catalogue() {
     ce140f.components = {ComponentDescriptor{ComponentId{"drive"}, "CE-140F pocket disk drive", Depth::Functional,
                                              std::nullopt}};
     // The CE-126P: the FEED key; its paper the capability printer/paper-output
-    // while it is plugged in.
+    // while it is plugged in; its cassette recorder.
     PeripheralDescriptor ce126p;
     ce126p.id = PeripheralId{kCe126p};
     ce126p.name = kCe126p;
     ce126p.fits = {PinOutId{kPort11PrinterPinOut}};
     ce126p.controls = Ce126p::controlDescriptors();
+    ce126p.mediaPlaces = {MediaPlaceDescriptor{MediaPlaceId{calcu::media::kCassettePlace}, calcu::media::kCassetteKind,
+                                               MediaPassage::Holding, {}}};
     ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
     static const Catalogue c({pc1403h(), pc1403()}, {ce140f, hostDrive, ce126p});
     return c;

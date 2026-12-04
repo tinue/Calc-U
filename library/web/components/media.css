@@ -26,6 +26,12 @@
 .calcu-client .calcu-lamp { flex: none; width: 14px; text-align: center; color: var(--calcu-lamp-off); }
 .calcu-client .calcu-lamp.on { color: var(--calcu-lamp-on); }
 
+/* The tape counter (ShellTapeControl): as wide as its widest text, in the
+   lamp's colour while the motor runs, dimmed without a cassette. */
+.calcu-client .calcu-tape-counter { flex: none; width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.calcu-client .calcu-tape-counter.on { color: var(--calcu-lamp-on); }
+.calcu-client .calcu-tape-counter.empty { color: var(--calcu-text-dim); }
+
 /* The disk control's and the slot picker's row (ShellMedia.jsx): a fieldset
    without its frame, the side button, Name & Save with its glyph. */
 .calcu-client .calcu-bar-fieldset {

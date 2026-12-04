@@ -258,6 +258,7 @@ private:
     startup::MachineControl* control_ = nullptr;
     sessions::StateTopic* topic_ = nullptr;
     sessions::StateTopic* activity_ = nullptr;   // media-activity
+    sessions::StateTopic* tapeCounter_ = nullptr;   // tape-counter, where the product has the kind `cassette`
     // Each place's activity count at the last flush, and whose it was.
     struct ActivitySeen {
         const MediaPlace* place = nullptr;

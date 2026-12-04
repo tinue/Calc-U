@@ -7,7 +7,7 @@
 
 #include "AlpsPlotterMechanism.hpp"
 #include "PlotterPaperOutput.hpp"
-#include "../Tape/TapeDeck.hpp"
+#include "peripherals/TapeDeck.hpp"
 #include "SystemBusCard.hpp"
 
 // ── CE-150 printer / plotter / cassette interface (PC-1500 60-pin bus) ──
@@ -88,7 +88,7 @@ public:
     }
 
     /// The cassette recorder on the jacks, or null for none.
-    void connectRecorder(TapeDeck* deck) {
+    void connectRecorder(calcu::peripherals::TapeDeck* deck) {
         m_recorder = deck;
         updateMotor();
     }
@@ -97,7 +97,7 @@ public:
         if (m_recorder) m_recorder->setOutputLevel(level);
     }
     bool cmtIn(bool& level) const override {
-        if (!m_recorder || m_recorder->mode() != TapeDeck::Mode::Play) return false;
+        if (!m_recorder || m_recorder->mode() != calcu::peripherals::TapeDeck::Mode::Play) return false;
         level = m_recorder->inputLevel();
         return true;
     }
@@ -218,7 +218,7 @@ private:
 
     // Latching relays: they keep their state through reset().
     bool m_relay[2] = {false, false};
-    TapeDeck* m_recorder = nullptr;
+    calcu::peripherals::TapeDeck* m_recorder = nullptr;
     void updateMotor() {
         if (m_recorder) m_recorder->setMotor(m_relay[0] || m_relay[1]);
     }

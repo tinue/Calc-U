@@ -67,7 +67,6 @@ public:
     bool hasLiveMachine() const { return app().hasLiveMachine(); }
     bool machinePaused() const;   // the library's `run-state` topic
     std::vector<std::uint8_t> drainCE158PrinterOutput() { return app().drainCE158PrinterOutput(); }
-    cu1600::TapeCounterPayload tapeCounter() const;
     void refreshSerialLinkDirectory() { app().refreshSerialLinkDirectory(); }
     QString serialLinkStatus() const { return QString::fromStdString(app().serialLinkStatus()); }
     QString ce158SerialLinkStatus() const { return QString::fromStdString(app().ce158SerialLinkStatus()); }

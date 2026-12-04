@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "app/Settings.hpp"
+#include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "settings/HostDirs.hpp"
 #include "settings/Paths.hpp"
@@ -31,9 +32,10 @@ struct BundleDirs {
     // (roms/, frontends/qt6/resources/cards/, firmware/pc1600-hostdrive/);
     // empty = bundledResources.
     std::string roms, modules, hostDriveRom;
-    // The library's bundled disks: empty = floppies/ in bundledResources
-    // (media::bundledFloppies); the harness names the source tree's.
-    std::string floppies;
+    // The library's bundled disks and tapes: empty = floppies/ and
+    // cassettes/ in bundledResources (media::bundledFloppies,
+    // media::bundledCassettes); the harness names the source tree's.
+    std::string floppies, cassettes;
 };
 
 // A bundled preset as Settings stores it: "examples:basic/hanoi.pc1600",
@@ -51,6 +53,9 @@ public:
     const std::string& bundledHostDriveRomDir() const { return orResources(m_bundle.hostDriveRom); }
     std::string bundledFloppiesDir() const {
         return m_bundle.floppies.empty() ? calcu::media::bundledFloppies(m_bundle.bundledResources) : m_bundle.floppies;
+    }
+    std::string bundledCassettesDir() const {
+        return m_bundle.cassettes.empty() ? calcu::media::bundledCassettes(m_bundle.bundledResources) : m_bundle.cassettes;
     }
     const std::string& homeDir() const { return m_paths.hostDirs().home; }
     std::string bundledExamplesDir() const;

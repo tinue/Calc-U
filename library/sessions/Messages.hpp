@@ -15,7 +15,7 @@
 
 namespace calcu::sessions {
 
-using TopicName   = machine::Id<struct TopicTag>;     // "display", "busy", "notices", "log", "c1600.tape-counter"
+using TopicName   = machine::Id<struct TopicTag>;     // "display", "busy", "notices", "log", "tape-counter"
 using CommandName = machine::Id<struct CommandTag>;
 using RequestName = machine::Id<struct RequestTag>;
 using ListenerId  = std::uint32_t;
