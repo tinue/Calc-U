@@ -103,7 +103,7 @@
   overflow: auto;
   background: var(--calcu-paper);
   color: var(--calcu-paper-text);
-  font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+  font-family: var(--calcu-mono);
   user-select: text;
   -webkit-user-select: text;
   white-space: pre;

@@ -35,6 +35,16 @@ The web client (`frontends/web/`, released as `Calc-U-59-web.zip`) includes:
   Archivo Project Authors, under the SIL Open Font License 1.1
   (`fonts/Archivo-OFL.txt`).
 
+## Fixed-width font
+
+The desktop app (Qt6) and the web client carry the
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font, its NL
+cut (Regular and Bold), (c) 2020 The JetBrains Mono Project Authors, under
+the SIL Open Font License 1.1: the app embeds it and ships the licence as
+`licenses/JetBrainsMono-OFL.txt`, the web client serves it from its own
+`fonts/` with `fonts/JetBrainsMono-OFL.txt`. Source: the repository's
+`vendor/jetbrains-mono/`.
+
 ## ROM images
 
 The ROM images under `roms/` are third-party copyrighted firmware belonging

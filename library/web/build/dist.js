@@ -22,6 +22,7 @@
 //   stampServiceWorker(dist, {id, core})       app/sw.js: id, list, hash
 //   writeManifest(dist, {name, version, commit})   MANIFEST.json
 //   checkScopedCss(cssText) → [selectors outside .calcu-client]
+//   remoteCssUrls(cssText) → [url(…) and @import addresses on another server]
 //   VENDOR                       library/web/vendor/: React 18, ReactDOM (shipped in
 //                                a dist/vendor/), Babel (build only), ReactDOMServer
 //                                (tests only); one copy for every product
@@ -45,7 +46,7 @@ const VENDOR = path.join(WEB, "vendor");
 const LIBRARY_SOURCES = ["base.js", "canvas.js", "sentences.js", "audio.js", "hostServices.js", "appLog.js", "shell.js", "embed.js"]
   .map((n) => path.join(WEB, "src", n));
 const COMPONENT_SOURCES = ["paper.js", "PaperPanel.jsx", "RunControlButtons.jsx", "MediaPicker.jsx", "NameAndSaveDialog.jsx", "SavedMediaDialog.jsx"].map((n) => path.join(WEB, "components", n));
-const COMPONENT_CSS = ["paper.css", "media.css", "panels.css"].map((n) => path.join(WEB, "components", n));
+const COMPONENT_CSS = ["fonts.css", "paper.css", "media.css", "panels.css"].map((n) => path.join(WEB, "components", n));
 // The shell, its models first.
 COMPONENT_SOURCES.push(...["shellModel.js", "useShell.jsx", "ShellModal.jsx", "ShellMenuBar.jsx", "ShellControlBar.jsx",
   "ShellSettings.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
@@ -227,6 +228,20 @@ function writeManifest(dist, { name, version, commit }) {
   return manifest;
 }
 
+// The addresses of a stylesheet that leave the client: url(…) and @import
+// with a scheme or a host of their own. A client loads its fonts and
+// pictures from itself only; a font from another server hands the reader's
+// address to that server.
+function remoteCssUrls(cssText) {
+  const css = cssText.replace(/\/\*[\s\S]*?\*\//g, "");
+  const found = [];
+  for (const m of css.matchAll(/url\(\s*(['"]?)([^'")]*)\1\s*\)|@import\s+(['"])([^'"]*)\3/g)) {
+    const url = (m[2] ?? m[4]).trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^data:/i.test(url) || url.startsWith("//")) found.push(url);
+  }
+  return found;
+}
+
 // The selectors of a stylesheet that are not inside .calcu-client.
 // At-rules: @media and @supports blocks are looked into; @font-face and
 // @keyframes hold no selectors. A selector list is checked per selector.
@@ -306,6 +321,8 @@ function buildProduct({ dist, name, version, build, buildTime: time, css, source
   const cssText = [css, ...COMPONENT_CSS].map(read).join("\n");
   const outside = checkScopedCss(cssText);
   if (outside.length) throw new Error(`calc.css: selectors outside .calcu-client: ${outside.join(", ")}`);
+  const remote = remoteCssUrls(cssText);
+  if (remote.length) throw new Error(`calc.css: addresses outside the client: ${remote.join(", ")}`);
   fs.writeFileSync(path.join(dist, "calc.css"), cssText);
   compileCalcJs({
     vendor: VENDOR,
@@ -329,5 +346,5 @@ function buildProduct({ dist, name, version, build, buildTime: time, css, source
 
 module.exports = {
   VENDOR, LIBRARY_SOURCES, COMPONENT_SOURCES, COMPONENT_CSS, WORKER_SOURCES, walk, compileCalcJs, compileApp, copyAppFiles, writeLibraryWorker, writeProductWorker,
-  writeFilesList, stampServiceWorker, writeManifest, checkScopedCss, releaseVersion, buildId, buildTime, buildProduct,
+  writeFilesList, stampServiceWorker, writeManifest, checkScopedCss, remoteCssUrls, releaseVersion, buildId, buildTime, buildProduct,
 };
