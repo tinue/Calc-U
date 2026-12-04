@@ -9,12 +9,14 @@
 // ShellMoreMenu; `compact`: the bar's labels, More's too, unseen).
 //
 //   <ShellControlBar shell={s} slotPicker={Component?} mediaControls={{kind: Component}}
-//                    extra={{AfterModel|Slots|Places|Media|End: [elements]}} compact={bool} />
+//                    extra={{AfterModel|Slots|Places|Media|End: [elements]}} compact={bool} dropped={n} />
 //
 // slotPicker and mediaControls get {shell: s, entry} (the place or media place
 // entry); slotPicker also `short` (the bar model's shortShown), mediaControls
 // `label` (the media place's, "Disk:"). A group the
-// model pushes (a spread bar) takes up the room before it.
+// model pushes (a spread bar) takes up the room before it. `dropped`: how
+// many of the bar model's droppable controls are left out, the rightmost
+// first (useShellBarFit's).
 
 function ShellPicker({ name, choices, onChoose }) {
   const current = choices.findIndex((c) => c.checked);
@@ -52,11 +54,25 @@ function ShellPlaceControl({ control, onChoose, children }) {
 
 // The set's icon of the More button.
 
-function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact }) {
+function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact, dropped = 0 }) {
   const s = shell;
   if (!s.started) return null;   // no control state: no bar
   const Slot = slotPicker;
+  // The last `dropped` droppable controls (the rightmost) are left out:
+  // unseen and out of the flow, measurable (useShellBarFit).
+  const droppable = [];
+  for (const g of s.bar) for (const c of g.controls) if (c.droppable) droppable.push(c.id);
+  const gone = new Set(droppable.slice(droppable.length - Math.min(dropped, droppable.length)));
   const render = (c) => {
+    const control = renderControl(c);
+    if (!control || !c.droppable) return control;
+    return (
+      <span key={c.id} className={"calcu-bar-droppable" + (gone.has(c.id) ? " calcu-bar-dropped" : "")} data-bar-drop={c.id}>
+        {control}
+      </span>
+    );
+  };
+  const renderControl = (c) => {
     switch (c.kind) {
       case "model":
         return <ShellPicker key="model" name="bar-model" choices={c.choices} onChoose={s.choose} />;
@@ -87,8 +103,10 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact }) {
         const own = (extra && extra[g.group]) || [];
         const shown = g.controls.map(render).filter(Boolean);
         if (!shown.length && !own.length) return null;   // no entry, no control, no gap
+        // A group whose every control is left out goes with them (no gap).
+        const allGone = !own.length && g.controls.every((c) => gone.has(c.id) || !renderControl(c));
         return (
-          <span key={g.group} className={"calcu-shell-bar-group" + (g.pushed ? " calcu-shell-pushed" : "")}
+          <span key={g.group} className={"calcu-shell-bar-group" + (g.pushed ? " calcu-shell-pushed" : "") + (allGone ? " calcu-bar-dropped" : "")}
             data-calcu={`bar-group-${g.group}`}>
             {shown}
             {own}
@@ -106,12 +124,14 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact }) {
 // the flow), and the rule gives the labels and the bar's width: as wide as
 // the faceplate, wider only where the controls need more, never wider than
 // `room` (default: none set). The product draws the bar with
-// `compact={!fit.labels}` and `fit.width`.
+// `compact={!fit.labels}`, `dropped={fit.dropped}` and `fit.width`; where
+// the room is too narrow, the droppable controls (`[data-bar-drop]`, those
+// left out measured all the same) go, the rightmost first.
 //
-//   useShellBarFit(ref, faceplate, room?) → {labels, width}
+//   useShellBarFit(ref, faceplate, room?) → {labels, width, dropped}
 
 function useShellBarFit(ref, faceplate, room) {
-  const [m, setM] = React.useState({ without: 0, with: 0 });
+  const [m, setM] = React.useState({ without: 0, with: 0, drop: [] });
   const measure = React.useCallback(() => {
     const host = ref.current;
     const bar = host && host.querySelector(".calcu-shell-bar");
@@ -121,16 +141,28 @@ function useShellBarFit(ref, faceplate, room) {
     const groups = Array.from(bar.children);
     let content = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) +
       parseFloat(barStyle.paddingLeft) + parseFloat(barStyle.paddingRight) + gap * Math.max(0, groups.length - 1);
-    for (const g of groups) content += g.scrollWidth;
+    // A group left out is out of the flow; its controls come back below,
+    // each with its gap in the group, one gap fewer than they take there.
+    for (const g of groups)
+      content += g.classList.contains("calcu-bar-dropped") ? -(parseFloat(getComputedStyle(g).columnGap) || 0) : g.scrollWidth;
+    // Each droppable control with the gap it takes, right to left; those
+    // left out are added back: the bar as if every control were shown.
+    const drop = [];
+    for (const d of bar.querySelectorAll("[data-bar-drop]")) {
+      const w = d.offsetWidth + (parseFloat(getComputedStyle(d.parentElement).columnGap) || 0);
+      drop.unshift(w);
+      if (d.classList.contains("calcu-bar-dropped")) content += w;
+    }
     let labels = 0;   // each label and the gap before it in its control
     for (const l of bar.querySelectorAll(".calcu-bar-label"))
       labels += l.offsetWidth + (parseFloat(getComputedStyle(l.parentElement).columnGap) || 0);
     const compact = bar.classList.contains("calcu-shell-compact");
-    const next = compact ? { without: content, with: content + labels } : { without: content - labels, with: content };
+    const next = compact ? { without: content, with: content + labels, drop } : { without: content - labels, with: content, drop };
     // The two measurements (labels shown, labels unseen) differ by rounding;
     // a change smaller than that is no change, or a faceplate as wide as
     // that difference would switch the labels at every render.
-    setM((old) => (Math.abs(old.without - next.without) < 4 && Math.abs(old.with - next.with) < 4 ? old : next));
+    setM((old) => (Math.abs(old.without - next.without) < 4 && Math.abs(old.with - next.with) < 4 &&
+      old.drop.length === next.drop.length && old.drop.every((w, i) => Math.abs(w - next.drop[i]) < 4) ? old : next));
   }, [ref]);
   React.useLayoutEffect(measure);
   React.useEffect(() => {
@@ -140,5 +172,6 @@ function useShellBarFit(ref, faceplate, room) {
     return () => o.disconnect();
   }, [measure]);
   const limit = room === undefined || room === null ? Infinity : room;
-  return m.with ? calcuShellBarFit(faceplate, m.without, m.with, limit) : { labels: true, width: Math.min(limit, faceplate) };
+  return m.with ? calcuShellBarFit(faceplate, m.without, m.with, limit, m.drop)
+    : { labels: true, width: Math.min(limit, faceplate), dropped: 0 };
 }

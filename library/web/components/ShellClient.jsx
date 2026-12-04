@@ -252,7 +252,7 @@ function ShellClient({ client: c, faceHidden, barProps, savedMedia, after, child
       </div>
       <div className="calcu-controlbar" ref={c.barRef}
         style={faceHidden ? { display: "none" } : { width: c.barFit.width, alignSelf: "center" }}>
-        <ShellControlBar shell={s} compact={!c.barFit.labels} {...barProps} />
+        <ShellControlBar shell={s} compact={!c.barFit.labels} dropped={c.barFit.dropped} {...barProps} />
       </div>
       {children}
       <ShellDialogs shell={s} savedMedia={savedMedia} />

@@ -77,6 +77,7 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
         if (choice.checked) picker.shown = choice.label;
     }
     picker.shortShown = p.barShortPickers;
+    picker.droppable = true;   // Machine ▸ Model
     model.controls.push_back(std::move(picker));
 
     BarGroupModel slots{BarGroup::Slots, {}}, places{BarGroup::Places, {}}, media{BarGroup::Media, {}, p.barSpread};
@@ -94,6 +95,7 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
         if (mobile && !isSlot) continue;
         auto c = placeControl(place, p, isSlot && slotCount > 1 ? std::to_string(slot) + ":" : "");
         if (!c) continue;   // no control, no gap
+        c->droppable = !isSlot;   // Machine ▸ Peripherals ▸ has every place
         (isSlot ? slots : places).controls.push_back(std::move(*c));
     }
     for (const auto& m : read::elements(cs, "mediaPlaces")) {   // the owner's controls
@@ -125,10 +127,13 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
     return out;
 }
 
-BarFit barFit(double faceplate, double withoutLabels, double withLabels, double room) {
+BarFit barFit(double faceplate, double withoutLabels, double withLabels, double room,
+              const std::vector<double>& droppable) {
     BarFit f;
-    f.labels = withLabels <= faceplate;
-    f.width = std::min(room, std::max(faceplate, f.labels ? withLabels : withoutLabels));
+    double needed = withoutLabels;
+    while (needed > room && f.dropped < droppable.size()) needed -= droppable[f.dropped++];
+    f.labels = f.dropped == 0 && withLabels <= faceplate;
+    f.width = std::min(room, std::max(faceplate, f.labels ? withLabels : needed));
     return f;
 }
 

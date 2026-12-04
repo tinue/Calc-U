@@ -179,10 +179,22 @@ test("host_rows_from_the_browser", () => {
 
 // The bar below a faceplate (barFit, bar_model_tests.cpp).
 test("bar_fit_labels_and_width", () => {
-  assert.deepEqual(m.calcuShellBarFit(400, 250, 380), { labels: true, width: 400 });
-  assert.deepEqual(m.calcuShellBarFit(300, 250, 380), { labels: false, width: 300 });
-  assert.deepEqual(m.calcuShellBarFit(200, 250, 380), { labels: false, width: 250 });
+  assert.deepEqual(m.calcuShellBarFit(400, 250, 380), { labels: true, width: 400, dropped: 0 });
+  assert.deepEqual(m.calcuShellBarFit(300, 250, 380), { labels: false, width: 300, dropped: 0 });
+  assert.deepEqual(m.calcuShellBarFit(200, 250, 380), { labels: false, width: 250, dropped: 0 });
   assert.equal(m.calcuShellBarFit(200, 250, 380, 220).width, 220);
+});
+
+// The bar's droppable controls go where the room is too narrow (barFit, bar_model_tests.cpp).
+test("bar_fit_drops_controls", () => {
+  const drop = [40, 60, 50];
+  assert.deepEqual(m.calcuShellBarFit(200, 250, 380, 260, drop), { labels: false, width: 250, dropped: 0 });
+  assert.deepEqual(m.calcuShellBarFit(200, 250, 380, 240, drop), { labels: false, width: 210, dropped: 1 });
+  assert.deepEqual(m.calcuShellBarFit(140, 250, 380, 150, drop), { labels: false, width: 150, dropped: 2 });
+  assert.deepEqual(m.calcuShellBarFit(80, 250, 380, 90, drop), { labels: false, width: 90, dropped: 3 });
+  assert.deepEqual(m.calcuShellBarFit(400, 250, 380, 300, drop), { labels: true, width: 300, dropped: 0 });
+  assert.equal(m.calcuShellBarFit(100, 250, 380, Infinity, drop).dropped, 0);
+  assert.equal(m.calcuShellBarFit(100, 250, 380, 120).dropped, 0);
 });
 
 // The paper panel's control row (paperRowCompact, chrome_tests.cpp); the
