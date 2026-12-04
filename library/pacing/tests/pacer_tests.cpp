@@ -105,7 +105,6 @@ TEST(uneven_calls_do_not_add_up) {
         Rig r(v.profile, 3);
         ScriptRandom rnd{2};
         int outside = 0, dropped = 0;
-        const WallTime longest = k60Hz + 4 * kMs + 30 * kMs;
         for (int i = 0; i < 6'000; ++i) {   // about 100 s
             WallTime d = k60Hz + WallTime(rnd.below(8'000'001) - 4'000'000);   // timer jitter ± 4 ms
             if (i % 50 == 49) d += 30 * kMs;                                     // an oversleep

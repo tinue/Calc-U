@@ -110,13 +110,6 @@ const shell::BarControl* control(const std::vector<shell::BarGroupModel>& bar, s
     return nullptr;
 }
 
-std::vector<shell::BarControl::Kind> kinds(const std::vector<shell::BarGroupModel>& bar) {
-    std::vector<shell::BarControl::Kind> out;
-    for (const auto& g : bar)
-        for (const auto& c : g.controls) out.push_back(c.kind);
-    return out;
-}
-
 } // namespace
 
 // File, Machine, Help in that order with their items, as the iPad's menu
@@ -124,7 +117,7 @@ std::vector<shell::BarControl::Kind> kinds(const std::vector<shell::BarGroupMode
 // an item that cannot be used is disabled, not left out.
 TEST(menus_file_machine_help_in_order) {
     SKIP_UNLESS(roms(), kSkip);
-    for (const auto model : {cu59::ModelId{cu59::kTI59}, cu59::ModelId{cu59::kTI58}, cu59::ModelId{cu59::kTI58C}}) {
+    for (const auto& model : {cu59::ModelId{cu59::kTI59}, cu59::ModelId{cu59::kTI58}, cu59::ModelId{cu59::kTI58C}}) {
         SwiftRig s(model);
         const shell::ShellInputs in = s.inputs();
         {
@@ -173,7 +166,7 @@ TEST(no_shortcuts_no_about_no_quit) {
 TEST(control_bar_per_model) {
     SKIP_UNLESS(roms(), kSkip);
     using K = shell::BarControl::Kind;
-    for (const auto model : {cu59::ModelId{cu59::kTI59}, cu59::ModelId{cu59::kTI58}, cu59::ModelId{cu59::kTI58C}}) {
+    for (const auto& model : {cu59::ModelId{cu59::kTI59}, cu59::ModelId{cu59::kTI58}, cu59::ModelId{cu59::kTI58C}}) {
         SwiftRig s(model);
         const auto bar = shell::bar(s.inputs(), product(), swiftTraits());
         const auto* picker = control(bar, K::ModelPicker);

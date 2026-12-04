@@ -31,8 +31,6 @@ using sessionfixture::romsPresent;
 using sessions::Value;
 using Model = calcu::machine::ModelId;
 
-Value toggle(const char* p) { return Value::object({{"peripheral", p}}); }
-
 // What arrived for `topic` while an operation ran, per host call.
 struct CallRecord {
     bool busy = false;

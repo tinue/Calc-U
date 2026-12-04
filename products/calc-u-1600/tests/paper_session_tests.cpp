@@ -33,7 +33,6 @@ std::size_t points(SessionFixture& f, const std::string& owner) {
     const calcu::paper::Paper* p = paperOf(f, owner);
     return p ? sharp::rawPlotPoints(*p).size() : 0;
 }
-Value toggle(const char* p) { return Value::object({{"peripheral", p}}); }
 
 // Types a line and gives the plotter time to draw it.
 void plot(SessionFixture& f, const std::string& line, double seconds) {

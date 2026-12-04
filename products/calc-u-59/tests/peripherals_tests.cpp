@@ -26,7 +26,7 @@ using namespace calcu::machine;
 namespace {
 
 const ModelId kModels[] = {ModelId{kTI59}, ModelId{kTI58}, ModelId{kTI58C}};
-constexpr int k2nd = 21, kLrn = 31, kSbr = 71, kEquals = 95, kPlus = 85, kPrtKey = 94, kAdvKey = 93, kRecip = 35;
+constexpr int k2nd = 21, kLrn = 31, kSbr = 71, kEquals = 95, kPlus = 85, kPrtKey = 94, kRecip = 35;
 constexpr int kDigit[10] = {92, 82, 83, 84, 72, 73, 74, 62, 63, 64};
 
 void keys(Machine& m, ModelId model, std::initializer_list<int> codes) {
