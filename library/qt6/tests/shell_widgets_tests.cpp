@@ -364,7 +364,7 @@ TEST(startup_preset_row_on_widgets) {
     CHECK(row != nullptr);
     QStringList items;
     for (int i = 0; i < row->count(); ++i) items << row->itemText(i);
-    CHECK(items == (QStringList{"None", "Start A — The A start", "Start A2", "Choose…"}));
+    CHECK(items == (QStringList{"None", "Start A", "Start A2", "Choose…"}));
     w.fileAnswer = QString::fromStdString(w.home.str() + "/own.test");
     row->activated(row->count() - 1);   // Choose…
     w.step();
