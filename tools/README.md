@@ -100,7 +100,10 @@ only), the app's target alone: the tests are built in their own trees.
 On macOS the `.app` is started through `open`, else the binary;
 arguments after the product go to the app. `--clean` (right after the
 product) cleans the tree first, so every source of the app compiles again
-and shows its warnings. Calc-U-1600's
+and shows its warnings. Before building it fetches what a clone does not
+hold, skipping what is already there: the product's ROMs
+(`roms/fetch_roms.sh`) and, off macOS, libsharpdx for Calc-U-1600 and
+Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
 `tools/make_screenshots.sh` builds through it.
 
 ## check_toolchain_versions.sh: one version of each pinned toolchain
