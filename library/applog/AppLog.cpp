@@ -35,7 +35,7 @@ std::string formatLine(std::chrono::system_clock::time_point at, AppLogLevel lev
     using namespace std::chrono;
     const auto ms = duration_cast<milliseconds>(at.time_since_epoch()).count() % 1000;
     const std::tm tm = localTm(system_clock::to_time_t(at));
-    char stamp[32];
+    char stamp[80];   // room for any int in every field: GCC checks the worst case
     std::snprintf(stamp, sizeof stamp, "%04d-%02d-%02dT%02d:%02d:%02d.%03d", tm.tm_year + 1900, tm.tm_mon + 1,
                   tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, static_cast<int>(ms < 0 ? ms + 1000 : ms));
     std::string out = std::string(stamp) + ' ' + paddedName(level) + ' ';
