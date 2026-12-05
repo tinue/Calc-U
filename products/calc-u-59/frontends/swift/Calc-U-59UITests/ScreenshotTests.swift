@@ -30,14 +30,16 @@ final class ScreenshotTests: XCTestCase {
     private static let settings = [
         "window.portrait-debug-page=true",
         "display.led-style=classic",
+        "keyboard.feedback=haptic",
         "startup.last-model=TI-59",
     ]
 
     private var harness: HarnessClient!
 
     @discardableResult
-    private func launchForScreenshot(orientation: UIDeviceOrientation) -> XCUIApplication {
-        let app = launchApp(orientation: orientation, settings: Self.settings)
+    private func launchForScreenshot(orientation: UIDeviceOrientation,
+                                     settings extra: [String] = []) -> XCUIApplication {
+        let app = launchApp(orientation: orientation, settings: Self.settings + extra)
         harness = attachHarness()
         waitIdle(harness)
         XCTAssertEqual(harness.command("attach slot-1 LE", timeout: 20).first, "done")
@@ -109,8 +111,8 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - Screenshots
 
-    /// Load test_diag.ti59: the LE module, the diagnostic's card read (bank 1)
-    /// and fitted on the faceplate, the diagnostic run to completion (E).
+    /// Load test_diag.ti59: the LE module, the diagnostic's card read (both
+    /// sides) and fitted on the faceplate, the diagnostic run to completion (E).
     ///
     /// Prerequisite: test_diag.ti59 and test_diag.magnetcard.yaml in
     /// 1-Testfiles on the simulator (bin/simulators files).
@@ -200,9 +202,14 @@ final class ScreenshotTests: XCTestCase {
         attachScreenshot(app, name: "Assembly — stopwatch stopped at ~3.5s")
     }
 
-    /// Settings screenshot — iPhone 16e portrait.
+    /// Settings screenshot — iPhone portrait. The bundled startup presets
+    /// are only written into a new settings file; a file without them has
+    /// none, so this shot names them.
     func testScreenshotSettings() throws {
-        let app = launchForScreenshot(orientation: .portrait)
+        let app = launchForScreenshot(orientation: .portrait, settings: [
+            "preset.TI-59=examples:startup/default-ti59.ti59",
+            "preset.TI-58=examples:startup/default-ti58.ti58",
+        ])
 
         chooseFromMore(app, "settings")
 
