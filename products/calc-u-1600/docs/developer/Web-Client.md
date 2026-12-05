@@ -24,13 +24,17 @@ orientation: in landscape, its natural orientation, the faceplate is
 always shown; upright, a faceplate narrower than `faceplateUsableWidth`
 (600 px, a phone) gives way to the panels alone, a tablet keeps it with
 the panels below. The paper panel is the library's (`CalcuPaperPanel`)
-and is always there, named after the plotter plugged in.
+and is always there, named after the plotter plugged in; a plotter taken
+out leaves its paper under its name, dimmed (the control state keeps it
+as the panel's owner while the model has a place it fits).
 Which panels show is the library's panel row (`shell::panelRow`, in JS
 `calcuShellPanelRow`): the inspector sits beside the paper where the view
 rule's debugger fits (`debuggerMinWidth`, 700 px across the window);
-narrower, it gives way to the printer, or to the paper while a plotter is
-plugged in. The panels alone (mobile, upright) are the paper, with its
-hint "No printer attached." without a plotter, and never the inspector.
+narrower, the paper shows while a plotter owns it (also one taken out),
+the CE-158's output while the CE-158 is plugged in, and the inspector
+only when neither does. The panels alone (mobile, upright) are the paper,
+with its hint "No printer attached." while it has no owner, and the
+CE-158's output, never the inspector.
 The panels are in the library's frame (`ShellPanel`, `ShellPaperDock`,
 `library/web/components/Panels.jsx` and `panels.css`). The inspector is
 the library's `ShellInspector` (its pills from the session's

@@ -56,8 +56,8 @@ Good to know:
   the keyboard ([Getting started](../../../library/help/02-getting-started.md)).
   That's handy for a long command or one program line, but not for a whole
   program.
-- **In a preset,** `program:` loads a BASIC program or types it line by
-  line ([Preset sections](10-preset-sections.md)).
+- **In a preset,** `program:` loads a BASIC program from a file or from a
+  listing in the preset itself ([Preset sections](10-preset-sections.md)).
 - **No export.** Calc-U-1600 doesn't export programs as files. Use the machine's
   own `SAVE` to a memory module or a floppy disk. To get a program onto your
   computer, `CSAVE` it to a [cassette](#the-cassette-cload-and-csave), `SAVE` it

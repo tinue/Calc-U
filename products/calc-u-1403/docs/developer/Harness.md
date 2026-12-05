@@ -45,18 +45,19 @@ names where to start, so `run` starts nothing.
 ## The host drive
 
 `host-drive <folder>|off` (the library's, `docs/formats/harness.md` §5.4)
-plugs a CE-140F into the 11-pin port, its disk the folder: the ROM's own
-disk commands (`SAVE "X:…"`, `LOAD`, `OPEN`, `PRINT #`, `INPUT #`,
-`FILES`, `KILL`, `NAME`, `SET`, `COPY`, `DSKF`) work on it. It comes and
-goes without a power cycle, as on the real port; a second folder is a disk
-swap. The preset key is `host-drive: { folder: … }`. The drive's errors
+plugs a CE-140F into the 11-pin port, its disk the folder: X:, or Y:
+beside the CE-140F (below). The ROM's own disk commands (`SAVE "X:…"`,
+`LOAD`, `OPEN`, `PRINT #`, `INPUT #`, `FILES`, `KILL`, `NAME`, `SET`,
+`COPY`, `DSKF`) work on it; `INIT` is refused. It comes and goes without a
+power cycle, as on the real port; a second folder is a disk swap. The preset key is `host-drive: { folder: … }`. The drive's errors
 (the PC shows ERROR 8) are in the session's log with their meaning
 (`docs/developer/CE-140F-Disk-Drive.md`).
 
 ## The CE-140F
 
-`attach disk-drive CE-140F` plugs the CE-140F into the 11-pin port (no power cycle; refused while the host drive is
-in, and the other way round); its drives are the media places `floppy` (X:) and `floppy-y` (Y:). The media steps put
+`attach disk-drive CE-140F` plugs the CE-140F into the 11-pin port (no power cycle); its drives are the media places
+`floppy` (X:) and `floppy-y` (Y:). With the host drive in too, Y: is the folder: `floppy-y` takes no disk ("Y: is
+the host drive."), and the disk in it is Y: again when the host drive goes. The media steps put
 disks in: `floppy { name: Formatted }` (X:), `floppy { name: Formatted, place: floppy-y }` (Y:); `saveas { place:
 floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The disk files and their filesystem:
 `docs/developer/CE-140F-Disk-Drive.md` §7.

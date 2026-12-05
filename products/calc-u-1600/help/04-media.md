@@ -122,9 +122,11 @@ rules for it, autosave and the save folder are in the
   kept by the browser). The file formats are in
   [Media files](10-media-files.md) and the
   [module definition format](10-module-definition-format.md).
-- **Disks of Calc-U-1600 0.8.** Disk files are version 2, whose sides are
-  `0:` and `1:`. A disk saved with 0.8 is not listed in the picker;
-  convert it by hand as [From 0.8](10-media-files.md#from-08) says.
+- **Disks of earlier versions.** Disk files are `sharp-floppy` version 3,
+  the disks of every Calc-U product with a floppy drive; a disk of
+  Calc-U-1600 0.9 is read as it is, and every write makes it version 3.
+  A disk saved with 0.8 is not listed in the picker; convert it by hand
+  as [From 0.8](10-media-files.md#from-08) says.
 - **Editing a saved disk file.** To change a saved disk's file with
   another program, choose (empty) first, so that Calc-U-1600 doesn't
   write over your edit.
