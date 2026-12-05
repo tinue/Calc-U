@@ -59,7 +59,7 @@
 # returns to BASIC.
 
 format-version: 2
-preset-name: CE-126P Charset
+preset-name: Charset PC-1403H
 description: The CE-126P's 256 characters as a table
 model: PC-1403H
 printer: CE-126P

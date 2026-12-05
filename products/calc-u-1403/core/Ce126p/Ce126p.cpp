@@ -10,11 +10,12 @@ namespace c1403 {
 
 std::vector<ControlDescriptor> Ce126p::controlDescriptors() { return {{kFeed, ControlForm::Key, "FEED"}}; }
 
-Ce126p::Ce126p()
+Ce126p::Ce126p(std::uint32_t cyclesPerSecond)
     : controls_(controlDescriptors(), [this](const ControlId& id, bool on) {
           if (id == kFeed && on) feed();
       }),
-      deck_(static_cast<double>(kBoardCyclesPerSecond)) {}
+      answerCycles_(cyclesPerSecond / 125), lineCycles_(cyclesPerSecond * 5ull / 4),
+      deck_(static_cast<double>(cyclesPerSecond)) {}
 
 void Ce126p::tapeOut(bool level, std::uint64_t cycles) {
     deck_.setOutputLevel(level);
@@ -35,7 +36,7 @@ void Ce126p::update(const Port11Lines& lines, std::uint64_t cycle) {
         if (const auto code = select_.step(was, lines)) {
             if (*code == kSelectTest) {
                 ack_ = true;
-                answerEnd_ = cycle + kAnswerCycles;
+                answerEnd_ = cycle + answerCycles_;
                 state_ = State::Answer;
             } else if (*code == kSelectPrinter) {
                 state_ = State::Data;
@@ -95,13 +96,13 @@ void Ce126p::printLine() {
     for (const auto& d : ce126ppaper::lineDots(line_, standing_)) emitDot(d.at, d.darkness);
     feedTo(standing_ + ce126ppaper::kLine);
     line_.clear();
-    busyUntil_ = std::max(busyUntil_, now_) + kLineCycles;
+    busyUntil_ = std::max(busyUntil_, now_) + lineCycles_;
 }
 
 void Ce126p::feed() {
     emitTextLine(std::string(), calcu::paper::Position{0, standing_});
     feedTo(standing_ + ce126ppaper::kLine);
-    busyUntil_ = std::max(busyUntil_, now_) + kLineCycles;
+    busyUntil_ = std::max(busyUntil_, now_) + lineCycles_;
 }
 
 void Ce126p::feedTo(calcu::paper::Coord y) {

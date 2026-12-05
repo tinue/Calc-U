@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | `preset-name` | [both] | The name tag. Optional; default: the file stem |
 | `description` | [both] | One line for lists, menus and tooltips |
 | `timeout` | [both] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time ([§6.3](#63-timeout)). Optional; default `3600` |
-| `printer` | [both]; Calc-U-1403 | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` (Calc-U-1403: on the 11-pin port, beside `disk-drive` or `host-drive`). Any case |
+| `printer` | [both]; Calc-U-1403 | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` (Calc-U-1403: on the 11-pin port, on the PC-1403H and PC-1403 beside `disk-drive` or `host-drive`). Any case |
 | `interface` | [1600] | `CE-158` |
 | `slot-1` | [both] | A module, as a reference by `file:` or `name:`. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)); `name:` is its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)); `name:` is its `module-name` |
 | `slot-2` | [1600: PC-1600] | As `slot-1` |
@@ -310,7 +310,9 @@ keycodes: |
   then `NEW` in PRO mode) and how to start it (`CALL`).
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
-  section before the `program:`. The PC-1401 and PC-1402 ask nothing.
+  section before the `program:`. The PC-1401 and PC-1402 ask nothing;
+  their first section waits until the ROM's cold start is over, which
+  sets the BASIC pointers a `program:` needs.
 
 ### 4.2 `data` [59]
 
