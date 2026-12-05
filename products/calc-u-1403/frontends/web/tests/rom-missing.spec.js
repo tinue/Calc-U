@@ -3,10 +3,10 @@ const { c } = require('./helpers');
 
 // The ROM lookup on the Calc-U-1403 web client: the worker fetches the
 // bundle (dist/files.json) at init and the engine looks the ROMs up there,
-// model by model. Without the files of the PC-1403H and the PC-1403 no
-// model runs: the page shows the lookup's text in place of the calculator
-// (the shell's roms-missing: no control bar and no Machine menu, Help and
-// About work).
+// model by model. When no model has all its files (the PC-1403H and
+// PC-1403 share theirs, the PC-1401 and PC-1402 theirs) the page shows
+// the lookup's text in place of the calculator (the shell's roms-missing:
+// no control bar and no Machine menu, Help and About work).
 
 test.describe.configure({ timeout: 45000 });
 
@@ -41,7 +41,14 @@ test('an empty bundle names the PC-1403H and the PC-1403, their five files and s
 });
 
 test('a bad ROM file is named', async ({ page }) => {
-  // A truncated response: the file is there but too short.
+  // Without the PC-1401's files, so that no model runs; a truncated
+  // response: the file is there but too short.
+  await page.route('**/files.json', async (route) => {
+    const response = await route.fetch();
+    const files = await response.json();
+    files.bundle = files.bundle.filter((f) => !f.startsWith('PC1401-'));
+    await route.fulfill({ response, json: files });
+  });
   await page.route('**/bundle/PC1403-BANK0A.bin', async (route) => {
     const response = await route.fetch();
     const body = await response.body();
