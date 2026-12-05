@@ -14,7 +14,7 @@ endif()
 project(Calc-U-1403 LANGUAGES CXX)
 
 # The product's version (release.yaml's `cmake` preset reads it).
-set(APP_VERSION "0.1.0")
+set(APP_VERSION "0.2.0")
 
 set(CORE_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/core)
 set(SHARED_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/app)
