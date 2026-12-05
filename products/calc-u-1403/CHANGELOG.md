@@ -1,7 +1,7 @@
 # Changelog
 
 ## [0.2.0] - work in progress
-- **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR and the CE-126P are not there yet on them.
+- **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack. The CE-126P is not there yet on them.
 - **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
 
 ## [0.1.0] - 2026-12-05

@@ -1,4 +1,4 @@
-# The INSPECTOR's views of the PC-1403
+# The INSPECTOR's views of the PC-1403 and the PC-1401
 
 The PC-1403H and the PC-1403 offer the library's capability `inspector`
 (`library/debugger/Inspector.hpp`, id `cpu/inspector`), built in
@@ -51,6 +51,31 @@ with each return address in the caller's bank. It ends with the depth and
 FF8F, the last far call's target bank. A pointer that is not on a frame
 boundary is reported as such.
 
+## PC-1401 and PC-1402
+
+`core/Debug/Inspect/Inspector1401` gives the PC-1401 and PC-1402 the same
+capability, its views named as the PC-1403's where the machine has the same
+thing. There are no ROM banks, no gate array and no small system RAM, so
+there is no `dump-small-system`. The facts come from PC-1403-Ref
+`PC-140x/PC-1401-Memory-Map.md` and `PC-140x-System-RAM.md`. Only rows that
+the later ROM references and the emulator shows doing what the Ref says are
+listed. 46D8 (the WAIT flag) is left out: it stays 06 after `WAIT 10`.
+
+| Name | Where | Shows |
+|---|---|---|
+| `pointers` | pill **Pointers** | Program: 46E1 start, 46E3 end, 46B5 the last statement, 4700 the cursor after BREAK or an error, 4702 CONT. Variables and stacks: 46FC, 46EB and 46EE (each the variable's address − 1), 46F3 as open FOR loops (06 + 18·n), 46F4 as GOSUB levels (68 + 2·n). Mode and system: WAIT 46E5, 46D7, password 46D9 bit 5, printer 46B8 (0 on, 15 off or absent), the buffer pointer 46B9. Computed: MEM = 46FC − 46E3 − 1 (3534 / 9678 after a cold start), the program, the reserve 46E1 − base, the variables 45D0 − 46FC |
+| `inventory` | Memory ▸ Inventory | the CPU ROM, the BASIC ROM, the RAM (4K at 3800 or 10K at 2000), the display RAM, internal RAM; the CE-126P when it is plugged in |
+| `sc61860` | Memory ▸ SC61860 View | the address space (open bus where the board answers nothing), then the GOSUB stack: the return addresses at 6068 … in the display RAM, newest first, and the depth from 46F4 |
+| `basic` | Memory ▸ BASIC Area | the machine-code reserve (base up to 46E1), the program (46E1 … 46E3), free, arrays and two-letter variables (46FC … 45CF), fixed variables 45D0–469F, the system RAM 46A0–47FF; MEM in a note |
+| `dump-basic` | Dump ▸ BASIC Area | base … 45CF |
+| `dump-program` | Dump ▸ Program | 46E1 … 46E3; not now while the pointers are not set |
+| `dump-system` | Dump ▸ System RAM | 45D0–47FF |
+| `dump-display` | Dump ▸ Display RAM | 6000–60BF |
+| `dump-iram` | Dump ▸ Internal RAM | the SC61860's 00–5F |
+
+The pointers are set when base ≤ 46E1 < 46E3 < 46FC ≤ 45D0. The ROM sets
+them at every cold start. 46F3 and 46F4 read 00 until a program runs.
+
 ## Tests
 
 `tests/inspector_tests.cpp` checks:
@@ -58,7 +83,9 @@ boundary is reported as such.
 - a program halted by STOP in a GOSUB from a FOR loop (the state, one FOR
   loop, one GOSUB level, the array area, MEM as `MEM` shows it);
 - the 11-pin port's devices, the CE-140F and the host drive together too;
-- on made-up ROMs, the bank stack and an unset RAM.
+- on made-up ROMs, the bank stack and an unset RAM;
+- the PC-1401 and PC-1402 after a cold boot, and a PC-1402 program halted
+  two GOSUBs deep in a FOR loop (the levels, the GOSUB stack, MEM).
 
 Qt `inspector_beside_the_paper` checks the pills, the menus and the Pointers
 view. Web `tests/paper.spec.js` checks Pointers.
