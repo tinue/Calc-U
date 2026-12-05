@@ -199,3 +199,77 @@ TEST(inspector_pointers_not_set) {
     CHECK(has(rig.text("dump-program"), "The BASIC pointers are not set."));
     CHECK(!rig.views->view("nothing"));
 }
+
+namespace {
+
+// Each line typed in PRO mode, then a wait while the ROM stores it.
+void typeLines(Run& r, std::initializer_list<const char*> lines) {
+    for (const char* l : lines) {
+        CHECK(r.done(std::string("type ") + l));
+        CHECK(r.done("wait 0.4s"));
+    }
+}
+
+} // namespace
+
+// The PC-1401 and PC-1402: no banks, no gate array, no small system RAM;
+// the system RAM at 46A0-47FF; the views named as the PC-1403's where the
+// machine has the same.
+TEST(inspector_pc1401_generation_after_cold_boot) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    struct Case {
+        const char* model;
+        const char* start;
+        const char* mem;
+        const char* free;
+    };
+    for (const Case& c : {Case{"PC-1401", "3800", "3534", "│ 3802–45CF │ 3534 B │ free "},
+                          Case{"PC-1402", "2000", "9678", "│ 2002–45CF │ 9678 B │ free "}}) {
+        Run r;
+        if (!c1403::test::coldBooted(r, c.model)) return;
+        CHECK(r.done("wait"));
+        const std::string menu = r.line("inspect");
+        CHECK(has(menu, "pointers: Pointers\n"));
+        CHECK(has(menu, "dump-system: Dump ▸ System RAM\n"));
+        CHECK(!has(menu, "dump-small-system"));
+        CHECK(!has(menu, "(not now)"));
+        const std::string p = r.line("inspect pointers");
+        CHECK(has(p, std::string("│ Start        │ 46E1 │ ") + c.start));
+        CHECK(has(p, "│ Variables    │ 46FC │ 45D0 "));
+        CHECK(has(p, std::string("│ MEM          │      │ ") + c.mem));
+        CHECK(has(r.line("inspect basic"), c.free));
+        CHECK(has(r.line("inspect dump-system"), "── System RAM 45D0–47FF ──\n"));
+        CHECK(has(r.line("inspect dump-display"), "── Display RAM 6000–60BF ──\n"));
+        const std::string v = r.line("inspect sc61860");
+        CHECK(has(v, "│ 8000–FFFF │ BASIC ROM "));
+        CHECK(!has(v, "bank"));
+        CHECK(has(r.line("inspect inventory"), "│ CPU ROM              │ ROM  │    8K │ 0000–1FFF │ the SC61860A08's mask ROM "));
+    }
+}
+
+// A PC-1402 program halted by STOP two GOSUBs deep in a FOR loop: the
+// levels, the GOSUB stack in the display RAM, the array area; the view's
+// MEM is what MEM says.
+TEST(inspector_pc1402_halted_program) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!c1403::test::coldBooted(r, "PC-1402")) return;
+    CHECK(r.done("wait"));
+    CHECK(c1403::test::mode(r, "PRO"));
+    typeLines(r, {"10 DIM B(3):GOSUB 20", "20 FOR I=1 TO 2:GOSUB 30", "30 STOP"});
+    CHECK(c1403::test::mode(r, "RUN"));
+    typeLines(r, {"RUN"});
+    CHECK(has(r.line("display-text"), "BREAK IN 30"));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ FOR          │ 46F3 │ 18    │ 1 open FOR loop of 5 "));
+    CHECK(has(p, "│ GOSUB        │ 46F4 │ 6C    │ 2 GOSUB levels of 10 "));
+    CHECK(has(p, "│ Variables    │ 46FC │ 45A9 "));
+    CHECK(has(p, "│ MEM          │      │ 9607 "));
+    const std::string v = r.line("inspect sc61860");
+    CHECK(has(v, "│ 2     │ 606A │ 201E "));
+    CHECK(has(v, "│ 1     │ 6068 │ 2010 "));
+    CHECK(has(v, "GOSUB stack depth 2 of 10 (46F4 = 6C)."));
+    CHECK(has(r.line("inspect basic"), "│ 45A9–45CF │   39 B │ arrays and two-letter variables (46FC …) "));
+    typeLines(r, {"MEM"});
+    CHECK(has(r.line("display-text"), "9607."));
+}
