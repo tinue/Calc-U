@@ -89,6 +89,7 @@ typedef NS_ENUM(NSInteger, TIDialogWidget) {
     TIDialogWidgetStartupPreset,
     TIDialogWidgetFolder,
     TIDialogWidgetInteger,
+    TIDialogWidgetSlider,
     TIDialogWidgetChoice,
     TIDialogWidgetText,
     TIDialogWidgetNote,
