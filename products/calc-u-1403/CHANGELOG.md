@@ -1,5 +1,7 @@
 # Changelog
 
+## [0.2.0] - work in progress
+
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.
 - **Machine:** the faceplate and the host keyboard (Shift tapped alone presses SHIFT), the display with every status symbol and the liquid crystal's slow response, the POWER switch, Reset (programs and data stay) and Cold boot, and `BEEP` with its volume in Settings ▸ Sound.
