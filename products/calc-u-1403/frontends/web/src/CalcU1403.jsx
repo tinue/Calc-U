@@ -23,11 +23,6 @@ const FACE_ASPECT = { "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150 };
 // the product's yet.
 const C1403_NO_PRODUCT = { name: "Calc-U-1403", items: [], variantLabels: {}, barModelLabels: {}, moduleSlotPinOuts: [], placesWithoutControl: [], placesOnPaper: [] };
 
-const C1403_MEDIA_CONTROLS = {
-  "floppy-disk": (p) => <ShellDiskControl {...p} icon={<ShellSaveIcon />} />,
-  cassette: (p) => <ShellTapeControl {...p} icon={<ShellSaveIcon />} />,
-};
-
 // The panels are the product's: the shell's area draws none of its own.
 const C1403_PANELS = { paper: () => null };
 
@@ -53,7 +48,7 @@ function CalcU1403(props) {
   const { row, faceHidden, dock, after } = useShellPanelRow(client, { product: "Calc-U-1403" });
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
-      barProps={{ mediaControls: C1403_MEDIA_CONTROLS }} after={after}>
+      after={after}>
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1403_PANELS}>

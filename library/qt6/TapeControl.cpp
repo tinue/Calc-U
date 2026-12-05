@@ -6,7 +6,6 @@
 #include "qt6/MediaPicker.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
-#include "qt6/ShellControlBar.hpp"
 #include "shell/Inputs.hpp"
 
 #include <QHBoxLayout>
@@ -14,14 +13,9 @@
 
 namespace calcu::qt6 {
 
-TapeControl::TapeControl(Shell& shell, std::string place, QString label, QWidget* parent)
+TapeControl::TapeControl(Shell& shell, std::string place, QString label, shell::Availability insert, QWidget* parent)
     : MediaPlaceControl(shell, std::move(place), parent) {
-    if (!label.isEmpty()) {
-        auto* name = new QLabel(label, this);
-        row()->insertWidget(0, name);
-        barLabel(name);   // left out where the bar would not fit the faceplate
-    }
-    picker()->setMinimumContentsLength(9);
+    barOpening(label, insert);
     picker()->setToolTip(tr("A cassette to play (CLOAD)"));
     // The blank tape records into memory; Name & Save keeps it under a name.
     addSaveButton();

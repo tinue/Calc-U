@@ -119,10 +119,10 @@ function copyFiles(out, files) {
 // (media/Cassette) in bundle/cassettes/, where media::bundledFloppies and
 // media::bundledCassettes find them.
 const LIBRARY_FLOPPIES = path.join(ROOT, "library", "media", "floppies");
+const LIBRARY_CASSETTES = path.join(ROOT, "library", "media", "cassettes");
 // The fixed-width font of every client (components/fonts.css) and its
 // licence, in fonts/ beside calc.css: served by the client itself.
 const MONO_FONT = path.join(ROOT, "vendor", "jetbrains-mono");
-const LIBRARY_CASSETTES = path.join(ROOT, "library", "media", "cassettes");
 
 function buildWebProduct({ web, name, target, engine, worker, files, sources, component, props, installSentence, swId, cmakeArgs = [],
                            libraryMedia = false }) {

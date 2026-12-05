@@ -48,7 +48,7 @@ function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
     const draw = () => paintDotMatrix(ctx, lcd, shell ? shell.frames.display : null, rect.w, rect.h, colour);
     draw();
     let live = true;
-    calcuLcdFontLoaded(lcd.fontWeight || 400).then(() => { if (live) draw(); });
+    calcuMonoFontLoaded(lcd.fontWeight || 400).then(() => { if (live) draw(); });
     if (!shell) return () => { live = false; };
     shell.frames.onFrame = draw;
     return () => {

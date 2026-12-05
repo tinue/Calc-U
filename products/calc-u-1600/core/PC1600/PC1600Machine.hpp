@@ -205,10 +205,6 @@ public:
     bool tapePlay(const std::string& path, std::string& error);
     void tapeRecord(const std::string& path);
     bool tapeEject(std::string* error = nullptr);
-    calcu::peripherals::TapeDeck::Status tapeStatus() const;
-    /// Why the last automatic save (at a motor stop) failed, once; empty if
-    /// it didn't (calcu::peripherals::TapeDeck::takeLastError()).
-    std::string tapeTakeLastError();
     /// Direct access, for the core and its tests.
     calcu::peripherals::TapeDeck& tapeDeck() { return m_tapeDeck; }
 

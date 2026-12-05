@@ -112,9 +112,6 @@ function calcuShellPanelRow(view, inputs) {
   return { room, paper, inspector, other, any: paper || inspector || other };
 }
 
-// A media place's lamp (C++ shell::LampHold): lit while the place is in
-// `media-activity` and at least CALCU_SHELL_LAMP_HOLD_MS after, in wall time.
-// calcuShellLamp() → {lit(active, now), offAt()}
 // Fixed-width text shrunk to fit its width (C++ shell::fitTextSize): the
 // largest whole pixel size at which the widest line, widthAt(px) wide, fits
 // `room`, between 7 px (every platform) and `upper`; smaller sizes are tried while
@@ -130,6 +127,9 @@ function calcuShellFitTextSize(upper, room, widthAt) {
   return px;
 }
 
+// A media place's lamp (C++ shell::LampHold): lit while the place is in
+// `media-activity` and at least CALCU_SHELL_LAMP_HOLD_MS after, in wall time.
+// calcuShellLamp() → {lit(active, now), offAt()}
 const CALCU_SHELL_LAMP_HOLD_MS = 250;
 function calcuShellLamp() {
   let offAt = -1;

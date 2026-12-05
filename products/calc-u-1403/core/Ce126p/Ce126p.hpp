@@ -54,7 +54,7 @@ public:
     static inline const calcu::machine::ControlId kFeed{"FEED"};
     static std::vector<calcu::machine::ControlDescriptor> controlDescriptors();
 
-    explicit Ce126p(std::uint32_t cyclesPerSecond);
+    Ce126p();   // on the board's clock (kBoardCyclesPerSecond)
     Ce126p(const Ce126p&) = delete;
     Ce126p& operator=(const Ce126p&) = delete;
 

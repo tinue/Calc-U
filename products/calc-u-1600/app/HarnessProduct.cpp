@@ -18,6 +18,7 @@
 #include "app/SharpMediaKinds.hpp"
 #include "app/SharpPresetRules.hpp"
 #include "app/SharpProductMachines.hpp"
+#include "app/SharpTopics.hpp"
 #include "app/dap/DapPart.hpp"
 #include "harness/Run.hpp"
 #include "harness/ServeAddOn.hpp"
@@ -185,7 +186,7 @@ public:
         part_ = std::make_unique<SharpAppPart>(*settings_, *paths_, std::move(o));
         SharpAppPart* part = part_.get();
         serial_ = std::make_unique<SerialScriptsPart>([part](const std::string& port) {
-            return part->serialLinked(port == "ce158" ? "calcu1600-ce158.serial" : "calcu1600-rs232c.serial");
+            return part->serialLinked(serialLinkFile(port));
         });
         return part_->romLookup();
     }

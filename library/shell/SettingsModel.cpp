@@ -122,8 +122,11 @@ std::vector<ShownSection> dialog(const Value& settings, const Value& presetList,
                 for (const auto& c : read::elements(*r, "choices"))
                     if (c.string()) s.choices.emplace_back(*c.string(), *c.string());
                 break;
+            case Widget::Slider:   // always with its bounds: a declaration without them is 0..100
+                s.min = s.min.value_or(0);
+                s.max = s.max.value_or(100);
+                break;
             case Widget::Integer:
-            case Widget::Slider:
             case Widget::Text:
             case Widget::Note:
                 break;

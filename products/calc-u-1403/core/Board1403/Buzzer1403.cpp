@@ -5,13 +5,13 @@
 namespace c1403 {
 
 namespace {
-// Half a period in cycles at 256 000 cycles per second.
-constexpr std::uint64_t kHalf4kHz = 32;
-constexpr std::uint64_t kHalf2kHz = 64;
+// Half a period in cycles of the board's clock.
+constexpr std::uint64_t kHalf4kHz = kBoardCyclesPerSecond / 8000;
+constexpr std::uint64_t kHalf2kHz = kBoardCyclesPerSecond / 4000;
 } // namespace
 
-Buzzer1403::Buzzer1403(std::uint32_t cyclesPerSecond, int sampleRate) {
-    if (sampleRate > 0) sampler_.emplace(static_cast<double>(cyclesPerSecond), calcu::machine::Transducer{}, sampleRate);
+Buzzer1403::Buzzer1403(int sampleRate) {
+    if (sampleRate > 0) sampler_.emplace(static_cast<double>(kBoardCyclesPerSecond), calcu::machine::Transducer{}, sampleRate);
 }
 
 void Buzzer1403::setCode(std::uint8_t code, std::uint64_t clock) {

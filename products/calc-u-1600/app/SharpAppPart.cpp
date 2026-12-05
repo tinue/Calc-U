@@ -14,6 +14,7 @@
 #include "app/SharpDebuggerSetup.hpp"
 #include "app/SharpMediaKinds.hpp"
 #include "app/SharpPrinters.hpp"
+#include "app/SharpTopics.hpp"
 #ifndef __EMSCRIPTEN__
 #include "app/dap/DapPart.hpp"
 #endif
@@ -40,9 +41,9 @@ PlacePath placeOf(const char* place) { return PlacePath{{PlaceName{place}}}; }
 // the CE-158's port, each for as long as it is there.
 std::optional<std::string> serialFileFor(const CapabilityEntry& e) {
     if (const auto* c = std::get_if<ComponentOwner>(&e.owner); c && c->component.value == sharp::kRs232cComponent)
-        return std::string("calcu1600-rs232c.serial");
+        return std::string(kRs232cLinkFile);
     if (const auto* p = std::get_if<PeripheralOwner>(&e.owner); p && p->peripheral.value == sharp::kCE158)
-        return std::string("calcu1600-ce158.serial");
+        return std::string(kCe158LinkFile);
     return std::nullopt;
 }
 
@@ -320,11 +321,11 @@ std::string linkPath(const calcu::peripherals::HostLinks& links, const char* fil
 } // namespace
 
 std::string SharpAppPart::serialLinkStatus() const {
-    return linkPath(const_cast<SharpAppPart*>(this)->m_lib.peripherals().hostLinks(), "calcu1600-rs232c.serial");
+    return linkPath(const_cast<SharpAppPart*>(this)->m_lib.peripherals().hostLinks(), kRs232cLinkFile);
 }
 
 std::string SharpAppPart::ce158SerialLinkStatus() const {
-    return linkPath(const_cast<SharpAppPart*>(this)->m_lib.peripherals().hostLinks(), "calcu1600-ce158.serial");
+    return linkPath(const_cast<SharpAppPart*>(this)->m_lib.peripherals().hostLinks(), kCe158LinkFile);
 }
 
 double SharpAppPart::clockHz() const {
@@ -382,11 +383,6 @@ bool SharpAppPart::tapeInterfaceAttached() const {
     // The cassette of a CE-150 or of a CE-1600P.
     const std::string printer = pluggedAt(sharp::kPrinter);
     return printer == sharp::kCE150 || printer == sharp::kCE1600P;
-}
-
-calcu::peripherals::TapeDeck::Status SharpAppPart::tapeStatus() const {
-    auto* tape = kind<calcu::peripherals::TapeDeckAccess>();
-    return tape ? tape->status() : calcu::peripherals::TapeDeck::Status{};
 }
 
 // ---- Peripherals ----

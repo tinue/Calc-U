@@ -181,16 +181,11 @@ void InspectorPanel::refreshOutput() {
     output_->setTextCursor(cursor);
     output_->horizontalScrollBar()->setValue(0);
     clear_->setEnabled(true);
-    widestLine_.clear();
-    const QFontMetricsF upper(fixedFont());
-    double widest = 0;
-    for (const QStringView line : QStringView(text).split(QLatin1Char('\n'))) {
-        const double w = upper.horizontalAdvance(line.toString());
-        if (w > widest) {
-            widest = w;
-            widestLine_ = line.toString();
-        }
-    }
+    // The font is fixed-width: the longest line is the widest.
+    QStringView longest;
+    for (const QStringView line : QStringView(text).split(QLatin1Char('\n')))
+        if (line.size() > longest.size()) longest = line;
+    widestLine_ = longest.toString();
     fitToWidth();
 }
 

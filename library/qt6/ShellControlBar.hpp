@@ -107,8 +107,10 @@ private:
     void styleMore();
     void layoutGroup(shell::BarGroup);
     void refit();
+    bool fittedInRoom() const;   // fitted below a faceplate in a room: droppable controls may leave
     bool isDropped(const QWidget*) const;
     void showGroups();
+    void showGroup(std::size_t);
     int dropWidth(const QWidget*, bool minimum) const;   // with the spacing it takes
     QString moreText(bool labels) const;
 
