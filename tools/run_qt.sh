@@ -2,7 +2,10 @@
 # Builds a product's Qt6 app (Release, Ninja) from the root CMake project
 # into build/app-<n>, only that product on (configured the first time
 # only), the app's target alone (no test programs), and starts it: on
-# macOS the .app through `open`, else the binary.
+# macOS the .app through `open`, else the binary. First it fetches what the
+# build needs and a clone does not hold, each script skipping what is
+# already there: the product's ROMs and, off macOS (which links the
+# committed library), libsharpdx for Calc-U-1600 and Calc-U-1403.
 # The local development build; the release packages come from CI
 # (docs/Building.md).
 #
@@ -33,6 +36,11 @@ APP_DIR="$TREE/products/calc-u-$N/frontends/qt6"
 APP="Calc-U-$N"
 
 if [[ "${1:-}" == "--app-dir" ]]; then echo "$APP_DIR"; exit 0; fi
+# Before configuring: the app's CMake collects the ROM files by name.
+"$ROOT/products/calc-u-$N/roms/fetch_roms.sh"
+if [[ $N != 59 && "$(uname -s)" != "Darwin" ]]; then
+  "$ROOT/tools/sharpdx/fetch.sh"
+fi
 if [[ ! -f "$TREE/build.ninja" ]]; then
   cmake -S "$ROOT" -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PRODUCTS[@]}"
 fi
