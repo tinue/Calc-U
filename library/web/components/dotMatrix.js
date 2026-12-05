@@ -12,16 +12,18 @@
 //   calcuLitIndicators(indicators, display) → [{text, slot, brightness}]
 //     the indicators lit in `display`, in drawing order
 //     (shell::litIndicators)
-//   calcuLcdFontLoaded(weight) → a promise, resolved once the indicators'
-//     font of that weight is ready (a canvas does not ask for a web font by
-//     itself, and keeps what it drew in the fallback)
+//   calcuMonoFontLoaded(weight) → a promise, resolved once the bundled
+//     fixed-width font (the indicators', the INSPECTOR's) of that weight is
+//     ready (a canvas does not ask for a web font by itself, and keeps what
+//     it drew in the fallback)
 
 // The client's bundled fixed-width font (fonts.css), as the Qt LCD's.
-const CALCU_LCD_FONT = '"Calc-U Mono", ui-monospace, Menlo, Consolas, monospace';
+const CALCU_MONO = '"Calc-U Mono"';
+const CALCU_LCD_FONT = `${CALCU_MONO}, ui-monospace, Menlo, Consolas, monospace`;
 
-function calcuLcdFontLoaded(weight) {
+function calcuMonoFontLoaded(weight) {
   if (typeof document === "undefined" || !document.fonts) return Promise.resolve();
-  return document.fonts.load(`${weight} 12px "Calc-U Mono"`).catch(() => {});
+  return document.fonts.load(`${weight} 12px ${CALCU_MONO}`).catch(() => {});
 }
 
 function calcuLitIndicators(indicators, display) {

@@ -13,7 +13,9 @@
 //
 // slotPicker and mediaControls get {shell: s, entry} (the place or media place
 // entry); slotPicker also `short` (the bar model's shortShown), mediaControls
-// `label` (the media place's, "Disk:"). A group the
+// `label` (the media place's, "Disk:"). The library's media kinds have their
+// controls here (SHELL_MEDIA_CONTROLS: the floppy drive, the cassette); a
+// product's mediaControls add its own kinds. A group the
 // model pushes (a spread bar) takes up the room before it. `dropped`: how
 // many of the bar model's droppable controls are left out, the rightmost
 // first (useShellBarFit's).
@@ -52,7 +54,12 @@ function ShellPlaceControl({ control, onChoose, children }) {
   );
 }
 
-// The set's icon of the More button.
+// The library's media kinds and their controls (ShellMedia), for every
+// product's bar.
+const SHELL_MEDIA_CONTROLS = {
+  "floppy-disk": (p) => <ShellDiskControl {...p} icon={<ShellSaveIcon />} />,
+  cassette: (p) => <ShellTapeControl {...p} icon={<ShellSaveIcon />} />,
+};
 
 function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact, dropped = 0 }) {
   const s = shell;
@@ -90,7 +97,7 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact, dro
       case "more":
         return <ShellMoreMenu key="more" shell={s} items={c.choices} label={c.label} icon={c.icon} />;
       case "media": {
-        const Media = mediaControls && mediaControls[c.mediumKind];
+        const Media = (mediaControls && mediaControls[c.mediumKind]) || SHELL_MEDIA_CONTROLS[c.mediumKind];
         return Media ? <span key={c.id} data-calcu={`bar-media-${c.id}`}><Media shell={s} entry={c.entry} label={c.label} /></span> : null;
       }
       default:
@@ -101,10 +108,11 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact, dro
     <div className={"calcu-shell-bar" + (compact ? " calcu-shell-compact" : "")} data-calcu="control-bar">
       {s.bar.map((g) => {
         const own = (extra && extra[g.group]) || [];
-        const shown = g.controls.map(render).filter(Boolean);
-        if (!shown.length && !own.length) return null;   // no entry, no control, no gap
+        const drawn = g.controls.map((c) => [c, render(c)]).filter(([, el]) => el);
+        if (!drawn.length && !own.length) return null;   // no entry, no control, no gap
+        const shown = drawn.map(([, el]) => el);
         // A group whose every control is left out goes with them (no gap).
-        const allGone = !own.length && g.controls.every((c) => gone.has(c.id) || !renderControl(c));
+        const allGone = !own.length && drawn.every(([c]) => gone.has(c.id));
         return (
           <span key={g.group} className={"calcu-shell-bar-group" + (g.pushed ? " calcu-shell-pushed" : "") + (allGone ? " calcu-bar-dropped" : "")}
             data-calcu={`bar-group-${g.group}`}>

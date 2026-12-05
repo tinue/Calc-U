@@ -43,7 +43,7 @@ function ShellSettingRow({ s, row }) {
     // Sent as it moves, so the change is heard at once; the number beside it.
     control = (
       <span className="calcu-shell-slider">
-        <input type="range" data-calcu={name} min={row.min === null ? 0 : row.min} max={row.max === null ? 100 : row.max}
+        <input type="range" data-calcu={name} min={row.min} max={row.max}
           value={Number(row.value)} onChange={(e) => set(Number(e.target.value))} />
         <span className="calcu-shell-slider-value" data-calcu={`${name}-shown`}>{row.value}</span>
       </span>

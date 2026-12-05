@@ -351,7 +351,7 @@ TEST(app1403_y_is_the_host_drive) {
     // inside the send, so the lamp is looked for in what arrived meanwhile).
     const auto key = [&r](const char* names) {
         r.send(calcu::typing::kKey, Value::object({{"names", names}}));
-        r.until([] { return false; }, std::chrono::seconds(2));
+        calcu::testing::pumpFor(r.session(), r.now, std::chrono::seconds(2));
     };
     const auto yLitSince = [&r](std::size_t mark) {
         for (const auto& m : r.fe.since(mark))
@@ -362,13 +362,13 @@ TEST(app1403_y_is_the_host_drive) {
         return false;
     };
     CHECK(r.send(sessions::CommandName{"cold-boot"}).done);
-    r.until([] { return false; }, std::chrono::seconds(3));
+    calcu::testing::pumpFor(r.session(), r.now, std::chrono::seconds(3));
     key("enter");   // MEMORY ALL CLEAR
     bool seen = false;
     for (int tries = 0; tries < 3 && !seen; ++tries) {   // the mode key until RUN takes the command
         const std::size_t mark = r.fe.log.size();
         r.send(calcu::typing::kType, Value::object({{"text", "FILES \"Y:\""}}));
-        r.until([] { return false; }, std::chrono::seconds(2));
+        calcu::testing::pumpFor(r.session(), r.now, std::chrono::seconds(2));
         seen = yLitSince(mark);
         if (!seen) {
             key("cce");
@@ -458,13 +458,6 @@ TEST(app1403_buzzer_heard_at_regular_speed_only) {
         r.send(sessions::kKeyUpCommand, Value::object({{"key", k}}));
         calcu::testing::pumpFor(r.session(), r.now, std::chrono::milliseconds(300));
     };
-    auto loudFrom = [&](std::size_t mark) {
-        int loudest = 0;
-        for (const auto& m : r.fe.since(mark))
-            if (const auto* s = std::get_if<sessions::SoundSamples>(&m))
-                for (std::int16_t x : s->mono) loudest = std::max(loudest, std::abs(int(x)));
-        return loudest;
-    };
     auto typeBeep = [&] {
         for (const char* k : {"b", "e", "e", "p", "1", "enter"}) key(k);
         calcu::testing::pumpFor(r.session(), r.now, std::chrono::seconds(1));
@@ -477,10 +470,10 @@ TEST(app1403_buzzer_heard_at_regular_speed_only) {
     for (const auto& m : r.fe.since(mark))
         if (const auto* s = std::get_if<sessions::SoundStart>(&m)) started = s->sampleRate == 48000;
     CHECK(started);
-    CHECK(loudFrom(mark) > 5000);
+    CHECK(r.fe.loudestSound(mark) > 5000);
 
     r.send(sessions::kSpeedCommand, Value::object({{"full", true}}));
     mark = r.fe.log.size();
     typeBeep();
-    CHECK(loudFrom(mark) == 0);
+    CHECK(r.fe.loudestSound(mark) == 0);
 }

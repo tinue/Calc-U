@@ -7,8 +7,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -17,6 +15,8 @@
 #include "HarnessRun1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "formats/Wav.hpp"
+#include "testing/Files.hpp"
 #include "testing/TempFolder.hpp"
 
 namespace {
@@ -33,30 +33,20 @@ constexpr std::uint32_t kCycles = Board1403::kCyclesPerSecond;
 // The edges of the line over `cycles` with `code` set, on a buzzer that
 // makes sound.
 std::uint64_t edgesOver(std::uint8_t code, std::uint64_t cycles) {
-    Buzzer1403 b(kCycles, kRate);
+    Buzzer1403 b(kRate);
     b.setCode(code, 0);
     b.advanceTo(cycles);
     return b.sampler()->edgeCount();
 }
 
-// The samples of a 16-bit mono WAV (its data chunk); empty if none.
+// The samples of a 16-bit mono WAV; empty if it cannot be read.
 std::vector<std::int16_t> readWav(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    const std::vector<char> b((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    auto u32 = [&](std::size_t i) {
-        return static_cast<std::uint32_t>(static_cast<unsigned char>(b[i]) | static_cast<unsigned char>(b[i + 1]) << 8 |
-                                          static_cast<unsigned char>(b[i + 2]) << 16 |
-                                          static_cast<unsigned char>(b[i + 3]) << 24);
-    };
-    for (std::size_t i = 12; i + 8 <= b.size(); i += 8 + u32(i + 4)) {
-        if (std::string(&b[i], 4) != "data") continue;
-        std::vector<std::int16_t> s(std::min<std::size_t>(u32(i + 4), b.size() - i - 8) / 2);
-        for (std::size_t k = 0; k < s.size(); ++k)
-            s[k] = static_cast<std::int16_t>(static_cast<unsigned char>(b[i + 8 + 2 * k]) |
-                                             static_cast<unsigned char>(b[i + 9 + 2 * k]) << 8);
-        return s;
-    }
-    return {};
+    calcu::formats::WavData wav;
+    std::string error;
+    if (!calcu::formats::readWavBytes(calcu::testing::readBytes(path), wav, error)) return {};
+    std::vector<std::int16_t> s;
+    for (float v : wav.samples) s.push_back(static_cast<std::int16_t>(std::lround(v * 32768.0f)));
+    return s;
 }
 
 // A stretch of sound: where it starts and ends (samples) and its rising
@@ -127,7 +117,7 @@ TEST(buzzer_codes) {
 
 // 11x passes Xin through: the line follows it.
 TEST(buzzer_xin_through) {
-    Buzzer1403 b(kCycles, kRate);
+    Buzzer1403 b(kRate);
     b.setCode(7, 0);
     CHECK(!b.level(10));
     b.setXin(true, 100);
@@ -138,7 +128,7 @@ TEST(buzzer_xin_through) {
 
 // Without a sample rate the line is followed and no sound is made.
 TEST(buzzer_without_sound) {
-    Buzzer1403 b(kCycles, 0);
+    Buzzer1403 b(0);
     b.setCode(3, 0);
     b.advanceTo(kCycles);
     std::int16_t s[16];

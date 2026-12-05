@@ -84,7 +84,7 @@ endif()
 target_include_directories(CalcU1600Qt PRIVATE app ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # generated/BuildId.h (the build ID, the package) and BuildTime.cpp, at each build.
 calcu_build_id_header(CalcU1600QtBuildId ${CMAKE_CURRENT_SOURCE_DIR}/../.. CalcU1600Qt)
-target_link_libraries(CalcU1600Qt PRIVATE Qt6::Widgets Qt6::Multimedia Qt6::Network)
+target_link_libraries(CalcU1600Qt PRIVATE Qt6::Widgets Qt6::Network)
 # Harness attach in development and test builds (CALCU_ATTACH: POSIX trees
 # with the tests), and its clients in the same process: the screenshot
 # scenarios (`--shots`) and the pacing probe (`--pacing-probe <s>`).
@@ -167,7 +167,7 @@ if(CALCU_TESTS)
   calcu_use_build_id(CalcU1600QtBuildId CalcU1600QtTests)
   target_include_directories(CalcU1600QtTests PRIVATE app tests ${CMAKE_CURRENT_BINARY_DIR}/generated
                              ${CMAKE_CURRENT_SOURCE_DIR}/../../../../library/testing)
-  target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Widgets Qt6::Multimedia Qt6::Network calcu1600_shared calcu_qt6 calcu_qt6_audio)
+  target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Widgets Qt6::Network calcu1600_shared calcu_qt6 calcu_qt6_audio)
   if(APPLE)
     target_link_libraries(CalcU1600QtTests PRIVATE "-framework Cocoa")
   endif()

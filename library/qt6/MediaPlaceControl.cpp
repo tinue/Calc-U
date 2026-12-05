@@ -2,7 +2,9 @@
 #include "qt6/MediaPicker.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
+#include "qt6/ShellControlBar.hpp"
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QPushButton>
 #include <QStyle>
 
@@ -36,6 +38,17 @@ void MediaPlaceControl::addSaveButton() {
     save_->setObjectName(QString::fromStdString("media-save-" + place_));
     row_->addWidget(save_);
     connect(save_, &QPushButton::clicked, this, [this] { shell_.nameAndSave(place_); });
+}
+
+void MediaPlaceControl::barOpening(const QString& label, const shell::Availability& insert) {
+    setEnabled(insert.now);
+    if (!insert.now) setToolTip(QString::fromStdString(insert.reason));
+    if (!label.isEmpty()) {
+        auto* name = new QLabel(label, this);
+        row_->insertWidget(0, name);
+        barLabel(name);
+    }
+    picker_->setMinimumContentsLength(9);
 }
 
 void MediaPlaceControl::refresh() {

@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 
+#include "Board1403/Port11.hpp"
 #include "machine/PiezoSampler.hpp"
 
 // Xout, the buzzer's line: the control port's BZ1-BZ3 (5F b4-b6) choose it
@@ -26,9 +27,10 @@ namespace c1403 {
 
 class Buzzer1403 {
 public:
-    // `sampleRate`: the sound's samples per second; 0: no sound is made
-    // (the line is still followed).
-    Buzzer1403(std::uint32_t cyclesPerSecond, int sampleRate);
+    // On the board's clock (kBoardCyclesPerSecond). `sampleRate`: the
+    // sound's samples per second; 0: no sound is made (the line is still
+    // followed).
+    explicit Buzzer1403(int sampleRate);
 
     // BZ1-BZ3 (0-7) as written to 5F at `clock`.
     void setCode(std::uint8_t code, std::uint64_t clock);

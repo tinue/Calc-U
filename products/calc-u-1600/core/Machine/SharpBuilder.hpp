@@ -1,5 +1,6 @@
 #pragma once
 #include "machine/Build.hpp"
+#include "machine/PiezoSampler.hpp"
 
 // Builds the Sharp machines: calcu::machine::build(
 // sharpCatalogue(), builder, request). The machine gets the ROM images the
@@ -10,7 +11,7 @@
 
 namespace sharp {
 
-inline constexpr int kSoundRate = 48000;
+inline constexpr int kSoundRate = calcu::machine::PiezoSampler::kDefaultSampleRate;
 
 class SharpMachineBuilder final : public calcu::machine::MachineBuilder {
 public:

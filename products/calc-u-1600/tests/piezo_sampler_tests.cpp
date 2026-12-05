@@ -1,9 +1,10 @@
 // Headless C++ tests for the library's PiezoSampler with the Sharp buzzer
-// transducers (core/Audio/BuzzerTransducers.hpp) and for the buzzer
+// transducers (core/Audio/BuzzerTransducers.hpp; the sampler alone is the
+// library's machine/tests/piezo_sampler_tests.cpp) and for the buzzer
 // drive lines feeding it: PC-1500 LH5811 OPC bit 6 (PC6) and PC-1600
 // SC-7852 OPC port 18H (bit 7 wave, bit 6 gate).
 //
-// The synthetic tests need no ROM. The machine tests type a real BEEP at
+// The transducer tests need no ROM. The machine tests type a real BEEP at
 // the ROM's BASIC prompt and analyse the PCM that falls out of the ROM's
 // own bit-banging loop -- they SKIP (not fail) when the ROM images are
 // absent from their repo-root paths.
@@ -27,6 +28,7 @@
 #include "../core/PC1600/PC1600Memory.hpp"
 #include "TestRoms.hpp"
 #include "TestHarness.hpp"
+#include "testing/Tone.hpp"
 
 using calcu::machine::PiezoSampler;
 
@@ -41,96 +43,14 @@ std::vector<int16_t> drainAll(PiezoSampler& s) {
     return out;
 }
 
-// What a chunk of buzzer audio sounds like: how long it is audible and at
-// what pitch. The pitch comes from counting zero crossings (with
-// hysteresis) between the first and last audible samples, so it measures
-// the square wave's fundamental without depending on its amplitude.
-struct ToneStats {
-    size_t audibleSamples = 0; // first..last audible sample, inclusive
-    double hz = 0.0;
-    double periods = 0.0;      // full square-wave cycles seen
-};
-
-ToneStats analyse(const std::vector<int16_t>& pcm) {
-    ToneStats t;
-    size_t first = pcm.size(), last = 0;
-    for (size_t i = 0; i < pcm.size(); ++i) {
-        if (std::abs(pcm[i]) >= kAudible) {
-            if (first == pcm.size()) first = i;
-            last = i;
-        }
-    }
-    if (first == pcm.size()) return t;
-    t.audibleSamples = last - first + 1;
-    int sign = pcm[first] >= 0 ? 1 : -1;
-    size_t crossings = 0, firstCrossing = 0, lastCrossing = 0;
-    for (size_t i = first; i <= last; ++i) {
-        bool crossed = false;
-        if (sign > 0 && pcm[i] < -kAudible / 2) { sign = -1; crossed = true; }
-        else if (sign < 0 && pcm[i] > kAudible / 2) { sign = 1; crossed = true; }
-        if (crossed) {
-            if (crossings++ == 0) firstCrossing = i;
-            lastCrossing = i;
-        }
-    }
-    // Pitch from the span between the first and last crossing, so the DC
-    // blocker's decay tail after the last edge doesn't dilute it.
-    t.periods = crossings / 2.0;
-    if (crossings > 2)
-        t.hz = ((crossings - 1) / 2.0) / (static_cast<double>(lastCrossing - firstCrossing) / kRate);
-    return t;
-}
+using calcu::testing::ToneStats;
+ToneStats analyse(const std::vector<int16_t>& pcm) { return calcu::testing::analyseTone(pcm, kRate, kAudible); }
 
 bool near(double a, double b, double tolerance) {
     return std::fabs(a - b) <= tolerance * b;
 }
 
 // ── Synthetic (no ROM) ──────────────────────────────────────────────────
-
-// A square wave of known period, in CPU cycles, comes out at that pitch.
-TEST(test_square_wave_pitch) {
-    const double cpuHz = 1300000.0;
-    PiezoSampler s(cpuHz);
-    const uint32_t halfPeriod = 650; // 1000 Hz
-    bool level = false;
-    for (int i = 0; i < 2000; ++i) { // 1 s
-        level = !level;
-        s.setLevel(level);
-        s.advance(halfPeriod);
-    }
-    ToneStats t = analyse(drainAll(s));
-    CHECK(near(t.hz, 1000.0, 0.01));
-    CHECK(near(static_cast<double>(t.audibleSamples), kRate, 0.01));
-}
-
-// A line parked high (the ROM's idle level) decays to silence: the DC
-// blocker stands in for the piezo's AC coupling.
-TEST(test_constant_level_decays_to_silence) {
-    PiezoSampler s(3580000.0);
-    s.setLevel(true);
-    s.advance(3580000); // 1 s
-    std::vector<int16_t> pcm = drainAll(s);
-    CHECK(pcm.size() + 1 >= static_cast<size_t>(kRate)); // fractional-accumulator rounding
-    CHECK(!pcm.empty() && pcm.front() > kAudible);   // the step itself
-    CHECK(!pcm.empty() && std::abs(pcm.back()) < 50); // ...gone within 1 s
-}
-
-// An edge halfway through a sample interval yields the proportional
-// average, not a hard 0 or 1.
-TEST(test_mid_sample_edge_is_averaged) {
-    const double cpuHz = 48000.0 * 100; // exactly 100 cycles per sample
-    PiezoSampler s(cpuHz);
-    s.setLevel(false);
-    s.advance(100);
-    s.setLevel(true);
-    s.advance(50);
-    s.setLevel(false);
-    s.advance(50);
-    std::vector<int16_t> pcm = drainAll(s);
-    CHECK(pcm.size() == 2);
-    // Full-scale step through the DC blocker is 0.6 * 32767; half of that.
-    CHECK(pcm.size() == 2 && std::abs(pcm[1] - 9830) < 50);
-}
 
 // DFT magnitude of `pcm` at `hz` (single bin, Hann window).
 double toneLevel(const std::vector<int16_t>& pcm, double hz) {
@@ -210,15 +130,6 @@ TEST(test_pc1500_transducer_shape) {
     int peak = 0;
     for (int16_t v : drainAll(loud)) peak = std::max(peak, std::abs(static_cast<int>(v)));
     CHECK(peak < 32000);
-}
-
-// The ring keeps only the newest ~1 s when nobody drains it.
-TEST(test_overflow_keeps_newest) {
-    PiezoSampler s(48000.0); // 1 cycle per sample
-    s.advance(kRate + 500);
-    CHECK(s.available() == static_cast<size_t>(kRate));
-    s.discard();
-    CHECK(s.available() == 0);
 }
 
 // ── ROM-gated: PC-1500 ──────────────────────────────────────────────────
