@@ -1,7 +1,11 @@
 # The harness with Calc-U-1403
 
 `calcu --product c1403` runs every Calc-U-1403 model without a window
-(`app/HarnessProduct.cpp`), in emulated time only. This file holds what is
+(`app/HarnessProduct.cpp`), in emulated time only, and the PC-1421 as well,
+which only the harness runs (`harnessCatalogue()`; presets `.pc1421`): the
+PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
+`PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
+no INSPECTOR, whose views are the PC-1401's. This file holds what is
 Calc-U-1403's: program files through `open` and the common program
 commands, the host drive, and the `c1403` commands. The
 common harness is in `docs/formats/harness.md` at the repository root.
@@ -14,12 +18,12 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 
 | Kind | Takes | Loads |
 |---|---|---|
-| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's, which its ROM stores alike, and a listing using one of its financial keywords, or an abbreviation its ROM reads as one, is refused: libsharpdx does not know them), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
 | `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
-`PC-140x/PC-140x-System-RAM.md`; the PC-1401's and PC-1402's addresses in
-brackets):
+`PC-140x/PC-140x-System-RAM.md`; the PC-1401's, PC-1402's and PC-1421's
+addresses in brackets):
 
 - **BASIC:** at the start pointer FF01 (46E1) the FF start marker, the
   lines, the FF end marker; FF03 (46E3) points at the end marker, FF05
@@ -31,9 +35,11 @@ brackets):
 - **Password:** an ID 71 image's password as `PASS` stores it, FF09
   (46C0) = F5, then its characters with 00 after them, FF14 (46D9) bit 5
   set; every other BASIC load clears both. A tape image holding the
-  PC-1403's own keywords is refused on the PC-1401 and PC-1402.
+  PC-1403's own keywords is refused on the PC-1401, PC-1402 and PC-1421, as
+  is one holding the PC-1421's financial keywords.
 - **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
-  PC-1403 &E000–&FFFF, PC-1401 &3800–&47FF, PC-1402 &2000–&47FF) or
+  PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF, PC-1402
+  &2000–&47FF) or
   nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.

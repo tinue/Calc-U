@@ -3,11 +3,14 @@
 // library's paper, read back through the harness's `paper text`. Typed at
 // the prompt as a user would. Skipped without roms/.
 
+#include <cstdio>
+#include <fstream>
 #include <string>
 
 #include "HarnessRun1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "testing/Files.hpp"
 #include "testing/TempFolder.hpp"
 
 namespace {
@@ -204,5 +207,47 @@ TEST(ce126p_rom_pc1401) {
         const std::string listed = r.line("paper text");
         CHECK(has(listed, "10:LPRINT \"HELLO\":"));
         CHECK(has(listed, "20:PRINT 7"));
+    }
+}
+
+// A ROM dumper on the PC-1421 (harness only), run from a preset as a test
+// of a real one would: BASIC PEEKs its BASIC ROM from 8000 and LPRINTs it
+// in hex on the CE-126P, 8 bytes a line (in arrays: a fixed string variable
+// holds 7 characters); the paper holds the ROM file's bytes.
+TEST(ce126p_rom_pc1421_dumper) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1421-dumper");
+    const std::string preset = tmp.str() + "/dump.pc1421";
+    std::ofstream(preset) << R"(format-version: 2
+model: PC-1421
+printer: CE-126P
+program:
+  text: |
+    10 DIM H$(0)*16,B$(0)*16:H$(0)="0123456789ABCDEF"
+    20 FOR A=&8000 TO &801F STEP 8:B$(0)=""
+    30 FOR I=0 TO 7:C=PEEK (A+I):B$(0)=B$(0)+MID$ (H$(0),INT (C/16)+1,1)
+    35 B$(0)=B$(0)+MID$ (H$(0),C-16*INT (C/16)+1,1):NEXT I
+    40 LPRINT B$(0):NEXT A
+keys:
+  - key: basic
+  - type: RUN
+  - let-it-finish:
+)";
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    const std::string text = r.line("paper text");
+    const std::vector<std::uint8_t> rom = calcu::testing::readBytes("roms/PC1421-BASIC.bin");
+    CHECK(rom.size() == 0x8000);
+    if (rom.size() != 0x8000) return;
+    for (std::size_t line = 0; line < 4; ++line) {
+        std::string hex;
+        for (std::size_t i = 0; i < 8; ++i) {
+            char two[3];
+            std::snprintf(two, sizeof two, "%02X", rom[line * 8 + i]);
+            hex += two;
+        }
+        CHECK(has(text, hex + "\n"));
     }
 }

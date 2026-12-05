@@ -108,8 +108,8 @@ const cs::ProductDecl& settingsDecl() {
 }
 
 // Per model: a model starts with its own files, whatever another lacks.
-calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle) {
-    static const calcu::roms::FullSet set = calcu::roms::fullSet(c1403::catalogue());
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle, const Catalogue& catalogue) {
+    const calcu::roms::FullSet set = calcu::roms::fullSet(catalogue);
     return calcu::roms::lookUp(set, bundle, nullptr, calcu::roms::RomPolicy::PerModel);
 }
 
@@ -167,8 +167,6 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     return s;
 }
 
-const Catalogue& Machines1403::catalogue() const { return c1403::catalogue(); }
-
 MachineBuilder& Machines1403::builder() {
     static Builder1403 b;
     return b;
@@ -178,10 +176,11 @@ MachineBuilder& Machines1403::builder() {
 // PC-1403's default, the PC-1401 has no other), space, the operators and √
 // on their own keys, and the characters of the shifted key table (PC-1403
 // bank 08 42EC, PC-1401 826E: the same keys) as SHIFT then the key, π as
-// SHIFT EXP; SHIFT holds for the next key, as on the machine.
+// SHIFT EXP; SHIFT holds for the next key, as on the machine. The PC-1421
+// has ( and ) on RM and M+ and no π [ROM:pc1421/bas-1421.rom@8246].
 namespace {
 
-calcu::typing::TypingProfile typingProfile(TickRate rate) {
+calcu::typing::TypingProfile typingProfile(TickRate rate, bool pc1421 = false) {
     calcu::typing::TypingProfile p;
     p.minHold = calcu::typing::ticksOf(0.060, rate);
     p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
@@ -191,7 +190,7 @@ calcu::typing::TypingProfile typingProfile(TickRate rate) {
     // runs, outside its key wait: it waits for key readiness only briefly.
     p.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
-    p.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
+    p.charKeys = [pc1421](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;
         std::string key;
@@ -209,11 +208,15 @@ calcu::typing::TypingProfile typingProfile(TickRate rate) {
             case U'=': key = "eq"; break;
             case U'.': key = "dot"; break;
             case U',': key = "comma"; break;
-            case U'(': key = "lpar"; break;
-            case U')': key = "rpar"; break;
+            case U'(': key = pc1421 ? "rm" : "lpar"; break;
+            case U')': key = pc1421 ? "mplus" : "rpar"; break;
             case U'^': key = "pow"; break;
             case U'√': key = "sqrt"; break;
-            case U'π': key = "exp"; shift = true; break;
+            case U'π':
+                if (pc1421) return std::nullopt;
+                key = "exp";
+                shift = true;
+                break;
             case U'!': key = "q"; shift = true; break;
             case U'"': key = "w"; shift = true; break;
             case U'#': key = "e"; shift = true; break;
@@ -241,13 +244,16 @@ bool pc1401Generation(const ModelId& m) { return m.value == kPc1401 || m.value =
 } // namespace
 
 Typing1403::Typing1403()
-    : profile_(typingProfile(Board1403::kCyclesPerSecond)), profile1401_(typingProfile(Board1401::kCyclesPerSecond)) {}
+    : profile_(typingProfile(Board1403::kCyclesPerSecond)), profile1401_(typingProfile(Board1401::kCyclesPerSecond)),
+      profile1421_(typingProfile(Board1401::kPc1421CyclesPerSecond, true)) {}
 
 const calcu::typing::TypingProfile* Typing1403::profile(const ModelId& m) const {
+    if (m.value == kPc1421) return &profile1421_;
     return pc1401Generation(m) ? &profile1401_ : &profile_;
 }
 
 const calcu::typing::KeyboardMap* Typing1403::keyboardMap(const calcu::machine::ModelId& m) const {
+    if (m.value == kPc1421) return &map1421_;
     return pc1401Generation(m) ? &map1401_ : &map_;
 }
 

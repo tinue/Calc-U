@@ -21,7 +21,7 @@
 #include "peripherals/Controls.hpp"
 
 // A PC-140x behind the machine interface: the PC-1403H and PC-1403 on board
-// B (Board1403), the PC-1401 and PC-1402 on theirs (Board1401), each with its
+// B (Board1403), the PC-1401, PC-1402 and PC-1421 on theirs (Board1401), each with its
 // ROMs. Reset is the RESET button with C·CE held and keeps the RAM; a cold
 // boot empties it, after which the ROM asks MEMORY ALL CLEAR O.K.? and waits
 // for ENTER. The POWER switch is
@@ -37,7 +37,8 @@
 // printer (its FEED key: controls, its paper: paper-output) with its
 // cassette (the media place cassette-recorder, its counter tape-deck). The INSPECTOR's
 // views are the CPU's capability inspector (core/Debug/Inspect), on board B.
-// The PC-1401 and PC-1402 have no drive places (no IO1 and IO2 on their port).
+// The PC-1401, PC-1402 and PC-1421 have no drive places (no IO1 and IO2 on
+// their port).
 
 namespace c1403 {
 
@@ -52,7 +53,10 @@ public:
     // `board`: its ROMs loaded; `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403).
     Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Board1403> board, std::size_t ramBytes,
                   RomFacts rom);
-    Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Board1401> board, RomFacts rom);
+    // `basic`: the model's BASIC; `inspector`: whether the PC-1401's INSPECTOR
+    // views fit it (not the PC-1421's, whose variables sit lower).
+    Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Board1401> board, const BasicDialect& basic,
+                  bool inspector, RomFacts rom);
 
     void reset() override;
     void powerCycle() override { reset(); }
@@ -92,10 +96,10 @@ private:
         Board1403* boardB = nullptr;
         std::size_t ramBytes = 0;
         std::unique_ptr<Memory> memory;
-        Board1401* board1401 = nullptr;
+        Board1401* inspected1401 = nullptr;   // the board the PC-1401's INSPECTOR views read
     };
     static Owned own(std::unique_ptr<Board1403> board, std::size_t ramBytes);
-    static Owned own(std::unique_ptr<Board1401> board);
+    static Owned own(std::unique_ptr<Board1401> board, const BasicDialect& basic, bool inspector);
     Pc140xMachine(calcu::machine::MachineDescriptor, Owned owned, RomFacts rom);
     void powerSwitch(bool on);
     void releaseResetKey();

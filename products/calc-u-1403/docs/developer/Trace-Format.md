@@ -18,14 +18,14 @@ payload`, little-endian; a reader skips a type it does not know.
 |---|---|---|
 | 0 | 4 | magic `0x53433631` ('SC61'; the file holds the bytes `31 36 43 53`) |
 | 4 | 2 | version 1, the only version; a reader refuses any other |
-| 6 | 2 | model: 0 PC-1403H, 1 PC-1403, 2 PC-1401, 3 PC-1402 |
+| 6 | 2 | model: 0 PC-1403H, 1 PC-1403, 2 PC-1401, 3 PC-1402, 4 PC-1421 |
 | 8 | 8 | reserved, 0 |
 
 ## Records
 
 | Type | Name | Payload |
 |---|---|---|
-| 0x01 | session start | u64 Unix time (s); u32 tick rate: CPU cycles per second: 256 000 on the PC-1403H and PC-1403, 192 000 on the PC-1401 and PC-1402 |
+| 0x01 | session start | u64 Unix time (s); u32 tick rate: CPU cycles per second: 256 000 on the PC-1403H, PC-1403 and PC-1421, 192 000 on the PC-1401 and PC-1402 |
 | 0x02 | instruction | 28 bytes, below |
 | 0x03 | session end | u32 the number of instruction records in the file |
 
@@ -39,7 +39,7 @@ An instruction record's payload:
 |---|---|---|
 | 0 | 8 | the machine's tick count (CPU cycles) before the instruction |
 | 8 | 2 | PC |
-| 10 | 1 | the ROM bank latch (08–0B on the PC-1403), so that a PC in 4000–7FFF names its bank; 0 on the PC-1401 and PC-1402, which have no banks |
+| 10 | 1 | the ROM bank latch (08–0B on the PC-1403), so that a PC in 4000–7FFF names its bank; 0 on the PC-1401, PC-1402 and PC-1421, which have no banks |
 | 11 | 3 | the opcode and the two bytes after it, as the CPU fetches them |
 | 14 | 4 | A, B, I, J after the instruction |
 | 18 | 2 | X after the instruction |

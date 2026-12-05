@@ -26,6 +26,16 @@ constexpr Symbol kPc1401Symbols[] = {
     {0x7C, 6, "PRINT"},
 };
 
+// The PC-1421's, as its ROM lights them (PC-140x-Display.md, observed in
+// the emulator): BUSY, DEF, SHIFT, E and M at the PC-1401's bits, RUN and
+// PRO at bits of their own (the PC-1401's STAT and PRINT). Its glass has
+// more (BGN, ΣPRN, ΣINT, PRN, INT, BAL, FIN, STAT, PRINT), whose bits wait
+// for a photo of it.
+constexpr Symbol kPc1421Symbols[] = {
+    {0x3C, 3, "RUN"}, {0x3D, 0, "BUSY"}, {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x7C, 0, "E"},
+    {0x7C, 1, "M"},   {0x7C, 6, "PRO"},
+};
+
 // Characters 1-12 use commons H1-H7, 13-24 H8-H14 with their segment lines
 // in reverse, which gives six blocks in RAM.
 std::uint8_t pc1403Offset(int p, int c) {
@@ -53,6 +63,11 @@ const Lcd1403::Panel& Lcd1403::pc1403() {
 
 const Lcd1403::Panel& Lcd1403::pc1401() {
     static const Panel p{16, pc1401Offset, kPc1401Symbols};
+    return p;
+}
+
+const Lcd1403::Panel& Lcd1403::pc1421() {
+    static const Panel p{16, pc1401Offset, kPc1421Symbols};
     return p;
 }
 

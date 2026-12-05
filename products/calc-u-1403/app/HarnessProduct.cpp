@@ -76,10 +76,10 @@ Reply saveBasicCmd(CommandContext& c) {
     return doneReply();
 }
 
-// Calc-U-1403 in the harness: the library's parts on the run's settings and
-// places, typing in emulated time, the ROM set of roms/ (or of the folder
-// CALCU1403_ROMS_DIR names), the bundled examples where the source tree has
-// them.
+// Calc-U-1403 in the harness: every model, the PC-1421 too; the library's
+// parts on the run's settings and places, typing in emulated time, the ROM
+// set of roms/ (or of the folder CALCU1403_ROMS_DIR names), the bundled
+// examples where the source tree has them.
 class HarnessProduct1403 final : public harness::HarnessProduct {
 public:
     std::string_view name() const override { return kProductName; }
@@ -90,11 +90,13 @@ public:
     roms::LookupResult prepare(harness::RunSetup& r) override {
         parts_.reset();
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
-        roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR));
+        roms::LookupResult roms =
+            lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR), harnessCatalogue());
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
                                                   calcu::media::sourceTreeMedia());
         s.hosting = sessions::Hosting::VirtualTime;
+        s.presetExtensions.push_back(".pc1421");   // the PC-1421 runs here only
         s.bundle = &examples_;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
@@ -113,7 +115,7 @@ public:
     }
 
 private:
-    ProductData1403 data_;   // its preset rules read the font as prepare() sets it
+    ProductData1403 data_{harnessCatalogue()};   // its preset rules read the font as prepare() sets it
     presets::DirectoryPresetBundle examples_{files::toPath(CALCU1403_EXAMPLES_DIR)};
     std::unique_ptr<parts::LibraryParts> parts_;
 };

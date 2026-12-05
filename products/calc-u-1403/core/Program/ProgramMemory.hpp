@@ -1,12 +1,13 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "machine/Capability.hpp"
 #include "sharpdx/SharpDx.hpp"
 
 // The program loaders' memory: what they read and write of a PC-1403,
-// PC-1403H, PC-1401 or PC-1402, and nothing more (capability kind
+// PC-1403H, PC-1401, PC-1402 or PC-1421, and nothing more (capability kind
 // c1403.program-memory, owner the CPU). The loaders
 // (Program/ProgramLoader.hpp) name no machine class.
 
@@ -28,18 +29,38 @@ struct SystemRam {
 // The PC-1403 and PC-1403H: the system RAM at the top of the address space;
 // RAM base + 00..2F holds the ROM's copies of its system variables.
 inline constexpr SystemRam kPc1403SystemRam{0xFF01, 0xFF03, 0xFF05, 0xFF07, 0xFF09, 0xFF14, 0x30};
-// The PC-1401 and PC-1402: the system area 46A0-47FF; no MERGE.
+// The PC-1401, PC-1402 and PC-1421: the system area 46A0-47FF; no MERGE.
 inline constexpr SystemRam kPc1401SystemRam{0x46E1, 0x46E3, 0, 0x46FC, 0x46C0, 0x46D9, 0};
 
-// Whose BASIC: the keywords and characters libsharpdx tokenizes with, and
-// the name messages give the machine.
+// Whose BASIC: the keywords and characters libsharpdx tokenizes with, the
+// name messages give the machine, and what of the machine's own BASIC
+// libsharpdx does not know: its keywords, and the abbreviations (the
+// letters before the dot) its ROM reads as one of them. A listing using one
+// is refused, not stored as something else.
 struct BasicDialect {
     SdeDevice device;
     const char* machine;
+    std::span<const char* const> unknownKeywords = {};
+    std::span<const char* const> unknownAbbreviations = {};
 };
 inline constexpr BasicDialect kPc1403Basic{SDE_DEVICE_PC1403, "PC-1403"};
 // The PC-1402 has the PC-1401's ROMs.
 inline constexpr BasicDialect kPc1401Basic{SDE_DEVICE_PC1401, "PC-1401"};
+// The PC-1421 has the PC-1401's keywords at the same codes (81-B7, C0-E4)
+// and its financial ones in codes the PC-1401 leaves free (PC-1403-Ref
+// Shared/data/tokens-pc1421.csv): the PC-1401's tokenizer, without them.
+// Longest first, so that DAYSII is named rather than DAYSI.
+inline constexpr const char* kPc1421FinancialKeywords[] = {
+    "BGNOFF", "DAYSII", "BGNON", "DAYSI", "ERASE", "SINTE", "AMRT", "COMP", "INTE", "SPRN", "ACC", "APR", "BAL",
+    "CFI",    "CST",    "EFF",   "FIN",   "IRR",   "MAR",   "MDF",  "NPV",  "PMT",  "PRN",  "SEL", "FV",  "MU",
+    "NI",     "PV"};
+// The prefixes whose first keyword in its table [ROM:pc1421/bas-1421.rom@C0CF]
+// is a financial one: SI. is SINTE there, not SIN.
+inline constexpr const char* kPc1421FinancialAbbreviations[] = {
+    "AM",  "AMR", "AP",  "BA",   "BG", "BGN", "BGNO", "BGNOF", "CF", "COM", "DAY", "DAYS", "EF",  "ER", "ERA",
+    "ERAS", "FI", "INT", "IR",   "MA", "MD",  "NP",   "PM",    "SE", "SI",  "SIN", "SINT", "SP",  "SPR"};
+inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1401, "PC-1421", kPc1421FinancialKeywords,
+                                           kPc1421FinancialAbbreviations};
 
 class ProgramMemory : public calcu::machine::Capability {
 public:

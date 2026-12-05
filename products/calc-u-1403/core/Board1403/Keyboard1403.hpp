@@ -10,7 +10,7 @@
 // keys between a strobe and an IA line; BRK (TEST 08) outside the matrix;
 // the POWER switch. The strobes and the switch are the board's:
 //   PC-1403/1403H  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
-//   PC-1401/1402  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
+//   PC-1401/1402/1421  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
 // PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrices, emulator model). Key
 // names are those of the faceplate's key wells (app/Faceplate1403Layout).
 
@@ -33,6 +33,7 @@ public:
     };
     static const Matrix& pc1403();   // PC-1403 and PC-1403H
     static const Matrix& pc1401();   // PC-1401 and PC-1402
+    static const Matrix& pc1421();
     static constexpr const char* kBrk = "brk";
     // Every key name of `m`, BRK included.
     static std::vector<std::string> names(const Matrix& m);

@@ -26,14 +26,14 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1403> board, std::size_t ramBytes, RomFacts rom)
     : Pc140xMachine(std::move(d), own(std::move(board), ramBytes), rom) {}
 
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1401> board, RomFacts rom)
-    : Pc140xMachine(std::move(d), own(std::move(board)), rom) {}
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1401> board, const BasicDialect& basic,
+                             bool inspector, RomFacts rom)
+    : Pc140xMachine(std::move(d), own(std::move(board), basic, inspector), rom) {}
 
-Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1401> board) {
-    auto memory = std::make_unique<Memory>(*board, board->ramStart(), Board1401::kRamEnd, kPc1401SystemRam,
-                                           kPc1401Basic);
+Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1401> board, const BasicDialect& basic, bool inspector) {
+    auto memory = std::make_unique<Memory>(*board, board->ramStart(), Board1401::kRamEnd, kPc1401SystemRam, basic);
     Board1401* b = board.get();
-    return Owned{std::move(board), nullptr, 0, std::move(memory), b};
+    return Owned{std::move(board), nullptr, 0, std::move(memory), inspector ? b : nullptr};
 }
 
 Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1403> board, std::size_t ramBytes) {
@@ -53,8 +53,8 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, Owned owned, RomFacts rom)
     memory_ = std::move(owned.memory);
     if (owned.boardB) {
         inspector_ = std::make_unique<Inspector1403>(*owned.boardB, owned.ramBytes, [this] { return port11Plugs(); });
-    } else if (owned.board1401) {
-        inspector_ = std::make_unique<Inspector1401>(*owned.board1401, [this] { return port11Plugs(); });
+    } else if (owned.inspected1401) {
+        inspector_ = std::make_unique<Inspector1401>(*owned.inspected1401, [this] { return port11Plugs(); });
     }
     board_->coldStart();
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on

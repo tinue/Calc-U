@@ -25,6 +25,7 @@ inline constexpr std::uint16_t kTraceModelPc1403H = 0;
 inline constexpr std::uint16_t kTraceModelPc1403 = 1;
 inline constexpr std::uint16_t kTraceModelPc1401 = 2;
 inline constexpr std::uint16_t kTraceModelPc1402 = 3;
+inline constexpr std::uint16_t kTraceModelPc1421 = 4;
 inline constexpr std::uint8_t kRecordInstruction = 0x02;
 inline constexpr std::size_t kInstructionPayloadBytes = 28;
 inline constexpr std::size_t kInstructionRecordBytes = calcu::debugger::kTraceRecordHeadBytes + kInstructionPayloadBytes;
