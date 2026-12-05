@@ -1,8 +1,8 @@
 # Changelog
 
 ## [0.9.1] - work in progress
-- **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker), so it shrinks much further.
-- **Fixed-width text:** the INSPECTOR, the CE-158's printer output and the display's status words use the app's own font, JetBrains Mono, on every platform, sized by the system's text size; the INSPECTOR's text shrinks to fit the panel, down to 7 pixels.
+- **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).
+- **Fixed-width text:** the INSPECTOR, the CE-158's printer output and the display's status words use the app's own font, JetBrains Mono, on every platform, sized by the system's text size; the INSPECTOR's text shrinks to fit the panel.
 - **Sound:** Settings ▸ Sound ▸ Volume, 0 (off) to 100.
 - **Settings:** Startup presets lists each preset by its name alone.
 - **Keys:** fast typing with keys rolled over loses none, and a fast shifted character (`"`, `;`, `:`, an accented letter) is no longer lost.
@@ -14,7 +14,7 @@
 - **Host drive:** Host Drive… swaps the mounted folder without a power cycle.
 - **INSPECTOR:** the PC-1600's `ADTBL` entries give slot and bank as the ROM reads them (banks 4 to 7 too) and mark a program module's blocks.
 - **Linux:** the AppImage opens its window on a Wayland desktop (Raspberry Pi OS), with its title bar; the taskbar matches the window to the app's menu entry.
-- **Harness:** `program-kind` (was `c1600 file-kind`), `load-basic`, `load-code`, `inspect [<view>]`, `tape record`, `tape status` and `host-drive <folder>|off` replace their `c1600 …` forms, the topic `tape-counter` replaces `c1600.tape-counter`, and `c1600 type-basic` is gone (in the Python test API `type_basic()`); `watch … log` with `watch-log <file>` writes watch hits to a file without stopping, `coverage on|save|off` counts the instructions run; `audio` records all of a long `wait` or typed line.
+- **Harness:** `load-basic`, `load-code`, `inspect [<view>]`, `tape record`, `tape status` and `host-drive <folder>|off` replace their `c1600 …` forms and `program-kind` replaces `c1600 file-kind`, the topic `tape-counter` replaces `c1600.tape-counter`, and `c1600 type-basic` is gone (in the Python test API `type_basic()`); `watch … log` with `watch-log <file>` writes watch hits to a file without stopping, `coverage on|save|off` counts the instructions run; `audio` records all of a long `wait` or typed line.
 
 ## [0.9.0] - 2026-11-28
 - **One code base:** Calc-U-1600 shares one library with Calc-U-59: menus, Settings, the control bar, presets, the debugger and the media work alike on the desktop and the Web. Presets are format 2, floppy disks version 2 with sides 0 and 1, modules `.module.yaml`, a cassette a definition naming its WAV, and the settings start at their defaults; the help's "Media files", "From 0.8" shows how to convert. The harness `calcu --product c1600` replaces `pc1500_cli`, `pc1600_cli` and the probes; the VS Code debug type is `c1600` (edit `launch.json` and `tasks.json`).
