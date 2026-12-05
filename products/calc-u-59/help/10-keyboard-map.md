@@ -34,4 +34,6 @@ once; click elsewhere, or press Tab, and the page gets the keyboard back.
   never the calculator's: it is a shortcut of the menus or of the system.
 - Your keyboard's auto-repeat is ignored. A key is held at least 100 ms of
   emulated time and until the ROM has read it, also when you let go
-  sooner; two keys held at once reach the calculator together.
+  sooner. The calculator gets one key at a time, as its own keyboard
+  does: keys typed faster than it takes them follow in turn, and a key
+  pressed while another is still down goes down once that one is up.

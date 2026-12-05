@@ -9,7 +9,7 @@ and in [Media](04-media.md); this page gives the files themselves.
 | Medium | File | Version | Its place |
 |---|---|---|---|
 | Battery-backed module | `.module.yaml` | 1 | a module slot |
-| Floppy disk | `.floppy.yaml` | 2 | the CE-1600F drive of the CE-1600P (PC-1600) |
+| Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600) |
 | Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A) or CE-1600P |
 
 Common to all three:
@@ -55,14 +55,15 @@ save folder.
 ## Floppy disk
 
 A disk for the PC-1600's CE-1600F drive, with two sides, 0 and 1, used
-one at a time. The file holds the raw bytes of both sides and nothing
+one at a time. It is the one disk file of every Calc-U product with a
+floppy drive, so a disk goes from one product to another. The file holds the raw bytes of both sides and nothing
 else: the files on a side are kept in the disk's own file system, which
 the CE-1600P's ROM reads and writes as on real hardware.
 
 ```yaml
-# Calc-U-1600 CE-1600F floppy disk image
-format: ce1600f-floppy
-format-version: 2
+# Calc-U-1600 floppy disk image
+format: sharp-floppy
+format-version: 3
 disk-name: "Formatted"
 description: "Formatted, both sides empty"
 template: true
@@ -84,8 +85,8 @@ sides:
 
 | Key | Required | Value |
 |---|---|---|
-| `format` | yes | `ce1600f-floppy` |
-| `format-version` | yes | `2` (version 1, of Calc-U-1600 0.8, named the sides `a` and `b`) |
+| `format` | yes | `sharp-floppy` |
+| `format-version` | yes | `3`. A file of Calc-U-1600 0.9 (`format: ce1600f-floppy`, `format-version: 2`, the same keys otherwise) is read as it is and written as version 3; version 1, of 0.8, named the sides `a` and `b` ([From 0.8](#from-08)) |
 | `disk-name` | yes | The name tag, shown in the disk picker; not empty, without `"` or a line break |
 | `description` | no | One line, the picker's tooltip. Name & Save and every later write keep it |
 | `insert-notice` | no | One line shown when you put the template in ([Media](../../../library/help/04-media.md#templates-and-instances)). Name & Save and every later write keep it |

@@ -10,7 +10,7 @@ the pages below add what is Calc-U-1600's own.
 |---|---|---|---|
 | Preset | `.pc1500`, `.pc1500a`, `.pc1600` | `format-version: 2` | [Preset sections](10-preset-sections.md) |
 | Module definition (a memory module, and a saved battery-backed module) | `.module.yaml` | `format: memory-module`, `format-version: 1` | [Module definition format](10-module-definition-format.md) |
-| Floppy disk | `.floppy.yaml` | `format-version: 2` | [Media files](10-media-files.md#floppy-disk) |
+| Floppy disk | `.floppy.yaml` | `format: sharp-floppy`, `format-version: 3` | [Media files](10-media-files.md#floppy-disk) |
 | Cassette definition (with its sound file) | `.cassette.yaml` and `.wav` | `format: cassette`, `format-version: 1` | [Media files](10-media-files.md#cassette-definition) |
 | Settings file | `Calc-U-1600.ini` | `format-version = 1` | [below](#the-settings-file) |
 | Keyboard map | (built in) | | [Keyboard map](10-keyboard-map.md) |

@@ -13,7 +13,7 @@ Pointers are 2 bytes, low byte first, except the line number in internal RAM (3C
 | Name | Where | Shows |
 |---|---|---|
 | `pointers` | pill **Pointers** | the table below |
-| `inventory` | Memory ▸ Inventory | the CPU ROM, banks 08–0B (contents, version bytes 7FFE–7FFF read from each bank), the RAM (8K at E000, again at 8000/A000/C000; or 32K at 8000), the display RAM, internal RAM, gate array; the 11-pin port's CE-126P, CE-140F X:/Y: (disk in, side) or host drive (folder) |
+| `inventory` | Memory ▸ Inventory | the CPU ROM, banks 08–0B (contents, version bytes 7FFE–7FFF read from each bank), the RAM (8K at E000, again at 8000/A000/C000; or 32K at 8000), the display RAM, internal RAM, gate array; the 11-pin port's CE-126P, CE-140F X:/Y: (disk in, side) and the host drive (folder; Y: beside the CE-140F) |
 | `sc61860` | Memory ▸ SC61860 View | the address space as the gate array decodes it now: the EXT latch (EXT1–EXT4) and the key strobes (KO1–KO7, OUT5) as last written, the bank latch (bank, ACK), the latched ROM bank, the RAM and its images; then the far call's bank stack |
 | `basic` | Memory ▸ BASIC Area | RAM base + 00–2F small system RAM, the machine-code reserve (base + 30 up to FF01), the program (FF01 … FF03; with FF12 b7, from FF05 the merged blocks), free, arrays and two-letter variables (FF07 … FB0F), fixed variables FB10–FBDF, large system RAM FBE0–FFFF; MEM in a note |
 | `dump-basic` | Dump ▸ BASIC Area | base + 30 … FB0F |
@@ -57,7 +57,7 @@ boundary is reported as such.
 - the menu and the views after a cold boot of both models;
 - a program halted by STOP in a GOSUB from a FOR loop (the state, one FOR
   loop, one GOSUB level, the array area, MEM as `MEM` shows it);
-- the 11-pin port's devices;
+- the 11-pin port's devices, the CE-140F and the host drive together too;
 - on made-up ROMs, the bank stack and an unset RAM.
 
 Qt `inspector_beside_the_paper` checks the pills, the menus and the Pointers

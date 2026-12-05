@@ -2,9 +2,13 @@
 
 ## [3.1.0] - work in progress
 - **Fixed-width text:** the paper and the debugger use the app's own font, JetBrains Mono, on every platform; a Linux desktop with a proportional fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
-- **Keys:** fast typing loses no key: a key pressed while another is down goes down once the calculator has read that one, and a key typed right after a Shift binding (Shift+A for 2nd A) is no longer dropped.
+- **Keys:** fast typing loses no key: a key pressed while another is down goes down once that one is up, and a key typed right after a Shift binding (Shift+A for 2nd A) is no longer dropped.
 - **Settings:** Startup presets lists each preset by a short name (the bundled ones: ML + PC-100C); on iPhone and iPad a long name no longer grows its row, so the rows below it can be tapped again.
 - **Paper:** detaching the PC-100C keeps its paper in the panel, dimmed, with Copy and Cut, until the printer is attached again; on iPhone and iPad the empty paper with no printer fills the panel, its hint at the top.
+- **Control bar:** a desktop window too narrow for the whole bar leaves out the model picker (Machine ▸ Model ▸ and More have it). <!-- appstore: skip -->
+- **Debugger:** in LRN mode the CALCULATOR tab marks the step the display shows, the one the next key writes, not the step after it.
+- **Linux:** on a Wayland desktop (Raspberry Pi OS) the AppImage opens its window, with a title bar. <!-- appstore: skip -->
+- **Harness:** `coverage on` and `coverage save <file>` replace `c59 coverage`. <!-- appstore: skip -->
 
 ## [3.0.0] - 2026-11-28
 - **One code base:** Calc-U-59 shares one library with Calc-U-1600: menus, Settings, presets, the debugger and the saved files work alike everywhere. Files of 2.3.0 are not read (presets, ASM overlays, cards and the TI-58C's memory have new formats, the settings start at their defaults); the help's "Media files", "From 2.3.0" shows how to convert them.

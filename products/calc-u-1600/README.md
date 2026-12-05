@@ -2,8 +2,8 @@
 
 Calc-U-1600 is an emulator for the Sharp PC-1500, PC-1500A, and PC-1600
 pocket computers, built as a Qt6 desktop app (macOS / Linux / Windows).
-A preview of a web version runs in the browser at
-<https://tinue.github.io/1600>.
+The same emulator runs in the browser at
+<https://calc-u.org/1600/play/>.
 
 ## Quick Start
 
@@ -32,11 +32,12 @@ itself. What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Web version (preview)
 
-<https://tinue.github.io/1600> runs the same emulator in the browser,
+<https://calc-u.org/1600/play/> runs the same emulator in the browser,
 compiled to WebAssembly, with the desktop app's faceplate, menus, control
 bar and panels. It is a preview, made for tablets and desktop browsers; a
 phone works, and in landscape it shows the calculator alone. The browser
-can install it as an app, which then runs offline.
+can install it as an app (<https://calc-u.org/1600/calc/app/>), which
+then runs offline.
 
 - **File ▸ Examples** has the bundled examples; **File ▸ Load
   Preset…** loads your own.
@@ -46,7 +47,7 @@ can install it as an app, which then runs offline.
   says so.
 - A link can choose the model (`PC-1500`, `PC-1500A` or `PC-1600`) and a
   bundled preset to start with:
-  `https://tinue.github.io/1600/calc/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
+  `https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
 - Not in the browser: the debugger, the serial ports, the host drive
   `S3:`, and Machine ▸ Trace and Run Log ▸.
 
