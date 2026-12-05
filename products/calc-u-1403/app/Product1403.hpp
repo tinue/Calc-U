@@ -9,6 +9,7 @@
 #include "DriveLog1403.hpp"
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
+#include "Machine/Catalogue1403.hpp"
 #include "harness/DisplayText.hpp"
 #include "machine/PiezoSampler.hpp"
 #include "media/Cassette.hpp"
@@ -45,9 +46,10 @@ inline constexpr const char* kPresetsFolder = "presets";
 // and the harness.
 inline constexpr std::uint64_t kMaxOpenBytes = 1u << 20;
 
-// The ROM set from `bundle`, by RomPolicy::PerModel: a model whose files
-// are all good runs.
-calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
+// The ROM set from `bundle` for the models of `catalogue` (the GUIs' unless
+// named), by RomPolicy::PerModel: a model whose files are all good runs.
+calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,
+                                     const calcu::machine::Catalogue& catalogue = c1403::catalogue());
 
 // The display's glyphs, from the character generator in bank 09
 // (PC-1403-Ref PC-140x/PC-140x-Display.md, character generator); empty
@@ -60,9 +62,12 @@ std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::Dis
                                                        const calcu::harness::GlyphFont& font,
                                                        const calcu::machine::MachineDescriptor&);
 
+// The models of `catalogue`: the GUIs' (catalogue()) or the harness's
+// (harnessCatalogue()).
 class Machines1403 final : public calcu::startup::ProductMachines {
 public:
-    const calcu::machine::Catalogue& catalogue() const override;
+    explicit Machines1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : catalogue_(&catalogue) {}
+    const calcu::machine::Catalogue& catalogue() const override { return *catalogue_; }
     calcu::machine::MachineBuilder& builder() override;
     calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
         return calcu::startup::MachinePlan{m, {}, {}, nullptr};
@@ -72,13 +77,16 @@ public:
     calcu::machine::Seconds readinessBound(const calcu::machine::ModelId&) const override {
         return calcu::machine::Seconds(5.0);
     }
+
+private:
+    const calcu::machine::Catalogue* catalogue_;
 };
 
 // The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
 // where the keys match: Return and Enter ENTER, the arrows the cursor keys,
 // Backspace ◀ (the 1403 has no BS key), Forward Delete C·CE (Shift: SHIFT,
 // C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
-// (the PC-1403H and PC-1403; the PC-1401 and PC-1402 have none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// (the PC-1403H and PC-1403; the PC-1401, PC-1402 and PC-1421 have none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
 // BRK. A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
@@ -105,13 +113,16 @@ public:
 private:
     calcu::typing::TypingProfile profile_;       // PC-1403H, PC-1403
     calcu::typing::TypingProfile profile1401_;   // PC-1401, PC-1402: their clock
+    calcu::typing::TypingProfile profile1421_;   // PC-1421: its clock and keys
     KeyboardMap1403 map_{profile_, true};
     KeyboardMap1403 map1401_{profile1401_, false};
+    KeyboardMap1403 map1421_{profile1421_, false};
 };
 
 // What the library's parts take of Calc-U-1403 on every host; `font` is
 // the display font of the host's ROM set, which the preset rules read.
 struct ProductData1403 {
+    explicit ProductData1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : machines(catalogue) {}
     Machines1403 machines;
     Typing1403 typing;
     Loader1403 loader;

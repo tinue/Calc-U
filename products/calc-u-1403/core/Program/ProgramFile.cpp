@@ -1,6 +1,8 @@
 #include "Program/ProgramFile.hpp"
 
+#include <algorithm>
 #include <cstring>
+#include <span>
 #include <optional>
 
 namespace c1403::program {
@@ -29,6 +31,69 @@ std::optional<std::vector<std::uint8_t>> programLines(const std::vector<std::uin
                                      bytes.begin() + static_cast<std::ptrdiff_t>(at));
 }
 
+// The first of `keywords` in the tokenized `lines` where the machine would
+// read it: in a run of letters left untokenized, outside strings, before
+// REM (D7). Empty if there is none.
+std::string unknownKeyword(const std::vector<std::uint8_t>& lines, std::span<const char* const> keywords) {
+    constexpr std::uint8_t kRem = 0xD7;
+    std::size_t at = 0;
+    while (at + 3 <= lines.size()) {
+        const std::size_t end = std::min(lines.size(), at + 3 + lines[at + 2]);
+        bool quoted = false;
+        std::string run;
+        const auto check = [&]() -> std::string {
+            for (const char* k : keywords)
+                if (run.find(k) != std::string::npos) return k;
+            run.clear();
+            return {};
+        };
+        for (std::size_t i = at + 3; i < end; ++i) {
+            const std::uint8_t b = lines[i];
+            if (!quoted && b >= 'A' && b <= 'Z') {
+                run += static_cast<char>(b);
+                continue;
+            }
+            if (std::string k = check(); !k.empty()) return k;
+            if (b == '"') quoted = !quoted;
+            else if (!quoted && b == kRem) break;
+        }
+        if (std::string k = check(); !k.empty()) return k;
+        at = end;
+    }
+    return {};
+}
+
+// The first abbreviation of `abbreviations` the listing `text` uses, with
+// its dot: the letters before a dot, outside strings and before REM, end in
+// one. Empty if there is none. Without tokenizing it cannot tell a keyword
+// that merely ends so (PRINT. holds INT.): such a listing is refused too.
+std::string unknownAbbreviation(const std::vector<std::uint8_t>& text, std::span<const char* const> abbreviations) {
+    if (abbreviations.empty()) return {};
+    std::string run;
+    bool quoted = false, remark = false;
+    for (const std::uint8_t b : text) {
+        if (b == '\n' || b == '\r') {
+            quoted = remark = false;
+            run.clear();
+            continue;
+        }
+        if (remark) continue;
+        if (b == '"') quoted = !quoted;
+        if (quoted) continue;
+        const char c = static_cast<char>(b >= 'a' && b <= 'z' ? b - 'a' + 'A' : b);
+        if (c >= 'A' && c <= 'Z') {
+            run += c;
+            remark = run.ends_with("REM");
+            continue;
+        }
+        if (c == '.')
+            for (const char* a : abbreviations)
+                if (run.ends_with(a)) return std::string(a) + ".";
+        run.clear();
+    }
+    return {};
+}
+
 }  // namespace
 
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic) {
@@ -53,9 +118,18 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
             f.refusal = "This is a BASIC listing, not machine code.";
             return f;
         }
+        if (const std::string a = unknownAbbreviation(bytes, basic.unknownAbbreviations); !a.empty()) {
+            f.refusal = "The listing uses " + a + ", which the " + machine +
+                        " reads as a keyword that cannot be tokenized yet.";
+            return f;
+        }
         sharpdx::Tokenized t = sharpdx::tokenize(basic.device, bytes);
         if (!t.ok) {
             f.refusal = "The listing does not tokenize: " + t.error + ".";
+            return f;
+        }
+        if (const std::string k = unknownKeyword(t.bytes, basic.unknownKeywords); !k.empty()) {
+            f.refusal = "The listing uses " + k + ", a keyword of the " + machine + " that cannot be tokenized yet.";
             return f;
         }
         f.payload = std::move(t.bytes);

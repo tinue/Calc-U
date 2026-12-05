@@ -48,6 +48,7 @@ public:
     };
     static const Panel& pc1403();   // PC-1403 and PC-1403H
     static const Panel& pc1401();   // PC-1401 and PC-1402
+    static const Panel& pc1421();   // the PC-1401's dots, its own symbols
 
     explicit Lcd1403(const Panel& panel = pc1403()) : panel_(&panel) {}
     const Panel& panel() const { return *panel_; }

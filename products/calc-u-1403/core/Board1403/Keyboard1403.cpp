@@ -63,6 +63,17 @@ const Keyboard1403::Key kPc1401Keys[] = {
     P2(5, 1, "fse"),   P2(5, 2, "tan"),   P2(5, 3, "cos"),   P2(5, 4, "sin"),   P2(5, 5, "hyp"),
 };
 
+// The PC-1421: its financial keys where the PC-1401 has its function keys;
+// ( and ) are RM and M+ in BASIC. Derived from its key tables, which give
+// the same codes at these positions (PC-140x-Keyboard.md; bas-1421.rom 8246,
+// 8294).
+const Keyboard1403::Key kPc1421Keys[] = {
+    PC1401_COMMON,
+    P2(3, 0, "sqrt"),  P2(3, 1, "recip"), P2(3, 2, "pow"),   P2(3, 3, "mar"),   P2(3, 4, "sel"),   P2(3, 5, "cst"),
+    P2(4, 0, "pct"),   P2(4, 1, "pmt"),   P2(4, 2, "fv"),    P2(4, 3, "pv"),    P2(4, 4, "fin-i"), P2(4, 5, "fin-n"),
+    P2(5, 1, "cfi"),   P2(5, 2, "acc"),   P2(5, 3, "p1p2"),  P2(5, 4, "amrt"),  P2(5, 5, "comp"),
+};
+
 #undef PC1401_COMMON
 #undef P2
 #undef IA
@@ -76,6 +87,11 @@ const Keyboard1403::Matrix& Keyboard1403::pc1403() {
 
 const Keyboard1403::Matrix& Keyboard1403::pc1401() {
     static const Matrix m{kPc1401Keys, PowerSwitch::RaisesIb1};
+    return m;
+}
+
+const Keyboard1403::Matrix& Keyboard1403::pc1421() {
+    static const Matrix m{kPc1421Keys, PowerSwitch::RaisesIb1};
     return m;
 }
 

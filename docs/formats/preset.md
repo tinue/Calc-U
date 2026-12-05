@@ -11,7 +11,8 @@ addressing a resource, errors, the markers [both], [59], [1600],
 ## 1. The file
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
-  `.pc1403h`, `.pc1403`, `.pc1401` or `.pc1402`. The suffix doesn't choose the model; `model:` does.
+  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402` or `.pc1421` (the harness only). The suffix doesn't choose the
+  model; `model:` does.
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
     whole file wherever they stand, and each appears at most once.
@@ -54,7 +55,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [both] | `2`. Required |
-| `model` | [both] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402` (Calc-U-1403). Any case. The part after `:` is the **variant** |
+| `model` | [both] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421` (the harness only) (Calc-U-1403). Any case. The part after `:` is the **variant** |
 | `preset-name` | [both] | The name tag. Optional; default: the file stem |
 | `description` | [both] | One line for lists, menus and tooltips |
 | `timeout` | [both] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time ([§6.3](#63-timeout)). Optional; default `3600` |
@@ -291,7 +292,7 @@ keycodes: |
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401 and PC-1402 have fewer keywords and no lower case), a PC-1403 tape image (`.tap`, which the PC-1401 and PC-1402 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
@@ -303,14 +304,14 @@ keycodes: |
   with a password brings it along (as `PASS` sets it); every other
   program clears the password.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
-  &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 &3800–&47FF, PC-1402
-  &2000–&47FF); it is not started. The apps' Load Machine Code… then says
+  &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF,
+  PC-1402 &2000–&47FF); it is not started. The apps' Load Machine Code… then says
   how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
-  PC-1401 and PC-1402 `POKE &46E1,…`, with the address after the code,
+  PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, with the address after the code,
   then `NEW` in PRO mode) and how to start it (`CALL`).
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
-  section before the `program:`. The PC-1401 and PC-1402 ask nothing;
+  section before the `program:`. The PC-1401, PC-1402 and PC-1421 ask nothing;
   their first section waits until the ROM's cold start is over, which
   sets the BASIC pointers a `program:` needs.
 
@@ -530,7 +531,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401 and PC-1402 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
+| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
 | `cut-paper:` | [both]; Calc-U-1403 | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [both]; Calc-U-1403 | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 

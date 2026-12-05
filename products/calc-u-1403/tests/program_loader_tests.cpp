@@ -563,3 +563,46 @@ TEST(loader_pc1401_code_and_refusals) {
               "refused: RENUM.tap: The tape image holds a program for another machine than the PC-1401."));
     CHECK(peek(r, 0x3800, 0x40) == before);   // nothing written
 }
+
+// The PC-1421 (harness only) tokenizes with the PC-1401's keywords, which
+// its ROM stores alike: keywords.bas typed key by key into its ROM stores
+// pc1401/keywords.ram.bin (sde's make_fixtures.py on the PC-1421's key
+// tables, 2026-12-05). A listing goes to 3800 and runs; machine code goes
+// into its RAM. Its financial keywords, and the abbreviations its ROM reads
+// as one (SI. is SINTE there, MER. is M ERASE), are refused, nothing written.
+TEST(loader_pc1421_listing_code_and_financial_refusals) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1421-loader");
+    Run r;
+    if (!boot1401(r, "PC-1421")) return;
+    CHECK_EQ(r.line("open " + kFixtures1401 + "keywords.bas"), std::string("done 1\nfile-kind keywords.bas basic-program\n"));
+    CHECK(programArea(r, 0x46E1) == readBytes(kFixtures1401 + "keywords.ram.bin"));
+    CHECK_EQ(peek16(r, 0x46E1), 0x3800u);
+    for (const char* line : {"10 X=NPV", "10 MDF 1.234", "10 PRINT INIT", "10 SI.", "10 MER.", "10 A=PM.:B=1"}) {
+        const std::string bas = tmp.str() + "/fin.bas";
+        writeText(bas, std::string(line) + "\n");
+        const std::vector<std::uint8_t> before = programArea(r, 0x46E1);
+        const std::string reply = r.line("open " + bas);
+        CHECK(has(reply, "refused: fin.bas: The listing uses "));
+        CHECK(has(reply, "PC-1421"));
+        CHECK(programArea(r, 0x46E1) == before);
+    }
+    writeText(tmp.str() + "/ok.bas", "10 REM NPV SI.\n20 A$=\"NPV\":PRINT A$;(1+2)*14\n");
+    CHECK(r.done("open " + tmp.str() + "/ok.bas"));
+    CHECK(c1403::test::mode(r, "RUN"));
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect NPV42"), std::string("done\n"));
+    // LIDP &3A00, LIA &5A, STD, RTN at 3900; CALL &3900 stores 5A at 3A00.
+    const std::vector<std::uint8_t> code{0x10, 0x3A, 0x00, 0x02, 0x5A, 0x52, 0x37};
+    writeBytes(tmp.str() + "/store.bin", code);
+    const std::string preset = tmp.str() + "/code.pc1421";
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1421\nprogram:\n  file: " << tmp.str() << "/store.bin\n  address: 0x3900\n"
+          << "keys:\n  - key: basic\n  - type: CALL &3900\n  - let-it-finish:\n";
+    }
+    CHECK(r.done("preset " + preset));
+    CHECK(peek(r, 0x3900, 7) == code);
+    CHECK(peek(r, 0x3A00, 1) == std::vector<std::uint8_t>{0x5A});
+}
