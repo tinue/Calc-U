@@ -10,6 +10,8 @@
 #include "..\..\..\..\..\..\library\qt6\windows\CalcUApp.iss"
 
 [Registry]
-; Open .pc1403h / .pc1403 presets with Calc-U-1403.
+; Open .pc1403h / .pc1403 / .pc1401 / .pc1402 presets with Calc-U-1403.
 Root: HKA; Subkey: "Software\Classes\.pc1403h"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1403"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1401"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1402"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue

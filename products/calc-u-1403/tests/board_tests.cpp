@@ -1,11 +1,13 @@
-// Board B without ROMs: address decoding, the bank latch, the LCD mapping and
-// the key matrix.
+// The boards without ROMs: address decoding, the bank latch, the LCD mapping
+// and the key matrix of board B (PC-1403/1403H) and of the PC-1401/1402's.
 
 #include <cstdint>
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "TestHarness.hpp"
 
+using c1403::Board1401;
 using c1403::Board1403;
 using c1403::Lcd1403;
 
@@ -51,19 +53,19 @@ TEST(board1403_display_ram_and_image) {
     Board1403 b(0x8000);
     b.write(0x3000, 0x7C);
     CHECK_EQ(b.read(0x3100), 0x7C);   // image at 3100
-    CHECK_EQ(Lcd1403::columnOffset(1, 0), 0x00);
-    CHECK_EQ(Lcd1403::columnOffset(7, 0), 0x2D);
-    CHECK_EQ(Lcd1403::columnOffset(10, 0), 0x1E);
-    CHECK_EQ(Lcd1403::columnOffset(13, 0), 0x6C);
-    CHECK_EQ(Lcd1403::columnOffset(16, 4), 0x77);
-    CHECK_EQ(Lcd1403::columnOffset(24, 4), 0x40);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(1, 0), 0x00);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(7, 0), 0x2D);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(10, 0), 0x1E);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(13, 0), 0x6C);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(16, 4), 0x77);
+    CHECK_EQ(Lcd1403::pc1403().columnOffset(24, 4), 0x40);
 }
 
 TEST(board1403_display_frame) {
     Board1403 b(0x8000);
     // 'A' in position 2, left to right 7C 12 11 12 7C (the ROM's glyph), DIS on.
     const std::uint8_t a[5] = {0x7C, 0x12, 0x11, 0x12, 0x7C};
-    for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Lcd1403::columnOffset(2, c)), a[c]);
+    for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Lcd1403::pc1403().columnOffset(2, c)), a[c]);
     b.write(0x303D, 0x40);   // CAL
     b.outC(0x01);
     const auto out = b.readDisplay();
@@ -186,4 +188,79 @@ TEST(board1403_out5_reaches_ia8) {
     CHECK_EQ(b.inA() & 0x80, 0x00);
     b.write(0x3E00, 0x00);
     CHECK_EQ(b.inA(), 0x00);
+}
+
+// The PC-1401's 4 KB at 3800-47FF, the PC-1402's 10 KB from 2000; nothing
+// at 2000 on the PC-1401, so the ROM's probe finds 3800; the display RAM at
+// 6000 with an image at 7000; the BASIC ROM at 8000, not writable.
+TEST(board1401_ram_display_and_rom) {
+    Board1401 b(0x3800);
+    std::vector<std::uint8_t> basic(0x8000, 0x5A);
+    b.loadRoms({}, basic);
+    b.write(0x3800, 0x11);
+    b.write(0x47FF, 0x22);
+    CHECK_EQ(b.read(0x3800), 0x11);
+    CHECK_EQ(b.read(0x47FF), 0x22);
+    b.write(0x2000, 0x33);
+    CHECK_EQ(b.read(0x2000), Board1401::kOpenBus);
+    CHECK_EQ(b.read(0x4800), Board1401::kOpenBus);
+    CHECK(!b.writable(0x37FF));
+    b.write(0x603D, 0x40);
+    CHECK_EQ(b.read(0x603D), 0x40);
+    CHECK_EQ(b.read(0x703D), 0x40);
+    CHECK_EQ(b.read(0x8000), 0x5A);
+    b.write(0x8000, 0x00);
+    CHECK_EQ(b.read(0x8000), 0x5A);
+    CHECK(!b.writable(0x8000));
+    CHECK_EQ(b.banks(), 0);
+    Board1401 large(0x2000);
+    large.write(0x2000, 0x44);
+    CHECK_EQ(large.read(0x2000), 0x44);
+}
+
+// 16 characters: 1-8 ascending from 6000, 9-16 descending from 6067.
+TEST(board1401_display_frame) {
+    CHECK_EQ(Lcd1403::pc1401().columnOffset(1, 0), 0x00);
+    CHECK_EQ(Lcd1403::pc1401().columnOffset(8, 4), 0x27);
+    CHECK_EQ(Lcd1403::pc1401().columnOffset(9, 0), 0x67);
+    CHECK_EQ(Lcd1403::pc1401().columnOffset(16, 4), 0x40);
+    Board1401 b(0x3800);
+    b.write(0x6067, 0x7F);   // position 9, its left column
+    b.write(0x603C, 0x08);   // STAT
+    b.outC(0x01);
+    const auto out = b.readDisplay();
+    const auto& f = std::get<calcu::machine::DotMatrixFrame>(out.frame);
+    CHECK_EQ(f.width, 80);
+    CHECK_EQ(f.dots[static_cast<std::size_t>(6 * f.width + 40)], 1);
+    bool stat = false, sml = false;
+    for (const auto& i : out.indicators) {
+        if (i.name == "STAT") stat = i.on;
+        if (i.name == "SML") sml = true;
+    }
+    CHECK(stat);
+    CHECK(!sml);
+}
+
+// Phase-2 keys on IB1-IB6, phase-1 keys between IA lines; the POWER switch at
+// OFF makes IB1 read high, ACK and DIN come in on IB7 and IB8.
+TEST(board1401_key_matrix_and_power_switch) {
+    Board1401 b(0x3800);
+    auto& k = b.keyboard();
+    CHECK(!k.press("sml", true));
+    CHECK(k.press("cal", true));      // IB1 x IA5
+    b.outB(0x01);
+    CHECK_EQ(b.inA(), 0x10);
+    b.outB(0x02);
+    CHECK_EQ(b.inA(), 0x00);
+    k.press("cal", false);
+    CHECK(k.press("0", true));        // IA7 x IA8
+    b.outB(0x00);
+    b.outA(0x40);
+    CHECK_EQ(b.inA(), 0xC0);
+    k.press("0", false);
+    b.outB(0xC0);
+    CHECK_EQ(b.inB() & 0x01, 0x00);
+    k.setPowerSwitchOff(true);
+    CHECK_EQ(b.inB() & 0x01, 0x01);
+    CHECK_EQ(b.inB() & 0xC0, 0x00);   // no device: ACK and DIN low, whatever the latch
 }

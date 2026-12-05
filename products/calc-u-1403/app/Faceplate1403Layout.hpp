@@ -4,12 +4,14 @@
 
 #include "shell/FaceplateLayout.hpp"
 
-// The faceplate of the PC-1403H and the PC-1403 (faceplate/pc1403h.png and
-// pc1403.png, which differ only in their print) as data, in the art's own
-// units (2576 x 1150): the image size, the LCD rectangle, the key wells
-// by the core's key ids (Keyboard1403) and the POWER switch (the machine's
-// control `power`, drawn ON; faceplate/pc1403h-power-off.png at OFF) as the
-// library's faceplate layout; the LCD as the generator draws it: the dot
+// The faceplates as data, one table per layout group: the PC-1403H and the
+// PC-1403 (faceplate/pc1403h.png and pc1403.png), the PC-1401 and the
+// PC-1402 (pc1401.png and pc1402.png); a group's faceplates differ only in
+// their print. In the art's own units (2576 x 1150): the image size, the LCD
+// rectangle, the key wells by the core's key ids (Keyboard1403) and the
+// POWER switch (the machine's control `power`, drawn ON; the group's
+// overlay, faceplate/pc1403h-power-off.png or pc1401-power-off.png, at OFF)
+// as the library's faceplate layout; the LCD as the generator draws it: the dot
 // grid, the indicators by the core's indicator names (Lcd1403) with their
 // captions and font, and the lit-LCD palette.
 // Faceplate1403Layout.cpp is written by faceplate/keys.py from the
@@ -73,7 +75,11 @@ struct Lcd {
     LcdPalette palette;
 };
 
+// The PC-1403H's and the PC-1403's.
 const calcu::shell::FaceplateLayout& pc1403Layout();
 const Lcd& pc1403Lcd();
+// The PC-1401's and the PC-1402's.
+const calcu::shell::FaceplateLayout& pc1401Layout();
+const Lcd& pc1401Lcd();
 
 } // namespace c1403::faceplate

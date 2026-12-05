@@ -16,8 +16,8 @@
 // The art of each model with a faceplate and its width / height, known
 // before the session is (layout and prerender need it): app/Faceplate1403Layout's
 // image size.
-const FACE_ART = { "PC-1403H": "pc1403h.png", "PC-1403": "pc1403.png" };
-const FACE_ASPECT = { "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150 };
+const FACE_ART = { "PC-1403H": "pc1403h.png", "PC-1403": "pc1403.png", "PC-1401": "pc1401.png", "PC-1402": "pc1402.png" };
+const FACE_ASPECT = { "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150, "PC-1401": 2576 / 1150, "PC-1402": 2576 / 1150 };
 
 // Before `c1403.shell-product` answered: the shell's frame with nothing of
 // the product's yet.

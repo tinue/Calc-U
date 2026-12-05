@@ -47,10 +47,10 @@ The CE-126P on the 11-pin port of the PC-1403H and the PC-1403, emulated at the 
 - Catalogue: peripheral `CE-126P` at the place `printer`, its own pin-out of the connector `11-pin`. The three pin-outs
   are `Takes::Chain` (one device per place); the CE-140F and the host drive, alone or both, are one `Ce140fDrive` on
   the port (CE-140F-Disk-Drive.md §5). Capabilities `printer/controls`, `printer/paper-output`, `printer/tape-deck` and
-  `printer/media-place/cassette-recorder` (`Pc1403Machine`, the library's `media::CassettePlace` on the CE-126P's deck).
+  `printer/media-place/cassette-recorder` (`Pc140xMachine`, the library's `media::CassettePlace` on the CE-126P's deck).
 - The tape line: `Board1403` hands each Xout segment of `Buzzer1403` to every device's `Port11Device::tapeOut`, and
   ORs their `xin(after)` into `TEST 80` and CUP/CDN, which ask at the cycle of their poll (1 + 4d), so a leader is
-  timed on a moving tape. `Ce126p` runs its `TapeDeck` on the board's clock; `Pc1403Machine::awaitsMedium` is the wait
+  timed on a moving tape. `Ce126p` runs its `TapeDeck` on the board's clock; `Pc140xMachine::awaitsMedium` is the wait
   for a medium.
 - App: `librarySetup` declares the paper (`s.papers`) and the library's media kinds floppy and cassette, so the library's paper panel appears; `placesOnPaper =
   {printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a

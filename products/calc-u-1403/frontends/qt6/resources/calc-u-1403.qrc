@@ -3,6 +3,9 @@
     <file alias="icon.png">linux/calc-u-1403.png</file>
   </qresource>
   <qresource prefix="/faceplates">
+    <file alias="pc1401.png">faceplates/pc1401.png</file>
+    <file alias="pc1402.png">faceplates/pc1402.png</file>
+    <file alias="pc1401-power-off.png">faceplates/pc1401-power-off.png</file>
     <file alias="pc1403.png">faceplates/pc1403.png</file>
     <file alias="pc1403h.png">faceplates/pc1403h.png</file>
     <file alias="pc1403h-power-off.png">faceplates/pc1403h-power-off.png</file>

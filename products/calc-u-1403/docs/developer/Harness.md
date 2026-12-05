@@ -1,6 +1,6 @@
 # The harness with Calc-U-1403
 
-`calcu --product c1403` runs the PC-1403H and the PC-1403 without a window
+`calcu --product c1403` runs every Calc-U-1403 model without a window
 (`app/HarnessProduct.cpp`), in emulated time only. This file holds what is
 Calc-U-1403's: program files through `open` and the common program
 commands, the host drive, and the `c1403` commands. The

@@ -215,7 +215,7 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 | Disk file | — | the Sharp pocket floppy of Calc-U-1600's CE-1600F (`sharp-floppy`, version 3, docs/formats/media.md §2): two 64 KB sides with the PC-1600's F2H FAT layout, files through libsharpdx; one file per disk, interchangeable between the products |
 | `INIT` | refused (status 1A, ERROR 8), the folder never touched | formats the side in the drive (`sde_disk_format`) |
 | Write protection | the file's P by the library's host-folder rule | the file's P is attribute bit 0 in its directory entry (§8); the disk's write-protect tab is not modelled (status 14 unused) |
-| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes both: two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third); one `Ce140fDrive` answers select 41 while either is in, and what is in decides the volume behind each letter (`Pc1403Machine::assignVolumes`); the log lines name the drive of the volume ("CE-140F", "Host drive") |
+| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes both: two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third); one `Ce140fDrive` answers select 41 while either is in, and what is in decides the volume behind each letter (`Pc140xMachine::assignVolumes`); the log lines name the drive of the volume ("CE-140F", "Host drive") |
 
 ## 6. The host drive as built
 
