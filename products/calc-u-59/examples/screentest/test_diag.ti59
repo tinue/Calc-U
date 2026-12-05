@@ -13,9 +13,13 @@ printer: PC-100C
 partition: 479.59  # 480 steps, 60 data registers (default)
 
 keys:
-  # Side 0 holds bank 1 (steps 000–239), the whole diagnostic; read at
-  # idle. Bank 2 is not shown on the screenshot and not needed.
+  # Side 0 holds bank 1 (steps 000–239), the whole diagnostic, side 1
+  # bank 2; both read at idle. After a read the display shows the bank
+  # (1), and a 1 on the display reads bank 1 only: CLR puts 0 there,
+  # which reads any bank.
   - card: { file: test_diag.magnetcard.yaml }
+  - key: CLR
+  - card: { file: test_diag.magnetcard.yaml, side: 1 }
   - full-speed:  # E below runs the diagnostic, which takes a while — race through it
   - key: E  # start diagnostic
   - wait: 1.5s  # not for the calculator — full speed finishes almost instantly —
