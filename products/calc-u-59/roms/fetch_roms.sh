@@ -67,4 +67,4 @@ fetch_module SE ea082fed55d93610d95f16cf2577f1e1
 fetch_module AG 4903315a721f4ff41e60b40abbaeb284
 fetch_module RP d62d3ea22600d0df8f24a6355ee0ea95
 
-log "done"
+fetch_summary
