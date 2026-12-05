@@ -41,14 +41,15 @@ struct Computer {
         l.busy = on;
         apply();
     }
-    // The select's start, the same for every device: XOUT high, DOUT, the
-    // device's ACK, then the code's 8 bits, LSB first.
-    bool sendSelectCode(std::uint8_t code) {
+    // The select's start, the same for every device: XOUT high, DOUT (the
+    // PC-1403; the PC-1401 leaves it low: `dout` false), the device's ACK,
+    // then the code's 8 bits, LSB first.
+    bool sendSelectCode(std::uint8_t code, bool dout = true) {
         l = Port11Lines{};
         pass(18 * kMs);
         l.xout = true;
         apply();
-        l.data = c1403::kDout;
+        if (dout) l.data = c1403::kDout;
         pass(42 * kMs);
         if (!waitAck(true, 36 * kMs)) return false;
         for (int bit = 0; bit < 8; ++bit) {
@@ -73,8 +74,8 @@ struct Computer {
     }
     // The printer's select: 0F wants ACK within about 38 ms of XOUT's fall
     // (DEV_SELECT, answer required); 20 none, a pause of 30 ms.
-    bool selectPrinter(std::uint8_t code, bool answer) {
-        if (!sendSelectCode(code)) return false;
+    bool selectPrinter(std::uint8_t code, bool answer, bool dout = true) {
+        if (!sendSelectCode(code, dout)) return false;
         l.data = 0;
         l.xout = false;
         apply();

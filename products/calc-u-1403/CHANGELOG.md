@@ -1,7 +1,7 @@
 # Changelog
 
 ## [0.2.0] - work in progress
-- **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack. The CE-126P is not there yet on them.
+- **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack; the CE-126P prints and takes their tapes.
 - **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
 
 ## [0.1.0] - 2026-12-05
@@ -13,4 +13,4 @@
 - **Host drive:** File ▸ Host Drive… (desktop app) makes a folder on the computer a CE-140F disk, X:, or Y: beside the CE-140F's disk; `INIT` is refused.
 - **INSPECTOR:** beside the paper where the window has room, the machine's state as text: pointers, memory inventory, SC61860 view, BASIC area and hex dumps.
 - **Presets and harness:** presets (`.pc1403h`, `.pc1403`) set the model, printer, drive, disks, cassette, host drive and POWER switch, and type the computer's date and time (`{{ year }}`, `{{ minute:02 }}`, …); the harness `calcu --product c1403` has `open`, `inspect`, `audio`, `tape record`, `host-drive`, `c1403 list-basic` and `save-basic`, and the debugger on the SC61860 (breakpoints by ROM bank, watches, `peek`, `poke`, profile, coverage, trace).
-- **Examples:** File ▸ Examples ▸ Printer: this year's calendar and the CE-126P's character set.
+- **Examples:** File ▸ Examples ▸ Printer: this year's calendar and the CE-126P's character set, on the PC-1403H and on the PC-1401.

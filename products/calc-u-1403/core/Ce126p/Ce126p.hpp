@@ -14,8 +14,10 @@
 // Shared/11-Pin-Port.md, protocol 2 and "CE-126P print data"), in the place
 // `printer`, with its cassette half.
 //
-// Select (Port11Select): 0F gets the answer the ROM's printer test waits
-// for (ACK high from XOUT's fall for kAnswerCycles); after 20 the data
+// Select (Port11Select, started by XOUT alone: the PC-1401's ROM holds DOUT
+// low, bas-1401.rom@A875): 0F gets the answer the ROM's printer test waits
+// for on the PC-1403 (ACK high from XOUT's fall for 8 ms; the PC-1401 awaits
+// none); after 20 the data
 // bytes follow, with no answer; 10 latches the cassette remote (the motor
 // runs), 00 releases it; other codes are other devices'. The ROM sends 10
 // before a CSAVE and a CLOAD search, 00 after them and on BRK
@@ -34,12 +36,12 @@
 // The line: the codes up to 0D, 24 positions, more dropped (what the real
 // printer does with them is open: the ROM always sends 24). 0D prints it:
 // the text at once, the dots, the paper fed one line, busy for
-// kLineCycles (about 0.8 line/s). 0E and 0F (both sent by the ROM, meaning
+// 1.25 s (about 0.8 line/s). 0E and 0F (both sent by the ROM, meaning
 // unknown) do nothing. 08 and 0A take a position and print nothing; 0A first
 // feeds an empty line, as a test print showed (the two characters it made
 // disappear from the line are not modelled). The FEED key feeds one line
 // per press, busy for the same time.
-// Everything runs on the board's clock.
+// Everything runs on the host board's clock.
 
 namespace c1403 {
 
@@ -49,12 +51,10 @@ public:
     static constexpr std::uint8_t kSelectPrinter = 0x20;   // data bytes follow
     static constexpr std::uint8_t kSelectRemoteOn = 0x10;  // the cassette's motor runs
     static constexpr std::uint8_t kSelectRemoteOff = 0x00;
-    static constexpr std::uint64_t kAnswerCycles = 2048;   // 8 ms at 256 000 cycles per second
-    static constexpr std::uint64_t kLineCycles = 320'000;  // 1.25 s: 0.8 line/s
     static inline const calcu::machine::ControlId kFeed{"FEED"};
     static std::vector<calcu::machine::ControlDescriptor> controlDescriptors();
 
-    Ce126p();   // on the board's clock (kBoardCyclesPerSecond)
+    explicit Ce126p(std::uint32_t cyclesPerSecond);   // the host board's clock
     Ce126p(const Ce126p&) = delete;
     Ce126p& operator=(const Ce126p&) = delete;
 
@@ -90,7 +90,9 @@ private:
     void feedTo(calcu::paper::Coord y);
 
     calcu::peripherals::ControlTable controls_;
-    Port11Select select_;
+    std::uint64_t answerCycles_;   // 8 ms
+    std::uint64_t lineCycles_;     // 1.25 s: 0.8 line/s
+    Port11Select select_{false};
     State state_ = State::Idle;
     Port11Lines lines_;
     bool ack_ = false;

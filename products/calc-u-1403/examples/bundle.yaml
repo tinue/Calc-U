@@ -12,3 +12,7 @@ groups:
         files:
           - { file: printer/calendar.bas }
       - preset: { file: printer/ce126p-charset.pc1403h }
+      - preset: { file: printer/calendar.pc1401 }
+        files:
+          - { file: printer/calendar-1401.bas }
+      - preset: { file: printer/ce126p-charset.pc1401 }

@@ -1,0 +1,70 @@
+# The CE-126P's own character set: all 256 codes as a 16 x 16 table,
+# a row per line, the code's low digit at the left, its high digit in the
+# header. By Martin Erzberger.
+#
+# LPRINT converts what it prints (codes 80-FF come out as BASIC keywords),
+# so every line goes out through a short machine-code routine instead,
+# unconverted. The codes 08, 0A and 0D-0F act on the printer rather than
+# printing, so the table has a space in their place.
+#
+# The routine: POKEd to 45D0-45F0, the fixed variables Z-V, which the
+# program therefore leaves alone. CALL &45D0 sends the 24 bytes at
+# 4658-466F (the fixed variables I, H, G: row label, space, 16 codes,
+# 6 spaces) as one line, through the ROM's own routines.
+#
+#   45D0  78 A8 5A     CALL A85A    ; select the printer (code 20)
+#   45D3  02 17        LIA  17      ; K := 23 (24 bytes)
+#   45D5  88           LP   08
+#   45D6  DB           EXAM
+#   45D7  02 57        LIA  57      ; X := 4657 (IXL steps first)
+#   45D9  84           LP   04
+#   45DA  DB           EXAM
+#   45DB  02 46        LIA  46
+#   45DD  85           LP   05
+#   45DE  DB           EXAM
+#   45DF  24           IXL          ; next byte
+#   45E0  78 A7 FA     CALL A7FA    ; send it
+#   45E3  49           DECK
+#   45E4  2B 06        JRNCM 45DF
+#   45E6  02 0D        LIA  0D      ; send 0D: print the line
+#   45E8  78 A7 FA     CALL A7FA
+#   45EB  02 0E        LIA  0E      ; send 0E, as the ROM does after 0D
+#   45ED  78 A7 FA     CALL A7FA
+#   45F0  37           RTN
+#
+# On a time-out or a printer error A85A and A7FA drop their caller's
+# return address and return from it: the error goes straight back to
+# BASIC's CALL, which restores what BASIC needs.
+
+format-version: 2
+preset-name: Charset PC-1401
+description: The CE-126P's 256 characters as a table
+model: PC-1401
+printer: CE-126P
+
+program:
+  text: |
+    10 REM CE-126P CHARACTER TABLE, PC-1401
+    20 REM MACHINE CODE IN Z-V, LINE IN G$-I$
+    30 FOR J=0 TO 32: READ D: POKE &45D0+J,D: NEXT J
+    40 FOR J=&466A TO &466F: POKE J,32: NEXT J
+    50 HX$="0123456789ABCDEF"
+    60 LPRINT "  ";HX$
+    70 FOR L=0 TO 15
+    80 POKE &4658,L+48+(L=0)*192+(L>9)*7,32
+    90 FOR M=0 TO 15: N=16*M+L
+    100 IF (N=8)+(N=10)+(N>12)*(N<16) THEN LET N=32
+    110 POKE &465A+M,N: NEXT M
+    120 CALL &45D0
+    130 NEXT L
+    140 END
+    500 DATA 120,168,90,2,23,136,219,2,87,132,219,2
+    510 DATA 70,133,219,36,120,167,250,73,43,6,2,13
+    520 DATA 120,167,250,2,14,120,167,250,55
+
+# The cold boot leaves the machine in CAL mode; BASIC goes to RUN mode.
+# The table prints at full speed, to its end.
+keys:
+  - key: basic
+  - type: RUN
+  - let-it-finish:
