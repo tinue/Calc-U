@@ -109,9 +109,11 @@ final class ScreenshotTests: XCTestCase {
 
     // MARK: - Screenshots
 
-    /// Load diag.ti59, run the diagnostic to completion, save a Desktop PNG.
+    /// Load test_diag.ti59: the LE module, the diagnostic's card read (bank 1)
+    /// and fitted on the faceplate, the diagnostic run to completion (E).
     ///
-    /// Prerequisite: diag.ti59 must be present on "On My iPhone" in the simulator.
+    /// Prerequisite: test_diag.ti59 and test_diag.magnetcard.yaml in
+    /// 1-Testfiles on the simulator (bin/simulators files).
     func testScreenshotLoadDiagPreset() throws {
         let orientation: UIDeviceOrientation = UIDevice.current.userInterfaceIdiom == .pad
             ? .landscapeLeft : .portrait
