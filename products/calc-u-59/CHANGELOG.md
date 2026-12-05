@@ -1,274 +1,186 @@
 # Changelog
 
 ## [3.1.0] - work in progress
-- **Fixed-width text:** the paper's text and the debugger (desktop and Web) use one font the app carries, JetBrains Mono, the same on macOS, Windows, Linux and the Web; a Linux desktop that names a proportional font as its fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
-- **Keys:** the calculator gets one key at a time: a key pressed while another is still down (on the keyboard or the faceplate) goes down once that one is up and the calculator has read it, so fast typing loses no key.
-- **Host keyboard:** a key typed right after a Shift binding (Shift+A types 2nd A) waits for it: the second press is no longer dropped, which left 2nd in front of the next key.
-- **Paper:** detaching the PC-100C leaves its paper in the panel under its name, dimmed, with Copy and Cut still working, until the printer is attached again.
+- **Fixed-width text:** the paper and the debugger use the app's own font, JetBrains Mono, on every platform; a Linux desktop with a proportional fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
+- **Keys:** fast typing loses no key: a key pressed while another is down goes down once the calculator has read that one, and a key typed right after a Shift binding (Shift+A for 2nd A) is no longer dropped.
+- **Paper:** detaching the PC-100C keeps its paper in the panel, dimmed, with Copy and Cut, until the printer is attached again.
 
 ## [3.0.0] - 2026-11-28
-- **One code base** Calc-U-59 is rebuilt on a library it shares with Calc-U-1600, so menus, Settings, presets, the debugger and the saved files follow one structure on every platform. This release reads nothing 2.3.0 wrote: presets, ASM overlays, magnetic cards and the TI-58C's constant memory have new formats, and the settings start at their defaults; the help's "Media files", "From 2.3.0" shows how to convert your files.
-- **Mac** The Mac app is the desktop app of Windows and Linux (Qt, Apple silicon, macOS 15.8 or later) instead of the Swift app of the iPhone and iPad. It no longer syncs through iCloud by itself: cards and the TI-58C's memory are kept in `Calc-U-59` in your home folder, or in an iCloud Drive folder you choose as the save folder in Settings. <!-- appstore: skip -->
+- **One code base:** Calc-U-59 shares one library with Calc-U-1600: menus, Settings, presets, the debugger and the saved files work alike everywhere. Files of 2.3.0 are not read (presets, ASM overlays, cards and the TI-58C's memory have new formats, the settings start at their defaults); the help's "Media files", "From 2.3.0" shows how to convert them.
+- **Mac:** the Mac app is the Qt desktop app of Windows and Linux (Apple silicon, macOS 15.8 or later), without iCloud sync of its own: cards and the TI-58C's memory are in `~/Calc-U-59`, or in an iCloud Drive folder chosen as the save folder. <!-- appstore: skip -->
 
 ### New and changed
-- **Presets** A new format (YAML, key IDs such as `- key: Pgm`): a preset builds its calculator from a cold boot, runs at full speed, waits after each item until the calculator is idle and is refused whole on an error; new steps `expect:`, `not-expect:`, `screenshot:` and `copy-paper:`. Settings has a startup preset per model, and "Choose…" takes a preset file of your own on every platform.
-- **Magnetic cards** A card is a file named after the card, with its own cue card; its sides are 0 and 1, and "Fit Card" is "Arm Card".
-- **Calculator** Changing the module or the printer power-cycles the calculator, as on the real one; the TI-58C's constant memory brings back its partition and display format; a key is held until the ROM has read it, so Adv and R/S behave the same at every speed. The faceplate and the cue cards are drawn anew.
-- **Controls** Every bar ends with More, which holds every menu item; the module is chosen on the bar; the card and printer controls are the same in every app, and a control that cannot be used right now is disabled, with the reason as its tooltip.
-- **About and app log** About shows support and display information, with a Copy button for a bug report; the app keeps a log of how it ran (Help ▸ Show App Log, its level in Settings). The debug panel's LOG tab is called RUN LOG.
-- **Examples** New under Programs: Life, Conway's Game of Life on the PC-100C.
-- **Printer window** On the desktop, and in the Web app on a computer, the paper moves into a window of its own and back. <!-- appstore: skip -->
-- **Web calculator** Menus in the wide layout, the cards through Import Media… and Saved Media…, every model and module offline, and menus and dialogs in the calculator's colours, light or dark. <!-- appstore: skip -->
+- **Presets:** a new YAML format with key IDs (`- key: Pgm`), built from a cold boot at full speed, waiting until idle after each item, refused whole on an error; new `expect:`, `not-expect:`, `screenshot:` and `copy-paper:`; a startup preset per model in Settings, your own file on every platform.
+- **Magnetic cards:** one file per card, with its cue card; sides 0 and 1; "Fit Card" is "Arm Card".
+- **Calculator:** changing the module or the printer power-cycles the calculator; the TI-58C's memory keeps its partition and display format; Adv and R/S behave the same at every speed; new faceplate and cue card art.
+- **Controls:** every bar ends with More, which holds every menu item; the module is chosen on the bar; a control that can't be used now is disabled, its reason in the tooltip.
+- **About and app log:** About shows support information with Copy for a bug report; Help ▸ Show App Log, its level in Settings; the debugger's LOG tab is RUN LOG.
+- **Examples:** Life, Conway's Game of Life on the PC-100C.
+- **Printer window:** on the desktop and in the Web app on a computer, the paper moves into its own window and back. <!-- appstore: skip -->
+- **Web calculator:** menus in the wide layout, cards through Import Media… and Saved Media…, every model and module offline, light or dark. <!-- appstore: skip -->
 
 ### Fixed
-- **Accuracy** At regular speed the TI-59 and the TI-58C ran 0.13 % and 0.10 % slow.
-- **Keyboard** At full speed one press of Adv fed many lines, and a second key pressed while another was held released the first.
-- **Calculator** On the TI-59 and the TI-58 a Reset set the partition back to the ROM's default and ignored an armed CPU FREEZE ON START; the PC-100C's TRACE switch went off at each disconnect and model switch; the program steps showed keycode 65 as |x| instead of ×.
-- **Presets** A step naming a card that did not exist put a blank card in and saved it under that name.
+- **Speed:** at regular speed the TI-59 ran 0.13 % and the TI-58C 0.10 % slow.
+- **Keyboard:** at full speed one Adv fed many lines; a second key pressed while another was held released the first.
+- **Calculator:** Reset set the partition back to the ROM's default and ignored CPU FREEZE ON START; the PC-100C's TRACE switch went off at each detach and model switch; keycode 65 showed as |x| instead of ×.
+- **Presets:** a step naming a missing card made and saved a blank one.
 
 ## [2.3.0] - 2026-11-07
-- **Web calculator** The installed web app now follows the device's rotation, like the iOS app. Held upright it shows the calculator and printer pages. In landscape, tablets, an opened iPhone Duo and large desktop windows show the calculator, the printer and the debugger side by side, and a phone shows the calculator and the printer. Settings then also offers the Maximum Trace File Size. <!-- appstore: skip -->
+- **Web calculator:** the installed app follows the device's rotation: upright the calculator and printer pages; in landscape side by side with the debugger on tablets, an opened iPhone Duo and large windows, with the printer on a phone. <!-- appstore: skip -->
 
 ### Fixes
-- **Display** The rare display states that the ROM leaves in undocumented conditions now look as on a real TI-59: the double quote and apostrophe appear, a degree sign no longer shows as a minus, and the "C" indicator no longer hides a lit leftmost position while the display is on. In such a blink the "C" now switches abruptly between normal and very weak, instead of fading away.
-- **Display** While a program runs, the "C" indicator now changes its brightness as on a real TI-59, with visible jumps up to full brightness.
-- **Web calculator** The installed web app now starts without a connection. It used to stop at "Starting the emulator…" when opened offline. Open it once online to get the update. <!-- appstore: skip -->
-- **Web calculator** On iPhone and iPad, the web calculator, in the browser and installed, no longer draws a blue line around itself after the first tap. <!-- appstore: skip -->
+- **Display:** rare undocumented display states look as on a real TI-59 (the double quote and apostrophe, the degree sign, the "C" indicator), and the "C" indicator's brightness changes as on the real one while a program runs.
+- **Web calculator:** the installed app starts offline (open it once online to update), and on iPhone and iPad no blue line is drawn around it after the first tap. <!-- appstore: skip -->
 
 ## [2.2.0] - 2026-11-03
-- **State Files** One preset can now run a whole session. A `PROGRAM:` or `REGISTERS:` after `KEYSTROKES:` changes just the steps and registers it lists once the program has stopped, as if you had keyed the changes in, on any model. For larger changes, a preset feeds magnetic cards the way a TI-59 user fed a prepared stack: `InsertCard:` pushes a card into the stopped calculator, `ArmCard:` lays one ready for the program's own `Write` or `INV Write`, and a `CARD:` block defines a card's registers and steps in the preset itself, without a file. `fast-grafik-3d-plot.ti59` is now one file instead of two.
-- **State Files** A preset can now operate the controls around the calculator: `PrinterTrace: on`/`off` sets the printer's TRACE switch, `CutPaper:` cuts the paper, and `DebugPanel:`, `Freeze:`, `FreezeOnStart:`, `Step:` and `Resume:` do what the debugger's tabs and buttons do. While the debugger is frozen, a preset's keys now wait until it runs again instead of being lost. `SKIP-RESET:` and the virtual key `99` are gone: a reload in the same file and `PrinterTrace:` replace them, and both are now reported as errors.
-- **Drag and Drop** On the Mac, Windows, Linux and in the web calculator, a preset dropped on the window loads and runs, as from the Preset button (new on the Mac). A magnetic card dropped on a TI-59 is fitted into the calculator, like one from the Crd buttons. The TI-58 and TI-58C ignore dropped cards. <!-- appstore: skip -->
-- **Magnetic Cards** A card now has two sides, as the real one has, in one file with one cue card. Choosing a card with either Crd button fits it into the calculator above the keys. Pressing its top-left or top-right corner feeds that side, and the corner lights up while it passes. The corners show the bank stored on each side, and change when you write another bank there. A new card's label shows its file name; if the name is already taken, the app asks before replacing that card. Existing cards keep working as one-sided cards, and stay that way. In a preset, `InsertCard: Name:2` and `ArmCard: Name:2` choose the side, and a preset's cue card goes onto the cards it writes.
-- **iPhone Duo** Opened flat, the calculator, the printer and the debugger sit side by side, as on the iPad, whatever "Debug Page in Portrait" is set to; the printer tape is narrower there, its print scaled down to fit. Half open like a laptop, closed, or held tall, it shows the pages as on the iPhone.
-- **Web calculator** Keyboard Feedback now offers Off and Click Sound. Vibrate is gone: iOS Safari has no vibration, and it did nothing on the Android phones tried. The installed web app now has every Solid State module and every preset on board, so all of them work offline. Its preset list now holds the main examples; the historic and calendar programs can still be loaded as files. <!-- appstore: skip -->
-- **Fast Mode** A program that reaches the calculator's reset routine now clears the whole memory on the TI-59 and TI-58, and t stays, as measured on a real TI-59. The fast-mode entry `Pgm 02 SBR 239` does this, which is why the old recipes read the card again afterwards. `characters-fastmode.ti59` now plays them that way: card, RST R/S, card.
-- **Debugger** To watch the reset routine on the TI-59 and TI-58, with FREEZE ON START or a trace, use a clean reset. A plain Reset now runs the routine out of sight, which is how it keeps the memory.
+- **Presets:** `PROGRAM:` and `REGISTERS:` after `KEYSTROKES:` change a stopped program; `InsertCard:`, `ArmCard:` and in-file `CARD:` blocks feed cards; `PrinterTrace:`, `CutPaper:`, `DebugPanel:`, `Freeze:`, `FreezeOnStart:`, `Step:` and `Resume:` operate the controls; `SKIP-RESET:` and the virtual key `99` are gone.
+- **Drag and drop:** a preset dropped on the window runs, a card dropped on a TI-59 is fitted (now also on the Mac). <!-- appstore: skip -->
+- **Magnetic cards:** two sides in one file; the corners of the fitted card feed a side and show its bank; `InsertCard: Name:2` picks the side; old cards stay one-sided.
+- **iPhone Duo:** opened flat, calculator, printer and debugger side by side; otherwise as on the iPhone.
+- **Web calculator:** Keyboard Feedback is Off or Click Sound (Vibrate is gone); every module and preset works offline. <!-- appstore: skip -->
+- **Fast mode:** the reset routine clears the whole memory on the TI-59 and TI-58 and keeps t, as measured on a real TI-59; `characters-fastmode.ti59` follows.
+- **Debugger:** a plain Reset runs the reset routine out of sight; use a clean reset to watch it.
 
 ### Fixes
-- **Reset** No longer loses R29 on the TI-59. On the TI-58 and TI-59, a clean reset is now an ordinary reset: the calculator clears its memory itself.
-- **Debugger** In a short window, the CPU tab no longer spreads over the debugger's tabs and blocks them.
-- **Magnetic Cards** A card file from an earlier version now shows the bank badges it was saved with. They used to be replaced by the number of the bank stored in that file, so the two files of a two-bank card looked different.
-- **iPad** The debugger's background no longer reaches into the status bar and below the bottom edge.
-- **Web calculator** The installed web app on the iPhone now fills the screen; it came out about 60 points short at the bottom. <!-- appstore: skip -->
+- **Reset:** no longer loses R29 on the TI-59; a clean reset on the TI-58 and TI-59 is an ordinary reset.
+- **Debugger:** in a short window the CPU tab no longer covers the tabs.
+- **Magnetic cards:** older card files show their saved bank badges.
+- **iPad:** the debugger's background stays inside the safe area.
+- **Web calculator:** the installed app fills the iPhone's screen. <!-- appstore: skip -->
 
 ## [2.1.0] - 2026-10-25
-- **Web calculator** Rebuilt with the apps' features: the real calculator artwork, TI-59, TI-58 and TI-58C, the PC-100C printer, magnetic cards, presets (bundled or your own file), Settings, and, in the wide layout, the full debugger with trace downloads. A wide layout follows the Mac and Windows windows; a portrait layout, also used by the installable app, follows the iPhone, with the printer on its own page. The installable app runs all three calculators offline. Cards last for the browser session; download one to keep it. <!-- appstore: skip -->
-
-- **State Files** `WaitFullSpeed:` is gone: it took effect only after the program had stopped. Put `FullSpeed:` before the key that starts the program instead; the bundled presets now do, and the long ones finish at full speed. An unknown KEYSTROKES directive or a `Wait:` without a unit is now reported as an error instead of being read as keys.
-- **TI-58C** Runs at a real TI-58C's speed, measured on a unit: about 2.6% faster than before. Its error blink takes 0.91 s stand-alone and 0.71 s on the PC-100C, as on the real calculator.
-- **Printer** Prints at the real PC-100's speed, measured on a TI-59 and a TI-58C: a printed line takes about 0.29 s on the TI-59 (a List line 0.31 s, was 0.21 s), a blank line from Adv about 0.19 s (was 0.40 s). The printer runs on the calculator's clock, so on the slower TI-58C everything prints 15% slower, as on the real one.
-- **Printer** The printer interrupt now cuts a line the way the real printer does: the row it interrupts keeps the dot columns already fired (right to left), and a dot cut early in its heating comes out faint. Measured on a TI-58C and a TI-59 with a PC-100A.
-- **Examples** `calendar-09-dispatch.ti59` prints a year 1.8 s faster: 75 s for 2026, 7% faster than Acosta's 1981 program.
+- **Web calculator:** rebuilt with the apps' features: the real artwork, all three models, the PC-100C, cards, presets, Settings and, in the wide layout, the debugger; installable and offline. <!-- appstore: skip -->
+- **Presets:** `WaitFullSpeed:` is gone (put `FullSpeed:` before the key that starts the program); an unknown directive or a `Wait:` without a unit is an error.
+- **TI-58C:** runs at the measured speed of a real one (2.6 % faster); error blink 0.91 s alone, 0.71 s on the PC-100C.
+- **Printer:** prints at the measured speed of a real PC-100 (a line 0.29 s on the TI-59), 15 % slower on the TI-58C; the printer interrupt cuts a line as on the real printer.
+- **Examples:** `calendar-09-dispatch.ti59` prints 2026 in 75 s.
 
 ### Fixes
-- **State Files** A `PARTITION:` too large for the calculator now aborts a `SKIP-RESET` load too, as it already did a normal load.
-- **State Files** A file with `SKIP-RESET` and a `PROGRAM:` no longer clears the data registers: `fast-grafik-3d-plot-part2.ti59` plots again with the values entered in part 1, instead of stopping at once with "1.".
-- **Debugger** The CPU tab no longer stands still during the TI-58's error blink, when the calculator runs the same short loop over and over.
+- **Presets:** a too large `PARTITION:` aborts a `SKIP-RESET` load; `SKIP-RESET` with `PROGRAM:` keeps the data registers.
+- **Debugger:** the CPU tab no longer stands still during the TI-58's error blink.
 
 ## [2.0.0] - 2026-10-21
-- **Windows and Linux** New desktop app for Windows (x64, ARM64) and Linux (x86_64, aarch64), with the Mac app's features: both LED styles, cue cards, the physical keyboard, magnetic cards, presets, the PC-100C printer and the full debugger. Cards and TI-58C memory are kept in `~/Calc-U-59`; Settings picks the folders. <!-- appstore: skip -->
-- **Web calculator** The calculator on the website now runs the same emulator as the apps and behaves exactly like them. The installable web app loads faster and updates itself when a new version is out. <!-- appstore: skip -->
-- **Accuracy** The emulator now runs at the real calculator's speed; it ran about 17% slow on the Mac. The error blink now matches a real TI-59 to within a few milliseconds: 0.9 s on the PC-100C, where the printer line slows the calculator's idle loop, and 0.45 s stand-alone, as before. The TI-58's error blink is twice as fast as before and matches a real TI-58's 0.68 s just as closely.
-- **Display** The LED display now looks the way the eye sees the real one: short computations no longer flash it dark, long ones such as sin visibly dim it, and the error blink no longer flickers. As on the real calculator, the right-hand digits of the error blink look a little dimmer.
-- **Full speed** Holding the display now also speeds up printing, e.g. a 2nd List or a calendar printout.
-- **Debugger** The CALCULATOR tab shows X, the working value, and the whole status register. STEP now advances exactly as SST does, the program cursor marks the next step as LRN does, values no longer flicker while a program runs, and fast mode shows for every mode.
-- **Examples** New `fastmode-sst.ti59`, `printer-interrupt.ti59` and `calendar-09-dispatch.ti59`, a fast-mode calendar printer faster than Acosta's 1981 program. Annotated ROM listings in `rom/` explain fast mode and the printer interrupt.
-- **License** Calc-U-59 is now free software under the GPLv3.
-- **User guide** The user guide moved to https://calc-u.org/59/, and the web calculator to https://calc-u.org/59/play/.
+- **Windows and Linux:** a desktop app for Windows (x64, ARM64) and Linux (x86_64, aarch64) with the Mac app's features; files in `~/Calc-U-59`. <!-- appstore: skip -->
+- **Web calculator:** runs the apps' emulator, loads faster and updates itself. <!-- appstore: skip -->
+- **Speed:** the calculator runs at real speed (it was 17 % slow on the Mac); the error blink of the TI-59 and TI-58 matches the real ones.
+- **Display:** the LED display looks as the eye sees the real one: no dark flashes, sin dims it, the error blink doesn't flicker.
+- **Full speed:** holding the display also speeds up printing.
+- **Debugger:** the CALCULATOR tab shows X, the working value and the status register; STEP advances as SST; steady values while running.
+- **Examples:** `fastmode-sst.ti59`, `printer-interrupt.ti59` and `calendar-09-dispatch.ti59`.
+- **License:** GPLv3.
+- **User guide:** at https://calc-u.org/59/, the web calculator at https://calc-u.org/59/play/.
 
 ### Fixes
-- **TI-58C** `REGISTERS:` in a state file now fills the right registers (they were four off), and a preset's cue card comes back after a restart.
-- **Calculator switch** Switching between TI-59, TI-58 and TI-58C keeps the printer setting and the LOG, and no longer carries a debugger freeze over.
-- **State Files** The first key of a KEYSTROKES script is no longer lost while the calculator is busy. A module that can't be loaded now shows an error and keeps the current one.
-- **Debugger** A trace file that can't be written or gets full now shows an alert.
-- **Printer** Copy as image keeps the full 600 dpi for printer-interrupt tapes.
+- **TI-58C:** `REGISTERS:` fills the right registers; a preset's cue card comes back after a restart.
+- **Model switch:** keeps the printer setting and the LOG, and no debugger freeze.
+- **Presets:** the first key of KEYSTROKES is no longer lost; a module that can't be loaded shows an error.
+- **Debugger:** a trace file that can't be written or is full shows an alert.
+- **Printer:** Copy as image keeps 600 dpi for printer-interrupt tapes.
 
 ## [1.7.0] - 2026-09-15
-- **Error messages** File-load error alerts now show a title that matches what actually failed (state file, card, or ASM load/save) instead of always saying "ROM load error". A state file that isn't valid UTF-8 (e.g. saved with a curly quote or em dash in a non-UTF-8 encoding) now gets a specific explanation instead of a generic "Cannot read file."
-- **State Files** New `PencilColor:` CUECARD keyword (`black` default, or `pencil`/`sharpie`) lets a CueCard or MagnetCard's title/row/label text use an ink color that contrasts against the template's printed divider lines instead of blending into them. SolidStateCard is unaffected — it always renders in its fixed printed gold.
+- **Error messages:** say what failed to load (state file, card, ASM), and name a file that isn't UTF-8.
+- **Cue cards:** `PencilColor:` (`black`, `pencil`, `sharpie`) for text that stands out from the template's lines.
 
 ### Fixes
-- **Keyboard** Fixed key presses on iOS/iPadOS being dropped intermittently (most presses not registering) under iOS 27's revised touch-gesture timing. Key tracking now reads touches directly instead of through the higher-level gesture API, restoring the same reliable, immediate response as before. macOS input is unaffected.
-- **State Files** Fixed `\blank` CUECARD labels (used to merge grid cells into a spanning label) silently turning into empty labels after a save/reload round trip through `ti58c.mem` — the invisible marker is now written back out as literal `\blank` text instead of a raw zero-width space, which whitespace-trimming was stripping on reload.
+- **Keyboard:** iOS 27 dropped key presses.
+- **Cue cards:** `\blank` labels survived no save and reload of `ti58c.mem`.
 
 ## [1.6.0] - 2026-08-13
-
-- **Keyboard** The Mac app now takes input from a physical keyboard: the number keys, the yellow operation keys (`Esc` for CLR, `Enter` for `=`, `<` for +/−), the A–E function keys via `a`–`e`, and EE `(` `)` on `>` `(` `)`. `Shift`+`A`…`E` gives A′–E′. Everything else — 2nd, STO, RCL, LRN, R/S and the rest — stays mouse-only by design. The full map is in `docs/developer/App-Layer.md` § "Physical Keyboard Mapping". Typing works as soon as the app opens — the calculator does not have to be selected first. Clicking into the debug panel hands the keyboard over to it until you click back on the calculator. The printer and debug panels have no keyboard bindings of their own. iOS and iPadOS are unaffected.
-- **App Icon** Rebuilt as a layered Icon Composer `.icon` document, adding Liquid Glass depth and Light/Dark/Tinted/Clear appearance variants on iOS/macOS 26.
-- **State Files** New `Trace: name.bin` / `Trace: Off` keywords turn CPU instruction tracing on or off while a state file's KEYSTROKES are executing.
-- **State Files** New `FullSpeed:` / `RegularSpeed:` keywords toggle full speed persistently (no auto-revert, unlike `WaitFullSpeed:`) while a state file's KEYSTROKES are executing.
-- **State Files** New `ZeroElapseTime:` / `ReportElapseTime:` keywords snapshot and report elapsed emulated time during KEYSTROKES playback, for measuring program run time.
-- **Documentation** Reworked the repository's documentation around a strict split: `docs/developer/` and skill files are developer-only, the `www.calcu59.ch` website is the sole home for end-user content, and README now links to it once instead of duplicating it. Consolidated the `.ti59`/`.ti58`/`.ti58c` state-file and CUECARD format into a new `docs/developer/StateFileFormat.md` (previously scattered across a skill file and a section of `Debug-API.md`), folded `docs/developer/USERGUIDE.md`'s still-relevant ASM Overlay content into `Debug-API.md` and retired the rest as redundant with the website, and trimmed several skill files that were restating facts already in `docs/developer/`.
+- **Keyboard:** the Mac app takes the physical keyboard: digits, the operation keys (`Esc` CLR, `Enter` =, `<` +/−), `a`–`e` and Shift+`A`–`E`, EE and parentheses.
+- **App icon:** Liquid Glass, with Light, Dark, Tinted and Clear.
+- **State files:** `Trace:`, `FullSpeed:` / `RegularSpeed:` and `ZeroElapseTime:` / `ReportElapseTime:` in KEYSTROKES.
 
 ### Fixes
-- **State Files** Fixed `REGISTERS:` lines for register numbers 60–99 being loaded into the wrong RAM cell on the TI-59 (they were mistaken for the TI-58C's unrelated extra `H00`–`H03` registers, which happen to live at raw RAM indices 60–63). Ordinary TI-59 registers now always use the correct top-down `STO`/`RCL` mapping regardless of number; only true TI-58C extra registers use the raw mapping, now selected by an explicit flag instead of a numeric-range guess.
-- **Keyboard** Fixed a held key's matrix bit staying stuck set in the emulator core if the keyboard/R\/S automation button view was torn down (e.g. rapid panel switching) mid-press, instead of releasing normally.
-- **UI** Fixed toolbar, printer, and debug panel buttons shifting position on iOS when the Button Shapes accessibility setting is enabled.
+- **State files:** `REGISTERS:` 60–99 on the TI-59 went to the wrong registers.
+- **Keyboard:** a key could stay down when its view went away mid-press.
+- **iOS:** buttons shifted with Button Shapes on.
 
 ## [1.5.0] - 2026-07-02
-
-- **Printer** Dot-matrix output now correctly supports printer-interrupt, also known as "High Rez Graphics". This is a hack documented in the 1982 magazine "PPX Exchange". Check the GitHub repository for the example state file `texas-print.ti59`.
+- **Printer:** the printer interrupt ("High Rez Graphics", PPX Exchange 1982) works; see `texas-print.ti59`.
 
 ### Fixes
-- **Printer** Multiple blank-line errors fixed (ADV button). Blank lines now match the real PC-100A/B/C exactly.
-- **Debug Log** Fixed out-of-memory crash and GUI slowdown when the LOG panel is active at DEBUG level.
+- **Printer:** blank lines (Adv) match the real PC-100A/B/C.
+- **Debug log:** no more crash or slowdown at DEBUG level.
 
 ## [1.4.0] - 2026-06-29
-
-- **State Files** New `MODEL:` keyword switches the machine variant (TI-59/58/58C) when a state file is loaded.
-- **State Files** New `WaitFullSpeed: Xs` keyword runs the calculator at full speed for the given duration before continuing.
-- **State Files** New `SKIP-RESET:` directive applies only PROGRAM, REGISTERS, and KEYSTROKES to the running machine, skipping the reset.
-- **State Files** Printer tape is cleared whenever a state file is loaded.
+- **State files:** `MODEL:`, `WaitFullSpeed:` and `SKIP-RESET:`; loading one clears the paper.
 
 ### Fixes
-- **ASM Overlay** Running an overlay no longer spuriously times out.
-- **ASM Overlay** FREEZE ON START in the CPU tab now also triggers when Run is pressed in the ASM Overlay.
-- **CPU Debugger** KEY instruction disassembly no longer shows a spurious digit suffix.
+- **ASM overlay:** no spurious time-out; FREEZE ON START also stops an overlay's Run.
+- **CPU debugger:** KEY instructions without a spurious digit.
 
 ## [1.3.0] - 2026-06-19
-- **Calculator Debugger** Enables tracing and single-stepping of solid-state module keycode programs.
-- **Portrait View** Enables the debugger in portrait view as well (disabled by default, enable in Settings). Particularly useful for iPhone users who previously had no debugger access.
-- **ROM Heatmap** Hover over (or touch and hold) a block to see its hex address in the header.
-- **CPU Debugger** Binary flag registers are now grouped into nibbles for readability.
-- **Debugger** Hold the STEP button to step continuously at 4 steps per second.
+- **Calculator debugger:** traces and steps module programs.
+- **Portrait:** the debugger in portrait too (Settings).
+- **ROM heatmap:** a block's address on hover or touch and hold.
+- **Debugger:** flags in nibbles; hold STEP to step four times a second.
 
 ### Fixes
-- **Debugger** Moved the RESUME button to the left of FREEZE to avoid accidental presses while stepping.
-- **CPU Debugger** Registers A–E and Sout are displayed MSN-first.
-- **CPU Debugger** FREEZE ON START now triggers on a keypress or on reset of the calculator. This allows single-stepping the reset routine.
-- **Trace** File size limit is now enforced by disabling TRACE when the limit is reached.
+- **Debugger:** RESUME left of FREEZE; registers A–E and Sout MSN first; FREEZE ON START on a key or reset; TRACE stops at the size limit.
 
 ## [1.2.0] - 2026-06-10
-- **CPU Debugger** Live view shows the same information as "frozen"; New "ROM heatmap" is a visual indicator which parts of the ROM got executed so far.
-- **Debuggers** Debuggers are always active (on/off sliders removed).
-- **Samples** Additional samples.
+- **CPU debugger:** the live view shows what the frozen one does; a ROM heatmap; debuggers always on.
+- **Examples:** more of them.
 
 ### Fixes
-- **Debugger** Clearer labels "Calculator", "CPU" and "Log" to indicate what the panels actually do.
-- **Canvas** Cosmetic improvements on canvas, e.g. on key "9".
-- **Core** Fix error in original ROM code obtained from Datamath
-- **Cue Cards** Fix rendering of empty cue card labels
-- **Debuggers** Fix buttons jumping around, fix state machine for the buttons.
-- **Calculator Debugger** Fix Arrow location in PROGRAM STEPS view
+- **Debugger:** tabs named Calculator, CPU and Log; no jumping buttons; the arrow in PROGRAM STEPS.
+- **ROM:** an error in the Datamath ROM image.
+- **Faceplate and cue cards:** key 9's drawing, empty cue card labels.
 
 ## [1.1.1] - 2026-05-15
 
 ### Fixes
-
-- **File Picker Stability:** Fixed "Select File" (ASM overlay) and "Preset" file pickers becoming unresponsive after multiple uses, requiring app restart. Consolidated separate file picker modifiers into a single unified fileImporter to work around iOS/iPadOS modal stacking limitations, and improved state reset timing to prevent corruption.
-
-- **State Management:** Improved fileImporter binding stability by using a computed property instead of recreating the binding on every view render. Explicit state resets in all result handler code paths ensure the modal state machine never gets stuck in an inconsistent state.
+- **File pickers:** Select File and Preset no longer stop responding after several uses.
 
 ## [1.1.0] - 2026-05-15
-
-**Solid-State Modules:** 14 library modules are now supported and can be selected in Settings. Previously only the ML-01 Master Library was available (hardcoded); 13 additional modules are now included, among them the LE07 Leisure Library.
-
-**Cue Cards:** New cue card panel renders dynamically from a template system. All 25 ML-01 Master Library program cards are included with accurate titles, key labels, and descriptions, and each solid-state module has its own set of cards. Cards switch automatically when the calculator detects a new program number.
-
-**Card File Format:** A new human-readable `.U59` text format for card files, that includes the cue card for the card file.
-
-**State File Improvements:** Allow to specify the SolidState module to load. Allow to explicitly set the printer on or off.
-
- **TI-58C Persistency Fixes:** Fix the file format. The cue card is persisted inside the TI-58C `.mem` file and survives app restarts.
-
-**High-Speed Mode:** Touch and hold the display to run the calculator at full speed — useful for long computations or to LIST a program on the printer.
-
-**Haptic & Audio:** The reset button now produces haptic and audio feedback.
-
-**Help Site:** New help site at https://www.calcu59.ch provides documentation and user guides.
+- **Modules:** 14 Solid State modules, chosen in Settings.
+- **Cue cards:** a cue card panel; the cards of every module program, switching with the program.
+- **Card files:** the `.U59` text format, with the card's cue card.
+- **State files:** choose the module and the printer.
+- **Full speed:** touch and hold the display.
+- **Reset:** haptic and audio feedback.
+- **Help:** at https://www.calcu59.ch.
 
 ### Fixes
-
-- Loading a preset could silently delete the tail of the stored program.
-- Printer scroll could hang the emulator on macOS.
-- Copying printer output on macOS now produces an image that can be pasted directly into Pixelmator and similar apps.
+- **TI-58C:** the cue card survives a restart.
+- Loading a preset could delete the end of the program; printer scrolling could hang the Mac app; a printer copy pastes into Pixelmator.
 
 ## [1.0.0] - 2026-05-04
-First iOS / iPadOS release in the App Store.
-
-**UI:** Improved key detection and feedback with refined key rectangles for better visual press simulation and more accurate hit-testing. New classic display font with dot-matrix LED segments, offering an authentic retro aesthetic alongside the existing modernized font style.
-
-**Display:** Fixed display content artefacts during afterglow phase. When exiting IDLE mode, the display now correctly freezes its content (digits, decimal point) until returning to IDLE, preventing stale register values (e.g., R5) from appearing visually during computation. Added per-position decimal-point afterglow (phosphor persistence): each decimal-point position now independently decays over a short window (tuned to 2 display cycles), accurately reproducing the phosphor persistence of the original LED hardware.
-
-**Emulation:** Implemented accurate TI-58/58C clock speed. Implement constant-speed IDLE behavior for the TI-58C. The emulator now runs at the correct machine frequency and maintains a stable cadence in the IDLE state for the TI-58C.
-
-**Battery/Performance:** Fixed background behavior to freeze CPU emulation loop and display timer when the app is backgrounded, eliminating battery drain while the app is suspended. On return to foreground, emulation automatically resumes (preserving any debug-mode freeze). App eviction is handled gracefully with state persisted on background transition; fresh launch after eviction reads startup settings and restores TI-58C CMOS RAM, matching iPhone reboot behavior. Afterglow lock contention reduced: mutex scope narrowed to protect only display register writes; decimal-point mask computation skipped when display is blanked.
-
-**Documentation:** Added example programs documenting fast-mode quirks and explaining why certain programs behave differently in the emulator.
+- **App Store:** first iOS and iPadOS release.
+- **Faceplate:** better key hit areas and press feedback; a dot-matrix LED font beside the modern one.
+- **Display:** no stale digits while computing; the decimal points glow on.
+- **Speed:** the TI-58 and TI-58C run at their real clock.
+- **Battery:** the emulation stops in the background; the TI-58C's memory survives the app being ended.
+- **Examples:** programs showing fast-mode quirks.
 
 ## [0.4.0] - 2026-04-24
-
-**UI:** Full GUI rework of the main calculator panel. The layout now uses an edge-to-edge canvas with a runtime card overlay, replacing the previous button-based layout. The ML-01 reference card was regenerated at full canvas width. The LED display was repositioned to avoid overlap with the card slot. Key rectangles were recalculated from accurate image extraction. Fixed wide borders on iPad Mini in landscape mode. Dark mode is now enforced app-wide.
-
-**Printer:** Printer toggle button added in landscape mode. Printer can now be disabled.
-
-**Debugger:** CPU Inspector frozen view reliability significantly improved. Trace snapshot capture unified to pre-execution semantics; COND field is now correctly patched at freeze time. The frozen view shows the correct next instruction and register state. Fixed SwiftUI ForEach ID collisions in debug views. Refined coloring for return address, HIR, and conditional result fields. ASM overlay tab merged into the CPU tab (unified three-tab layout: LIVE, CPU, LOG). Fixed freeze semantics so that freeze and step-out of IDLE behave correctly.
-
-**Assembly overlay:** `.asm` file format unified. Fixed `ObjCBool` type mismatch in `runASMOverlay`.
-
-**Display:** The calculator display now live-updates while the machine is in IDLE mode (previously stale between keystrokes). Decimal-point position is now read live from R5 rather than cached.
-
-**Disassembler:** Fixed KEY instruction disassembly mask decoding. Dropped redundant `+0`/`-0` suffix for `ADD #0` / `SUB #0` opcodes.
-
-**Trace:** Binary trace format reset to v1 baseline with unified post-execution frame semantics. Fixed Sout offset bug in trace output. `read_trace.py` enhanced with trace numbering, colorization, proper idle-loop detection, and display-phase analysis.
-
-**Emulation:** Removed experimental `WAIT Dn` timing patch (was causing inaccurate idle timing). TI-58C blink timing analyzed, but still no solution found as to the wrong error blink pattern.
-
-**Documentation:** Added `docs/USERGUIDE.md` covering the debug GUI (three-tab panel: LIVE, CPU, LOG). Debug GUI documentation split out of `Debug-API.md`. Assembly examples from Sladský's hardware programming guide added under `examples/assembly/`.
+- **Faceplate:** edge to edge, the card over it, dark mode throughout; fixed borders on iPad mini.
+- **Printer:** can be switched off; a printer button in landscape.
+- **Debugger:** three tabs (LIVE, CPU, LOG), the ASM overlay in CPU; the frozen view shows the right next instruction and registers.
+- **Display:** updates while the calculator is idle.
+- **Disassembler:** KEY masks right, no `+0`/`-0` on `ADD #0` / `SUB #0`.
 
 ## [0.3.0] - 2026-04-18
-
-**Core emulation:** Fixed critical R5 register bug where ALU results were captured at the wrong digit position. The R5 register must capture results at the mask's constant position (cpos), not the start position. This bug caused subroutine returns (P/R, transcendental functions, etc.) to jump to incorrect addresses. Bug was present since initial implementation and affected all machine variants.
-
-**Library module:** Fixed IN LIB_PC to be a pure read-only operation (no longer destructively modifies m_libAddr). Implemented direction tracking for address operations: position counter now resets to 0 when switching between reading (IN LIB_PC) and writing (OUT LIB_PC) operations, preventing incomplete address loads when ROM switches modes mid-sequence. Added m_libAddrReadPos to trace output as ROM=xxxx.y (digit position counter). Fixed EXT register logging to display actual byte values by shifting right 4 bits before masking.
-
-**TI-58C emulation:** Add MEMWR/MEMRD support. Fixed address decoding (Sout[1:0] are hex nibbles, not BCD, not decimal). Implemented full field-mask support for partial RAM writes. Fixed deferred-write behavior and printer-detection digit selection. Expanded RAM from 60 to 64 registers. TI-58C now uses proper CD2400/CD2401 constants instead of TI-59 constants, fixing mathematical function accuracy. TI-58C now fully functional: programs can store and retrieve variables.
-
-**Preset files:** TI-58C files now support hidden register loading via H00–H03 syntax (e.g., `H01 = 7.77E22`), allowing direct access to the four special constant-memory registers (060–063) used for partition settings and validation. Quirky partition support (steps 480–511) removed; TI-58C now treats partition limits identically to TI-58 (max 479 steps, default 239).
-
-**Constant memory:** TI-58C RAM persistence (`ti58c.mem`) switched from binary to human-readable text format. File now shows individual registers as hex bytes (e.g., `R000: 67 11 96 00 10 00 00 96`), making saved state transparent and editable. Only non-zero registers are written to keep files compact. Old binary `.mem` files are automatically detected and loaded on startup; load errors silently initialize RAM to zeros. TI-58C state now persists continuously on every 20 ms emulation batch, ensuring register changes during program execution are saved within milliseconds. State is also written immediately after loading preset files or performing a clean reset.
-
-**Debugger:** Fixed live snapshot and register display to correctly show TI-58C's 64 displayable registers beyond the partition limit. Fixed debugger crashes on quirky partitions.
-
-**UI:** Clean Reset feature (Cmd+Reset on macOS, long-press on iOS) zeros all registers and resets the calculator. Label and icon change to "Clean" with orange highlight when Command is held (macOS only), providing clear visual feedback. Works across all models; for TI-58C, the empty state is immediately persisted to the save file. Improved accessibility: Reset button now includes text label for screen readers.
-
-**Configuration** Start with a rudimentary "settings" panel. So far allows to choose the model at startup, and the location of the trace log file.
-
-**Documentation:** Added `.ti58c` preset file example showing TI-58C repartitioning workflow. Updated `.ti59` state file format documentation to include hidden register syntax.
+- **Calculator:** subroutine returns (P/R, the transcendental functions and more) jumped to wrong addresses.
+- **TI-58C:** stores and recalls registers and steps, 64 registers, its own constants for the functions; its memory is a readable text file saved at once; presets set H00–H03; partitions as on the TI-58.
+- **Clean reset:** Cmd+Reset on the Mac, long press on iOS, zeros every register.
+- **Settings:** the startup model and the trace file's place.
+- **Examples:** a TI-58C repartitioning preset.
 
 ## [0.2.0] - 2026-04-06
-
-**Emulation:** Replaced TI-58C "cheat" with real TI-58C ROM and constant-memory support. Missing MEMWR/MEMRD instructions for RAM read/write lead the the calculator being able to "calculate", but not store variables or program steps. Fixed 2nd Op 40 instruction. 'C' indicator now uses hardware-accurate SH-pin duty-cycle emulation with proper latch behavior and realistic afterglow. Printer mechanical busy timing matches real PC-100C hardware behavior.
-
-**Debugging:** Binary execution trace facility (`TI59_TRACE.bin`) for advanced program analysis and verification against reference traces.
-
-**Files:** iOS users can now access calculator state files via the public iCloud Drive folder; easier file management on iPad and iPhone.
-
-**UI:** Card reader bar buttons show icon-only on narrow portrait screens (all iPhones; wide iPads are unaffected).
-
-**Samples:** Added more samples, for example memory test preset files `ram_test.ti59` and `ram_test_full_fast.ti59` for hardware validation.
+- **TI-58C:** the real ROM and constant memory.
+- **Display:** the "C" indicator as on the hardware.
+- **Printer:** the PC-100C's busy timing.
+- **Debugger:** a binary execution trace (`TI59_TRACE.bin`).
+- **Files:** state files in iCloud Drive.
+- **iPhone:** icon-only card buttons upright.
+- **Examples:** RAM test presets.
 
 ## [0.1.2] - 2026-03-30
-
-Lowered deployment targets to macOS 15 (Sequoia) and iOS/iPadOS 18.
+- macOS 15 and iOS/iPadOS 18 or later.
 
 ## [0.1.1] - 2026-03-29
-
-Broken, do not use
+Broken, do not use.
 
 ## [0.1.0] - 2026-03-28
-
-Initial release.
-
-**Emulation:** Cycle-accurate TI-59 and TI-58 emulation. TI-58C emulation provided as a variant of TI-58 with persistent RAM (a functional workaround, not proper TI-58C hardware emulation). Master Library ROM included.
-
-**Preset files:** Load `.ti59` / `.ti58` state files to preset the calculator with a program and data registers.
-
-**Card reader:** Magnetic card read/write simulation with file-based card storage.
-
-**Printer:** Paper tape view with PC-100C dot-matrix font rendering. Copy output as text or high-resolution bitmap.
-
-**Debugger:** Register inspection and keystroke injection (macOS and iPad landscape).
-
-**Known limitations:** TI-58C is not truly emulated — it runs TI-58 code with persistent RAM instead of proper TI-58C ROM and constant-memory support. Printer output is functionally simulated — timing-sensitive printer interactions are not reproduced. The debug API is functional but early: expect the interface to evolve.
+- **First release:** the TI-59 and TI-58 (TI-58C as a TI-58 with kept memory), the Master Library, `.ti59` / `.ti58` presets, magnetic cards as files, the PC-100C paper with copy as text or image, and a debugger on macOS and iPad landscape.
