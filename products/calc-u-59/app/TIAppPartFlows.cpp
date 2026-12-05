@@ -78,8 +78,7 @@ void TIAppPart::followMachine() {
     const BuildOrigin origin = built ? built->origin : BuildOrigin::Start;
     const bool presetBuild = origin == BuildOrigin::Preset || origin == BuildOrigin::StartupPreset;
     if (!(presetBuild && m_userCueCard && m_userCueCardGeneration == m_ms->generation())) {
-        m_userCueCard.reset();
-        if (m_keeper.fromFile()) m_userCueCard = m_keeper.fileCueCard();
+        m_userCueCard = m_keeper.fromFile() ? m_keeper.fileCueCard() : std::nullopt;
     }
     m_lastFit = m_userCueCard ? Fitted::Own : Fitted::None;
 
