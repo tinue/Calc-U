@@ -1,43 +1,59 @@
 #pragma once
 #include <cstdint>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// The PC-1403's key matrix: phase-1 keys between two IA lines, phase-2 keys
-// between a gate-array strobe KO1-KO7 (latch 3E00) and an IA line; BRK
-// (TEST 08) outside the matrix; the power switch, whose OFF position joins
-// IA7 and IA8. PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrix, emulator model).
-// Key names are those of the faceplate's key wells (app/Faceplate1403Layout).
+// The key matrix of a PC-140x: phase-1 keys between two IA lines, phase-2
+// keys between a strobe and an IA line; BRK (TEST 08) outside the matrix;
+// the POWER switch. The strobes and the switch are the board's:
+//   PC-1403/1403H  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
+//   PC-1401/1402  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
+// PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrices, emulator model). Key
+// names are those of the faceplate's key wells (app/Faceplate1403Layout).
 
 namespace c1403 {
 
 class Keyboard1403 {
 public:
-    // A key of the matrix: its strobe (a KO line, or an IA line for a
+    // A key of the matrix: its strobe (a phase-2 line, or an IA line for a
     // phase-1 key) and its sense line, both 0-based.
     struct Key {
         const char* name;
-        bool strobeIsKo;
+        bool phase2;
         std::uint8_t strobe, sense;
     };
-    static const std::vector<Key>& keys();
+    // Where the POWER switch at OFF shows.
+    enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1 };
+    struct Matrix {
+        std::span<const Key> keys;
+        PowerSwitch power;
+    };
+    static const Matrix& pc1403();   // PC-1403 and PC-1403H
+    static const Matrix& pc1401();   // PC-1401 and PC-1402
     static constexpr const char* kBrk = "brk";
-    // Every key name, BRK included.
-    static std::vector<std::string> names();
+    // Every key name of `m`, BRK included.
+    static std::vector<std::string> names(const Matrix& m);
+
+    explicit Keyboard1403(const Matrix& m = pc1403()) : matrix_(&m) {}
+    const Matrix& matrix() const { return *matrix_; }
 
     bool press(std::string_view name, bool down);   // false: no such key
     bool brk() const { return brk_; }
     bool anyHeld() const { return !held_.empty(); }
     void setPowerSwitchOff(bool off) { powerOff_ = off; }
+    bool powerSwitchOff() const { return powerOff_; }
 
     // The IA pins as INA reads them: the lines the CPU drives (the IA latch
     // as last put out), plus every line a closed key joins to a driven one.
-    std::uint8_t senseIa(std::uint8_t iaDriven, std::uint8_t koDriven) const;
+    // `phase2Driven`: the phase-2 strobes driven high (bit n: line n + 1).
+    std::uint8_t senseIa(std::uint8_t iaDriven, std::uint8_t phase2Driven) const;
 
 private:
-    std::set<std::size_t> held_;   // indexes into keys()
+    const Matrix* matrix_;
+    std::set<std::size_t> held_;   // indexes into the matrix's keys
     bool brk_ = false;
     bool powerOff_ = false;
 };

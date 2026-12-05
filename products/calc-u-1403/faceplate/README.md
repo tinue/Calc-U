@@ -8,9 +8,9 @@ listed in `MODELS`.
 | Output | |
 |---|---|
 | `pc1401.png` … `pc1421.png` | the faceplates, POWER at ON, next to the generator |
-| `pc1403h-power-off.png` | the POWER switch at OFF of the PC-1403H and the PC-1403: its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the PC-1403's cut differs |
-| `frontends/qt6/resources/faceplates/pc1403.png`, `pc1403h.png`, `pc1403h-power-off.png` | the PC-1403 and PC-1403H faceplates and their overlay the frontends (Qt and Web) take |
-| `app/Faceplate1403Layout.cpp` | the layout table of the PC-1403H and the PC-1403 (`keys.py`, which stops if the two differ; the PC-1403 has no 32KB badge, nothing else changes): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403h-power-off.png`, `pc1401-power-off.png` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
+| `frontends/qt6/resources/faceplates/` | the faceplates of the PC-1401, PC-1402, PC-1403 and PC-1403H and the two overlays, which the frontends (Qt and Web) take |
+| `app/Faceplate1403Layout.cpp` | one layout table per group (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions and the captions' font (each stretched to its box), the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1403FaceplateKeys`) compares
@@ -18,13 +18,19 @@ the table with the generator without rendering.
 
 ## Geometry
 
-The geometry is measured on a photo of a PC-1403H scaled to 2576 px width; the
-status segments were mapped from an oblique close-up of the display through
-the 24-cell character grid, which lies in the plane of the segments. The
+The geometry is measured on a photo of a PC-1403H scaled to 2576 px width.
+Each generation has its glass (`GLASSES`): the PC-1403H's status segments were
+mapped from an oblique close-up of the display through the 24-cell character
+grid, which lies in the plane of the segments. The PC-1401's 16-cell glass
+(the PC-1402's is the same) is measured on photos of both
+(PC-1403-Material `photos/`): the dots on the PC-1402's at normal contrast,
+the segments on the PC-1401's at high contrast, in dot pitches of that
+photo's grid; the grid is placed so that the bars fall on their printed
+ticks. The
 segment boxes carry the names of the core's indicators (`Lcd1403`): `(` and
 `)` are two boxes lit by one indicator.
 
-The photo shows the angle unit as one word, DEG; on the glass it is two
+The PC-1403H photo shows the angle unit as one word, DEG; on the glass it is two
 segments, DE and G (PC-1403-Ref `PC-140x/PC-140x-Display.md`, status symbols).
 The generator draws each segment's letters stretched to its measured width, so
 the measured DEG box is cut where the letters cut it: DE takes the share of

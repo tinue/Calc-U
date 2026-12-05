@@ -1,14 +1,16 @@
 // The real ROM on the PC-1403H and the PC-1403: the RAM the ROM finds
 // after MEMORY ALL CLEAR O.K.? and ENTER (the displays on the way are the
 // golden run boot-1403h's); the trace records of the first instructions.
+// The PC-1401 and PC-1402: the RAM their ROM finds, BASIC, reset, POWER.
 // Skipped without roms/.
 
 #include <memory>
 #include <optional>
 #include <string>
 
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "Machine/TraceRecords.hpp"
+#include "peripherals/Controls.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "debugger/TraceFormat.hpp"
@@ -43,7 +45,7 @@ struct Booted {
         }
         return false;
     }
-    std::uint8_t peek(std::uint16_t a) { return static_cast<c1403::Pc1403Machine&>(*machine).board().peek(a); }
+    std::uint8_t peek(std::uint16_t a) { return static_cast<c1403::Pc140xMachine&>(*machine).board().peek(a); }
     void press(const char* key) {
         const Ticks t = machine->descriptor().tickRate / 10;
         machine->keyDown(KeyId{key});
@@ -143,4 +145,58 @@ TEST(pc1403h_trace_of_the_cold_start) {
     CHECK_EQ(static_cast<std::uint32_t>(last->payload[0] | last->payload[1] << 8 | last->payload[2] << 16 |
                                         static_cast<std::uint32_t>(last->payload[3]) << 24),
              instructions);
+}
+
+// The PC-1401's ROM probes its RAM at cold start (bas-1401.rom@8AD3) and
+// goes to the CAL display without asking: BASIC from 3800 (PC-1401) or 2000
+// (PC-1402), MEM the manual's 3534 and 9678 bytes (PC-1401-Memory-Map.md).
+TEST(pc1401_generation_cold_boot_finds_its_ram) {
+    struct Case {
+        const char* model;
+        std::uint8_t basicHigh;
+        const char* mem;
+    };
+    for (const Case& c : {Case{c1403::kPc1401, 0x38, "3534."}, Case{c1403::kPc1402, 0x20, "9678."}}) {
+        Booted b(c.model);
+        SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+        b.machine->coldBoot();
+        CHECK(b.runUntil("0.", 1.0));
+        CHECK_EQ(b.text(), std::string("          0."));
+        CHECK_EQ(b.peek(0x46E1), 0x00);
+        CHECK_EQ(b.peek(0x46E2), c.basicHigh);
+        b.press("basic");
+        b.press("basic");
+        for (const char* k : {"m", "e", "m", "enter"}) b.press(k);
+        CHECK(b.runUntil(c.mem, 1.0));
+    }
+}
+
+// The keys reach the ROM through the matrix: a line typed in PRO, run in RUN.
+// Reset keeps the program; the POWER switch at OFF powers the CPU down and
+// the display off, at ON the machine wakes in CAL with the RAM kept.
+TEST(pc1401_runs_basic_and_keeps_it_through_reset_and_power) {
+    Booted b(c1403::kPc1401);
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("0.", 1.0));
+    b.press("basic");
+    b.press("basic");
+    for (const char* k : {"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"}) b.press(k);
+    b.press("basic");
+    for (const char* k : {"r", "u", "n", "enter"}) b.press(k);
+    CHECK(b.runUntil("42.", 1.0));
+    auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
+    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK(pc.board().cpu().off());
+    CHECK(!b.machine->readDisplay().on);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    CHECK(b.runUntil("0.", 1.0));
+    b.machine->reset();
+    CHECK(b.runUntil("0.", 2.0));
+    b.press("basic");
+    b.press("basic");
+    for (const char* k : {"l", "i", "s", "t", "enter"}) b.press(k);
+    CHECK(b.runUntil("10:PRINT 7*6", 1.0));
 }

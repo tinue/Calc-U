@@ -16,7 +16,7 @@
 
 #include "Board1403/Board1403.hpp"
 #include "Machine/Catalogue1403.hpp"
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "Product1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
@@ -205,7 +205,7 @@ TEST(pc1403h_glass_while_print_runs_with_wait_0) {
 // The 1403's glass on a single dot read at 60 frames a second: lit, it
 // reaches full darkness; cleared, it is below 1 % within 0.6 s.
 TEST(lcd1403_glass_full_and_no_ghost) {
-    const auto glass = c1403::Lcd1403::descriptor().glass;
+    const auto glass = c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403()).glass;
     CHECK(glass.has_value());
     if (!glass) return;
     calcu::sessions::Glass g;
@@ -248,9 +248,9 @@ TEST(pc1403h_duty_with_dis_kept_low) {
 TEST(pc1403h_duty_when_switched_off) {
     Pc pc;
     SKIP_UNLESS(pc.build(), c1403::test::kNoRoms);
-    static_cast<c1403::Pc1403Machine&>(*pc.machine).board().keyboard().setPowerSwitchOff(true);
+    static_cast<c1403::Pc140xMachine&>(*pc.machine).board().keyboard().setPowerSwitchOff(true);
     pc.run(1.0);
-    CHECK(static_cast<c1403::Pc1403Machine&>(*pc.machine).board().cpu().off());
+    CHECK(static_cast<c1403::Pc140xMachine&>(*pc.machine).board().cpu().off());
     const DisplayOutput o = pc.over(0.5);
     const Light l = light(o);
     CHECK(!o.on);

@@ -1,6 +1,6 @@
 # Calc-U-1403 debug target
 
-The PC-1403H and the PC-1403 offer one debug target, `SC61860`
+Every model offers one debug target, `SC61860`
 (`core/Debug/Sc61860Debugging`), to the library's debugger: the harness's
 `break`, `watch`, `watch-log`, `peek`, `poke`, `registers`, `set-register`, `pause`,
 `step`, `resume`, `profile` and `coverage` (`docs/formats/harness.md` §5.5).
@@ -8,8 +8,8 @@ The PC-1403H and the PC-1403 offer one debug target, `SC61860`
 | Part | What it is |
 |---|---|
 | Registers | `A B I J X Y K L M N` (internal RAM 02, 03, 00, 01, 04-05, 06-07, 08-0B), `P Q R` (7 bits), `DP`, `PC` (16 bits), `C`, `Z` (1 bit); values before the next instruction, all writable |
-| Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md). Code space |
-| Bank window | 4000-7FFF, banks 08 to 0B, numbered by the value latched at 3C00 (`bank=0x0a` is the bank of latch 0A, as the trace's bank byte) |
+| Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, on the PC-1403H and PC-1403 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md, PC-1401-Memory-Map.md). Code space |
+| Bank window | PC-1403H and PC-1403 only (the PC-1401 and PC-1402 have no ROM banks, so neither a window nor a qualifier): 4000-7FFF, banks 08 to 0B, numbered by the value latched at 3C00 (`bank=0x0a` is the bank of latch 0A, as the trace's bank byte) |
 | Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
 | Qualifier `bank` | `0x08`, `0x09`, `0x0a`, `0x0b`: the bank latched at 3C00, written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
 | Offers | watches, access marks; no history, no decoding, no step over or out |

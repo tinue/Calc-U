@@ -38,9 +38,10 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     return std::move(built.machine);
 }
 
-inline std::set<std::string> coreKeys() {
+// The PC-1403H's and PC-1403's key names.
+inline std::set<std::string> coreKeys(const Keyboard1403::Matrix& m = Keyboard1403::pc1403()) {
     std::set<std::string> keys;
-    for (const std::string& n : Keyboard1403::names()) keys.insert(n);
+    for (const std::string& n : Keyboard1403::names(m)) keys.insert(n);
     return keys;
 }
 

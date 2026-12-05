@@ -22,12 +22,14 @@ namespace {
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
     d.productName = std::string(kProductName);
-    d.models = {kPc1403H, kPc1403};
+    d.models = {kPc1403H, kPc1403, kPc1401, kPc1402};
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
     d.keys.push_back(cs::family::presetFor(kPc1403H));
     d.keys.push_back(cs::family::presetFor(kPc1403));
+    d.keys.push_back(cs::family::presetFor(kPc1401));
+    d.keys.push_back(cs::family::presetFor(kPc1402));
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
@@ -45,14 +47,19 @@ cs::ProductDecl makeDecl() {
 
 // The character generator: code c at 4100 + 5(c - 20) in bank 09, byte 0 the
 // rightmost column; outside the Japanese mode 5C and 7E show the glyphs at
-// 4484 (backslash) and 447F (tilde) [ROM:pc1403/extrom09.bin@44D7].
+// 4484 (backslash) and 447F (tilde) [ROM:pc1403/extrom09.bin@44D7]. The
+// PC-1401's, at 807F in its BASIC ROM, has the same glyphs for 20-5F and
+// none above [ROM:pc1401/bas-1401.rom@807F]; its 5C is the yen sign.
 constexpr std::uint16_t kGlyphs = 0x4100, kBackslash = 0x4484, kTilde = 0x447F;
+constexpr std::uint16_t kPc1401Glyphs = 0x807F;
 
-calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& bank, std::uint16_t address, std::string text) {
+// `base`: the address of the image's first byte.
+calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& image, std::uint16_t base, std::uint16_t address,
+                              std::string text) {
     calcu::harness::Glyph g;
     g.text = std::move(text);
-    const std::size_t at = address - 0x4000u;
-    for (int c = 0; c < 5; ++c) g.columns[static_cast<std::size_t>(c)] = bank[at + static_cast<std::size_t>(4 - c)];
+    const std::size_t at = static_cast<std::size_t>(address - base);
+    for (int c = 0; c < 5; ++c) g.columns[static_cast<std::size_t>(c)] = image[at + static_cast<std::size_t>(4 - c)];
     return g;
 }
 
@@ -78,7 +85,7 @@ private:
 };
 
 // The suffixes of a Calc-U-1403 preset.
-std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403", ".pc1401", ".pc1402"}; }
 
 calcu::debugger::DebuggerSetup debuggerSetup() {
     calcu::debugger::DebuggerSetup d;
@@ -109,13 +116,21 @@ calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet* set) {
     calcu::harness::GlyphFont f;
     f.cellWidth = 5;
     f.cellHeight = 7;
-    const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
-    if (!bank || bank->size() < 0x4000) return f;
-    for (int c = 0x21; c < 0x7F; ++c) {
-        const std::string text(1, static_cast<char>(c));
-        if (c == 0x5C) f.glyphs.push_back(glyphAt(*bank, kBackslash, text));
-        else if (c == 0x7E) f.glyphs.push_back(glyphAt(*bank, kTilde, text));
-        else f.glyphs.push_back(glyphAt(*bank, static_cast<std::uint16_t>(kGlyphs + 5 * (c - 0x20)), text));
+    // The PC-1403's font reads the PC-1401's display as well; the PC-1401's
+    // where only its ROM is there.
+    if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
+        bank && bank->size() >= 0x4000) {
+        for (int c = 0x21; c < 0x7F; ++c) {
+            const std::string text(1, static_cast<char>(c));
+            if (c == 0x5C) f.glyphs.push_back(glyphAt(*bank, 0x4000, kBackslash, text));
+            else if (c == 0x7E) f.glyphs.push_back(glyphAt(*bank, 0x4000, kTilde, text));
+            else f.glyphs.push_back(glyphAt(*bank, 0x4000, static_cast<std::uint16_t>(kGlyphs + 5 * (c - 0x20)), text));
+        }
+    } else if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1401-BASIC.bin") : nullptr;
+               basic && basic->size() >= 0x8000) {
+        for (int c = 0x21; c < 0x60; ++c)
+            f.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1401Glyphs + 5 * (c - 0x20)),
+                                       c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
     }
     return f;
 }

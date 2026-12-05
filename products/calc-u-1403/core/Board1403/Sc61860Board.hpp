@@ -1,0 +1,102 @@
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+#include "Board1403/Buzzer1403.hpp"
+#include "Board1403/Keyboard1403.hpp"
+#include "Board1403/Lcd1403.hpp"
+#include "Board1403/Port11.hpp"
+#include "CPU/Sc61860.hpp"
+
+// What every PC-140x board has around its SC61860: the display, the key
+// matrix, the buzzer, the board's clock and the devices on the 11-pin port.
+// The address decoding and the port lines are the board's own:
+// Board1403 (PC-1403/1403H), Board1401 (PC-1401/1402).
+
+namespace c1403 {
+
+class Sc61860Board : public Sc61860Bus {
+public:
+    std::uint32_t cyclesPerSecond() const { return cyclesPerSecond_; }
+    Sc61860& cpu() { return cpu_; }
+    const Sc61860& cpu() const { return cpu_; }
+    Lcd1403& lcd() { return lcd_; }
+    const Lcd1403& lcd() const { return lcd_; }
+    Keyboard1403& keyboard() { return keyboard_; }
+    Buzzer1403& buzzer() { return buzzer_; }
+    const Buzzer1403& buzzer() const { return buzzer_; }
+
+    // The board's time in CPU cycles, run or switched off, as the machine
+    // tells it after each step (elapse); the display's duty runs on it.
+    std::uint64_t clock() const { return clock_; }
+    // XOUT goes to the devices' cassette jacks as it runs; XIN, read after
+    // each step, is what the buzzer passes through for 11x.
+    void elapse(int cycles) {
+        clock_ += static_cast<std::uint64_t>(cycles);
+        buzzer_.advanceTo(clock_);
+        buzzer_.setXin(xin(0), clock_);
+    }
+    // The display since the last reading (Lcd1403::output).
+    calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
+
+    // Power on with the RAM as it was (a reset); coldStart() also empties
+    // the RAM and the display RAM.
+    virtual void reset();
+    virtual void coldStart();
+
+    // What a read of `a` (2000-FFFF) gives; no read on these boards has an
+    // effect. `bank` reads 4000-7FFF from that ROM bank (0-based) instead of
+    // the latched one, on a board with banks (the debugger's banked peek).
+    virtual std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const = 0;
+    // Whether a write to `a` reaches anything: RAM, the display, a latch.
+    virtual bool writable(std::uint16_t a) const = 0;
+    // The ROM banks at 4000-7FFF (latch values 08 on) and the latched one;
+    // 0 banks: none.
+    virtual int banks() const { return 0; }
+    virtual std::uint8_t bankLatch() const { return 0; }
+
+    // The devices on the 11-pin port; each outlives its plugging. They see
+    // the same lines, the port's ACK and data lines are the wired-OR of theirs.
+    void plugPort11(Port11Device* d);
+    void unplugPort11(Port11Device* d);
+
+    // Sc61860Bus.
+    void outA(std::uint8_t v) override { ia_ = v; }
+    void outB(std::uint8_t v) override { ib_ = v; }
+    // TEST 08 the ON key (BRK), TEST 80 XIN; TEST 40 (RESET) reads 0.
+    std::uint8_t testInputs() override {
+        return static_cast<std::uint8_t>((keyboard_.brk() ? 0x08 : 0x00) | (xin(0) ? 0x80 : 0x00));
+    }
+    // XIN (11-pin pin 6), the wired-OR of the devices': low without one;
+    // `after` cycles on from the board's clock.
+    bool xin(std::uint32_t after) override;
+    bool keyHeld() override { return keyboard_.anyHeld(); }
+
+protected:
+    Sc61860Board(std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys, const Lcd1403::Panel& panel,
+                 int soundRate);
+
+    // The control port: the display (b0 DIS, b3 OFF), the buzzer and XOUT (b4-b6).
+    void control(std::uint8_t v);
+    // The computer's lines changed or are about to be read: the devices
+    // catch up to now.
+    void syncPort11();
+    void drive(Port11Lines l);
+
+    std::uint8_t ia_ = 0, ib_ = 0;   // the IA and IB latches as last put out
+    Port11Lines lines_;
+    bool ack_ = false;               // as last seen
+    std::uint8_t pins_ = 0;          // the devices' data lines, as last seen
+
+private:
+    std::uint32_t cyclesPerSecond_;
+    Sc61860 cpu_;
+    Lcd1403 lcd_;
+    Keyboard1403 keyboard_;
+    Buzzer1403 buzzer_;
+    std::uint64_t clock_ = 0;
+    std::vector<Port11Device*> devices_;
+};
+
+} // namespace c1403

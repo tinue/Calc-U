@@ -18,9 +18,7 @@ bool inverted(const faceplate::LcdPalette& p, std::string_view name) {
     return false;
 }
 
-DotMatrixLayout make() {
-    const calcu::shell::FaceplateLayout& art = faceplate::pc1403Layout();
-    const faceplate::Lcd& lcd = faceplate::pc1403Lcd();
+DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::Lcd& lcd) {
     const calcu::shell::KeyRect& r = art.lcdRect;
     DotMatrixLayout l;
     l.width = r.w;
@@ -69,12 +67,19 @@ DotMatrixLayout make() {
 } // namespace
 
 const DotMatrixLayout& pc1403LcdLayout() {
-    static const DotMatrixLayout l = make();
+    static const DotMatrixLayout l = make(faceplate::pc1403Layout(), faceplate::pc1403Lcd());
+    return l;
+}
+
+const DotMatrixLayout& pc1401LcdLayout() {
+    static const DotMatrixLayout l = make(faceplate::pc1401Layout(), faceplate::pc1401Lcd());
     return l;
 }
 
 const DotMatrixLayout* layoutFor(const calcu::machine::ModelId& m) {
-    return m.value == kPc1403H || m.value == kPc1403 ? &pc1403LcdLayout() : nullptr;
+    if (m.value == kPc1403H || m.value == kPc1403) return &pc1403LcdLayout();
+    if (m.value == kPc1401 || m.value == kPc1402) return &pc1401LcdLayout();
+    return nullptr;
 }
 
 } // namespace c1403::lcd

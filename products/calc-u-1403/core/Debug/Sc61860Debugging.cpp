@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "Board1403/Board1403.hpp"
+#include "Board1403/Sc61860Board.hpp"
 #include "debugger/TextFields.hpp"
 
 using namespace calcu::machine;
@@ -37,13 +38,15 @@ bool inWindow(std::uint64_t a) { return a >= kWindowFirst && a < kWindowEnd; }
 
 } // namespace
 
-Sc61860Debugging::Sc61860Debugging(Board1403& board) : board_(board) {
+Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_(board.banks() > 0) {
     info_.name = DebugTargetId{"SC61860"};
     for (const Reg& r : kRegs) info_.registers.push_back(RegisterInfo{r.name, r.bits, true});
     SpaceInfo memory;
     memory.name = "memory";
     memory.size = 0x10000;
-    memory.banked = {BankWindow{kWindowFirst, Board1403::kBankSize, 4, 0, kFirstLatch}};   // banks by latch value
+    if (banked_)   // banks by latch value
+        memory.banked = {BankWindow{kWindowFirst, Board1403::kBankSize, static_cast<std::uint32_t>(board.banks()), 0,
+                                    kFirstLatch}};
     SpaceInfo iram;
     iram.name = "iram";
     iram.size = kIramCells;
@@ -51,9 +54,11 @@ Sc61860Debugging::Sc61860Debugging(Board1403& board) : board_(board) {
     info_.codeSpace = kMemory;
     info_.offers.watches = true;
     info_.offers.accessMarks = true;
-    QualifierField bank{"bank", {}};
-    for (unsigned b = 0; b < 4; ++b) bank.values.push_back(bankText(kFirstLatch + b));
-    info_.offers.qualifier = {bank};
+    if (banked_) {
+        QualifierField bank{"bank", {}};
+        for (int b = 0; b < board.banks(); ++b) bank.values.push_back(bankText(kFirstLatch + static_cast<unsigned>(b)));
+        info_.offers.qualifier = {bank};
+    }
 }
 
 Sc61860Debugging::~Sc61860Debugging() { board_.cpu().setAccesses(nullptr); }
@@ -210,7 +215,8 @@ CellRead Sc61860Debugging::peek(std::size_t space, std::uint64_t address, BankSe
         return r;
     }
     if (space != kMemory || address > 0xFFFF || bank.vbank ||
-        (bank.bank && (*bank.bank < kFirstLatch || *bank.bank > kFirstLatch + 3u))) {
+        (bank.bank && (!banked_ || *bank.bank < kFirstLatch ||
+                       *bank.bank >= kFirstLatch + static_cast<unsigned>(board_.banks())))) {
         r.kind = CellRead::Unreadable;
         return r;
     }
@@ -232,7 +238,7 @@ bool Sc61860Debugging::poke(std::size_t space, std::uint64_t address, std::uint6
         board_.cpu().setRam(static_cast<std::uint8_t>(address), static_cast<std::uint8_t>(value));
         return true;
     }
-    if (space != kMemory || address > 0xFFFF || !Board1403::writable(static_cast<std::uint16_t>(address))) return false;
+    if (space != kMemory || address > 0xFFFF || !board_.writable(static_cast<std::uint16_t>(address))) return false;
     board_.write(static_cast<std::uint16_t>(address), static_cast<std::uint8_t>(value));
     return true;
 }
@@ -242,16 +248,19 @@ std::uint8_t Sc61860Debugging::latchNow() const { return static_cast<std::uint8_
 std::string Sc61860Debugging::bankNow() const { return bankText(latchNow()); }
 
 std::optional<std::uint32_t> Sc61860Debugging::bankAt(std::size_t space, std::uint64_t address) const {
-    if (space != kMemory || !inWindow(address)) return std::nullopt;
+    if (!banked_ || space != kMemory || !inWindow(address)) return std::nullopt;
     return latchNow();
 }
 
-std::vector<std::string> Sc61860Debugging::qualifierNow() const { return {bankNow()}; }
+std::vector<std::string> Sc61860Debugging::qualifierNow() const {
+    if (!banked_) return {};
+    return {bankNow()};
+}
 
 // The latch selects only what 4000-7FFF shows: elsewhere no bank holds.
 bool Sc61860Debugging::qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const {
     if (wanted.empty() || wanted[0].empty()) return true;
-    return inWindow(address) && wanted[0] == bankNow();
+    return banked_ && inWindow(address) && wanted[0] == bankNow();
 }
 
 std::uint64_t Sc61860Debugging::retired() const { return board_.cpu().retired(); }

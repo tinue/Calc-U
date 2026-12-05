@@ -105,11 +105,10 @@ void MainWindow::onTopic(const QString& topic) {
     if (topic == QLatin1String("control-state")) followControlState();
 }
 
-// The model's art. The PC-1403 and the PC-1403H share the key table, the
-// LCD and the POWER switch's overlay; their art differs in the print.
+// The model's art, with its layout group's key table, LCD and POWER
+// switch overlay.
 void MainWindow::showModel(const calcu::machine::ModelId& model) {
-    const QString art = model.value == c1403::kPc1403 ? QStringLiteral(":/faceplates/pc1403.png")
-                                                      : QStringLiteral(":/faceplates/pc1403h.png");
+    const QString art = QStringLiteral(":/faceplates/") + QString::fromLatin1(c1403::faceplateArt(model));
     m_faceplate->setFaceplate(*c1403::faceplateLayout(model), art);
     m_lcd->setPanel(*c1403::lcd::layoutFor(model));
 }
