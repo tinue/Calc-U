@@ -5,11 +5,13 @@
 # ///
 """Write app/Faceplate1403Layout.cpp from the faceplate generator (build_svg.py).
 
-The table is the PC-1403H faceplate's layout as build_svg.build() gives it, without rendering; the
-PC-1403's faceplate differs only in its print, so the one table serves both (checked here):
+One table per layout group, the layout of the group's first model as build_svg.build() gives it,
+without rendering; the group's other models differ only in their print, so the one table serves
+them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
 the indicator boxes (the core's indicator names) with their captions and font, the POWER switch
-(the core's control `power`; the art shows it ON, OVERLAY at OFF, overlay.py) and the lit-LCD palette.
+(the core's control `power`; the art shows it ON, the group's overlay at OFF, overlay.py) and the
+lit-LCD palette.
 Numbers are in the art's units, rounded to 1/1000.
 
 Usage: keys.py [--check]   (build.sh runs it)
@@ -25,9 +27,10 @@ sys.path.insert(0, str(HERE))
 import build_svg  # noqa: E402
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
-MODEL = "1403h"
-SAME_LAYOUT = ("1403",)              # the models the table serves as well
-OVERLAY = "pc1403h-power-off.png"   # build.sh writes it next to the faceplate (both models take it)
+# (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
+# next to the faceplates, every model of the group takes it)
+GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.png"),
+          ("pc1401", "1401", ("1402",), "pc1401-power-off.png"))
 
 
 def num(v):
@@ -53,11 +56,12 @@ def rgba(colour, opacity=1.0):
     return f"{{0x{r:02x}, 0x{g:02x}, 0x{b:02x}, {round(opacity * 255)}}}"
 
 
-def table():
-    _, lay = build_svg.build(MODEL)
-    for other in SAME_LAYOUT:
+def group(name, model, same, overlay):
+    """The tables of one group, in a namespace of its name."""
+    _, lay = build_svg.build(model)
+    for other in same:
         if build_svg.build(other)[1] != lay:
-            sys.exit(f"the PC-{other.upper()}'s layout differs from the PC-{MODEL.upper()}'s: it needs a table of its own")
+            sys.exit(f"the PC-{other.upper()}'s layout differs from the PC-{model.upper()}'s: it needs a table of its own")
     w, h = lay["size"]
     lcd, pal, font = lay["lcd"], lay["palette"], lay["segment_font"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
@@ -67,26 +71,14 @@ def table():
     stretched = "true" if font["stretched"] else "false"
     power = lay["power_switch"]
     art_on = "true" if power["position"] == "on" else "false"
-    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py; do not edit
-// (the CTest CalcU1403FaceplateKeys compares it with the generator).
-#include "Faceplate1403Layout.hpp"
-
-#include <iterator>
-
-namespace c1403::faceplate {{
-
-namespace {{
-
-using calcu::shell::FaceplateLayout;
-using calcu::shell::FaceplateSwitch;
-using calcu::shell::KeyRect;
+    return f"""namespace {name} {{
 
 constexpr KeyRect kKeys[] = {{
 {keys}
 }};
 
 constexpr FaceplateSwitch kSwitches[] = {{
-    {{"power", {num(power["x"])}, {num(power["y"])}, {num(power["w"])}, {num(power["h"])}, {art_on}, "{OVERLAY}"}},
+    {{"power", {num(power["x"])}, {num(power["y"])}, {num(power["w"])}, {num(power["h"])}, {art_on}, "{overlay}"}},
 }};
 
 constexpr Indicator kIndicators[] = {{
@@ -120,11 +112,32 @@ constexpr Lcd kLcd{{
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)}},
 }};
 
-}} // namespace
+}} // namespace {name}
 
-const FaceplateLayout& pc1403Layout() {{ return kLayout; }}
-const Lcd& pc1403Lcd() {{ return kLcd; }}
+"""
 
+
+def table():
+    groups = "".join(group(*g) for g in GROUPS)
+    accessors = "".join(f"const FaceplateLayout& {n}Layout() {{ return {n}::kLayout; }}\nconst Lcd& {n}Lcd() {{ return {n}::kLcd; }}\n"
+                        for n, *_ in GROUPS)
+    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py; do not edit
+// (the CTest CalcU1403FaceplateKeys compares it with the generator).
+#include "Faceplate1403Layout.hpp"
+
+#include <iterator>
+
+namespace c1403::faceplate {{
+
+namespace {{
+
+using calcu::shell::FaceplateLayout;
+using calcu::shell::FaceplateSwitch;
+using calcu::shell::KeyRect;
+
+{groups}}} // namespace
+
+{accessors}
 }} // namespace c1403::faceplate
 """
 

@@ -22,12 +22,14 @@ namespace {
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
     d.productName = std::string(kProductName);
-    d.models = {kPc1403H, kPc1403};
+    d.models = {kPc1403H, kPc1403, kPc1401, kPc1402};
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
     d.keys.push_back(cs::family::presetFor(kPc1403H));
     d.keys.push_back(cs::family::presetFor(kPc1403));
+    d.keys.push_back(cs::family::presetFor(kPc1401));
+    d.keys.push_back(cs::family::presetFor(kPc1402));
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
@@ -83,7 +85,7 @@ private:
 };
 
 // The suffixes of a Calc-U-1403 preset.
-std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403"}; }
+std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403", ".pc1401", ".pc1402"}; }
 
 calcu::debugger::DebuggerSetup debuggerSetup() {
     calcu::debugger::DebuggerSetup d;

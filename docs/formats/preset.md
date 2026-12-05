@@ -11,7 +11,7 @@ addressing a resource, errors, the markers [both], [59], [1600],
 ## 1. The file
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
-  `.pc1403h` or `.pc1403`. The suffix doesn't choose the model; `model:` does.
+  `.pc1403h`, `.pc1403`, `.pc1401` or `.pc1402`. The suffix doesn't choose the model; `model:` does.
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
     whole file wherever they stand, and each appears at most once.
@@ -54,7 +54,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [both] | `2`. Required |
-| `model` | [both] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]. Any case. The part after `:` is the **variant** |
+| `model` | [both] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402` (Calc-U-1403). Any case. The part after `:` is the **variant** |
 | `preset-name` | [both] | The name tag. Optional; default: the file stem |
 | `description` | [both] | One line for lists, menus and tooltips |
 | `timeout` | [both] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time ([§6.3](#63-timeout)). Optional; default `3600` |
@@ -63,8 +63,8 @@ Without a `cue-card:` section, no cue card is fitted.
 | `slot-1` | [both] | A module, as a reference by `file:` or `name:`. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)); `name:` is its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)); `name:` is its `module-name` |
 | `slot-2` | [1600: PC-1600] | As `slot-1` |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
-| `disk-drive` | Calc-U-1403 | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600: PC-1600]; Calc-U-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
+| `disk-drive` | Calc-U-1403: PC-1403H, PC-1403 | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
+| `host-drive` | [1600: PC-1600]; Calc-U-1403: PC-1403H, PC-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
@@ -527,7 +527,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H and the PC-1403 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
+| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401 and PC-1402 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
 | `cut-paper:` | [both]; Calc-U-1403 | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [both]; Calc-U-1403 | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 

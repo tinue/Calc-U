@@ -91,10 +91,11 @@ if(CALCU_TESTS)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
   # Every preset of the repository is read by the library's reader through
   # `calcu check-preset`.
-  calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403)
+  calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403
+                         examples/*/*.pc1401 examples/*/*.pc1402)
   # The file types the Qt6 app is opened with, on every platform.
   calcu_add_test(CalcU1403OpenWithTypes frequent
-                 COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403")
+                 COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403 pc1401 pc1402")
   # The Web part's test-only request is tested where it is built.
   if(CALCU_WEB_TEST_AIDS)
     target_compile_definitions(CalcU1403Tests PRIVATE CALCU_WEB_TEST_AIDS)

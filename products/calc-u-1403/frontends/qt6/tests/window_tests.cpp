@@ -119,20 +119,20 @@ TEST(window_opens_on_the_pc1403h) {
     CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"));
 }
 
-// The picker lists both models, each with its faceplate.
-TEST(model_picker_lists_both_models) {
+// The picker lists every model, each with its faceplate.
+TEST(model_picker_lists_every_model) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    CHECK_EQ(picker->count(), 2);
-    CHECK(picker->count() == 2 && picker->itemText(0) == QStringLiteral("1403H") &&
-          picker->itemText(1) == QStringLiteral("1403"));
+    CHECK(picker->count() == 4 && picker->itemText(0) == QStringLiteral("1403H") &&
+          picker->itemText(1) == QStringLiteral("1403") && picker->itemText(2) == QStringLiteral("1401") &&
+          picker->itemText(3) == QStringLiteral("1402"));
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
-// notice; switching to the PC-1403H changes the art.
+// notice; switching to the PC-1403H or the PC-1402 changes the art.
 TEST(startup_pc1403_shows_its_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1403");
@@ -146,6 +146,14 @@ TEST(startup_pc1403_shows_its_faceplate) {
     emit picker->activated(0);   // as a pick in the list
     CHECK(f.waitFor([&] { return f.model() == "PC-1403H"; }, 5000));
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"); }, 5000));
+    // The bar is built anew for the model: its picker too.
+    picker = f.find<QComboBox>(names::kBarModel);
+    CHECK(picker != nullptr);
+    if (!picker) return;
+    emit picker->activated(3);
+    CHECK(f.waitFor([&] { return f.model() == "PC-1402"; }, 5000));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1402.png"); }, 5000));
+    shot(f, "window-pc1402");
 }
 
 // ── The keys ────────────────────────────────────────────────────────────
