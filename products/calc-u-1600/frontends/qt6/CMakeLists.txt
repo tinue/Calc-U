@@ -30,7 +30,7 @@ qt_standard_project_setup()
 # The one version: the generated Version.h below, the macOS bundle's
 # versions (calcu_qt6_app further down) and the Windows installer (the
 # generated Version.iss below) take it.
-set(APP_VERSION "0.9.1")
+set(APP_VERSION "1.0.0")
 
 message(STATUS "Calc-U-1600 version ${APP_VERSION}")
 

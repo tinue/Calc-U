@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.0.0] - work in progress
+
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).
 - **Fixed-width text:** the INSPECTOR, the CE-158's printer output and the display's status words use the app's own font, JetBrains Mono, on every platform, sized by the system's text size; the INSPECTOR's text shrinks to fit the panel.
