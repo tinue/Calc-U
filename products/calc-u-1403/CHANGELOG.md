@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.2.0] - work in progress
+- **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

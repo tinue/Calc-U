@@ -39,7 +39,7 @@ from xml.sax.saxutils import escape
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
-from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS, RED_PRINT,  # noqa: E402
+from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, layer, rich)
 from lcdfont import FONT  # noqa: E402
 
@@ -50,7 +50,9 @@ ALU = "#b9bec4"
 ALU_EDGE = "#8d9298"
 BAND = "#a7a49d"          # grey printed bands (right section)
 PANEL = "#bdb6a8"         # warm grey printed panels (left)
-BAR_RED = "#a94a3d"
+SHIFT_BROWN = "#784421"   # second-function labels and the MATRIX/STAT bars
+ORANGE_1403 = "#ee9820"   # PC-1403/1403H: the logo rule and the 32KB badge
+ORANGE_1402 = "#efb81c"   # PC-1402: the logo rule and the 10.2KB badge, yellower than the 32KB
 FIN_PANEL = "#cdc8a3"     # PC-1421: cream printed areas (power panel, financial keys)
 FIN_BOX = "#2b221b"       # PC-1421: dark box behind COMP
 FIN_ORANGE = "#e08a45"    # PC-1421: RCL on the dark box
@@ -61,6 +63,7 @@ CAPS = {
     "brown":  ("#3d3123", "#54452f", "#2a2219", "#f4f3ef"),
     "green":  ("#2f5a4a", "#3d6c5b", "#21423a", "#e2ece6"),
     "yellow": ("#f2ab14", "#f7bd3a", "#c98a08", "#121212"),
+    "orange": ("#fea101", "#feb43a", "#c97d00", "#121212"),   # PC-1403/1403H SHIFT
     "red":    ("#ee5530", "#f46a45", "#c03e20", "#ffffff"),
     # PC-1401/1402: brushed-metal caps in the plate colour (ALU), deep red C·CE
     "metal":  ("#b9bdc2", "#cbcfd3", "#868a8e", "#161616"),
@@ -70,7 +73,7 @@ BLUE_LABEL = "#4db6ee"
 
 # ---------------------------------------------------------------- models
 # The PC-1403H is the base; the others only list what differs from it.
-#   badge       memory badge left of the KB frame: (big digits, small decimals, width) or None
+#   badge       memory badge, a key of BADGES, or None
 #   matrix      MATRIX frame/bar/caption on the keyboard, MATRIX caption + segment on the LCD
 #   sml         SML key and SML status segment
 #   lowercase   LCD can show lower case (otherwise the text is upper-cased)
@@ -79,24 +82,26 @@ BLUE_LABEL = "#4db6ee"
 #   divider     interrupted vertical line between the left and right keyboard halves
 #   grey_keys   cap scheme of all grey keys; cce = cap scheme of C·CE
 #   fse         legend of the F<->E key
+#   shift_cap   cap scheme of SHIFT; shift_ink = colour of the second-function labels
 #   stat_bar, logo_rule, bezel (3 stops), lcd (3 stops)   colours
 #   fin         PC-1421 financial keyboard: cream panels, financial keys + labels, other glass captions
 #   subtitle    printed text right of the logo, or None
 MODELS = {"1403h": dict(
-    name="Calc-U-1403H", badge=("32", "", 64), matrix=True, sml=True, lowercase=True,
+    name="Calc-U-1403H", badge="32KB", matrix=True, sml=True, lowercase=True,
     glass={"MATRIX": (1161, 1188), "STAT": (1250, 1250), "PRINT": (1327, 1312)}, segments="SML,DE,G,PRO",
-    panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE",
-    stat_bar=BAR_RED, logo_rule="#c46c34", bezel=("#6f6557", "#5a5044", "#3c3328"),
+    panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
+    stat_bar=SHIFT_BROWN, logo_rule=ORANGE_1403, bezel=("#6f6557", "#5a5044", "#3c3328"),
     lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), fin=False, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
     glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
+    shift_cap="yellow", logo_rule="#c46c34",
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"))
 MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
-MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge=("10", ".2", 84))
-MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None,
-                      stat_bar="#a8592b", logo_rule="#cfc8bc")
+MODELS["1402"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule=ORANGE_1402), name="Calc-U-1402", badge="10.2KB")
+MODELS["1401"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule="#cfc8bc"), name="Calc-U-1401", badge=None,
+                      stat_bar="#a8592b")
 MODELS["1421"] = dict(MODELS["1401"], name="Calc-U-1421", fin=True, subtitle="Business/Financial Computer", grey_keys="grey",
                       glass={}, segments="PRO")
 # PC-1421 glass captions (measured on the photo): text -> (caption x, segment bar x or None, inverted box width)
@@ -207,7 +212,7 @@ def body_and_prints():
 
     layer("print-areas-solid")
     if M["matrix"]:
-        emit(f'<rect id="matrix-bar" x="703" y="503" width="296" height="37" fill="{BAR_RED}"/>')
+        emit(f'<rect id="matrix-bar" x="703" y="503" width="296" height="37" fill="{SHIFT_BROWN}"/>')
     if M["fin"]:
         emit(f'<rect id="comp-box" x="1604" y="68" width="154" height="122" fill="{FIN_BOX}"/>')
     else:
@@ -312,7 +317,7 @@ def keys():
     r0 = [("cal", "green", "CAL", CM), ("basic", "green", "BASIC", dict(CM, fit=80)), ("brk", "grey", "BRK", CM),
           ("def", "grey", "DEF", CM), ("down", "grey", ("icon", "down"), {}), ("up", "grey", ("icon", "up"), {}),
           ("left", "grey", ("icon", "left"), {}), ("right", "grey", ("icon", "right"), {}),
-          ("sml", "grey", "SML", C), ("shift", "yellow", "SHIFT", dict(CM, fit=80))]
+          ("sml", "grey", "SML", C), ("shift", M["shift_cap"], "SHIFT", dict(CM, fit=80))]
     for i, (n, sch, lab, kw) in enumerate(r0):
         if n == "sml" and not M["sml"]:
             continue
@@ -389,7 +394,7 @@ def label_pos(x, y, w, dy):
 
 def printed_text():
     layer("print-text")
-    R, K = RED_PRINT, BLACK_PRINT
+    R, K = M["shift_ink"], BLACK_PRINT
     # power area
     for t, yy in (("POWER", 160), ("ON", 222), ("OFF", 365)):
         rich(165, yy, t, 27, color="#2a2a2a", weight=400)
@@ -465,7 +470,7 @@ def printed_text():
 
 def fin_text():
     """PC-1421: shift labels of the financial keys, statistics labels on the brown keys, DAYS line."""
-    R = RED_PRINT
+    R = M["shift_ink"]
     rows = [
         [None, [("STO", "")], [("NPV", "")], [("IRR", "")], [("N", ""), ("i", "i")], [("CA", "")]],
         [[("×12", "")], [("÷12", "")], [("→", "sab"), ("APR", "")], [("→", "sab"), ("EFF", "")],
@@ -571,19 +576,8 @@ def display(text, cursor, segments):
     rich(525, 104, M["name"], 50, color="#f1f1ef", family=FONT_LOGO, weight=700, fit=330)
     if M["subtitle"]:
         rich(735, 106, M["subtitle"], 36, color="#f1f1ef", weight=400, anchor="start")
-    if M["badge"]:  # memory badge, e.g. 32KB
-        big, small, width = M["badge"]
-        ink = "#e9873b"
-        emit(f'<g id="badge-{big}{small.strip(".")}kb">')
-        # digits: dark on an orange block as tall as the KB frame, ending just left of it
-        emit(f'<rect x="{1398 - width - 8}" y="86.8" width="{width + 8}" height="37.4" fill="{ink}"/>')
-        rich(1394, 122 - 0.35 * 44, [(big, "")] + ([(small, "s")] if small else []), 44, color=M["bezel"][2],
-             family=FONT_GEO, weight=700, anchor="end", fit=width - 4,
-             style=f"stroke:{M['bezel'][2]};stroke-width:1", vcap=True)
-        # KB: orange on the bezel, in an orange frame
-        emit(f'<rect x="1401" y="88" width="69" height="35" rx="3" fill="none" stroke="{ink}" stroke-width="2.4"/>')
-        rich(1435.5, 105.5, "KB", 31, color=ink, weight=700, fit=52, vcap=True)
-        emit("</g>")
+    if M["badge"]:
+        badge(BADGES[M["badge"]])
     rich(1469, 468, "MEMORY SAFE GUARD / AUTO POWER OFF", 21, color="#f4f4f2", weight=600, anchor="end", fit=455)
 
     # window
@@ -606,6 +600,53 @@ def display(text, cursor, segments):
     dots(text, cursor, segments)
 
 
+# Memory badges: one block in the badge's orange, the digits cut out of it, KB in orange in a cut-out box. Each
+# badge has its own units (`unit` = the block's height); measured on photos of a PC-1403H and a PC-1402, the
+# 10.2KB's KB the 32KB's letters scaled to its box.
+KB_BOX = (15.484, 8.063)    # the units of KB_LETTERS: the 32KB's box
+KB_LETTERS = [
+    (0.73, 0.407, [(0, 0), (0, 7.078), (1.406, 7.078), (1.406, 4.594), (2.14, 4.594), (4.624, 7.078), (6.687, 7.078),
+                   (3.488, 3.875), (3.488, 3.469), (6.687, 0), (4.921, 0), (2.202, 2.859), (1.406, 2.859),
+                   (1.406, 0)]),                                                             # K
+    (8.293, 0.487, [(0, 0), (0, 7), (6.109, 7), (7.031, 5.902), (7.031, 3.838), (5.92, 3.061), (6.359, 2.342),
+                    (6.359, 0.906), (5.453, 0)]),                                            # B
+    (9.728, 1.735, [(0, 0), (3.4, 0), (3.4, 1.11), (0, 1.11)]),                          # B's holes
+    (9.683, 4.297, [(0, 0), (3.969, 0), (3.969, 1.797), (0, 1.797)]),
+]
+BADGES = {
+    "32KB": dict(unit=10.582, width=36.463, ink=ORANGE_1403, kb=(19.877, 1.283, 15.484, 8.063), digits=[
+        (1.096, 1.253, [(0, 0), (0, 1.718), (5.92, 1.718), (5.92, 3.224), (0, 3.224), (0, 4.919), (5.92, 4.919),
+                        (5.92, 6.425), (0, 6.425), (0, 8.076), (6.354, 8.076), (8.087, 6.902), (8.087, 4.941),
+                        (7.166, 4.258), (8.087, 3.622), (8.087, 1.26), (6.354, 0)]),       # 3
+        (10.2, 1.253, [(0, 0), (0, 1.718), (5.922, 1.718), (5.922, 3.224), (1.719, 3.224), (0, 4.519),
+                       (0, 8.076), (8.087, 8.076), (8.087, 6.423), (2.168, 6.423), (2.168, 4.915), (6.354, 4.915),
+                       (8.087, 3.621), (8.087, 1.26), (6.354, 0)])]),                        # 2
+    "10.2KB": dict(unit=1, width=3.76, ink=ORANGE_1402, kb=(2.192, 0.153, 1.446, 0.729), digits=[
+        (0, 0, [(0.29, 0.105), (0.432, 0.105), (0.432, 0.908), (0.262, 0.908), (0.262, 0.275), (0.18, 0.275),
+                (0.18, 0.195)]),                                                             # 1, its flag
+        (0, 0, [(0.631, 0.105), (1.164, 0.105), (1.284, 0.225), (1.284, 0.793), (1.164, 0.913), (0.631, 0.913),
+                (0.511, 0.793), (0.511, 0.225)]),                                            # 0
+        (0, 0, [(0.68, 0.275), (1.11, 0.275), (1.11, 0.734), (0.68, 0.734)]),                # 0's hole
+        (0, 0, [(1.371, 0.777), (1.493, 0.777), (1.493, 0.908), (1.371, 0.908)]),            # .
+        (0, 0, [(1.598, 0.406), (2.01, 0.406), (2.066, 0.46), (2.066, 0.62), (1.97, 0.716), (1.686, 0.716),
+                (1.686, 0.803), (2.066, 0.803), (2.066, 0.913), (1.576, 0.913), (1.576, 0.607), (1.966, 0.607),
+                (1.966, 0.515), (1.598, 0.515)])]),                                          # 2
+}
+
+
+def badge(b):
+    k = 37.4 / b["unit"]                   # as tall as the bezel text line
+    x0, y0 = 1471 - k * b["width"], 86.8   # ending at the bezel's right text edge
+    bx, by, bw, bh = b["kb"]
+    sx, sy = bw / KB_BOX[0], bh / KB_BOX[1]
+    shapes = [(0, 0, [(0, 0), (b["width"], 0), (b["width"], b["unit"]), (0, b["unit"])])] + b["digits"]
+    shapes += [(0, 0, [(bx, by), (bx + bw, by), (bx + bw, by + bh), (bx, by + bh)])]
+    shapes += [(bx + sx * ox, by + sy * oy, [(sx * x, sy * y) for x, y in pts]) for ox, oy, pts in KB_LETTERS]
+    d = " ".join("M" + " L".join(f"{x0 + k * (ox + x):.2f},{y0 + k * (oy + y):.2f}" for x, y in pts) + " Z"
+                 for ox, oy, pts in shapes)
+    emit(f'<path id="badge-{M["badge"].replace(".", "")}" fill="{b["ink"]}" fill-rule="evenodd" d="{d}"/>')
+
+
 def glass_captions():
     rich(582, 403, "CAL", 24, color="#141414", weight=500)
     rich(646, 403, "RUN", 24, color="#141414", weight=500)
@@ -615,7 +656,8 @@ def glass_captions():
     for t, (xx, _) in M["glass"].items():
         rich(xx, 403, t, 24, color="#141414", weight=500)
     tick = 'stroke="#141414" stroke-width="2.4" fill="none"'
-    emit(f'<path {tick} d="M646,390 V383 H711 V390 M679,383 V378"/>')
+    # RUN and PRO each tick their segment; one bar joins them and runs on to the BASIC box: RUN or PRO, of BASIC
+    emit(f'<path {tick} d="M646,378 V390 H750 M711,378 V390"/>')
     emit(f'<path {tick} d="M583,390 V378{"".join(f" M{bx},390 V378" for _, bx in M["glass"].values())}"/>')
 
 
