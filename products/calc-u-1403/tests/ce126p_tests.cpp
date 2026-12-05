@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
@@ -66,7 +67,7 @@ std::set<std::pair<int, int>> dotCells(const paper::Paper& p, paper::Coord top) 
 // Select 10 latches the cassette remote: the motor runs without an answer
 // (the ROM looks for none) and keeps running through printing; 00 lets it go.
 TEST(ce126p_cassette_remote) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     Computer c{p, {}};
     CHECK(!p.deck().status().motor);
     CHECK(!c.selectPrinter(Ce126p::kSelectRemoteOn, true));
@@ -80,7 +81,7 @@ TEST(ce126p_cassette_remote) {
 // Select 0F gets ACK within the ROM's window and lets it fall again; 20 no
 // answer; the drive's 41 and 45 none either.
 TEST(ce126p_select_codes) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     Computer c{p, {}};
     CHECK(c.selectPrinter(Ce126p::kSelectTest, true));
     CHECK(c.waitAck(false, 20 * kMs));
@@ -92,9 +93,9 @@ TEST(ce126p_select_codes) {
 }
 
 // The bytes after select 20 go into the line; 0D prints it; 0E and 0F do
-// nothing; after 0D ACK stays high (busy) for kLineCycles.
+// nothing; after 0D ACK stays high (busy) for 1.25 s.
 TEST(ce126p_bytes_and_busy_time) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     paper::Paper paperRoll(p126::description());
     paperRoll.bind(&p);
     Computer c{p, {}};
@@ -112,14 +113,14 @@ TEST(ce126p_bytes_and_busy_time) {
     CHECK(!c.printByte(0x0E, 1000 * kMs));
     c.t = from;
     CHECK(c.printByte(0x0E, 2000 * kMs));
-    CHECK(c.t - from >= Ce126p::kLineCycles - 10 * kMs);
-    CHECK(c.t - from <= Ce126p::kLineCycles + 10 * kMs);
+    CHECK(c.t - from >= (1250 * kMs) - 10 * kMs);
+    CHECK(c.t - from <= (1250 * kMs) + 10 * kMs);
 }
 
 // A line takes 24 positions, more are dropped; a new select starts a new
 // byte, the line kept.
 TEST(ce126p_line_of_24_positions) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     Computer c{p, {}};
     CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
     for (int i = 0; i < 30; ++i) CHECK(c.printByte(static_cast<std::uint8_t>('A' + i % 26)));
@@ -130,7 +131,7 @@ TEST(ce126p_line_of_24_positions) {
 // With the CE-140F's select code the printer stays deaf: its data phase
 // starts only after its own 20.
 TEST(ce126p_deaf_to_other_devices) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     Computer c{p, {}};
     c.selectPrinter(0x41, false);
     c.printByte(0x41);   // a byte to another device: ACK never comes, nothing taken
@@ -153,12 +154,29 @@ TEST(ce126p_beside_another_device) {
         bool ack() const override { return s.ack(); }
         std::uint8_t data() const override { return 0; }
     } other;
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     Both port(p, other);
     Computer c{port, {}};
     CHECK(c.selectPrinter(Ce126p::kSelectTest, true));
     CHECK(c.waitAck(false, 20 * kMs));
     CHECK(printLine(c, codesOf("AB")));
+}
+
+// The PC-1401's select (bas-1401.rom@A875): XOUT alone, DOUT low. The
+// CE-126P answers it and prints, on the PC-1401's clock; the CE-140F, which
+// tells a select by DOUT, stays quiet.
+TEST(ce126p_pc1401_select_without_dout) {
+    Ce126p p(c1403::Board1401::kCyclesPerSecond);
+    Computer c{p, {}};
+    CHECK(c.selectPrinter(Ce126p::kSelectTest, true, false));
+    CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false, false));
+    CHECK(c.printByte('A'));
+    CHECK(c.printByte(0x0D));
+    CHECK(c.printByte(0x0E));
+    CHECK(p.line().empty());
+    c1403::Port11Select drive;
+    CHECK(!drive.step(Port11Lines{}, Port11Lines{false, true, 0}));
+    CHECK(!drive.ack());
 }
 
 // The paper: the description; a line's dots are the font's bitmaps, 7 dot
@@ -174,7 +192,7 @@ TEST(ce126p_line_on_the_paper) {
     CHECK_EQ(d.pictureDotsPerInch, 600);
     CHECK(d.textLayer);
 
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     paper::Paper paperRoll(d);
     paperRoll.bind(&p);
     Computer c{p, {}};
@@ -212,7 +230,7 @@ TEST(ce126p_characters_of_the_codes) {
 // 0A feeds an empty line first and takes a position; 08 takes one; FEED
 // feeds one empty line and keeps the printer busy as a printed line does.
 TEST(ce126p_feeds) {
-    Ce126p p;
+    Ce126p p(Board1403::kCyclesPerSecond);
     paper::Paper paperRoll(p126::description());
     paperRoll.bind(&p);
     Computer c{p, {}};

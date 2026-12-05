@@ -65,9 +65,11 @@ MachineDescriptor descriptorOf(const char* model) {
                                                           Takes::Chain, AfterChange::Nothing},
                                          PinOutDescriptor{PinOutId{kPort11PrinterPinOut}, PinOutLevel::Functional,
                                                           Takes::Chain, AfterChange::Nothing}}}};
-    d.places = {PlaceDescriptor{PlaceName{kDiskDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1},
-                PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11HostDrivePinOut}, 1},
-                PlaceDescriptor{PlaceName{kPrinterPlace}, ConnectorId{kPort11}, PinOutId{kPort11PrinterPinOut}, 1}};
+    // The printer first: every model has it, the drives only these two, so
+    // the bar's pickers keep their places across the models.
+    d.places = {PlaceDescriptor{PlaceName{kPrinterPlace}, ConnectorId{kPort11}, PinOutId{kPort11PrinterPinOut}, 1},
+                PlaceDescriptor{PlaceName{kDiskDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11PinOut}, 1},
+                PlaceDescriptor{PlaceName{calcu::media::kHostDrivePlace}, ConnectorId{kPort11}, PinOutId{kPort11HostDrivePinOut}, 1}};
     return d;
 }
 
@@ -75,11 +77,16 @@ MachineDescriptor pc1403h() { return descriptorOf(kPc1403H); }
 MachineDescriptor pc1403() { return descriptorOf(kPc1403); }
 
 // The PC-1401 and PC-1402 differ only in their RAM, which the ROM probes at
-// cold start. Their 11-pin port has no IO1 and IO2: no drive fits it.
+// cold start. Their 11-pin port has no IO1 and IO2: no drive fits it, the
+// CE-126P does.
 MachineDescriptor pc1401Generation(const char* model) {
     MachineDescriptor d = commonDescriptor(model, "SC61860A08", Board1401::kCyclesPerSecond, Keyboard1403::pc1401(),
                                            Lcd1403::pc1401());
     d.roms = kPc1401Roms;
+    d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
+                                        {PinOutDescriptor{PinOutId{kPort11PrinterPinOut}, PinOutLevel::Functional,
+                                                          Takes::Chain, AfterChange::Nothing}}}};
+    d.places = {PlaceDescriptor{PlaceName{kPrinterPlace}, ConnectorId{kPort11}, PinOutId{kPort11PrinterPinOut}, 1}};
     return d;
 }
 

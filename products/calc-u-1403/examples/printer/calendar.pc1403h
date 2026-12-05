@@ -7,7 +7,7 @@
 # ENTER, then it asks "Year=?": type the year and ENTER.
 
 format-version: 2
-preset-name: Calendar
+preset-name: Calendar PC-1403H
 description: A year's calendar on the CE-126P
 model: PC-1403H
 printer: CE-126P

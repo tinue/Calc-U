@@ -500,10 +500,13 @@ TEST(app1403_bundle_file_reads) {
     if (!entries) return;
     std::vector<std::string> got;
     for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
-    const std::vector<std::string> want = {"Printer printer/calendar.pc1403h", "Printer printer/ce126p-charset.pc1403h"};
+    const std::vector<std::string> want = {"Printer printer/calendar.pc1403h", "Printer printer/ce126p-charset.pc1403h",
+                                           "Printer printer/calendar.pc1401", "Printer printer/ce126p-charset.pc1401"};
     CHECK(got == want);
-    for (const auto& e : *entries)
+    for (const auto& e : *entries) {
         if (e.preset == "printer/calendar.pc1403h") CHECK(e.files == std::vector<std::string>{"printer/calendar.bas"});
+        if (e.preset == "printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"printer/calendar-1401.bas"});
+    }
 }
 
 // BEEP through the audio sink at regular speed, at 48 000 samples per

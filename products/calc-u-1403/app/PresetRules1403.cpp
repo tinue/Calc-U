@@ -5,6 +5,7 @@
 #include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
 #include "presets/Expect.hpp"
+#include "presets/IdleWatch.hpp"
 
 namespace c1403 {
 
@@ -17,6 +18,15 @@ calcu::presets::IdleRule ModelRules1403::idle() const {
     r.stretch = calcu::machine::Seconds(20.0 / 60.0);
     r.sample = rate_ / 60;
     return r;
+}
+
+calcu::sessions::Task<calcu::presets::ItemResult> ModelRules1403::afterBuild(calcu::presets::RunContext& run) {
+    if (!waitColdStart_) co_return calcu::presets::ItemResult{};
+    calcu::presets::IdleWatch watch(idle());
+    const std::optional<calcu::machine::Ticks> limit = static_cast<calcu::machine::Ticks>(rate_) * 12;
+    const calcu::presets::IdleOutcome w = co_await watch.wait(run.op(), limit);
+    if (w.paused) co_return calcu::presets::ItemResult{false, "The machine is paused.", {}};
+    co_return calcu::presets::ItemResult{};
 }
 
 std::optional<std::vector<std::uint8_t>> ModelRules1403::screenshot(calcu::machine::Machine&,
@@ -43,7 +53,7 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
 }
 
 PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font)
-    : rules_(font, Board1403::kCyclesPerSecond), rules1401_(font, Board1401::kCyclesPerSecond) {}
+    : rules_(font, Board1403::kCyclesPerSecond, false), rules1401_(font, Board1401::kCyclesPerSecond, true) {}
 
 calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::ModelId& m) {
     return m.value == kPc1401 || m.value == kPc1402 ? rules1401_ : rules_;
