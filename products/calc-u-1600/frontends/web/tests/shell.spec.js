@@ -192,7 +192,7 @@ test('the web settings', async ({ page }) => {
   for (const none of ['Trace folder', 'Save folder', 'Serial ports', 'Debugger', 'folder']) expect(text).not.toContain(none);
   // A startup preset by its description; the model by its name.
   const row = dialog.locator(c('setting-preset-PC-1500A'));
-  await row.selectOption({ label: 'CE-150 + CE-163F — PC-1500A with the CE-150 plotter and a CE-163F' }).catch(async () => {
+  await row.selectOption({ label: 'CE-150 + CE-163F' }).catch(async () => {
     const labels = await row.locator('option').allTextContents();
     throw new Error(`options: ${labels.join(' | ')}`);
   });
