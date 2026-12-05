@@ -1,8 +1,9 @@
 #include "Machine/Catalogue1403.hpp"
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
@@ -24,21 +25,39 @@ const std::vector<RomEntry> kPc1403Roms = {
     {"PC1403-BANK0B.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2cdb5ac63c5acb01b57b750ad4a9bd25"},
 };
 
-// The two differ only in their RAM; the ROM probes it at cold start.
-MachineDescriptor descriptorOf(const char* model) {
+// The ROMs of the PC-1401 and the PC-1402: the SC61860A08's mask ROM and the
+// 32 KB BASIC ROM at 8000 (PC-1403-ROM dumps/pc1401, PockEmul's images,
+// checked on a real PC-1401 and PC-1402).
+const std::vector<RomEntry> kPc1401Roms = {
+    {"PC1401-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "7c90426e332cdd788b90eb9e34f51769"},
+    {"PC1401-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "2ab81b0c528eac2edcb74ae1265b06e2"},
+};
+
+// What every PC-140x has: the buzzer, the key matrix with its POWER switch, the
+// SC61860 to debug.
+MachineDescriptor commonDescriptor(const char* model, const char* cpu, std::uint32_t tickRate,
+                                   const Keyboard1403::Matrix& keys, const Lcd1403::Panel& panel) {
     MachineDescriptor d;
     d.model = ModelId{model};
     d.family = ModelFamilyId{"PC-140x"};
-    d.roms = kPc1403Roms;
-    d.tickRate = Board1403::kCyclesPerSecond;
-    d.display = Lcd1403::descriptor();
+    d.tickRate = tickRate;
+    d.display = Lcd1403::descriptor(panel);
     d.hasSound = true;   // the buzzer (Board1403/Buzzer1403)
-    for (const std::string& name : Keyboard1403::names()) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
-    d.components = {ComponentDescriptor{ComponentId{"cpu"}, "SC61860A31", Depth::Separate, std::nullopt},
+    for (const std::string& name : Keyboard1403::names(keys)) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
+    d.components = {ComponentDescriptor{ComponentId{"cpu"}, cpu, Depth::Separate, std::nullopt},
                     ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
                                         std::nullopt}};
     d.debugTargets = {DebugTargetId{"SC61860"}};   // Debug/Sc61860Debugging
-    d.controls = Pc1403Machine::controls();
+    d.controls = Pc140xMachine::controls();
+    return d;
+}
+
+// The PC-1403H and PC-1403 differ only in their RAM; the ROM probes it at
+// cold start.
+MachineDescriptor descriptorOf(const char* model) {
+    MachineDescriptor d = commonDescriptor(model, "SC61860A31", Board1403::kCyclesPerSecond, Keyboard1403::pc1403(),
+                                           Lcd1403::pc1403());
+    d.roms = kPc1403Roms;
     d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
                                         {PinOutDescriptor{PinOutId{kPort11PinOut}, PinOutLevel::Functional,
                                                           Takes::Chain, AfterChange::Nothing},
@@ -54,6 +73,15 @@ MachineDescriptor descriptorOf(const char* model) {
 
 MachineDescriptor pc1403h() { return descriptorOf(kPc1403H); }
 MachineDescriptor pc1403() { return descriptorOf(kPc1403); }
+
+// The PC-1401 and PC-1402 differ only in their RAM, which the ROM probes at
+// cold start. Their 11-pin port has no IO1 and IO2: no drive fits it.
+MachineDescriptor pc1401Generation(const char* model) {
+    MachineDescriptor d = commonDescriptor(model, "SC61860A08", Board1401::kCyclesPerSecond, Keyboard1403::pc1401(),
+                                           Lcd1403::pc1401());
+    d.roms = kPc1401Roms;
+    return d;
+}
 
 const RomImage* imageOf(const BuildRequest& req, const std::string& name) {
     for (const RomImage& i : req.roms)
@@ -87,7 +115,8 @@ const Catalogue& catalogue() {
     ce126p.mediaPlaces = {MediaPlaceDescriptor{MediaPlaceId{calcu::media::kCassettePlace}, calcu::media::kCassetteKind,
                                                MediaPassage::Holding, {}}};
     ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
-    static const Catalogue c({pc1403h(), pc1403()}, {ce140f, hostDrive, ce126p});
+    static const Catalogue c({pc1403h(), pc1403(), pc1401Generation(kPc1401), pc1401Generation(kPc1402)},
+                             {ce140f, hostDrive, ce126p});
     return c;
 }
 
@@ -98,22 +127,34 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
         r.refusal = "Unknown model " + req.model.value + ".";
         return r;
     }
-    std::array<const std::vector<std::uint8_t>*, 5> images{};
-    const auto& entries = d->romsFor(req.variant);
-    for (std::size_t i = 0; i < images.size() && i < entries.size(); ++i) {
-        const RomImage* image = imageOf(req, entries[i].fileName);
-        if (!image) {
-            r.missingRoms.push_back(entries[i].fileName);
-            continue;
-        }
-        images[i] = &image->bytes;
+    std::vector<std::span<const std::uint8_t>> images;
+    for (const RomEntry& entry : d->romsFor(req.variant)) {
+        if (const RomImage* image = imageOf(req, entry.fileName)) images.emplace_back(image->bytes);
+        else r.missingRoms.push_back(entry.fileName);
     }
     if (!r.missingRoms.empty()) return r;
-    // The PC-1403H: 32 KB at 8000-FFFF; the PC-1403: 8 KB at E000-FFFF, with
-    // images at 8000, A000 and C000.
-    const bool small = d->model.value == kPc1403;
-    auto machine = std::make_unique<Pc1403Machine>(*d, small ? 0x2000 : 0x8000,
-                                                   small ? kTraceModelPc1403 : kTraceModelPc1403H, images, req.soundRate);
+    std::unique_ptr<Pc140xMachine> machine;
+    const std::string& model = d->model.value;
+    if (model == kPc1401 || model == kPc1402) {
+        // The PC-1401: 4 KB at 3800-47FF; the PC-1402: 10 KB at 2000-47FF.
+        const bool large = model == kPc1402;
+        auto board = std::make_unique<Board1401>(large ? 0x2000 : 0x3800, req.soundRate);
+        board->loadRoms(images[0], images[1]);
+        // The key scan [ROM:pc1401/cpu-1401.rom@048F] and its RTN at 0505.
+        machine = std::make_unique<Pc140xMachine>(
+            *d, std::move(board), Pc140xMachine::RomFacts{0x048F, 0x0505, large ? kTraceModelPc1402 : kTraceModelPc1401});
+    } else {
+        // The PC-1403H: 32 KB at 8000-FFFF; the PC-1403: 8 KB at E000-FFFF, with
+        // images at 8000, A000 and C000.
+        const bool small = model == kPc1403;
+        const std::size_t ramBytes = small ? 0x2000 : 0x8000;
+        auto board = std::make_unique<Board1403>(ramBytes, req.soundRate);
+        board->loadRoms(images[0], {images[1], images[2], images[3], images[4]});
+        // The key scan [ROM:pc1403/introm.bin@0E68] and its RTN at 0EC6.
+        machine = std::make_unique<Pc140xMachine>(
+            *d, std::move(board), ramBytes,
+            Pc140xMachine::RomFacts{0x0E68, 0x0EC6, small ? kTraceModelPc1403 : kTraceModelPc1403H});
+    }
     // The peripherals of the request (a preset's), plugged in at the build:
     // the build is the start, so nothing follows.
     for (const PeripheralRequest& p : req.peripherals)

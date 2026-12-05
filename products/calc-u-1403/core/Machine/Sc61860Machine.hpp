@@ -10,7 +10,7 @@
 
 // What every SC61860 board shares behind the machine interface: identity,
 // emulated time in CPU cycles, keys by name, the trace records. A board's
-// machine (Pc1403Machine) supplies one instruction at a time and its parts.
+// machine (Pc140xMachine) supplies one instruction at a time and its parts.
 // Nothing above the core names these classes. With no peripheral on the
 // boards there are no places, no attach and no power-cycle sequence.
 

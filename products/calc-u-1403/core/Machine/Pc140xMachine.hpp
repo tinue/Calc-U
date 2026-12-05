@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Ce140f/Ce140fDrive.hpp"
@@ -18,13 +19,14 @@
 #include "media/HostDriveFolder.hpp"
 #include "peripherals/Controls.hpp"
 
-// The PC-1403H and the PC-1403 behind the machine interface: board B
-// with its ROMs. Reset is the RESET button with C·CE held and keeps the
-// RAM; a cold boot empties it, after which the
-// ROM asks MEMORY ALL CLEAR O.K.? and waits for ENTER. The POWER switch is
+// A PC-140x behind the machine interface: the PC-1403H and PC-1403 on board
+// B (Board1403), the PC-1401 and PC-1402 on theirs (Board1401), each with its
+// ROMs. Reset is the RESET button with C·CE held and keeps the RAM; a cold
+// boot empties it, after which the ROM asks MEMORY ALL CLEAR O.K.? and waits
+// for ENTER. The POWER switch is
 // the machine's own control `power` (on: ON), the keyboard's controls
-// capability; reset and cold boot leave it where it is. The program
-// loaders reach the RAM through c1403.program-memory. The 11-pin port takes
+// capability; reset and cold boot leave it where it is. On board B the
+// program loaders reach the RAM through c1403.program-memory. The 11-pin port takes
 // two drives and the printer, each plugged in and out without a power cycle:
 // the host drive (a CE-140F to the ROM, its disk a folder:
 // host-drive-folder) and the CE-140F with its two disks (the media places
@@ -33,17 +35,23 @@
 // CE-140F's X: disk (its Y: disk stays in, unreached); the CE-126P
 // printer (its FEED key: controls, its paper: paper-output) with its
 // cassette (the media place cassette-recorder, its counter tape-deck). The INSPECTOR's
-// views are the CPU's capability inspector (core/Debug/Inspect).
+// views are the CPU's capability inspector (core/Debug/Inspect), on board B.
+// The PC-1401 and PC-1402 have no drive places (no IO1 and IO2 on their port).
 
 namespace c1403 {
 
-class Pc1403Machine final : public Sc61860Machine {
+class Pc140xMachine final : public Sc61860Machine {
 public:
-    // `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403); `traceModel`: the
-    // trace header's model; `images`: the CPU ROM, then the banks 08-0B;
-    // `soundRate`: the buzzer's samples per second, 0 for none.
-    Pc1403Machine(calcu::machine::MachineDescriptor, std::size_t ramBytes, std::uint16_t traceModel,
-                  const std::array<const std::vector<std::uint8_t>*, 5>& images, int soundRate);
+    // What the machine reads of its model's CPU ROM: the key scan routine
+    // and its return (its only RTN), and the trace header's model.
+    struct RomFacts {
+        std::uint16_t keyScan, keyScanReturn;
+        std::uint16_t traceModel;
+    };
+    // `board`: its ROMs loaded; `ramBytes`: 0x8000 (PC-1403H) or 0x2000 (PC-1403).
+    Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Board1403> board, std::size_t ramBytes,
+                  RomFacts rom);
+    Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Board1401> board, RomFacts rom);
 
     void reset() override;
     void powerCycle() override { reset(); }
@@ -54,8 +62,8 @@ public:
     // The ROM reads the tape (Xin on, the motor running) and the cassette
     // gives nothing: none in, or it has played to its end.
     bool awaitsMedium() const override;
-    std::size_t takeSound(std::span<std::int16_t> out) override { return board_.buzzer().take(out.data(), out.size()); }
-    calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
+    std::size_t takeSound(std::span<std::int16_t> out) override { return board_->buzzer().take(out.data(), out.size()); }
+    calcu::machine::DisplayOutput readDisplay() override { return board_->readDisplay(); }
 
     calcu::machine::Debugging* debugging() override { return &debug_; }
     calcu::machine::Plugged plugged() const override;
@@ -63,7 +71,7 @@ public:
     calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
     using calcu::machine::Machine::capability;
 
-    Board1403& board() { return board_; }
+    Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
     // The machine's own controls: the POWER switch.
@@ -75,13 +83,22 @@ protected:
     void unplug(const calcu::machine::PlacePath&, const calcu::machine::PeripheralId&) override;
 
 private:
+    // The board, and board B's own parts: the program memory and the
+    // INSPECTOR's views.
+    struct Owned {
+        std::unique_ptr<Sc61860Board> board;
+        Board1403* boardB = nullptr;
+        std::size_t ramBytes = 0;
+    };
+    static Owned own(std::unique_ptr<Board1403> board, std::size_t ramBytes);
+    Pc140xMachine(calcu::machine::MachineDescriptor, Owned owned, RomFacts rom);
     void powerSwitch(bool on);
     void releaseResetKey();
     int runOne() override;
     Registers registers() const override;
     void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
-    bool executes() const override { return !board_.cpu().off() && !board_.cpu().halted(); }
-    void wakeIfDue() override { board_.cpu().wake(); }
+    bool executes() const override { return !board_->cpu().off() && !board_->cpu().halted(); }
+    void wakeIfDue() override { board_->cpu().wake(); }
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
@@ -98,10 +115,13 @@ private:
         std::uint16_t start_;
     };
 
-    Board1403 board_;
-    Sc61860Debugging debug_{board_};
-    Memory memory_;
-    Inspector1403 inspector_;
+    std::unique_ptr<Sc61860Board> board_;
+    RomFacts rom_;
+    calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
+    int offStep_;                        // a switched-off machine advances in steps of 2 ms
+    Sc61860Debugging debug_{*board_};
+    std::unique_ptr<Memory> memory_;            // board B
+    std::unique_ptr<Inspector1403> inspector_;  // board B
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
@@ -128,12 +148,12 @@ private:
     // What a letter holds now.
     enum class Volume { None, FloppyX, FloppyY, Folder };
     struct FolderFace final : calcu::media::HostDriveFolder {
-        Pc1403Machine* m = nullptr;
+        Pc140xMachine* m = nullptr;
         std::string folder() const override { return m->host_ ? m->host_->folder : std::string(); }
         void setFolder(const std::string& f) override { m->setFolder(f); }
     } folderFace_;
     struct LogFace final : DriveLog {
-        Pc1403Machine* m = nullptr;
+        Pc140xMachine* m = nullptr;
         std::vector<Line> take() override;
     } logFace_;
     std::unique_ptr<DriveUnit> drive_;

@@ -12,7 +12,7 @@
 
 #include "HarnessRun1403.hpp"
 #include "Machine/Catalogue1403.hpp"
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Inspector.hpp"
@@ -37,15 +37,16 @@ bool cleared(Run& r, const std::string& model) {
 struct Rig {
     std::vector<std::uint8_t> cpuRom = std::vector<std::uint8_t>(0x2000, 0x00);
     std::array<std::vector<std::uint8_t>, 4> banks;
-    std::unique_ptr<c1403::Pc1403Machine> machine;
+    std::unique_ptr<c1403::Pc140xMachine> machine;
     const calcu::debugger::InspectorViews* views = nullptr;
 
     Rig() {
         for (auto& b : banks) b.assign(0x4000, 0xFF);
         const calcu::machine::MachineDescriptor& d = *c1403::catalogue().model(calcu::machine::ModelId{c1403::kPc1403H});
-        machine = std::make_unique<c1403::Pc1403Machine>(
-            d, 0x8000, c1403::kTraceModelPc1403H,
-            std::array<const std::vector<std::uint8_t>*, 5>{&cpuRom, &banks[0], &banks[1], &banks[2], &banks[3]}, 0);
+        auto board = std::make_unique<c1403::Board1403>(0x8000);
+        board->loadRoms(cpuRom, {banks[0], banks[1], banks[2], banks[3]});
+        machine = std::make_unique<c1403::Pc140xMachine>(
+            d, std::move(board), 0x8000, c1403::Pc140xMachine::RomFacts{0x0E68, 0x0EC6, c1403::kTraceModelPc1403H});
         calcu::machine::Machine& m = *machine;   // the interface's lookup by kind
         views = calcu::machine::first<calcu::debugger::InspectorViews>(m);
     }
