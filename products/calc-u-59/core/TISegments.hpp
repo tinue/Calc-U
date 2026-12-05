@@ -64,7 +64,7 @@ inline calcu::machine::DisplayOutput toDisplayOutput(const DisplaySnapshot& d, s
     for (int i = 0; i < 12; ++i) {
         auto& p = frame.positions[static_cast<size_t>(i)];
         const uint8_t seg = segmentsFor(d.digits[i], d.ctrl[i], (d.suppressedMask >> i) & 1u);
-        p.lit.resize(kTISegmentCount);
+        p.lit.assign(kTISegmentCount, false);
         for (int s = 0; s < 7; ++s) p.lit[static_cast<size_t>(s)] = (seg >> s) & 1u;
         p.lit[kTIDecimalPoint] = d.dpDuty[i] > 0;
         p.brightness = d.digitDuty[i];
