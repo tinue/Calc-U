@@ -5,7 +5,7 @@
 namespace c1403 {
 
 Board1403::Board1403(std::size_t ramBytes, int soundRate)
-    : cpu_(*this, kCyclesPerSecond), buzzer_(kCyclesPerSecond, soundRate), ram_(ramBytes, 0) {
+    : cpu_(*this, kCyclesPerSecond), buzzer_(soundRate), ram_(ramBytes, 0) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
     buzzer_.setTap([this](bool level, std::uint64_t cycles) {
         for (Port11Device* d : devices_) d->tapeOut(level, cycles);

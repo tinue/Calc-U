@@ -84,7 +84,7 @@ TEST(test_pc1600_cload_bin2wav_tape) {
     type(m, "NEW0");
     std::string error;
     CHECK(m.tapePlay(kFixtureWav, error));
-    CHECK(!m.tapeStatus().motor); // nothing runs the tape before CLOAD
+    CHECK(!m.tapeDeck().status().motor); // nothing runs the tape before CLOAD
     const uint64_t buzzerEdges = m.memory().piezo().edgeCount();
     type(m, "CLOAD");
     // The tape sounds on the buzzer through its gate (PB2), as on a real
@@ -94,8 +94,8 @@ TEST(test_pc1600_cload_bin2wav_tape) {
     CHECK(lcd.find("TAPEFIX") != std::string::npos);
     CHECK(lcd.find("ERROR") == std::string::npos);
     CHECK(programIs(m, image));
-    CHECK(!m.tapeStatus().motor); // the ROM stops the motor again
-    CHECK(m.tapeStatus().position > 5.0);
+    CHECK(!m.tapeDeck().status().motor); // the ROM stops the motor again
+    CHECK(m.tapeDeck().status().position > 5.0);
     if (lcd.find("TAPEFIX") == std::string::npos) std::fprintf(stderr, "  screen:\n%s", lcd.c_str());
 }
 
@@ -178,7 +178,7 @@ TEST(test_pc1600_mode1_ce150_cloads_pc1500_tape) {
     const std::string lcd = screen(m);
     CHECK(lcd.find("ERROR") == std::string::npos);
     CHECK(mode1ProgramIs(m, image));
-    CHECK(!m.tapeStatus().motor);
+    CHECK(!m.tapeDeck().status().motor);
     if (!mode1ProgramIs(m, image)) std::fprintf(stderr, "  screen:\n%s", lcd.c_str());
 }
 

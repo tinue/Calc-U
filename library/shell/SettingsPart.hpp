@@ -60,9 +60,6 @@ class SettingsPart final : public sessions::SessionPart {
 public:
     explicit SettingsPart(SettingsPartSetup);
     void attach(sessions::SessionSetup&) override;
-    // The calculator's volume ([sound] volume) reaches the session at the
-    // first call and at each change.
-    void beforeCall(sessions::SessionContext&, pacing::WallTime) override;
     // A change from elsewhere (the product writes `last-model`) shows.
     void beforeFlush(sessions::SessionContext&) override;
 
@@ -72,9 +69,10 @@ private:
     sessions::CommandOutcome set(const sessions::Value& args, sessions::SessionContext&);
     std::string inUse(const settings::KeyDecl&) const;
     bool shown(const settings::KeyDecl&) const;
+    // The calculator's volume ([sound] volume) reaches the session at attach
+    // and at each change.
     void applyVolume(sessions::SessionContext&) const;
     SettingsPartSetup setup_;
-    bool volumeApplied_ = false;
     sessions::StateTopic* topic_ = nullptr;
 };
 

@@ -88,15 +88,6 @@ struct Rig {
     }
 };
 
-// The loudest sample of the samples a listener got from `from` on.
-int loudest(const sessions::test::TestFrontend& fe, std::size_t from = 0) {
-    int m = 0;
-    for (std::size_t i = from; i < fe.log.size(); ++i)
-        if (const auto* s = std::get_if<sessions::SoundSamples>(&fe.log[i]))
-            for (std::int16_t x : s->mono) m = std::max(m, std::abs(int(x)));
-    return m;
-}
-
 } // namespace
 
 TEST(volume_gain_rule) {
@@ -110,8 +101,8 @@ TEST(volume_gain_rule) {
 TEST(volume_default_reaches_the_sink_only) {
     Rig r;
     for (int i = 0; i < 3; ++i) r.call();
-    CHECK_EQ(loudest(r.recorder), 8000);
-    CHECK_EQ(loudest(r.sink), 2000);
+    CHECK_EQ(r.recorder.loudestSound(), 8000);
+    CHECK_EQ(r.sink.loudestSound(), 2000);
 }
 
 // The file's value from the first call on; a change at once.
@@ -119,19 +110,19 @@ TEST(volume_from_the_file_and_changed_live) {
     Rig r("[sound]\nvolume = 100\n");
     r.call();
     r.call();
-    CHECK_EQ(loudest(r.sink), 8000);
+    CHECK_EQ(r.sink.loudestSound(), 8000);
     r.setVolume(10);
     std::size_t mark = r.sink.log.size();
     r.call();
-    CHECK_EQ(loudest(r.sink, mark), 80);   // 0.1 squared
+    CHECK_EQ(r.sink.loudestSound(mark), 80);   // 0.1 squared
     CHECK_EQ(r.file.integer("sound", "volume"), 10L);
     // 0: silence; the sink closes after a second of it.
     r.setVolume(0);
     mark = r.sink.log.size();
     for (int i = 0; i < 60; ++i) r.call();
-    CHECK_EQ(loudest(r.sink, mark), 0);
+    CHECK_EQ(r.sink.loudestSound(mark), 0);
     CHECK(r.sink.count<sessions::SoundStop>() >= 1);
-    CHECK_EQ(loudest(r.recorder, 0), 8000);
+    CHECK_EQ(r.recorder.loudestSound(0), 8000);
 }
 
 // The dialog: a Sound section after General with the volume's slider, only

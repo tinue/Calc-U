@@ -14,7 +14,6 @@
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpProductKinds.hpp"
 #include "PC1500/PC1500Variant.hpp"
-#include "peripherals/TapeDeck.hpp"
 #include "TraceTypes.hpp"
 #include "app/AppPaths.hpp"
 #include "app/PacingProfiles.hpp"
@@ -199,7 +198,6 @@ public:
 
     // ---- Cassette recorder and CE-1600F (the media: mediaPart()) ----
     bool tapeInterfaceAttached() const;
-    calcu::peripherals::TapeDeck::Status tapeStatus() const;   // the counter
 
 private:
     using CommandOutcome = calcu::sessions::CommandOutcome;

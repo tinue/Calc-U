@@ -86,7 +86,7 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
     bar_->setMediaFactory(media::kCassetteKind, [this](const sessions::Value& entry, QWidget* parent) -> QWidget* {
         const std::string id = shell::read::text(entry, "id");
         return new TapeControl(*this, media::kCassetteWord, QString::fromStdString(shell::mediaPlaceLabel(product_, id)),
-                               parent);
+                               shell::availabilityOf(entry, "insert"), parent);
     });
     panels_ = new PanelArea(host_);
     panels_->setChoose([this](const shell::MenuItem& i) { choose(i); });

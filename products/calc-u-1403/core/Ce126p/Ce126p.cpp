@@ -10,11 +10,11 @@ namespace c1403 {
 
 std::vector<ControlDescriptor> Ce126p::controlDescriptors() { return {{kFeed, ControlForm::Key, "FEED"}}; }
 
-Ce126p::Ce126p(std::uint32_t cyclesPerSecond)
+Ce126p::Ce126p()
     : controls_(controlDescriptors(), [this](const ControlId& id, bool on) {
           if (id == kFeed && on) feed();
       }),
-      deck_(static_cast<double>(cyclesPerSecond)) {}
+      deck_(static_cast<double>(kBoardCyclesPerSecond)) {}
 
 void Ce126p::tapeOut(bool level, std::uint64_t cycles) {
     deck_.setOutputLevel(level);

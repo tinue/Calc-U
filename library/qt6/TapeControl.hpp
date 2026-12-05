@@ -8,7 +8,8 @@ class QLabel;
 // picker, Name & Save (the blank tape kept under a name) and the counter (the
 // topic `tape-counter`, in the lamp's colour while the motor runs:
 // MediaLamp). The shell's control for the kind cassette, shown while the
-// control state lists the place.
+// control state lists the place, disabled with the reason as its tooltip
+// while the place takes no cassette (its entry's `insert`).
 //
 // Object names: media-picker-<place>, media-save-<place> (the library's),
 // media-counter-tape.
@@ -20,7 +21,7 @@ class MediaLamp;
 class TapeControl : public MediaPlaceControl {
     Q_OBJECT
 public:
-    TapeControl(Shell&, std::string place, QString label, QWidget* parent = nullptr);
+    TapeControl(Shell&, std::string place, QString label, shell::Availability insert, QWidget* parent = nullptr);
     void refresh() override;
 
 private:

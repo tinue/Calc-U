@@ -42,7 +42,6 @@ Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uin
       inspector_(board_, ramBytes, [this] { return port11Plugs(); }),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
-    tapeFace_.m = this;
     board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
     board_.coldStart();
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
@@ -75,7 +74,7 @@ Capability* Pc1403Machine::capability(const CapabilityId& id) {
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
     if (printer_ && id == kPrinterCassetteId) return cassette_.get();
-    if (printer_ && id == kPrinterTapeId) return &tapeFace_;
+    if (printer_ && id == kPrinterTapeId) return tape_.get();
     for (const auto& c : driveCaps_)
         if (c.entry.id == id) return c.target;
     return Sc61860Machine::capability(id);
@@ -215,8 +214,9 @@ void Pc1403Machine::rebuildCaps() {
 void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
     if (req.peripheral.value == kCe126p) {
         if (printer_) board_.unplugPort11(printer_.get());
-        printer_ = std::make_unique<Ce126p>(Board1403::kCyclesPerSecond);
-        cassette_ = std::make_unique<calcu::media::CassettePlace>(printer_->deck(), [this] { return tapeAwaited(); });
+        printer_ = std::make_unique<Ce126p>();
+        cassette_ = std::make_unique<calcu::media::CassettePlace>(printer_->deck(), [this] { return awaitsMedium(); });
+        tape_ = std::make_unique<calcu::peripherals::TapeDeckAccess>(printer_->deck());
         printerEntry_ = PlugEntry{req.place, req.peripheral, req.variant};
         board_.plugPort11(printer_.get());
         return;
@@ -245,6 +245,7 @@ void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
 void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
     if (printer_ && printerEntry_ && printerEntry_->peripheral == id) {
         board_.unplugPort11(printer_.get());
+        tape_.reset();
         cassette_.reset();
         printer_.reset();
         printerEntry_.reset();
@@ -315,11 +316,10 @@ std::vector<std::string> Pc1403Machine::busyWith() const {
     return {};
 }
 
-bool Pc1403Machine::tapeAwaited() const {
+bool Pc1403Machine::awaitsMedium() const {
     if (!printer_ || board_.buzzer().code() < 6) return false;   // 11x: Xin on
     const calcu::peripherals::TapeDeck& deck = printer_->deck();
-    const calcu::peripherals::TapeDeck::Status st = deck.status();
-    return st.motor && (st.mode != calcu::peripherals::TapeDeck::Mode::Play || deck.atEnd());
+    return deck.motor() && !deck.playing();
 }
 
 int Pc1403Machine::runOne() {

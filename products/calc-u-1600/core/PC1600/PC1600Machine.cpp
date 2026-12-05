@@ -22,7 +22,7 @@ using namespace calcu::machine;
 
 struct PC1600Machine::Kinds {
     explicit Kinds(PC1600Machine& m)
-        : memory(m), inspector(m), moduleImages(m), support(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m),
+        : memory(m), inspector(m), moduleImages(m), support(m), trace(m), tape(m.tapeDeck()), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m),
           drive(calcu::machine::MediaPlaceId{"floppy"}, "CE-1600F", driveOf(m)), printerPort(m), hostDrive(m), call(m) {}
 
     static calcu::media::DiskPlace::Drive driveOf(PC1600Machine& m) {
@@ -77,11 +77,7 @@ struct PC1600Machine::Kinds {
         void end() override { m.endTraceRecords(); }
         PC1600Machine& m;
     } trace;
-    struct Tape final : calcu::peripherals::TapeDeckAccess {
-        explicit Tape(PC1600Machine& m) : m(m) {}
-        calcu::peripherals::TapeDeck::Status status() const override { return m.tapeStatus(); }
-        PC1600Machine& m;
-    } tape;
+    calcu::peripherals::TapeDeckAccess tape;
     calcu::media::CassettePlace cassette;
     struct Clock final : calcu::peripherals::RealTimeClock {
         explicit Clock(PC1600Machine& m) : m(m) {}
@@ -477,14 +473,6 @@ bool PC1600Machine::tapeEject(std::string* error) {
     return m_tapeDeck.eject(error);
 }
 
-calcu::peripherals::TapeDeck::Status PC1600Machine::tapeStatus() const {
-    return m_tapeDeck.status();
-}
-
-std::string PC1600Machine::tapeTakeLastError() {
-    return m_tapeDeck.takeLastError();
-}
-
 // ── CE-150 plotter (LH5803 side) ──────────────────────────────────────
 
 bool PC1600Machine::attachCE150(const uint8_t* rom, size_t romSize) {
@@ -808,9 +796,7 @@ void PC1600Machine::noteReceiveWait(uint16_t pc) {
 }
 
 bool PC1600Machine::tapeAwaited() const {
-    if (!(m_mediumWaits.tape || m_lastMediumWaits.tape)) return false;
-    const calcu::peripherals::TapeDeck::Status st = m_tapeDeck.status();
-    return st.mode != calcu::peripherals::TapeDeck::Mode::Play || !st.motor || m_tapeDeck.atEnd();
+    return (m_mediumWaits.tape || m_lastMediumWaits.tape) && !m_tapeDeck.playing();
 }
 
 bool PC1600Machine::receiveWaitSeen(bool oldRom) const {

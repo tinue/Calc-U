@@ -44,7 +44,7 @@ struct ShownRow {   // what a widget shows
     // opens the platform's file chooser (then choose-startup-preset).
     std::string chooseLabel;
     bool resettable = false;   // differs from its default
-    std::optional<std::int64_t> min, max;
+    std::optional<std::int64_t> min, max;   // as declared; a Slider always has both
 };
 struct ShownSection {
     std::string title;

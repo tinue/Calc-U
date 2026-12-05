@@ -53,6 +53,7 @@ SettingsPart::SettingsPart(SettingsPartSetup s) : setup_(std::move(s)) {}
 void SettingsPart::attach(sessions::SessionSetup& s) {
     topic_ = &s.stateTopic(kSettingsTopic);
     topic_->set(sessions::valuePayload("settings", state()));
+    applyVolume(s.context());
     s.command(commands::kSetSetting, [this](const Value& a, sessions::SessionContext& c) { return set(a, c); });
     s.command(commands::kRememberFolder, [this](const Value& a, sessions::SessionContext& c) -> sessions::CommandOutcome {
         const Value* kind = a.find("kind");
@@ -88,12 +89,6 @@ void SettingsPart::attach(sessions::SessionSetup& s) {
 void SettingsPart::applyVolume(sessions::SessionContext& c) const {
     if (setup_.file->product().find("sound", "volume"))
         c.setSoundVolume(static_cast<int>(setup_.file->integer("sound", "volume")));
-}
-
-void SettingsPart::beforeCall(sessions::SessionContext& c, pacing::WallTime) {
-    if (volumeApplied_) return;
-    volumeApplied_ = true;
-    applyVolume(c);
 }
 
 void SettingsPart::beforeFlush(sessions::SessionContext&) {

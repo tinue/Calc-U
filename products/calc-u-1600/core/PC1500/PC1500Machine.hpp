@@ -127,9 +127,7 @@ public:
     /// The CE-150's tape loader waited for an edge in this frame or the last,
     /// and the cassette does not play (none in, the motor off, at its end).
     bool tapeAwaited() const {
-        if (!ce150Attached() || !(m_frame.tapeWait || m_lastFrame.tapeWait)) return false;
-        const calcu::peripherals::TapeDeck::Status st = m_tapeDeck.status();
-        return st.mode != calcu::peripherals::TapeDeck::Mode::Play || !st.motor || m_tapeDeck.atEnd();
+        return ce150Attached() && (m_frame.tapeWait || m_lastFrame.tapeWait) && !m_tapeDeck.playing();
     }
     /// The CE-158 waited in its receive loop in this frame or the last.
     bool ce158ReceiveWaitSeen() const { return ce158Attached() && (m_frame.portWait || m_lastFrame.portWait); }
@@ -216,10 +214,6 @@ public:
     bool tapePlay(const std::string& path, std::string& error);
     void tapeRecord(const std::string& path);
     bool tapeEject(std::string* error = nullptr);
-    calcu::peripherals::TapeDeck::Status tapeStatus() const;
-    /// Why the last automatic save (at a motor stop) failed, once; empty if
-    /// it didn't (calcu::peripherals::TapeDeck::takeLastError()).
-    std::string tapeTakeLastError();
     /// Direct access, like cpu()/memory().
     calcu::peripherals::TapeDeck& tapeDeck() { return m_tapeDeck; }
 

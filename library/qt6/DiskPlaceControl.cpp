@@ -12,7 +12,6 @@
 #include "qt6/MediaPicker.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
-#include "qt6/ShellControlBar.hpp"
 #include "shell/Chrome.hpp"
 
 namespace calcu::qt6 {
@@ -20,15 +19,7 @@ namespace calcu::qt6 {
 DiskPlaceControl::DiskPlaceControl(Shell& shell, std::string place, QString label, shell::Availability insert,
                                    QWidget* parent)
     : MediaPlaceControl(shell, std::move(place), parent) {
-    // The bar builds the control anew when the entry changes.
-    setEnabled(insert.now);
-    if (!insert.now) setToolTip(QString::fromStdString(insert.reason));
-    if (!label.isEmpty()) {
-        auto* name = new QLabel(label, this);
-        row()->insertWidget(0, name);
-        barLabel(name);   // left out where the bar would not fit the faceplate
-    }
-    picker()->setMinimumContentsLength(9);
+    barOpening(label, insert);
     const QString p = QString::fromStdString(this->place());
     side_ = new QPushButton(QStringLiteral("0"), this);
     side_->setFocusPolicy(Qt::NoFocus);

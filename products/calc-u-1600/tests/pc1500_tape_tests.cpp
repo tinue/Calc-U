@@ -85,7 +85,7 @@ TEST(test_cload_bin2wav_tape) {
     SKIP_UNLESS(!image.empty() && bootWithCE150(m), "ROM images or fixture not found");
     std::string error;
     CHECK(m.tapePlay(kFixtureWav, error));
-    CHECK(!m.tapeStatus().motor);
+    CHECK(!m.tapeDeck().status().motor);
     const uint64_t buzzerEdges = m.memory().piezo().edgeCount();
     type(m, "CLOAD");
     CHECK(screen(m).find("ERROR") == std::string::npos);
@@ -93,8 +93,8 @@ TEST(test_cload_bin2wav_tape) {
     // real unit.
     CHECK(m.memory().piezo().edgeCount() - buzzerEdges > 10000);
     CHECK(programIs(m, image));
-    CHECK(!m.tapeStatus().motor); // REMOTE off again
-    CHECK(m.tapeStatus().position > 10.0);
+    CHECK(!m.tapeDeck().status().motor); // REMOTE off again
+    CHECK(m.tapeDeck().status().position > 10.0);
 }
 
 // CSAVE onto a blank tape, then CLOAD that recording into a fresh machine.

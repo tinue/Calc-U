@@ -4,7 +4,7 @@
 // menu bar, the faceplate scaled to the width with the shell's pointer
 // (ShellFaceplate), the
 // shell's control bar with the library's disk control (ShellDiskControl,
-// the CE-1600F's) and the product's cassette controls, and the
+// the CE-1600F's) and cassette control (ShellTapeControl), and the
 // shell's area for panels with the paper panel, the INSPECTOR and the
 // CE-158's printer panel; the shell's settings, About, notices and
 // "Loading…". The session is the React set's (useShell); everything sent is a
@@ -43,11 +43,6 @@ function grayPng(image) {
 function SlotControls(props) {
   return <ShellSlotPicker {...props} icon={<ShellSaveIcon />} />;
 }
-
-const C1600_MEDIA_CONTROLS = {
-  cassette: (props) => <ShellTapeControl {...props} icon={<ShellSaveIcon />} />,
-  "floppy-disk": (props) => <ShellDiskControl {...props} icon={<ShellSaveIcon />} />,
-};
 
 // The paper panel is placed by the product's layout (the INSPECTOR,
 // the paper, the CE-158's printer, in this order; only with room), so the
@@ -103,7 +98,7 @@ function CalcU1600(props) {
     useShellPanelRow(client, { product: "Calc-U-1600", otherPanel: !!(printerEntry && printerEntry.shown) });
   return (
     <ShellClient client={client} faceHidden={faceHidden} savedMedia={ShellSavedMedia}
-      barProps={{ slotPicker: SlotControls, mediaControls: C1600_MEDIA_CONTROLS }} after={after}>
+      barProps={{ slotPicker: SlotControls }} after={after}>
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1600_PANELS}>

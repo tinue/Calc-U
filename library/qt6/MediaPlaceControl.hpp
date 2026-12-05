@@ -1,5 +1,6 @@
 #pragma once
 #include "media/MediaTopics.hpp"
+#include "shell/Inputs.hpp"
 #include <QWidget>
 #include <string>
 
@@ -38,6 +39,12 @@ public:
 protected:
     QHBoxLayout* row() const { return row_; }   // the picker, then what the control adds
     void addSaveButton();                       // Name & Save, at the row's end
+    // A media place's control on the bar: usable as its entry's `insert`
+    // says (else disabled, the reason as its tooltip; the bar builds the
+    // control anew when the entry changes), its label before the picker
+    // (left out where the bar would not fit the faceplate) and the picker
+    // nine characters wide.
+    void barOpening(const QString& label, const shell::Availability& insert);
     Shell& shell_;
 
 private:

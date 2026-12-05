@@ -175,21 +175,26 @@ function ShellInspector({ shell, buttons }) {
   const has = (group) => views.some((e) => e.group === group);
   // Joined once per change of the output, not on every render of the page.
   const text = React.useMemo(() => entries.join("\n"), [entries]);
+  // Fitted as the text changes, and from one observer for the panel's life
+  // as its width changes or the bundled font has loaded (the latest text).
   const scrollBar = React.useRef(0);
-  React.useLayoutEffect(() => {
-    const el = outRef.current;
-    if (!el) return undefined;
+  const shownText = React.useRef(text);
+  shownText.current = text;
+  const fit = React.useCallback(() => {
+    if (outRef.current) calcuFitInspectorText(outRef.current, shownText.current, scrollBar);
+  }, []);
+  React.useLayoutEffect(fit, [text]);
+  React.useEffect(() => {
     let live = true;
-    const fit = () => { if (live) calcuFitInspectorText(el, text, scrollBar); };
-    fit();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-    if (observer) observer.observe(el);
-    if (document.fonts) document.fonts.ready.then(fit);
+    const again = () => { if (live) fit(); };
+    const observer = typeof ResizeObserver === "undefined" || !outRef.current ? null : new ResizeObserver(again);
+    if (observer) observer.observe(outRef.current);
+    calcuMonoFontLoaded(400).then(again);
     return () => {
       live = false;
       if (observer) observer.disconnect();
     };
-  }, [text]);
+  }, []);
 
   return (
     <ShellPanel title="INSPECTOR" className="calcu-inspector" panel="inspector"

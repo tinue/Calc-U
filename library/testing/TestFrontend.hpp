@@ -2,7 +2,9 @@
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/Messages.hpp"
 #include "sessions/TopicMirror.hpp"
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -66,6 +68,14 @@ public:
     // What arrived, from position `mark` of the log on.
     std::vector<Message> since(std::size_t mark) const {
         return std::vector<Message>(log.begin() + static_cast<std::ptrdiff_t>(mark), log.end());
+    }
+    // The loudest sound sample (absolute) that arrived from `mark` on.
+    int loudestSound(std::size_t mark = 0) const {
+        int m = 0;
+        for (std::size_t i = mark; i < log.size(); ++i)
+            if (const auto* s = std::get_if<SoundSamples>(&log[i]))
+                for (std::int16_t x : s->mono) m = std::max(m, x < 0 ? -int(x) : int(x));
+        return m;
     }
     std::vector<std::string> described() const {
         std::vector<std::string> out;
