@@ -3,16 +3,17 @@
 #include <string>
 #include <vector>
 
+#include "Program/ProgramMemory.hpp"
 #include "sharpdx/SharpDx.hpp"
 
-// ── What a PC-1403 program file holds ──────────────────────────────────
+// ── What a PC-1403 or PC-1401 program file holds ───────────────────────
 //
 // The one place that asks libsharpdx (vendor/sharpdx) what a file is, for
-// the PC-1403 (SDE_DEVICE_PC1403):
+// a machine's BASIC (BasicDialect: the PC-1403's, the PC-1401's):
 //   - a BASIC listing (.bas): tokenized by the ROM's rules into the lines
-//     the PC-1403 stores when they are typed;
+//     the machine stores when they are typed;
 //   - a tape image (.tap, the bytes of a CSAVE or CSAVE M file with its
-//     checksums): BASIC (ID 70, 71 with a password) or machine code (ID 76,
+//     checksums; the PC-1401 writes the PC-1403's): BASIC (ID 70, 71 with a password) or machine code (ID 76,
 //     with its start address);
 //   - headerless bytes: a bare program image (.img) when the loader wants
 //     BASIC, machine code when it wants code (its address given by hand).
@@ -48,11 +49,12 @@ struct ProgramFile {
     std::uint16_t startAddress = 0;   // TapeCode: where the code goes
 };
 
-// `bytes` as a loader that wants `wanted` takes them.
-ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted);
+// `bytes` as a loader for `basic`'s machine that wants `wanted` takes them.
+ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic = kPc1403Basic);
 
 // A CSAVE tape image (ID 70) of `listingText` under `name` (up to 7
 // characters), or empty and *error.
-std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error);
+std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error,
+                                    const BasicDialect& basic = kPc1403Basic);
 
 }  // namespace c1403::program

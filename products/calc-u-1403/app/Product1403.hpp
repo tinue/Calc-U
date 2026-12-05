@@ -77,19 +77,20 @@ public:
 // The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
 // where the keys match: Return and Enter ENTER, the arrows the cursor keys,
 // Backspace ◀ (the 1403 has no BS key), Forward Delete C·CE (Shift: SHIFT,
-// C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML,
-// Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
+// (the PC-1403H and PC-1403; the PC-1401 and PC-1402 have none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
 // BRK. A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
 // a host key is the faceplate's only.
 class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
 public:
-    explicit KeyboardMap1403(const calcu::typing::TypingProfile& profile) : profile_(&profile) {}
+    KeyboardMap1403(const calcu::typing::TypingProfile& profile, bool sml) : profile_(&profile), sml_(sml) {}
     std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;
 
 private:
     const calcu::typing::TypingProfile* profile_;
+    bool sml_;
 };
 
 class Typing1403 final : public calcu::typing::TypingProduct {
@@ -97,13 +98,15 @@ public:
     Typing1403();
     Typing1403(const Typing1403&) = delete;
     Typing1403& operator=(const Typing1403&) = delete;
-    const calcu::typing::TypingProfile* profile(const calcu::machine::ModelId&) const override { return &profile_; }
-    const calcu::typing::KeyboardMap* keyboardMap(const calcu::machine::ModelId&) const override { return &map_; }
+    const calcu::typing::TypingProfile* profile(const calcu::machine::ModelId& m) const override;
+    const calcu::typing::KeyboardMap* keyboardMap(const calcu::machine::ModelId& m) const override;
     bool typesText() const override { return true; }
 
 private:
-    calcu::typing::TypingProfile profile_;
-    KeyboardMap1403 map_{profile_};
+    calcu::typing::TypingProfile profile_;       // PC-1403H, PC-1403
+    calcu::typing::TypingProfile profile1401_;   // PC-1401, PC-1402: their clock
+    KeyboardMap1403 map_{profile_, true};
+    KeyboardMap1403 map1401_{profile1401_, false};
 };
 
 // What the library's parts take of Calc-U-1403 on every host; `font` is

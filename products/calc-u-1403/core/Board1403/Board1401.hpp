@@ -35,6 +35,8 @@ public:
     // The CPU ROM (0000-1FFF) and the BASIC ROM (8000-FFFF).
     void loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom);
 
+    std::uint16_t ramStart() const { return ramStart_; }
+
     void coldStart() override;
     std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
     bool writable(std::uint16_t a) const override;

@@ -291,7 +291,7 @@ keycodes: |
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), a PC-1403 tape image (`.tap`: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401 and PC-1402 have fewer keywords and no lower case), a PC-1403 tape image (`.tap`, which the PC-1401 and PC-1402 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
@@ -303,13 +303,14 @@ keycodes: |
   with a password brings it along (as `PASS` sets it); every other
   program clears the password.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
-  &8000–&FFFF, PC-1403 &E000–&FFFF); it is not started. The apps' Load
-  Machine Code… then says how to keep BASIC off it (in RUN mode
-  `POKE &FF01,<low>,<high>` with the address after the code, then `NEW`
-  in PRO mode) and how to start it (`CALL`).
-- After a cold boot the ROM asks MEMORY ALL CLEAR O.K.?; ENTER there
-  clears the RAM again, so a preset answers it in a `keys:` section
-  before the `program:`.
+  &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 &3800–&47FF, PC-1402
+  &2000–&47FF); it is not started. The apps' Load Machine Code… then says
+  how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
+  PC-1401 and PC-1402 `POKE &46E1,…`, with the address after the code,
+  then `NEW` in PRO mode) and how to start it (`CALL`).
+- After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?;
+  ENTER there clears the RAM again, so a preset answers it in a `keys:`
+  section before the `program:`. The PC-1401 and PC-1402 ask nothing.
 
 ### 4.2 `data` [59]
 

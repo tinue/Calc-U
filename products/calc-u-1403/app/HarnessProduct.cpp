@@ -67,7 +67,7 @@ Reply saveBasicCmd(CommandContext& c) {
     if (opening::lowerAscii(w[0]).ends_with(".tap")) {
         std::string name = files::toPath(w[0]).stem().string();
         if (name.size() > 7) name.resize(7);
-        bytes = program::tapeImage(text, name, &why);
+        bytes = program::tapeImage(text, name, &why, machine::first<ProgramMemory>(*m)->basic());
         if (bytes.empty()) return refusedReply(why);
     }
     std::ofstream out(files::toPath(w[0]), std::ios::binary);
