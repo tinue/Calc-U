@@ -109,7 +109,7 @@ TEST(ce126p_rom_preset) {
 // unconverted: the katakana, 年, the slashed zero F0 at the end of row 0);
 // the calendar of the year of the host's clock (the harness's: 2000, a leap
 // year, 1 January a Saturday), then by RUN the one of a year typed (1
-// January 2027 is a Friday).
+// January 2027 is a Friday); the PC-1401's two.
 TEST(ce126p_rom_bundled_examples_print) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     {
@@ -142,5 +142,67 @@ TEST(ce126p_rom_bundled_examples_print) {
         CHECK(has(paper, "Calendar 2027"));
         CHECK(has(paper, "Fr  1  8 15 22 29"));
         CHECK(has(paper, "December 2027"));
+    }    // The PC-1401's: the same table through its own routine (A85A, A7FA);
+    // the calendar in upper case, its program loaded once the cold start
+    // has set the BASIC pointers.
+    {
+        Run r;
+        if (!c1403::test::started(r, "PC-1401")) return;
+        CHECK_EQ(r.line("preset examples:printer/ce126p-charset.pc1401"), std::string("done\n"));
+        const std::string paper = r.line("paper text");
+        CHECK(has(paper, "0  + O@P`p⁰+ ｰﾀﾐÄ0"));
+        CHECK(has(paper, "F  Ø/?Ø_o▒㏘‾ｯｿﾏﾟß£"));
+    }
+    {
+        Run r;
+        if (!c1403::test::started(r, "PC-1401")) return;
+        CHECK_EQ(r.line("preset examples:printer/calendar.pc1401"), std::string("done\n"));
+        const std::string paper = r.line("paper text");
+        CHECK(has(paper, "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n"));
+        CHECK(has(paper, "DECEMBER 2000"));
+    }
+}
+
+namespace {
+
+// Lines typed in PRO mode with a wait after each, then RUN mode.
+void program1401(Run& r, std::initializer_list<const char*> lines) {
+    mode(r, "PRO");
+    for (const char* l : lines) {
+        r.line(std::string("type ") + l);
+        r.line("wait 0.4s");
+    }
+    mode(r, "RUN");
+}
+
+} // namespace
+
+// The PC-1401 selects the printer with XOUT alone (bas-1401.rom@A875):
+// LPRINT in a program prints, O and 0 as the printer's own codes; LLIST
+// prints the program. Without a printer the program runs, nothing printed.
+// PRINT and LPRINT are no direct commands on the PC-1401 (ERROR 1).
+TEST(ce126p_rom_pc1401) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    for (bool printer : {true, false}) {
+        Run r;
+        if (!c1403::test::coldBooted(r, "PC-1401")) return;
+        r.line("wait");
+        if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+        program1401(r, {"10 LPRINT \"HELLO\":LPRINT 10", "20 PRINT 7"});
+        CHECK(has(command(r, "RUN"), "7."));
+        r.line("wait 3s");
+        const std::string text = r.line("paper text");
+        if (!printer) {
+            CHECK(text.starts_with("refused"));
+            continue;
+        }
+        CHECK(has(text, "HELLO\n"));
+        CHECK(has(text, "10."));
+        CHECK(has(command(r, "LPRINT 10"), "ERROR 1"));
+        CHECK(!has(command(r, "LLIST"), "ERROR"));
+        r.line("wait 4s");
+        const std::string listed = r.line("paper text");
+        CHECK(has(listed, "10:LPRINT \"HELLO\":"));
+        CHECK(has(listed, "20:PRINT 7"));
     }
 }

@@ -228,7 +228,7 @@ void Pc140xMachine::rebuildCaps() {
 void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
     if (req.peripheral.value == kCe126p) {
         if (printer_) board_->unplugPort11(printer_.get());
-        printer_ = std::make_unique<Ce126p>();
+        printer_ = std::make_unique<Ce126p>(board_->cyclesPerSecond());
         cassette_ = std::make_unique<calcu::media::CassettePlace>(printer_->deck(), [this] { return awaitsMedium(); });
         tape_ = std::make_unique<calcu::peripherals::TapeDeckAccess>(printer_->deck());
         printerEntry_ = PlugEntry{req.place, req.peripheral, req.variant};

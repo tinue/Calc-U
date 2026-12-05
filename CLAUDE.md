@@ -6,7 +6,7 @@ Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 for the PC-1403H, PC-1403, PC-1401 and PC-1402 with BEEP and a program loader, its app layer for
 a GUI (those four, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F
 floppy drive, alone or together (X: the floppy, Y: the folder), its CE-126P printer with its cassette (the library's
-paper, beside the library's INSPECTOR with the PC-1403's and the PC-1401's views), its examples (two printer programs, a ROM-Dev run),
+paper, beside the library's INSPECTOR with the PC-1403's and the PC-1401's views), its examples (two printer programs for the PC-1403H and the PC-1401, a ROM-Dev run),
 its Qt and Web frontends (both load programs), its harness entry and its release workflow (`calc-u-1403.yml`); it has
 no help yet (Help is disabled with its reason) and is built only with `CALCU_PRODUCT_1403` (off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
