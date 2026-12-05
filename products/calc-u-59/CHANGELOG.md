@@ -1,5 +1,7 @@
 # Changelog
 
+## [3.2.0] - work in progress
+
 ## [3.1.0] - 2026-12-05
 - **Fixed-width text:** the paper and the debugger use the app's own font, JetBrains Mono, on every platform; a Linux desktop with a proportional fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
 - **Keys:** fast typing loses no key: a key pressed while another is down goes down once that one is up, and a key typed right after a Shift binding (Shift+A for 2nd A) is no longer dropped.
