@@ -322,16 +322,20 @@ engine with the TI profile (`app/TITyping.hpp`):
   measured in `tests/typing_tests.cpp`). A key-up that comes sooner
   defers the release; it is never dropped. On-screen keys of every frontend
   go this way, so a click shorter than that still registers.
-- A live key goes down at once, whatever the machine does (R/S and GTO on a
-  running program); a press that waits (a two-code binding, a preset's
-  key) waits for the steady scan loop before it presses, and again after it
-  releases, so a key never lands in the ROM's release gate or debounce.
-- Two keys held together are both down. Two keys of
-  one matrix row are rejected by the ROM, which reads neither.
+- The machine gets one key at a time: the ROM takes no second key while
+  one is held, and two keys of one matrix row make it read neither. A live
+  key with nothing before it goes down at once, whatever the machine does
+  (R/S and GTO on a running program); a live key pressed while another is
+  down, or behind presses that wait, waits until every key is up and the
+  gap has passed. A press that waits (a two-code binding, a preset's key,
+  a live key that had to wait) waits for the steady scan loop before it
+  presses, and again after it releases, so a key never lands in the ROM's
+  release gate or debounce; R/S, GTO and RST go down all the same after
+  `kTIDoesNotWaitAfterSeconds`.
 - OS auto-repeat is ignored.
 - A two-code binding is one action played as two full presses; its key-up is
-  ignored, because the ROM must see 2nd released and rescanned first. A new
-  key drops the second press when it has not started.
+  ignored, because the ROM must see 2nd released and rescanned first. A key
+  typed while the binding is still pressing waits behind it.
 - Losing focus releases the held keys, after their minimum hold.
 - The pressed key is drawn from the library's `held-keys` topic.
 
@@ -631,7 +635,7 @@ EmulatorViewModel (@Observable, main thread)
 | `Views/UIKitTouchTracking.swift` | Raw-touch tracker that replaces `DragGesture` for keys (iOS 27 fires `onEnded` early) |
 | `Views/LEDDisplayView.swift` | 12-digit LED in a SwiftUI `Canvas` |
 | `Views/CueCardView.swift` | Cue card on its template art |
-| `Views/PrinterView.swift` | The paper panel: the owner's paper under its name, an empty paper under none; dots by band (`PaperBand`) or text; Copy and Cut are the session's |
+| `Views/PrinterView.swift` | The paper panel: the owner's paper under its name (dimmed once detached), an empty paper with its hint under none; dots by band (`PaperBand`) or text; Copy and Cut are the session's |
 | `Views/CardPickerView.swift` | Arm Card (the saved cards by name, from the library's `media` topic) and Arm Fresh Card (a name; the replace question) |
 | `Views/DebugView.swift` | Debug tabs; `ASMDebugContent`; RUN LOG tab (`StaticDebugContent`) |
 | `Views/LiveDebugView.swift`, `Views/CPUInspectorView.swift` | CALCULATOR and CPU tabs |
@@ -705,7 +709,11 @@ from `litCardCorner`: § "Card Reader Flow".
 
 **Printer.** The paper panel is always there: the owner's
 paper under its name while the PC-100C is attached (its button at the
-left of the panel's header attaches it), an empty paper under none. The paper is the library's: the bridge keeps what the topic
+left of the panel's header attaches it); once it is detached, the same
+paper under its name in the chrome's `paper-owner-off` (the control state's
+paper owner, not connected: `paperOwnerConnected`), its controls gone,
+Copy and Cut kept; an empty paper with the hint at the top while none has
+been plugged in. The paper is the library's: the bridge keeps what the topic
 `paper PC-100C` sends (text lines, dots in the dot pitch with their ink; the
 reset marker empties it), the view model files the dots by band of 10 units,
 and `PrinterView` draws the bands in view (`PaperBand`) or the selectable

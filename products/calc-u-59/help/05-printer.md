@@ -49,16 +49,19 @@ then empties it ([Copy and
 Cut](../../../library/help/05-peripherals-and-paper.md#copy-and-cut)).
 For long output, copy it and paste it into a text editor.
 
-While the PC-100C is detached, the panel shows an empty paper without a
-name; the paper is back when you attach the printer again.
+Once you detach the PC-100C, the panel keeps its paper under its name,
+dimmed: PRINT, T and ADV go, Copy and Cut still work, and the printer
+prints on it again when you attach it. Until the printer has been
+attached once, the panel shows an empty paper without a name.
 
 ## Speed
 
 The printer runs at the real PC-100's speed, measured on a TI-59 and a
 TI-58C: a printed line takes about 0.29 s on the TI-59 (a **2nd List**
 line 0.31 s), a blank line from ADV about 0.19 s. The printer runs on the
-calculator's clock, so on the TI-58C, whose clock is slower, everything
-prints about 15 % slower, as on the real one. Programs that use the
+calculator's clock, so on the TI-58 and the TI-58C, whose clocks are
+slower ([The models side by side](09-models.md#the-models-side-by-side)),
+everything prints slower: on the TI-58C a line takes about 15 % longer, as on the real one. Programs that use the
 printer interrupt to cut a line short print the same dots as the real
 printer ([the article on the printer
 interrupt](https://calc-u.org/59/articles/printer-interrupt.html)).

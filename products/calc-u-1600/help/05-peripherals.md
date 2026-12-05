@@ -17,7 +17,8 @@ not available there.
 They are plugged in and out with the control bar (the CE-150 and CE-158
 buttons on the PC-1500 and PC-1500A; the printer picker and the CE-158
 button on the PC-1600) or in **Machine ▸ Peripherals** (**More ▸
-Peripherals** on mobile, where the bar has none of these controls). One plotter at a
+Peripherals** on mobile, where the bar has none of these controls; a
+window too narrow for them leaves them out of the bar as well). One plotter at a
 time can be plugged in. The CE-1600P and the CE-158 cannot be used
 together: plugging in one while the other is there is refused with a
 notice.
@@ -43,7 +44,10 @@ sequenceDiagram
 ## The plotters
 
 The paper panel is always there; it shows the plotter's name while one is
-plugged in, and empty paper without a name while none is. Each plotter
+plugged in. Once you take the plotter out, the panel keeps its paper
+under its name, dimmed, with Copy and Cut, until another plotter is
+plugged in; before any plotter was plugged in it shows empty paper
+without a name. Each plotter
 keeps its own paper until you cut it or load a preset that plugs it in:
 through unplugging, a ROM or module change, a model switch (also from a
 PC-1500 to a PC-1600) and a Reset or Cold boot, after which the next plot

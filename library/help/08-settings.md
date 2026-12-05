@@ -18,7 +18,7 @@ sections, each shown when the frontend has one of its settings:
 |---|---|
 | General | Startup model: "Last used" or one of the product's models |
 | Sound | Volume: a slider from 0 (off) to 100, heard as you move it (products whose calculator has a buzzer) |
-| Startup presets | one row per model: "None", the bundled startup presets for that model, or a file chosen with "Choose…" (checked before it is set) |
+| Startup presets | one row per model: "None", the bundled startup presets for that model by their names, or a file chosen with "Choose…" (checked before it is set) |
 | Storage | the save folder, and the product's further folders |
 | Folders | the folder in which each file dialog starts |
 | Tracing | the trace folder and the largest trace file, in MB |

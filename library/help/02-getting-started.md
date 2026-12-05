@@ -166,11 +166,13 @@ settings while an operation runs. The sections are:
 | Section | What you set |
 |---|---|
 | General | Startup model: "Last used" or one of the models |
+| Sound | the calculator's volume, where it has a buzzer |
 | Startup presets | for each model, a preset to build it from at a start |
 | Storage | the save folder, and further folders of the product |
 | Folders | the folder in which each file dialog starts |
 | Tracing | the trace folder and the largest trace file, in MB |
 | the product's sections | the product's own settings |
+| App log | how much the app log keeps |
 
 A row of a folder shows the folder in use, with `~` for your home
 folder, a "Change…" button and a "Reset" button, which puts the setting

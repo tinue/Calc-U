@@ -122,7 +122,7 @@ of silence or when the machine changes. A sample of magnitude 8 or less is
 silence.
 
 The volume is the setting `[sound] volume`, 0 to 100, which the settings
-part hands to the session at its first host call and at each
+part hands to the session when it is attached and at each
 `set-setting` of it (`SessionContext::setSoundVolume`); each sample the
 sink gets is the machine's multiplied by (volume / 100)², so 50 is a
 quarter of the amplitude and 0 is silence (`sessions/SoundVolume.hpp`). A

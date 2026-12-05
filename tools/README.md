@@ -67,9 +67,10 @@ tools/run_tests.sh calc-u-1600 ce158   # the TESTs whose name contains ce158, in
 Builds the product's runner programs (and `calcu`) in the repository's
 `build/tests` tree, configured the first time as Debug without the Qt apps
 (the cores and the test programs at `-O1`), and runs them from the product
-directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`.
+directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`,
+`calc-u-1403` or `1403` (the tree is configured with Calc-U-1403 on).
 
-## fetch_roms_common.sh: the ROM download both products share
+## fetch_roms_common.sh: the ROM download the products share
 
 `products/<product>/roms/fetch_roms.sh` fetches a product's ROM files: it
 is the product's fetch list (each file's name, md5 and source, and the
@@ -106,6 +107,19 @@ hold, skipping what is already there: the product's ROMs
 Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
 `tools/make_screenshots.sh` builds through it.
 
+## sharpdx/: libsharpdx, vendored
+
+```sh
+tools/sharpdx/fetch.sh               # off macOS: the release's library and header into vendor/sharpdx/
+tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the tag in vendor/sharpdx/TAG
+```
+
+libsharpdx (Sharp-Data-Exchange) gives the program loaders of Calc-U-1600
+and Calc-U-1403 their file formats and tokenizer (`vendor/sharpdx/README.md`).
+`refresh.sh` builds the macOS and WebAssembly libraries that are committed;
+`fetch.sh` downloads the Linux or Windows library of the same release,
+which is not committed.
+
 ## check_toolchain_versions.sh: one version of each pinned toolchain
 
 ```sh
@@ -130,11 +144,11 @@ tools/check_chrome_colours.sh <product folder | library folder>
 ```
 
 The chrome's colours live in the product's `app/` (`TIChrome`,
-`SharpChrome`) and the library's `shell/Chrome`, and every GUI reads them:
+`SharpChrome`, `Chrome1403`) and the library's `shell/Chrome`, and every GUI reads them:
 the script fails on a colour literal in a frontend's code or the library's
 component sets, but where the folder's allow-list says why. CTests
-`LibraryChromeColours`, `CalcU59ChromeColours`, `CalcU1600ChromeColours`
-(Frequent).
+`LibraryChromeColours`, `CalcU59ChromeColours`, `CalcU1600ChromeColours`,
+`CalcU1403ChromeColours` (Frequent).
 
 ## build-id.cmake: the build ID, the package and the build time
 
