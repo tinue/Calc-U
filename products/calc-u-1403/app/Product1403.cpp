@@ -4,6 +4,7 @@
 #include <utility>
 #include <variant>
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "Board1403/Keyboard1403.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
@@ -174,20 +175,23 @@ MachineBuilder& Machines1403::builder() {
 }
 
 // Text is typed as the keys print it: digits, letters (upper case is the
-// PC-1403's default), space and the operators on their own keys, and the
-// characters of the shifted key table (bank 08, 42EC) as SHIFT then the key;
-// SHIFT holds for the next key, as on the machine.
-Typing1403::Typing1403() {
-    constexpr TickRate rate = Board1403::kCyclesPerSecond;
-    profile_.minHold = calcu::typing::ticksOf(0.060, rate);
-    profile_.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
-    profile_.queuedWaitsForReadiness = true;
-    profile_.readinessPoll = calcu::typing::ticksOf(0.005, rate);
+// PC-1403's default, the PC-1401 has no other), space, the operators and √
+// on their own keys, and the characters of the shifted key table (PC-1403
+// bank 08 42EC, PC-1401 826E: the same keys) as SHIFT then the key, π as
+// SHIFT EXP; SHIFT holds for the next key, as on the machine.
+namespace {
+
+calcu::typing::TypingProfile typingProfile(TickRate rate) {
+    calcu::typing::TypingProfile p;
+    p.minHold = calcu::typing::ticksOf(0.060, rate);
+    p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
+    p.queuedWaitsForReadiness = true;
+    p.readinessPoll = calcu::typing::ticksOf(0.005, rate);
     // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
     // runs, outside its key wait: it waits for key readiness only briefly.
-    profile_.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
-    profile_.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
-    profile_.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
+    p.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
+    p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
+    p.charKeys = [](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;
         std::string key;
@@ -208,6 +212,8 @@ Typing1403::Typing1403() {
             case U'(': key = "lpar"; break;
             case U')': key = "rpar"; break;
             case U'^': key = "pow"; break;
+            case U'√': key = "sqrt"; break;
+            case U'π': key = "exp"; shift = true; break;
             case U'!': key = "q"; shift = true; break;
             case U'"': key = "w"; shift = true; break;
             case U'#': key = "e"; shift = true; break;
@@ -226,7 +232,23 @@ Typing1403::Typing1403() {
         if (shift) return std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{key}}};
         return std::vector<Press>{Press{KeyId{key}}};
     };
-    profile_.enter = KeyId{"enter"};
+    p.enter = KeyId{"enter"};
+    return p;
+}
+
+bool pc1401Generation(const ModelId& m) { return m.value == kPc1401 || m.value == kPc1402; }
+
+} // namespace
+
+Typing1403::Typing1403()
+    : profile_(typingProfile(Board1403::kCyclesPerSecond)), profile1401_(typingProfile(Board1401::kCyclesPerSecond)) {}
+
+const calcu::typing::TypingProfile* Typing1403::profile(const ModelId& m) const {
+    return pc1401Generation(m) ? &profile1401_ : &profile_;
+}
+
+const calcu::typing::KeyboardMap* Typing1403::keyboardMap(const calcu::machine::ModelId& m) const {
+    return pc1401Generation(m) ? &map1401_ : &map_;
 }
 
 std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::HostKeyEvent& e) const {
@@ -254,7 +276,9 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::Right: return held("right");
     case NamedKey::Delete: return mods.shift ? shifted("cce") : held("cce");
     case NamedKey::Tab: return held("basic");
-    case NamedKey::End: return held("sml");
+    case NamedKey::End:
+        if (!sml_) return std::nullopt;
+        return held("sml");
     case NamedKey::PageUp: return mods.shift ? held("def") : shifted("left");
     case NamedKey::PageDown: return shifted("right");
     case NamedKey::Escape: return held(Keyboard1403::kBrk);

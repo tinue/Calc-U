@@ -16,6 +16,9 @@
 #include <vector>
 
 #include "AppPart1403.hpp"
+#include "Board1403/Board1401.hpp"
+#include "Board1403/Board1403.hpp"
+#include "Board1403/Keyboard1403.hpp"
 #include "Board1403/Lcd1403.hpp"
 #include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
@@ -325,17 +328,43 @@ TEST(app1403_keyboard_map) {
     cmd.mods.macHost = true;
     cmd.mods.command = true;
     CHECK(!map->map(cmd));
-    // Every key the map presses is a core key.
-    const std::set<std::string> core = c1403::test::coreKeys();
-    for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right, NamedKey::Backspace,
-                       NamedKey::Delete, NamedKey::Tab, NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
-        for (bool shift : {false, true}) {
-            calcu::typing::HostKeyEvent e;
-            e.named = k;
-            e.mods.shift = shift;
-            if (const auto m = map->map(e))
-                for (const auto& p : m->presses) CHECK(core.count(p.key.value) == 1);
-        }
+    CHECK_EQ(keys(NamedKey::None, U'√'), std::string("sqrt (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift exp"));
+    CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
+    // Every key a model's map presses, and every key its profile types a
+    // character with, is one of its core keys; the PC-1401 has no SML, and
+    // its profile counts in its clock's ticks.
+    struct Model {
+        const char* id;
+        const c1403::Keyboard1403::Matrix& keys;
+        calcu::machine::TickRate rate;
+    };
+    for (const Model& m : {Model{"PC-1403H", c1403::Keyboard1403::pc1403(), c1403::Board1403::kCyclesPerSecond},
+                           Model{"PC-1402", c1403::Keyboard1403::pc1401(), c1403::Board1401::kCyclesPerSecond}}) {
+        const calcu::machine::ModelId model{m.id};
+        const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
+        const calcu::typing::TypingProfile* profile = typing.profile(model);
+        CHECK(km && profile);
+        if (!km || !profile) continue;
+        CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.rate));
+        const std::set<std::string> core = c1403::test::coreKeys(m.keys);
+        for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right,
+                           NamedKey::Backspace, NamedKey::Delete, NamedKey::Tab, NamedKey::End, NamedKey::PageUp,
+                           NamedKey::PageDown, NamedKey::Escape})
+            for (bool shift : {false, true}) {
+                calcu::typing::HostKeyEvent e;
+                e.named = k;
+                e.mods.shift = shift;
+                if (const auto mapped = km->map(e))
+                    for (const auto& p : mapped->presses) CHECK(core.count(p.key.value) == 1);
+            }
+        for (char32_t c = U' '; c <= U'~'; ++c)
+            if (const auto presses = profile->charKeys(c, nullptr))
+                for (const auto& p : *presses) CHECK(core.count(p.key.value) == 1);
+    }
+    calcu::typing::HostKeyEvent end;
+    end.named = NamedKey::End;
+    CHECK(!typing.keyboardMap(calcu::machine::ModelId{"PC-1401"})->map(end));
 }
 
 TEST(app1403_web_part_requests) {

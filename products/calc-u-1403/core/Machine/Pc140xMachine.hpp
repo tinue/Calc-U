@@ -85,12 +85,15 @@ protected:
 private:
     // The board, and board B's own parts: the program memory and the
     // INSPECTOR's views.
+    class Memory;
     struct Owned {
         std::unique_ptr<Sc61860Board> board;
         Board1403* boardB = nullptr;
         std::size_t ramBytes = 0;
+        std::unique_ptr<Memory> memory;
     };
     static Owned own(std::unique_ptr<Board1403> board, std::size_t ramBytes);
+    static Owned own(std::unique_ptr<Board1401> board);
     Pc140xMachine(calcu::machine::MachineDescriptor, Owned owned, RomFacts rom);
     void powerSwitch(bool on);
     void releaseResetKey();
@@ -102,17 +105,24 @@ private:
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
-    // The RAM for the program loaders: the top ramBytes of the address space.
+    // The RAM for the program loaders: [start, end) and the model's system RAM.
     class Memory final : public ProgramMemory {
     public:
-        Memory(Board1403& b, std::size_t ramBytes) : board_(b), start_(static_cast<std::uint16_t>(0x10000 - ramBytes)) {}
+        Memory(Sc61860Board& b, std::uint16_t start, std::uint32_t end, const SystemRam& sys, const BasicDialect& basic)
+            : board_(b), start_(start), end_(end), sys_(sys), basic_(basic) {}
         std::uint16_t ramStart() const override { return start_; }
+        std::uint32_t ramEnd() const override { return end_; }
+        const SystemRam& systemRam() const override { return sys_; }
+        const BasicDialect& basic() const override { return basic_; }
         std::uint8_t peek(std::uint16_t a) const override { return board_.peek(a); }
         Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override;
 
     private:
-        Board1403& board_;
+        Sc61860Board& board_;
         std::uint16_t start_;
+        std::uint32_t end_;
+        const SystemRam& sys_;
+        const BasicDialect& basic_;
     };
 
     std::unique_ptr<Sc61860Board> board_;
@@ -120,7 +130,7 @@ private:
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_};
-    std::unique_ptr<Memory> memory_;            // board B
+    std::unique_ptr<Memory> memory_;
     std::unique_ptr<Inspector1403> inspector_;  // board B
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;

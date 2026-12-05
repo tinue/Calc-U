@@ -27,11 +27,19 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1403> boa
     : Pc140xMachine(std::move(d), own(std::move(board), ramBytes), rom) {}
 
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1401> board, RomFacts rom)
-    : Pc140xMachine(std::move(d), Owned{std::move(board)}, rom) {}
+    : Pc140xMachine(std::move(d), own(std::move(board)), rom) {}
+
+Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1401> board) {
+    auto memory = std::make_unique<Memory>(*board, board->ramStart(), Board1401::kRamEnd, kPc1401SystemRam,
+                                           kPc1401Basic);
+    return Owned{std::move(board), nullptr, 0, std::move(memory)};
+}
 
 Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1403> board, std::size_t ramBytes) {
     Board1403* b = board.get();
-    return Owned{std::move(board), b, ramBytes};
+    auto memory = std::make_unique<Memory>(*b, static_cast<std::uint16_t>(0x10000 - ramBytes), 0x10000u, kPc1403SystemRam,
+                                           kPc1403Basic);
+    return Owned{std::move(board), b, ramBytes, std::move(memory)};
 }
 
 // The scan window: ready for 1/20 s after the last scan (the ROM scans
@@ -41,8 +49,8 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, Owned owned, RomFacts rom)
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
+    memory_ = std::move(owned.memory);
     if (owned.boardB) {
-        memory_ = std::make_unique<Memory>(*owned.boardB, owned.ramBytes);
         inspector_ = std::make_unique<Inspector1403>(*owned.boardB, owned.ramBytes, [this] { return port11Plugs(); });
     }
     board_->coldStart();
@@ -268,7 +276,7 @@ void Pc140xMachine::unplug(const PlacePath&, const PeripheralId& id) {
 }
 
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
-    if (a < start_ || a + size > 0x10000) return Write{false, a < start_ ? a : 0x10000u};
+    if (a < start_ || a + size > end_) return Write{false, a < start_ ? a : end_};
     for (std::size_t i = 0; i < size; ++i) board_.write(static_cast<std::uint16_t>(a + i), data[i]);
     return Write{true, 0};
 }
