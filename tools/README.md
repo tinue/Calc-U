@@ -95,7 +95,8 @@ tools/run_qt.sh 1403 --app-dir   # print the directory holding the built app
 ```
 
 The local development build (Release, Ninja; configured the first time
-only). On macOS the `.app` is started through `open`, else the binary;
+only), the app's target alone: the tests are built in their own trees.
+On macOS the `.app` is started through `open`, else the binary;
 arguments after the product go to the app. Calc-U-1600's
 `tools/make_screenshots.sh` builds through it.
 

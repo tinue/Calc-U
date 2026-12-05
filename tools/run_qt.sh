@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds a product's Qt6 app (Release, Ninja) from the root CMake project
 # into build/app-<n>, only that product on (configured the first time
-# only), and starts it: on macOS the .app through `open`, else the binary.
+# only), the app's target alone (no test programs), and starts it: on
+# macOS the .app through `open`, else the binary.
 # The local development build; the release packages come from CI
 # (docs/Building.md).
 #
@@ -30,7 +31,7 @@ if [[ "${1:-}" == "--app-dir" ]]; then echo "$APP_DIR"; exit 0; fi
 if [[ ! -f "$TREE/build.ninja" ]]; then
   cmake -S "$ROOT" -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PRODUCTS[@]}"
 fi
-cmake --build "$TREE"
+cmake --build "$TREE" --target "CalcU${N}Qt"
 if [[ "${1:-}" == "--build" ]]; then exit 0; fi
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
