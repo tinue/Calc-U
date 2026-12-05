@@ -104,7 +104,7 @@ inline std::string describe(const Key& key) {
     switch (key.kind) {
         case Kind::Number: {
             if (key.max <= 0xFF) return "a number from 0 to " + std::to_string(key.max) + " (&, 0x or $ for hex)";
-            char hex[8];
+            char hex[12];   // "&", up to 8 hex digits of a uint32_t, the NUL
             std::snprintf(hex, sizeof hex, "&%X", key.max);
             return std::string("a number up to ") + hex + " (&, 0x or $ for hex)";
         }
