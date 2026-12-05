@@ -33,6 +33,13 @@ const std::vector<RomEntry> kPc1401Roms = {
     {"PC1401-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "2ab81b0c528eac2edcb74ae1265b06e2"},
 };
 
+// The ROMs of the PC-1421: the SC61860A12's mask ROM and its 32 KB BASIC ROM
+// at 8000 (PC-1403-ROM dumps/pc1421).
+const std::vector<RomEntry> kPc1421Roms = {
+    {"PC1421-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "7e64deec6ce068a516cb88b6d883b19a"},
+    {"PC1421-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "bc32962825e4fce882eeeefdf3d5bced"},
+};
+
 // What every PC-140x has: the buzzer, the key matrix with its POWER switch, the
 // SC61860 to debug.
 MachineDescriptor commonDescriptor(const char* model, const char* cpu, std::uint32_t tickRate,
@@ -77,12 +84,12 @@ MachineDescriptor pc1403h() { return descriptorOf(kPc1403H); }
 MachineDescriptor pc1403() { return descriptorOf(kPc1403); }
 
 // The PC-1401 and PC-1402 differ only in their RAM, which the ROM probes at
-// cold start. Their 11-pin port has no IO1 and IO2: no drive fits it, the
-// CE-126P does.
-MachineDescriptor pc1401Generation(const char* model) {
-    MachineDescriptor d = commonDescriptor(model, "SC61860A08", Board1401::kCyclesPerSecond, Keyboard1403::pc1401(),
-                                           Lcd1403::pc1401());
-    d.roms = kPc1401Roms;
+// cold start; the PC-1421 has its own CPU, ROMs, keys and clock. Their
+// 11-pin port has no IO1 and IO2: no drive fits it, the CE-126P does.
+MachineDescriptor pc1401Generation(const char* model, const char* cpu, const Board1401::Model& board,
+                                   const std::vector<RomEntry>& roms) {
+    MachineDescriptor d = commonDescriptor(model, cpu, board.cyclesPerSecond, *board.keys, *board.panel);
+    d.roms = roms;
     d.connectors = {ConnectorDescriptor{ConnectorId{kPort11}, "11-pin port",
                                         {PinOutDescriptor{PinOutId{kPort11PrinterPinOut}, PinOutLevel::Functional,
                                                           Takes::Chain, AfterChange::Nothing}}}};
@@ -96,9 +103,11 @@ const RomImage* imageOf(const BuildRequest& req, const std::string& name) {
     return nullptr;
 }
 
-} // namespace
+MachineDescriptor pc1401() { return pc1401Generation(kPc1401, "SC61860A08", Board1401::pc1401(), kPc1401Roms); }
+MachineDescriptor pc1402() { return pc1401Generation(kPc1402, "SC61860A08", Board1401::pc1402(), kPc1401Roms); }
+MachineDescriptor pc1421() { return pc1401Generation(kPc1421, "SC61860A12", Board1401::pc1421(), kPc1421Roms); }
 
-const Catalogue& catalogue() {
+std::vector<PeripheralDescriptor> peripherals() {
     PeripheralDescriptor hostDrive;
     hostDrive.id = PeripheralId{calcu::media::kHostDrive};
     hostDrive.name = "host drive";
@@ -122,8 +131,18 @@ const Catalogue& catalogue() {
     ce126p.mediaPlaces = {MediaPlaceDescriptor{MediaPlaceId{calcu::media::kCassettePlace}, calcu::media::kCassetteKind,
                                                MediaPassage::Holding, {}}};
     ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
-    static const Catalogue c({pc1403h(), pc1403(), pc1401Generation(kPc1401), pc1401Generation(kPc1402)},
-                             {ce140f, hostDrive, ce126p});
+    return {ce140f, hostDrive, ce126p};
+}
+
+} // namespace
+
+const Catalogue& catalogue() {
+    static const Catalogue c({pc1403h(), pc1403(), pc1401(), pc1402()}, peripherals());
+    return c;
+}
+
+const Catalogue& harnessCatalogue() {
+    static const Catalogue c({pc1403h(), pc1403(), pc1401(), pc1402(), pc1421()}, peripherals());
     return c;
 }
 
@@ -145,11 +164,19 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
     if (model == kPc1401 || model == kPc1402) {
         // The PC-1401: 4 KB at 3800-47FF; the PC-1402: 10 KB at 2000-47FF.
         const bool large = model == kPc1402;
-        auto board = std::make_unique<Board1401>(large ? 0x2000 : 0x3800, req.soundRate);
+        auto board = std::make_unique<Board1401>(large ? Board1401::pc1402() : Board1401::pc1401(), req.soundRate);
         board->loadRoms(images[0], images[1]);
         // The key scan [ROM:pc1401/cpu-1401.rom@048F] and its RTN at 0505.
         machine = std::make_unique<Pc140xMachine>(
-            *d, std::move(board), Pc140xMachine::RomFacts{0x048F, 0x0505, large ? kTraceModelPc1402 : kTraceModelPc1401});
+            *d, std::move(board), kPc1401Basic, /*inspector=*/true,
+            Pc140xMachine::RomFacts{0x048F, 0x0505, large ? kTraceModelPc1402 : kTraceModelPc1401});
+    } else if (model == kPc1421) {
+        // 4 KB at 3800-47FF, as the PC-1401.
+        auto board = std::make_unique<Board1401>(Board1401::pc1421(), req.soundRate);
+        board->loadRoms(images[0], images[1]);
+        // The key scan [ROM:pc1421/cpu-1421.rom@048F] and its RTN at 050B.
+        machine = std::make_unique<Pc140xMachine>(*d, std::move(board), kPc1421Basic, /*inspector=*/false,
+                                                  Pc140xMachine::RomFacts{0x048F, 0x050B, kTraceModelPc1421});
     } else {
         // The PC-1403H: 32 KB at 8000-FFFF; the PC-1403: 8 KB at E000-FFFF, with
         // images at 8000, A000 and C000.

@@ -1,6 +1,7 @@
 #pragma once
-// What the product's tests share: the ROM set of roms/ (a test that needs
-// it is skipped without it), a model built on it, the core's key ids.
+// What the product's tests share: the ROM set of roms/ for every model,
+// the harness's PC-1421 too (a test that needs it is skipped without it), a
+// model built on it, the core's key ids.
 #include <memory>
 #include <optional>
 #include <set>
@@ -13,7 +14,7 @@
 
 namespace c1403::test {
 
-inline calcu::roms::LookupResult roms() { return lookUpRoms(calcu::roms::DirectoryBundle("roms")); }
+inline calcu::roms::LookupResult roms() { return lookUpRoms(calcu::roms::DirectoryBundle("roms"), harnessCatalogue()); }
 inline bool romsPresent() { return roms().ok(); }
 inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
 
@@ -26,14 +27,14 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     BuildRequest req;
     req.model = ModelId{model};
     req.soundRate = soundRate;
-    const MachineDescriptor* d = catalogue().model(req.model);
+    const MachineDescriptor* d = harnessCatalogue().model(req.model);
     if (!d || !set.set) {
         if (error) *error = d ? "no ROM set" : "unknown model " + model;
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, std::nullopt);
     Builder1403 builder;
-    BuildResult built = build(catalogue(), builder, req);
+    BuildResult built = build(harnessCatalogue(), builder, req);
     if (!built.machine && error) *error = built.refusal;
     return std::move(built.machine);
 }

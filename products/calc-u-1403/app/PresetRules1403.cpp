@@ -53,9 +53,11 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
 }
 
 PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font)
-    : rules_(font, Board1403::kCyclesPerSecond, false), rules1401_(font, Board1401::kCyclesPerSecond, true) {}
+    : rules_(font, Board1403::kCyclesPerSecond, false), rules1401_(font, Board1401::kCyclesPerSecond, true),
+      rules1421_(font, Board1401::kPc1421CyclesPerSecond, true) {}
 
 calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::ModelId& m) {
+    if (m.value == kPc1421) return rules1421_;
     return m.value == kPc1401 || m.value == kPc1402 ? rules1401_ : rules_;
 }
 

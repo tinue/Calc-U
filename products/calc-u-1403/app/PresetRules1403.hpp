@@ -46,6 +46,7 @@ public:
 private:
     ModelRules1403 rules_;       // PC-1403H, PC-1403
     ModelRules1403 rules1401_;   // PC-1401, PC-1402
+    ModelRules1403 rules1421_;   // PC-1421: the PC-1401's, at its clock
 };
 
 } // namespace c1403
