@@ -4,6 +4,7 @@ Name=Calc-U-1403
 Comment=Sharp PC-1403H and PC-1403 pocket computer emulator
 Exec=Calc-U-1403 %f
 Icon=calc-u-1403
+StartupWMClass=Calc-U-1403
 Categories=Utility;Emulator;
 MimeType=application/x-calcu1403-preset;
 Terminal=false
