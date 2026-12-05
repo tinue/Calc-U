@@ -9,6 +9,12 @@ final class ShellBridgeTests: XCTestCase {
         let t = try TestSession()
         XCTAssertTrue(TestSession.until(15) { t.session.shell.started && t.session.shell.item("examples") != nil },
                       "no control state or no preset list came")
+        // The start is an operation of its own (the cold boot up to key
+        // readiness), and a command sent while it runs is refused. The
+        // PC-100C's entry is disabled only while an operation runs.
+        XCTAssertTrue(TestSession.until(15) {
+            t.session.shell.paperPlaces.first { $0.controlID == "printer" }?.choices.first?.enabled == true
+        }, "the start did not end")
         return t
     }
 
