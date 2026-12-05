@@ -75,7 +75,7 @@ test('a startup preset is picked by its name and description', async ({ page }) 
   await menu(page, 'file', 'settings');
   const row = page.locator(c('setting-preset-PC-1500A'));
   expect(await shown(row)).toBe('None');
-  await row.selectOption({ label: 'CE-150 + CE-163F — PC-1500A with the CE-150 plotter and a CE-163F' });
+  await row.selectOption({ label: 'CE-150 + CE-163F' });
   await expect.poll(async () => shown(row)).toContain('CE-150 + CE-163F');
   await page.locator(c('settings-close')).click();
   const examples = ((await h.ask(page, 'preset-list')).value.entries || []).filter((e) => e.kind === 'example');

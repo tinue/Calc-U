@@ -108,8 +108,10 @@ struct SettingsView: View {
                         }
                     }
                 )) {
+                    // One line: a label that wraps grows the row, and the
+                    // Form's rows below it then take taps meant for others.
                     ForEach(Array(row.choiceValues.enumerated()), id: \.offset) { i, value in
-                        Text(row.choiceLabels[i]).tag(value)
+                        Text(row.choiceLabels[i]).lineLimit(1).truncationMode(.middle).tag(value)
                     }
                     if !row.chooseLabel.isEmpty { Text(row.chooseLabel).tag(Self.chooseTag) }
                 }

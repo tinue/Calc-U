@@ -180,8 +180,9 @@ TEST(startup_preset_choices) {
     Rig r;
     auto a = find(shown(r), "preset.Model-A");
     std::string labels;
+    // The name alone, without the description ("The A start").
     for (const auto& [v, l] : a->choices) labels += v + "=" + l + ";";
-    CHECK_EQ(labels, std::string("=None;examples:startup/a.test=Start A — The A start;examples:startup/a2.test=Start A2;"));
+    CHECK_EQ(labels, std::string("=None;examples:startup/a.test=Start A;examples:startup/a2.test=Start A2;"));
     CHECK_EQ(a->row.label, std::string("Model-A"));
     const auto call = r.set("preset", "Model-A", "examples:startup/a2.test");
     CHECK(r.fe.reply(call)->done);

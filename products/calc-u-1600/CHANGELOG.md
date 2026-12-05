@@ -4,6 +4,7 @@
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the printer, the model picker), so it shrinks much further.
 - **Fixed-width text:** the INSPECTOR, the paper and the display's status words use the app's own font, JetBrains Mono, on every platform, sized by the system's text size; the INSPECTOR's text shrinks to fit the panel, down to 7 pixels.
 - **Sound:** Settings ▸ Sound ▸ Volume, 0 (off) to 100.
+- **Settings:** Startup presets lists each preset by its name alone.
 - **Keys:** fast typing with keys rolled over loses none, and a fast shifted character (`"`, `;`, `:`, an accented letter) is no longer lost.
 - **Paper:** a plotter taken out keeps its paper in the panel, dimmed, with Copy and Cut, until another is plugged in.
 - **COM ports:** a serial port file exists only while its port does: `calcu1600-rs232c.serial` while a PC-1600 runs, `calcu1600-ce158.serial` while the CE-158 is plugged in.
