@@ -31,3 +31,5 @@ fetch_if_needed "$ROMS_DIR/PC1403-BANK08.bin" 6d5a89e8c84af6db69266bee8ce7d66f "
 fetch_if_needed "$ROMS_DIR/PC1403-BANK09.bin" a0f6db4f046ee08f1d2d98b60b6d0d79 "$PC1403_BASE/extrom09.bin"
 fetch_if_needed "$ROMS_DIR/PC1403-BANK0A.bin" c159568f047dfb8db9c7c3ce34dc6c79 "$PC1403_BASE/extrom0a.bin"
 fetch_if_needed "$ROMS_DIR/PC1403-BANK0B.bin" 2cdb5ac63c5acb01b57b750ad4a9bd25 "$PC1403_BASE/extrom0b.bin"
+
+fetch_summary
