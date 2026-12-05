@@ -1,3 +1,4 @@
-• KEYS:: the calculator gets one key at a time: a key pressed while another is still down (on the keyboard or the faceplate) goes down once that one is up and the calculator has read it, so fast typing loses no key.
-• HOST KEYBOARD:: a key typed right after a Shift binding (Shift+A types 2nd A) waits for it: the second press is no longer dropped, which left 2nd in front of the next key.
-• PAPER:: detaching the PC-100C leaves its paper in the panel under its name, dimmed, with Copy and Cut still working, until the printer is attached again.
+• KEYS: fast typing loses no key: a key pressed while another is down goes down once that one is up, and a key typed right after a Shift binding (Shift+A for 2nd A) is no longer dropped.
+• SETTINGS: Startup presets lists each preset by a short name (the bundled ones: ML + PC-100C); on iPhone and iPad a long name no longer grows its row, so the rows below it can be tapped again.
+• PAPER: detaching the PC-100C keeps its paper in the panel, dimmed, with Copy and Cut, until the printer is attached again; on iPhone and iPad the empty paper with no printer fills the panel, its hint at the top.
+• DEBUGGER: in LRN mode the CALCULATOR tab marks the step the display shows, the one the next key writes.
