@@ -144,7 +144,7 @@ QWidget* ShellSettingsDialog::rowWidget(const shell::ShownRow& r, QWidget* paren
         h->setContentsMargins(0, 0, 0, 0);
         auto* slider = new QSlider(Qt::Horizontal, w);
         slider->setObjectName(name);
-        slider->setRange(r.min ? static_cast<int>(*r.min) : 0, r.max ? static_cast<int>(*r.max) : 100);
+        slider->setRange(static_cast<int>(*r.min), static_cast<int>(*r.max));   // a slider's row has both
         auto* shown = new QLabel(w);
         shown->setObjectName(name + QStringLiteral("-shown"));
         shown->setMinimumWidth(shown->fontMetrics().horizontalAdvance(QStringLiteral("000")));

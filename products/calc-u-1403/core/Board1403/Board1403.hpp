@@ -29,7 +29,7 @@ namespace c1403 {
 
 class Board1403 final : public Sc61860Bus {
 public:
-    static constexpr std::uint32_t kCyclesPerSecond = 256'000;   // 768 kHz / 3
+    static constexpr std::uint32_t kCyclesPerSecond = kBoardCyclesPerSecond;
     static constexpr std::size_t kBankSize = 0x4000;
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 

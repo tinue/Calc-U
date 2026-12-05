@@ -20,6 +20,12 @@ namespace topics {
 inline const calcu::sessions::TopicName kSerialLinks{"c1600.serial-links"};
 } // namespace topics
 
+// The serial port files: the PC-1600's RS-232C and the CE-158's port.
+inline constexpr const char* kRs232cLinkFile = "calcu1600-rs232c.serial";
+inline constexpr const char* kCe158LinkFile = "calcu1600-ce158.serial";
+// The file of a port as the harness names it ("ce158", else the RS-232C).
+inline const char* serialLinkFile(const std::string& port) { return port == "ce158" ? kCe158LinkFile : kRs232cLinkFile; }
+
 // The commands. Those that start an operation are marked (op). Arguments in
 // braces. The start, the model and variant switches, attach, detach, Reset
 // and Cold boot are the library's machine control's (`start`, `model`, `variant`, `attach`,

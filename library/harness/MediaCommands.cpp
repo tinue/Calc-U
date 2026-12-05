@@ -11,7 +11,6 @@
 #include "media/Cassette.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "media/MediaPart.hpp"
-#include "media/MediaPlace.hpp"
 #include "peripherals/TapeDeck.hpp"
 #include "media/Shelf.hpp"
 #include "settings/AtomicFile.hpp"
@@ -107,13 +106,6 @@ const media::KindDecl& recordingKind() {
 
 const char* const kNoCassette = "The machine has no cassette recorder.";
 
-bool hasCassette(machine::Machine& m) {
-    for (const auto& e : m.capabilities(media::MediaPlace::kKind))
-        if (auto* p = machine::capabilityAs<media::MediaPlace>(m, e.id); p && p->id().value == media::kCassettePlace)
-            return true;
-    return false;
-}
-
 std::string seconds(double s) {
     char b[40];
     std::snprintf(b, sizeof b, "%.9f", s);
@@ -144,7 +136,7 @@ Reply tapeCmd(CommandContext& c, media::MediaPart* part) {
         return doneReply(std::move(v), std::move(lines));
     }
     if (w.size() != 2 || w[0] != "record") return refusedReply("usage: tape record <file.wav> | tape status");
-    if (!hasCassette(*m)) return refusedReply(kNoCassette);
+    if (!part->hasPlace(ctx, media::kCassetteWord)) return refusedReply(kNoCassette);
     namespace fs = std::filesystem;
     std::error_code ec;
     const fs::path target = fs::absolute(files::toPath(w[1]), ec);

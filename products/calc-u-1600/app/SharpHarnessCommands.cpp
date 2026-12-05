@@ -78,10 +78,6 @@ Reply listBasicCmd(CommandContext& c) {
 
 // ── serial ──────────────────────────────────────────────────────────────
 
-const char* linkFile(const std::string& port) {
-    return port == "ce158" ? "calcu1600-ce158.serial" : "calcu1600-rs232c.serial";
-}
-
 void addText(std::vector<std::string>& lines, const std::string& title, const std::vector<std::uint8_t>& bytes) {
     lines.push_back(title + ": " + std::to_string(bytes.size()) + " bytes");
     const std::string text = printableBytes(bytes.data(), bytes.size());
@@ -107,7 +103,7 @@ Reply serialCmd(CommandContext& c, const SharpHarnessParts& parts) {
     // The port of the running machine, or none; nothing waits for a later machine.
     if (!serial->port(port))
         return refusedReply(port == "ce158" ? "The machine has no CE-158." : "The machine has no RS-232C port: only the PC-1600 has one.");
-    const bool linked = app->serialLinked(linkFile(port));
+    const bool linked = app->serialLinked(serialLinkFile(port));
     if (what == "feed") {
         if (w.size() < 3 || w.size() > 4) return refusedReply(usage);
         std::uint64_t hold = 0;
@@ -131,7 +127,7 @@ Reply serialCmd(CommandContext& c, const SharpHarnessParts& parts) {
     }
     if (w.size() != 2) return refusedReply(usage);
     if (what == "link") {
-        const std::string path = app->requestSerialLink(linkFile(port));
+        const std::string path = app->requestSerialLink(serialLinkFile(port));
         if (path.empty()) return refusedReply("This host has no pseudo-terminals: the port gets no host link.");
         harness::Value v = harness::Value::object();
         v.set("path", path);

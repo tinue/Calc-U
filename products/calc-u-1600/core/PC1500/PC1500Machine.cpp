@@ -26,7 +26,7 @@ const MachineDescriptor& descriptorOf(PC1500Variant model) {
 
 // The capability objects, each over the core.
 struct PC1500Machine::Kinds {
-    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), moduleImages(m), trace(m), tape(m), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
+    explicit Kinds(PC1500Machine& m) : memory(m), inspector(m), moduleImages(m), trace(m), tape(m.tapeDeck()), cassette(m.tapeDeck(), [&m] { return m.tapeAwaited(); }), clock(m), printerPort(m), call(m) {}
 
     sharp::PC1500LoaderMemory memory;
     // The INSPECTOR's views by their short names (core/Debug/Inspect).
@@ -57,11 +57,7 @@ struct PC1500Machine::Kinds {
         void end() override { m.endTraceRecords(); }
         PC1500Machine& m;
     } trace;
-    struct Tape final : calcu::peripherals::TapeDeckAccess {
-        explicit Tape(PC1500Machine& m) : m(m) {}
-        calcu::peripherals::TapeDeck::Status status() const override { return m.tapeStatus(); }
-        PC1500Machine& m;
-    } tape;
+    calcu::peripherals::TapeDeckAccess tape;
     calcu::media::CassettePlace cassette;
     struct Clock final : calcu::peripherals::RealTimeClock {
         explicit Clock(PC1500Machine& m) : m(m) {}
@@ -225,14 +221,6 @@ void PC1500Machine::tapeRecord(const std::string& path) {
 
 bool PC1500Machine::tapeEject(std::string* error) {
     return m_tapeDeck.eject(error);
-}
-
-calcu::peripherals::TapeDeck::Status PC1500Machine::tapeStatus() const {
-    return m_tapeDeck.status();
-}
-
-std::string PC1500Machine::tapeTakeLastError() {
-    return m_tapeDeck.takeLastError();
 }
 
 void PC1500Machine::detachCE150() {

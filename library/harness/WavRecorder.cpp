@@ -28,10 +28,13 @@ void WavRecorder::header() {
 void WavRecorder::write(std::span<const std::int16_t> mono) {
     if (!out_.is_open()) return;
     out_.seekp(0, std::ios::end);
+    std::vector<char> bytes;   // little-endian, one write for the span
+    bytes.reserve(mono.size() * 2);
     for (std::int16_t s : mono) {
-        const char b[2] = {static_cast<char>(s & 0xFF), static_cast<char>((static_cast<std::uint16_t>(s) >> 8) & 0xFF)};
-        out_.write(b, 2);
+        bytes.push_back(static_cast<char>(s & 0xFF));
+        bytes.push_back(static_cast<char>((static_cast<std::uint16_t>(s) >> 8) & 0xFF));
     }
+    out_.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     samples_ += mono.size();
 }
 

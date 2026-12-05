@@ -12,17 +12,17 @@
 //     (nameAndSave.slotButtons) a Name & Save button (`icon` its glyph;
 //     data-calcu="name-and-save-<place>"), usable while the place's medium
 //     can be named and saved, which opens the shell's dialog
-//   <ShellControlBar mediaControls={{"floppy-disk": Component}} />, where the component draws
 //   <ShellDiskControl shell={s} entry={entry} label={text} icon={element} />
-//     a floppy drive's place (media/Floppy): its label (the bar model's; none
-//     without one), the picker, the side (a click turns the
-//     disk over), Name & Save (`icon` its glyph) and the drive's lamp, lit while
+//     the bar's control of the kind floppy-disk (ShellControlBar's
+//     SHELL_MEDIA_CONTROLS), a floppy drive's place (media/Floppy): its label
+//     (the bar model's; none without one), the picker, the side (a click turns
+//     the disk over), Name & Save (`icon` its glyph) and the drive's lamp, lit while
 //     the place is in `media-activity`; disabled with the place's reason while
 //     no disk can go in. data-calcu: bar-disk-<place>, media-side-<place>,
 //     media-lamp-<place> (data-lamp="<place>")
-//   <ShellControlBar mediaControls={{cassette: Component}} />, where the component draws
 //   <ShellTapeControl shell={s} entry={entry} label={text} icon={element} />
-//     the cassette's place (media/Cassette): its label (the bar model's), the
+//     the bar's control of the kind cassette (SHELL_MEDIA_CONTROLS), the
+//     cassette's place (media/Cassette): its label (the bar model's), the
 //     tape picker (Blank records into memory), Name & Save (`icon` its glyph)
 //     and the counter (the topic `tape-counter`, read here: a running tape
 //     re-renders this control only), in the lamp's colour while the motor
@@ -102,7 +102,9 @@ function ShellDiskControl({ shell, entry, label, icon }) {
 }
 
 function ShellTapeControl({ shell, entry, label, icon }) {
-  const word = "cassette";   // the media part's word for the one cassette place (its id: cassette-recorder)
+  // The media part's word for the one cassette place is its kind's (its id,
+  // cassette-recorder, is the recorder's).
+  const word = calcuShellText(entry, "kind");
   const counter = useTopic(shell.shell, "tape-counter");
   const motor = useCalcuMediaLamp(shell, word);
   const place = calcuMediaPlace(shell.inputs.media, word);

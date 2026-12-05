@@ -206,11 +206,10 @@ QString ShellControlBar::moreText(bool labels) const {
 }
 
 void ShellControlBar::fitBelow(double faceplate, double room) {
-    const auto inRoom = [this] { return faceplate_ > 0 && room_ != std::numeric_limits<double>::infinity(); };
-    const bool was = inRoom();
+    const bool was = fittedInRoom();
     faceplate_ = faceplate;
     room_ = room;
-    if (inRoom() != was) updateGeometry();   // the least width is the bar's without its droppable controls
+    if (fittedInRoom() != was) updateGeometry();   // the least width is the bar's without its droppable controls
     refit();
 }
 
@@ -237,9 +236,12 @@ void ShellControlBar::refit() {
         const QFontMetrics fm = more_->fontMetrics();
         labels += fm.horizontalAdvance(moreText(true)) - fm.horizontalAdvance(moreText(false));
     }
-    // The bar as if every control were shown: the dropped ones added back.
+    std::vector<double> drop;   // right to left
+    for (auto it = droppable_.rbegin(); it != droppable_.rend(); ++it) drop.push_back(dropWidth(*it, false));
+    // The bar as if every control were shown: the dropped ones (the first
+    // of `drop`) added back.
     int shown = sizeHint().width();
-    for (std::size_t i = droppable_.size() - dropped_; i < droppable_.size(); ++i) shown += dropWidth(droppable_[i], false);
+    for (std::size_t i = 0; i < dropped_; ++i) shown += static_cast<int>(drop[i]);
     const int without = labels_ ? shown - labels : shown, with = without + labels;
     // The two measurements differ by rounding; a change smaller than that
     // is no change, or a faceplate as wide as that difference would switch
@@ -248,8 +250,6 @@ void ShellControlBar::refit() {
         without_ = without;
         with_ = with;
     }
-    std::vector<double> drop;   // right to left
-    for (auto it = droppable_.rbegin(); it != droppable_.rend(); ++it) drop.push_back(dropWidth(*it, false));
     const shell::BarFit fit = shell::barFit(faceplate_, without_, with_, room_, drop);
     if (fit.dropped != dropped_) {
         dropped_ = fit.dropped;
@@ -264,6 +264,10 @@ void ShellControlBar::refit() {
     }
     const int width = static_cast<int>(fit.width);
     if (maximumWidth() != width) setMaximumWidth(std::max(1, width));
+}
+
+bool ShellControlBar::fittedInRoom() const {
+    return faceplate_ > 0 && room_ != std::numeric_limits<double>::infinity();
 }
 
 bool ShellControlBar::isDropped(const QWidget* w) const {
@@ -282,7 +286,7 @@ int ShellControlBar::dropWidth(const QWidget* w, bool minimum) const {
 // droppable controls leave it there (refit).
 QSize ShellControlBar::minimumSizeHint() const {
     QSize s = QWidget::minimumSizeHint();
-    if (faceplate_ <= 0 || room_ == std::numeric_limits<double>::infinity()) return s;
+    if (!fittedInRoom()) return s;
     int less = 0;
     for (std::size_t i = 0; i < droppable_.size() - dropped_; ++i) less += dropWidth(droppable_[i], true);
     s.setWidth(std::max(1, s.width() - less));
@@ -290,12 +294,15 @@ QSize ShellControlBar::minimumSizeHint() const {
 }
 
 void ShellControlBar::showGroups() {
-    for (std::size_t g = 0; g < groups_.size(); ++g) {
-        bool any = false;
-        for (const auto& [id, w] : shellWidgets_[g]) any = any || !w->isHidden();
-        for (QWidget* w : productWidgets_[g]) any = any || !w->isHidden();
-        groups_[g]->setVisible(any);   // no gap
-    }
+    for (std::size_t g = 0; g < groups_.size(); ++g) showGroup(g);
+}
+
+// A group is shown while one of its controls is: no gap.
+void ShellControlBar::showGroup(std::size_t g) {
+    bool any = false;
+    for (const auto& [id, w] : shellWidgets_[g]) any = any || !w->isHidden();
+    for (QWidget* w : productWidgets_[g]) any = any || !w->isHidden();
+    groups_[g]->setVisible(any);
 }
 
 void ShellControlBar::fillMoreMenu() {
@@ -423,16 +430,14 @@ void ShellControlBar::layoutGroup(shell::BarGroup group) {
     std::vector<QWidget*> order;
     for (const auto& [id, w] : shellWidgets_[g]) order.push_back(w);
     for (QWidget* w : productWidgets_[g]) order.push_back(w);
-    bool any = false;
     for (QWidget* w : order) {
         l->addWidget(w);
         // A product's control keeps the visibility its product gives it
         // (shown from its own product entry); the shell's are shown.
         const bool product = std::find(productWidgets_[g].begin(), productWidgets_[g].end(), w) != productWidgets_[g].end();
         if (!product) w->setVisible(!isDropped(w));
-        any = any || !w->isHidden();
     }
-    groups_[g]->setVisible(any);   // no gap
+    showGroup(g);
     groups_[g]->updateGeometry();             // the bar makes room for what came
 }
 

@@ -8,7 +8,6 @@
 #include <QMediaDevices>
 #include <QTimer>
 #include <algorithm>
-#include <variant>
 
 #include "qt6/SessionHost.hpp"
 
@@ -24,11 +23,7 @@ AudioOutput::AudioOutput(SessionHost& host, int sampleRate, QObject* parent)
       m_feed(std::make_unique<shell::SoundFeed>(static_cast<shell::AudioSink&>(*this), [](const std::string& text) {
           qDebug().noquote() << QString::fromStdString(text);
       })) {
-    host.addMessageHandler([this](const sessions::Message& m) {
-        if (std::holds_alternative<sessions::SoundStart>(m) || std::holds_alternative<sessions::SoundSamples>(m) ||
-            std::holds_alternative<sessions::SoundStop>(m))
-            m_feed->deliver(m);
-    });
+    host.addMessageHandler([this](const sessions::Message& m) { m_feed->deliver(m); });   // it takes the sound's own
     QTimer::singleShot(0, this, [this, sampleRate] { m_feed->warmUp(sampleRate); });
 }
 

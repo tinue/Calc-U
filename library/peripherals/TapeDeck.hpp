@@ -214,6 +214,9 @@ public:
         return positionSeconds();
     }
     bool atEnd() const { return m_mode == Mode::Play && sampleIndex() >= m_levels.size(); }
+    /// The tape gives sound now: it plays, the motor runs, and it is not at its end.
+    bool playing() const { return m_mode == Mode::Play && m_motor && !atEnd(); }
+    bool motor() const { return m_motor; }
 
     /// The machine state (Machine/StateRecords.hpp): the
     /// tape with its sound and position, the motor, a recording under way.
@@ -358,12 +361,16 @@ private:
 
 // The machine's cassette recorder, for its tape counter (media/Cassette's
 // topic `tape-counter`): the tape itself is the media place `cassette`.
-class TapeDeckAccess : public machine::Capability {
+class TapeDeckAccess final : public machine::Capability {
 public:
     static constexpr machine::KindId kKind{"tape-deck"};
+    explicit TapeDeckAccess(const TapeDeck& deck) : deck_(&deck) {}
     machine::KindId kind() const override { return kKind; }
 
-    virtual TapeDeck::Status status() const = 0;
+    TapeDeck::Status status() const { return deck_->status(); }
+
+private:
+    const TapeDeck* deck_;
 };
 
 } // namespace calcu::peripherals

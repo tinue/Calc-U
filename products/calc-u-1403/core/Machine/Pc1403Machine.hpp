@@ -53,8 +53,7 @@ public:
     std::vector<std::string> busyWith() const override;
     // The ROM reads the tape (Xin on, the motor running) and the cassette
     // gives nothing: none in, or it has played to its end.
-    bool awaitsMedium() const override { return tapeAwaited(); }
-    bool tapeAwaited() const;
+    bool awaitsMedium() const override;
     std::size_t takeSound(std::span<std::int16_t> out) override { return board_.buzzer().take(out.data(), out.size()); }
     calcu::machine::DisplayOutput readDisplay() override { return board_.readDisplay(); }
 
@@ -153,12 +152,9 @@ private:
     // The drives' capabilities, named once: "<place>/<kind>[/<media place>]".
     void rebuildCaps();
     // The printer on the port while it is plugged in, with its cassette.
-    struct TapeFace final : calcu::peripherals::TapeDeckAccess {
-        Pc1403Machine* m = nullptr;
-        calcu::peripherals::TapeDeck::Status status() const override { return m->printer_->deck().status(); }
-    } tapeFace_;
     std::unique_ptr<Ce126p> printer_;
     std::unique_ptr<calcu::media::CassettePlace> cassette_;
+    std::unique_ptr<calcu::peripherals::TapeDeckAccess> tape_;
     std::optional<calcu::machine::PlugEntry> printerEntry_;
     calcu::media::DiskPlace::Drive diskDrive(int letter);
     Port11Plugs port11Plugs() const;

@@ -16,8 +16,8 @@
 namespace calcu::media {
 
 inline std::string sourceTreeMedia() { return CALCU_LIBRARY_MEDIA_DIR; }
-inline std::string sourceTreeFloppies() { return std::string(CALCU_LIBRARY_MEDIA_DIR) + "/" + kBundledFloppiesFolder; }
-inline std::string sourceTreeCassettes() { return std::string(CALCU_LIBRARY_MEDIA_DIR) + "/" + kBundledCassettesFolder; }
+inline std::string sourceTreeFloppies() { return sourceTreeMedia() + "/" + kBundledFloppiesFolder; }
+inline std::string sourceTreeCassettes() { return sourceTreeMedia() + "/" + kBundledCassettesFolder; }
 
 // The disks and tapes into `bundle`'s floppies/ and cassettes/, as an app or
 // a page bundles them (for a test's bundle); false when one could not be
@@ -28,7 +28,7 @@ inline bool copySourceTreeMedia(const std::filesystem::path& bundle) {
     for (const char* folder : {kBundledFloppiesFolder, kBundledCassettesFolder}) {
         const fs::path to = bundle / folder;
         fs::create_directories(to, ec);
-        for (const auto& f : fs::directory_iterator(fs::path(CALCU_LIBRARY_MEDIA_DIR) / folder, ec))
+        for (const auto& f : fs::directory_iterator(fs::path(sourceTreeMedia()) / folder, ec))
             if (f.is_regular_file() && !fs::copy_file(f.path(), to / f.path().filename(), ec)) return false;
         if (ec) return false;
     }
