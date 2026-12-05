@@ -84,6 +84,7 @@ BLUE_LABEL = "#4db6ee"
 #   fse         legend of the F<->E key
 #   shift_cap   cap scheme of SHIFT; shift_ink = colour of the second-function labels
 #   stat_bar, logo_rule, bezel (3 stops), lcd (3 stops)   colours
+#   lcd_glass   the generation's glass, a key of GLASSES
 #   fin         PC-1421 financial keyboard: cream panels, financial keys + labels, other glass captions
 #   subtitle    printed text right of the logo, or None
 MODELS = {"1403h": dict(
@@ -91,13 +92,13 @@ MODELS = {"1403h": dict(
     glass={"MATRIX": (1161, 1188), "STAT": (1250, 1250), "PRINT": (1327, 1312)}, segments="SML,DE,G,PRO",
     panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
     stat_bar=SHIFT_BROWN, logo_rule=ORANGE_1403, bezel=("#6f6557", "#5a5044", "#3c3328"),
-    lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), fin=False, subtitle=None)}
+    lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), lcd_glass="1403", fin=False, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
     glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     shift_cap="yellow", logo_rule="#c46c34",
-    bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"))
+    bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"), lcd_glass="1401")
 MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
 MODELS["1402"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule=ORANGE_1402), name="Calc-U-1402", badge="10.2KB")
 MODELS["1401"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule="#cfc8bc"), name="Calc-U-1401", badge=None,
@@ -509,17 +510,22 @@ def fin_text():
 
 
 # ---------------------------------------------------------------- display
-LCD = dict(x=488, y=195, w=878, h=187)
-CHARS = 24
-DOT_PX, DOT_PY = 6.08, 10.75          # dot pitch
-DOT_W, DOT_H = 5.0, 9.3               # dot size
-TEXT_X0, TEXT_Y0 = 492, 255           # top-left of first character cell
+# Each generation has its glass (G, selected in build()): the LCD rectangle, the dot grid, the
+# top row of status segments and the mode bars; the model's `glass` adds its own captioned bars.
 CELL_COLUMNS, CELL_ROWS = 5, 7
 CELL_STRIDE = 6                       # dot pitches from one cell to the next: one blank column between
 
 
-def _bx(xb):  # x on a close-up of the display -> panel x (via character cells: 190 -> 484, pitch 93.3 -> 36.5)
+def _bx(xb):  # x on a close-up of the PC-1403H's display -> panel x (via character cells: 190 -> 484, pitch 93.3 -> 36.5)
     return 484 + (xb - 190) * 0.391
+
+
+def _px(xp):
+    """x on the photo of a PC-1401 at high contrast (PC-1403-Material/photos/1401-High-Contrast.png) -> panel x,
+    via its dot grid, which lies in the plane of the segments: the first dot's left edge at 183.3, a pitch of
+    8.945 px; on the panel the grid is placed so that the CAL, RUN, PRO, STAT and PRINT bars fall on their
+    printed ticks (first dot 539.3, pitch 8.553)."""
+    return 539.3 + (xp - 183.3) / 8.945 * 8.553
 
 
 # The lit-LCD palette: dot and segment ink, the faint ghost of an off dot, the light letter of
@@ -537,14 +543,6 @@ SEG_FONT_SIZE = 24.5
 # segment's width (textLength). The mode bars have none.
 SEG_CAPTIONS = {"KANA": "カナ", "SMALL": "小"}
 
-SEG_TOP_Y = 222
-# Status segments of the top row, named as the core's indicators (Lcd1403). The photo shows DE and
-# G as one word DEG; they are two segments (bits 5 and 4 of 7C), split below by the letters drawn.
-SEG_TOP = {n: (_bx(a), _bx(b)) for n, a, b in (
-    ("BUSY", 225, 385), ("DEF", 400, 525), ("SHIFT", 690, 850), ("HYP", 865, 1000),
-    ("KANA", 1290, 1370), ("SMALL", 1395, 1470), ("SML", 1490, 1630), ("DEG", 1650, 1755),
-    ("RAD", 1760, 1900), ("(", 2150, 2178), (")", 2212, 2240), ("M", 2285, 2333), ("E", 2345, 2385))}
-
 
 def _split_deg(top):
     """DE and G in place of the measured word DEG: its letters are stretched to the word's width,
@@ -558,9 +556,34 @@ def _split_deg(top):
     return out
 
 
-SEG_TOP = _split_deg(SEG_TOP)
-# mode bars: unlabeled ones from the close-up, labeled ones directly above their printed ticks
-SEG_BARS = {"BAR1": 507, "CAL": 583, "RUN": 647, "PRO": 712, "BAR5": 776}  # + M["glass"] bars
+GLASSES = {
+    # PC-1403H and PC-1403: 24 cells. Status segments of the top row, named as the core's indicators
+    # (Lcd1403), mapped from an oblique close-up of the display via the 24-cell character grid, which
+    # lies in the same plane as the segments. The photo shows DE and G as one word DEG; they are two
+    # segments (bits 5 and 4 of 7C), split below by the letters drawn. Mode bars: unlabeled ones from
+    # the close-up, labeled ones directly above their printed ticks.
+    "1403": dict(
+        lcd=dict(x=488, y=195, w=878, h=187), chars=24,
+        dot_pitch=(6.08, 10.75), dot=(5.0, 9.3), text=(492, 255),
+        top_y=222, top=_split_deg({n: (_bx(a), _bx(b)) for n, a, b in (
+            ("BUSY", 225, 385), ("DEF", 400, 525), ("SHIFT", 690, 850), ("HYP", 865, 1000),
+            ("KANA", 1290, 1370), ("SMALL", 1395, 1470), ("SML", 1490, 1630), ("DEG", 1650, 1755),
+            ("RAD", 1760, 1900), ("(", 2150, 2178), (")", 2212, 2240), ("M", 2285, 2333), ("E", 2345, 2385))}),
+        bars={"BAR1": 507, "CAL": 583, "RUN": 647, "PRO": 712, "BAR5": 776}),
+    # PC-1401 and PC-1402: 16 cells, measured on the user's photos of both (PC-1403-Material/photos/):
+    # the PC-1402's at normal contrast gives the dots (a pitch 1.336 times as tall as wide; a dot 0.655
+    # of the pitch wide, 0.68 of it tall), the PC-1401's at high contrast the segments, DE, G and RAD
+    # three of them; the text's bottom 1.87 pitches above the bars.
+    "1401": dict(
+        lcd=dict(x=497, y=195, w=895, h=187), chars=16,
+        dot_pitch=(8.553, 11.43), dot=(5.6, 7.8), text=(539.3, 262.6),
+        top_y=230, top={n: (_px(a), _px(b)) for n, a, b in (
+            ("BUSY", 183.3, 251.7), ("DEF", 266.7, 316.7), ("SHIFT", 380, 465), ("HYP", 470, 540),
+            ("DE", 743.3, 780), ("G", 782.7, 803.3), ("RAD", 803.3, 866.7), ("(", 928.3, 936.7),
+            (")", 956.7, 965), ("M", 983.3, 1006.7), ("E", 1018.3, 1030))},
+        bars={"CAL": 583, "RUN": 647, "PRO": 712}),
+}
+G = GLASSES["1403"]  # selected in build()
 SEG_BOX = {}
 POWER_SWITCH = dict(x=113, y=246, w=88, h=96)   # the slide switch's frame; all of the switch lies in it
 POWER_POSITIONS = ("on", "off")                  # the slider at the track's top end (the faceplate's) or bottom end
@@ -583,7 +606,8 @@ def display(text, cursor, segments):
     # window
     emit('<rect x="355" y="150" width="1112" height="298" rx="9" fill="#0d0d0d"/>')
     emit('<rect x="396" y="183" width="1052" height="258" rx="3" fill="url(#glassGrad)"/>')
-    emit(f'<rect id="lcd-bg" x="{LCD["x"]}" y="{LCD["y"]}" width="{LCD["w"]}" height="{LCD["h"]}" fill="url(#lcdGrad)"/>')
+    lcd = G["lcd"]
+    emit(f'<rect id="lcd-bg" x="{lcd["x"]}" y="{lcd["y"]}" width="{lcd["w"]}" height="{lcd["h"]}" fill="url(#lcdGrad)"/>')
     # printed annunciator captions on the glass
     if M["fin"]:
         for t, (xx, _, box) in FIN_GLASS.items():
@@ -666,46 +690,47 @@ def dots(text, cursor, segments):
     # dots
     emit('<g id="lcd-dots">')
     on, ghost = [], []
-    for c in range(CHARS):
+    (px, py), (dw, dh), (tx, ty) = G["dot_pitch"], G["dot"], G["text"]
+    for c in range(G["chars"]):
         ch = text[c] if c < len(text) else " "
         glyph = FONT.get(ch, FONT["?"])
         if c == cursor:
             glyph = glyph[:6] + ["11111"]
         for ry, row in enumerate(glyph):
             for rx, bit in enumerate(row):
-                x = TEXT_X0 + (c * CELL_STRIDE + rx) * DOT_PX
-                y = TEXT_Y0 + ry * DOT_PY
+                x = tx + (c * CELL_STRIDE + rx) * px
+                y = ty + ry * py
                 (on if bit == "1" else ghost).append((x, y))
     def rects(pts, dx=0, dy=0):
-        return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{DOT_W}v{DOT_H}h-{DOT_W}z" for x, y in pts)
+        return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{dw}v{dh}h-{dw}z" for x, y in pts)
     emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="{LCD_GHOST}" fill-opacity="{LCD_GHOST_OPACITY:.3f}"/>')
     emit(f'<path id="lcd-dot-shadow" d="{rects(on, 2.2, 2.6)}" fill="#3d4520" fill-opacity="0.35" filter="url(#lcdshadow)"/>')
     emit(f'<path id="lcd-on" d="{rects(on)}" fill="{LCD_INK}" fill-opacity="{LCD_DOT_OPACITY}"/>')
     emit("</g>")
 
-    # status segments (positions mapped from an oblique close-up of the display via the
-    # 24-cell character grid, which lies in the same plane as the segments)
+    # status segments (GLASSES)
     emit('<g id="lcd-segments">')
     ink = LCD_INK
-    for name, (x0, x1) in SEG_TOP.items():
+    top_y = G["top_y"]
+    for name, (x0, x1) in G["top"].items():
         if name == "SML" and not M["sml"]:
             continue
         op = LCD_SEGMENT_OPACITY if name in segments else 0.0
         cx, w = (x0 + x1) / 2, x1 - x0
         txt = SEG_CAPTIONS.get(name, name)
-        SEG_BOX[name] = dict(x=x0, y=SEG_TOP_Y - 10, w=w, h=20, caption=txt)
+        SEG_BOX[name] = dict(x=x0, y=top_y - 10, w=w, h=20, caption=txt)
         emit(f'<g id="seg-{name}" class="segment" opacity="{op}">')
         if name in LCD_INVERTED:
-            emit(f'<rect x="{x0 - 2:.1f}" y="{SEG_TOP_Y - 11:.1f}" width="{w + 4:.1f}" height="22" fill="{ink}"/>')
+            emit(f'<rect x="{x0 - 2:.1f}" y="{top_y - 11:.1f}" width="{w + 4:.1f}" height="22" fill="{ink}"/>')
             fill = LCD_INVERTED_TEXT
         else:
             fill = ink
         fam = "'Hiragino Sans', sans-serif" if name in ("KANA", "SMALL") else FONT_COND
-        emit(f'<text x="{cx:.1f}" y="{SEG_TOP_Y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="{SEG_FONT_WEIGHT}" '
+        emit(f'<text x="{cx:.1f}" y="{top_y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="{SEG_FONT_WEIGHT}" '
              f'fill="{fill}" text-anchor="middle" textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{escape(txt)}</text>')
         emit("</g>")
     bars = ({n: bx for n, (_, bx, _) in FIN_GLASS.items() if bx} if M["fin"]
-            else {**SEG_BARS, **{n: bx for n, (_, bx) in M["glass"].items()}})
+            else {**G["bars"], **{n: bx for n, (_, bx) in M["glass"].items()}})
     for name, bx in bars.items():
         op = LCD_SEGMENT_OPACITY if name in segments else 0.0
         SEG_BOX[name] = dict(x=bx - 10, y=355, w=20, h=7, caption="")
@@ -746,8 +771,9 @@ def main():
 def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     """The SVG of a model and its layout: key wells, LCD, segment boxes, power switch, palette;
     `power` the switch's position."""
-    global M
+    global M, G
     M = MODELS[model]
+    G = GLASSES[M["lcd_glass"]]
     if not M["lowercase"]:
         text = text.upper()
     svgkit.out.clear()
@@ -761,9 +787,9 @@ def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    lcd = dict(LCD, text_x0=TEXT_X0, text_y0=TEXT_Y0, dot_pitch_x=DOT_PX, dot_pitch_y=DOT_PY,
-               dot_w=DOT_W, dot_h=DOT_H, chars=CHARS, cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS,
-               cell_stride=CELL_STRIDE)
+    lcd = dict(G["lcd"], text_x0=G["text"][0], text_y0=G["text"][1], dot_pitch_x=G["dot_pitch"][0],
+               dot_pitch_y=G["dot_pitch"][1], dot_w=G["dot"][0], dot_h=G["dot"][1], chars=G["chars"],
+               cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_stride=CELL_STRIDE)
     palette = dict(ink=LCD_INK, dot_opacity=LCD_DOT_OPACITY, segment_opacity=LCD_SEGMENT_OPACITY,
                    ghost=LCD_GHOST, ghost_opacity=LCD_GHOST_OPACITY, inverted_text=LCD_INVERTED_TEXT,
                    inverted=list(LCD_INVERTED), background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])

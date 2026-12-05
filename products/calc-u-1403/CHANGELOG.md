@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.2.0] - work in progress
+- **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. The program loader, INSPECTOR, the CE-126P and typing of shifted characters are not there yet on them.
 - **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
 
 ## [0.1.0] - 2026-12-05

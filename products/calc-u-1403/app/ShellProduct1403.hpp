@@ -26,9 +26,13 @@ inline constexpr double kFaceplateHitDistance = 24;
 
 calcu::shell::ShellProduct shellProduct(std::string version, std::string build);
 
-// The faceplate of the model (the PC-1403H's and the PC-1403's), or null:
-// a model without one no GUI draws (the app part's hostDraws).
+// The faceplate of the model, or null: a model without one no GUI draws (the
+// app part's hostDraws).
 const calcu::shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId&);
+
+// The file name of the model's faceplate art (faceplate/build.sh; Qt's
+// :/faceplates/, the Web's img/), or null: the model has none.
+const char* faceplateArt(const calcu::machine::ModelId&);
 
 // The hit map of the model's faceplate in the art's own units (the scale is
 // the art's shown width over its width), the display area the LCD; empty

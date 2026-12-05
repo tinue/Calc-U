@@ -62,7 +62,7 @@ calcu::shell::ChromeColours light() {
     k.more = {
         {std::string(colour::kKeyPressed), Colour::grey(1, 0.25)},
         // The LCD, whatever the appearance: the art's own glass (clear), the
-        // palette's inks.
+        // palette's inks (every glass has the same; app_layer_tests).
         {std::string(lcd::kGlass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)},
         {std::string(lcd::kInk), of(lcd.dotOn)},
         {std::string(lcd::kIndicator), of(lcd.indicatorOn)},

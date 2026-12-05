@@ -30,19 +30,21 @@ test('Help is disabled with its reason', async ({ page }) => {
   await expect(page.locator(c('about-dialog'))).toContainText('Calc-U-1403');
 });
 
-// The model picker lists both models, each with its faceplate; Machine ▸
-// Model too. Picking the PC-1403 shows its faceplate.
-test('the model picker lists both models', async ({ page }) => {
+// The model picker lists every model, each with its faceplate; Machine ▸
+// Model too. Picking the PC-1403 or the PC-1401 shows its faceplate.
+test('the model picker lists every model', async ({ page }) => {
   await h.gotoReady(page);
   const picker = page.locator(c('bar-model'));
-  await expect(picker.locator('option')).toHaveText(['1403H', '1403']);
+  await expect(picker.locator('option')).toHaveText(['1403H', '1403', '1401', '1402']);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
   const models = await page.locator(`${c('item-model')} li[data-calcu]`).allTextContents();
-  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1403H', 'PC-1403']);
+  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402']);
   await page.keyboard.press('Escape');
   await picker.selectOption({ label: '1403' });
   await expect(page.locator('.calcu-face[data-model="PC-1403"]')).toHaveCount(1);
+  await picker.selectOption({ label: '1401' });
+  await expect(page.locator('.calcu-face[data-model="PC-1401"]')).toHaveCount(1);
 });
 
 // The bar: the model picker at the left, More alone at the right edge; it

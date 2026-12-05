@@ -115,19 +115,22 @@ std::string text(const Value* v) { return v && v->string() ? *v->string() : std:
 
 } // namespace
 
-// A GUI lists, starts and switches to both models: each has its faceplate.
-TEST(app1403_gui_draws_both_models) {
+// A GUI lists, starts and switches to every model: each has its faceplate.
+TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
     const auto* cs = r.controlState();
     CHECK(cs != nullptr);
     if (cs) {
-        CHECK_EQ(cs->models.size(), std::size_t{2});
-        CHECK(cs->models.size() == 2 && cs->models[0].id.value == "PC-1403H" && cs->models[1].id.value == "PC-1403");
+        std::vector<std::string> ids;
+        for (const auto& m : cs->models) ids.push_back(m.id.value);
+        CHECK((ids == std::vector<std::string>{"PC-1403H", "PC-1403", "PC-1401", "PC-1402"}));
     }
-    CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", "PC-1403"}})).done);
-    CHECK_EQ(r.model(), std::string("PC-1403"));
+    for (const char* model : {"PC-1403", "PC-1401", "PC-1402"}) {
+        CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
+        CHECK_EQ(r.model(), std::string(model));
+    }
 }
 
 // [startup] model PC-1403: the PC-1403 starts, without a notice.
@@ -154,7 +157,7 @@ TEST(app1403_shell_product) {
     CHECK(p.mobileBarMedia == std::set<std::string>{"floppy-disk"});   // the CE-140F's drives stay on a phone's bar
     CHECK(p.mediaPlaceLabels.at("floppy") == "X:" && p.mediaPlaceLabels.at("floppy-y") == "Y:");
     CHECK(p.helpUrl.empty());
-    CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403)"));
+    CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403 *.pc1401 *.pc1402)"));
     // No help: Help is there, disabled, with its reason.
     shell::ShellInputs in;
     in.controlState = cs->toValue();
@@ -173,7 +176,7 @@ TEST(app1403_shell_product) {
         CHECK(p.programSuffixes->basic == (std::vector<std::string>{".bas", ".tap", ".img"}));
         CHECK(p.programSuffixes->code == (std::vector<std::string>{".bin", ".tap"}));
     }
-    CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.bas,.tap,.img,.bin,.yaml"));
+    CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.pc1401,.pc1402,.bas,.tap,.img,.bin,.yaml"));
     for (const char* id : {shell::actions::kLoadBasicProgram, shell::actions::kLoadMachineCode}) {
         const shell::MenuItem* item = shell::findItem(ms, id);
         CHECK(item != nullptr && item->enabled);
@@ -199,6 +202,13 @@ TEST(app1403_chrome) {
     const auto& pal = c1403::faceplate::pc1403Lcd().palette;
     CHECK(c.light.named(c1403::lcd::kInk) == (shell::Colour{pal.dotOn.r, pal.dotOn.g, pal.dotOn.b, pal.dotOn.a}));
     CHECK_EQ(c.light.named(c1403::lcd::kGlass).a, 0);
+    // One set of LCD colours serves every glass: their inks are the same.
+    const auto& pal1401 = c1403::faceplate::pc1401Lcd().palette;
+    const auto same = [](c1403::faceplate::Rgba a, c1403::faceplate::Rgba b) {
+        return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    };
+    CHECK(same(pal.dotOn, pal1401.dotOn) && same(pal.indicatorOn, pal1401.indicatorOn) &&
+          same(pal.invertedText, pal1401.invertedText));
     // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05).
     const auto& lay = c1403::faceplate::pc1403Layout();
     const int q = shell::keyIndex(lay, "q"), rr = shell::keyIndex(lay, "r");
@@ -216,45 +226,66 @@ TEST(app1403_hit_map_of_the_faceplate) {
     const shell::HitMap m = c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
     CHECK(m.display.has_value());
     CHECK(m.distance == c1403::kFaceplateHitDistance);
-    // The PC-1403 shares the PC-1403H's table; another product's model has none.
+    // The PC-1403 shares the PC-1403H's table, the PC-1402 the PC-1401's,
+    // each with its own art; another product's model has none.
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::faceplate::pc1401Layout());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == &c1403::faceplate::pc1401Layout());
+    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1402"})), std::string("pc1402.png"));
+    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.png"));
+    CHECK(c1403::faceplateArt(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1500"}).keys.empty());
 }
 
-// The LCD layout: one indicator per core indicator, in the generator's
-// boxes; the dots centred where the generator draws them.
+// The LCD layout of each layout group: one indicator per core indicator, in
+// the generator's boxes; the dots centred where the generator draws them.
 TEST(app1403_lcd_layout_is_the_generators) {
-    const shell::DotMatrixLayout& l = c1403::lcd::pc1403LcdLayout();
-    const auto& art = c1403::faceplate::pc1403Layout();
-    const auto& lcd = c1403::faceplate::pc1403Lcd();
-    CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
-    std::set<std::string> names;
-    using S = shell::DotMatrixIndicator::Style;
-    for (const auto& i : l.indicators) {
-        CHECK_EQ(i.names.size(), std::size_t{1});
-        if (i.names.empty()) continue;
-        names.insert(i.names[0]);
-        CHECK(i.fitWidth);
-        CHECK(i.x >= 0 && i.y >= 0 && i.x + i.w <= l.width && i.y + i.h <= l.height);
-        if (i.names[0] == "M") CHECK(i.style == S::Inverted && !i.textColour.empty());
-        else if (i.names[0] == "RUN" || i.names[0] == "BAR1") CHECK(i.style == S::Bar);
-        else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
+    struct Group {
+        const shell::DotMatrixLayout& l;
+        const calcu::shell::FaceplateLayout& art;
+        const c1403::faceplate::Lcd& lcd;
+        const c1403::Lcd1403::Panel& panel;
+        const char* other;   // the group's other model
+    };
+    for (const Group& g : {Group{c1403::lcd::pc1403LcdLayout(), c1403::faceplate::pc1403Layout(),
+                               c1403::faceplate::pc1403Lcd(), c1403::Lcd1403::pc1403(), "PC-1403"},
+                         Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
+                               c1403::faceplate::pc1401Lcd(), c1403::Lcd1403::pc1401(), "PC-1402"}}) {
+        const shell::DotMatrixLayout& l = g.l;
+        const auto& art = g.art;
+        const auto& lcd = g.lcd;
+        CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
+        std::set<std::string> names;
+        using S = shell::DotMatrixIndicator::Style;
+        for (const auto& i : l.indicators) {
+            CHECK_EQ(i.names.size(), std::size_t{1});
+            if (i.names.empty()) continue;
+            names.insert(i.names[0]);
+            CHECK(i.fitWidth);
+            CHECK(i.x >= 0 && i.y >= 0 && i.x + i.w <= l.width && i.y + i.h <= l.height);
+            if (i.names[0] == "M") CHECK(i.style == S::Inverted && !i.textColour.empty());
+            else if (i.names[0] == "RUN" || i.names[0] == "BAR1") CHECK(i.style == S::Bar);
+            else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
+        }
+        std::set<std::string> core;
+        for (const auto& ind : c1403::Lcd1403::descriptor(g.panel).indicators) core.insert(ind.name);
+        CHECK(names == core);
+        // The first dot's centre, in art units, as the generator draws it.
+        const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
+        const double cy = art.lcdRect.y + l.dots.y + 0.5 * l.dots.pitchY;
+        CHECK(std::abs(cx - (lcd.dots.x0 + lcd.dots.dotW / 2)) < 1e-9);
+        CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
+        CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == 6);
+        CHECK_EQ(l.dots.w, ((lcd.dots.cells - 1) * 6 + 5) * l.dots.pitchX);
+        CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{g.other}) == &l);
+        const Value v = shell::toValue(l);
+        const Value* inds = v.find("indicators");
+        CHECK(inds && inds->elements() && !inds->elements()->empty() && inds->elements()->front().find("fitWidth"));
     }
-    std::set<std::string> core;
-    for (const auto& ind : c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403()).indicators) core.insert(ind.name);
-    CHECK(names == core);
-    // The first dot's centre, in art units, as the generator draws it.
-    const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
-    const double cy = art.lcdRect.y + l.dots.y + 0.5 * l.dots.pitchY;
-    CHECK(std::abs(cx - (lcd.dots.x0 + lcd.dots.dotW / 2)) < 1e-9);
-    CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
-    CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == 6);
-    CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}) == &l);
+    CHECK_EQ(c1403::faceplate::pc1403Lcd().dots.cells, 24);
+    CHECK_EQ(c1403::faceplate::pc1401Lcd().dots.cells, 16);
     CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1500"}) == nullptr);
-    const Value v = shell::toValue(l);
-    const Value* inds = v.find("indicators");
-    CHECK(inds && inds->elements() && !inds->elements()->empty() && inds->elements()->front().find("fitWidth"));
 }
 
 TEST(app1403_keyboard_map) {
