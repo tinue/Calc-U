@@ -189,7 +189,7 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         if (to <= from) return true;
         using Diff = std::ptrdiff_t;
         sharpdx::Lines l = sharpdx::detokenize(
-            SDE_DEVICE_PC1403, std::vector<std::uint8_t>(area.begin() + static_cast<Diff>(from), area.begin() + static_cast<Diff>(to)));
+            memory->basic().device, std::vector<std::uint8_t>(area.begin() + static_cast<Diff>(from), area.begin() + static_cast<Diff>(to)));
         if (!l.ok && error) *error = l.error;
         out.insert(out.end(), l.lines.begin(), l.lines.end());
         return l.ok;

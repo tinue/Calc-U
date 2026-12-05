@@ -14,23 +14,27 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 
 | Kind | Takes | Loads |
 |---|---|---|
-| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the PC-1403 ROM's rules, a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
 | `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
-`PC-140x/PC-140x-System-RAM.md`):
+`PC-140x/PC-140x-System-RAM.md`; the PC-1401's and PC-1402's addresses in
+brackets):
 
-- **BASIC:** at the start pointer FF01 the FF start marker, the lines, the
-  FF end marker; FF03 points at the end marker, FF05 (MERGE) at the start,
-  as after typing. The variables (FF07) stay; a program that would reach
-  them is refused ("The program needs n bytes; the BASIC area has room for
-  m."). The ROM writes the pointers' copies at RAM base + 6 itself when it
+- **BASIC:** at the start pointer FF01 (46E1) the FF start marker, the
+  lines, the FF end marker; FF03 (46E3) points at the end marker, FF05
+  (MERGE; none on the PC-1401) at the start, as after typing. The
+  variables (FF07, 46FC) stay; a program that would reach them is refused
+  ("The program needs n bytes; the BASIC area has room for m."). The
+  PC-1403's ROM writes the pointers' copies at RAM base + 6 itself when it
   powers down.
-- **Password:** an ID 71 image's password as `PASS` stores it, FF09 = F5,
-  FF0A–FF10 its characters with 00 after them, FF14 bit 5 set; every
-  other BASIC load clears both.
+- **Password:** an ID 71 image's password as `PASS` stores it, FF09
+  (46C0) = F5, then its characters with 00 after them, FF14 (46D9) bit 5
+  set; every other BASIC load clears both. A tape image holding the
+  PC-1403's own keywords is refused on the PC-1401 and PC-1402.
 - **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
-  PC-1403 &E000–&FFFF) or nothing; it is not started.
+  PC-1403 &E000–&FFFF, PC-1401 &3800–&47FF, PC-1402 &2000–&47FF) or
+  nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.
 
@@ -69,7 +73,8 @@ floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The di
 | `c1403 list-basic` | the BASIC program's lines, de-tokenized (`10 PRINT "A"`) | the lines |
 | `c1403 save-basic <file>` | — | — |
 
-- `list-basic` reads the program area from FF01 to FF03; with pointers
+- `list-basic` reads the program area from the start to the end pointer
+  (FF01 to FF03, 46E1 to 46E3); with pointers
   that frame no area it is refused.
 - `save-basic` writes the program as a `CSAVE` tape image (ID 70, the
   file's stem as its name, up to 7 characters) when the name ends in

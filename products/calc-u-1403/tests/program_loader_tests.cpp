@@ -5,7 +5,10 @@
 // and LISTs; the password of an ID 71 image is stored as PASS stores it;
 // CSAVE M code goes to its address and runs; a preset's `program:`, its
 // listing written in the preset (text:) loaded as the ROM stores it; the
-// refusals. Skipped without roms/.
+// refusals. The PC-1401 and PC-1402: the listings of tests/fixtures/pc1401/
+// as their ROM stored them (from 46E1 to 46E3), a program that runs, its
+// password, code in their RAM, a PC-1403 program refused. Skipped without
+// roms/.
 
 #include <cstdio>
 #include <filesystem>
@@ -27,6 +30,7 @@
 namespace {
 
 const std::string kFixtures = "tests/fixtures/pc1403/";
+const std::string kFixtures1401 = "tests/fixtures/pc1401/";
 
 using c1403::test::has;
 using c1403::test::Run;
@@ -58,9 +62,10 @@ unsigned peek16(Run& r, unsigned address) {
     return b.size() == 2 ? b[0] | (b[1] << 8) : 0;
 }
 
-// The program area from the start to the end pointer, markers included.
-std::vector<std::uint8_t> programArea(Run& r) {
-    const unsigned start = peek16(r, 0xFF01), end = peek16(r, 0xFF03);
+// The program area from the start to the end pointer, markers included
+// (the PC-1403's pointers FF01 and FF03, the PC-1401's 46E1 and 46E3).
+std::vector<std::uint8_t> programArea(Run& r, unsigned startPointer = 0xFF01) {
+    const unsigned start = peek16(r, startPointer), end = peek16(r, startPointer + 2);
     return end >= start ? peek(r, start, end - start + 1) : std::vector<std::uint8_t>{};
 }
 
@@ -386,14 +391,19 @@ TEST(loader_preset_read_refusals) {
 
 namespace {
 
-// 64 KB with the RAM from `ramStart` and the BASIC pointers set.
+// 64 KB with the RAM [ramStart, ramEnd) and the BASIC pointers set.
 class FakeMemory final : public c1403::ProgramMemory {
 public:
-    FakeMemory(std::uint16_t ramStart, std::uint16_t basic, std::uint16_t variables) : ramStart_(ramStart) {
-        set16(c1403::program::kBasicStart, basic);
-        set16(c1403::program::kVariables, variables);
+    FakeMemory(std::uint16_t ramStart, std::uint16_t basic, std::uint16_t variables,
+               const c1403::SystemRam& sys = c1403::kPc1403SystemRam, std::uint32_t ramEnd = 0x10000)
+        : ramStart_(ramStart), ramEnd_(ramEnd), sys_(sys) {
+        set16(sys.basicStart, basic);
+        set16(sys.variables, variables);
     }
     std::uint16_t ramStart() const override { return ramStart_; }
+    std::uint32_t ramEnd() const override { return ramEnd_; }
+    const c1403::SystemRam& systemRam() const override { return sys_; }
+    const c1403::BasicDialect& basic() const override { return c1403::kPc1403Basic; }
     std::uint8_t peek(std::uint16_t a) const override { return bytes_[a]; }
     Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override {
         for (std::size_t i = 0; i < size; ++i) bytes_[(a + i) & 0xFFFF] = data[i];
@@ -406,6 +416,8 @@ private:
         bytes_[a + 1] = static_cast<std::uint8_t>(v >> 8);
     }
     std::uint16_t ramStart_;
+    std::uint32_t ramEnd_;
+    const c1403::SystemRam& sys_;
     std::vector<std::uint8_t> bytes_ = std::vector<std::uint8_t>(0x10000, 0);
 };
 
@@ -434,9 +446,15 @@ TEST(loader_code_advice) {
     const FakeMemory unset(0x8000, 0x0000, 0x0000);   // MEMORY ALL CLEAR not answered
     const auto none = codeAdvice(unset, 0x8030, 0x8036);
     CHECK_EQ(none.newCommand, std::string());
-    CHECK_EQ(none.newNote, std::string("The BASIC pointers frame no BASIC area yet (MEMORY ALL CLEAR not answered?), so "
-                                       "there is no advice on keeping BASIC off the code."));
+    CHECK_EQ(none.newNote, std::string("The BASIC pointers frame no BASIC area yet, so there is no advice on keeping "
+                                       "BASIC off the code."));
     CHECK_EQ(none.callCommand, std::string("CALL &8030"));
+    // The PC-1401: BASIC from the RAM's start, its pointer at 46E1, the
+    // variables from 45D0.
+    const FakeMemory pc1401(0x3800, 0x3800, 0x45D0, c1403::kPc1401SystemRam, 0x4800);
+    CHECK_EQ(codeAdvice(pc1401, 0x3800, 0x3806).newCommand, std::string("POKE &46E1,&07,&38"));
+    CHECK_EQ(c1403::program::codeRefusal(pc1401, 0x47F0, 0x20),
+             std::string("The code (&47F0-&480F) does not fit into the RAM (&3800-&47FF)."));
 }
 
 // The advice followed on the ROM: POKE in RUN mode, NEW in PRO mode move
@@ -464,4 +482,84 @@ TEST(loader_code_advice_on_the_rom) {
     CHECK(r.done("wait"));
     CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 END\n"));
     CHECK(peek(r, 0x8030, 7) == code);
+}
+
+namespace {
+
+// The PC-1401 or PC-1402 cold-booted: it asks nothing and shows CAL.
+bool boot1401(Run& r, const std::string& model) {
+    if (!c1403::test::coldBooted(r, model)) return false;
+    CHECK(r.done("wait"));
+    return true;
+}
+
+} // namespace
+
+TEST(loader_pc1401_listings_store_what_the_rom_stores) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    for (const char* name : {"keywords", "abbrev", "quirks", "program", "chars", "pc1403-words"}) {
+        Run r;
+        if (!boot1401(r, "PC-1401")) return;
+        CHECK_EQ(r.line("open " + kFixtures1401 + name + ".bas"),
+                 "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
+        const std::vector<std::uint8_t> want = readBytes(kFixtures1401 + name + ".ram.bin");
+        CHECK(!want.empty());
+        if (programArea(r, 0x46E1) != want) {
+            std::fprintf(stderr, "  %s: the program area differs from pc1401/%s.ram.bin\n", name, name);
+            CHECK(false);
+        }
+        CHECK_EQ(peek16(r, 0x46E1), 0x3800u);
+    }
+}
+
+// On the PC-1402 BASIC starts at 2000; a loaded tape image runs and LISTs,
+// its password stored as PASS stores it (46C0 F5 and the characters, 46D9
+// bit 5); a program without one clears the flag.
+TEST(loader_pc1402_program_runs_with_its_password) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!boot1401(r, "PC-1402")) return;
+    CHECK(r.done("open " + kFixtures + "tap/TEST64-PASS.tap"));
+    CHECK_EQ(peek16(r, 0x46E1), 0x2000u);
+    CHECK(peek(r, 0x46C0, 8) == (std::vector<std::uint8_t>{0xF5, 'A', 'B', 0, 0, 0, 0, 0}));
+    CHECK((peek(r, 0x46D9, 1).at(0) & 0x20) != 0);
+    CHECK(c1403::test::mode(r, "RUN"));
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect TEST OK"), std::string("done\n"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
+    CHECK((peek(r, 0x46D9, 1).at(0) & 0x20) == 0);
+    CHECK(c1403::test::mode(r, "PRO"));
+    CHECK(r.done("type LIST"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect 10:REM AAAA"), std::string("done\n"));
+}
+
+// Code goes into the PC-1401's RAM (3800-47FF) and nowhere else; a tape
+// image with the PC-1403's own tokens is refused.
+TEST(loader_pc1401_code_and_refusals) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1401-loader");
+    Run r;
+    if (!boot1401(r, "PC-1401")) return;
+    CHECK(has(r.line("open " + kFixtures + "store5a.tap"),
+              "The code (&E030-&E036) does not fit into the RAM (&3800-&47FF)."));
+    const std::string preset = tmp.str() + "/code.pc1401";
+    const std::string bin = std::filesystem::absolute(kFixtures + "store5a.bin").generic_string();
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1401\nprogram:\n  file: " << bin << "\n  address: 0x3900\n";
+    }
+    CHECK(r.done("preset " + preset));
+    CHECK(peek(r, 0x3900, 7) == readBytes(kFixtures + "store5a.bin"));
+    std::string why;
+    const std::vector<std::uint8_t> renum = c1403::program::tapeImage("10 RENUM\n", "R", &why);
+    CHECK(!renum.empty());
+    writeBytes(tmp.str() + "/RENUM.tap", renum);
+    const std::vector<std::uint8_t> before = peek(r, 0x3800, 0x40);
+    CHECK(has(r.line("open " + tmp.str() + "/RENUM.tap"),
+              "refused: RENUM.tap: The tape image holds a program for another machine than the PC-1401."));
+    CHECK(peek(r, 0x3800, 0x40) == before);   // nothing written
 }
