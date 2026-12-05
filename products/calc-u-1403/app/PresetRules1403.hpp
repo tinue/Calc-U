@@ -1,5 +1,6 @@
 #pragma once
 #include "harness/DisplayText.hpp"
+#include "machine/EmulatedTime.hpp"
 #include "presets/ProductRules.hpp"
 
 // Calc-U-1403's preset rules: idle is key readiness held for 1/3 s of
@@ -13,7 +14,9 @@ namespace c1403 {
 
 class ModelRules1403 final : public calcu::presets::ModelRules {
 public:
-    explicit ModelRules1403(const calcu::harness::GlyphFont& font) : font_(&font) {}
+    // `ticksPerSecond`: the model's clock, which the idle sample counts in.
+    ModelRules1403(const calcu::harness::GlyphFont& font, calcu::machine::TickRate ticksPerSecond)
+        : font_(&font), rate_(ticksPerSecond) {}
     calcu::presets::IdleRule idle() const override;
     std::optional<std::vector<std::uint8_t>> screenshot(calcu::machine::Machine&,
                                                         const calcu::machine::DisplayOutput&) override;
@@ -23,18 +26,20 @@ public:
 
 private:
     const calcu::harness::GlyphFont* font_;
+    calcu::machine::TickRate rate_;
 };
 
 // `font`: the display font of the run's ROM set; it outlives the rules.
 class PresetRules1403 final : public calcu::presets::ProductRules {
 public:
-    explicit PresetRules1403(const calcu::harness::GlyphFont& font) : rules_(font) {}
+    explicit PresetRules1403(const calcu::harness::GlyphFont& font);
     std::string_view productName() const override;
-    // One set of rules for both models.
-    calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override { return rules_; }
+    // The same rules for every model, at its generation's clock.
+    calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
 
 private:
-    ModelRules1403 rules_;
+    ModelRules1403 rules_;       // PC-1403H, PC-1403
+    ModelRules1403 rules1401_;   // PC-1401, PC-1402
 };
 
 } // namespace c1403

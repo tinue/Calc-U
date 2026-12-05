@@ -1,6 +1,8 @@
 #include "PresetRules1403.hpp"
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
+#include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
 #include "presets/Expect.hpp"
 
@@ -13,7 +15,7 @@ calcu::presets::IdleRule ModelRules1403::idle() const {
     // window of isKeyReady, so a ROM between two scans is not taken as busy.
     calcu::presets::IdleRule r;
     r.stretch = calcu::machine::Seconds(20.0 / 60.0);
-    r.sample = Board1403::kCyclesPerSecond / 60;
+    r.sample = rate_ / 60;
     return r;
 }
 
@@ -38,6 +40,13 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
     }
     r.found = calcu::presets::foundInLines(all, e);
     return r;
+}
+
+PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font)
+    : rules_(font, Board1403::kCyclesPerSecond), rules1401_(font, Board1401::kCyclesPerSecond) {}
+
+calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::ModelId& m) {
+    return m.value == kPc1401 || m.value == kPc1402 ? rules1401_ : rules_;
 }
 
 std::string_view PresetRules1403::productName() const { return kProductName; }

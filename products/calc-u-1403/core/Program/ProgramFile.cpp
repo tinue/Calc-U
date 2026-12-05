@@ -31,7 +31,8 @@ std::optional<std::vector<std::uint8_t>> programLines(const std::vector<std::uin
 
 }  // namespace
 
-ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
+ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic) {
+    const std::string machine = basic.machine;
     ProgramFile f;
     const bool code = wanted == Wanted::Code;
     const std::optional<SdeFileInfo> info = sharpdx::fileInfo(bytes);
@@ -52,7 +53,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
             f.refusal = "This is a BASIC listing, not machine code.";
             return f;
         }
-        sharpdx::Tokenized t = sharpdx::tokenize(SDE_DEVICE_PC1403, bytes);
+        sharpdx::Tokenized t = sharpdx::tokenize(basic.device, bytes);
         if (!t.ok) {
             f.refusal = "The listing does not tokenize: " + t.error + ".";
             return f;
@@ -63,8 +64,8 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
     if (f.token == "basic-pc1403" || f.token == "ml-sc61860") {
         f.kind = f.token == "ml-sc61860" ? Kind::TapeCode : Kind::TapeBasic;
         if (code != (f.kind == Kind::TapeCode)) {
-            f.refusal = code ? "This is a PC-1403 BASIC tape image, not machine code."
-                             : "This is a PC-1403 machine-code tape image (CSAVE M), not a BASIC program.";
+            f.refusal = code ? "This is a BASIC tape image, not machine code."
+                             : "This is a machine-code tape image (CSAVE M), not a BASIC program.";
             return f;
         }
         SdeTapeImage t{};
@@ -87,6 +88,10 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
         f.startAddress = static_cast<std::uint16_t>(t.start_addr);
         if (f.kind == Kind::TapeBasic) {
             auto lines = programLines(f.payload);
+            if (lines && !sharpdx::detokenize(basic.device, *lines).ok) {
+                f.refusal = "The tape image holds a program for another machine than the " + machine + ".";
+                return f;
+            }
             if (!lines) {
                 f.refusal = "The tape image's program lines are damaged.";
                 f.damaged = true;
@@ -103,21 +108,21 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted) {
             return f;
         }
         auto lines = programLines(bytes);
-        if (!lines || !sharpdx::detokenize(SDE_DEVICE_PC1403, *lines).ok) {
-            f.refusal = "This is neither a BASIC listing, a PC-1403 tape image nor PC-1403 program lines.";
+        if (!lines || !sharpdx::detokenize(basic.device, *lines).ok) {
+            f.refusal = "This is neither a BASIC listing, a tape image nor " + machine + " program lines.";
             return f;
         }
         f.payload = std::move(*lines);
         return f;
     }
     f.kind = Kind::Other;
-    f.refusal = sharpdx::holdsRefusal(f.token, wanted, "PC-1403");
+    f.refusal = sharpdx::holdsRefusal(f.token, wanted, machine);
     return f;
 }
 
-std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error) {
-    sharpdx::Tokenized t =
-        sharpdx::tokenize(SDE_DEVICE_PC1403, sharpdx::Bytes(listingText.begin(), listingText.end()), name);
+std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error,
+                                    const BasicDialect& basic) {
+    sharpdx::Tokenized t = sharpdx::tokenize(basic.device, sharpdx::Bytes(listingText.begin(), listingText.end()), name);
     if (!t.ok && error) *error = t.error;
     return std::move(t.bytes);
 }
