@@ -6,7 +6,7 @@
 
 format-version: 2
 model: TI-58C
-preset-name: TI-58C
+preset-name: ML + PC-100C
 description: The TI-58C with the Master Library module and the PC-100C
 slot-1: { name: ML }
 printer: PC-100C

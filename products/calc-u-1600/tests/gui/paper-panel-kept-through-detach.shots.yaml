@@ -1,6 +1,6 @@
 # The paper panel is always
-# shown, with the plotter's name while one is plugged in, and the CE-150's
-# paper is kept through a detach. A check scenario (CalcU1600Shots.paper-panel-kept-through-detach,
+# shown, and the CE-150's paper is kept through a detach under its name
+# (dimmed) until a plotter is plugged in again. A check scenario (CalcU1600Shots.paper-panel-kept-through-detach,
 # Longer); format: docs/developer/screenshots/README.md.
 out: ../../build/shots-check/paper-panel-kept-through-detach
 window: 1430x1280
@@ -20,10 +20,10 @@ shots:
       - type: LPRINT 123
       - run: 4
       - expect-panel: { name: paper-panel, title: CE-150, empty: false }
-      # A detach: the panel stays, without a name; the paper is kept.
+      # A detach: the panel keeps the CE-150's name and its paper.
       - action: Machine > Peripherals > CE-150
       - settle: 300
-      - expect-panel: { name: paper-panel, title: "" }
+      - expect-panel: { name: paper-panel, title: CE-150, empty: false }
       - action: Machine > Peripherals > CE-150
       - settle: 300
       - expect-panel: { name: paper-panel, title: CE-150, empty: false }

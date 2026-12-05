@@ -215,6 +215,23 @@ NSInteger keyIndexOf(const std::string &key) {
     return out;
 }
 
+// Case by case, not a cast: the two enums need not keep one order, and a
+// widget the library adds is a compiler warning here (-Wswitch).
+static TIDialogWidget widgetFrom(shell::DialogRow::Widget w) {
+    using W = shell::DialogRow::Widget;
+    switch (w) {
+    case W::StartupModel: return TIDialogWidgetStartupModel;
+    case W::StartupPreset: return TIDialogWidgetStartupPreset;
+    case W::Folder: return TIDialogWidgetFolder;
+    case W::Integer: return TIDialogWidgetInteger;
+    case W::Slider: return TIDialogWidgetSlider;
+    case W::Choice: return TIDialogWidgetChoice;
+    case W::Text: return TIDialogWidgetText;
+    case W::Note: return TIDialogWidgetNote;
+    }
+    return TIDialogWidgetText;
+}
+
 static TIBarControl *controlFrom(const shell::BarControl &c, shell::BarGroup group, bool pushed) {
     TIBarControl *t = [[TIBarControl alloc] init];
     t.kind = static_cast<TIBarControlKind>(c.kind);
@@ -246,7 +263,7 @@ static TIBarControl *controlFrom(const shell::BarControl &c, shell::BarGroup gro
         NSMutableArray *rows = [NSMutableArray array];
         for (const auto &r : sec.rows) {
             TIDialogRow *t = [[TIDialogRow alloc] init];
-            t.widget = static_cast<TIDialogWidget>(r.row.widget);
+            t.widget = widgetFrom(r.row.widget);
             t.section = ns(r.row.section);
             t.key = ns(r.row.key);
             t.label = ns(r.row.label);

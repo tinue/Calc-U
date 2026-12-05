@@ -95,9 +95,9 @@ std::vector<ShownSection> dialog(const Value& settings, const Value& presetList,
                 for (const auto& e : read::elements(presetList, "entries")) {
                     if (read::text(e, "kind") != "startup" || read::text(e, "model") != row.key) continue;
                     const std::string ref = read::text(e, "bundlePath");
-                    const std::string description = read::text(e, "description");
-                    const std::string name = read::text(e, "name");
-                    s.choices.emplace_back(ref, description.empty() ? name : name + " — " + description);
+                    // The name alone: the row is narrow (a phone's), and a label
+                    // that wraps grows the row.
+                    s.choices.emplace_back(ref, read::text(e, "name"));
                     listed = listed || ref == s.value;
                 }
                 if (!listed) {   // a chosen file; one in the Web's file cache by its name
