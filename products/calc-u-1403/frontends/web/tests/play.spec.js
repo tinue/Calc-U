@@ -108,7 +108,7 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
   await page.locator(h.c('menu-file')).click();
   await page.locator(h.c('item-load-preset')).click();
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1403h,.pc1403,.bas,.tap,.img,.bin,.yaml');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1403h,.pc1403,.pc1401,.pc1402,.bas,.tap,.img,.bin,.yaml');
   await fc.setFiles([bas, preset]);
   await h.waitForScreen(page, /^\s*0\.\s*$/);
   await h.notBusy(page);
