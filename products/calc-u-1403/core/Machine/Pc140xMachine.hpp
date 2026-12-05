@@ -10,6 +10,7 @@
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
 #include "Ce140f/FloppySideVolume.hpp"
+#include "Debug/Inspect/Inspector1401.hpp"
 #include "Debug/Inspect/Inspector1403.hpp"
 #include "Debug/Sc61860Debugging.hpp"
 #include "Program/ProgramMemory.hpp"
@@ -91,6 +92,7 @@ private:
         Board1403* boardB = nullptr;
         std::size_t ramBytes = 0;
         std::unique_ptr<Memory> memory;
+        Board1401* board1401 = nullptr;
     };
     static Owned own(std::unique_ptr<Board1403> board, std::size_t ramBytes);
     static Owned own(std::unique_ptr<Board1401> board);
@@ -131,7 +133,7 @@ private:
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_};
     std::unique_ptr<Memory> memory_;
-    std::unique_ptr<Inspector1403> inspector_;  // board B
+    std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
     bool scanned_ = false;
