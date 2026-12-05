@@ -166,6 +166,13 @@ pointer, About's page and display rows).
   `products/<product>/help/` (product parts), checked and built by
   `tools/help check|build <product>`. A user-visible change updates its
   chapter in the same branch.
+- A product's `CHANGELOG.md` is for its users: the people who use the
+  GUIs, presets and media files, the harness, the Python test API
+  (`tools/machine/`) or the debugger (DAP, VS Code), not those who work
+  on the emulator. What they cannot see (structure, tests, build,
+  developer documents, internal formats) stays out. Terse: one line per
+  entry, related changes in one entry, an explanation only where a user
+  has to act (a file to convert, a renamed command or key).
 - The formal specifications are binding: the file formats in
   `docs/formats/`, and the product references next to the code
   (`products/calc-u-59/docs/developer/`, `products/calc-u-1600/docs/developer/`).
