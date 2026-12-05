@@ -33,7 +33,7 @@
 
 namespace c1403 {
 
-class Board1403;
+class Sc61860Board;
 
 class Sc61860Debugging final : public calcu::machine::Debugging,
                                public calcu::machine::DebugTarget,
@@ -42,7 +42,7 @@ public:
     static constexpr std::size_t kMemory = 0, kIram = 1;   // space indices
     static constexpr std::size_t kIramCells = 96;
 
-    explicit Sc61860Debugging(Board1403&);
+    explicit Sc61860Debugging(Sc61860Board&);
     ~Sc61860Debugging();
     Sc61860Debugging(const Sc61860Debugging&) = delete;
     Sc61860Debugging& operator=(const Sc61860Debugging&) = delete;
@@ -95,7 +95,8 @@ private:
     std::uint8_t latchNow() const;
     std::string bankNow() const;
 
-    Board1403& board_;
+    Sc61860Board& board_;
+    bool banked_;   // the board has ROM banks at 4000-7FFF
     calcu::machine::TargetInfo info_;
     calcu::machine::Checks checks_;
     calcu::machine::ExecutionFeed feed_;

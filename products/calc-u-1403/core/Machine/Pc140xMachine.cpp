@@ -1,4 +1,4 @@
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 
 #include "Ce140f/HostFolderVolume.hpp"
 #include "Machine/Catalogue1403.hpp"
@@ -10,17 +10,8 @@ namespace c1403 {
 
 namespace {
 
-// The key scan routine of the CPU ROM [ROM:pc1403/introm.bin@0E68]: while the
-// ROM keeps calling it, it reads the keyboard as input.
-constexpr std::uint16_t kKeyScan = 0x0E68;
-// Its return (the routine's only RTN).
-constexpr std::uint16_t kKeyScanReturn = 0x0EC6;
 // The key held with the RESET button so that the ROM keeps the RAM.
 constexpr const char* kResetKey = "cce";
-// Ready for this long after the last scan (the ROM scans several times a second).
-constexpr Ticks kScanWindow = Board1403::kCyclesPerSecond / 20;
-// A switched-off machine advances in steps of 2 ms.
-constexpr int kOffStep = static_cast<int>(Board1403::kCyclesPerSecond / 500);
 const CapabilityId kControlsId{"keyboard/controls"};
 const CapabilityId kProgramMemoryId{"cpu/program-memory"};
 const CapabilityId kInspectorId{"cpu/inspector"};
@@ -30,32 +21,44 @@ const CapabilityId kPrinterPaperId{"printer/paper-output"};
 const CapabilityId kPrinterCassetteId{"printer/media-place/cassette-recorder"};
 const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 
-std::span<const std::uint8_t> spanOf(const std::vector<std::uint8_t>* v) {
-    return v ? std::span<const std::uint8_t>(*v) : std::span<const std::uint8_t>();
-}
-
 } // namespace
 
-Pc1403Machine::Pc1403Machine(MachineDescriptor d, std::size_t ramBytes, std::uint16_t traceModel,
-                             const std::array<const std::vector<std::uint8_t>*, 5>& images, int soundRate)
-    : Sc61860Machine(std::move(d), std::nullopt, traceModel), board_(ramBytes, soundRate), memory_(board_, ramBytes),
-      inspector_(board_, ramBytes, [this] { return port11Plugs(); }),
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1403> board, std::size_t ramBytes, RomFacts rom)
+    : Pc140xMachine(std::move(d), own(std::move(board), ramBytes), rom) {}
+
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1401> board, RomFacts rom)
+    : Pc140xMachine(std::move(d), Owned{std::move(board)}, rom) {}
+
+Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1403> board, std::size_t ramBytes) {
+    Board1403* b = board.get();
+    return Owned{std::move(board), b, ramBytes};
+}
+
+// The scan window: ready for 1/20 s after the last scan (the ROM scans
+// several times a second).
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, Owned owned, RomFacts rom)
+    : Sc61860Machine(std::move(d), std::nullopt, rom.traceModel), board_(std::move(owned.board)), rom_(rom),
+      scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
-    board_.loadRoms(spanOf(images[0]), {spanOf(images[1]), spanOf(images[2]), spanOf(images[3]), spanOf(images[4])});
-    board_.coldStart();
+    if (owned.boardB) {
+        memory_ = std::make_unique<Memory>(*owned.boardB, owned.ramBytes);
+        inspector_ = std::make_unique<Inspector1403>(*owned.boardB, owned.ramBytes, [this] { return port11Plugs(); });
+    }
+    board_->coldStart();
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
 
-std::vector<ControlDescriptor> Pc1403Machine::controls() {
+std::vector<ControlDescriptor> Pc140xMachine::controls() {
     return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
 }
 
-std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
+std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
-    out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
-    out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
+    if (memory_) out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
+    if (inspector_)
+        out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     for (const auto& c : driveCaps_) out.push_back(c.entry);
     if (printerEntry_) {
         const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
@@ -67,10 +70,10 @@ std::vector<CapabilityEntry> Pc1403Machine::capabilities() const {
     return out;
 }
 
-Capability* Pc1403Machine::capability(const CapabilityId& id) {
+Capability* Pc140xMachine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
-    if (id == kProgramMemoryId) return &memory_;
-    if (id == kInspectorId) return &inspector_;
+    if (id == kProgramMemoryId) return memory_.get();
+    if (id == kInspectorId) return inspector_.get();
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
     if (printer_ && id == kPrinterCassetteId) return cassette_.get();
@@ -82,24 +85,24 @@ Capability* Pc1403Machine::capability(const CapabilityId& id) {
 
 // ── The drives on the 11-pin port ───────────────────────────────────────
 
-Pc1403Machine::DriveUnit::DriveUnit()
+Pc140xMachine::DriveUnit::DriveUnit()
     : drive([this](const std::string& line, std::uint8_t status) {
           lines.push_back(DriveLog::Line{line, status == Ce140fDrive::kIoError});
       }) {}
 
-std::vector<DriveLog::Line> Pc1403Machine::LogFace::take() {
+std::vector<DriveLog::Line> Pc140xMachine::LogFace::take() {
     std::vector<Line> out;
     if (m->drive_) out.swap(m->drive_->lines);
     return out;
 }
 
-void Pc1403Machine::setFolder(const std::string& f) {
+void Pc140xMachine::setFolder(const std::string& f) {
     if (!host_) return;
     host_->folder = f;
     assignVolumes(true);
 }
 
-void Pc1403Machine::assignVolumes(bool folderChanged) {
+void Pc140xMachine::assignVolumes(bool folderChanged) {
     if (!drive_) return;
     const std::array<Volume, 2> want =
         ce140f_ ? std::array<Volume, 2>{Volume::FloppyX, host_ ? Volume::Folder : Volume::FloppyY}
@@ -132,7 +135,7 @@ void Pc1403Machine::assignVolumes(bool folderChanged) {
 // drive writes its open files onto the disk in), its side, its lamp. While
 // the host drive holds Y:, the Y: disk is not reached; the lamp is the
 // letter's, so it lights for the folder then.
-calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
+calcu::media::DiskPlace::Drive Pc140xMachine::diskDrive(int letter) {
     calcu::media::DiskPlace::Drive d;
     Ce140fUnit* u = ce140f_.get();
     FloppyDrive* disk = &u->disks[static_cast<std::size_t>(letter)];
@@ -165,7 +168,7 @@ calcu::media::DiskPlace::Drive Pc1403Machine::diskDrive(int letter) {
     return d;
 }
 
-Port11Plugs Pc1403Machine::port11Plugs() const {
+Port11Plugs Pc140xMachine::port11Plugs() const {
     Port11Plugs p;
     p.printer = printer_ != nullptr;
     if (host_) {
@@ -179,7 +182,7 @@ Port11Plugs Pc1403Machine::port11Plugs() const {
     return p;
 }
 
-Plugged Pc1403Machine::plugged() const {
+Plugged Pc140xMachine::plugged() const {
     Plugged p;
     std::vector<PlugEntry> port;
     const auto add = [&](const PlugEntry& e) {
@@ -193,7 +196,7 @@ Plugged Pc1403Machine::plugged() const {
     return p;
 }
 
-void Pc1403Machine::rebuildCaps() {
+void Pc140xMachine::rebuildCaps() {
     driveCaps_.clear();
     const auto add = [&](const PlugEntry& e, KindId kind, std::string id, Capability* target) {
         driveCaps_.push_back(
@@ -211,21 +214,21 @@ void Pc1403Machine::rebuildCaps() {
         add(*e, DriveLog::kKind, at(*e) + std::string(DriveLog::kKind.value), &logFace_);
 }
 
-void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
+void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
     if (req.peripheral.value == kCe126p) {
-        if (printer_) board_.unplugPort11(printer_.get());
+        if (printer_) board_->unplugPort11(printer_.get());
         printer_ = std::make_unique<Ce126p>();
         cassette_ = std::make_unique<calcu::media::CassettePlace>(printer_->deck(), [this] { return awaitsMedium(); });
         tape_ = std::make_unique<calcu::peripherals::TapeDeckAccess>(printer_->deck());
         printerEntry_ = PlugEntry{req.place, req.peripheral, req.variant};
-        board_.plugPort11(printer_.get());
+        board_->plugPort11(printer_.get());
         return;
     }
     const bool host = req.peripheral.value == calcu::media::kHostDrive;
     if (!host && req.peripheral.value != kCe140f) return;
     if (!drive_) {
         drive_ = std::make_unique<DriveUnit>();
-        board_.plugPort11(&drive_->drive.wire());
+        board_->plugPort11(&drive_->drive.wire());
     }
     const PlugEntry entry{req.place, req.peripheral, req.variant};
     if (host) {
@@ -242,9 +245,9 @@ void Pc1403Machine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
     rebuildCaps();
 }
 
-void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
+void Pc140xMachine::unplug(const PlacePath&, const PeripheralId& id) {
     if (printer_ && printerEntry_ && printerEntry_->peripheral == id) {
-        board_.unplugPort11(printer_.get());
+        board_->unplugPort11(printer_.get());
         tape_.reset();
         cassette_.reset();
         printer_.reset();
@@ -257,14 +260,14 @@ void Pc1403Machine::unplug(const PlacePath&, const PeripheralId& id) {
     else return;
     assignVolumes();
     if (!ce140f_ && !host_) {
-        board_.unplugPort11(&drive_->drive.wire());
+        board_->unplugPort11(&drive_->drive.wire());
         drive_.reset();
         volumes_ = {Volume::None, Volume::None};
     }
     rebuildCaps();
 }
 
-ProgramMemory::Write Pc1403Machine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
+ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
     if (a < start_ || a + size > 0x10000) return Write{false, a < start_ ? a : 0x10000u};
     for (std::size_t i = 0; i < size; ++i) board_.write(static_cast<std::uint16_t>(a + i), data[i]);
     return Write{true, 0};
@@ -275,9 +278,9 @@ ProgramMemory::Write Pc1403Machine::Memory::write(std::uint16_t a, const std::ui
 // Ref does not say how the machine wakes when the switch goes back to ON:
 // modelled as the wake of the ON key (BRK), the CPU starting again at 0000
 // with the RAM kept.
-void Pc1403Machine::powerSwitch(bool on) {
-    board_.keyboard().setPowerSwitchOff(!on);
-    if (on && board_.cpu().off()) board_.cpu().powerOn();
+void Pc140xMachine::powerSwitch(bool on) {
+    board_->keyboard().setPowerSwitchOff(!on);
+    if (on && board_->cpu().off()) board_->cpu().powerOn();
 }
 
 // The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start
@@ -285,80 +288,78 @@ void Pc1403Machine::powerSwitch(bool on) {
 // only when its one keyboard scan finds a key held (PC-1403-Ref
 // PC-140x/PC-140x-Keyboard.md, Reset button; ROM bank 0A 4104). So a reset
 // holds C·CE until that scan returns.
-void Pc1403Machine::reset() {
-    board_.reset();
-    board_.keyboard().press(kResetKey, true);
+void Pc140xMachine::reset() {
+    board_->reset();
+    board_->keyboard().press(kResetKey, true);
     resetKeyHeld_ = true;
     scanned_ = false;
 }
 
-void Pc1403Machine::coldBoot() {
+void Pc140xMachine::coldBoot() {
     releaseResetKey();
-    board_.coldStart();
+    board_->coldStart();
     scanned_ = false;
 }
 
-void Pc1403Machine::releaseResetKey() {
+void Pc140xMachine::releaseResetKey() {
     if (!resetKeyHeld_) return;
-    board_.keyboard().press(kResetKey, false);
+    board_->keyboard().press(kResetKey, false);
     resetKeyHeld_ = false;
 }
 
-bool Pc1403Machine::isKeyReady() const {
-    const Sc61860& cpu = board_.cpu();
+bool Pc140xMachine::isKeyReady() const {
+    const Sc61860& cpu = board_->cpu();
     if (cpu.off()) return false;
     if (cpu.halted()) return true;
-    return scanned_ && tickCount() - lastScan_ < kScanWindow;
+    return scanned_ && tickCount() - lastScan_ < scanWindow_;
 }
 
-std::vector<std::string> Pc1403Machine::busyWith() const {
-    if (board_.buzzer().toneOn()) return {"the buzzer"};
+std::vector<std::string> Pc140xMachine::busyWith() const {
+    if (board_->buzzer().toneOn()) return {"the buzzer"};
     return {};
 }
 
-bool Pc1403Machine::awaitsMedium() const {
-    if (!printer_ || board_.buzzer().code() < 6) return false;   // 11x: Xin on
+bool Pc140xMachine::awaitsMedium() const {
+    if (!printer_ || board_->buzzer().code() < 6) return false;   // 11x: Xin on
     const calcu::peripherals::TapeDeck& deck = printer_->deck();
     return deck.motor() && !deck.playing();
 }
 
-int Pc1403Machine::runOne() {
-    Sc61860& cpu = board_.cpu();
+int Pc140xMachine::runOne() {
+    Sc61860& cpu = board_->cpu();
     if (cpu.off()) {
-        if (board_.keyboard().brk()) cpu.powerOn();   // ON starts the CPU again; the RAM stays
-        board_.elapse(kOffStep);
-        return kOffStep;
+        if (board_->keyboard().brk()) cpu.powerOn();   // ON starts the CPU again; the RAM stays
+        board_->elapse(offStep_);
+        return offStep_;
     }
-    if (cpu.pc() == kKeyScan && !cpu.halted()) {
+    if (cpu.pc() == rom_.keyScan && !cpu.halted()) {
         scanned_ = true;
         lastScan_ = tickCount();
     }
-    const bool scanEnds = resetKeyHeld_ && cpu.pc() == kKeyScanReturn && !cpu.halted();
+    const bool scanEnds = resetKeyHeld_ && cpu.pc() == rom_.keyScanReturn && !cpu.halted();
     const int n = cpu.step();
-    board_.elapse(n);
+    board_->elapse(n);
     if (scanEnds) releaseResetKey();
     return n;
 }
 
-Sc61860Machine::Registers Pc1403Machine::registers() const {
-    const Sc61860& c = board_.cpu();
+Sc61860Machine::Registers Pc140xMachine::registers() const {
+    const Sc61860& c = board_->cpu();
     auto pair = [&](std::uint8_t lo) { return static_cast<std::uint16_t>(c.ram(lo) | (c.ram(lo + 1) << 8)); };
     return Registers{c.pc(), c.dp(), pair(Sc61860::kXL), pair(Sc61860::kYL),
                      c.ram(Sc61860::kA), c.ram(Sc61860::kB), c.ram(Sc61860::kI), c.ram(Sc61860::kJ),
-                     c.p(), c.q(), c.r(), board_.bankLatch(), c.carry(), c.zero()};
+                     c.p(), c.q(), c.r(), board_->bankLatch(), c.carry(), c.zero()};
 }
 
-void Pc1403Machine::codeAt(std::uint16_t pc, std::uint8_t out[3]) const {
-    // Reading the bus has no side effects on this board (ROM, RAM, display, latches).
-    auto& b = const_cast<Board1403&>(board_);
+void Pc140xMachine::codeAt(std::uint16_t pc, std::uint8_t out[3]) const {
     for (int i = 0; i < 3; ++i) {
         const std::uint16_t a = static_cast<std::uint16_t>(pc + i);
-        out[i] = a < Sc61860::kRomSize ? b.cpu().rom(a) : b.read(a);
+        out[i] = a < Sc61860::kRomSize ? board_->cpu().rom(a) : board_->peek(a);
     }
 }
 
-bool Pc1403Machine::boardKey(const std::string& name, bool down) {
-    return board_.keyboard().press(name, down);
+bool Pc140xMachine::boardKey(const std::string& name, bool down) {
+    return board_->keyboard().press(name, down);
 }
 
 } // namespace c1403

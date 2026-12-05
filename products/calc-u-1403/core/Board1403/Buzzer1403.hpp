@@ -13,9 +13,11 @@
 //   001, 101  high         011  4 kHz
 // The tones come from the CPU itself: the ROM writes 5F once and the tone
 // runs until the next write (BEEP: 30 for about 0.2 s, then 00). At
-// 256 000 cycles per second, 4 kHz is a period of 64 cycles, 2 kHz one of
-// 128. Where in its period a tone starts is not known; here the periods
-// run on the board's clock.
+// 256 000 cycles per second (PC-1403), 4 kHz is a period of 64 cycles, 2 kHz
+// one of 128. Where in its period a tone starts is not known; here the
+// periods run on the board's clock. On the PC-1401 (192 000 cycles per
+// second) the tones are taken to be the same 2 and 4 kHz, as its tapes are
+// the PC-1403's; whether its CPU divides them so is not measured.
 //
 // The board tells each write of 5F (setCode) and the time that passed
 // (advanceTo); the buzzer's sound is the library's PiezoSampler over that
@@ -27,10 +29,9 @@ namespace c1403 {
 
 class Buzzer1403 {
 public:
-    // On the board's clock (kBoardCyclesPerSecond). `sampleRate`: the
-    // sound's samples per second; 0: no sound is made (the line is still
-    // followed).
-    explicit Buzzer1403(int sampleRate);
+    // On the board's clock, `cyclesPerSecond`. `sampleRate`: the sound's
+    // samples per second; 0: no sound is made (the line is still followed).
+    explicit Buzzer1403(int sampleRate, std::uint32_t cyclesPerSecond = kBoardCyclesPerSecond);
 
     // BZ1-BZ3 (0-7) as written to 5F at `clock`.
     void setCode(std::uint8_t code, std::uint64_t clock);
@@ -52,6 +53,7 @@ public:
     calcu::machine::PiezoSampler* sampler() { return sampler_ ? &*sampler_ : nullptr; }
 
 private:
+    std::uint64_t half4kHz_, half2kHz_;   // half a period in cycles of the board's clock
     std::uint8_t code_ = 0;
     bool xin_ = false;
     std::uint64_t at_ = 0;   // the line is in the sound up to here

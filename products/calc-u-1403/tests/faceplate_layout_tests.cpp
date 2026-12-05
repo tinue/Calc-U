@@ -9,7 +9,7 @@
 
 #include "Board1403/Lcd1403.hpp"
 #include "Faceplate1403Layout.hpp"
-#include "Machine/Pc1403Machine.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
@@ -42,13 +42,13 @@ TEST(faceplate1403_keys_are_the_core_keys) {
     CHECK_EQ(lay.switchCount, std::size_t{1});
     if (lay.switchCount != 1) return;
     const auto& power = lay.switches[0];
-    CHECK_EQ(std::string(power.name), std::string(c1403::Pc1403Machine::kPowerSwitch));
+    CHECK_EQ(std::string(power.name), std::string(c1403::Pc140xMachine::kPowerSwitch));
     CHECK(!rects.count(power.name));
     CHECK(!core.count(power.name));
     CHECK(inside(power, lay.imageWidth, lay.imageHeight));
     CHECK(power.artOn);
     CHECK_EQ(std::string(power.overlay), std::string("pc1403h-power-off.png"));
-    const auto controls = c1403::Pc1403Machine::controls();
+    const auto controls = c1403::Pc140xMachine::controls();
     CHECK(controls.size() == 1 && controls[0].id.value == power.name &&
           controls[0].form == calcu::machine::ControlForm::Switch);
 }
@@ -64,7 +64,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
         CHECK(std::string(s.caption).empty() == (s.h < 10));   // the bars are 7 high, the captions' boxes 20
     }
     std::set<std::string> core;
-    for (const auto& ind : c1403::Lcd1403::descriptor().indicators) core.insert(ind.name);
+    for (const auto& ind : c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403()).indicators) core.insert(ind.name);
     for (const std::string& n : core)
         if (!boxes.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
     for (const std::string& n : boxes)
@@ -74,7 +74,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
 
 TEST(faceplate1403_dot_grid_is_the_lcd) {
     const auto& lay = pc1403Layout();
-    const auto descriptor = c1403::Lcd1403::descriptor();
+    const auto descriptor = c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403());
     const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);
     CHECK(g != nullptr);
     if (!g || !g->cells) return;

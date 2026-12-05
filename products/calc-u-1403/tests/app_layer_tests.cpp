@@ -242,7 +242,7 @@ TEST(app1403_lcd_layout_is_the_generators) {
         else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
     }
     std::set<std::string> core;
-    for (const auto& ind : c1403::Lcd1403::descriptor().indicators) core.insert(ind.name);
+    for (const auto& ind : c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403()).indicators) core.insert(ind.name);
     CHECK(names == core);
     // The first dot's centre, in art units, as the generator draws it.
     const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;

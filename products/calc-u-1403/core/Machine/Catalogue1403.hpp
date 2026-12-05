@@ -3,12 +3,15 @@
 #include "machine/Catalogue.hpp"
 
 // Calc-U-1403's catalogue and builder. Models: PC-1403H (32 KB RAM),
-// PC-1403 (8 KB RAM); the PC-1403H first, the fallback.
+// PC-1403 (8 KB RAM), PC-1401 (4 KB RAM), PC-1402 (10 KB RAM); the PC-1403H
+// first, the fallback.
 
 namespace c1403 {
 
 inline constexpr const char* kPc1403H = "PC-1403H";
 inline constexpr const char* kPc1403 = "PC-1403";
+inline constexpr const char* kPc1401 = "PC-1401";
+inline constexpr const char* kPc1402 = "PC-1402";
 
 // The 11-pin port: the connector, and the host drive on it (a CE-140F to the
 // ROM, its disk a folder on the computer: Ce140f/; File ▸ Host Drive…).
@@ -17,7 +20,7 @@ inline constexpr const char* kPort11 = "11-pin";
 inline constexpr const char* kPort11PinOut = "pc1403-11-pin";
 // The host drive's own pin-out on the same connector: it fits its place
 // only. Each place takes its own device (Takes::Chain); with the CE-140F
-// in too, the folder is Y: (Pc1403Machine::assignVolumes).
+// in too, the folder is Y: (Pc140xMachine::assignVolumes).
 inline constexpr const char* kPort11HostDrivePinOut = "pc1403-11-pin-host-drive";
 // The CE-140F pocket disk drive at the place disk-drive, its drives X: and
 // Y: the media places floppy and floppy-y (the Sharp pocket floppy,

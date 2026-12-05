@@ -4,14 +4,9 @@
 
 namespace c1403 {
 
-namespace {
-// Half a period in cycles of the board's clock.
-constexpr std::uint64_t kHalf4kHz = kBoardCyclesPerSecond / 8000;
-constexpr std::uint64_t kHalf2kHz = kBoardCyclesPerSecond / 4000;
-} // namespace
-
-Buzzer1403::Buzzer1403(int sampleRate) {
-    if (sampleRate > 0) sampler_.emplace(static_cast<double>(kBoardCyclesPerSecond), calcu::machine::Transducer{}, sampleRate);
+Buzzer1403::Buzzer1403(int sampleRate, std::uint32_t cyclesPerSecond)
+    : half4kHz_(cyclesPerSecond / 8000), half2kHz_(cyclesPerSecond / 4000) {
+    if (sampleRate > 0) sampler_.emplace(static_cast<double>(cyclesPerSecond), calcu::machine::Transducer{}, sampleRate);
 }
 
 void Buzzer1403::setCode(std::uint8_t code, std::uint64_t clock) {
@@ -27,8 +22,8 @@ void Buzzer1403::setXin(bool high, std::uint64_t clock) {
 bool Buzzer1403::level(std::uint64_t clock) const {
     switch (code_) {
     case 1: case 5: return true;
-    case 2: return (clock / kHalf2kHz) % 2 == 0;
-    case 3: return (clock / kHalf4kHz) % 2 == 0;
+    case 2: return (clock / half2kHz_) % 2 == 0;
+    case 3: return (clock / half4kHz_) % 2 == 0;
     case 6: case 7: return xin_;
     default: return false;
     }
@@ -40,7 +35,7 @@ void Buzzer1403::advanceTo(std::uint64_t clock) {
         at_ = clock;
         return;
     }
-    const std::uint64_t half = code_ == 2 ? kHalf2kHz : code_ == 3 ? kHalf4kHz : 0;
+    const std::uint64_t half = code_ == 2 ? half2kHz_ : code_ == 3 ? half4kHz_ : 0;
     while (at_ < clock) {
         // To the next edge of a tone, else to `clock` at one level.
         const std::uint64_t end =

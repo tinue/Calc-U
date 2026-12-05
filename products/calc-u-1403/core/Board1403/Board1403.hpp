@@ -5,11 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "Board1403/Buzzer1403.hpp"
-#include "Board1403/Keyboard1403.hpp"
-#include "Board1403/Lcd1403.hpp"
-#include "Board1403/Port11.hpp"
-#include "CPU/Sc61860.hpp"
+#include "Board1403/Sc61860Board.hpp"
 
 // Board B: the PC-1403 and PC-1403H around their SC61860A31. Address
 // decoding (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md):
@@ -27,7 +23,7 @@
 
 namespace c1403 {
 
-class Board1403 final : public Sc61860Bus {
+class Board1403 final : public Sc61860Board {
 public:
     static constexpr std::uint32_t kCyclesPerSecond = kBoardCyclesPerSecond;
     static constexpr std::size_t kBankSize = 0x4000;
@@ -40,48 +36,17 @@ public:
     // The CPU ROM and the four banks, latch 08-0B in order.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks);
 
-    Sc61860& cpu() { return cpu_; }
-    const Sc61860& cpu() const { return cpu_; }
-    Lcd1403& lcd() { return lcd_; }
-    const Lcd1403& lcd() const { return lcd_; }
-    Keyboard1403& keyboard() { return keyboard_; }
-    Buzzer1403& buzzer() { return buzzer_; }
-    const Buzzer1403& buzzer() const { return buzzer_; }
-    std::uint8_t bankLatch() const { return bank_; }
     // The EXT and the key strobe latch as last written (whether a read
     // gives them back is unverified, so the INSPECTOR asks here).
     std::uint8_t extLatch() const { return ext_; }
     std::uint8_t keyStrobes() const { return strobes_; }
 
-    // The board's time in CPU cycles, run or switched off, as the machine
-    // tells it after each step (elapse); the display's duty runs on it.
-    std::uint64_t clock() const { return clock_; }
-    // XOUT goes to the devices' cassette jacks as it runs; XIN, read after
-    // each step, is what the buzzer passes through for 11x.
-    void elapse(int cycles) {
-        clock_ += static_cast<std::uint64_t>(cycles);
-        buzzer_.advanceTo(clock_);
-        buzzer_.setXin(xin(0), clock_);
-    }
-    // The display since the last reading (Lcd1403::output).
-    calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
-
-    // Power on with the RAM as it was (a reset); coldStart() also empties
-    // the RAM and the display RAM.
-    void reset();
-    void coldStart();
-
-    // What a read of `a` (2000-FFFF) gives; no read on this board has an
-    // effect. `bank` 0-3 reads 4000-7FFF from that ROM bank instead of the
-    // latched one (the debugger's banked peek).
-    std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const;
-    // Whether a write to `a` reaches anything: RAM, the display, a latch.
-    static bool writable(std::uint16_t a);
-
-    // The devices on the 11-pin port; each outlives its plugging. They see
-    // the same lines, the port's ACK and data lines are the wired-OR of theirs.
-    void plugPort11(Port11Device* d);
-    void unplugPort11(Port11Device* d);
+    void reset() override;
+    void coldStart() override;
+    std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
+    bool writable(std::uint16_t a) const override;
+    int banks() const override { return static_cast<int>(banks_.size()); }
+    std::uint8_t bankLatch() const override { return bank_; }
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override;
@@ -90,43 +55,19 @@ public:
     // each start and sets FF16 b7 (Japanese printer mode) when IA8 does not
     // follow (PC-1403-Ref PC-140x-System-RAM.md, FF16).
     std::uint8_t inA() override {
-        return static_cast<std::uint8_t>(keyboard_.senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)) | (strobes_ & 0x80));
+        return static_cast<std::uint8_t>(keyboard().senseIa(ia_, static_cast<std::uint8_t>(strobes_ & 0x7F)) |
+                                         (strobes_ & 0x80));
     }
     std::uint8_t inB() override;
-    void outA(std::uint8_t v) override { ia_ = v; }
-    void outB(std::uint8_t v) override { ib_ = v; }
-    void outC(std::uint8_t v) override;
-    void outF(std::uint8_t v) override;
-    // TEST 08 the ON key (BRK), TEST 80 XIN; TEST 40 (RESET) reads 0.
-    std::uint8_t testInputs() override {
-        return static_cast<std::uint8_t>((keyboard_.brk() ? 0x08 : 0x00) | (xin(0) ? 0x80 : 0x00));
-    }
-    // XIN (11-pin pin 6), the wired-OR of the devices': low without one;
-    // `after` cycles on from the board's clock.
-    bool xin(std::uint32_t after) override;
-    bool keyHeld() override { return keyboard_.anyHeld(); }
+    void outC(std::uint8_t v) override { control(v); }
+    void outF(std::uint8_t v) override { drive(Port11Lines{(v & 0x04) != 0, lines_.xout, lines_.data}); }
 
 private:
-    Sc61860 cpu_;
-    Lcd1403 lcd_;
-    Keyboard1403 keyboard_;
-    Buzzer1403 buzzer_;
     std::array<std::vector<std::uint8_t>, 4> banks_;
     std::vector<std::uint8_t> ram_;
     std::uint8_t bank_ = 0x08;
     std::uint8_t ext_ = 0;
     std::uint8_t strobes_ = 0;
-    std::uint8_t ia_ = 0, ib_ = 0;
-    std::uint64_t clock_ = 0;
-    std::vector<Port11Device*> devices_;
-    Port11Lines lines_;
-    bool ack_ = false;           // as last seen, for peek
-    std::uint8_t pins_ = 0;      // the devices' data lines, as last seen
-
-    // The computer's lines changed or are about to be read: the devices
-    // catch up to now.
-    void syncPort11();
-    void drive(Port11Lines l);
 };
 
 } // namespace c1403
