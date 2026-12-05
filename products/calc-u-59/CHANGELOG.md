@@ -6,7 +6,7 @@
 - **Settings:** Startup presets lists each preset by a short name (the bundled ones: ML + PC-100C); on iPhone and iPad a long name no longer grows its row, so the rows below it can be tapped again.
 - **Paper:** detaching the PC-100C keeps its paper in the panel, dimmed, with Copy and Cut, until the printer is attached again; on iPhone and iPad the empty paper with no printer fills the panel, its hint at the top.
 - **Control bar:** a desktop window too narrow for the whole bar leaves out the model picker (Machine ▸ Model ▸ and More have it). <!-- appstore: skip -->
-- **Debugger:** in LRN mode the CALCULATOR tab marks the step the display shows, the one the next key writes, not the step after it.
+- **Debugger:** in LRN mode the CALCULATOR tab marks the step the display shows, the one the next key writes.
 - **Linux:** on a Wayland desktop (Raspberry Pi OS) the AppImage opens its window, with a title bar. <!-- appstore: skip -->
 - **Harness:** `coverage on` and `coverage save <file>` replace `c59 coverage`. <!-- appstore: skip -->
 
