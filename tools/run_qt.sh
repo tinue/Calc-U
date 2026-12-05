@@ -9,6 +9,9 @@
 #   tools/run_qt.sh 59 [args]      # build and start; args go to the app (a preset)
 #   tools/run_qt.sh 1600 --build   # build only
 #   tools/run_qt.sh 1403 --app-dir # print the directory holding the built app
+#   tools/run_qt.sh 59 --clean [--build | args]
+#                                  # rebuild from scratch, to see every
+#                                  # compiler warning again
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,13 +19,15 @@ case "${1:-}" in
   59|calc-u-59) N=59 ;;
   1600|calc-u-1600) N=1600 ;;
   1403|calc-u-1403) N=1403 ;;
-  *) echo "usage: tools/run_qt.sh 59|1600|1403 [--build | --app-dir | <app args>...]" >&2; exit 2 ;;
+  *) echo "usage: tools/run_qt.sh 59|1600|1403 [--app-dir | [--clean] [--build | <app args>...]]" >&2; exit 2 ;;
 esac
 PRODUCTS=()
 for p in 59 1600 1403; do
   if [[ $p == "$N" ]]; then PRODUCTS+=("-DCALCU_PRODUCT_$p=ON"); else PRODUCTS+=("-DCALCU_PRODUCT_$p=OFF"); fi
 done
 shift
+CLEAN=()
+if [[ "${1:-}" == "--clean" ]]; then CLEAN=(--clean-first); shift; fi
 TREE="$ROOT/build/app-$N"
 APP_DIR="$TREE/products/calc-u-$N/frontends/qt6"
 APP="Calc-U-$N"
@@ -31,7 +36,7 @@ if [[ "${1:-}" == "--app-dir" ]]; then echo "$APP_DIR"; exit 0; fi
 if [[ ! -f "$TREE/build.ninja" ]]; then
   cmake -S "$ROOT" -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release "${PRODUCTS[@]}"
 fi
-cmake --build "$TREE" --target "CalcU${N}Qt"
+cmake --build "$TREE" --target "CalcU${N}Qt" ${CLEAN[@]+"${CLEAN[@]}"}
 if [[ "${1:-}" == "--build" ]]; then exit 0; fi
 
 if [[ "$(uname -s)" == "Darwin" ]]; then
