@@ -6,12 +6,15 @@
 # gets a working roms/ directory.
 #
 # Idempotent: a file that is there with its known md5 is skipped, so
-# running again after a partial or interrupted fetch is safe and cheap.
+# running again after a partial or interrupted fetch is safe and cheap. It
+# names only the files it downloads; fetch_summary closes with one line.
 #
 # Sourced with the product's roms/ directory as the working directory; the
 # files go into ROMS_DIR (that directory).
 
 ROMS_DIR=.
+FETCH_CHECKED=0
+FETCH_FETCHED=0
 # The repository's download with retries, by the same relative path the
 # products' scripts source this file.
 . ../../../tools/download_common.sh
@@ -31,6 +34,7 @@ md5_of() {
 # order and stores their concatenation (more than one for a ROM kept
 # upstream as one file per bank).
 fetch_if_needed() {
+  FETCH_CHECKED=$((FETCH_CHECKED + 1))
   dest=$1
   expected_md5=$2
   shift 2
@@ -43,7 +47,6 @@ fetch_if_needed() {
   done
 
   if [ -f "$dest" ] && [ "$(md5_of "$dest")" = "$expected_md5" ]; then
-    log "up to date: $dest"
     return 0
   fi
 
@@ -66,4 +69,16 @@ fetch_if_needed() {
     die "checksum mismatch for $dest (got $actual_md5, expected $expected_md5) -- upstream file may have changed, update the product's fetch list"
   fi
   mv "$tmp" "$dest"
+  FETCH_FETCHED=$((FETCH_FETCHED + 1))
+}
+
+# fetch_summary -- the closing line: the product's ROMs up to date, or how
+# many of them were downloaded.
+fetch_summary() {
+  product=$(basename "$(dirname "$(pwd)")")
+  if [ "$FETCH_FETCHED" -eq 0 ]; then
+    log "up to date: $product ROMs ($FETCH_CHECKED files)"
+  else
+    log "fetched $FETCH_FETCHED of $FETCH_CHECKED $product ROMs"
+  fi
 }
