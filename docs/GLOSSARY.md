@@ -571,8 +571,9 @@ card is fitted, and the user feeds it by tapping a corner. The machine
 doesn't detect the card until it is inserted.
 
 **Floppy disk**:
-A disk for the PC-1600's CE-1600F drive, with two **sides**, 0 and 1, used
-one at a time.
+The Sharp pocket floppy of the PC-1600's CE-1600F and the PC-1403's
+CE-140F, one file kind for both, with two **sides**, 0 and 1, used one at
+a time.
 _Avoid_: disk image, floppy (bare)
 
 **Cassette**:
@@ -816,8 +817,8 @@ area beyond the real ROM and runs there.
 The view of a machine's state inside a frontend. The library's debug
 panel is labelled INSPECTOR (Qt6 `InspectorPanel`, the Web's
 `ShellInspector`); its texts are **views**, which the product's machine
-offers (capability `inspector`). Calc-U-1600's machines have views,
-Calc-U-1403's none yet.
+offers (capability `inspector`). Calc-U-1600's and Calc-U-1403's
+machines have views, Calc-U-59's debug panel is its own.
 _Avoid_: inspector, debug view (as general terms)
 
 **View** (of the INSPECTOR), **Character time**:

@@ -18,7 +18,7 @@ preset sets them at a start.
 | Section | Setting | Where |
 |---|---|---|
 | General | **Startup model**: "Last used", TI-59, TI-58, TI-58C; and the version | everywhere |
-| Startup presets | one row per model: "None", the bundled startup preset of that model, or a file of your own chosen with "Choose…" | everywhere |
+| Startup presets | one row per model: "None", the bundled startup preset of that model by its name, **ML + PC-100C**, or a file of your own chosen with "Choose…" | everywhere |
 | Storage | **Save folder** | macOS, Windows, Linux |
 | Folders | the **Presets folder**, where Load Preset… starts, and the **ASM overlay folder**, where the ASM overlay's Select File starts; each the folder last used until you choose one, **Reset** goes back to it | macOS, Windows, Linux |
 | Tracing | **Save Location**, where traces go: Local or iCloud (iPhone, iPad); **Trace folder** (macOS, Windows, Linux); **Maximum file size** in MB (everywhere but the browser's portrait layout) | as named |
@@ -35,11 +35,11 @@ Done. On iOS there is no About; the version is in General.
 `[preset] <model>` of the family has one key per model here:
 
 - `[preset] TI-59`: the startup preset of the TI-59; empty: none. The
-  first start sets it to the bundled one (the Master Library and the
-  PC-100C).
+  first start sets it to the bundled one, ML + PC-100C (the Master
+  Library and the PC-100C).
 - `[preset] TI-58`: the startup preset of the TI-58; empty: none. The
-  first start sets it to the bundled one (the Master Library and the
-  PC-100C).
+  first start sets it to the bundled one, ML + PC-100C (the Master
+  Library and the PC-100C).
 - `[preset] TI-58C`: the startup preset of the TI-58C; empty: none, also
   at the first start. A TI-58C built from a startup preset starts from a
   cold boot, and the constant memory file is neither read nor written

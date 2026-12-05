@@ -11,9 +11,10 @@ and how the window looks on each system. How to install Calc-U-59 is in
 [Installing Calc-U-59](02-installing.md).
 
 Calc-U-59 starts with the model you chose as the startup model, the
-TI-59 the first time, with the Master Library module and no printer,
-or with the startup preset you set for that model
-([Presets](06-presets.md)). The calculator is on at once.
+TI-59 the first time, built by the startup preset set for that model
+([Presets](06-presets.md)): the first time the bundled one, **ML +
+PC-100C**, the Master Library module and the printer. A model without a
+startup preset starts with the Master Library module and no printer. The calculator is on at once.
 
 ## The calculator
 
@@ -44,7 +45,10 @@ The control bar below the calculator holds, from left to right:
 4. the **More** button (⋯), at the right edge.
 
 Where the bar is wide enough, the buttons show their labels beside
-their icons (**Crd**, **More**); else the icons alone.
+their icons (**Crd**, **More**); else the icons alone. In a desktop app
+window too narrow even for that, the model picker leaves the bar;
+**Machine ▸ Model ▸** and More still have it, and it comes back as the
+window grows.
 
 The bar is the same on a desktop and on mobile.
 

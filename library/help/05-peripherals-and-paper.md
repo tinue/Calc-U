@@ -61,10 +61,12 @@ settings dialog; by default the save folder). A program on your
 computer opens that file as a serial port, with any line settings, and
 the bytes pass as they are.
 
-The file keeps its name as long as the product runs. When the machine
-or the peripheral with the port goes away (a model switch, a detach),
-the file stays, so that a program that has it open is not cut off; it
-is connected again when a port of the same kind is back.
+The file is there only while its port is. When the machine or the
+peripheral with the port goes away (a switch to a model without it, a
+detach), the file is removed, and a program that has it open loses the
+connection; the file comes back, under the same name, with the port. A
+Reset, a Cold boot and a preset that builds a machine with the same port
+keep it.
 
 ## Clocks
 
@@ -92,7 +94,8 @@ its dot.
   and Cut still work. Plug in another printer and the panel shows that
   one's paper. A model the printer does not fit shows no paper of it.
 - While no printer has been plugged in yet, the panel shows an empty
-  paper without a name, and Copy and Cut cannot be used.
+  paper without a name, with "No printer attached." at its top, and Copy
+  and Cut cannot be used.
 
 The view follows the newest marks while it is at the end of the paper.
 When you scroll further back, it stays where you are. Scroll with the
@@ -110,7 +113,8 @@ until it quits, whatever machine runs:
 | What happens | That printer's paper |
 |---|---|
 | Reset, Cold boot, a power cycle | stays |
-| the printer is detached, or the model switched to one without it | kept, but not shown |
+| the printer is detached, or the model switched to another it fits | kept, shown dimmed until another printer is plugged in |
+| the model switched to one the printer does not fit | kept, but not shown |
 | the printer is attached again, on any model, in any variant | shown again as it was left |
 | you load a preset that names the printer | empty at the start |
 | a machine is built from a startup preset at a model switch | stays |

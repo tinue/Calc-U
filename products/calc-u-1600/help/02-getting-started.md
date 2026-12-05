@@ -32,6 +32,13 @@ CE-1600P is plugged in, the disk controls follow them
 ([Media](04-media.md#the-floppy-disk-pc-1600)). The **More** button (⋯)
 is at the right edge.
 
+Where the window is too narrow for the whole bar, the bar first leaves
+out its labels ("Cassette:", "Disk:", "More"), then the controls the
+menus also have: the CE-158 button, then the CE-150 button or the printer
+picker, then the model picker. They are still in **Machine ▸ Peripherals
+▸** and **Machine ▸ Model ▸**, and come back as the window grows
+([the control bar](../../../library/help/02-getting-started.md#the-control-bar)).
+
 On mobile (the browser version installed on a phone or tablet, a browser that
 asks for the mobile site) the bar keeps the model, the memory slots and
 the disk controls. The peripherals are in **More ▸ Peripherals ▸**, and
@@ -134,24 +141,29 @@ Presets type text too, with `type:` and `key:` steps
 ## The browser version
 
 The same emulator runs in the browser at
-[tinue.github.io/1600](https://tinue.github.io/1600), compiled to
+[calc-u.org/1600/play](https://calc-u.org/1600/play/), and on its own at
+[calc-u.org/1600/calc/app](https://calc-u.org/1600/calc/app/), compiled to
 WebAssembly, with the desktop program's faceplate, menus, control bar and
 panels. It is made for tablets and desktop browsers; a phone works:
 installed on the phone or asking for the mobile site, it shows in portrait
-the paper alone, without the faceplate (its keys would be too small), its
-control bar and the inspector, and in landscape the faceplate with its bar. In the browser as in the desktop
+the panels alone, the paper (and the CE-158's printer output while a
+CE-158 is plugged in), without the faceplate (its keys would be too
+small), its control bar and the INSPECTOR; in landscape it shows the
+faceplate with its bar. In the browser as in the desktop
 program, the panels are below the faceplate where the window leaves them
-room; in a wide, low window the calculator is alone. The inspector sits
+room; in a wide, low window the calculator is alone. The INSPECTOR sits
 beside the paper in a window at least 700 points wide; narrower, the row
-shows one of them: the paper while a plotter is plugged in, else the
-inspector. The control bar is as wide as the faceplate and leaves out its
-labels ("Cassette:", "Disk:", "More") where it would be wider with them. The browser can install it as an
-app, which then runs offline. A new release takes over at the next start,
+shows the paper while it holds a plotter's paper (also one taken out)
+and the CE-158's printer output while a CE-158 is plugged in, and the
+INSPECTOR only when neither shows. The control bar is as wide as the
+faceplate, and leaves out what does not fit
+([above](#the-control-bar-and-the-machine-menu)). The browser can install
+it as an app, which then runs offline. A new release takes over at the next start,
 or at once with **Reload** in the banner "A new version is ready.".
 
 A link can choose the model by its name (`model=PC-1500`, `PC-1500A` or
 `PC-1600`) and a bundled preset to start with:
-`https://tinue.github.io/1600/calc/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
+`https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
 
 | | Desktop | Browser |
 |---|---|---|

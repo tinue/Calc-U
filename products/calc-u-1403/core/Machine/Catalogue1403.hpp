@@ -16,13 +16,13 @@ inline constexpr const char* kPc1403 = "PC-1403";
 inline constexpr const char* kPort11 = "11-pin";
 inline constexpr const char* kPort11PinOut = "pc1403-11-pin";
 // The host drive's own pin-out on the same connector: it fits its place
-// only. Each place takes its own device (Takes::Chain); that the port takes
-// one drive is the machine's rule (Pc1403Machine::productRefusal).
+// only. Each place takes its own device (Takes::Chain); with the CE-140F
+// in too, the folder is Y: (Pc1403Machine::assignVolumes).
 inline constexpr const char* kPort11HostDrivePinOut = "pc1403-11-pin-host-drive";
 // The CE-140F pocket disk drive at the place disk-drive, its drives X: and
 // Y: the media places floppy and floppy-y (the Sharp pocket floppy,
-// media/Floppy). It and the host drive both answer the drive's select
-// code: the port takes one of them.
+// media/Floppy). With the host drive beside it, one drive answers the
+// select code for both: X: the CE-140F's disk, Y: the folder.
 inline constexpr const char* kCe140f = "CE-140F";
 inline constexpr const char* kDiskDrivePlace = "disk-drive";
 inline constexpr const char* kFloppyX = "floppy";

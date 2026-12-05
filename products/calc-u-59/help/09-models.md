@@ -38,7 +38,7 @@ preset gets its constant memory back from its file
 | Partition after switching on | 479.59 | 239.29 | 239.29 |
 | Card reader | yes | no | no |
 | Modules, the PC-100C | yes | yes | yes |
-| Clock | regular | regular | about 15 % slower, as the real one |
+| Clock | 455 kHz | 384 kHz | 394 kHz, as one real TI-58C measured |
 
 A card fed to a TI-58 or TI-58C, by a drop or a preset, is refused: they
 have no card reader. Registers 60 to 99 exist on the TI-59 only.

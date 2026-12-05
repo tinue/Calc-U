@@ -3,9 +3,12 @@
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
 (PC-1401/1402/1403H/1421, SC61860), which so far has its faceplates, its core
-for the PC-1403H and the PC-1403 with a program loader, its app layer for a GUI (the PC-1403H and the
-PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F floppy drive, its CE-126P printer (the library's paper, beside the library's INSPECTOR with the PC-1403's views), its examples (two printer programs), its Qt and Web frontends (both load programs), its harness entry
-(`CALCU_PRODUCT_1403`, off by default) and its release workflow (`calc-u-1403.yml`, no help yet). Each product is released separately, with its own version and tags; all of them
+for the PC-1403H and the PC-1403 with BEEP and a program loader, its app layer for a GUI (the PC-1403H and the
+PC-1403, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F
+floppy drive, alone or together (X: the floppy, Y: the folder), its CE-126P printer with its cassette (the library's
+paper, beside the library's INSPECTOR with the PC-1403's views), its examples (two printer programs, a ROM-Dev run),
+its Qt and Web frontends (both load programs), its harness entry and its release workflow (`calc-u-1403.yml`); it has
+no help yet (Help is disabled with its reason) and is built only with `CALCU_PRODUCT_1403` (off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
@@ -21,7 +24,10 @@ products/<product>/     everything of one product: release.yaml, CHANGELOG.md,
                         faceplate/ (generators of the faceplate art and key tables)
 vendor/sharpdx/         libsharpdx (Sharp-Data-Exchange), the program loaders'
                         file formats and tokenizer (tools/sharpdx/)
-docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md
+vendor/jetbrains-mono/  JetBrains Mono NL, the fixed-width font bundled with
+                        every Qt app and Web client
+docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md,
+                        Building.md, Cloud-Sessions.md, macos-signing.md
 tools/  ci/  .github/workflows/
 ```
 
@@ -35,7 +41,8 @@ tools/  ci/  .github/workflows/
   of the levels below its own, never one of its own level or above. A new
   include against this order is a bug; tests and products may use any area.
   1. `applog`, `files`, `formats`, `machine`: the standard library only
-  2. `settings` (on `files`); `pacing`, `roms` (on `machine`)
+  2. `settings` (on `files`); `pacing` (on `machine`), `roms` (on
+     `machine`, `files`)
   3. `sessions`
   4. `typing`, `peripherals`, `shell` (its `SessionThread` uses `harness`
      only for attach, in `CALCU_ATTACH` builds), `testing`
@@ -117,6 +124,9 @@ pointer, About's page and display rows).
   picker, the module slots and the media of the product's
   `mobileBarMedia`. Places go to More ▸ Peripherals ▸; every other media
   place gets a submenu in File (so in More): its entries, then Name & Save….
+- A bar below a faceplate too narrow for it drops its labels, then the
+  controls a menu also has (`BarControl::droppable`: the places' controls
+  from the right, then the model picker), by `shell::barFit`.
 - A place picker's empty entry names its place ("No printer").
 - Every calculator has its natural orientation, its faceplate's
   (Calc-U-59 portrait, Calc-U-1600 and Calc-U-1403 landscape). A window in it always shows
