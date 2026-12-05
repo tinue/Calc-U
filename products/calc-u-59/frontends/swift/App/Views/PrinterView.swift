@@ -92,8 +92,13 @@ struct PrinterView: View {
     private var paperStrip: some View {
         ScrollView {
             if viewModel.paperOwner.isEmpty {   // no printer: a hint where the paper would start
+                // The full width: the scroll view takes its content's, and
+                // the paper would shrink to the hint's.
                 Text(viewModel.paperHint)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Chrome.outputText.opacity(0.6))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 8)
                     .padding(.top, 12)
                     .accessibilityIdentifier("paper-hint")
             } else if dotMode {
@@ -103,7 +108,9 @@ struct PrinterView: View {
             }
         }
         .scrollIndicators(.never)
-        .defaultScrollAnchor(.bottom)
+        // The anchor also places content shorter than the view: the paper's
+        // end at the bottom, the hint at the top, where the paper starts.
+        .defaultScrollAnchor(viewModel.paperOwner.isEmpty ? .top : .bottom)
         .background(Chrome.output)
         .overlay(
             RoundedRectangle(cornerRadius: 2)
