@@ -1,7 +1,8 @@
 // The real ROM on the PC-1403H and the PC-1403: the RAM the ROM finds
 // after MEMORY ALL CLEAR O.K.? and ENTER (the displays on the way are the
 // golden run boot-1403h's); the trace records of the first instructions.
-// The PC-1401 and PC-1402: the RAM their ROM finds, BASIC, reset, POWER.
+// The PC-1401 and PC-1402: the RAM their ROM finds, BASIC, reset, POWER;
+// the PC-1421 the same, with its own variables and symbols.
 // Skipped without roms/.
 
 #include <memory>
@@ -13,6 +14,7 @@
 #include "peripherals/Controls.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "debugger/Inspector.hpp"
 #include "debugger/TraceFormat.hpp"
 
 using namespace calcu::machine;
@@ -199,4 +201,38 @@ TEST(pc1401_runs_basic_and_keeps_it_through_reset_and_power) {
     b.press("basic");
     for (const char* k : {"l", "i", "s", "t", "enter"}) b.press(k);
     CHECK(b.runUntil("10:PRINT 7*6", 1.0));
+}
+
+// The PC-1421 (harness only) boots its own ROMs as the PC-1401: BASIC from
+// 3800, MEM 3454 (the fixed variables and the financial registers are
+// below 46A0: PC-1401-Memory-Map.md); RUN and PRO light its symbols; a line
+// typed with ( and ) on RM and M+ runs. The PC-1401's INSPECTOR views do not
+// fit its variables: it has none.
+TEST(pc1421_cold_boot_runs_basic) {
+    Booted b(c1403::kPc1421);
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+    CHECK_EQ(b.machine->descriptor().tickRate, 256'000u);
+    CHECK(first<calcu::debugger::InspectorViews>(*b.machine) == nullptr);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("0.", 1.0));
+    CHECK_EQ(b.peek(0x46E1), 0x00);
+    CHECK_EQ(b.peek(0x46E2), 0x38);
+    const auto lit = [&](const char* name) {
+        for (const auto& i : b.machine->readDisplay().indicators)
+            if (i.name == name) return i.on;
+        return false;
+    };
+    b.press("basic");
+    CHECK(lit("RUN"));
+    for (const char* k : {"m", "e", "m", "enter"}) b.press(k);
+    CHECK(b.runUntil("3454.", 1.0));
+    b.press("basic");
+    CHECK(lit("PRO"));
+    CHECK(!lit("RUN"));
+    for (const char* k : {"1", "0", "p", "r", "i", "n", "t", "spc", "rm", "1", "plus", "2", "mplus", "mul", "1", "4",
+                          "enter"})
+        b.press(k);
+    b.press("basic");
+    for (const char* k : {"r", "u", "n", "enter"}) b.press(k);
+    CHECK(b.runUntil("42.", 1.0));
 }

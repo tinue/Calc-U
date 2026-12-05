@@ -22,8 +22,8 @@ from pathlib import Path
 
 MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
-MODELS = {0: "PC-1403H", 1: "PC-1403", 2: "PC-1401", 3: "PC-1402"}
-BANKLESS = (2, 3)  # the PC-1401 and PC-1402 have no ROM banks: no bank to name
+MODELS = {0: "PC-1403H", 1: "PC-1403", 2: "PC-1401", 3: "PC-1402", 4: "PC-1421"}
+BANKLESS = (2, 3, 4)  # the PC-1401, PC-1402 and PC-1421 have no ROM banks: no bank to name
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28
@@ -176,6 +176,11 @@ def image(model: str, space: str, address: int, bank) -> str:
             return "PC1401-CPU"
         if address >= 0x8000:
             return "PC1401-BAS"
+    if model == "PC-1421" and space == "memory":
+        if address < 0x2000:
+            return "PC1421-CPU"
+        if address >= 0x8000:
+            return "PC1421-BAS"
     return space
 
 

@@ -194,29 +194,32 @@ TEST(cassette_cload_waits_for_a_tape) {
     CHECK(has(r.line("tape status"), "motor: off"));
 }
 
-// The PC-1402 with a CE-126P: its remote (select 10 with XOUT alone) runs
-// the motor through CSAVE; after NEW, CLOAD brings the program back.
-TEST(cassette_pc1402_csave_cload) {
+// The PC-1402 and the PC-1421 (harness only) with a CE-126P: their remote
+// (select 10 with XOUT alone) runs the motor through CSAVE; after NEW,
+// CLOAD brings the program back.
+TEST(cassette_pc1402_pc1421_csave_cload) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    Run r;
-    Tape t;
-    if (!c1403::test::coldBooted(r, "PC-1402")) return;
-    r.line("wait");
-    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-    CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
-    mode(r, "PRO");
-    for (const char* l : {"10 PRINT 42", "20 END"}) {
-        r.line(std::string("type ") + l);
-        r.line("wait 0.4s");
+    for (const char* model : {"PC-1402", "PC-1421"}) {
+        Run r;
+        Tape t;
+        if (!c1403::test::coldBooted(r, model)) return;
+        r.line("wait");
+        CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+        CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
+        mode(r, "PRO");
+        for (const char* l : {"10 PRINT 42", "20 END"}) {
+            r.line(std::string("type ") + l);
+            r.line("wait 0.4s");
+        }
+        mode(r, "RUN");
+        CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
+        const std::string status = r.line("tape status");
+        CHECK(has(status, "cassette: recording 8."));
+        CHECK(has(status, "motor: off"));
+        playBack(r, t);
+        newProgram(r);
+        CHECK_EQ(r.line("c1403 list-basic"), std::string("done\n"));
+        CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
+        CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
     }
-    mode(r, "RUN");
-    CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
-    const std::string status = r.line("tape status");
-    CHECK(has(status, "cassette: recording 8."));
-    CHECK(has(status, "motor: off"));
-    playBack(r, t);
-    newProgram(r);
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done\n"));
-    CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
 }
