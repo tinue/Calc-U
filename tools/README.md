@@ -92,12 +92,15 @@ cannot be restarted on its own, so a download never gets a single try.
 tools/run_qt.sh 59 [file.ti59]   # build build/app-59 (only that product on) and start the app
 tools/run_qt.sh 1600 --build     # build only
 tools/run_qt.sh 1403 --app-dir   # print the directory holding the built app
+tools/run_qt.sh 59 --clean --build  # rebuild from scratch (every warning again)
 ```
 
 The local development build (Release, Ninja; configured the first time
 only), the app's target alone: the tests are built in their own trees.
 On macOS the `.app` is started through `open`, else the binary;
-arguments after the product go to the app. Calc-U-1600's
+arguments after the product go to the app. `--clean` (right after the
+product) cleans the tree first, so every source of the app compiles again
+and shows its warnings. Calc-U-1600's
 `tools/make_screenshots.sh` builds through it.
 
 ## check_toolchain_versions.sh: one version of each pinned toolchain
