@@ -7,6 +7,7 @@
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
+#include <QGuiApplication>
 #include <QIcon>
 
 namespace calcu::qt6 {
@@ -31,6 +32,10 @@ DesktopApp::DesktopApp(const std::string& productName, const std::string& versio
 #ifndef __APPLE__
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/app/icon.png")));
 #endif
+    // The window's application ID on Wayland: exactly the .desktop file's
+    // name (calc-u-1600.desktop), so a taskbar finds its icon and entry
+    // without guessing from the program's name.
+    QGuiApplication::setDesktopFileName(QString::fromStdString(productName).toLower());
 }
 
 void DesktopApp::addCommonOptions(QCommandLineParser& parser) {
