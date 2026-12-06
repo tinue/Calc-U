@@ -85,7 +85,9 @@ shell::DialogSpec settingsSpec(bool qt6) {
     std::vector<std::string> webKeys{"startup.model"};
     for (const std::string& k : shell::presetKeys(settingsDecl())) webKeys.push_back(k);
     webKeys.insert(webKeys.end(), {"sound.volume", "app-log.level"});
-    return shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
+    shell::DialogSpec spec = shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
+    if (qt6) spec.sections.push_back(shell::debuggerSection());   // the Web has no DAP server
+    return spec;
 }
 
 calcu::sessions::Value faceplateMapValue(const calcu::machine::ModelId& model) {

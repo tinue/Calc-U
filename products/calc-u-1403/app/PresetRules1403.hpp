@@ -44,6 +44,8 @@ public:
     std::string_view productName() const override;
     // The same rules for every model, at its clock (Models1403).
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
+    // The header key `debug:` (a project preset's debugger settings, app/AttachKeys1403).
+    void addKeywords(calcu::presets::Vocabulary&) override;
 
 private:
     std::vector<ModelRules1403> rules_;   // in the order of models()

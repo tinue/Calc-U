@@ -137,11 +137,16 @@ private:
     calcu::sessions::Task<bool> buildAndLoad(calcu::sessions::OperationContext&, Value program, std::string* startCommand,
                                              Body* body, std::string* error);
     // Build & Load's clean start: from the configuration's preset, else the
-    // model's startup preset, else a Cold boot to key readiness.
+    // model's (the configuration's `model`, else the running one) startup
+    // preset, else a Cold boot to key readiness.
     calcu::sessions::Task<bool> cleanStart(calcu::sessions::OperationContext&, std::string* how, std::string* error);
     // Reset or Cold boot without the run to key readiness, standing at
     // the reset vector.
     bool resetBare(bool coldBoot, std::string* error);
+    // The configuration's `model` where no preset sets the machine up: its
+    // built-in default machine, where another model runs (*built). False
+    // with the reason when it cannot run.
+    bool buildModel(bool* built, std::string* error);
     // Pause cpu, landed between two instructions.
     calcu::sessions::Task<void> pauseNow(calcu::sessions::OperationContext&);
     void bindStatic(const Value& item, bool isListing);

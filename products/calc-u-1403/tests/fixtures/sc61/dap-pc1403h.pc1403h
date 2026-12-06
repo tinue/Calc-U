@@ -1,0 +1,12 @@
+# The DAP tests' clean start: a plain PC-1403H in RUN mode. dapdemo.bin
+# at &E030 lies far above the empty BASIC program (from &8030).
+format-version: 2
+model: PC-1403H
+
+# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?; BASIC then sets RUN
+# mode. The machine takes a while after that: a line typed at once is
+# ERROR 1, so the preset lets it finish.
+keys:
+  - key: enter
+  - key: basic
+  - let-it-finish:
