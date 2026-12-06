@@ -543,8 +543,8 @@ What to check:
 ### Breakpoints and expressions
 
 - **Source, function and instruction breakpoints** take a condition
-  (`a == 0x10 && [0x7A00] != 0`), a hit count (`5`, `>= 5`, `% 3`) and a log
-  message (`x={x}`).
+  (`A == 0x10 && [0x7A00] != 0`), a hit count (`5`, `>= 5`, `% 3`) and a log
+  message (`X={X}`).
 - **Function breakpoints** name a symbol from a listing or symbol table, and
   stop on the CPU that listing belongs to, only while its bank qualifier
   holds.
@@ -555,7 +555,7 @@ What to check:
   load or a normal boot never stops on one. Use `boot: debug` for code that
   runs at power-on.
 - **Expressions** (conditions, Watch, hovers, the Debug Console, register
-  edits) accept registers and flags (`cf`, `zf` …), listing symbols,
+  edits) accept registers and flags in any case (`PC`, `CF`, `zf` …), listing symbols,
   `[addr]` (byte), `w[addr]` (word, in the CPU's byte order), `#[addr]` (a
   byte of an LH580x's ME1), and C operators.
 

@@ -692,9 +692,9 @@ TEST(call_returns_registers_and_time) {
         CHECK_EQ(r.line("poke LH5801 me0 0x4800 0xB5 0x42 0x9A"), std::string("done\n"));
         const std::string call = r.line("c1600 call LH5801 0x4800");
         CHECK(starts(call, "done 13\nreturned: yes\n"));
-        CHECK_EQ(reg(call, "a"), std::string("0x42"));
-        CHECK_EQ(reg(call, "p"), reg(before, "p"));
-        CHECK_EQ(reg(call, "s"), reg(before, "s"));
+        CHECK_EQ(reg(call, "A"), std::string("0x42"));
+        CHECK_EQ(reg(call, "P"), reg(before, "P"));
+        CHECK_EQ(reg(call, "S"), reg(before, "S"));
         CHECK(field(call, "ticks") != "" && field(call, "ticks") != "0");
         CHECK(starts(r.line("state run-state"), "done 1\n{\"paused\":true"));
         if (round == 0) first = call;
@@ -709,9 +709,9 @@ TEST(call_returns_registers_and_time) {
     CHECK_EQ(r.line("poke SC7852 memory 0xD000 0x3E 0x42 0xC9"), std::string("done\n"));
     const std::string call = r.line("c1600 call sc7852 0xD000");   // the target in any case
     CHECK(starts(call, "done 20\nreturned: yes\n"));
-    CHECK_EQ(reg(call, "af").substr(0, 4), std::string("0x42"));
-    CHECK_EQ(reg(call, "pc"), reg(before, "pc"));
-    CHECK_EQ(reg(call, "sp"), reg(before, "sp"));
+    CHECK_EQ(reg(call, "AF").substr(0, 4), std::string("0x42"));
+    CHECK_EQ(reg(call, "PC"), reg(before, "PC"));
+    CHECK_EQ(reg(call, "SP"), reg(before, "SP"));
 }
 
 // A routine that never returns (`JMP 4810H` on itself): past the timeout
@@ -726,7 +726,7 @@ TEST(timeout_pauses_and_says_so) {
     CHECK_EQ(r.line("poke LH5801 me0 0x4810 0xBA 0x48 0x10"), std::string("done\n"));
     const std::string call = r.line("c1600 call LH5801 0x4810 timeout=100ms");
     CHECK(starts(call, "done 13\nreturned: no, timeout\n"));
-    CHECK_EQ(reg(call, "p"), std::string("0x4810"));
+    CHECK_EQ(reg(call, "P"), std::string("0x4810"));
     const long long ticks = std::stoll(field(call, "ticks"));   // 100 ms of 1.3 MHz, to the end of an instruction
     CHECK(ticks >= 130000 && ticks < 130100);
     CHECK(starts(r.line("state run-state"), "done 1\n{\"paused\":true"));
@@ -736,7 +736,7 @@ TEST(timeout_pauses_and_says_so) {
     r.line("poke LH5803 me0 0x5100 0xB5 0x42 0x9A");
     const std::string sub = r.line("c1600 call LH5803 0x5100 timeout=100ms");
     CHECK(starts(sub, "done 13\nreturned: no, timeout\n"));
-    CHECK_EQ(reg(sub, "p"), std::string("0x5100"));
+    CHECK_EQ(reg(sub, "P"), std::string("0x5100"));
 }
 
 TEST(refused_unless_paused) {
