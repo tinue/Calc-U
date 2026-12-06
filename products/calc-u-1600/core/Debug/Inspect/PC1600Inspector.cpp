@@ -7,6 +7,7 @@
 #include "../../PC1600/PC1600Machine.hpp"
 #include "../../PC1600/PC1600ProgramPlacement.hpp"
 #include "../BasicPointerTable.hpp"
+#include "../PC1600BankNames.hpp"
 #include "InspectCommon.hpp"
 
 namespace inspect {
@@ -119,11 +120,8 @@ std::string decodeBmode(uint8_t v) {
 }
 std::string decodeSymb1(uint8_t v) { return bits(v, {{6, "RUN"}, {5, "PRO"}, {4, "RESERVE"}}); }
 std::string decodePort3d(uint8_t v) { return v & 0x04 ? "bank 3a BASIC ROM" : "bank 3b (hidden) BASIC ROM"; }
-// Page B's bank as the debugger writes it: its bank 3 is the ROM half port
-// 3DH b2 selects, 3a or 3b.
 std::string pageBBankName(const PC1600Machine::DebugBankState& bs) {
-    if (bs.pageBBank == 3) return bs.hiddenBasicRom ? "3b" : "3a";
-    return fmt("%u", bs.pageBBank);
+    return sharp::pc1600PageBBankName(bs.pageBBank, bs.hiddenBasicRom);
 }
 std::string decodeRstCause(uint8_t v) {
     return bits(v, {{0, "ALL RESET"}, {1, "RESET"}, {2, "ext reset"}, {4, "ON"}, {5, "ext power-on"},
