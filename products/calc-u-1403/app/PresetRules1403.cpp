@@ -1,7 +1,5 @@
 #include "PresetRules1403.hpp"
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
 #include "presets/Expect.hpp"
@@ -52,13 +50,16 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
     return r;
 }
 
-PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font)
-    : rules_(font, Board1403::kCyclesPerSecond, false), rules1401_(font, Board1401::kCyclesPerSecond, true),
-      rules1421_(font, Board1401::kPc1421CyclesPerSecond, true) {}
+// Board B's ROM stops at MEMORY ALL CLEAR O.K.? after a cold start; the
+// PC-1401's sets the BASIC pointers and goes on.
+PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font) {
+    for (const Model1403& m : models()) rules_.emplace_back(font, m.cyclesPerSecond, m.board != Model1403::Board::B);
+}
 
-calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::ModelId& m) {
-    if (m.value == kPc1421) return rules1421_;
-    return m.value == kPc1401 || m.value == kPc1402 ? rules1401_ : rules_;
+calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::ModelId& id) {
+    for (std::size_t i = 0; i < models().size(); ++i)
+        if (id.value == models()[i].id) return rules_[i];
+    return rules_.front();
 }
 
 std::string_view PresetRules1403::productName() const { return kProductName; }

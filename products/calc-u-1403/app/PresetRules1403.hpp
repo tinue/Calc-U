@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include "harness/DisplayText.hpp"
 #include "machine/EmulatedTime.hpp"
 #include "presets/ProductRules.hpp"
@@ -40,13 +42,11 @@ class PresetRules1403 final : public calcu::presets::ProductRules {
 public:
     explicit PresetRules1403(const calcu::harness::GlyphFont& font);
     std::string_view productName() const override;
-    // The same rules for every model, at its generation's clock.
+    // The same rules for every model, at its clock (Models1403).
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
 
 private:
-    ModelRules1403 rules_;       // PC-1403H, PC-1403
-    ModelRules1403 rules1401_;   // PC-1401, PC-1402
-    ModelRules1403 rules1421_;   // PC-1421: the PC-1401's, at its clock
+    std::vector<ModelRules1403> rules_;   // in the order of models()
 };
 
 } // namespace c1403

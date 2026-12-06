@@ -339,8 +339,8 @@ TEST(app1403_keyboard_map) {
         const c1403::Keyboard1403::Matrix& keys;
         calcu::machine::TickRate rate;
     };
-    for (const Model& m : {Model{"PC-1403H", c1403::Keyboard1403::pc1403(), c1403::Board1403::kCyclesPerSecond},
-                           Model{"PC-1402", c1403::Keyboard1403::pc1401(), c1403::Board1401::kCyclesPerSecond}}) {
+    for (const Model& m : {Model{"PC-1403H", c1403::Keyboard1403::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
+                           Model{"PC-1402", c1403::Keyboard1403::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond}}) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
         const calcu::typing::TypingProfile* profile = typing.profile(model);

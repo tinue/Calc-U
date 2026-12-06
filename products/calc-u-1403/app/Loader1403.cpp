@@ -20,6 +20,9 @@ using calcu::sessions::Value;
 namespace {
 
 constexpr const char* kNoProgramMemory = "This machine takes no program.";
+// A file on its own, before a machine takes it, is read with the PC-1403's
+// BASIC.
+constexpr const BasicDialect& kFileBasic = kPc1403Basic;
 
 bool named(std::string_view lowerName, std::initializer_list<std::string_view> suffixes) {
     return std::any_of(suffixes.begin(), suffixes.end(),
@@ -27,7 +30,7 @@ bool named(std::string_view lowerName, std::initializer_list<std::string_view> s
 }
 
 bool tapeCode(const ProgramBytes& bytes) {
-    return program::read(bytes, program::Wanted::Code).kind == program::Kind::TapeCode;
+    return program::read(bytes, program::Wanted::Code, kFileBasic).kind == program::Kind::TapeCode;
 }
 
 // By the name, and a CSAVE M image by its header.
@@ -59,7 +62,7 @@ std::optional<std::uint16_t> chosen(const CodeChoice& c) {
 }
 
 Placement placementOf(const ProgramBytes& image, const CodeChoice& c) {
-    Placement p{program::read(image, program::Wanted::Code), std::nullopt};
+    Placement p{program::read(image, program::Wanted::Code, kFileBasic), std::nullopt};
     p.address = program::codeAddress(p.file, chosen(c));
     return p;
 }
@@ -74,11 +77,11 @@ ProgramKind Loader1403::kindOf(const ProgramBytes& bytes, std::string_view name)
 
 calcu::opening::ProgramKindReply Loader1403::describe(const ProgramBytes& bytes, std::string_view name) const {
     // One read as code tells a CSAVE M image; anything else but code is read again as BASIC.
-    const program::ProgramFile code = program::read(bytes, program::Wanted::Code);
+    const program::ProgramFile code = program::read(bytes, program::Wanted::Code, kFileBasic);
     const bool isTapeCode = code.kind == program::Kind::TapeCode;
     const ProgramKind k = kindByName(calcu::opening::lowerAscii(name), isTapeCode);
     const program::ProgramFile f =
-        k == ProgramKind::MachineCode || isTapeCode ? code : program::read(bytes, program::Wanted::Basic);
+        k == ProgramKind::MachineCode || isTapeCode ? code : program::read(bytes, program::Wanted::Basic, kFileBasic);
     calcu::opening::ProgramKindReply r;
     r.program = std::string(calcu::opening::programKindName(k));
     r.kind = kindName(f.kind);
@@ -99,7 +102,7 @@ std::variant<ProgramBytes, std::string> Loader1403::image(const ProgramBytes& by
 }
 
 ProgramClass Loader1403::classify(const ProgramBytes& bytes) const {
-    const program::ProgramFile basic = program::read(bytes, program::Wanted::Basic);
+    const program::ProgramFile basic = program::read(bytes, program::Wanted::Basic, kFileBasic);
     switch (basic.kind) {
         case program::Kind::Empty: return {ProgramForm::Empty, {}};
         case program::Kind::Listing: return {ProgramForm::Listing, {}};

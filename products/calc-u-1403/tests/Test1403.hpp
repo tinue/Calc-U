@@ -1,12 +1,14 @@
 #pragma once
 // What the product's tests share: the ROM set of roms/ for every model,
-// the harness's PC-1421 too (a test that needs it is skipped without it), a
-// model built on it, the core's key ids.
+// the harness's PC-1421 too (a test that needs it is skipped without it),
+// looked up once; a model built on it; a model's board on no ROMs; the
+// core's key ids.
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
 
+#include "Board1403/Board1401.hpp"
 #include "Board1403/Keyboard1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
@@ -14,7 +16,10 @@
 
 namespace c1403::test {
 
-inline calcu::roms::LookupResult roms() { return lookUpRoms(calcu::roms::DirectoryBundle("roms"), harnessCatalogue()); }
+inline const calcu::roms::LookupResult& roms() {
+    static const calcu::roms::LookupResult r = lookUpRoms(calcu::roms::DirectoryBundle("roms"), harnessCatalogue());
+    return r;
+}
 inline bool romsPresent() { return roms().ok(); }
 inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
 
@@ -37,6 +42,12 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     BuildResult built = build(harnessCatalogue(), builder, req);
     if (!built.machine && error) *error = built.refusal;
     return std::move(built.machine);
+}
+
+// The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
+inline Board1401 board1401(const char* model) {
+    const Model1403& m = *modelOf(model);
+    return Board1401(m.ramStart, m.cyclesPerSecond, *m.keys, *m.panel);
 }
 
 // The PC-1403H's and PC-1403's key names.

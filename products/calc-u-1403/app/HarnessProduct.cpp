@@ -96,7 +96,6 @@ public:
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
                                                   calcu::media::sourceTreeMedia());
         s.hosting = sessions::Hosting::VirtualTime;
-        s.presetExtensions.push_back(".pc1421");   // the PC-1421 runs here only
         s.bundle = &examples_;
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;

@@ -8,15 +8,10 @@ namespace {
 constexpr std::size_t kBasicSize = 0x8000;
 } // namespace
 
-Board1401::Model Board1401::pc1401() { return {0x3800, kCyclesPerSecond, &Keyboard1403::pc1401(), &Lcd1403::pc1401()}; }
-Board1401::Model Board1401::pc1402() { return {0x2000, kCyclesPerSecond, &Keyboard1403::pc1401(), &Lcd1403::pc1401()}; }
-Board1401::Model Board1401::pc1421() {
-    return {0x3800, kPc1421CyclesPerSecond, &Keyboard1403::pc1421(), &Lcd1403::pc1421()};
-}
-
-Board1401::Board1401(const Model& model, int soundRate)
-    : Sc61860Board(model.cyclesPerSecond, *model.keys, *model.panel, soundRate), ramStart_(model.ramStart),
-      ram_(kRamEnd - model.ramStart, 0), basic_(kBasicSize, 0xFF) {}
+Board1401::Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys,
+                     const Lcd1403::Panel& panel, int soundRate)
+    : Sc61860Board(cyclesPerSecond, keys, panel, soundRate), ramStart_(ramStart), ram_(kRamEnd - ramStart, 0),
+      basic_(kBasicSize, 0xFF) {}
 
 void Board1401::loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom) {
     cpu().loadRom(cpuRom);
