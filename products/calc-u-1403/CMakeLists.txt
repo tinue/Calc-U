@@ -102,9 +102,11 @@ if(CALCU_TESTS)
   calcu_debug_o1(CalcU1403DapTests)
   calcu_add_test(CalcU1403DapTests frequent COMMAND CalcU1403DapTests)
   # Every preset of the repository is read by the library's reader through
-  # `calcu check-preset`.
+  # `calcu check-preset`. The VS Code templates are checked filled in.
   calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403
-                         examples/*/*.pc1401 examples/*/*.pc1402)
+                         examples/*/*.pc1401 examples/*/*.pc1402 vscode/calcu1403-debug/presets/*.pc1403h)
+  calcu_add_preset_check(CalcU1403Templates PRODUCT c1403 FILES vscode/calcu1403-debug/templates/*/debug.*
+                         FILL tests/fill_vscode_templates.cmake)
   # The file types the Qt6 app is opened with, on every platform.
   calcu_add_test(CalcU1403OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403 pc1401 pc1402")
