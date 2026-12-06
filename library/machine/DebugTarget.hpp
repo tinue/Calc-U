@@ -19,7 +19,7 @@
 namespace calcu::machine {
 
 struct RegisterInfo {
-    std::string name;        // as the target's CPU documentation writes it; looked up ignoring case
+    std::string name;        // as the processor's documentation writes it ("PC", "AF'"); shown so, looked up ignoring case
     int bits = 8;            // 1..64
     bool writable = true;
     // A status register: the names of its flag bits, least significant
@@ -129,7 +129,7 @@ public:
         return in.code ? std::nullopt : decode(address);
     }
     // Registers by name, ignoring case: every name info() lists, and a flag
-    // of a status register as <flag>f; a target may take more names (a half of a
+    // of a status register as <flag>F (CF); a target may take more names (a half of a
     // register pair). The defaults go through readRegister(index).
     virtual bool readRegisterNamed(std::string_view name, std::uint64_t* value) const;
     virtual bool writeRegisterNamed(std::string_view name, std::uint64_t value);

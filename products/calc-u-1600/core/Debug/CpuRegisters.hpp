@@ -13,7 +13,8 @@ struct Z80HistoryFrame;
 // (incl. 8-bit halves and flags) and history-frame conversion, and the
 // types the disassembler, the expressions, the source map and the DAP's
 // layer share (the debug targets are the library's machine::DebugTarget,
-// core/Debug/SharpDebugging). Names are lower case.
+// core/Debug/SharpDebugging). Names are written as the CPU manuals write
+// them (upper case: AF', IFF1, PU); a lookup by name ignores case.
 
 namespace debug {
 
@@ -25,7 +26,7 @@ enum class CpuKind : uint8_t { LH5801, LH5803, Z80 };
 enum Space : uint8_t { kSpaceMain = 0, kSpaceME1 = 1 };
 
 struct Register {
-    std::string name;      ///< lower case, as the expression evaluator knows it
+    std::string name;      ///< as the CPU manual writes it ("AF'", "PU")
     uint32_t value = 0;
     uint8_t bits = 8;      ///< 1 (a flag or PU/PV), 8 or 16
     bool status = false;   ///< the status register: its low byte holds the flags (T / AF)
@@ -48,7 +49,7 @@ struct HistoryEntry {
 };
 
 /// Flag bit names of the status register, least significant first:
-/// LH580x T = c ie z v h; Z-80 F = c n pv - h - z s (an empty name marks an
+/// LH580x T = C IE Z V H; Z-80 F = C N PV - H - Z S (an empty name marks an
 /// undocumented bit).
 const std::vector<std::string>& flagNames(CpuKind kind);
 
