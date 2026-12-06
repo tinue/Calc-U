@@ -1,0 +1,22 @@
+# The machine for {{name}}: a PC-1403H with &8030-&882F kept free for
+# machine code, in RUN mode. The debug: block tells the debugger what to
+# load; loading this preset in the app ignores it.
+format-version: 2
+model: PC-1403H
+
+# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?. The BASIC start
+# pointer FF01 moved from &8030 to &8830 in RUN mode, then NEW in PRO mode,
+# keeps BASIC off the code; the debugger types the CALL in RUN mode.
+keys:
+  - key: enter
+  - key: basic
+  - type: POKE &FF01,&30,&88
+  - key: basic
+  - type: NEW
+  - key: basic
+
+debug:
+  program:
+    bin: {{name}}.bin
+    listing: {{name}}.lst
+    after: stopOnEntry      # type its CALL and stop at the first line

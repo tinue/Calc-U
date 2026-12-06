@@ -1,0 +1,434 @@
+{
+  "name": "calcu1403-debug",
+  "displayName": "Calc-U-1403 Debugger",
+  "description": "Debug SC61860 programs on the Calc-U-1403 PC-1403H / PC-1403 / PC-1401 / PC-1402 emulator over DAP.",
+  "version": "0.2.0",
+  "publisher": "calcu1403",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Debuggers"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onDebug",
+    "onDebugDynamicConfigurations:c1403",
+    "onDebugResolve:c1403",
+    "onCommand:c1403.buildAndLoad",
+    "onCommand:workbench.action.tasks.runTask",
+    "onCommand:workbench.action.tasks.build",
+    "onCommand:c1403.createProject",
+    "onCommand:c1403.createProjectHere"
+  ],
+  "contributes": {
+    "breakpoints": [
+      {
+        "language": "sc61860-asm"
+      },
+      {
+        "language": "asm"
+      },
+      {
+        "language": "asm-collection"
+      },
+      {
+        "language": "plaintext"
+      }
+    ],
+    "commands": [
+      {
+        "command": "c1403.buildAndLoad",
+        "title": "Build & Load",
+        "category": "Calc-U-1403"
+      },
+      {
+        "command": "c1403.resetAndStop",
+        "title": "Reset & Stop",
+        "category": "Calc-U-1403"
+      },
+      {
+        "command": "c1403.allResetAndStop",
+        "title": "All Reset & Stop",
+        "category": "Calc-U-1403"
+      },
+      {
+        "command": "c1403.createProject",
+        "title": "Create Debug Project…",
+        "category": "Calc-U-1403"
+      },
+      {
+        "command": "c1403.createProjectHere",
+        "title": "Calc-U-1403: Create Debug Project Here…"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "c1403.createProjectHere",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation@99"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "c1403.createProjectHere",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "c1403.buildAndLoad",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l",
+        "when": "debugType == 'c1403'"
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "c1403-sc61",
+        "owner": "c1403",
+        "source": "sc61",
+        "fileLocation": [
+          "autoDetect",
+          "${workspaceFolder}"
+        ],
+        "severity": "error",
+        "pattern": {
+          "regexp": "^(.*):(\\d+): ERROR CODE:(\\d+) (.*)$",
+          "file": 1,
+          "line": 2,
+          "code": 3,
+          "message": 4
+        }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "c1403",
+        "label": "Calc-U-1403",
+        "languages": [
+          "sc61860-asm",
+          "asm"
+        ],
+        "configurationAttributes": {
+          "attach": {
+            "properties": {
+              "port": {
+                "type": "number",
+                "description": "The app's debug server port. Default: the c1403.port setting (32140)."
+              },
+              "project": {
+                "type": "string",
+                "description": "A project preset (.pc1403h/.pc1403/.pc1401/.pc1402): it sets the machine up, and its debug: block gives the settings this configuration doesn't."
+              },
+              "model": {
+                "type": "string",
+                "description": "The model to debug on, e.g. \"PC-1403H\", when no preset sets it up."
+              },
+              "boot": {
+                "enum": [
+                  "debug"
+                ],
+                "description": "Run the power-on boot under the debugger, breakpoints armed: the preset only sets the machine up (no keys, program or command)."
+              },
+              "command": {
+                "type": "string",
+                "description": "A BASIC line typed to start the code, in place of the program's CALL (or after the set-up, without a program)."
+              },
+              "preset": {
+                "type": "string",
+                "description": "A .pc1403h/.pc1403/.pc1401/.pc1402 preset loaded first (it rebuilds the machine)."
+              },
+              "reset": {
+                "enum": [
+                  "none",
+                  "reset",
+                  "allReset"
+                ],
+                "default": "none",
+                "description": "Reset the machine on attach, without the boot run."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Stop right after attaching (after a reset: before the first instruction)."
+              },
+              "program": {
+                "type": "object",
+                "description": "A program to load, with its listing (Build & Load).",
+                "properties": {
+                  "bin": {
+                    "type": "string"
+                  },
+                  "listing": {
+                    "type": "string",
+                    "description": "The .lst sc61 writes"
+                  },
+                  "source": {
+                    "type": "string",
+                    "description": "The listing's main source if it isn't <listing>.asm"
+                  },
+                  "symbols": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Load address (headerless files): a number, or text with &, 0x or $ for hex, e.g. \"&8030\"; default: the listing's lowest address"
+                  },
+                  "entry": {
+                    "type": [
+                      "string",
+                      "number"
+                    ],
+                    "description": "Where it starts: an address (&, 0x or $ for hex), or a symbol of the listing. Default: the load address"
+                  },
+                  "after": {
+                    "enum": [
+                      "none",
+                      "call",
+                      "stopOnEntry"
+                    ],
+                    "default": "none",
+                    "description": "After the load: none (the default) does nothing more; call types its BASIC CALL (or \"command\") and runs it; stopOnEntry does the same and stops at its entry"
+                  },
+                  "cleanStart": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Before each load: apply 'preset' (else the model's startup preset, else Cold boot)."
+                  },
+                  "bank": {
+                    "type": [
+                      "number",
+                      "string"
+                    ],
+                    "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                  }
+                },
+                "required": [
+                  "bin"
+                ]
+              },
+              "listings": {
+                "type": "array",
+                "description": "Static listings (e.g. of ROM code), each with an optional ROM bank.",
+                "items": {
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "bank": {
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                    }
+                  }
+                }
+              },
+              "symbols": {
+                "type": "array",
+                "description": "Symbol tables: a path, or an object with a ROM bank.",
+                "items": {
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "bank": {
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+                    }
+                  }
+                }
+              },
+              "buildTask": {
+                "type": "string",
+                "description": "A task run before the session and on Build & Load, when \"build\" isn't enough (e.g. a Makefile)."
+              },
+              "currentFile": {
+                "enum": [
+                  "pc1403h"
+                ],
+                "description": "Debug the .asm in the editor: assemble it, set the machine up (a <name>.pc1403h next to it, else debug.pc1403h in the folder, else a PC-1403H with &8030-&882F free) and stop at its entry."
+              },
+              "build": {
+                "type": "object",
+                "description": "Assemble this file with sc61 before the session and on Build & Load.",
+                "required": [
+                  "assembler",
+                  "file"
+                ],
+                "properties": {
+                  "assembler": {
+                    "enum": [
+                      "sc61"
+                    ]
+                  },
+                  "file": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "c1403",
+            "request": "attach",
+            "name": "Calc-U-1403: project",
+            "project": "${workspaceFolder}/debug.pc1403h",
+            "build": {
+              "assembler": "sc61",
+              "file": "${workspaceFolder}/main.asm"
+            }
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Calc-U-1403: project (PC-1403H, sc61)",
+            "description": "A project preset with a debug: block; builds one source file.",
+            "body": {
+              "type": "c1403",
+              "request": "attach",
+              "name": "${1:Debug the project}",
+              "project": "^\"\\${workspaceFolder}/debug.pc1403h\"",
+              "build": {
+                "assembler": "sc61",
+                "file": "^\"\\${workspaceFolder}/${2:main}.asm\""
+              }
+            }
+          },
+          {
+            "label": "Calc-U-1403: debug the current file",
+            "description": "Assemble the .asm in the editor and stop at its entry.",
+            "body": {
+              "type": "c1403",
+              "request": "attach",
+              "name": "Debug current file on PC-1403H",
+              "currentFile": "pc1403h"
+            }
+          },
+          {
+            "label": "Calc-U-1403: reset and stop (firmware)",
+            "description": "Stop on the reset vector's first instruction.",
+            "body": {
+              "type": "c1403",
+              "request": "attach",
+              "name": "Reset and stop",
+              "reset": "reset",
+              "stopOnEntry": true
+            }
+          }
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "Calc-U-1403 Debugger",
+      "properties": {
+        "c1403.port": {
+          "type": "number",
+          "default": 32140,
+          "description": "The emulator's debug server port (Settings ▸ Debugger in the app). A configuration's own \"port\" wins."
+        },
+        "c1403.sc61Path": {
+          "type": "string",
+          "default": "",
+          "description": "Your sc61 executable, the SC61860 assembler (Calc-U-1403 brings none). Empty: sc61 on the PATH."
+        },
+        "c1403.romListings": {
+          "type": "array",
+          "default": [],
+          "description": "Listings added to every session, e.g. of ROM code: a path, or {path, source, bank}.",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "bank": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+              }
+            }
+          }
+        },
+        "c1403.romSymbols": {
+          "type": "array",
+          "default": [],
+          "description": "Symbol tables added to every session: a path, or {path, bank}.",
+          "items": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "bank": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "PC-1403/1403H ROM bank 08-0B at 4000-7FFF"
+              }
+            }
+          }
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "c1403",
+        "required": [
+          "assembler"
+        ],
+        "properties": {
+          "assembler": {
+            "enum": [
+              "sc61"
+            ],
+            "description": "sc61 (SC61860): writes <name>.bin and <name>.lst beside the source."
+          },
+          "file": {
+            "type": "string",
+            "description": "The source to assemble; default: the file in the editor."
+          }
+        }
+      }
+    ]
+  }
+}
