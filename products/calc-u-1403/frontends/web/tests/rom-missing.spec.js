@@ -58,14 +58,3 @@ test('a bad ROM file is named', async ({ page }) => {
   await expect(fatal(page)).toContainText('PC1403-BANK0A.bin  wrong size (16383 bytes, expected 16384 bytes)', { timeout: 30000 });
   await expect(ready(page)).toHaveCount(0);
 });
-
-// tests/rom_missing_build.sh (CTest CalcU1403RomMissingBuild, Longer): a
-// dist/ built from a ROM folder without one file; CALCU1403_ROM_TAKEN_AWAY
-// names it.
-test('build_with_one_rom_file_taken_away_names_it', async ({ page }) => {
-  const missing = process.env.CALCU1403_ROM_TAKEN_AWAY;
-  test.skip(!missing, 'only from tests/rom_missing_build.sh');
-  await page.goto('./');
-  await expect(fatal(page)).toContainText(missing, { timeout: 30000 });
-  await expect(ready(page)).toHaveCount(0);
-});

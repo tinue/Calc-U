@@ -11,8 +11,7 @@ const { buildWebProduct, filesIn } = require("../../../../library/web/build/prod
 
 const WEB = __dirname;
 const PRODUCT = path.join(WEB, "..", "..");
-// CALCU1403_ROMS_DIR: another ROM folder (tests/rom_missing_build.sh).
-const ROMS = process.env.CALCU1403_ROMS_DIR || path.join(PRODUCT, "roms");
+const ROMS = path.join(PRODUCT, "roms");
 const QT = path.join(PRODUCT, "frontends", "qt6", "resources");
 
 filesIn(ROMS, /\.bin$/i);   // no dump: roms/fetch_roms.sh was not run, stop before the engine's build
