@@ -13,61 +13,30 @@ namespace debug::attach {
 
 using calcu::debugger::attach::Kind;
 using calcu::debugger::attach::Table;
+using calcu::debugger::attach::commonBlockKeys;
+using calcu::debugger::attach::commonListingKeys;
+using calcu::debugger::attach::commonProgramKeys;
+using calcu::debugger::attach::commonSymbolKeys;
+using calcu::debugger::attach::joined;
 
 inline const std::vector<const char*> kCpus{"lh5801", "z80", "lh5803"};
 /// The Z-80's page banks as its qualifier writes them; 3a and 3b are page
 /// B's bank 3, plain 3 the bank 3 of page C.
 inline const std::vector<const char*> kBanks{"0", "1", "2", "3", "3a", "3b", "4", "5", "6", "7"};
 
-/// The top level of the attach configuration.
-inline const Table kBlockKeys{
-    {"reset", Kind::Choice, 0, {"none", "reset", "allReset"}},
-    {"stopOnEntry", Kind::Bool},
-    {"command", Kind::Text},
-    {"program", Kind::Map},
-    {"listings", Kind::FileList},
-    {"symbols", Kind::FileList},
-    {"boot", Kind::Choice, 0, {"debug"}},
-    {"romSources", Kind::Folders},
-};
-
-/// `program:` -- the program to load.
-inline const Table kProgramKeys{
-    {"bin", Kind::Path},
-    {"listing", Kind::Path},
-    {"source", Kind::Path},
-    {"symbols", Kind::PathList},
-    {"cpu", Kind::Choice, 0, kCpus},
-    {"address", Kind::Number, 0xFFFF},
-    {"entry", Kind::Text},
-    {"after", Kind::Choice, 0, {"stopOnEntry", "call", "none"}},
-    {"cleanStart", Kind::Bool},
+/// The qualifier fields, in `program:` and in the `listings:` and
+/// `symbols:` items.
+inline const Table kQualifierKeys{
     {"bank", Kind::Choice, 0, kBanks, "bank "},
     {"me", Kind::Number, 1, {}, "me"},
     {"pu", Kind::Number, 1, {}, "pu="},
     {"pv", Kind::Number, 1, {}, "pv="},
 };
 
-/// A `listings:` item given as a map.
-inline const Table kListingKeys{
-    {"path", Kind::Path},
-    {"source", Kind::Path},
-    {"cpu", Kind::Choice, 0, kCpus},
-    {"bank", Kind::Choice, 0, kBanks, "bank "},
-    {"me", Kind::Number, 1, {}, "me"},
-    {"pu", Kind::Number, 1, {}, "pu="},
-    {"pv", Kind::Number, 1, {}, "pv="},
-};
-
-/// A `symbols:` item given as a map.
-inline const Table kSymbolKeys{
-    {"path", Kind::Path},
-    {"cpu", Kind::Choice, 0, kCpus},
-    {"bank", Kind::Choice, 0, kBanks, "bank "},
-    {"me", Kind::Number, 1, {}, "me"},
-    {"pu", Kind::Number, 1, {}, "pu="},
-    {"pv", Kind::Number, 1, {}, "pv="},
-};
+inline const Table kBlockKeys = commonBlockKeys();
+inline const Table kProgramKeys = joined(commonProgramKeys(kCpus), kQualifierKeys);
+inline const Table kListingKeys = joined(commonListingKeys(kCpus), kQualifierKeys);
+inline const Table kSymbolKeys = joined(commonSymbolKeys(kCpus), kQualifierKeys);
 
 inline const calcu::debugger::attach::Tables kTables{kBlockKeys, kProgramKeys, kListingKeys, kSymbolKeys};
 

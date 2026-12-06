@@ -2,9 +2,10 @@
 
 #include <cctype>
 #include <cstdint>
-#include <optional>
 #include <regex>
 #include <string_view>
+
+#include "debugger/ListingSymbolReaders.hpp"
 
 namespace c1403 {
 
@@ -114,73 +115,9 @@ const calcu::debugger::ListingFormats& listingFormats1403() {
     return kFormats;
 }
 
-namespace {
-
-std::vector<std::string> linesOf(const std::vector<std::uint8_t>& bytes) {
-    std::vector<std::string> out;
-    std::string line;
-    for (std::uint8_t b : bytes) {
-        if (b == '\n') {
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            out.push_back(line);
-            line.clear();
-        } else {
-            line += static_cast<char>(b);
-        }
-    }
-    if (!line.empty()) out.push_back(line);
-    return out;
-}
-
-bool hasSymbolTable(const std::vector<std::string>& text) {
-    for (const std::string& raw : text) {
-        const std::string t = calcu::debugger::normalizeSourceText(raw);
-        if (t == ".SYMBOLS:" || t == ".symbols:") return true;
-    }
-    return false;
-}
-
-// The symbols of a file the harness's `symbols` names: the listing's (or
-// the table's) as a table, read from the bytes the command took.
-class SymbolsOf final : public calcu::debugger::SymbolReader {
-public:
-    explicit SymbolsOf(bool table) : table_(table) {}
-
-    bool reads(std::string_view, const std::vector<std::uint8_t>& bytes) const override {
-        const std::vector<std::string> text = linesOf(bytes);
-        return table_ ? hasSymbolTable(text) : !hasSymbolTable(text) && detectSc61(text);
-    }
-
-    std::optional<calcu::debugger::SymbolTable> read(const std::vector<std::uint8_t>& bytes, std::string* error) const override {
-        static const std::string kPath = "/calcu-symbols-input";
-        const std::vector<std::string> text = linesOf(bytes);
-        const calcu::debugger::SourceReader reader = [&text](const std::string& path, std::vector<std::string>* lines) {
-            if (path != kPath) return false;
-            *lines = text;
-            return true;
-        };
-        Listing listing;
-        std::string why;
-        const bool ok = table_ ? calcu::debugger::loadSymbolFile(kPath, &listing, &why, reader)
-                               : calcu::debugger::loadListing(listingFormats1403(), kPath, &listing, &why, {}, reader);
-        if (!ok) {
-            if (error) *error = why.empty() ? std::string("The file has no symbols.") : why;
-            return std::nullopt;
-        }
-        calcu::debugger::SymbolTable table;
-        for (const auto& [name, value] : listing.symbols) table.add(name, value);
-        return table;
-    }
-
-private:
-    bool table_;
-};
-
-} // namespace
-
 std::vector<const calcu::debugger::SymbolReader*> symbolReaders1403() {
-    static const SymbolsOf kTable(true), kSc61(false);
-    return {&kTable, &kSc61};
+    static const calcu::debugger::ListingSymbolReaders kReaders(listingFormats1403());
+    return kReaders.readers();
 }
 
 } // namespace c1403
