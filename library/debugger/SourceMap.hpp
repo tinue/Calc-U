@@ -65,9 +65,8 @@ public:
         Index index;
     };
 
-    int addStatic(int thread, Listing listing, const Qualifier& key, const std::string& name);
-    /// A static binding checked by line (above).
-    int addChecked(int thread, Listing listing, const Qualifier& key, const std::string& name);
+    /// With `checkLines`, a static binding checked by line (above).
+    int addStatic(int thread, Listing listing, const Qualifier& key, const std::string& name, bool checkLines = false);
     /// Replaces the loaded bindings of `thread` whose range overlaps [lo, hi].
     int addLoaded(int thread, Listing listing, const Qualifier& key, uint16_t lo, uint16_t hi, const std::string& name);
     void clear() { m_bindings.clear(); m_nextId = 1; }

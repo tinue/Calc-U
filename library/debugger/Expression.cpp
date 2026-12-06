@@ -2,6 +2,7 @@
 
 #include <cctype>
 
+#include "debugger/TextFields.hpp"
 #include "machine/DebugTarget.hpp"
 
 namespace calcu::debugger {
@@ -144,13 +145,6 @@ private:
         parseOr();
         if (!accept("]")) { fail("missing ']'"); return; }
         emit(Code::Mem, kind);
-    }
-
-    static int hexDigit(char c) {
-        if (c >= '0' && c <= '9') return c - '0';
-        c = char(std::tolower(static_cast<unsigned char>(c)));
-        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-        return -1;
     }
 
     void parseHex() {

@@ -53,6 +53,8 @@ public:
     int threadOf(std::size_t targetIndex) const { return static_cast<int>(targetIndex) + 1; }
     // The thread of the target called `id`; 0: none.
     int threadNamed(const calcu::machine::DebugTargetId& id) const;
+    // Thread::name of `thread`; empty: none.
+    std::string threadName(int thread) const;
 
     // Now, and before each instruction of the history (newest first, at most `count`).
     std::vector<Register> registers(int thread) const;

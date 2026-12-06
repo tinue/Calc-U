@@ -53,6 +53,12 @@ std::vector<Thread> DapTargets::threads() const {
     return list;
 }
 
+std::string DapTargets::threadName(int thread) const {
+    for (const Thread& th : threads())
+        if (th.id == thread) return th.name;
+    return {};
+}
+
 int DapTargets::busOwner() const { return valid() ? threadOf(m_debugging->current()) : 1; }
 
 std::vector<Register> DapTargets::registers(int thread) const {

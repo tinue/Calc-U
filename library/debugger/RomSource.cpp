@@ -7,6 +7,9 @@
 #include <optional>
 #include <system_error>
 
+#include "debugger/TextFields.hpp"
+#include "machine/Names.hpp"
+
 namespace calcu::debugger {
 
 namespace fs = std::filesystem;
@@ -15,25 +18,6 @@ namespace {
 
 // The header names the dump within its first lines.
 constexpr std::size_t kHeaderLines = 16;
-
-int hexDigit(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-    return -1;
-}
-
-std::string lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
-
-std::string trimmed(const std::string& s) {
-    std::size_t a = 0, b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) a++;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) b--;
-    return s.substr(a, b - a);
-}
 
 bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_' || c == '.' || c == '$'; }
 bool identChar(char c) {
@@ -48,7 +32,7 @@ bool dataDirective(const std::string& instruction) {
                                         ".fdb",   ".fcc",   ".str",   ".strz",  ".blkb", ".rmb",   ".blkw",  ".text"};
     std::size_t end = 0;
     while (end < instruction.size() && !std::isspace(static_cast<unsigned char>(instruction[end]))) end++;
-    const std::string first = lower(instruction.substr(0, end));
+    const std::string first = calcu::machine::lowerAscii(instruction.substr(0, end));
     for (const char* d : kData)
         if (first == d) return true;
     return false;
@@ -56,7 +40,7 @@ bool dataDirective(const std::string& instruction) {
 
 // `NAME = value`, `NAME EQU value`, `NAME: equ value`: a name, not code.
 bool equate(const std::string& instruction) {
-    const std::string t = lower(instruction);
+    const std::string t = calcu::machine::lowerAscii(instruction);
     return t.find(" equ ") != std::string::npos || t.rfind("equ ", 0) == 0 || t.rfind(".equ", 0) == 0 ||
            t.find(" = ") != std::string::npos || t.rfind("= ", 0) == 0 || t.find(" .equ ") != std::string::npos;
 }
@@ -117,13 +101,13 @@ std::string labelOf(const std::string& line, std::string* rest) {
 std::string romSourceMd5(const std::vector<std::string>& text) {
     for (std::size_t i = 0; i < text.size() && i < kHeaderLines; i++) {
         const std::string& line = text[i];
-        const std::size_t at = lower(line).find("md5");
+        const std::size_t at = calcu::machine::lowerAscii(line).find("md5");
         if (at == std::string::npos) continue;
         std::size_t p = at + 3;
         while (p < line.size() && (line[p] == ' ' || line[p] == ':' || line[p] == '=')) p++;
         std::size_t end = p;
         while (end < line.size() && hexDigit(line[end]) >= 0) end++;
-        if (end - p == 32) return lower(line.substr(p, 32));
+        if (end - p == 32) return calcu::machine::lowerAscii(line.substr(p, 32));
     }
     return {};
 }
@@ -200,7 +184,7 @@ std::vector<std::string> findRomSources(const std::vector<std::string>& folders,
             }
             std::error_code fe;
             if (!it->is_regular_file(fe)) continue;
-            if (lower(it->path().extension().string()) != ".asm") continue;
+            if (calcu::machine::lowerAscii(it->path().extension().string()) != ".asm") continue;
             found.push_back(absolutePath(it->path().string()));
         }
     }
