@@ -117,6 +117,8 @@ bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint3
     switch (sc61860Flow(history_[newest_].code[0])) {   // stopBefore() kept the instruction
     case Flow::Call: ++depth_; break;
     case Flow::Return: --depth_; break;
+    case Flow::CondReturn:   // the SC61860 has none
+    case Flow::Jump:
     case Flow::Other: break;
     }
     bool observed = false;
