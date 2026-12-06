@@ -202,7 +202,7 @@ TEST(every_function_of_the_table) {
     // The summary after a run: registers, the last instructions, where the
     // program counter spent its time.
     r.line("pause");
-    CHECK(has(r.line("registers SC7852"), "\npc = 0x"));
+    CHECK(has(r.line("registers SC7852"), "\nPC = 0x"));
     CHECK(starts(r.line("history SC7852 4"), "done "));
     CHECK_EQ(r.line("profile on"), std::string("done\n"));
     r.line("resume");
