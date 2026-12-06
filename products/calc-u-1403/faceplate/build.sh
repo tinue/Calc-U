@@ -5,8 +5,8 @@
 #   pc1403h-power-off.png, pc1401-power-off.png                   (overlay.py: the POWER switch at OFF, its frame only,
 #                                                                  of the PC-1403H and of the PC-1401; the PC-1403's and
 #                                                                  the PC-1402's frames are the same, checked here)
-#   frontends/qt6/resources/faceplates/: the faceplates of the PC-1401, PC-1402, PC-1403 and PC-1403H and the
-#                                        two overlays (used by Qt and Web)
+#   frontends/qt6/resources/faceplates/: the faceplates of the PC-1401, PC-1402, PC-1403 and PC-1403H, the
+#                                        two overlays and each glass's segments' art (used by Qt and Web)
 #   app/Faceplate1403Layout.cpp                                   (keys.py: keys, LCD, segments, switch, palette)
 # Run by hand after changing the generator, and commit the outputs: the builds do not render.
 # Needs uv, Google Chrome (render.sh) and the tools/faceplate/ kit.
@@ -39,4 +39,10 @@ done
 mkdir -p "$OUT"
 cp "$HERE/pc1401.png" "$HERE/pc1402.png" "$HERE/pc1403.png" "$HERE/pc1403h.png" \
     "$HERE/pc1401-power-off.png" "$HERE/pc1403h-power-off.png" "$OUT/"
+# Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
+for model in 1403h 1401; do
+    uv run "$HERE/build_svg.py" --model "$model" --segments-art -o "$TMP/seg$model.svg"
+done
+cp "$TMP/seg1403h.png" "$OUT/pc1403-segments.png"
+cp "$TMP/seg1401.png" "$OUT/pc1401-segments.png"
 uv run --script "$HERE/keys.py"

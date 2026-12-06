@@ -9,7 +9,7 @@ One table per layout group, the layout of the group's first model as build_svg.b
 without rendering; the group's other models differ only in their print, so the one table serves
 them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
-the indicator boxes (the core's indicator names) with their captions and font, the POWER switch
+the indicator boxes (the core's indicator names) with their captions, the segments' art, the POWER switch
 (the core's control `power`; the art shows it ON, the group's overlay at OFF, overlay.py) and the
 lit-LCD palette.
 Numbers are in the art's units, rounded to 1/1000.
@@ -63,12 +63,10 @@ def group(name, model, same, overlay):
         if build_svg.build(other)[1] != lay:
             sys.exit(f"the PC-{other.upper()}'s layout differs from the PC-{model.upper()}'s: it needs a table of its own")
     w, h = lay["size"]
-    lcd, pal, font = lay["lcd"], lay["palette"], lay["segment_font"]
+    lcd, pal, art = lay["lcd"], lay["palette"], lay["segments_art"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
     indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
     stops = "\n".join(f"    {{{num(o)}, {rgba(c)}}}," for o, c in pal["background"])
-    inverted = ", ".join(f'"{n}"' for n in pal["inverted"])
-    fit = {"width": "IndicatorFit::Width", "box": "IndicatorFit::Box"}[font["fit"]]
     power = lay["power_switch"]
     art_on = "true" if power["position"] == "on" else "false"
     return f"""namespace {name} {{
@@ -89,8 +87,6 @@ constexpr GradientStop kBackground[] = {{
 {stops}
 }};
 
-constexpr const char* kInverted[] = {{{inverted}}};
-
 constexpr FaceplateLayout kLayout{{
     {num(w)},
     {num(h)},
@@ -106,10 +102,8 @@ constexpr Lcd kLcd{{
 {num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {num(lcd["cell_stride"])}}},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{{{num(font["size"])}, {font["weight"]}, {fit}, {num(font["inset"][0])}, {num(font["inset"][1])}}},
-    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, {rgba(pal["ink"], pal["segment_opacity"])},
-               {rgba(pal["inverted_text"])},
-               kBackground, std::size(kBackground), kInverted, std::size(kInverted)}},
+    SegmentsArt{{"{art["file"]}", {num(art["scale"])}}},
+    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, kBackground, std::size(kBackground)}},
 }};
 
 }} // namespace {name}

@@ -110,7 +110,7 @@ void MainWindow::onTopic(const QString& topic) {
 void MainWindow::showModel(const calcu::machine::ModelId& model) {
     const QString art = QStringLiteral(":/faceplates/") + QString::fromLatin1(c1403::faceplateArt(model));
     m_faceplate->setFaceplate(*c1403::faceplateLayout(model), art);
-    m_lcd->setPanel(*c1403::lcd::layoutFor(model));
+    m_lcd->setPanel(*c1403::lcd::layoutFor(model), QStringLiteral(":/faceplates/"));
 }
 
 // The control state: the running model's art, and the panels it lists.
