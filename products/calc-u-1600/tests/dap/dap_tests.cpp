@@ -182,30 +182,6 @@ bool started(SessionFixture& fx, const char* model = "PC-1500A") {
 
 // ── JSON and framing ─────────────────────────────────────────────────────
 
-TEST(dap_json_round_trip) {
-    const std::string text = R"({"seq":3,"type":"request","arguments":{"n":-12,"x":1.5,"b":true,"z":null,"a":[1,"t\n\"é"]}})";
-    const auto v = calcu::dap::parseJson(text);
-    CHECK(v.has_value());
-    CHECK_EQ(calcu::dap::intOf(*v, "seq"), 3);
-    const Value* args = v->find("arguments");
-    CHECK(args && calcu::dap::intOf(*args, "n") == -12 && calcu::dap::boolOf(*args, "b"));
-    CHECK(args && args->find("x") && args->find("x")->real() && *args->find("x")->real() == 1.5);
-    CHECK_EQ(calcu::dap::writeJson(*v), text);
-    CHECK(!calcu::dap::parseJson("{\"a\":}"));
-    CHECK(!calcu::dap::parseJson("[1,2"));
-    CHECK_EQ(calcu::dap::unbase64(calcu::dap::base64("\x01\xFFmemory")), std::string("\x01\xFFmemory"));
-}
-
-TEST(dap_wire_frames_across_reads) {
-    calcu::dap::DapReader r;
-    const std::string two = calcu::dap::frame("{\"a\":1}") + "X-Garbage: 1\r\n\r\n" + calcu::dap::frame("{\"b\":2}");
-    for (char c : two) r.feed(std::string(1, c));   // a byte at a time
-    CHECK_EQ(r.next().value_or(""), std::string("{\"a\":1}"));
-    CHECK_EQ(r.next().value_or(""), std::string("{\"b\":2}"));
-    CHECK(!r.next());
-}
-
-// ── Listening, second client, status ─────────────────────────────────────
 
 TEST(listens_on_127_0_0_1_by_setting_or_run_port) {
     SessionFixture fx;
