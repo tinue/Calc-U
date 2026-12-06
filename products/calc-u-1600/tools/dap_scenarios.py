@@ -10,26 +10,34 @@ import shutil
 import tempfile
 import time
 
-from dap_client import Dap, check, top_frame
+import dap_client
+from dap_client import check, end, top_frame
 
 PRODUCT = "c1600"
 # The main run's stack: the current instruction and the history's 20.
 STACK_FRAMES = 21
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MEMTEST_ASM = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.asm")
+MEMTEST = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest")
+MEMTEST_ASM = MEMTEST + ".asm"
+MEMTEST_BIN = MEMTEST + "_stock.bin"
+MEMTEST_RST = MEMTEST + ".rst"
+DEFAULT_PC1500 = os.path.join(REPO, "examples/startup/default-pc1500.pc1500")
+DEBUG_PC1600 = os.path.join(REPO, "vscode/calcu1600-debug/presets/debug-pc1600.pc1600")
+
+
+def begin(port):
+    return dap_client.begin(port, PRODUCT)
 
 
 def program_run(port):
     """Build & Load: a plain PC-1500 (preset), memtest with its listing, stop at its entry."""
     print("program run:")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
+    dap = begin(port)
     attach = {"type": "c1600", "request": "attach",
-              "preset": os.path.join(REPO, "examples/startup/default-pc1500.pc1500"),
-              "program": {"bin": os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin"),
-                          "listing": os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.rst"),
+              "preset": DEFAULT_PC1500,
+              "program": {"bin": MEMTEST_BIN,
+                          "listing": MEMTEST_RST,
                           "address": "0x40C5", "after": "stopOnEntry"}}
     dap.request("attach", **{k: v for k, v in attach.items() if k not in ("type", "request")})
     bps = dap.request("setBreakpoints", source={"path": MEMTEST_ASM}, breakpoints=[{"line": 88}])["breakpoints"]
@@ -53,33 +61,31 @@ def program_run(port):
     dap.request("setBreakpoints", source={"path": MEMTEST_ASM}, breakpoints=[])
     # Build & Load again (what the extension sends): clean start, load,
     # auto-start, stop at the entry.
-    body = dap.request("c1600/load", bin=os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin"),
-                       listing=os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.rst"),
+    body = dap.request("c1600/load", bin=MEMTEST_BIN,
+                       listing=MEMTEST_RST,
                        address="0x40C5", after="stopOnEntry")
     check(body.get("start") == "0x40C5", f"c1600/load -> {body}")
     stop = dap.wait_event("stopped", timeout=30)
     check(stop.get("reason") == "entry" and top_frame(dap, 1).get("line") == 74, "reloaded and stopped at the entry again")
     # Entry from the listing: its ENTRY by default, or a named symbol.
-    rst = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.rst")
-    body = dap.request("c1600/load", bin=os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin"), listing=rst, after="none")
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, after="none")
     check(body.get("start") == "0x40C5" and body.get("entry") == "0x40C5", f"load without address/entry -> {body}")
-    body = dap.request("c1600/load", bin=os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin"), listing=rst,
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST,
                        entry="MEMTEST", after="none")
     check(body.get("entry") == "0x40CC" and body.get("call") == "CALL &40CC", f"entry MEMTEST -> {body}")
     # Numbers follow the preset's rule: `&`, `0x` or `$` is hex, a bare
     # number decimal; bare hex is refused.
-    bin_ = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin")
-    body = dap.request("c1600/load", bin=bin_, listing=rst, address="16581", entry="&40CC", after="none")
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, address="16581", entry="&40CC", after="none")
     check(body.get("start") == "0x40C5" and body.get("entry") == "0x40CC", f"address \"16581\", entry \"&40CC\" -> {body}")
     try:
-        dap.request("c1600/load", bin=bin_, listing=rst, address="40C5", after="none")
+        dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, address="40C5", after="none")
         check(False, "address \"40C5\" (bare hex) refused")
     except RuntimeError as e:
         check("address" in str(e), f"address \"40C5\" (bare hex) refused: {e}")
     # Other values are checked against the attach-key table.
     for bad in ({"after": "foo"}, {"cpu": "x86"}, {"cleanStart": "false"}):
         try:
-            dap.request("c1600/load", bin=bin_, listing=rst, **bad)
+            dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, **bad)
             check(False, f"{bad} refused")
         except RuntimeError as e:
             check(next(iter(bad)) in str(e), f"{bad} refused: {e}")
@@ -100,20 +106,17 @@ def program_run(port):
     src = top.get("source", {})
     check(stop.get("reason") == "step" and src.get("sourceReference", 0) > 0 and "path" not in src,
           f"stepOut back into the ROM: {top['name']} in {src.get('name')}")
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def pc1600_run(port):
     """PC-1600: the zasm ROM dumper with its listing; two CPU threads."""
     print("PC-1600 run:")
     dumper = os.path.join(REPO, "tests/fixtures/listings/zasm/pc1600-rom-dumper")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
+    dap = begin(port)
     # No "address": the headerless .bin loads at the listing's lowest
     # address (C0C5), as "Debug current file on PC-1600" relies on.
-    dap.request("attach", preset=os.path.join(REPO, "vscode/calcu1600-debug/presets/debug-pc1600.pc1600"),
+    dap.request("attach", preset=DEBUG_PC1600,
                 program={"bin": dumper + ".bin", "listing": dumper + ".lst", "after": "stopOnEntry"})
     dap.request("configurationDone")
     stop = dap.wait_event("stopped", timeout=60)
@@ -132,8 +135,7 @@ def pc1600_run(port):
     banks = dap.request("variables", variablesReference=bank_var["variablesReference"])["variables"]
     check(len(banks) == 4, "banks: " + ", ".join(f"{b['name'][:6]} {b['value']}" for b in banks))
     dap.request("continue", threadId=1)
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def project_run(port):
@@ -155,9 +157,7 @@ def project_run(port):
                     f"    listing: {dumper}.lst\n"
                     "    address: &C0C5\n"
                     "    after: stopOnEntry\n")
-        dap = Dap(port)
-        dap.request("initialize", adapterID="c1600")
-        dap.wait_event("initialized")
+        dap = begin(port)
         dap.request("attach", project=project)
         dap.request("configurationDone")
         stop = dap.wait_event("stopped", timeout=60)
@@ -178,8 +178,7 @@ def project_run(port):
         stop = dap.wait_event("stopped", timeout=10)
         check(stop.get("reason") == "pause", f"project + override after:none: runs until paused ({stop.get('reason')})")
         dap.request("continue", threadId=1)
-        dap.request("disconnect")
-        dap.sock.close()
+        end(dap)
 
 
 HOSTDRIVE = os.path.join(REPO, "firmware/pc1600-hostdrive")
@@ -221,9 +220,7 @@ def bus_rom_run(port):
                     "  command: CALL &8000\n"
                     "  listings:\n"
                     f"    - {source[:-4]}.rst\n")
-        dap = Dap(port)
-        dap.request("initialize", adapterID="c1600")
-        dap.wait_event("initialized")
+        dap = begin(port)
         dap.request("attach", project=project)
         bps = dap.request("setFunctionBreakpoints", breakpoints=[{"name": "BUSHIT"}])["breakpoints"]
         check(bps and bps[0]["verified"], "PC-1500 bus ROM: function breakpoint BUSHIT verified")
@@ -234,14 +231,11 @@ def bus_rom_run(port):
               f"PC-1500 bus ROM: CALL &8000 stops at {top.get('source', {}).get('name')}:{top.get('line')} ({stop.get('reason')})")
         dap.request("setFunctionBreakpoints", breakpoints=[])
         dap.request("continue", threadId=1)
-        dap.request("disconnect")
-        dap.sock.close()
+        end(dap)
 
     with tempfile.TemporaryDirectory() as tmp:
         project = rom_project(tmp, '  command: FILES "S3:"\n')
-        dap = Dap(port)
-        dap.request("initialize", adapterID="c1600")
-        dap.wait_event("initialized")
+        dap = begin(port)
         dap.request("attach", project=project)
         dap.request("setFunctionBreakpoints", breakpoints=[{"name": "HDFILE"}])
         dap.request("configurationDone")
@@ -257,14 +251,11 @@ def bus_rom_run(port):
               "host-drive bus ROM: Build & Load stops there again")
         dap.request("setFunctionBreakpoints", breakpoints=[])
         dap.request("continue", threadId=1)
-        dap.request("disconnect")
-        dap.sock.close()
+        end(dap)
 
     with tempfile.TemporaryDirectory() as tmp:
         project = rom_project(tmp, "  boot: debug\n")
-        dap = Dap(port)
-        dap.request("initialize", adapterID="c1600")
-        dap.wait_event("initialized")
+        dap = begin(port)
         dap.request("attach", project=project)
         dap.request("setFunctionBreakpoints", breakpoints=[{"name": "HDRESET"}])
         dap.request("configurationDone")
@@ -274,8 +265,7 @@ def bus_rom_run(port):
               f"boot: debug: the power-on module reset stops at {top.get('source', {}).get('name')}:{top.get('line')}")
         dap.request("setFunctionBreakpoints", breakpoints=[])
         dap.request("continue", threadId=1)
-        dap.request("disconnect")
-        dap.sock.close()
+        end(dap)
 
 
 def renum_template_run(port):
@@ -291,9 +281,7 @@ def renum_template_run(port):
     with tempfile.TemporaryDirectory() as tmp:
         for name in ("rom.asm", "rom.bin", "rom.rst", "debug.pc1500a"):
             shutil.copy(os.path.join(fixture, name), os.path.join(tmp, name))
-        dap = Dap(port)
-        dap.request("initialize", adapterID="c1600")
-        dap.wait_event("initialized")
+        dap = begin(port)
         # As VS Code sends it: the extension adds `listings` / `symbols` (the
         # user's ROM listings, here none), which must add to the project's;
         # and the breakpoints follow the attach while it is still loading
@@ -330,35 +318,29 @@ def renum_template_run(port):
               and refs.get(140, b"").endswith(b"180") and refs.get(150, b"").endswith(b"120"),
               "RENUM template: RESTORE 170, ON ... GOTO 160,140,140,140, GOSUB 180, THEN 120")
         dap.request("continue", threadId=1)
-        dap.request("disconnect")
-        dap.sock.close()
+        end(dap)
 
 
 def lh5803_run(port):
     """PC-1600 LH5803: LH5801 code loaded for the LH5803, started with the XCALL the debugger types."""
     print("LH5803 run:")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
-    dap.request("attach", preset=os.path.join(REPO, "vscode/calcu1600-debug/presets/debug-pc1600.pc1600"),
-                program={"bin": os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin"),
-                         "listing": os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.rst"),
+    dap = begin(port)
+    dap.request("attach", preset=DEBUG_PC1600,
+                program={"bin": MEMTEST_BIN,
+                         "listing": MEMTEST_RST,
                          "cpu": "lh5803", "address": "0x40C5", "after": "stopOnEntry"})
     dap.request("configurationDone")
     stop = dap.wait_event("stopped", timeout=60)
     top = top_frame(dap, stop["threadId"])
     check(stop.get("reason") == "entry" and stop["threadId"] == 2 and top.get("line") == 74,
           f"XCALL &40C5 stops the LH5803 at {top.get('source', {}).get('name')}:{top.get('line')} (thread {stop['threadId']})")
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def rom_run(port):
     """ROM research: reset and stop before the first instruction, then single-step."""
     print("ROM run:")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
+    dap = begin(port)
     dap.request("attach")
     dap.request("configurationDone")
     dap.request("c1600/reset", kind="reset", stop=True)
@@ -373,16 +355,13 @@ def rom_run(port):
     frames = dap.request("stackTrace", threadId=tid, startFrame=0, levels=10)["stackFrames"]
     check(len(frames) == 6, f"history after 5 steps: {len(frames) - 1} ({frames[-1]['name']} .. {frames[1]['name']})")
     dap.request("continue", threadId=tid)
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def reset_run(port):
     """All Reset & Stop, then run on: the machine boots and breakpoints fire."""
     print("All Reset run:")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
+    dap = begin(port)
     dap.request("attach")
     dap.request("configurationDone")
     dap.request("c1600/reset", kind="allReset", stop=True)
@@ -411,18 +390,15 @@ def reset_run(port):
         dap.wait_event("stopped")
     dap.request("setInstructionBreakpoints", breakpoints=[])
     dap.request("continue", threadId=tid)
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def display_text_run(port):
     """c1600/display-text: the LCD as text, after a typed PRINT MEM (the keys
     of the harness's `display-text`)."""
     print("Screen run:")
-    dap = Dap(port)
-    dap.request("initialize", adapterID="c1600")
-    dap.wait_event("initialized")
-    dap.request("attach", preset=os.path.join(REPO, "vscode/calcu1600-debug/presets/debug-pc1600.pc1600"),
+    dap = begin(port)
+    dap.request("attach", preset=DEBUG_PC1600,
                 command="PRINT MEM")
     dap.request("configurationDone")
     screen = {}
@@ -435,66 +411,16 @@ def display_text_run(port):
     check(any("11834" in row for row in screen.get("rows", [])), f"screen rows: {screen.get('rows')}")
     check(screen.get("notText") == 0 and screen.get("on") is True,
           f"notText {screen.get('notText')}, indicators {screen.get('indicators')}")
-    dap.request("disconnect")
-    dap.sock.close()
+    end(dap)
 
 
 def vscode_session(port):
-    """VS Code debugs a program: the requests in
-    the order VS Code sends them for a launch configuration of the extension
-    (initialize, launch, setBreakpoints, setFunctionBreakpoints,
-    setExceptionBreakpoints, configurationDone; threads, stackTrace, scopes,
-    variables at each stop; next; continue; disconnect)."""
-    print("VS Code session:")
-    dap = Dap(port)
-    caps = dap.request("initialize", clientID="vscode", clientName="Visual Studio Code", adapterID="c1600",
-                       pathFormat="path", linesStartAt1=True, columnsStartAt1=True, supportsVariableType=True,
-                       supportsVariablePaging=True, supportsRunInTerminalRequest=True, locale="en",
-                       supportsProgressReporting=True, supportsInvalidatedEvent=True, supportsMemoryReferences=True,
-                       supportsMemoryEvent=True)
-    check(caps.get("supportsConfigurationDoneRequest") and caps.get("supportsRestartRequest"), "initialize: capabilities")
-    dap.wait_event("initialized")
-    bin_ = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin")
-    rst = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest.rst")
-    # launch: VS Code sends the configuration with its own keys besides ours.
-    seq = dap.send("launch", type="c1600", request="launch", name="Debug memtest", __sessionId="x",
-                   preset=os.path.join(REPO, "examples/startup/default-pc1500.pc1500"),
-                   program={"bin": bin_, "listing": rst, "address": "0x40C5", "after": "call"},
-                   listings=[], symbols=[])
-    # The breakpoints follow at once, before the launch is answered.
-    bps = dap.request("setBreakpoints", source={"name": "memtest.asm", "path": MEMTEST_ASM},
-                      lines=[88], breakpoints=[{"line": 88}], sourceModified=False)["breakpoints"]
-    dap.request("setFunctionBreakpoints", breakpoints=[])
-    dap.request("setExceptionBreakpoints", filters=[])
-    launched = dap.response(seq)
-    check(launched["success"], f"launch answered ({launched.get('message')})")
-    check(bps and bps[0]["verified"] and bps[0]["line"] == 89, f"breakpoint 88 -> {bps and bps[0].get('line')}")
-    dap.request("configurationDone")
-    stop = dap.wait_event("stopped", timeout=30)
-    tid = stop["threadId"]
-
-    def look():
-        threads = dap.request("threads")["threads"]
-        frames = dap.request("stackTrace", threadId=tid, startFrame=0, levels=20)["stackFrames"]
-        scopes = dap.request("scopes", frameId=frames[0]["id"])["scopes"]
-        regs = dap.request("variables", variablesReference=scopes[0]["variablesReference"])["variables"]
-        return threads, frames[0], regs
-
-    threads, top, regs = look()
-    check(stop.get("reason") == "breakpoint" and top.get("line") == 89 and top.get("source", {}).get("path") == MEMTEST_ASM,
-          f"stopped at the breakpoint: {stop.get('reason')} {top.get('source', {}).get('name')}:{top.get('line')}")
-    check(len(threads) == 1 and any(v["name"] == "P" for v in regs), "threads and registers read")
-    dap.request("next", threadId=tid)
-    dap.wait_event("stopped")
-    _, top, regs = look()
-    check(top.get("line") == 90, f"next: line {top.get('line')}")
-    dap.request("setBreakpoints", source={"name": "memtest.asm", "path": MEMTEST_ASM}, lines=[], breakpoints=[])
-    dap.request("continue", threadId=tid)
-    time.sleep(0.5)
-    dap.request("pause", threadId=tid)
-    check(dap.wait_event("stopped").get("reason") == "pause", "continue, then pause")
-    dap.request("disconnect", restart=False, terminateDebuggee=False)
-    dap.sock.close()
+    """VS Code debugs a program: the requests in the order VS Code sends
+    them for a launch configuration of the extension, here a launch."""
+    dap_client.vscode_session(port, PRODUCT, "launch", "Debug memtest",
+                              {"preset": DEFAULT_PC1500,
+                               "program": {"bin": MEMTEST_BIN, "listing": MEMTEST_RST, "address": "0x40C5", "after": "call"}},
+                              source=MEMTEST_ASM, line=88, stop_line=89, next_line=90, register=("P", ""))
 
 
 # In the order they run, each under its own test name.

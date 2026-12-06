@@ -117,6 +117,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         if (m_ce158Printer->isVisible()) m_ce158Printer->onFrameTick();
         if (auto* d = m_shell->settingsDialog(); d && d->isVisible()) refreshSerialStatus();
     });
+    // Settings ▸ Debugger: the DAP server's status and Disconnect, while the dialog is open.
+    m_controller->dapHost().showStatusIn(*m_shell);
     connect(m_inspector, &calcu::qt6::InspectorPanel::outputSelectionChanged, this, [this] { applyCopyLabel(); });
     // A paused machine shows in the title bar, whoever paused it.
     connect(m_controller.get(), &MachineController::runStateChanged, this, [this] {
@@ -208,13 +210,11 @@ void MainWindow::applyCopyLabel() {
         copy->setText(m_inspector->selectedOutputText().isEmpty() ? tr("Copy Screen") : tr("Copy Log Selection"));
 }
 
-// The two status lines of Serial ports (not settings) and the debug server's
-// status with Disconnect (the library's DapHost), added to the shell's dialog
-// while it is open.
+// The two status lines of Serial ports (not settings), added to the shell's
+// dialog while it is open.
 void MainWindow::refreshSerialStatus() {
     calcu::qt6::ShellSettingsDialog* d = m_shell->settingsDialog();
     if (!d) return;
-    m_controller->dapHost().refreshSettings(*d);
     for (QGroupBox* box : d->findChildren<QGroupBox*>()) {
         auto* form = qobject_cast<QFormLayout*>(box->layout());
         if (!form) continue;
