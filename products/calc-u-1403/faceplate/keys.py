@@ -68,7 +68,7 @@ def group(name, model, same, overlay):
     indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
     stops = "\n".join(f"    {{{num(o)}, {rgba(c)}}}," for o, c in pal["background"])
     inverted = ", ".join(f'"{n}"' for n in pal["inverted"])
-    stretched = "true" if font["stretched"] else "false"
+    fit = {"width": "IndicatorFit::Width", "box": "IndicatorFit::Box"}[font["fit"]]
     power = lay["power_switch"]
     art_on = "true" if power["position"] == "on" else "false"
     return f"""namespace {name} {{
@@ -103,10 +103,10 @@ constexpr FaceplateLayout kLayout{{
 
 constexpr Lcd kLcd{{
     DotGrid{{{num(lcd["text_x0"])}, {num(lcd["text_y0"])}, {num(lcd["dot_pitch_x"])}, {num(lcd["dot_pitch_y"])}, \
-{num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {lcd["cell_stride"]}}},
+{num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {num(lcd["cell_stride"])}}},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{{{num(font["size"])}, {font["weight"]}, {stretched}}},
+    IndicatorFont{{{num(font["size"])}, {font["weight"]}, {fit}, {num(font["inset"][0])}, {num(font["inset"][1])}}},
     LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, {rgba(pal["ink"], pal["segment_opacity"])},
                {rgba(pal["inverted_text"])},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)}},

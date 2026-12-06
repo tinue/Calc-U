@@ -81,7 +81,8 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
             const auto& s = lcd.indicators[i];
             CHECK(boxes.insert(s.name).second);
             CHECK(inside(s, lay.imageWidth, lay.imageHeight));
-            CHECK(std::string(s.caption).empty() == (s.h < 10));   // the bars are 7 high, the captions' boxes 20
+            // The bars are 7 (PC-1403) or 11.4 (PC-1401) high, the captions' boxes 20 or 21.5.
+            CHECK(std::string(s.caption).empty() == (s.h < 15));
         }
         std::set<std::string> core;
         for (const auto& ind : c1403::Sc61860Lcd::descriptor(gr.panel).indicators) core.insert(ind.name);

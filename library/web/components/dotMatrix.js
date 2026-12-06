@@ -111,6 +111,28 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
     const size = Math.max(1, Math.floor(fontSize * s.scale));
     ctx.font = `${L.fontWeight} ${size}px ${CALCU_LCD_FONT}`;
     const textColour = s.textColour ? colour(s.textColour) : background;
+    if (s.fitBox) {
+      // The text's ink stretched to the box less its inset; an inverted one on the box itself.
+      if (s.style === "inverted") {
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y, w, h);
+      }
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      const m = ctx.measureText(text);
+      const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const inkH = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      if (!(inkW > 0 && inkH > 0)) continue;
+      const ix = s.insetX * sx, iy = s.insetY * sy;
+      const kx = (w - 2 * ix) / inkW, ky = (h - 2 * iy) / inkH;
+      ctx.save();
+      ctx.translate(x + ix + m.actualBoundingBoxLeft * kx, y + iy + m.actualBoundingBoxAscent * ky);
+      ctx.scale(kx, ky);
+      ctx.fillStyle = s.style === "inverted" ? textColour : c;
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      continue;
+    }
     if (s.fitWidth) {
       // Scaled across the box's width, centred in it; an inverted one on the box itself.
       if (s.style === "inverted") {

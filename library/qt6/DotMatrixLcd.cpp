@@ -6,6 +6,7 @@
 #include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QPainter>
+#include <QPainterPath>
 #include <algorithm>
 #include <variant>
 
@@ -82,6 +83,22 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
         painter.setFont(font);
         const QString text = QString::fromStdString(lit.text);
         const QColor textColour = s.textColour.empty() ? background : chrome::qcolour(chrome_.light.named(s.textColour));
+        if (s.fitBox) {
+            // The text's ink stretched to the box less its inset; an inverted one on the box itself.
+            if (s.style == Style::Inverted) painter.fillRect(box, colour);
+            QPainterPath path;
+            path.addText(0, 0, font, text);
+            const QRectF ink = path.boundingRect();
+            if (ink.width() <= 0 || ink.height() <= 0) continue;
+            const QRectF to = box.adjusted(s.insetX * sx, s.insetY * sy, -s.insetX * sx, -s.insetY * sy);
+            painter.save();
+            painter.translate(to.topLeft());
+            painter.scale(to.width() / ink.width(), to.height() / ink.height());
+            painter.translate(-ink.topLeft());
+            painter.fillPath(path, s.style == Style::Inverted ? textColour : colour);
+            painter.restore();
+            continue;
+        }
         if (s.fitWidth) {
             // Scaled across the box's width, centred in it; an inverted one on the box itself.
             if (s.style == Style::Inverted) {

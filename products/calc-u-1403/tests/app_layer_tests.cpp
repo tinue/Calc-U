@@ -201,17 +201,17 @@ TEST(app1403_chrome) {
     for (const auto& p : problems) std::fprintf(stderr, "  %s\n", p.c_str());
     CHECK(problems.empty());
     CHECK(c.dark.has_value());
-    // The LCD's colours are the generator's palette; the glass is clear.
-    const auto& pal = c1403::faceplate::pc1403Lcd().palette;
-    CHECK(c.light.named(c1403::lcd::kInk) == (shell::Colour{pal.dotOn.r, pal.dotOn.g, pal.dotOn.b, pal.dotOn.a}));
-    CHECK_EQ(c.light.named(c1403::lcd::kGlass).a, 0);
-    // One set of LCD colours serves every glass: their inks are the same.
-    const auto& pal1401 = c1403::faceplate::pc1401Lcd().palette;
-    const auto same = [](c1403::faceplate::Rgba a, c1403::faceplate::Rgba b) {
-        return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
-    };
-    CHECK(same(pal.dotOn, pal1401.dotOn) && same(pal.indicatorOn, pal1401.indicatorOn) &&
-          same(pal.invertedText, pal1401.invertedText));
+    // Each glass's LCD colours are the generator's palette of it; the glass is clear.
+    const auto of = [](c1403::faceplate::Rgba a) { return shell::Colour{a.r, a.g, a.b, a.a}; };
+    for (const auto& [names, lcd] : {std::pair{c1403::lcd::kPc1403Colours, &c1403::faceplate::pc1403Lcd()},
+                                     std::pair{c1403::lcd::kPc1401Colours, &c1403::faceplate::pc1401Lcd()}}) {
+        CHECK(c.light.named(names.ink) == of(lcd->palette.dotOn));
+        CHECK(c.light.named(names.indicator) == of(lcd->palette.indicatorOn));
+        CHECK(c.light.named(names.invertedText) == of(lcd->palette.invertedText));
+        CHECK_EQ(c.light.named(names.glass).a, 0);
+    }
+    // The two glasses have their own ink: the PC-1401's is blue-black.
+    CHECK(!(c.light.named(c1403::lcd::kPc1403Colours.ink) == c.light.named(c1403::lcd::kPc1401Colours.ink)));
     // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05).
     const auto& lay = c1403::faceplate::pc1403Layout();
     const int q = shell::keyIndex(lay, "q"), rr = shell::keyIndex(lay, "r");
@@ -265,9 +265,13 @@ TEST(app1403_lcd_layout_is_the_generators) {
             CHECK_EQ(i.names.size(), std::size_t{1});
             if (i.names.empty()) continue;
             names.insert(i.names[0]);
-            CHECK(i.fitWidth);
+            // The PC-1403's captions are stretched across their boxes, the PC-1401's fill their measured ink boxes.
+            CHECK(i.fitWidth == (lcd.font.fit == c1403::faceplate::IndicatorFit::Width));
+            CHECK(i.fitBox == (lcd.font.fit == c1403::faceplate::IndicatorFit::Box));
             CHECK(i.x >= 0 && i.y >= 0 && i.x + i.w <= l.width && i.y + i.h <= l.height);
-            if (i.names[0] == "M") CHECK(i.style == S::Inverted && !i.textColour.empty());
+            if (i.names[0] == "M")
+                CHECK(i.style == S::Inverted && !i.textColour.empty() && i.insetX == lcd.font.insetX &&
+                      i.insetY == lcd.font.insetY);
             else if (i.names[0] == "RUN" || i.names[0] == "BAR1") CHECK(i.style == S::Bar);
             else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
         }
@@ -279,8 +283,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
         const double cy = art.lcdRect.y + l.dots.y + 0.5 * l.dots.pitchY;
         CHECK(std::abs(cx - (lcd.dots.x0 + lcd.dots.dotW / 2)) < 1e-9);
         CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
-        CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == 6);
-        CHECK_EQ(l.dots.w, ((lcd.dots.cells - 1) * 6 + 5) * l.dots.pitchX);
+        CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == lcd.dots.cellStride);
+        CHECK_EQ(l.dots.w, ((lcd.dots.cells - 1) * lcd.dots.cellStride + 5) * l.dots.pitchX);
         CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{g.other}) == &l);
         const Value v = shell::toValue(l);
         const Value* inds = v.find("indicators");
