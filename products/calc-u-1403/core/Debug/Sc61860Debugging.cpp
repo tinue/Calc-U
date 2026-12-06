@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "Board/Sc61860Board.hpp"
+#include "Debug/Sc61860Decoder.hpp"
 #include "debugger/TextFields.hpp"
 
 using namespace calcu::machine;
@@ -53,6 +54,9 @@ Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_
     info_.codeSpace = kMemory;
     info_.offers.watches = true;
     info_.offers.accessMarks = true;
+    info_.offers.decode = true;
+    info_.offers.stepOverOut = true;
+    info_.offers.history = kHistory;
     if (banked_) {
         QualifierField bank{"bank", {}};
         for (int b = 0; b < board.banks(); ++b) bank.values.push_back(bankText(kFirstLatch + static_cast<unsigned>(b)));
@@ -95,7 +99,10 @@ bool Sc61860Debugging::stopBefore() {
     const std::uint16_t pc = board_.cpu().pc();
     const bool passing = pass_ == pc;   // a pass is for the next instruction only
     pass_.reset();
-    if (!checks_.breakpoints || passing || !breakpoints_.test(pc)) return false;
+    if (!checks_.breakpoints || passing || !breakpoints_.test(pc)) {
+        record();
+        return false;
+    }
     DebugStop s;
     s.kind = DebugStop::Breakpoint;
     s.address = pc;
@@ -107,6 +114,11 @@ bool Sc61860Debugging::stopBefore() {
 // that a step or a profile counts it.
 bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank, std::uint64_t cycle) {
     const std::uint16_t next = board_.cpu().pc();
+    switch (sc61860Flow(history_[newest_].code[0])) {   // stopBefore() kept the instruction
+    case Flow::Call: ++depth_; break;
+    case Flow::Return: --depth_; break;
+    case Flow::Other: break;
+    }
     bool observed = false;
     if (checks_.observer) {
         InstructionEvent ev;
@@ -249,6 +261,77 @@ std::string Sc61860Debugging::bankNow() const { return bankText(latchNow()); }
 std::optional<std::uint32_t> Sc61860Debugging::bankAt(std::size_t space, std::uint64_t address) const {
     if (!banked_ || space != kMemory || !inWindow(address)) return std::nullopt;
     return latchNow();
+}
+
+std::uint8_t Sc61860Debugging::codeAt(std::uint16_t a) const {
+    return a < Sc61860::kRomSize ? board_.cpu().rom(a) : board_.peek(a);
+}
+
+void Sc61860Debugging::record() {
+    const Sc61860& c = board_.cpu();
+    newest_ = (newest_ + 1) % kHistory;
+    kept_ = std::min(kept_ + 1, kHistory);
+    Ran& e = history_[newest_];
+    e.pc = c.pc();
+    e.dp = c.dp();
+    for (std::size_t i = 0; i < e.cells.size(); ++i) e.cells[i] = c.ram(static_cast<std::uint8_t>(i));
+    e.p = c.p();
+    e.q = c.q();
+    e.r = c.r();
+    e.c = c.carry();
+    e.z = c.zero();
+    e.code[0] = codeAt(e.pc);
+    const OpcodeInfo& info = opcodeInfo(e.code[0]);
+    e.length = info.operand == OpcodeOperand::Case2 ? 1 : std::min<std::uint8_t>(info.bytes, 4);
+    for (std::uint8_t i = 1; i < e.length; ++i) e.code[i] = codeAt(static_cast<std::uint16_t>(e.pc + i));
+}
+
+std::vector<HistoryEntry> Sc61860Debugging::history(std::size_t count) const {
+    std::vector<HistoryEntry> out;
+    for (std::size_t age = 0; age < std::min(count, kept_); ++age) {
+        const Ran& e = history_[(newest_ + kHistory - age) % kHistory];
+        HistoryEntry h;
+        h.address = e.pc;
+        for (const Reg& r : kRegs) {
+            if (r.cell >= 0) {
+                const auto a = static_cast<std::size_t>(r.cell);
+                h.registers.push_back(r.bits == 16 ? static_cast<std::uint64_t>(e.cells[a] | e.cells[a + 1] << 8)
+                                                   : e.cells[a]);
+            }
+        }
+        h.registers.insert(h.registers.end(), {e.p, e.q, e.r, e.dp, e.pc, e.c ? 1u : 0u, e.z ? 1u : 0u});
+        h.code.assign(e.code.begin(), e.code.begin() + e.length);
+        if (auto d = decodeWith(e.pc, DecodeInput{&h.code, {}})) h.text = d->text;
+        out.push_back(std::move(h));
+    }
+    return out;
+}
+
+std::optional<Decoded> Sc61860Debugging::decode(std::uint64_t address) const { return decodeWith(address, {}); }
+
+// Without cells given, the code space as the CPU fetches it now; with them,
+// those cells from the address on and nothing before or past them.
+std::optional<Decoded> Sc61860Debugging::decodeWith(std::uint64_t address, const DecodeInput& in) const {
+    if (address > 0xFFFF) return std::nullopt;
+    const auto at = static_cast<std::uint16_t>(address);
+    Sc61860Fetch fetch;
+    if (in.code) {
+        const std::vector<std::uint64_t>& code = *in.code;
+        fetch = [&code, at](std::uint16_t a) -> std::optional<std::uint8_t> {
+            const std::uint16_t i = static_cast<std::uint16_t>(a - at);
+            if (i >= code.size()) return std::nullopt;
+            return static_cast<std::uint8_t>(code[i]);
+        };
+    } else {
+        fetch = [this](std::uint16_t a) -> std::optional<std::uint8_t> { return codeAt(a); };
+    }
+    const Sc61860Instruction i = decodeSc61860(at, fetch, in.name);
+    return Decoded{i.text, i.cells};
+}
+
+Flow Sc61860Debugging::flowAt(std::uint64_t address) const {
+    if (address > 0xFFFF) return Flow::Other;
+    return sc61860Flow(codeAt(static_cast<std::uint16_t>(address)));
 }
 
 std::vector<std::string> Sc61860Debugging::qualifierNow() const {
