@@ -66,6 +66,7 @@ public:
     const std::string* string() const;
     const std::int64_t* integer() const;
     const bool* boolean() const;
+    const Decimal* decimal() const;
     const Array* elements() const;
     const Object* members() const;
     const Value* find(const std::string& key) const;

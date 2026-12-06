@@ -7,9 +7,6 @@
 
 namespace c1403 {
 
-using calcu::debugger::attach::Key;
-using calcu::debugger::attach::Kind;
-using calcu::debugger::attach::Table;
 using calcu::debugger::attach::Tables;
 
 namespace {
@@ -31,33 +28,14 @@ const std::vector<const char*>& modelChoices() {
 }
 
 Tables makeTables() {
+    using namespace calcu::debugger::attach;
     const std::vector<const char*> cpus{"sc61860"};
-    const Key bank{"bank", Kind::Number, 0x0B, {}, "bank ", 0x08, true};
+    const Table bank{{"bank", Kind::Number, 0x0B, {}, "bank ", 0x08, true}};
     Tables t;
-    t.block = {
-        {"model", Kind::Choice, 0, modelChoices()},
-        {"reset", Kind::Choice, 0, {"none", "reset", "allReset"}},
-        {"stopOnEntry", Kind::Bool},
-        {"command", Kind::Text},
-        {"program", Kind::Map},
-        {"listings", Kind::FileList},
-        {"symbols", Kind::FileList},
-        {"boot", Kind::Choice, 0, {"debug"}},
-        {"romSources", Kind::Folders},
-    };
-    t.program = {
-        {"bin", Kind::Path},
-        {"listing", Kind::Path},
-        {"source", Kind::Path},
-        {"symbols", Kind::PathList},
-        {"cpu", Kind::Choice, 0, cpus},
-        {"address", Kind::Number, 0xFFFF},
-        {"entry", Kind::Text},
-        {"after", Kind::Choice, 0, {"stopOnEntry", "call", "none"}},
-        {"cleanStart", Kind::Bool},
-    };
-    t.listing = {{"path", Kind::Path}, {"source", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}, bank};
-    t.symbol = {{"path", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}, bank};
+    t.block = joined({{"model", Kind::Choice, 0, modelChoices()}}, commonBlockKeys());
+    t.program = commonProgramKeys(cpus);
+    t.listing = joined(commonListingKeys(cpus), bank);
+    t.symbol = joined(commonSymbolKeys(cpus), bank);
     return t;
 }
 
