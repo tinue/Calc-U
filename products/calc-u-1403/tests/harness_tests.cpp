@@ -103,7 +103,7 @@ TEST(harness_breaks_at_all_reset_in_bank_0a) {
     CHECK(has(r.line("wait 1s"), "\nrun state: paused, owner cpu, reason breakpoint\n"));
     r.line("key-up enter");
     CHECK(has(r.line("state run-state"), "\"reason\":\"breakpoint\",\"target\":\"SC61860\",\"hits\":[{\"id\":1,\"setter\":\"harness\"}]"));
-    CHECK(has(r.line("registers SC61860"), "\npc = 0x4262\n"));
+    CHECK(has(r.line("registers SC61860"), "\nPC = 0x4262\n"));
     CHECK_EQ(r.line("expect-register SC61860 PC 0x4262"), std::string("done\n"));
     // CAL 04B4, in bank 0A as switched in and named by its latch value.
     CHECK_EQ(r.line("peek SC61860 memory 0x4262 2"), std::string("done 2\n0x4262: 0xe4\n0x4263: 0xb4\n"));

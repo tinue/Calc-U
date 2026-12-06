@@ -49,8 +49,8 @@ struct Rig {
         d = machine->debugging();
         t = &d->target(0);
         for (std::size_t i = 0; i < code.size(); ++i) t->poke(kMemory, kCode + i, code[i], {});
-        set("pc", kCode);
-        set("r", 0x5C);
+        set("PC", kCode);
+        set("R", 0x5C);
     }
     std::size_t reg(const char* name) const {
         const auto& r = t->info().registers;
@@ -103,24 +103,24 @@ TEST(sc61860_target_is_listed_and_conforms) {
 
 TEST(sc61860_registers_read_and_write) {
     Rig r;
-    CHECK(r.set("a", 0x5A));
+    CHECK(r.set("A", 0x5A));
     CHECK_EQ(r.cell(kIram, 0x02), std::uint64_t{0x5A});
-    CHECK(r.set("x", 0x1234));
+    CHECK(r.set("X", 0x1234));
     CHECK_EQ(r.cell(kIram, 0x04), std::uint64_t{0x34});
     CHECK_EQ(r.cell(kIram, 0x05), std::uint64_t{0x12});
-    CHECK_EQ(r.get("x"), std::uint64_t{0x1234});
-    CHECK(r.set("n", 0x77));
+    CHECK_EQ(r.get("X"), std::uint64_t{0x1234});
+    CHECK(r.set("N", 0x77));
     CHECK_EQ(r.cell(kIram, 0x0B), std::uint64_t{0x77});
-    CHECK(r.set("p", 0x7F));
-    CHECK(!r.set("p", 0x80));   // 7 bits
-    CHECK_EQ(r.get("p"), std::uint64_t{0x7F});
-    CHECK(r.set("dp", 0xBEEF));
-    CHECK_EQ(r.get("dp"), std::uint64_t{0xBEEF});
-    CHECK(r.set("c", 1));
-    CHECK(!r.set("z", 2));
-    CHECK_EQ(r.get("c"), std::uint64_t{1});
-    CHECK_EQ(r.get("z"), std::uint64_t{0});
-    CHECK_EQ(r.get("pc"), std::uint64_t{kCode});
+    CHECK(r.set("P", 0x7F));
+    CHECK(!r.set("P", 0x80));   // 7 bits
+    CHECK_EQ(r.get("P"), std::uint64_t{0x7F});
+    CHECK(r.set("DP", 0xBEEF));
+    CHECK_EQ(r.get("DP"), std::uint64_t{0xBEEF});
+    CHECK(r.set("C", 1));
+    CHECK(!r.set("Z", 2));
+    CHECK_EQ(r.get("C"), std::uint64_t{1});
+    CHECK_EQ(r.get("Z"), std::uint64_t{0});
+    CHECK_EQ(r.get("PC"), std::uint64_t{kCode});
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{kCode});
 }
 
@@ -168,8 +168,8 @@ TEST(sc61860_breakpoints_with_and_without_a_bank) {
     r.t->setBreakpoints({0x4000});
     CHECK(!r.run({}, 200).has_value());
     // Again from the start, with the check.
-    r.set("pc", kCode);
-    r.set("r", 0x5C);
+    r.set("PC", kCode);
+    r.set("R", 0x5C);
     auto s = r.run(Checks{true, false, nullptr});
     CHECK(s.has_value() && s->kind == DebugStop::Breakpoint && s->address == 0x4000);
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{0x4000});   // before the instruction
@@ -338,7 +338,7 @@ TEST(sc61860_call_depth_and_history) {
     };
     steps(1);   // CALL
     CHECK_EQ(r.t->callDepth(), depth0 + 1);
-    CHECK_EQ(r.get("r"), std::uint64_t{0x5A});
+    CHECK_EQ(r.get("R"), std::uint64_t{0x5A});
     steps(2);   // LIA, RTN
     CHECK_EQ(r.t->callDepth(), depth0);
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{0x8003});
@@ -359,10 +359,10 @@ TEST(sc61860_call_depth_and_history) {
     CHECK_EQ(call.code, (std::vector<std::uint64_t>{0x78, 0x80, 0x10}));
     CHECK(call.text == "CALL $8010");
     CHECK_EQ(call.registers.size(), r.t->info().registers.size());
-    CHECK_EQ(call.registers[r.reg("r")], std::uint64_t{0x5C});   // before the call
-    CHECK_EQ(call.registers[r.reg("pc")], std::uint64_t{0x8000});
-    CHECK_EQ(h[5].registers[r.reg("r")], std::uint64_t{0x5A});   // LIA inside the routine
-    CHECK_EQ(h[4].registers[r.reg("a")], std::uint64_t{0x05});   // RTN, after LIA 05
+    CHECK_EQ(call.registers[r.reg("R")], std::uint64_t{0x5C});   // before the call
+    CHECK_EQ(call.registers[r.reg("PC")], std::uint64_t{0x8000});
+    CHECK_EQ(h[5].registers[r.reg("R")], std::uint64_t{0x5A});   // LIA inside the routine
+    CHECK_EQ(h[4].registers[r.reg("A")], std::uint64_t{0x05});   // RTN, after LIA 05
     CHECK(h[3].text == "CASE1 $01,$800E" && h[3].code.size() == 4);
     CHECK(h[2].text == "CASE2" && h[2].code == std::vector<std::uint64_t>{0x69});   // its table not kept
     auto d = r.t->decodeWith(call.address, DecodeInput{&call.code, {}});
@@ -372,7 +372,7 @@ TEST(sc61860_call_depth_and_history) {
     CHECK(!two.empty() && two[0].address == 0x8012);
 
     // Without the checks: neither counted nor kept.
-    r.set("pc", kCode);
+    r.set("PC", kCode);
     r.machine->advance(10);
     CHECK_EQ(r.t->callDepth(), depth0);
     CHECK_EQ(r.t->history(100).size(), std::size_t{7});
@@ -398,7 +398,7 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     const std::string before = r.line("registers SC61860");
     CHECK(c1403::test::has(r.line("step-over"), "paused"));
     std::string after = r.line("registers SC61860");
-    CHECK(c1403::test::has(after, "pc = 0xc003"));
+    CHECK(c1403::test::has(after, "PC = 0xc003"));
     auto field = [](const std::string& regs, const std::string& name) {
         const auto at = regs.find("\n" + name + " = ");
         return at == std::string::npos ? std::string() : regs.substr(at + 1, regs.find('\n', at + 1) - at - 1);
@@ -412,13 +412,13 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     CHECK(c1403::test::has(r.line("break SC61860 0x4006 bank=0x09"), "breakpoint"));
     CHECK(c1403::test::has(r.line("resume"), "running"));
     CHECK(c1403::test::has(r.line("wait 1s"), "reason breakpoint"));
-    CHECK(c1403::test::has(r.line("registers SC61860"), "pc = 0x4006"));
+    CHECK(c1403::test::has(r.line("registers SC61860"), "PC = 0x4006"));
     CHECK(c1403::test::has(r.line("history SC61860 1"), "JP $4006"));   // the jump the far call built at FF8C
     CHECK(r.done("break off"));
     CHECK(c1403::test::has(r.line("step-out"), "paused"));
-    CHECK(c1403::test::has(r.line("registers SC61860"), "pc = 0x1dc3"));
+    CHECK(c1403::test::has(r.line("registers SC61860"), "PC = 0x1dc3"));
     CHECK(c1403::test::has(r.line("step-out"), "paused"));
     after = r.line("registers SC61860");
-    CHECK(c1403::test::has(after, "pc = 0xc003"));
+    CHECK(c1403::test::has(after, "PC = 0xc003"));
     CHECK_EQ(field(after, "R"), field(before, "R"));
 }
