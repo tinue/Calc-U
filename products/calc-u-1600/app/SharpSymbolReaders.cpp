@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-#include "Debug/Listing/Listing.hpp"
+#include "Debug/Listing/ListingFormats.hpp"
 
 namespace cu1600 {
 
@@ -29,7 +29,7 @@ std::vector<std::string> linesOf(const std::vector<std::uint8_t>& bytes) {
 
 bool hasSymbolTable(const std::vector<std::string>& text) {
     for (const std::string& raw : text) {
-        const std::string t = debug::normalizeSourceText(raw);
+        const std::string t = calcu::debugger::normalizeSourceText(raw);
         if (t == ".SYMBOLS:" || t == ".symbols:") return true;
     }
     return false;
@@ -55,18 +55,18 @@ public:
         // table of symbols does not need).
         static const std::string kPath = "/calcu-symbols-input";
         const std::vector<std::string> text = linesOf(bytes);
-        const debug::SourceReader disk = debug::diskReader();
-        const debug::SourceReader reader = [&text, &disk](const std::string& path, std::vector<std::string>* lines) {
+        const calcu::debugger::SourceReader disk = calcu::debugger::diskReader();
+        const calcu::debugger::SourceReader reader = [&text, &disk](const std::string& path, std::vector<std::string>* lines) {
             if (path == kPath) {
                 *lines = text;
                 return true;
             }
             return disk(path, lines);
         };
-        debug::Listing listing;
+        calcu::debugger::Listing listing;
         std::string why;
-        const bool ok = format_ == Format::Symbols ? debug::loadSymbolFile(kPath, &listing, &why, reader)
-                                                   : debug::loadListing(kPath, &listing, &why, {}, reader);
+        const bool ok = format_ == Format::Symbols ? calcu::debugger::loadSymbolFile(kPath, &listing, &why, reader)
+                                                   : calcu::debugger::loadListing(debug::listingFormats(), kPath, &listing, &why, {}, reader);
         if (!ok) {
             if (error) *error = why.empty() ? std::string("The file has no symbols.") : why;
             return std::nullopt;

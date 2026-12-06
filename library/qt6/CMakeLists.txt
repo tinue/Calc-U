@@ -111,6 +111,14 @@ if(TARGET Qt6::Multimedia)
   target_link_libraries(calcu_qt6_audio PUBLIC calcu_qt6 Qt6::Multimedia PRIVATE calcu_warnings)
   calcu_qt6_moc_compat(calcu_qt6_audio)
 endif()
+# The DAP server's socket (DapSocket), for the products with a DAP server:
+# a target of its own, so that only their apps need Qt Network.
+find_package(Qt6 REQUIRED COMPONENTS Network)
+add_library(calcu_qt6_dap STATIC ${CMAKE_CURRENT_SOURCE_DIR}/DapSocket.cpp)
+set_target_properties(calcu_qt6_dap PROPERTIES AUTOMOC ON)
+target_link_libraries(calcu_qt6_dap PUBLIC calcu_qt6 Qt6::Network PRIVATE calcu_warnings)
+calcu_qt6_moc_compat(calcu_qt6_dap)
+
 
 # A product's Qt6 app: the files it carries beside its program, in the
 # build tree and in an install, its macOS bundle and its install rules.

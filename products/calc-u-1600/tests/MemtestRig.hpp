@@ -6,11 +6,11 @@
 #include <string>
 #include <vector>
 
-#include "../app/dap/DapBreakpoints.hpp"
-#include "../app/dap/DapStepping.hpp"
-#include "../app/dap/DapTargets.hpp"
-#include "../core/Debug/Listing/Listing.hpp"
-#include "../core/Debug/SourceMap.hpp"
+#include "dap/DapBreakpoints.hpp"
+#include "dap/DapStepping.hpp"
+#include "dap/DapTargets.hpp"
+#include "../core/Debug/Listing/ListingFormats.hpp"
+#include "debugger/SourceMap.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "SharpDebugRig.hpp"
@@ -32,8 +32,8 @@ namespace memtest {
 struct Rig {
     sharpdebugtest::Rig rig{sharpdebugtest::bareMachine("PC-1500A")};
     PC1500Machine& machine = static_cast<PC1500Machine&>(*rig.machine);
-    debug::SourceMap map;
-    cu1600::dap::DapBreakpoints breakpoints;
+    calcu::debugger::SourceMap map;
+    calcu::dap::DapBreakpoints breakpoints;
     std::string asmFile;
     std::vector<std::string> output;   // what log messages and broken conditions wrote
     bool ok = false;
@@ -41,9 +41,9 @@ struct Rig {
     Rig() {
         std::ifstream bin("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin", std::ios::binary);
         std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
-        debug::Listing listing;
+        calcu::debugger::Listing listing;
         std::string error;
-        if (image.empty() || !debug::loadListing("tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error))
+        if (image.empty() || !calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error))
             return;
         asmFile = listing.files[0];
         ok = true;
@@ -61,8 +61,8 @@ struct Rig {
         rig.rc().pause(calcu::debugger::kCpu);   // a pause of `cpu` lands at once
     }
 
-    cu1600::dap::DapTargets targets() { return cu1600::dap::DapTargets(rig.machine->debugging()); }
-    cu1600::dap::DapBreakpoints::SymbolLookup symbols() {
+    calcu::dap::DapTargets targets() { return calcu::dap::DapTargets(rig.machine->debugging()); }
+    calcu::dap::DapBreakpoints::SymbolLookup symbols() {
         return [this](const std::string& name, int64_t* value) {
             uint16_t v = 0;
             if (!map.symbolValue(name, &v)) return false;
@@ -72,9 +72,9 @@ struct Rig {
     }
     void apply() { breakpoints.apply(rig.rc().table(), targets(), symbols()); }
 
-    std::vector<cu1600::dap::BreakpointStatus> lineBreakpoint(int line, const std::string& condition = {},
+    std::vector<calcu::dap::BreakpointStatus> lineBreakpoint(int line, const std::string& condition = {},
                                                               const std::string& hit = {}, const std::string& log = {}) {
-        cu1600::dap::DapBreakpoints::SourceRequest r;
+        calcu::dap::DapBreakpoints::SourceRequest r;
         r.line = line;
         r.condition = condition;
         r.hitCondition = hit;
@@ -94,7 +94,7 @@ struct Rig {
         for (std::string& l : breakpoints.takeOutput()) output.push_back(std::move(l));
         return p;
     }
-    void step(cu1600::dap::StepKind kind, bool line) { cu1600::dap::step(rig.rc(), targets(), map, 1, kind, line); }
+    void step(calcu::dap::StepKind kind, bool line) { calcu::dap::step(rig.rc(), targets(), map, 1, kind, line); }
     calcu::debugger::RunState state() { return rig.rc().state(); }
     bool reasonIs(calcu::debugger::RunState::Reason r) {
         const auto s = state();
@@ -103,8 +103,8 @@ struct Rig {
     std::vector<int> stopIds() { return breakpoints.dapIds(state().hits); }
     uint16_t pc() { return targets().pc(1); }
     int line() {
-        debug::SourceLocation loc;
-        return cu1600::dap::locate(targets(), map, 1, &loc) ? loc.line : 0;
+        calcu::debugger::SourceLocation loc;
+        return calcu::dap::locate(targets(), map, 1, &loc) ? loc.line : 0;
     }
 };
 

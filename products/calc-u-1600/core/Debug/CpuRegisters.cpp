@@ -248,16 +248,6 @@ HistoryEntry z80HistoryEntry(const Z80HistoryFrame& f) {
 
 // ── Shared types (were DebugTarget.cpp's) ─────────────────────────────────
 
-std::string BankKey::describe() const {
-    std::string s;
-    auto add = [&s](const std::string& part) { s += (s.empty() ? "" : ", ") + part; };
-    if (bank >= 0) add("bank " + std::to_string(bank));
-    if (me >= 0) add("me" + std::to_string(me));
-    if (pu >= 0) add("pu=" + std::to_string(pu));
-    if (pv >= 0) add("pv=" + std::to_string(pv));
-    return s;
-}
-
 bool statusFlags(const std::vector<Register>& regs, uint8_t* flags) {
     for (const Register& r : regs)
         if (r.status) {

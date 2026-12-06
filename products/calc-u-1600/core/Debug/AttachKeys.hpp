@@ -1,40 +1,18 @@
 #pragma once
-#include <cstdint>
-#include <cstdio>
-#include <string>
 #include <vector>
 
-#include "formats/Number.hpp"
+#include "debugger/AttachKeys.hpp"
 
-// ── The debugger's attach keys ───────────────────────────────────────────
+// ── Calc-U-1600's attach keys ────────────────────────────────────────────
 //
-// One table for the keys a launch configuration and a project preset's
-// `debug:` block share (help/07-debugger.md). The preset parser
-// (app/SharpDebugBlock.hpp) takes exactly these keys, checks their
-// values and resolves the paths; the debug adapter (app/dap/DapConfig.hpp)
-// checks the same values in a launch configuration, which also carries the
-// IDE's own keys. `project` and `preset` are launch-configuration keys only.
+// The tables of the library's attach keys (debugger/AttachKeys.hpp) for
+// the PC-1500 and PC-1600 (help/07-debugger.md): `cpu` names a CPU, and
+// the qualifier fields are the Z-80's page bank (`bank`) and the LH580x's
+// ME, PU and PV.
 namespace debug::attach {
 
-enum class Kind {
-    Text,     ///< any text
-    Path,     ///< a file, relative to the preset
-    PathList, ///< a list of files
-    Bool,     ///< true / false
-    Number,   ///< the preset number rule, 0..max
-    Choice,   ///< one of `choices`
-    Map,      ///< `program`: the program keys
-    FileList, ///< `listings` / `symbols`: items are a path or a map of the listing / symbol keys
-};
-
-struct Key {
-    const char* name;
-    Kind kind;
-    uint32_t max = 0;                   ///< Number
-    std::vector<const char*> choices{}; ///< Choice
-};
-
-using Table = std::vector<Key>;
+using calcu::debugger::attach::Kind;
+using calcu::debugger::attach::Table;
 
 inline const std::vector<const char*> kCpus{"lh5801", "z80", "lh5803"};
 
@@ -60,10 +38,10 @@ inline const Table kProgramKeys{
     {"entry", Kind::Text},
     {"after", Kind::Choice, 0, {"stopOnEntry", "call", "none"}},
     {"cleanStart", Kind::Bool},
-    {"bank", Kind::Number, 7},
-    {"me", Kind::Number, 1},
-    {"pu", Kind::Number, 1},
-    {"pv", Kind::Number, 1},
+    {"bank", Kind::Number, 7, {}, "bank "},
+    {"me", Kind::Number, 1, {}, "me"},
+    {"pu", Kind::Number, 1, {}, "pu="},
+    {"pv", Kind::Number, 1, {}, "pv="},
 };
 
 /// A `listings:` item given as a map.
@@ -71,72 +49,22 @@ inline const Table kListingKeys{
     {"path", Kind::Path},
     {"source", Kind::Path},
     {"cpu", Kind::Choice, 0, kCpus},
-    {"bank", Kind::Number, 7},
-    {"me", Kind::Number, 1},
-    {"pu", Kind::Number, 1},
-    {"pv", Kind::Number, 1},
+    {"bank", Kind::Number, 7, {}, "bank "},
+    {"me", Kind::Number, 1, {}, "me"},
+    {"pu", Kind::Number, 1, {}, "pu="},
+    {"pv", Kind::Number, 1, {}, "pv="},
 };
 
 /// A `symbols:` item given as a map.
 inline const Table kSymbolKeys{
     {"path", Kind::Path},
     {"cpu", Kind::Choice, 0, kCpus},
-    {"bank", Kind::Number, 7},
-    {"me", Kind::Number, 1},
-    {"pu", Kind::Number, 1},
-    {"pv", Kind::Number, 1},
+    {"bank", Kind::Number, 7, {}, "bank "},
+    {"me", Kind::Number, 1, {}, "me"},
+    {"pu", Kind::Number, 1, {}, "pu="},
+    {"pv", Kind::Number, 1, {}, "pv="},
 };
 
-inline const Key* find(const Table& table, const std::string& name) {
-    for (const Key& k : table)
-        if (name == k.name) return &k;
-    return nullptr;
-}
-
-/// The item table of a FileList key.
-inline const Table& itemKeys(const Key& key) {
-    return std::string(key.name) == "listings" ? kListingKeys : kSymbolKeys;
-}
-
-/// What a Number, Choice or Bool key takes, e.g. "one of stopOnEntry,
-/// call, none" (empty for any other kind).
-inline std::string describe(const Key& key) {
-    switch (key.kind) {
-        case Kind::Number: {
-            if (key.max <= 0xFF) return "a number from 0 to " + std::to_string(key.max) + " (&, 0x or $ for hex)";
-            char hex[12];   // "&", up to 8 hex digits of a uint32_t, the NUL
-            std::snprintf(hex, sizeof hex, "&%X", key.max);
-            return std::string("a number up to ") + hex + " (&, 0x or $ for hex)";
-        }
-        case Kind::Choice: {
-            std::string s = "one of ";
-            for (size_t i = 0; i < key.choices.size(); i++) s += (i ? ", " : "") + std::string(key.choices[i]);
-            return s;
-        }
-        case Kind::Bool: return "true or false";
-        default: return {};
-    }
-}
-
-/// Checks the text of a Number, Choice or Bool value (any other kind
-/// passes). On failure `why` is describe(key).
-inline bool checkScalar(const Key& key, const std::string& text, std::string* why) {
-    bool ok = true;
-    switch (key.kind) {
-        case Kind::Number: {
-            const auto v = calcu::formats::parseNumber(text);
-            ok = v && *v >= 0 && *v <= static_cast<std::int64_t>(key.max);
-            break;
-        }
-        case Kind::Choice:
-            ok = false;
-            for (const char* c : key.choices) ok = ok || text == c;
-            break;
-        case Kind::Bool: ok = text == "true" || text == "false"; break;
-        default: break;
-    }
-    if (!ok) *why = describe(key);
-    return ok;
-}
+inline const calcu::debugger::attach::Tables kTables{kBlockKeys, kProgramKeys, kListingKeys, kSymbolKeys};
 
 } // namespace debug::attach

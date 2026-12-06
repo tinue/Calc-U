@@ -7,8 +7,8 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
-#include "app/dap/DapPart.hpp"
-#include "debug/DapSocket.hpp"
+#include "dap/DapPart.hpp"
+#include "qt6/DapSocket.hpp"
 #include "debugger/RunState.hpp"
 #include "shell/HostAppLog.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -43,7 +43,7 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     });
     // The DAP server's socket; the part listens when the settings
     // or --dap say so.
-    if (cu1600::dap::DapPart* dap = app().dapPart()) m_dapSocket = std::make_unique<DapSocket>(*dap);
+    if (calcu::dap::DapPart* dap = app().dapPart()) m_dapSocket = std::make_unique<calcu::qt6::DapSocket>(*dap);
 }
 
 MachineController::~MachineController() {
@@ -120,7 +120,7 @@ bool MachineController::machinePaused() const {
 
 std::optional<std::string> MachineController::setDapRunPort(long port) {
     std::optional<std::string> refused;
-    send(cu1600::dap::kDapPortCommand, sessions::Value::object({{"port", static_cast<std::int64_t>(port)}}),
+    send(calcu::dap::kDapPortCommand, sessions::Value::object({{"port", static_cast<std::int64_t>(port)}}),
          [&refused](const sessions::ReplyMessage& r) {
              if (!r.done) refused = r.reason;
          });
@@ -128,13 +128,13 @@ std::optional<std::string> MachineController::setDapRunPort(long port) {
 }
 
 QString MachineController::dapStatus() const {
-    const auto* s = state<cu1600::dap::DapStatus>(cu1600::dap::kDapTopic);
+    const auto* s = state<calcu::dap::DapStatus>(calcu::dap::kDapTopic);
     return s ? QString::fromStdString(s->status) : tr("Off");
 }
 
 bool MachineController::dapClient() const {
-    const auto* s = state<cu1600::dap::DapStatus>(cu1600::dap::kDapTopic);
+    const auto* s = state<calcu::dap::DapStatus>(calcu::dap::kDapTopic);
     return s && s->client;
 }
 
-void MachineController::disconnectDap() { send(cu1600::dap::kDapDisconnectCommand); }
+void MachineController::disconnectDap() { send(calcu::dap::kDapDisconnectCommand); }

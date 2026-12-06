@@ -1,7 +1,7 @@
 #include <cctype>
 #include <regex>
 
-#include "Listing.hpp"
+#include "ListingFormats.hpp"
 
 #include "../../HexFormat.hpp"
 
@@ -29,6 +29,14 @@
 // numbering and aren't otherwise marked.
 
 namespace debug {
+
+using calcu::debugger::Listing;
+using calcu::debugger::ListingInput;
+using calcu::debugger::ListingLine;
+using calcu::debugger::SourceWalker;
+using calcu::debugger::absolutePath;
+using calcu::debugger::directoryOf;
+using calcu::debugger::normalizeSourceText;
 
 namespace {
 

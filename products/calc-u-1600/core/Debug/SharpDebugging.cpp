@@ -208,48 +208,18 @@ std::vector<std::string> SharpDebugTarget::qualifierNow() const {
     return {"0", m_view->pu() ? "1" : "0", m_view->pv() ? "1" : "0"};   // code runs from ME0
 }
 
+// The Z-80's field is its page bank at the address (vertical banks are
+// not part of it); the LH580x's are ME (code runs from ME0 only), PU and PV.
 bool SharpDebugTarget::qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const {
-    debug::BankKey key;
     if (kind() == debug::CpuKind::Z80) {
-        key.bank = fieldOf(wanted, 0);
-    } else {
-        key.me = fieldOf(wanted, 0);
-        key.pu = fieldOf(wanted, 1);
-        key.pv = fieldOf(wanted, 2);
+        const int bank = fieldOf(wanted, 0);
+        return bank < 0 || bankAt(static_cast<std::uint16_t>(address)) == bank;
     }
-    return bankMatches(key, static_cast<std::uint16_t>(address));
-}
-
-bool SharpDebugTarget::bankMatches(const debug::BankKey& key, std::uint16_t address) const {
-    if (key.me == 1) return false;   // code runs from ME0 only
-    if (key.bank >= 0 && bankAt(address) != key.bank) return false;
-    if (key.pu >= 0 && m_view->pu() != (key.pu != 0)) return false;
-    if (key.pv >= 0 && m_view->pv() != (key.pv != 0)) return false;
+    const int me = fieldOf(wanted, 0), pu = fieldOf(wanted, 1), pv = fieldOf(wanted, 2);
+    if (me == 1) return false;
+    if (pu >= 0 && m_view->pu() != (pu != 0)) return false;
+    if (pv >= 0 && m_view->pv() != (pv != 0)) return false;
     return true;
-}
-
-std::vector<std::string> SharpDebugTarget::qualifierOf(const debug::BankKey& key) const {
-    if (!key.any()) return {};
-    auto text = [](int v) { return v < 0 ? std::string() : std::to_string(v); };
-    if (kind() == debug::CpuKind::Z80) return {text(key.bank)};
-    return {text(key.me), text(key.pu), text(key.pv)};
-}
-
-debug::ExpressionContext SharpDebugTarget::expressionContext(std::function<bool(const std::string&, std::int64_t*)> symbols) const {
-    debug::ExpressionContext ctx;
-    ctx.lookup = [this, symbols](const std::string& name, std::int64_t* value) {
-        std::uint32_t reg = 0;
-        if (readRegister(name, &reg)) {
-            *value = reg;
-            return true;
-        }
-        return symbols ? symbols(name, value) : false;
-    };
-    ctx.readByte = [this](std::uint16_t addr, bool me1, std::uint8_t* value) {
-        return peekByte(me1 ? debug::kSpaceME1 : debug::kSpaceMain, addr, value);
-    };
-    ctx.bigEndian = kind() != debug::CpuKind::Z80;
-    return ctx;
 }
 
 void SharpDebugTarget::setBreakpoints(std::vector<std::uint64_t> addresses) {

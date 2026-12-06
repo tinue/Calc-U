@@ -44,7 +44,7 @@
 
 class ExpansionCard;
 
-namespace cu1600::dap {
+namespace calcu::dap {
 class DapPart;
 }
 
@@ -130,15 +130,15 @@ public:
     // session to its end, whatever machine runs.
     calcu::paper::PaperPart& paperPart() { return m_lib.paper(); }
     // The library's debugger: the run control, the trace session,
-    // the topics run-state and trace. The DAP's layer (app/dap/) works on it.
+    // the topics run-state and trace.
     calcu::debugger::DebuggerPart& debuggerPart() { return m_lib.debugger(); }
     // The preset loader (load-preset, check-preset, preset-list).
     calcu::presets::PresetsPart& presetsPart() { return m_lib.presets(); }
     const calcu::presets::PresetBundle& presetBundle() const { return m_bundle; }
     SharpPresetRules& presetRules() { return m_rules; }
-    // The DAP server (app/dap/DapPart); nullptr in a Web build,
+    // The DAP server (library/dap/); nullptr in a Web build,
     // which has none. The host hands it its socket (setTransport).
-    dap::DapPart* dapPart() { return m_dap.get(); }
+    calcu::dap::DapPart* dapPart() { return m_lib.dap(); }
     // The machine control (builds, plug changes).
     calcu::startup::MachineControl& machineControl() { return m_lib.control(); }
     // The library's parts (the harness takes them from the app layer).
@@ -243,9 +243,6 @@ private:
     SharpProgramLoader m_programLoader;
     SharpControlRules m_controlRules;
     calcu::parts::LibraryParts m_lib;
-    // The DAP server, after the debugger among the parts; not in
-    // an Emscripten build.
-    std::shared_ptr<dap::DapPart> m_dap;   // shared: no complete type where Emscripten leaves it out
 
     // The topics (attach).
     calcu::sessions::StateTopic* m_serialTopic = nullptr;

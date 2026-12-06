@@ -77,10 +77,10 @@ list(FILTER SHARED_SOURCES EXCLUDE REGEX "^${SHARED_ROOT}/tests/")
 # The harness product entry is a target of its own:
 # calcu1600_harness below, not in the Qt6 and Web builds.
 list(FILTER SHARED_SOURCES EXCLUDE REGEX "/app/HarnessProduct\\.cpp$")
-# The DAP's layer: every tree but Emscripten -- the Web has
+# The DAP server's product part: every tree but Emscripten -- the Web has
 # no debugger client.
 if(EMSCRIPTEN)
-  list(FILTER SHARED_SOURCES EXCLUDE REGEX "/app/dap/")
+  list(FILTER SHARED_SOURCES EXCLUDE REGEX "/app/SharpDapProduct\\.cpp$")
 endif()
 add_library(calcu1600_shared STATIC ${SHARED_SOURCES})
 # The Web page's test-only commands (library/CMakeLists.txt):

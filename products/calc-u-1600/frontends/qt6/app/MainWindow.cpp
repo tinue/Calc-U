@@ -235,7 +235,7 @@ void MainWindow::refreshSerialStatus() {
             if (QLabel* l = line("serial-status-rs232c", tr("PC-1600 RS-232C:")); l->text() != rsText) l->setText(rsText);
             if (QLabel* l = line("serial-status-ce158", tr("CE-158 port:")); l->text() != ceText) l->setText(ceText);
         } else if (box->title() == QLatin1String("Debugger")) {
-            // The topic c1600.dap and its command.
+            // The topic dap and its command.
             QLabel* status = line("debug-status", tr("Status:"));
             const QString text = m_controller->dapStatus();
             if (status->text() != text) status->setText(text);
