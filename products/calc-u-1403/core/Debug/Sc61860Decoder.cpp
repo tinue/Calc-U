@@ -25,6 +25,8 @@ std::string hex4(unsigned v) {
 calcu::machine::Flow sc61860Flow(std::uint8_t op) {
     if (op == 0x78 || op == 0x7A || op >= 0xE0) return calcu::machine::Flow::Call;
     if (op == 0x37) return calcu::machine::Flow::Return;
+    // JP, JRP, JRM and CASE2 (to its table's address or its default) always jump.
+    if (op == 0x79 || op == 0x2C || op == 0x2D || op == 0x69) return calcu::machine::Flow::Jump;
     return calcu::machine::Flow::Other;
 }
 

@@ -193,8 +193,9 @@ calcu::machine::Flow SharpDebugTarget::flowAt(std::uint64_t address) const {
     case disasm::Flow::Call:
     case disasm::Flow::CondCall:
     case disasm::Flow::Vector: return calcu::machine::Flow::Call;
-    case disasm::Flow::Return:
-    case disasm::Flow::CondReturn: return calcu::machine::Flow::Return;
+    case disasm::Flow::Return: return calcu::machine::Flow::Return;
+    case disasm::Flow::CondReturn: return calcu::machine::Flow::CondReturn;
+    case disasm::Flow::Jump: return calcu::machine::Flow::Jump;
     default: return calcu::machine::Flow::Other;
     }
 }
