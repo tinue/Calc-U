@@ -7,7 +7,6 @@
 //
 // GCC 13: no temporaries inside a co_await expression (named locals).
 
-#include <cstdio>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -21,6 +20,7 @@
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/Listing.hpp"
 #include "debugger/RunControl.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "machine/Machine.hpp"
 #include "presets/PresetsPart.hpp"
@@ -31,19 +31,10 @@
 
 namespace calcu::dap {
 
+using calcu::debugger::hexDigits;
 using calcu::sessions::OperationContext;
 using calcu::sessions::OperationResult;
 using calcu::sessions::Task;
-
-namespace {
-
-std::string hex4(std::uint16_t v) {
-    char buf[8];
-    std::snprintf(buf, sizeof buf, "%04X", v);
-    return buf;
-}
-
-} // namespace
 
 // ── Starting and ending ───────────────────────────────────────────────────
 
@@ -434,7 +425,7 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         }
     }
     for (const std::string& w : r.warnings) output(w, "important");
-    std::string message = "Loaded " + calcu::files::plainFileName(req.bin) + " at " + hex4(r.lo) + "-" + hex4(r.hi);
+    std::string message = "Loaded " + calcu::files::plainFileName(req.bin) + " at " + hexDigits(r.lo, 4) + "-" + hexDigits(r.hi, 4);
     if (!r.callCommand.empty()) message += "; start with " + r.callCommand;
     output(message);
     if (body) {

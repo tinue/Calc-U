@@ -49,17 +49,10 @@ class Dap:
         return seq
 
     def request(self, command, /, **arguments):
-        seq = self.send(command, **arguments)
-        while True:
-            msg = self._read_message()
-            if msg["type"] == "event":
-                self.events.append(msg)
-            elif msg["type"] == "response" and msg["request_seq"] == seq:
-                if not msg["success"]:
-                    raise RuntimeError(f"{command} failed: {msg.get('message')}")
-                return msg.get("body", {})
-            elif msg["type"] == "response":
-                self.responses[msg["request_seq"]] = msg   # one sent without waiting (send())
+        msg = self.response(self.send(command, **arguments))
+        if not msg["success"]:
+            raise RuntimeError(f"{command} failed: {msg.get('message')}")
+        return msg.get("body", {})
 
     def response(self, seq):
         """The response to a request sent with send(), when it comes."""

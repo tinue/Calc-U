@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <cstdio>
 #include <cstdlib>
 #include <utility>
 
@@ -10,6 +9,7 @@
 #include "debugger/Listing.hpp"
 #include "debugger/RunControl.hpp"
 #include "debugger/RunState.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "machine/Machine.hpp"
 #include "machine/Names.hpp"
@@ -26,16 +26,9 @@ constexpr int kVarRegisters = 1, kVarFlags = 2, kVarBanks = 3;
 int frameThread(int frameId) { return frameId / 1000; }
 int frameIndex(int frameId) { return frameId % 1000; }
 
-std::string hex(std::uint32_t v, int digits) {
-    char buf[16];
-    std::snprintf(buf, sizeof buf, "0x%0*X", digits, v);
-    return buf;
-}
-std::string hexBare(std::uint32_t v, int digits) {
-    char buf[16];
-    std::snprintf(buf, sizeof buf, "%0*X", digits, v);
-    return buf;
-}
+using calcu::debugger::hexDigits;
+
+std::string hex(std::uint32_t v, int digits) { return "0x" + hexDigits(v, digits); }
 
 // The condition / hit condition / log message every breakpoint kind shares.
 void readSpec(const Value& o, BreakpointSpec* spec) {
@@ -226,8 +219,12 @@ void DapSession::applyBreakpoints() {
 std::vector<BreakpointStatus> DapSession::rebindListings() {
     const DapTargets t = targets();
     if (!t.valid()) return {};
-    if (!romBound_ || romGeneration_ != ctx_.machineSession().generation()) bindRomSources();
-    for (const auto& b : map_.bindings()) map_.verify(b.id, t.bankMatch(), t.codePeek());
+    if (romGeneration_ != ctx_.machineSession().generation()) bindRomSources();
+    // A binding checked by line never goes stale: its lookups check each line.
+    const calcu::debugger::BankMatch match = t.bankMatch();
+    const calcu::debugger::CodePeek peek = t.codePeek();
+    for (const auto& b : map_.bindings())
+        if (!b.checkLines) map_.verify(b.id, match, peek);
     auto changed = breakpoints_.reresolve(map_);
     applyBreakpoints();
     return changed;
@@ -370,10 +367,12 @@ void DapSession::threads(Body* body, std::string* error) {
 }
 
 std::string DapSession::instructionText(int thread, std::uint16_t pc) const {
-    const calcu::debugger::SourceMap& map = map_;
-    return targets().decode(thread, pc, [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); }).text;
+    return targets().decode(thread, pc, namer(thread)).text;
 }
 
+std::function<std::string(std::uint16_t)> DapSession::namer(int thread) const {
+    return [this, thread, match = targets().bankMatch()](std::uint16_t a) { return map_.symbolAt(thread, a, match); };
+}
 
 bool DapSession::memoryArgs(const Value& args, int* thread, std::uint16_t* addr, bool* second, std::string* error) const {
     if (!parseMemoryReference(textOf(args, "memoryReference"), thread, addr, second)) {
@@ -393,14 +392,15 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
     const std::vector<calcu::machine::HistoryEntry> past = t.history(thread, kHistoryFrames);
     const int total = 1 + int(past.size());
     Value::Array frames;
-    const calcu::debugger::SourceMap& map = map_;
-    const std::function<std::string(std::uint16_t)> symbols = [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); };
+    const std::function<std::string(std::uint16_t)> symbols = namer(thread);
+    const calcu::debugger::BankMatch match = t.bankMatch();
+    const calcu::debugger::CodePeek now = t.codePeek();
     for (int i = start; i < total && (levels <= 0 || int(frames.size()) < levels); i++) {
         Value::Object f{{"id", Value(thread * 1000 + i)}, {"column", Value(0)}, {"line", Value(0)}};
         std::uint16_t pc = 0;
         if (i == 0) {
             pc = t.pc(thread);
-            put(f, "name", Value(hexBare(pc, 4) + "  " + instructionText(thread, pc)));
+            put(f, "name", Value(hexDigits(pc, 4) + "  " + instructionText(thread, pc)));
             // Always a source where the code can be read: VS Code shows the
             // first frame that has one, and the history's frames are older.
             calcu::debugger::SourceLocation loc;
@@ -413,12 +413,11 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
             pc = static_cast<std::uint16_t>(h.address);
             std::string text;
             if (h.interrupt) {
-                text = "interrupt at " + hexBare(pc, 4);
+                text = "interrupt at " + hexDigits(pc, 4);
             } else {
-                text = hexBare(pc, 4) + "  " + t.decode(thread, h, symbols).text;
+                text = hexDigits(pc, 4) + "  " + t.decode(thread, h, symbols).text;
                 // The code as it ran: a line of a source checked by line
                 // shows where its bytes are those of the instruction.
-                const calcu::debugger::CodePeek now = t.codePeek();
                 const calcu::debugger::CodePeek ran = [&h, now](int th, std::uint16_t a, std::uint8_t* v) {
                     const std::uint16_t i = std::uint16_t(a - h.address);
                     if (i >= h.code.size()) return now(th, a, v);
@@ -426,7 +425,7 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
                     return true;
                 };
                 calcu::debugger::SourceLocation loc;
-                if (map_.lookup(thread, pc, t.bankMatch(), &loc, h.code.empty() ? calcu::debugger::CodePeek{} : ran)) {
+                if (map_.lookup(thread, pc, match, &loc, h.code.empty() ? calcu::debugger::CodePeek{} : ran)) {
                     put(f, "source", sourceObject(loc.file));
                     put(f, "line", Value(loc.line));
                 }
@@ -768,26 +767,28 @@ void DapSession::disassemble(const Value& args, Body* body, std::string* error) 
         for (int i = 0; i < instructionOffset; i++) start = std::uint16_t(start + t.decode(thread, start).len);
     }
 
-    const calcu::debugger::SourceMap& map = map_;
+    const std::function<std::string(std::uint16_t)> names = namer(thread);
+    const calcu::debugger::BankMatch match = t.bankMatch();
+    const calcu::debugger::CodePeek peek = t.codePeek();
     Value::Array list;
     std::string lastFile;
     std::uint16_t a = start;
     for (int i = 0; i < count; i++) {
-        const Decoded d = t.decode(thread, a, [&map, thread, match = targets().bankMatch()](std::uint16_t x) { return map.symbolAt(thread, x, match); });
+        const Decoded d = t.decode(thread, a, names);
         std::string bytes;
         for (std::uint32_t k = 0; k < d.len; k++) {
             std::uint8_t b = 0;
             t.peek(thread, false, std::uint16_t(a + k), &b);
             if (!bytes.empty()) bytes += ' ';
-            bytes += hexBare(b, 2);
+            bytes += hexDigits(b, 2);
         }
         Value::Object ins{{"address", Value(memoryReference(thread, a))},
                           {"instructionBytes", Value(bytes)},
                           {"instruction", Value(d.text)}};
-        const std::string label = map.symbolAt(thread, a, t.bankMatch());
+        const std::string label = map_.symbolAt(thread, a, match);
         if (!label.empty()) put(ins, "symbol", Value(label));
         calcu::debugger::SourceLocation loc;
-        if (map_.lookup(thread, a, t.bankMatch(), &loc, t.codePeek())) {
+        if (map_.lookup(thread, a, match, &loc, peek)) {
             if (loc.file != lastFile) put(ins, "location", sourceObject(loc.file));
             lastFile = loc.file;
             put(ins, "line", Value(loc.line));

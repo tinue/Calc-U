@@ -8,19 +8,13 @@
 #include <utility>
 #include <variant>
 
+#include "debugger/TextFields.hpp"
 
 namespace calcu::dap {
 
 using namespace calcu::debugger;
 
 namespace {
-
-std::string trim(const std::string& s) {
-    size_t a = 0, b = s.size();
-    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) a++;
-    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) b--;
-    return s.substr(a, b - a);
-}
 
 std::string valueText(int64_t v) {
     char buf[24];
@@ -49,14 +43,14 @@ bool sameStatus(const BreakpointStatus& a, const BreakpointStatus& b) {
 
 HitCondition HitCondition::parse(const std::string& text) {
     HitCondition h;
-    std::string t = trim(text);
+    std::string t = trimmed(text);
     if (t.empty()) return h;
     Op op = Eq;
     struct Spelling { const char* text; Op op; };
     static const Spelling kOps[] = {{"==", Eq}, {">=", Ge}, {"<=", Le}, {"!=", Ne}, {">", Gt}, {"<", Lt}, {"%", Mod}, {"=", Eq}};
     for (const Spelling& s : kOps) {
         const size_t n = std::char_traits<char>::length(s.text);
-        if (t.compare(0, n, s.text) == 0) { op = s.op; t = trim(t.substr(n)); break; }
+        if (t.compare(0, n, s.text) == 0) { op = s.op; t = trimmed(t.substr(n)); break; }
     }
     char* end = nullptr;
     const long long n = std::strtoll(t.c_str(), &end, 0);
@@ -122,7 +116,7 @@ std::string interpolateLog(const std::string& message, const ExpressionContext& 
 
 std::shared_ptr<const DapBreakpoints::Compiled> DapBreakpoints::compile(const BreakpointSpec& spec) {
     auto c = std::make_shared<Compiled>();
-    c->hasCondition = !trim(spec.condition).empty();
+    c->hasCondition = !trimmed(spec.condition).empty();
     if (c->hasCondition) c->condition = CompiledExpression::compile(spec.condition);
     c->hit = HitCondition::parse(spec.hitCondition);
     c->hasLog = !spec.logMessage.empty();
