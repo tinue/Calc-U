@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Models1403.hpp"

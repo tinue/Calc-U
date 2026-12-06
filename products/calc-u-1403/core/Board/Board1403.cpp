@@ -1,11 +1,11 @@
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1403.hpp"
 
 #include <algorithm>
 
 namespace c1403 {
 
 Board1403::Board1403(std::size_t ramBytes, int soundRate)
-    : Sc61860Board(kCyclesPerSecond, Keyboard1403::pc1403(), Lcd1403::pc1403(), soundRate), ram_(ramBytes, 0) {
+    : Sc61860Board(kCyclesPerSecond, Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), soundRate), ram_(ramBytes, 0) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
 }
 

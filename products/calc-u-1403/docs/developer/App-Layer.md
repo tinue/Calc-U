@@ -22,7 +22,7 @@ with the product's data, `librarySetup` in `app/Product1403`: the harness
 ## The buzzer
 
 The control port's BZ1-BZ3 (5F b4-b6) drive Xout, the buzzer's line
-(`core/Board1403/Buzzer1403`): low, high, the CPU's own 2 kHz or 4 kHz
+(`core/Board/Sc61860Buzzer`): low, high, the CPU's own 2 kHz or 4 kHz
 tone, or Xin passed through. The ROM writes 5F once per tone and the tone
 runs on the board's clock until the next write; `BEEP n` is n tones of
 4 kHz, each about 203 ms, with as long a pause between. The library's

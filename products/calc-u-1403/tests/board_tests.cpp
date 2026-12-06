@@ -5,14 +5,14 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1401.hpp"
+#include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
 using c1403::Board1401;
 using c1403::Board1403;
-using c1403::Lcd1403;
+using c1403::Sc61860Lcd;
 
 TEST(board1403_ram_and_open_bus) {
     Board1403 b(0x8000);
@@ -56,19 +56,19 @@ TEST(board1403_display_ram_and_image) {
     Board1403 b(0x8000);
     b.write(0x3000, 0x7C);
     CHECK_EQ(b.read(0x3100), 0x7C);   // image at 3100
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(1, 0), 0x00);
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(7, 0), 0x2D);
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(10, 0), 0x1E);
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(13, 0), 0x6C);
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(16, 4), 0x77);
-    CHECK_EQ(Lcd1403::pc1403().columnOffset(24, 4), 0x40);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(1, 0), 0x00);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(7, 0), 0x2D);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(10, 0), 0x1E);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(13, 0), 0x6C);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(16, 4), 0x77);
+    CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(24, 4), 0x40);
 }
 
 TEST(board1403_display_frame) {
     Board1403 b(0x8000);
     // 'A' in position 2, left to right 7C 12 11 12 7C (the ROM's glyph), DIS on.
     const std::uint8_t a[5] = {0x7C, 0x12, 0x11, 0x12, 0x7C};
-    for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Lcd1403::pc1403().columnOffset(2, c)), a[c]);
+    for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Sc61860Lcd::pc1403().columnOffset(2, c)), a[c]);
     b.write(0x303D, 0x40);   // CAL
     b.outC(0x01);
     const auto out = b.readDisplay();
@@ -223,10 +223,10 @@ TEST(board1401_ram_display_and_rom) {
 
 // 16 characters: 1-8 ascending from 6000, 9-16 descending from 6067.
 TEST(board1401_display_frame) {
-    CHECK_EQ(Lcd1403::pc1401().columnOffset(1, 0), 0x00);
-    CHECK_EQ(Lcd1403::pc1401().columnOffset(8, 4), 0x27);
-    CHECK_EQ(Lcd1403::pc1401().columnOffset(9, 0), 0x67);
-    CHECK_EQ(Lcd1403::pc1401().columnOffset(16, 4), 0x40);
+    CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(1, 0), 0x00);
+    CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(8, 4), 0x27);
+    CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(9, 0), 0x67);
+    CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(16, 4), 0x40);
     Board1401 b = c1403::test::board1401(c1403::kPc1401);
     b.write(0x6067, 0x7F);   // position 9, its left column
     b.write(0x603C, 0x08);   // STAT

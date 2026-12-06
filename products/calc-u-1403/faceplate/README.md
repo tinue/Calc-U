@@ -27,7 +27,7 @@ grid, which lies in the plane of the segments. The PC-1401's 16-cell glass
 the segments on the PC-1401's at high contrast, in dot pitches of that
 photo's grid; the grid is placed so that the bars fall on their printed
 ticks. The
-segment boxes carry the names of the core's indicators (`Lcd1403`): `(` and
+segment boxes carry the names of the core's indicators (`Sc61860Lcd`): `(` and
 `)` are two boxes lit by one indicator.
 
 The PC-1403H photo shows the angle unit as one word, DEG; on the glass it is two

@@ -1,7 +1,7 @@
 #include "Machine/Models1403.hpp"
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1401.hpp"
+#include "Board/Board1403.hpp"
 #include "Machine/TraceRecords.hpp"
 
 using calcu::machine::ContentUnit;
@@ -54,19 +54,19 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 const std::vector<Model1403>& models() {
     using B = Model1403::Board;
     static const std::vector<Model1403> m = {
-        {kPc1403H, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Keyboard1403::pc1403(), &Lcd1403::pc1403(),
+        {kPc1403H, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
          &kPc1403Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403H, true,
          true},
-        {kPc1403, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Keyboard1403::pc1403(), &Lcd1403::pc1403(),
+        {kPc1403, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
          &kPc1403Roms, 0xE000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403, true,
          true},
-        {kPc1401, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Keyboard1403::pc1401(), &Lcd1403::pc1401(),
+        {kPc1401, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
          &kPc1401Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
          kTraceModelPc1401, true, true},
-        {kPc1402, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Keyboard1403::pc1401(), &Lcd1403::pc1401(),
+        {kPc1402, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
          &kPc1401Roms, 0x2000, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
          kTraceModelPc1402, true, true},
-        {kPc1421, "SC61860A12", B::Pc1401, kPc1421CyclesPerSecond, &Keyboard1403::pc1421(), &Lcd1403::pc1421(),
+        {kPc1421, "SC61860A12", B::Pc1401, kPc1421CyclesPerSecond, &Sc61860Keyboard::pc1421(), &Sc61860Lcd::pc1421(),
          &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
          kTraceModelPc1421, false, false},
     };

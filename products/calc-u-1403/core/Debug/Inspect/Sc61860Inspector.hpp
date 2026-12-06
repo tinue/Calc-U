@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Board.hpp"
 #include "Debug/Inspect/Port11Plugs.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "debugger/Inspector.hpp"

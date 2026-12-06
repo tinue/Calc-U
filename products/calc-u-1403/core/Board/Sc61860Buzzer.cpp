@@ -1,25 +1,25 @@
-#include "Board1403/Buzzer1403.hpp"
+#include "Board/Sc61860Buzzer.hpp"
 
 #include <algorithm>
 
 namespace c1403 {
 
-Buzzer1403::Buzzer1403(int sampleRate, std::uint32_t cyclesPerSecond)
+Sc61860Buzzer::Sc61860Buzzer(int sampleRate, std::uint32_t cyclesPerSecond)
     : half4kHz_(cyclesPerSecond / 8000), half2kHz_(cyclesPerSecond / 4000) {
     if (sampleRate > 0) sampler_.emplace(static_cast<double>(cyclesPerSecond), calcu::machine::Transducer{}, sampleRate);
 }
 
-void Buzzer1403::setCode(std::uint8_t code, std::uint64_t clock) {
+void Sc61860Buzzer::setCode(std::uint8_t code, std::uint64_t clock) {
     advanceTo(clock);
     code_ = static_cast<std::uint8_t>(code & 0x07);
 }
 
-void Buzzer1403::setXin(bool high, std::uint64_t clock) {
+void Sc61860Buzzer::setXin(bool high, std::uint64_t clock) {
     advanceTo(clock);
     xin_ = high;
 }
 
-bool Buzzer1403::level(std::uint64_t clock) const {
+bool Sc61860Buzzer::level(std::uint64_t clock) const {
     switch (code_) {
     case 1: case 5: return true;
     case 2: return (clock / half2kHz_) % 2 == 0;
@@ -29,7 +29,7 @@ bool Buzzer1403::level(std::uint64_t clock) const {
     }
 }
 
-void Buzzer1403::advanceTo(std::uint64_t clock) {
+void Sc61860Buzzer::advanceTo(std::uint64_t clock) {
     if (clock <= at_) return;
     if (!sampler_ && !tap_) {
         at_ = clock;

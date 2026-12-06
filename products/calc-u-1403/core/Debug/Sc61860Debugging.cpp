@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Board.hpp"
 #include "debugger/TextFields.hpp"
 
 using namespace calcu::machine;
