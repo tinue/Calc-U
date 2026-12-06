@@ -16,8 +16,10 @@ Terms follow `docs/GLOSSARY.md`.
 
 ## 1. Version
 
-The file header carries version 3, the only version of this format. A
-reader refuses any other.
+The file header carries version 4. A reader refuses any other version
+but 3: version 3 files are still read for a while; they differ only in
+the TRACE_EVENT_Z80 frame, 29 bytes, without the bank selects (§2.4,
+offsets 0–28).
 
 ## 2. Layout
 
@@ -30,7 +32,7 @@ of `type u8, payload_length u16, payload`; unknown types are skipped.
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | magic `0x50433135` ('PC15') |
-| 4 | 2 | version 3 |
+| 4 | 2 | version 4 |
 | 6 | 2 | model: 0, the header names none |
 | 8 | 8 | reserved, 0 |
 
@@ -46,7 +48,7 @@ this format's payloads.
 | 0x01 | SESSION_START | u64 Unix time (s) |
 | 0x02 | TRACE_EVENT | One LH5801-shaped frame: 25 bytes (§2.3) |
 | 0x03 | SESSION_END | u32 count of the TRACE_EVENT and TRACE_EVENT_Z80 records written |
-| 0x04 | TRACE_EVENT_Z80 | One Z-80-shaped frame: 29 bytes (§2.4) |
+| 0x04 | TRACE_EVENT_Z80 | One Z-80-shaped frame: 32 bytes (§2.4) |
 | 0x05 | TRACE_GAP | u32 frames lost to ring overflow |
 
 A file starts and ends as the container says, with its exceptions (the
@@ -104,7 +106,7 @@ shows in that CPU's next frame. Every register field is filled.
 | 22 | u16 | TM |
 | 24 | u8 | cpuId: 0 or 2 |
 
-### 2.4 TRACE_EVENT_Z80 payload (29 bytes): SC7852
+### 2.4 TRACE_EVENT_Z80 payload (32 bytes): SC7852
 
 | Offset | Size | Field |
 |---|---|---|
@@ -125,6 +127,19 @@ shows in that CPU's next frame. Every register field is filled.
 | 26 | u8 | IFF1: 0 or 1 |
 | 27 | u8 | IFF2: 0 or 1 |
 | 28 | u8 | IM |
+| 29 | u8 | port 31H: the bank of each page, as the instruction started (b0 page A, b1–b3 page B, b4–b6 page C, b7 page D) |
+| 30 | u8 | port 3DH: its three latched bits A14A–A16A (b0–b2), as the instruction started; b3–b7 are 0. On page B's bank 3, b2 = 1 is bank 3a (P1-B3), b2 = 0 bank 3b (the hidden P1-B3B) |
+| 31 | u8 | port 28H: the vertical bank of the module in Slot 2 (page C, banks 2 and 3), the byte last written, as the instruction started |
+
+**The bank selects** are the state at the start of the instruction, its
+first prefix: an `OUT` to one of the three ports shows in the next frame.
+They are what the CPU sees at every address of the instruction's run,
+the PC among them: the page of an address picks its field of 31H, and on
+page B's bank 3 bit 2 of 3DH, on page C's banks 2 and 3 port 28H, the
+memory further. The ROM's interrupt entry sets 3DH and puts it back from
+its copy in RAM (F07DH), so a frame's 3DH is the only record of it.
+Facts: PC-1600-Ref `Memory/PC-1600-Bank-Switching.md`,
+`IO-Ports/PC-1600-IO-Ports.md`.
 
 The opcode word:
 

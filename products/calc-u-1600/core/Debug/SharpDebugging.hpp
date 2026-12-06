@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "../CPU/DebugStop.hpp"
+#include "../TraceTypes.hpp"
 #include "debugger/WatchSet.hpp"
 #include "CpuRegisters.hpp"
 #include "CpuViews.hpp"
@@ -42,10 +43,16 @@ class PC1600Machine;
 // I/O port since it was built, or none.
 //
 // SharpDebugging is the machine's Debugging: SharpMachine::advance runs its
-// run() while checks are set; with all checks off the core runs its own
-// path (the golden runs see no change). Breakpoints and watches are the
-// CPUs' own lists (BreakpointSet, WatchSet), checked only while the Checks
-// say so; the observer runs the machine one machine step at a time.
+// run() while checks or an execution sink are set; with all checks off and
+// no sink the core runs its own path (the golden runs see no change).
+// Breakpoints and watches are the CPUs' own lists (BreakpointSet,
+// WatchSet), checked only while the Checks say so; the observer and the
+// sink run the machine one machine step at a time.
+//
+// The bank of an instruction (InstructionEvent, the execution sink, a
+// watch hit) is the Z-80's page bank at its address as it started, with
+// its vertical bank: on page B's bank 3 the named bank's (0 for 3a, 1 for
+// 3b), on page C's banks 2 and 3 Slot 2's (port 28H); the LH580x give none.
 //
 // The SharpDebugTarget's own functions (the CPU's kind, registers by name
 // with their halves and flags, bank state, history entries with their
@@ -141,10 +148,11 @@ public:
     void setChecks(const calcu::machine::Checks&) override;
     std::optional<calcu::machine::DebugStop> takeStop() override;
     void passOnce(std::size_t target) override;
+    bool setExecutionSink(calcu::machine::ExecutionSink*) override;
 
     // ---- SharpMachine::advance ----
-    // Whether any check is on (else the core's own path runs).
-    bool checking() const { return m_checks.breakpoints || m_checks.watches || m_checks.observer; }
+    // Whether any check is on or a sink is set (else the core's own path runs).
+    bool checking() const { return m_checks.breakpoints || m_checks.watches || m_checks.observer || m_feeding; }
     // Runs at least... up to `ticks` with the checks; ends early at a stop.
     calcu::machine::Ticks run(calcu::machine::Ticks ticks);
     bool stopPending() const { return m_stop.has_value(); }
@@ -168,6 +176,20 @@ public:
     }
     virtual std::vector<debug::BankField> bankState(std::size_t target) const = 0;
 
+    // The bank (and vertical bank) of the code at `address` of `target`
+    // with the Z-80's bank selects `ports`; none on the LH580x.
+    struct CodeBank {
+        std::optional<std::uint32_t> bank, vbank;
+    };
+    virtual CodeBank codeBank(std::size_t target, std::uint16_t address, const Z80BankPorts& ports) const {
+        (void)target;
+        (void)address;
+        (void)ports;
+        return {};
+    }
+    // The Z-80's bank selects now; zeros without one.
+    virtual Z80BankPorts z80Banks() const { return {}; }
+
 protected:
     void addTarget(std::string name, std::unique_ptr<debug::CpuView> view, std::vector<calcu::machine::SpaceInfo> spaces,
                    std::vector<calcu::machine::QualifierField> qualifier);
@@ -183,10 +205,14 @@ protected:
 
 private:
     void armChecks();
-    void latch(const ::DebugStop&);
+    // `before`: the bank selects as the instruction that stopped started;
+    // null: the ones now.
+    void latch(const ::DebugStop&, const Z80BankPorts* before = nullptr);
 
     std::vector<std::unique_ptr<SharpDebugTarget>> m_targets;
     calcu::machine::Checks m_checks;
+    calcu::machine::ExecutionFeed m_feeds[2];   // a Sharp machine has at most two CPUs
+    bool m_feeding = false;
     std::optional<calcu::machine::DebugStop> m_stop;
 };
 

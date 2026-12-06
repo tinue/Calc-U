@@ -10,7 +10,7 @@ namespace {
 // MUST match tools/read_trace.py's constant block. The session start, end
 // and gap types are the trace container's.
 constexpr uint32_t kMagic   = 0x50433135;  // 'PC15'
-constexpr uint16_t kVersion = 3;  // the only version: registers as before the instruction ran
+constexpr uint16_t kVersion = 4;  // the Z-80's frames carry its bank selects
 
 enum RecType : uint8_t {
     kRecTraceEvent    = 0x02, // CpuFrame (LH5801-shaped): PC-1500/1500A's own CPU, or PC-1600's LH5803
@@ -52,8 +52,8 @@ void PC1500TraceFile::writeFrame(const CpuFrame& f) {
 }
 
 void PC1500TraceFile::writeFrame(const Z80CpuFrame& f) {
-    // 29-byte TRACE_EVENT_Z80 payload -- field order MUST match
-    // read_trace.py's `<IHHBB HHHHHHH BBBBB` unpack.
+    // 32-byte TRACE_EVENT_Z80 payload -- field order MUST match
+    // read_trace.py's `<IHHBB HHHHHHH BBBBB BBB` unpack.
     m_buffer.record(kRecTraceEventZ80)
         .u32(f.seqno)
         .u16(f.pc)
@@ -71,7 +71,10 @@ void PC1500TraceFile::writeFrame(const Z80CpuFrame& f) {
         .u8(f.r)
         .u8(f.iff1 ? 1 : 0)
         .u8(f.iff2 ? 1 : 0)
-        .u8(f.im);
+        .u8(f.im)
+        .u8(f.banks.port31)
+        .u8(f.banks.port3d)
+        .u8(f.banks.port28);
     m_eventCount++;
 }
 

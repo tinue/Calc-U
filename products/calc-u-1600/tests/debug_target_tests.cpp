@@ -700,6 +700,36 @@ TEST(page_b_bank_3_is_3a_or_3b) {
     CHECK(z.poke(io, 0x3D, 0x05, {}));
 }
 
+// A watch hit on the core's own path names the bank its instruction ran
+// in: a store from RAM in page D (C000-FFFF, bank 0), no vertical bank.
+TEST(watch_hit_names_the_bank_of_its_instruction) {
+    auto m = built("PC-1600");
+    SKIP_UNLESS(m != nullptr, "ROMs missing");
+    m->coldBoot();
+    for (int i = 0; i < 30; ++i) m->advance(m->descriptor().tickRate / 60);
+    calcu::machine::Debugging& d = *m->debugging();
+    calcu::machine::DebugTarget& z = d.target(0);
+    const std::size_t mem = spaceOf(z, "memory");
+    // DI; LD A,05H; LD (D100H),A; JR $. The idle ROM waits halted: its
+    // interrupt's handler returns here.
+    const std::uint8_t code[] = {0xF3, 0x3E, 0x05, 0x32, 0x00, 0xD1, 0x18, 0xFE};
+    for (std::size_t i = 0; i < sizeof code; ++i) CHECK(z.poke(mem, 0xD000 + i, code[i], {}));
+    CHECK(z.writeRegisterNamed("PC", 0xD000));
+    CHECK(z.setWatches({{mem, 0xD100, 1, false, true}}));
+    calcu::machine::Checks c;
+    c.watches = true;
+    d.setChecks(c);
+    m->advance(m->descriptor().tickRate);
+    d.setChecks({});
+    const auto stop = d.takeStop();
+    CHECK(stop && stop->kind == calcu::machine::DebugStop::Watch && stop->hits.size() == 1);
+    if (!stop || stop->hits.empty()) return;
+    const calcu::machine::WatchHit& h = stop->hits[0];
+    CHECK(h.pc == 0xD003 && h.address == 0xD100 && h.value == std::optional<std::uint64_t>(5));
+    CHECK(h.bank == std::optional<std::uint32_t>(0) && !h.vbank);
+    z.setWatches({});
+}
+
 TEST(conformance_on_every_model) {
     struct Case { const char* model; std::optional<VariantId> v; };
     const Case cases[] = {{"PC-1500", VariantId{"A01"}}, {"PC-1500", VariantId{"A03"}}, {"PC-1500", VariantId{"A04"}},

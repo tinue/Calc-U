@@ -60,6 +60,19 @@ struct CpuFrame {
     uint16_t tm{};
 };
 
+// ── The Z-80's bank selects ───────────────────────────────────────────────
+//
+// What decides which memory the SC7852 sees at an address, as an
+// instruction starts: port 31H (the bank of each 16 KB page), the three
+// latched bits of port 3DH (A14A-A16A; bit 2 picks page B's bank 3a or 3b)
+// and port 28H (the vertical bank of a module in Slot 2, page C banks 2
+// and 3). A trace frame carries them because the ROM's interrupt entry
+// restores 3DH from RAM (F07DH): no later frame tells what it was.
+
+struct Z80BankPorts {
+    uint8_t port31{}, port3d{}, port28{};
+};
+
 // ── CPU trace frame (SC7852) ──────────────────────────────────────────────
 //
 // Same ring-buffer/TRACE_* gating convention as CpuFrame, but shaped for
@@ -79,4 +92,7 @@ struct Z80CpuFrame {
     uint8_t  i{}, r{};
     bool     iff1{}, iff2{};
     uint8_t  im{};
+
+    // Every tier: the bank selects as the instruction started.
+    Z80BankPorts banks{};
 };

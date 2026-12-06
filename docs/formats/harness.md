@@ -426,7 +426,7 @@ only the INSPECTOR's views (below).
 | `history [<target>] [<count>]` | `<address>[ <<symbol>>][  <text>]  <register>=<value> …` per instruction | the `history` reply |
 | `disassemble <target> <address> [<count>]` | `<address>[ <<symbol>>]  <text>` per instruction | the `disassemble` reply |
 | `profile on`, `profile off` | — | — |
-| `profile report [<count>]` | `<target> <address>[ bank=<bank>][ <<symbol>>] <count>` per address and bank, then `<n> different addresses` | the `profile-report` reply |
+| `profile report [<count>]` | `<target> <address>[ bank=<bank>[ vbank=<vbank>]][ <<symbol>>] <count>` per address and bank, then `<n> different addresses` | the `profile-report` reply |
 | `coverage on [marks]`, `coverage off` | — | — |
 | `coverage save <file>` | — | — |
 | `expect-register <target> <register> <value>` | — | — |
@@ -473,7 +473,9 @@ only the INSPECTOR's views (below).
   only as 3a or 3b.`). A bank that is neither a number nor a name of the
   window is refused (`bank needs a number.`, `The space memory has no
   bank 3c there.`). `profile report` gives an
-  address once per bank it ran in. A breakpoint qualifier's values are
+  address once per bank it ran in, and per vertical bank: as `peek` takes
+  them, a named bank by its name (`bank=3a`), else the number with
+  `vbank=` where the target gives one (`bank=0x02 vbank=0x05`). A breakpoint qualifier's values are
   the target's own text; a bank field lists them as `bank=` prints them
   (the PC-1403H's `break SC61860 0x4262 bank=0x0a`, the PC-1600's
   `break SC7852 0x4021 bank=3a`). A qualifier that can never hold at the

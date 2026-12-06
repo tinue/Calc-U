@@ -5,11 +5,18 @@
 #include <string>
 #include <vector>
 
-// A minimal reader of Calc-U-1600's trace format, version 3, for
-// the tests: what records a file holds. Constants MUST match
+// A minimal reader of Calc-U-1600's trace format, version 4, for
+// the tests: what records a file holds, and the SC7852's frames with their
+// bank selects. Constants MUST match
 // core/PC1500/PC1500TraceFile.cpp (and tools/read_trace.py).
 
 namespace tracetest {
+
+// A TRACE_EVENT_Z80 frame's PC and the bank selects it carries.
+struct Z80Banks {
+    uint16_t pc = 0;
+    uint8_t port31 = 0, port3d = 0, port28 = 0;
+};
 
 struct TraceSummary {
     bool headerOk = false;
@@ -21,8 +28,9 @@ struct TraceSummary {
     int gapCount = 0;
     int z80EventCount = 0;          // 0x04 TRACE_EVENT_Z80 (the PC-1600's SC7852)
     bool truncated = false;
-    bool allEventPayloads25 = true; // v2: 25-byte TRACE_EVENT (added cpuId)
-    bool allZ80Payloads29 = true;   // 29-byte TRACE_EVENT_Z80
+    bool allEventPayloads25 = true; // 25-byte TRACE_EVENT
+    bool allZ80Payloads32 = true;   // 32-byte TRACE_EVENT_Z80
+    std::vector<Z80Banks> z80;      // every TRACE_EVENT_Z80, in file order
 };
 
 inline uint32_t le32(const uint8_t* p) {
@@ -30,14 +38,10 @@ inline uint32_t le32(const uint8_t* p) {
 }
 inline uint16_t le16(const uint8_t* p) { return uint16_t(uint16_t(p[0]) | (uint16_t(p[1]) << 8)); }
 
-inline TraceSummary readTrace(const std::string& path) {
+inline TraceSummary readTraceBytes(const std::vector<uint8_t>& buf) {
     TraceSummary s;
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return s;
-    std::vector<uint8_t> buf((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-
     if (buf.size() < 16) { s.truncated = true; return s; }
-    s.headerOk = (le32(buf.data()) == 0x50433135u) && (le16(buf.data() + 4) == 3);
+    s.headerOk = (le32(buf.data()) == 0x50433135u) && (le16(buf.data() + 4) == 4);
 
     size_t i = 16;
     while (i + 3 <= buf.size()) {
@@ -50,13 +54,26 @@ inline TraceSummary readTrace(const std::string& path) {
             case 0x01: s.sessionStartCount++; break;
             case 0x02: s.traceEventCount++; if (len != 25) s.allEventPayloads25 = false; break;
             case 0x03: s.sessionEndCount++; break;
-            case 0x04: s.z80EventCount++; if (len != 29) s.allZ80Payloads29 = false; break;
+            case 0x04:
+                s.z80EventCount++;
+                if (len != 32) {
+                    s.allZ80Payloads32 = false;
+                    break;
+                }
+                s.z80.push_back({le16(buf.data() + i + 3 + 4), buf[i + 3 + 29], buf[i + 3 + 30], buf[i + 3 + 31]});
+                break;
             case 0x05: s.gapCount++; break;
             default: break;
         }
         i += 3 + len;
     }
     return s;
+}
+
+inline TraceSummary readTrace(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return {};
+    return readTraceBytes(std::vector<uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>()));
 }
 
 

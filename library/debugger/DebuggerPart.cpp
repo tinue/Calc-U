@@ -2,6 +2,7 @@
 #include "debugger/Coverage.hpp"
 #include "debugger/Inspector.hpp"
 #include "debugger/Profile.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
@@ -620,7 +621,16 @@ void DebuggerPart::addRequests(sessions::SessionSetup& s) {
         for (const auto& e : report.top) {
             const DebugTargetId name = e.target < d->targetCount() ? d->target(e.target).info().name : DebugTargetId{"?"};
             Value::Object o{{"target", name.value}, {"address", u64(e.address)}, {"count", u64(e.exec)}};
-            if (e.bank) o.push_back({"bank", static_cast<std::int64_t>(*e.bank)});
+            if (e.bank) {
+                o.push_back({"bank", static_cast<std::int64_t>(*e.bank)});
+                const machine::TargetInfo* info = e.target < d->targetCount() ? &d->target(e.target).info() : nullptr;
+                const machine::SpaceInfo* code =
+                    info && info->codeSpace < info->spaces.size() ? &info->spaces[info->codeSpace] : nullptr;
+                if (const machine::NamedBank* n = namedBankAt(code, e.address, *e.bank, e.vbank))
+                    o.push_back({"bankName", n->name});   // the name a peek's bank= takes
+                else if (e.vbank)
+                    o.push_back({"vbank", static_cast<std::int64_t>(*e.vbank)});
+            }
             if (const SymbolTable* syms = symbols(name))
                 if (auto sym = syms->nameAt(e.address)) o.push_back({"symbol", *sym});
             out.push_back(Value(std::move(o)));

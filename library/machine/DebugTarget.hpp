@@ -190,6 +190,9 @@ struct InstructionEvent {
     // The bank switched in at `address` when the instruction ran (in the
     // code space); none outside a bank window or where the target does not say.
     std::optional<std::uint32_t> bank;
+    // With the bank, its vertical bank where the window tells memories of
+    // one bank apart by one (its vbanks, or a named bank's); else none.
+    std::optional<std::uint32_t> vbank;
 };
 
 class InstructionObserver {   // the run control
@@ -216,11 +219,12 @@ protected:
 // its step while one is set (Debugging::setExecutionSink): no check and no
 // observer needed, and it stays set across advances, so an instruction run
 // outside an advance counts too. `address` is where the instruction
-// started, `bank` as InstructionEvent::bank. A machine feeds it through
-// an ExecutionFeed.
+// started, `bank` and `vbank` as InstructionEvent's. A machine feeds it
+// through an ExecutionFeed.
 class ExecutionSink {   // the run control's execution counter
 public:
-    virtual void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) = 0;
+    virtual void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank,
+                     std::optional<std::uint32_t> vbank) = 0;
     // The exec counts of a target's code space outside any bank as one
     // array: the count of `address` in [first, first + size) is
     // exec[address - first]; size 0: none. Valid until the sink is set again.
@@ -247,9 +251,10 @@ public:
         direct_ = s ? s->direct(target) : ExecutionSink::Direct{};
     }
     explicit operator bool() const { return sink_ != nullptr; }
-    void ran(std::uint64_t address, std::optional<std::uint32_t> bank = std::nullopt) {
+    void ran(std::uint64_t address, std::optional<std::uint32_t> bank = std::nullopt,
+             std::optional<std::uint32_t> vbank = std::nullopt) {
         if (!bank && address - direct_.first < direct_.size) ++direct_.exec[address - direct_.first];
-        else sink_->ran(target_, address, bank);
+        else sink_->ran(target_, address, bank, vbank);
     }
 
 private:
@@ -273,8 +278,8 @@ struct WatchHit {
     bool write = false;
     std::optional<std::uint64_t> value;   // the value read or written; none where the target does not say
     std::uint64_t pc = 0;                 // the address of the instruction that made the access
-    // The bank of that instruction, as InstructionEvent::bank.
-    std::optional<std::uint32_t> bank;
+    // The bank of that instruction, as InstructionEvent::bank and vbank.
+    std::optional<std::uint32_t> bank, vbank;
     // The machine's ticks when that instruction started, as its trace
     // stamps it; none where the target does not say.
     std::optional<std::uint64_t> cycle;

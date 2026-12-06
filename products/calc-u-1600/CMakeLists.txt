@@ -227,11 +227,12 @@ if(CALCU_TESTS)
                          "pc1500 pc1500a pc1600" "bas bbin bin")
   # The frontends take their colours from app/'s chrome (SharpChrome).
   calcu_add_test(CalcU1600ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
-  # The harness writes a PC-1600 trace,
-  # tools/read_trace.py reads it unchanged (well under 2 s: Frequent).
+  # The harness writes PC-1600 traces, tools/read_trace.py reads them
+  # unchanged and names the banks (skipped without the ROMs; well under
+  # 2 s: Frequent).
   if(Python3_FOUND AND NOT WIN32)
     calcu_add_test(CalcU1600TraceReader frequent COMMAND sh tests/read_trace_check.sh
-                   PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu>)
+                   PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
   endif()
 
   # The DAP server's cases, a program of their own so
