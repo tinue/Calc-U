@@ -20,21 +20,12 @@ int SourceMap::add(Binding b) {
     return m_bindings.back().id;
 }
 
-int SourceMap::addStatic(int thread, Listing listing, const Qualifier& key, const std::string& name) {
+int SourceMap::addStatic(int thread, Listing listing, const Qualifier& key, const std::string& name, bool checkLines) {
     Binding b;
     b.thread = thread;
     b.key = key;
     b.name = name;
-    b.listing = std::move(listing);
-    return add(std::move(b));
-}
-
-int SourceMap::addChecked(int thread, Listing listing, const Qualifier& key, const std::string& name) {
-    Binding b;
-    b.thread = thread;
-    b.key = key;
-    b.name = name;
-    b.checkLines = true;
+    b.checkLines = checkLines;
     b.listing = std::move(listing);
     return add(std::move(b));
 }

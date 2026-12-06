@@ -53,6 +53,54 @@ struct Tables {
     Table block, program, listing, symbol;
 };
 
+// The keys every product has; a product adds its own (a model, its
+// qualifier fields) and names its CPUs.
+
+/// The top level.
+inline Table commonBlockKeys() {
+    return {
+        {"reset", Kind::Choice, 0, {"none", "reset", "allReset"}},
+        {"stopOnEntry", Kind::Bool},
+        {"command", Kind::Text},
+        {"program", Kind::Map},
+        {"listings", Kind::FileList},
+        {"symbols", Kind::FileList},
+        {"boot", Kind::Choice, 0, {"debug"}},
+        {"romSources", Kind::Folders},
+    };
+}
+
+/// `program:` -- the program to load.
+inline Table commonProgramKeys(const std::vector<const char*>& cpus) {
+    return {
+        {"bin", Kind::Path},
+        {"listing", Kind::Path},
+        {"source", Kind::Path},
+        {"symbols", Kind::PathList},
+        {"cpu", Kind::Choice, 0, cpus},
+        {"address", Kind::Number, 0xFFFF},
+        {"entry", Kind::Text},
+        {"after", Kind::Choice, 0, {"stopOnEntry", "call", "none"}},
+        {"cleanStart", Kind::Bool},
+    };
+}
+
+/// A `listings:` item given as a map.
+inline Table commonListingKeys(const std::vector<const char*>& cpus) {
+    return {{"path", Kind::Path}, {"source", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}};
+}
+
+/// A `symbols:` item given as a map.
+inline Table commonSymbolKeys(const std::vector<const char*>& cpus) {
+    return {{"path", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}};
+}
+
+/// `table` followed by `more`.
+inline Table joined(Table table, const Table& more) {
+    table.insert(table.end(), more.begin(), more.end());
+    return table;
+}
+
 inline const Key* find(const Table& table, const std::string& name) {
     for (const Key& k : table)
         if (name == k.name) return &k;

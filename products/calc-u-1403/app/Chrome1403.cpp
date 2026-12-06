@@ -42,7 +42,7 @@ constexpr std::uint32_t kBlueLabel = 0x4db6ee;   // BLUE_LABEL
 // A glass's LCD colours, whatever the appearance: the art's own glass (clear)
 // and its palette's ink.
 void addLcd(calcu::shell::ChromeColours& k, const lcd::Colours& names, const faceplate::LcdPalette& lcd) {
-    k.more.push_back({std::string(names.glass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)});
+    k.more.push_back({std::string(names.glass), Colour{0, 0, 0, 0}});
     k.more.push_back({std::string(names.ink), of(lcd.dotOn)});
 }
 

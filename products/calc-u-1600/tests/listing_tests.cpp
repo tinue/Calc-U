@@ -20,8 +20,6 @@
 
 #include <cstdint>
 #include <cstdio>
-#include <fstream>
-#include <iterator>
 #include <regex>
 #include <string>
 #include <vector>
@@ -29,19 +27,21 @@
 #include "../core/Debug/Listing/ListingFormats.hpp"
 #include "debugger/SourceMap.hpp"
 #include "TestHarness.hpp"
+#include "testing/Files.hpp"
+#include "debugger/tests/ListingLookup.hpp"
 
 namespace {
 
+using calcu::debugger::test::lineAt;
+
 const std::string kDir = "tests/fixtures/listings/";
+
+bool load(const std::string& name, calcu::debugger::Listing* out, std::string* error) {
+    return calcu::debugger::loadListing(debug::listingFormats(), kDir + name, out, error);
+}
 
 bool endsWith(const std::string& s, const std::string& tail) {
     return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0;
-}
-
-const calcu::debugger::ListingLine* lineAt(const calcu::debugger::Listing& l, uint16_t addr) {
-    for (const auto& line : l.lines)
-        if (line.addr == addr) return &line;
-    return nullptr;
 }
 
 std::string fileOf(const calcu::debugger::Listing& l, const calcu::debugger::ListingLine* line) {
@@ -57,7 +57,7 @@ size_t totalBytes(const calcu::debugger::Listing& l) {
 TEST(sdas_lh5801_memtest) {
     calcu::debugger::Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-lh5801/memtest.rst", &l, &error));
+    CHECK(load("sdas-lh5801/memtest.rst", &l, &error));
     CHECK(l.format == "sdas");
     CHECK(!l.files.empty() && endsWith(l.files[0], "sdas-lh5801/memtest.asm"));
     CHECK(l.warnings.empty());
@@ -72,8 +72,7 @@ TEST(sdas_lh5801_memtest) {
     CHECK(l.symbols.count("BOTTOM_H") && l.symbols.at("BOTTOM_H") == 0x7867);
 
     // Every byte agrees with the shipped binary built from the same source.
-    std::ifstream bin("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin", std::ios::binary);
-    std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin");
     CHECK(totalBytes(l) == image.size());
     bool same = !image.empty();
     for (const auto& line : l.lines)
@@ -89,7 +88,7 @@ TEST(sdas_lh5801_memtest) {
 TEST(sdas_lh5801_high_addresses) {
     calcu::debugger::Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-lh5801/busrom.rst", &l, &error));
+    CHECK(load("sdas-lh5801/busrom.rst", &l, &error));
     CHECK(l.warnings.empty());
     const calcu::debugger::ListingLine* first = lineAt(l, 0x8000);
     CHECK(first && first->line == 15 && first->bytes == std::vector<uint8_t>({0x38}));
@@ -100,8 +99,7 @@ TEST(sdas_lh5801_high_addresses) {
     CHECK(l.symbols.count("BUSHIT") && l.symbols.at("BUSHIT") == 0x8002);
     CHECK(l.symbols.count("SCRATCH") && l.symbols.at("SCRATCH") == 0x9000);   // .equ
 
-    std::ifstream bin("tests/fixtures/listings/sdas-lh5801/busrom.bin", std::ios::binary);
-    std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/listings/sdas-lh5801/busrom.bin");
     CHECK(totalBytes(l) == image.size());
     bool same = !image.empty();
     for (const auto& line : l.lines)
@@ -115,7 +113,7 @@ TEST(sdas_lh5801_high_addresses) {
 TEST(sdas_include_and_wrapped_data) {
     calcu::debugger::Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-lh5801/include_main.lst", &l, &error));
+    CHECK(load("sdas-lh5801/include_main.lst", &l, &error));
     CHECK(l.files.size() == 2 && endsWith(l.files[1], "include_part.asm"));
     const calcu::debugger::ListingLine* sjp = lineAt(l, 0x40C5);
     CHECK(sjp && sjp->line == 4 && sjp->bytes == std::vector<uint8_t>({0xBE, 0x40, 0xC8})); // r markers dropped
@@ -131,7 +129,7 @@ TEST(sdas_include_and_wrapped_data) {
 TEST(sdas_z80_relocated) {
     calcu::debugger::Listing rst, lst;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-z80/blink.rst", &rst, &error));
+    CHECK(load("sdas-z80/blink.rst", &rst, &error));
     CHECK(endsWith(rst.files[0], "sdas-z80/blink.asm"));
     const calcu::debugger::ListingLine* ld = lineAt(rst, 0xC0C5);
     CHECK(ld && ld->line == 8 && ld->bytes == std::vector<uint8_t>({0x21, 0xD8, 0xC0}));
@@ -144,14 +142,14 @@ TEST(sdas_z80_relocated) {
     CHECK(!rst.symbols.count("1$"));
     CHECK(totalBytes(rst) == 0xC0D9 - 0xC0C5);
     // The unlinked .lst holds area offsets.
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-z80/blink.lst", &lst, &error));
+    CHECK(load("sdas-z80/blink.lst", &lst, &error));
     CHECK(lineAt(lst, 0x0000) && lineAt(lst, 0x0000)->line == 8);
 }
 
 TEST(zasm_include_and_wrapped_data) {
     calcu::debugger::Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "zasm/include_main.lst", &l, &error));
+    CHECK(load("zasm/include_main.lst", &l, &error));
     CHECK(l.format == "zasm");
     CHECK(l.files.size() == 2 && endsWith(l.files[0], "zasm/include_main.asm"));
     const calcu::debugger::ListingLine* call = lineAt(l, 0xC0C5);
@@ -170,13 +168,12 @@ TEST(zasm_include_and_wrapped_data) {
 TEST(zasm_rom_dumper_against_its_symbol_table) {
     calcu::debugger::Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "zasm/pc1600-rom-dumper.lst", &l, &error));
+    CHECK(load("zasm/pc1600-rom-dumper.lst", &l, &error));
     CHECK(l.warnings.empty());
     CHECK(l.lines.size() > 300);
 
     // Every listed byte is where zasm put it in the binary (loaded at C0C5).
-    std::ifstream bin(kDir + "zasm/pc1600-rom-dumper.bin", std::ios::binary);
-    std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    std::vector<uint8_t> image = calcu::testing::readBytes(kDir + "zasm/pc1600-rom-dumper.bin");
     bool same = image.size() > 2000;
     for (const auto& line : l.lines)
         for (size_t k = 0; k < line.bytes.size(); k++) {
@@ -185,8 +182,7 @@ TEST(zasm_rom_dumper_against_its_symbol_table) {
         }
     CHECK(same);
 
-    std::ifstream in(kDir + "zasm/pc1600-rom-dumper.lst");
-    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string text = calcu::testing::readText(kDir + "zasm/pc1600-rom-dumper.lst");
 
     // zasm's own symbol table names each label's file:line. Wherever code
     // starts at a label's address, our walk must have put it at or just
@@ -228,11 +224,10 @@ TEST(listing_include_target) {
 TEST(listing_source_map) {
     calcu::debugger::Listing memtest;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), kDir + "sdas-lh5801/memtest.rst", &memtest, &error));
+    CHECK(load("sdas-lh5801/memtest.rst", &memtest, &error));
     const std::string asmFile = memtest.files[0];
-    std::ifstream bin("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin", std::ios::binary);
     std::vector<uint8_t> mem(65536, 0);
-    std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin");
     for (size_t i = 0; i < image.size(); i++) mem[0x40C5 + i] = image[i];
     const calcu::debugger::CodePeek peek = [&mem](int, uint16_t a, uint8_t* v) { *v = mem[a]; return true; };
     int pvNow = 0;

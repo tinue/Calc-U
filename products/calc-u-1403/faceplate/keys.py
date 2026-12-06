@@ -66,7 +66,6 @@ def group(name, model, same, overlay):
     lcd, pal, art = lay["lcd"], lay["palette"], lay["segments_art"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
     indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
-    stops = "\n".join(f"    {{{num(o)}, {rgba(c)}}}," for o, c in pal["background"])
     power = lay["power_switch"]
     art_on = "true" if power["position"] == "on" else "false"
     return f"""namespace {name} {{
@@ -81,10 +80,6 @@ constexpr FaceplateSwitch kSwitches[] = {{
 
 constexpr Indicator kIndicators[] = {{
 {indicators}
-}};
-
-constexpr GradientStop kBackground[] = {{
-{stops}
 }};
 
 constexpr FaceplateLayout kLayout{{
@@ -103,7 +98,7 @@ constexpr Lcd kLcd{{
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{{"{art["file"]}", {num(art["scale"])}}},
-    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}, kBackground, std::size(kBackground)}},
+    LcdPalette{{{rgba(pal["ink"], pal["dot_opacity"])}}},
 }};
 
 }} // namespace {name}

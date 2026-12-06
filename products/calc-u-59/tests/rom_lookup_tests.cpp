@@ -1,7 +1,7 @@
 // The ROM lookup of Calc-U-59: the TI reader and its checks, the full set
 // and the fetch list, the module files, the start without the full set and
 // no ROM read while running.
-#include "Md5.hpp"
+#include "formats/Md5.hpp"
 #include "Files.hpp"
 #include "TestHarness.hpp"
 #include "SessionRig.hpp"
@@ -223,7 +223,7 @@ TEST(full_set_is_the_24_files_with_their_md5) {
     std::sort(want.begin(), want.end());
     CHECK(got == want);
     // The fetched files are the ones of the table (fetch_roms.sh checked them).
-    for (const auto& [name, md5] : kFullSet) CHECK_EQ(testroms::md5Hex(*testroms::romSet()->bytes(name)), md5);
+    for (const auto& [name, md5] : kFullSet) CHECK_EQ(calcu::formats::md5Hex(*testroms::romSet()->bytes(name)), md5);
 }
 
 TEST(fetch_script_has_the_same_names_and_md5) {
@@ -289,7 +289,7 @@ TEST(module_images_have_their_recorded_md5) {
     for (const auto& [id, md5] : kModuleImageMd5) {
         auto image = cu59::moduleImage(*set, id + ".rom.yaml");
         CHECK(image.has_value());
-        if (image) CHECK_EQ(testroms::md5Hex(*image), md5);
+        if (image) CHECK_EQ(calcu::formats::md5Hex(*image), md5);
     }
 }
 

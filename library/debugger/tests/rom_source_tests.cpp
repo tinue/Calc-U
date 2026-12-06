@@ -9,18 +9,15 @@
 #include "TestHarness.hpp"
 #include "debugger/RomSource.hpp"
 #include "debugger/SourceMap.hpp"
+#include "debugger/tests/ListingLookup.hpp"
 
 namespace {
+
+using calcu::debugger::test::lineAt;
 
 using namespace calcu::debugger;
 
 const std::string kDir = std::string(CALCU_DEBUGGER_FIXTURES) + "/rom-sources";
-
-const ListingLine* lineAt(const Listing& l, std::uint16_t addr) {
-    for (const ListingLine& x : l.lines)
-        if (x.addr == addr) return &x;
-    return nullptr;
-}
 
 } // namespace
 
@@ -103,7 +100,7 @@ TEST(source_map_checked_by_line) {
         return true;
     };
     SourceMap map;
-    const int id = map.addChecked(1, l, {}, "introm");
+    const int id = map.addStatic(1, l, {}, "introm", /*checkLines=*/true);
     CHECK(map.verify(id, {}, peek) > 0);
     CHECK(!map.binding(id)->stale);
     SourceLocation loc;

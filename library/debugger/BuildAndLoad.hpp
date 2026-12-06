@@ -2,9 +2,11 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "debugger/Listing.hpp"
 #include "debugger/Qualifier.hpp"
 #include "debugger/SourceMap.hpp"
 
@@ -19,7 +21,9 @@ class Machine;
 // comes from the request, the file or its listing) and binds its listing
 // to exactly the loaded range of the source map, replacing whatever
 // listing an earlier load of that range brought. That is how the debugger
-// knows which listing belongs to which bytes.
+// knows which listing belongs to which bytes. The steps every loader
+// shares (the listing, the entry, the binding) are below; a loader itself
+// only reads the file and writes it to memory.
 
 namespace calcu::debugger {
 
@@ -52,5 +56,31 @@ struct LoadResult {
 /// side-effect-free reads, by thread).
 using ProgramLoad = std::function<LoadResult(calcu::machine::Machine&, const LoadRequest&, SourceMap&,
                                              const BankMatch&, const CodePeek&)>;
+
+/// The request's listing with its symbol files merged in, read in the
+/// product's `formats`; none when the request names neither, or nothing
+/// could be read. Problems go to `warnings`.
+std::optional<Listing> requestListing(const ListingFormats& formats, const LoadRequest& request,
+                                      std::vector<std::string>* warnings);
+
+/// The lowest address of the listing's lines (the source's ORG), where
+/// code without an address of its own goes, so one launch configuration
+/// serves any program; none without lines.
+std::optional<uint16_t> lowestAddress(const Listing& listing);
+
+/// Sets `result->entry` for the program loaded to `result->lo`..`hi`: the
+/// request's (an address, or a symbol of the listing -- a name the listing
+/// defines wins over reading it as a number), else `fileEntry` (what the
+/// file says), else the listing's ENTRY if it lies in the loaded range,
+/// else the load address. False with `result->error` if the request's
+/// entry is neither.
+bool resolveEntry(const LoadRequest& request, const Listing* listing, std::optional<uint16_t> fileEntry,
+                  LoadResult* result);
+
+/// Binds `listing` (and symbols alone too) to the loaded range, replacing
+/// whatever an earlier load of that range brought, and verifies it against
+/// memory: lines that don't match become a warning.
+void bindListing(const LoadRequest& request, Listing listing, SourceMap& map, const BankMatch& match,
+                 const CodePeek& peek, LoadResult* result);
 
 } // namespace calcu::debugger

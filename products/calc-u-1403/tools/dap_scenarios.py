@@ -9,7 +9,8 @@ those of tests/fixtures/sc61/ (README.md there).
 import os
 import time
 
-from dap_client import Dap, check, top_frame
+import dap_client
+from dap_client import check, end, top_frame
 
 PRODUCT = "c1403"
 # The main run's stack at its stop on entry: the current instruction alone.
@@ -28,15 +29,7 @@ def program(after):
 
 
 def begin(port):
-    dap = Dap(port)
-    dap.request("initialize", adapterID=PRODUCT)
-    dap.wait_event("initialized")
-    return dap
-
-
-def end(dap):
-    dap.request("disconnect")
-    dap.sock.close()
+    return dap_client.begin(port, PRODUCT)
 
 
 def program_run(port):
@@ -196,51 +189,9 @@ def display_text_run(port):
 def vscode_session(port):
     """VS Code debugs a program: the requests in the order VS Code sends
     them for a launch configuration of the extension."""
-    print("VS Code session:")
-    dap = Dap(port)
-    caps = dap.request("initialize", clientID="vscode", clientName="Visual Studio Code", adapterID=PRODUCT,
-                       pathFormat="path", linesStartAt1=True, columnsStartAt1=True, supportsVariableType=True,
-                       supportsVariablePaging=True, supportsRunInTerminalRequest=True, locale="en",
-                       supportsProgressReporting=True, supportsInvalidatedEvent=True, supportsMemoryReferences=True,
-                       supportsMemoryEvent=True)
-    check(caps.get("supportsConfigurationDoneRequest") and caps.get("supportsRestartRequest"), "initialize: capabilities")
-    dap.wait_event("initialized")
-    seq = dap.send("attach", type=PRODUCT, request="attach", name="Debug dapdemo", __sessionId="x",
-                   preset=PRESET, program=program("call"), listings=[], symbols=[])
-    bps = dap.request("setBreakpoints", source={"name": "dapdemo.asm", "path": DAPDEMO_ASM},
-                      lines=[24], breakpoints=[{"line": 24}], sourceModified=False)["breakpoints"]
-    dap.request("setFunctionBreakpoints", breakpoints=[])
-    dap.request("setExceptionBreakpoints", filters=[])
-    attached = dap.response(seq)
-    check(attached["success"], f"attach answered ({attached.get('message')})")
-    check(bps and bps[0]["verified"] and bps[0]["line"] == 24, f"breakpoint 24 -> {bps and bps[0].get('line')}")
-    dap.request("configurationDone")
-    stop = dap.wait_event("stopped", timeout=30)
-    tid = stop["threadId"]
-
-    def look():
-        threads = dap.request("threads")["threads"]
-        frames = dap.request("stackTrace", threadId=tid, startFrame=0, levels=20)["stackFrames"]
-        scopes = dap.request("scopes", frameId=frames[0]["id"])["scopes"]
-        regs = dap.request("variables", variablesReference=scopes[0]["variablesReference"])["variables"]
-        return threads, frames[0], regs
-
-    threads, top, regs = look()
-    check(stop.get("reason") == "breakpoint" and top.get("line") == 24 and top.get("source", {}).get("path") == DAPDEMO_ASM,
-          f"stopped at the breakpoint: {stop.get('reason')} {top.get('source', {}).get('name')}:{top.get('line')}")
-    a = [v for v in regs if v["name"] == "A"]
-    check(len(threads) == 1 and a and a[0]["value"].startswith("0x06"), f"threads and registers read: A = {a and a[0]['value']}")
-    dap.request("next", threadId=tid)
-    dap.wait_event("stopped")
-    _, top, _ = look()
-    check(top.get("line") == 25, f"next: line {top.get('line')}")
-    dap.request("setBreakpoints", source={"name": "dapdemo.asm", "path": DAPDEMO_ASM}, lines=[], breakpoints=[])
-    dap.request("continue", threadId=tid)
-    time.sleep(0.5)
-    dap.request("pause", threadId=tid)
-    check(dap.wait_event("stopped").get("reason") == "pause", "continue, then pause")
-    dap.request("disconnect", restart=False, terminateDebuggee=False)
-    dap.sock.close()
+    dap_client.vscode_session(port, PRODUCT, "attach", "Debug dapdemo",
+                              {"preset": PRESET, "program": program("call")},
+                              source=DAPDEMO_ASM, line=24, stop_line=24, next_line=25, register=("A", "0x06"))
 
 
 # In the order they run, each under its own test name.

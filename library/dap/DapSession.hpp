@@ -193,6 +193,8 @@ private:
     std::vector<Register> frameRegisters(int frameId) const;
     calcu::debugger::ExpressionContext frameContext(int frameId) const;
     std::string instructionText(int thread, std::uint16_t pc) const;
+    // The source map's label of an address on `thread`, by the banks in now.
+    std::function<std::string(std::uint16_t)> namer(int thread) const;
     bool memoryArgs(const Value& args, int* thread, std::uint16_t* addr, bool* second, std::string* error) const;
     // The product's request `<prefix>/<name>`.
     std::string productRequest(const char* name) const { return deps_.product->prefix + "/" + name; }
@@ -212,7 +214,6 @@ private:
     struct Generated {
         int ref = 0;
         int thread = 1;
-        std::uint16_t lo = 0, hi = 0;
         std::string name, key, text;
         calcu::debugger::Listing listing;
         calcu::debugger::Qualifier qualifier;
@@ -220,8 +221,7 @@ private:
     };
     std::vector<Generated> generated_;
     std::vector<int> romBindings_;
-    bool romBound_ = false;
-    std::uint64_t romGeneration_ = 0;
+    std::optional<std::uint64_t> romGeneration_;   // the machine the ROM sources are bound for
     DapBreakpoints breakpoints_;
     DapBreakpoints::SymbolLookup symbols_;
     bool stopOnEntry_ = false;

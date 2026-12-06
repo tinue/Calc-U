@@ -1,8 +1,6 @@
 #pragma once
 #include <cstdint>
 #include <cstdlib>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
@@ -14,6 +12,7 @@
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "SharpDebugRig.hpp"
+#include "testing/Files.hpp"
 
 // The real memtest program (fixtures/listings/sdas-lh5801/memtest_stock.bin,
 // ENTRY 0x40C5) and its sdas listing on a PC-1500A with no ROM, in a session
@@ -39,8 +38,7 @@ struct Rig {
     bool ok = false;
 
     Rig() {
-        std::ifstream bin("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin", std::ios::binary);
-        std::vector<uint8_t> image((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+        std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin");
         calcu::debugger::Listing listing;
         std::string error;
         if (image.empty() || !calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error))
