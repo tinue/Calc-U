@@ -74,25 +74,23 @@ installed. On a Mac the program is `Calc-U-1600.app/Contents/MacOS/Calc-U-1600`.
 Its command `about` names the release and the ROMs the machine runs on. The
 commands are in the [harness protocol](https://github.com/tinue/Calc-U/blob/main/docs/formats/harness.md).
 
-**2. Install the assemblers.**
-- **zasm** ([github.com/Megatokio/zasm](https://github.com/Megatokio/zasm)) for PC-1600 (Z80) code.
-- **An SDCC build with the LH5801 assembler** for PC-1500 code: `sdaslh5801`, `sdld` and `makebin`.
-
-The extension finds them on your `PATH`, or where the [settings](#setup) say.
-
-**3. Install the VS Code extension.** You need `python3` and VS Code's
-`code` command on the `PATH`. From the root of a clone of the source
-repository:
+**2. Install Calc-U-SDK.** The extension, the assemblers and the
+commented ROMs are in [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK).
+You need `git`, `python3`, a C/C++ compiler and VS Code's `code` command on
+the `PATH`:
 
 ```sh
-tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug
+git clone https://github.com/tinue/Calc-U-SDK.git && cd Calc-U-SDK
+./install.sh                         # zasm (PC-1600), sdaslh5801, sdld, makebin (PC-1500)
+tools/install_vscode_extension.sh    # the extension, Calc-U Debugger
 ```
 
-Then reload the VS Code window. Run the script again after updating
-Calc-U-1600. The extension is installed for your user, so it works in every
-folder; you don't copy anything into your projects. The extension's own
-description is in its
-[README](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/vscode/calcu1600-debug/README.md).
+Then reload the VS Code window. Run the script again after updating the
+SDK. The extension is installed for your user, so it works in every
+folder; it finds the assemblers in the SDK, or on your `PATH`, or where the
+[settings](#setup) say. Uninstall the older Calc-U-1600 Debugger extension
+if you have it. The extension's own description is in its
+[README](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md).
 
 **4. Optionally, install a language extension** for LH5801 or Z80 assembly.
 It adds syntax colouring and lets you set breakpoints by clicking next to a

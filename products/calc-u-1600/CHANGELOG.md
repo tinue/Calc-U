@@ -1,12 +1,13 @@
 # Changelog
 
 ## [1.0.0] - work in progress
-- **VS Code extension:** installed from the repository's root with `tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug`.
-- **ROM sources in VS Code:** with `c1600.romSources` naming your clones of PC-1600-ROM and PC-1500-ROM, stepping into the ROM shows its annotated disassembly; elsewhere a disassembly made on the fly, so the editor stays on the instruction the CPU stands on.
+- **VS Code extension in Calc-U-SDK:** the debugger extension, the assemblers' installer, the commented ROMs and the Python test kit are now Calc-U-SDK (https://github.com/tinue/Calc-U-SDK); its one extension, Calc-U Debugger, replaces calcu1600-debug (uninstall it) and keeps its settings.
+- **ROM sources in VS Code:** stepping into the ROM shows the SDK's annotated disassembly of the ROM the machine runs (`c1600.romSources` adds your own); elsewhere a disassembly made on the fly, so the editor stays on the instruction the CPU stands on.
 - **Register names** as the CPU manuals write them (AF, PC, IFF1; A, X, PU; the flags C, Z, PV): in the harness, the debugger, VS Code and the Python test API; lookups ignore case, so `pc` still works.
 - **Bank 3a / 3b:** the PC-1600's two ROM halves at bank 3 are banks 3a (P1-B3) and 3b (P1-B3B) in the debugger, harness, traces and VS Code; `bank: 3` must become one of them.
 - **Traces name the bank:** each Z-80 instruction in a PC-1600 trace carries its banks (format version 4; `read_trace.py` prints `3b:4021`, and still reads version 3); profiles, coverage and watch logs name banks too (`bank=3a`, `0x02/0x05` with Slot 2's vertical bank).
 - **Harness without a checkout:** `Calc-U-1600 --serve` runs the harness without a window on the ROMs and examples it carries, as `calcu --product c1600 --json serve` does; `about` names the product, its version, the preset format and the machine's ROM files with their MD5s; the debug server tells VS Code its version (`c1600/hello`).
+- **ROM names in the debugger:** a program's equates for ROM routines (an include) no longer rename ROM addresses in the call stack and the disassembly: the ROM's own labels stay.
 
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).
