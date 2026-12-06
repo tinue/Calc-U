@@ -245,12 +245,12 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU1600DapPortCheck frequent COMMAND sh tests/dap/dap_port_check.sh
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu>)
   endif()
-  # The scenarios of tools/dap_smoke.py against
-  # `calcu --product c1600 serve --dap` (no window; ~17 s with its pauses by hand:
+  # The repository's tools/dap_smoke.py with this product's scenarios
+  # (tools/dap_scenarios.py) against `calcu --product c1600 serve --dap` (no window; ~17 s with its pauses by hand:
   # Longer). Where attach is built: the harness listens with attach's socket.
   if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
     calcu_add_test(CalcU1600DapSmoke longer
-                   COMMAND ${Python3_EXECUTABLE} tools/dap_smoke.py --port 32170 --harness $<TARGET_FILE:calcu>
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>
                    PROPERTIES RUN_SERIAL TRUE)
   endif()
 
@@ -334,11 +334,11 @@ if(CALCU_TESTS)
                      COMMAND CalcU1600Qt --shots ${scenario} --shots-out ${CMAKE_CURRENT_BINARY_DIR}/shots-check/${name} ${shot_arguments}
                      PROPERTIES RUN_SERIAL TRUE ${shot_environment})
     endforeach()
-    # The scenarios of tools/dap_smoke.py against the Qt app (with its
-    # vscode_session).
+    # The repository's tools/dap_smoke.py with this product's scenarios
+    # against the Qt app (with its vscode_session).
     if(Python3_FOUND)
       calcu_add_test(CalcU1600DapSmokeQt longer
-                     COMMAND ${Python3_EXECUTABLE} tools/dap_smoke.py --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
                      PROPERTIES RUN_SERIAL TRUE)
     endif()
   endif()
