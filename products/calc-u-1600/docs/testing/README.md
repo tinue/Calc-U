@@ -531,7 +531,7 @@ Reads:
 | `display()` | the screen's dots (PC-1600: 156 × 32) |
 | `listing()` | the BASIC program as text lines, the detokenizer's (MODE 0 on the PC-1600) |
 | `card(slot)` | a module's bytes, in bank order; also saved as `$work/slot-<n>.module.yaml`. As a raw image, the form a preset's `slot-N-rom:` loads into a ROM module: `(tmp_path / "slot-2.bin").write_bytes(machine.card(2))` |
-| `peek(target, space, address, count, bank=, vbank=)` | memory bytes, without side effects. On the PC-1600, `bank=3, vbank=1` reads the hidden ROM bank 3b and `vbank=0` bank 3, whatever port 3DH selects now; the banks are in [the harness's PC-1500/1600 commands](../developer/Harness.md) |
+| `peek(target, space, address, count, bank=, vbank=)` | memory bytes, without side effects. On the PC-1600, `bank="3b"` reads the hidden ROM half P1-B3B and `bank="3a"` P1-B3 at 4000–7FFF, whatever port 3DH selects now (a plain `bank=3` there is refused); the banks are in [the harness's PC-1500/1600 commands](../developer/Harness.md) |
 | `expect_memory(target, space, address, values, …)` | raises unless the bytes match |
 | `save_state(path)`, `restore_state(path)` | the whole machine |
 | `run_to(target, address, timeout)` | runs until the CPU reaches the address and stays paused there; seconds taken. A paused machine runs on first, so a `run_to` to where it stands comes back there the next time round |

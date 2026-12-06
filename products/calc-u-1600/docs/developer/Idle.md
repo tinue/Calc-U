@@ -93,7 +93,7 @@ function per CALLH, and machine code started by XCALL.
 |---|---|---|
 | key wait | KEYWK2 F07AH bit 2: set by KEYGET (0166H; bank 6 9296, the `HALT` at 92B2, OLD 92B9) while it waits, cleared at 92B9 | the ROM waits for a key: the editor (prompt, INPUT, PRINT stop) and any caller of KEYGET |
 | key read | KEYGETR (0169H, the next key from the buffer) or KEYDIRECT (0175H → bank 6 9398, the matrix now; it empties the buffer) called; INKEY$ uses KEYDIRECT, INKEY$(1) KEYGETR (P1-B0 65E2, 65DD; OLD 6751, 674C) | a program reads a key |
-| key scan | the 1/64 s interrupt KEYSCAN (bank 6 90D1 → bank 3 KEYMATRIX 4768) reads the matrix in nearly every frame, whatever runs, and puts keys into the 64-byte KEYBUF (KBPUT 912E) | not A: it runs while the machine is busy too; keys typed meanwhile wait in the buffer for the next KEYGET |
+| key scan | the 1/64 s interrupt KEYSCAN (bank 6 90D1 → bank 3a KEYMATRIX 4768) reads the matrix in nearly every frame, whatever runs, and puts keys into the 64-byte KEYBUF (KBPUT 912E) | not A: it runs while the machine is busy too; keys typed meanwhile wait in the buffer for the next KEYGET |
 | BUSY | SYMB0 F64EH bit 0: set by MODCLEAR (P1-B0 7BE3: ENTER 6D14, a RUN-mode key 69F9, a single step 6E6E), cleared by CHKMSGRST (70DC) | measured on while a program runs, during CALLed code waiting in KEYGET (from a program and direct); off at the prompt, in INPUT, in a PRINT stop, after END and BREAK; not every place that clears it is known |
 | stop kind | INTFLG F88AH: bit 7 stopped (BREAK, STOP; SCONT_I 234C), bit 6 a PRINT stop (PRTSTOP 6461), bit 5 INPUT (5ED3), 0 after END (ENDPRG 3BE2) | why the editor runs |
 | line | CURLINE F89CH–F89DH: 0 in the editor (EDLOOP 6844) and for every direct command (DIRECT 3920); the line while a program runs, and during a CALL from it | — |
@@ -101,7 +101,7 @@ function per CALLH, and machine code started by XCALL.
 | LCD clock | CK0 on | off: the display and the keyboard are dark |
 | CE-1600F motor | the drive's motor (emulator: `ce1600fMotorOn()`) | a disk access |
 | CE-1600P pen | stepper phases written to ports 82H (pen, colour) and 83H (X, Y); ALLOFF (IOCS 18H) cuts the motor power; the timing is a busy loop with interrupts on (MOTORDLY, CE-1600P bank 4 53B7) | plotting or printing; no busy flag in hardware: the emulator has to note the motor power or recent phase writes |
-| tone | SOUT (bank 3 5EB9) masks the 1/64 s and sub-CPU interrupts while it sounds | BEEP |
+| tone | SOUT (bank 3a 5EB9) masks the 1/64 s and sub-CPU interrupts while it sounds | BEEP |
 | off | the system off (OFF and auto power-off end in the LH5803's OFF routine E527) | — |
 
 ### The machine's signals

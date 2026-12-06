@@ -33,6 +33,8 @@ The script packages the extension as a `.vsix` and installs it with `code --inst
 | `c1600.romSymbols` | `.SYMBOLS:` tables added to every session: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `c1600.romSources` | a folder, or a list of folders, with your clones of PC-1600-ROM and PC-1500-ROM: stepping into the ROM shows its annotated disassembly (`romSources` of the session) |
 
+`bank` is the PC-1600 Z80's page bank, `0` to `7`; page B's (4000–7FFF) bank 3 is one ROM chip with two halves, `"3a"` (P1-B3) and `"3b"` (the hidden P1-B3B), and a plain `3` there is refused.
+
 A step into ROM code that no listing or ROM source covers shows a disassembly made on the fly, so the editor always stays on the instruction the CPU stands on.
 
 ## Configuration keys

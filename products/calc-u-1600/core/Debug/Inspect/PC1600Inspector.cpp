@@ -118,7 +118,13 @@ std::string decodeBmode(uint8_t v) {
     return s;
 }
 std::string decodeSymb1(uint8_t v) { return bits(v, {{6, "RUN"}, {5, "PRO"}, {4, "RESERVE"}}); }
-std::string decodePort3d(uint8_t v) { return v & 0x04 ? "bank 3 BASIC ROM" : "bank 3b (hidden) BASIC ROM"; }
+std::string decodePort3d(uint8_t v) { return v & 0x04 ? "bank 3a BASIC ROM" : "bank 3b (hidden) BASIC ROM"; }
+// Page B's bank as the debugger writes it: its bank 3 is the ROM half port
+// 3DH b2 selects, 3a or 3b.
+std::string pageBBankName(const PC1600Machine::DebugBankState& bs) {
+    if (bs.pageBBank == 3) return bs.hiddenBasicRom ? "3b" : "3a";
+    return fmt("%u", bs.pageBBank);
+}
 std::string decodeRstCause(uint8_t v) {
     return bits(v, {{0, "ALL RESET"}, {1, "RESET"}, {2, "ext reset"}, {4, "ON"}, {5, "ext power-on"},
                     {6, "WAKE$(0)"}, {7, "WAKE$(1)"}});
@@ -272,7 +278,7 @@ std::vector<std::string> pointersView(const Ctx& c) {
               sp >= 0xF500 && sp < 0xF600 ? "SC7852 stack pointer (Z-80 stack F500H-F5FFH)"
                                           : "SC7852 stack pointer (outside F500H-F5FFH)"});
     t.addRow({"Port 31H", "", fmt("%02X", c.bs.port31),
-              fmt("banks A %u, B %u, C %u, D %u", c.bs.pageABank, c.bs.pageBBank, c.bs.pageCBank, c.bs.pageDBank)});
+              fmt("banks A %u, B %s, C %u, D %u", c.bs.pageABank, pageBBankName(c.bs).c_str(), c.bs.pageCBank, c.bs.pageDBank)});
 
     const S0Figures f = s0Figures(c);
     const CoreDebug::PC1600ProgramAreas areas = CoreDebug::readPC1600ProgramAreas([&](uint16_t a) { return c.wa(a); });
@@ -339,8 +345,8 @@ std::vector<std::string> inventoryView(const Ctx& c) {
     auto rom = [](bool loaded) { return loaded ? std::string("ROM") : std::string("ROM, not loaded"); };
     t.addSpan("Built in");
     t.addRow({"System ROM", rom(mem.systemRomLoaded()), "32K", "—", "Z80 0000–3FFF (A) · 4000–7FFF (B bank 0)"});
-    t.addRow({"BASIC ROM bank 3", rom(mem.bank3RomLoaded()), "16K", "—", "Z80 4000–7FFF (B bank 3, port 3DH b2=1)"});
-    t.addRow({"BASIC ROM bank 3b", rom(mem.bank3bRomLoaded()), "16K", "—", "Z80 4000–7FFF (B bank 3, port 3DH b2=0)"});
+    t.addRow({"BASIC ROM bank 3a", rom(mem.bank3RomLoaded()), "16K", "—", "Z80 4000–7FFF (B bank 3a, port 3DH b2=1)"});
+    t.addRow({"BASIC ROM bank 3b", rom(mem.bank3bRomLoaded()), "16K", "—", "Z80 4000–7FFF (B bank 3b, port 3DH b2=0)"});
     t.addRow({"ROM IV (bank 6)", rom(mem.bank6RomLoaded()), "16K", "—", "Z80 8000–BFFF (C bank 6)"});
     t.addRow({"LH5803 ROM", rom(c.m.lh5803Memory().romLoaded()), "16K", "—", "LH5803 C000–FFFF"});
     t.addRow({"Internal RAM", "RAM", "16K", "—", "Z80 C000–FFFF (D bank 0) · LH5803 4000–7FFF"});
@@ -408,7 +414,7 @@ std::vector<std::string> z80View(const Ctx& c) {
             case PT::OpenBus: src = "open bus"; kind = "—"; break;
             case PT::SystemRomLo: src = "System ROM, lower 16K"; break;
             case PT::SystemRomHi: src = "System ROM, upper 16K"; break;
-            case PT::Bank3Rom: src = "BASIC ROM bank 3"; break;
+            case PT::Bank3Rom: src = "BASIC ROM bank 3a"; break;
             case PT::Bank3bRom: src = "BASIC ROM bank 3b (hidden)"; break;
             case PT::Bank6Rom: src = "ROM IV (bank 6)"; break;
             case PT::BusCard: src = "60-pin bus: " + (bs.busCard.empty() ? std::string("card") : bs.busCard); break;
@@ -421,13 +427,14 @@ std::vector<std::string> z80View(const Ctx& c) {
                 break;
         }
         if (bs.slotmapRedirect[p]) src += p == 1 && bs.target[p] == PT::Slot1 ? "  ◀ SLOT1MAP" : fmt("  ◀ SLOT2MAP mode %u", bs.slot2MapMode);
-        t.addRow({std::string(1, pages[p]), range(p * 0x4000u, p * 0x4000u + 0x3FFF), fmt("%u", bank[p]), src, kind});
+        t.addRow({std::string(1, pages[p]), range(p * 0x4000u, p * 0x4000u + 0x3FFF),
+                  p == 1 ? pageBBankName(bs) : fmt("%u", bank[p]), src, kind});
     }
     std::vector<std::string> out = t.render();
     addNote(out, fmt("Port 31H = %02X (bank select), 28H = %02X (Slot 2 vertical bank), 3CH = %02X (SLOTMAP)",
                       bs.port31, bs.port28, bs.port3c));
-    addNote(out, std::string("Port 3DH b2 = ") + (bs.hiddenBasicRom ? "0: page B bank 3 is the hidden BASIC ROM 3b"
-                                                                      : "1: page B bank 3 is BASIC ROM 3"));
+    addNote(out, std::string("Port 3DH b2 = ") + (bs.hiddenBasicRom ? "0: page B's ROM half is bank 3b, the hidden BASIC ROM"
+                                                                      : "1: page B's ROM half is bank 3a, BASIC ROM"));
     addNote(out, bs.slot1MapRemapped ? "SLOT1MAP on: Slot 1's upper 16K also answers at page B bank 1"
                                       : "SLOT1MAP off: Slot 1 only at page C banks 0/1");
     switch (bs.slot2MapMode) {

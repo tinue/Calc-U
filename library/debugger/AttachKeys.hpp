@@ -34,8 +34,10 @@ struct Key {
     Kind kind;
     uint32_t max = 0;                   ///< Number
     std::vector<const char*> choices{}; ///< Choice
-    /// A Number that is a qualifier field of the debug targets: the text a
-    /// message puts before its value ("bank ", "pv="); null: none.
+    /// A Number or Choice that is a qualifier field of the debug targets:
+    /// the text a message puts before its value ("bank ", "pv="); null:
+    /// none. A Choice qualifier takes its values as the target writes
+    /// them ("3a"); a number given for it is its decimal text.
     const char* qualifier = nullptr;
     uint32_t min = 0;   ///< Number
     /// A qualifier whose target writes its values in hex ("0x0a"): its
@@ -119,6 +121,11 @@ inline Qualifier::Field qualifierField(const Key& key, uint32_t value) {
         text = hex;
     }
     return {key.name, text, std::string(key.qualifier) + text};
+}
+
+/// The qualifier field of a Choice `key` at `value`, one of its choices.
+inline Qualifier::Field qualifierField(const Key& key, const std::string& value) {
+    return {key.name, value, std::string(key.qualifier) + value};
 }
 
 } // namespace calcu::debugger::attach

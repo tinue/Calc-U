@@ -439,7 +439,8 @@ TEST(unknown_key_wrong_value_refused) {
     CHECK(has(r.error(kPc1600 + "debug:\n  reset: sometimes\n"), "debug: reset is one of none, reset, allReset"));
     CHECK(has(r.error(kPc1600 + "debug:\n  stopOnEntry: \"true\"\n"), "true or false, without quotes"));
     CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    listing: a.lst\n"), "debug: program: needs at least bin"));
-    CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    bin: a.bin\n    bank: 9\n"), "debug: bank is a number from 0 to 7"));
+    CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    bin: a.bin\n    bank: 9\n"), "debug: bank is one of 0, 1, 2, 3, 3a, 3b, 4, 5, 6, 7, not 9."));
+    CHECK(!has(r.error(kPc1600 + "debug:\n  listings:\n    - path: a.lst\n      bank: 3b\n"), "bank is"));
     CHECK(has(r.error(kPc1600 + "debug:\n  listings: a.lst\n"), "debug: listings: expects a list"));
     CHECK(has(r.error(kPc1600 + "debug: yes\n"), "debug: takes a block of settings"));
 }

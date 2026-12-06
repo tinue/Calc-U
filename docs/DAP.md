@@ -64,7 +64,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | 3 | | `boot: debug` with `program` or `command`: refused |
 | 4 | | `preset` without `program`: the preset is loaded to its end; with `boot: debug` it only builds the machine, which stands before its first instruction. Neither `preset` nor `program`, with a product's `model` key: a machine of another model is built (its built-in start, as a model switch), standing before its first instruction with `boot: debug`, else run to key readiness |
 | 5 | | `reset: reset` / `allReset`: a Reset / Cold boot without the run to key readiness; the machine stands at the reset vector |
-| 6 | | `listings` and `symbols` are bound to the CPU `cpu` names (default the first thread) with the product's qualifier keys; a listing whose bytes do not match memory is reported and not used for source. Then the ROM sources of `romSources` ([below](#rom-sources-and-documents-made-on-the-fly)), again for every machine the session gets |
+| 6 | | `listings` and `symbols` are bound to the CPU `cpu` names (default the first thread) with the product's qualifier keys; a listing whose bytes do not match memory is reported and not used for source, one whose qualifier can never hold for a line's address (`DebugTarget::qualifierRefused`) is told as `important` with the target's reason and not bound (a loaded program's fails its load). Then the ROM sources of `romSources` ([below](#rom-sources-and-documents-made-on-the-fly)), again for every machine the session gets |
 | 7 | | With `program`: Build & Load (below). Else a `command` is typed with ENTER once the machine runs |
 | 8 | | The machine is paused again; the reply is sent |
 | 9 | `configurationDone` | The machine resumes, unless `stopOnEntry`: then it stays paused and `stopped` (reason `entry`) is sent. A program started with `after: call` or `stopOnEntry` runs only from here |
@@ -154,7 +154,7 @@ can be read:
 | Source | Rule |
 |---|---|
 | ROM sources | `romSources`: a folder or a list of folders (the extension expands `~`; a preset's `debug:` block resolves its paths). Every `.asm` file under them, recursively, whose first 16 lines name an MD5 (`MD5 <32 hex digits>`) is read where that MD5 is the one of a ROM image part the machine as built runs: the files of its model's variant and of each plugged peripheral's variant, placed by the product's `DapProduct::romPlacements` (file, part, CPU, address, bank qualifier). Its lines `<code>  ; AAAA  <hex bytes>` give address and bytes (data directives left out), its labels at the line start the symbols (`library/debugger/RomSource`). Told as `output` "ROM source `<file>` (`<thread>`[, `<qualifier>`])"; none: "romSources: no file in `<folders>` is the source of a ROM of this machine"; a folder that cannot be read: `important` |
-| Documents made on the fly | where no listing or ROM source covers frame 0's PC: from the nearest known label at most 100H below it (when decoding from there lands on the PC), else from the PC, one instruction per line (`<instruction>  ; AAAA  <HEX BYTES>`, labels as `NAME:`) up to 48 instructions past the PC, at most 256 lines; it ends early at code a source covers, an unreadable cell, the end of memory or where the bank the target reports (`bankAt`) changes. Where the target reports a bank at the PC, the document holds only while its qualifier (`qualifierNow()`, in the product's spelling) does. Named `<label or HHHH>[ (<qualifier>)].asm`, sent as a `source` with `sourceReference` and `origin` "disassembled by `<product>`", read by the `source` request. A document stays (its reference too) for the session, over reloads and new machines; another is made when the PC is in none |
+| Documents made on the fly | where no listing or ROM source covers frame 0's PC: from the nearest known label at most 100H below it (when decoding from there lands on the PC), else from the PC, one instruction per line (`<instruction>  ; AAAA  <HEX BYTES>`, labels as `NAME:`) up to 48 instructions past the PC, at most 256 lines; it ends early at code a source covers, an unreadable cell, the end of memory or where the bank the target reports (`bankAt`) changes or the PC's qualifier stops holding. Where the target reports a bank at the PC, the document holds only while its qualifier (`qualifierNow()`, in the product's spelling) does. Named `<label or HHHH>[ (<qualifier>)].asm`, sent as a `source` with `sourceReference` and `origin` "disassembled by `<product>`", read by the `source` request. A document stays (its reference too) for the session, over reloads and new machines; another is made when the PC is in none |
 
 Both are checked by line: one never goes stale as a whole, and each line
 shows only while its bytes are in memory, so the source of a bank that is
@@ -169,7 +169,7 @@ Each breakpoint is answered with `id`, `verified`, `line`,
 | Message | When |
 |---|---|
 | "No code at or after this line in a loaded listing" | a line breakpoint that binds nowhere |
-| "Only while `<qualifier>`" (the product's spelling: `bank 3`, `pv=1`, …) | a breakpoint tied to a bank qualifier; it is passed while that bank is not switched in |
+| "Only while `<qualifier>`" (the product's spelling: `bank 3b`, `pv=1`, …) | a breakpoint tied to a bank qualifier; it is passed while that bank is not switched in |
 | "Unknown symbol '`<name>`'" | a function breakpoint on no known symbol |
 | "Unknown instruction reference" | an unreadable instruction reference |
 
@@ -254,12 +254,13 @@ VS Code extension adds are in the product's help (below).
 |---|---|
 | Threads | `LH5801` (PC-1500, PC-1500A); `Z80 (SC7852)` and `LH5803` (PC-1600) |
 | `cpu` | `lh5801`, `z80`, `lh5803`, the targets of that name; one the machine does not have: thread 1 |
-| Qualifier keys | `bank` (Z80, "bank `<n>`"), `me`, `pu`, `pv` (LH580x, "me`<n>`", "pu=`<n>`", "pv=`<n>`") |
+| Qualifier keys | `bank` (Z80, "bank `<b>`": the page bank `0`–`7` at the address, page B's bank 3 as its ROM halves `3a` (P1-B3, port 3DH bit 2 = 1) and `3b` (P1-B3B, bit 2 = 0); a number or text), `me`, `pu`, `pv` (LH580x, "me`<n>`", "pu=`<n>`", "pv=`<n>`") |
+| Refused qualifiers | a `bank` that never holds for the code it binds (`DebugTarget::qualifierRefused`): a plain `3` on page B, "Page B (4000-7FFF) has no plain bank 3: its two ROM halves are bank 3a (P1-B3, port 3DH bit 2 = 1) and bank 3b (P1-B3B, bit 2 = 0); give bank 3a or 3b."; `3a` or `3b` off page B. |
 | Second space | the LH580x's ME1 (`#[a]`, `#HHHH`) |
 | `slot` in `program` | `Bad "slot": not a key of "program": the loader places code by the machine's MODE, the program area TITLE selects, and the address. Set MODE / TITLE on the calculator first.` |
 | Listings | zasm, then sdas (`core/Debug/Listing/ListingFormats`) |
-| ROM sources | PC-1600-ROM `disasm/{new,old}/` (Z-80: P0-B0 at 0000 `bank 0`, P1-B0 at 4000 `bank 0`, P1-B3 and P1-B3B at 4000 `bank 3`, P2-B6 at 8000 `bank 6`; LH5803 C000), `disasm/ce1600p/` (4000 `bank 4`, `bank 5`); PC-1500-ROM `disasm/a01`, `a03`, `a04` (LH5801 C000), `ce150` (A000 `pv=0`), `ce158` (8000 `pv=1`, LOW `pu=0`, HIGH `pu=1`: the halves of `CE-158.ROM`), on the LH5801 or the PC-1600's LH5803 (`app/SharpDapProduct`). Bank 3 and the hidden bank 3b share their qualifier: only the line check tells them apart |
-| Documents made on the fly | no bank qualifier (the targets report no bank by `bankAt`) |
+| ROM sources | PC-1600-ROM `disasm/{new,old}/` (Z-80: P0-B0 at 0000 `bank 0`, P1-B0 at 4000 `bank 0`, P1-B3 at 4000 `bank 3a`, P1-B3B at 4000 `bank 3b`, P2-B6 at 8000 `bank 6`; LH5803 C000), `disasm/ce1600p/` (4000 `bank 4`, `bank 5`); PC-1500-ROM `disasm/a01`, `a03`, `a04` (LH5801 C000), `ce150` (A000 `pv=0`), `ce158` (8000 `pv=1`, LOW `pu=0`, HIGH `pu=1`: the halves of `CE-158.ROM`), on the LH5801 or the PC-1600's LH5803 (`app/SharpDapProduct`) |
+| Documents made on the fly | on the Z80 with the page bank at the PC ("`4021 (bank 3a).asm`"); on the LH580x none |
 | Starting command | the program loader's advice: `CALL` (with the plan's bank) for main-CPU code, `XCALL` for the PC-1600's LH5803 |
 | Registers | as the CPU manuals write them, looked up in any case. LH5801/LH5803: `A`, `X`, `Y`, `U`, `S`, `P`, `T`, `PU`, `PV`, `TM`, the halves `XL`, `XH`, `YL`, `YH`, `UL`, `UH`. Z80: `AF`, `BC`, `DE`, `HL`, `IX`, `IY`, `SP`, `PC`, `AF'` (or `AF2`), `BC'`, `DE'`, `HL'`, `I`, `R`, `IM`, `IFF1`, `IFF2`, the halves `A`, `F`, `B`, `C`, `D`, `E`, `H`, `L`, `IXH`, `IXL`, `IYH`, `IYL` |
 | Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |

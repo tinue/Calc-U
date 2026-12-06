@@ -440,7 +440,7 @@ delete).
 | `coverage` | command | `{on: true, marks?}` or `{on: false}` | — |
 | `coverage-save` | command | `{file}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
-| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank}]}], codeSpace, offers: {watches, stepOverOut, decode, accessMarks, history, qualifier: [{name, values, now}]}}]}` |
+| `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank, named: [{name, bank, vbank}]}]}], codeSpace, offers: {watches, stepOverOut, decode, accessMarks, history, qualifier: [{name, values, now}]}}]}` |
 | `registers` | request | `{target?}` | `{target, registers: [{name, bits, value}]}` |
 | `peek` | request | `{target, space, address, count?, bank?, vbank?}` | `{target, space, cellBits, cells: [{address, value} \| {address, unreadable: true} \| {address, none: true}]}` |
 | `history` | request | `{target?, count?}` | `{target, registers: [names], entries: [{address, registers: [..], text?, symbol?}]}` |
@@ -496,7 +496,14 @@ delete).
   limit or at a new machine.
 - **Bank numbers.** A bank window's banks are `firstBank` to `firstBank +
   banks - 1`, the product's own numbers (the PC-1403H's 08 to 0B, its
-  latch values); a `bank` of `peek` and `poke` is one of them.
+  latch values); a `bank` of `peek` and `poke` is one of them. A
+  window's `named` banks are one bank number that is two or more memories
+  (the PC-1600's page B bank 3: `3a`, `3b`): such a bank is given by its
+  name (text, any case), which stands for its `bank` and `vbank` (no
+  `vbank` beside it), and its number alone is refused with the names. A
+  `break` qualifier that can never hold at its address (the target's
+  `qualifierRefused`: a plain `3` on the PC-1600's page B) is refused with
+  the target's reason.
 - `profile {on: true}` starts counting; `profile-report` gives the
   `count` (default 20) most frequent addresses. An address is counted per
   bank: an entry has `bank`, the bank switched in there when it ran, where
