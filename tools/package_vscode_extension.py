@@ -2,11 +2,11 @@
 """Packages an extension folder as a .vsix (stdlib only, no Node).
 
 A .vsix is a zip holding [Content_Types].xml, extension.vsixmanifest and
-the extension files under extension/. The calcu1600-debug extension is
-plain JS without dependencies or a build step, so this is all vsce would
-do for it. vsce fetched through npx follows its newest release and
-dependencies, which drop older Node versions (e.g. Node 18 on Debian 12 /
-Ubuntu 24.04).
+the extension files under extension/. The products' debugger extensions
+(products/<product>/vscode/*-debug) are plain JS without dependencies or
+a build step, so this is all vsce would do for them. vsce fetched
+through npx follows its newest release and dependencies, which drop older
+Node versions (e.g. Node 18 on Debian 12 / Ubuntu 24.04).
 
 Usage: package_vscode_extension.py <extension dir> <output .vsix>
 """
