@@ -833,7 +833,8 @@ counter, apart from the profile and the coverage). A dump lists a part of the
 machine's memory into the log.
 
 **DAP**, **Server**, **Client**, **DAP session**, **Configuration**, **Thread**:
-The Debug Adapter Protocol; the part of Calc-U-1600 that answers it;
+The Debug Adapter Protocol; the library's part that answers it
+(`library/dap/`, for a product that describes itself in a `DapProduct`);
 the debugger that connects; the time from a client's `initialize` to
 its disconnect; what the client sends with `attach`; DAP's word for a
 debug target.

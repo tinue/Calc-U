@@ -7,8 +7,8 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
-#include "app/dap/DapPart.hpp"
-#include "debug/DapSocket.hpp"
+#include "dap/DapPart.hpp"
+#include "qt6/DapHost.hpp"
 #include "debugger/RunState.hpp"
 #include "shell/HostAppLog.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -43,13 +43,12 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     });
     // The DAP server's socket; the part listens when the settings
     // or --dap say so.
-    if (cu1600::dap::DapPart* dap = app().dapPart()) m_dapSocket = std::make_unique<DapSocket>(*dap);
+    m_dapHost = std::make_unique<calcu::qt6::DapHost>(host(), app().dapPart());
 }
 
 MachineController::~MachineController() {
     // The DAP's socket goes first: no message reaches the part after it.
-    if (m_dapSocket && app().dapPart()) app().dapPart()->setTransport(nullptr);
-    m_dapSocket.reset();
+    m_dapHost->stop();
     // The product quits: what a medium still has to save is written (the
     // parts' `closing`). No message goes out after it.
     m_session.reset();
@@ -57,7 +56,7 @@ MachineController::~MachineController() {
 
 void MachineController::start() {
     m_session->start();
-    if (m_dapSocket) app().dapPart()->setTransport(m_dapSocket.get());
+    m_dapHost->start();
 }
 
 void MachineController::send(const sessions::CommandName& name, sessions::Value args, Reply done) {
@@ -118,23 +117,3 @@ bool MachineController::machinePaused() const {
     return s && s->paused;
 }
 
-std::optional<std::string> MachineController::setDapRunPort(long port) {
-    std::optional<std::string> refused;
-    send(cu1600::dap::kDapPortCommand, sessions::Value::object({{"port", static_cast<std::int64_t>(port)}}),
-         [&refused](const sessions::ReplyMessage& r) {
-             if (!r.done) refused = r.reason;
-         });
-    return refused;   // the command is carried out at once
-}
-
-QString MachineController::dapStatus() const {
-    const auto* s = state<cu1600::dap::DapStatus>(cu1600::dap::kDapTopic);
-    return s ? QString::fromStdString(s->status) : tr("Off");
-}
-
-bool MachineController::dapClient() const {
-    const auto* s = state<cu1600::dap::DapStatus>(cu1600::dap::kDapTopic);
-    return s && s->client;
-}
-
-void MachineController::disconnectDap() { send(cu1600::dap::kDapDisconnectCommand); }

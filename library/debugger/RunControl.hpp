@@ -31,8 +31,8 @@ namespace calcu::debugger {
 enum class StepKind { In, Over, Out };
 
 // A step's test, asked after each counted step (in or over) of its target;
-// true: go on, up to the count. The DAP's source-line steps (Calc-U-1600
-// app/dap/) are one such step: on until the source line changes, in the
+// true: go on, up to the count. The DAP's source-line steps
+// (library/dap/) are one such step: on until the source line changes, in the
 // gate's pieces, ending at a breakpoint.
 using StepTest = std::function<bool(const machine::DebugTarget&)>;
 

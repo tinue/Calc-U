@@ -19,15 +19,13 @@
 #include "app/SharpPresetRules.hpp"
 #include "app/SharpProductMachines.hpp"
 #include "app/SharpTopics.hpp"
-#include "app/dap/DapPart.hpp"
+#include "dap/DapPart.hpp"
+#include "harness/DapServeAddOn.hpp"
 #include "harness/Run.hpp"
 #include "harness/ServeAddOn.hpp"
 #include "media/SourceTreeMedia.hpp"
 #include "roms/Bundle.hpp"
 #include "sessions/AppSession.hpp"
-#ifdef CALCU_ATTACH
-#include "harness/attach/LocalStream.hpp"
-#endif
 
 // The product folder, set by CMake.
 #ifndef CALCU1600_DIR
@@ -42,117 +40,6 @@ using namespace calcu;
 
 const std::string kDir = CALCU1600_DIR;
 const std::string kModules = kDir + "/frontends/qt6/resources/cards";
-
-// ---- `serve --dap <port>` ----
-//
-// The DAP server of the harness's session (SharpAppPart's DapPart) on
-// attach's one-client listener (LocalStream; built where attach is).
-// What the stream's I/O thread gets is posted into the serve loop and handed
-// to the part there. The add-on exists before a run; it reaches the part of
-// the run it is started in.
-class DapServeAddOn final : public harness::ServeAddOn
-#ifdef CALCU_ATTACH
-    ,
-                            public dap::DapTransport
-#endif
-{
-public:
-    explicit DapServeAddOn(std::function<dap::DapPart*()> part) : partOf_(std::move(part)) {}
-    std::string_view option() const override { return "--dap"; }
-    std::string_view help() const override {
-        return "accept a debugger (DAP, VS Code) on 127.0.0.1:<port>; emulated time passes, unpaced, while it has "
-               "the machine running. A scenario that pauses by a breakpoint repeats exactly, one that pauses by hand "
-               "does not.";
-    }
-    std::optional<std::string> start(std::string_view value, sessions::AppSession&, harness::ServeLoop loop) override {
-        part_ = partOf_();
-        if (!part_) return std::string("The DAP server is not in this build.");
-#ifdef CALCU_ATTACH
-        const std::string text(value);
-        long port = -1;
-        if (!text.empty() && text.size() <= 6 && text.find_first_not_of("0123456789") == std::string::npos) port = std::stol(text);
-        if (std::optional<std::string> refused = part_->setRunPort(port)) return *refused;
-        loop_ = std::move(loop);
-        part_->setTransport(this);
-        if (!part_->status().client && part_->status().status.rfind("Listening", 0) != 0) {
-            const std::string why = part_->status().status;
-            part_->setTransport(nullptr);
-            return why;   // "Port <port> not available: <why>"
-        }
-        return std::nullopt;
-#else
-        (void)value;
-        (void)loop;
-        return std::string("The DAP server is not in this build.");   // no attach in this build
-#endif
-    }
-    bool wantsTime() const override { return part_ && part_->wantsTime(); }
-    void stop() override {
-#ifdef CALCU_ATTACH
-        if (part_) part_->setTransport(nullptr);
-#endif
-        part_ = nullptr;
-    }
-
-#ifdef CALCU_ATTACH
-    // ---- dap::DapTransport, on the loop's thread ----
-    std::optional<std::string> listen(std::uint16_t port, std::string busy) override {
-        close();
-        stream_ = std::make_unique<harness::LocalStream>(
-            [this](harness::StreamEvent e) {
-                if (loop_.post) loop_.post([this, e = std::move(e)]() mutable { arrived(std::move(e)); });
-            },
-            port, std::move(busy));
-        const harness::LocalStream::Opened o = stream_->open();
-        if (!o.ok) {
-            stream_.reset();
-            return o.problem;
-        }
-        return std::nullopt;
-    }
-    void close() override {
-        stream_.reset();
-        client_ = 0;
-    }
-    void send(std::string bytes) override {
-        if (stream_ && client_) stream_->write(client_, std::move(bytes));
-    }
-    void dropClient() override {
-        if (stream_ && client_) stream_->close(client_);
-        client_ = 0;
-    }
-    void quitProgram() override {
-        if (loop_.quit) loop_.quit();   // the run ends after this request (exit 0)
-    }
-
-private:
-    void arrived(harness::StreamEvent e) {
-        if (!part_) return;
-        switch (e.kind) {
-        case harness::StreamEvent::Kind::Connected:
-            client_ = e.client;
-            part_->take(dap::DapInput{dap::DapInput::Kind::Connected, {}});
-            break;
-        case harness::StreamEvent::Kind::Bytes:
-            if (e.client == client_) part_->take(dap::DapInput{dap::DapInput::Kind::Bytes, std::move(e.bytes)});
-            break;
-        case harness::StreamEvent::Kind::Disconnected:
-            if (e.client != client_) break;   // one the part sent away already
-            client_ = 0;
-            part_->take(dap::DapInput{dap::DapInput::Kind::Disconnected, {}});
-            break;
-        }
-    }
-
-    harness::ServeLoop loop_;
-    std::unique_ptr<harness::LocalStream> stream_;
-    std::uint64_t client_ = 0;
-#endif
-
-private:
-    std::function<dap::DapPart*()> partOf_;
-    dap::DapPart* part_ = nullptr;
-};
 
 class SharpHarnessProduct final : public harness::HarnessProduct {
 public:
@@ -227,7 +114,7 @@ private:
     std::unique_ptr<SharpAppPart> part_;
     std::unique_ptr<SerialScriptsPart> serial_;
     LcdTextPart lcd_;
-    DapServeAddOn dapAddOn_{[this]() -> dap::DapPart* { return part_ ? part_->dapPart() : nullptr; }};
+    harness::DapServeAddOn dapAddOn_{[this]() -> dap::DapPart* { return part_ ? part_->dapPart() : nullptr; }};
 };
 
 } // namespace

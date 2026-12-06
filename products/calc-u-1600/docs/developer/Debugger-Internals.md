@@ -2,7 +2,7 @@
 
 How the DAP debugger is built, and the rules its code relies on. The user
 manual is [help/07-debugger.md](../../help/07-debugger.md); the DAP protocol as
-the server speaks it is [DAP.md](DAP.md).
+the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
 
 ## Behaviour not in the manual
 
@@ -35,7 +35,7 @@ the server speaks it is [DAP.md](DAP.md).
   records (`c1600.trace-records`, `app/SharpTraceRecorder`) into the trace
   folder, limits every trace to `[trace] max-file-size-mb` MiB and says so
   in a notice. The Web has no trace folder: a trace fails there.
-- **`launch` is `attach`:** `cu1600::dap::DapSession` treats a `launch` request as
+- **`launch` is `attach`:** `calcu::dap::DapSession` treats a `launch` request as
   `attach`, which the CLion recipe relies on.
 - **Installing the extension:** VS Code ignores extensions symlinked into
   `~/.vscode/extensions`. `tools/install_vscode_extension.sh` packages the
@@ -57,40 +57,22 @@ the server speaks it is [DAP.md](DAP.md).
     `SharpDebugTarget` per CPU (LH5801; SC7852 and LH5803) with the spaces `me0`,
     `me1`, `me1-written` / `memory`, `io`, `io-written`, the bank windows and the
     qualifier fields; `SharpMachine::advance` runs it while a check is on;
-  - `CpuRegisters`: the register tables and the shared types (`Register`, `BankKey`, …);
-  - `DebugExpression`;
-  - `Listing/`: the `listingFormats()` table is the extension point for TASM or library listings later;
-  - `SourceMap`;
+  - `CpuRegisters`: the register tables and the shared types (`Register`, …);
+  - `AttachKeys`: the product's attach keys (the tables of `library/debugger/AttachKeys`);
+  - `Listing/`: the sdas and zasm readers; `listingFormats()` is the table the library's
+    `debugger/Listing` reads them by;
   - `ProgramLoader`: Build & Load's rules (the address, the entry, the range a listing
     binds to); it places the bytes with the product's machine-code loader (`core/Loaders`).
 - **`app/`:** `SharpDebuggerSetup` (the `DebuggerPart`'s set-up: `cpu` only, the
   trace session, no run-control steps on the Sharp models), `SharpTraceRecorder`,
-  `SharpSymbolReaders` (sdas, zasm, `.SYMBOLS:` for `symbols`).
-- **`app/dap/`** (namespace `cu1600::dap`; no Qt, every native tree, not
-  Emscripten):
-  - `DapPart`: the server, a session part after the `DebuggerPart`: listening by
-    `[debug] dap-enabled`/`dap-port` or the run's port (`c1600.dap-port`), the status
-    topic `c1600.dap`, the command `c1600.dap-disconnect`, the held messages, one
-    `DapSession` per client;
-  - `DapSession`: the requests and events; `DapSetup.cpp`: `attach`/`launch`,
-    `restart`, `c1600/load`, `c1600/reset` as operations of the session;
-  - `DapConfig` (a configuration over a project's `debug:` block, checked by
-    `core/Debug/AttachKeys`), `DapJson` (JSON and `calcu::sessions::Value`), `DapWire`
-    (the `Content-Length` framing), `DapTransport` (what a host gives);
-  - `DapTargets` (threads, registers by name, banks, memory), `DapBreakpoints` (the
-    client's breakpoints as the library's with the setter `dap` and a test:
-    condition, hit condition, log message), `DapStepping` (`next`, `stepIn`,
-    `stepOut`; a source-line step is one library step with a test).
-- **Hosts:**
-  - `frontends/qt6/app/debug/DapSocket`: a `QTcpServer` on 127.0.0.1, the Qt6
-    frontend's `DapTransport`; `MachineController` makes it and hands it to the part;
-    `main.cpp` sends `--dap` as `c1600.dap-port`; Settings ▸ Debugger shows the topic
-    and sends `c1600.dap-disconnect` (`MainWindow::refreshSerialStatus`);
-  - `app/HarnessProduct.cpp`: the same part among the harness's parts and the serve
-    add-on `--dap` (`library/harness/ServeAddOn.hpp`) on attach's one-client listener
-    `library/harness/attach/LocalStream` (built where attach is, `CALCU_ATTACH`).
+  `SharpSymbolReaders` (sdas, zasm, `.SYMBOLS:` for `symbols`), `SharpDapProduct` (the
+  `DapProduct` the library's DAP server runs on: `c1600`, port 32168, the CPUs,
+  the attach keys, the listings, `ProgramLoader`, the display text).
+- **The library** (`library/debugger/`: `Expression`, `SourceMap`, `Listing`,
+  `Qualifier`, `AttachKeys`, `DebugBlock`; `library/dap/`): the DAP server and its
+  hosts, described in [docs/DAP.md](../../../../docs/DAP.md).
 - **Hooks elsewhere:**
-  - `SharpAppPart`: the `DebuggerPart` and the `DapPart` among its parts;
+  - `SharpAppPart`: the `DebuggerPart` and, through the library's parts, the `DapPart`;
   - the library's typing engine (`typeText` with ENTER) types a configuration's `command`
     and the program's starting command;
   - `PresetsPart::loadWithin`: a preset loaded inside the set-up's operation;
@@ -116,9 +98,10 @@ the server speaks it is [DAP.md](DAP.md).
   dialog or popup), then auto-start. `cleanStart: false` skips the clean
   start.
 - **Memory references** must stay numeric (VS Code can't parse `1:0000`);
-  see `cu1600::dap::memoryReference()`.
+  see `calcu::dap::memoryReference()`.
 - **Scripted launches:** never SIGTERM the app; quit via `c1600/quit`
   and launch with `-ApplePersistenceIgnoreState YES`. The scenarios run
-  against the harness without an app (`tools/dap_smoke.py --harness`,
+  against the harness without an app (the repository's `tools/dap_smoke.py
+  --product c1600 --harness`, the scenarios in `tools/dap_scenarios.py`,
   CTest `CalcU1600DapSmoke`); `--app` is for the Qt check
   (`CalcU1600DapSmokeQt`).

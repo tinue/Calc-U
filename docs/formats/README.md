@@ -33,7 +33,7 @@ Terms follow `docs/GLOSSARY.md`.
 
 The product commands of the harness and the DAP server are specified next
 to their code: `products/calc-u-59/docs/developer/Harness.md`,
-`products/calc-u-1600/docs/developer/Harness.md` and `DAP.md`.
+`products/calc-u-1600/docs/developer/Harness.md`; the DAP server in `docs/DAP.md`.
 
 ## Formats at a glance
 

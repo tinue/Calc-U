@@ -27,22 +27,8 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::soundVolume());
     d.keys.push_back(cs::family::appLogLevel());
 
-    cs::KeyDecl dapEnabled;
-    dapEnabled.section = "debug";
-    dapEnabled.key = "dap-enabled";
-    dapEnabled.kind = cs::ValueKind::Boolean;
-    dapEnabled.defaultValue = "false";
-    dapEnabled.help = "The debug server for VS Code (DAP, on 127.0.0.1 only): true or false.";
-    d.keys.push_back(dapEnabled);
-    cs::KeyDecl dapPort;
-    dapPort.section = "debug";
-    dapPort.key = "dap-port";
-    dapPort.kind = cs::ValueKind::Integer;
-    dapPort.defaultValue = std::to_string(Settings::kDefaultDapPort);
-    dapPort.min = 1024;
-    dapPort.max = 65535;
-    dapPort.help = "The port of the debug server, 1024 to 65535; else 32168.";
-    d.keys.push_back(dapPort);
+    d.keys.push_back(cs::family::dapEnabled());
+    d.keys.push_back(cs::family::dapPort(Settings::kDefaultDapPort));
 
     d.keys.push_back(cs::family::serialLinkFolder());
     d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
