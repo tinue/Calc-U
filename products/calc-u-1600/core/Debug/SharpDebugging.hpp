@@ -69,6 +69,10 @@ public:
     bool poke(std::size_t space, std::uint64_t address, std::uint64_t value, calcu::machine::BankSelect) override;
     std::vector<calcu::machine::HistoryEntry> history(std::size_t count) const override;
     std::optional<calcu::machine::Decoded> decode(std::uint64_t address) const override;
+    std::optional<calcu::machine::Decoded> decodeWith(std::uint64_t address, const calcu::machine::DecodeInput&) const override;
+    bool readRegisterNamed(std::string_view name, std::uint64_t* value) const override;
+    bool writeRegisterNamed(std::string_view name, std::uint64_t value) override;
+    std::vector<calcu::machine::NamedValue> memoryState() const override;
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     calcu::machine::Flow flowAt(std::uint64_t address) const override;

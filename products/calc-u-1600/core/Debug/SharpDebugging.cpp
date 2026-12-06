@@ -62,7 +62,10 @@ SharpDebugTarget::SharpDebugTarget(SharpDebugging& owner, std::size_t index, std
                                    std::vector<calcu::machine::QualifierField> qualifier)
     : m_owner(owner), m_index(index), m_view(std::move(view)) {
     m_info.name = calcu::machine::DebugTargetId{std::move(name)};
-    for (const debug::Register& r : m_view->registers()) m_info.registers.push_back({r.name, r.bits, true});
+    for (const debug::Register& r : m_view->registers())
+        m_info.registers.push_back({r.name, r.bits, true, r.status ? debug::flagNames(kind()) : std::vector<std::string>{}});
+    m_info.label = m_view->name();
+    m_info.bigEndian = kind() != debug::CpuKind::Z80;   // the LH580x's words are high byte first
     m_info.spaces = std::move(spaces);
     m_info.codeSpace = 0;
     m_info.offers.watches = true;
@@ -115,6 +118,8 @@ std::vector<calcu::machine::HistoryEntry> SharpDebugTarget::history(std::size_t 
         calcu::machine::HistoryEntry e;
         e.address = h.pc;
         for (const debug::Register& r : h.registers) e.registers.push_back(r.value);
+        e.interrupt = h.interrupt;
+        e.code.assign(h.bytes, h.bytes + h.len);
         if (h.interrupt || h.len == 0) e.text = "(interrupt)";
         else e.text = decodeEntry(h).text;
         out.push_back(std::move(e));
@@ -126,6 +131,43 @@ std::optional<calcu::machine::Decoded> SharpDebugTarget::decode(std::uint64_t ad
     if (address > 0xFFFF) return std::nullopt;
     const disasm::Decoded d = decodeAt(static_cast<std::uint16_t>(address));
     return calcu::machine::Decoded{d.text, d.len};
+}
+
+std::optional<calcu::machine::Decoded> SharpDebugTarget::decodeWith(std::uint64_t address,
+                                                                const calcu::machine::DecodeInput& in) const {
+    if (address > 0xFFFF) return std::nullopt;
+    disasm::SymbolFn symbols;
+    if (in.name) symbols = [&in](std::uint16_t a) { return in.name(a); };
+    const auto at = static_cast<std::uint16_t>(address);
+    if (!in.code) {
+        const disasm::Decoded d = decodeAt(at, symbols);
+        return calcu::machine::Decoded{d.text, d.len};
+    }
+    // The cells as they ran: a cell past them reads 0.
+    const std::vector<std::uint64_t>& code = *in.code;
+    auto fetch = [&code, at](std::uint16_t a) -> std::uint8_t {
+        const std::uint16_t i = std::uint16_t(a - at);
+        return i < code.size() ? static_cast<std::uint8_t>(code[i]) : 0;
+    };
+    const disasm::Decoded d = decodeAs(kind(), at, fetch, symbols);
+    return calcu::machine::Decoded{d.text, d.len};
+}
+
+bool SharpDebugTarget::readRegisterNamed(std::string_view name, std::uint64_t* value) const {
+    std::uint32_t v = 0;
+    if (!m_view->readRegister(std::string(name), &v)) return false;
+    *value = v;
+    return true;
+}
+
+bool SharpDebugTarget::writeRegisterNamed(std::string_view name, std::uint64_t value) {
+    return m_view->writeRegister(std::string(name), static_cast<std::uint32_t>(value));
+}
+
+std::vector<calcu::machine::NamedValue> SharpDebugTarget::memoryState() const {
+    std::vector<calcu::machine::NamedValue> out;
+    for (const debug::BankField& b : bankState()) out.push_back({b.name, b.value});
+    return out;
 }
 
 disasm::Decoded SharpDebugTarget::decodeAt(std::uint16_t address, const disasm::SymbolFn& symbols) const {
