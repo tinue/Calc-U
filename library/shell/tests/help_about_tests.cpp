@@ -4,8 +4,10 @@
 #include "TestHarness.hpp"
 #include "TestShellPart.hpp"
 #include "shell/MenuModel.hpp"
+#include "shell/SettingsModel.hpp"
 #include "shell/ShellProduct.hpp"
 #include <string>
+#include <vector>
 
 using namespace calcu;
 using namespace calcu::shell;
@@ -122,4 +124,18 @@ TEST(about_display_section) {
                                        "No code of a product.\n\nSupport Information\nBuilt: 2026-11-24T11:49:08Z\n"
                                        "\nDisplay\nReported: 1180 \xC3\x97 820\nScale: 2\nActual: 2360 \xC3\x97 1640\n"
                                        "Window: 1180 \xC3\x97 735\n"));
+}
+
+// The models in Load Preset…'s filter, the Web's uploads before the files a
+// preset names, and on the bar after their dash; each model's preset key.
+TEST(set_models_filter_uploads_bar_labels) {
+    ShellProduct p;
+    setModels(p, {"Model-A", "Model-B2"}, ".yaml");
+    CHECK_EQ(p.presetFilter, std::string("Presets (*.modela *.modelb2)"));
+    CHECK_EQ(p.presetUploads, std::string(".modela,.modelb2,.yaml"));
+    CHECK_EQ(p.barModelLabels["Model-A"], std::string("A"));
+    CHECK_EQ(p.barModelLabels["Model-B2"], std::string("B2"));
+    settings::ProductDecl d;
+    d.models = {"Model-A", "Model-B2"};
+    CHECK(presetKeys(d) == (std::vector<std::string>{"preset.Model-A", "preset.Model-B2"}));
 }

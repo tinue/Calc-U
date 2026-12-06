@@ -2,6 +2,8 @@
 #include "settings/tests/TestProduct.hpp"
 #include "settings/OpenFolders.hpp"
 #include "settings/Startup.hpp"
+#include <string>
+#include <vector>
 
 // The startup model and preset, and the folders file dialogs start in. The
 // trace size is in settings_file_tests.cpp.
@@ -96,4 +98,11 @@ TEST(open_folder_fixed_else_last_used_else_home) {
     // It is written to the file, one key per kind.
     const SettingsFile again = SettingsFile::open(testProduct(), dir / "Test-Product/Test-Product.ini");
     CHECK(again.raw("folders", "presets") == std::optional<std::string>("/picked"));
+}
+
+// A model's preset suffix: the ID in lower case without its dash.
+TEST(preset_suffix_of_a_model) {
+    CHECK_EQ(presetSuffix("TI-58C"), std::string(".ti58c"));
+    CHECK_EQ(presetSuffix("PC-1403H"), std::string(".pc1403h"));
+    CHECK(presetSuffixes(testProduct().models) == (std::vector<std::string>{".modela", ".modelb"}));
 }

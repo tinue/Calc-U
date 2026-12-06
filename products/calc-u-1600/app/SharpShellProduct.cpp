@@ -31,17 +31,14 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"}, {sharp::kCE1600P, "CE-1600P ROM"}};
-    p.presetFilter = "Presets (*.pc1500 *.pc1500a *.pc1600)";
     // What a preset can name: programs (.bas, .bbin, .bin, a tape's .wav), ROM
     // files (.bin), module, disk and cassette files (.yaml).
-    p.presetUploads = ".pc1500,.pc1500a,.pc1600,.bas,.bbin,.bin,.wav,.yaml";
+    shell::setModels(p, settingsDecl().models, ".bas,.bbin,.bin,.wav,.yaml");
     p.copyScreen = true;
     p.pasteText = true;
     p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut};
     // A bus ROM is plugged in by a preset only.
     p.placesWithoutControl = {sharp::kBusRomPlace};
-    // Short model names, so that a phone's bar fits; the menus keep the IDs.
-    p.barModelLabels = {{sharp::kPC1500, "1500"}, {sharp::kPC1500A, "1500A"}, {sharp::kPC1600, "1600"}};
     // The disk stays on a phone's bar (its own controls, the product's);
     // the cassette is chosen through More there.
     p.mobileBarMedia = {"floppy-disk"};
@@ -95,8 +92,9 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
 
 shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     using W = shell::DialogRow::Widget;
-    const std::vector<std::string> webKeys{"startup.model", "preset.PC-1500", "preset.PC-1500A", "preset.PC-1600",
-                                          "sound.volume", "app-log.level"};
+    std::vector<std::string> webKeys{"startup.model"};
+    for (const std::string& k : shell::presetKeys(settingsDecl())) webKeys.push_back(k);
+    webKeys.insert(webKeys.end(), {"sound.volume", "app-log.level"});
     shell::DialogSpec spec = shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
     if (!qt6) {
         spec.sections.push_back({"Storage", {{W::Note, "storage", "saved-media", kSavedMediaNote}}});

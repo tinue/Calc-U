@@ -35,9 +35,6 @@ inline constexpr std::string_view kProductName = "Calc-U-1403";
 
 const calcu::settings::ProductDecl& settingsDecl();
 
-// A model's preset suffix: PC-1403H → .pc1403h.
-std::string presetSuffix(const std::string& model);
-
 // [window] x / y / width / height: the main window's place and its size at
 // first: the faceplate 900 wide (402 high), the bar and the panels' row
 // below it.
