@@ -2,7 +2,9 @@
 
 The PC-1403H and the PC-1403 offer the library's capability `inspector`
 (`library/debugger/Inspector.hpp`, id `cpu/inspector`), built in
-`core/Debug/Inspect/Inspector1403`. The library's panel (Qt
+`core/Debug/Inspect/Inspector1403` on `Sc61860Inspector`, which every model
+with views shares: the menu, the BASIC area, the dumps and the Computed
+rows, read from the model's system RAM (`SystemRam`). The library's panel (Qt
 `qt6::InspectorPanel`, Web `ShellInspector`) and the harness's `inspect` show
 them. A view reads the board's `peek` (banked for the ROM banks' version bytes),
 the CPU's internal RAM and the 11-pin port's devices; it has no side
@@ -54,7 +56,7 @@ boundary is reported as such.
 ## PC-1401 and PC-1402
 
 `core/Debug/Inspect/Inspector1401` gives the PC-1401 and PC-1402 the same
-capability, its views named as the PC-1403's where the machine has the same
+capability on the same `Sc61860Inspector`, its views named as the PC-1403's where the machine has the same
 thing. There are no ROM banks, no gate array and no small system RAM, so
 there is no `dump-small-system`. The facts come from PC-1403-Ref
 `PC-140x/PC-1401-Memory-Map.md` and `PC-140x-System-RAM.md`. Only rows that

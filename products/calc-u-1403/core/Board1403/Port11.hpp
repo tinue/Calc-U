@@ -17,9 +17,6 @@
 
 namespace c1403 {
 
-// The board's clock: CPU cycles per second (768 kHz / 3).
-inline constexpr std::uint32_t kBoardCyclesPerSecond = 256'000;
-
 // The data lines in the order of 3A00 b0-b3 and IB b4-b7.
 inline constexpr std::uint8_t kIo1 = 0x01, kIo2 = 0x02, kDout = 0x04, kDin = 0x08;
 

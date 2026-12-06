@@ -1,10 +1,12 @@
 #pragma once
 // The harness on the product, as the tests drive it: a server of its own
 // per test, its replies as text.
+#include <initializer_list>
 #include <memory>
 #include <string>
 
 #include "HarnessProduct.hpp"
+#include "Machine/Models1403.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
 
@@ -39,12 +41,15 @@ inline bool coldBooted(Run& r, const std::string& model) {
     return true;
 }
 
-// The PC-1403H cold-booted, its MEMORY ALL CLEAR answered.
-inline bool memoryCleared(Run& r) {
-    if (!coldBooted(r, "PC-1403H")) return false;
-    r.line("wait");
-    r.line("key enter");
-    r.line("wait");
+// `model` cold-booted and ready for a command: board B's MEMORY ALL CLEAR
+// answered, the PC-1401's cold start over (it asks nothing).
+inline bool ready(Run& r, const std::string& model) {
+    if (!coldBooted(r, model)) return false;
+    CHECK(r.done("wait"));
+    if (modelOf(model)->board == Model1403::Board::B) {
+        CHECK(r.done("key enter"));
+        CHECK(r.done("wait"));
+    }
     return true;
 }
 
@@ -55,6 +60,14 @@ inline bool mode(Run& r, const char* m) {
         r.line("wait");
     }
     return has(r.line("display-text"), m);
+}
+
+// Each line typed with a wait after it while the ROM stores it (PRO mode).
+inline void typeLines(Run& r, std::initializer_list<const char*> lines) {
+    for (const char* l : lines) {
+        CHECK(r.done(std::string("type ") + l));
+        CHECK(r.done("wait 0.4s"));
+    }
 }
 
 // A direct command and the display it leaves; an error shown is cleared

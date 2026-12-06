@@ -1,11 +1,10 @@
 #include "Product1403.hpp"
 
+#include <cctype>
 #include <string>
 #include <utility>
 #include <variant>
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
 #include "Board1403/Keyboard1403.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
@@ -23,14 +22,11 @@ namespace {
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
     d.productName = std::string(kProductName);
-    d.models = {kPc1403H, kPc1403, kPc1401, kPc1402};
+    for (const MachineDescriptor& m : catalogue().models()) d.models.push_back(m.model.value);
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
-    d.keys.push_back(cs::family::presetFor(kPc1403H));
-    d.keys.push_back(cs::family::presetFor(kPc1403));
-    d.keys.push_back(cs::family::presetFor(kPc1401));
-    d.keys.push_back(cs::family::presetFor(kPc1402));
+    for (const std::string& m : d.models) d.keys.push_back(cs::family::presetFor(m));
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
@@ -85,8 +81,12 @@ private:
     TraceRecords* records_;
 };
 
-// The suffixes of a Calc-U-1403 preset.
-std::vector<std::string> presetExtensions() { return {".pc1403h", ".pc1403", ".pc1401", ".pc1402"}; }
+// The suffixes of a Calc-U-1403 preset: one per model of `catalogue`.
+std::vector<std::string> presetExtensions(const Catalogue& catalogue) {
+    std::vector<std::string> out;
+    for (const MachineDescriptor& m : catalogue.models()) out.push_back(presetSuffix(m.model.value));
+    return out;
+}
 
 calcu::debugger::DebuggerSetup debuggerSetup() {
     calcu::debugger::DebuggerSetup d;
@@ -101,6 +101,13 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
 }
 
 } // namespace
+
+std::string presetSuffix(const std::string& model) {
+    std::string s = ".pc";
+    for (char c : model.substr(model.find('-') + 1))
+        s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
 
 const cs::ProductDecl& settingsDecl() {
     static const cs::ProductDecl decl = makeDecl();
@@ -157,7 +164,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.presetRules = &data.rules;
     s.debugger = debuggerSetup();
     s.productName = std::string(kProductName);
-    s.presetExtensions = presetExtensions();
+    s.presetExtensions = presetExtensions(data.machines.catalogue());
     s.programLoader = &data.loader;
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
@@ -180,7 +187,8 @@ MachineBuilder& Machines1403::builder() {
 // has ( and ) on RM and M+ and no π [ROM:pc1421/bas-1421.rom@8246].
 namespace {
 
-calcu::typing::TypingProfile typingProfile(TickRate rate, bool pc1421 = false) {
+// `parensOnMemoryKeys`: ( and ) on RM and M+, and no π (the PC-1421).
+calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKeys) {
     calcu::typing::TypingProfile p;
     p.minHold = calcu::typing::ticksOf(0.060, rate);
     p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
@@ -190,7 +198,7 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool pc1421 = false) {
     // runs, outside its key wait: it waits for key readiness only briefly.
     p.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
-    p.charKeys = [pc1421](char32_t c, const calcu::typing::TypingSupport*)
+    p.charKeys = [parensOnMemoryKeys](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;
         std::string key;
@@ -208,12 +216,12 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool pc1421 = false) {
             case U'=': key = "eq"; break;
             case U'.': key = "dot"; break;
             case U',': key = "comma"; break;
-            case U'(': key = pc1421 ? "rm" : "lpar"; break;
-            case U')': key = pc1421 ? "mplus" : "rpar"; break;
+            case U'(': key = parensOnMemoryKeys ? "rm" : "lpar"; break;
+            case U')': key = parensOnMemoryKeys ? "mplus" : "rpar"; break;
             case U'^': key = "pow"; break;
             case U'√': key = "sqrt"; break;
             case U'π':
-                if (pc1421) return std::nullopt;
+                if (parensOnMemoryKeys) return std::nullopt;
                 key = "exp";
                 shift = true;
                 break;
@@ -239,22 +247,35 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool pc1421 = false) {
     return p;
 }
 
-bool pc1401Generation(const ModelId& m) { return m.value == kPc1401 || m.value == kPc1402; }
+bool hasKey(const Model1403& m, const char* key) {
+    for (const std::string& name : Keyboard1403::names(*m.keys))
+        if (name == key) return true;
+    return false;
+}
 
 } // namespace
 
-Typing1403::Typing1403()
-    : profile_(typingProfile(Board1403::kCyclesPerSecond)), profile1401_(typingProfile(Board1401::kCyclesPerSecond)),
-      profile1421_(typingProfile(Board1401::kPc1421CyclesPerSecond, true)) {}
+Typing1403::Entry::Entry(const Model1403& m)
+    : model(m.id), profile(typingProfile(m.cyclesPerSecond, !hasKey(m, "lpar"))), map(profile, hasKey(m, "sml")) {}
+
+Typing1403::Typing1403() {
+    for (const Model1403& m : models()) entries_.push_back(std::make_unique<Entry>(m));
+}
+
+const Typing1403::Entry* Typing1403::entry(const ModelId& m) const {
+    for (const auto& e : entries_)
+        if (e->model == m.value) return e.get();
+    return nullptr;
+}
 
 const calcu::typing::TypingProfile* Typing1403::profile(const ModelId& m) const {
-    if (m.value == kPc1421) return &profile1421_;
-    return pc1401Generation(m) ? &profile1401_ : &profile_;
+    const Entry* e = entry(m);
+    return e ? &e->profile : nullptr;
 }
 
 const calcu::typing::KeyboardMap* Typing1403::keyboardMap(const calcu::machine::ModelId& m) const {
-    if (m.value == kPc1421) return &map1421_;
-    return pc1401Generation(m) ? &map1401_ : &map_;
+    const Entry* e = entry(m);
+    return e ? &e->map : nullptr;
 }
 
 std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::HostKeyEvent& e) const {

@@ -29,7 +29,7 @@ using calcu::testing::TempFolder;
 // Cold booted, MEMORY ALL CLEAR answered, the host drive on `folder`, in
 // RUN mode.
 bool ready(Run& r, const TempFolder& folder) {
-    if (!c1403::test::memoryCleared(r)) return false;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return false;
     CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
     return mode(r, "RUN");
 }
@@ -202,7 +202,7 @@ namespace {
 // Cold booted, the CE-140F plugged in (no power cycle), Formatted in X: (and
 // in Y: with `both`), in RUN mode.
 bool readyFloppy(Run& r, bool both = false) {
-    if (!c1403::test::memoryCleared(r)) return false;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return false;
     CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
     CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
     if (both) CHECK_EQ(r.line("floppy { name: Formatted, place: floppy-y }"), std::string("done\n"));

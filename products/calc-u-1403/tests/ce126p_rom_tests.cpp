@@ -23,7 +23,7 @@ using c1403::test::Run;
 // Cold booted, MEMORY ALL CLEAR answered, the CE-126P plugged in (with
 // `printer`), in RUN mode.
 bool ready(Run& r, bool printer = true) {
-    if (!c1403::test::memoryCleared(r)) return false;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return false;
     if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     return mode(r, "RUN");
 }
@@ -166,20 +166,6 @@ TEST(ce126p_rom_bundled_examples_print) {
     }
 }
 
-namespace {
-
-// Lines typed in PRO mode with a wait after each, then RUN mode.
-void program1401(Run& r, std::initializer_list<const char*> lines) {
-    mode(r, "PRO");
-    for (const char* l : lines) {
-        r.line(std::string("type ") + l);
-        r.line("wait 0.4s");
-    }
-    mode(r, "RUN");
-}
-
-} // namespace
-
 // The PC-1401 selects the printer with XOUT alone (bas-1401.rom@A875):
 // LPRINT in a program prints, O and 0 as the printer's own codes; LLIST
 // prints the program. Without a printer the program runs, nothing printed.
@@ -188,10 +174,11 @@ TEST(ce126p_rom_pc1401) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     for (bool printer : {true, false}) {
         Run r;
-        if (!c1403::test::coldBooted(r, "PC-1401")) return;
-        r.line("wait");
+        if (!c1403::test::ready(r, c1403::kPc1401)) return;
         if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-        program1401(r, {"10 LPRINT \"HELLO\":LPRINT 10", "20 PRINT 7"});
+        mode(r, "PRO");
+        c1403::test::typeLines(r, {"10 LPRINT \"HELLO\":LPRINT 10", "20 PRINT 7"});
+        mode(r, "RUN");
         CHECK(has(command(r, "RUN"), "7."));
         r.line("wait 3s");
         const std::string text = r.line("paper text");

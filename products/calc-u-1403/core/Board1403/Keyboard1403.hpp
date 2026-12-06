@@ -38,7 +38,7 @@ public:
     // Every key name of `m`, BRK included.
     static std::vector<std::string> names(const Matrix& m);
 
-    explicit Keyboard1403(const Matrix& m = pc1403()) : matrix_(&m) {}
+    explicit Keyboard1403(const Matrix& m) : matrix_(&m) {}
     const Matrix& matrix() const { return *matrix_; }
 
     bool press(std::string_view name, bool down);   // false: no such key
