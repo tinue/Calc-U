@@ -23,15 +23,6 @@ namespace {
 using c1403::test::has;
 using c1403::test::Run;
 
-// MEMORY ALL CLEAR answered on `model`.
-bool cleared(Run& r, const std::string& model) {
-    if (!c1403::test::coldBooted(r, model)) return false;
-    r.line("wait");
-    r.line("key enter");
-    r.line("wait");
-    return true;
-}
-
 // A PC-1403H on made-up ROMs (every bank FF), its RAM as the board's cold
 // start leaves it: empty.
 struct Rig {
@@ -70,7 +61,7 @@ struct Rig {
 TEST(inspector_menu_and_views_after_cold_boot) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!cleared(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return;
     const std::string menu = r.line("inspect");
     CHECK(has(menu, "pointers: Pointers\n"));
     CHECK(has(menu, "sc61860: Memory ▸ SC61860 View\n"));
@@ -101,7 +92,7 @@ TEST(inspector_menu_and_views_after_cold_boot) {
 TEST(inspector_pc1403_eight_kilobytes) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!cleared(r, "PC-1403")) return;
+    if (!c1403::test::ready(r, c1403::kPc1403)) return;
     CHECK(has(r.line("inspect basic"), "│ E032–FB0F │ 6878 B │ free "));
     const std::string v = r.line("inspect sc61860");
     CHECK(has(v, "│ 8000–DFFF │ RAM again   │ images of E000–FFFF "));
@@ -117,7 +108,7 @@ TEST(inspector_pc1403_eight_kilobytes) {
 TEST(inspector_halted_program) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!cleared(r, "PC-1403H") || !c1403::test::mode(r, "PRO")) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H) || !c1403::test::mode(r, "PRO")) return;
     for (const char* l : {"10 DIM B(5):AB=3", "20 FOR I=1 TO 3:GOSUB 40", "30 NEXT I:END", "40 STOP:RETURN"}) {
         r.line(std::string("type ") + l);
         r.line("key enter");
@@ -151,7 +142,7 @@ TEST(inspector_halted_program) {
 TEST(inspector_port11_devices) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!cleared(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return;
     CHECK(has(r.line("inspect inventory"), "│ (nothing plugged in)"));
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
@@ -199,18 +190,6 @@ TEST(inspector_pointers_not_set) {
     CHECK(!rig.views->view("nothing"));
 }
 
-namespace {
-
-// Each line typed in PRO mode, then a wait while the ROM stores it.
-void typeLines(Run& r, std::initializer_list<const char*> lines) {
-    for (const char* l : lines) {
-        CHECK(r.done(std::string("type ") + l));
-        CHECK(r.done("wait 0.4s"));
-    }
-}
-
-} // namespace
-
 // The PC-1401 and PC-1402: no banks, no gate array, no small system RAM;
 // the system RAM at 46A0-47FF; the views named as the PC-1403's where the
 // machine has the same.
@@ -225,8 +204,7 @@ TEST(inspector_pc1401_generation_after_cold_boot) {
     for (const Case& c : {Case{"PC-1401", "3800", "3534", "│ 3802–45CF │ 3534 B │ free "},
                           Case{"PC-1402", "2000", "9678", "│ 2002–45CF │ 9678 B │ free "}}) {
         Run r;
-        if (!c1403::test::coldBooted(r, c.model)) return;
-        CHECK(r.done("wait"));
+        if (!c1403::test::ready(r, c.model)) return;
         const std::string menu = r.line("inspect");
         CHECK(has(menu, "pointers: Pointers\n"));
         CHECK(has(menu, "dump-system: Dump ▸ System RAM\n"));
@@ -252,12 +230,11 @@ TEST(inspector_pc1401_generation_after_cold_boot) {
 TEST(inspector_pc1402_halted_program) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!c1403::test::coldBooted(r, "PC-1402")) return;
-    CHECK(r.done("wait"));
+    if (!c1403::test::ready(r, c1403::kPc1402)) return;
     CHECK(c1403::test::mode(r, "PRO"));
-    typeLines(r, {"10 DIM B(3):GOSUB 20", "20 FOR I=1 TO 2:GOSUB 30", "30 STOP"});
+    c1403::test::typeLines(r, {"10 DIM B(3):GOSUB 20", "20 FOR I=1 TO 2:GOSUB 30", "30 STOP"});
     CHECK(c1403::test::mode(r, "RUN"));
-    typeLines(r, {"RUN"});
+    c1403::test::typeLines(r, {"RUN"});
     CHECK(has(r.line("display-text"), "BREAK IN 30"));
     const std::string p = r.line("inspect pointers");
     CHECK(has(p, "│ FOR          │ 46F3 │ 18    │ 1 open FOR loop of 5 "));
@@ -269,6 +246,6 @@ TEST(inspector_pc1402_halted_program) {
     CHECK(has(v, "│ 1     │ 6068 │ 2010 "));
     CHECK(has(v, "GOSUB stack depth 2 of 10 (46F4 = 6C)."));
     CHECK(has(r.line("inspect basic"), "│ 45A9–45CF │   39 B │ arrays and two-letter variables (46FC …) "));
-    typeLines(r, {"MEM"});
+    c1403::test::typeLines(r, {"MEM"});
     CHECK(has(r.line("display-text"), "9607."));
 }

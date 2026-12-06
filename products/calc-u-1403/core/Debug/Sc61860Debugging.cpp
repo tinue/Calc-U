@@ -2,7 +2,6 @@
 
 #include <algorithm>
 
-#include "Board1403/Board1403.hpp"
 #include "Board1403/Sc61860Board.hpp"
 #include "debugger/TextFields.hpp"
 
@@ -45,7 +44,7 @@ Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_
     memory.name = "memory";
     memory.size = 0x10000;
     if (banked_)   // banks by latch value
-        memory.banked = {BankWindow{kWindowFirst, Board1403::kBankSize, static_cast<std::uint32_t>(board.banks()), 0,
+        memory.banked = {BankWindow{kWindowFirst, Sc61860Board::kBankSize, static_cast<std::uint32_t>(board.banks()), 0,
                                     kFirstLatch}};
     SpaceInfo iram;
     iram.name = "iram";

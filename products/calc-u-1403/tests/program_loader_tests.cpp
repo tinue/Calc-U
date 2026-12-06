@@ -38,15 +38,6 @@ using calcu::testing::readBytes;
 using calcu::testing::writeBytes;
 using calcu::testing::writeText;
 
-// Cold-booted, MEMORY ALL CLEAR answered: the prompt.
-bool boot(Run& r, const std::string& model) {
-    if (!c1403::test::coldBooted(r, model)) return false;
-    CHECK(r.done("wait"));
-    CHECK(r.done("key enter"));
-    CHECK(r.done("wait"));
-    return true;
-}
-
 std::vector<std::uint8_t> peek(Run& r, unsigned address, unsigned count) {
     char cmd[64];
     std::snprintf(cmd, sizeof cmd, "peek SC61860 memory 0x%04X %u", address, count);
@@ -81,7 +72,7 @@ TEST(loader_listings_store_what_the_rom_stores) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     for (const char* name : {"keywords", "abbrev", "quirks", "program"}) {
         Run r;
-        if (!boot(r, "PC-1403H")) return;
+        if (!c1403::test::ready(r, "PC-1403H")) return;
         CHECK_EQ(r.line("open " + kFixtures + name + ".bas"),
                  "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
         const std::vector<std::uint8_t> want = readBytes(kFixtures + name + ".ram.bin");
@@ -99,7 +90,7 @@ TEST(loader_listings_store_what_the_rom_stores) {
 TEST(loader_pc1403_listing) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot(r, "PC-1403")) return;
+    if (!c1403::test::ready(r, "PC-1403")) return;
     CHECK(r.done("open " + kFixtures + "program.bas"));
     CHECK(programArea(r) == readBytes(kFixtures + "program.ram.bin"));
     CHECK_EQ(peek16(r, 0xFF01), 0xE030u);
@@ -118,10 +109,10 @@ TEST(loader_padded_listing) {
     writeText(plain, a);
     writeText(padded, b);
     Run fromPlain;
-    if (!boot(fromPlain, "PC-1403H")) return;
+    if (!c1403::test::ready(fromPlain, "PC-1403H")) return;
     CHECK(fromPlain.done("open " + plain));
     Run fromPadded;
-    if (!boot(fromPadded, "PC-1403H")) return;
+    if (!c1403::test::ready(fromPadded, "PC-1403H")) return;
     CHECK_EQ(fromPadded.line("open " + padded), "done 1\nfile-kind padded.bas basic-program\n");
     CHECK(programArea(fromPadded).size() > 2);
     CHECK(programArea(fromPadded) == programArea(fromPlain));
@@ -141,10 +132,10 @@ TEST(loader_tape_images_load_their_listings) {
         writeText(listing, text);
 
         Run fromListing;
-        if (!boot(fromListing, "PC-1403H")) return;
+        if (!c1403::test::ready(fromListing, "PC-1403H")) return;
         CHECK(fromListing.done("open " + listing));
         Run fromTape;
-        if (!boot(fromTape, "PC-1403H")) return;
+        if (!c1403::test::ready(fromTape, "PC-1403H")) return;
         CHECK_EQ(fromTape.line("open " + kFixtures + "tap/" + name + ".tap"),
                  "done 1\nfile-kind " + std::string(name) + ".tap basic-program\n");
         const std::vector<std::uint8_t> a = programArea(fromTape);
@@ -161,7 +152,7 @@ TEST(loader_tape_images_load_their_listings) {
 TEST(loader_loaded_program_lists_and_runs) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
     CHECK(r.done("open " + kFixtures + "tap/TEST64.tap"));
     modeKey(r);   // RUN
     CHECK(r.done("type RUN"));
@@ -180,7 +171,7 @@ TEST(loader_loaded_program_lists_and_runs) {
 TEST(loader_password_of_a_tape_image) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
     CHECK(r.done("open " + kFixtures + "tap/TEST64-PASS.tap"));
     CHECK(peek(r, 0xFF09, 8) == (std::vector<std::uint8_t>{0xF5, 'A', 'B', 0, 0, 0, 0, 0}));
     CHECK((peek(r, 0xFF14, 1).at(0) & 0x20) != 0);
@@ -200,7 +191,7 @@ TEST(loader_password_of_a_tape_image) {
 TEST(loader_machine_code_goes_to_its_address_and_runs) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
     CHECK_EQ(r.line("open " + kFixtures + "store5a.tap"), std::string("done 1\nfile-kind store5a.tap machine-code-program\n"));
     CHECK(peek(r, 0xE030, 7) == readBytes(kFixtures + "store5a.bin"));
     CHECK_EQ(peek16(r, 0xFF03), 0x8031u);   // the BASIC area as it was
@@ -214,7 +205,7 @@ TEST(loader_refusals) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1403-loader");
     Run r;
-    if (!boot(r, "PC-1403")) return;
+    if (!c1403::test::ready(r, "PC-1403")) return;
     // E030 is RAM on the PC-1403 too; 8100 is not.
     CHECK(has(r.line("open " + kFixtures + "store5a.bin"),
               "refused: store5a.bin: Machine code without a header needs the address it goes to."));
@@ -242,7 +233,7 @@ TEST(loader_refusals) {
 TEST(loader_harness_program_commands) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
     const std::string tap = kFixtures + "store5a.tap", bin = kFixtures + "store5a.bin";
     const std::string kind = r.line("program-kind " + tap);
     CHECK(has(kind, "load: &E030\n") && has(kind, "length: 7\n"));
@@ -277,7 +268,7 @@ TEST(loader_bare_image) {
     calcu::testing::TempFolder tmp("c1403-loader");
     writeBytes(tmp.str() + "/quirks.img", readBytes(kFixtures + "quirks.ram.bin"));
     Run r;
-    if (!boot(r, "PC-1403H")) return;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
     CHECK_EQ(r.line("open " + tmp.str() + "/quirks.img"), std::string("done 1\nfile-kind quirks.img basic-program\n"));
     CHECK(programArea(r) == readBytes(kFixtures + "quirks.ram.bin"));
 }
@@ -304,7 +295,7 @@ TEST(loader_preset_program_and_save) {
     CHECK(r.done("c1403 save-basic " + tmp.str() + "/saved.bas"));
     for (const char* file : {"/SAVED.tap", "/saved.bas"}) {
         Run back;
-        if (!boot(back, "PC-1403H")) return;
+        if (!c1403::test::ready(back, "PC-1403H")) return;
         CHECK(back.done("open " + tmp.str() + file));
         CHECK(programArea(back) == want);
     }
@@ -484,22 +475,11 @@ TEST(loader_code_advice_on_the_rom) {
     CHECK(peek(r, 0x8030, 7) == code);
 }
 
-namespace {
-
-// The PC-1401 or PC-1402 cold-booted: it asks nothing and shows CAL.
-bool boot1401(Run& r, const std::string& model) {
-    if (!c1403::test::coldBooted(r, model)) return false;
-    CHECK(r.done("wait"));
-    return true;
-}
-
-} // namespace
-
 TEST(loader_pc1401_listings_store_what_the_rom_stores) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     for (const char* name : {"keywords", "abbrev", "quirks", "program", "chars", "pc1403-words"}) {
         Run r;
-        if (!boot1401(r, "PC-1401")) return;
+        if (!c1403::test::ready(r, "PC-1401")) return;
         CHECK_EQ(r.line("open " + kFixtures1401 + name + ".bas"),
                  "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
         const std::vector<std::uint8_t> want = readBytes(kFixtures1401 + name + ".ram.bin");
@@ -518,7 +498,7 @@ TEST(loader_pc1401_listings_store_what_the_rom_stores) {
 TEST(loader_pc1402_program_runs_with_its_password) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!boot1401(r, "PC-1402")) return;
+    if (!c1403::test::ready(r, "PC-1402")) return;
     CHECK(r.done("open " + kFixtures + "tap/TEST64-PASS.tap"));
     CHECK_EQ(peek16(r, 0x46E1), 0x2000u);
     CHECK(peek(r, 0x46C0, 8) == (std::vector<std::uint8_t>{0xF5, 'A', 'B', 0, 0, 0, 0, 0}));
@@ -543,7 +523,7 @@ TEST(loader_pc1401_code_and_refusals) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1401-loader");
     Run r;
-    if (!boot1401(r, "PC-1401")) return;
+    if (!c1403::test::ready(r, "PC-1401")) return;
     CHECK(has(r.line("open " + kFixtures + "store5a.tap"),
               "The code (&E030-&E036) does not fit into the RAM (&3800-&47FF)."));
     const std::string preset = tmp.str() + "/code.pc1401";
@@ -574,7 +554,7 @@ TEST(loader_pc1421_listing_code_and_financial_refusals) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1421-loader");
     Run r;
-    if (!boot1401(r, "PC-1421")) return;
+    if (!c1403::test::ready(r, "PC-1421")) return;
     CHECK_EQ(r.line("open " + kFixtures1401 + "keywords.bas"), std::string("done 1\nfile-kind keywords.bas basic-program\n"));
     CHECK(programArea(r, 0x46E1) == readBytes(kFixtures1401 + "keywords.ram.bin"));
     CHECK_EQ(peek16(r, 0x46E1), 0x3800u);

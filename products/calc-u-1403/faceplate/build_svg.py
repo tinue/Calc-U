@@ -97,11 +97,11 @@ _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
     glass={"STAT": (1180, 1188), "PRINT": (1254, 1250)}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
-    shift_cap="yellow", logo_rule="#c46c34",
+    shift_cap="yellow",
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"), lcd_glass="1401")
 MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
-MODELS["1402"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule=ORANGE_1402), name="Calc-U-1402", badge="10.2KB")
-MODELS["1401"] = dict(MODELS["1403h"], **dict(_PC140X, logo_rule="#cfc8bc"), name="Calc-U-1401", badge=None,
+MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge="10.2KB", logo_rule=ORANGE_1402)
+MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None, logo_rule="#cfc8bc",
                       stat_bar="#a8592b")
 MODELS["1421"] = dict(MODELS["1401"], name="Calc-U-1421", fin=True, subtitle="Business/Financial Computer", grey_keys="grey",
                       glass={}, segments="PRO")

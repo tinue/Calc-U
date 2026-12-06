@@ -92,7 +92,7 @@ std::vector<std::int16_t> beep(const std::string& n) {
     Run r;
     calcu::testing::TempFolder out("calcu1403-beep");
     const std::string wav = (out.path() / "beep.wav").string();
-    if (!c1403::test::memoryCleared(r) || !mode(r, "RUN")) return {};
+    if (!c1403::test::ready(r, c1403::kPc1403H) || !mode(r, "RUN")) return {};
     CHECK_EQ(r.line("audio " + wav), std::string("done\n"));
     r.line("type BEEP " + n);   // with its ENTER
     r.line("wait");
@@ -180,7 +180,7 @@ TEST(beep_negative) {
 TEST(beep_brk_ends_the_tone) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!c1403::test::memoryCleared(r) || !mode(r, "RUN")) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H) || !mode(r, "RUN")) return;
     r.line("type BEEP 9");   // with its ENTER
     r.line("wait 300ms");   // in the first tone (it starts after 0.2 s)
     CHECK(has(r.line("idle-state"), "busy: the buzzer"));
