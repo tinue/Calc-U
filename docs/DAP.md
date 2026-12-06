@@ -4,7 +4,7 @@ The products' debug server for VS Code (and other clients of the Debug
 Adapter Protocol): the hosting, the set-up of a session, the requests and
 events, and the syntax of conditions, hit conditions, log messages and
 expressions; what each product adds is in [Products](#products). `<p>`
-stands for the product's harness name (`c1600`). The common harness
+stands for the product's harness name (`c1600`, `c1403`). The common harness
 (replies, JSON, options, exit codes, transports):
 [formats/harness.md](formats/harness.md).
 
@@ -62,7 +62,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | 1 | `initialize` | The machine is paused between two instructions; the reply carries the capabilities (below); `initialized` follows |
 | 2 | `attach` / `launch` | The configuration: the client's keys over the `debug:` block of the preset `project` names (the client's keys win; `program` merged key by key; `listings` and `symbols` added to the block's; `project` is the `preset` unless one is given). Keys the server does not know are passed over |
 | 3 | | `boot: debug` with `program` or `command`: refused |
-| 4 | | `preset` without `program`: the preset is loaded to its end; with `boot: debug` it only builds the machine, which stands before its first instruction |
+| 4 | | `preset` without `program`: the preset is loaded to its end; with `boot: debug` it only builds the machine, which stands before its first instruction. Neither `preset` nor `program`, with a product's `model` key: a machine of another model is built (its built-in start, as a model switch), standing before its first instruction with `boot: debug`, else run to key readiness |
 | 5 | | `reset: reset` / `allReset`: a Reset / Cold boot without the run to key readiness; the machine stands at the reset vector |
 | 6 | | `listings` and `symbols` are bound to the CPU `cpu` names (default the first thread) with the product's qualifier keys; a listing whose bytes do not match memory is reported and not used for source |
 | 7 | | With `program`: Build & Load (below). Else a `command` is typed with ENTER once the machine runs |
@@ -73,7 +73,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 
 | Step | Rule |
 |---|---|
-| Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)" |
+| Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else (after building the configuration's `model`, where the product has that key) the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)" |
 | Placing | `bin` by the product's machine-code loader (on the CPU `cpu` names among the machine the clean start gave), at `address`, else for code without a header at the lowest address of a listing line with bytes |
 | Entry | `entry` (a number or a listing symbol), else the header's start address, else the listing's entry inside the code, else the load address |
 | Binding | `listing` (with `source` as its main source file) and `symbols` are bound over the bytes loaded |
@@ -86,6 +86,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 |---|---|
 | A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "text", "a path") |
 | No `bin` in `program` | `Bad "bin": it is missing` |
+| A `model` the product cannot run (no ROMs) | `Bad "model": <why>` |
 | An `entry` that is neither | `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing` |
 | `boot: debug` with `program` or `command` | `"boot": "debug" runs the boot under the debugger; it takes no "program" or "command"` |
 | `project` unreadable | `Project <path>: <why>` |
@@ -222,13 +223,13 @@ VS Code extension adds are in the product's help (below).
 
 ## Products
 
-| | Calc-U-1600 |
-|---|---|
-| Harness name `<p>`, product name | `c1600`, Calc-U-1600 |
-| Default port | 32168 |
-| `DapProduct` | `app/SharpDapProduct` |
-| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) |
-| How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) |
+| | Calc-U-1600 | Calc-U-1403 |
+|---|---|---|
+| Harness name `<p>`, product name | `c1600`, Calc-U-1600 | `c1403`, Calc-U-1403 |
+| Default port | 32168 | 32140 |
+| `DapProduct` | `app/SharpDapProduct` | `app/DapProduct1403` |
+| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | none yet; the keys below and the extension's `package.json` (`products/calc-u-1403/vscode/calcu1403-debug/`) |
+| How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) | [Debug-Target.md](../products/calc-u-1403/docs/developer/Debug-Target.md) |
 
 ### Calc-U-1600
 
@@ -244,3 +245,23 @@ VS Code extension adds are in the product's help (below).
 | Registers | LH5801/LH5803: `a`, `x`, `y`, `u`, `s`, `p`, `t`, `pu`, `pv`, `tm`, the halves `xl`, `xh`, `yl`, `yh`, `ul`, `uh`. Z80: `af`, `bc`, `de`, `hl`, `ix`, `iy`, `sp`, `pc`, `af'` (or `af2`), `bc'`, `de'`, `hl'`, `i`, `r`, `im`, `iff1`, `iff2`, the halves `a`, `f`, `b`, `c`, `d`, `e`, `h`, `l`, `ixh`, `ixl`, `iyh`, `iyl` |
 | Flags | LH580x `cf`, `ief`, `zf`, `vf`, `hf`; Z80 `cf`, `nf`, `pvf`, `hf`, `zf`, `sf` |
 | Byte order of `w[a]` | LH580x high byte first, Z80 low byte first |
+
+### Calc-U-1403
+
+| Item | Rule |
+|---|---|
+| Threads | `SC61860`, the only one (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421) |
+| `cpu` | `sc61860` |
+| `model` | one of the catalogue's models (`PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`): the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
+| `reset` | `none`, `reset`, `allReset` |
+| Qualifier key | `bank` (listings and symbols, not `program`), a number from &08 to &0B, the PC-1403's ROM bank by its latch value; written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
+| `program` | `bin`, `listing`, `source`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
+| Listings | sc61 (`SC61860 ASSEMBLER … ASSEMBLY LIST OF [<file>]`: the lines with bytes, their continuation lines, the source named in the header next to the listing, the map list's names as symbols); symbol tables: sc61 listings and `.SYMBOLS:` tables (`app/Sc61Listing`) |
+| Default load address | for headerless code, the lowest address of a listing line with bytes (comment and `EQU` lines carry none) |
+| Default entry | the listing's `ENTRY` symbol inside the code, else the load address |
+| Starting command | the program loader's advice, `CALL &<entry>` in RUN mode (the code must keep BASIC off it, as the loader says, and return with RTN) |
+| Registers | `A`, `B`, `I`, `J`, `X`, `Y`, `K`, `L`, `M`, `N`, `P`, `Q`, `R`, `DP`, `PC`, and the flags as registers `C`, `Z`; in expressions and `setVariable` in any case |
+| Second space | the internal RAM, 96 cells (`#[a]`) |
+| Byte order of `w[a]` | low byte first |
+| Steps | step over counts CALL, CAL and CASE1 against RTN, so it steps over a far call of the ROM between banks; a step out of a banked ROM routine first stops inside the ROM's far call at 1DC3, a second step out reaches the caller |
+| History | the instructions run while the target checks (breakpoints, watches, a step), up to 32; none before the first stop |

@@ -533,7 +533,7 @@ calcu::debugger::ExpressionContext DapSession::frameContext(int frameId) const {
         const auto fallback = ctx.lookup;
         ctx.lookup = [regs, fallback](const std::string& name, std::int64_t* value) {
             for (const auto& r : regs)
-                if (r.name == name) {
+                if (calcu::machine::sameIgnoringCase(r.name, name)) {
                     *value = static_cast<std::int64_t>(r.value);
                     return true;
                 }
@@ -569,7 +569,7 @@ void DapSession::setVariable(const Value& args, Body* body, std::string* error) 
     t.readRegister(thread, name, &now);
     Register reg{name, now, ref % 4 == kVarFlags ? 1 : 8, {}};
     for (const auto& x : t.registers(thread))
-        if (x.name == name) reg.bits = x.bits;
+        if (calcu::machine::sameIgnoringCase(x.name, name)) reg.bits = x.bits;
     body->push_back({"value", Value(registerValue(reg))});
 }
 

@@ -10,12 +10,14 @@
 #include "control/ControlState.hpp"
 #include "machine/PiezoSampler.hpp"
 #include "qt6/AudioOutput.hpp"
+#include "qt6/DapHost.hpp"
 #include "qt6/DotMatrixLcd.hpp"
 #include "qt6/FaceplateColumn.hpp"
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "qt6/InspectorPanel.hpp"
 #include "qt6/PanelArea.hpp"
+#include "qt6/ShellSettingsDialog.hpp"
 #include "qt6/WindowPlacing.hpp"
 #include "settings/WindowPlace.hpp"
 #include "shell/Inputs.hpp"
@@ -61,6 +63,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     m_shell->setFaceplate(m_faceplate, c1403::faceplateHitMap(model), m_faceplate->geometry());
 
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
+    // Settings ▸ Debugger: the DAP server's status and Disconnect, while the dialog is open.
+    connect(&host(), &calcu::qt6::SessionHost::called, this, [this] {
+        if (auto* d = m_shell->settingsDialog(); d && d->isVisible()) m_controller->dapHost().refreshSettings(*d);
+    });
     // The buzzer; a child of the window, so it outlives m_controller and its session.
     new calcu::qt6::AudioOutput(host(), calcu::machine::PiezoSampler::kDefaultSampleRate, this);
 

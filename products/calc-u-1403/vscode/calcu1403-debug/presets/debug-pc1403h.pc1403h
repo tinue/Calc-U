@@ -1,0 +1,18 @@
+# Clean start for "Debug current file on PC-1403H" in VS Code: a plain
+# PC-1403H -- no printer, no drive -- with &8030-&882F kept free for
+# machine code, in RUN mode. The debugger then loads the assembled program
+# at its listing's address and types its CALL.
+
+format-version: 2
+model: PC-1403H
+
+# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?. The BASIC start
+# pointer FF01 moved from &8030 to &8830 in RUN mode, then NEW in PRO mode,
+# keeps BASIC off the code; the debugger types the CALL in RUN mode.
+keys:
+  - key: enter
+  - key: basic
+  - type: POKE &FF01,&30,&88
+  - key: basic
+  - type: NEW
+  - key: basic

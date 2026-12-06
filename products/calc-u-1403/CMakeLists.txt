@@ -32,6 +32,11 @@ calcu_debug_o1(calcu1403_core)
 # ---- calcu1403_shared: app/ without the harness entry: what every host builds on
 file(GLOB SHARED_SOURCES CONFIGURE_DEPENDS ${SHARED_ROOT}/*.cpp)
 list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/HarnessProduct.cpp)
+# The DAP server's product part: every tree but Emscripten -- the Web has
+# no debugger client.
+if(EMSCRIPTEN)
+  list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/DapProduct1403.cpp)
+endif()
 add_library(calcu1403_shared STATIC ${SHARED_SOURCES})
 target_include_directories(calcu1403_shared PUBLIC ${SHARED_ROOT})
 target_link_libraries(calcu1403_shared PRIVATE calcu_warnings)
@@ -89,10 +94,19 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # The DAP server's cases (tests/dap/), a program of their own so that
+  # CalcU1403Tests' Frequent budget stays as it is.
+  file(GLOB DAP_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/dap/*.cpp)
+  add_executable(CalcU1403DapTests ${DAP_TEST_SOURCES})
+  target_link_libraries(CalcU1403DapTests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
+  calcu_debug_o1(CalcU1403DapTests)
+  calcu_add_test(CalcU1403DapTests frequent COMMAND CalcU1403DapTests)
   # Every preset of the repository is read by the library's reader through
-  # `calcu check-preset`.
+  # `calcu check-preset`. The VS Code templates are checked filled in.
   calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403
-                         examples/*/*.pc1401 examples/*/*.pc1402)
+                         examples/*/*.pc1401 examples/*/*.pc1402 vscode/calcu1403-debug/presets/*.pc1403h)
+  calcu_add_preset_check(CalcU1403Templates PRODUCT c1403 FILES vscode/calcu1403-debug/templates/*/debug.*
+                         FILL tests/fill_vscode_templates.cmake)
   # The file types the Qt6 app is opened with, on every platform.
   calcu_add_test(CalcU1403OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1403 "pc1403h pc1403 pc1401 pc1402")
@@ -142,5 +156,20 @@ if(CALCU_TESTS)
     # The example ROM-Dev pass, its trace, coverage and watch log read back.
     calcu_add_test(CalcU1403RomDevRun frequent COMMAND sh tests/rom_dev_run_check.sh
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
+  endif()
+  # The repository's tools/dap_smoke.py with this product's scenarios
+  # (tools/dap_scenarios.py) against `calcu --product c1403 serve --dap`
+  # (no window; Longer). Where attach is built: the harness listens with
+  # attach's socket.
+  if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
+    calcu_add_test(CalcU1403DapSmoke longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32141 --harness $<TARGET_FILE:calcu>
+                   PROPERTIES RUN_SERIAL TRUE)
+  endif()
+  # The same against the Qt app.
+  if(Python3_FOUND AND TARGET CalcU1403Qt)
+    calcu_add_test(CalcU1403DapSmokeQt longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32142 --app $<TARGET_FILE:CalcU1403Qt>
+                   PROPERTIES RUN_SERIAL TRUE)
   endif()
 endif()

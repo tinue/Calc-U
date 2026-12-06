@@ -22,7 +22,7 @@ enum class Kind {
     Path,     ///< a file, relative to the preset
     PathList, ///< a list of files
     Bool,     ///< true / false
-    Number,   ///< the preset number rule, 0..max
+    Number,   ///< the preset number rule, min..max
     Choice,   ///< one of `choices`
     Map,      ///< `program`: the program keys
     FileList, ///< `listings` / `symbols`: items are a path or a map of the listing / symbol keys
@@ -36,6 +36,10 @@ struct Key {
     /// A Number that is a qualifier field of the debug targets: the text a
     /// message puts before its value ("bank ", "pv="); null: none.
     const char* qualifier = nullptr;
+    uint32_t min = 0;   ///< Number
+    /// A qualifier whose target writes its values in hex ("0x0a"): its
+    /// value and message take that form, so they match the target's.
+    bool hex = false;
 };
 
 using Table = std::vector<Key>;
@@ -62,8 +66,15 @@ inline const Table& itemKeys(const Tables& tables, const Key& key) {
 inline std::string describe(const Key& key) {
     switch (key.kind) {
         case Kind::Number: {
-            if (key.max <= 0xFF) return "a number from 0 to " + std::to_string(key.max) + " (&, 0x or $ for hex)";
             char hex[12];   // "&", up to 8 hex digits of a uint32_t, the NUL
+            if (key.hex) {
+                char lo[12];
+                std::snprintf(lo, sizeof lo, "&%02X", key.min);
+                std::snprintf(hex, sizeof hex, "&%02X", key.max);
+                return std::string("a number from ") + lo + " to " + hex + " (&, 0x or $ for hex)";
+            }
+            if (key.max <= 0xFF)
+                return "a number from " + std::to_string(key.min) + " to " + std::to_string(key.max) + " (&, 0x or $ for hex)";
             std::snprintf(hex, sizeof hex, "&%X", key.max);
             return std::string("a number up to ") + hex + " (&, 0x or $ for hex)";
         }
@@ -84,7 +95,7 @@ inline bool checkScalar(const Key& key, const std::string& text, std::string* wh
     switch (key.kind) {
         case Kind::Number: {
             const auto v = calcu::formats::parseNumber(text);
-            ok = v && *v >= 0 && *v <= static_cast<std::int64_t>(key.max);
+            ok = v && *v >= static_cast<std::int64_t>(key.min) && *v <= static_cast<std::int64_t>(key.max);
             break;
         }
         case Kind::Choice:
@@ -100,7 +111,13 @@ inline bool checkScalar(const Key& key, const std::string& text, std::string* wh
 
 /// The qualifier field of `key` at `value`.
 inline Qualifier::Field qualifierField(const Key& key, uint32_t value) {
-    return {key.name, std::to_string(value), std::string(key.qualifier) + std::to_string(value)};
+    std::string text = std::to_string(value);
+    if (key.hex) {
+        char hex[12];   // "0x", the hex digits of a uint32_t, the NUL
+        std::snprintf(hex, sizeof hex, "0x%02x", value);
+        text = hex;
+    }
+    return {key.name, text, std::string(key.qualifier) + text};
 }
 
 } // namespace calcu::debugger::attach

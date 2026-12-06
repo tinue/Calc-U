@@ -185,6 +185,14 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
             co_return false;
         }
     }
+    // Else the configuration's model, where another runs; a program's clean
+    // start builds it itself.
+    if (preset.empty() && !hasProgram) {
+        bool built = false;
+        if (bootDebug) rc.pauseAtStart();
+        if (!buildModel(&built, error)) co_return false;
+        if (built && !bootDebug) co_await deps_.control->untilKeyReady(op);
+    }
     if (!ctx_.machine()) {
         *error = "No machine is running";
         co_return false;
@@ -265,6 +273,25 @@ bool DapSession::resetBare(bool coldBoot, std::string* error) {
 
 // ── Build & Load ──────────────────────────────────────────────────────────
 
+bool DapSession::buildModel(bool* built, std::string* error) {
+    *built = false;
+    const std::string name = textOf(attachConfig_, "model");
+    const calcu::machine::Machine* running = ctx_.machine();
+    if (name.empty() || (running && running->model().value == name)) return true;
+    const calcu::machine::ModelId model{name};
+    calcu::startup::MachineControl& control = *deps_.control;
+    if (const std::optional<std::string> why = control.cannotRun(model)) {
+        *error = "Bad \"model\": " + *why;
+        return false;
+    }
+    if (const auto refused = control.build(ctx_, control.product().builtInDefault(model), calcu::startup::BuildOrigin::ModelSwitch)) {
+        *error = "Bad \"model\": " + refused->reason;
+        return false;
+    }
+    *built = true;
+    return true;
+}
+
 Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::string* error) {
     const std::string preset = textOf(attachConfig_, "preset");
     if (!preset.empty()) {
@@ -274,6 +301,8 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         if (!r.ok) *error = r.message;
         co_return r.ok;
     }
+    bool built = false;
+    if (!buildModel(&built, error)) co_return false;
     calcu::machine::Machine* m = ctx_.machine();
     if (!m) {
         *error = "No machine is running";
