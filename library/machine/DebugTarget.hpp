@@ -2,8 +2,10 @@
 #include "machine/Ids.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Debug targets: what a machine offers the run control for each processor
@@ -17,9 +19,12 @@
 namespace calcu::machine {
 
 struct RegisterInfo {
-    std::string name;
+    std::string name;        // lower case
     int bits = 8;            // 1..64
     bool writable = true;
+    // A status register: the names of its flag bits, least significant
+    // first ("" for a bit without one); empty for any other register.
+    std::vector<std::string> flags;
 };
 
 // Cells [first, first + count) of a space are reached by bank (and,
@@ -59,6 +64,8 @@ struct TargetInfo {
     std::vector<SpaceInfo> spaces;
     std::size_t codeSpace = 0;                 // index into spaces: what a breakpoint's address means
     TargetOffers offers;
+    std::string label;                         // its name for a person ("Z80 (SC7852)"); empty: name
+    bool bigEndian = false;                    // a word in memory: its high cell first
 };
 
 struct BankSelect {
@@ -74,11 +81,24 @@ struct HistoryEntry {
     std::uint64_t address = 0;
     std::vector<std::uint64_t> registers;      // before the instruction, in the order of info().registers
     std::optional<std::string> text;
+    bool interrupt = false;                    // an interrupt taken at `address`, no instruction
+    std::vector<std::uint64_t> code;           // the instruction's cells as it ran; empty: not kept
 };
 
 struct Decoded {
     std::string text;
     std::uint32_t cells = 1;
+};
+
+// What a decode reads: the code space now, or the cells it is given (a
+// history entry's), with names for the addresses it shows.
+struct DecodeInput {
+    const std::vector<std::uint64_t>* code = nullptr;   // from the address on; null: the code space now
+    std::function<std::string(std::uint64_t address)> name;   // "" or unset: the address as a number
+};
+
+struct NamedValue {
+    std::string name, value;
 };
 
 enum class Flow { Other, Call, Return };       // what step over and out need
@@ -105,6 +125,17 @@ public:
         (void)address;
         return std::nullopt;
     }
+    virtual std::optional<Decoded> decodeWith(std::uint64_t address, const DecodeInput& in) const {
+        return in.code ? std::nullopt : decode(address);
+    }
+    // Registers by name: every name info() lists, and a flag of a status
+    // register as <flag>f; a target may take more names (a half of a
+    // register pair). The defaults go through readRegister(index).
+    virtual bool readRegisterNamed(std::string_view name, std::uint64_t* value) const;
+    virtual bool writeRegisterNamed(std::string_view name, std::uint64_t value);
+    // What selects the memory the processor sees now, as a person reads it:
+    // {"PV", "1"}, {"Page B (4000-7FFF)", "bank 3"}.
+    virtual std::vector<NamedValue> memoryState() const { return {}; }
     virtual std::vector<std::string> qualifierNow() const { return {}; }   // a value per field
     // A wanted qualifier holds "" for a field left free; the target checks it.
     virtual bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const {
