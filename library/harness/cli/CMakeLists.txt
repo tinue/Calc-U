@@ -112,12 +112,14 @@ if(CALCU_TESTS)
                    COMMAND ${py} ${lib}/harness/python/tests/test_calcu_serve.py $<TARGET_FILE:calcu_test>
                    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
   endif()
-  # The run report of the products' pytest plugins, with pytest through uv
-  # (fetched once, so Longer). Where uv is.
-  if(CALCU_UV)
-    calcu_add_test(calcu_report_python longer
-                   COMMAND ${CMAKE_COMMAND} -E env CALCU=$<TARGET_FILE:calcu_test> PYTHONDONTWRITEBYTECODE=1
-                           ${CALCU_UV} run --no-project --with pytest==8.3.5 pytest -q
-                   WORKING_DIRECTORY ${lib}/harness/python)
+  # Calc-U-SDK's Python test kit (calcu-testkit) and its guide's examples
+  # on this `calcu`, with pytest through uv (fetched once, so Longer). Where
+  # uv and the SDK are and both products it drives are built.
+  if(CALCU_UV AND CALCU_PRODUCT_1600 AND CALCU_PRODUCT_1403 AND EXISTS ${CALCU_SDK_DIR}/python/run_tests.sh)
+    calcu_add_test(CalcUSdkTestKit longer
+                   COMMAND ${CMAKE_COMMAND} -E env --unset=CALCU_APP_1600 --unset=CALCU_APP_1403
+                           CALCU=$<TARGET_FILE:calcu> PYTHONDONTWRITEBYTECODE=1
+                           sh ${CALCU_SDK_DIR}/python/run_tests.sh -q
+                   WORKING_DIRECTORY ${CALCU_SDK_DIR}/python)
   endif()
 endif()

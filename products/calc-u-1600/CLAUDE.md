@@ -17,7 +17,7 @@ A test file registers its tests with `TEST(name)` of the repository's one runner
 
 ## Harness
 
-`calcu --product c1600` is the product without a window, in emulated time only, so two runs give the same replies. Build the target `calcu` of a root tree (`cmake --build ../../build/tests --target calcu`; the program is `build/tests/library/harness/cli/calcu`). It finds the ROMs in `roms/`, the module definitions in `frontends/qt6/resources/cards/` (and the ROM set's `CE-502B.module.yaml`), the host drive's ROM in `firmware/pc1600-hostdrive/` and the bundled presets in `examples/`; scratch output goes to `headless/`. The common commands, replies and options are in `docs/formats/harness.md` (repository root), the `c1600` commands in `docs/developer/Harness.md`, the DAP server (`serve --dap <port>`) in `docs/DAP.md` (repository root). The pytest driver on it is `tools/machine/`.
+`calcu --product c1600` is the product without a window, in emulated time only, so two runs give the same replies. Build the target `calcu` of a root tree (`cmake --build ../../build/tests --target calcu`; the program is `build/tests/library/harness/cli/calcu`). It finds the ROMs in `roms/`, the module definitions in `frontends/qt6/resources/cards/` (and the ROM set's `CE-502B.module.yaml`), the host drive's ROM in `firmware/pc1600-hostdrive/` and the bundled presets in `examples/`; scratch output goes to `headless/`. The common commands, replies and options are in `docs/formats/harness.md` (repository root), the `c1600` commands in `docs/developer/Harness.md`, the DAP server (`serve --dap <port>`) in `docs/DAP.md` (repository root). The pytest driver on it is Calc-U-SDK's test kit (`../Calc-U-SDK/python`, CTest `CalcUSdkTestKit`).
 
 ## Core, app layer, frontends
 
