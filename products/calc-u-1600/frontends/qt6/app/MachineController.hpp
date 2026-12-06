@@ -18,7 +18,7 @@
 #include "sessions/AppSession.hpp"
 
 namespace calcu::qt6 {
-class DapSocket;
+class DapHost;
 }
 
 // ── MachineController: the product's glue around the session host ─────────
@@ -73,13 +73,8 @@ public:
     QString serialLinkStatus() const { return QString::fromStdString(app().serialLinkStatus()); }
     QString ce158SerialLinkStatus() const { return QString::fromStdString(app().ce158SerialLinkStatus()); }
 
-    // ---- The DAP server (library/dap/DapPart) ----
-    // `--dap <port>` for this run; the refusal, also a notice.
-    std::optional<std::string> setDapRunPort(long port);
-    // The status line of Settings ▸ Debugger (the topic dap).
-    QString dapStatus() const;
-    bool dapClient() const;
-    void disconnectDap();   // Settings ▸ Debugger ▸ Disconnect
+    // The DAP server's side in the app: its socket, --dap, Settings ▸ Debugger.
+    calcu::qt6::DapHost& dapHost() { return *m_dapHost; }
 
     // The pacing probe: host calls so far and the longest gap.
     std::uint64_t calls() const { return m_calls; }
@@ -98,7 +93,7 @@ private:
     // the destructor.
     std::unique_ptr<calcu::qt6::ProductHost<cu1600::SharpAppPart>> m_session;
     // Declared after the session so it goes first on destruction.
-    std::unique_ptr<calcu::qt6::DapSocket> m_dapSocket;
+    std::unique_ptr<calcu::qt6::DapHost> m_dapHost;
     bool m_busy = false;
     std::uint64_t m_serialMoves = 0;
     std::uint64_t m_calls = 0;

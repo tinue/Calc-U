@@ -101,8 +101,7 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
         return spec;
     }
     if (serialPorts) spec.sections.push_back({"Serial ports", {{W::Folder, "serial", "link-folder", "Link folder"}}});
-    spec.sections.push_back({"Debugger",
-                             {{W::Choice, "debug", "dap-enabled", "Debug server (DAP)"}, {W::Integer, "debug", "dap-port", "Port"}}});
+    spec.sections.push_back(shell::debuggerSection());
     return spec;
 }
 

@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "qt6/DapHost.hpp"
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
@@ -208,11 +209,12 @@ void MainWindow::applyCopyLabel() {
 }
 
 // The two status lines of Serial ports (not settings) and the debug server's
-// status with Disconnect (in the Debugger section), added to the
-// shell's dialog while it is open.
+// status with Disconnect (the library's DapHost), added to the shell's dialog
+// while it is open.
 void MainWindow::refreshSerialStatus() {
     calcu::qt6::ShellSettingsDialog* d = m_shell->settingsDialog();
     if (!d) return;
+    m_controller->dapHost().refreshSettings(*d);
     for (QGroupBox* box : d->findChildren<QGroupBox*>()) {
         auto* form = qobject_cast<QFormLayout*>(box->layout());
         if (!form) continue;
@@ -234,20 +236,6 @@ void MainWindow::refreshSerialStatus() {
             const QString ceText = ce.isEmpty() ? tr("(CE-158 not attached)") : AppPaths::displayPath(ce);
             if (QLabel* l = line("serial-status-rs232c", tr("PC-1600 RS-232C:")); l->text() != rsText) l->setText(rsText);
             if (QLabel* l = line("serial-status-ce158", tr("CE-158 port:")); l->text() != ceText) l->setText(ceText);
-        } else if (box->title() == QLatin1String("Debugger")) {
-            // The topic dap and its command.
-            QLabel* status = line("debug-status", tr("Status:"));
-            const QString text = m_controller->dapStatus();
-            if (status->text() != text) status->setText(text);
-            auto* disconnect = box->findChild<QPushButton*>(QStringLiteral("debug-disconnect"));
-            if (!disconnect) {
-                disconnect = new QPushButton(tr("Disconnect"), box);
-                disconnect->setObjectName(QStringLiteral("debug-disconnect"));
-                disconnect->setToolTip(tr("Drop the attached debugger; the calculator runs on"));
-                connect(disconnect, &QPushButton::clicked, m_controller.get(), &MachineController::disconnectDap);
-                form->addRow(QString(), disconnect);
-            }
-            disconnect->setEnabled(m_controller->dapClient());
         }
     }
 }
