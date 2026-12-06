@@ -6,6 +6,7 @@
 // A program of its own (CalcU1600DapTests), so that CalcU1600CoreTests' Frequent budget
 // stays as it is.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -17,6 +18,8 @@
 #include <vector>
 
 #include "SessionFixture.hpp"
+#include "app/HarnessProduct.hpp"
+#include "presets/Reader.hpp"
 #include "TestHarness.hpp"
 #include "Debug/AttachKeys.hpp"
 #include "dap/DapConfig.hpp"
@@ -164,6 +167,29 @@ TEST(initialize_pauses_configuration_done_resumes) {
     fx.call();
     CHECK(!c.rc().paused());
     CHECK_EQ(c.count("stopped"), 0);   // neither pause is told
+}
+
+// After `initialized`, <p>/hello tells who answers: the product, its
+// version and the preset format, the facts of the harness's `about`
+// (docs/DAP.md, Events), so that a client can tell an app too old for it.
+TEST(hello_after_initialized) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    c.pump();
+    std::vector<std::string> names;
+    for (const Value& e : c.events) names.push_back(calcu::dap::textOf(e, "event"));
+    const auto at = std::find(names.begin(), names.end(), "initialized");
+    CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1600/hello");
+    const std::optional<Value> hello = c.event("c1600/hello");
+    CHECK(hello.has_value());
+    if (!hello) return;
+    CHECK_EQ(calcu::dap::textOf(*hello, "product"), std::string("Calc-U-1600"));
+    CHECK_EQ(calcu::dap::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::dap::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
+    CHECK_EQ(c.count("c1600/hello"), 0);   // once
 }
 
 TEST(stop_on_entry_stays_paused_entry) {

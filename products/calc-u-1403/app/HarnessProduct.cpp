@@ -80,7 +80,8 @@ Reply saveBasicCmd(CommandContext& c) {
 // Calc-U-1403 in the harness: every model, the PC-1421 too; the library's
 // parts on the run's settings and places, typing in emulated time, the ROM
 // set of roms/ (or of the folder CALCU1403_ROMS_DIR names), the bundled
-// examples where the source tree has them; `serve --dap` (the DAP server).
+// examples and media where the source tree has them, or all of them in the
+// app's data folder (RunOptions::appData); `serve --dap` (the DAP server).
 class HarnessProduct1403 final : public harness::HarnessProduct {
 public:
     std::string_view name() const override { return kProductName; }
@@ -90,14 +91,20 @@ public:
 
     roms::LookupResult prepare(harness::RunSetup& r) override {
         parts_.reset();
+        // The source tree's folders, or the app's data folder as the Qt app
+        // carries them (frontends/qt6/app/AppPaths): the ROMs at its top,
+        // examples/, floppies/ and cassettes/ below it.
+        const std::string& appData = r.options().appData;
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
-        roms::LookupResult roms =
-            lookUpRoms(roms::DirectoryBundle(dir && *dir ? dir : CALCU1403_ROM_DIR), harnessCatalogue());
+        const std::string romDir = dir && *dir ? dir : appData.empty() ? CALCU1403_ROM_DIR : appData;
+        roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(romDir), harnessCatalogue());
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
-                                                  calcu::media::sourceTreeMedia());
+                                                  appData.empty() ? calcu::media::sourceTreeMedia() : appData);
         s.hosting = sessions::Hosting::VirtualTime;
-        s.bundle = &examples_;
+        examples_ = std::make_unique<presets::DirectoryPresetBundle>(
+            files::toPath(appData.empty() ? std::string(CALCU1403_EXAMPLES_DIR) : appData + "/examples"));
+        s.bundle = examples_.get();
         parts_ = std::make_unique<parts::LibraryParts>(std::move(s));
         return roms;
     }
@@ -118,7 +125,7 @@ public:
 
 private:
     ProductData1403 data_{harnessCatalogue()};   // its preset rules read the font as prepare() sets it
-    presets::DirectoryPresetBundle examples_{files::toPath(CALCU1403_EXAMPLES_DIR)};
+    std::unique_ptr<presets::DirectoryPresetBundle> examples_;   // before parts_: it outlives them
     std::unique_ptr<parts::LibraryParts> parts_;
     harness::DapServeAddOn dapAddOn_{[this]() -> dap::DapPart* { return parts_ ? parts_->dap() : nullptr; }};
 };

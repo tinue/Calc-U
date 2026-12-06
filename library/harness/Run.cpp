@@ -217,6 +217,7 @@ std::unique_ptr<Server> Server::start(HarnessProduct& product, const RunOptions&
 
 void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessProduct& product) {
     addFirstCommands(r);
+    addAboutCommand(r, &parts);
     addStartupCommands(r);
     addPresetCommands(r, &parts.presets().vocabulary());
     addPaperCommands(r);

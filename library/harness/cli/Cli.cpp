@@ -34,6 +34,7 @@ std::string usageText(const std::vector<std::unique_ptr<HarnessProduct>>& produc
         "commands:\n";
     CommandRegistry reg;
     addFirstCommands(reg);
+    addAboutCommand(reg, nullptr);
     addPresetCommands(reg, nullptr);
     for (const auto& p : products) p->addCommands(reg);
     for (const auto& u : reg.usage()) s += "  " + u + "\n";
@@ -49,7 +50,8 @@ std::string usageText(const std::vector<std::unique_ptr<HarnessProduct>>& produc
 
 } // namespace
 
-int run(const std::vector<std::string>& args, const Io& io, std::vector<std::unique_ptr<HarnessProduct>> products) {
+int run(const std::vector<std::string>& args, const Io& io, std::vector<std::unique_ptr<HarnessProduct>> products,
+        const std::string& appData) {
     if (!args.empty() && args[0] == "attach")
         return runAttach(std::vector<std::string>(args.begin() + 1, args.end()), io.readLine, io.out, io.err);
     RunOptions options;
@@ -152,6 +154,7 @@ int run(const std::vector<std::string>& args, const Io& io, std::vector<std::uni
         wanted.emplace_back(found, v);
     }
     options.appLogOut = io.err;
+    options.appData = appData;
     std::string error;
     std::unique_ptr<Server> server = Server::start(*product, options, &error);   // ROM full set missing: no start
     if (!server) {

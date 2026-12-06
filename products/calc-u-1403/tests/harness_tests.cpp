@@ -17,6 +17,7 @@
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
+#include "media/SourceTreeMedia.hpp"
 #include "testing/TempFolder.hpp"
 
 namespace {
@@ -272,4 +273,55 @@ TEST(harness_preset_switch_step) {
     CHECK_EQ(r.line("preset " + (t / "off-on.pc1403h")), std::string("done\n"));
     CHECK(has(r.line("check-preset " + (t / "lamp.pc1403h")), "line 4: switch: the PC-1403H has no switch lamp."));
     CHECK(has(r.line("check-preset " + (t / "half.pc1403h")), "line 4: switch: is a switch's name and on or off."));
+}
+
+// `about`: the product, its version and the preset format, and the ROM
+// files of the machine as built with the MD5s of their bytes, which are
+// the known dumps' (Models1403's, fetch_roms.sh's).
+TEST(harness_about_names_the_roms_of_the_model) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!started(r, "PC-1403H")) return;
+    const std::string about = r.line("about");
+    CHECK(about.starts_with("done 9\nproduct: Calc-U-1403 (c1403)\nversion: "));
+    CHECK(has(about, "\npreset format: 2\nmodel: PC-1403H\n"));
+    CHECK(has(about, "\nrom PC1403-INTROM.bin ebc6b1f075881394720d70aa72043c9b PC-1403H\n"));
+    CHECK(has(about, "\nrom PC1403-BANK0B.bin 2cdb5ac63c5acb01b57b750ad4a9bd25 PC-1403H\n"));
+    CHECK(r.done("model PC-1401"));
+    CHECK(has(r.line("about"), "\nmodel: PC-1401\nrom PC1401-CPU.bin "));
+}
+
+// One root for the bundled files: the app's data folder as the Qt app
+// carries them (the ROMs at its top, examples/, floppies/, cassettes/)
+// gives the run of the source tree's folders.
+TEST(harness_runs_on_an_app_data_folder) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    namespace fs = std::filesystem;
+    calcu::testing::TempFolder data("calcu1403-app-data");
+    for (const auto& f : fs::directory_iterator("roms"))
+        if (f.path().extension() == ".bin") fs::copy_file(f.path(), data.path() / f.path().filename());
+    fs::copy("examples", data.path() / "examples", fs::copy_options::recursive);
+    CHECK(calcu::media::copySourceTreeMedia(data.path()));
+    calcu::harness::RunOptions o;
+    o.json = true;
+    calcu::harness::RunOptions inApp = o;
+    inApp.appData = data.str();
+    auto tree = c1403::makeHarnessProduct(), app = c1403::makeHarnessProduct();
+    std::string error;
+    auto fromTree = calcu::harness::Server::start(*tree, o, &error);
+    auto fromApp = calcu::harness::Server::start(*app, inApp, &error);
+    CHECK(fromTree && fromApp);
+    if (!fromTree || !fromApp) return;
+    for (const char* line : {"about", "preset-list", "media", "model PC-1401", "about"})
+        CHECK_EQ(fromApp->line(line).text, fromTree->line(line).text);
+    fromTree->finish();
+    fromApp->finish();
+    // The ROMs are read from there: without one of the PC-1401's, it cannot run.
+    fs::remove(data.path() / "PC1401-BASIC.bin");
+    auto third = c1403::makeHarnessProduct();
+    auto lacking = calcu::harness::Server::start(*third, inApp, &error);
+    CHECK(lacking != nullptr);
+    if (!lacking) return;
+    CHECK(lacking->line("model PC-1401").text.starts_with("{\"done\":false"));
+    lacking->finish();
 }

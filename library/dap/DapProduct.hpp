@@ -40,9 +40,11 @@ struct RomPlacement {
 
 struct DapProduct {
     // The requests of its own (help, the VS Code extension): <prefix>/load,
-    // <prefix>/reset, <prefix>/display-text, <prefix>/quit.
+    // <prefix>/reset, <prefix>/display-text, <prefix>/quit; its event
+    // <prefix>/hello.
     std::string prefix;                                  // "c1600"
     std::string name;                                    // "Calc-U-1600", in what a client is told
+    std::string version;                                 // the product's release, in <prefix>/hello
     int defaultPort = 0;                                 // [debug] dap-port where it has none
     const calcu::debugger::attach::Tables* keys = nullptr;
     // A configuration's `cpu` values and the targets they name; any other

@@ -368,16 +368,17 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
     Chunk* fv = find("format-version");
     std::optional<std::int64_t> version;
     if (fv && fv->value.isScalar()) version = formats::parseNumber(scalarText(fv->value));
-    if (!fv) return ReadError{0, errorText(name, 0, "format-version: is required; this release reads preset format 2.")};
+    const std::string reads = "this release reads preset format " + std::to_string(kPresetFormat);
+    if (!fv) return ReadError{0, errorText(name, 0, "format-version: is required; " + reads + ".")};
     if (!version) return ReadError{fv->line, errorText(name, fv->line, "format-version: is a whole number.")};
-    if (*version < 2)
+    if (*version < kPresetFormat)
         return ReadError{fv->line, errorText(name, fv->line,
-                                             "This release reads preset format 2, not format " + std::to_string(*version) + ".")};
-    if (*version > 2)
+                                             "This release reads preset format " + std::to_string(kPresetFormat) +
+                                                 ", not format " + std::to_string(*version) + ".")};
+    if (*version > kPresetFormat)
         return ReadError{fv->line, errorText(name, fv->line,
                                              "The file was written by a newer release of " + product +
-                                                 " (preset format " + std::to_string(*version) +
-                                                 "); this release reads preset format 2.")};
+                                                 " (preset format " + std::to_string(*version) + "); " + reads + ".")};
 
     // 2. model: nothing else can be checked without it.
     Chunk* mc = find("model");
@@ -540,7 +541,7 @@ std::variant<PresetHeader, ReadError> readHeader(const PresetSource& source, con
             h.description = scalarText(c.value);
         }
     }
-    if (!version) return ReadError{0, errorText(name, 0, "format-version: 2 is missing.")};
+    if (!version) return ReadError{0, errorText(name, 0, "format-version: " + std::to_string(kPresetFormat) + " is missing.")};
     if (!model) return ReadError{0, errorText(name, 0, "model: is missing.")};
     return h;
 }

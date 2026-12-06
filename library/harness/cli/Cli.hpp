@@ -7,7 +7,8 @@
 #include <vector>
 
 // The program `calcu`: options, the product, the
-// one-shot form or `serve`, and the exit status.
+// one-shot form or `serve`, and the exit status. The library target
+// calcu_harness_cli: `calcu` and the Qt apps' `--serve` run it.
 //
 //   calcu [options] <command> [then <command> ...]
 //   calcu [options] serve
@@ -25,6 +26,16 @@ struct Io {
     std::function<void(const std::string&)> err;             // standard error
 };
 
-int run(const std::vector<std::string>& args, const Io&, std::vector<std::unique_ptr<HarnessProduct>> products);
+// `appData`: the root of the product's bundled files (RunOptions::appData);
+// empty for the source tree (`calcu`), an app's data folder for its
+// `--serve` (qt6/HeadlessServe).
+int run(const std::vector<std::string>& args, const Io&, std::vector<std::unique_ptr<HarnessProduct>> products,
+        const std::string& appData = {});
+
+// Standard input, output and error as an Io: one line per read, each
+// write flushed (one reply at a time over a pipe), binary on Windows (the
+// reader drops \r). A Windows GUI program (an app's `--serve`) without
+// standard handles takes its parent's console.
+Io standardIo();
 
 } // namespace calcu::harness::cli

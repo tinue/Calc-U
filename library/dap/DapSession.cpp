@@ -13,6 +13,7 @@
 #include "files/Files.hpp"
 #include "machine/Machine.hpp"
 #include "machine/Names.hpp"
+#include "presets/Reader.hpp"
 #include "sessions/MachineSession.hpp"
 #include "typing/TypingPart.hpp"
 
@@ -173,7 +174,14 @@ void DapSession::handle(const Value& request) {
     else error = "Unsupported request '" + command + "'";
     respond(request, error.empty(), std::move(body), error);
 
-    if (command == "initialize" && error.empty()) event("initialized");
+    if (command == "initialize" && error.empty()) {
+        event("initialized");
+        // Who answers, so that a client can tell an app too old for it.
+        event(deps_.product->prefix + "/hello",
+              Body{{"product", Value(deps_.product->name)},
+                   {"version", Value(deps_.product->version)},
+                   {"presetFormat", Value(calcu::presets::kPresetFormat)}});
+    }
     if (command == "disconnect") {
         closing_ = true;
         if (host_.dropClient) host_.dropClient();

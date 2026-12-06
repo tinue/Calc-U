@@ -59,7 +59,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 
 | Step | Request | What happens |
 |---|---|---|
-| 1 | `initialize` | The machine is paused between two instructions; the reply carries the capabilities (below); `initialized` follows |
+| 1 | `initialize` | The machine is paused between two instructions; the reply carries the capabilities (below); `initialized` and `<p>/hello` follow |
 | 2 | `attach` / `launch` | The configuration: the client's keys over the `debug:` block of the preset `project` names (the client's keys win; `program` merged key by key; `listings`, `symbols` and `romSources` added to the block's; `project` is the `preset` unless one is given). Keys the server does not know are passed over |
 | 3 | | `boot: debug` with `program` or `command`: refused |
 | 4 | | `preset` without `program`: the preset is loaded to its end; with `boot: debug` it only builds the machine, which stands before its first instruction. Neither `preset` nor `program`, with a product's `model` key: a machine of another model is built (its built-in start, as a model switch), standing before its first instruction with `boot: debug`, else run to key readiness |
@@ -185,6 +185,7 @@ space). Anything else is refused "Bad memory reference".
 | Event | Body | When |
 |---|---|---|
 | `initialized` | | after the `initialize` reply |
+| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `presetFormat` (the preset format it reads, `2`): the facts of the harness's `about` | right after `initialized`, once per `initialize`; a client tells from it that the app is too old for it |
 | `stopped` | `reason`, `threadId` (the CPU that caused it), `allThreadsStopped: true`, `hitBreakpointIds` (the client's breakpoints hit) | the machine paused outside the set-up and outside a line step |
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
