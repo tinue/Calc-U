@@ -73,8 +73,8 @@ PC-1600 drive `S3:`.
 - [Debugger](help/07-debugger.md) — debugging machine code (and the ROMs)
   from VS Code: your own programs, programs found online, ROM extensions,
   firmware analysis.
-- [VS Code extension](vscode/calcu1600-debug/README.md) — what the
-  Calc-U-1600 Debugger extension provides.
+- [VS Code extension](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md) — what the
+  Calc-U Debugger extension of Calc-U-SDK provides.
 - [PC-1500 keyword modules](help/09-keyword-modules.md) — how a ROM
   extension adds BASIC commands to the PC-1500.
 

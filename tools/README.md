@@ -70,25 +70,6 @@ Builds the product's runner programs (and `calcu`) in the repository's
 directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`,
 `calc-u-1403` or `1403` (the tree is configured with Calc-U-1403 on).
 
-## install_vscode_extension.sh, package_vscode_extension.py: the VS Code extensions
-
-```sh
-tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug   # package and install
-tools/install_vscode_extension.sh products/calc-u-1403/vscode/calcu1403-debug
-python3 tools/package_vscode_extension.py <extension folder> <file>.vsix        # package only
-```
-
-Each product's VS Code debugger extension (`products/<product>/vscode/`)
-is plain JS without dependencies; what the extensions share (the debugger
-glue, `calcuDebug.js`, and *Create Debug Project…*, `scaffold.js`) is in
-`tools/vscode/`, and each extension's `extension.js` gives only what is its
-own (machines, assemblers, commands, project templates).
-`package_vscode_extension.py` zips the extension's folder and
-`tools/vscode/` as one `.vsix` with the standard library alone, so packaging needs
-no Node; `install_vscode_extension.sh` packages into a temporary folder
-and installs with `code --install-extension`, as VS Code ignores extension
-folders copied or symlinked into `~/.vscode/extensions`.
-
 ## fetch_roms_common.sh: the ROM download the products share
 
 `products/<product>/roms/fetch_roms.sh` fetches a product's ROM files: it
