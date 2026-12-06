@@ -13,7 +13,9 @@
 // thread stands on has a source line and the client did not ask for single
 // instructions, the step goes on until the source line changes or code
 // without source is reached: one library step with a test, so it runs
-// in the gate's pieces and ends at a breakpoint.
+// in the gate's pieces and ends at a breakpoint. A step that is not by
+// instruction does not stop in the target's pass-through code (the ROM's
+// bank switching) unless asked to be verbose.
 
 namespace calcu::dap {
 
@@ -26,8 +28,10 @@ inline constexpr std::uint64_t kLineStepLimit = 100'000'000;
 bool locate(const DapTargets& targets, const calcu::debugger::SourceMap& map, int thread, calcu::debugger::SourceLocation* out);
 
 // Starts the step; the run control replies (and the run state says paused,
-// reason step) when it is over. `line`: by source line where there is one.
+// reason step) when it is over. `line`: by source line where there is one;
+// `verbose`: stops in pass-through code too.
 calcu::debugger::RunControl::Result step(calcu::debugger::RunControl& control, const DapTargets& targets,
-                                         const calcu::debugger::SourceMap& map, int thread, StepKind kind, bool line);
+                                         const calcu::debugger::SourceMap& map, int thread, StepKind kind, bool line,
+                                         bool verbose = false);
 
 } // namespace calcu::dap

@@ -6,7 +6,7 @@
   "publisher": "calcu1403",
   "license": "GPL-3.0-only",
   "engines": {
-    "vscode": "^1.80.0"
+    "vscode": "^1.90.0"
   },
   "categories": [
     "Debuggers"
@@ -38,6 +38,13 @@
       }
     ],
     "commands": [
+      {
+        "command": "c1403.stepInVerbose",
+        "title": "Step Into (Verbose)",
+        "category": "Calc-U-1403",
+        "icon": "$(arrow-circle-down)",
+        "enablement": "debugType == 'c1403' && debugState == 'stopped'"
+      },
       {
         "command": "c1403.buildAndLoad",
         "title": "Build & Load",
@@ -76,6 +83,13 @@
           "command": "c1403.createProjectHere",
           "when": "false"
         }
+      ],
+      "debug/toolBar": [
+        {
+          "command": "c1403.stepInVerbose",
+          "when": "debugType == 'c1403'",
+          "group": "navigation@25"
+        }
       ]
     },
     "keybindings": [
@@ -84,6 +98,11 @@
         "key": "ctrl+alt+l",
         "mac": "cmd+alt+l",
         "when": "debugType == 'c1403'"
+      },
+      {
+        "command": "c1403.stepInVerbose",
+        "key": "shift+alt+f11",
+        "when": "debugType == 'c1403' && debugState == 'stopped'"
       }
     ],
     "problemMatchers": [

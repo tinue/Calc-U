@@ -8,6 +8,9 @@ Each `NAME.asm` assembled with the SC61860 assembler sc61 Rev 0.04
   bank 0B, then 0A, switched in (3C00). 5D97 holds an RTN in both banks
   (PC-1403-ROM `disasm/pc1403h/PC1403-BANK0A.asm` and `…BANK0B.asm`), so
   both calls return at once; the program leaves bank 0B in for BASIC.
+- `farcall`: a program for &E030 whose CALL of &1D46 (FAR_LINE_CLEAR,
+  PC-1403-ROM `disasm/pc1403h/PC1403-INTROM.asm`) goes through the ROM's
+  bank switching to B08:LINE_CLEAR at 5A4E and back.
 - `rom0a`: a stand-in for a listing of ROM bank 0A: its RTN at 5D97 alone,
   bound with `bank: 0x0a`.
 - `data`: data lines longer than four bytes (sc61 puts the rest on lines

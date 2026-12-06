@@ -90,6 +90,7 @@ public:
                                                       const calcu::machine::DecodeInput&) const override;
     calcu::machine::Flow flowAt(std::uint64_t address) const override;
     std::uint64_t callDepth() const override { return depth_; }
+    bool passThrough(std::uint64_t address) const override;
 
     static constexpr std::size_t kHistory = 32;
 

@@ -611,3 +611,52 @@ TEST(dap1403_document_ends_after_a_jump) {
     CHECK(lineOf(text, t.line + 1).empty());   // nothing after the JP
     CHECK(text.find("FF8C-FF8E") != std::string::npos);
 }
+
+// Steps through the ROM's bank switching: farcall's CALL &1D46 (a far call
+// of B08:LINE_CLEAR, 5A4E). A step in stops in the routine, a step out right
+// after the CALL; asked to be verbose, the step in stops at the stub.
+namespace {
+bool atFarCall(Client& c) {
+    c.begin();
+    c.request("attach", obj({{"preset", Value(path("dap-pc1403h.pc1403h"))},
+                             {"program", obj({{"bin", Value(path("farcall.bin"))},
+                                              {"listing", Value(path("farcall.lst"))},
+                                              {"after", Value("stopOnEntry")}})}}));
+    c.request("configurationDone");
+    const auto stop = c.event("stopped");
+    return stop && calcu::dap::textOf(*stop, "reason") == "entry" && top(c).line == 8;
+}
+bool stepped(Client& c, const char* command, Value::Object args = {}) {
+    args.push_back({"threadId", Value(1)});
+    c.request(command, Value(std::move(args)));
+    const auto stop = c.event("stopped");
+    return stop && calcu::dap::textOf(*stop, "reason") == "step";
+}
+} // namespace
+
+TEST(dap1403_step_in_and_out_pass_the_bank_switching) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atFarCall(c));
+    CHECK(stepped(c, "stepIn"));
+    CHECK(top(c).name.rfind("5A4E", 0) == 0);   // B08:LINE_CLEAR, the stub and the switch run
+    CHECK(stepped(c, "stepOut"));
+    const Top back = top(c);
+    CHECK_EQ(back.line, 9);   // the RTN after the CALL: the way back runs too
+    CHECK(calcu::dap::textOf(back.source, "path").find("farcall") != std::string::npos);
+}
+
+TEST(dap1403_verbose_step_in_stops_at_the_stub) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atFarCall(c));
+    CHECK(stepped(c, "stepIn", {{"verbose", Value(true)}}));
+    CHECK(top(c).name.rfind("1D46", 0) == 0);   // FAR_LINE_CLEAR
+    // Inside the switching a step is plain: one line, the stub's next.
+    CHECK(stepped(c, "stepIn"));
+    CHECK(top(c).name.rfind("1D48", 0) == 0);   // FARCALL_08
+}

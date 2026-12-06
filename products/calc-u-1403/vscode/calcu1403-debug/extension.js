@@ -225,6 +225,17 @@ async function buildAndLoad() {
     }
 }
 
+// Step Into stops only outside the ROM's bank switching; this one stops in
+// it too (the DAP's stepIn with verbose).
+function stepInVerbose() {
+    const session = activeCalcuSession();
+    if (!session) return;
+    const item = vscode.debug.activeStackItem;
+    const threadId = item && item.session === session && item.threadId ? item.threadId : 1;
+    session.customRequest('stepIn', { threadId, verbose: true })
+        .then(undefined, err => vscode.window.showErrorMessage(`Step Into (Verbose): ${err.message || err}`));
+}
+
 function reset(kind) {
     const session = activeCalcuSession();
     if (!session) return;
@@ -253,6 +264,7 @@ function activate(context) {
             },
         }),
         vscode.commands.registerCommand('c1403.buildAndLoad', buildAndLoad),
+        vscode.commands.registerCommand('c1403.stepInVerbose', stepInVerbose),
         vscode.commands.registerCommand('c1403.resetAndStop', () => reset('reset')),
         vscode.commands.registerCommand('c1403.allResetAndStop', () => reset('allReset')),
         vscode.commands.registerCommand('c1403.createProject', () => scaffold.createProject(extensionPath)),

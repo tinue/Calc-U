@@ -192,6 +192,16 @@ bool RunControl::stepDoneAfter(const machine::InstructionEvent& ev) {
     machine::Debugging* d = debugging();
     if (!d) return true;
     const machine::DebugTarget& t = d->target(stepTarget_);
+    if (passing_) return !t.passThrough(ev.nextAddress);
+    if (!stepKindDoneAfter(ev, t)) return false;
+    if (through_ && t.passThrough(ev.nextAddress)) {
+        passing_ = true;
+        return false;
+    }
+    return true;
+}
+
+bool RunControl::stepKindDoneAfter(const machine::InstructionEvent& ev, const machine::DebugTarget& t) {
     switch (kind_) {
     case StepKind::In:
         if (ev.nextAddress == ev.address && repeats_ < rules_.cpuStepRepeats()) {
@@ -335,7 +345,7 @@ RunControl::Result RunControl::resume() {
 
 RunControl::Result RunControl::step(const LevelName& level, std::uint64_t count,
                                     std::optional<machine::DebugTargetId> target, StepKind kind, sessions::CallId call,
-                                    StepTest until) {
+                                    StepTest until, bool through) {
     sync();
     if (auto r = refusal()) return Result{false, *r};
     if (!rules_.hasLevel(level)) return Result{false, "The machine has no level " + level.value + "."};
@@ -362,6 +372,8 @@ RunControl::Result RunControl::step(const LevelName& level, std::uint64_t count,
     const machine::DebugTarget& dt = d.target(t);
     overCall_ = kind == StepKind::Over && dt.flowAt(dt.nextAddress()) == machine::Flow::Call;
     depth0_ = dt.callDepth();
+    through_ = through && level == kCpu && !dt.passThrough(dt.nextAddress());   // inside it, a step is plain
+    passing_ = false;
     if (call) calls_.push_back(call);
     ctx_->machineSession().setPaused(false);   // the run state says running meanwhile
     publish();
