@@ -40,12 +40,15 @@ function calcuFaceplateHitMap(map) {
 
 function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
   const ref = React.useRef(null);
+  // The layout's art (its Art indicators), drawn once it has loaded.
+  const [artLoaded, setArtLoaded] = React.useState(0);
+  const art = lcd.art ? calcImage(lcd.art, () => setArtLoaded((n) => n + 1)) : null;
   React.useEffect(() => {
     const canvas = ref.current;
     if (!canvas || !colours) return undefined;
     const ctx = sizeCanvas(canvas, rect.w, rect.h);
     const colour = (name) => colours[name] || "";
-    const draw = () => paintDotMatrix(ctx, lcd, shell ? shell.frames.display : null, rect.w, rect.h, colour);
+    const draw = () => paintDotMatrix(ctx, lcd, shell ? shell.frames.display : null, rect.w, rect.h, colour, art);
     draw();
     let live = true;
     calcuMonoFontLoaded(lcd.fontWeight || 400).then(() => { if (live) draw(); });
@@ -55,7 +58,7 @@ function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
       live = false;
       if (shell.frames.onFrame === draw) shell.frames.onFrame = null;
     };
-  }, [shell, lcd, rect.w, rect.h, colours]);
+  }, [shell, lcd, rect.w, rect.h, colours, art, artLoaded]);
   return (
     <canvas ref={ref} className="calcu-lcd" data-calcu="lcd"
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} aria-label="Display" role="img" />

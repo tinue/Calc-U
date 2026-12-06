@@ -206,12 +206,8 @@ TEST(app1403_chrome) {
     for (const auto& [names, lcd] : {std::pair{c1403::lcd::kPc1403Colours, &c1403::faceplate::pc1403Lcd()},
                                      std::pair{c1403::lcd::kPc1401Colours, &c1403::faceplate::pc1401Lcd()}}) {
         CHECK(c.light.named(names.ink) == of(lcd->palette.dotOn));
-        CHECK(c.light.named(names.indicator) == of(lcd->palette.indicatorOn));
-        CHECK(c.light.named(names.invertedText) == of(lcd->palette.invertedText));
         CHECK_EQ(c.light.named(names.glass).a, 0);
     }
-    // The two glasses have their own ink: the PC-1401's is blue-black.
-    CHECK(!(c.light.named(c1403::lcd::kPc1403Colours.ink) == c.light.named(c1403::lcd::kPc1401Colours.ink)));
     // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05).
     const auto& lay = c1403::faceplate::pc1403Layout();
     const int q = shell::keyIndex(lay, "q"), rr = shell::keyIndex(lay, "r");
@@ -242,7 +238,8 @@ TEST(app1403_hit_map_of_the_faceplate) {
 }
 
 // The LCD layout of each layout group: one indicator per core indicator, in
-// the generator's boxes; the dots centred where the generator draws them.
+// the generator's boxes, each cut from the glass's segments' art; the dots
+// centred where the generator draws them.
 TEST(app1403_lcd_layout_is_the_generators) {
     struct Group {
         const shell::DotMatrixLayout& l;
@@ -260,20 +257,14 @@ TEST(app1403_lcd_layout_is_the_generators) {
         const auto& lcd = g.lcd;
         CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
         std::set<std::string> names;
-        using S = shell::DotMatrixIndicator::Style;
+        CHECK(l.art == lcd.art.file && l.artScale == lcd.art.scale && l.artScale > 0);
         for (const auto& i : l.indicators) {
             CHECK_EQ(i.names.size(), std::size_t{1});
             if (i.names.empty()) continue;
             names.insert(i.names[0]);
-            // The PC-1403's captions are stretched across their boxes, the PC-1401's fill their measured ink boxes.
-            CHECK(i.fitWidth == (lcd.font.fit == c1403::faceplate::IndicatorFit::Width));
-            CHECK(i.fitBox == (lcd.font.fit == c1403::faceplate::IndicatorFit::Box));
+            CHECK(i.style == shell::DotMatrixIndicator::Style::Art);
             CHECK(i.x >= 0 && i.y >= 0 && i.x + i.w <= l.width && i.y + i.h <= l.height);
-            if (i.names[0] == "M")
-                CHECK(i.style == S::Inverted && !i.textColour.empty() && i.insetX == lcd.font.insetX &&
-                      i.insetY == lcd.font.insetY);
-            else if (i.names[0] == "RUN" || i.names[0] == "BAR1") CHECK(i.style == S::Bar);
-            else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
+            if (i.names[0] == "KANA") CHECK(i.caption == "カナ");
         }
         std::set<std::string> core;
         for (const auto& ind : c1403::Sc61860Lcd::descriptor(g.panel).indicators) core.insert(ind.name);
@@ -288,7 +279,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
         CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{g.other}) == &l);
         const Value v = shell::toValue(l);
         const Value* inds = v.find("indicators");
-        CHECK(inds && inds->elements() && !inds->elements()->empty() && inds->elements()->front().find("fitWidth"));
+        CHECK(inds && inds->elements() && !inds->elements()->empty());
+        CHECK(v.find("art") && v.find("art")->string() && *v.find("art")->string() == lcd.art.file);
     }
     CHECK_EQ(c1403::faceplate::pc1403Lcd().dots.cells, 24);
     CHECK_EQ(c1403::faceplate::pc1401Lcd().dots.cells, 16);

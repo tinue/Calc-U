@@ -4,6 +4,7 @@
 - **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack; the CE-126P prints and takes their tapes.
 - **PC-1421 in the harness:** `calcu --product c1403` runs a PC-1421 (presets `.pc1421`; no faceplate in the apps yet): programs load (its financial keywords not yet), the display reads as text, the CE-126P prints and takes its tapes, traces and the debugger work.
 - **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
+- **Displays:** the PC-1403H's, PC-1403's, PC-1401's and PC-1402's glass as measured on the originals: dot size and spacing, the status symbols' letters and places (DEG, GRAD and RAD each read as one word), the mode bars and the print under them.
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

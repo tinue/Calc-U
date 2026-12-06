@@ -38,16 +38,14 @@ struct DotGrid {
 // x, at the box's top (Top) or its middle (Middle), or centred in the box
 // (Centre). How: Text in `colour`; Inverted the text in the background
 // colour on a rounded box of `colour`; Dot a filled circle as high as the
-// box at its top-left; Bar the box filled. With `fitWidth` the text is
-// drawn scaled across the box's width, centred in it (a caption printed to
-// the width of its segment, as SVG's textLength), and an Inverted one's
-// rounded box is the indicator's box. With `fitBox` the box is the text's
-// measured ink: the text's ink is stretched to fill it both ways, `insetX`
-// and `insetY` units inside it on each side (an Inverted one's letter inside
-// its box, which is filled to its edges); fitBox wins over fitWidth.
+// box at its top-left; Bar the box filled; Art the layout's art cut to the
+// box (the segment as the faceplate's art draws it lit, whatever it shows).
+// With `fitWidth` the text is drawn scaled across the box's width, centred
+// in it (a caption printed to the width of its segment, as SVG's
+// textLength), and an Inverted one's rounded box is the indicator's box.
 struct DotMatrixIndicator {
     enum class Kind { Flag, Join, First, Always };
-    enum class Style { Text, Inverted, Dot, Bar };
+    enum class Style { Text, Inverted, Dot, Bar, Art };
     enum class Align { Top, Middle, Centre };
     Kind kind = Kind::Flag;
     std::vector<std::string> names;
@@ -58,8 +56,6 @@ struct DotMatrixIndicator {
     Style style = Style::Text;
     std::string colour;   // empty: the layout's ink
     bool fitWidth = false;
-    bool fitBox = false;
-    double insetX = 0, insetY = 0;
     std::string textColour;   // Inverted: the text's colour name; empty: the layout's background
 };
 
@@ -70,6 +66,11 @@ struct DotMatrixLayout {
     DotGrid dots;
     double fontSize = 0;            // units of height; drawn in whole pixels
     int fontWeight = 400;           // CSS weights (Qt's QFont::Weight is the same)
+    // The Art indicators' picture: its file name next to the faceplate's art,
+    // the panel's top-left at its top-left, `artScale` pixels to a unit;
+    // transparent but where a segment is lit, in its ink at its opacity.
+    std::string art;
+    double artScale = 0;
     std::vector<DotMatrixIndicator> indicators;   // in drawing order
 };
 
@@ -90,8 +91,8 @@ std::vector<LitIndicator> litIndicators(const DotMatrixLayout&, const machine::D
 // pitchX, pitchY, dotW, dotH, dotFill, cellColumns, cellStride}, fontSize,
 // fontWeight, indicators: [{kind: "flag" | "join" | "first" | "always",
 // names, caption, x, y, w, h, align: "top" | "middle" | "centre", scale,
-// style: "text" | "inverted" | "dot" | "bar", colour, fitWidth, fitBox,
-// insetX, insetY, textColour}]}.
+// style: "text" | "inverted" | "dot" | "bar" | "art", colour, fitWidth,
+// textColour}], art, artScale}.
 sessions::Value toValue(const DotMatrixLayout&);
 
 } // namespace calcu::shell

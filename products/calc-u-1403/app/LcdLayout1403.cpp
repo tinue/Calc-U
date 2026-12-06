@@ -12,12 +12,6 @@ namespace {
 using calcu::shell::DotMatrixIndicator;
 using calcu::shell::DotMatrixLayout;
 
-bool inverted(const faceplate::LcdPalette& p, std::string_view name) {
-    for (std::size_t i = 0; i < p.invertedCount; ++i)
-        if (name == p.inverted[i]) return true;
-    return false;
-}
-
 DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::Lcd& lcd, const Colours& colours) {
     const calcu::shell::KeyRect& r = art.lcdRect;
     DotMatrixLayout l;
@@ -25,8 +19,8 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
     l.height = r.h;
     l.background = std::string(colours.glass);
     l.ink = std::string(colours.ink);
-    l.fontSize = lcd.font.size;
-    l.fontWeight = lcd.font.weight;
+    l.art = lcd.art.file;
+    l.artScale = lcd.art.scale;
     // The generator places a dot's top-left corner; the library centres the
     // dot in its pitch cell, so the cells start half the gap earlier.
     const faceplate::DotGrid& g = lcd.dots;
@@ -50,18 +44,7 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
         ind.y = s.y - r.y;
         ind.w = s.w;
         ind.h = s.h;
-        ind.align = DotMatrixIndicator::Align::Centre;
-        ind.fitWidth = lcd.font.fit == faceplate::IndicatorFit::Width;
-        ind.fitBox = lcd.font.fit == faceplate::IndicatorFit::Box;
-        ind.colour = std::string(colours.indicator);
-        if (std::string_view(s.caption).empty()) {
-            ind.style = DotMatrixIndicator::Style::Bar;
-        } else if (inverted(lcd.palette, s.name)) {
-            ind.style = DotMatrixIndicator::Style::Inverted;
-            ind.textColour = std::string(colours.invertedText);
-            ind.insetX = lcd.font.insetX;
-            ind.insetY = lcd.font.insetY;
-        }
+        ind.style = DotMatrixIndicator::Style::Art;
         l.indicators.push_back(std::move(ind));
     }
     return l;
