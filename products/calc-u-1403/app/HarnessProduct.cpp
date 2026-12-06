@@ -9,6 +9,7 @@
 #include "Program/ProgramFile.hpp"
 #include "files/Files.hpp"
 #include "harness/Commands.hpp"
+#include "harness/DapServeAddOn.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
 #include "media/SourceTreeMedia.hpp"
@@ -79,7 +80,7 @@ Reply saveBasicCmd(CommandContext& c) {
 // Calc-U-1403 in the harness: every model, the PC-1421 too; the library's
 // parts on the run's settings and places, typing in emulated time, the ROM
 // set of roms/ (or of the folder CALCU1403_ROMS_DIR names), the bundled
-// examples where the source tree has them.
+// examples where the source tree has them; `serve --dap` (the DAP server).
 class HarnessProduct1403 final : public harness::HarnessProduct {
 public:
     std::string_view name() const override { return kProductName; }
@@ -112,11 +113,14 @@ public:
     harness::DisplayText readDisplay(const machine::DisplayOutput& o, const machine::MachineDescriptor& d) override {
         return c1403::readDisplay(o, data_.font, d).value_or(harness::DisplayText{});
     }
+    // `serve --dap <port>`: the DAP server of the run's session.
+    std::vector<harness::ServeAddOn*> serveAddOns() override { return {&dapAddOn_}; }
 
 private:
     ProductData1403 data_{harnessCatalogue()};   // its preset rules read the font as prepare() sets it
     presets::DirectoryPresetBundle examples_{files::toPath(CALCU1403_EXAMPLES_DIR)};
     std::unique_ptr<parts::LibraryParts> parts_;
+    harness::DapServeAddOn dapAddOn_{[this]() -> dap::DapPart* { return parts_ ? parts_->dap() : nullptr; }};
 };
 
 } // namespace

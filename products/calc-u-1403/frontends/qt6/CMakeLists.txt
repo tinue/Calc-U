@@ -11,8 +11,9 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC OFF)
 
-# Network: the component set's harness attach (CALCU_ATTACH); Multimedia:
-# the buzzer (the component set's calcu_qt6_audio).
+# Network: the component set's harness attach (CALCU_ATTACH) and the DAP
+# server's socket (calcu_qt6_dap); Multimedia: the buzzer (the component
+# set's calcu_qt6_audio).
 find_package(Qt6 REQUIRED COMPONENTS Widgets Multimedia Network)
 qt_standard_project_setup()
 
@@ -41,7 +42,7 @@ endif()
 target_include_directories(CalcU1403Qt PRIVATE app ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # generated/BuildId.h (the build ID, the package) and BuildTime.cpp, at each build.
 calcu_build_id_header(CalcU1403QtBuildId ${CMAKE_CURRENT_SOURCE_DIR}/../.. CalcU1403Qt)
-target_link_libraries(CalcU1403Qt PRIVATE Qt6::Widgets calcu1403_shared calcu_qt6 calcu_qt6_audio)
+target_link_libraries(CalcU1403Qt PRIVATE Qt6::Widgets calcu1403_shared calcu_qt6 calcu_qt6_audio calcu_qt6_dap)
 # Harness attach in development and test builds (CALCU_ATTACH).
 if(CALCU_ATTACH)
   target_link_libraries(CalcU1403Qt PRIVATE calcu1403_harness)
@@ -77,7 +78,7 @@ if(CALCU_TESTS)
   calcu_use_build_id(CalcU1403QtBuildId CalcU1403QtTests)
   target_include_directories(CalcU1403QtTests PRIVATE app tests ${CMAKE_CURRENT_BINARY_DIR}/generated
                              ${CMAKE_CURRENT_SOURCE_DIR}/../../../../library/testing)
-  target_link_libraries(CalcU1403QtTests PRIVATE Qt6::Widgets calcu1403_shared calcu_qt6 calcu_qt6_audio)
+  target_link_libraries(CalcU1403QtTests PRIVATE Qt6::Widgets calcu1403_shared calcu_qt6 calcu_qt6_audio calcu_qt6_dap)
   if(TARGET Qt6::Test)
     target_link_libraries(CalcU1403QtTests PRIVATE Qt6::Test)
     target_compile_definitions(CalcU1403QtTests PRIVATE CALCU_QT_TEST=1)

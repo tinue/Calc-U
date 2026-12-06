@@ -133,14 +133,15 @@ struct ProductData1403 {
     calcu::harness::GlyphFont font;
     PresetRules1403 rules{font};
     DriveLogPart1403 driveLog;   // a part of the product's own
+    calcu::dap::DapProduct dap;  // the DAP server's product part (librarySetup; none on the Web)
     calcu::media::FloppyCodec floppyCodec{std::string(kProductName)};       // the CE-140F's disks
     calcu::media::CassetteCodec cassetteCodec{std::string(kProductName)};   // the CE-126P's tapes
 };
 
 // The library's parts on the product's data, the host's settings and places
-// and its ROM lookup: what every host has, the program loader with it (the
-// harness adds its hosting, a GUI its own, the models it draws and the
-// bundle). `hostFolders`: the host hands over a folder (the host drive);
+// and its ROM lookup: what every host has, the program loader and the DAP
+// server (not on the Web) with it (the harness adds its hosting, a GUI its
+// own, the models it draws and the bundle). `hostFolders`: the host hands over a folder (the host drive);
 // `mediaFolder`: where the library's bundled media lie, the disks Blank and
 // Formatted in floppies/, the tape Blank in cassettes/ (media::bundledFloppies,
 // media::bundledCassettes).
