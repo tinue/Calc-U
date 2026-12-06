@@ -5,34 +5,25 @@
 // tests/fixtures/sc61/ (README.md there).
 
 #include <cstdint>
-#include <fstream>
-#include <iterator>
 #include <string>
 #include <vector>
 
 #include "Sc61Listing.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Listing.hpp"
+#include "testing/Files.hpp"
+#include "debugger/tests/ListingLookup.hpp"
 
 namespace {
+
+using calcu::debugger::test::lineAt;
 
 using calcu::debugger::Listing;
 
 const std::string kDir = "tests/fixtures/sc61/";
 
-std::vector<std::uint8_t> fileBytes(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
-    return std::vector<std::uint8_t>((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-}
-
 bool load(const std::string& name, Listing* out, std::string* error) {
     return calcu::debugger::loadListing(c1403::listingFormats1403(), kDir + name, out, error);
-}
-
-const calcu::debugger::ListingLine* at(const Listing& l, std::uint16_t addr) {
-    for (const auto& line : l.lines)
-        if (line.addr == addr) return &line;
-    return nullptr;
 }
 
 } // namespace
@@ -45,19 +36,19 @@ TEST(sc61_listing_lines_source_and_symbols) {
     CHECK(l.files.size() == 1 && l.files[0] == calcu::debugger::absolutePath(kDir + "dapdemo.asm"));
     // Only the lines with bytes, each at its source line.
     CHECK_EQ(l.lines.size(), static_cast<std::size_t>(20));
-    const auto* start = at(l, 0xE030);
+    const auto* start = lineAt(l, 0xE030);
     CHECK(start && start->line == 8 && start->bytes == (std::vector<std::uint8_t>{0x02, 0x05}));
-    const auto* call = at(l, 0xE032);
+    const auto* call = lineAt(l, 0xE032);
     CHECK(call && call->line == 9 && call->bytes == (std::vector<std::uint8_t>{0x78, 0xE0, 0x4E}));
-    const auto* data = at(l, 0xE055);
+    const auto* data = lineAt(l, 0xE055);
     CHECK(data && data->line == 29 && data->bytes == (std::vector<std::uint8_t>{0x00}));
-    CHECK(!at(l, 0xE04E) || at(l, 0xE04E)->line == 23);   // SUB: the label's own line has no bytes
+    CHECK(!lineAt(l, 0xE04E) || lineAt(l, 0xE04E)->line == 23);   // SUB: the label's own line has no bytes
     CHECK(l.symbols.size() == 3 && l.symbols.at("START") == 0xE030 && l.symbols.at("SUB") == 0xE04E &&
           l.symbols.at("DATA") == 0xE055);
     // Every byte of the listing is the binary's, in order.
     std::vector<std::uint8_t> all;
     for (const auto& line : l.lines) all.insert(all.end(), line.bytes.begin(), line.bytes.end());
-    CHECK(all == fileBytes(kDir + "dapdemo.bin"));
+    CHECK(all == calcu::testing::readBytes(kDir + "dapdemo.bin"));
     CHECK(l.warnings.empty());
 }
 
@@ -65,15 +56,15 @@ TEST(sc61_listing_long_data_lines_and_equates) {
     Listing l;
     std::string error;
     CHECK(load("data.lst", &l, &error));
-    const auto* tab = at(l, 0xE030);
+    const auto* tab = lineAt(l, 0xE030);
     CHECK(tab && tab->line == 6 && tab->bytes.size() == 12 && tab->bytes.back() == 0x0C);
-    const auto* text = at(l, 0xE040);
+    const auto* text = lineAt(l, 0xE040);
     CHECK(text && text->line == 8 && std::string(text->bytes.begin(), text->bytes.end()) == "HELLO WORLD");
-    CHECK(at(l, 0xE03C) && at(l, 0xE03C)->bytes.size() == 4);
+    CHECK(lineAt(l, 0xE03C) && lineAt(l, 0xE03C)->bytes.size() == 4);
     CHECK(l.symbols.at("X") == 0x40 && l.symbols.at("ENTRY") == 0xE04B);
     std::vector<std::uint8_t> all;
     for (const auto& line : l.lines) all.insert(all.end(), line.bytes.begin(), line.bytes.end());
-    CHECK(all == fileBytes(kDir + "data.bin"));
+    CHECK(all == calcu::testing::readBytes(kDir + "data.bin"));
 }
 
 TEST(sc61_listing_detected_by_its_header_only) {
@@ -104,7 +95,7 @@ TEST(sc61_listing_source_given_and_no_code) {
 
 TEST(sc61_symbol_readers_of_the_harness_debugger) {
     const auto readers = c1403::symbolReaders1403();
-    const std::vector<std::uint8_t> lst = fileBytes(kDir + "dapdemo.lst");
+    const std::vector<std::uint8_t> lst = calcu::testing::readBytes(kDir + "dapdemo.lst");
     int reading = 0;
     for (const auto* r : readers) {
         if (!r->reads("dapdemo.lst", lst)) continue;

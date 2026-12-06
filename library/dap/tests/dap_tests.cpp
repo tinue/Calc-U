@@ -38,17 +38,7 @@ TEST(dap_wire_frames_across_reads) {
     CHECK(!r.next());
 }
 
-// ── Listening, second client, status ─────────────────────────────────────
-
-TEST(hit_condition_parsing) {
-    using calcu::dap::hitConditionMet;
-    CHECK(hitConditionMet("3", 3) && !hitConditionMet("3", 4));
-    CHECK(hitConditionMet(">= 5", 5) && !hitConditionMet(">=5", 4));
-    CHECK(hitConditionMet("% 3", 6) && !hitConditionMet("%3", 7));
-    CHECK(hitConditionMet("< 2", 1) && !hitConditionMet("<2", 2));
-    bool valid = true;
-    CHECK(hitConditionMet("often", 1, &valid) && !valid);
-}
+// ── Hit conditions and log messages ──────────────────────────────────────
 
 TEST(hit_conditions_and_log_templates) {
     struct Hit {
@@ -59,10 +49,12 @@ TEST(hit_conditions_and_log_templates) {
     const Hit hits[] = {
         {"", true, 0x1FFFFF},
         {"  ", true, 0x1FFFFF},
+        {"3", true, 0x000008},
         {"5", true, 0x000020},
         {"== 5", true, 0x000020},
         {"=5", true, 0x000020},
         {">= 3", true, 0x1FFFF8},
+        {">=5", true, 0x1FFFE0},
         {"<=2", true, 0x000007},
         {"!= 4", true, 0x1FFFEF},
         {"> 1", true, 0x1FFFFC},
@@ -73,6 +65,7 @@ TEST(hit_conditions_and_log_templates) {
         {"0x10", true, 0x010000},
         {">= 0x2", true, 0x1FFFFC},
         {"abc", false, 0x1FFFFF},
+        {"often", false, 0x1FFFFF},
         {"5x", false, 0x1FFFFF},
         {"==", false, 0x1FFFFF},
         {" % ", false, 0x1FFFFF},
