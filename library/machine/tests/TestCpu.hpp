@@ -95,6 +95,8 @@ public:
     std::uint32_t bankNumber() const { return program_.firstBank + bank_; }
     std::uint32_t vbank() const { return vbank_; }
     std::uint8_t deviceReads(std::size_t port) const { return device_[port & 7]; }
+    // Pass-through code, [first, last]; none while first > last.
+    std::uint64_t passFirst = 1, passLast = 0;
     bool recording = false;
     std::vector<std::pair<std::uint8_t, std::uint8_t>> recorded;   // (target, address) per instruction while recording
 

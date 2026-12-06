@@ -117,7 +117,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `evaluate` | `expression`, `frameId` (default the bus owner's live frame) | `result`: a value 0 to FFFF as `HH (n)` / `HHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text |
 | `continue` | | resume; `allThreadsContinued: true` |
 | `pause` | | pause the CPU; `stopped` with reason `pause` |
-| `next`, `stepIn`, `stepOut` | `threadId`, `granularity` | step over / into / out of the named thread; with a source line and no `granularity: instruction`, until the line changes or code without source is reached |
+| `next`, `stepIn`, `stepOut` | `threadId`, `granularity`, `verbose` (`stepIn`) | step over / into / out of the named thread; with a source line and no `granularity: instruction`, until the line changes or code without source is reached. Without `granularity: instruction`, a step that starts outside the target's pass-through code (`DebugTarget::passThrough`: code that only passes control on, such as a ROM's switching between banks) and would end in it goes on, one instruction at a time, until it has left it; `verbose: true` on `stepIn` stops in it (the extensions' *Step Into (Verbose)*) |
 | `setBreakpoints` | `source.path` or `source.sourceReference` (a document made on the fly), `breakpoints[]` (`line`, `condition`, `hitCondition`, `logMessage`) | line breakpoints; a line goes to the first line with code at or after it |
 | `source` | `sourceReference` (or `source.sourceReference`) | `content` (the document's text), `mimeType: text/x-asm`; an unknown reference: "No source with reference `<n>`" |
 | `setFunctionBreakpoints` | `breakpoints[]` (`name`, …) | a listing or symbol-table symbol; on the CPU and bank qualifier of its binding |
@@ -285,5 +285,6 @@ VS Code extension adds are in the product's help (below).
 | Registers | `A`, `B`, `I`, `J`, `X`, `Y`, `K`, `L`, `M`, `N`, `P`, `Q`, `R`, `DP`, `PC`, and the flags as registers `C`, `Z`; in expressions and `setVariable` in any case |
 | Second space | the internal RAM, 96 cells (`#[a]`) |
 | Byte order of `w[a]` | low byte first |
-| Steps | step over counts CALL, CAL and CASE1 against RTN, so it steps over a far call of the ROM between banks; a step out of a banked ROM routine first stops inside the ROM's far call at 1DC3, a second step out reaches the caller |
+| Steps | step over counts CALL, CAL and CASE1 against RTN, so it steps over a far call of the ROM between banks |
+| Pass-through code | on a PC-1403 the ROM's switching between banks (PC-1403-ROM `disasm/pc1403h/`): the internal ROM's far calls, far jumps and fixed entry table 1D36–1FCF, the `JP 40jj` they build at FF8C–FF8E, each bank's jump vectors and far-call stubs 4000–40FF (bank 08: 4000–420B). A step into a far call stops in the routine it calls, a step out of that routine right after the far call; *Step Into (Verbose)* stops at the stub. The PC-1401, PC-1402 and PC-1421 have none |
 | History | the instructions run while the target checks (breakpoints, watches, a step), up to 32; none before the first stop |

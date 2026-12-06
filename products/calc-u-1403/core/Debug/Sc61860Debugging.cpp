@@ -336,6 +336,19 @@ Flow Sc61860Debugging::flowAt(std::uint64_t address) const {
     return sc61860Flow(codeAt(static_cast<std::uint16_t>(address)));
 }
 
+// The PC-1403's ROM passes control between its banks in code that does
+// nothing else (PC-1403-ROM disasm/pc1403h, its ROMs as Models1403 checks
+// them): the internal ROM's far calls, far jumps and fixed entry table
+// (1D36-1FCF), the JP 40jj they build at BANK_JP (FF8C-FF8E), and each
+// bank's jump vectors and far-call stubs (4000-40FF; bank 08 to 420B).
+bool Sc61860Debugging::passThrough(std::uint64_t address) const {
+    if (!banked_) return false;
+    if (address >= 0x1D36 && address <= 0x1FCF) return true;
+    if (address >= 0xFF8C && address <= 0xFF8E) return true;
+    if (!inWindow(address)) return false;
+    return address <= (latchNow() == 0x08 ? 0x420B : 0x40FF);
+}
+
 std::vector<std::string> Sc61860Debugging::qualifierNow() const {
     if (!banked_) return {};
     return {bankNow()};
