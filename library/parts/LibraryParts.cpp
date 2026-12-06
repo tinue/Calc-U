@@ -142,7 +142,9 @@ std::vector<sessions::SessionPart*> LibraryParts::sessionParts(const SessionSlot
     parts.push_back(open_.get());
     parts.push_back(paper_.get());
     parts.push_back(debugger_.get());
+#ifndef __EMSCRIPTEN__
     if (dap_) parts.push_back(dap_.get());
+#endif
     parts.insert(parts.end(), slots.product.begin(), slots.product.end());
     parts.insert(parts.end(), slots.after.begin(), slots.after.end());
     return parts;
