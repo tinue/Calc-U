@@ -157,4 +157,19 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU1403RomDevRun frequent COMMAND sh tests/rom_dev_run_check.sh
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu> SKIP_RETURN_CODE 77)
   endif()
+  # The repository's tools/dap_smoke.py with this product's scenarios
+  # (tools/dap_scenarios.py) against `calcu --product c1403 serve --dap`
+  # (no window; Longer). Where attach is built: the harness listens with
+  # attach's socket.
+  if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
+    calcu_add_test(CalcU1403DapSmoke longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32141 --harness $<TARGET_FILE:calcu>
+                   PROPERTIES RUN_SERIAL TRUE)
+  endif()
+  # The same against the Qt app.
+  if(Python3_FOUND AND TARGET CalcU1403Qt)
+    calcu_add_test(CalcU1403DapSmokeQt longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32142 --app $<TARGET_FILE:CalcU1403Qt>
+                   PROPERTIES RUN_SERIAL TRUE)
+  endif()
 endif()

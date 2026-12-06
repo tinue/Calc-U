@@ -19,7 +19,7 @@
 namespace calcu::machine {
 
 struct RegisterInfo {
-    std::string name;        // lower case
+    std::string name;        // as the target's CPU documentation writes it; looked up ignoring case
     int bits = 8;            // 1..64
     bool writable = true;
     // A status register: the names of its flag bits, least significant
@@ -128,8 +128,8 @@ public:
     virtual std::optional<Decoded> decodeWith(std::uint64_t address, const DecodeInput& in) const {
         return in.code ? std::nullopt : decode(address);
     }
-    // Registers by name: every name info() lists, and a flag of a status
-    // register as <flag>f; a target may take more names (a half of a
+    // Registers by name, ignoring case: every name info() lists, and a flag
+    // of a status register as <flag>f; a target may take more names (a half of a
     // register pair). The defaults go through readRegister(index).
     virtual bool readRegisterNamed(std::string_view name, std::uint64_t* value) const;
     virtual bool writeRegisterNamed(std::string_view name, std::uint64_t value);

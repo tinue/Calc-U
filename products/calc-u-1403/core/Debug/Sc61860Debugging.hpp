@@ -13,8 +13,7 @@
 // The SC61860's debug target, SC61860, and the machine's Debugging with it
 // (the only target):
 //
-//   registers  a b i j x y k l m n p q r dp pc c z (lower case, as RegisterInfo
-//              names them; the DAP shows them in upper case), before the instruction
+//   registers  A B I J X Y K L M N P Q R DP PC C Z, before the instruction
 //   spaces     memory: 64 K cells as the CPU addresses them, 0000-1FFF the
 //              mask ROM, 4000-7FFF the ROM bank switched in (banks 08-0B,
 //              numbered by their latch value); iram: the 96 cells of internal RAM
