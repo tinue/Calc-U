@@ -25,11 +25,6 @@ struct Rgba {
     std::uint8_t r, g, b, a;
 };
 
-struct GradientStop {
-    double offset;
-    Rgba colour;
-};
-
 // The dot matrix: `cells` cells of cellColumns x cellRows dots; the top-left
 // corner of the dot of cell c, column x, row y lies at
 // (x0 + (c * cellStride + x) * pitchX, y0 + y * pitchY), dotW x dotH large.
@@ -48,11 +43,9 @@ struct Indicator {
     double x, y, w, h;
 };
 
-// The lit LCD: dots in `dotOn`, the background a gradient left to right.
+// The lit LCD: dots in `dotOn`.
 struct LcdPalette {
     Rgba dotOn;
-    const GradientStop* background;
-    std::size_t backgroundCount;
 };
 
 // The indicators lit, as the art draws them: a picture of the LCD rectangle
