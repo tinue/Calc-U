@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "Board1403/Port11.hpp"
+#include "Board/Port11.hpp"
 
 // The device select of the 11-pin port as every device sees it
 // (PC-1403-Ref Shared/11-Pin-Port.md, protocol 2): XOUT high raises ACK, and

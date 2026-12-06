@@ -3,8 +3,8 @@
 #include <deque>
 #include <vector>
 
-#include "Board1403/Port11.hpp"
-#include "Board1403/Port11Select.hpp"
+#include "Board/Port11.hpp"
+#include "Board/Port11Select.hpp"
 
 // The CE-140F's side of the 11-pin port: the device select and the nibble
 // transfer (PC-1403-Ref Shared/11-Pin-Port.md, protocols 2 and 3). It turns

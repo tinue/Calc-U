@@ -1,7 +1,7 @@
 #include "Machine/Pc140xMachine.hpp"
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1401.hpp"
+#include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
 #include "Debug/Inspect/Inspector1401.hpp"
 #include "Debug/Inspect/Inspector1403.hpp"

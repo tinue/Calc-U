@@ -144,7 +144,7 @@ SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140f
 As built, the planned `Ce140fFrames` layer is part of `Ce140fDrive` (items 3 and 4 are one class), and the planned
 `DiskFileVolume` is `FloppySideVolume` on the Sharp pocket floppy (§7, §8).
 
-1. **Board1403 / Port11** (product `core/Board1403/`). The board takes the port's devices (a drive and the printer) as one
+1. **Board1403 / Port11** (product `core/Board/`). The board takes the port's devices (a drive and the printer) as one
    11-pin bus: the computer's outputs (XOUT, BUSY, DOUT, IO1, IO2, DIN when driven) and the inputs as the
    wired-OR of all attached devices (ACK; the data lines when the computer reads). Every device sees every line change
    with its cycle time. Pin assignment: Ref `Shared/11-Pin-Port.md` and `PC-140x-Machine-Overview.md`.
@@ -221,7 +221,7 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 
 - `core/Ce140f/`: `Ce140fWire` (§4.2 layer 2), `Ce140fDrive` (layers 3 and 4: the frames and the drive's logic in one),
   `Ce140fVolume` with `HostFolderVolume` on the library's `files/HostFolder` (the 8.3 visible-name, case and P rules
-  that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board1403/Port11.hpp`; the device runs on
+  that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board/Port11.hpp`; the device runs on
   the board's clock. Place `host-drive` on the connector `11-pin` of both models; the capabilities
   `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the RUN LOG, a
   failure of the computer's files also into the app log).

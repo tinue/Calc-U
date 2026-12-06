@@ -1,4 +1,4 @@
-#include "Board1403/Keyboard1403.hpp"
+#include "Board/Sc61860Keyboard.hpp"
 
 namespace c1403 {
 
@@ -10,7 +10,7 @@ namespace {
 #define IA(s, m, name) {name, false, s, m}
 
 // The matrix in PC-140x-Keyboard.md, PC-1403 / PC-1403H.
-const Keyboard1403::Key kPc1403Keys[] = {
+const Sc61860Keyboard::Key kPc1403Keys[] = {
     P2(0, 0, "7"),     P2(0, 1, "8"),     P2(0, 2, "9"),     P2(0, 3, "div"),   P2(0, 4, "xm"),
     P2(1, 0, "4"),     P2(1, 1, "5"),     P2(1, 2, "6"),     P2(1, 3, "mul"),   P2(1, 4, "rm"),
     P2(1, 5, "shift"), P2(1, 6, "def"),   P2(1, 7, "sml"),
@@ -56,7 +56,7 @@ const Keyboard1403::Key kPc1403Keys[] = {
     P2(3, 6, "xm"),    P2(3, 7, "eq"),    P2(4, 7, "mplus"), P2(5, 0, "cce"),   P2(5, 6, "shift"),                \
     P2(5, 7, "rm")
 
-const Keyboard1403::Key kPc1401Keys[] = {
+const Sc61860Keyboard::Key kPc1401Keys[] = {
     PC1401_COMMON,
     P2(3, 0, "rpar"),  P2(3, 1, "lpar"),  P2(3, 2, "sq"),    P2(3, 3, "sqrt"),  P2(3, 4, "pow"),   P2(3, 5, "exp"),
     P2(4, 0, "stat"),  P2(4, 1, "recip"), P2(4, 2, "log"),   P2(4, 3, "ln"),    P2(4, 4, "deg"),   P2(4, 5, "hex"),
@@ -67,7 +67,7 @@ const Keyboard1403::Key kPc1401Keys[] = {
 // ( and ) are RM and M+ in BASIC. Derived from its key tables, which give
 // the same codes at these positions (PC-140x-Keyboard.md; bas-1421.rom 8246,
 // 8294).
-const Keyboard1403::Key kPc1421Keys[] = {
+const Sc61860Keyboard::Key kPc1421Keys[] = {
     PC1401_COMMON,
     P2(3, 0, "sqrt"),  P2(3, 1, "recip"), P2(3, 2, "pow"),   P2(3, 3, "mar"),   P2(3, 4, "sel"),   P2(3, 5, "cst"),
     P2(4, 0, "pct"),   P2(4, 1, "pmt"),   P2(4, 2, "fv"),    P2(4, 3, "pv"),    P2(4, 4, "fin-i"), P2(4, 5, "fin-n"),
@@ -80,29 +80,29 @@ const Keyboard1403::Key kPc1421Keys[] = {
 
 } // namespace
 
-const Keyboard1403::Matrix& Keyboard1403::pc1403() {
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1403() {
     static const Matrix m{kPc1403Keys, PowerSwitch::JoinsIa7Ia8};
     return m;
 }
 
-const Keyboard1403::Matrix& Keyboard1403::pc1401() {
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1401() {
     static const Matrix m{kPc1401Keys, PowerSwitch::RaisesIb1};
     return m;
 }
 
-const Keyboard1403::Matrix& Keyboard1403::pc1421() {
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1421() {
     static const Matrix m{kPc1421Keys, PowerSwitch::RaisesIb1};
     return m;
 }
 
-std::vector<std::string> Keyboard1403::names(const Matrix& m) {
+std::vector<std::string> Sc61860Keyboard::names(const Matrix& m) {
     std::vector<std::string> out;
     for (const Key& k : m.keys) out.emplace_back(k.name);
     out.emplace_back(kBrk);
     return out;
 }
 
-bool Keyboard1403::press(std::string_view name, bool down) {
+bool Sc61860Keyboard::press(std::string_view name, bool down) {
     if (name == kBrk) {
         brk_ = down;
         return true;
@@ -117,7 +117,7 @@ bool Keyboard1403::press(std::string_view name, bool down) {
     return false;
 }
 
-std::uint8_t Keyboard1403::senseIa(std::uint8_t iaDriven, std::uint8_t phase2Driven) const {
+std::uint8_t Sc61860Keyboard::senseIa(std::uint8_t iaDriven, std::uint8_t phase2Driven) const {
     std::uint8_t v = iaDriven;
     auto join = [&](std::uint8_t a, std::uint8_t b) {
         if (iaDriven & (1u << a)) v = static_cast<std::uint8_t>(v | (1u << b));

@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Board.hpp"
 
 // Board B: the PC-1403 and PC-1403H around their SC61860A31. Address
 // decoding (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md):
@@ -19,7 +19,7 @@
 // Everything else reads as open bus. The 11-pin port (Port11.hpp): BUSY is
 // FO b2, XOUT the control port's b4-b6 = 001, ACK 3C00 b7, and IB b4-b7
 // read the data pins: what the EXT latch drives or a device pulls high.
-// The control port's b4-b6 also sound the buzzer (Buzzer1403.hpp).
+// The control port's b4-b6 also sound the buzzer (Sc61860Buzzer.hpp).
 
 namespace c1403 {
 

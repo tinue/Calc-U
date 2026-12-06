@@ -1,10 +1,10 @@
-#include "Board1403/Lcd1403.hpp"
+#include "Board/Sc61860Lcd.hpp"
 
 namespace c1403 {
 
 namespace {
 
-using Symbol = Lcd1403::Symbol;
+using Symbol = Sc61860Lcd::Symbol;
 
 // The PC-1403's symbols (PC-140x-Display.md, status symbols). The ( ) pair
 // is one bit and shows as both names.
@@ -56,17 +56,17 @@ std::uint8_t pc1401Offset(int p, int c) {
 
 } // namespace
 
-const Lcd1403::Panel& Lcd1403::pc1403() {
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1403() {
     static const Panel p{24, pc1403Offset, kPc1403Symbols};
     return p;
 }
 
-const Lcd1403::Panel& Lcd1403::pc1401() {
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1401() {
     static const Panel p{16, pc1401Offset, kPc1401Symbols};
     return p;
 }
 
-const Lcd1403::Panel& Lcd1403::pc1421() {
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1421() {
     static const Panel p{16, pc1401Offset, kPc1421Symbols};
     return p;
 }
@@ -76,13 +76,13 @@ const Lcd1403::Panel& Lcd1403::pc1421() {
 constexpr std::size_t kBusyOffset = 0x3D;
 constexpr std::uint8_t kBusyBit = 0x01;
 
-std::uint8_t Lcd1403::litMask(std::size_t offset) const {
+std::uint8_t Sc61860Lcd::litMask(std::size_t offset) const {
     if (off_) return 0;
     if (dis_) return ram_[offset];
     return offset == kBusyOffset ? kBusyBit : 0;
 }
 
-void Lcd1403::settle(std::size_t offset, std::uint64_t now) {
+void Sc61860Lcd::settle(std::size_t offset, std::uint64_t now) {
     const std::uint64_t span = now - settled_[offset];
     settled_[offset] = now;
     if (span == 0) return;
@@ -91,23 +91,23 @@ void Lcd1403::settle(std::size_t offset, std::uint64_t now) {
         if ((mask >> b) & 1) litCycles_[offset * 8 + static_cast<std::size_t>(b)] += span;
 }
 
-void Lcd1403::settleAll(std::uint64_t now) {
+void Sc61860Lcd::settleAll(std::uint64_t now) {
     for (std::size_t i = 0; i < kRamSize; ++i) settle(i, now);
 }
 
-void Lcd1403::write(std::uint8_t offset, std::uint8_t v, std::uint64_t now) {
+void Sc61860Lcd::write(std::uint8_t offset, std::uint8_t v, std::uint64_t now) {
     if (offset >= kRamSize) return;
     settle(offset, now);
     ram_[offset] = v;
 }
 
-void Lcd1403::setControl(std::uint8_t port, std::uint64_t now) {
+void Sc61860Lcd::setControl(std::uint8_t port, std::uint64_t now) {
     settleAll(now);
     dis_ = (port & 0x01) != 0;
     off_ = (port & 0x08) != 0;
 }
 
-calcu::machine::DisplayOutput Lcd1403::output(std::uint64_t now) {
+calcu::machine::DisplayOutput Sc61860Lcd::output(std::uint64_t now) {
     settleAll(now);
     const std::uint64_t window = now - windowStart_;
     auto litNow = [&](std::size_t offset, int bit) { return ((litMask(offset) >> bit) & 1) != 0; };
@@ -144,7 +144,7 @@ calcu::machine::DisplayOutput Lcd1403::output(std::uint64_t now) {
     return out;
 }
 
-calcu::machine::DisplayDescriptor Lcd1403::descriptor(const Panel& panel) {
+calcu::machine::DisplayDescriptor Sc61860Lcd::descriptor(const Panel& panel) {
     calcu::machine::DisplayDescriptor d;
     d.geometry = calcu::machine::DotMatrixGeometry{panel.positions * kColumns, kRows,
                                                    calcu::machine::CellGrouping{kColumns, kRows, panel.positions, 1}};

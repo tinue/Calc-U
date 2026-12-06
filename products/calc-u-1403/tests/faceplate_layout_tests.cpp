@@ -1,6 +1,6 @@
 // Each faceplate table (app/Faceplate1403Layout: the PC-1403H's and PC-1403's,
 // the PC-1401's and PC-1402's) speaks the core's vocabulary of its models:
-// its keys are Keyboard1403's, its indicator boxes Lcd1403's indicators (each
+// its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's indicators (each
 // top-row one with a caption, a mode bar without), its dot grid the LCD's
 // geometry.
 
@@ -9,8 +9,8 @@
 #include <variant>
 #include <vector>
 
-#include "Board1403/Keyboard1403.hpp"
-#include "Board1403/Lcd1403.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Board/Sc61860Lcd.hpp"
 #include "Faceplate1403Layout.hpp"
 #include "Machine/Pc140xMachine.hpp"
 #include "Test1403.hpp"
@@ -21,17 +21,17 @@ namespace {
 struct Group {
     const calcu::shell::FaceplateLayout& layout;
     const c1403::faceplate::Lcd& lcd;
-    const c1403::Keyboard1403::Matrix& keys;
-    const c1403::Lcd1403::Panel& panel;
+    const c1403::Sc61860Keyboard::Matrix& keys;
+    const c1403::Sc61860Lcd::Panel& panel;
     std::size_t keyCount;   // with BRK
     const char* overlay;
 };
 
 std::vector<Group> groups() {
     using namespace c1403;
-    return {Group{faceplate::pc1403Layout(), faceplate::pc1403Lcd(), Keyboard1403::pc1403(), Lcd1403::pc1403(), 77,
+    return {Group{faceplate::pc1403Layout(), faceplate::pc1403Lcd(), Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), 77,
                   "pc1403h-power-off.png"},
-            Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Keyboard1403::pc1401(), Lcd1403::pc1401(), 76,
+            Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
                   "pc1401-power-off.png"}};
 }
 
@@ -84,7 +84,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
             CHECK(std::string(s.caption).empty() == (s.h < 10));   // the bars are 7 high, the captions' boxes 20
         }
         std::set<std::string> core;
-        for (const auto& ind : c1403::Lcd1403::descriptor(gr.panel).indicators) core.insert(ind.name);
+        for (const auto& ind : c1403::Sc61860Lcd::descriptor(gr.panel).indicators) core.insert(ind.name);
         for (const std::string& n : core)
             if (!boxes.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
         for (const std::string& n : boxes)
@@ -96,7 +96,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
 TEST(faceplate1403_dot_grid_is_the_lcd) {
     for (const Group& gr : groups()) {
         const auto& lay = gr.layout;
-        const auto descriptor = c1403::Lcd1403::descriptor(gr.panel);
+        const auto descriptor = c1403::Sc61860Lcd::descriptor(gr.panel);
         const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);
         CHECK(g != nullptr);
         if (!g || !g->cells) continue;
