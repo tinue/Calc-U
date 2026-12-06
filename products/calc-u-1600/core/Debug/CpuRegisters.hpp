@@ -11,9 +11,8 @@ struct Z80HistoryFrame;
 
 // Register tables of the two CPU families: the display list, name lookup
 // (incl. 8-bit halves and flags) and history-frame conversion, and the
-// types the disassembler, the expressions, the source map and the DAP's
-// layer share (the debug targets are the library's machine::DebugTarget,
-// core/Debug/SharpDebugging). Names are written as the CPU manuals write
+// types the CPU views, the disassembler and the debug targets share
+// (core/Debug/SharpDebugging, the library's machine::DebugTarget). Names are written as the CPU manuals write
 // them (upper case: AF', IFF1, PU); a lookup by name ignores case.
 
 namespace debug {

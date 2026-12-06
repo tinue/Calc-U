@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-#include "../../calc-u-59/tests/Md5.hpp"   // the tests' MD5 (test code only)
+#include "formats/Md5.hpp"
 #include "Files.hpp"
 #include "TempFolder.hpp"
 #include "../app/tests/TestSettings.hpp"
@@ -169,8 +169,8 @@ TEST(full_set_is_the_21_files_and_ce502b) {
 
     SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
     // The fetched files are the ones of the table (fetch_roms.sh checked them).
-    for (const Row& r : kAc12) CHECK_EQ(testroms::md5Hex(*testRomSet()->bytes(r.file)), std::string(r.md5));
-    CHECK_EQ(testroms::md5Hex(*testRomSet()->bytes(kCe502bFile)), std::string(kCe502bMd5));
+    for (const Row& r : kAc12) CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(r.file)), std::string(r.md5));
+    CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(kCe502bFile)), std::string(kCe502bMd5));
 }
 
 TEST(fetch_script_has_the_same_names_and_md5) {
