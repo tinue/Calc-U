@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.0.0] - work in progress
+- **VS Code extension:** installed from the repository's root with `tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug`.
 
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).

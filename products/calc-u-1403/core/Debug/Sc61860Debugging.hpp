@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
@@ -23,6 +24,15 @@
 // A peek reads without an effect; with a bank it reads 4000-7FFF of that
 // bank, the latch untouched. A poke is the CPU's write (into 3C00 it
 // switches the bank); the ROMs and the open bus refuse it.
+//
+// It decodes as the SC61 assembler writes (Debug/Sc61860Decoder) and steps
+// over and out. The call depth counts the calls (CALL, CAL, CASE1) less the
+// returns (RTN) carried out while checking(), not the R stack: the ROM's far
+// call between the PC-1403's banks moves its caller's return address off
+// the R stack onto its own bank stack (FF72) and back (PC-1403-Ref
+// PC-140x/PC-140x-ROM-Routines.md, far-call trampoline), so R alone would
+// say a step over it had returned while it runs. The history keeps the last
+// kHistory instructions carried out while checking().
 //
 // Sc61860Machine::advance asks stopBefore() and stopAfter() around each
 // instruction while checking() and feeds each to feed() while it is set;
@@ -74,6 +84,14 @@ public:
     bool setWatches(std::vector<calcu::machine::WatchRange>) override;
     // The latch value 08-0B inside 4000-7FFF of memory.
     std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;
+    std::vector<calcu::machine::HistoryEntry> history(std::size_t count) const override;
+    std::optional<calcu::machine::Decoded> decode(std::uint64_t address) const override;
+    std::optional<calcu::machine::Decoded> decodeWith(std::uint64_t address,
+                                                      const calcu::machine::DecodeInput&) const override;
+    calcu::machine::Flow flowAt(std::uint64_t address) const override;
+    std::uint64_t callDepth() const override { return depth_; }
+
+    static constexpr std::size_t kHistory = 32;
 
     // ---- Sc61860Machine::advance ----
     // Whether advance asks stopBefore() and stopAfter() around each instruction.
@@ -81,7 +99,8 @@ public:
     // Where Sc61860Machine::advance feeds each instruction carried out.
     calcu::machine::ExecutionFeed& feed() { return feed_; }
     // Before an instruction: true (the stop latched) at a breakpoint where
-    // the CPU stands, unless passOnce() let it pass.
+    // the CPU stands, unless passOnce() let it pass; else the instruction
+    // goes into the history.
     bool stopBefore();
     // After the instruction that started at `address` and machine tick
     // `cycle` with `bank` (bankAt() before it ran) switched in there: true
@@ -94,6 +113,20 @@ private:
     // The bank switched in, as its latch value 08-0B.
     std::uint8_t latchNow() const;
     std::string bankNow() const;
+    // A code cell as the CPU fetches it now.
+    std::uint8_t codeAt(std::uint16_t address) const;
+    void record();
+
+    // An instruction as it ran: the registers before it (the internal RAM
+    // ones as cells 00-0B) and its cells (CASE2 without its table).
+    struct Ran {
+        std::uint16_t pc = 0, dp = 0;
+        std::array<std::uint8_t, 12> cells{};
+        std::uint8_t p = 0, q = 0, r = 0;
+        bool c = false, z = false;
+        std::array<std::uint8_t, 4> code{};
+        std::uint8_t length = 0;
+    };
 
     Sc61860Board& board_;
     bool banked_;   // the board has ROM banks at 4000-7FFF
@@ -107,6 +140,11 @@ private:
     bool watched_ = false;
     std::vector<calcu::machine::WatchHit> hits_;   // of the instruction running
     std::optional<calcu::machine::DebugStop> stop_;
+    std::array<Ran, kHistory> history_{};
+    std::size_t newest_ = 0, kept_ = 0;
+    // Calls less returns; far from 0, so that returns without their call
+    // (a stack the ROM resets) never wrap it round.
+    std::uint64_t depth_ = std::uint64_t{1} << 32;
 };
 
 } // namespace c1403

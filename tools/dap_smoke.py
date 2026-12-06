@@ -8,7 +8,7 @@ disassemble, readMemory, evaluate, instruction breakpoints, stepping,
 continue, disconnect; then the product's scenarios
 (products/<product>/tools/dap_scenarios.py).
 
-Stdlib only:  uv run tools/dap_smoke.py --product c1600 [--port N] [--app PATH | --harness PATH]
+Stdlib only:  uv run tools/dap_smoke.py --product c1600|c1403 [--port N] [--app PATH | --harness PATH]
 With --app the script starts the app itself (with --dap), with --harness
 the harness `calcu --product <product> serve --dap <port>` (no window), and
 quits it through the <product>/quit request.
@@ -26,7 +26,7 @@ from dap_client import Dap, check, named
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # The products with a DAP server: their harness name and their folder.
-PRODUCTS = {"c1600": "calc-u-1600"}
+PRODUCTS = {"c1600": "calc-u-1600", "c1403": "calc-u-1403"}
 
 
 def scenarios_of(product):

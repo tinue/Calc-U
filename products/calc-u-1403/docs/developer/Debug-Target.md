@@ -12,7 +12,7 @@ Every model offers one debug target, `SC61860`
 | Bank window | PC-1403H and PC-1403 only (the PC-1401 and PC-1402 have no ROM banks, so neither a window nor a qualifier): 4000-7FFF, banks 08 to 0B, numbered by the value latched at 3C00 (`bank=0x0a` is the bank of latch 0A, as the trace's bank byte) |
 | Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
 | Qualifier `bank` | `0x08`, `0x09`, `0x0a`, `0x0b`: the bank latched at 3C00, written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
-| Offers | watches, access marks; no history, no decoding, no step over or out |
+| Offers | watches, access marks, decoding, step over and out, a history of 32 instructions |
 
 - A `peek` has no effect; with `bank=` it reads that bank's 4000-7FFF and
   leaves the latch alone. The harness reads `bank=` as any number
@@ -45,3 +45,87 @@ Every model offers one debug target, `SC61860`
   the watch log's first field.
 - A breakpoint stops before the instruction, also before the first one
   after a key wakes the CPU from a halt.
+
+## Decoding
+
+`decode` and `decodeWith` (`core/Debug/Sc61860Decoder`) write an
+instruction as the SC61 cross assembler (Rev 0.04) writes and takes it, so
+that `disassemble`, the history and the DAP's Disassembly view read as the
+program's sc61 listing and the ROM-Dev disassemblies:
+
+| Operand | Written as | Example |
+|---|---|---|
+| n | `$` and 2 hex digits | `LII $12`, `WAIT $20` |
+| nm (LIDP, JP, JPxx, CALL) | the address's name, else `$` and 4 hex digits | `LIDP $3C00`, `CALL FARCALL_0A` |
+| relative jump (`…P` forward, `…M` and LOOP back) | its target: the opcode's address + 1 ± n, as an address | `JRNZM $E030` |
+| LP | the opcode's low 6 bits | `LP $3F` |
+| CAL | its target in 0000-1FFF, as an address | `CAL $1D48` |
+| CASE1 | the count, the return address | `CASE1 $02,$E0F0` |
+| CASE2 | the opcode alone; its cells take in its table (the entries and the default) when the CASE1 that counts them stands right before it | `CASE2` |
+
+- The mnemonics, lengths and operand kinds come from the generated
+  `core/CPU/Sc61860Opcodes.inc` (`tools/gen_opcodes.py`, from PC-1403-Ref
+  `CPU/data/sc61860-opcodes.csv`). Where the SC61 takes several names, the
+  one the ROM-Dev disassemblies write (35 is `MVWP`).
+- An opcode the SC61 has no mnemonic for (16, 33, 68, 6A, 73, D7, …) is a
+  `DB` of its bytes with the table's mnemonic as the comment
+  (`DB $D7,$12 ; CPID $12`: the SC61 assembles `CPID` as D6); one no
+  source documents is a `DB` alone (`DB $16`).
+- With cells given (a history entry's) the decoder sees those cells only:
+  a cell past them reads 0, and CASE2 is one cell.
+- The tests read `tests/fixtures/sc61/opcodes.lst` back (every opcode the
+  SC61 takes, assembled once with `sc61 opcodes.asm /b`) and, where
+  PC-1403-ROM-Dev is at hand, every instruction of the PC-1403 and PC-1401
+  ROM disassemblies.
+
+## Step over and out
+
+- `flowAt`: CALL (78) and CAL (E0-FF) call; so does CASE1 (7A), which puts
+  the return address of the routine its CASE2 jumps to on the stack. RTN
+  (37) returns. Nothing else touches a return address: PUSH, POP, LOOP and
+  LEAVE work on the byte at the top of the stack.
+- `callDepth` counts the calls less the returns carried out while the
+  checks are on (a step always has them), not the R stack. The ROM's far
+  call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)
+  pops its caller's return address off the R stack onto its own bank stack
+  (FF72), calls the routine in the bank, then pushes it back and returns
+  (PC-1403-Ref `PC-140x/PC-140x-ROM-Routines.md`): with R alone a step over
+  such a CALL would end inside the far call. Counted, it ends after the
+  CALL in the caller's bank; a step out of the routine in the bank ends in
+  the far call (1DC3), the next one at its caller.
+- A return without its call (a stack the ROM resets on an error) only
+  lowers the count; a step over a call that never returns runs until a
+  pause or a breakpoint.
+
+## History
+
+`history` gives the last 32 instructions carried out while the checks were
+on (a breakpoint, a watch, a step or a pause pending: whatever the run
+control checks), newest first: the address, the registers before the instruction
+in `info()` order, its cells (up to 4; CASE2 without its table) and its
+text. Without the checks, `Sc61860Machine::advance` runs its own path and
+nothing is kept.
+
+## The DAP server's product part
+
+The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../docs/DAP.md#calc-u-1403))
+runs on this target through `app/DapProduct1403`, built in every tree but
+Emscripten and handed to the library's parts in `Product1403`'s
+`librarySetup`:
+
+- `app/AttachKeys1403`: the attach keys of a launch configuration and of a
+  preset's `debug:` block (`PresetRules1403` adds that block to the
+  preset vocabulary); `bank` is a qualifier from &08 to &0B written in hex
+  ("0x0a"), as `qualifierNow()` gives it.
+- `app/Sc61Listing`: the sc61 listing format and the symbol readers
+  (`DebuggerSetup::symbolReaders`, also the harness's `symbols`).
+- `loadProgram1403`: Build & Load through the program loader
+  (`program::read` as machine code, `program::loadFile`); the default
+  address is the listing's lowest line with bytes, the starting command
+  the loader's `codeAdvice` (`CALL &<entry>`).
+- `displayText`: `readDisplay` as the harness's `display-text` writes it.
+
+Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
+the harness's `serve --dap` (`HarnessProduct`'s add-on). Tests:
+`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/sc61/`),
+`CalcU1403DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).
