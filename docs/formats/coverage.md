@@ -19,8 +19,8 @@ the same format.
   with `calcu-coverage 1 `.
 - Then one line per cell counted, sorted by target (in the order of
   `targets`), space (in the target's order), bank (no bank first, then
-  by number), vertical bank (none first, then by number) and address. A cell no instruction ran at, read or wrote
-  has no line.
+  by number), vertical bank (none first, then by number) and address. A
+  cell no instruction ran at, read or wrote has no line.
 
 ## 2. A line
 
