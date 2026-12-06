@@ -38,9 +38,8 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
 - **`launch` is `attach`:** `calcu::dap::DapSession` treats a `launch` request as
   `attach`, which the CLion recipe relies on.
 - **Installing the extension:** VS Code ignores extensions symlinked into
-  `~/.vscode/extensions`. The repository's `tools/install_vscode_extension.sh
-  products/calc-u-1600/vscode/calcu1600-debug` packages the `.vsix` and
-  installs it.
+  `~/.vscode/extensions`. Calc-U-SDK's `tools/install_vscode_extension.sh`
+  packages the `.vsix` and installs it.
 - **"LH5801/PC-1500"** in VS Code's debugger list comes from the separate
   `pchambre.lh5801-asm` extension, not from ours.
 
@@ -78,7 +77,7 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
     and the program's starting command;
   - `PresetsPart::loadWithin`: a preset loaded inside the set-up's operation;
   - `main.cpp`: `macDisableWindowRestoration()`.
-- **`vscode/calcu1600-debug/`:** the extension. Install with the repository's `tools/install_vscode_extension.sh`, the extension's folder as its argument.
+- **The extension** is Calc-U-SDK's `vscode/calcu-debug/`. Install with its `tools/install_vscode_extension.sh`.
 
 ## Design rules
 

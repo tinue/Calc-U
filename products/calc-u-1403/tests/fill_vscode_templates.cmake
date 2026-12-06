@@ -1,6 +1,6 @@
 # The VS Code templates filled in as the extension fills them: every
 # `{{name}}` becomes `main`, the target's default name in
-# vscode/calcu1403-debug/extension.js. The program a filled preset's debug:
+# Calc-U-SDK's vscode/calcu-debug/extension.js. The program a filled preset's debug:
 # block reads is written beside it as a small stand-in, as a build would.
 #   cmake -DIN=<template> -DOUT=<file> -P fill_vscode_templates.cmake
 set(name main)

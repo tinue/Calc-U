@@ -549,10 +549,11 @@ TEST(test_parser_rejects_cross_model_fields) {
 // ── The upgrade ───────────────────────────────────────────────────────────
 
 TEST(no_version_1_left) {
-    // Every preset of the source repository in format 2, without exceptions.
+    // Every preset of the source repository in format 2, without exceptions
+    // (Calc-U-SDK's are read by the SDK preset checks of the CMakeLists).
     const std::set<std::string> waiting = {};
     int found = 0;
-    for (const char* root : {"examples", "tests/fixtures", "dev", "docs", "vscode"})
+    for (const char* root : {"examples", "tests/fixtures", "dev", "docs"})
         for (const auto& e : fs::recursive_directory_iterator(root)) {
             const std::string ext = e.path().extension().string();
             if (!e.is_regular_file() || (ext != ".pc1500" && ext != ".pc1500a" && ext != ".pc1600")) continue;

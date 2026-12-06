@@ -516,10 +516,6 @@ somewhere else doesn't count.
   `load-preset`, each time re-reading every `program: file:`. One parse
   per clean start is deliberate, two isn't. Check whether it still happens
   before fixing.
-- **Small leftovers.** Take them when the file is next touched:
-  - `tools/vscode/calcuDebug.js`: `createDebugAdapterDescriptor` falls
-    back to `setting('port') || product.port` although the resolver
-    already filled `config.port`.
 - **PC-1600 module window base: follow the ROM's probe, not the image
   size.** `PC1600ProgramPlacement.cpp` (`windowContent`/`windowBase`) and
   `pc1600SlotGeometry` (`PC1600MachineCodeLoader.cpp`) take the base as

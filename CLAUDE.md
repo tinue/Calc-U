@@ -8,13 +8,18 @@ harness only: no faceplate yet, its financial keywords not tokenized), its app l
 a GUI (those four, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F
 floppy drive, alone or together (X: the floppy, Y: the folder), its CE-126P printer with its cassette (the library's
 paper, beside the library's INSPECTOR with the PC-1403's and the PC-1401's views), its examples (two printer programs for the PC-1403H and the PC-1401, a ROM-Dev run),
-its Qt and Web frontends (both load programs), its harness entry, its DAP server with the VS Code extension
-(`vscode/calcu1403-debug`, not on the Web) and its release workflow (`calc-u-1403.yml`); it has
+its Qt and Web frontends (both load programs), its harness entry, its DAP server (for Calc-U-SDK's VS Code extension;
+not on the Web) and its release workflow (`calc-u-1403.yml`); it has
 no help yet (Help is disabled with its reason) and is built only with `CALCU_PRODUCT_1403` (off by default). Each product is released separately, with its own version and tags; all of them
 build on one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
 repository's own rules; it takes each release's help and Web assets.
+
+Calc-U-SDK (tinue/Calc-U-SDK, `../Calc-U-SDK`) holds what programmers use with the apps: the VS Code extension
+(debug types `c1403`, `c1600`), its presets and templates, the commented ROMs, the includes, the Python test kit and
+the assemblers' installer. Its tests here (`CALCU_SDK_DIR`, default `../Calc-U-SDK`) are left out without it. The
+extension's protocol is `docs/DAP.md`: a change there lands here first, then in the SDK.
 
 ## Layout
 

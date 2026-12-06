@@ -143,3 +143,31 @@ TEST(symbol_at_by_the_bank_in_now) {
     CHECK_EQ(map.symbolAt(1, 0x4006, match), std::string());
     CHECK(!map.symbolAt(1, 0x4006).empty());   // no match: any bank's
 }
+
+// A loaded program names only its own addresses: the equates its include
+// brings (a ROM entry, the CPU's internal RAM) neither hide the ROM's
+// labels nor name ROM addresses, and still resolve by name.
+TEST(loaded_program_labels_only_its_range) {
+    Listing rom;
+    rom.format = "symbols";
+    rom.symbols["ROM_START"] = 0x0002;
+    rom.symbols["SHOWTEXT"] = 0x1D58;
+    Listing program;
+    program.format = "symbols";
+    program.symbols["A"] = 0x0002;          // internal RAM, from the include
+    program.symbols["XREG"] = 0x0010;
+    program.symbols["SHOW"] = 0x1D58;       // a ROM entry under another name
+    program.symbols["START"] = 0xE030;
+    SourceMap map;
+    map.addStatic(1, rom, {}, "rom");
+    map.addLoaded(1, program, {}, 0xE030, 0xE04F, "program");
+    CHECK_EQ(map.symbolAt(1, 0x0002), std::string("ROM_START"));
+    CHECK_EQ(map.symbolAt(1, 0x1D58), std::string("SHOWTEXT"));
+    CHECK_EQ(map.symbolAt(1, 0x0010), std::string());
+    CHECK_EQ(map.symbolAt(1, 0xE030), std::string("START"));
+    std::uint16_t at = 0;
+    std::string name;
+    CHECK(map.labelAtOrBefore(1, 0x0012, 0x100, {}, &at, &name) && at == 0x0002 && name == "ROM_START");
+    std::uint16_t value = 0;
+    CHECK(map.symbolValue("XREG", &value) && value == 0x0010);
+}
