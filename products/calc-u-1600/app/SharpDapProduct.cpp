@@ -5,8 +5,8 @@
 #include "Debug/ProgramLoader.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpDisplayLines.hpp"
-#include "dap/DapJson.hpp"
 #include "harness/DisplayText.hpp"
+#include "harness/SessionValue.hpp"
 
 namespace cu1600 {
 
@@ -70,12 +70,9 @@ calcu::dap::DapProduct make() {
                "selects, and the address. Set MODE / TITLE on the calculator first.";
     };
     // {on, rows, indicators: [{name, brightness}], notText}, as the
-    // harness's `display-text` replies with --json, written by the harness's
-    // own serialiser.
+    // harness's `display-text` replies with --json.
     p.displayText = [](calcu::machine::Machine& m, const calcu::machine::DisplayOutput& d) {
-        const std::string json = calcu::harness::writeJson(calcu::harness::displayTextValue(displayTextNow(m, d)));
-        const std::optional<calcu::sessions::Value> v = calcu::dap::parseJson(json);
-        return v ? *v : calcu::sessions::Value(calcu::sessions::Value::Object{});
+        return calcu::harness::toSessionValue(calcu::harness::displayTextValue(displayTextNow(m, d)));
     };
     return p;
 }
