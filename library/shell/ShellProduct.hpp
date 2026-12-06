@@ -173,6 +173,12 @@ struct DisplayFacts {
 // Actual), Window; sizes as "2560 × 1440", the scale as "2" or "1.25".
 SupportRows displayRows(const DisplayFacts&);
 
+// The product's models (its settings declaration's) in Load Preset…'s
+// filter, in the Web's uploads, before `alsoUploads` (the files a preset can
+// name: ".bas,.yaml"), and on the bar by their short name, the ID after its
+// dash (Model-B2 → B2).
+void setModels(ShellProduct& p, const std::vector<std::string>& models, const std::string& alsoUploads);
+
 // `host`: what the frontend knows of where it runs; a row with an empty
 // value is left out. `display`: the Display section's facts.
 AboutModel about(const ShellProduct&, const SupportRows& host = {}, const DisplayFacts& display = {});
