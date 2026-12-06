@@ -25,13 +25,11 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"},
                     {"Support", "https://github.com/tinue/Calc-U/issues"},
                     {"Privacy", "https://github.com/tinue/Calc-U/blob/main/products/calc-u-59/PRIVACY.md"}};
-    p.barModelLabels = {{"TI-59", "59"}, {"TI-58", "58"}, {"TI-58C", "58C"}};
     p.barSpread = true;          // model and module left, the cards in the middle, the rest right
     p.barShortPickers = true;    // "59", "ML": the bar fits beside the faceplate
-    p.presetFilter = "Presets (*.ti59 *.ti58 *.ti58c)";
     // What a preset can name: modules, keystroke programs and magnetic cards
     // (.module.yaml, .keystrokes.yaml, .magnetcard.yaml).
-    p.presetUploads = ".ti59,.ti58,.ti58c,.yaml";
+    shell::setModels(p, settings::settingsDecl().models, ".yaml");
     // Neither Copy Screen nor Paste Text, so no Edit menu.
     p.moduleSlotPinOuts = {"module-slot"};
     p.placesOnPaper = {kTIPrinterPlace.value};   // the PC-100C's button over its paper
@@ -57,7 +55,9 @@ const std::vector<std::string> kFolderKeys{"folders.presets", "folders.asm-overl
 shell::DialogSpec swiftSpec(const std::string& versionLine) {
     using W = shell::DialogRow::Widget;
     // No folder rows: the iOS file importer takes no start folder.
-    const std::vector<std::string> keys{"startup.model", "preset.TI-59", "preset.TI-58", "preset.TI-58C", "app-log.level"};
+    std::vector<std::string> keys{"startup.model"};
+    for (const std::string& k : shell::presetKeys(settings::settingsDecl())) keys.push_back(k);
+    keys.push_back("app-log.level");
     shell::DialogSpec spec = shell::familySections(settings::settingsDecl(), keys);
     for (auto& s : spec.sections)
         if (s.title == "General") s.rows.push_back({W::Note, "general", "version", versionLine});
@@ -84,7 +84,9 @@ shell::DialogSpec swiftSpec(const std::string& versionLine) {
 shell::DialogSpec settingsSpec(ShellFrontend f, const std::string& versionLine) {
     using W = shell::DialogRow::Widget;
     if (f == ShellFrontend::SwiftIOS) return swiftSpec(versionLine);
-    std::vector<std::string> keys{"startup.model", "preset.TI-59", "preset.TI-58", "preset.TI-58C", "app-log.level"};
+    std::vector<std::string> keys{"startup.model"};
+    for (const std::string& k : shell::presetKeys(settings::settingsDecl())) keys.push_back(k);
+    keys.push_back("app-log.level");
     if (f == ShellFrontend::Qt6) {
         keys.push_back("storage.save-folder");
         keys.insert(keys.end(), kFolderKeys.begin(), kFolderKeys.end());

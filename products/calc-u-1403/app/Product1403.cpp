@@ -1,6 +1,5 @@
 #include "Product1403.hpp"
 
-#include <cctype>
 #include <string>
 #include <utility>
 #include <variant>
@@ -84,7 +83,7 @@ private:
 // The suffixes of a Calc-U-1403 preset: one per model of `catalogue`.
 std::vector<std::string> presetExtensions(const Catalogue& catalogue) {
     std::vector<std::string> out;
-    for (const MachineDescriptor& m : catalogue.models()) out.push_back(presetSuffix(m.model.value));
+    for (const MachineDescriptor& m : catalogue.models()) out.push_back(cs::presetSuffix(m.model.value));
     return out;
 }
 
@@ -101,13 +100,6 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
 }
 
 } // namespace
-
-std::string presetSuffix(const std::string& model) {
-    std::string s = ".pc";
-    for (char c : model.substr(model.find('-') + 1))
-        s += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
-}
 
 const cs::ProductDecl& settingsDecl() {
     static const cs::ProductDecl decl = makeDecl();

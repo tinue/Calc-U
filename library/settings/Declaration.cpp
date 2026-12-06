@@ -14,6 +14,18 @@ std::string lowerAscii(std::string_view s) {
     return out;
 }
 
+std::string presetSuffix(const std::string& model) {
+    std::string id = lowerAscii(model);
+    std::erase(id, '-');
+    return "." + id;
+}
+
+std::vector<std::string> presetSuffixes(const std::vector<std::string>& models) {
+    std::vector<std::string> out;
+    for (const std::string& m : models) out.push_back(presetSuffix(m));
+    return out;
+}
+
 namespace {
 
 bool isKebabCase(std::string_view name) {

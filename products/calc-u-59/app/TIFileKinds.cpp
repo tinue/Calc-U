@@ -2,9 +2,11 @@
 #include "Keycodes.hpp"
 #include "TIDebugPart.hpp"
 #include "TIPresetKeys.hpp"
+#include "Settings.hpp"
 #include "TextUtil.hpp"
 #include "../core/TIProductKinds.hpp"
 #include "files/Files.hpp"
+#include "settings/Declaration.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include <memory>
 
@@ -18,7 +20,7 @@ using calcu::sessions::Done;
 using calcu::sessions::Refused;
 using calcu::sessions::SessionContext;
 
-std::vector<std::string> tiPresetExtensions() { return {".ti59", ".ti58", ".ti58c"}; }
+std::vector<std::string> tiPresetExtensions() { return calcu::settings::presetSuffixes(settings::settingsDecl().models); }
 
 std::vector<std::string> programArguments(const std::vector<std::string>& argv) {
     std::vector<std::string> out;
