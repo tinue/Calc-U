@@ -41,6 +41,11 @@ public:
     /// its cause. The board computes it from its own state when asked, so
     /// nothing has to push updates.
     virtual bool interruptLevel() const { return false; }
+
+    /// The bank selects a trace frame carries (TraceTypes.hpp), asked only
+    /// while a trace runs, at the start of each instruction; a bus without
+    /// banks gives zeros.
+    virtual Z80BankPorts traceBanks() const { return {}; }
 };
 
 // ── SC7852 CPU core ──────────────────────────────────────────────────────
@@ -335,6 +340,9 @@ private:
         if (tf & (TRACE_PC | TRACE_REGS_LIGHT | TRACE_REGS_FULL)) pushTraceFrame(tf, pcAtStart, opcodeWord, cycles);
     }
     void pushTraceFrame(uint32_t tf, uint16_t pcAtStart, uint16_t opcodeWord, uint8_t cycles);
+    /// The bank selects as the traced instruction started: an OUT to 31H,
+    /// 3DH or 28H changes them before its frame is pushed.
+    Z80BankPorts m_traceBanks{};
 
     History m_history;
     calcu::debugger::BreakpointSet m_breakpoints;

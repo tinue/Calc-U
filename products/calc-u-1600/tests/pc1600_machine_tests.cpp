@@ -15,6 +15,7 @@
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "TestCards.hpp"
 #include "TestRoms.hpp"
+#include "TraceFileReader.hpp"
 #include "FakeSerialLink.hpp"
 #include "TestHarness.hpp"
 
@@ -128,6 +129,65 @@ TEST(test_trace_rings_are_independent_and_cpu_id_tagged) {
     uint32_t n2 = m.lh5803().drainTraceEvents(lh5803Frames, 8, &lost);
     CHECK(n2 == 1); // just the one LH5803 instruction stepped above
     CHECK(lh5803Frames[0].cpuId == CPU_ID_LH5803);
+}
+
+// Each Z-80 frame carries the bank selects its instruction started with:
+// page B switched from 3a to 3b (port 3DH bit 2) and to bank 0 (port 31H),
+// then page C to Slot 2's bank 2 with vertical bank 5 (port 28H). An OUT
+// shows in the frame after it.
+TEST(test_trace_frames_carry_the_bank_selects) {
+    PC1600Machine m;
+    std::vector<uint8_t> lower = makeBank(0x00);
+    std::vector<uint8_t> upper = makeBank(0x00);
+    const uint8_t pageA[] = {0xF3,               // 0000 DI
+                             0x3E, 0x06,         // 0001 LD A,06H: page B bank 3
+                             0xD3, 0x31,         // 0003 OUT (31H),A
+                             0x3E, 0x05,         // 0005 LD A,05H: 3DH bit 2 set, bank 3a
+                             0xD3, 0x3D,         // 0007 OUT (3DH),A
+                             0xC3, 0x00, 0x40};  // 0009 JP 4000H
+    std::copy(std::begin(pageA), std::end(pageA), lower.begin());
+    std::vector<uint8_t> bank3a = makeBank(0x00), bank3b = makeBank(0x00);
+    const uint8_t in3a[] = {0x3E, 0x01, 0xD3, 0x3D};   // 4000 LD A,01H; 4002 OUT (3DH),A: bank 3b
+    std::copy(std::begin(in3a), std::end(in3a), bank3a.begin());
+    const uint8_t in3b[] = {0x3E, 0x00, 0xD3, 0x31};   // 4004 LD A,00H; 4006 OUT (31H),A: page B bank 0
+    std::copy(std::begin(in3b), std::end(in3b), bank3b.begin() + 4);
+    const uint8_t in0[] = {0x3E, 0x20, 0xD3, 0x31,     // 4008 LD A,20H; 400A OUT (31H),A: page C bank 2
+                           0x3E, 0x05, 0xD3, 0x28,     // 400C LD A,05H; 400E OUT (28H),A: vertical bank 5
+                           0xC3, 0x00, 0x80};          // 4010 JP 8000H
+    std::copy(std::begin(in0), std::end(in0), upper.begin() + 8);
+    CHECK(m.loadBank0(lower.data(), lower.size(), upper.data(), upper.size()));
+    CHECK(m.loadBank3Rom(bank3a.data(), bank3a.size()));
+    CHECK(m.loadBank3bRom(bank3b.data(), bank3b.size()));
+    m.reset();
+    CHECK(m.beginTraceRecords(TRACE_FULL));
+    for (int i = 0; i < 16; ++i) m.step();
+    m.endTraceRecord();
+    std::vector<uint8_t> bytes;
+    CHECK(m.takeTraceRecords(bytes, UINT64_MAX));
+    m.endTraceRecords();
+
+    const tracetest::TraceSummary t = tracetest::readTraceBytes(bytes);
+    CHECK(t.headerOk && t.allZ80Payloads32 && !t.truncated);
+    struct Want {
+        uint16_t pc;
+        uint8_t port31, port3d, port28;
+    };
+    const Want want[] = {{0x0000, 0x00, 0x5, 0}, {0x0005, 0x06, 0x5, 0}, {0x4000, 0x06, 0x5, 0},   // 3a
+                         {0x4002, 0x06, 0x5, 0}, {0x4004, 0x06, 0x1, 0},                          // 3b
+                         {0x4008, 0x00, 0x1, 0}, {0x400C, 0x20, 0x1, 0},                          // bank 0
+                         {0x8000, 0x20, 0x1, 5}};                                                 // 2, vertical 5
+    for (const Want& w : want) {
+        bool found = false;
+        for (const tracetest::Z80Banks& f : t.z80)
+            if (f.pc == w.pc) {
+                found = true;
+                CHECK_EQ(int(f.port31), int(w.port31));
+                CHECK_EQ(int(f.port3d), int(w.port3d));
+                CHECK_EQ(int(f.port28), int(w.port28));
+                break;
+            }
+        CHECK(found);
+    }
 }
 
 // ── runCycles() pacing ────────────────────────────────────────────────

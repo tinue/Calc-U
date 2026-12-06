@@ -483,6 +483,7 @@ int SC7852::step() {
     }
 
     captureHistory();
+    if (tf) m_traceBanks = bus.traceBanks();
     uint16_t pcAtStart = m_pendingPrefix ? uint16_t(PC - 1) : PC; // a carried prefix starts the instruction
     m_fetchLen = 0;
     if (m_pendingPrefix) { m_historyFrame->bytes[0] = m_pendingPrefix; m_fetchLen = 1; }
@@ -1141,6 +1142,7 @@ void SC7852::pushTraceFrame(uint32_t tf, uint16_t pcAtStart, uint16_t opcodeWord
     f.pc = pcAtStart;
     f.opcode = opcodeWord;
     f.cycles = cycles;
+    f.banks = m_traceBanks;
     const Z80HistoryFrame& h = *m_historyFrame; // this instruction's registers, not yet committed
     if (tf & (TRACE_REGS_LIGHT | TRACE_REGS_FULL)) {
         f.af = h.af; f.bc = h.bc; f.de = h.de; f.hl = h.hl; f.ix = h.ix; f.iy = h.iy; f.sp = h.sp;

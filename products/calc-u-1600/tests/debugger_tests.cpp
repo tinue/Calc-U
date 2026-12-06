@@ -211,7 +211,7 @@ void checkWellFormed(const tracetest::TraceSummary& s) {
     CHECK(s.firstRecordType == 0x01);   // SESSION_START
     CHECK(s.lastRecordType == 0x03);    // SESSION_END
     CHECK(s.sessionStartCount == 1 && s.sessionEndCount == 1);
-    CHECK(s.allEventPayloads25 && s.allZ80Payloads29 && !s.truncated);
+    CHECK(s.allEventPayloads25 && s.allZ80Payloads32 && !s.truncated);
 }
 
 TEST(trace_step_produces_wellformed_file) {

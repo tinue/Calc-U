@@ -16,8 +16,8 @@
 // parsing MUST move together with this file's magic, version, the
 // record-type enum, and both TRACE_EVENT field orders (25-byte
 // LH5801-shaped -- CpuFrame, used by both the PC-1500/1500A's own CPU and
-// the PC-1600's LH5803 co-processor -- and 29-byte Z80-shaped --
-// Z80CpuFrame, the PC-1600's SC7852).
+// the PC-1600's LH5803 co-processor -- and 32-byte Z80-shaped --
+// Z80CpuFrame, the PC-1600's SC7852, with its bank selects).
 //
 // Both CPUs' frames land in ONE file (not two), tagged by `cpuId`
 // (CpuFrame/Z80CpuFrame's own field, core/TraceTypes.hpp) -- safe because

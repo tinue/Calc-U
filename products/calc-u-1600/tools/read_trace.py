@@ -20,6 +20,13 @@ Each frame's registers are the ones its instruction started from
 (pre-execution, as the debugger shows them); the instruction's effect shows
 in that CPU's next frame.
 
+A SC7852 frame names its PC with the bank it ran in, BANK:PPPP: the page's
+bank of port 31H, on page B's bank 3 `3a` or `3b` (port 3DH bit 2 = 1 / 0),
+on page C's banks 2 and 3 the bank and the vertical bank of Slot 2's module
+(port 28H, hex), `2/05`; the field is padded so that the lines line up
+(docs/formats/trace-1600.md §2.4). Version 3 files carry no bank: their PCs
+are padded alone.
+
 Usage:
     python3 read_trace.py CALCU1600_TRACE.bin
     python3 read_trace.py --dedup CALCU1600_TRACE.bin   # drop consecutive same-PC frames (per CPU)
@@ -33,7 +40,10 @@ import json
 # ── Constants (must match core/PC1500/PC1500TraceFile.cpp) ──
 
 MAGIC   = 0x50433135   # 'PC15'
-VERSION = 3            # the only version: registers as before the instruction ran
+VERSION = 4            # the SC7852's frames carry its bank selects
+VERSIONS = (3, 4)      # version 3 (no bank selects) is still read
+Z80_PAYLOAD = {3: 29, 4: 32}
+BANK_WIDTH = 4         # the bank field of a PC: '  3a', '2/05'
 
 REC_SESSION_START = 0x01
 REC_TRACE_EVENT   = 0x02
@@ -66,10 +76,33 @@ def _parse_file_header(f):
     magic, version = struct.unpack_from('<IH', hdr, 0)
     if magic != MAGIC:
         raise ValueError(f"Bad magic: 0x{magic:08X} (expected 0x{MAGIC:08X})")
-    if version != VERSION:
+    if version not in VERSIONS:
         hint = " (v2 files hold post-execution registers; capture the trace again)" if version == 2 else ""
-        raise ValueError(f"Unsupported version: {version} (expected {VERSION}){hint}")
+        raise ValueError(f"Unsupported version: {version} (expected {VERSION} or 3){hint}")
     return version
+
+def z80_bank(pc, port31, port3d, port28):
+    """The bank the SC7852 saw at `pc`: '3a'/'3b' for page B's bank 3,
+    'b/vv' for page C's Slot 2 banks 2 and 3 (vv: port 28H), else the page's bank."""
+    page = pc >> 14
+    if page == 0:
+        return str(port31 & 0x01)
+    if page == 1:
+        bank = (port31 >> 1) & 0x07
+        if bank == 3:
+            return '3a' if port3d & 0x04 else '3b'
+        return str(bank)
+    if page == 2:
+        bank = (port31 >> 4) & 0x07
+        if bank in (2, 3):
+            return f'{bank}/{port28:02X}'
+        return str(bank)
+    return str((port31 >> 7) & 0x01)
+
+def where(pc, bank=None):
+    """BANK:PPPP, or the address padded to the same width without a bank."""
+    prefix = f'{bank:>{BANK_WIDTH}}:' if bank is not None else ' ' * (BANK_WIDTH + 1)
+    return f'{prefix}{pc:04X}'
 
 def _parse_trace_event(payload):
     """25-byte TRACE_EVENT payload (LH5801-shaped) -> dict. See
@@ -106,17 +139,19 @@ def _parse_trace_event(payload):
         'TM':     tm,
     }
 
-def _parse_trace_event_z80(payload):
-    """29-byte TRACE_EVENT_Z80 payload -> dict (the PC-1600's SC7852). See
+def _parse_trace_event_z80(payload, version=VERSION):
+    """TRACE_EVENT_Z80 payload -> dict (the PC-1600's SC7852): 32 bytes, 29
+    in a version 3 file (no bank selects). See
     core/PC1500/PC1500TraceFile.cpp's Z80 frame-writing code for the exact
     field order this mirrors."""
-    if len(payload) != 29:
-        raise ValueError(f"TRACE_EVENT_Z80 payload length {len(payload)}, expected 29")
+    expected = Z80_PAYLOAD[version]
+    if len(payload) != expected:
+        raise ValueError(f"TRACE_EVENT_Z80 payload length {len(payload)}, expected {expected}")
 
     (seqno, pc, opcode, cycles, cpu_id, af, bc, de, hl, ix, iy, sp,
      i_reg, r_reg, iff1, iff2, im) = struct.unpack_from('<IHHBB HHHHHHH BBBBB', payload, 0)
 
-    return {
+    rec = {
         'type':   'trace_z80',
         'cpuId':  cpu_id,
         'cpu':    CPU_ID_NAMES.get(cpu_id, f'?{cpu_id}'),
@@ -129,7 +164,13 @@ def _parse_trace_event_z80(payload):
         'I':      f'{i_reg:02X}', 'R': f'{r_reg:02X}',
         'IFF1':   iff1, 'IFF2': iff2,
         'IM':     im,
+        'bank':   None,
     }
+    if version >= 4:
+        port31, port3d, port28 = struct.unpack_from('<BBB', payload, 29)
+        rec.update({'31H': f'{port31:02X}', '3DH': f'{port3d:X}', '28H': f'{port28:02X}',
+                    'bank': z80_bank(pc, port31, port3d, port28)})
+    return rec
 
 def _parse_session_start(payload):
     ts, = struct.unpack_from('<Q', payload, 0)
@@ -155,7 +196,7 @@ def load_trace(path):
     trace_index = 0
     with open(path, 'rb') as f:
         try:
-            _parse_file_header(f)
+            version = _parse_file_header(f)
         except (ValueError, EOFError) as exc:
             raise ValueError(f"Cannot read {path}: {exc}") from exc
 
@@ -178,7 +219,7 @@ def load_trace(path):
                 records.append(rec)
             elif rec_type == REC_TRACE_EVENT_Z80:
                 trace_index += 1
-                rec = _parse_trace_event_z80(payload)
+                rec = _parse_trace_event_z80(payload, version)
                 rec['_trace_index'] = trace_index
                 records.append(rec)
             elif rec_type == REC_SESSION_END:
@@ -203,7 +244,7 @@ def _format_trace_record(rec):
         'V' if rec['V'] else '-',
         'H' if rec['H'] else '-',
     ])
-    line1 = (f"{rec['_trace_index']:>8d} [{rec['cpu']:>6s}]  PC={rec['pc']} OP={rec['opcode']} "
+    line1 = (f"{rec['_trace_index']:>8d} [{rec['cpu']:>6s}]  PC={where(int(rec['pc'], 16))} OP={rec['opcode']} "
              f"cyc={rec['cycles']:<3d} T={flags}")
     line2 = (f"          A={rec['A']} X={rec['XH']}{rec['XL']} Y={rec['YH']}{rec['YL']} "
               f"U={rec['UH']}{rec['UL']} S={rec['S']}")
@@ -211,11 +252,13 @@ def _format_trace_record(rec):
     return '\n'.join([line1, line2, line3])
 
 def _format_trace_record_z80(rec):
-    line1 = (f"{rec['_trace_index']:>8d} [{rec['cpu']:>6s}]  PC={rec['pc']} OP={rec['opcode']} "
-             f"cyc={rec['cycles']:<3d} IFF1={rec['IFF1']} IFF2={rec['IFF2']} IM={rec['IM']}")
+    line1 = (f"{rec['_trace_index']:>8d} [{rec['cpu']:>6s}]  PC={where(int(rec['pc'], 16), rec['bank'])} "
+             f"OP={rec['opcode']} cyc={rec['cycles']:<3d} IFF1={rec['IFF1']} IFF2={rec['IFF2']} IM={rec['IM']}")
     line2 = (f"          AF={rec['AF']} BC={rec['BC']} DE={rec['DE']} HL={rec['HL']} "
              f"IX={rec['IX']} IY={rec['IY']} SP={rec['SP']}")
     line3 = f"          I={rec['I']} R={rec['R']}"
+    if rec['bank'] is not None:
+        line3 += f" 31H={rec['31H']} 3DH={rec['3DH']} 28H={rec['28H']}"
     return '\n'.join([line1, line2, line3])
 
 def _apply_dedup(records):
