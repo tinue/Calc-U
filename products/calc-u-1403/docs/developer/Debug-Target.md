@@ -105,3 +105,27 @@ control checks), newest first: the address, the registers before the instruction
 in `info()` order, its cells (up to 4; CASE2 without its table) and its
 text. Without the checks, `Sc61860Machine::advance` runs its own path and
 nothing is kept.
+
+## The DAP server's product part
+
+The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../docs/DAP.md#calc-u-1403))
+runs on this target through `app/DapProduct1403`, built in every tree but
+Emscripten and handed to the library's parts in `Product1403`'s
+`librarySetup`:
+
+- `app/AttachKeys1403`: the attach keys of a launch configuration and of a
+  preset's `debug:` block (`PresetRules1403` adds that block to the
+  preset vocabulary); `bank` is a qualifier from &08 to &0B written in hex
+  ("0x0a"), as `qualifierNow()` gives it.
+- `app/Sc61Listing`: the sc61 listing format and the symbol readers
+  (`DebuggerSetup::symbolReaders`, also the harness's `symbols`).
+- `loadProgram1403`: Build & Load through the program loader
+  (`program::read` as machine code, `program::loadFile`); the default
+  address is the listing's lowest line with bytes, the starting command
+  the loader's `codeAdvice` (`CALL &<entry>`).
+- `displayText`: `readDisplay` as the harness's `display-text` writes it.
+
+Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
+the harness's `serve --dap` (`HarnessProduct`'s add-on). Tests:
+`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/sc61/`),
+`CalcU1403DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).

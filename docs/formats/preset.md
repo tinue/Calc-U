@@ -67,7 +67,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | `disk-drive` | Calc-U-1403: PC-1403H, PC-1403 | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
 | `host-drive` | [1600: PC-1600]; Calc-U-1403: PC-1403H, PC-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
-| `debug` | [1600] | The debugger configuration of a project preset (§3.4) |
+| `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
 
 ```yaml
@@ -168,7 +168,7 @@ Each item has `file` and either `bank` (4–7, PC-1600 only) or `address`
 (&0000–&FFFF). `me`, `pv` and `pu` (0 or 1) go with `address` only.
 `file` is a path, resolved as a `file:` reference is.
 
-### 3.4 `debug` [1600]
+### 3.4 `debug` [1600], [1403]
 
 What a debug session loads, builds and starts on the machine this preset
 sets up. A loader that loads the preset for use, not for debugging,
@@ -188,6 +188,13 @@ project, not to the block. Its keys:
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the
 number rule; an `entry` may also be a symbol.
+
+[1403]: the same keys, with these differences. `cpu` is `sc61860`.
+`program` has no bank qualifier; `listings` and `symbols` take `bank`
+(&08–&0B, the ROM bank by its latch value) and no `me`, `pu`, `pv`.
+`model` names the model to debug on (`PC-1403H`, `PC-1403`, `PC-1401`,
+`PC-1402`, `PC-1421`) for a launch configuration without a preset; in the
+block the preset's own `model` sets the machine up.
 
 ## 4. Sections
 

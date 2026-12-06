@@ -3,6 +3,7 @@
 ## [0.2.0] - work in progress
 - **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack; the CE-126P prints and takes their tapes.
 - **PC-1421 in the harness:** `calcu --product c1403` runs a PC-1421 (presets `.pc1421`; no faceplate in the apps yet): programs load (its financial keywords not yet), the display reads as text, the CE-126P prints and takes its tapes, traces and the debugger work.
+- **VS Code debugger:** the calcu1403-debug extension debugs SC61860 machine code in the desktop app (Settings ▸ Debugger, port 32140) or the harness (`serve --dap`): Build & Load of a `.bin` with its sc61 listing, started by `CALL`, breakpoints in the source and in listings of a ROM bank, stepping, registers, memory, the display as text; presets take a `debug:` block.
 - **Faceplates:** the PC-1403H's and PC-1403's print in the original's colours (brown second-function labels, orange SHIFT and 32KB badge in its original shape), RUN and PRO joined to BASIC on the glass.
 - **Displays:** the PC-1403H's, PC-1403's, PC-1401's and PC-1402's glass as measured on the originals: dot size and spacing, the status symbols' letters and places (DEG, GRAD and RAD each read as one word), the mode bars and the print under them.
 
