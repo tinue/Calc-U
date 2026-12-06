@@ -24,25 +24,14 @@ namespace c1403 {
 
 class Board1401 final : public Sc61860Board {
 public:
-    static constexpr std::uint32_t kCyclesPerSecond = 192'000;          // 576 kHz / 3
-    static constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unverified)
     static constexpr std::uint16_t kRamEnd = 0x4800;
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 
-    // What the models of the generation differ in.
-    struct Model {
-        std::uint16_t ramStart;
-        std::uint32_t cyclesPerSecond;
-        const Keyboard1403::Matrix* keys;
-        const Lcd1403::Panel* panel;
-    };
-    static Model pc1401();
-    static Model pc1402();
-    // The PC-1421: the PC-1401's RAM, its own keys and symbols.
-    static Model pc1421();
-
-    // `soundRate`: the buzzer's samples per second, 0 for none.
-    explicit Board1401(const Model& model, int soundRate = 0);
+    // The model's RAM from `ramStart` to 47FF, its clock, keys and display
+    // (Machine/Models1403); `soundRate`: the buzzer's samples per second, 0
+    // for none.
+    Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys,
+              const Lcd1403::Panel& panel, int soundRate = 0);
 
     // The CPU ROM (0000-1FFF) and the BASIC ROM (8000-FFFF).
     void loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom);

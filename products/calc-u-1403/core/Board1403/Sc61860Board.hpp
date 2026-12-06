@@ -51,8 +51,9 @@ public:
     virtual std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const = 0;
     // Whether a write to `a` reaches anything: RAM, the display, a latch.
     virtual bool writable(std::uint16_t a) const = 0;
-    // The ROM banks at 4000-7FFF (latch values 08 on) and the latched one;
-    // 0 banks: none.
+    // The ROM banks at 4000-7FFF (latch values 08 on), kBankSize each, and
+    // the latched one; 0 banks: none.
+    static constexpr std::size_t kBankSize = 0x4000;
     virtual int banks() const { return 0; }
     virtual std::uint8_t bankLatch() const { return 0; }
 

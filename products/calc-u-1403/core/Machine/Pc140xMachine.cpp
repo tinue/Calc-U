@@ -1,6 +1,10 @@
 #include "Machine/Pc140xMachine.hpp"
 
+#include "Board1403/Board1401.hpp"
+#include "Board1403/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
+#include "Debug/Inspect/Inspector1401.hpp"
+#include "Debug/Inspect/Inspector1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "files/Files.hpp"
 
@@ -23,38 +27,19 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 
 } // namespace
 
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1403> board, std::size_t ramBytes, RomFacts rom)
-    : Pc140xMachine(std::move(d), own(std::move(board), ramBytes), rom) {}
-
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Board1401> board, const BasicDialect& basic,
-                             bool inspector, RomFacts rom)
-    : Pc140xMachine(std::move(d), own(std::move(board), basic, inspector), rom) {}
-
-Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1401> board, const BasicDialect& basic, bool inspector) {
-    auto memory = std::make_unique<Memory>(*board, board->ramStart(), Board1401::kRamEnd, kPc1401SystemRam, basic);
-    Board1401* b = board.get();
-    return Owned{std::move(board), nullptr, 0, std::move(memory), inspector ? b : nullptr};
-}
-
-Pc140xMachine::Owned Pc140xMachine::own(std::unique_ptr<Board1403> board, std::size_t ramBytes) {
-    Board1403* b = board.get();
-    auto memory = std::make_unique<Memory>(*b, static_cast<std::uint16_t>(0x10000 - ramBytes), 0x10000u, kPc1403SystemRam,
-                                           kPc1403Basic);
-    return Owned{std::move(board), b, ramBytes, std::move(memory)};
-}
-
 // The scan window: ready for 1/20 s after the last scan (the ROM scans
 // several times a second).
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, Owned owned, RomFacts rom)
-    : Sc61860Machine(std::move(d), std::nullopt, rom.traceModel), board_(std::move(owned.board)), rom_(rom),
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> board, const Model1403& model)
+    : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
-    memory_ = std::move(owned.memory);
-    if (owned.boardB) {
-        inspector_ = std::make_unique<Inspector1403>(*owned.boardB, owned.ramBytes, [this] { return port11Plugs(); });
-    } else if (owned.inspected1401) {
-        inspector_ = std::make_unique<Inspector1401>(*owned.inspected1401, [this] { return port11Plugs(); });
+    if (model.inspector) {
+        auto plugs = [this] { return port11Plugs(); };
+        if (model.board == Model1403::Board::B)
+            inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.ramStart, *model.systemRam, plugs);
+        else
+            inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
     }
     board_->coldStart();
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
@@ -67,7 +52,7 @@ std::vector<ControlDescriptor> Pc140xMachine::controls() {
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
-    if (memory_) out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
+    out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
     if (inspector_)
         out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     for (const auto& c : driveCaps_) out.push_back(c.entry);
@@ -83,7 +68,7 @@ std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
 
 Capability* Pc140xMachine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
-    if (id == kProgramMemoryId) return memory_.get();
+    if (id == kProgramMemoryId) return &memory_;
     if (id == kInspectorId) return inspector_.get();
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
@@ -279,7 +264,9 @@ void Pc140xMachine::unplug(const PlacePath&, const PeripheralId& id) {
 }
 
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
-    if (a < start_ || a + size > end_) return Write{false, a < start_ ? a : end_};
+    const std::uint16_t start = model_.ramStart;
+    const std::uint32_t end = model_.ramEnd;
+    if (a < start || a + size > end) return Write{false, a < start ? a : end};
     for (std::size_t i = 0; i < size; ++i) board_.write(static_cast<std::uint16_t>(a + i), data[i]);
     return Write{true, 0};
 }
@@ -343,11 +330,11 @@ int Pc140xMachine::runOne() {
         board_->elapse(offStep_);
         return offStep_;
     }
-    if (cpu.pc() == rom_.keyScan && !cpu.halted()) {
+    if (cpu.pc() == model_.keyScan && !cpu.halted()) {
         scanned_ = true;
         lastScan_ = tickCount();
     }
-    const bool scanEnds = resetKeyHeld_ && cpu.pc() == rom_.keyScanReturn && !cpu.halted();
+    const bool scanEnds = resetKeyHeld_ && cpu.pc() == model_.keyScanReturn && !cpu.halted();
     const int n = cpu.step();
     board_->elapse(n);
     if (scanEnds) releaseResetKey();

@@ -7,6 +7,7 @@
 
 #include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
+#include "Test1403.hpp"
 #include "TestHarness.hpp"
 
 using c1403::Board1401;
@@ -196,7 +197,7 @@ TEST(board1403_out5_reaches_ia8) {
 // at 2000 on the PC-1401, so the ROM's probe finds 3800; the display RAM at
 // 6000 with an image at 7000; the BASIC ROM at 8000, not writable.
 TEST(board1401_ram_display_and_rom) {
-    Board1401 b(Board1401::pc1401());
+    Board1401 b = c1403::test::board1401(c1403::kPc1401);
     std::vector<std::uint8_t> basic(0x8000, 0x5A);
     b.loadRoms({}, basic);
     b.write(0x3800, 0x11);
@@ -215,7 +216,7 @@ TEST(board1401_ram_display_and_rom) {
     CHECK_EQ(b.read(0x8000), 0x5A);
     CHECK(!b.writable(0x8000));
     CHECK_EQ(b.banks(), 0);
-    Board1401 large(Board1401::pc1402());
+    Board1401 large = c1403::test::board1401(c1403::kPc1402);
     large.write(0x2000, 0x44);
     CHECK_EQ(large.read(0x2000), 0x44);
 }
@@ -226,7 +227,7 @@ TEST(board1401_display_frame) {
     CHECK_EQ(Lcd1403::pc1401().columnOffset(8, 4), 0x27);
     CHECK_EQ(Lcd1403::pc1401().columnOffset(9, 0), 0x67);
     CHECK_EQ(Lcd1403::pc1401().columnOffset(16, 4), 0x40);
-    Board1401 b(Board1401::pc1401());
+    Board1401 b = c1403::test::board1401(c1403::kPc1401);
     b.write(0x6067, 0x7F);   // position 9, its left column
     b.write(0x603C, 0x08);   // STAT
     b.outC(0x01);
@@ -246,7 +247,7 @@ TEST(board1401_display_frame) {
 // Phase-2 keys on IB1-IB6, phase-1 keys between IA lines; the POWER switch at
 // OFF makes IB1 read high, ACK and DIN come in on IB7 and IB8.
 TEST(board1401_key_matrix_and_power_switch) {
-    Board1401 b(Board1401::pc1401());
+    Board1401 b = c1403::test::board1401(c1403::kPc1401);
     auto& k = b.keyboard();
     CHECK(!k.press("sml", true));
     CHECK(k.press("cal", true));      // IB1 x IA5
@@ -271,7 +272,7 @@ TEST(board1401_key_matrix_and_power_switch) {
 // financial keys where the PC-1401 has its function keys (IB4-IB6), the
 // shared keys where the PC-1401 has them; its symbols those of its glass.
 TEST(board1421_ram_keys_and_symbols) {
-    Board1401 b(Board1401::pc1421());
+    Board1401 b = c1403::test::board1401(c1403::kPc1421);
     CHECK_EQ(b.ramStart(), 0x3800);
     CHECK_EQ(b.cyclesPerSecond(), 256'000u);
     b.write(0x3800, 0x11);

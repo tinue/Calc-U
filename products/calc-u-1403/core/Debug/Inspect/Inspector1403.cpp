@@ -3,7 +3,6 @@
 #include <initializer_list>
 #include <utility>
 
-#include "formats/HexDump.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -11,53 +10,21 @@ namespace c1403 {
 
 namespace {
 
-using calcu::debugger::InspectorEntry;
-using calcu::debugger::InspectorGroup;
 using calcu::formats::addNote;
 using calcu::formats::fmt;
 using calcu::formats::range;
 using calcu::formats::sizeLabel;
 using calcu::formats::TextTable;
-using calcu::formats::titled;
 using R = TextTable::Align;
 
 // The system RAM (PC-140x-System-RAM.md, PC-1403 / PC-1403H).
-constexpr std::uint32_t kStart = 0xFF01;      // BASIC start pointer, → the FF start marker
-constexpr std::uint32_t kEnd = 0xFF03;        // BASIC end pointer, → the FF end marker
-constexpr std::uint32_t kMerge = 0xFF05;      // start of the last merged block
-constexpr std::uint32_t kVariables = 0xFF07;  // newest array or two-letter variable; FB10 for none
 constexpr std::uint32_t kFixed = 0xFB10;      // fixed variables Z…A, FB10–FBDF, whatever the RAM size
 constexpr std::uint32_t kLargeSystem = 0xFBE0;
-constexpr std::uint32_t kBasicOffset = 0x30;  // the start marker sits at RAM base + 30
 constexpr std::uint32_t kBankStack = 0xFF72;  // the far call's bank stack: pointer to its last byte
 constexpr std::uint32_t kBankFrames = 0xFF74; // 3-byte frames from here up, FF73 = empty
 constexpr int kBankFramesFit = 7;             // FF74–FF88; nothing checks the depth
 constexpr double kWaitTick = 16.95;           // ms per unit of WAIT n (FF47)
-
-// The views by their short names, in bar order.
-struct ViewName {
-    const char* name;
-    const char* title;
-    InspectorGroup group;
-};
-constexpr ViewName kViews[] = {
-    {"pointers", "Pointers", InspectorGroup::Pill},
-    {"inventory", "Inventory", InspectorGroup::Memory},
-    {"sc61860", "SC61860 View", InspectorGroup::Memory},
-    {"basic", "BASIC Area", InspectorGroup::Memory},
-    {"dump-basic", "BASIC Area", InspectorGroup::Dump},
-    {"dump-program", "Program", InspectorGroup::Dump},
-    {"dump-system", "Large System RAM", InspectorGroup::Dump},
-    {"dump-small-system", "Small System RAM", InspectorGroup::Dump},
-    {"dump-display", "Display RAM", InspectorGroup::Dump},
-    {"dump-iram", "Internal RAM", InspectorGroup::Dump},
-};
-
-const ViewName* viewNamed(const std::string& name) {
-    for (const ViewName& v : kViews)
-        if (name == v.name) return &v;
-    return nullptr;
-}
+constexpr std::uint8_t kGosubEmpty = 0xAC;    // FF36 with no GOSUB level
 
 // ── Decoders of the Pointers view ───────────────────────────────────────
 
@@ -80,18 +47,6 @@ std::string decodeVariableKind(std::uint8_t v) {
     if (v == 0x00) return "fixed string (F5 + 7 characters)";
     return fmt("string of %u-byte elements", v);
 }
-// FF35 = 06 + 12h·n: n open FOR loops (06 empty, 60 full).
-std::string decodeForLevel(std::uint8_t v) {
-    if (v < 0x06 || v > 0x60 || (v - 0x06) % 0x12 != 0) return "not set";
-    const int n = (v - 0x06) / 0x12;
-    return fmt("%d open FOR loop%s of 5", n, n == 1 ? "" : "s");
-}
-// FF36 = AC + 2·n: n GOSUB levels (AC empty, C0 full).
-std::string decodeGosubLevel(std::uint8_t v) {
-    if (v < 0xAC || v > 0xC0 || (v - 0xAC) % 2 != 0) return "not set";
-    const int n = (v - 0xAC) / 2;
-    return fmt("%d GOSUB level%s of 10", n, n == 1 ? "" : "s");
-}
 std::string decodeMode(std::uint8_t v) {
     std::string s = v & 0x40 ? "TEXT" : "BASIC";
     if (v & 0x80) s += ", Japanese printer mode";
@@ -105,7 +60,6 @@ std::string decodeFf13(std::uint8_t v) {
     return bits(v, {{1, "READ searches DATA"}, {2, "WAIT without argument"}, {3, "A() beyond Z"},
                     {4, "HEX result pending"}});
 }
-std::string decodePassword(std::uint8_t v) { return v & 0x20 ? "protected" : "not protected"; }
 std::string decodeFf8b(std::uint8_t v) { return bits(v, {{0, "SHIFT lock"}, {2, "RENUM scan"}}); }
 std::string decodeKeyFlags(std::uint8_t v) {
     return bits(v, {{0, "key held"}, {1, "auto-repeat"}, {2, "cursor blinks"}, {3, "no repeat"}, {4, "cursor shown"}});
@@ -149,70 +103,34 @@ constexpr const char* kBankContents[4] = {"BASIC interpreter", "character genera
 
 } // namespace
 
-Inspector1403::Inspector1403(const Board1403& board, std::size_t ramBytes, std::function<Port11Plugs()> plugs)
-    : board_(board), base_(static_cast<std::uint16_t>(0x10000 - ramBytes)), plugs_(std::move(plugs)) {}
+Inspector1403::Inspector1403(const Board1403& board, std::uint16_t ramStart, const SystemRam& sys,
+                             std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, ramStart, sys,
+                       Layout{kFixed, kLargeSystem, 0xFFFF, 0x3000, "Large System RAM", "large system RAM"},
+                       std::move(plugs)),
+      boardB_(board) {}
 
-bool Inspector1403::pointersValid() const {
-    const std::uint32_t start = word(kStart), end = word(kEnd), vars = word(kVariables);
-    return start >= base_ + kBasicOffset && start < end && end < vars && vars <= kFixed;
-}
-
-std::vector<InspectorEntry> Inspector1403::menu() const {
-    std::vector<InspectorEntry> out;
-    for (const ViewName& v : kViews)
-        out.push_back({v.name, v.title, v.group, std::string(v.name) != "dump-program" || pointersValid()});
-    return out;
-}
-
-std::optional<std::vector<std::string>> Inspector1403::view(const std::string& name) const {
-    const ViewName* v = viewNamed(name);
-    if (!v) return std::nullopt;
-    const std::string n = v->name;
-    if (n == "pointers") return titled(v->title, pointers());
-    if (n == "inventory") return titled(v->title, inventory());
-    if (n == "sc61860") return titled(v->title, sc61860());
-    if (n == "basic") return titled(v->title, basicArea());
-    if (n == "dump-basic") return dump(v->title, base_ + kBasicOffset, kFixed - 1);
-    if (n == "dump-program") {
-        if (!pointersValid()) return titled(v->title, {"The BASIC pointers are not set."});
-        return dump(v->title, word(kStart), word(kEnd));
-    }
-    if (n == "dump-system") return dump(v->title, kFixed, 0xFFFF);
-    if (n == "dump-small-system") return dump(v->title, base_, base_ + kBasicOffset - 1);
-    if (n == "dump-display") return dump(v->title, 0x3000, 0x30BF);
-    // dump-iram: the SC61860's 96 bytes.
-    return titled("Internal RAM 00–5F",
-                  calcu::formats::hexDump(0, 0x5F, [&](std::uint32_t a) { return board_.cpu().ram(std::uint8_t(a)); }, 2));
-}
+// FF12 b7: the program holds merged blocks.
+bool Inspector1403::merged() const { return (peek(0xFF12) & 0x80) != 0; }
 
 // ── Pointers ─────────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::pointers() const {
     TextTable t({"Name", "Addr", "Value", "Meaning"});
-    using Decode = std::string (*)(std::uint8_t);
-    auto byte = [&](const char* name, std::uint32_t a, const char* note, Decode d = nullptr) {
-        const std::uint8_t v = peek(a);
-        std::string meaning = note;
-        if (d) meaning = meaning.empty() ? d(v) : meaning + ": " + d(v);
-        t.addRow({name, fmt("%04X", unsigned(a)), fmt("%02X", v), meaning});
-    };
-    auto ptr = [&](const char* name, std::uint32_t a, const char* note) {
-        t.addRow({name, fmt("%04X", unsigned(a)), fmt("%04X", word(a)), note});
-    };
-    auto iram = [&](const char* name, std::uint8_t a, Decode d) {
+    auto iram = [&](const char* name, std::uint8_t a, std::string (*d)(std::uint8_t)) {
         const std::uint8_t v = board_.cpu().ram(a);
         t.addRow({name, fmt("(%02X)", a), fmt("%02X", v), d(v)});
     };
     const Port11Plugs plugs = plugs_();
 
     t.addSpan("Program");
-    ptr("Start", kStart, "BASIC start: the FF start marker");
-    ptr("End", kEnd, "BASIC end: the FF end marker");
-    ptr("MERGE", kMerge, "start of the last merged block");
-    ptr("Block", 0xFF98, "start of the merged block in use");
-    ptr("Statement", 0xFF58, "end of the last finished statement (ERROR, BREAK, ↑/↓)");
-    ptr("Halted at", 0xFF65, "where CONT and ↓ continue a halted program");
-    ptr("DATA", 0xFF2C, "RESTORE/READ pointer");
+    pointer(t, "Start", sys_.basicStart, "BASIC start: the FF start marker");
+    pointer(t, "End", sys_.basicEnd, "BASIC end: the FF end marker");
+    pointer(t, "MERGE", sys_.mergeStart, "start of the last merged block");
+    pointer(t, "Block", 0xFF98, "start of the merged block in use");
+    pointer(t, "Statement", 0xFF58, "end of the last finished statement (ERROR, BREAK, ↑/↓)");
+    pointer(t, "Halted at", 0xFF65, "where CONT and ↓ continue a halted program");
+    pointer(t, "DATA", 0xFF2C, "RESTORE/READ pointer");
 
     t.addSpan("Interpreter (internal RAM)");
     iram("State", 0x35, decodeProgramState);
@@ -229,35 +147,35 @@ std::vector<std::string> Inspector1403::pointers() const {
     }
 
     t.addSpan("Variables and stacks");
-    ptr("Variables", kVariables, "newest array or two-letter variable; FB10: none");
-    ptr("Top", 0xFF1C, "top of the variable area");
-    ptr("LET", 0xFF2E, "last variable assigned, address − 1");
-    byte("Kind", 0xFF30, "", decodeVariableKind);
-    ptr("INPUT", 0xFF31, "last variable read by INPUT or AREAD, address − 1");
-    byte("FOR", 0xFF35, "", decodeForLevel);
-    byte("GOSUB", 0xFF36, "", decodeGosubLevel);
-    byte("Values", 0xFF37, "evaluator value stack, page FD (C0 empty)");
-    byte("Operators", 0xFF38, "evaluator operator stack, page 30 (40 empty)");
+    pointer(t, "Variables", sys_.variables, "newest array or two-letter variable; FB10: none");
+    pointer(t, "Top", 0xFF1C, "top of the variable area");
+    pointer(t, "LET", 0xFF2E, "last variable assigned, address − 1");
+    byte(t, "Kind", 0xFF30, "", decodeVariableKind);
+    pointer(t, "INPUT", 0xFF31, "last variable read by INPUT or AREAD, address − 1");
+    byte(t, "FOR", 0xFF35, "", forLevel);
+    byte(t, "GOSUB", 0xFF36, "", [](std::uint8_t v) { return gosubLevel(v, kGosubEmpty); });
+    byte(t, "Values", 0xFF37, "evaluator value stack, page FD (C0 empty)");
+    byte(t, "Operators", 0xFF38, "evaluator operator stack, page 30 (40 empty)");
 
     t.addSpan("Mode and system");
-    byte("Mode", 0xFF16, "", decodeMode);
-    byte("Output", 0xFF12, "", decodeFf12);
-    byte("Flags", 0xFF13, "", decodeFf13);
+    byte(t, "Mode", 0xFF16, "", decodeMode);
+    byte(t, "Output", 0xFF12, "", decodeFf12);
+    byte(t, "Flags", 0xFF13, "", decodeFf13);
     {
         const std::uint16_t n = word(0xFF47);
         t.addRow({"WAIT", "FF47", fmt("%04X", n), fmt("PRINT pauses %u × 16.95 ms = %.0f ms", n, n * kWaitTick)});
     }
-    byte("Password", 0xFF14, "", decodePassword);
-    byte("Keys", 0xFF8B, "", decodeFf8b);
-    byte("Key flags", 0xFF54, "", decodeKeyFlags);
-    byte("Input line", 0xFF55, "", decodeInputLine);
-    byte("RAM size", 0xFF1F, "", decodeRamSize);
-    byte("System", 0xFF00, "", decodeFf00);
+    byte(t, "Password", sys_.passwordFlags, "", password);
+    byte(t, "Keys", 0xFF8B, "", decodeFf8b);
+    byte(t, "Key flags", 0xFF54, "", decodeKeyFlags);
+    byte(t, "Input line", 0xFF55, "", decodeInputLine);
+    byte(t, "RAM size", 0xFF1F, "", decodeRamSize);
+    byte(t, "System", 0xFF00, "", decodeFf00);
 
     t.addSpan("Power-on");
-    byte("Variable area", 0xFF11, "", decodeFf11);
-    byte("Check flags", 0xFF15, "10 after ALL RESET; b5–b7: the prompt");
-    byte("Off marker", base_ + 0x24, "copy of FF1E: A5 or 5A after an orderly power-off");
+    byte(t, "Variable area", 0xFF11, "", decodeFf11);
+    byte(t, "Check flags", 0xFF15, "10 after ALL RESET; b5–b7: the prompt");
+    byte(t, "Off marker", base_ + 0x24, "copy of FF1E: A5 or 5A after an orderly power-off");
     {
         std::string sig;
         bool intact = true, packed = true;
@@ -273,25 +191,15 @@ std::vector<std::string> Inspector1403::pointers() const {
 
     if (plugs.printer || plugs.ce140f || plugs.hostDrive) {
         t.addSpan("11-pin port");
-        byte("Devices", 0xFF57, "", decodeFf57);
-        byte("Scratch", 0xFF94, "flags of the 11-pin and CE-140F code");
+        byte(t, "Devices", 0xFF57, "", decodeFf57);
+        byte(t, "Scratch", 0xFF94, "flags of the 11-pin and CE-140F code");
         if (plugs.ce140f || plugs.hostDrive) {
-            byte("File", 0xFF96, "file number of the current PRINT# / INPUT#");
-            byte("FILES", 0xFF97, "drive of the last FILES", decodeDriveLetter);
+            byte(t, "File", 0xFF96, "file number of the current PRINT# / INPUT#");
+            byte(t, "FILES", 0xFF97, "drive of the last FILES", decodeDriveLetter);
         }
     }
 
-    t.addSpan("Computed");
-    if (pointersValid()) {
-        const int start = word(kStart), end = word(kEnd), vars = word(kVariables);
-        t.addRow({"MEM", "", fmt("%d", vars - end - 1), "FF07 − FF03 − 1"});
-        t.addRow({"Program", "", fmt("%d", end - start + 1), "FF01 … FF03, both markers counted"});
-        t.addRow({"Reserve", "", fmt("%d", start - int(base_ + kBasicOffset)),
-                  fmt("machine-code reserve, %04X up to FF01", unsigned(base_ + kBasicOffset))});
-        t.addRow({"Variables", "", fmt("%d", int(kFixed) - vars), "FB10 − FF07"});
-    } else {
-        t.addRow({"—", "", "", "The BASIC pointers are not set."});
-    }
+    computed(t);
     return t.render();
 }
 
@@ -304,7 +212,7 @@ std::vector<std::string> Inspector1403::inventory() const {
     t.addRow({"CPU ROM", "ROM", "8K", "0000–1FFF", "the SC61860A31's mask ROM"});
     for (std::uint8_t b = 0; b < 4; ++b)
         t.addRow({fmt("ROM bank %02X", 0x08 + b), "ROM", "16K", "4000–7FFF",
-                  fmt("%s; 7FFE–7FFF = %02X %02X", kBankContents[b], board_.peek(0x7FFE, b), board_.peek(0x7FFF, b))});
+                  fmt("%s; 7FFE–7FFF = %02X %02X", kBankContents[b], boardB_.peek(0x7FFE, b), boardB_.peek(0x7FFF, b))});
     t.addRow({"RAM", "RAM", big ? "32K" : "8K", big ? "8000–FFFF" : "E000–FFFF",
               big ? "" : "again at 8000, A000 and C000"});
     t.addRow({"Display RAM", "RAM", "192 B", "3000–30BF", "LCD, status, ROM scratch; again at 3100"});
@@ -332,7 +240,7 @@ std::vector<std::string> Inspector1403::inventory() const {
 
 std::vector<std::string> Inspector1403::sc61860() const {
     const bool big = base_ == 0x8000;
-    const std::uint8_t ext = board_.extLatch(), strobes = board_.keyStrobes();
+    const std::uint8_t ext = boardB_.extLatch(), strobes = boardB_.keyStrobes();
     TextTable t({"Space", "Answers", "Now"});
     t.addRow({"0000–1FFF", "CPU ROM", ""});
     t.addRow({"2000–2FFF", "open bus", ""});
@@ -340,13 +248,13 @@ std::vector<std::string> Inspector1403::sc61860() const {
     t.addRow({"3200–39FF", "open bus", ""});
     t.addRow({"3A00–3BFF", "EXT latch",
               fmt("%X: %s", ext & 0x0F, bits(ext, {{0, "EXT1"}, {1, "EXT2"}, {2, "EXT3"}, {3, "EXT4"}}).c_str())});
-    t.addRow({"3C00–3DFF", "bank latch", latchText(board_.peek(0x3C00))});
+    t.addRow({"3C00–3DFF", "bank latch", latchText(boardB_.peek(0x3C00))});
     t.addRow({"3E00–3FFF", "key strobes",
               fmt("%02X: %s", strobes,
                   bits(strobes, {{0, "KO1"}, {1, "KO2"}, {2, "KO3"}, {3, "KO4"}, {4, "KO5"}, {5, "KO6"}, {6, "KO7"},
                                  {7, "OUT5"}})
                       .c_str())});
-    t.addRow({"4000–7FFF", fmt("ROM bank %02X", board_.bankLatch()), "the latched bank"});
+    t.addRow({"4000–7FFF", fmt("ROM bank %02X", boardB_.bankLatch()), "the latched bank"});
     if (big) {
         t.addRow({"8000–FFFF", "RAM (32K)", ""});
     } else {
@@ -379,46 +287,6 @@ std::vector<std::string> Inspector1403::sc61860() const {
                          kBankFramesFit, top, peek(0xFF8F) & 0x0F));
     }
     return out;
-}
-
-// ── BASIC Area ───────────────────────────────────────────────────────────
-
-std::vector<std::string> Inspector1403::basicArea() const {
-    TextTable t({"Address", "Size", "Holds"}, {R::Left, R::Right, R::Left});
-    auto row = [&](std::uint32_t lo, std::uint32_t hi, const std::string& what) {
-        if (hi >= lo) t.addRow({range(lo, hi), sizeLabel(hi - lo + 1), what});
-    };
-    const std::uint32_t basicStart = base_ + kBasicOffset;
-    row(base_, basicStart - 1, "small system RAM");
-    const bool valid = pointersValid();
-    if (valid) {
-        const std::uint32_t start = word(kStart), end = word(kEnd), vars = word(kVariables), merge = word(kMerge);
-        row(basicStart, start - 1, "machine-code reserve");
-        if ((peek(0xFF12) & 0x80) && merge > start && merge <= end) {
-            row(start, merge - 1, "program (FF01 …)");
-            row(merge, end, "merged blocks, the last from FF05 (… FF03)");
-        } else {
-            row(start, end, "program (FF01 … FF03)");
-        }
-        row(end + 1, vars - 1, "free");
-        row(vars, kFixed - 1, "arrays and two-letter variables (FF07 …)");
-    } else {
-        row(basicStart, kFixed - 1, "program and variables (the pointers are not set)");
-    }
-    row(kFixed, kLargeSystem - 1, "fixed variables Z … A");
-    row(kLargeSystem, 0xFFFF, "large system RAM");
-    std::vector<std::string> out = t.render();
-    if (valid)
-        addNote(out, fmt("RAM base %04X; MEM %d bytes free.", unsigned(base_), int(word(kVariables)) - int(word(kEnd)) - 1));
-    else
-        addNote(out, fmt("RAM base %04X.", unsigned(base_)));
-    return out;
-}
-
-// ── Dumps ────────────────────────────────────────────────────────────────
-
-std::vector<std::string> Inspector1403::dump(const std::string& title, std::uint32_t lo, std::uint32_t hi) const {
-    return titled(title + " " + range(lo, hi), calcu::formats::hexDump(lo, hi, [this](std::uint32_t a) { return peek(a); }));
 }
 
 } // namespace c1403

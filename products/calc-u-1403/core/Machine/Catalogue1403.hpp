@@ -1,19 +1,12 @@
 #pragma once
 #include "machine/Build.hpp"
+#include "Machine/Models1403.hpp"
 #include "machine/Catalogue.hpp"
 
-// Calc-U-1403's catalogues and builder. Models: PC-1403H (32 KB RAM),
-// PC-1403 (8 KB RAM), PC-1401 (4 KB RAM), PC-1402 (10 KB RAM); the PC-1403H
-// first, the fallback. The harness's has the PC-1421 (4 KB RAM) as well,
-// which has no faceplate in the GUIs yet.
+// Calc-U-1403's catalogues and builder, from the models' rows (Models1403):
+// the GUIs' has the models with a faceplate, the harness's every model.
 
 namespace c1403 {
-
-inline constexpr const char* kPc1403H = "PC-1403H";
-inline constexpr const char* kPc1403 = "PC-1403";
-inline constexpr const char* kPc1401 = "PC-1401";
-inline constexpr const char* kPc1402 = "PC-1402";
-inline constexpr const char* kPc1421 = "PC-1421";
 
 // The 11-pin port: the connector, and the host drive on it (a CE-140F to the
 // ROM, its disk a folder on the computer: Ce140f/; File ▸ Host Drive…).

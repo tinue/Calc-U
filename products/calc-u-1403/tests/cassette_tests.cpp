@@ -29,7 +29,7 @@ struct Tape {
 // The PC-1403H with a CE-126P, cleared, in RUN mode, a blank tape recording
 // into `t`.
 bool recording(Run& r, const Tape& t) {
-    if (!c1403::test::memoryCleared(r)) return false;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return false;
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
     return mode(r, "RUN");
@@ -160,7 +160,7 @@ TEST(cassette_print_input) {
 TEST(cassette_csave_without_ce126p) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!c1403::test::memoryCleared(r)) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return;
     mode(r, "PRO");
     r.line("type 10 END");
     mode(r, "RUN");
@@ -179,7 +179,7 @@ TEST(cassette_csave_without_ce126p) {
 TEST(cassette_cload_waits_for_a_tape) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
-    if (!c1403::test::memoryCleared(r)) return;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return;
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     if (!mode(r, "RUN")) return;
     r.line("type CLOAD");
@@ -202,15 +202,11 @@ TEST(cassette_pc1402_pc1421_csave_cload) {
     for (const char* model : {"PC-1402", "PC-1421"}) {
         Run r;
         Tape t;
-        if (!c1403::test::coldBooted(r, model)) return;
-        r.line("wait");
+        if (!c1403::test::ready(r, model)) return;
         CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
         CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
         mode(r, "PRO");
-        for (const char* l : {"10 PRINT 42", "20 END"}) {
-            r.line(std::string("type ") + l);
-            r.line("wait 0.4s");
-        }
+        c1403::test::typeLines(r, {"10 PRINT 42", "20 END"});
         mode(r, "RUN");
         CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
         const std::string status = r.line("tape status");
