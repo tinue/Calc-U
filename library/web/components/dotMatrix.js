@@ -1,6 +1,6 @@
 // A dot-matrix LCD on a canvas, as Qt's DotMatrixLcd draws it:
 //
-//   paintDotMatrix(ctx, layout, display, width, height, colour)
+//   paintDotMatrix(ctx, layout, display, width, height, colour, art)
 //     layout: the Web form of shell::DotMatrixLayout (the `lcd` of a
 //     product's faceplate map); display: the library's `display` topic
 //     ({on, frame: {width, height, dots, brightness}, indicators: [{name, on,
@@ -8,7 +8,8 @@
 //     pixels; colour(name): the chrome's colour of that name as CSS. The
 //     background always, the indicators and the dots while the display is
 //     on, each in its ink at the ink's alpha times its brightness (none: 1),
-//     as shell::DotMatrixLayout says.
+//     as shell::DotMatrixLayout says; art: the layout's art (an image, or
+//     null while it loads: its indicators are not drawn then).
 //   calcuLitIndicators(indicators, display) → [{text, slot, brightness}]
 //     the indicators lit in `display`, in drawing order
 //     (shell::litIndicators)
@@ -79,7 +80,7 @@ function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   ctx.globalAlpha = 1;
 }
 
-function paintDotMatrix(ctx, layout, display, width, height, colour) {
+function paintDotMatrix(ctx, layout, display, width, height, colour, art) {
   if (!layout) return;
   const L = layout;
   const background = colour(L.background), ink = colour(L.ink);
@@ -108,31 +109,17 @@ function paintDotMatrix(ctx, layout, display, width, height, colour) {
       ctx.fillRect(x, y, w, h);
       continue;
     }
+    if (s.style === "art") {
+      const k = L.artScale;
+      if (art && k > 0) {
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(art, s.x * k, s.y * k, s.w * k, s.h * k, x, y, w, h);
+      }
+      continue;
+    }
     const size = Math.max(1, Math.floor(fontSize * s.scale));
     ctx.font = `${L.fontWeight} ${size}px ${CALCU_LCD_FONT}`;
     const textColour = s.textColour ? colour(s.textColour) : background;
-    if (s.fitBox) {
-      // The text's ink stretched to the box less its inset; an inverted one on the box itself.
-      if (s.style === "inverted") {
-        ctx.fillStyle = c;
-        ctx.fillRect(x, y, w, h);
-      }
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-      const m = ctx.measureText(text);
-      const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-      const inkH = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-      if (!(inkW > 0 && inkH > 0)) continue;
-      const ix = s.insetX * sx, iy = s.insetY * sy;
-      const kx = (w - 2 * ix) / inkW, ky = (h - 2 * iy) / inkH;
-      ctx.save();
-      ctx.translate(x + ix + m.actualBoundingBoxLeft * kx, y + iy + m.actualBoundingBoxAscent * ky);
-      ctx.scale(kx, ky);
-      ctx.fillStyle = s.style === "inverted" ? textColour : c;
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-      continue;
-    }
     if (s.fitWidth) {
       // Scaled across the box's width, centred in it; an inverted one on the box itself.
       if (s.style === "inverted") {

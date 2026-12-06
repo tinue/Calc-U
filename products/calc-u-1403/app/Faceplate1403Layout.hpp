@@ -48,29 +48,19 @@ struct Indicator {
     double x, y, w, h;
 };
 
-// How a caption fills its box: drawn across the box's width (Width), or its
-// ink stretched to the whole box, which is the caption's measured ink (Box).
-enum class IndicatorFit { Width, Box };
-
-// The captions' font: its size in art units, its CSS weight, how a caption
-// fills its box, and how far an inverted indicator's letter stays inside its
-// box (art units, each side).
-struct IndicatorFont {
-    double size;
-    int weight;
-    IndicatorFit fit;
-    double insetX, insetY;
-};
-
-// The lit LCD: dots and indicators in `ink`, the background a gradient left
-// to right; an inverted indicator is an `ink` box with its letter in
-// invertedText.
+// The lit LCD: dots in `dotOn`, the background a gradient left to right.
 struct LcdPalette {
-    Rgba dotOn, indicatorOn, invertedText;
+    Rgba dotOn;
     const GradientStop* background;
     std::size_t backgroundCount;
-    const char* const* inverted;
-    std::size_t invertedCount;
+};
+
+// The indicators lit, as the art draws them: a picture of the LCD rectangle
+// with every indicator lit on a clear ground (its file name next to the
+// faceplates), `scale` pixels to an art unit.
+struct SegmentsArt {
+    const char* file;
+    double scale;
 };
 
 struct Lcd {
@@ -78,7 +68,7 @@ struct Lcd {
     // `(` and `)` are two boxes lit by one indicator, each under its name.
     const Indicator* indicators;
     std::size_t indicatorCount;
-    IndicatorFont font;
+    SegmentsArt art;
     LcdPalette palette;
 };
 

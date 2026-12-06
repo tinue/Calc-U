@@ -99,28 +99,28 @@ constexpr FaceplateSwitch kSwitches[] = {
 };
 
 constexpr Indicator kIndicators[] = {
-    {"BUSY", "BUSY", 497.685, 212, 62.56, 20},
-    {"DEF", "DEF", 566.11, 212, 48.875, 20},
-    {"SHIFT", "SHIFT", 679.5, 212, 62.56, 20},
-    {"HYP", "HYP", 747.925, 212, 52.785, 20},
-    {"KANA", "\u30ab\u30ca", 914.1, 212, 31.28, 20},
-    {"SMALL", "\u5c0f", 955.155, 212, 29.325, 20},
-    {"SML", "SML", 992.3, 212, 54.74, 20},
-    {"DE", "DE", 1054.86, 212, 26.315, 20},
-    {"G", "G", 1081.17, 212, 14.74, 20},
-    {"RAD", "RAD", 1097.87, 212, 54.74, 20},
-    {"(", "(", 1250.36, 212, 10.948, 20},
-    {")", ")", 1274.6, 212, 10.948, 20},
-    {"M", "M", 1303.14, 212, 18.768, 20},
-    {"E", "E", 1326.61, 212, 15.64, 20},
-    {"BAR1", "", 497, 355, 20, 7},
-    {"CAL", "", 573, 355, 20, 7},
-    {"RUN", "", 637, 355, 20, 7},
-    {"PRO", "", 702, 355, 20, 7},
-    {"BAR5", "", 766, 355, 20, 7},
-    {"MATRIX", "", 1178, 355, 20, 7},
-    {"STAT", "", 1240, 355, 20, 7},
-    {"PRINT", "", 1302, 355, 20, 7},
+    {"BUSY", "BUSY", 509.9, 218.8, 61.7, 19.5},
+    {"DEF", "DEF", 581.3, 218.8, 41, 19.5},
+    {"SHIFT", "SHIFT", 685.8, 218.8, 68.3, 19.5},
+    {"HYP", "HYP", 762.4, 218.8, 43.7, 19.5},
+    {"KANA", "\u30ab\u30ca", 916.7, 218.8, 33.3, 19.5},
+    {"SMALL", "\u5c0f", 958.3, 218.8, 28.2, 19.5},
+    {"SML", "SML", 995.5, 218.8, 53, 19.5},
+    {"DE", "DE", 1056.6, 218.8, 27.329, 19.5},
+    {"G", "G", 1088.13, 218.8, 13.467, 19.5},
+    {"RAD", "RAD", 1105.8, 218.8, 46.204, 19.5},
+    {"(", "(", 1246.1, 218.8, 7.7, 19.5},
+    {")", ")", 1274.9, 218.8, 7.7, 19.5},
+    {"M", "M", 1293.3, 218.8, 23.1, 19.5},
+    {"E", "E", 1326.71, 218.8, 11.371, 19.5},
+    {"BAR1", "", 526.55, 351.5, 20.5, 11.4},
+    {"CAL", "", 586.15, 351.5, 20.5, 11.4},
+    {"RUN", "", 647.85, 351.5, 20.5, 11.4},
+    {"PRO", "", 710.15, 351.5, 20.5, 11.4},
+    {"BAR5", "", 770.35, 351.5, 20.5, 11.4},
+    {"MATRIX", "", 1179.05, 351.5, 20.5, 11.4},
+    {"STAT", "", 1239.25, 351.5, 20.5, 11.4},
+    {"PRINT", "", 1303.25, 351.5, 20.5, 11.4},
 };
 
 constexpr GradientStop kBackground[] = {
@@ -128,8 +128,6 @@ constexpr GradientStop kBackground[] = {
     {0.55, {0xb9, 0xc0, 0x7c, 255}},
     {1, {0xa9, 0xb1, 0x6f, 255}},
 };
-
-constexpr const char* kInverted[] = {"M"};
 
 constexpr FaceplateLayout kLayout{
     2576,
@@ -142,13 +140,11 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{492, 255, 6.08, 10.75, 5, 9.3, 24, 5, 7, 6},
+    DotGrid{498.5, 260.2, 6.166, 10.297, 5.55, 9.47, 24, 5, 7, 5.78},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{24.5, 700, IndicatorFit::Width, 0, 0},
-    LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x1d, 0x22, 0x18, 235},
-               {0xbc, 0xc3, 0x7e, 255},
-               kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
+    SegmentsArt{"pc1403-segments.png", 3},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}, kBackground, std::size(kBackground)},
 };
 
 } // namespace pc1403
@@ -243,13 +239,13 @@ constexpr Indicator kIndicators[] = {
     {"DEF", "DEF", 621.7, 221.5, 49.5, 21.5},
     {"SHIFT", "SHIFT", 730.8, 221.5, 81.3, 21.5},
     {"HYP", "HYP", 826.7, 221.5, 57, 21.5},
-    {"DE", "DE", 1077.3, 221.5, 34.2, 21.5},
-    {"G", "G", 1114.6, 221.5, 17.8, 21.5},
-    {"RAD", "RAD", 1135.8, 221.5, 57, 21.5},
+    {"DE", "DE", 1077.3, 221.5, 33.689, 21.5},
+    {"G", "G", 1114.99, 221.5, 17.286, 21.5},
+    {"RAD", "RAD", 1136.28, 221.5, 56.525, 21.5},
     {"(", "(", 1249.9, 221.5, 8.6, 21.5},
     {")", ")", 1278.5, 221.5, 8, 21.5},
     {"M", "M", 1302, 221.5, 23.6, 21.5},
-    {"E", "E", 1334.2, 221.5, 15.2, 21.5},
+    {"E", "E", 1335.53, 221.5, 12.537, 21.5},
     {"CAL", "", 572.4, 354.2, 23.2, 11.4},
     {"RUN", "", 634.4, 354.2, 23.2, 11.4},
     {"PRO", "", 696.4, 354.2, 23.2, 11.4},
@@ -262,8 +258,6 @@ constexpr GradientStop kBackground[] = {
     {0.55, {0xb2, 0xb7, 0x8e, 255}},
     {1, {0xa5, 0xa9, 0x83, 255}},
 };
-
-constexpr const char* kInverted[] = {"M"};
 
 constexpr FaceplateLayout kLayout{
     2576,
@@ -279,10 +273,8 @@ constexpr Lcd kLcd{
     DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{29.5, 700, IndicatorFit::Box, 2.5, 2.4},
-    LcdPalette{{0x17, 0x1c, 0x2c, 237}, {0x17, 0x1c, 0x2c, 235},
-               {0xbc, 0xc3, 0x7e, 255},
-               kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
+    SegmentsArt{"pc1401-segments.png", 3},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}, kBackground, std::size(kBackground)},
 };
 
 } // namespace pc1401
