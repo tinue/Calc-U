@@ -3,10 +3,10 @@
 #include <optional>
 #include <vector>
 
-#include "Board1403/Buzzer1403.hpp"
-#include "Board1403/Keyboard1403.hpp"
-#include "Board1403/Lcd1403.hpp"
-#include "Board1403/Port11.hpp"
+#include "Board/Sc61860Buzzer.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Board/Sc61860Lcd.hpp"
+#include "Board/Port11.hpp"
 #include "CPU/Sc61860.hpp"
 
 // What every PC-140x board has around its SC61860: the display, the key
@@ -21,11 +21,11 @@ public:
     std::uint32_t cyclesPerSecond() const { return cyclesPerSecond_; }
     Sc61860& cpu() { return cpu_; }
     const Sc61860& cpu() const { return cpu_; }
-    Lcd1403& lcd() { return lcd_; }
-    const Lcd1403& lcd() const { return lcd_; }
-    Keyboard1403& keyboard() { return keyboard_; }
-    Buzzer1403& buzzer() { return buzzer_; }
-    const Buzzer1403& buzzer() const { return buzzer_; }
+    Sc61860Lcd& lcd() { return lcd_; }
+    const Sc61860Lcd& lcd() const { return lcd_; }
+    Sc61860Keyboard& keyboard() { return keyboard_; }
+    Sc61860Buzzer& buzzer() { return buzzer_; }
+    const Sc61860Buzzer& buzzer() const { return buzzer_; }
 
     // The board's time in CPU cycles, run or switched off, as the machine
     // tells it after each step (elapse); the display's duty runs on it.
@@ -37,7 +37,7 @@ public:
         buzzer_.advanceTo(clock_);
         buzzer_.setXin(xin(0), clock_);
     }
-    // The display since the last reading (Lcd1403::output).
+    // The display since the last reading (Sc61860Lcd::output).
     calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
 
     // Power on with the RAM as it was (a reset); coldStart() also empties
@@ -75,7 +75,7 @@ public:
     bool keyHeld() override { return keyboard_.anyHeld(); }
 
 protected:
-    Sc61860Board(std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys, const Lcd1403::Panel& panel,
+    Sc61860Board(std::uint32_t cyclesPerSecond, const Sc61860Keyboard::Matrix& keys, const Sc61860Lcd::Panel& panel,
                  int soundRate);
 
     // The control port: the display (b0 DIS, b3 OFF), the buzzer and XOUT (b4-b6).
@@ -93,9 +93,9 @@ protected:
 private:
     std::uint32_t cyclesPerSecond_;
     Sc61860 cpu_;
-    Lcd1403 lcd_;
-    Keyboard1403 keyboard_;
-    Buzzer1403 buzzer_;
+    Sc61860Lcd lcd_;
+    Sc61860Keyboard keyboard_;
+    Sc61860Buzzer buzzer_;
     std::uint64_t clock_ = 0;
     std::vector<Port11Device*> devices_;
 };

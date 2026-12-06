@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Board.hpp"
 
 // The PC-1401 and PC-1402 around their SC61860A08, the PC-1421 around its
 // SC61860A12: no gate array, no ROM banks. Address decoding (PC-1403-Ref PC-140x/PC-1401-Memory-Map.md):
@@ -15,7 +15,7 @@
 //   8000-FFFF  the BASIC ROM (SC613256)
 // Everything else reads as open bus (unverified), which the ROM's RAM probe
 // at cold start takes for no RAM. The keyboard's phase-2 strobes are IB1-IB6;
-// the POWER switch at OFF makes IB1 read high (Keyboard1403). The 11-pin
+// the POWER switch at OFF makes IB1 read high (Sc61860Keyboard). The 11-pin
 // port (PC-1403-Ref Shared/11-Pin-Port.md, after Kainka): BUSY FO b0, DOUT
 // FO b1, XOUT the control port's b4-b6 = 001, ACK IB b6, DIN IB b7; it has
 // no IO1 and IO2.
@@ -30,8 +30,8 @@ public:
     // The model's RAM from `ramStart` to 47FF, its clock, keys and display
     // (Machine/Models1403); `soundRate`: the buzzer's samples per second, 0
     // for none.
-    Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys,
-              const Lcd1403::Panel& panel, int soundRate = 0);
+    Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Sc61860Keyboard::Matrix& keys,
+              const Sc61860Lcd::Panel& panel, int soundRate = 0);
 
     // The CPU ROM (0000-1FFF) and the BASIC ROM (8000-FFFF).
     void loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom);

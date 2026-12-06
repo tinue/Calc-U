@@ -1,4 +1,4 @@
-// The buzzer: the control port's BZ codes as a line (Buzzer1403), and BEEP
+// The buzzer: the control port's BZ codes as a line (Sc61860Buzzer), and BEEP
 // typed at the PC-1403H's prompt, its sound recorded by the harness's
 // `audio` (a 16-bit mono WAV at 48 000 samples per second). BEEP n gives n
 // tones of 4 kHz (5F = 30) of 12 ticks of 4339 cycles each (bank 09
@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Board1403.hpp"
-#include "Board1403/Buzzer1403.hpp"
+#include "Board/Board1403.hpp"
+#include "Board/Sc61860Buzzer.hpp"
 #include "HarnessRun1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
@@ -22,7 +22,7 @@
 namespace {
 
 using c1403::Board1403;
-using c1403::Buzzer1403;
+using c1403::Sc61860Buzzer;
 using c1403::test::has;
 using c1403::test::mode;
 using c1403::test::Run;
@@ -33,7 +33,7 @@ constexpr std::uint32_t kCycles = Board1403::kCyclesPerSecond;
 // The edges of the line over `cycles` with `code` set, on a buzzer that
 // makes sound.
 std::uint64_t edgesOver(std::uint8_t code, std::uint64_t cycles) {
-    Buzzer1403 b(kRate, kCycles);
+    Sc61860Buzzer b(kRate, kCycles);
     b.setCode(code, 0);
     b.advanceTo(cycles);
     return b.sampler()->edgeCount();
@@ -117,7 +117,7 @@ TEST(buzzer_codes) {
 
 // 11x passes Xin through: the line follows it.
 TEST(buzzer_xin_through) {
-    Buzzer1403 b(kRate, kCycles);
+    Sc61860Buzzer b(kRate, kCycles);
     b.setCode(7, 0);
     CHECK(!b.level(10));
     b.setXin(true, 100);
@@ -128,7 +128,7 @@ TEST(buzzer_xin_through) {
 
 // Without a sample rate the line is followed and no sound is made.
 TEST(buzzer_without_sound) {
-    Buzzer1403 b(0, kCycles);
+    Sc61860Buzzer b(0, kCycles);
     b.setCode(3, 0);
     b.advanceTo(kCycles);
     std::int16_t s[16];

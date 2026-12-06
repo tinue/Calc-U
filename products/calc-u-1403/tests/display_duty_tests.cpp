@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-#include "Board1403/Board1403.hpp"
+#include "Board/Board1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/Pc140xMachine.hpp"
 #include "Product1403.hpp"
@@ -205,7 +205,7 @@ TEST(pc1403h_glass_while_print_runs_with_wait_0) {
 // The 1403's glass on a single dot read at 60 frames a second: lit, it
 // reaches full darkness; cleared, it is below 1 % within 0.6 s.
 TEST(lcd1403_glass_full_and_no_ghost) {
-    const auto glass = c1403::Lcd1403::descriptor(c1403::Lcd1403::pc1403()).glass;
+    const auto glass = c1403::Sc61860Lcd::descriptor(c1403::Sc61860Lcd::pc1403()).glass;
     CHECK(glass.has_value());
     if (!glass) return;
     calcu::sessions::Glass g;

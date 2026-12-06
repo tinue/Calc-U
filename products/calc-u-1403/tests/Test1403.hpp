@@ -8,8 +8,8 @@
 #include <set>
 #include <string>
 
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Keyboard1403.hpp"
+#include "Board/Board1401.hpp"
+#include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
 #include "roms/Bundle.hpp"
@@ -51,9 +51,9 @@ inline Board1401 board1401(const char* model) {
 }
 
 // The PC-1403H's and PC-1403's key names.
-inline std::set<std::string> coreKeys(const Keyboard1403::Matrix& m = Keyboard1403::pc1403()) {
+inline std::set<std::string> coreKeys(const Sc61860Keyboard::Matrix& m = Sc61860Keyboard::pc1403()) {
     std::set<std::string> keys;
-    for (const std::string& n : Keyboard1403::names(m)) keys.insert(n);
+    for (const std::string& n : Sc61860Keyboard::names(m)) keys.insert(n);
     return keys;
 }
 

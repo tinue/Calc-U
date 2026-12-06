@@ -16,7 +16,7 @@
 
 namespace c1403 {
 
-class Keyboard1403 {
+class Sc61860Keyboard {
 public:
     // A key of the matrix: its strobe (a phase-2 line, or an IA line for a
     // phase-1 key) and its sense line, both 0-based.
@@ -38,7 +38,7 @@ public:
     // Every key name of `m`, BRK included.
     static std::vector<std::string> names(const Matrix& m);
 
-    explicit Keyboard1403(const Matrix& m) : matrix_(&m) {}
+    explicit Sc61860Keyboard(const Matrix& m) : matrix_(&m) {}
     const Matrix& matrix() const { return *matrix_; }
 
     bool press(std::string_view name, bool down);   // false: no such key

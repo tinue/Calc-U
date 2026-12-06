@@ -4,7 +4,7 @@
 #include <utility>
 #include <variant>
 
-#include "Board1403/Keyboard1403.hpp"
+#include "Board/Sc61860Keyboard.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
@@ -188,7 +188,7 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKey
     p.readinessPoll = calcu::typing::ticksOf(0.005, rate);
     // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
     // runs, outside its key wait: it waits for key readiness only briefly.
-    p.doesNotWait = [](const KeyId& k) { return k.value == Keyboard1403::kBrk; };
+    p.doesNotWait = [](const KeyId& k) { return k.value == Sc61860Keyboard::kBrk; };
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
     p.charKeys = [parensOnMemoryKeys](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
@@ -240,7 +240,7 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKey
 }
 
 bool hasKey(const Model1403& m, const char* key) {
-    for (const std::string& name : Keyboard1403::names(*m.keys))
+    for (const std::string& name : Sc61860Keyboard::names(*m.keys))
         if (name == key) return true;
     return false;
 }
@@ -300,7 +300,7 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
         return held("sml");
     case NamedKey::PageUp: return mods.shift ? held("def") : shifted("left");
     case NamedKey::PageDown: return shifted("right");
-    case NamedKey::Escape: return held(Keyboard1403::kBrk);
+    case NamedKey::Escape: return held(Sc61860Keyboard::kBrk);
     default: break;
     }
     if (e.produced == 0 || !profile_->charKeys) return std::nullopt;

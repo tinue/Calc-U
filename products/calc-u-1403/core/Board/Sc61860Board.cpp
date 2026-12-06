@@ -1,11 +1,11 @@
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Board.hpp"
 
 #include <algorithm>
 
 namespace c1403 {
 
-Sc61860Board::Sc61860Board(std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys,
-                           const Lcd1403::Panel& panel, int soundRate)
+Sc61860Board::Sc61860Board(std::uint32_t cyclesPerSecond, const Sc61860Keyboard::Matrix& keys,
+                           const Sc61860Lcd::Panel& panel, int soundRate)
     : cyclesPerSecond_(cyclesPerSecond), cpu_(*this, cyclesPerSecond), lcd_(panel), keyboard_(keys),
       buzzer_(soundRate, cyclesPerSecond) {
     buzzer_.setTap([this](bool level, std::uint64_t cycles) {
@@ -27,7 +27,7 @@ void Sc61860Board::reset() {
 }
 
 void Sc61860Board::coldStart() {
-    for (std::uint8_t i = 0; i < Lcd1403::kRamSize; ++i) lcd_.write(i, 0, clock());
+    for (std::uint8_t i = 0; i < Sc61860Lcd::kRamSize; ++i) lcd_.write(i, 0, clock());
     for (int a = 0; a < 0x80; ++a) cpu_.setRam(static_cast<std::uint8_t>(a), 0);
 }
 
