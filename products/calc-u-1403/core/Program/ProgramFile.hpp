@@ -50,11 +50,11 @@ struct ProgramFile {
 };
 
 // `bytes` as a loader for `basic`'s machine that wants `wanted` takes them.
-ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic = kPc1403Basic);
+ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic);
 
 // A CSAVE tape image (ID 70) of `listingText` under `name` (up to 7
 // characters), or empty and *error.
 std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error,
-                                    const BasicDialect& basic = kPc1403Basic);
+                                    const BasicDialect& basic);
 
 }  // namespace c1403::program

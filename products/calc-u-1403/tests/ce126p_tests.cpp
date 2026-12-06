@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Board1401.hpp"
 #include "Board1403/Board1403.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
+#include "Machine/Models1403.hpp"
 #include "Port11Computer.hpp"
 #include "TestHarness.hpp"
 #include "paper/Paper.hpp"
@@ -166,7 +166,7 @@ TEST(ce126p_beside_another_device) {
 // CE-126P answers it and prints, on the PC-1401's clock; the CE-140F, which
 // tells a select by DOUT, stays quiet.
 TEST(ce126p_pc1401_select_without_dout) {
-    Ce126p p(c1403::Board1401::kCyclesPerSecond);
+    Ce126p p(c1403::modelOf(c1403::kPc1401)->cyclesPerSecond);
     Computer c{p, {}};
     CHECK(c.selectPrinter(Ce126p::kSelectTest, true, false));
     CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false, false));

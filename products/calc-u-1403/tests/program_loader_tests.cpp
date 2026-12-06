@@ -264,11 +264,11 @@ TEST(loader_names_a_file_of_another_machine) {
     const std::vector<std::uint8_t> pc1600 = {0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00,
                                               0xC1, 0x00, 0x00, 0xC1, 0x00, 0x00, 0x0F, 0xC9};
     using c1403::program::Wanted;
-    CHECK_EQ(c1403::program::read(pc1600, Wanted::Code).refusal,
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Code, c1403::kPc1403Basic).refusal,
              std::string("This file holds a PC-1600 file, not PC-1403 machine code."));
-    CHECK_EQ(c1403::program::read(pc1600, Wanted::Basic).refusal,
+    CHECK_EQ(c1403::program::read(pc1600, Wanted::Basic, c1403::kPc1403Basic).refusal,
              std::string("This file holds a PC-1600 file, not a PC-1403 BASIC program."));
-    CHECK_EQ(c1403::program::read({}, Wanted::Basic).refusal, std::string("The file is empty."));
+    CHECK_EQ(c1403::program::read({}, Wanted::Basic, c1403::kPc1403Basic).refusal, std::string("The file is empty."));
 }
 
 // A bare program image (.img): the lines, here with their markers.
@@ -555,7 +555,7 @@ TEST(loader_pc1401_code_and_refusals) {
     CHECK(r.done("preset " + preset));
     CHECK(peek(r, 0x3900, 7) == readBytes(kFixtures + "store5a.bin"));
     std::string why;
-    const std::vector<std::uint8_t> renum = c1403::program::tapeImage("10 RENUM\n", "R", &why);
+    const std::vector<std::uint8_t> renum = c1403::program::tapeImage("10 RENUM\n", "R", &why, c1403::kPc1403Basic);
     CHECK(!renum.empty());
     writeBytes(tmp.str() + "/RENUM.tap", renum);
     const std::vector<std::uint8_t> before = peek(r, 0x3800, 0x40);

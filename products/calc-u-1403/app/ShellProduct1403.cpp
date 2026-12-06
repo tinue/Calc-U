@@ -1,5 +1,6 @@
 #include "ShellProduct1403.hpp"
 
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -24,12 +25,19 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.aboutLines = {"A Sharp PC-1403H, PC-1403, PC-1401 and PC-1402 pocket-computer emulator.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
-    p.presetFilter = "Presets (*.pc1403h *.pc1403 *.pc1401 *.pc1402)";
+    // Per model: its preset suffix, and its short name (1403H), so that a
+    // phone's bar fits; the menus keep the IDs.
+    std::string filter, uploads;
+    for (const calcu::machine::MachineDescriptor& m : catalogue().models()) {
+        const std::string& id = m.model.value;
+        filter += (filter.empty() ? "*" : " *") + presetSuffix(id);
+        uploads += presetSuffix(id) + ",";
+        p.barModelLabels[id] = id.substr(id.find('-') + 1);
+    }
+    p.presetFilter = "Presets (" + filter + ")";
     // What a preset can name: programs (.bas, .tap, .img, .bin) and disks (.yaml).
-    p.presetUploads = ".pc1403h,.pc1403,.pc1401,.pc1402,.bas,.tap,.img,.bin,.yaml";
+    p.presetUploads = uploads + ".bas,.tap,.img,.bin,.yaml";
     p.pasteText = true;
-    // Short model names, so that a phone's bar fits; the menus keep the IDs.
-    p.barModelLabels = {{kPc1403H, "1403H"}, {kPc1403, "1403"}, {kPc1401, "1401"}, {kPc1402, "1402"}};
     // The CE-140F's drives on the bar, on a phone too, named by their letters.
     p.mobileBarMedia = {calcu::media::kFloppyKind};
     // The CE-126P's cassette goes to More ▸ Peripherals ▸ on a phone.
@@ -85,8 +93,9 @@ shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
 }
 
 shell::DialogSpec settingsSpec(bool qt6) {
-    const std::vector<std::string> webKeys{"startup.model",   "preset.PC-1403H", "preset.PC-1403", "preset.PC-1401",
-                                           "preset.PC-1402",  "sound.volume",    "app-log.level"};
+    std::vector<std::string> webKeys{"startup.model"};
+    for (const calcu::machine::MachineDescriptor& m : catalogue().models()) webKeys.push_back("preset." + m.model.value);
+    webKeys.insert(webKeys.end(), {"sound.volume", "app-log.level"});
     return shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
 }
 

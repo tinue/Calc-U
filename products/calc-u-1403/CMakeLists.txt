@@ -106,7 +106,7 @@ if(CALCU_TESTS)
   # and frontends/ where they are); no platform store for a setting in
   # frontends/.
   calcu_product_source_checks(PREFIX CalcU1403
-                              ROM_ALLOW app/Product1403.cpp app/Product1403.hpp core/Machine/Catalogue1403.cpp)
+                              ROM_ALLOW app/Product1403.cpp app/Product1403.hpp core/Machine/Models1403.cpp)
   # No colour literal in a frontend: its colours are app/Chrome1403's.
   calcu_add_test(CalcU1403ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The Web client, against frontends/web/dist/ (frontends/web/build.sh

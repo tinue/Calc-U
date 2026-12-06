@@ -33,7 +33,7 @@ constexpr std::uint32_t kCycles = Board1403::kCyclesPerSecond;
 // The edges of the line over `cycles` with `code` set, on a buzzer that
 // makes sound.
 std::uint64_t edgesOver(std::uint8_t code, std::uint64_t cycles) {
-    Buzzer1403 b(kRate);
+    Buzzer1403 b(kRate, kCycles);
     b.setCode(code, 0);
     b.advanceTo(cycles);
     return b.sampler()->edgeCount();
@@ -117,7 +117,7 @@ TEST(buzzer_codes) {
 
 // 11x passes Xin through: the line follows it.
 TEST(buzzer_xin_through) {
-    Buzzer1403 b(kRate);
+    Buzzer1403 b(kRate, kCycles);
     b.setCode(7, 0);
     CHECK(!b.level(10));
     b.setXin(true, 100);
@@ -128,7 +128,7 @@ TEST(buzzer_xin_through) {
 
 // Without a sample rate the line is followed and no sound is made.
 TEST(buzzer_without_sound) {
-    Buzzer1403 b(0);
+    Buzzer1403 b(0, kCycles);
     b.setCode(3, 0);
     b.advanceTo(kCycles);
     std::int16_t s[16];

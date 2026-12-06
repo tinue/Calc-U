@@ -35,6 +35,9 @@ inline constexpr std::string_view kProductName = "Calc-U-1403";
 
 const calcu::settings::ProductDecl& settingsDecl();
 
+// A model's preset suffix: PC-1403H → .pc1403h.
+std::string presetSuffix(const std::string& model);
+
 // [window] x / y / width / height: the main window's place and its size at
 // first: the faceplate 900 wide (402 high), the bar and the panels' row
 // below it.
@@ -101,6 +104,8 @@ private:
     bool sml_;
 };
 
+// A profile and a keyboard map per model, at its clock and on its keys
+// (Models1403).
 class Typing1403 final : public calcu::typing::TypingProduct {
 public:
     Typing1403();
@@ -111,12 +116,14 @@ public:
     bool typesText() const override { return true; }
 
 private:
-    calcu::typing::TypingProfile profile_;       // PC-1403H, PC-1403
-    calcu::typing::TypingProfile profile1401_;   // PC-1401, PC-1402: their clock
-    calcu::typing::TypingProfile profile1421_;   // PC-1421: its clock and keys
-    KeyboardMap1403 map_{profile_, true};
-    KeyboardMap1403 map1401_{profile1401_, false};
-    KeyboardMap1403 map1421_{profile1421_, false};
+    struct Entry {
+        Entry(const Model1403& m);
+        std::string model;
+        calcu::typing::TypingProfile profile;
+        KeyboardMap1403 map;
+    };
+    const Entry* entry(const calcu::machine::ModelId& m) const;
+    std::vector<std::unique_ptr<Entry>> entries_;   // the map points at its entry's profile
 };
 
 // What the library's parts take of Calc-U-1403 on every host; `font` is

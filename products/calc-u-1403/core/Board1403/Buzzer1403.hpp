@@ -31,7 +31,7 @@ class Buzzer1403 {
 public:
     // On the board's clock, `cyclesPerSecond`. `sampleRate`: the sound's
     // samples per second; 0: no sound is made (the line is still followed).
-    explicit Buzzer1403(int sampleRate, std::uint32_t cyclesPerSecond = kBoardCyclesPerSecond);
+    explicit Buzzer1403(int sampleRate, std::uint32_t cyclesPerSecond);
 
     // BZ1-BZ3 (0-7) as written to 5F at `clock`.
     void setCode(std::uint8_t code, std::uint64_t clock);
