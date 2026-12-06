@@ -121,6 +121,10 @@ private:
     std::vector<std::pair<machine::PlaceName, std::shared_ptr<const machine::ProductData>>> contents_;
 };
 
+// The preset format this release reads and writes (`format-version`); the
+// harness's `about` and the DAP server's hello tell it.
+inline constexpr int kPresetFormat = 2;
+
 std::variant<LoadPlan, ReadError> readPreset(const PresetSource&, const ReadSetup&);
 
 // Only the header keys `format-version`, `model`, `preset-name` and

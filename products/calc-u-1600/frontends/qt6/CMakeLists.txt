@@ -101,6 +101,9 @@ if(CALCU_ATTACH)
 endif()
 
 target_link_libraries(CalcU1600Qt PRIVATE calcu1600_shared calcu_qt6 calcu_qt6_audio calcu_qt6_dap)
+# `--serve`: the harness's product entry on the app's bundled files
+# (library/qt6/HeadlessServe), in every build.
+target_link_libraries(CalcU1600Qt PRIVATE calcu1600_harness calcu_qt6_serve)
 
 # ---- Memory-card resource files, and bundled ROMs (loose, NOT .qrc --
 # Core's scanMemoryCardDirectory() and the ROM lookup (DirectoryBundle)
@@ -148,6 +151,11 @@ calcu_qt6_app(CalcU1600Qt NAME Calc-U-1600 VERSION ${APP_VERSION})
 # about 25 s, too long for the Frequent budget; its ROMs-missing case and
 # the attach check are Frequent.
 if(CALCU_TESTS)
+  # `--serve` gives the replies of `calcu --json serve` (library/qt6/tests/check_serve.cmake).
+  calcu_add_test(CalcU1600QtServe frequent
+                 COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:CalcU1600Qt> -DCALCU=$<TARGET_FILE:calcu> -DPRODUCT=c1600
+                         -DNAME=Calc-U-1600 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/serve-check
+                         -P ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_serve.cmake)
   find_package(Qt6 QUIET COMPONENTS Test)
   file(GLOB CALCU1600_QT_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp)
   add_executable(CalcU1600QtTests ${CALCU1600_QT_SOURCES} ${CALCU1600_QT_TEST_SOURCES}

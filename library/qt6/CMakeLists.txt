@@ -119,6 +119,11 @@ add_library(calcu_qt6_dap STATIC ${CMAKE_CURRENT_SOURCE_DIR}/DapSocket.cpp ${CMA
 set_target_properties(calcu_qt6_dap PROPERTIES AUTOMOC ON)
 target_link_libraries(calcu_qt6_dap PUBLIC calcu_qt6 Qt6::Network PRIVATE calcu_warnings)
 calcu_qt6_moc_compat(calcu_qt6_dap)
+# The apps' `--serve`: the harness's `serve` on the app's bundled files,
+# without a window (HeadlessServe); a target of its own for the products
+# that have it.
+add_library(calcu_qt6_serve STATIC ${CMAKE_CURRENT_SOURCE_DIR}/HeadlessServe.cpp)
+target_link_libraries(calcu_qt6_serve PUBLIC calcu_qt6 calcu_harness_cli PRIVATE calcu_warnings)
 
 
 # A product's Qt6 app: the files it carries beside its program, in the

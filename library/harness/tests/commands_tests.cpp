@@ -154,6 +154,32 @@ TEST(capabilities_with_kind_id_owner_and_places) {
     CHECK(r.find("{\"place\":\"card-1\",\"plugged\":[]}") != std::string::npos);
 }
 
+// The product, its version, the preset format and the ROM files of the
+// machine as built with the MD5s of their bytes (the test set's files are
+// 'x' over their size): the model's, then a plugged peripheral's.
+TEST(about_names_product_version_preset_format_and_roms) {
+    TestRun run;
+    CHECK(run.server != nullptr);
+    if (!run.server) return;
+    CHECK_EQ(run.line("about"), std::string("done 5\nproduct: Calc-U-Test (test)\nversion: 1.0-test\npreset format: 2\n"
+                                            "model: test-seg\n"
+                                            "rom test-seg.rom cfb767f225d58469c5de3632a8803958 test-seg\n"));
+    CHECK_EQ(run.line("attach slot-1 test-module:8k"), std::string("done\n"));
+    CHECK(run.line("about").find("rom test-module-8k.rom 94303bc70972121e4f1c88deb6521f1b test-module @slot-1\n") !=
+          std::string::npos);
+    CHECK_EQ(run.line("about now"), std::string("refused: usage: about\n"));
+    RunOptions o;
+    o.json = true;
+    TestRun json(o, mt::kDot);
+    CHECK(json.server != nullptr);
+    if (!json.server) return;
+    CHECK_EQ(json.line("about"),
+             std::string("{\"done\":true,\"result\":{\"product\":\"Calc-U-Test\",\"productWord\":\"test\","
+                         "\"version\":\"1.0-test\",\"presetFormat\":2,\"model\":\"test-dot\",\"variant\":\"V1\","
+                         "\"roms\":[{\"file\":\"test-dot-v1.rom\",\"md5\":\"20439f79e4e9dc95be34b21029221f80\","
+                         "\"user\":\"test-dot\",\"place\":null}]},\"reason\":null}\n"));
+}
+
 // The control state read like any other state topic.
 TEST(state_control_state_reads_the_topic) {
     TestRun run;   // test-seg; the paper panel of its printers TD-20 and TP-4 (their papers), no rules
