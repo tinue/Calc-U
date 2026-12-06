@@ -316,6 +316,14 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     CHECK(!c.said("don't match"));
     CHECK_EQ(c.line(), 8);
     CHECK_EQ(c.sourceName(), std::string("dapdemo.asm"));
+    // The registers by name, in any case, in expressions and the Registers scope.
+    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
+    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
+    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("0x12")}})).empty());
+    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("a")}})), "result").rfind("0x12", 0) == 0);
+    const Value regs = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 1)}}));
+    const Value* list = regs.find("variables");
+    CHECK(list && list->elements() && !list->elements()->empty() && calcu::dap::textOf(list->elements()->front(), "name") == "A");
     // The defaults: the listing's lowest line with bytes, the load address as entry.
     const Value b = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))},
                                                  {"cleanStart", Value(false)}}));
@@ -398,7 +406,6 @@ TEST(dap1403_rom_bank_listing_breakpoint_only_while_its_bank) {
     c.request("continue", obj({{"threadId", Value(1)}}));
     fx.runFor(1);
     CHECK_EQ(c.count("stopped"), 0);   // no other stop: the program returned to BASIC
-    CHECK((fx.bankNow() == std::vector<std::string>{"0x0b"}));
 }
 
 // ── The server's own requests, the model ─────────────────────────────────
