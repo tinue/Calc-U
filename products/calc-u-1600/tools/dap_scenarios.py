@@ -96,7 +96,10 @@ def program_run(port):
     dap.request("stepOut", threadId=1)
     stop = dap.wait_event("stopped", timeout=10)
     top = top_frame(dap, 1)
-    check(stop.get("reason") == "step" and "source" not in top, f"stepOut back into the ROM: {top['name']}")
+    # The ROM has no listing here: a document made on the fly, never a path.
+    src = top.get("source", {})
+    check(stop.get("reason") == "step" and src.get("sourceReference", 0) > 0 and "path" not in src,
+          f"stepOut back into the ROM: {top['name']} in {src.get('name')}")
     dap.request("disconnect")
     dap.sock.close()
 
@@ -391,6 +394,11 @@ def reset_run(port):
     dap.request("pause", threadId=tid)
     stop = dap.wait_event("stopped")
     tid = stop["threadId"]
+    # ROM code without a listing: frame 0 has a document made on the fly.
+    src = top_frame(dap, tid).get("source", {})
+    ref = src.get("sourceReference", 0)
+    text = dap.request("source", sourceReference=ref).get("content", "") if ref else ""
+    check(ref > 0 and "disassembled by" in text, f"frame 0 in ROM has a source: {src.get('name')}")
     pc = top_frame(dap, tid)["instructionPointerReference"]
     dap.request("setInstructionBreakpoints", breakpoints=[{"instructionReference": pc}])
     dap.request("continue", threadId=tid)

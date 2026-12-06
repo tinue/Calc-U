@@ -105,6 +105,32 @@ Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
 | `c1600.sdccBinPath` | the folder with sdaslh5801, sdld and makebin | `$CALCU_SDCC_BIN`, else the `PATH` |
 | `c1600.romListings` | ROM listings that every session loads | none |
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
+| `c1600.romSources` | folders with the published ROM sources | none |
+
+**ROM sources** show the firmware's annotated disassembly whenever you step
+into the ROM, without assembling anything. Clone the public repositories
+[PC-1600-ROM](https://github.com/tinue/PC-1600-ROM) and
+[PC-1500-ROM](https://github.com/tinue/PC-1500-ROM) and name their folders:
+
+```jsonc
+"c1600.romSources": ["~/PC-1600-ROM", "~/PC-1500-ROM"]
+```
+
+The debugger looks through the folders for the `.asm` files of their
+`disasm/` and takes the ones made from the ROMs your machine runs: each file
+names its ROM dump by its MD5, and so does every ROM of Calc-U-1600. So the
+PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
+CE-158 and CE-1600P ROMs where they are attached each get their own file.
+The Debug Console lists them (`ROM source PC1600-P0-B0.asm (Z80 (SC7852),
+bank 0)`), and the routines' labels name the code in the Call Stack and the
+Disassembly view. A line shows only while its bytes are in memory, so a
+bank that isn't switched in never shows its source.
+
+**Disassembly on the fly.** Where neither a listing nor a ROM source covers
+the code, a step still lands on a source: a disassembly of the routine
+around the instruction, made on the spot (named by its address, e.g.
+`C00E.asm`, or by a label you gave). You can set breakpoints in it like in
+any source. It stays the same document while you work in it.
 
 **ROM listings** give the firmware source lines and names in every session:
 you step through the ROM in its disassembly instead of bare instructions,
@@ -131,7 +157,7 @@ harm.
 
 The PC-1500 ROM disassembly (see the
 [acknowledgments](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/THIRD-PARTY-NOTICES.md#acknowledgments))
-is written for TASM, whose listings the debugger can't read yet.
+is easiest to use as a ROM source (above).
 
 ---
 
@@ -434,8 +460,8 @@ from there, or set breakpoints and continue. **Reset & Stop** and
 **All Reset & Stop** (a Cold boot) in the Command Palette, and *Restart* in
 the debug toolbar, do the same during a session.
 
-**With source.** With the [ROM listings](#setup) in your settings, you step
-through the disassembly's source, and you can set a function breakpoint on a
+**With source.** With the [ROM sources or ROM listings](#setup) in your
+settings, you step through the disassembly's source, and you can set a function breakpoint on a
 routine by name (`SCANMODS`, say). Listings of banked ROM need their bank
 qualifier (`bank:` on the PC-1600, `pv:` / `pu:` on an LH580x), so a
 breakpoint in them stops only while that bank is selected.
@@ -508,8 +534,11 @@ What to check:
     when you attach after something went wrong.
 - **Variables ▸ Registers:** the selected frame's registers, plus *Flags*
   and, for the live frame, *Banks* (PC-1600 page banks, or PU/PV).
-- **Disassembly:** right-click a frame ▸ **Open Disassembly View**. It opens
-  by itself where there's no source.
+- **Source:** frame 0 always has one: your listing's line, the ROM source's
+  ([setup](#setup)), else a disassembly made on the fly, so the editor stays
+  on the instruction the CPU stands on after a step or a breakpoint.
+- **Disassembly:** right-click a frame ▸ **Open Disassembly View**; a step by
+  instruction there stays in it.
 - **Memory:** VS Code shows memory in Microsoft's Hex Editor extension
   (`ms-vscode.hexeditor`), which it offers to install the first time.
   - **Open it:** while paused, hover over a 16-bit register or a Watch entry
@@ -584,9 +613,10 @@ What to check:
 A launch configuration and a project preset's `debug:` block take the same
 keys. With `project`, the block supplies whatever the launch configuration
 leaves out, and the configuration's own keys win. `program` merges key by
-key, and the configuration's `listings` and `symbols` add to the block's
+key, and the configuration's `listings`, `symbols` and `romSources` add to the block's
 (the extension sends the `c1600.romListings` / `romSymbols` settings
-there). The project is read again at every restart and Build & Load.
+there, and the `c1600.romSources` folders join the configuration's
+`romSources`). The project is read again at every restart and Build & Load.
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the preset
 rule in both places: `&`, `0x` or `$` makes a number hex, a bare number is
@@ -602,6 +632,7 @@ decimal.
 | `program` | the program to load: `bin`, `listing`, `source` (if the main source isn't `<listing>.asm`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
 | `listings` | listings of code that isn't loaded (ROM): a path, or `{path, source, cpu, bank, me, pu, pv}` |
 | `symbols` | `.SYMBOLS:` tables: a path, or `{path, cpu, bank, me, pu, pv}` |
+| `romSources` | a folder, or a list of folders, with the published ROM sources ([setup](#setup)) |
 | `command` | a BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the machine is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot without the boot, starting at the reset vector |
@@ -627,7 +658,10 @@ with the other sections in [Preset sections](10-preset-sections.md).
 - No stepping backwards.
 - The zasm problem matcher shows the first error of each file in the
   Problems view; the terminal shows all of them.
-- TASM listings (such as the PC-1500 ROM disassembly) can't be read yet.
+- TASM listings can't be read.
+- A breakpoint in the PC-1600's bank 3 (a ROM source or a disassembly made
+  on the fly) also holds while the hidden bank 3b is in at the same address:
+  the bank qualifier can't tell them apart.
 - One debugger at a time: a second session is refused while one is attached.
   **File ▸ Settings… ▸ Debugger ▸ Disconnect** drops the attached one; the
   calculator runs on.

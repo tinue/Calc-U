@@ -159,14 +159,18 @@ function currentFileConfiguration(config) {
     };
 }
 
-// The user's ROM listings and symbol tables join every session's own.
+// The user's ROM listings and symbol tables join every session's own; the
+// folders of the published ROM sources join the configuration's.
 function withRomListings(config) {
     const listings = setting('romListings') || [];
     const symbols = setting('romSymbols') || [];
+    const asList = v => (v === undefined || v === null || v === '' ? [] : Array.isArray(v) ? v : [v]);
+    const romSources = [...asList(config.romSources), ...asList(setting('romSources'))].map(expandHome);
     return {
         ...config,
         listings: [...(config.listings || []), ...listings.map(expandEntry)],
         symbols: [...(config.symbols || []), ...symbols.map(expandEntry)],
+        ...(romSources.length ? { romSources } : {}),
     };
 }
 

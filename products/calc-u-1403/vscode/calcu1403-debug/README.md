@@ -6,7 +6,7 @@ The debug adapter runs inside the emulator, as a DAP server on 127.0.0.1. This e
 - **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (sc61)* and *Reset and stop*.
 - **Builds** with sc61, the SC61860 assembler, including a problem matcher. No `tasks.json` is needed. Calc-U-1403 brings no assembler: set `c1403.sc61Path` to yours, or put `sc61` on the `PATH`.
 - **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Reset & Stop*, *All Reset & Stop* and *Create Debug Project…*; *Create Debug Project Here…* in the Explorer's context menu of a folder.
-- **Settings** for the assembler, the port, and ROM listings added to every session.
+- **Settings** for the assembler, the port, ROM listings added to every session and the published ROM sources.
 
 *Create Debug Project…* writes a PC-1403H program (`main.asm`, loaded at &8030), its project preset `debug.pc1403h` and a launch configuration. The preset moves BASIC's start behind &882F (`POKE &FF01,&30,&88` in RUN mode, then `NEW` in PRO mode), so BASIC leaves &8030–&882F to the code. F5 assembles the program, sets up the machine, loads the code, types its `CALL` and stops at its first line.
 
@@ -28,10 +28,13 @@ The script packages the extension as a `.vsix` and installs it with `code --inst
 | `c1403.sc61Path` | `sc61` on the PATH |
 | `c1403.romListings` | listings added to every session: a path, or `{path, source, bank}` (`bank` 08–0B: the PC-1403's ROM bank at 4000–7FFF) |
 | `c1403.romSymbols` | symbol tables added to every session: a path, or `{path, bank}` |
+| `c1403.romSources` | a folder, or a list of folders, with your clone of PC-1403-ROM: stepping into the PC-1403's ROM shows its annotated disassembly (`romSources` of the session) |
+
+A step into ROM code that no listing or ROM source covers (the PC-1401's, PC-1402's and PC-1421's ROMs have no published source) shows a disassembly made on the fly, so the editor always stays on the instruction the CPU stands on.
 
 ## Configuration keys
 
-On top of the app's attach keys (`preset`, `model`, `reset`, `stopOnEntry`, `program`, `listings`, `symbols`, `project`, `command`, `boot`), the extension understands:
+On top of the app's attach keys (`preset`, `model`, `reset`, `stopOnEntry`, `program`, `listings`, `symbols`, `romSources`, `project`, `command`, `boot`), the extension understands:
 
 | Key | Meaning |
 |---|---|

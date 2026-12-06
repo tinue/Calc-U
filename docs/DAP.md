@@ -60,11 +60,11 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | Step | Request | What happens |
 |---|---|---|
 | 1 | `initialize` | The machine is paused between two instructions; the reply carries the capabilities (below); `initialized` follows |
-| 2 | `attach` / `launch` | The configuration: the client's keys over the `debug:` block of the preset `project` names (the client's keys win; `program` merged key by key; `listings` and `symbols` added to the block's; `project` is the `preset` unless one is given). Keys the server does not know are passed over |
+| 2 | `attach` / `launch` | The configuration: the client's keys over the `debug:` block of the preset `project` names (the client's keys win; `program` merged key by key; `listings`, `symbols` and `romSources` added to the block's; `project` is the `preset` unless one is given). Keys the server does not know are passed over |
 | 3 | | `boot: debug` with `program` or `command`: refused |
 | 4 | | `preset` without `program`: the preset is loaded to its end; with `boot: debug` it only builds the machine, which stands before its first instruction. Neither `preset` nor `program`, with a product's `model` key: a machine of another model is built (its built-in start, as a model switch), standing before its first instruction with `boot: debug`, else run to key readiness |
 | 5 | | `reset: reset` / `allReset`: a Reset / Cold boot without the run to key readiness; the machine stands at the reset vector |
-| 6 | | `listings` and `symbols` are bound to the CPU `cpu` names (default the first thread) with the product's qualifier keys; a listing whose bytes do not match memory is reported and not used for source |
+| 6 | | `listings` and `symbols` are bound to the CPU `cpu` names (default the first thread) with the product's qualifier keys; a listing whose bytes do not match memory is reported and not used for source. Then the ROM sources of `romSources` ([below](#rom-sources-and-documents-made-on-the-fly)), again for every machine the session gets |
 | 7 | | With `program`: Build & Load (below). Else a `command` is typed with ENTER once the machine runs |
 | 8 | | The machine is paused again; the reply is sent |
 | 9 | `configurationDone` | The machine resumes, unless `stopOnEntry`: then it stays paused and `stopped` (reason `entry`) is sent. A program started with `after: call` or `stopOnEntry` runs only from here |
@@ -84,7 +84,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 
 | Case | Reply message |
 |---|---|
-| A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "text", "a path") |
+| A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "a folder or a list of folders", "text", "a path") |
 | No `bin` in `program` | `Bad "bin": it is missing` |
 | A `model` the product cannot run (no ROMs) | `Bad "model": <why>` |
 | An `entry` that is neither | `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing` |
@@ -107,7 +107,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `disconnect` | | the session ends: its breakpoints and watches go, a paused machine resumes, the client is closed |
 | `restart` | `arguments`: the (edited) configuration, else the last one | the project is read again; set-up steps 2 to 8 with `reset: none` taken as `reset`; then resume, or stay paused with `stopOnEntry` (told as `entry`) |
 | `threads` | | one thread per debug target, from 1, named by the target's label; the bus owner's name gets ` [bus]` when there are two |
-| `stackTrace` | `threadId`, `startFrame`, `levels` | frame 0 is the live state, frames 1 to 20 the last instructions that CPU ran (where the target keeps a history), newest first (`presentationHint: subtle`; an interrupt as `interrupt at HHHH`). Frame id = thread × 1000 + index; `name` is `HHHH  <instruction>`; `source`/`line` where a listing covers the address |
+| `stackTrace` | `threadId`, `startFrame`, `levels` | frame 0 is the live state, frames 1 to 20 the last instructions that CPU ran (where the target keeps a history), newest first (`presentationHint: subtle`; an interrupt as `interrupt at HHHH`). Frame id = thread × 1000 + index; `name` is `HHHH  <instruction>`; `source`/`line`: frame 0's from a listing, a ROM source, else a document made on the fly (below), so frame 0 has one wherever its code can be read; a history frame's where a listing, ROM source or document covers the address and, for a ROM source or document, its bytes are those of the instruction as it ran |
 | `scopes` | `frameId` | one scope `Registers` (`presentationHint: registers`) |
 | `variables` | `variablesReference` | the registers (16-bit ones with a `memoryReference`), `Flags` (expandable: one variable per flag bit of the target's status register) and, for frame 0, `Banks` (expandable: the target's memory state) |
 | `setVariable` | `variablesReference`, `name`, `value` (an expression) | live frame only: "Only the live frame's registers can be changed"; an unknown name: "Can't set `<name>`" |
@@ -118,7 +118,8 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `continue` | | resume; `allThreadsContinued: true` |
 | `pause` | | pause the CPU; `stopped` with reason `pause` |
 | `next`, `stepIn`, `stepOut` | `threadId`, `granularity` | step over / into / out of the named thread; with a source line and no `granularity: instruction`, until the line changes or code without source is reached |
-| `setBreakpoints` | `source.path`, `breakpoints[]` (`line`, `condition`, `hitCondition`, `logMessage`) | line breakpoints; a line goes to the first line with code at or after it |
+| `setBreakpoints` | `source.path` or `source.sourceReference` (a document made on the fly), `breakpoints[]` (`line`, `condition`, `hitCondition`, `logMessage`) | line breakpoints; a line goes to the first line with code at or after it |
+| `source` | `sourceReference` (or `source.sourceReference`) | `content` (the document's text), `mimeType: text/x-asm`; an unknown reference: "No source with reference `<n>`" |
 | `setFunctionBreakpoints` | `breakpoints[]` (`name`, …) | a listing or symbol-table symbol; on the CPU and bank qualifier of its binding |
 | `setInstructionBreakpoints` | `breakpoints[]` (`instructionReference`, `offset`, …) | at an address |
 | `dataBreakpointInfo` | `name` (an expression), `variablesReference`, `frameId`, `bytes` | `dataId`, `description` (`HHHH (n bytes)`, `#HHHH` for the second space), `accessTypes` `read`/`write`/`readWrite`, `canPersist: true`; a register: "Registers can't be watched; use a conditional breakpoint"; not an address: "Not a memory address" |
@@ -143,6 +144,22 @@ Capabilities in the `initialize` reply: `supportsConfigurationDoneRequest`,
 `supportsSetVariable`, `supportsEvaluateForHovers`,
 `supportsRestartRequest` (all `true`); `supportsValueFormattingOptions`
 `false`.
+
+### ROM sources and documents made on the fly
+
+VS Code shows, after a stop, the first stack frame that has a source; the
+history's frames are older code. So frame 0 gets one wherever its code
+can be read:
+
+| Source | Rule |
+|---|---|
+| ROM sources | `romSources`: a folder or a list of folders (the extension expands `~`; a preset's `debug:` block resolves its paths). Every `.asm` file under them, recursively, whose first 16 lines name an MD5 (`MD5 <32 hex digits>`) is read where that MD5 is the one of a ROM image part the machine as built runs: the files of its model's variant and of each plugged peripheral's variant, placed by the product's `DapProduct::romPlacements` (file, part, CPU, address, bank qualifier). Its lines `<code>  ; AAAA  <hex bytes>` give address and bytes (data directives left out), its labels at the line start the symbols (`library/debugger/RomSource`). Told as `output` "ROM source `<file>` (`<thread>`[, `<qualifier>`])"; none: "romSources: no file in `<folders>` is the source of a ROM of this machine"; a folder that cannot be read: `important` |
+| Documents made on the fly | where no listing or ROM source covers frame 0's PC: from the nearest known label at most 100H below it (when decoding from there lands on the PC), else from the PC, one instruction per line (`<instruction>  ; AAAA  <HEX BYTES>`, labels as `NAME:`) up to 48 instructions past the PC, at most 256 lines; it ends early at code a source covers, an unreadable cell, the end of memory or where the bank the target reports (`bankAt`) changes. Where the target reports a bank at the PC, the document holds only while its qualifier (`qualifierNow()`, in the product's spelling) does. Named `<label or HHHH>[ (<qualifier>)].asm`, sent as a `source` with `sourceReference` and `origin` "disassembled by `<product>`", read by the `source` request. A document stays (its reference too) for the session, over reloads and new machines; another is made when the PC is in none |
+
+Both are checked by line: one never goes stale as a whole, and each line
+shows only while its bytes are in memory, so the source of a bank that is
+not switched in, or of the other ROM revision, shows nowhere. A breakpoint
+on such a line holds by address and qualifier, without that check.
 
 ### Breakpoint replies
 
@@ -241,6 +258,8 @@ VS Code extension adds are in the product's help (below).
 | Second space | the LH580x's ME1 (`#[a]`, `#HHHH`) |
 | `slot` in `program` | `Bad "slot": not a key of "program": the loader places code by the machine's MODE, the program area TITLE selects, and the address. Set MODE / TITLE on the calculator first.` |
 | Listings | zasm, then sdas (`core/Debug/Listing/ListingFormats`) |
+| ROM sources | PC-1600-ROM `disasm/{new,old}/` (Z-80: P0-B0 at 0000 `bank 0`, P1-B0 at 4000 `bank 0`, P1-B3 and P1-B3B at 4000 `bank 3`, P2-B6 at 8000 `bank 6`; LH5803 C000), `disasm/ce1600p/` (4000 `bank 4`, `bank 5`); PC-1500-ROM `disasm/a01`, `a03`, `a04` (LH5801 C000), `ce150` (A000 `pv=0`), `ce158` (8000 `pv=1`, LOW `pu=0`, HIGH `pu=1`: the halves of `CE-158.ROM`), on the LH5801 or the PC-1600's LH5803 (`app/SharpDapProduct`). Bank 3 and the hidden bank 3b share their qualifier: only the line check tells them apart |
+| Documents made on the fly | no bank qualifier (the targets report no bank by `bankAt`) |
 | Starting command | the program loader's advice: `CALL` (with the plan's bank) for main-CPU code, `XCALL` for the PC-1600's LH5803 |
 | Registers | as the CPU manuals write them, looked up in any case. LH5801/LH5803: `A`, `X`, `Y`, `U`, `S`, `P`, `T`, `PU`, `PV`, `TM`, the halves `XL`, `XH`, `YL`, `YH`, `UL`, `UH`. Z80: `AF`, `BC`, `DE`, `HL`, `IX`, `IY`, `SP`, `PC`, `AF'` (or `AF2`), `BC'`, `DE'`, `HL'`, `I`, `R`, `IM`, `IFF1`, `IFF2`, the halves `A`, `F`, `B`, `C`, `D`, `E`, `H`, `L`, `IXH`, `IXL`, `IYH`, `IYL` |
 | Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |
@@ -257,6 +276,8 @@ VS Code extension adds are in the product's help (below).
 | Qualifier key | `bank` (listings and symbols, not `program`), a number from &08 to &0B, the PC-1403's ROM bank by its latch value; written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
 | `program` | `bin`, `listing`, `source`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
 | Listings | sc61 (`SC61860 ASSEMBLER … ASSEMBLY LIST OF [<file>]`: the lines with bytes, their continuation lines, the source named in the header next to the listing, the map list's names as symbols); symbol tables: sc61 listings and `.SYMBOLS:` tables (`app/Sc61Listing`) |
+| ROM sources | PC-1403-ROM `disasm/pc1403h/`: INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b` (PC-1403H and PC-1403); the PC-1401, PC-1402 and PC-1421 have none published (`app/DapProduct1403`) |
+| Documents made on the fly | in 4000–7FFF of a PC-1403 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Default load address | for headerless code, the lowest address of a listing line with bytes (comment and `EQU` lines carry none) |
 | Default entry | the listing's `ENTRY` symbol inside the code, else the load address |
 | Starting command | the program loader's advice, `CALL &<entry>` in RUN mode (the code must keep BASIC off it, as the loader says, and return with RTN) |

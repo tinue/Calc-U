@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -8,6 +10,7 @@
 #include "debugger/AttachKeys.hpp"
 #include "debugger/BuildAndLoad.hpp"
 #include "debugger/Listing.hpp"
+#include "debugger/Qualifier.hpp"
 #include "machine/Ids.hpp"
 #include "sessions/Value.hpp"
 
@@ -22,6 +25,18 @@ struct DisplayOutput;
 // known by. A product without one has no DAP server.
 
 namespace calcu::dap {
+
+// Where a part of a ROM image of the machine runs, for the published ROM
+// sources (debugger/RomSource): a source binds where the MD5 its header
+// names is that of the image's part.
+struct RomPlacement {
+    std::string file;                     // the ROM set's file
+    std::size_t offset = 0, length = 0;   // the part of it; length 0: to its end
+    // The CPUs that run it: the first of them the machine has.
+    std::vector<calcu::machine::DebugTargetId> cpus;
+    std::uint16_t address = 0;            // where the part's first byte is seen
+    calcu::debugger::Qualifier key;       // the bank state it is seen in
+};
 
 struct DapProduct {
     // The requests of its own (help, the VS Code extension): <prefix>/load,
@@ -38,6 +53,9 @@ struct DapProduct {
     // A `program` block refused before anything is done (a key the
     // product's loader does not take); none: it is checked by the keys alone.
     std::function<std::optional<std::string>(const calcu::sessions::Value& program)> refuseProgram;
+    // Every ROM image part a published source may cover, whatever the model:
+    // those of the files the machine as built uses count.
+    std::vector<RomPlacement> romPlacements;
     // The display as <prefix>/display-text answers it.
     std::function<calcu::sessions::Value(calcu::machine::Machine&, const calcu::machine::DisplayOutput&)> displayText;
 };

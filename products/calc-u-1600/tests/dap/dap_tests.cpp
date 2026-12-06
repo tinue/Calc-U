@@ -305,12 +305,13 @@ TEST(project_block_is_the_base_keys_win) {
         std::ofstream f(project);
         f << "format-version: 2\nmodel: PC-1500\ndebug:\n  stopOnEntry: true\n  command: RUN\n"
              "  program:\n    bin: a.bin\n    address: &4000\n    after: call\n"
-             "  listings:\n    - a.rst\n";
+             "  listings:\n    - a.rst\n  romSources: roms\n";
     }
     const Value args = obj({{"project", Value(project.string())},
                             {"command", Value("CALL &4000")},
                             {"program", obj({{"after", Value("none")}})},
                             {"listings", Value(Value::Array{Value("b.rst")})},
+                            {"romSources", Value("/b")},
                             {"vscodeKey", Value(1)}});
     Value config;
     std::string error;
@@ -324,6 +325,12 @@ TEST(project_block_is_the_base_keys_win) {
     CHECK(program && calcu::dap::textOf(*program, "bin").find("a.bin") != std::string::npos);
     const Value* listings = config.find("listings");
     CHECK(listings && listings->elements() && listings->elements()->size() == 2);   // added
+    const Value* folders = config.find("romSources");   // added, the block's beside the preset
+    CHECK(folders && folders->elements() && folders->elements()->size() == 2);
+    if (folders && folders->elements() && !folders->elements()->empty()) {
+        const std::string* first = folders->elements()->front().string();
+        CHECK(first && *first == (fx.root / "roms").string());
+    }
     // A launch configuration's own `preset` wins over the project.
     const Value own = obj({{"project", Value(project.string())}, {"preset", Value("other.pc1500")}});
     CHECK(calcu::dap::effectiveConfig(own, fx.part().presetsPart().readSetup(), &fx.part().presetBundle(), &config, &error));
@@ -737,3 +744,129 @@ TEST(reset_display_text_quit) {
 }
 
 } // namespace
+
+// ── ROM code: published sources, documents disassembled on the fly ───────
+
+namespace {
+
+const char* kRomSources = "../../library/debugger/tests/fixtures/rom-sources";
+
+// Frame 0 after a stop: its source (empty without one), line and name.
+struct Top {
+    Value source = Value(Value::Object{});
+    int line = -1;
+};
+Top top(Client& c, int thread = 1) {
+    Top t;
+    const Value st = c.request("stackTrace", obj({{"threadId", Value(thread)}, {"startFrame", Value(0)}, {"levels", Value(1)}}));
+    const Value* frames = st.find("stackFrames");
+    if (!frames || !frames->elements() || frames->elements()->empty()) return t;
+    const Value& f = frames->elements()->front();
+    if (const Value* s = f.find("source")) t.source = *s;
+    t.line = static_cast<int>(calcu::dap::intOf(f, "line", -1));
+    return t;
+}
+
+std::string lineOf(const std::string& text, int n) {
+    std::size_t at = 0;
+    for (int i = 1; i < n; ++i) {
+        const std::size_t nl = text.find('\n', at);
+        if (nl == std::string::npos) return {};
+        at = nl + 1;
+    }
+    return text.substr(at, text.find('\n', at) - at);
+}
+
+// The PC-1500 in RUN mode with its CE-150 (the bundled startup preset).
+Value pc1500(Value::Object more = {}) {
+    more.push_back({"preset", Value(fs::absolute(kPc1500Preset).string())});
+    return Value(std::move(more));
+}
+
+// The code `code` (a call of ROM code, then a return to BASIC) put at
+// `at` while stopped at the entry, BASIC's `command` running it into an
+// instruction breakpoint there, then one stepIn into the call.
+bool intoRom(Client& c, const std::string& code, const char* at, const char* command, Value extra = Value(Value::Object{})) {
+    c.begin();
+    Value::Object args{{"stopOnEntry", Value(true)}, {"command", Value(command)}};
+    if (const auto* m = extra.members())
+        for (const auto& kv : *m) args.push_back(kv);
+    c.request("attach", Value(std::move(args)));
+    c.request("configurationDone");
+    if (!c.event("stopped")) return false;
+    const Value w = c.request("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::dap::base64(code))}}));
+    if (calcu::dap::intOf(w, "bytesWritten") != std::int64_t(code.size())) return false;
+    c.request("setInstructionBreakpoints", obj({{"breakpoints", Value(Value::Array{obj({{"instructionReference", Value(at)}})})}}));
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    const auto hit = c.event("stopped", 6000);
+    if (!hit || calcu::dap::textOf(*hit, "reason") != "breakpoint") return false;
+    c.request("setInstructionBreakpoints", obj({{"breakpoints", Value(Value::Array{})}}));
+    c.request("stepIn", obj({{"threadId", Value(1)}}));
+    const auto step = c.event("stopped");
+    return step && calcu::dap::textOf(*step, "reason") == "step";
+}
+
+} // namespace
+
+// Without a source of the ROM: frame 0 gets a document disassembled on the
+// fly, so VS Code stays on it; a breakpoint in it holds.
+TEST(step_into_rom_shows_a_document_made_on_the_fly) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500()));   // SJP C00E, RTN
+    const Top t = top(c);
+    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    CHECK(ref > 0);
+    CHECK_EQ(calcu::dap::textOf(t.source, "name"), std::string("C00E.asm"));
+    const std::string text = calcu::dap::textOf(c.request("source", obj({{"source", t.source}})), "content");
+    CHECK(lineOf(text, t.line).find("; C00E  A57A07") != std::string::npos);
+    // A breakpoint on the document's next instruction, hit.
+    const Value bps = c.request("setBreakpoints", obj({{"source", t.source},
+                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(t.line + 1)}})})}}));
+    const Value* list = bps.find("breakpoints");
+    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    const auto hit = c.event("stopped");
+    CHECK(hit && calcu::dap::textOf(*hit, "reason") == "breakpoint");
+    const Top next = top(c);
+    CHECK_EQ(calcu::dap::intOf(next.source, "sourceReference", 0), ref);
+    CHECK_EQ(next.line, t.line + 1);
+}
+
+// With `romSources` naming a clone's folder: frame 0 is the published
+// source's line, on the PC-1500's LH5801 and on the PC-1600's Z-80 (bank 0).
+TEST(step_into_rom_shows_its_published_source) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    const std::string folder = fs::absolute(kRomSources).lexically_normal().string();
+    {
+        SessionFixture fx;
+        CHECK(started(fx));
+        Client c(fx);
+        CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500({{"romSources", Value(Value::Array{Value(folder)})}})));
+        CHECK(c.said("ROM source PC-1500-A04.asm (LH5801)"));
+        const Top t = top(c);
+        CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1500/PC-1500-A04.asm");
+        CHECK_EQ(t.line, 47);   // lda (0x7A07)  ; C00E  a57a07
+    }
+    {
+        SessionFixture fx;
+        CHECK(started(fx, "PC-1600"));
+        Client c(fx);
+        CHECK(intoRom(c, std::string("\xCD\x0B\x00\xC9", 4), "0xC100", "CALL &C100", obj({{"romSources", Value(folder)}})));
+        CHECK(c.said("ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)"));
+        const Top t = top(c);
+        CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
+        CHECK_EQ(t.line, 17);   // ld de,(CRSRY)  ; 000B  ed5b5ff0
+    }
+}
+
+TEST(rom_sources_key_checked) {
+    const auto& keys = debug::attach::kTables;
+    std::string error;
+    CHECK(calcu::dap::checkAttach(obj({{"romSources", Value("~/PC-1600-ROM")}}), keys.block, keys, &error));
+    CHECK(calcu::dap::checkAttach(obj({{"romSources", Value(Value::Array{Value("a"), Value("b")})}}), keys.block, keys, &error));
+    CHECK(!calcu::dap::checkAttach(obj({{"romSources", Value(3)}}), keys.block, keys, &error));
+    CHECK_EQ(error, std::string("Bad \"romSources\": a folder or a list of folders"));
+}

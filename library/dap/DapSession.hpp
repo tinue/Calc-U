@@ -123,6 +123,7 @@ private:
     void writeMemory(const Value& args, Body* body, std::string* error);
     void evaluate(const Value& args, Body* body, std::string* error);
     void displayText(Body* body, std::string* error);
+    void source(const Value& args, Body* body, std::string* error);
 
     // ── Requests answered at the end of an operation (DapSetup.cpp) ───────
     // attach/launch, restart, <prefix>/load, <prefix>/reset: false when it
@@ -150,6 +151,24 @@ private:
     // Pause cpu, landed between two instructions.
     calcu::sessions::Task<void> pauseNow(calcu::sessions::OperationContext&);
     void bindStatic(const Value& item, bool isListing);
+
+    // ── ROM sources and documents disassembled on the fly (DapSources.cpp) ──
+    // The listings and ROM sources go; the documents made on the fly too,
+    // unless kept for the machine that follows (each line is checked
+    // against memory, so one of another machine shows nowhere).
+    void clearSources(bool keepDocuments);
+    // The published ROM sources of the configuration's `romSources` that
+    // fit the ROM images of the machine as built, then the documents made
+    // on the fly again, after them. Once per machine (rebindListings()).
+    void bindRomSources();
+    void bindRomSourceFiles();
+    // The source line of `pc` on `thread` now: a listing's or ROM source's,
+    // else a line of a document disassembled on the fly around it.
+    bool frameSource(int thread, std::uint16_t pc, calcu::debugger::SourceLocation* out);
+    bool disassembleAround(int thread, std::uint16_t pc, calcu::debugger::SourceLocation* out);
+    // The source map's name of a DAP `source`: a document's key, else the
+    // absolute path.
+    std::string sourceKey(const Value& source) const;
 
     // ── Helpers ──
     calcu::debugger::RunControl& runControl() const;
@@ -187,6 +206,22 @@ private:
     bool ended_ = false;
 
     calcu::debugger::SourceMap map_;
+    // A document disassembled on the fly: the `source` request's content,
+    // in the source map under `key` (`binding`), so that breakpoints set in
+    // it hold over a reload; the session's end drops it.
+    struct Generated {
+        int ref = 0;
+        int thread = 1;
+        std::uint16_t lo = 0, hi = 0;
+        std::string name, key, text;
+        calcu::debugger::Listing listing;
+        calcu::debugger::Qualifier qualifier;
+        int binding = 0;
+    };
+    std::vector<Generated> generated_;
+    std::vector<int> romBindings_;
+    bool romBound_ = false;
+    std::uint64_t romGeneration_ = 0;
     DapBreakpoints breakpoints_;
     DapBreakpoints::SymbolLookup symbols_;
     bool stopOnEntry_ = false;

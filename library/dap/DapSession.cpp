@@ -174,6 +174,7 @@ void DapSession::handle(const Value& request) {
     else if (command == "readMemory") readMemory(args, &body, &error);
     else if (command == "writeMemory") writeMemory(args, &body, &error);
     else if (command == "evaluate") evaluate(args, &body, &error);
+    else if (command == "source") source(args, &body, &error);
     else if (command == productRequest("display-text")) displayText(&body, &error);
     else if (command == productRequest("quit")) end();
     else error = "Unsupported request '" + command + "'";
@@ -225,6 +226,7 @@ void DapSession::applyBreakpoints() {
 std::vector<BreakpointStatus> DapSession::rebindListings() {
     const DapTargets t = targets();
     if (!t.valid()) return {};
+    if (!romBound_ || romGeneration_ != ctx_.machineSession().generation()) bindRomSources();
     for (const auto& b : map_.bindings()) map_.verify(b.id, t.bankMatch(), t.codePeek());
     auto changed = breakpoints_.reresolve(map_);
     applyBreakpoints();
@@ -304,7 +306,7 @@ void DapSession::end() {
         if (runControl().paused()) runControl().resume();
     }
     active_ = false;
-    map_.clear();
+    clearSources(false);
 }
 
 void DapSession::toldToGo() {
@@ -320,7 +322,7 @@ void DapSession::initialize(Body* body, std::string* error) {
         return;
     }
     // A session starts on a paused machine.
-    map_.clear();
+    clearSources(false);
     breakpoints_.clear();
     active_ = true;
     seenGeneration_ = ctx_.machineSession().generation();
@@ -372,9 +374,6 @@ std::string DapSession::instructionText(int thread, std::uint16_t pc) const {
     return targets().decode(thread, pc, [&map, thread](std::uint16_t a) { return map.symbolAt(thread, a); }).text;
 }
 
-Value DapSession::sourceObject(const std::string& path) const {
-    return Value::object({{"name", Value(calcu::files::plainFileName(path))}, {"path", Value(path)}});
-}
 
 bool DapSession::memoryArgs(const Value& args, int* thread, std::uint16_t* addr, bool* second, std::string* error) const {
     if (!parseMemoryReference(textOf(args, "memoryReference"), thread, addr, second)) {
@@ -402,8 +401,10 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
         if (i == 0) {
             pc = t.pc(thread);
             put(f, "name", Value(hexBare(pc, 4) + "  " + instructionText(thread, pc)));
+            // Always a source where the code can be read: VS Code shows the
+            // first frame that has one, and the history's frames are older.
             calcu::debugger::SourceLocation loc;
-            if (map_.lookup(thread, pc, t.bankMatch(), &loc, t.codePeek())) {
+            if (frameSource(thread, pc, &loc)) {
                 put(f, "source", sourceObject(loc.file));
                 put(f, "line", Value(loc.line));
             }
@@ -415,8 +416,17 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
                 text = "interrupt at " + hexBare(pc, 4);
             } else {
                 text = hexBare(pc, 4) + "  " + t.decode(thread, h, symbols).text;
+                // The code as it ran: a line of a source checked by line
+                // shows where its bytes are those of the instruction.
+                const calcu::debugger::CodePeek now = t.codePeek();
+                const calcu::debugger::CodePeek ran = [&h, now](int th, std::uint16_t a, std::uint8_t* v) {
+                    const std::uint16_t i = std::uint16_t(a - h.address);
+                    if (i >= h.code.size()) return now(th, a, v);
+                    *v = static_cast<std::uint8_t>(h.code[i]);
+                    return true;
+                };
                 calcu::debugger::SourceLocation loc;
-                if (map_.lookup(thread, pc, t.bankMatch(), &loc)) {
+                if (map_.lookup(thread, pc, t.bankMatch(), &loc, h.code.empty() ? calcu::debugger::CodePeek{} : ran)) {
                     put(f, "source", sourceObject(loc.file));
                     put(f, "line", Value(loc.line));
                 }
@@ -582,7 +592,7 @@ Value DapSession::statusObject(const BreakpointStatus& st) const {
 void DapSession::setBreakpoints(const Value& args, Body* body, std::string* error) {
     if (!ready(error)) return;
     const Value* source = args.find("source");
-    const std::string path = source ? textOf(*source, "path") : std::string();
+    const std::string key = source ? sourceKey(*source) : std::string();
     std::vector<DapBreakpoints::SourceRequest> requests;
     for (const Value& o : elementsOf(args, "breakpoints")) {
         DapBreakpoints::SourceRequest r;
@@ -590,12 +600,12 @@ void DapSession::setBreakpoints(const Value& args, Body* body, std::string* erro
         readSpec(o, &r);
         requests.push_back(r);
     }
-    const auto statuses = breakpoints_.setSource(calcu::debugger::absolutePath(path), requests, map_);
+    const auto statuses = breakpoints_.setSource(key, requests, map_);
     applyBreakpoints();
     Value::Array list;
     for (const auto& st : statuses) {
         Value::Object o = membersOf(statusObject(st));
-        put(o, "source", sourceObject(path));
+        put(o, "source", sourceObject(key));
         list.push_back(Value(std::move(o)));
     }
     body->push_back({"breakpoints", Value(std::move(list))});

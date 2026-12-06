@@ -202,8 +202,9 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     if (reset == "reset" || reset == "allReset") {
         if (!resetBare(reset == "allReset", error)) co_return false;
     }
-    // The listings and symbols of the configuration.
-    map_.clear();
+    // The listings and symbols of the configuration (the ROM sources follow
+    // in rebindListings()).
+    clearSources(true);
     const Value* listings = config.find("listings");
     if (listings && listings->elements())
         for (const Value& v : *listings->elements()) bindStatic(v, true);
