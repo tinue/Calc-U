@@ -141,16 +141,18 @@ def test_peek_reads_memory(tmp_path):
 
 
 def test_peek_reads_either_half_of_bank_3(tmp_path):
-    # Port 3DH bit 2 is page B's vertical bank: 0 the ROM of bank 3, 1 the hidden bank 3b,
-    # whatever the port selects now.
+    # Page B's bank 3 is one ROM chip with two halves, port 3DH bit 2 selecting them:
+    # bank 3a (P1-B3) and 3b (the hidden P1-B3B), whatever the port selects now; a plain 3
+    # is refused there.
     roms = Path(__file__).parents[2] / "roms"
-    bank3 = (roms / "PC1600-P1-B3-new.bin").read_bytes()[:4]
+    bank3a = (roms / "PC1600-P1-B3-new.bin").read_bytes()[:4]
     bank3b = (roms / "PC1600-P1-B3B-new.bin").read_bytes()[:4]
-    assert bank3 != bank3b
+    assert bank3a != bank3b
     machine = Machine(tmp_path)
-    assert machine.peek("SC7852", "memory", 0x4000, 4, bank=3, vbank=0) == bank3
-    assert machine.peek("SC7852", "memory", 0x4000, 4, bank=3, vbank=1) == bank3b
-    assert machine.peek("SC7852", "memory", 0x4000, 4, bank=3) == bank3
+    assert machine.peek("SC7852", "memory", 0x4000, 4, bank="3a") == bank3a
+    assert machine.peek("SC7852", "memory", 0x4000, 4, bank="3b") == bank3b
+    with pytest.raises(MachineError, match="3a or 3b"):
+        machine.peek("SC7852", "memory", 0x4000, 4, bank=3)
 
 
 def test_break_goes_in_while_a_program_runs(tmp_path):

@@ -165,6 +165,23 @@ TEST(profile_counts_and_report) {
     CHECK(has(run.line("profile sideways"), "refused: usage: profile on|off|report [<count>]"));
 }
 
+// A bank number that is two memories, named by the window: taken by its
+// names only (any case), which select the vertical bank too.
+TEST(named_banks_by_name_only) {
+    TestRun run;
+    run.product.nextCpu().named = {{"3x", 3, 0}, {"3y", 3, 1}};
+    CHECK(done(run.line("model test-dot")));
+    CHECK(has(run.line("targets"), "banked 0x80+64: 4 banks, 2 vertical banks, named 3x 3y\n"));
+    run.line("pause");
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=3y"), std::string("done 1\n0x80: 0x50\n"));
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=3Y"), std::string("done 1\n0x80: 0x50\n"));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=3"), "refused: The space memory has bank 3 there only as 3x or 3y."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=3y vbank=0"), "refused: The bank 3y takes no vbank=."));
+    CHECK(has(run.line("peek main memory 0x80 1 bank=3z"), "refused: The space memory has no bank 3z there."));
+    CHECK(has(run.line("peek main memory 0x10 1 bank=3y"), "refused: bank needs a number."));
+    CHECK_EQ(run.line("peek main memory 0x80 1 bank=2"), std::string("done 1\n0x80: 0x30\n"));
+}
+
 TEST(banks_by_the_products_numbers) {
     TestRun run;
     run.product.nextCpu().firstBank = 8;

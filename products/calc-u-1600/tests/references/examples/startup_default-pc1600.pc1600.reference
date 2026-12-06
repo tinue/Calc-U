@@ -76,7 +76,7 @@ not text: 0
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
 │ BMODE        │ F1BC │ 80              │ MODE 0                                                             │
 │ SYMB1        │ F64F │ 43              │ Mode annunciators: RUN                                             │
-│ PORT3D_M     │ F07D │ 04              │ Port 3DH mirror: bank 3 BASIC ROM                                  │
+│ PORT3D_M     │ F07D │ 04              │ Port 3DH mirror: bank 3a BASIC ROM                                 │
 │ SLOTMAPM     │ F08D │ 5B              │ Port 3CH mirror (SLOTMAP)                                          │
 │ RSTCAUSE     │ FA1B │ 30              │ Last reset / power-on cause: ON ext power-on                       │
 │ BINTREQ      │ F127 │ 00              │ Pending BASIC interrupts: —                                        │

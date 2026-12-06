@@ -13,12 +13,12 @@ std::string hex2(std::uint64_t v) {
     return buf;
 }
 
-TargetInfo infoFor(const DebugTargetId& name, bool bare, std::uint32_t firstBank) {
+TargetInfo infoFor(const DebugTargetId& name, bool bare, std::uint32_t firstBank, std::vector<NamedBank> named) {
     TargetInfo i;
     i.name = name;
     i.registers = {RegisterInfo{"a", 8, true}, RegisterInfo{"x", 8, true}, RegisterInfo{"pc", 16, false},
                    RegisterInfo{"sp", 16, true}, RegisterInfo{"z", 1, true}};
-    SpaceInfo memory{"memory", 8, 256, false, {BankWindow{kBankFirst, kBankCount, 4, 2, firstBank}}};
+    SpaceInfo memory{"memory", 8, 256, false, {BankWindow{kBankFirst, kBankCount, 4, 2, firstBank, std::move(named)}}};
     i.spaces = {memory, SpaceInfo{"io", 8, 16, false, {}}, SpaceInfo{"io-written", 8, 16, true, {}}};
     i.codeSpace = kMemory;
     i.offers.watches = true;
@@ -64,7 +64,7 @@ Decoded decodeTestInstruction(std::uint8_t op, std::uint8_t arg) {
 class TestCpu::Core final : public DebugTarget {
 public:
     Core(TestCpu& cpu, DebugTargetId name, std::uint64_t pc, std::uint64_t sp)
-        : cpu_(cpu), info_(infoFor(name, cpu.program_.bare, cpu.program_.firstBank)), startPc_(pc), startSp_(sp) {
+        : cpu_(cpu), info_(infoFor(name, cpu.program_.bare, cpu.program_.firstBank, cpu.program_.named)), startPc_(pc), startSp_(sp) {
         reset();
     }
     void reset() {

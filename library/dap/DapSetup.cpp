@@ -155,9 +155,17 @@ void DapSession::bindStatic(const Value& v, bool isListing) {
                               : calcu::debugger::loadListingWithSymbols(formats, {}, {}, {path}, &listing, &warnings);
     for (const std::string& w : warnings) output(w, ok ? "console" : "important");
     const calcu::debugger::attach::Tables& keys = *deps_.product->keys;
-    if (ok)
-        map_.addStatic(threadForCpu(textOf(item, "cpu")), std::move(listing),
-                       qualifierOf(item, isListing ? keys.listing : keys.symbol), path);
+    if (!ok) return;
+    const int thread = threadForCpu(textOf(item, "cpu"));
+    const calcu::debugger::Qualifier key = qualifierOf(item, isListing ? keys.listing : keys.symbol);
+    // A qualifier that can never hold for its code is told, not bound.
+    if (const DapTargets t = targets(); t.valid() && key.any())
+        for (const calcu::debugger::ListingLine& l : listing.lines)
+            if (const std::string why = key.refusedAt(t.target(thread), l.addr); !why.empty()) {
+                output(path + ": " + why, "important");
+                return;
+            }
+    map_.addStatic(thread, std::move(listing), key, path);
 }
 
 Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* error) {
@@ -398,6 +406,13 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         *error = "Load failed: " + r.error;
         co_return false;
     }
+    // A qualifier that can never hold where the code went.
+    for (const std::uint16_t at : {r.lo, r.hi})
+        if (const std::string why = req.key.refusedAt(t.target(req.thread), at); !why.empty()) {
+            if (r.binding) map_.remove(r.binding);
+            *error = "Load failed: " + why;
+            co_return false;
+        }
     if (after != "none") {
         if (const std::string command = textOf(attachConfig_, "command"); !command.empty()) r.callCommand = command;
         if (r.callCommand.empty()) {

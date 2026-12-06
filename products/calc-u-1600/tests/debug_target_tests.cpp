@@ -10,12 +10,15 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "../core/CPU/LH5801/LH5801.hpp"
 #include "../core/CPU/SC7852/SC7852.hpp"
 #include "../core/Debug/CpuRegisters.hpp"
+#include "debugger/Breakpoints.hpp"
 #include "debugger/Expression.hpp"
 #include "../core/Debug/SharpDebugging.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
@@ -629,7 +632,8 @@ TEST(qualifier_fields_bank_me_pu_pv) {
     for (int i = 0; i < 30; ++i) m->advance(m->descriptor().tickRate / 60);
     calcu::machine::Debugging& d = *m->debugging();
     const auto& zq = d.target(0).info().offers.qualifier;
-    CHECK(zq.size() == 1 && zq[0].name == "bank" && zq[0].values.size() == 8);
+    CHECK(zq.size() == 1 && zq[0].name == "bank" &&
+          (zq[0].values == std::vector<std::string>{"0", "1", "2", "3", "3a", "3b", "4", "5", "6", "7"}));
     const auto& lq = d.target(1).info().offers.qualifier;
     CHECK(lq.size() == 3 && lq[0].name == "me" && lq[1].name == "pu" && lq[2].name == "pv");
     // The bank of the page the PC is in; a bank that is not switched in does not match.
@@ -640,6 +644,60 @@ TEST(qualifier_fields_bank_me_pu_pv) {
     CHECK(d.target(0).qualifierMatches({""}, pc));   // a field left free
     // ME1: code never runs from there.
     CHECK(!d.target(1).qualifierMatches({"1", "", ""}, 0xC000));
+}
+
+// Page B's bank 3 is one ROM chip with two halves, port 3DH bit 2 = 1
+// P1-B3 (bank 3a), = 0 the hidden P1-B3B (bank 3b): the qualifier, the
+// memory state and a breakpoint tell them apart, and a plain 3 there is
+// refused with both names.
+TEST(page_b_bank_3_is_3a_or_3b) {
+    auto m = built("PC-1600");
+    SKIP_UNLESS(m != nullptr, "ROMs missing");
+    m->coldBoot();
+    for (int i = 0; i < 30; ++i) m->advance(m->descriptor().tickRate / 60);
+    calcu::machine::Debugging& d = *m->debugging();
+    calcu::machine::DebugTarget& z = d.target(0);
+    const std::size_t io = spaceOf(z, "io"), mem = spaceOf(z, "memory");
+    const auto port31 = static_cast<std::uint8_t>(z.peek(io, 0x31, {}).value);
+    CHECK(z.poke(io, 0x31, static_cast<std::uint8_t>((port31 & ~0x0E) | (3 << 1)), {}));   // page B bank 3
+    auto pageB = [&] {
+        for (const auto& b : z.memoryState())
+            if (b.name == "Page B (4000-7FFF)") return b.value;
+        return std::string();
+    };
+    calcu::debugger::BreakpointTable table;
+    const DebugTargetId z80 = z.info().name;
+
+    CHECK(z.poke(io, 0x3D, 0x05, {}));   // bit 2 = 1: P1-B3
+    CHECK_EQ(pageB(), std::string("bank 3a"));
+    CHECK(z.qualifierMatches({"3a"}, 0x4000) && !z.qualifierMatches({"3b"}, 0x4000) && !z.qualifierMatches({"3"}, 0x4000));
+    CHECK(z.bankAt(mem, 0x4000) == std::optional<std::uint32_t>(3));
+    CHECK(z.writeRegisterNamed("PC", 0x4000));
+    const std::vector<std::string> now3a = z.qualifierNow();
+    CHECK(now3a.size() == 1 && now3a[0] == "3a");
+
+    CHECK(z.poke(io, 0x3D, 0x01, {}));   // bit 2 = 0: the hidden P1-B3B
+    CHECK_EQ(pageB(), std::string("bank 3b"));
+    CHECK(z.qualifierMatches({"3b"}, 0x4000) && !z.qualifierMatches({"3a"}, 0x4000));
+    const std::vector<std::string> now3b = z.qualifierNow();
+    CHECK(now3b.size() == 1 && now3b[0] == "3b");
+    // A plain 3 never holds on page B: refused, naming both halves; 3a and
+    // 3b hold nowhere else; page C keeps its plain bank 3.
+    const std::string why = z.qualifierRefused({"3"}, 0x4000);
+    CHECK(why.find("3a") != std::string::npos && why.find("3b") != std::string::npos);
+    CHECK(!z.qualifierRefused({"3a"}, 0x8000).empty());
+    CHECK(z.qualifierRefused({"3"}, 0x8000).empty() && z.qualifierRefused({"3b"}, 0x4000).empty());
+    const auto refused = table.addBreakpoint("test", d, z80, 0x4000, {"3"});
+    CHECK(std::holds_alternative<std::string>(refused) && std::get<std::string>(refused).find("3b") != std::string::npos);
+    CHECK(std::holds_alternative<calcu::debugger::BreakpointId>(table.addBreakpoint("test", d, z80, 0x4000, {"3b"})));
+    // The bytes of each half, by name of its vertical bank (0 3a, 1 3b).
+    const auto& window = z.info().spaces[mem].banked.at(1);
+    CHECK(window.first == 0x4000 && window.vbanks == 0 && window.named.size() == 2 && window.named[0].name == "3a" &&
+          window.named[1].name == "3b" && window.named[1].bank == 3 && window.named[1].vbank == 1);
+    const CellRead a = z.peek(mem, 0x4000, BankSelect{3, 0}), b = z.peek(mem, 0x4000, BankSelect{3, 1});
+    CHECK(a.kind == CellRead::Value && b.kind == CellRead::Value);
+    CHECK(pageB() == "bank 3b");   // a peek switches nothing for the machine
+    CHECK(z.poke(io, 0x3D, 0x05, {}));
 }
 
 TEST(conformance_on_every_model) {

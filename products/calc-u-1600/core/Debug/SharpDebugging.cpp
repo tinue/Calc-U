@@ -201,25 +201,36 @@ calcu::machine::Flow SharpDebugTarget::flowAt(std::uint64_t address) const {
 
 int SharpDebugTarget::bankAt(std::uint16_t address) const { return m_owner.bankAt(m_index, address); }
 
+std::string SharpDebugTarget::bankName(std::uint16_t address) const { return m_owner.bankName(m_index, address); }
+
 std::vector<debug::BankField> SharpDebugTarget::bankState() const { return m_owner.bankState(m_index); }
 
+std::optional<std::uint32_t> SharpDebugTarget::bankAt(std::size_t space, std::uint64_t address) const {
+    if (kind() != debug::CpuKind::Z80 || space != 0 || address > 0xFFFF) return std::nullopt;
+    return static_cast<std::uint32_t>(bankAt(static_cast<std::uint16_t>(address)));
+}
+
 std::vector<std::string> SharpDebugTarget::qualifierNow() const {
-    if (kind() == debug::CpuKind::Z80) return {std::to_string(bankAt(m_view->pc()))};
+    if (kind() == debug::CpuKind::Z80) return {bankName(m_view->pc())};
     return {"0", m_view->pu() ? "1" : "0", m_view->pv() ? "1" : "0"};   // code runs from ME0
 }
 
-// The Z-80's field is its page bank at the address (vertical banks are
-// not part of it); the LH580x's are ME (code runs from ME0 only), PU and PV.
+// The Z-80's field is its page bank at the address as bankName() writes it
+// (page B's bank 3 is 3a or 3b; vertical banks are not part of it); the
+// LH580x's are ME (code runs from ME0 only), PU and PV.
 bool SharpDebugTarget::qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const {
-    if (kind() == debug::CpuKind::Z80) {
-        const int bank = fieldOf(wanted, 0);
-        return bank < 0 || bankAt(static_cast<std::uint16_t>(address)) == bank;
-    }
+    if (kind() == debug::CpuKind::Z80)
+        return wanted.empty() || wanted[0].empty() || (address <= 0xFFFF && wanted[0] == bankName(static_cast<std::uint16_t>(address)));
     const int me = fieldOf(wanted, 0), pu = fieldOf(wanted, 1), pv = fieldOf(wanted, 2);
     if (me == 1) return false;
     if (pu >= 0 && m_view->pu() != (pu != 0)) return false;
     if (pv >= 0 && m_view->pv() != (pv != 0)) return false;
     return true;
+}
+
+std::string SharpDebugTarget::qualifierRefused(const std::vector<std::string>& wanted, std::uint64_t address) const {
+    if (kind() != debug::CpuKind::Z80 || wanted.empty() || wanted[0].empty() || address > 0xFFFF) return {};
+    return m_owner.bankRefused(m_index, wanted[0], static_cast<std::uint16_t>(address));
 }
 
 void SharpDebugTarget::setBreakpoints(std::vector<std::uint64_t> addresses) {
@@ -407,6 +418,7 @@ public:
         return m_machine.memory().poke(static_cast<std::uint16_t>(address), value);
     }
     int bankAt(std::size_t, std::uint16_t) const override { return -1; }
+    std::string bankName(std::size_t, std::uint16_t) const override { return {}; }
     std::vector<debug::BankField> bankState(std::size_t) const override {
         return {{"PU", m_machine.cpu().pu() ? "1" : "0"}, {"PV", m_machine.cpu().pv() ? "1" : "0"}};
     }
@@ -443,15 +455,18 @@ public:
     static constexpr std::size_t kZ80 = 0, kLh5803 = 1;
 
     explicit PC1600Debugging(PC1600Machine& m) : m_machine(m) {
-        // The Z-80's memory by the page banks of port 31H; page B also by
-        // the ROM half of bank 3 (port 3DH bit 2: vertical bank 0 is bank 3,
-        // 1 the hidden bank 3b), page C by the vertical bank of a module in
-        // Slot 2 (port 28H).
-        std::vector<calcu::machine::BankWindow> pages{
-            {0x0000, 0x4000, 2, 0}, {0x4000, 0x4000, 8, 2}, {0x8000, 0x4000, 8, 256}, {0xC000, 0x4000, 2, 0}};
+        // The Z-80's memory by the page banks of port 31H; page B's bank 3
+        // is one ROM chip with two halves, port 3DH bit 2 selecting 3a (=1,
+        // P1-B3) or 3b (=0, the hidden P1-B3B): named banks whose vertical
+        // bank is that bit (0 3a, 1 3b); page C also by the vertical bank of
+        // a module in Slot 2 (port 28H).
+        std::vector<calcu::machine::BankWindow> pages{{0x0000, 0x4000, 2, 0},
+                                                      {0x4000, 0x4000, 8, 0, 0, {{"3a", 3, 0}, {"3b", 3, 1}}},
+                                                      {0x8000, 0x4000, 8, 256},
+                                                      {0xC000, 0x4000, 2, 0}};
         addTarget("SC7852", std::make_unique<debug::Z80CpuView>(m.sc7852()),
                   {space("memory", false, pages), space("io", false, {}, 256), space("io-written", true, {}, 256)},
-                  {{"bank", values(8)}});
+                  {{"bank", {"0", "1", "2", "3", "3a", "3b", "4", "5", "6", "7"}}});
         // PV gates the CE-150 ROM window on the LH5803's bus.
         addTarget("LH5803",
                   std::make_unique<debug::LhCpuView>(m.lh5803(), debug::CpuKind::LH5803, "LH5803",
@@ -525,8 +540,24 @@ public:
         static const char* const kPages[4] = {"Page A (0000-3FFF)", "Page B (4000-7FFF)", "Page C (8000-BFFF)",
                                               "Page D (C000-FFFF)"};
         std::vector<debug::BankField> list;
-        for (int p = 0; p < 4; p++) list.push_back({kPages[p], "bank " + std::to_string(bankAt(kZ80, std::uint16_t(p << 14)))});
+        for (int p = 0; p < 4; p++) list.push_back({kPages[p], "bank " + bankName(kZ80, std::uint16_t(p << 14))});
         return list;
+    }
+    std::string bankName(std::size_t target, std::uint16_t address) const override {
+        if (target != kZ80) return {};
+        const int bank = bankAt(kZ80, address);
+        if (address >> 14 == 1 && bank == 3) return m_machine.bank().hiddenBasicRomSelected() ? "3b" : "3a";
+        return std::to_string(bank);
+    }
+    std::string bankRefused(std::size_t target, const std::string& bank, std::uint16_t address) const override {
+        if (target != kZ80) return {};
+        const bool pageB = address >> 14 == 1;
+        if (pageB && bank == "3")
+            return "Page B (4000-7FFF) has no plain bank 3: its two ROM halves are bank 3a (P1-B3, port 3DH bit 2 = 1) "
+                   "and bank 3b (P1-B3B, bit 2 = 0); give bank 3a or 3b.";
+        if (!pageB && (bank == "3a" || bank == "3b"))
+            return "Bank " + bank + " is page B's (4000-7FFF) only; elsewhere give the page's bank as a number.";
+        return {};
     }
 
 protected:
@@ -540,7 +571,7 @@ protected:
 private:
     // A page bank (and vertical bank) of a bank= / vbank= for one access,
     // put back after it: port 31H's field of the address's page; on page B
-    // port 3DH's latch, on page C port 28H. Page C's vertical bank is the
+    // port 3DH's latch (the vertical bank of 3a or 3b), on page C port 28H. Page C's vertical bank is the
     // module's own latch, set by OUT (28H) on the bus: it is driven for the
     // access and driven back to what it was (the OUT of the CPU is not, so
     // io-written keeps the CPU's value).

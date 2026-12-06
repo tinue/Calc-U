@@ -50,6 +50,7 @@ struct TestProgram : ProductData {
         : program(std::move(p)), data(std::move(d)), inner(std::move(i)) {}
     std::vector<std::uint8_t> program, data, inner;
     std::uint32_t firstBank = 0;   // the window's banks are firstBank … firstBank + 3 (the qualifier too)
+    std::vector<NamedBank> named;  // the window's named banks
     bool bare = false;   // the targets offer none of the optional parts (no watches, stepping over and out, decoding, history, qualifier)
 };
 

@@ -245,11 +245,16 @@ Reply targetsCmd(CommandContext& c) {
             std::string l = "  space " + text(sp.find("name")) + ": " + std::to_string(u64(sp.find("size"))) + " cells of " +
                             std::to_string(u64(sp.find("cellBits"))) + " bits";
             if (*sp.find("writtenView")->boolean()) l += ", the values last written";
-            for (const auto& w : *sp.find("banked")->elements())
+            for (const auto& w : *sp.find("banked")->elements()) {
                 l += ", banked " + hexOf(u64(w.find("first")), addressBits(u64(sp.find("size")))) + "+" +
                      std::to_string(u64(w.find("count"))) + ": " + std::to_string(u64(w.find("banks"))) + " banks" +
                      (u64(w.find("firstBank")) ? " from " + hexOf(u64(w.find("firstBank")), 8) : "") +
                      (u64(w.find("vbanks")) ? ", " + std::to_string(u64(w.find("vbanks"))) + " vertical banks" : "");
+                if (const sessions::Value* named = w.find("named"); named && named->elements() && !named->elements()->empty()) {
+                    l += ", named";
+                    for (const auto& n : *named->elements()) l += " " + text(n.find("name"));
+                }
+            }
             lines.push_back(l);
         }
         lines.push_back("  code space: " + text(t.find("codeSpace")));

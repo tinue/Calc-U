@@ -129,8 +129,9 @@ bank that isn't switched in never shows its source.
 **Disassembly on the fly.** Where neither a listing nor a ROM source covers
 the code, a step still lands on a source: a disassembly of the routine
 around the instruction, made on the spot (named by its address, e.g.
-`C00E.asm`, or by a label you gave). You can set breakpoints in it like in
-any source. It stays the same document while you work in it.
+`C00E.asm`, or by a label you gave; on the PC-1600's Z80 with the bank it
+is in, e.g. `4021 (bank 3a).asm`, and it shows only while that bank is).
+You can set breakpoints in it like in any source. It stays the same document while you work in it.
 
 **ROM listings** give the firmware source lines and names in every session:
 you step through the ROM in its disassembly instead of bare instructions,
@@ -600,11 +601,14 @@ What to check:
   reported and not used for source: the wrong build, or another ROM variant.
   A frame whose bytes no longer match its line (self-modifying code) shows as
   disassembly.
-- **Bank qualifiers** tie a listing, and its breakpoints, to a memory state:
+- **Bank qualifiers** tie a listing, and its breakpoints, to a memory state.
+  A qualifier that can never hold for the listing's code is reported and the
+  listing isn't used: a plain `bank: 3` for code in 4000–7FFF (give `3a` or
+  `3b`), or `3a` / `3b` anywhere else.
 
 | Qualifier | Meaning |
 |---|---|
-| `bank` | PC-1600 Z80: the page bank 0–7 selected for the address |
+| `bank` | PC-1600 Z80: the page bank 0–7 selected for the address; page B's (4000–7FFF) bank 3 is one ROM chip with two halves, `3a` (P1-B3) and `3b` (the hidden BASIC ROM P1-B3B), which port 3DH switches |
 | `me` | LH580x: ME0 or ME1 (code always runs from ME0, so `me: 1` is for data) |
 | `pu`, `pv` | LH580x: the PU / PV flip-flops, for code in banked ROMs |
 
@@ -618,7 +622,8 @@ key, and the configuration's `listings`, `symbols` and `romSources` add to the b
 there, and the `c1600.romSources` folders join the configuration's
 `romSources`). The project is read again at every restart and Build & Load.
 
-Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the preset
+Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`; `bank` also takes
+`3a` and `3b`) follow the preset
 rule in both places: `&`, `0x` or `$` makes a number hex, a bare number is
 decimal. So `address: &C0C5` and `"address": "0xC0C5"` are the same
 address; `C0C5` without a prefix is refused (for `entry` it can still be a
@@ -659,9 +664,6 @@ with the other sections in [Preset sections](10-preset-sections.md).
 - The zasm problem matcher shows the first error of each file in the
   Problems view; the terminal shows all of them.
 - TASM listings can't be read.
-- A breakpoint in the PC-1600's bank 3 (a ROM source or a disassembly made
-  on the fly) also holds while the hidden bank 3b is in at the same address:
-  the bank qualifier can't tell them apart.
 - One debugger at a time: a second session is refused while one is attached.
   **File ▸ Settings… ▸ Debugger ▸ Disconnect** drops the attached one; the
   calculator runs on.
