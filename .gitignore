@@ -34,3 +34,6 @@ __pycache__/
 /vendor/sharpdx/*.lib
 /vendor/sharpdx/native-libs-windows.txt
 /vendor/sharpdx/.fetched-*
+
+# Editor swap files
+.*.swp
