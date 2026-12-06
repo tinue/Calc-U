@@ -8,7 +8,7 @@
 #include <vector>
 
 // Symbols of an assembler the product supports: a product names its readers
-// (Calc-U-1600's listings); the library's tests use a table of their own
+// (those of its listings, ListingSymbolReaders); the library's tests use a table of their own
 // (TestDebugParts.hpp). Loaded by the command `symbols <file> [<target>]`, a name then stands wherever an
 // address of that target is taken, and `history` and `disassemble` show
 // `name` or `name+offset`.

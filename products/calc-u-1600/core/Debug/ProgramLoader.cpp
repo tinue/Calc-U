@@ -1,23 +1,20 @@
 #include "ProgramLoader.hpp"
 
-#include <algorithm>
-#include <fstream>
-#include <iterator>
-
+#include <optional>
+#include <utility>
 #include <variant>
 
 #include "../Loaders.hpp"
 #include "../Machine/SharpProductKinds.hpp"
 #include "../MachineCodeFile.hpp"
 #include "../PC1500/PC1500MachineCodeLoader.hpp"
-#include "formats/Number.hpp"
+#include "files/Files.hpp"
 #include "Listing/ListingFormats.hpp"
 #include "machine/Machine.hpp"
 
 namespace debug {
 
 using calcu::debugger::Listing;
-using calcu::debugger::ListingLine;
 using calcu::debugger::LoadRequest;
 using calcu::debugger::LoadResult;
 
@@ -30,28 +27,21 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
         return r;
     }
     const bool pc1600 = memory->pc1600();
-    std::ifstream in(req.bin, std::ios::binary);
-    if (!in) {
-        r.error = "can't read " + req.bin;
+    std::string unread;
+    const std::optional<std::vector<uint8_t>> read = calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
+    if (!read) {
+        r.error = "can't read " + req.bin + ": " + unread;
         return r;
     }
-    const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::vector<uint8_t>& bytes = *read;
     const machinecode::File file = machinecode::readFile(bytes);
 
     // The listing first: a headerless file without an "address" loads at the
-    // listing's lowest address (the source's .org), so one launch
-    // configuration serves any program.
-    Listing listing;
-    const bool haveListing = (!req.listing.empty() || !req.symbols.empty()) &&
-                             calcu::debugger::loadListingWithSymbols(listingFormats(), req.listing, req.source, req.symbols, &listing,
-                                                                     &r.warnings);
-    bool hasAddress = req.hasAddress;
-    uint32_t address = req.address;
-    if (!hasAddress && file.header == machinecode::File::Header::None && haveListing && !listing.lines.empty()) {
-        address = listing.lines.front().addr;
-        for (const ListingLine& l : listing.lines) address = std::min<uint32_t>(address, l.addr);
-        hasAddress = true;
-    }
+    // listing's lowest address.
+    std::optional<Listing> listing = calcu::debugger::requestListing(listingFormats(), req, &r.warnings);
+    std::optional<uint32_t> address;
+    if (req.hasAddress) address = req.address;
+    else if (file.header == machinecode::File::Header::None && listing) address = calcu::debugger::lowestAddress(*listing);
 
     // Build & Load's rules: a header length mismatch still loads, the
     // request's address overrides, the CPU is the one the launch
@@ -59,7 +49,7 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
     // does), LH5803 code goes to the Z-80's 8000-FFFF, and the PC-1600
     // target follows the machine's MODE and TITLE like every other load.
     sharp::loaders::CodeRequest request;
-    if (hasAddress) request.address = address;
+    request.address = address;
     if (file.lengthMismatch) request.length = file.payload.size();
     if (pc1600) request.cpu = req.thread == 2 ? machinecode::Cpu::LH5803 : machinecode::Cpu::Z80;
     const sharp::loaders::CodePlan planned = sharp::loaders::planCode(*memory, bytes, request);
@@ -82,36 +72,8 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
     const uint32_t addr = plan.addr;
     r.lo = uint16_t(addr);
     r.hi = uint16_t(addr + plan.len - 1);
-    // The entry: the request's (an address, or a symbol of the listing --
-    // a name the listing defines wins over reading it as hex), else the
-    // header's auto-run address, else the listing's ENTRY if it lies in the
-    // loaded range, else the load address.
-    const auto symbol = [&](const std::string& name, uint16_t* v) {
-        const auto it = haveListing ? listing.symbols.find(name) : listing.symbols.end();
-        if (it == listing.symbols.end()) return false;
-        *v = it->second;
-        return true;
-    };
-    uint16_t entry = 0;
-    if (req.hasEntry) {
-        r.entry = req.entry;
-    } else if (!req.entrySymbol.empty()) {
-        const auto parsed = calcu::formats::parseNumber(req.entrySymbol);
-        if (symbol(req.entrySymbol, &entry)) r.entry = entry;
-        else if (parsed && *parsed >= 0 && *parsed <= 0xFFFF) r.entry = uint16_t(*parsed);
-        else {
-            r.error = "\"entry\": " + req.entrySymbol + " is neither a symbol of the listing nor an address";
-            return r;
-        }
-    } else if (file.autorunAddr) {
-        r.entry = uint16_t(file.autorunAddr);
-    } else if (symbol("ENTRY", &entry) && entry >= r.lo && entry <= r.hi) {
-        r.entry = entry;
-    } else {
-        if (symbol("ENTRY", &entry))
-            r.warnings.push_back("ENTRY is outside the loaded range, so the program starts at its load address");
-        r.entry = r.lo;
-    }
+    const std::optional<uint16_t> autorun = file.autorunAddr ? std::optional<uint16_t>(uint16_t(file.autorunAddr)) : std::nullopt;
+    if (!calcu::debugger::resolveEntry(req, listing ? &*listing : nullptr, autorun, &r)) return r;
 
     // How BASIC starts it.
     uint32_t ramStart = 0, ramEnd = 0;
@@ -126,14 +88,7 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
                                         lh5803 ? machinecode::Cpu::LH5803 : machinecode::Cpu::Z80)
                         .callCommand;
 
-    // The listing and symbols bind to the loaded range; symbols alone too.
-    if (haveListing) {
-        const std::string& name = req.listing.empty() ? req.symbols.front() : req.listing;
-        r.binding = map.addLoaded(req.thread, std::move(listing), req.key, r.lo, r.hi, name);
-        const int bad = map.verify(r.binding, match, peek);
-        if (bad > 0)
-            r.warnings.push_back(std::to_string(bad) + " listing lines don't match the loaded bytes -- is the listing from this build?");
-    }
+    if (listing) calcu::debugger::bindListing(req, std::move(*listing), map, match, peek, &r);
     r.ok = true;
     return r;
 }

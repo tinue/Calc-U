@@ -48,6 +48,7 @@ bool Value::isNull() const { return std::holds_alternative<std::nullptr_t>(v_); 
 const std::string* Value::string() const { return std::get_if<std::string>(&v_); }
 const std::int64_t* Value::integer() const { return std::get_if<std::int64_t>(&v_); }
 const bool* Value::boolean() const { return std::get_if<bool>(&v_); }
+const Decimal* Value::decimal() const { return std::get_if<Decimal>(&v_); }
 const Value::Array* Value::elements() const { return std::get_if<Array>(&v_); }
 const Value::Object* Value::members() const { return std::get_if<Object>(&v_); }
 Value Value::object() { return Value(Object{}); }
