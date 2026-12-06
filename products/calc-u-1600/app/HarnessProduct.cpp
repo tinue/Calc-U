@@ -56,15 +56,21 @@ public:
     roms::LookupResult prepare(harness::RunSetup& r) override {
         endRun();
         settings_ = std::make_unique<Settings>(r.settings());
-        // The bundled files where the source tree has them.
+        // The bundled files where the source tree has them, or all in the
+        // app's data folder as the Qt app carries them (one folder, as
+        // frontends/qt6/app/AppPaths gives it).
         BundleDirs bundle;
-        bundle.bundledResources = kModules;
-        bundle.bundledExamples = kDir + "/examples";
-        bundle.roms = kDir + "/roms";
-        bundle.modules = kModules;
-        bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
-        bundle.floppies = calcu::media::sourceTreeFloppies();
-        bundle.cassettes = calcu::media::sourceTreeCassettes();
+        if (!r.options().appData.empty()) {
+            bundle.bundledResources = r.options().appData;
+        } else {
+            bundle.bundledResources = kModules;
+            bundle.bundledExamples = kDir + "/examples";
+            bundle.roms = kDir + "/roms";
+            bundle.modules = kModules;
+            bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
+            bundle.floppies = calcu::media::sourceTreeFloppies();
+            bundle.cassettes = calcu::media::sourceTreeCassettes();
+        }
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;
         o.hostFolders = true;

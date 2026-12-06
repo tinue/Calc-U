@@ -48,10 +48,16 @@ endif()
 set(CALCU_HARNESS_CLI_DIR ${CMAKE_CURRENT_SOURCE_DIR} CACHE INTERNAL "")
 set(CALCU_HARNESS_BIN_DIR ${CMAKE_CURRENT_BINARY_DIR} CACHE INTERNAL "")
 
+# The options, the forms and standard input and output, without main() and
+# without products: `calcu`, `calcu_test` and the Qt apps' `--serve`
+# (library/qt6/HeadlessServe) run it.
+add_library(calcu_harness_cli STATIC ${CALCU_HARNESS_CLI_DIR}/Cli.cpp ${CALCU_HARNESS_CLI_DIR}/StdIo.cpp)
+target_link_libraries(calcu_harness_cli PUBLIC calcu_library PRIVATE calcu_warnings)
+
 function(calcu_harness_cli_target name)
-  add_executable(${name} ${CALCU_HARNESS_CLI_DIR}/Main.cpp ${CALCU_HARNESS_CLI_DIR}/Cli.cpp ${ARGN})
+  add_executable(${name} ${CALCU_HARNESS_CLI_DIR}/Main.cpp ${ARGN})
   target_include_directories(${name} PRIVATE ${CALCU_HARNESS_CLI_DIR})
-  target_link_libraries(${name} PRIVATE calcu_library calcu_warnings)
+  target_link_libraries(${name} PRIVATE calcu_harness_cli calcu_library calcu_warnings)
 endfunction()
 
 calcu_harness_write_products(${CMAKE_CURRENT_BINARY_DIR}/Products.cpp)   # none until the deferred call

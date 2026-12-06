@@ -66,6 +66,14 @@ wall clock: while VS Code has the machine running, emulated time passes as
 fast as the computer allows. A session that stops at breakpoints repeats
 exactly; a pause by hand lands wherever the machine got to.
 
+**The harness in Calc-U-1600.** `Calc-U-1600 --serve` runs the same harness
+without a window, on the ROMs and examples Calc-U-1600 carries: it reads one
+command per line on standard input and writes one JSON reply per line, like
+`calcu --product c1600 --json serve`, so test scripts need only Calc-U-1600
+installed. On a Mac the program is `Calc-U-1600.app/Contents/MacOS/Calc-U-1600`.
+Its command `about` names the release and the ROMs the machine runs on. The
+commands are in the [harness protocol](https://github.com/tinue/Calc-U/blob/main/docs/formats/harness.md).
+
 **2. Install the assemblers.**
 - **zasm** ([github.com/Megatokio/zasm](https://github.com/Megatokio/zasm)) for PC-1600 (Z80) code.
 - **An SDCC build with the LH5801 assembler** for PC-1500 code: `sdaslh5801`, `sdld` and `makebin`.

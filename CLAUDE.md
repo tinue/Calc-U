@@ -59,7 +59,7 @@ tools/  ci/  .github/workflows/
      for VS Code, on the debugger; not in Emscripten trees)
   9. `parts`, the composition root that builds and wires the parts
   10. `harness`
-  11. `qt6` (`harness` only for attach, in `CALCU_ATTACH` builds)
+  11. `qt6` (`harness` for attach, in `CALCU_ATTACH` builds, and for the apps' `--serve`)
 - Library code throws no exception across an interface and uses no RTTI,
   no threads and no locks; failures are return values. Sessions are
   single-threaded. The one exception are the host adapters at a

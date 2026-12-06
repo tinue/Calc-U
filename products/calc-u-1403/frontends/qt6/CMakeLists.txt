@@ -43,10 +43,10 @@ target_include_directories(CalcU1403Qt PRIVATE app ${CMAKE_CURRENT_BINARY_DIR}/g
 # generated/BuildId.h (the build ID, the package) and BuildTime.cpp, at each build.
 calcu_build_id_header(CalcU1403QtBuildId ${CMAKE_CURRENT_SOURCE_DIR}/../.. CalcU1403Qt)
 target_link_libraries(CalcU1403Qt PRIVATE Qt6::Widgets calcu1403_shared calcu_qt6 calcu_qt6_audio calcu_qt6_dap)
-# Harness attach in development and test builds (CALCU_ATTACH).
-if(CALCU_ATTACH)
-  target_link_libraries(CalcU1403Qt PRIVATE calcu1403_harness)
-endif()
+# The harness's product entry: `--serve` on the app's bundled files
+# (library/qt6/HeadlessServe) in every build, harness attach in development
+# and test builds (CALCU_ATTACH).
+target_link_libraries(CalcU1403Qt PRIVATE calcu1403_harness calcu_qt6_serve)
 
 # The ROM set as roms/fetch_roms.sh fetches it, loose in the app's data (not
 # .qrc): the library's ROM lookup reads a real folder (DirectoryBundle), each
@@ -68,6 +68,11 @@ calcu_qt6_app(CalcU1403Qt NAME Calc-U-1403 VERSION ${APP_VERSION})
 # real clock; the repository's one runner with a QApplication
 # (library/qt6/tests/QtTestMain.cpp).
 if(CALCU_TESTS)
+  # `--serve` gives the replies of `calcu --json serve` (library/qt6/tests/check_serve.cmake).
+  calcu_add_test(CalcU1403QtServe frequent
+                 COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:CalcU1403Qt> -DCALCU=$<TARGET_FILE:calcu> -DPRODUCT=c1403
+                         -DNAME=Calc-U-1403 -DWORK=${CMAKE_CURRENT_BINARY_DIR}/serve-check
+                         -P ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_serve.cmake)
   find_package(Qt6 QUIET COMPONENTS Test)
   file(GLOB CALCU1403_QT_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*_tests.cpp)
   add_executable(CalcU1403QtTests ${CALCU1403_QT_SOURCES} ${CALCU1403_QT_TEST_SOURCES}

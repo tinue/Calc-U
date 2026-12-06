@@ -10,7 +10,8 @@ here: they are in `products/calc-u-59/docs/developer/Harness.md`,
 
 Terms follow `docs/GLOSSARY.md`. The code is in `library/harness/`:
 `Protocol.hpp` (lines), `Reply.hpp` (replies), `Commands.hpp` (the
-registry), `cli/Cli.cpp` (options), `attach/` (harness attach).
+registry), `cli/Cli.cpp` (options), `attach/` (harness attach); an app's
+`--serve` is `library/qt6/HeadlessServe`.
 
 ## 1. Forms
 
@@ -18,12 +19,14 @@ registry), `cli/Cli.cpp` (options), `attach/` (harness attach).
 calcu --product <name> [options] <command> [then <command> …]
 calcu --product <name> [options] serve [--dap <port>]
 calcu attach [--port N] [--json] [--messages]
+<App> --serve [options]
 ```
 
 | Form | Input | Output | Machine |
 |---|---|---|---|
 | One-shot | the commands on the command line, parted by the word `then` | one reply per command on standard output | built for the run |
 | `serve` | one command per line on standard input | one reply per command line on standard output | built for the run |
+| An app's `--serve` (§9) | as `serve` | as `serve`, JSON | built for the run, on the app's bundled files |
 | Attach | one command per line over TCP on 127.0.0.1 | replies and message lines over the same connection | the running app's |
 
 - The run builds the machine the product starts with, under the run's
@@ -127,7 +130,7 @@ agree byte for byte between runs. Attach replaces no path.
 | `--app-log-level <level>` | The app log's level: `error`, `warn` (the default), `info` or `debug`. Each app log line at that level or above goes to standard error as `app-log <level>: <text>`; the replies stay on standard output. The app log is not the session's `log` (`state log`) |
 | `--clock host` | The host's date and time, handed as the apps do: at a build, after each operation, at a `resume` and at `sync-clock`; a run is then not repeatable |
 | `--help`, `-h` | The usage, every command's usage line, the products' `serve` options and the products of the build |
-| `--dap <port>` | After `serve`, Calc-U-1600 only: §8 |
+| `--dap <port>` | After `serve`, Calc-U-1600 and Calc-U-1403: §8 |
 
 - Without `--clock` the instant is `2000-01-01T00:00:00`, a local date
   and time in no time zone, the same in every run.
@@ -135,8 +138,10 @@ agree byte for byte between runs. Attach replaces no path.
   temporary files. The default save folder (`save`), the home folder and
   the settings folder are inside it, so nothing of the user's is
   reached. It is removed at the end of the run.
-- Bundled ROMs, bundled media and bundled presets are found as a
-  frontend finds them. A product whose ROM policy is per model
+- Bundled ROMs, module definitions, bundled media and bundled presets
+  are found under one root: `calcu` takes the source tree's folders
+  (`roms/`, `examples/`, the library's `media/`, …), an app's `--serve`
+  its own data folder (§9). A product whose ROM policy is per model
   (Calc-U-1403) starts with some files missing when a model can run:
   the run starts that model and the app log has the warning
   `ROM files missing or bad: …` (standard error, `app-log warn:`).
@@ -196,6 +201,7 @@ A usage error is `refused: usage: <the command's usage>`.
 | `state-save <file>` | — | — |
 | `state-restore <file>` | — | — |
 | `quit` | no reply | no reply |
+| `about` | `product: <name> (<product word>)`, `version: <version>`, `preset format: <n>`, `model: <model>[:<variant>]` (`model: none` without a machine), then `rom <file> <md5> <user>[ @<place>]` per ROM file of the machine as built | `{product, productWord, version, presetFormat, model, variant, roms: [{file, md5, user, place}]}`; `model` and `variant` `null` where there are none, `place` `null` for the model's own files |
 
 - `on` is false while the display shows nothing, its dots and indicators
   all 0: it has no power or clock, or the program switched it off (the
@@ -243,6 +249,14 @@ A usage error is `refused: usage: <the command's usage>`.
   is relative to the working directory. A second `audio` completes the
   first file and starts the new one. The file is complete at the end of
   the run. A machine without sound: `refused: This machine has no sound.`
+- **About.** `about` says which release runs: the product, its version
+  (the one of the state file's header), the preset format it reads
+  (`format-version`), and the ROM files of the machine as built: those
+  of its model in its variant, then those of each plugged peripheral in
+  its variant (`user` its ID, `place` its place path), each file once.
+  `md5` is the MD5 of the file's bytes as bundled, 32 lower-case hex
+  digits; for a dump it is the one its fetch script checks and a
+  published ROM source names. Arguments: `refused: usage: about`.
 - **Machine state.** `state-save` writes the full state of the machine
   and its plugged peripherals, `state-restore` continues from it. The
   file is a header, an empty line, then bytes internal to the product.
@@ -613,9 +627,9 @@ product's pytest plugin: switched on with `calcu_report = <folder>` in
 `pytest.ini` (`calcu_report_title` names it); a test project adds facts of
 its own with the hook `pytest_calcu_report_facts(config)`, returning a dict.
 
-## 8. `serve --dap <port>` (Calc-U-1600)
+## 8. `serve --dap <port>` (Calc-U-1600, Calc-U-1403)
 
-A product's option of `serve`. Calc-U-1600's `--dap <port>` accepts a
+A product's option of `serve`. The `--dap <port>` of Calc-U-1600 and Calc-U-1403 accepts a
 debugger (DAP) on `127.0.0.1:<port>` beside the command lines of standard
 input; both are taken in the order they come. While the debugger has the
 machine running and no line waits, emulated time passes unpaced in pieces
@@ -623,3 +637,41 @@ of 1/60 s; there is still no wall clock. A scenario that pauses at a
 breakpoint repeats exactly; one that pauses by hand does not. A port the
 server cannot take ends the run with exit status 2 and the reason on
 standard error.
+
+## 9. An app's `--serve` (Calc-U-1600, Calc-U-1403)
+
+```
+Calc-U-1600 --serve [options]
+Calc-U-1403 --serve [options]
+```
+
+The Qt app runs `serve` without a window, on the files it carries: the
+same as `calcu --product <p> --json serve` on the source tree, so that
+a test kit needs only the released app. Two runs with the same command
+lines, one of each, give the same replies byte for byte.
+
+- The replies are JSON (§3.2); the options after `--serve` are those of
+  §4 but `--product` (`--save-folder`, `--clock`, `--settings`, …), and
+  `--dap` (§8) where the build has it (built with `CALCU_ATTACH`, as
+  `calcu` in a tree with the tests; a released app answers
+  `The DAP server is not in this build.`); arguments before `--serve`
+  are passed over. The
+  app's own settings are neither read nor written unless `--settings`
+  names a file. The exit status and the messages are those of §4.
+- The root of the bundled files is the app's data folder, where the app
+  itself finds them (`calcu::qt6::bundledDataDir`): the ROMs, the module
+  definitions, `examples/`, `floppies/` and `cassettes/` at its top.
+
+| Platform | The program | Its data folder |
+|---|---|---|
+| macOS | `<App>.app/Contents/MacOS/<App>` | `<App>.app/Contents/Resources` |
+| Windows | `<App>\<App>.exe` (the install folder) | `<App>\resources` |
+| Linux, installed or AppImage | `<prefix>/bin/<App>` (the AppImage runs it) | `<prefix>/share/calc-u-<n>` |
+| Linux, a build tree | `<App>` | `resources/` beside it |
+
+- A path in a command is the host's; `examples:<path>` names a preset of
+  the app's `examples/`. The app carries only the examples of its
+  `examples/bundle.yaml`.
+- On Windows the app is a GUI program: it uses the standard handles it
+  is started with (pipes); started from a console without redirection it
+  takes that console.

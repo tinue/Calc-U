@@ -1,18 +1,24 @@
 #include <QCommandLineParser>
+#include <optional>
 
+#include "HarnessProduct.hpp"
 #include "MainWindow.hpp"
 #include "Version.h"
 #include "opening/OpenRequest.hpp"
 #include "qt6/DapHost.hpp"
 #include "qt6/DesktopApp.hpp"
 #include "qt6/FileOpening.hpp"
+#include "qt6/HeadlessServe.hpp"
 #ifdef CALCU_ATTACH
 #include <memory>
-#include "HarnessProduct.hpp"
 #include "harness/Product.hpp"
 #endif
 
 int main(int argc, char** argv) {
+    // `--serve`: the harness on the bundled files, no window (qt6/HeadlessServe).
+    if (const std::optional<int> served =
+            calcu::qt6::serveIfAsked(argc, argv, c1403::makeHarnessProduct, QStringLiteral("calc-u-1403")))
+        return *served;
     calcu::qt6::DesktopApp app("Calc-U-1403", APP_VERSION, APP_BUILD_ID, argc, argv);
 
     QCommandLineParser parser;
