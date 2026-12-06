@@ -455,3 +455,137 @@ TEST(dap1403_model_without_a_preset) {
     CHECK(fx.machine() && fx.machine()->model().value == "PC-1403");
     CHECK(c.said("Loaded data.bin at E030-E04D; start with CALL &E04B"));   // its ENTRY
 }
+
+// ── ROM code: published sources, documents disassembled on the fly ───────
+
+namespace {
+
+// Frame 0 of the stack after a stop: its source object (empty without one),
+// line and name.
+struct Top {
+    Value source = Value(Value::Object{});
+    int line = -1;
+    std::string name;
+};
+Top top(Client& c) {
+    Top t;
+    const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(0)}, {"levels", Value(2)}}));
+    const Value* frames = st.find("stackFrames");
+    if (!frames || !frames->elements() || frames->elements()->empty()) return t;
+    const Value& f = frames->elements()->front();
+    if (const Value* s = f.find("source")) t.source = *s;
+    t.line = static_cast<int>(calcu::dap::intOf(f, "line", -1));
+    t.name = calcu::dap::textOf(f, "name");
+    return t;
+}
+
+// The line `n` (from 1) of a document's text.
+std::string lineOf(const std::string& text, int n) {
+    std::size_t at = 0;
+    for (int i = 1; i < n; ++i) {
+        const std::size_t nl = text.find('\n', at);
+        if (nl == std::string::npos) return {};
+        at = nl + 1;
+    }
+    return text.substr(at, text.find('\n', at) - at);
+}
+
+// Stopped on dapdemo's first CALL $5D97 (bank 0B in), then one stepIn into it.
+bool intoRom(Client& c, Value extra = Value(Value::Object{})) {
+    if (!atEntry(c, std::move(extra))) return false;
+    c.breakpoints("dapdemo.asm", {13});
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    const auto hit = c.event("stopped");
+    if (!hit || c.line() != 13) return false;
+    c.breakpoints("dapdemo.asm", {});
+    c.request("stepIn", obj({{"threadId", Value(1)}}));
+    const auto step = c.event("stopped");
+    return step && calcu::dap::textOf(*step, "reason") == "step";
+}
+
+} // namespace
+
+// Without a source of the ROM: frame 0 gets a document disassembled on the
+// fly (so VS Code stays on it), the CALL is history; a breakpoint set in
+// the document holds only while its bank is in.
+TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(intoRom(c));
+    const Top t = top(c);
+    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    CHECK(ref > 0);
+    CHECK(!t.source.find("path"));
+    CHECK_EQ(calcu::dap::textOf(t.source, "name"), std::string("5D97 (bank 0x0b).asm"));
+    CHECK(t.name.rfind("5D97", 0) == 0);
+    const Value doc = c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}}));
+    const std::string text = calcu::dap::textOf(doc, "content");
+    CHECK(lineOf(text, t.line).find("; 5D97  37") != std::string::npos);
+    CHECK(lineOf(text, t.line).find("RTN") != std::string::npos);
+    CHECK(c.refusal("source", obj({{"sourceReference", Value(9999)}})).find("No source") != std::string::npos);
+    // The history keeps the CALL at its line of dapdemo.asm, subtle.
+    const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(1)}, {"levels", Value(1)}}));
+    const Value* frames = st.find("stackFrames");
+    CHECK(frames && frames->elements() && !frames->elements()->empty());
+    if (frames && frames->elements() && !frames->elements()->empty()) {
+        const Value& call = frames->elements()->front();
+        CHECK_EQ(calcu::dap::textOf(call, "presentationHint"), std::string("subtle"));
+        CHECK_EQ(calcu::dap::intOf(call, "line"), std::int64_t(13));
+    }
+    // A breakpoint in the document: only while bank 0B is in.
+    const Value bps = c.request("setBreakpoints", obj({{"source", t.source},
+                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(t.line)}})})}}));
+    const Value* list = bps.find("breakpoints");
+    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && calcu::dap::textOf(list->elements()->front(), "message") == "Only while bank 0x0b");
+    c.request("c1403/load", dapdemo("stopOnEntry"));
+    CHECK(c.event("stopped").has_value());
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    const auto hit = c.event("stopped");
+    CHECK(hit && calcu::dap::textOf(*hit, "reason") == "breakpoint");
+    const Top again = top(c);
+    CHECK_EQ(calcu::dap::intOf(again.source, "sourceReference", 0), ref);   // the same document
+    CHECK_EQ(again.line, t.line);
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    fx.runFor(1);
+    CHECK_EQ(c.count("stopped"), 0);   // bank 0A's 5D97 passes it
+}
+
+// With `romSources` naming a folder with the bank's published source: frame
+// 0 is its line.
+TEST(dap1403_step_into_rom_shows_its_published_source) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
+    CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
+    CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
+    const Top t = top(c);
+    CHECK_EQ(calcu::dap::textOf(t.source, "path"),
+             fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
+    CHECK_EQ(t.line, 22);   // RTN  ; 5D97  37
+    // Its labels name the code.
+    const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x5D95")}, {"instructionCount", Value(1)}}));
+    const Value* ins = dis.find("instructions");
+    CHECK(ins && ins->elements() && calcu::dap::textOf(ins->elements()->front(), "symbol") == "L5D95");
+}
+
+// No published source for the PC-1401: a document made on the fly.
+TEST(dap1403_pc1401_rom_stop_has_a_source) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"model", Value("PC-1401")}, {"stopOnEntry", Value(true)}}));
+    c.request("configurationDone");
+    CHECK(c.event("stopped").has_value());
+    c.request("stepIn", obj({{"threadId", Value(1)}}));
+    CHECK(c.event("stopped").has_value());
+    const Top t = top(c);
+    CHECK(calcu::dap::intOf(t.source, "sourceReference", 0) > 0);
+    CHECK(t.line > 0);
+}
