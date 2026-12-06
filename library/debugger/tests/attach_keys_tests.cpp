@@ -41,6 +41,20 @@ TEST(attach_keys_found_described_and_checked) {
     CHECK(checkScalar(*find(kProgram, "bin"), "anything", &why));
 }
 
+// A bank numbered from its latch value, as its target writes it in hex.
+TEST(attach_keys_number_from_a_minimum_in_hex) {
+    const Key bank{"bank", Kind::Number, 0x0B, {}, "bank ", 0x08, true};
+    CHECK_EQ(describe(bank), std::string("a number from &08 to &0B (&, 0x or $ for hex)"));
+    std::string why;
+    CHECK(checkScalar(bank, "&0A", &why));
+    CHECK(checkScalar(bank, "8", &why));
+    CHECK(!checkScalar(bank, "7", &why) && why == describe(bank));
+    CHECK(!checkScalar(bank, "0x0C", &why));
+    const Qualifier::Field f = qualifierField(bank, 0x0A);
+    CHECK_EQ(f.value, std::string("0x0a"));
+    CHECK_EQ(f.text, std::string("bank 0x0a"));
+}
+
 TEST(qualifier_fields_in_the_targets_order) {
     Qualifier q;
     CHECK(!q.any() && q.describe().empty());
