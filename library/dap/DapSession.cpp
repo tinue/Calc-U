@@ -306,7 +306,7 @@ void DapSession::end() {
         if (runControl().paused()) runControl().resume();
     }
     active_ = false;
-    clearSources();
+    clearSources(false);
 }
 
 void DapSession::toldToGo() {
@@ -322,7 +322,7 @@ void DapSession::initialize(Body* body, std::string* error) {
         return;
     }
     // A session starts on a paused machine.
-    clearSources();
+    clearSources(false);
     breakpoints_.clear();
     active_ = true;
     seenGeneration_ = ctx_.machineSession().generation();

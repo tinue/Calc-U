@@ -153,12 +153,15 @@ private:
     void bindStatic(const Value& item, bool isListing);
 
     // ── ROM sources and documents disassembled on the fly (DapSources.cpp) ──
-    // The listings, ROM sources and documents all go.
-    void clearSources();
+    // The listings and ROM sources go; the documents made on the fly too,
+    // unless kept for the machine that follows (each line is checked
+    // against memory, so one of another machine shows nowhere).
+    void clearSources(bool keepDocuments);
     // The published ROM sources of the configuration's `romSources` that
-    // fit the ROM images of the machine as built; the documents made on the
-    // fly go with the old ones. Once per machine (rebindListings()).
+    // fit the ROM images of the machine as built, then the documents made
+    // on the fly again, after them. Once per machine (rebindListings()).
     void bindRomSources();
+    void bindRomSourceFiles();
     // The source line of `pc` on `thread` now: a listing's or ROM source's,
     // else a line of a document disassembled on the fly around it.
     bool frameSource(int thread, std::uint16_t pc, calcu::debugger::SourceLocation* out);
@@ -204,13 +207,15 @@ private:
 
     calcu::debugger::SourceMap map_;
     // A document disassembled on the fly: the `source` request's content,
-    // in the source map under `key` while `binding` is live (0: dropped; its
-    // reference comes back if the same document is made again).
+    // in the source map under `key` (`binding`), so that breakpoints set in
+    // it hold over a reload; the session's end drops it.
     struct Generated {
         int ref = 0;
         int thread = 1;
         std::uint16_t lo = 0, hi = 0;
         std::string name, key, text;
+        calcu::debugger::Listing listing;
+        calcu::debugger::Qualifier qualifier;
         int binding = 0;
     };
     std::vector<Generated> generated_;

@@ -204,7 +204,7 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     }
     // The listings and symbols of the configuration (the ROM sources follow
     // in rebindListings()).
-    clearSources();
+    clearSources(true);
     const Value* listings = config.find("listings");
     if (listings && listings->elements())
         for (const Value& v : *listings->elements()) bindStatic(v, true);

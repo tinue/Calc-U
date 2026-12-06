@@ -70,11 +70,12 @@ std::string joined(const std::vector<std::string>& list) {
 
 } // namespace
 
-void DapSession::clearSources() {
+void DapSession::clearSources(bool keepDocuments) {
     map_.clear();
     romBindings_.clear();
     romBound_ = false;
     for (Generated& g : generated_) g.binding = 0;
+    if (!keepDocuments) generated_.clear();
 }
 
 std::string DapSession::sourceKey(const Value& source) const {
@@ -114,6 +115,12 @@ void DapSession::bindRomSources() {
         if (g.binding) map_.remove(g.binding);
         g.binding = 0;
     }
+    bindRomSourceFiles();
+    // The documents after the sources, which they then give way to.
+    for (Generated& g : generated_) g.binding = map_.addChecked(g.thread, g.listing, g.qualifier, g.name);
+}
+
+void DapSession::bindRomSourceFiles() {
     romBound_ = true;
     romGeneration_ = ctx_.machineSession().generation();
     const std::vector<std::string> folders = foldersOf(attachConfig_);
@@ -284,24 +291,19 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     for (const std::string& l : body) text += l + "\n";
     for (ListingLine& l : listing.lines) l.line += int(header.size());
 
-    // The same document again keeps its reference.
-    Generated* doc = nullptr;
-    for (Generated& g : generated_)
-        if (g.thread == thread && g.lo == start && g.text == text && !g.binding) doc = &g;
-    if (!doc) {
-        Generated g;
-        g.ref = generated_.empty() ? 1 : generated_.back().ref + 1;
-        g.thread = thread;
-        g.lo = start;
-        g.hi = hi;
-        g.name = name;
-        g.key = kDocumentKey + std::to_string(g.ref);
-        g.text = text;
-        generated_.push_back(std::move(g));
-        doc = &generated_.back();
-    }
-    listing.files.push_back(doc->key);
-    doc->binding = map_.addChecked(thread, std::move(listing), key, doc->name);
+    Generated g;
+    g.ref = generated_.empty() ? 1 : generated_.back().ref + 1;
+    g.thread = thread;
+    g.lo = start;
+    g.hi = hi;
+    g.name = name;
+    g.key = kDocumentKey + std::to_string(g.ref);
+    g.text = text;
+    listing.files.push_back(g.key);
+    g.listing = listing;
+    g.qualifier = key;
+    g.binding = map_.addChecked(thread, std::move(listing), key, g.name);
+    generated_.push_back(std::move(g));
     // A breakpoint the client set in this document before.
     sendBreakpointChanges(breakpoints_.reresolve(map_));
     applyBreakpoints();
