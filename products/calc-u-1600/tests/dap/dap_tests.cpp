@@ -305,12 +305,13 @@ TEST(project_block_is_the_base_keys_win) {
         std::ofstream f(project);
         f << "format-version: 2\nmodel: PC-1500\ndebug:\n  stopOnEntry: true\n  command: RUN\n"
              "  program:\n    bin: a.bin\n    address: &4000\n    after: call\n"
-             "  listings:\n    - a.rst\n";
+             "  listings:\n    - a.rst\n  romSources: roms\n";
     }
     const Value args = obj({{"project", Value(project.string())},
                             {"command", Value("CALL &4000")},
                             {"program", obj({{"after", Value("none")}})},
                             {"listings", Value(Value::Array{Value("b.rst")})},
+                            {"romSources", Value("/b")},
                             {"vscodeKey", Value(1)}});
     Value config;
     std::string error;
@@ -324,6 +325,12 @@ TEST(project_block_is_the_base_keys_win) {
     CHECK(program && calcu::dap::textOf(*program, "bin").find("a.bin") != std::string::npos);
     const Value* listings = config.find("listings");
     CHECK(listings && listings->elements() && listings->elements()->size() == 2);   // added
+    const Value* folders = config.find("romSources");   // added, the block's beside the preset
+    CHECK(folders && folders->elements() && folders->elements()->size() == 2);
+    if (folders && folders->elements() && !folders->elements()->empty()) {
+        const std::string* first = folders->elements()->front().string();
+        CHECK(first && *first == (fx.root / "roms").string());
+    }
     // A launch configuration's own `preset` wins over the project.
     const Value own = obj({{"project", Value(project.string())}, {"preset", Value("other.pc1500")}});
     CHECK(calcu::dap::effectiveConfig(own, fx.part().presetsPart().readSetup(), &fx.part().presetBundle(), &config, &error));

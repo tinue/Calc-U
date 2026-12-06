@@ -19,7 +19,7 @@ namespace calcu::dap {
 
 // The configuration in force: `args` alone, or with `project` that preset's
 // `debug:` block as the base: the keys of `args` win, `program` is merged key
-// by key, `listings` and `symbols` are added to the block's, and `project`
+// by key, `listings`, `symbols` and `romSources` are added to the block's, and `project`
 // is the `preset` unless `args` gives one. False with `error` set when the
 // project cannot be read.
 bool effectiveConfig(const Value& args, const calcu::presets::ReadSetup& read, const calcu::presets::PresetBundle* bundle,

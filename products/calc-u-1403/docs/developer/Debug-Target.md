@@ -124,8 +124,16 @@ Emscripten and handed to the library's parts in `Product1403`'s
   address is the listing's lowest line with bytes, the starting command
   the loader's `codeAdvice` (`CALL &<entry>`).
 - `displayText`: `readDisplay` as the harness's `display-text` writes it.
+- `romPlacements`: where each ROM image is seen, for the published ROM
+  sources of `romSources` (PC-1403-ROM `disasm/pc1403h/`): `PC1403-INTROM`
+  at 0000, `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; the
+  PC-1401's and PC-1421's CPU ROMs at 0000 and BASIC ROMs at 8000 (no
+  published source yet). Where no source covers the PC, the server
+  disassembles around it with this target's decoder; `bankAt` and
+  `qualifierNow()` give such a document in 4000–7FFF its bank.
 
 Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
 the harness's `serve --dap` (`HarnessProduct`'s add-on). Tests:
-`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/sc61/`),
+`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/sc61/`
+and the excerpt of a published source in `tests/fixtures/rom-sources/`),
 `CalcU1403DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).

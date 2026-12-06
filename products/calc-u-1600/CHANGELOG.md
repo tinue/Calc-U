@@ -2,6 +2,7 @@
 
 ## [1.0.0] - work in progress
 - **VS Code extension:** installed from the repository's root with `tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug`.
+- **ROM sources in VS Code:** with `c1600.romSources` naming your clones of PC-1600-ROM and PC-1500-ROM, stepping into the ROM shows its annotated disassembly; elsewhere a disassembly made on the fly, so the editor stays on the instruction the CPU stands on.
 - **Register names** as the CPU manuals write them (AF, PC, IFF1; A, X, PU; the flags C, Z, PV): in the harness, the debugger, VS Code and the Python test API; lookups ignore case, so `pc` still works.
 
 ## [0.9.1] - 2026-12-05
