@@ -64,9 +64,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
     // Settings ▸ Debugger: the DAP server's status and Disconnect, while the dialog is open.
-    connect(&host(), &calcu::qt6::SessionHost::called, this, [this] {
-        if (auto* d = m_shell->settingsDialog(); d && d->isVisible()) m_controller->dapHost().refreshSettings(*d);
-    });
+    m_controller->dapHost().showStatusIn(*m_shell);
     // The buzzer; a child of the window, so it outlives m_controller and its session.
     new calcu::qt6::AudioOutput(host(), calcu::machine::PiezoSampler::kDefaultSampleRate, this);
 

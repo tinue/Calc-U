@@ -1,21 +1,14 @@
-// "Calc-U-1600: Create Debug Project…": writes a starting point for a new
-// program or ROM extension into a workspace folder -- the source, the
-// project preset (machine + debug: block) and a .gitignore from
-// templates/<target>/, and one launch configuration. Never overwrites a
-// file; the launch configuration is added to any that exist.
+// "Create Debug Project…" of the products' debugger extensions: writes a
+// starting point for a new program (or ROM extension) into a workspace
+// folder -- the source, the project preset (machine + debug: block) and a
+// .gitignore from templates/<target>/, and one launch configuration. Never
+// overwrites a file; the launch configuration is added to any that exist.
 // "Create Debug Project Here…" (the Explorer's context menu on a folder)
 // writes into that folder instead; the launch configuration stays in the
 // workspace folder's launch.json, with paths into the subfolder.
 const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
-
-const TARGETS = [
-    { id: 'pc1600-program', label: 'PC-1600 program', detail: 'Z80 code loaded at C0C5H (zasm)', assembler: 'zasm', preset: 'debug.pc1600', name: 'main' },
-    { id: 'pc1500a-program', label: 'PC-1500A program', detail: 'LH5801 code loaded at &7C01 (sdaslh5801)', assembler: 'sdas', preset: 'debug.pc1500a', name: 'main' },
-    { id: 'pc1600-bus-rom', label: 'PC-1600 ROM extension', detail: 'A ROM module in page 1, bank 6 of the 60-pin bus (zasm)', assembler: 'zasm', preset: 'debug.pc1600', name: 'rom' },
-    { id: 'pc1500-bus-rom', label: 'PC-1500 ROM extension', detail: 'RENUM, a BASIC command in a ROM at &8800 on the 60-pin bus (sdaslh5801)', assembler: 'sdas', preset: 'debug.pc1500a', name: 'rom' },
-];
 
 async function pickFolder() {
     const folders = vscode.workspace.workspaceFolders || [];
@@ -27,7 +20,10 @@ async function pickFolder() {
     return vscode.window.showWorkspaceFolderPick({ placeHolder: 'The folder for the project' });
 }
 
-async function createProject(extensionPath, uri) {
+// `product`: its debug type (`type`) and what can be written (`targets`,
+// each {id, label, detail, assembler, preset, name}: `name` the source's
+// default name).
+async function createProject(product, extensionPath, uri) {
     // `uri`: the folder clicked in the Explorer; else the workspace folder.
     const folder = uri ? vscode.workspace.getWorkspaceFolder(uri) : await pickFolder();
     if (!folder) {
@@ -37,7 +33,7 @@ async function createProject(extensionPath, uri) {
     const dir = uri ? uri.fsPath : folder.uri.fsPath;
     const sub = path.relative(folder.uri.fsPath, dir).split(path.sep).join('/');
     const inWorkspace = '${workspaceFolder}/' + (sub ? sub + '/' : '');
-    const target = await vscode.window.showQuickPick(TARGETS, { placeHolder: 'What are you going to write?' });
+    const target = await vscode.window.showQuickPick(product.targets, { placeHolder: 'What are you going to write?' });
     if (!target) return;
     const name = await vscode.window.showInputBox({
         prompt: 'Name of the source file (without .asm)',
@@ -66,7 +62,7 @@ async function createProject(extensionPath, uri) {
     const configName = sub ? `Debug ${sub}/${name}` : `Debug ${name}`;
     if (!configurations.some(c => c.name === configName)) {
         configurations.push({
-            type: 'c1600',
+            type: product.type,
             request: 'attach',
             name: configName,
             project: inWorkspace + target.preset,

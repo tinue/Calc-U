@@ -79,8 +79,12 @@ python3 tools/package_vscode_extension.py <extension folder> <file>.vsix        
 ```
 
 Each product's VS Code debugger extension (`products/<product>/vscode/`)
-is plain JS without dependencies. `package_vscode_extension.py` zips its
-folder as a `.vsix` with the standard library alone, so packaging needs
+is plain JS without dependencies; what the extensions share (the debugger
+glue, `calcuDebug.js`, and *Create Debug Project…*, `scaffold.js`) is in
+`tools/vscode/`, and each extension's `extension.js` gives only what is its
+own (machines, assemblers, commands, project templates).
+`package_vscode_extension.py` zips the extension's folder and
+`tools/vscode/` as one `.vsix` with the standard library alone, so packaging needs
 no Node; `install_vscode_extension.sh` packages into a temporary folder
 and installs with `code --install-extension`, as VS Code ignores extension
 folders copied or symlinked into `~/.vscode/extensions`.
