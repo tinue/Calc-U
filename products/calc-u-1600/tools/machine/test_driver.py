@@ -198,11 +198,16 @@ def test_run_to_where_it_stands_runs_round_once_more(tmp_path):
     machine.run_to("SC7852", 0xD001, timeout=1)
     assert machine.run_to("SC7852", 0xD001, timeout=1) > 0
     machine.run_to("SC7852", 0xD002, timeout=1)
-    assert machine.registers("SC7852")["pc"] == 0xD002
+    assert machine.registers("SC7852")["PC"] == 0xD002
     assert machine.step(2)["reason"] == "step"
-    assert machine.registers("SC7852")["pc"] == 0xD001
+    registers = machine.registers("SC7852")
+    assert "PC" in registers and "AF'" in registers and "IFF1" in registers
+    assert registers["PC"] == registers["pc"] == registers.get("Pc") == 0xD001
+    assert "pc" in registers and "af'" in registers
     machine.set_register("SC7852", "hl", 0x1234)
-    assert machine.registers("SC7852")["hl"] == 0x1234
+    assert machine.registers("SC7852")["HL"] == 0x1234
+    machine.set_register("SC7852", "DE", 0x4321)
+    assert machine.registers("SC7852")["de"] == 0x4321
     machine.poke("SC7852", "memory", 0xC000, bytes([7, 8]))
     assert machine.peek("SC7852", "memory", 0xC000, 2) == bytes([7, 8])
     assert not machine.resume()["paused"]

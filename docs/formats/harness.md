@@ -454,6 +454,9 @@ only the INSPECTOR's views (below).
   `symbols`, wherever an address of that target is taken; an unknown name
   is refused. `history` and `disassemble` show the name of an address in
   `<…>`.
+- **Register names** are shown as the processor's documentation writes
+  them (`PC`, `AF'`); `set-register` and `expect-register` take them in
+  any case.
 - **Output padding.** Addresses and values are written `0x` and lower-case
   hex digits, as many as the width needs: a register or cell of b bits
   gets ⌈b / 4⌉ digits; an address of a space of n cells gets the digits of
