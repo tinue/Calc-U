@@ -21,13 +21,15 @@ namespace calcu::shell {
 // frame's columns (rows); a dot size of 0 is `dotFill` of the smaller pitch,
 // square. With `cellColumns`, the frame's columns come in character cells
 // of that many dots, each `cellStride` pitches after the one before (the
-// gap between characters is not in the frame).
+// gap between characters is not in the frame; a glass may space its cells
+// by a fraction of a pitch).
 struct DotGrid {
     double x = 0, y = 0, w = 0, h = 0;
     double pitchX = 0, pitchY = 0;
     double dotW = 0, dotH = 0;
     double dotFill = 0.9;
-    int cellColumns = 0, cellStride = 0;
+    int cellColumns = 0;
+    double cellStride = 0;
 };
 
 // A status indicator. What it shows: Flag `caption` while names[0] is lit;
@@ -39,7 +41,10 @@ struct DotGrid {
 // box at its top-left; Bar the box filled. With `fitWidth` the text is
 // drawn scaled across the box's width, centred in it (a caption printed to
 // the width of its segment, as SVG's textLength), and an Inverted one's
-// rounded box is the indicator's box.
+// rounded box is the indicator's box. With `fitBox` the box is the text's
+// measured ink: the text's ink is stretched to fill it both ways, `insetX`
+// and `insetY` units inside it on each side (an Inverted one's letter inside
+// its box, which is filled to its edges); fitBox wins over fitWidth.
 struct DotMatrixIndicator {
     enum class Kind { Flag, Join, First, Always };
     enum class Style { Text, Inverted, Dot, Bar };
@@ -53,6 +58,8 @@ struct DotMatrixIndicator {
     Style style = Style::Text;
     std::string colour;   // empty: the layout's ink
     bool fitWidth = false;
+    bool fitBox = false;
+    double insetX = 0, insetY = 0;
     std::string textColour;   // Inverted: the text's colour name; empty: the layout's background
 };
 
@@ -83,7 +90,8 @@ std::vector<LitIndicator> litIndicators(const DotMatrixLayout&, const machine::D
 // pitchX, pitchY, dotW, dotH, dotFill, cellColumns, cellStride}, fontSize,
 // fontWeight, indicators: [{kind: "flag" | "join" | "first" | "always",
 // names, caption, x, y, w, h, align: "top" | "middle" | "centre", scale,
-// style: "text" | "inverted" | "dot" | "bar", colour, fitWidth, textColour}]}.
+// style: "text" | "inverted" | "dot" | "bar", colour, fitWidth, fitBox,
+// insetX, insetY, textColour}]}.
 sessions::Value toValue(const DotMatrixLayout&);
 
 } // namespace calcu::shell
