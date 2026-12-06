@@ -3,7 +3,10 @@
 format-version: 2
 model: PC-1403H
 
-# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?; BASIC then sets RUN mode.
+# ENTER answers the cold boot's MEMORY ALL CLEAR O.K.?; BASIC then sets RUN
+# mode. The machine takes a while after that: a line typed at once is
+# ERROR 1, so the preset lets it finish.
 keys:
   - key: enter
   - key: basic
+  - let-it-finish:
