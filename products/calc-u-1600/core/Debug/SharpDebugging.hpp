@@ -85,7 +85,7 @@ public:
     std::size_t index() const { return m_index; }
     debug::CpuKind kind() const { return m_view->kind(); }
     std::vector<debug::Register> registers() const { return m_view->registers(); }
-    // Any name registers() lists, the 8-bit halves and the flags as <flag>f.
+    // Any name registers() lists, the 8-bit halves and the flags as <flag>F, in any case.
     bool readRegister(const std::string& name, std::uint32_t* value) const { return m_view->readRegister(name, value); }
     bool writeRegister(const std::string& name, std::uint32_t value) { return m_view->writeRegister(name, value); }
     std::uint16_t pc() const { return m_view->pc(); }

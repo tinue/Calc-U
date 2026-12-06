@@ -212,7 +212,7 @@ TEST(harness_breakpoint_and_watch) {
     const std::string hist = h.reply("pause");
     CHECK(hist.find("paused") != std::string::npos);
     const std::string regs = h.reply("registers");
-    const std::size_t at = regs.find("p = 0x");
+    const std::size_t at = regs.find("P = 0x");
     CHECK(at != std::string::npos);
     const std::string pc = regs.substr(at + 4, 6);
     CHECK(h.reply("break LH5801 " + pc).rfind("done", 0) == 0);

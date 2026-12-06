@@ -37,11 +37,6 @@ std::string hexBare(std::uint32_t v, int digits) {
     return buf;
 }
 
-std::string upper(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    return s;
-}
-
 // The condition / hit condition / log message every breakpoint kind shares.
 void readSpec(const Value& o, BreakpointSpec* spec) {
     spec->condition = textOf(o, "condition");
@@ -469,7 +464,7 @@ std::vector<Register> DapSession::frameRegisters(int frameId) const {
 Value::Array DapSession::registerVariables(int frameId) const {
     Value::Array list;
     for (const Register& r : frameRegisters(frameId)) {
-        Value::Object v{{"name", Value(upper(r.name))}, {"value", Value(registerValue(r))}, {"variablesReference", Value(0)}};
+        Value::Object v{{"name", Value(r.name)}, {"value", Value(registerValue(r))}, {"variablesReference", Value(0)}};
         if (r.bits == 16) put(v, "memoryReference", Value(memoryReference(frameThread(frameId), std::uint16_t(r.value))));
         list.push_back(Value(std::move(v)));
     }
@@ -505,7 +500,7 @@ Value::Array DapSession::flagVariables(int frameId) const {
         if (r.flags.empty()) continue;
         for (std::size_t i = r.flags.size(); i-- > 0;)
             if (!r.flags[i].empty())
-                list.push_back(Value::object({{"name", Value(upper(r.flags[i]))},
+                list.push_back(Value::object({{"name", Value(r.flags[i])},
                                               {"value", Value(std::to_string((r.value >> i) & 1))},
                                               {"variablesReference", Value(0)}}));
         break;
@@ -567,8 +562,9 @@ void DapSession::setVariable(const Value& args, Body* body, std::string* error) 
         *error = r.error;
         return;
     }
-    std::string name = calcu::machine::lowerAscii(textOf(args, "name"));
-    if (ref % 4 == kVarFlags) name += "f";
+    // A flag's variable is named as the flag; the target takes it as <flag>F.
+    std::string name = textOf(args, "name");
+    if (ref % 4 == kVarFlags) name += "F";
     const DapTargets t = targets();
     if (ref % 4 == kVarBanks || !t.writeRegister(thread, name, static_cast<std::uint64_t>(r.value))) {
         *error = "Can't set " + textOf(args, "name");

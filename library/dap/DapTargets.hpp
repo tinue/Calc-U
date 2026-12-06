@@ -27,7 +27,7 @@ struct Thread {
 
 // A register as the Registers scope shows it.
 struct Register {
-    std::string name;   // lower case
+    std::string name;   // as the target writes it ("PC")
     std::uint64_t value = 0;
     int bits = 8;
     std::vector<std::string> flags;   // a status register's flag names, least significant first
