@@ -6,7 +6,10 @@
 #include "../PC1500/PC1500Machine.hpp"
 #include "../PC1600/PC1600Machine.hpp"
 #include "Disasm/LH5801Disassembler.hpp"
+#include "AttachKeys.hpp"
 #include "Disasm/Z80Disassembler.hpp"
+#include "PC1600BankNames.hpp"
+#include "debugger/TextFields.hpp"
 
 namespace sharp {
 
@@ -476,17 +479,15 @@ public:
 
     explicit PC1600Debugging(PC1600Machine& m) : m_machine(m) {
         // The Z-80's memory by the page banks of port 31H; page B's bank 3
-        // is one ROM chip with two halves, port 3DH bit 2 selecting 3a (=1,
-        // P1-B3) or 3b (=0, the hidden P1-B3B): named banks whose vertical
-        // bank is that bit (0 3a, 1 3b); page C also by the vertical bank of
-        // a module in Slot 2 (port 28H).
+        // by its two ROM halves (kPc1600PageBHalves); page C also by the
+        // vertical bank of a module in Slot 2 (port 28H).
         std::vector<calcu::machine::BankWindow> pages{{0x0000, 0x4000, 2, 0},
-                                                      {0x4000, 0x4000, 8, 0, 0, {{"3a", 3, 0}, {"3b", 3, 1}}},
+                                                      {0x4000, 0x4000, 8, 0, 0, kPc1600PageBHalves},
                                                       {0x8000, 0x4000, 8, 256},
                                                       {0xC000, 0x4000, 2, 0}};
         addTarget("SC7852", std::make_unique<debug::Z80CpuView>(m.sc7852()),
                   {space("memory", false, pages), space("io", false, {}, 256), space("io-written", true, {}, 256)},
-                  {{"bank", {"0", "1", "2", "3", "3a", "3b", "4", "5", "6", "7"}}});
+                  {{"bank", {debug::attach::kBanks.begin(), debug::attach::kBanks.end()}}});
         // PV gates the CE-150 ROM window on the LH5803's bus.
         addTarget("LH5803",
                   std::make_unique<debug::LhCpuView>(m.lh5803(), debug::CpuKind::LH5803, "LH5803",
@@ -546,13 +547,7 @@ public:
     }
     int bankAt(std::size_t target, std::uint16_t address) const override {
         if (target != kZ80) return -1;
-        const PC1600Bank& b = m_machine.bank();
-        switch (address >> 14) {
-        case 0: return b.pageABank();
-        case 1: return b.pageBBank();
-        case 2: return b.pageCBank();
-        default: return b.pageDBank();
-        }
+        return static_cast<int>(*codeBank(kZ80, address, z80Banks()).bank);
     }
     std::vector<debug::BankField> bankState(std::size_t target) const override {
         if (target != kZ80)
@@ -582,15 +577,14 @@ public:
         default: return {(ports.port31 >> 7) & 0x01u, std::nullopt};
         }
     }
-    Z80BankPorts z80Banks() const override {
-        const PC1600Bank& b = m_machine.bank();
-        return {b.readPort31(), static_cast<std::uint8_t>(b.port3DLatch() & 0x07), b.slot2VerticalBank()};
-    }
+    Z80BankPorts z80Banks() const override { return m_machine.memory().traceBanks(); }
     std::string bankName(std::size_t target, std::uint16_t address) const override {
         if (target != kZ80) return {};
-        const int bank = bankAt(kZ80, address);
-        if (address >> 14 == 1 && bank == 3) return m_machine.bank().hiddenBasicRomSelected() ? "3b" : "3a";
-        return std::to_string(bank);
+        const CodeBank b = codeBank(kZ80, address, z80Banks());
+        const calcu::machine::SpaceInfo& memory = this->target(kZ80).info().spaces[0];
+        if (const calcu::machine::NamedBank* n = calcu::debugger::namedBankAt(&memory, address, *b.bank, b.vbank))
+            return n->name;
+        return std::to_string(*b.bank);
     }
     std::string bankRefused(std::size_t target, const std::string& bank, std::uint16_t address) const override {
         if (target != kZ80) return {};

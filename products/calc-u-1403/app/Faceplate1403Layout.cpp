@@ -123,12 +123,6 @@ constexpr Indicator kIndicators[] = {
     {"PRINT", "", 1303.25, 351.5, 20.5, 11.4},
 };
 
-constexpr GradientStop kBackground[] = {
-    {0, {0xc6, 0xcc, 0x8c, 255}},
-    {0.55, {0xb9, 0xc0, 0x7c, 255}},
-    {1, {0xa9, 0xb1, 0x6f, 255}},
-};
-
 constexpr FaceplateLayout kLayout{
     2576,
     1150,
@@ -144,7 +138,7 @@ constexpr Lcd kLcd{
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1403-segments.png", 3},
-    LcdPalette{{0x17, 0x1c, 0x2c, 237}, kBackground, std::size(kBackground)},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}},
 };
 
 } // namespace pc1403
@@ -253,12 +247,6 @@ constexpr Indicator kIndicators[] = {
     {"PRINT", "", 1240.4, 354.2, 23.2, 11.4},
 };
 
-constexpr GradientStop kBackground[] = {
-    {0, {0xbf, 0xc3, 0x9b, 255}},
-    {0.55, {0xb2, 0xb7, 0x8e, 255}},
-    {1, {0xa5, 0xa9, 0x83, 255}},
-};
-
 constexpr FaceplateLayout kLayout{
     2576,
     1150,
@@ -274,7 +262,7 @@ constexpr Lcd kLcd{
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1401-segments.png", 3},
-    LcdPalette{{0x17, 0x1c, 0x2c, 237}, kBackground, std::size(kBackground)},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}},
 };
 
 } // namespace pc1401
