@@ -5,6 +5,8 @@
 #include <variant>
 
 #include "Board/Sc61860Keyboard.hpp"
+#include "DapProduct1403.hpp"
+#include "Sc61Listing.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
@@ -32,6 +34,9 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::traceLocation());
     d.keys.push_back(cs::family::soundVolume());
     d.keys.push_back(cs::family::appLogLevel());
+    // The DAP server (VS Code); Settings ▸ Debugger in the Qt app.
+    d.keys.push_back(cs::family::dapEnabled());
+    d.keys.push_back(cs::family::dapPort(kDefaultDapPort));
     // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
     d.keys.push_back(cs::family::openFolder(kPresetsFolder));
     d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder));
@@ -96,6 +101,7 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
     // The preset format leaves pause:, step:, resume: undefined on the Sharp
     // models; the harness's debugger commands need no steps.
     d.runControlSteps = [](const ModelId&) { return false; };
+    d.symbolReaders = symbolReaders1403();
     return d;
 }
 
@@ -155,6 +161,12 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.typing = &data.typing;
     s.presetRules = &data.rules;
     s.debugger = debuggerSetup();
+#ifndef __EMSCRIPTEN__
+    // The DAP server, on every host but the Web; its display read with the
+    // font of the host's ROM set.
+    data.dap = dapProduct1403(data.font);
+    s.dap = &data.dap;
+#endif
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions(data.machines.catalogue());
     s.programLoader = &data.loader;

@@ -107,7 +107,7 @@ calcu::debugger::Qualifier qualifierOf(const Value& o, const calcu::debugger::at
         if (!key.qualifier) continue;
         const Value* v = o.find(key.name);
         std::uint32_t n = 0;
-        if (v && numberOf(*v, key.max, &n)) q.fields.push_back(calcu::debugger::attach::qualifierField(key, n));
+        if (v && numberOf(*v, key.max, &n) && n >= key.min) q.fields.push_back(calcu::debugger::attach::qualifierField(key, n));
     }
     return q;
 }
@@ -146,7 +146,7 @@ bool checkAttach(const Value& o, const calcu::debugger::attach::Table& table, co
             break;
         case Kind::Number: {
             std::uint32_t n = 0;
-            if (!numberOf(*v, key.max, &n)) return bad(describe(key));
+            if (!numberOf(*v, key.max, &n) || n < key.min) return bad(describe(key));
             break;
         }
         case Kind::Choice:

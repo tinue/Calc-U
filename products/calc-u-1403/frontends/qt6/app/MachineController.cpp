@@ -4,6 +4,7 @@
 
 #include "AppPaths.hpp"
 #include "Product1403.hpp"
+#include "qt6/DapHost.hpp"
 #include "roms/Bundle.hpp"
 #include "shell/HostAppLog.hpp"
 
@@ -35,7 +36,18 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     services.clipboardInSteps = true;
     m_session = std::make_unique<calcu::qt6::ProductHost<c1403::AppPart1403>>(
         c1403::make1403Session(std::move(setup), std::move(host)), std::move(services));
+    // The DAP server's socket; the part listens when the settings or --dap say so.
+    m_dapHost = std::make_unique<calcu::qt6::DapHost>(this->host(), app().libraryParts().dap());
 }
 
-// The session closes first (the parts' closing): no message goes out after it.
-MachineController::~MachineController() { m_session.reset(); }
+MachineController::~MachineController() {
+    // The DAP's socket goes first: no message reaches the part after it.
+    m_dapHost->stop();
+    // The session closes (the parts' closing): no message goes out after it.
+    m_session.reset();
+}
+
+void MachineController::start() {
+    m_session->start();
+    m_dapHost->start();
+}

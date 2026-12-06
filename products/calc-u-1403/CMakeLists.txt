@@ -32,6 +32,11 @@ calcu_debug_o1(calcu1403_core)
 # ---- calcu1403_shared: app/ without the harness entry: what every host builds on
 file(GLOB SHARED_SOURCES CONFIGURE_DEPENDS ${SHARED_ROOT}/*.cpp)
 list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/HarnessProduct.cpp)
+# The DAP server's product part: every tree but Emscripten -- the Web has
+# no debugger client.
+if(EMSCRIPTEN)
+  list(REMOVE_ITEM SHARED_SOURCES ${SHARED_ROOT}/DapProduct1403.cpp)
+endif()
 add_library(calcu1403_shared STATIC ${SHARED_SOURCES})
 target_include_directories(calcu1403_shared PUBLIC ${SHARED_ROOT})
 target_link_libraries(calcu1403_shared PRIVATE calcu_warnings)
@@ -89,6 +94,13 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # The DAP server's cases (tests/dap/), a program of their own so that
+  # CalcU1403Tests' Frequent budget stays as it is.
+  file(GLOB DAP_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/dap/*.cpp)
+  add_executable(CalcU1403DapTests ${DAP_TEST_SOURCES})
+  target_link_libraries(CalcU1403DapTests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
+  calcu_debug_o1(CalcU1403DapTests)
+  calcu_add_test(CalcU1403DapTests frequent COMMAND CalcU1403DapTests)
   # Every preset of the repository is read by the library's reader through
   # `calcu check-preset`.
   calcu_add_preset_check(CalcU1403Presets PRODUCT c1403 FILES examples/*/*.pc1403h examples/*/*.pc1403

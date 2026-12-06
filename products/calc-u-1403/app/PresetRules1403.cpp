@@ -1,7 +1,9 @@
 #include "PresetRules1403.hpp"
 
+#include "AttachKeys1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Product1403.hpp"
+#include "debugger/DebugBlock.hpp"
 #include "presets/Expect.hpp"
 #include "presets/IdleWatch.hpp"
 
@@ -63,6 +65,8 @@ calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::Mode
 }
 
 std::string_view PresetRules1403::productName() const { return kProductName; }
+
+void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { v.add(calcu::debugger::debugBlockKey(attachKeys1403())); }
 
 Applies ModelRules1403::applies(std::string_view k) const {
     // As on the other Sharp models: the debugger's steps are undefined, the
