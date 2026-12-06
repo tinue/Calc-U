@@ -31,7 +31,10 @@ class PC1600Machine;
 //   SC7852          spaces memory, io, io-written; code space memory;
 //                   qualifier bank; banks: memory by the page bank of
 //                   port 31H (page A and D 0-1, page B and C 0-7) and page
-//                   C's vertical bank (port 28H, a module in Slot 2)
+//                   C's vertical bank (port 28H, a module in Slot 2). Page
+//                   B's bank 3 is two ROM halves, banks 3a and 3b (port
+//                   3DH bit 2 = 1 / 0): its qualifier value and bank= name
+//                   them; a plain 3 there is refused
 //
 // A peek or poke with bank= or vbank= sets the bank registers for that one
 // access and puts them back: no bank is switched for the machine.
@@ -75,6 +78,10 @@ public:
     std::vector<calcu::machine::NamedValue> memoryState() const override;
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
+    std::string qualifierRefused(const std::vector<std::string>& wanted, std::uint64_t address) const override;
+    // The Z-80's page bank at the address, by window number (3 for both 3a
+    // and 3b: the qualifier tells them apart); none on the LH580x.
+    std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;
     calcu::machine::Flow flowAt(std::uint64_t address) const override;
     std::uint64_t callDepth() const override { return 0x10000u - m_view->sp(); }
     std::uint64_t retired() const override { return m_view->retired(); }
@@ -98,9 +105,10 @@ public:
     // What selects the memory the CPU sees now (PU and PV; the Z-80's page banks).
     std::vector<debug::BankField> bankState() const;
     // The PC-1600 page bank (0-7) of the code at `address` now; -1 on the LH580x.
-    // The library's bankAt(space, address) stays the default (no bank) for now.
-    using calcu::machine::DebugTarget::bankAt;
     int bankAt(std::uint16_t address) const;
+    // The same as a person writes it: "3a" / "3b" for page B's bank 3, else
+    // the number; "" on the LH580x.
+    std::string bankName(std::uint16_t address) const;
     std::uint32_t historySize() const { return m_view->historySize(); }
     debug::HistoryEntry historyEntry(std::uint32_t age) const { return m_view->history(age); }
     disasm::Decoded decodeAt(std::uint16_t address, const disasm::SymbolFn& symbols = {}) const;
@@ -150,6 +158,14 @@ public:
     virtual bool pokeCell(std::size_t target, std::size_t space, std::uint64_t address, std::uint8_t value,
                           calcu::machine::BankSelect) = 0;
     virtual int bankAt(std::size_t target, std::uint16_t address) const = 0;
+    virtual std::string bankName(std::size_t target, std::uint16_t address) const = 0;
+    // Why a bank qualifier `bank` never holds at `address` as written; "".
+    virtual std::string bankRefused(std::size_t target, const std::string& bank, std::uint16_t address) const {
+        (void)target;
+        (void)bank;
+        (void)address;
+        return {};
+    }
     virtual std::vector<debug::BankField> bankState(std::size_t target) const = 0;
 
 protected:

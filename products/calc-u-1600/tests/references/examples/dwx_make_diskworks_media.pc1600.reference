@@ -76,7 +76,7 @@ not text: 0
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
 │ BMODE        │ F1BC │ 80              │ MODE 0                                                             │
 │ SYMB1        │ F64F │ 43              │ Mode annunciators: RUN                                             │
-│ PORT3D_M     │ F07D │ 04              │ Port 3DH mirror: bank 3 BASIC ROM                                  │
+│ PORT3D_M     │ F07D │ 04              │ Port 3DH mirror: bank 3a BASIC ROM                                 │
 │ SLOTMAPM     │ F08D │ 5B              │ Port 3CH mirror (SLOTMAP)                                          │
 │ RSTCAUSE     │ FA1B │ 45              │ Last reset / power-on cause: ALL RESET ext reset WAKE$(0)          │
 │ BINTREQ      │ F127 │ 00              │ Pending BASIC interrupts: —                                        │
@@ -94,7 +94,7 @@ not text: 0
 │ Live                                                                                                       │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
 │ SP           │      │ F5F1            │ SC7852 stack pointer (Z-80 stack F500H-F5FFH)                      │
-│ Port 31H     │      │ 66              │ banks A 0, B 3, C 6, D 0                                           │
+│ Port 31H     │      │ 66              │ banks A 0, B 3a, C 6, D 0                                          │
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Computed                                                                                                   │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤

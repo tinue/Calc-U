@@ -68,6 +68,14 @@ std::optional<std::size_t> findSpace(const machine::TargetInfo& info, const std:
     return std::nullopt;
 }
 
+Value namedValue(const std::vector<machine::NamedBank>& named) {
+    Value::Array out;
+    for (const auto& n : named)
+        out.push_back(Value::object({{"name", n.name}, {"bank", static_cast<std::int64_t>(n.bank)},
+                                     {"vbank", static_cast<std::int64_t>(n.vbank)}}));
+    return Value(std::move(out));
+}
+
 Value infoValue(const machine::DebugTarget& t) {
     const machine::TargetInfo& info = t.info();
     Value::Array regs;
@@ -80,7 +88,8 @@ Value infoValue(const machine::DebugTarget& t) {
             banked.push_back(Value::object({{"first", u64(w.first)}, {"count", u64(w.count)},
                                             {"banks", static_cast<std::int64_t>(w.banks)},
                                             {"vbanks", static_cast<std::int64_t>(w.vbanks)},
-                                            {"firstBank", static_cast<std::int64_t>(w.firstBank)}}));
+                                            {"firstBank", static_cast<std::int64_t>(w.firstBank)},
+                                            {"named", namedValue(w.named)}}));
         spaces.push_back(Value::object({{"name", s.name}, {"cellBits", s.cellBits}, {"size", u64(s.size)},
                                         {"writtenView", s.writtenView}, {"banked", Value(std::move(banked))}}));
     }
@@ -117,19 +126,37 @@ Value cellValue(std::uint64_t address, const machine::CellRead& c) {
 
 // The bank and vertical bank of a peek or poke into `bank`; the reason when
 // they are refused (the range lies inside one bank window that has them).
+// A bank the window names ("3a") is taken by its name, which selects its
+// vertical bank too; its number alone is refused with the names. Text is
+// a number or such a name.
 std::optional<std::string> bankOf(const Value& a, const machine::SpaceInfo& space, std::uint64_t address,
                                   std::uint64_t count, machine::BankSelect* bank) {
-    for (const char* k : {"bank", "vbank"}) {   // a bank that is no number is refused, not ignored
-        const Value* v = a.find(k);
-        if (v && !v->isNull() && !numberOf(v)) return std::string(k) + " needs a number.";
-    }
-    if (auto b = numberOf(a.find("bank"))) bank->bank = static_cast<std::uint32_t>(*b);
+    const Value* given = a.find("bank");
+    const std::string* name = given && given->string() && !numberOf(given) ? given->string() : nullptr;
+    // A bank that is no number or name is refused, not ignored.
+    if (given && !given->isNull() && !name && !numberOf(given)) return std::string("bank needs a number.");
+    if (const Value* v = a.find("vbank"); v && !v->isNull() && !numberOf(v)) return std::string("vbank needs a number.");
+    if (auto b = numberOf(given)) bank->bank = static_cast<std::uint32_t>(*b);
     if (auto v = numberOf(a.find("vbank"))) bank->vbank = static_cast<std::uint32_t>(*v);
-    if (!bank->bank && !bank->vbank) return std::nullopt;
+    if (!name && !bank->bank && !bank->vbank) return std::nullopt;
     const auto w = std::find_if(space.banked.begin(), space.banked.end(), [&](const machine::BankWindow& x) {
         return address >= x.first && address + count <= x.first + x.count;
     });
-    if (w == space.banked.end()) return "The range does not lie inside one bank of " + space.name + ".";
+    if (w == space.banked.end())
+        return name ? std::string("bank needs a number.") : "The range does not lie inside one bank of " + space.name + ".";
+    std::string names;
+    for (const machine::NamedBank& n : w->named) {
+        if (name && machine::lowerAscii(*name) == machine::lowerAscii(n.name)) {
+            if (bank->vbank) return "The bank " + n.name + " takes no vbank=.";
+            bank->bank = n.bank;
+            bank->vbank = n.vbank;
+            return std::nullopt;
+        }
+        if (bank->bank && *bank->bank == n.bank) names += (names.empty() ? "" : " or ") + n.name;
+    }
+    if (name) return w->named.empty() ? std::string("bank needs a number.") : "The space " + space.name + " has no bank " + *name + " there.";
+    if (!names.empty())
+        return "The space " + space.name + " has bank " + std::to_string(*bank->bank) + " there only as " + names + ".";
     if (bank->bank && (*bank->bank < w->firstBank || *bank->bank - w->firstBank >= w->banks))
         return "The space " + space.name + " has no bank " + std::to_string(*bank->bank) + ".";
     if (bank->vbank && *bank->vbank >= w->vbanks)

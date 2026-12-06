@@ -31,6 +31,8 @@ std::variant<BreakpointId, std::string> BreakpointTable::addBreakpoint(Setter se
         if (std::find(values.begin(), values.end(), qualifier[f]) == values.end())
             return "The qualifier field " + info.offers.qualifier[f].name + " takes no value " + qualifier[f] + ".";
     }
+    if (!qualifier.empty())
+        if (std::string why = d.target(*i).qualifierRefused(qualifier, address); !why.empty()) return why;
     breakpoints_.push_back(Breakpoint{++next_, std::move(setter), target, address, std::move(qualifier), std::move(test)});
     return next_;
 }

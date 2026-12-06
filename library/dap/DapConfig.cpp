@@ -1,6 +1,7 @@
 #include "dap/DapConfig.hpp"
 
 #include <memory>
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -109,13 +110,35 @@ bool numberOf(const Value& v, std::uint32_t max, std::uint32_t* out) {
     return true;
 }
 
+namespace {
+
+// The text of a Choice value: text as it is, a whole number as its
+// decimal text (`"bank": 3` for the choice "3"); none for anything else.
+std::optional<std::string> choiceText(const Value& v) {
+    if (const std::string* s = v.string()) return *s;
+    if (const std::int64_t* i = v.integer()) return std::to_string(*i);
+    if (const double* d = v.real(); d && *d >= 0 && *d == static_cast<double>(static_cast<std::int64_t>(*d)))
+        return std::to_string(static_cast<std::int64_t>(*d));
+    return std::nullopt;
+}
+
+} // namespace
+
 calcu::debugger::Qualifier qualifierOf(const Value& o, const calcu::debugger::attach::Table& table) {
+    using calcu::debugger::attach::Kind;
     calcu::debugger::Qualifier q;
     for (const calcu::debugger::attach::Key& key : table) {
         if (!key.qualifier) continue;
         const Value* v = o.find(key.name);
+        if (!v) continue;
+        if (key.kind == Kind::Choice) {
+            std::string why;
+            if (const auto text = choiceText(*v); text && calcu::debugger::attach::checkScalar(key, *text, &why))
+                q.fields.push_back(calcu::debugger::attach::qualifierField(key, *text));
+            continue;
+        }
         std::uint32_t n = 0;
-        if (v && numberOf(*v, key.max, &n) && n >= key.min) q.fields.push_back(calcu::debugger::attach::qualifierField(key, n));
+        if (numberOf(*v, key.max, &n) && n >= key.min) q.fields.push_back(calcu::debugger::attach::qualifierField(key, n));
     }
     return q;
 }
@@ -163,10 +186,15 @@ bool checkAttach(const Value& o, const calcu::debugger::attach::Table& table, co
             if (!numberOf(*v, key.max, &n) || n < key.min) return bad(describe(key));
             break;
         }
-        case Kind::Choice:
-            if (!v->string()) return bad("text");
-            if (!checkScalar(key, *v->string(), &why)) return bad(why);
+        case Kind::Choice: {
+            // A qualifier's choices may be numbers ("bank": 3).
+            const std::optional<std::string> text = key.qualifier ? choiceText(*v)
+                                                    : v->string() ? std::optional<std::string>(*v->string())
+                                                                  : std::nullopt;
+            if (!text) return bad("text");
+            if (!checkScalar(key, *text, &why)) return bad(why);
             break;
+        }
         case Kind::Text:   // `entry` may be a number
             if (!v->string() && !v->integer() && !v->real()) return bad("text");
             break;

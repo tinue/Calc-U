@@ -443,7 +443,7 @@ only the INSPECTOR's views (below).
 ```
 <target>
   registers: <name>/<bits>[ (read-only)] …
-  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[ from <first bank>][, <m> vertical banks]]…
+  space <name>: <size> cells of <bits> bits[, the values last written][, banked <first>+<count>: <n> banks[ from <first bank>][, <m> vertical banks][, named <name> …]]…
   code space: <space>
   offers:[ watches][ step-over-out][ decode][ access-marks][ history <n>]
   qualifier <field>: <value> … (now <value>)
@@ -465,11 +465,20 @@ only the INSPECTOR's views (below).
   4). A bank (`from <first bank>`, `bank=<bank>`) gets at least 2 digits.
 - **Banks** are the product's own numbers, those its `targets` block
   lists (`banks from 0x08`: the PC-1403H's latch values 08 to 0B), and
-  `bank=` takes any number (`bank=0x0a`, `bank=10`); a bank that is no
-  number is refused (`bank needs a number.`). `profile report` gives an
+  `bank=` takes any number (`bank=0x0a`, `bank=10`). A window's named
+  banks (`named 3a 3b`: one bank number that is two memories, the
+  PC-1600's page B bank 3) are taken by name only, in any case, and the
+  name selects the vertical bank too (no `vbank=` with it); their number
+  alone is refused with the names (`The space memory has bank 3 there
+  only as 3a or 3b.`). A bank that is neither a number nor a name of the
+  window is refused (`bank needs a number.`, `The space memory has no
+  bank 3c there.`). `profile report` gives an
   address once per bank it ran in. A breakpoint qualifier's values are
   the target's own text; a bank field lists them as `bank=` prints them
-  (the PC-1403H's `break SC61860 0x4262 bank=0x0a`).
+  (the PC-1403H's `break SC61860 0x4262 bank=0x0a`, the PC-1600's
+  `break SC7852 0x4021 bank=3a`). A qualifier that can never hold at the
+  address is refused with the target's reason (the PC-1600's plain
+  `bank=3` on page B).
 - `pause` without a level pauses `cpu`. `step` without a level steps
   `cpu`, with a count of 1; the count is 1 to 100000 (`step takes a count
   from 1 to 100000.`). `step-over` and `step-out` take one `cpu` step of

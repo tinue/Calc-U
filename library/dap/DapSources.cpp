@@ -249,7 +249,9 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
             SourceLocation other;
             if (!t.peek(thread, false, at, &probe)) break;
             if (at > pc && map_.lookup(thread, at, t.bankMatch(), &other, t.codePeek())) break;
-            if (target.bankAt(codeSpace, at) != bank) break;
+            // Another bank, or the same number in another memory the
+            // qualifier tells apart.
+            if (target.bankAt(codeSpace, at) != bank || !key.holds(target, at)) break;
         }
         const Decoded d = t.decode(thread, at, names);
         if (a + d.len > 0x10000) break;

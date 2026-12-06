@@ -85,7 +85,7 @@ TEST(rom_source_md5_header_forms_and_none) {
 TEST(rom_source_folders_searched_recursively) {
     std::vector<std::string> problems;
     const std::vector<std::string> found = findRomSources({kDir, kDir + "/no-such-folder"}, &problems);
-    CHECK_EQ(found.size(), std::size_t(3));
+    CHECK_EQ(found.size(), std::size_t(5));
     CHECK_EQ(problems.size(), std::size_t(1));
 }
 

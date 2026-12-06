@@ -36,4 +36,9 @@ bool Qualifier::holds(const calcu::machine::DebugTarget& target, std::uint64_t a
     return fits(target.info()) && target.qualifierMatches(wanted(target.info()), address);
 }
 
+std::string Qualifier::refusedAt(const calcu::machine::DebugTarget& target, std::uint64_t address) const {
+    if (!any() || !fits(target.info())) return {};
+    return target.qualifierRefused(wanted(target.info()), address);
+}
+
 } // namespace calcu::debugger

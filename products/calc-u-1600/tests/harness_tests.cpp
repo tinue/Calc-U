@@ -271,6 +271,61 @@ TEST(harness_peek_bank_and_vbank) {
     h.server->finish();
 }
 
+// Page B's bank 3 is two ROM halves, banks 3a (P1-B3) and 3b (P1-B3B):
+// peek and break name them, a plain 3 there is refused with both names,
+// and a breakpoint only while 3b never stops the idle machine in 3a.
+TEST(harness_page_b_banks_3a_3b) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P1-B3B-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    PaperHarness h;
+    CHECK(h.server != nullptr);
+    if (!h.server) return;
+    CHECK_EQ(h.reply("model PC-1600"), std::string("done\n"));
+    auto first = [](const char* file) {
+        std::ifstream in(std::string("roms/") + file, std::ios::binary);
+        char hex[8];
+        std::snprintf(hex, sizeof hex, "0x%02x", static_cast<unsigned>(static_cast<unsigned char>(in.get())));
+        return std::string(hex);
+    };
+    CHECK(h.reply("peek SC7852 memory 0x4000 bank=3a").find("0x4000: " + first("PC1600-P1-B3-new.bin")) != std::string::npos);
+    CHECK(h.reply("peek SC7852 memory 0x4000 bank=3b").find("0x4000: " + first("PC1600-P1-B3B-new.bin")) != std::string::npos);
+    const std::string plain = h.reply("peek SC7852 memory 0x4000 bank=3");
+    CHECK(plain.rfind("refused", 0) == 0 && plain.find("3a or 3b") != std::string::npos);
+    CHECK(h.reply("peek SC7852 memory 0x4000 bank=3 vbank=1").rfind("refused", 0) == 0);
+    CHECK(h.reply("peek SC7852 memory 0x8000 bank=3a").rfind("refused", 0) == 0);
+    CHECK(h.reply("targets").find("banked 0x4000+16384: 8 banks, named 3a 3b") != std::string::npos);
+
+    // An address of P1-B3 the idle machine runs: paused there with 3a in.
+    h.reply("wait 1s");
+    std::string pc;
+    for (int i = 0; i < 400 && pc.empty(); ++i) {
+        h.reply("pause");
+        const std::string regs = h.reply("registers SC7852");
+        const std::size_t at = regs.find("PC = 0x");
+        if (at != std::string::npos && regs[at + 7] >= '4' && regs[at + 7] <= '7' &&
+            h.reply("targets").find("qualifier bank: 0 1 2 3 3a 3b 4 5 6 7 (now 3a)") != std::string::npos)
+            pc = regs.substr(at + 5, 6);
+        h.reply("resume");
+        h.reply("wait 3ms");
+    }
+    CHECK(!pc.empty());
+    if (pc.empty()) return;
+    const std::string refused = h.reply("break SC7852 " + pc + " bank=3");
+    CHECK(refused.rfind("refused", 0) == 0 && refused.find("3a") != std::string::npos && refused.find("3b") != std::string::npos);
+    CHECK(h.reply("break SC7852 " + pc + " bank=3b").rfind("done", 0) == 0);
+    h.reply("wait 1s");
+    const std::string state = h.reply("state run-state");
+    // It stops there only while 3b is in.
+    if (state.find("breakpoint") != std::string::npos) CHECK(h.reply("targets").find("(now 3b)") != std::string::npos);
+    CHECK(h.reply("break off").rfind("done", 0) == 0);
+    h.reply("resume");
+    CHECK(h.reply("break SC7852 " + pc + " bank=3a").rfind("done", 0) == 0);
+    h.reply("wait 1s");
+    CHECK(h.reply("state run-state").find("breakpoint") != std::string::npos);
+    CHECK(h.reply("targets").find("(now 3a)") != std::string::npos);
+    CHECK(h.reply("break off").rfind("done", 0) == 0);
+    h.server->finish();
+}
+
 // A poke on io is the SC7852's OUT: OUT (58H),3EH switches IC2's display
 // off, and `display` shows it at once, without a wait.
 TEST(harness_poke_io_is_an_out) {
