@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Board1401.hpp"
+#include "Board/Board1401.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1401's and PC-1402's INSPECTOR views (Sc61860Inspector): their

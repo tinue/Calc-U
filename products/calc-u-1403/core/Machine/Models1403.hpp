@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "Board1403/Keyboard1403.hpp"
-#include "Board1403/Lcd1403.hpp"
-#include "Board1403/Sc61860Board.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Board/Sc61860Lcd.hpp"
+#include "Board/Sc61860Board.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "machine/Descriptor.hpp"
 
@@ -32,8 +32,8 @@ struct Model1403 {
     const char* cpu;
     Board board;
     std::uint32_t cyclesPerSecond;
-    const Keyboard1403::Matrix* keys;
-    const Lcd1403::Panel* panel;
+    const Sc61860Keyboard::Matrix* keys;
+    const Sc61860Lcd::Panel* panel;
     const std::vector<calcu::machine::RomEntry>* roms;   // the CPU ROM first
     // The RAM, [ramStart, ramEnd), the ROM's system RAM and its BASIC.
     std::uint16_t ramStart;

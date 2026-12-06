@@ -16,10 +16,10 @@
 #include <vector>
 
 #include "AppPart1403.hpp"
-#include "Board1403/Board1401.hpp"
-#include "Board1403/Board1403.hpp"
-#include "Board1403/Keyboard1403.hpp"
-#include "Board1403/Lcd1403.hpp"
+#include "Board/Board1401.hpp"
+#include "Board/Board1403.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Board/Sc61860Lcd.hpp"
 #include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
 #include "LcdLayout1403.hpp"
@@ -248,13 +248,13 @@ TEST(app1403_lcd_layout_is_the_generators) {
         const shell::DotMatrixLayout& l;
         const calcu::shell::FaceplateLayout& art;
         const c1403::faceplate::Lcd& lcd;
-        const c1403::Lcd1403::Panel& panel;
+        const c1403::Sc61860Lcd::Panel& panel;
         const char* other;   // the group's other model
     };
     for (const Group& g : {Group{c1403::lcd::pc1403LcdLayout(), c1403::faceplate::pc1403Layout(),
-                               c1403::faceplate::pc1403Lcd(), c1403::Lcd1403::pc1403(), "PC-1403"},
+                               c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403"},
                          Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
-                               c1403::faceplate::pc1401Lcd(), c1403::Lcd1403::pc1401(), "PC-1402"}}) {
+                               c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"}}) {
         const shell::DotMatrixLayout& l = g.l;
         const auto& art = g.art;
         const auto& lcd = g.lcd;
@@ -272,7 +272,7 @@ TEST(app1403_lcd_layout_is_the_generators) {
             else if (i.names[0] == "KANA") CHECK(i.style == S::Text && i.caption == "カナ");
         }
         std::set<std::string> core;
-        for (const auto& ind : c1403::Lcd1403::descriptor(g.panel).indicators) core.insert(ind.name);
+        for (const auto& ind : c1403::Sc61860Lcd::descriptor(g.panel).indicators) core.insert(ind.name);
         CHECK(names == core);
         // The first dot's centre, in art units, as the generator draws it.
         const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
@@ -336,11 +336,11 @@ TEST(app1403_keyboard_map) {
     // its profile counts in its clock's ticks.
     struct Model {
         const char* id;
-        const c1403::Keyboard1403::Matrix& keys;
+        const c1403::Sc61860Keyboard::Matrix& keys;
         calcu::machine::TickRate rate;
     };
-    for (const Model& m : {Model{"PC-1403H", c1403::Keyboard1403::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
-                           Model{"PC-1402", c1403::Keyboard1403::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond}}) {
+    for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
+                           Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond}}) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
         const calcu::typing::TypingProfile* profile = typing.profile(model);

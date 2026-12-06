@@ -2,8 +2,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "Board1403/Port11.hpp"
-#include "Board1403/Port11Select.hpp"
+#include "Board/Port11.hpp"
+#include "Board/Port11Select.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "machine/Descriptor.hpp"
 #include "paper/PaperOutput.hpp"

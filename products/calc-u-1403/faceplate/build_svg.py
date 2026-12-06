@@ -558,7 +558,7 @@ def _split_deg(top):
 
 GLASSES = {
     # PC-1403H and PC-1403: 24 cells. Status segments of the top row, named as the core's indicators
-    # (Lcd1403), mapped from an oblique close-up of the display via the 24-cell character grid, which
+    # (Sc61860Lcd), mapped from an oblique close-up of the display via the 24-cell character grid, which
     # lies in the same plane as the segments. The photo shows DE and G as one word DEG; they are two
     # segments (bits 5 and 4 of 7C), split below by the letters drawn. Mode bars: unlabeled ones from
     # the close-up, labeled ones directly above their printed ticks.

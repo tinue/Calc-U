@@ -1,4 +1,4 @@
-#include "Board1403/Board1401.hpp"
+#include "Board/Board1401.hpp"
 
 #include <algorithm>
 
@@ -8,8 +8,8 @@ namespace {
 constexpr std::size_t kBasicSize = 0x8000;
 } // namespace
 
-Board1401::Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Keyboard1403::Matrix& keys,
-                     const Lcd1403::Panel& panel, int soundRate)
+Board1401::Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, const Sc61860Keyboard::Matrix& keys,
+                     const Sc61860Lcd::Panel& panel, int soundRate)
     : Sc61860Board(cyclesPerSecond, keys, panel, soundRate), ramStart_(ramStart), ram_(kRamEnd - ramStart, 0),
       basic_(kBasicSize, 0xFF) {}
 
