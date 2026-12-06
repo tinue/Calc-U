@@ -1,0 +1,208 @@
+SC61860 ASSEMBLER Rev 0.04 - ASSEMBLY LIST OF [opcodes.asm]
+00001:0000                   ; Every SC61860 opcode the SC61 cross assembler (Rev 0.04) takes, with its operands,
+00002:0000                   ; spelt as the debug target's decoder writes it; the opcodes it has no mnemonic for
+00003:0000                   ; as DB with the decoder's comment. Assembled with: sc61 opcodes.asm /b
+00004:0000                   ; (writes opcodes.lst and opcodes.bin; the tests read both).
+00005:0000                   
+00006:0000                   FARCALL_0A:  EQU     $1D6E
+00007:0000                   
+00008:E030                                ORG     $E030
+00009:E030  4D        2      START:       NOPW    
+00010:E031  0049      4                   LII     $49
+00011:E033  0180      4                   LIJ     $80
+00012:E035  02B7      4                   LIA     $B7
+00013:E037  03EE      4                   LIB     $EE
+00014:E039  04        6                   IX      
+00015:E03A  05        6                   DX      
+00016:E03B  06        6                   IY      
+00017:E03C  07        6                   DY      
+00018:E03D  08        5+2I                MVW     
+00019:E03E  09        6+3I                EXW     
+00020:E03F  0A        5+2J                MVB     
+00021:E040  0B        6+3J                EXB     
+00022:E041  0C        7+3I                ADN     
+00023:E042  0D        7+3I                SBN     
+00024:E043  0E        7+3I                ADW     
+00025:E044  0F        7+3I                SBW     
+00026:E045  103C00    8                   LIDP    $3C00
+00027:E048  10FF72    8                   LIDP    $FF72
+00028:E04B  1125      5                   LIDL    $25
+00029:E04D  125C      4                   LIP     $5C
+00030:E04F  1393      4                   LIQ     $93
+00031:E051  14        5                   ADB     
+00032:E052  15        5                   SBB     
+00033:E053  16                            DB      $16                   ; 
+00034:E054  17                            DB      $17                   ; 
+00035:E055  18        5+4I                MVWD    
+00036:E056  19        7+6I                EXWD    
+00037:E057  1A        5+4J                MVBD    
+00038:E058  1B        7+6J                EXBD    
+00039:E059  1C        5+I                 SRW     
+00040:E05A  1D        5+I                 SLW     
+00041:E05B  1E        5+I                 FILM    
+00042:E05C  1F        4+3I                FILD    
+00043:E05D  20        2                   LDP     
+00044:E05E  21        2                   LDQ     
+00045:E05F  22        2                   LDR     
+00046:E060  23        2                   CLRA    
+00047:E061  24        7                   IXL     
+00048:E062  25        7                   DXL     
+00049:E063  26        7                   IYS     
+00050:E064  27        7                   DYS     
+00051:E065  280B      7                   JRNZP   AHEAD
+00052:E067  2938      7                   JRNZM   START
+00053:E069  2A07      7                   JRNCP   AHEAD
+00054:E06B  2B3C      7                   JRNCM   START
+00055:E06D  2C03      7                   JRP     AHEAD
+00056:E06F  2D40      7                   JRM     START
+00057:E071  CE        3      AHEAD:       NOPT    
+00058:E072  2E                            DB      $2E                   ; 
+00059:E073  2F44      10                  LOOP    START
+00060:E075  30        2                   STP     
+00061:E076  31        2                   STQ     
+00062:E077  32        2                   STR     
+00063:E078  33                            DB      $33                   ; STH
+00064:E079  34        3                   PUSH    
+00065:E07A  35        11+4I               MVWP    
+00066:E07B  36                            DB      $36                   ; 
+00067:E07C  37        4                   RTN     
+00068:E07D  4D        2      BACK:        NOPW    
+00069:E07E  3807      7                   JRZP    AHEAD2
+00070:E080  3904      7                   JRZM    BACK
+00071:E082  3A03      7                   JRCP    AHEAD2
+00072:E084  3B08      7                   JRCM    BACK
+00073:E086  4D        2      AHEAD2:      NOPW    
+00074:E087  3C                            DB      $3C                   ; 
+00075:E088  3D                            DB      $3D                   ; 
+00076:E089  3E                            DB      $3E                   ; 
+00077:E08A  3F                            DB      $3F                   ; 
+00078:E08B  40        4                   INCI    
+00079:E08C  41        4                   DECI    
+00080:E08D  42        4                   INCA    
+00081:E08E  43        4                   DECA    
+00082:E08F  44        3                   ADM     
+00083:E090  45        3                   SBM     
+00084:E091  46        3                   ANMA    
+00085:E092  47        3                   ORMA    
+00086:E093  48        4                   INCK    
+00087:E094  49        4                   DECK    
+00088:E095  4A        4                   INCM    
+00089:E096  4B        4                   DECM    
+00090:E097  4C        2                   INA     
+00091:E098  4D        2                   NOPW    
+00092:E099  4ECA      6+n                 WAIT    $CA
+00093:E09B  4F        1+4I                CUP     
+00094:E09C  50        2                   INCP    
+00095:E09D  51        2                   DECP    
+00096:E09E  52        2                   STD     
+00097:E09F  53        3                   MVDM    
+00098:E0A0  54        3                   MVMP    
+00099:E0A1  55        3                   MVMD    
+00100:E0A2  56        3                   LDPC    
+00101:E0A3  57        3                   LDD     
+00102:E0A4  58        2                   SWP     
+00103:E0A5  59        2                   LDM     
+00104:E0A6  5A        2                   SL      
+00105:E0A7  5B        2                   POP     
+00106:E0A8  5C                            DB      $5C                   ; 
+00107:E0A9  5D        3                   OUTA    
+00108:E0AA  5E                            DB      $5E                   ; 
+00109:E0AB  5F        3                   OUTF    
+00110:E0AC  6001      4                   ANIM    $01
+00111:E0AE  6138      4                   ORIM    $38
+00112:E0B0  626F      4                   TSIM    $6F
+00113:E0B2  63A6      4                   CPIM    $A6
+00114:E0B4  64DD      4                   ANIA    $DD
+00115:E0B6  6514      4                   ORIA    $14
+00116:E0B8  664B      4                   TSIA    $4B
+00117:E0BA  6782      4                   CPIA    $82
+00118:E0BC  68                            DB      $68                   ; NOPT
+00119:E0BD  6A                            DB      $6A                   ; NOPT
+00120:E0BE  6BB9      4                   TEST    $B9
+00121:E0C0  6C                            DB      $6C                   ; 
+00122:E0C1  6D                            DB      $6D                   ; 
+00123:E0C2  6E                            DB      $6E                   ; 
+00124:E0C3  6F        1+4I                CDN     
+00125:E0C4  70F0      4                   ADIM    $F0
+00126:E0C6  7127      4                   SBIM    $27
+00127:E0C8  725E      2                   LIIH    $5E
+00128:E0CA  735A                          DB      $73,$5A               ; LIIH $5A
+00129:E0CC  7495      4                   ADIA    $95
+00130:E0CE  75CC      4                   SBIA    $CC
+00131:E0D0  765A                          DB      $76,$5A               ; LIIH $5A
+00132:E0D2  775A                          DB      $77,$5A               ; LIIH $5A
+00133:E0D4  781D6E    8                   CALL    FARCALL_0A
+00134:E0D7  78E030    8                   CALL    START
+00135:E0DA  781234    8                   CALL    $1234
+00136:E0DD  79E030    6                   JP      START
+00137:E0E0  79E100    6                   JP      $E100
+00138:E0E3  7A02E0F0                      CASE1   $02,AFTER
+00139:E0E7  69                            CASE2   
+00140:E0E8  41E030                        DL      $41,START
+00141:E0EB  42E071                        DL      $42,AHEAD
+00142:E0EE  E0F0                          DW      AFTER
+00143:E0F0  37        4      AFTER:       RTN     
+00144:E0F1  7B                            HALT    
+00145:E0F2  7CE030    6                   JPNZ    START
+00146:E0F5  7CE100    6                   JPNZ    $E100
+00147:E0F8  7DE030    6                   JPNC    START
+00148:E0FB  7DE100    6                   JPNC    $E100
+00149:E0FE  7EE030    6                   JPZ     START
+00150:E101  7EE100    6                   JPZ     $E100
+00151:E104  7FE030    6                   JPC     START
+00152:E107  7FE100    6                   JPC     $E100
+00153:E10A  80        2                   LP      $00
+00154:E10B  95        2                   LP      $15
+00155:E10C  BF        2                   LP      $3F
+00156:E10D  C0        4                   INCJ    
+00157:E10E  C1        4                   DECJ    
+00158:E10F  C2        4                   INCB    
+00159:E110  C3        4                   DECB    
+00160:E111  C4        3                   ADCM    
+00161:E112  C5        3                   SBCM    
+00162:E113  C6        3                   TSMA    
+00163:E114  C7        3                   CPMA    
+00164:E115  C8        4                   INCL    
+00165:E116  C9        4                   DECL    
+00166:E117  CA        4                   INCN    
+00167:E118  CB        4                   DECN    
+00168:E119  CC        2                   INB     
+00169:E11A  CD                            DB      $CD                   ; NOPW
+00170:E11B  CE        3                   NOPT    
+00171:E11C  CF                            DB      $CF                   ; 
+00172:E11D  D0        2                   SC      
+00173:E11E  D1        2                   RC      
+00174:E11F  D2        2                   SR      
+00175:E120  D3                            DB      $D3                   ; NOPW
+00176:E121  D403      6                   ANID    $03
+00177:E123  D53A      6                   ORID    $3A
+00178:E125  D671      6                   TSID    $71
+00179:E127  D75A                          DB      $D7,$5A               ; CPID $5A
+00180:E129  D8        2                   LEAVE   
+00181:E12A  D9                            DB      $D9                   ; NOPW
+00182:E12B  DA        3                   EXAB    
+00183:E12C  DB        3                   EXAM    
+00184:E12D  DC                            DB      $DC                   ; 
+00185:E12E  DD        2                   OUTB    
+00186:E12F  DE                            DB      $DE                   ; 
+00187:E130  DF        2                   OUTC    
+00188:E131  E000      7                   CAL     $0000
+00189:E133  FD6E      7                   CAL     FARCALL_0A
+00190:E135  FFFF      7                   CAL     $1FFF
+00191:E137  EA5B      7                   CAL     $0A5B
+00192:E139  2C06      7                   JRP     $E140
+00193:E13B  2D3C      7                   JRM     $E100
+00194:E13D                   
+
+ASSEMBLY COMPLETE, NO ERRORS FOUND
+
+SC61860 ASSEMBLER Rev 0.04 - MAP LIST OF [opcodes.asm]
+ LABEL           : ADDRESS(hex)    LABEL           : ADDRESS(hex)
+------------------------------------------------------------------
+ FARCALL_0A      :   1D6Eh         START           :   E030h
+ AHEAD           :   E071h         BACK            :   E07Dh
+ AHEAD2          :   E086h         AFTER           :   E0F0h
+
+ START ADDRESS   = E030h
+ END ADDRESS     = E13Ch
+ EXECUTE ADDRESS = 0000h
