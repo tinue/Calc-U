@@ -44,7 +44,7 @@
 #include "../app/ModuleCatalog.hpp"
 #include "../app/MachineModelInfo.hpp"
 #include "../app/TITraceRecorder.hpp"
-#include "Md5.hpp"
+#include "formats/Md5.hpp"
 #include <limits>
 #include <cstdlib>
 #include <filesystem>
@@ -326,7 +326,7 @@ TEST(trace_bytes_equal_the_recorded_reference) {
     if (!rec) return;
     rec->machineGone();   // play() has destroyed the machine, as the app says on a switch
     rec->end(out);
-    const std::string now = std::to_string(out.size()) + " " + testroms::md5Hex(out) + "\n";
+    const std::string now = std::to_string(out.size()) + " " + calcu::formats::md5Hex(out) + "\n";
     if (draft) {
         fs::create_directories(draft);
         std::ofstream(fs::path(draft) / "ti59-calculation.trace-md5", std::ios::binary) << now;

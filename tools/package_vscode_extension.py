@@ -8,6 +8,9 @@ a build step, so this is all vsce would do for them. vsce fetched
 through npx follows its newest release and dependencies, which drop older
 Node versions (e.g. Node 18 on Debian 12 / Ubuntu 24.04).
 
+The code the extensions share (tools/vscode/) goes into each .vsix beside
+the extension's own files.
+
 Usage: package_vscode_extension.py <extension dir> <output .vsix>
 """
 import json
@@ -51,16 +54,30 @@ def manifest(pkg):
 """
 
 
-def main(src, out):
-    with open(os.path.join(src, "package.json"), encoding="utf-8") as f:
-        pkg = json.load(f)
-    files = sorted(
-        os.path.relpath(os.path.join(root, name), src)
-        for root, dirs, names in os.walk(src)
+SHARED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vscode")
+
+
+def files_of(folder):
+    return sorted(
+        os.path.relpath(os.path.join(root, name), folder)
+        for root, dirs, names in os.walk(folder)
         for name in names
         if not name.startswith(".")
     )
-    exts = sorted({os.path.splitext(p)[1] for p in files} | {".vsixmanifest"})
+
+
+def main(src, out):
+    with open(os.path.join(src, "package.json"), encoding="utf-8") as f:
+        pkg = json.load(f)
+    # (path in the extension, file on disk); a shared file never replaces
+    # one of the extension's own.
+    own = {p: os.path.join(src, p) for p in files_of(src)}
+    shared = {p: os.path.join(SHARED, p) for p in files_of(SHARED)}
+    clash = sorted(own.keys() & shared.keys())
+    if clash:
+        sys.exit(f"{src} has files of {SHARED}: {', '.join(clash)}")
+    files = sorted({**own, **shared}.items())
+    exts = sorted({os.path.splitext(p)[1] for p, _ in files} | {".vsixmanifest"})
     types = "".join(
         f'<Default Extension="{e}" ContentType="{CONTENT_TYPES.get(e, "application/octet-stream")}"/>'
         for e in exts if e
@@ -71,8 +88,8 @@ def main(src, out):
                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
                    f"{types}</Types>")
         z.writestr("extension.vsixmanifest", manifest(pkg))
-        for p in files:
-            z.write(os.path.join(src, p), "extension/" + p.replace(os.sep, "/"))
+        for p, disk in files:
+            z.write(disk, "extension/" + p.replace(os.sep, "/"))
     print(f"Packaged {out} ({len(files)} files)")
 
 

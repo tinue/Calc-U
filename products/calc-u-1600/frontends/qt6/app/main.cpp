@@ -5,7 +5,6 @@
 #include <QTemporaryDir>
 #include <cstdio>
 #include <functional>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,7 +17,6 @@
 #include "Version.h"
 #include "qt6/DesktopApp.hpp"
 #include "qt6/FileOpening.hpp"
-#include "shell/HostAppLog.hpp"
 #ifdef CALCU_ATTACH
 #include "app/HarnessProduct.hpp"
 #include "harness/Product.hpp"
@@ -32,10 +30,7 @@ int main(int argc, char** argv) {
     calcu::qt6::DesktopApp desktop("Calc-U-1600", APP_VERSION, APP_BUILD_ID, argc, argv);
 
     QCommandLineParser parser;
-    const QCommandLineOption dapOption(QStringLiteral("dap"),
-                                       QStringLiteral("Accept a debugger on 127.0.0.1:<port> for this run (Settings unchanged)."),
-                                       QStringLiteral("port"));
-    parser.addOption(dapOption);
+    calcu::qt6::DapHost::addRunPortOption(parser);
     calcu::qt6::DesktopApp::addCommonOptions(parser);
 #ifdef CALCU_ATTACH
     // The screenshot scenarios and the pacing probe are clients of harness
@@ -62,21 +57,6 @@ int main(int argc, char** argv) {
     // arguments macOS or an IDE add (`-NSDocumentRevisionsDebugMode YES`).
     const bool parsed = parser.parse(QCoreApplication::arguments());
 
-    // --dap <port> for this run; a port out of range is
-    // said in the app log (which shows on standard error too) and in a
-    // notice, and the server is off.
-    std::optional<long> dapPort;
-    if (parser.isSet(dapOption)) {
-        bool number = false;
-        const long port = parser.value(dapOption).toLong(&number);
-        dapPort = number ? port : -1;
-    }
-    const auto applyDapPort = [&dapPort](MachineController* controller) {
-        if (!dapPort || !controller) return;
-        if (const std::optional<std::string> refused = controller->dapHost().setRunPort(*dapPort))
-            calcu::shell::hostAppLog().warn("--dap " + std::to_string(*dapPort) + ": " + *refused);
-    };
-
 #ifdef CALCU_ATTACH
     const bool shots = parser.isSet(shotsOption);
     const bool probe = parser.isSet(pacingProbeOption);
@@ -86,7 +66,7 @@ int main(int argc, char** argv) {
 #endif
     if (!shots && !probe) {
         MainWindow window;
-        applyDapPort(window.controller());
+        window.controller()->dapHost().applyRunPortOption(parser);
         window.show();
 #ifdef CALCU_ATTACH
         std::unique_ptr<calcu::harness::HarnessProduct> attachProduct = cu1600::makeHarnessProduct();
@@ -129,7 +109,7 @@ int main(int argc, char** argv) {
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
 
     MainWindow window;
-    applyDapPort(window.controller());   // a server to attach a client to (the Debugger check scenario)
+    window.controller()->dapHost().applyRunPortOption(parser);   // a server to attach a client to (the Debugger check scenario)
     // Attach on a port the system picks, for the client in this process.
     std::unique_ptr<calcu::harness::HarnessProduct> attachProduct = cu1600::makeHarnessProduct();
     const std::string problem = window.host().openAttach(

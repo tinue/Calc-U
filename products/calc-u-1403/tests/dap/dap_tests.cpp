@@ -33,6 +33,7 @@
 #include "dap/DapJson.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
+#include "dap/tests/DapTestClient.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/RunControl.hpp"
 #include "machine/DebugTarget.hpp"
@@ -97,133 +98,16 @@ struct Fixture {
     }
 };
 
-struct TestTransport final : calcu::dap::DapTransport {
-    std::optional<std::uint16_t> listening;
-    std::string busy, out;
-    int dropped = 0, quits = 0;
-    std::optional<std::string> listen(std::uint16_t port, std::string b) override {
-        listening = port;
-        busy = std::move(b);
-        return std::nullopt;
-    }
-    void close() override { listening.reset(); }
-    void send(std::string bytes) override { out += bytes; }
-    void dropClient() override { ++dropped; }
-    void quitProgram() override { ++quits; }
-};
+using calcu::dap::test::obj;
+using calcu::dap::test::TestTransport;
+using calcu::dap::test::Top;
+using calcu::dap::test::lineOf;
 
-Value obj(std::initializer_list<Value::Member> m) { return Value::object(m); }
-
-// A DAP client over the test transport, as VS Code is one over a socket.
-struct Client {
-    Fixture& fx;
-    calcu::dap::DapPart& part;
-    TestTransport t;
-    calcu::dap::DapReader reader;
-    std::int64_t seq = 1;
-    std::vector<Value> events;
-    std::map<std::int64_t, Value> responses;
-    std::vector<std::string> output;
-
-    explicit Client(Fixture& f) : fx(f), part(*f.lib().dap()) {
-        part.setTransport(&t);
-        part.setRunPort(c1403::kDefaultDapPort);
-    }
-    ~Client() { part.setTransport(nullptr); }
-    void connect() { part.take(calcu::dap::DapInput{calcu::dap::DapInput::Kind::Connected, {}}); }
-    std::int64_t send(const std::string& command, Value args = Value(Value::Object{})) {
-        const std::int64_t s = seq++;
-        const Value msg = obj({{"seq", Value(s)}, {"type", Value("request")}, {"command", Value(command)}, {"arguments", args}});
-        part.take(calcu::dap::DapInput{calcu::dap::DapInput::Kind::Bytes, calcu::dap::frame(calcu::dap::writeJson(msg))});
-        return s;
-    }
-    void pump() {
-        reader.feed(t.out);
-        t.out.clear();
-        while (auto body = reader.next()) {
-            auto v = calcu::dap::parseJson(*body);
-            if (!v) continue;
-            if (calcu::dap::textOf(*v, "type") == "response") {
-                responses[calcu::dap::intOf(*v, "request_seq")] = *v;
-            } else {
-                if (calcu::dap::textOf(*v, "event") == "output")
-                    if (const Value* b = v->find("body")) output.push_back(calcu::dap::textOf(*b, "output"));
-                events.push_back(*v);
-            }
-        }
-    }
-    std::optional<Value> response(std::int64_t s, int calls = 3000) {
-        for (int i = 0;; ++i) {
-            pump();
-            auto it = responses.find(s);
-            if (it != responses.end()) {
-                Value r = it->second;
-                responses.erase(it);
-                return r;
-            }
-            if (i >= calls) return std::nullopt;
-            fx.call();
-        }
-    }
-    Value request(const std::string& command, Value args = Value(Value::Object{})) {
-        const auto r = response(send(command, std::move(args)));
-        if (!r || !calcu::dap::boolOf(*r, "success")) {
-            std::fprintf(stderr, "  %s: %s\n", command.c_str(), r ? calcu::dap::textOf(*r, "message").c_str() : "no response");
-            return Value(Value::Object{});
-        }
-        const Value* b = r->find("body");
-        return b ? *b : Value(Value::Object{});
-    }
-    std::string refusal(const std::string& command, Value args = Value(Value::Object{})) {
-        const auto r = response(send(command, std::move(args)));
-        if (!r) return "(no response)";
-        return calcu::dap::boolOf(*r, "success") ? std::string() : calcu::dap::textOf(*r, "message");
-    }
-    std::optional<Value> event(const std::string& name, int calls = 1200) {
-        for (int i = 0;; ++i) {
-            pump();
-            for (auto it = events.begin(); it != events.end(); ++it)
-                if (calcu::dap::textOf(*it, "event") == name) {
-                    const Value* b = it->find("body");
-                    Value body = b ? *b : Value(Value::Object{});
-                    events.erase(it);
-                    return body;
-                }
-            if (i >= calls) return std::nullopt;
-            fx.call();
-        }
-    }
-    int count(const std::string& name) {
-        pump();
-        int n = 0;
-        for (const Value& e : events) n += calcu::dap::textOf(e, "event") == name;
-        return n;
-    }
-    bool said(const std::string& part_) {
-        pump();
-        for (const auto& o : output)
-            if (o.find(part_) != std::string::npos) return true;
-        return false;
-    }
-    void begin() {
-        connect();
-        request("initialize", obj({{"adapterID", Value("c1403")}}));
-    }
-    calcu::debugger::RunControl& rc() { return fx.lib().debugger().runControl(); }
-    // The top frame's source line, or -1.
-    int line() {
-        const Value st = request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(0)}, {"levels", Value(1)}}));
-        const Value* frames = st.find("stackFrames");
-        if (!frames || !frames->elements() || frames->elements()->empty()) return -1;
-        return static_cast<int>(calcu::dap::intOf(frames->elements()->front(), "line"));
-    }
-    std::string sourceName() {
-        const Value st = request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(0)}, {"levels", Value(1)}}));
-        const Value* frames = st.find("stackFrames");
-        if (!frames || !frames->elements() || frames->elements()->empty()) return {};
-        const Value* source = frames->elements()->front().find("source");
-        return source ? calcu::dap::textOf(*source, "name") : std::string();
-    }
+// A DAP client over the test transport, with the fixture's DAP and debugger parts.
+struct Client : calcu::dap::test::Client<Fixture> {
+    explicit Client(Fixture& f)
+        : calcu::dap::test::Client<Fixture>(f, *f.lib().dap(), f.lib().debugger().runControl(), c1403::kDefaultDapPort,
+                                            "c1403") {}
     Value breakpoints(const std::string& source, std::vector<int> lines) {
         Value::Array list;
         for (int l : lines) list.push_back(obj({{"line", Value(l)}}));
@@ -231,21 +115,23 @@ struct Client {
     }
 };
 
-Value dapdemo(const char* after) {
-    return obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))}, {"after", Value(after)}});
+// A program of the fixtures: `name`.bin with its listing `name`.lst.
+Value program(const std::string& name, const char* after) {
+    return obj({{"bin", Value(path(name + ".bin"))}, {"listing", Value(path(name + ".lst"))}, {"after", Value(after)}});
 }
+Value dapdemo(const char* after) { return program("dapdemo", after); }
 
-// Attached with the fixture's preset and dapdemo loaded, stopped at its entry (line 8).
-bool atEntry(Client& c, Value extra = Value(Value::Object{})) {
+// Attached with the fixture's preset and a program (dapdemo) loaded, stopped at its entry.
+bool atEntry(Client& c, Value extra = Value(Value::Object{}), const std::string& name = "dapdemo") {
     c.begin();
-    Value::Object args{{"preset", Value(path("dap-pc1403h.pc1403h"))}, {"program", dapdemo("stopOnEntry")}};
+    Value::Object args{{"preset", Value(path("dap-pc1403h.pc1403h"))}, {"program", program(name, "stopOnEntry")}};
     if (const auto* m = extra.members())
         for (const auto& kv : *m) args.push_back(kv);
     c.request("attach", Value(std::move(args)));
     c.request("configurationDone");
-    const auto stop = c.event("stopped");
-    if (!stop || calcu::dap::textOf(*stop, "reason") != "entry") {
-        std::fprintf(stderr, "  no stop at the entry (%s):\n", stop ? calcu::dap::textOf(*stop, "reason").c_str() : "none");
+    const std::string reason = c.stopReason();
+    if (reason != "entry") {
+        std::fprintf(stderr, "  no stop at the entry (%s):\n", reason.empty() ? "none" : reason.c_str());
         for (const auto& o : c.output) std::fprintf(stderr, "    %s", o.c_str());
         std::fprintf(stderr, "    display: %s\n", calcu::dap::writeJson(c.request("c1403/display-text")).c_str());
         return false;
@@ -314,8 +200,8 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     CHECK(c.said("Clean start: preset"));
     CHECK(c.said("Loaded dapdemo.bin at E030-E055; start with CALL &E030"));
     CHECK(!c.said("don't match"));
-    CHECK_EQ(c.line(), 8);
-    CHECK_EQ(c.sourceName(), std::string("dapdemo.asm"));
+    CHECK_EQ(c.top().line, 8);
+    CHECK_EQ(calcu::dap::textOf(c.top().source, "name"), std::string("dapdemo.asm"));
     // The registers by name, in any case, in expressions and the Registers scope.
     CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
     CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
@@ -348,10 +234,8 @@ TEST(dap1403_line_breakpoint_hit) {
     const Value* list = bps.find("breakpoints");
     CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified") &&
           calcu::dap::intOf(list->elements()->front(), "line") == 23);
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "breakpoint");
-    CHECK_EQ(c.line(), 23);
+    CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
+    CHECK_EQ(c.top().line, 23);
 }
 
 // Needs the SC61860 target's step over and out (core/Debug/Sc61860Debugging:
@@ -362,26 +246,21 @@ TEST(dap1403_step_over_a_call_and_out_of_it) {
     CHECK(fx.started());
     Client c(fx);
     CHECK(atEntry(c));
-    c.request("next", obj({{"threadId", Value(1)}}));
-    CHECK(c.event("stopped").has_value());
-    CHECK_EQ(c.line(), 9);    // CALL SUB
-    c.request("next", obj({{"threadId", Value(1)}}));
-    CHECK(c.event("stopped").has_value());
-    CHECK_EQ(c.line(), 10);   // over it: SUB ran (A = 7 stored at DATA)
+    CHECK(!c.stoppedBy("next").empty());
+    CHECK_EQ(c.top().line, 9);    // CALL SUB
+    CHECK(!c.stoppedBy("next").empty());
+    CHECK_EQ(c.top().line, 10);   // over it: SUB ran (A = 7 stored at DATA)
     const Value data = c.request("evaluate", obj({{"expression", Value("[DATA]")}, {"context", Value("watch")}}));
     CHECK(calcu::dap::textOf(data, "result").rfind("0x07", 0) == 0);
     // Into SUB by its breakpoint, then out of it: back after the CALL.
     c.breakpoints("dapdemo.asm", {24});
     c.request("c1403/load", dapdemo("stopOnEntry"));
-    CHECK(c.event("stopped").has_value());
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    CHECK(c.event("stopped").has_value());
-    CHECK_EQ(c.line(), 24);
+    CHECK(!c.stopReason().empty());
+    CHECK(!c.stoppedBy("continue").empty());
+    CHECK_EQ(c.top().line, 24);
     c.breakpoints("dapdemo.asm", {});
-    c.request("stepOut", obj({{"threadId", Value(1)}}));
-    const auto out = c.event("stopped");
-    CHECK(out && calcu::dap::textOf(*out, "reason") == "step");
-    CHECK_EQ(c.line(), 10);
+    CHECK_EQ(c.stoppedBy("stepOut"), std::string("step"));
+    CHECK_EQ(c.top().line, 10);
 }
 
 // The listing of a ROM bank binds to its bank: the breakpoint at 5D97 holds
@@ -398,10 +277,8 @@ TEST(dap1403_rom_bank_listing_breakpoint_only_while_its_bank) {
     const Value* list = bps.find("breakpoints");
     CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
     CHECK(list && list->elements() && calcu::dap::textOf(list->elements()->front(), "message") == "Only while bank 0x0a");
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "breakpoint");
-    CHECK_EQ(c.sourceName(), std::string("rom0a.asm"));
+    CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
+    CHECK_EQ(calcu::dap::textOf(c.top().source, "name"), std::string("rom0a.asm"));
     CHECK((fx.bankNow() == std::vector<std::string>{"0x0a"}));   // the second call, not the first
     c.request("continue", obj({{"threadId", Value(1)}}));
     fx.runFor(1);
@@ -432,8 +309,8 @@ TEST(dap1403_display_text_reset_quit) {
     CHECK(lines && lines->elements() && !lines->elements()->empty() &&
           calcu::dap::textOf(Value::object({{"x", lines->elements()->front()}}), "x").find('>') != std::string::npos);
     c.request("c1403/reset", obj({{"kind", Value("allReset")}}));
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "entry" && c.rc().paused());
+    CHECK_EQ(c.stopReason(), std::string("entry"));
+    CHECK(c.rc().paused());
     c.request("c1403/quit");
     CHECK_EQ(c.t.quits, 1);
     CHECK(!fx.lib().dap()->hasClient());
@@ -460,47 +337,14 @@ TEST(dap1403_model_without_a_preset) {
 
 namespace {
 
-// Frame 0 of the stack after a stop: its source object (empty without one),
-// line and name.
-struct Top {
-    Value source = Value(Value::Object{});
-    int line = -1;
-    std::string name;
-};
-Top top(Client& c) {
-    Top t;
-    const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(0)}, {"levels", Value(2)}}));
-    const Value* frames = st.find("stackFrames");
-    if (!frames || !frames->elements() || frames->elements()->empty()) return t;
-    const Value& f = frames->elements()->front();
-    if (const Value* s = f.find("source")) t.source = *s;
-    t.line = static_cast<int>(calcu::dap::intOf(f, "line", -1));
-    t.name = calcu::dap::textOf(f, "name");
-    return t;
-}
-
-// The line `n` (from 1) of a document's text.
-std::string lineOf(const std::string& text, int n) {
-    std::size_t at = 0;
-    for (int i = 1; i < n; ++i) {
-        const std::size_t nl = text.find('\n', at);
-        if (nl == std::string::npos) return {};
-        at = nl + 1;
-    }
-    return text.substr(at, text.find('\n', at) - at);
-}
 
 // Stopped on dapdemo's first CALL $5D97 (bank 0B in), then one stepIn into it.
 bool intoRom(Client& c, Value extra = Value(Value::Object{})) {
     if (!atEntry(c, std::move(extra))) return false;
     c.breakpoints("dapdemo.asm", {13});
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    const auto hit = c.event("stopped");
-    if (!hit || c.line() != 13) return false;
+    if (c.stoppedBy("continue").empty() || c.top().line != 13) return false;
     c.breakpoints("dapdemo.asm", {});
-    c.request("stepIn", obj({{"threadId", Value(1)}}));
-    const auto step = c.event("stopped");
-    return step && calcu::dap::textOf(*step, "reason") == "step";
+    return c.stoppedBy("stepIn") == "step";
 }
 
 } // namespace
@@ -514,7 +358,7 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     CHECK(fx.started());
     Client c(fx);
     CHECK(intoRom(c));
-    const Top t = top(c);
+    const Top t = c.top();
     const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
     CHECK(!t.source.find("path"));
@@ -541,11 +385,9 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
     CHECK(list && list->elements() && calcu::dap::textOf(list->elements()->front(), "message") == "Only while bank 0x0b");
     c.request("c1403/load", dapdemo("stopOnEntry"));
-    CHECK(c.event("stopped").has_value());
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    const auto hit = c.event("stopped");
-    CHECK(hit && calcu::dap::textOf(*hit, "reason") == "breakpoint");
-    const Top again = top(c);
+    CHECK(!c.stopReason().empty());
+    CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
+    const Top again = c.top();
     CHECK_EQ(calcu::dap::intOf(again.source, "sourceReference", 0), ref);   // the same document
     CHECK_EQ(again.line, t.line);
     c.request("continue", obj({{"threadId", Value(1)}}));
@@ -563,7 +405,7 @@ TEST(dap1403_step_into_rom_shows_its_published_source) {
     const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
     CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
-    const Top t = top(c);
+    const Top t = c.top();
     CHECK_EQ(calcu::dap::textOf(t.source, "path"),
              fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
     CHECK_EQ(t.line, 22);   // RTN  ; 5D97  37
@@ -582,10 +424,9 @@ TEST(dap1403_pc1401_rom_stop_has_a_source) {
     c.begin();
     c.request("attach", obj({{"model", Value("PC-1401")}, {"stopOnEntry", Value(true)}}));
     c.request("configurationDone");
-    CHECK(c.event("stopped").has_value());
-    c.request("stepIn", obj({{"threadId", Value(1)}}));
-    CHECK(c.event("stopped").has_value());
-    const Top t = top(c);
+    CHECK(!c.stopReason().empty());
+    CHECK(!c.stoppedBy("stepIn").empty());
+    const Top t = c.top();
     CHECK(calcu::dap::intOf(t.source, "sourceReference", 0) > 0);
     CHECK(t.line > 0);
 }
@@ -601,7 +442,7 @@ TEST(dap1403_document_ends_after_a_jump) {
     CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")},
                                          {"value", Value("0xFF8C")}}))
               .empty());
-    const Top t = top(c);
+    const Top t = c.top();
     const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
     const std::string text =
@@ -616,22 +457,8 @@ TEST(dap1403_document_ends_after_a_jump) {
 // of B08:LINE_CLEAR, 5A4E). A step in stops in the routine, a step out right
 // after the CALL; asked to be verbose, the step in stops at the stub.
 namespace {
-bool atFarCall(Client& c) {
-    c.begin();
-    c.request("attach", obj({{"preset", Value(path("dap-pc1403h.pc1403h"))},
-                             {"program", obj({{"bin", Value(path("farcall.bin"))},
-                                              {"listing", Value(path("farcall.lst"))},
-                                              {"after", Value("stopOnEntry")}})}}));
-    c.request("configurationDone");
-    const auto stop = c.event("stopped");
-    return stop && calcu::dap::textOf(*stop, "reason") == "entry" && top(c).line == 8;
-}
-bool stepped(Client& c, const char* command, Value::Object args = {}) {
-    args.push_back({"threadId", Value(1)});
-    c.request(command, Value(std::move(args)));
-    const auto stop = c.event("stopped");
-    return stop && calcu::dap::textOf(*stop, "reason") == "step";
-}
+bool atFarCall(Client& c) { return atEntry(c, Value(Value::Object{}), "farcall") && c.top().line == 8; }
+bool stepped(Client& c, const char* command, Value::Object args = {}) { return c.stoppedBy(command, std::move(args)) == "step"; }
 } // namespace
 
 TEST(dap1403_step_in_and_out_pass_the_bank_switching) {
@@ -641,9 +468,9 @@ TEST(dap1403_step_in_and_out_pass_the_bank_switching) {
     Client c(fx);
     CHECK(atFarCall(c));
     CHECK(stepped(c, "stepIn"));
-    CHECK(top(c).name.rfind("5A4E", 0) == 0);   // B08:LINE_CLEAR, the stub and the switch run
+    CHECK(c.top().name.rfind("5A4E", 0) == 0);   // B08:LINE_CLEAR, the stub and the switch run
     CHECK(stepped(c, "stepOut"));
-    const Top back = top(c);
+    const Top back = c.top();
     CHECK_EQ(back.line, 9);   // the RTN after the CALL: the way back runs too
     CHECK(calcu::dap::textOf(back.source, "path").find("farcall") != std::string::npos);
 }
@@ -655,8 +482,8 @@ TEST(dap1403_verbose_step_in_stops_at_the_stub) {
     Client c(fx);
     CHECK(atFarCall(c));
     CHECK(stepped(c, "stepIn", {{"verbose", Value(true)}}));
-    CHECK(top(c).name.rfind("1D46", 0) == 0);   // FAR_LINE_CLEAR
+    CHECK(c.top().name.rfind("1D46", 0) == 0);   // FAR_LINE_CLEAR
     // Inside the switching a step is plain: one line, the stub's next.
     CHECK(stepped(c, "stepIn"));
-    CHECK(top(c).name.rfind("1D48", 0) == 0);   // FARCALL_08
+    CHECK(c.top().name.rfind("1D48", 0) == 0);   // FARCALL_08
 }

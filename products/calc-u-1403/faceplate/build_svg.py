@@ -32,7 +32,6 @@ Without --text, --cursor and --segments the LCD is off: the faceplate; with them
 build() gives the SVG and the layout without writing anything (keys.py uses it).
 """
 import argparse
-import os
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -517,8 +516,8 @@ CELL_COLUMNS, CELL_ROWS = 5, 7
 
 
 # The lit-LCD palette: dot and segment opacity and the light letter of the inverted M; the ink and
-# the faint ghost of an off dot or segment are the glass's (GLASSES); the background is the model's
-# lcd gradient at these offsets.
+# the faint ghost of an off dot or segment are the glass's (GLASSES); the glass is the model's lcd
+# gradient at these offsets.
 LCD_DOT_OPACITY, LCD_SEGMENT_OPACITY = 0.93, 0.92
 LCD_INVERTED_TEXT = "#bcc37e"
 LCD_INVERTED = ("M",)
@@ -690,7 +689,7 @@ def word_letters(top, y0, y1, words, gap, weight=700):
     grouped = {n for parts in words.values() for n in parts}
     words = dict(words, **{n: (n,) for n in top if n not in grouped and n.isalpha()
                            and n not in LCD_INVERTED and n not in SEG_CAPTIONS})
-    out, base, scales = {}, 0, {}
+    out, base = {}, 0
     for word, parts in words.items():
         x0, x1 = top[parts[0]][0], top[parts[-1]][1]
         boxes = [b for _, b in svgkit.glyph_runs(word, file, 100)]
@@ -701,7 +700,6 @@ def word_letters(top, y0, y1, words, gap, weight=700):
               else SEG_LETTER_ASPECT * sy)
         if len(word) == 1:
             x0 = (x0 + x1 - (boxes[0][2] - boxes[0][0]) * sx) / 2
-        scales[word] = round(sx / sy, 3)
         base = y0 + ymax * sy
         letters, x = [], x0
         for ch, b in zip(word, boxes):
@@ -714,8 +712,6 @@ def word_letters(top, y0, y1, words, gap, weight=700):
             out[n] = [(ch, ox, sx, sy) for ch, ox, _, _ in letters[i:i + k]]
             top[n] = (letters[i][2], letters[i + k - 1][3])
             i += k
-    if os.environ.get("SEG_SCALES"):
-        print(scales)
     return out, base
 
 
@@ -844,10 +840,10 @@ def segments_art_file():
 
 
 def segments_art(model):
-    """The SVG of the model's segments' art: every segment lit, nothing else, on a clear ground; the
-    LCD rectangle at SEGMENTS_ART_SCALE pixels to a unit."""
-    build(model)
-    build(model, segments=frozenset(SEG_BOX))
+    """The SVG of the model's segments' art and the model's layout: every segment lit, nothing else, on a
+    clear ground; the LCD rectangle at SEGMENTS_ART_SCALE pixels to a unit."""
+    build(model)   # fills SEG_BOX: the glass's segments
+    _, layout = build(model, segments=frozenset(SEG_BOX))
     out = svgkit.out
     first = out.index('<g id="lcd-segments">')
     depth, last = 0, first
@@ -860,7 +856,7 @@ def segments_art(model):
     head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(lcd["w"] * k)}" height="{round(lcd["h"] * k)}" '
             f'viewBox="{lcd["x"]} {lcd["y"]} {lcd["w"]} {lcd["h"]}">')
     return "\n".join([head, "<defs>", f"<style>{svgkit.font_faces(['PCHeros', 'PCGothicJP'])}</style>", "</defs>"]
-                     + out[first:last + 1] + ["</svg>"])
+                     + out[first:last + 1] + ["</svg>"]), layout
 
 
 def power_switch(position):
@@ -889,9 +885,10 @@ def main():
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
     segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
-    svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""}, a.power)
     if a.segments_art:
-        svg = segments_art(a.model)
+        svg, layout = segments_art(a.model)
+    else:
+        svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""}, a.power)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 
@@ -917,8 +914,7 @@ def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     lcd = dict(G["lcd"], text_x0=G["text"][0], text_y0=G["text"][1], dot_pitch_x=G["dot_pitch"][0],
                dot_pitch_y=G["dot_pitch"][1], dot_w=G["dot"][0], dot_h=G["dot"][1], chars=G["chars"],
                cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_stride=G["stride"])
-    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY,
-                   background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])
+    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY)
     return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
                  "segments_art": dict(file=segments_art_file(), scale=SEGMENTS_ART_SCALE),
                  "power_switch": dict(POWER_SWITCH, position=power), "palette": palette}

@@ -1,13 +1,15 @@
 #pragma once
 #include "machine/DebugTarget.hpp"
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
 #include <string>
 
-// The numbers the debugger writes: the harness's replies and the
-// debugger's text files (the watch log, the coverage) alike.
+// The numbers the debugger writes: the harness's replies, the debugger's
+// text files (the watch log, the coverage) and the DAP's text alike; and
+// the small text helpers of the files it reads.
 
 namespace calcu::debugger {
 
@@ -16,6 +18,30 @@ inline std::string hexOf(std::uint64_t v, int bits) {
     char buf[32];
     std::snprintf(buf, sizeof buf, "0x%0*llx", std::max(1, (bits + 3) / 4), static_cast<unsigned long long>(v));
     return buf;
+}
+
+// `n` upper-case hex digits, no prefix ("0A3F"), as listings and
+// disassemblies write them.
+inline std::string hexDigits(std::uint64_t v, int n) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%0*llX", n, static_cast<unsigned long long>(v));
+    return buf;
+}
+
+// The value of a hex digit, either case; -1 for any other character.
+inline int hexDigit(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+// `s` without leading and trailing white space.
+inline std::string trimmed(const std::string& s) {
+    std::size_t a = 0, b = s.size();
+    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) a++;
+    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) b--;
+    return s.substr(a, b - a);
 }
 
 // The bits an address of a space of `size` cells needs: the smallest

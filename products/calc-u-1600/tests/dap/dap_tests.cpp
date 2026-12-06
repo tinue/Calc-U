@@ -24,6 +24,7 @@
 #include "dap/DapPart.hpp"
 #include "dap/DapSession.hpp"
 #include "dap/DapWire.hpp"
+#include "dap/tests/DapTestClient.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/RunControl.hpp"
 #include "startup/StartupPart.hpp"
@@ -40,124 +41,15 @@ const char* kMemtestRst = "tests/fixtures/listings/sdas-lh5801/memtest.rst";
 const char* kMemtestAsm = "tests/fixtures/listings/sdas-lh5801/memtest.asm";
 const char* kPc1500Preset = "examples/startup/default-pc1500.pc1500";
 
-struct TestTransport final : calcu::dap::DapTransport {
-    std::optional<std::uint16_t> listening;
-    std::optional<std::string> refuse;   // listen() fails with it
-    std::string busy, out;
-    int dropped = 0, quits = 0;
-    std::optional<std::string> listen(std::uint16_t port, std::string b) override {
-        if (refuse) return refuse;
-        listening = port;
-        busy = std::move(b);
-        return std::nullopt;
-    }
-    void close() override { listening.reset(); }
-    void send(std::string bytes) override { out += bytes; }
-    void dropClient() override { ++dropped; }
-    void quitProgram() override { ++quits; }
-};
+using calcu::dap::test::obj;
+using calcu::dap::test::TestTransport;
+using calcu::dap::test::Top;
+using calcu::dap::test::lineOf;
 
-Value obj(std::initializer_list<Value::Member> m) { return Value::object(m); }
-
-// A DAP client over the test transport, as VS Code is one over a socket.
-struct Client {
-    SessionFixture& fx;
-    calcu::dap::DapPart& part;
-    TestTransport t;
-    calcu::dap::DapReader reader;
-    std::int64_t seq = 1;
-    std::vector<Value> events;
-    std::map<std::int64_t, Value> responses;
-    std::vector<std::string> output;   // the `output` events' text
-
-    explicit Client(SessionFixture& f) : fx(f), part(*f.part().dapPart()) {
-        part.setTransport(&t);
-        part.setRunPort(32168);
-    }
-    ~Client() { part.setTransport(nullptr); }
-    void connect() { part.take(calcu::dap::DapInput{calcu::dap::DapInput::Kind::Connected, {}}); }
-    void gone() { part.take(calcu::dap::DapInput{calcu::dap::DapInput::Kind::Disconnected, {}}); }
-    std::int64_t send(const std::string& command, Value args = Value(Value::Object{})) {
-        const std::int64_t s = seq++;
-        const Value msg = obj({{"seq", Value(s)}, {"type", Value("request")}, {"command", Value(command)}, {"arguments", args}});
-        part.take(calcu::dap::DapInput{calcu::dap::DapInput::Kind::Bytes, calcu::dap::frame(calcu::dap::writeJson(msg))});
-        return s;
-    }
-    void pump() {
-        reader.feed(t.out);
-        t.out.clear();
-        while (auto body = reader.next()) {
-            auto v = calcu::dap::parseJson(*body);
-            if (!v) continue;
-            if (calcu::dap::textOf(*v, "type") == "response") {
-                responses[calcu::dap::intOf(*v, "request_seq")] = *v;
-            } else {
-                if (calcu::dap::textOf(*v, "event") == "output")
-                    if (const Value* b = v->find("body")) output.push_back(calcu::dap::textOf(*b, "output"));
-                events.push_back(*v);
-            }
-        }
-    }
-    // The response to `s`, waited for over at most `calls` host calls.
-    std::optional<Value> response(std::int64_t s, int calls = 3000) {
-        for (int i = 0;; ++i) {
-            pump();
-            auto it = responses.find(s);
-            if (it != responses.end()) {
-                Value r = it->second;
-                responses.erase(it);
-                return r;
-            }
-            if (i >= calls) return std::nullopt;
-            fx.call();
-        }
-    }
-    // The body of a request that succeeded (an empty object otherwise, with a line).
-    Value request(const std::string& command, Value args = Value(Value::Object{}), int calls = 3000) {
-        const auto r = response(send(command, std::move(args)), calls);
-        if (!r || !calcu::dap::boolOf(*r, "success")) {
-            std::fprintf(stderr, "  %s: %s\n", command.c_str(), r ? calcu::dap::textOf(*r, "message").c_str() : "no response");
-            return Value(Value::Object{});
-        }
-        const Value* b = r->find("body");
-        return b ? *b : Value(Value::Object{});
-    }
-    std::string refusal(const std::string& command, Value args = Value(Value::Object{})) {
-        const auto r = response(send(command, std::move(args)));
-        if (!r) return "(no response)";
-        return calcu::dap::boolOf(*r, "success") ? std::string() : calcu::dap::textOf(*r, "message");
-    }
-    std::optional<Value> event(const std::string& name, int calls = 1200) {
-        for (int i = 0;; ++i) {
-            pump();
-            for (auto it = events.begin(); it != events.end(); ++it)
-                if (calcu::dap::textOf(*it, "event") == name) {
-                    const Value* b = it->find("body");
-                    Value body = b ? *b : Value(Value::Object{});
-                    events.erase(it);
-                    return body;
-                }
-            if (i >= calls) return std::nullopt;
-            fx.call();
-        }
-    }
-    int count(const std::string& name) {
-        pump();
-        int n = 0;
-        for (const Value& e : events) n += calcu::dap::textOf(e, "event") == name;
-        return n;
-    }
-    bool said(const std::string& part_) {
-        pump();
-        for (const auto& o : output)
-            if (o.find(part_) != std::string::npos) return true;
-        return false;
-    }
-    void begin() {
-        connect();
-        request("initialize", obj({{"adapterID", Value("c1600")}}));
-    }
-    calcu::debugger::RunControl& rc() { return fx.part().debuggerPart().runControl(); }
+// A DAP client over the test transport, with the fixture's DAP and debugger parts.
+struct Client : calcu::dap::test::Client<SessionFixture> {
+    explicit Client(SessionFixture& f)
+        : calcu::dap::test::Client<SessionFixture>(f, *f.part().dapPart(), f.part().debuggerPart().runControl(), 32168, "c1600") {}
 };
 
 Value memtestProgram(const char* after) {
@@ -167,20 +59,10 @@ Value memtestProgram(const char* after) {
                 {"after", Value(after)}});
 }
 
-int lineOfTop(Client& c, int thread = 1) {
-    const Value st = c.request("stackTrace", obj({{"threadId", Value(thread)}, {"startFrame", Value(0)}, {"levels", Value(1)}}));
-    const Value* frames = st.find("stackFrames");
-    if (!frames || !frames->elements() || frames->elements()->empty()) return -1;
-    return static_cast<int>(calcu::dap::intOf(frames->elements()->front(), "line"));
-}
-
 bool started(SessionFixture& fx, const char* model = "PC-1500A") {
     fx.start(model);
     return fx.part().machine() != nullptr;
 }
-
-// ── JSON and framing ─────────────────────────────────────────────────────
-
 
 TEST(listens_on_127_0_0_1_by_setting_or_run_port) {
     SessionFixture fx;
@@ -418,8 +300,7 @@ TEST(bus_rom_command_typed_whole_after_a_slow_configuration_done) {
     CHECK(list && list->elements() && !list->elements()->empty() && calcu::dap::boolOf(list->elements()->front(), "verified"));
     fx.runFor(0.5);   // the client is slow to send configurationDone
     c.request("configurationDone");
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "breakpoint");
+    CHECK_EQ(c.stopReason(), std::string("breakpoint"));
 }
 
 TEST(reset_stops_at_the_reset_vector_over_when_it_stops) {
@@ -430,15 +311,13 @@ TEST(reset_stops_at_the_reset_vector_over_when_it_stops) {
     c.begin();
     c.request("attach", obj({{"reset", Value("allReset")}, {"stopOnEntry", Value(true)}}));   // answered: the reset is over
     c.request("configurationDone");
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "entry");
+    CHECK_EQ(c.stopReason(), std::string("entry"));
     const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"levels", Value(1)}}));
     const Value* frames = st.find("stackFrames");
     CHECK(frames && frames->elements() &&
           calcu::dap::textOf(frames->elements()->front(), "instructionPointerReference") == "0xE000");
     // Then stepping and breakpoints work normally.
-    c.request("stepIn", obj({{"threadId", Value(1)}, {"granularity", Value("instruction")}}));
-    CHECK(c.event("stopped").has_value());
+    CHECK(!c.stoppedBy("stepIn", {{"granularity", Value("instruction")}}).empty());
 }
 
 TEST(listings_bound_to_their_cpu_with_qualifier_told) {
@@ -471,9 +350,8 @@ TEST(build_and_load_entry_and_call_in_setup_waits_for_configuration_done) {
     fx.runFor(1);
     CHECK_EQ(c.count("stopped"), 0);   // nothing runs before configurationDone, so no breakpoint near the entry is missed
     c.request("configurationDone");
-    const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "breakpoint");   // the breakpoint at the entry is not missed
-    CHECK_EQ(lineOfTop(c), 74);
+    CHECK_EQ(c.stopReason(), std::string("breakpoint"));   // the breakpoint at the entry is not missed
+    CHECK_EQ(c.top().line, 74);
 }
 
 TEST(entry_rules_and_headerless_without_address) {
@@ -520,7 +398,7 @@ TEST(rom_project_load_redoes_the_setup) {
     c.begin();
     c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"stopOnEntry", Value(true)}}));
     c.request("configurationDone");
-    CHECK(c.event("stopped").has_value());
+    CHECK(!c.stopReason().empty());
     const auto generation = fx.session().machineSession().generation();
     c.request("c1600/load");   // no program: the set-up again (the preset rebuilds the machine)
     CHECK(fx.session().machineSession().generation() != generation);
@@ -636,7 +514,7 @@ TEST(requests_memory_references_unsupported) {
     c.begin();
     c.request("attach", obj({{"stopOnEntry", Value(true)}}));
     c.request("configurationDone");
-    CHECK(c.event("stopped").has_value());
+    CHECK(!c.stopReason().empty());
     const Value t = c.request("threads");
     const Value* threads = t.find("threads");
     CHECK(threads && threads->elements() && threads->elements()->size() == 2);
@@ -672,8 +550,7 @@ TEST(requests_memory_references_unsupported) {
     // An error names what is wrong.
     CHECK(c.refusal("evaluate", obj({{"expression", Value("nosuch + 1")}})).find("nosuch") != std::string::npos);
     // Only the registers of now can be changed.
-    c.request("stepIn", obj({{"threadId", Value(1)}, {"granularity", Value("instruction")}}));
-    CHECK(c.event("stopped").has_value());
+    CHECK(!c.stoppedBy("stepIn", {{"granularity", Value("instruction")}}).empty());
     CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1001 * 4 + 1)}, {"name", Value("A")}, {"value", Value("1")}}))
               .find("live frame") != std::string::npos);
     CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("1")}}))
@@ -751,31 +628,6 @@ namespace {
 
 const char* kRomSources = "../../library/debugger/tests/fixtures/rom-sources";
 
-// Frame 0 after a stop: its source (empty without one), line and name.
-struct Top {
-    Value source = Value(Value::Object{});
-    int line = -1;
-};
-Top top(Client& c, int thread = 1) {
-    Top t;
-    const Value st = c.request("stackTrace", obj({{"threadId", Value(thread)}, {"startFrame", Value(0)}, {"levels", Value(1)}}));
-    const Value* frames = st.find("stackFrames");
-    if (!frames || !frames->elements() || frames->elements()->empty()) return t;
-    const Value& f = frames->elements()->front();
-    if (const Value* s = f.find("source")) t.source = *s;
-    t.line = static_cast<int>(calcu::dap::intOf(f, "line", -1));
-    return t;
-}
-
-std::string lineOf(const std::string& text, int n) {
-    std::size_t at = 0;
-    for (int i = 1; i < n; ++i) {
-        const std::size_t nl = text.find('\n', at);
-        if (nl == std::string::npos) return {};
-        at = nl + 1;
-    }
-    return text.substr(at, text.find('\n', at) - at);
-}
 
 // The PC-1500 in RUN mode with its CE-150 (the bundled startup preset).
 Value pc1500(Value::Object more = {}) {
@@ -801,9 +653,7 @@ bool intoRom(Client& c, const std::string& code, const char* at, const char* com
     const auto hit = c.event("stopped", 6000);
     if (!hit || calcu::dap::textOf(*hit, "reason") != "breakpoint") return false;
     c.request("setInstructionBreakpoints", obj({{"breakpoints", Value(Value::Array{})}}));
-    c.request("stepIn", obj({{"threadId", Value(1)}}));
-    const auto step = c.event("stopped");
-    return step && calcu::dap::textOf(*step, "reason") == "step";
+    return c.stoppedBy("stepIn") == "step";
 }
 
 } // namespace
@@ -816,7 +666,7 @@ TEST(step_into_rom_shows_a_document_made_on_the_fly) {
     CHECK(started(fx));
     Client c(fx);
     CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500()));   // SJP C00E, RTN
-    const Top t = top(c);
+    const Top t = c.top();
     const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
     CHECK_EQ(calcu::dap::textOf(t.source, "name"), std::string("C00E.asm"));
@@ -827,10 +677,8 @@ TEST(step_into_rom_shows_a_document_made_on_the_fly) {
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(t.line + 1)}})})}}));
     const Value* list = bps.find("breakpoints");
     CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
-    c.request("continue", obj({{"threadId", Value(1)}}));
-    const auto hit = c.event("stopped");
-    CHECK(hit && calcu::dap::textOf(*hit, "reason") == "breakpoint");
-    const Top next = top(c);
+    CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
+    const Top next = c.top();
     CHECK_EQ(calcu::dap::intOf(next.source, "sourceReference", 0), ref);
     CHECK_EQ(next.line, t.line + 1);
 }
@@ -846,7 +694,7 @@ TEST(step_into_rom_shows_its_published_source) {
         Client c(fx);
         CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500({{"romSources", Value(Value::Array{Value(folder)})}})));
         CHECK(c.said("ROM source PC-1500-A04.asm (LH5801)"));
-        const Top t = top(c);
+        const Top t = c.top();
         CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1500/PC-1500-A04.asm");
         CHECK_EQ(t.line, 47);   // lda (0x7A07)  ; C00E  a57a07
     }
@@ -856,7 +704,7 @@ TEST(step_into_rom_shows_its_published_source) {
         Client c(fx);
         CHECK(intoRom(c, std::string("\xCD\x0B\x00\xC9", 4), "0xC100", "CALL &C100", obj({{"romSources", Value(folder)}})));
         CHECK(c.said("ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)"));
-        const Top t = top(c);
+        const Top t = c.top();
         CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
         CHECK_EQ(t.line, 17);   // ld de,(CRSRY)  ; 000B  ed5b5ff0
     }
