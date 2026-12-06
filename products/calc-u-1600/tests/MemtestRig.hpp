@@ -18,7 +18,7 @@
 // The real memtest program (fixtures/listings/sdas-lh5801/memtest_stock.bin,
 // ENTRY 0x40C5) and its sdas listing on a PC-1500A with no ROM, in a session
 // with Calc-U-1600's DebuggerPart, driven through the DAP's layer
-// (app/dap/: DapBreakpoints, DapStepping, DapTargets) -- the run-control
+// (library/dap/: DapBreakpoints, DapStepping, DapTargets) -- the run-control
 // cases on the library's run control. A small harness calls it:
 //
 //   4600  sjp 0x40C5      ; BE 40 C5

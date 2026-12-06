@@ -1,6 +1,5 @@
-// The DAP server of app/dap/ -- its JSON and
-// framing, the part (listening, status, held messages, ending) and the
-// session (set-up, Build & Load, requests, events) -- driven through a test
+// The DAP server (library/dap/) on Calc-U-1600 -- the part (listening,
+// status, held messages, ending) and the session (set-up, Build & Load, requests, events) -- driven through a test
 // transport (bytes in and out, on the test's thread) in a session of
 // app/tests/SessionFixture.hpp, one host call at a time. The ten scenarios of
 // tools/dap_smoke.py --product c1600 run against the harness as CalcU1600DapSmoke.

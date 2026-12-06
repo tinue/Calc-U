@@ -12,7 +12,7 @@
 // Added through the place the preset loader gives a product
 // (ProductRules::addKeywords); the loader itself knows none of them: the
 // header keys `slot-1-rom:`,
-// `slot-2-rom:`, `bus-rom:` and `debug:` (app/SharpDebugBlock). The section
+// `slot-2-rom:`, `bus-rom:` and `debug:` (the library's debugger/DebugBlock over Debug/AttachKeys). The section
 // `program:` is the library's (opening/ProgramSection), over the product's
 // program loader (app/SharpProgramLoader).
 // Every check that needs no machine is made when the preset is read, with

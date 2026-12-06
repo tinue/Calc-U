@@ -8,7 +8,7 @@ its files, the product's values of the common commands, and the `c1600`
 commands (`app/SharpHarnessCommands.cpp`). The common harness (commands,
 replies, `--json`, options, exit status, `serve`, `attach`) is in
 `docs/formats/harness.md` at the repository root; the DAP server of
-`serve --dap <port>` is in `DAP.md`.
+`serve --dap <port>` is in the repository's `docs/DAP.md`.
 
 ## Running it
 
@@ -17,7 +17,7 @@ replies, `--json`, options, exit status, `serve`, `attach`) is in
 | Build | the target `calcu` of a root tree: `cmake --build ../../build/tests --target calcu`; the program is `build/tests/library/harness/cli/calcu` |
 | One-shot | `calcu --product c1600 wait 2s then display-text then ticks` |
 | Serve | `calcu --product c1600 serve`: one command per line, one reply per line; from Python `library/harness/python/calcu_serve.py` |
-| Debugger | `calcu --product c1600 serve --dap <port>` (`DAP.md`) |
+| Debugger | `calcu --product c1600 serve --dap <port>` (`docs/DAP.md`) |
 | Attach | a development or test build of the Qt6 app (`CALCU_ATTACH`) listens on `--attach-port N`, else 59059; `calcu attach [--port N] [--json] [--messages]` drives its session |
 | pytest | `tools/machine/` (`Machine`, on `calcu serve`; its `README.md`) |
 | Scratch output | `headless/` (`--output-folder headless`) |
