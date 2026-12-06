@@ -187,7 +187,7 @@ pointer, About's page and display rows).
   chapter in the same branch.
 - A product's `CHANGELOG.md` is for its users: the people who use the
   GUIs, presets and media files, the harness, the Python test API
-  (`tools/machine/`) or the debugger (DAP, VS Code), not those who work
+  (Calc-U-SDK's test kit) or the debugger (DAP, VS Code), not those who work
   on the emulator. What they cannot see (structure, tests, build,
   developer documents, internal formats) stays out. Terse: one line per
   entry, related changes in one entry, an explanation only where a user

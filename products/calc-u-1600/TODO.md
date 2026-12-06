@@ -451,8 +451,8 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **Help: an Installing chapter and an FAQ** are missing.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Help pictures to retake** with `tools/make_screenshots.sh <chapter>`: `04-tape-recording`, `04-tape-loading`, `04-tape-save`, `05-floppy-picker`, `05-slot-picker`, `09-debug-panel`.
-- **Test driver names**: `card()`, `cardimage`, `read_card` in `tools/machine/` use a word the glossary avoids; name them by module.
-- **Test driver `app_save_folder()`** (`tools/machine/machine.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
+- **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
+- **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
 - **`roms/CE-502B.module.yaml`**: other checkouts keep the file under its earlier name until `fetch_roms.sh` runs there again.
 
 ## Code cleanup backlog

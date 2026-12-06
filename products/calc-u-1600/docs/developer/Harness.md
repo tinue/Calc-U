@@ -19,7 +19,7 @@ replies, `--json`, options, exit status, `serve`, `attach`) is in
 | Serve | `calcu --product c1600 serve`: one command per line, one reply per line; from Python `library/harness/python/calcu_serve.py` |
 | Debugger | `calcu --product c1600 serve --dap <port>` (`docs/DAP.md`) |
 | Attach | a development or test build of the Qt6 app (`CALCU_ATTACH`) listens on `--attach-port N`, else 59059; `calcu attach [--port N] [--json] [--messages]` drives its session |
-| pytest | `tools/machine/` (`Machine`, on `calcu serve`; its `README.md`) |
+| pytest | Calc-U-SDK's test kit `calcu-testkit` (`calcu_testkit.pc1600.Machine`, on `calcu serve` or `Calc-U-1600 --serve`; guide `docs/testing/README.md` there) |
 | Scratch output | `headless/` (`--output-folder headless`) |
 
 The run finds, in the source tree:

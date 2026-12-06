@@ -290,21 +290,6 @@ if(CALCU_TESTS)
   calcu1600_test_program(CalcU1600MachineStateTests ${CMAKE_CURRENT_SOURCE_DIR}/tests/machine_state_tests.cpp)
   calcu_add_test(CalcU1600MachineStateTests longer COMMAND CalcU1600MachineStateTests)
 
-  # The pytest driver on `calcu serve` (docs/testing/README.md): its own
-  # tests, with pytest through uv (fetched once, so Longer). Where uv is.
-  find_program(CALCU_UV uv)
-  if(CALCU_UV)
-    calcu_add_test(CalcU1600MachineDriver longer
-                   COMMAND ${CMAKE_COMMAND} -E env CALCU=$<TARGET_FILE:calcu> PYTHONDONTWRITEBYTECODE=1
-                           ${CALCU_UV} run --no-project --with pytest==8.3.5 --with pytest-xdist==3.6.1
-                           pytest -q -n auto tools/machine)
-    # The testing guide's examples (docs/testing/README.md) as a test project of their own.
-    calcu_add_test(CalcU1600TestingExamples longer
-                   COMMAND ${CMAKE_COMMAND} -E env CALCU=$<TARGET_FILE:calcu> PYTHONDONTWRITEBYTECODE=1
-                           ${CALCU_UV} run --no-project --with pytest==8.3.5 --with pytest-xdist==3.6.1
-                           pytest -q -n auto docs/testing/example)
-  endif()
-
   # Longer: run locally before merging into main.
   # Against frontends/web/dist/ (frontends/web/build.sh first); the WASM
   # smoke builds in build/web itself (Emscripten).
