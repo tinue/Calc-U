@@ -21,6 +21,7 @@ enum class Kind {
     Text,     ///< any text
     Path,     ///< a file, relative to the preset
     PathList, ///< a list of files
+    Folders,  ///< a folder, or a list of folders
     Bool,     ///< true / false
     Number,   ///< the preset number rule, min..max
     Choice,   ///< one of `choices`
