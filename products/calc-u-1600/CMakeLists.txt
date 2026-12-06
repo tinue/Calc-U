@@ -144,6 +144,9 @@ string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" CALCU1600_VERSION "${CALCU1600_VE
 target_compile_definitions(calcu1600_harness PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
                                                      "CALCU1600_VERSION=\"${CALCU1600_VERSION}\"")
 calcu_harness_add_product(calcu1600_harness cu1600::makeHarnessProduct)
+# The same version in the DAP server's hello (app/SharpDapProduct.cpp).
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/app/SharpDapProduct.cpp PROPERTIES
+                            COMPILE_DEFINITIONS "CALCU1600_VERSION=\"${CALCU1600_VERSION}\"")
 
 # -----------------------------------------------------------------------------
 # Test Suite target (CALCU_TESTS; the release packaging turns it off, which

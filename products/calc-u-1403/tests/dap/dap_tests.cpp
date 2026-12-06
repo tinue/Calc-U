@@ -10,6 +10,7 @@
 // (CalcU1403DapTests), so that CalcU1403Tests' budget stays as it is.
 // The programs are those of tests/fixtures/sc61/ (README.md there).
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -23,6 +24,7 @@
 
 #include "../Test1403.hpp"
 #include "AppPart1403.hpp"
+#include "HarnessProduct.hpp"
 #include "AttachKeys1403.hpp"
 #include "DapProduct1403.hpp"
 #include "Product1403.hpp"
@@ -37,6 +39,7 @@
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/RunControl.hpp"
 #include "machine/DebugTarget.hpp"
+#include "presets/Reader.hpp"
 #include "sessions/LibraryTopics.hpp"
 
 namespace {
@@ -165,6 +168,29 @@ TEST(dap1403_second_client_told_and_closed) {
     r.feed(c.t.busy);
     const auto body = r.next();
     CHECK(body && body->find("Calc-U-1403 already has a debugger attached") != std::string::npos);
+}
+
+// After `initialized`, <p>/hello tells who answers: the product, its
+// version and the preset format, the facts of the harness's `about`
+// (docs/DAP.md, Events), so that a client can tell an app too old for it.
+TEST(dap1403_hello_after_initialized) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    c.pump();
+    std::vector<std::string> names;
+    for (const Value& e : c.events) names.push_back(calcu::dap::textOf(e, "event"));
+    const auto at = std::find(names.begin(), names.end(), "initialized");
+    CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1403/hello");
+    const std::optional<Value> hello = c.event("c1403/hello");
+    CHECK(hello.has_value());
+    if (!hello) return;
+    CHECK_EQ(calcu::dap::textOf(*hello, "product"), std::string("Calc-U-1403"));
+    CHECK_EQ(calcu::dap::textOf(*hello, "version"), std::string(c1403::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::dap::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
+    CHECK_EQ(c.count("c1403/hello"), 0);   // once
 }
 
 // ── The attach keys ──────────────────────────────────────────────────────
