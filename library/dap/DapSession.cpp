@@ -371,7 +371,7 @@ void DapSession::threads(Body* body, std::string* error) {
 
 std::string DapSession::instructionText(int thread, std::uint16_t pc) const {
     const calcu::debugger::SourceMap& map = map_;
-    return targets().decode(thread, pc, [&map, thread](std::uint16_t a) { return map.symbolAt(thread, a); }).text;
+    return targets().decode(thread, pc, [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); }).text;
 }
 
 
@@ -394,7 +394,7 @@ void DapSession::stackTrace(const Value& args, Body* body, std::string* error) {
     const int total = 1 + int(past.size());
     Value::Array frames;
     const calcu::debugger::SourceMap& map = map_;
-    const std::function<std::string(std::uint16_t)> symbols = [&map, thread](std::uint16_t a) { return map.symbolAt(thread, a); };
+    const std::function<std::string(std::uint16_t)> symbols = [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); };
     for (int i = start; i < total && (levels <= 0 || int(frames.size()) < levels); i++) {
         Value::Object f{{"id", Value(thread * 1000 + i)}, {"column", Value(0)}, {"line", Value(0)}};
         std::uint16_t pc = 0;
@@ -772,7 +772,7 @@ void DapSession::disassemble(const Value& args, Body* body, std::string* error) 
     std::string lastFile;
     std::uint16_t a = start;
     for (int i = 0; i < count; i++) {
-        const Decoded d = t.decode(thread, a, [&map, thread](std::uint16_t x) { return map.symbolAt(thread, x); });
+        const Decoded d = t.decode(thread, a, [&map, thread, match = targets().bankMatch()](std::uint16_t x) { return map.symbolAt(thread, x, match); });
         std::string bytes;
         for (std::uint32_t k = 0; k < d.len; k++) {
             std::uint8_t b = 0;
@@ -783,7 +783,7 @@ void DapSession::disassemble(const Value& args, Body* body, std::string* error) 
         Value::Object ins{{"address", Value(memoryReference(thread, a))},
                           {"instructionBytes", Value(bytes)},
                           {"instruction", Value(d.text)}};
-        const std::string label = map.symbolAt(thread, a);
+        const std::string label = map.symbolAt(thread, a, t.bankMatch());
         if (!label.empty()) put(ins, "symbol", Value(label));
         calcu::debugger::SourceLocation loc;
         if (map_.lookup(thread, a, t.bankMatch(), &loc, t.codePeek())) {

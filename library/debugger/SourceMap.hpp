@@ -113,7 +113,9 @@ public:
     /// findSymbol()'s value.
     bool symbolValue(const std::string& name, uint16_t* value) const;
     /// A label whose value is exactly `addr` in a binding of `thread`, or "".
-    std::string symbolAt(int thread, uint16_t addr) const;
+    /// With `match`, only a binding whose bank qualifier holds at `addr`
+    /// now: in a bank window the same address has a name per bank.
+    std::string symbolAt(int thread, uint16_t addr, const BankMatch& match = {}) const;
     /// The highest label of a live binding of `thread` at or below `addr`
     /// and at most `within` below it, whose bank qualifier holds there now;
     /// false: none.

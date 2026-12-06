@@ -83,7 +83,9 @@ program's sc61 listing and the ROM-Dev disassemblies:
 - `flowAt`: CALL (78) and CAL (E0-FF) call; so does CASE1 (7A), which puts
   the return address of the routine its CASE2 jumps to on the stack. RTN
   (37) returns. Nothing else touches a return address: PUSH, POP, LOOP and
-  LEAVE work on the byte at the top of the stack.
+  LEAVE work on the byte at the top of the stack. JP (79), JRP (2C), JRM
+  (2D) and CASE2 (69) always jump (`Jump`: a document made on the fly ends
+  there).
 - `callDepth` counts the calls less the returns carried out while the
   checks are on (a step always has them), not the R stack. The ROM's far
   call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)

@@ -131,7 +131,9 @@ the code, a step still lands on a source: a disassembly of the routine
 around the instruction, made on the spot (named by its address, e.g.
 `C00E.asm`, or by a label you gave; on the PC-1600's Z80 with the bank it
 is in, e.g. `4021 (bank 3a).asm`, and it shows only while that bank is).
-You can set breakpoints in it like in any source. It stays the same document while you work in it.
+It ends at the routine's first jump or return after the instruction, since what
+follows need not be code. You can set breakpoints in it like in any source. It
+stays the same document while you work in it.
 
 **ROM listings** give the firmware source lines and names in every session:
 you step through the ROM in its disassembly instead of bare instructions,

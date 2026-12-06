@@ -207,7 +207,8 @@ bool RunControl::stepDoneAfter(const machine::InstructionEvent& ev) {
         depth0_ = t.callDepth();
         return false;
     case StepKind::Out:   // until the routine the target is in has returned
-        return t.flowAt(ev.address) == machine::Flow::Return && t.callDepth() < depth0_;
+        const machine::Flow f = t.flowAt(ev.address);
+        return (f == machine::Flow::Return || f == machine::Flow::CondReturn) && t.callDepth() < depth0_;
     }
     return false;
 }
