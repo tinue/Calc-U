@@ -39,8 +39,16 @@ constexpr std::uint32_t kBrownSkirt = 0x2a2219;
 constexpr std::uint32_t kBrownLabel = 0xf4f3ef;
 constexpr std::uint32_t kBlueLabel = 0x4db6ee;   // BLUE_LABEL
 
+// A glass's LCD colours, whatever the appearance: the art's own glass (clear)
+// and its palette's inks.
+void addLcd(calcu::shell::ChromeColours& k, const lcd::Colours& names, const faceplate::LcdPalette& lcd) {
+    k.more.push_back({std::string(names.glass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)});
+    k.more.push_back({std::string(names.ink), of(lcd.dotOn)});
+    k.more.push_back({std::string(names.indicator), of(lcd.indicatorOn)});
+    k.more.push_back({std::string(names.invertedText), of(lcd.invertedText)});
+}
+
 calcu::shell::ChromeColours light() {
-    const faceplate::LcdPalette& lcd = faceplate::pc1403Lcd().palette;
     calcu::shell::ChromeColours k;
     k.window = Colour::rgb(kAlu);
     k.text = Colour::rgb(kBlackPrint);
@@ -61,12 +69,6 @@ calcu::shell::ChromeColours light() {
     k.unplugged = Colour::rgb(kAluEdge, 0.6);
     k.more = {
         {std::string(colour::kKeyPressed), Colour::grey(1, 0.25)},
-        // The LCD, whatever the appearance: the art's own glass (clear), the
-        // palette's inks (every glass has the same; app_layer_tests).
-        {std::string(lcd::kGlass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)},
-        {std::string(lcd::kInk), of(lcd.dotOn)},
-        {std::string(lcd::kIndicator), of(lcd.indicatorOn)},
-        {std::string(lcd::kInvertedText), of(lcd.invertedText)},
         {std::string(colour::kMenu), Colour::rgb(kKeyTop)},
         {std::string(colour::kMenuText), Colour::rgb(kBlackPrint)},
         {std::string(colour::kMenuBorder), Colour::rgb(kAluEdge)},
@@ -89,6 +91,8 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kLampOff), Colour::rgb(kAluEdge)},
         {std::string(colour::kLampOn), Colour::rgb(0x2ecc40)},
     };
+    addLcd(k, lcd::kPc1403Colours, faceplate::pc1403Lcd().palette);
+    addLcd(k, lcd::kPc1401Colours, faceplate::pc1401Lcd().palette);
     return k;
 }
 
@@ -162,7 +166,9 @@ const calcu::shell::Chrome& chrome1403() {
 }
 
 std::vector<std::string_view> chrome1403Names() {
-    std::vector<std::string_view> names{colour::kKeyPressed, lcd::kGlass, lcd::kInk, lcd::kIndicator, lcd::kInvertedText};
+    std::vector<std::string_view> names{colour::kKeyPressed};
+    for (const lcd::Colours& c : {lcd::kPc1403Colours, lcd::kPc1401Colours})
+        for (std::string_view n : {c.glass, c.ink, c.indicator, c.invertedText}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;
 }

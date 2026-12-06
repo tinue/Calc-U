@@ -145,7 +145,7 @@ constexpr Lcd kLcd{
     DotGrid{492, 255, 6.08, 10.75, 5, 9.3, 24, 5, 7, 6},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{24.5, 700, true},
+    IndicatorFont{24.5, 700, IndicatorFit::Width, 0, 0},
     LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x1d, 0x22, 0x18, 235},
                {0xbc, 0xc3, 0x7e, 255},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
@@ -239,22 +239,22 @@ constexpr FaceplateSwitch kSwitches[] = {
 };
 
 constexpr Indicator kIndicators[] = {
-    {"BUSY", "BUSY", 539.3, 220, 65.402, 20},
-    {"DEF", "DEF", 619.045, 220, 47.809, 20},
-    {"SHIFT", "SHIFT", 727.38, 220, 81.275, 20},
-    {"HYP", "HYP", 813.436, 220, 66.932, 20},
-    {"DE", "DE", 1074.76, 220, 35.092, 20},
-    {"G", "G", 1112.43, 220, 19.697, 20},
-    {"RAD", "RAD", 1132.13, 220, 60.622, 20},
-    {"(", "(", 1251.65, 220, 8.032, 20},
-    {")", ")", 1278.81, 220, 7.936, 20},
-    {"M", "M", 1304.24, 220, 22.375, 20},
-    {"E", "E", 1337.71, 220, 11.187, 20},
-    {"CAL", "", 573, 355, 20, 7},
-    {"RUN", "", 637, 355, 20, 7},
-    {"PRO", "", 702, 355, 20, 7},
-    {"STAT", "", 1178, 355, 20, 7},
-    {"PRINT", "", 1240, 355, 20, 7},
+    {"BUSY", "BUSY", 540.8, 221.5, 70.6, 21.5},
+    {"DEF", "DEF", 621.7, 221.5, 49.5, 21.5},
+    {"SHIFT", "SHIFT", 730.8, 221.5, 81.3, 21.5},
+    {"HYP", "HYP", 826.7, 221.5, 57, 21.5},
+    {"DE", "DE", 1077.3, 221.5, 34.2, 21.5},
+    {"G", "G", 1114.6, 221.5, 17.8, 21.5},
+    {"RAD", "RAD", 1135.8, 221.5, 57, 21.5},
+    {"(", "(", 1249.9, 221.5, 8.6, 21.5},
+    {")", ")", 1278.5, 221.5, 8, 21.5},
+    {"M", "M", 1302, 221.5, 23.6, 21.5},
+    {"E", "E", 1334.2, 221.5, 15.2, 21.5},
+    {"CAL", "", 572.4, 354.2, 23.2, 11.4},
+    {"RUN", "", 634.4, 354.2, 23.2, 11.4},
+    {"PRO", "", 696.4, 354.2, 23.2, 11.4},
+    {"STAT", "", 1177.9, 354.2, 23.2, 11.4},
+    {"PRINT", "", 1240.4, 354.2, 23.2, 11.4},
 };
 
 constexpr GradientStop kBackground[] = {
@@ -276,11 +276,11 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{539.3, 262.6, 8.553, 11.43, 5.6, 7.8, 16, 5, 7, 6},
+    DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35},
     kIndicators,
     std::size(kIndicators),
-    IndicatorFont{24.5, 700, true},
-    LcdPalette{{0x1d, 0x22, 0x18, 237}, {0x1d, 0x22, 0x18, 235},
+    IndicatorFont{29.5, 700, IndicatorFit::Box, 2.5, 2.4},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}, {0x17, 0x1c, 0x2c, 235},
                {0xbc, 0xc3, 0x7e, 255},
                kBackground, std::size(kBackground), kInverted, std::size(kInverted)},
 };

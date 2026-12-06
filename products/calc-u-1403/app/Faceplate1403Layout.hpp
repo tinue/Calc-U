@@ -37,7 +37,8 @@ struct DotGrid {
     double x0, y0;
     double pitchX, pitchY;
     double dotW, dotH;
-    int cells, cellColumns, cellRows, cellStride;
+    int cells, cellColumns, cellRows;
+    double cellStride;
 };
 
 // An indicator: its box and the caption printed in it (empty: a bar).
@@ -47,12 +48,18 @@ struct Indicator {
     double x, y, w, h;
 };
 
-// The captions' font: its size in art units and its CSS weight; `stretched`:
-// each caption drawn across its box's width.
+// How a caption fills its box: drawn across the box's width (Width), or its
+// ink stretched to the whole box, which is the caption's measured ink (Box).
+enum class IndicatorFit { Width, Box };
+
+// The captions' font: its size in art units, its CSS weight, how a caption
+// fills its box, and how far an inverted indicator's letter stays inside its
+// box (art units, each side).
 struct IndicatorFont {
     double size;
     int weight;
-    bool stretched;
+    IndicatorFit fit;
+    double insetX, insetY;
 };
 
 // The lit LCD: dots and indicators in `ink`, the background a gradient left
