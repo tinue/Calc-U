@@ -73,11 +73,11 @@ exactly; a pause by hand lands wherever the machine got to.
 The extension finds them on your `PATH`, or where the [settings](#setup) say.
 
 **3. Install the VS Code extension.** You need `python3` and VS Code's
-`code` command on the `PATH`. From a clone of the source repository, in
-`products/calc-u-1600/`:
+`code` command on the `PATH`. From the root of a clone of the source
+repository:
 
 ```sh
-tools/install_vscode_extension.sh
+tools/install_vscode_extension.sh products/calc-u-1600/vscode/calcu1600-debug
 ```
 
 Then reload the VS Code window. Run the script again after updating
