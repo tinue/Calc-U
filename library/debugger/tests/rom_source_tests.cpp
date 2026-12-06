@@ -100,7 +100,7 @@ TEST(source_map_checked_by_line) {
         return true;
     };
     SourceMap map;
-    const int id = map.addChecked(1, l, {}, "introm");
+    const int id = map.addStatic(1, l, {}, "introm", /*checkLines=*/true);
     CHECK(map.verify(id, {}, peek) > 0);
     CHECK(!map.binding(id)->stale);
     SourceLocation loc;

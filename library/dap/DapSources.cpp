@@ -7,7 +7,6 @@
 // CPU stands on, never on an older frame of the history.
 
 #include <algorithm>
-#include <cstdio>
 #include <functional>
 #include <optional>
 #include <set>
@@ -17,6 +16,7 @@
 
 #include "dap/DapSession.hpp"
 #include "debugger/RomSource.hpp"
+#include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "formats/Md5.hpp"
 #include "machine/Catalogue.hpp"
@@ -26,6 +26,7 @@
 
 namespace calcu::dap {
 
+using calcu::debugger::hexDigits;
 using calcu::debugger::Listing;
 using calcu::debugger::ListingLine;
 using calcu::debugger::Qualifier;
@@ -41,12 +42,6 @@ const std::string kDocumentKey = "dap-source:";
 constexpr std::uint16_t kLabelWithin = 0x100;
 constexpr int kAfterPc = 48;
 constexpr int kMostLines = 256;
-
-std::string hex4(std::uint32_t v) {
-    char buf[8];
-    std::snprintf(buf, sizeof buf, "%04X", v & 0xFFFF);
-    return buf;
-}
 
 // The folders of `romSources`: one, or a list.
 std::vector<std::string> foldersOf(const Value& config) {
@@ -73,7 +68,7 @@ std::string joined(const std::vector<std::string>& list) {
 void DapSession::clearSources(bool keepDocuments) {
     map_.clear();
     romBindings_.clear();
-    romBound_ = false;
+    romGeneration_.reset();
     for (Generated& g : generated_) g.binding = 0;
     if (!keepDocuments) generated_.clear();
 }
@@ -117,11 +112,10 @@ void DapSession::bindRomSources() {
     }
     bindRomSourceFiles();
     // The documents after the sources, which they then give way to.
-    for (Generated& g : generated_) g.binding = map_.addChecked(g.thread, g.listing, g.qualifier, g.name);
+    for (Generated& g : generated_) g.binding = map_.addStatic(g.thread, g.listing, g.qualifier, g.name, /*checkLines=*/true);
 }
 
 void DapSession::bindRomSourceFiles() {
-    romBound_ = true;
     romGeneration_ = ctx_.machineSession().generation();
     const std::vector<std::string> folders = foldersOf(attachConfig_);
     calcu::machine::Machine* m = ctx_.machine();
@@ -179,11 +173,9 @@ void DapSession::bindRomSourceFiles() {
             for (ListingLine& l : listing.lines)
                 if (l.addr >= image.lo && l.addr + l.bytes.size() - 1 <= image.hi) inside.push_back(std::move(l));
             listing.lines = std::move(inside);
-            std::string where;
-            for (const Thread& th : t.threads())
-                if (th.id == image.thread) where = th.name;
+            std::string where = t.threadName(image.thread);
             if (image.key.any()) where += ", " + image.key.describe();
-            romBindings_.push_back(map_.addChecked(image.thread, std::move(listing), image.key, file));
+            romBindings_.push_back(map_.addStatic(image.thread, std::move(listing), image.key, file, /*checkLines=*/true));
             output("ROM source " + calcu::files::plainFileName(file) + " (" + where + ")");
             ++bound;
         }
@@ -206,14 +198,15 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     if (!t.peek(thread, false, pc, &first)) return false;   // nothing to show
     const calcu::machine::DebugTarget& target = t.target(thread);
     const std::size_t codeSpace = target.info().codeSpace;
-    const calcu::debugger::SourceMap& map = map_;
-    const std::function<std::string(std::uint16_t)> names = [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); };
+    const std::function<std::string(std::uint16_t)> names = namer(thread);
+    const calcu::debugger::BankMatch match = t.bankMatch();
+    const calcu::debugger::CodePeek peek = t.codePeek();
 
     // From a label before the PC where decoding from it lands on the PC.
     std::uint16_t start = pc;
     std::uint16_t label = 0;
     std::string labelName;
-    if (map_.labelAtOrBefore(thread, pc, kLabelWithin, t.bankMatch(), &label, &labelName) && label != pc) {
+    if (map_.labelAtOrBefore(thread, pc, kLabelWithin, match, &label, &labelName) && label != pc) {
         std::uint32_t a = label;
         for (int i = 0; i < kMostLines && a < pc; i++) a += t.decode(thread, std::uint16_t(a)).len;
         if (a == pc) start = label;
@@ -229,8 +222,8 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
         for (std::size_t i = 0; i < fields.size() && i < now.size(); i++) {
             if (now[i].empty()) continue;
             const calcu::debugger::attach::Key* k = calcu::debugger::attach::find(deps_.product->keys->listing, fields[i].name);
-            const std::string text = k && k->qualifier ? std::string(k->qualifier) + now[i] : fields[i].name + " " + now[i];
-            key.fields.push_back({fields[i].name, now[i], text});
+            key.fields.push_back(k && k->qualifier ? calcu::debugger::attach::qualifierField(*k, now[i])
+                                                   : Qualifier::Field{fields[i].name, now[i], fields[i].name + " " + now[i]});
         }
     }
 
@@ -249,7 +242,7 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
             std::uint8_t probe = 0;
             SourceLocation other;
             if (!t.peek(thread, false, at, &probe)) break;
-            if (at > pc && map_.lookup(thread, at, t.bankMatch(), &other, t.codePeek())) break;
+            if (at > pc && map_.lookup(thread, at, match, &other, peek)) break;
             // Another bank, or the same number in another memory the
             // qualifier tells apart.
             if (target.bankAt(codeSpace, at) != bank || !key.holds(target, at)) break;
@@ -263,14 +256,12 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
             std::uint8_t v = 0;
             t.peek(thread, false, std::uint16_t(a + k), &v);
             line.bytes.push_back(v);
-            char hex[4];
-            std::snprintf(hex, sizeof hex, "%02X", v);
-            bytes += hex;
+            bytes += hexDigits(v, 2);
         }
-        if (const std::string name = map_.symbolAt(thread, at, t.bankMatch()); !name.empty()) body.push_back(name + ":");
+        if (const std::string name = names(at); !name.empty()) body.push_back(name + ":");
         std::string text = "\t" + d.text;
         if (text.size() < 32) text.resize(32, ' ');
-        body.push_back(text + "  ; " + hex4(at) + "  " + bytes);
+        body.push_back(text + "  ; " + hexDigits(at, 4) + "  " + bytes);
         line.line = int(body.size());   // shifted by the header below
         listing.lines.push_back(std::move(line));
         hi = std::uint16_t(a + d.len - 1);
@@ -285,13 +276,11 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     }
     if (listing.lines.empty()) return false;
 
-    std::string where;
-    for (const Thread& th : t.threads())
-        if (th.id == thread) where = th.name;
-    const std::string name = (start == label && !labelName.empty() ? labelName : hex4(start)) +
+    const std::string where = t.threadName(thread);
+    const std::string name = (start == label && !labelName.empty() ? labelName : hexDigits(start, 4)) +
                              (key.any() ? " (" + key.describe() + ")" : "") + ".asm";
     std::vector<std::string> header = {
-        "; " + hex4(start) + "-" + hex4(hi) + " on " + where + (key.any() ? ", " + key.describe() : "") +
+        "; " + hexDigits(start, 4) + "-" + hexDigits(hi, 4) + " on " + where + (key.any() ? ", " + key.describe() : "") +
             ", disassembled by " + deps_.product->name + ".",
         "; No listing or ROM source covers this code: each line is an instruction as it is in memory now.",
         ""};
@@ -303,20 +292,18 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     Generated g;
     g.ref = generated_.empty() ? 1 : generated_.back().ref + 1;
     g.thread = thread;
-    g.lo = start;
-    g.hi = hi;
     g.name = name;
     g.key = kDocumentKey + std::to_string(g.ref);
     g.text = text;
     listing.files.push_back(g.key);
     g.listing = listing;
     g.qualifier = key;
-    g.binding = map_.addChecked(thread, std::move(listing), key, g.name);
+    g.binding = map_.addStatic(thread, std::move(listing), key, g.name, /*checkLines=*/true);
     generated_.push_back(std::move(g));
     // A breakpoint the client set in this document before.
     sendBreakpointChanges(breakpoints_.reresolve(map_));
     applyBreakpoints();
-    return map_.lookup(thread, pc, t.bankMatch(), out, t.codePeek());
+    return map_.lookup(thread, pc, match, out, peek);
 }
 
 } // namespace calcu::dap
