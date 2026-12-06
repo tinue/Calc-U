@@ -286,6 +286,11 @@ TEST(pc1500_target) {
     CHECK(target.readRegister(1, "a", &v) && v == 0x42);
     CHECK(target.writeRegister(1, "xh", 0x12) && target.readRegister(1, "x", &v) && (v >> 8) == 0x12);
     CHECK(target.writeRegister(1, "cf", 1) && target.readRegister(1, "t", &v) && (v & 1));
+    // Named as the LH5801 manual writes them; a lookup ignores case.
+    CHECK(target.t(1).registers()[0].name == "A" && target.t(1).registers()[7].name == "PU");
+    CHECK(target.t(1).info().registers[6].flags == (std::vector<std::string>{"C", "IE", "Z", "V", "H"}));
+    CHECK(target.writeRegister(1, "XL", 0x34) && target.readRegister(1, "X", &v) && v == 0x1234);
+    CHECK(target.writeRegister(1, "CF", 1) && target.readRegister(1, "Cf", &v) && v == 1);
     calcu::debugger::ExpressionResult r = calcu::debugger::evaluate("a == 0x42 && cf", calcu::debugger::expressionContext(target.t(1)));
     CHECK(r.ok && r.value == 1);
 
@@ -336,6 +341,12 @@ TEST(pc1600_target) {
     CHECK(target.writeRegister(1, "bc'", 0xBEEF) && target.readRegister(1, "bc2", &v) && v == 0xBEEF);
     CHECK(target.writeRegister(1, "h", 0x12) && target.readRegister(1, "hl", &v) && (v >> 8) == 0x12);
     CHECK(target.readRegister(1, "zf", &v));
+    // Named as the Z-80 manual writes them; a lookup ignores case.
+    CHECK(target.t(1).registers()[7].name == "PC" && target.t(1).registers()[8].name == "AF'" &&
+          target.t(1).registers()[15].name == "IFF1");
+    CHECK(target.t(1).info().registers[0].flags == (std::vector<std::string>{"C", "N", "PV", "", "H", "", "Z", "S"}));
+    CHECK(target.writeRegister(1, "HL'", 0x1357) && target.readRegister(1, "hl2", &v) && v == 0x1357);
+    CHECK(target.readRegister(1, "Af2", &v) && target.readRegister(1, "PVF", &v) && target.readRegister(1, "iFf1", &v));
 
     // Z-80 RAM (page D, internal) round trip through the host path.
     uint8_t b = 0;
@@ -591,8 +602,8 @@ TEST(registers_spaces_offers_history_32) {
         for (const auto& r : t.info().registers) s += r.name + "/" + std::to_string(r.bits) + " ";
         return s;
     };
-    CHECK(regNames(d.target(0)).find("af/16 bc/16 de/16 hl/16 ix/16 iy/16 sp/16 pc/16") == 0);
-    CHECK(regNames(d.target(1)).find("a/8 x/16 y/16 u/16 s/16 p/16 t/8 pu/1 pv/1") == 0);
+    CHECK(regNames(d.target(0)).find("AF/16 BC/16 DE/16 HL/16 IX/16 IY/16 SP/16 PC/16") == 0);
+    CHECK(regNames(d.target(1)).find("A/8 X/16 Y/16 U/16 S/16 P/16 T/8 PU/1 PV/1") == 0);
     std::vector<std::string> spaces;
     for (const auto& sp : d.target(0).info().spaces) spaces.push_back(sp.name);
     CHECK((spaces == std::vector<std::string>{"memory", "io", "io-written"}));

@@ -242,8 +242,8 @@ VS Code extension adds are in the product's help (below).
 | `slot` in `program` | `Bad "slot": not a key of "program": the loader places code by the machine's MODE, the program area TITLE selects, and the address. Set MODE / TITLE on the calculator first.` |
 | Listings | zasm, then sdas (`core/Debug/Listing/ListingFormats`) |
 | Starting command | the program loader's advice: `CALL` (with the plan's bank) for main-CPU code, `XCALL` for the PC-1600's LH5803 |
-| Registers | LH5801/LH5803: `a`, `x`, `y`, `u`, `s`, `p`, `t`, `pu`, `pv`, `tm`, the halves `xl`, `xh`, `yl`, `yh`, `ul`, `uh`. Z80: `af`, `bc`, `de`, `hl`, `ix`, `iy`, `sp`, `pc`, `af'` (or `af2`), `bc'`, `de'`, `hl'`, `i`, `r`, `im`, `iff1`, `iff2`, the halves `a`, `f`, `b`, `c`, `d`, `e`, `h`, `l`, `ixh`, `ixl`, `iyh`, `iyl` |
-| Flags | LH580x `cf`, `ief`, `zf`, `vf`, `hf`; Z80 `cf`, `nf`, `pvf`, `hf`, `zf`, `sf` |
+| Registers | as the CPU manuals write them, looked up in any case. LH5801/LH5803: `A`, `X`, `Y`, `U`, `S`, `P`, `T`, `PU`, `PV`, `TM`, the halves `XL`, `XH`, `YL`, `YH`, `UL`, `UH`. Z80: `AF`, `BC`, `DE`, `HL`, `IX`, `IY`, `SP`, `PC`, `AF'` (or `AF2`), `BC'`, `DE'`, `HL'`, `I`, `R`, `IM`, `IFF1`, `IFF2`, the halves `A`, `F`, `B`, `C`, `D`, `E`, `H`, `L`, `IXH`, `IXL`, `IYH`, `IYL` |
+| Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |
 | Byte order of `w[a]` | LH580x high byte first, Z80 low byte first |
 
 ### Calc-U-1403

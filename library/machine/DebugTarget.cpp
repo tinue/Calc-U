@@ -6,7 +6,7 @@ namespace calcu::machine {
 
 namespace {
 
-// The register and bit of `name` as <flag>f; false: no flag is called so.
+// The register and bit of `name` as <flag>F, in any case; false: no flag is called so.
 bool flagOf(const TargetInfo& info, std::string_view name, std::size_t* reg, std::size_t* bit) {
     if (name.size() < 2 || (name.back() != 'f' && name.back() != 'F')) return false;
     const std::string_view flag = name.substr(0, name.size() - 1);
