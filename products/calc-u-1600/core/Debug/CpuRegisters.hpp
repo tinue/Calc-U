@@ -47,16 +47,6 @@ struct HistoryEntry {
     std::vector<Register> registers; ///< before the instruction ran
 };
 
-/// Bank qualifier of a listing or breakpoint; -1 = don't care. `bank`: the
-/// PC-1600 Z-80's page bank (0-7) at the address (vertical banks are not
-/// modelled). `me`: LH580x ME0/ME1 -- code is always fetched from ME0.
-/// `pu` / `pv`: the LH580x PU/PV flags.
-struct BankKey {
-    int bank = -1, me = -1, pu = -1, pv = -1;
-    bool any() const { return bank >= 0 || me >= 0 || pu >= 0 || pv >= 0; }
-    std::string describe() const; ///< "bank 3", "pv=1", "" when unqualified
-};
-
 /// Flag bit names of the status register, least significant first:
 /// LH580x T = c ie z v h; Z-80 F = c n pv - h - z s (an empty name marks an
 /// undocumented bit).

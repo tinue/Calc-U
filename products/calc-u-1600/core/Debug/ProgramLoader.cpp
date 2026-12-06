@@ -11,12 +11,18 @@
 #include "../MachineCodeFile.hpp"
 #include "../PC1500/PC1500MachineCodeLoader.hpp"
 #include "formats/Number.hpp"
-#include "Listing/Listing.hpp"
+#include "Listing/ListingFormats.hpp"
+#include "machine/Machine.hpp"
 
 namespace debug {
 
-LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req, SourceMap& map,
-                       const BankMatch& match, const CodePeek& peek) {
+using calcu::debugger::Listing;
+using calcu::debugger::ListingLine;
+using calcu::debugger::LoadRequest;
+using calcu::debugger::LoadResult;
+
+LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req, calcu::debugger::SourceMap& map,
+                       const calcu::debugger::BankMatch& match, const calcu::debugger::CodePeek& peek) {
     LoadResult r;
     sharp::LoaderMemory* memory = sharp::loaders::memoryOf(machine);
     if (!memory) {
@@ -37,7 +43,8 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
     // configuration serves any program.
     Listing listing;
     const bool haveListing = (!req.listing.empty() || !req.symbols.empty()) &&
-                             loadListingWithSymbols(req.listing, req.source, req.symbols, &listing, &r.warnings);
+                             calcu::debugger::loadListingWithSymbols(listingFormats(), req.listing, req.source, req.symbols, &listing,
+                                                                     &r.warnings);
     bool hasAddress = req.hasAddress;
     uint32_t address = req.address;
     if (!hasAddress && file.header == machinecode::File::Header::None && haveListing && !listing.lines.empty()) {

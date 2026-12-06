@@ -34,6 +34,9 @@ struct DialogSpec {   // the frontend's, in order
 // keys the declaration has and this frontend shows ("section.key"; empty:
 // every family key it declares). The product appends its own sections.
 DialogSpec familySections(const settings::ProductDecl&, const std::vector<std::string>& keysShown = {});
+// Debugger: the DAP server's [debug] keys, for a product with one (a
+// desktop frontend's; the Web has no server).
+DialogSection debuggerSection();
 // The startup preset's key of each model of the declaration ("preset.Model-A"),
 // in its order: for `keysShown`.
 std::vector<std::string> presetKeys(const settings::ProductDecl&);

@@ -184,7 +184,7 @@ builds the test build and tests it, then builds `--release`, checks it
 
 Things that are only in the Qt app, or that a browser can't do:
 
-- the DAP debugger (`app/dap/` is not in the Emscripten build);
+- the DAP debugger (the library's `dap/` is not in the Emscripten build);
 - serial ports (PC-1600 RS-232C, CE-158 serial: host PTYs);
 - the host drive S3: (Host Drive…);
 - Machine ▸ Trace and Run Log ▸ (`SharpShellProduct`'s `withTrace`): the page cannot

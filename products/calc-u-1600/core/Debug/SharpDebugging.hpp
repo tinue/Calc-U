@@ -11,7 +11,6 @@
 #include "debugger/WatchSet.hpp"
 #include "CpuRegisters.hpp"
 #include "CpuViews.hpp"
-#include "DebugExpression.hpp"
 #include "Disasm/Disassembly.hpp"
 #include "machine/DebugTarget.hpp"
 #include "machine/Machine.hpp"
@@ -45,10 +44,11 @@ class PC1600Machine;
 // CPUs' own lists (BreakpointSet, WatchSet), checked only while the Checks
 // say so; the observer runs the machine one machine step at a time.
 //
-// The SharpDebugTarget's own functions (registers by name with their halves
-// and flags, bank state, history entries with their bytes, decoding with
-// symbols) are what the DAP's layer (app/dap/) needs beside the generic
-// interface; they name no machine class.
+// The SharpDebugTarget's own functions (the CPU's kind, registers by name
+// with their halves and flags, bank state, history entries with their
+// bytes, decoding with symbols) give the CPU views' own types, which the
+// tests check; everything else, the DAP among it, goes through the
+// library's DebugTarget.
 
 namespace sharp {
 
@@ -69,6 +69,10 @@ public:
     bool poke(std::size_t space, std::uint64_t address, std::uint64_t value, calcu::machine::BankSelect) override;
     std::vector<calcu::machine::HistoryEntry> history(std::size_t count) const override;
     std::optional<calcu::machine::Decoded> decode(std::uint64_t address) const override;
+    std::optional<calcu::machine::Decoded> decodeWith(std::uint64_t address, const calcu::machine::DecodeInput&) const override;
+    bool readRegisterNamed(std::string_view name, std::uint64_t* value) const override;
+    bool writeRegisterNamed(std::string_view name, std::uint64_t value) override;
+    std::vector<calcu::machine::NamedValue> memoryState() const override;
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     calcu::machine::Flow flowAt(std::uint64_t address) const override;
@@ -77,7 +81,7 @@ public:
     void setBreakpoints(std::vector<std::uint64_t> addresses) override;
     bool setWatches(std::vector<calcu::machine::WatchRange>) override;
 
-    // ---- The Sharp target (app/dap/) ----
+    // ---- The Sharp target (the CPU views' own types) ----
     std::size_t index() const { return m_index; }
     debug::CpuKind kind() const { return m_view->kind(); }
     std::vector<debug::Register> registers() const { return m_view->registers(); }
@@ -97,16 +101,10 @@ public:
     // The library's bankAt(space, address) stays the default (no bank) for now.
     using calcu::machine::DebugTarget::bankAt;
     int bankAt(std::uint16_t address) const;
-    // Whether code at `address` satisfies `key` now (the DAP's listings and
-    // breakpoints; qualifierMatches() over a BankKey).
-    bool bankMatches(const debug::BankKey& key, std::uint16_t address) const;
-    std::vector<std::string> qualifierOf(const debug::BankKey& key) const;
     std::uint32_t historySize() const { return m_view->historySize(); }
     debug::HistoryEntry historyEntry(std::uint32_t age) const { return m_view->history(age); }
     disasm::Decoded decodeAt(std::uint16_t address, const disasm::SymbolFn& symbols = {}) const;
     disasm::Decoded decodeEntry(const debug::HistoryEntry& entry, const disasm::SymbolFn& symbols = {}) const;
-    // Registers and flags first, then `symbols`; memory through peekByte().
-    debug::ExpressionContext expressionContext(std::function<bool(const std::string&, std::int64_t*)> symbols = {}) const;
 
     // For SharpDebugging.
     debug::CpuView& view() { return *m_view; }

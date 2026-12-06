@@ -4,7 +4,7 @@
 // presets and the bundle file. Read checks run the product's rules on
 // presets::readPreset; loads run the product's harness entry in emulated
 // time. ROM-gated cases SKIP without roms/.
-#include "../app/SharpDebugBlock.hpp"
+#include "debugger/DebugBlock.hpp"
 #include "../core/Connector/ExpansionCard.hpp"
 #include "SharpTestSupport.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
@@ -424,7 +424,7 @@ TEST(keys_values_paths_from_preset_folder) {
     if (!p) return;
     const auto it = p->productHeader.find("debug");
     CHECK(it != p->productHeader.end());
-    const auto* block = dynamic_cast<const cu1600::DebugBlock*>(it->second.get());
+    const auto* block = dynamic_cast<const calcu::debugger::DebugBlock*>(it->second.get());
     CHECK(block && block->node.find("program") && block->node.find("program")->find("bin"));
     if (!block) return;
     const std::string bin = calcu::formats::scalarText(*block->node.find("program")->find("bin"));
@@ -457,15 +457,15 @@ TEST(load_does_nothing_with_block) {
 TEST(debug_block_of_for_the_debugger) {
     PresetReadRig r;
     const fs::path p = r.write("proj.pc1600", kPc1600 + "debug:\n  program:\n    bin: a.bin\n");
-    const auto b = cu1600::debugBlockOf(p.generic_string(), r.setup(), nullptr);
-    const auto* block = std::get_if<std::shared_ptr<const cu1600::DebugBlock>>(&b);
+    const auto b = calcu::debugger::debugBlockOf(p.generic_string(), r.setup(), nullptr);
+    const auto* block = std::get_if<std::shared_ptr<const calcu::debugger::DebugBlock>>(&b);
     CHECK(block && *block && (*block)->node.find("program"));
     const fs::path none = r.write("plain.pc1600", kPc1600);
-    const auto n = cu1600::debugBlockOf(none.generic_string(), r.setup(), nullptr);
-    const auto* empty = std::get_if<std::shared_ptr<const cu1600::DebugBlock>>(&n);
+    const auto n = calcu::debugger::debugBlockOf(none.generic_string(), r.setup(), nullptr);
+    const auto* empty = std::get_if<std::shared_ptr<const calcu::debugger::DebugBlock>>(&n);
     CHECK(empty && !*empty);
     const fs::path bad = r.write("bad.pc1600", kPc1600 + "debug:\n  colour: red\n");
-    CHECK(std::holds_alternative<std::string>(cu1600::debugBlockOf(bad.generic_string(), r.setup(), nullptr)));
+    CHECK(std::holds_alternative<std::string>(calcu::debugger::debugBlockOf(bad.generic_string(), r.setup(), nullptr)));
 }
 
 TEST(blocks_by_the_file_syntax) {

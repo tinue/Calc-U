@@ -5,7 +5,7 @@
 # The C++ areas, once: their sources, their tests (<area>/tests/*.cpp) and the
 # tests' include folders all come from this list. (web/ is the Web shell's,
 # harness/cli/ and harness/attach/ are added below.)
-set(CALCU_LIBRARY_AREAS applog machine files settings pacing sessions peripherals roms formats control startup typing presets paper debugger media opening parts harness shell)
+set(CALCU_LIBRARY_AREAS applog machine files settings pacing sessions peripherals roms formats control startup typing presets paper debugger dap media opening parts harness shell)
 set(CALCU_LIBRARY_SOURCES "")
 foreach(area ${CALCU_LIBRARY_AREAS})
   file(GLOB area_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${area}/*.cpp)
@@ -54,6 +54,11 @@ endif()
 if(EMSCRIPTEN)
   list(REMOVE_ITEM CALCU_LIBRARY_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/shell/SessionThread.cpp
                                          ${CMAKE_CURRENT_SOURCE_DIR}/shell/HostAppLog.cpp)
+endif()
+# The DAP server (dap/, the harness's `serve --dap`): every tree but
+# Emscripten -- the Web has no debugger client.
+if(EMSCRIPTEN)
+  list(FILTER CALCU_LIBRARY_SOURCES EXCLUDE REGEX "/dap/|/harness/DapServeAddOn\\.cpp$")
 endif()
 add_library(calcu_library STATIC ${CALCU_LIBRARY_SOURCES})
 # A development build starts the app log at info, a release build at warn
@@ -139,6 +144,9 @@ if(CALCU_TESTS AND NOT EMSCRIPTEN)
     list(APPEND CALCU_LIBRARY_TEST_SOURCES ${CALCU_ATTACH_TEST_SOURCES})
   endif()
   list(REMOVE_ITEM CALCU_LIBRARY_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/peripherals/tests/pty_tests.cpp)
+  if(EMSCRIPTEN)
+    list(FILTER CALCU_LIBRARY_TEST_SOURCES EXCLUDE REGEX "/dap/tests/")
+  endif()
   # CALCU_LIBRARY_TESTS off: a product's tree without the library's two
   # test programs, the longest part of its build; they build and run
   # without a product anyway.

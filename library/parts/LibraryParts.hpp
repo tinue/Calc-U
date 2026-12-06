@@ -1,5 +1,6 @@
 #pragma once
 #include "control/ControlPart.hpp"
+#include "dap/DapProduct.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "machine/Catalogue.hpp"
 #include "media/HostDrive.hpp"
@@ -48,9 +49,15 @@
 // PeripheralsPart before StartupPart (the clocks at a build), PresetsPart
 // before StartupPart, StartupPart, MediaPart after it, the program part
 // (with a program loader) and the product's parts the file kinds use,
-// OpenPart after them, PaperPart, DebuggerPart; then
-// the product's own parts and the host's parts behind them.
+// OpenPart after them, PaperPart, DebuggerPart, the DAP server (a product
+// with a DapProduct, never on the Web: it reads the run control after the
+// debugger's own machineChanged); then the product's own parts and the
+// host's parts behind them.
 // Single-threaded, on the session's thread.
+
+namespace calcu::dap {
+class DapPart;
+}
 
 namespace calcu::parts {
 
@@ -108,6 +115,8 @@ struct LibraryPartsSetup {
     // Whether this host can hand the session a folder (a native GUI and the
     // harness; not the Web): the host drive (media/HostDrive) is usable.
     bool hostFolders = false;
+    // The product's DAP server; none: no server. Never on the Web.
+    const dap::DapProduct* dap = nullptr;
 };
 
 // The parts of others, in their places of the session's order (above).
@@ -144,6 +153,8 @@ public:
     const paper::PaperPart& paper() const { return *paper_; }
     debugger::DebuggerPart& debugger() { return *debugger_; }
     const debugger::DebuggerPart& debugger() const { return *debugger_; }
+    // nullptr: no DAP server (none asked for, or the Web).
+    dap::DapPart* dap() { return dap_.get(); }
     media::MediaPart& media() { return *media_; }
     const media::MediaPart& media() const { return *media_; }
 
@@ -161,6 +172,7 @@ private:
     std::unique_ptr<startup::StartupPart> startup_;
     std::unique_ptr<paper::PaperPart> paper_;
     std::unique_ptr<debugger::DebuggerPart> debugger_;
+    std::shared_ptr<dap::DapPart> dap_;   // shared: no complete type where the Web leaves it out
     std::unique_ptr<media::MediaPart> media_;
     std::unique_ptr<media::HostDrivePart> hostDrive_;
     std::unique_ptr<media::MediaPlaceRules> mediaPlaceRules_;

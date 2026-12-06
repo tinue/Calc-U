@@ -14,7 +14,7 @@
 namespace {
 
 using Reason = calcu::debugger::RunState::Reason;
-using cu1600::dap::StepKind;
+using calcu::dap::StepKind;
 
 TEST(step_over_a_call) {
     memtest::Rig r;
@@ -36,9 +36,9 @@ TEST(step_over_a_call) {
 TEST(data_breakpoint_and_pause) {
     memtest::Rig r;
     if (!r.ok) return;
-    cu1600::dap::DataBreakpointSpec w;
+    calcu::dap::DataBreakpointSpec w;
     w.addr = 0x40C7; // ERR_FLAG: first written by `sta (ERR_FLAG)` at 40CE
-    w.access = cu1600::dap::DataAccess::Write;
+    w.access = calcu::dap::DataAccess::Write;
     auto st = r.breakpoints.setData({w});
     r.apply();
     r.resume();

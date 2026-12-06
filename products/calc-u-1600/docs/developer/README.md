@@ -33,7 +33,7 @@ with its debugger) is covered by the help (below, "The help").
 | `frontends/qt6/` | The desktop app (`frontends/qt6/app/`) and its bundled resources: cards, faceplates, platform files (`frontends/qt6/resources/`) |
 | `firmware/` | Our own ROMs, e.g. the host-drive driver ROM (`firmware/pc1600-hostdrive/`) |
 | `vscode/` | The VS Code debugger extension ([README](../../vscode/calcu1600-debug/README.md)); `tools/install_vscode_extension.sh` packages and installs it |
-| `tools/` | Build scripts, `build_wasm_check.sh`, `dap_smoke.py`, `read_trace.py`, `make_screenshots.sh` |
+| `tools/` | Build scripts, `build_wasm_check.sh`, `dap_scenarios.py` (for the repository's `tools/dap_smoke.py`), `read_trace.py`, `make_screenshots.sh` |
 | `examples/` | User-facing samples; the release bundles those `examples/bundle.yaml` lists ([README](../../examples/README.md)); `examples/setup/` prepares memory modules ([README](../../examples/setup/README.md)) |
 | `dev/` | Developer material that is not shipped: hardware checks and their presets ([README](../../dev/README.md)) |
 | `headless/` | Gitignored scratch output of `calcu` runs and ad hoc checks ([README](../../headless/README.md)) |
@@ -74,7 +74,7 @@ cite it as `Ref/<path>`, a path inside that repository, e.g.
 - The `*.floppy.yaml` Sharp pocket floppy format (the CE-1600F's and the
   CE-140F's disk), for other tools that read or write it: [docs/formats/media.md §2](../../../../docs/formats/media.md#2-floppy-disk).
 - The harness commands: [Harness.md](Harness.md); the DAP server:
-  [DAP.md](DAP.md).
+  [docs/DAP.md](../../../../docs/DAP.md).
 - Memory modules (`*.module.yaml`) are user-level:
   [09-module-definitions.md](../../help/09-module-definitions.md) and
   [10-module-definition-format.md](../../help/10-module-definition-format.md).

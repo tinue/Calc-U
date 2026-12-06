@@ -12,7 +12,8 @@
 #include "Connector/MemoryCardDefinition.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMachine.hpp"
-#include "app/SharpDebugBlock.hpp"
+#include "Debug/AttachKeys.hpp"
+#include "debugger/DebugBlock.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
@@ -184,11 +185,7 @@ void addSharpKeywords(calcu::presets::Vocabulary& v) {
 
     v.add(calcu::presets::HeaderKeyDef{kBusRomKey, readBusRoms});
 
-    v.add(calcu::presets::HeaderKeyDef{
-        kDebugKey,
-        [](const YamlNode& n, int line, ReadContext& ctx) {
-            if (auto block = readDebugBlock(n, line, ctx)) ctx.keep(kDebugKey, block);
-        }});
+    v.add(calcu::debugger::debugBlockKey(debug::attach::kTables));
 }
 
 void checkSharpHeader(const calcu::presets::LoadPlan& plan, ReadContext& ctx) {

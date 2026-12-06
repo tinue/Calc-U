@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "qt6/DapHost.hpp"
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
 #include "MainWindow.hpp"
@@ -72,7 +73,7 @@ int main(int argc, char** argv) {
     }
     const auto applyDapPort = [&dapPort](MachineController* controller) {
         if (!dapPort || !controller) return;
-        if (const std::optional<std::string> refused = controller->setDapRunPort(*dapPort))
+        if (const std::optional<std::string> refused = controller->dapHost().setRunPort(*dapPort))
             calcu::shell::hostAppLog().warn("--dap " + std::to_string(*dapPort) + ": " + *refused);
     };
 
