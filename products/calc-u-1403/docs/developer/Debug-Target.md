@@ -86,6 +86,12 @@ program's sc61 listing and the ROM-Dev disassemblies:
   LEAVE work on the byte at the top of the stack. JP (79), JRP (2C), JRM
   (2D) and CASE2 (69) always jump (`Jump`: a document made on the fly ends
   there).
+- `passThrough`: on a PC-1403 the ROM's switching between banks, as the
+  PC-1403-ROM listings show it: the internal ROM's far calls, far jumps and
+  fixed entry table (1D36-1FCF), the `JP 40jj` they build at BANK_JP
+  (FF8C-FF8E), and each bank's jump vectors and far-call stubs (4000-40FF;
+  bank 08's run to 420B). The ranges hold for the ROMs Models1403 checks by
+  MD5. Nothing on the PC-1401, PC-1402 or PC-1421.
 - `callDepth` counts the calls less the returns carried out while the
   checks are on (a step always has them), not the R stack. The ROM's far
   call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)
@@ -94,7 +100,8 @@ program's sc61 listing and the ROM-Dev disassemblies:
   (PC-1403-Ref `PC-140x/PC-140x-ROM-Routines.md`): with R alone a step over
   such a CALL would end inside the far call. Counted, it ends after the
   CALL in the caller's bank; a step out of the routine in the bank ends in
-  the far call (1DC3), the next one at its caller.
+  the far call (1DC3), which is pass-through code: a DAP step goes on to
+  its caller.
 - A return without its call (a stack the ROM resets on an error) only
   lowers the count; a step over a call that never returns runs until a
   pause or a breakpoint.
