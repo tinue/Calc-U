@@ -144,6 +144,9 @@ if(CALCU_TESTS AND NOT EMSCRIPTEN)
     list(APPEND CALCU_LIBRARY_TEST_SOURCES ${CALCU_ATTACH_TEST_SOURCES})
   endif()
   list(REMOVE_ITEM CALCU_LIBRARY_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/peripherals/tests/pty_tests.cpp)
+  if(EMSCRIPTEN)
+    list(FILTER CALCU_LIBRARY_TEST_SOURCES EXCLUDE REGEX "/dap/tests/")
+  endif()
   # CALCU_LIBRARY_TESTS off: a product's tree without the library's two
   # test programs, the longest part of its build; they build and run
   # without a product anyway.
