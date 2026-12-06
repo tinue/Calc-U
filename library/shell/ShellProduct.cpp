@@ -1,12 +1,25 @@
 #include "shell/ShellProduct.hpp"
 #include "shell/Inputs.hpp"
 #include "shell/MenuModel.hpp"
+#include "settings/Declaration.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <functional>
 
 namespace calcu::shell {
+
+void setModels(ShellProduct& p, const std::vector<std::string>& models, const std::string& alsoUploads) {
+    std::string filter, uploads;
+    for (const std::string& m : models) {
+        const std::string suffix = settings::presetSuffix(m);
+        filter += (filter.empty() ? "*" : " *") + suffix;
+        uploads += suffix + ",";
+        p.barModelLabels[m] = m.substr(m.find('-') + 1);
+    }
+    p.presetFilter = "Presets (" + filter + ")";
+    p.presetUploads = uploads + alsoUploads;
+}
 
 AboutModel about(const ShellProduct& p, const SupportRows& host, const DisplayFacts& display) {
     AboutModel a;

@@ -57,6 +57,12 @@ struct ProductDecl {
 inline constexpr const char* kFormatVersionKey = "format-version";
 inline constexpr int kFormatVersion = 1;
 
+// A model's preset files: their suffix, a dot and the model ID in lower
+// case without its dash (TI-59 → .ti59, PC-1403H → .pc1403h); those of
+// `models`, in their order.
+std::string presetSuffix(const std::string& model);
+std::vector<std::string> presetSuffixes(const std::vector<std::string>& models);
+
 // The keys both products may have, with their defaults; a product lists
 // those it has.
 namespace family {

@@ -47,6 +47,12 @@ const Value* rowOf(const Value& settings, const std::string& section, const std:
 
 } // namespace
 
+std::vector<std::string> presetKeys(const settings::ProductDecl& decl) {
+    std::vector<std::string> out;
+    for (const std::string& m : decl.models) out.push_back("preset." + m);
+    return out;
+}
+
 DialogSpec familySections(const settings::ProductDecl& decl, const std::vector<std::string>& keysShown) {
     std::vector<DialogSection> sections;
     for (const auto& s : kSections) sections.push_back({s.title, {}});
