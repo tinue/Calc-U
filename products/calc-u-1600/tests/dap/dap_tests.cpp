@@ -862,6 +862,43 @@ TEST(step_into_rom_shows_its_published_source) {
     }
 }
 
+// Page B's bank 3 is two ROM halves: their sources bind as banks 3a and
+// 3b, a breakpoint in 3b's holds only while 3b is in, and a listing with a
+// plain bank 3 there is told, not bound.
+TEST(page_b_rom_halves_are_banks_3a_and_3b) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    const std::string folder = fs::absolute(kRomSources).lexically_normal().string();
+    const std::string pageB = fs::absolute("tests/fixtures/listings/zasm/page-b.lst").string();
+    SessionFixture fx;
+    CHECK(started(fx, "PC-1600"));
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"romSources", Value(folder)},
+                             {"listings", Value(Value::Array{obj({{"path", Value(pageB)}, {"cpu", Value("z80")}, {"bank", Value(3)}})})}}));
+    CHECK(c.said("ROM source PC1600-P1-B3.asm (Z80 (SC7852), bank 3a)"));
+    CHECK(c.said("ROM source PC1600-P1-B3B.asm (Z80 (SC7852), bank 3b)"));
+    CHECK(c.said("page-b.lst: Page B (4000-7FFF) has no plain bank 3"));
+    const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(folder + "/pc1600/PC1600-P1-B3B.asm")}})},
+                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(12)}})})}}));
+    const Value* list = bps.find("breakpoints");
+    CHECK(list && list->elements() && !list->elements()->empty());
+    if (list && list->elements() && !list->elements()->empty())
+        CHECK_EQ(calcu::dap::textOf(list->elements()->front(), "message"), std::string("Only while bank 3b"));
+}
+
+TEST(bank_key_takes_3a_and_3b) {
+    const auto& keys = debug::attach::kTables;
+    std::string error;
+    const Value item3b = obj({{"path", Value("a.lst")}, {"bank", Value("3b")}});
+    CHECK(calcu::dap::checkAttach(item3b, keys.listing, keys, &error));
+    CHECK(calcu::dap::checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value(3)}}), keys.listing, keys, &error));
+    CHECK(!calcu::dap::checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value(8)}}), keys.listing, keys, &error));
+    CHECK_EQ(error, std::string("Bad \"bank\": one of 0, 1, 2, 3, 3a, 3b, 4, 5, 6, 7"));
+    const calcu::debugger::Qualifier q = calcu::dap::qualifierOf(item3b, keys.listing);
+    CHECK(q.fields.size() == 1 && q.fields[0].value == "3b" && q.describe() == "bank 3b");
+    CHECK_EQ(calcu::dap::qualifierOf(obj({{"bank", Value(6)}}), keys.listing).describe(), std::string("bank 6"));
+}
+
 TEST(rom_sources_key_checked) {
     const auto& keys = debug::attach::kTables;
     std::string error;

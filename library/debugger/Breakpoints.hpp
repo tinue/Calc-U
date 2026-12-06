@@ -48,7 +48,7 @@ class BreakpointTable {
 public:
     // The ID, or the reason it is refused: a target the machine does not
     // have, an address outside the target's code space, a qualifier that is
-    // not the target's.
+    // not the target's or that can never hold there (qualifierRefused).
     std::variant<BreakpointId, std::string> addBreakpoint(Setter, const machine::Debugging&, const machine::DebugTargetId&,
                                                           std::uint64_t address, std::vector<std::string> qualifier,
                                                           HitTest = {});

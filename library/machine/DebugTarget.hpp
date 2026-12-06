@@ -27,6 +27,15 @@ struct RegisterInfo {
     std::vector<std::string> flags;
 };
 
+// A bank of a window a person writes as text ("3a"): one that is two
+// memories, told apart by a selection that is no vertical bank of the
+// window. Its number is then taken only by these names.
+struct NamedBank {
+    std::string name;
+    std::uint32_t bank = 0, vbank = 0;     // the BankSelect it stands for
+    bool operator==(const NamedBank&) const = default;
+};
+
 // Cells [first, first + count) of a space are reached by bank (and,
 // with vbanks, by vertical bank) whichever is switched in. Its banks are
 // firstBank … firstBank + banks - 1: the product's own numbers, the ones
@@ -35,6 +44,7 @@ struct BankWindow {
     std::uint64_t first = 0, count = 0;
     std::uint32_t banks = 0, vbanks = 0;   // vbanks 0: none
     std::uint32_t firstBank = 0;
+    std::vector<NamedBank> named;
     bool operator==(const BankWindow&) const = default;
 };
 
@@ -142,6 +152,14 @@ public:
         (void)wanted;
         (void)address;
         return true;
+    }
+    // Why `wanted` can never hold for code at `address` as written, for a
+    // message that names what to write instead; "" where it can. A
+    // breakpoint or a listing so qualified is refused, not left silent.
+    virtual std::string qualifierRefused(const std::vector<std::string>& wanted, std::uint64_t address) const {
+        (void)wanted;
+        (void)address;
+        return {};
     }
     virtual Flow flowAt(std::uint64_t address) const {   // stepOverOut only
         (void)address;

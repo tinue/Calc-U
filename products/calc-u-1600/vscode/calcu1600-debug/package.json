@@ -244,7 +244,27 @@
                       "number",
                       "string"
                     ],
-                    "description": "PC-1600 Z80 page bank 0-7"
+                    "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused",
+                    "enum": [
+                      0,
+                      1,
+                      2,
+                      3,
+                      4,
+                      5,
+                      6,
+                      7,
+                      "0",
+                      "1",
+                      "2",
+                      "3",
+                      "3a",
+                      "3b",
+                      "4",
+                      "5",
+                      "6",
+                      "7"
+                    ]
                   },
                   "me": {
                     "type": [
@@ -295,7 +315,28 @@
                       "type": [
                         "number",
                         "string"
-                      ]
+                      ],
+                      "enum": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "3a",
+                        "3b",
+                        "4",
+                        "5",
+                        "6",
+                        "7"
+                      ],
+                      "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
                     },
                     "me": {
                       "type": [
@@ -341,7 +382,28 @@
                       "type": [
                         "number",
                         "string"
-                      ]
+                      ],
+                      "enum": [
+                        0,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        "0",
+                        "1",
+                        "2",
+                        "3",
+                        "3a",
+                        "3b",
+                        "4",
+                        "5",
+                        "6",
+                        "7"
+                      ],
+                      "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
                     },
                     "me": {
                       "type": [
@@ -517,7 +579,28 @@
                 "type": [
                   "number",
                   "string"
-                ]
+                ],
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  "0",
+                  "1",
+                  "2",
+                  "3",
+                  "3a",
+                  "3b",
+                  "4",
+                  "5",
+                  "6",
+                  "7"
+                ],
+                "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
               },
               "me": {
                 "type": [
@@ -564,7 +647,28 @@
                 "type": [
                   "number",
                   "string"
-                ]
+                ],
+                "enum": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  "0",
+                  "1",
+                  "2",
+                  "3",
+                  "3a",
+                  "3b",
+                  "4",
+                  "5",
+                  "6",
+                  "7"
+                ],
+                "description": "PC-1600 Z80 page bank 0-7 at the address; page B's (4000-7FFF) bank 3 is \"3a\" (P1-B3) or \"3b\" (the hidden P1-B3B), a plain 3 there is refused"
               },
               "me": {
                 "type": [

@@ -39,6 +39,9 @@ struct Qualifier {
     // Whether it holds for code at `address` now: no field, or every field
     // one of the target's and the target says so (qualifierMatches).
     bool holds(const calcu::machine::DebugTarget& target, std::uint64_t address) const;
+    // Why it can never hold for code at `address` as written
+    // (DebugTarget::qualifierRefused); "" where it can or does not fit.
+    std::string refusedAt(const calcu::machine::DebugTarget& target, std::uint64_t address) const;
     bool operator==(const Qualifier&) const = default;
 };
 

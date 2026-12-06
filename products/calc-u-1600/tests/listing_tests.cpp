@@ -12,6 +12,8 @@
 //                               linked addresses
 //   zasm/pc1600-rom-dumper.*    zasm -uwy of the PC-1600 ROM dumper (+ its .bin)
 //   zasm/include_main.*         #include, and data lines that wrap
+//   zasm/page-b.*               two instructions at 4000H, page B (the DAP
+//                               tests' bank qualifier there)
 //   symbols.sym                 a .SYMBOLS: table
 //
 // Build & run: see tools/run_tests.sh (from the repo root)

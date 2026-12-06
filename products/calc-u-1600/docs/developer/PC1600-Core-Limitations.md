@@ -256,7 +256,7 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
   panel and the bank tests — the live decode is entirely card-side.
   `PC1600Bank.hpp`
 - **CS24 8 KB sub-banking of Bank 3 (`A16A`) not separately modelled** —
-  both Bank 3 / Bank 3b ROM images load as flat 16 KB blocks and the
+  both Bank 3a / Bank 3b ROM images load as flat 16 KB blocks and the
   decoder does a whole-16 KB swap. `PC1600Memory.hpp` (class comment)
 - **Page B banks 1 and 2** are open bus (CS24 decodes internal ROM only).
   Banks 4-7 go to the 60-pin system bus (4/5 the CE-1600P ROM, 7 the
