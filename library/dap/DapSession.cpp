@@ -731,7 +731,8 @@ void DapSession::step(const Value& args, StepKind kind, std::string* error) {
     if (!ready(error)) return;
     const bool instruction = textOf(args, "granularity") == "instruction";
     const DapTargets t = targets();
-    if (calcu::dap::step(runControl(), t, map_, threadOf(args), kind, !instruction).ok) noteRunning();
+    const bool verbose = boolOf(args, "verbose");
+    if (calcu::dap::step(runControl(), t, map_, threadOf(args), kind, !instruction, verbose).ok) noteRunning();
 }
 
 // ── Code and memory ───────────────────────────────────────────────────────

@@ -414,6 +414,28 @@ TEST(step_out_runs_to_return) {
     CHECK_EQ(r.pc(), std::uint64_t(0x07));
 }
 
+// A step that would end in pass-through code goes on until it has left it;
+// one that starts in it, or is not asked to, is plain. The routine at 0x10:
+// ld (2 bytes), out, ret.
+namespace {
+std::uint64_t stepFrom05(std::uint64_t passLast, StepKind kind, bool through, std::uint64_t from = 0x05) {
+    DebugRig r;
+    r.cpu()->passFirst = 0x10;
+    r.cpu()->passLast = passLast;
+    pauseAt(r, from);
+    CHECK(r.debugger.runControl().step(kCpu, 1, std::nullopt, kind, 0, {}, through).ok);
+    r.advance(1000);
+    return r.pc();
+}
+} // namespace
+
+TEST(step_through_pass_through_code) {
+    CHECK_EQ(stepFrom05(0x10, StepKind::In, true), std::uint64_t(0x12));    // past the ld
+    CHECK_EQ(stepFrom05(0x10, StepKind::In, false), std::uint64_t(0x10));   // not asked to
+    CHECK_EQ(stepFrom05(0x12, StepKind::In, true, 0x10), std::uint64_t(0x12));   // started in it
+    CHECK_EQ(stepFrom05(0x10, StepKind::Over, true), std::uint64_t(0x07));
+}
+
 TEST(breakpoint_inside_still_pauses) {
     DebugRig r;
     pauseAt(r, 0x05);

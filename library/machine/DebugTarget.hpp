@@ -169,6 +169,12 @@ public:
         return Flow::Other;
     }
     virtual std::uint64_t callDepth() const { return 0; }   // grows with a call; stepOverOut only
+    // Code that only passes control on (the ROM's switching between
+    // banks): a step that starts outside it does not stop in it.
+    virtual bool passThrough(std::uint64_t address) const {
+        (void)address;
+        return false;
+    }
     virtual std::uint64_t retired() const = 0;              // instructions carried out
     virtual void setBreakpoints(std::vector<std::uint64_t> addresses) = 0;   // checked only while Checks say so
     virtual bool setWatches(std::vector<WatchRange>) { return false; }       // false: no watches

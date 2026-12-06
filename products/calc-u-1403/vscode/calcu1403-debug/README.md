@@ -5,6 +5,7 @@ Debugs SC61860 machine code on the Calc-U-1403 emulator: the PC-1403H, PC-1403, 
 The debug adapter runs inside the emulator, as a DAP server on 127.0.0.1. This extension connects to it and provides:
 - **Configurations** that work in any folder, without a `launch.json`: *Debug current file on PC-1403H (sc61)* and *Reset and stop*.
 - **Builds** with sc61, the SC61860 assembler, including a problem matcher. No `tasks.json` is needed. Calc-U-1403 brings no assembler: set `c1403.sc61Path` to yours, or put `sc61` on the `PATH`.
+- **Stepping:** *Step Into* goes through the PC-1403's switching between ROM banks: into a far call, it stops in the routine called, and *Step Out* of that routine stops right after the far call. *Step Into (Verbose)* (the toolbar's ⇩ in a circle, `Shift+Alt+F11`) stops in the switching too.
 - **Commands:** *Build & Load* (`Cmd+Alt+L` / `Ctrl+Alt+L`), *Reset & Stop*, *All Reset & Stop* and *Create Debug Project…*; *Create Debug Project Here…* in the Explorer's context menu of a folder.
 - **Settings** for the assembler, the port, ROM listings added to every session and the published ROM sources.
 

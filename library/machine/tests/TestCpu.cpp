@@ -135,6 +135,7 @@ public:
         return op == kCall ? Flow::Call : op == kRet ? Flow::Return : Flow::Other;
     }
     std::uint64_t callDepth() const override { return 0x10000 - regs_[kSp]; }
+    bool passThrough(std::uint64_t a) const override { return a >= cpu_.passFirst && a <= cpu_.passLast; }
     std::uint64_t retired() const override { return retired_; }
     void setBreakpoints(std::vector<std::uint64_t> a) override { breakpoints_ = std::move(a); }
     bool setWatches(std::vector<WatchRange> w) override {

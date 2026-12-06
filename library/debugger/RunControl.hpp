@@ -56,8 +56,11 @@ public:
     };
     Result pause(const LevelName&, sessions::CallId call = 0);
     Result resume();
+    // `through`: a CPU step that starts outside the target's pass-through
+    // code (DebugTarget::passThrough) and would end in it goes on, one
+    // instruction at a time, until it has left it.
     Result step(const LevelName&, std::uint64_t count, std::optional<machine::DebugTargetId> target, StepKind,
-                sessions::CallId call = 0, StepTest until = {});
+                sessions::CallId call = 0, StepTest until = {}, bool through = false);
     Result pauseOnStart(std::optional<LevelName>);                // nullopt: off
     void pauseAtStart();
     // An event outside an advance on which an armed start fires (Calc-U-59's
@@ -93,6 +96,7 @@ private:
     void finishCalls();
     void publish();
     bool stepDoneAfter(const machine::InstructionEvent&);
+    bool stepKindDoneAfter(const machine::InstructionEvent&, const machine::DebugTarget&);
     bool countedStepDone(const machine::DebugTarget&);
     machine::Debugging* debugging() const;
 
@@ -124,6 +128,8 @@ private:
     int repeats_ = 0;
     bool overCall_ = false;
     std::uint64_t depth0_ = 0;
+    bool through_ = false;   // not stopping in pass-through code
+    bool passing_ = false;   // in it now, on until it is left
 };
 
 } // namespace calcu::debugger
