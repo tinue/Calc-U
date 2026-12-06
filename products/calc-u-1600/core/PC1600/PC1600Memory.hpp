@@ -227,6 +227,11 @@ public:
                ((m_intMask & 0x40) && m_subCpu.interruptRequest());
     }
 
+    /// Port 3DH keeps only its three latched bits, A14A-A16A.
+    Z80BankPorts traceBanks() const override {
+        return {m_bank.readPort31(), static_cast<uint8_t>(m_bank.port3DLatch() & 0x07), m_bank.slot2VerticalBank()};
+    }
+
     /// Loads the always-resident system ROM: `lower` backs page A
     /// (0000-3FFF, PC1600-P0-B0-new.bin) and `upper` backs page B bank 0
     /// (4000-7FFF, PC1600-P1-B0-new.bin) — the same physical ROM device, loaded as

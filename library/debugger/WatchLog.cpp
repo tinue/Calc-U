@@ -10,7 +10,7 @@ std::string watchLogLine(const machine::Debugging& d, std::size_t target, const 
     const machine::SpaceInfo* space = h.space < info.spaces.size() ? &info.spaces[h.space] : nullptr;
     std::string l = h.cycle ? std::to_string(*h.cycle) : std::string("-");
     l += ' ' + hexOf(h.pc, code ? addressBits(code->size) : 16);
-    l += ' ' + (h.bank ? hexOf(*h.bank, 8) : std::string("-"));
+    l += ' ' + (h.bank ? bankText(code, h.pc, *h.bank, h.vbank) : std::string("-"));
     l += ' ' + info.name.value;
     l += ' ' + (space ? space->name : std::to_string(h.space));
     l += ' ' + hexOf(h.address, space ? addressBits(space->size) : 16);

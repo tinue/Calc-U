@@ -10,7 +10,7 @@
 #include <vector>
 
 // The execution counter: per cell of a target's space, and by the bank
-// switched in where the cell is banked, how often an instruction there was
+// (and vertical bank) switched in where the cell is banked, how often an instruction there was
 // carried out and how often an instruction read and wrote the cell (its
 // marks). The profile, the coverage and a product's own views (Calc-U-59's
 // ROM heatmap) read it; it counts while one of them is on. One per run
@@ -26,6 +26,7 @@ public:
     struct Cell {
         std::size_t target = 0, space = 0;
         std::optional<std::uint32_t> bank;   // none: not banked, or the target does not say
+        std::optional<std::uint32_t> vbank;  // with a bank: the vertical bank, where the target gives one
         std::uint64_t address = 0;
         std::uint64_t exec = 0, read = 0, write = 0;
     };
@@ -45,17 +46,20 @@ public:
     bool marks() const { return marks_ && counting(); }
 
     // The machine's targets and spaces: a space of at most kFlatCells cells
-    // (a bank window's cells, for a bank) is counted in flat arrays, any
-    // other in a map. A layout other than the one counted clears the counts.
+    // (a bank window's cells, for a bank and for a vertical bank) is
+    // counted in flat arrays, any other in a map. A layout other than the
+    // one counted clears the counts.
     void layout(const machine::Debugging*);
     static constexpr std::uint64_t kFlatCells = std::uint64_t{1} << 20;
 
-    void executed(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank, std::uint64_t address) {
-        bump(&Plane::exec, &Counts::exec, target, space, bank, address);
+    void executed(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank, std::uint64_t address,
+                  std::optional<std::uint32_t> vbank = std::nullopt) {
+        bump(&Plane::exec, &Counts::exec, target, space, bank, vbank, address);
     }
     // machine::ExecutionSink: an instruction in the target's code space.
-    void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank) override {
-        executed(target, codeSpace(target), bank, address);
+    void ran(std::size_t target, std::uint64_t address, std::optional<std::uint32_t> bank,
+             std::optional<std::uint32_t> vbank) override {
+        executed(target, codeSpace(target), bank, address, vbank);
     }
     // The exec array of the code space outside any bank; it stays where it
     // is until another layout (the run control then sets the sink again).
@@ -63,8 +67,8 @@ public:
     // machine::AccessObserver: a read or write mark.
     void accessed(std::size_t target, std::size_t space, std::uint64_t address, std::optional<std::uint32_t> bank,
                   bool write) override {
-        if (write) bump(&Plane::write, &Counts::write, target, space, bank, address);
-        else bump(&Plane::read, &Counts::read, target, space, bank, address);
+        if (write) bump(&Plane::write, &Counts::write, target, space, bank, std::nullopt, address);
+        else bump(&Plane::read, &Counts::read, target, space, bank, std::nullopt, address);
     }
     // The code space of a target, as the layout gave it (0 without one).
     std::size_t codeSpace(std::size_t target) const {
@@ -79,8 +83,10 @@ public:
 
     // The exec counts of [first, first + count) of one space and bank.
     std::vector<std::uint64_t> execs(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank,
-                                     std::uint64_t first, std::uint64_t count) const;
-    // Every cell counted, by target, space, bank (none first) and address.
+                                     std::uint64_t first, std::uint64_t count,
+                                     std::optional<std::uint32_t> vbank = std::nullopt) const;
+    // Every cell counted, by target, space, bank (none first), vertical
+    // bank (none first) and address.
     std::vector<Cell> cells() const;
 
 private:
@@ -93,9 +99,17 @@ private:
         std::uint64_t first = 0, count = 0;
         std::vector<std::uint64_t> exec, read, write;
     };
+    // A bank window's planes: one per bank, and one per bank and vertical
+    // bank (made at the first count with a vertical bank).
+    struct WindowPlanes {
+        std::uint64_t first = 0, count = 0;
+        std::uint32_t firstBank = 0, banks = 0;
+        std::uint32_t vbanks = 0;   // the vertical banks counted flat; 0: all in the map
+        std::vector<Plane> byBank, byVbank;   // [bank - firstBank], [(bank - firstBank) * vbanks + vbank]
+    };
     struct SpacePlanes {
         Plane plain;
-        std::vector<Plane> byBank;   // indexed by the bank number
+        std::vector<WindowPlanes> windows;   // in the order of SpaceInfo::banked
     };
     struct SpaceShape {
         std::uint64_t size = 0;
@@ -109,23 +123,27 @@ private:
         std::vector<SpaceShape> spaces;
         bool operator==(const TargetShape&) const = default;
     };
-    using Key = std::tuple<std::size_t, std::size_t, std::optional<std::uint32_t>, std::uint64_t>;
+    using Key = std::tuple<std::size_t, std::size_t, std::optional<std::uint32_t>, std::optional<std::uint32_t>,
+                           std::uint64_t>;
 
-    const Plane* plane(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank) const {
-        if (target >= planes_.size() || space >= planes_[target].size()) return nullptr;
-        const SpacePlanes& s = planes_[target][space];
-        if (!bank) return &s.plain;
-        return *bank < s.byBank.size() ? &s.byBank[*bank] : nullptr;
+    // The plane of a cell, or null (the map). Without `make` a vertical
+    // bank's plane not made yet is null too.
+    Plane* plane(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank,
+                 std::optional<std::uint32_t> vbank, std::uint64_t address, bool make);
+    const Plane* plane(std::size_t target, std::size_t space, std::optional<std::uint32_t> bank,
+                       std::optional<std::uint32_t> vbank, std::uint64_t address) const {
+        return const_cast<ExecutionCounter*>(this)->plane(target, space, bank, vbank, address, false);
     }
     void bump(std::vector<std::uint64_t> Plane::*cells, std::uint64_t Counts::*field, std::size_t target,
-              std::size_t space, std::optional<std::uint32_t> bank, std::uint64_t address) {
-        Plane* p = const_cast<Plane*>(plane(target, space, bank));
+              std::size_t space, std::optional<std::uint32_t> bank, std::optional<std::uint32_t> vbank,
+              std::uint64_t address) {
+        Plane* p = plane(target, space, bank, vbank, address, true);
         if (p && address - p->first < p->count) {
             std::vector<std::uint64_t>& v = p->*cells;
             if (v.empty()) v.resize(static_cast<std::size_t>(p->count));
             ++v[static_cast<std::size_t>(address - p->first)];
         } else {
-            ++(overflow_[Key{target, space, bank, address}].*field);
+            ++(overflow_[Key{target, space, bank, vbank, address}].*field);
         }
     }
 

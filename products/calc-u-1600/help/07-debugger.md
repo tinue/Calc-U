@@ -726,7 +726,10 @@ Two items of the **Machine** menu belong with it (desktop only):
 - **Trace:** starts or stops a CPU instruction trace into a file named
   after the model (`CALCU1500_TRACE.bin`, `CALCU1500A_TRACE.bin`,
   `CALCU1600_TRACE.bin`) in the trace folder (`[trace] folder`); a tick
-  shows it runs. The size limit and its notice are the family's
+  shows it runs. Each instruction of the PC-1600's Z80 carries the banks
+  it ran in (ports 31H, 3DH and 28H), so a trace tells bank 3a from 3b;
+  `tools/read_trace.py` of the source prints each address with its bank
+  (`3b:4021`). The size limit and its notice are the family's
   ([Debugger](../../../library/help/07-debugger.md)).
 - **Run Log ▸ Off, Info, Debug:** the log's level, the one in use ticked.
   At Info the log also shows how a preset is carried out, each step as it

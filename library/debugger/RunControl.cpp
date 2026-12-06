@@ -164,7 +164,7 @@ Ticks RunControl::advance(machine::Machine& m, Ticks atLeast, bool& stoppedEarly
 }
 
 bool RunControl::stopAfter(const machine::InstructionEvent& ev) {
-    if (counter_.counting() && !machineCounts_) counter_.ran(ev.target, ev.address, ev.bank);
+    if (counter_.counting() && !machineCounts_) counter_.ran(ev.target, ev.address, ev.bank, ev.vbank);
     if (landed_ != Landed::None) return true;
     machine::Machine* m = ctx_->machine();
     if (armed_ && m && rules_.startFiresAfter(*armed_, ev, *m)) {   // also in an operation

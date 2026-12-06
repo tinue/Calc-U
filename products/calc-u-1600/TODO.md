@@ -9,8 +9,7 @@ obligations.
   library's `WatchSet` latches one hit per step, so further hits of the same
   instruction are not in the watch log, and a stop watch hit after a log
   watch hit in the same instruction does not pause. The library's watch hit
-  also carries no bank and no cycles from the PC-1500/1600 yet (`bankAt` and
-  `InstructionEvent::bank` are still empty here).
+  also carries no cycles from the PC-1500/1600 yet.
 
 - **PC-1600 BASIC runs ~0.4-0.65% fast vs a real unit (MODE 0); cause open.**
   Measured from audio recordings (BEEP markers, ms precision; the recorder

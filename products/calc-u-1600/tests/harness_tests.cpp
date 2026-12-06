@@ -7,6 +7,10 @@
 #include "TestHarness.hpp"
 #include "harness/Run.hpp"
 #include "TempFolder.hpp"
+#include "TraceFileReader.hpp"
+#include <algorithm>
+#include <utility>
+#include <vector>
 #include <cstdio>
 #include <memory>
 #include <filesystem>
@@ -323,6 +327,83 @@ TEST(harness_page_b_banks_3a_3b) {
     CHECK(h.reply("state run-state").find("breakpoint") != std::string::npos);
     CHECK(h.reply("targets").find("(now 3a)") != std::string::npos);
     CHECK(h.reply("break off").rfind("done", 0) == 0);
+    h.server->finish();
+}
+
+// A program in RAM (D000) switches page B to its banks 3a, 3b and 0 and
+// page C to Slot 2's bank 2 with vertical bank 5, and jumps into the page
+// after each switch, stepped one instruction past the jump: the trace's
+// frames, the profile, the coverage and the watch log name the banks the
+// instructions ran in, 3a and 3b apart.
+TEST(harness_trace_profile_coverage_watch_log_name_pc1600_banks) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P1-B3B-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    PaperHarness h;
+    CHECK(h.server != nullptr);
+    if (!h.server) return;
+    CHECK_EQ(h.reply("model PC-1600"), std::string("done\n"));
+    h.reply("wait 2s");
+    h.reply("pause");
+    CHECK(h.reply("poke SC7852 memory 0xD000 "
+                  "0xF3 0x3E 0x06 0xD3 0x31 0x3E 0x05 0xD3 0x3D 0xC3 0x00 0x40 "   // D000 DI; 31H, 3DH: 3a; JP 4000H
+                  "0x3E 0x06 0xD3 0x31 0x3E 0x01 0xD3 0x3D 0xC3 0x00 0x40 "        // D00C 31H, 3DH: 3b; JP 4000H
+                  "0x3E 0x00 0xD3 0x31 0xC3 0x00 0x40 "                            // D017 31H: bank 0; JP 4000H
+                  "0x3E 0x20 0xD3 0x31 0x3E 0x05 0xD3 0x28 "                       // D01E 31H: page C bank 2; 28H: 5
+                  "0x32 0x00 0xD1 0xC3 0x00 0x80")                                 // D026 LD (D100H),A; JP 8000H
+              .rfind("done", 0) == 0);
+    // The idle ROM waits halted for its interrupt: the program starts from
+    // the handler's return, interrupts off after its DI.
+    CHECK_EQ(h.reply("set-register SC7852 PC 0xD000"), std::string("done\n"));
+    CHECK(h.reply("break SC7852 0xD001").rfind("done", 0) == 0);
+    h.reply("resume");
+    h.reply("wait 1s");
+    CHECK(h.reply("state run-state").find("breakpoint") != std::string::npos);
+    CHECK(h.reply("break off").rfind("done", 0) == 0);
+    CHECK_EQ(h.reply("watch-log w.log"), std::string("done\n"));
+    CHECK(h.reply("watch SC7852 memory 0xD100 1 write log").rfind("done", 0) == 0);
+    CHECK_EQ(h.reply("profile on"), std::string("done\n"));
+    CHECK_EQ(h.reply("coverage on"), std::string("done\n"));
+    CHECK_EQ(h.reply("trace t.bin"), std::string("done\n"));
+    CHECK(h.reply("step 6").rfind("done", 0) == 0);
+    for (const auto& [pc, steps] : {std::pair<const char*, int>{"0xD00C", 6}, {"0xD017", 4}, {"0xD01E", 7}}) {
+        CHECK_EQ(h.reply(std::string("set-register SC7852 PC ") + pc), std::string("done\n"));
+        CHECK(h.reply("step " + std::to_string(steps)).rfind("done", 0) == 0);
+    }
+    CHECK_EQ(h.reply("trace off"), std::string("done\n"));
+    CHECK_EQ(h.reply("watch-log off"), std::string("done\n"));
+    CHECK(h.reply("coverage save c.cov").rfind("done", 0) == 0);
+    const std::string report = h.reply("profile report 100");
+    for (const char* line : {"SC7852 0x4000 bank=3a 1\n", "SC7852 0x4000 bank=3b 1\n", "SC7852 0x4000 bank=0x00 1\n",
+                             "SC7852 0x8000 bank=0x02 vbank=0x05 1\n", "SC7852 0xd001 bank=0x00 1\n"})
+        CHECK(report.find(line) != std::string::npos);
+
+    const std::filesystem::path folder = h.server->host().setup().traceFolder();
+    auto lines = [](const std::filesystem::path& file) {
+        std::ifstream in(file);
+        std::vector<std::string> out;
+        for (std::string l; std::getline(in, l);) out.push_back(l);
+        return out;
+    };
+    auto has = [](const std::vector<std::string>& v, const std::string& l) {
+        return std::find(v.begin(), v.end(), l) != v.end();
+    };
+    const auto coverage = lines(folder / "c.cov");
+    for (const char* line : {"SC7852 memory 3a 0x4000 1 0 0", "SC7852 memory 3b 0x4000 1 0 0",
+                             "SC7852 memory 0x00 0x4000 1 0 0", "SC7852 memory 0x02/0x05 0x8000 1 0 0",
+                             "SC7852 memory 0x00 0xd026 1 0 0"})
+        CHECK(has(coverage, line));
+    const auto log = lines(folder / "w.log");
+    CHECK(has(log, "- 0xd026 0x00 SC7852 memory 0xd100 w 0x05"));
+
+    const tracetest::TraceSummary t = tracetest::readTrace((folder / "t.bin").string());
+    CHECK(t.headerOk && t.allZ80Payloads32);
+    std::vector<std::string> at4000;   // 31H 3DH 28H of each frame at 4000 and 8000, in order
+    for (const tracetest::Z80Banks& f : t.z80) {
+        if (f.pc != 0x4000 && f.pc != 0x8000) continue;
+        char b[16];
+        std::snprintf(b, sizeof b, "%02X %X %02X", f.port31, f.port3d, f.port28);
+        at4000.push_back(b);
+    }
+    CHECK(at4000 == (std::vector<std::string>{"06 5 00", "06 1 00", "00 1 00", "20 1 05"}));
     h.server->finish();
 }
 
