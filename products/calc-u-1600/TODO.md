@@ -513,7 +513,7 @@ somewhere else doesn't count.
   scrolling-PRINT benchmark.
 - **The debugger may parse the project preset twice per session action.**
   Attach, restart and Build & Load may parse the preset in
-  `effectiveConfig` (`app/dap/DapConfig`) and again in the library's
+  `effectiveConfig` (`library/dap/DapConfig`) and again in the library's
   `load-preset`, each time re-reading every `program: file:`. One parse
   per clean start is deliberate, two isn't. Check whether it still happens
   before fixing.
@@ -521,7 +521,7 @@ somewhere else doesn't count.
   - `extension.js`: `createDebugAdapterDescriptor` falls back to
     `setting('port') || 32168` although the resolver already filled
     `config.port`.
-  - `tools/dap_smoke.py`: each run repeats Dap/initialize/attach/
+  - `tools/dap_scenarios.py`: each run repeats Dap/initialize/attach/
     disconnect; a `session(port, **attach)` context manager.
 - **PC-1600 module window base: follow the ROM's probe, not the image
   size.** `PC1600ProgramPlacement.cpp` (`windowContent`/`windowBase`) and

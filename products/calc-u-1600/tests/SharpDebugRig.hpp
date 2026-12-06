@@ -15,7 +15,7 @@
 // only the DebuggerPart of Calc-U-1600 (app/SharpDebuggerSetup) around a
 // Sharp machine the test builds -- a PC-1500A without ROM for the memtest
 // fixture, or one from the ROM set. The run control is the gate of every
-// advance; the DAP's layer (app/dap/) works on its table.
+// advance; the DAP's layer (library/dap/) works on its table.
 
 namespace sharpdebugtest {
 

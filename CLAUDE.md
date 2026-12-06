@@ -28,7 +28,8 @@ vendor/sharpdx/         libsharpdx (Sharp-Data-Exchange), the program loaders'
 vendor/jetbrains-mono/  JetBrains Mono NL, the fixed-width font bundled with
                         every Qt app and Web client
 docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md,
-                        Building.md, Cloud-Sessions.md, macos-signing.md
+                        Building.md, Cloud-Sessions.md, macos-signing.md,
+                        DAP.md
 tools/  ci/  .github/workflows/
 ```
 
@@ -53,7 +54,8 @@ tools/  ci/  .github/workflows/
   6. `presets`
   7. `paper`, `debugger`, `media`: each adds its steps to the presets'
      vocabulary
-  8. `opening` (calls the presets and media parts)
+  8. `opening` (calls the presets and media parts), `dap` (the DAP server
+     for VS Code, on the debugger; not in Emscripten trees)
   9. `parts`, the composition root that builds and wires the parts
   10. `harness`
   11. `qt6` (`harness` only for attach, in `CALCU_ATTACH` builds)
@@ -62,7 +64,7 @@ tools/  ci/  .github/workflows/
   single-threaded. The one exception are the host adapters at a
   session's edge, which may hold threads and locks and say so in their
   header: `shell/SessionThread`, `shell/HostAppLog`, `harness/attach/`, the harness's
-  `serve` with add-ons (`harness/Run`), the pseudo-terminal link of
+  `serve` with add-ons (`harness/Run`, `harness/DapServeAddOn`), the pseudo-terminal link of
   `peripherals`, and `qt6`.
 - A product's code that implements a library interface stays in the
   product (`core/`, `app/`), in the product's style.
