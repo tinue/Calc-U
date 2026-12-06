@@ -27,7 +27,7 @@ Terms follow `docs/GLOSSARY.md`.
 | [session-protocol.md](session-protocol.md) | The messages between a session and its listeners: kinds, order, the library's topics, commands and requests |
 | [trace-container.md](trace-container.md) | The trace container every product's trace file shares: file header, record framing, unknown types, the session and gap records |
 | [trace.md](trace.md) | Calc-U-59's binary trace file: header, records, the CPU frame of each instruction |
-| [trace-1600.md](trace-1600.md) | Calc-U-1600's binary trace file: header, records, the LH5801/LH5803 and the Z-80 frames of each instruction |
+| [trace-1600.md](trace-1600.md) | Calc-U-1600's binary trace file: header, records, the LH5801/LH5803 and the Z-80 frames of each instruction, the Z-80's with its bank selects |
 | [watch-log.md](watch-log.md) | The watch log every product writes for its log watches: the header line, one text line per hit |
 | [coverage.md](coverage.md) | The coverage file every product writes from its execution counter: the header line, one text line per cell with its exec count and read and write marks |
 
