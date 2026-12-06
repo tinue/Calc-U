@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-#include "../core/Debug/DebugExpression.hpp"
+#include "debugger/Expression.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "MemtestRig.hpp"
@@ -19,15 +19,15 @@
 namespace {
 
 using Reason = calcu::debugger::RunState::Reason;
-using cu1600::dap::StepKind;
+using calcu::dap::StepKind;
 
 // ── Expressions ───────────────────────────────────────────────────────────
 
-debug::ExpressionResult eval(const std::string& text, bool bigEndian = false) {
+calcu::debugger::ExpressionResult eval(const std::string& text, bool bigEndian = false) {
     static std::map<std::string, int64_t> names = {{"a", 0x10}, {"hl", 0x7A00}, {"cf", 1}, {"LOOP", 0x40C5}};
     static uint8_t mem[65536] = {};
     mem[0x7A00] = 0x34; mem[0x7A01] = 0x12;
-    debug::ExpressionContext ctx;
+    calcu::debugger::ExpressionContext ctx;
     ctx.lookup = [](const std::string& n, int64_t* v) {
         auto it = names.find(n);
         if (it == names.end()) return false;
@@ -40,11 +40,11 @@ debug::ExpressionResult eval(const std::string& text, bool bigEndian = false) {
         return true;
     };
     ctx.bigEndian = bigEndian;
-    return debug::evaluate(text, ctx);
+    return calcu::debugger::evaluate(text, ctx);
 }
 
 bool evalIs(const std::string& text, int64_t want, bool bigEndian = false) {
-    debug::ExpressionResult r = eval(text, bigEndian);
+    calcu::debugger::ExpressionResult r = eval(text, bigEndian);
     if (!r.ok || r.value != want)
         std::fprintf(stderr, "  expr \"%s\": ok=%d value=%lld error=%s\n", text.c_str(), r.ok, (long long)r.value, r.error.c_str());
     return r.ok && r.value == want;
@@ -118,7 +118,7 @@ TEST(conditions_hit_counts_and_logpoints) {
     r.lineBreakpoint(137, "x == 0x4210");
     r.resume();
     CHECK(r.runUntilStopped());
-    uint32_t x = 0;
+    std::uint64_t x = 0;
     CHECK(r.reasonIs(Reason::Breakpoint));
     CHECK(r.targets().readRegister(1, "x", &x) && x == 0x4210);
 
@@ -130,7 +130,7 @@ TEST(conditions_hit_counts_and_logpoints) {
 
     // A logpoint prints and never stops: 0x4214..0x43FF remain in pass 1.
     r.lineBreakpoint(137, {}, {}, "x={x} a={a}");
-    cu1600::dap::DapBreakpoints::InstructionRequest park;
+    calcu::dap::DapBreakpoints::InstructionRequest park;
     park.addr = 0x4603;
     r.breakpoints.setInstructions({park});
     r.apply();
@@ -155,14 +155,14 @@ TEST(bank_qualified_listing) {
     if (!r.ok) return;
     // The same listing bound statically for PV=1 only: with PV=0 its
     // breakpoints are set but never stop.
-    debug::Listing listing;
+    calcu::debugger::Listing listing;
     std::string error;
-    CHECK(debug::loadListing("tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
+    CHECK(calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
     r.map.clear();
-    r.map.addStatic(1, listing, {-1, -1, -1, 1}, "pv1");
+    r.map.addStatic(1, listing, calcu::debugger::Qualifier{{{"pv", "1", "pv=1"}}}, "pv1");
     auto st = r.lineBreakpoint(89);
     CHECK(st[0].verified && st[0].message.find("pv=1") != std::string::npos);
-    cu1600::dap::DapBreakpoints::InstructionRequest park;
+    calcu::dap::DapBreakpoints::InstructionRequest park;
     park.addr = 0x4603;
     r.breakpoints.setInstructions({park});
     r.apply();
@@ -178,7 +178,7 @@ TEST(bank_qualified_listing) {
 }
 
 TEST(hit_condition_parsing) {
-    using cu1600::dap::hitConditionMet;
+    using calcu::dap::hitConditionMet;
     CHECK(hitConditionMet("3", 3) && !hitConditionMet("3", 4));
     CHECK(hitConditionMet(">= 5", 5) && !hitConditionMet(">=5", 4));
     CHECK(hitConditionMet("% 3", 6) && !hitConditionMet("%3", 7));
@@ -198,20 +198,20 @@ TEST(step_goes_on_until_the_line_changes) {
     r.clearBreakpoints();
     // One DAP step is one library step: it ends once, on a new line,
     // having carried out more than one instruction where the line has more.
-    const std::uint64_t before = r.targets().retired(1);
+    const std::uint64_t before = r.targets().target(1).retired();
     r.step(StepKind::In, true);
     CHECK(!r.rig.paused());
     CHECK(r.runUntilStopped());
     CHECK(r.reasonIs(Reason::Step) && r.line() == 90);
-    CHECK(r.targets().retired(1) >= before + 1);
+    CHECK(r.targets().target(1).retired() >= before + 1);
     // Code without source ends a line step: step out, then a line step in
     // the harness is one instruction.
     r.step(StepKind::Out, false);
     r.runUntilStopped(20000);
-    const std::uint64_t at = r.targets().retired(1);
+    const std::uint64_t at = r.targets().target(1).retired();
     r.step(StepKind::Over, true);
     r.runUntilStopped();
-    CHECK_EQ(r.targets().retired(1), at + 1);
+    CHECK_EQ(r.targets().target(1).retired(), at + 1);
 }
 
 TEST(instruction_granularity_one_instruction) {
@@ -220,10 +220,10 @@ TEST(instruction_granularity_one_instruction) {
     r.lineBreakpoint(89);
     r.resume();
     CHECK(r.runUntilStopped());
-    const std::uint64_t before = r.targets().retired(1);
+    const std::uint64_t before = r.targets().target(1).retired();
     r.step(StepKind::Instruction, true);   // the client asked for single instructions
     CHECK(r.runUntilStopped());
-    CHECK_EQ(r.targets().retired(1), before + 1);
+    CHECK_EQ(r.targets().target(1).retired(), before + 1);
     CHECK(r.reasonIs(Reason::Step));
 }
 
@@ -237,12 +237,12 @@ TEST(breakpoints_belong_to_dap) {
     CHECK(std::holds_alternative<calcu::debugger::BreakpointId>(harness));
     r.lineBreakpoint(89);
     r.lineBreakpoint(90);
-    const auto dap = table.breakpoints(&cu1600::dap::kDapSetter);
+    const auto dap = table.breakpoints(&calcu::dap::kDapSetter);
     CHECK_EQ(dap.size(), std::size_t(1));
     CHECK(dap.size() == 1 && dap[0].address == 0x40CE);
     CHECK_EQ(table.breakpoints(&calcu::debugger::kHarnessSetter).size(), std::size_t(1));
     r.clearBreakpoints();
-    CHECK(table.breakpoints(&cu1600::dap::kDapSetter).empty());
+    CHECK(table.breakpoints(&calcu::dap::kDapSetter).empty());
     CHECK_EQ(table.breakpoints().size(), std::size_t(1));
 }
 
@@ -250,7 +250,7 @@ TEST(log_message_writes_and_does_not_pause) {
     memtest::Rig r;
     if (!r.ok) return;
     r.lineBreakpoint(89, {}, {}, "at {p}");
-    cu1600::dap::DapBreakpoints::InstructionRequest park;
+    calcu::dap::DapBreakpoints::InstructionRequest park;
     park.addr = 0x4603;
     r.breakpoints.setInstructions({park});
     r.apply();
@@ -274,14 +274,14 @@ TEST(unworkable_condition_pauses_and_says_why) {
 TEST(other_bank_passed_status_only_while) {
     memtest::Rig r;
     if (!r.ok) return;
-    debug::Listing listing;
+    calcu::debugger::Listing listing;
     std::string error;
-    CHECK(debug::loadListing("tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
+    CHECK(calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
     r.map.clear();
-    r.map.addStatic(1, listing, {-1, -1, 1, -1}, "pu1");   // PU = 1 only; the CPU runs with PU = 0
+    r.map.addStatic(1, listing, calcu::debugger::Qualifier{{{"pu", "1", "pu=1"}}}, "pu1");   // PU = 1 only; the CPU runs with PU = 0
     auto st = r.lineBreakpoint(89);
     CHECK(st[0].verified && st[0].message == "Only while pu=1");
-    cu1600::dap::DapBreakpoints::InstructionRequest park;
+    calcu::dap::DapBreakpoints::InstructionRequest park;
     park.addr = 0x4603;
     r.breakpoints.setInstructions({park});
     r.apply();
@@ -294,7 +294,7 @@ TEST(expressions_evaluate_as_written) {
     static std::map<std::string, int64_t> names = {{"a", 0x10}, {"hl", 0x7A00}, {"cf", 1}, {"LOOP", 0x40C5}, {"Mixed", 7}};
     static uint8_t mem[65536] = {};
     mem[0x7A00] = 0x34; mem[0x7A01] = 0x12; mem[0x0010] = 0x99;
-    debug::ExpressionContext full;
+    calcu::debugger::ExpressionContext full;
     full.lookup = [](const std::string& n, int64_t* v) {
         auto it = names.find(n);
         if (it == names.end()) return false;
@@ -306,13 +306,13 @@ TEST(expressions_evaluate_as_written) {
         *v = mem[addr];
         return true;
     };
-    debug::ExpressionContext bigEndian = full;
+    calcu::debugger::ExpressionContext bigEndian = full;
     bigEndian.bigEndian = true;
-    debug::ExpressionContext noMemory = full;
+    calcu::debugger::ExpressionContext noMemory = full;
     noMemory.readByte = nullptr;
-    debug::ExpressionContext nothing;
+    calcu::debugger::ExpressionContext nothing;
     enum Context { Full, BigEndian, NoMemory, Nothing };
-    const debug::ExpressionContext* contexts[] = {&full, &bigEndian, &noMemory, &nothing};
+    const calcu::debugger::ExpressionContext* contexts[] = {&full, &bigEndian, &noMemory, &nothing};
 
     struct Case {
         Context context;
@@ -450,7 +450,7 @@ TEST(expressions_evaluate_as_written) {
     };
     int mismatches = 0;
     auto check = [&](Context c, const char* text, bool ok, int64_t value, const std::string& error) {
-        const debug::ExpressionResult got = debug::evaluate(text, *contexts[c]);
+        const calcu::debugger::ExpressionResult got = calcu::debugger::evaluate(text, *contexts[c]);
         if (got.ok != ok || got.error != error || (ok && got.value != value)) {
             if (mismatches++ < 10)
                 std::fprintf(stderr, "  expr \"%s\" in context %d: want ok=%d %lld '%s', got ok=%d %lld '%s'\n", text, int(c),
@@ -502,12 +502,12 @@ TEST(hit_conditions_and_log_templates) {
     for (const Hit& h : hits)
         for (int n = 0; n <= 20; n++) {
             bool valid = false;
-            const bool met = cu1600::dap::hitConditionMet(h.condition, n, &valid);
+            const bool met = calcu::dap::hitConditionMet(h.condition, n, &valid);
             if (met != (((h.stopsAt >> n) & 1) != 0) || valid != h.valid) {
                 if (mismatches++ < 5) std::fprintf(stderr, "  hit \"%s\" at %d: got %d/%d\n", h.condition, n, met, valid);
             }
         }
-    debug::ExpressionContext ctx;
+    calcu::debugger::ExpressionContext ctx;
     ctx.lookup = [](const std::string& n, int64_t* v) {
         if (n != "a" && n != "x") return false;
         *v = n == "a" ? 0x42 : 0x1234;
@@ -537,7 +537,7 @@ TEST(hit_conditions_and_log_templates) {
         {"{ a + 1 }", "0x43"},
     };
     for (const Log& l : logs) {
-        const std::string got = cu1600::dap::interpolateLog(l.message, ctx);
+        const std::string got = calcu::dap::interpolateLog(l.message, ctx);
         if (got != l.text) {
             if (mismatches++ < 10) std::fprintf(stderr, "  log \"%s\": want '%s', got '%s'\n", l.message, l.text, got.c_str());
         }
@@ -560,22 +560,22 @@ TEST(function_breakpoint_on_lh5803_symbol) {
     CHECK(m.loadLH5803Rom(rom.data(), rom.size()));
     m.reset();
 
-    debug::SourceMap map;
-    debug::Listing symbols;
+    calcu::debugger::SourceMap map;
+    calcu::debugger::Listing symbols;
     symbols.symbols["LOOP"] = 0xC003;
     map.addStatic(2, symbols, {}, "lh.sym");
-    cu1600::dap::DapBreakpoints table;
-    cu1600::dap::DapBreakpoints::FunctionRequest r;
+    calcu::dap::DapBreakpoints table;
+    calcu::dap::DapBreakpoints::FunctionRequest r;
     r.name = "LOOP";
     const auto statuses = table.setFunctions({r}, map);
     CHECK(statuses.size() == 1 && statuses[0].verified && statuses[0].thread == 2 && statuses[0].addr == 0xC003);
-    table.apply(rig.rc().table(), cu1600::dap::DapTargets(rig.machine->debugging()), {});
+    table.apply(rig.rc().table(), calcu::dap::DapTargets(rig.machine->debugging()), {});
     CHECK(rig.runUntilPaused(100, 1000));
     const auto st = rig.rc().state();
     CHECK(st.reason && *st.reason == calcu::debugger::RunState::Reason::Breakpoint);
     CHECK(st.target && st.target->value == "LH5803");
     CHECK(table.dapIds(st.hits) == std::vector<int>{statuses[0].id});
-    CHECK(cu1600::dap::DapTargets(rig.machine->debugging()).pc(2) == 0xC003);
+    CHECK(calcu::dap::DapTargets(rig.machine->debugging()).pc(2) == 0xC003);
 }
 
 } // namespace

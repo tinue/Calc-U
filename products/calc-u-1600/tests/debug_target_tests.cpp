@@ -16,7 +16,7 @@
 #include "../core/CPU/LH5801/LH5801.hpp"
 #include "../core/CPU/SC7852/SC7852.hpp"
 #include "../core/Debug/CpuRegisters.hpp"
-#include "../core/Debug/DebugExpression.hpp"
+#include "debugger/Expression.hpp"
 #include "../core/Debug/SharpDebugging.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
@@ -286,7 +286,7 @@ TEST(pc1500_target) {
     CHECK(target.readRegister(1, "a", &v) && v == 0x42);
     CHECK(target.writeRegister(1, "xh", 0x12) && target.readRegister(1, "x", &v) && (v >> 8) == 0x12);
     CHECK(target.writeRegister(1, "cf", 1) && target.readRegister(1, "t", &v) && (v & 1));
-    debug::ExpressionResult r = debug::evaluate("a == 0x42 && cf", target.t(1).expressionContext());
+    calcu::debugger::ExpressionResult r = calcu::debugger::evaluate("a == 0x42 && cf", calcu::debugger::expressionContext(target.t(1)));
     CHECK(r.ok && r.value == 1);
 
     // Memory: RAM round trip; ME1's I/O chip reads as its latches; the ROM refuses.

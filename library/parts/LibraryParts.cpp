@@ -1,5 +1,9 @@
 #include "parts/LibraryParts.hpp"
 
+#ifndef __EMSCRIPTEN__
+#include "dap/DapPart.hpp"
+#endif
+
 #include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramSection.hpp"
@@ -67,6 +71,19 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     paper_ = std::make_unique<paper::PaperPart>(catalogue, setup_.papers, machineControl_);
     paper::addPaperSteps(presets_->vocabulary(), *paper_);
     debugger_ = std::make_unique<debugger::DebuggerPart>(withTraces(setup_.debugger, setup_));
+#ifndef __EMSCRIPTEN__
+    if (setup_.dap) {
+        dap::DapDeps deps;
+        deps.product = setup_.dap;
+        deps.debugger = debugger_.get();
+        deps.typing = typing_.get();
+        deps.presets = presets_.get();
+        deps.control = &machineControl_;
+        deps.settings = setup_.settings;
+        deps.bundle = setup_.bundle;
+        dap_ = std::make_shared<dap::DapPart>(deps);
+    }
+#endif
     debugger::addDebuggerSteps(presets_->vocabulary(), *debugger_);
     media::MediaSetup m;
     m.kinds = setup_.mediaKinds;
@@ -125,6 +142,7 @@ std::vector<sessions::SessionPart*> LibraryParts::sessionParts(const SessionSlot
     parts.push_back(open_.get());
     parts.push_back(paper_.get());
     parts.push_back(debugger_.get());
+    if (dap_) parts.push_back(dap_.get());
     parts.insert(parts.end(), slots.product.begin(), slots.product.end());
     parts.insert(parts.end(), slots.after.begin(), slots.after.end());
     return parts;

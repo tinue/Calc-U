@@ -16,7 +16,7 @@
 #include "app/SharpPrinters.hpp"
 #include "app/SharpTopics.hpp"
 #ifndef __EMSCRIPTEN__
-#include "app/dap/DapPart.hpp"
+#include "app/SharpDapProduct.hpp"
 #endif
 #include "files/Files.hpp"
 #include "media/Cassette.hpp"
@@ -85,19 +85,7 @@ SharpAppPart::SharpAppPart(Settings& settings, AppPaths& paths, SharpAppPartOpti
       m_machines(m_catalogue, m_hostDriveRom),
       m_bundle(calcu::files::toPath(paths.bundledExamplesDir())),
       m_controlRules(SharpControlRules::Inputs{[this] { return ce1600pVariant(); }}),
-      m_lib(librarySetup()) {
-#ifndef __EMSCRIPTEN__
-    // The DAP server on the library's parts.
-    dap::DapDeps deps;
-    deps.debugger = &m_lib.debugger();
-    deps.typing = &m_lib.typing();
-    deps.presets = &m_lib.presets();
-    deps.control = &m_lib.control();
-    deps.settings = &settings.file();
-    deps.bundle = &m_bundle;
-    m_dap = std::make_shared<dap::DapPart>(deps);
-#endif
-}
+      m_lib(librarySetup()) {}
 
 calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     calcu::parts::LibraryPartsSetup s;
@@ -133,6 +121,9 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;
     s.hostFolders = m_options.hostFolders;
+#ifndef __EMSCRIPTEN__
+    s.dap = &sharpDapProduct();
+#endif
     return s;
 }
 
@@ -140,14 +131,10 @@ SharpAppPart::~SharpAppPart() = default;
 
 std::vector<sessions::SessionPart*> SharpAppPart::sessionParts(std::vector<sessions::SessionPart*> host,
                                                               std::vector<sessions::SessionPart*> after) {
-    // The DAP server after the debugger (it reads the run control after the
-    // debugger's own machineChanged). The host calls AppSession::close()
-    // before it ends the session: the media part writes what is pending.
+    // The host calls AppSession::close() before it ends the session: the
+    // media part writes what is pending.
     calcu::parts::SessionSlots slots;
     slots.host = std::move(host);
-#ifndef __EMSCRIPTEN__
-    if (m_dap) slots.product.push_back(m_dap.get());
-#endif
     slots.product.push_back(this);
     slots.after = std::move(after);
     return m_lib.sessionParts(slots);
