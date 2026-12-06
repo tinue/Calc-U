@@ -2,6 +2,7 @@
 
 ## [1.0.0] - work in progress
 - **VS Code extension in Calc-U-SDK:** the debugger extension, the assemblers' installer, the commented ROMs and the Python test kit are now Calc-U-SDK (https://github.com/tinue/Calc-U-SDK); its one extension, Calc-U Debugger, replaces calcu1600-debug (uninstall it) and keeps its settings.
+- **Python tests in Calc-U-SDK:** the pytest driver is now the package `calcu-testkit` there (`from calcu_testkit.pc1600 import Machine`, `pytest_plugins = ["calcu_testkit"]`); it also runs the installed app (`Calc-U-1600 --serve`) without a checkout.
 - **ROM sources in VS Code:** stepping into the ROM shows the SDK's annotated disassembly of the ROM the machine runs (`c1600.romSources` adds your own); elsewhere a disassembly made on the fly, so the editor stays on the instruction the CPU stands on.
 - **Register names** as the CPU manuals write them (AF, PC, IFF1; A, X, PU; the flags C, Z, PV): in the harness, the debugger, VS Code and the Python test API; lookups ignore case, so `pc` still works.
 - **Bank 3a / 3b:** the PC-1600's two ROM halves at bank 3 are banks 3a (P1-B3) and 3b (P1-B3B) in the debugger, harness, traces and VS Code; `bank: 3` must become one of them.

@@ -616,16 +616,10 @@ input, and sends `quit` then, with exit status 0.
 one command line per `send()`, its one reply back (the JSON object, or
 `{done, lines, reason}` in plain form). Standard library only.
 
-`library/harness/python/calcu_machine.py` builds on it: `Session`, a test
-machine on `calcu serve` for pytest suites of any product, whose steps
-(`key`, `type`, `wait`, `expect`, …) are queued and sent at the next read.
-It is the product-neutral layer the Calc-U-1600 driver
-(`products/calc-u-1600/tools/machine/`) builds on.
-
-`library/harness/python/report.py` is the run's Markdown report of a
-product's pytest plugin: switched on with `calcu_report = <folder>` in
-`pytest.ini` (`calcu_report_title` names it); a test project adds facts of
-its own with the hook `pytest_calcu_report_facts(config)`, returning a dict.
+The pytest test kit is Calc-U-SDK's `calcu-testkit` (`python/`, guide
+`docs/testing/README.md` there): `Session` and the products' `Machine`s on
+`calcu serve` or an app's `--serve`, and the run report. Its tests run here
+as `CalcUSdkTestKit` (`docs/test-groups.md`).
 
 ## 8. `serve --dap <port>` (Calc-U-1600, Calc-U-1403)
 
