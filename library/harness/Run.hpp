@@ -45,6 +45,11 @@ struct RunOptions {
     // without `appLogOut` they are dropped.
     applog::AppLogLevel appLogLevel = applog::AppLogLevel::Warn;   // --app-log-level
     std::function<void(const std::string&)> appLogOut;
+    // The one root the product finds its bundled files under (ROMs, module
+    // definitions, examples, media): empty for the source tree, whose
+    // folders the product's build names (`calcu`); else an app's data
+    // folder, laid out as the app carries them (an app's `--serve`).
+    std::string appData;
 };
 
 // The run folder, the settings and the clock.

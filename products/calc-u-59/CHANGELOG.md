@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.2.0] - work in progress
+- **Harness:** `about` names the product, its version, the preset format and the machine's ROM files with their MD5s. <!-- appstore: skip -->
 
 ## [3.1.0] - 2026-12-05
 - **Fixed-width text:** the paper and the debugger use the app's own font, JetBrains Mono, on every platform; a Linux desktop with a proportional fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->

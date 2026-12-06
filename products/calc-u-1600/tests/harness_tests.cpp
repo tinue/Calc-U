@@ -17,6 +17,7 @@
 #include <fstream>
 #include <memory>
 #include "harness/Commands.hpp"
+#include "media/SourceTreeMedia.hpp"
 #include <string>
 
 using namespace calcu::harness;
@@ -569,4 +570,55 @@ TEST(harness_state_control_state_has_paper_panel_and_product_entries) {
     CHECK(s.find("c1600.ce158-printer-panel") != std::string::npos);
     if (s.find("c1600.ce158-printer-panel") == std::string::npos) std::fprintf(stderr, "%s\n", s.c_str());
     server->finish();
+}
+
+// `about`: the product, its version and the preset format, and the ROM
+// files of the machine as built (the model's in its variant, a plugged
+// peripheral's) with the MD5s of their bytes, the known dumps'.
+TEST(harness_about_names_the_roms_of_the_machine) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    auto product = cu1600::makeHarnessProduct();
+    std::string error;
+    auto server = Server::start(*product, {}, &error);
+    CHECK(server != nullptr);
+    if (!server) return;
+    auto reply = [&](const std::string& l) { return server->line(l).text; };
+    const std::string about = reply("about");
+    CHECK(about.rfind("done 5\nproduct: Calc-U-1600 (c1600)\nversion: ", 0) == 0);
+    CHECK(about.find("\npreset format: 2\nmodel: PC-1500A:A04\n"
+                     "rom PC-1500_A04.ROM 8ebec8b0ef358645df14807c31df7d06 PC-1500A\n") != std::string::npos);
+    CHECK_EQ(reply("attach printer CE-150"), std::string("done\n"));
+    CHECK(reply("about").find("\nrom CE-150.ROM ") != std::string::npos);
+    server->finish();
+}
+
+// One root for the bundled files: the app's data folder as the Qt app
+// carries them (ROMs, module definitions and the host drive's ROM at its
+// top, examples/, floppies/, cassettes/) gives the run of the source
+// tree's folders.
+TEST(harness_runs_on_an_app_data_folder) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    namespace fs = std::filesystem;
+    calcu::testing::TempFolder data("calcu1600-app-data");
+    for (const char* folder : {"roms", "frontends/qt6/resources/cards", "firmware/pc1600-hostdrive"})
+        for (const auto& f : fs::directory_iterator(folder)) {
+            const std::string ext = f.path().extension().string();
+            if (ext == ".ROM" || ext == ".bin" || ext == ".yaml") fs::copy_file(f.path(), data.path() / f.path().filename());
+        }
+    fs::copy("examples", data.path() / "examples", fs::copy_options::recursive);
+    CHECK(calcu::media::copySourceTreeMedia(data.path()));
+    RunOptions o;
+    o.json = true;
+    RunOptions inApp = o;
+    inApp.appData = data.str();
+    auto tree = cu1600::makeHarnessProduct(), app = cu1600::makeHarnessProduct();
+    std::string error;
+    auto fromTree = Server::start(*tree, o, &error);
+    auto fromApp = Server::start(*app, inApp, &error);
+    CHECK(fromTree && fromApp);
+    if (!fromTree || !fromApp) return;
+    for (const char* line : {"about", "preset-list", "media", "model PC-1600", "attach slot-1 CE-1600M", "about"})
+        CHECK_EQ(fromApp->line(line).text, fromTree->line(line).text);
+    fromTree->finish();
+    fromApp->finish();
 }

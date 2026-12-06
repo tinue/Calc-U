@@ -42,6 +42,10 @@ target_include_directories(calcu1403_shared PUBLIC ${SHARED_ROOT})
 target_link_libraries(calcu1403_shared PRIVATE calcu_warnings)
 target_link_libraries(calcu1403_shared PUBLIC calcu1403_core)
 
+# The version in the DAP server's hello (app/DapProduct1403.cpp).
+set_source_files_properties(${SHARED_ROOT}/DapProduct1403.cpp PROPERTIES
+                            COMPILE_DEFINITIONS "CALCU1403_VERSION=\"${APP_VERSION}\"")
+
 # The Web page's test-only commands (library/CMakeLists.txt): a definition
 # of the one file that holds them, so that switching the option compiles
 # only it again.

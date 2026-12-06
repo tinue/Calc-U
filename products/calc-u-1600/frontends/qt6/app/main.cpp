@@ -5,6 +5,7 @@
 #include <QTemporaryDir>
 #include <cstdio>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,8 +18,9 @@
 #include "Version.h"
 #include "qt6/DesktopApp.hpp"
 #include "qt6/FileOpening.hpp"
-#ifdef CALCU_ATTACH
+#include "qt6/HeadlessServe.hpp"
 #include "app/HarnessProduct.hpp"
+#ifdef CALCU_ATTACH
 #include "harness/Product.hpp"
 #include "screenshots/PacingProbe.hpp"
 #include "screenshots/ShotRunner.hpp"
@@ -27,6 +29,10 @@
 #endif
 
 int main(int argc, char** argv) {
+    // `--serve`: the harness on the bundled files, no window (qt6/HeadlessServe).
+    if (const std::optional<int> served =
+            calcu::qt6::serveIfAsked(argc, argv, cu1600::makeHarnessProduct, QStringLiteral("calc-u-1600")))
+        return *served;
     calcu::qt6::DesktopApp desktop("Calc-U-1600", APP_VERSION, APP_BUILD_ID, argc, argv);
 
     QCommandLineParser parser;

@@ -62,6 +62,11 @@ void addFirstCommands(CommandRegistry&);
 // key, type (TypingCommands.cpp); called by addFirstCommands.
 void addTypingCommands(CommandRegistry&);
 
+// `about` (AboutCommand.cpp): the product, its version, the preset format
+// and the ROM files of the machine as built, with their MD5s, from the
+// run's parts (null: for the usage text, --help).
+void addAboutCommand(CommandRegistry&, parts::LibraryParts*);
+
 // model, variant, attach, detach, reset, cold-boot and power-cycle at the
 // top level, each sent as the session command of the StartupPart with the
 // reply of its operation.
@@ -103,7 +108,7 @@ void addProgramCommands(CommandRegistry&, const opening::ProgramLoader&);
 // media::kMountHostDriveCommand. Only for a product with a host drive.
 void addHostDriveCommand(CommandRegistry&);
 
-// Every command of `calcu serve` in its order (the first commands, the
+// Every command of `calcu serve` in its order (the first commands, `about`, the
 // startup commands, the preset commands on the parts' vocabulary, paper,
 // debugger, inspect, media on their media part, open, the program commands where the
 // product has a loader, host-drive where it has a host drive, then the
