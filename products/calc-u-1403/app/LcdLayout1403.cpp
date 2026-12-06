@@ -18,13 +18,13 @@ bool inverted(const faceplate::LcdPalette& p, std::string_view name) {
     return false;
 }
 
-DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::Lcd& lcd) {
+DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::Lcd& lcd, const Colours& colours) {
     const calcu::shell::KeyRect& r = art.lcdRect;
     DotMatrixLayout l;
     l.width = r.w;
     l.height = r.h;
-    l.background = std::string(kGlass);
-    l.ink = std::string(kInk);
+    l.background = std::string(colours.glass);
+    l.ink = std::string(colours.ink);
     l.fontSize = lcd.font.size;
     l.fontWeight = lcd.font.weight;
     // The generator places a dot's top-left corner; the library centres the
@@ -51,13 +51,16 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
         ind.w = s.w;
         ind.h = s.h;
         ind.align = DotMatrixIndicator::Align::Centre;
-        ind.fitWidth = lcd.font.stretched;
-        ind.colour = std::string(kIndicator);
+        ind.fitWidth = lcd.font.fit == faceplate::IndicatorFit::Width;
+        ind.fitBox = lcd.font.fit == faceplate::IndicatorFit::Box;
+        ind.colour = std::string(colours.indicator);
         if (std::string_view(s.caption).empty()) {
             ind.style = DotMatrixIndicator::Style::Bar;
         } else if (inverted(lcd.palette, s.name)) {
             ind.style = DotMatrixIndicator::Style::Inverted;
-            ind.textColour = std::string(kInvertedText);
+            ind.textColour = std::string(colours.invertedText);
+            ind.insetX = lcd.font.insetX;
+            ind.insetY = lcd.font.insetY;
         }
         l.indicators.push_back(std::move(ind));
     }
@@ -67,12 +70,12 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
 } // namespace
 
 const DotMatrixLayout& pc1403LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1403Layout(), faceplate::pc1403Lcd());
+    static const DotMatrixLayout l = make(faceplate::pc1403Layout(), faceplate::pc1403Lcd(), kPc1403Colours);
     return l;
 }
 
 const DotMatrixLayout& pc1401LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1401Layout(), faceplate::pc1401Lcd());
+    static const DotMatrixLayout l = make(faceplate::pc1401Layout(), faceplate::pc1401Lcd(), kPc1401Colours);
     return l;
 }
 

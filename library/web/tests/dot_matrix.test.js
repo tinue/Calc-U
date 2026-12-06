@@ -73,3 +73,24 @@ test("lit_indicators_carry_their_brightness", () => {
 test("a_display_that_is_off_draws_no_ink", () => {
   assert.equal(paint({ on: false, frame: { width: 3, height: 1, dots: [1, 1, 1], brightness: [1, 1, 1] }, indicators: [] }).length, 0);
 });
+
+test("cells_may_be_spaced_by_a_fraction_of_a_pitch", () => {
+  const r = recorder();
+  const cells = { ...layout, indicators: [], dots: { ...layout.dots, w: 0, pitchX: 1, pitchY: 5, dotW: 1, dotH: 4, cellColumns: 2, cellStride: 2.5 } };
+  ctx.paintDotMatrix(r.c, cells, { on: true, frame: { width: 4, height: 1, dots: [1, 1, 1, 1], brightness: [] }, indicators: [] }, 30, 10, colour);
+  // Columns 0 and 1 in the first cell, 2 and 3 two and a half pitches on.
+  assert.deepEqual(r.fills.filter((f) => f.style === "ink").map((f) => f.x), [0, 1, 2.5, 3.5]);
+});
+
+test("a_box_fitted_indicator_stretches_its_ink_to_the_box_less_its_inset", () => {
+  const r = recorder();
+  const moves = [];
+  r.c.translate = (x, y) => moves.push(["translate", x, y]);
+  r.c.scale = (x, y) => moves.push(["scale", x, y]);
+  r.c.measureText = () => ({ width: 12, actualBoundingBoxLeft: 1, actualBoundingBoxRight: 9, actualBoundingBoxAscent: 4, actualBoundingBoxDescent: 0 });
+  const boxed = { ...layout, indicators: [{ ...layout.indicators[0], caption: "M", style: "inverted", fitBox: true, insetX: 1, insetY: 0.5, textColour: "letter" }] };
+  ctx.paintDotMatrix(r.c, boxed, { on: true, frame: { width: 0, height: 0, dots: [], brightness: [] }, indicators: [{ name: "BUSY", on: true, brightness: null }] }, 30, 10, colour);
+  // The box filled in the ink, the letter's 10 x 4 ink into the 8 x 3 inside the inset.
+  assert.deepEqual(r.fills.map((f) => [f.kind, f.style]), [["rect", "glass"], ["rect", "ink"], ["text", "letter"]]);
+  assert.deepEqual(moves, [["translate", 1 + 1 * 0.8, 0.5 + 4 * 0.75], ["scale", 0.8, 0.75]]);
+});

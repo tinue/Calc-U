@@ -22,11 +22,15 @@ The geometry is measured on a photo of a PC-1403H scaled to 2576 px width.
 Each generation has its glass (`GLASSES`): the PC-1403H's status segments were
 mapped from an oblique close-up of the display through the 24-cell character
 grid, which lies in the plane of the segments. The PC-1401's 16-cell glass
-(the PC-1402's is the same) is measured on photos of both
-(PC-1403-Material `photos/`): the dots on the PC-1402's at normal contrast,
-the segments on the PC-1401's at high contrast, in dot pitches of that
-photo's grid; the grid is placed so that the bars fall on their printed
-ticks. The
+(the PC-1402's is the same; the PC-1421 shares its dots) is measured on
+close-ups of the glass, each tied to the dot grid seen in it (PC-1403-Ref
+`PC-140x/PC-140x-Display.md`, glass geometry): cells 6.35 dot pitches apart,
+dots that fill their pitch but for thin gaps, the segments' and captions' ink
+boxes, the bars, the ticks on the bars' centres, the bracket into the BASIC box.
+Each glass has its own ink and unlit hue (blue-black and a faint blue on the
+PC-1401's); the PC-1401's unlit segments and bars are drawn as faintly as its
+unlit dots, and its segments' captions fill their boxes (the table's
+`IndicatorFit::Box`) where the PC-1403H's are stretched across their width. The
 segment boxes carry the names of the core's indicators (`Sc61860Lcd`): `(` and
 `)` are two boxes lit by one indicator.
 
