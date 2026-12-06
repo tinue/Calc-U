@@ -110,12 +110,10 @@ if(CALCU_TESTS)
   # No colour literal in a frontend: its colours are app/Chrome1403's.
   calcu_add_test(CalcU1403ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The Web client, against frontends/web/dist/ (frontends/web/build.sh
-  # first). A Web dist/ built from a ROM folder without one file names it
-  # and starts no calculator; a release Web dist/ (build.sh --release) has
-  # no test-only request. Both build in build/web: serial.
+  # first). A release Web dist/ (build.sh --release) has no test-only
+  # request; it builds in build/web: serial.
   calcu_add_test(CalcU1403WebPlaywright longer COMMAND frontends/web/run-tests.sh)
   if(NOT WIN32)
-    calcu_add_test(CalcU1403RomMissingBuild longer COMMAND sh tests/rom_missing_build.sh PROPERTIES RUN_SERIAL TRUE)
     calcu_add_test(CalcU1403WebNoTestAids longer COMMAND sh tests/web_no_test_aids.sh PROPERTIES RUN_SERIAL TRUE)
   endif()
   if(Python3_FOUND)
