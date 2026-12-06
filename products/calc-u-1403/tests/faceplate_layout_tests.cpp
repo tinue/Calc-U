@@ -81,7 +81,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
             const auto& s = lcd.indicators[i];
             CHECK(boxes.insert(s.name).second);
             CHECK(inside(s, lay.imageWidth, lay.imageHeight));
-            // The bars are 7 (PC-1403) or 11.4 (PC-1401) high, the captions' boxes 20 or 21.5.
+            // The bars are 11.4 high, the captions' boxes 19.5 (PC-1403) or 21.5 (PC-1401).
             CHECK(std::string(s.caption).empty() == (s.h < 15));
         }
         std::set<std::string> core;
@@ -90,7 +90,6 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
             if (!boxes.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
         for (const std::string& n : boxes)
             if (!core.count(n)) CHECK_EQ(n, std::string("a core indicator name"));
-        for (std::size_t i = 0; i < lcd.palette.invertedCount; ++i) CHECK(boxes.count(lcd.palette.inverted[i]));
     }
 }
 

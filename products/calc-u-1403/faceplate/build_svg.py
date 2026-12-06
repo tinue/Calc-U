@@ -32,6 +32,7 @@ Without --text, --cursor and --segments the LCD is off: the faceplate; with them
 build() gives the SVG and the layout without writing anything (keys.py uses it).
 """
 import argparse
+import os
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -39,7 +40,7 @@ from xml.sax.saxutils import escape
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
-from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS,  # noqa: E402
+from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, layer, rich)
 from lcdfont import FONT  # noqa: E402
 
@@ -77,7 +78,7 @@ BLUE_LABEL = "#4db6ee"
 #   matrix      MATRIX frame/bar/caption on the keyboard, MATRIX caption + segment on the LCD
 #   sml         SML key and SML status segment
 #   lowercase   LCD can show lower case (otherwise the text is upper-cased)
-#   glass       printed captions right of the LCD: name -> (caption x, segment bar x)
+#   glass       the bars right of the LCD, each with its printed caption (GLASSES): name -> bar x
 #   panels      warm grey tinted power panel and BASIC keyword panel (A-, and Z-SPC rows)
 #   divider     interrupted vertical line between the left and right keyboard halves
 #   grey_keys   cap scheme of all grey keys; cce = cap scheme of C·CE
@@ -89,13 +90,13 @@ BLUE_LABEL = "#4db6ee"
 #   subtitle    printed text right of the logo, or None
 MODELS = {"1403h": dict(
     name="Calc-U-1403H", badge="32KB", matrix=True, sml=True, lowercase=True,
-    glass={"MATRIX": (1161, 1188), "STAT": (1250, 1250), "PRINT": (1327, 1312)}, segments="SML,DE,G,PRO",
+    glass={"MATRIX": 1189.3, "STAT": 1249.5, "PRINT": 1313.5}, segments="SML,DE,G,PRO",
     panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
     stat_bar=SHIFT_BROWN, logo_rule=ORANGE_1403, bezel=("#6f6557", "#5a5044", "#3c3328"),
     lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), lcd_glass="1403", fin=False, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
-    glass={"STAT": (1180, 1189.5), "PRINT": (1254, 1252)}, segments="DE,G,PRO",
+    glass={"STAT": 1189.5, "PRINT": 1252}, segments="DE,G,PRO",
     panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     shift_cap="yellow",
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"), lcd_glass="1401")
@@ -515,10 +516,6 @@ def fin_text():
 CELL_COLUMNS, CELL_ROWS = 5, 7
 
 
-def _bx(xb):  # x on a close-up of the PC-1403H's display -> panel x (via character cells: 190 -> 484, pitch 93.3 -> 36.5)
-    return 484 + (xb - 190) * 0.391
-
-
 # The lit-LCD palette: dot and segment opacity and the light letter of the inverted M; the ink and
 # the faint ghost of an off dot or segment are the glass's (GLASSES); the background is the model's
 # lcd gradient at these offsets.
@@ -526,43 +523,39 @@ LCD_DOT_OPACITY, LCD_SEGMENT_OPACITY = 0.93, 0.92
 LCD_INVERTED_TEXT = "#bcc37e"
 LCD_INVERTED = ("M",)
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
-SEG_FONT_WEIGHT = 700
-SEG_FONT = svgkit.face("PCHerosCn", SEG_FONT_WEIGHT)[1]   # FONT_COND bold: the segments' letters
-SEG_FONT_SIZE = 24.5
-# The segments as the PC-1401's glass draws them: Heros bold, each caption's ink fitted to its measured box.
-SEG_BOX_FONT_SIZE = 29.5   # cap height 21.5 (Heros' caps are 0.729 em)
-# Each top-row segment shows its name as its caption, but these; every caption is stretched to its
-# segment's width (textLength). The mode bars have none.
+# Each top-row segment shows its name as its caption, but these; the mode bars have none.
 SEG_CAPTIONS = {"KANA": "カナ", "SMALL": "小"}
-
-
-def _split_deg(top):
-    """DE and G in place of the measured word DEG: its letters are stretched to the word's width,
-    so each part gets the share of the word's advance that its letters have."""
-    x0, x1 = top["DEG"]
-    adv = lambda t: svgkit.advance(t, SEG_FONT, SEG_FONT_SIZE)  # noqa: E731
-    cut = x0 + (x1 - x0) * adv("DE") / adv("DEG")
-    out = {}
-    for n, r in top.items():
-        out.update({"DE": (x0, cut), "G": (cut, x1)} if n == "DEG" else {n: r})
-    return out
+# The segments' art (segments_art): every segment lit on a clear ground, the LCD rectangle at this many
+# pixels to a unit, one picture per glass, which the GUIs cut a lit segment's box out of.
+SEGMENTS_ART_SCALE = 3
 
 
 GLASSES = {
-    # PC-1403H and PC-1403: 24 cells. Status segments of the top row, named as the core's indicators
-    # (Sc61860Lcd), mapped from an oblique close-up of the display via the 24-cell character grid, which
-    # lies in the same plane as the segments. The photo shows DE and G as one word DEG; they are two
-    # segments (bits 5 and 4 of 7C), split below by the letters drawn. Mode bars: unlabeled ones from
-    # the close-up, labeled ones directly above their printed ticks.
+    # PC-1403H and PC-1403: 24 cells, measured on close-ups of the glass, each tied to the dot grid seen
+    # in it (PC-1403-Ref PC-140x/PC-140x-Display.md, glass geometry), the print's parallax taken out. A
+    # cell every 5.78 pitches; the dots fill their pitch but for thin gaps, without a shadow; lit
+    # blue-black, unlit not seen at all. Segments, bars and captions as measured, in panel units: the
+    # segments' and captions' ink boxes (top_ink, caption_ink), the M's letter inset in its box; the bars
+    # (bar: width, top, height) a little left of their ticks; the ticks hang from the window's edge down
+    # to the bracket's foot, which runs from RUN's tick into the top of the BASIC box. The segments' letters
+    # are set letter_gap apart, as on the glass; DE, G and RAD as the one word they make lit together
+    # (words); the parentheses are thin arcs (parens: their stroke).
     "1403": dict(
         lcd=dict(x=488, y=195, w=878, h=187), chars=24,
-        dot_pitch=(6.08, 10.75), dot=(5.0, 9.3), text=(492, 255),
-        top_y=222, top=_split_deg({n: (_bx(a), _bx(b)) for n, a, b in (
-            ("BUSY", 225, 385), ("DEF", 400, 525), ("SHIFT", 690, 850), ("HYP", 865, 1000),
-            ("KANA", 1290, 1370), ("SMALL", 1395, 1470), ("SML", 1490, 1630), ("DEG", 1650, 1755),
-            ("RAD", 1760, 1900), ("(", 2150, 2178), (")", 2212, 2240), ("M", 2285, 2333), ("E", 2345, 2385))}),
-        bars={"BAR1": 507, "CAL": 583, "RUN": 647, "PRO": 712, "BAR5": 776},
-        stride=6, ink="#1d2218", ghost=("#000000", 0.010), dot_shadow=True),
+        dot_pitch=(6.166, 10.297), dot=(5.55, 9.47), text=(498.5, 260.2),
+        stride=5.78, ink="#171c2c", ghost=("#1c2a4a", 0.0), dot_shadow=False,
+        words={"DEGRAD": ("DE", "G", "RAD")}, letter_gap=4.2, parens=2.8,
+        top_ink=(218.8, 238.3), inverted_inset=(3.3, 2.9), top={
+            "BUSY": (509.9, 571.6), "DEF": (581.3, 622.3), "SHIFT": (685.8, 754.1), "HYP": (762.4, 806.1),
+            "KANA": (916.7, 950.0), "SMALL": (958.3, 986.5), "SML": (995.5, 1048.5), "DE": (1056.6, 1084.0),
+            "G": (1088.2, 1101.5), "RAD": (1106.8, 1152.0), "(": (1246.1, 1253.8), ")": (1274.9, 1282.6),
+            "M": (1293.3, 1316.4), "E": (1325.1, 1339.7)},
+        bars={"BAR1": 536.8, "CAL": 596.4, "RUN": 658.1, "PRO": 720.4, "BAR5": 780.6}, bar=(20.5, 351.5, 11.4),
+        ticks={"CAL": 599.2, "RUN": 661.8, "PRO": 723.3, "MATRIX": 1191.9, "STAT": 1254.1, "PRINT": 1316.7},
+        captions={"CAL": (575.5, 622.6), "RUN": (637.1, 685.9), "PRO": (699.0, 748.3),
+                  "MATRIX": (1121.5, 1209.3), "STAT": (1225.8, 1282.2), "PRINT": (1296.6, 1366.5)},
+        caption_ink=(396.3, 414.8), basic=(761.2, 841.9, 390.3, 420.3), basic_ink=(767.6, 837.1, 397.4, 414.2),
+        edge=382.0, tick=(4.75, 11.7), bracket=(390.3, 3.2)),
     # PC-1401 and PC-1402 (the PC-1421's dots too): 16 cells, measured on close-ups of the glass, each
     # tied to the dot grid seen in it (PC-1403-Ref PC-140x/PC-140x-Display.md, glass geometry). A cell
     # every 6.35 pitches; the dots fill their pitch but for thin gaps, without a shadow; lit blue-black,
@@ -573,7 +566,8 @@ GLASSES = {
         lcd=dict(x=497, y=195, w=895, h=187), chars=16,
         dot_pitch=(8.08, 10.85), dot=(7.13, 9.93), text=(539.3, 264.0),
         stride=6.35, ink="#171c2c", ghost=("#1c2a4a", 0.03), dot_shadow=False,
-        top_y=232.25, top_ink=(221.5, 243.0), inverted_inset=(2.5, 2.4), top={
+        words={"DEGRAD": ("DE", "G", "RAD")}, letter_gap=4.0, parens=4.2,
+        top_ink=(221.5, 243.0), inverted_inset=(2.5, 2.4), top={
             "BUSY": (540.8, 611.4), "DEF": (621.7, 671.2), "SHIFT": (730.8, 812.1), "HYP": (826.7, 883.7),
             "DE": (1077.3, 1111.5), "G": (1114.6, 1132.4), "RAD": (1135.8, 1192.8), "(": (1249.9, 1258.5),
             ")": (1278.5, 1286.5), "M": (1302.0, 1325.6), "E": (1334.2, 1349.4)},
@@ -617,10 +611,8 @@ def display(text, cursor, segments):
         tick = 'stroke="#141414" stroke-width="2.4" fill="none"'
         emit(f'<path {tick} d="M665,390 V383 H719 V390 M692,383 V378 M1157,390 V383 H1220 V390 M1188,383 V378"/>')
         emit(f'<path {tick} d="M587,390 V378"/>')
-    elif "captions" in G:
-        glass_captions_measured()
     else:
-        glass_captions()
+        glass_captions_measured()
     # glass reflection
     emit('<path d="M396,183 L1448,183 L1448,200 L396,212 Z" fill="#ffffff" fill-opacity="0.04"/>')
     dots(text, cursor, segments)
@@ -673,29 +665,87 @@ def badge(b):
     emit(f'<path id="badge-{M["badge"].replace(".", "")}" fill="{b["ink"]}" fill-rule="evenodd" d="{d}"/>')
 
 
-def glass_captions():
-    rich(582, 403, "CAL", 24, color="#141414", weight=500)
-    rich(646, 403, "RUN", 24, color="#141414", weight=500)
-    rich(711, 403, "PRO", 24, color="#141414", weight=500)
-    emit('<rect x="750" y="390" width="80" height="27" fill="#141414"/>')
-    rich(790, 403, "BASIC", 24, color="#b7c0bf", weight=500)
-    for t, (xx, _) in M["glass"].items():
-        rich(xx, 403, t, 24, color="#141414", weight=500)
-    tick = 'stroke="#141414" stroke-width="2.4" fill="none"'
-    # RUN and PRO each tick their segment; one bar joins them and runs on to the BASIC box: RUN or PRO, of BASIC
-    emit(f'<path {tick} d="M646,378 V390 H750 M711,378 V390"/>')
-    emit(f'<path {tick} d="M583,390 V378{"".join(f" M{bx},390 V378" for _, bx in M["glass"].values())}"/>')
-
-
-def ink_text(x0, x1, y0, y1, text, fill, weight=700):
+def ink_text(x0, x1, y0, y1, text, fill, weight=700, family=("PCHeros", FONT_SANS), stroke=0.0):
     """Text whose ink box is stretched to x0..x1, y0..y1 (as measured on the photos)."""
-    file = svgkit.face("PCHeros", weight)[1]
+    file = svgkit.face(family[0], weight)[1]
     boxes = [(x + b[0], b[1], x + b[2], b[3]) for x, b in svgkit.glyph_runs(text, file, 100) if b]
     ia, ib = min(b[0] for b in boxes), max(b[2] for b in boxes)
     ymin, ymax = min(b[1] for b in boxes), max(b[3] for b in boxes)
     sx, sy = (x1 - x0) / (ib - ia), (y1 - y0) / (ymax - ymin)
     emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {x0 - ia * sx:.2f} {y0 + ymax * sy:.2f})" '
-         f'font-family="{FONT_SANS}" font-size="100" font-weight="{weight}" fill="{fill}">{escape(text)}</text>')
+         f'font-family="{family[1]}" font-size="100" font-weight="{weight}" fill="{fill}"'
+         + (f' stroke="{fill}" stroke-width="{stroke / min(sx, sy):.2f}" stroke-linejoin="round"' if stroke else "")
+         + f'>{escape(text)}</text>')
+
+
+SEG_LETTER_ASPECT = 0.78   # the segments' letters: width over height of their font's (the words' median)
+
+
+def word_letters(top, y0, y1, words, gap, weight=700):
+    """name -> [(letter, x, scale x, scale y)] of the top row's Latin segments, each word's letters set
+    `gap` apart (the glass's spacing) and alike scaled to fill its box; a word of several segments
+    (`words`: word -> its segments) is set as one, so that its letters look alike however many of its
+    segments are lit, and each segment takes its letters, its box their ink."""
+    file = svgkit.face("PCHeros", weight)[1]
+    grouped = {n for parts in words.values() for n in parts}
+    words = dict(words, **{n: (n,) for n in top if n not in grouped and n.isalpha()
+                           and n not in LCD_INVERTED and n not in SEG_CAPTIONS})
+    out, base, scales = {}, 0, {}
+    for word, parts in words.items():
+        x0, x1 = top[parts[0]][0], top[parts[-1]][1]
+        boxes = [b for _, b in svgkit.glyph_runs(word, file, 100)]
+        ymin, ymax = min(b[1] for b in boxes), max(b[3] for b in boxes)
+        sy = (y1 - y0) / (ymax - ymin)
+        # A lone letter has no spacing to go by: the words' width to height, centred in its box.
+        sx = ((x1 - x0 - (len(word) - 1) * gap) / sum(b[2] - b[0] for b in boxes) if len(word) > 1
+              else SEG_LETTER_ASPECT * sy)
+        if len(word) == 1:
+            x0 = (x0 + x1 - (boxes[0][2] - boxes[0][0]) * sx) / 2
+        scales[word] = round(sx / sy, 3)
+        base = y0 + ymax * sy
+        letters, x = [], x0
+        for ch, b in zip(word, boxes):
+            w = (b[2] - b[0]) * sx
+            letters.append((ch, x - b[0] * sx, x, x + w))
+            x += w + gap
+        i = 0
+        for n in parts:
+            k = len(n)
+            out[n] = [(ch, ox, sx, sy) for ch, ox, _, _ in letters[i:i + k]]
+            top[n] = (letters[i][2], letters[i + k - 1][3])
+            i += k
+    if os.environ.get("SEG_SCALES"):
+        print(scales)
+    return out, base
+
+
+def paren(x0, x1, y0, y1, t, fill, left):
+    """A parenthesis as the glass shows it: a thin arc of an ellipse (stroke t) across 120 degrees,
+    its ends cut square to the stroke, in the box x0..x1, y0..y1."""
+    import math
+    phi = math.radians(60)
+    rx = (x1 - x0 - t) / (1 - math.cos(phi))
+    ry = ((y1 - y0) - t) / 2 / math.sin(phi)
+    ym = (y0 + y1) / 2
+    pts = []
+    for i in range(25):
+        th = -phi + 2 * phi * i / 24
+        dx = rx * (1 - math.cos(th))   # 0 at the bulge
+        x = x0 + t / 2 + dx if left else x1 - t / 2 - dx
+        pts.append(f"{x:.2f},{ym + ry * math.sin(th):.2f}")
+    emit(f'<path d="M{" L".join(pts)}" fill="none" stroke="{fill}" stroke-width="{t}" stroke-linecap="butt"/>')
+
+
+def small_strokes(x0, x1, y0, y1, fill):
+    """小 as the glass shows it: a full-height stem between two short slants in the middle band, the
+    strokes' corners as measured in its box (fractions of its width and height)."""
+    X = lambda f: x0 + f * (x1 - x0)  # noqa: E731
+    Y = lambda f: y0 + f * (y1 - y0)  # noqa: E731
+    left = [(0.192, 0.233), (0.319, 0.233), (0.127, 0.672), (0, 0.672)]
+    right = [(0.700, 0.255), (0.827, 0.255), (1, 0.644), (0.873, 0.644)]
+    for poly in (left, right):
+        emit(f'<path d="M{" L".join(f"{X(a):.2f},{Y(b):.2f}" for a, b in poly)} Z" fill="{fill}"/>')
+    emit(f'<rect x="{X(0.407):.2f}" y="{y0}" width="{X(0.540) - X(0.407):.2f}" height="{y1 - y0:.1f}" fill="{fill}"/>')
 
 
 def glass_captions_measured():
@@ -705,13 +755,14 @@ def glass_captions_measured():
         ink_text(x0, x1, c0, c1, t, ink, 400)
     bx0, bx1, by0, by1 = G["basic"]
     emit(f'<rect x="{bx0}" y="{by0}" width="{bx1 - bx0:.1f}" height="{by1 - by0:.1f}" fill="{ink}"/>')
-    ink_text(*G["basic_ink"], c0, c1, "BASIC", "#b7c0bf", 400)
+    bi = G["basic_ink"]   # the box's letters: in the captions' height, or their own
+    ink_text(bi[0], bi[1], *(bi[2:] or (c0, c1)), "BASIC", "#b7c0bf", 400)
     tw, th = G["tick"]
-    bars = {**G["bars"], **{n: bx for n, (_, bx) in M["glass"].items()}}
-    for bx in bars.values():
+    ticks = G.get("ticks") or {**G["bars"], **M["glass"]}
+    for bx in ticks.values():
         emit(f'<rect x="{bx - tw / 2:.2f}" y="{G["edge"]}" width="{tw}" height="{th}" fill="{ink}"/>')
     ly, lh = G["bracket"]   # RUN's tick on to the BASIC box: RUN or PRO, of BASIC
-    x0 = G["bars"]["RUN"] - tw / 2
+    x0 = ticks["RUN"] - tw / 2
     emit(f'<rect x="{x0:.2f}" y="{ly}" width="{bx0 - x0 + 2:.2f}" height="{lh}" fill="{ink}"/>')
 
 
@@ -734,63 +785,82 @@ def dots(text, cursor, segments):
     def rects(pts, dx=0, dy=0):
         return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{dw}v{dh}h-{dw}z" for x, y in pts)
     ghost_ink, ghost_opacity = G["ghost"]
-    emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="{ghost_ink}" fill-opacity="{ghost_opacity:.3f}"/>')
+    if ghost_opacity:
+        emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="{ghost_ink}" fill-opacity="{ghost_opacity:.3f}"/>')
     if G["dot_shadow"]:
         emit(f'<path id="lcd-dot-shadow" d="{rects(on, 2.2, 2.6)}" fill="#3d4520" fill-opacity="0.35" filter="url(#lcdshadow)"/>')
     emit(f'<path id="lcd-on" d="{rects(on)}" fill="{G["ink"]}" fill-opacity="{LCD_DOT_OPACITY}"/>')
     emit("</g>")
 
-    # status segments (GLASSES)
+    # status segments (GLASSES), the unlit ones in the glass's ghost
     emit('<g id="lcd-segments">')
-    ink = G["ink"]
     ghost_ink, ghost_opacity = G["ghost"]
-    top_y = G["top_y"]
-    for name, (x0, x1) in G["top"].items():
+    y0, y1 = G["top_ink"]
+    top = dict(G["top"])
+    letters, base = word_letters(top, y0, y1, G["words"], G["letter_gap"])
+
+    def segment(name):
+        lit = name in segments
+        emit(f'<g id="seg-{name}" class="segment" opacity="{LCD_SEGMENT_OPACITY if lit else ghost_opacity}">')
+        return G["ink"] if lit else ghost_ink, lit
+
+    for name, (x0, x1) in top.items():
         if name == "SML" and not M["sml"]:
             continue
-        op = LCD_SEGMENT_OPACITY if name in segments else 0.0
-        cx, w = (x0 + x1) / 2, x1 - x0
         txt = SEG_CAPTIONS.get(name, name)
-        if "top_ink" in G:
-            y0, y1 = G["top_ink"]
-            SEG_BOX[name] = dict(x=x0, y=y0, w=w, h=y1 - y0, caption=txt)
-            lit = name in segments
-            fill = ink if lit else ghost_ink
-            emit(f'<g id="seg-{name}" class="segment" opacity="{op if lit else ghost_opacity}">')
-            if name in LCD_INVERTED:
-                emit(f'<rect x="{x0}" y="{y0}" width="{w:.1f}" height="{y1 - y0:.1f}" fill="{fill}"/>')
-                if lit:
-                    ix, iy = G["inverted_inset"]
-                    ink_text(x0 + ix, x1 - ix, y0 + iy, y1 - iy, txt, LCD_INVERTED_TEXT)
-            else:
-                ink_text(x0, x1, y0, y1, txt, fill)
-            emit("</g>")
-            continue
-        SEG_BOX[name] = dict(x=x0, y=top_y - 10, w=w, h=20, caption=txt)
-        emit(f'<g id="seg-{name}" class="segment" opacity="{op}">')
+        SEG_BOX[name] = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, caption=txt)
+        fill, lit = segment(name)
         if name in LCD_INVERTED:
-            emit(f'<rect x="{x0 - 2:.1f}" y="{top_y - 11:.1f}" width="{w + 4:.1f}" height="22" fill="{ink}"/>')
-            fill = LCD_INVERTED_TEXT
+            emit(f'<rect x="{x0}" y="{y0}" width="{x1 - x0:.1f}" height="{y1 - y0:.1f}" fill="{fill}"/>')
+            if lit:
+                ix, iy = G["inverted_inset"]
+                ink_text(x0 + ix, x1 - ix, y0 + iy, y1 - iy, txt, LCD_INVERTED_TEXT)
+        elif name == "SMALL":
+            small_strokes(x0, x1, y0, y1, fill)
+        elif name == "KANA":
+            ink_text(x0, x1, y0, y1, txt, fill, 400, ("PCGothicJP", FONT_JP), 1.4)
+        elif name in "()":
+            paren(x0, x1, y0 + 0.6, y1 - 0.9, G["parens"], fill, name == "(")
         else:
-            fill = ink
-        fam = "'Hiragino Sans', sans-serif" if name in ("KANA", "SMALL") else FONT_COND
-        emit(f'<text x="{cx:.1f}" y="{top_y + 8.5:.1f}" font-family="{fam}" font-size="{SEG_FONT_SIZE}" font-weight="{SEG_FONT_WEIGHT}" '
-             f'fill="{fill}" text-anchor="middle" textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{escape(txt)}</text>')
+            for ch, ox, sx, sy in letters[name]:
+                emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {ox:.2f} {base:.2f})" font-family="{FONT_SANS}" '
+                     f'font-size="100" font-weight="700" fill="{fill}">{escape(ch)}</text>')
         emit("</g>")
     bars = ({n: bx for n, (_, bx, _) in FIN_GLASS.items() if bx} if M["fin"]
-            else {**G["bars"], **{n: bx for n, (_, bx) in M["glass"].items()}})
+            else {**G["bars"], **M["glass"]})
+    bw, by, bh = G["bar"]
     for name, bx in bars.items():
-        op = LCD_SEGMENT_OPACITY if name in segments else 0.0
-        bw, by, bh = G.get("bar", (20, 355, 7))
-        if "top_ink" in G and name not in segments:
-            SEG_BOX[name] = dict(x=bx - bw / 2, y=by, w=bw, h=bh, caption="")
-            emit(f'<rect id="seg-{name}" class="segment" x="{bx - bw / 2:.2f}" y="{by}" width="{bw}" height="{bh}" '
-                 f'fill="{ghost_ink}" opacity="{ghost_opacity}"/>')
-            continue
         SEG_BOX[name] = dict(x=bx - bw / 2, y=by, w=bw, h=bh, caption="")
-        emit(f'<rect id="seg-{name}" class="segment" x="{bx - bw / 2:.2f}" y="{by}" width="{bw}" height="{bh}" fill="{ink}" opacity="{op}"/>')
+        fill, _ = segment(name)
+        emit(f'<rect x="{bx - bw / 2:.2f}" y="{by}" width="{bw}" height="{bh}" fill="{fill}"/>')
+        emit("</g>")
     emit("</g>")
     end()
+
+
+def segments_art_file():
+    """The file name of the glass's segments' art."""
+    return f"pc{M['lcd_glass']}-segments.png"
+
+
+def segments_art(model):
+    """The SVG of the model's segments' art: every segment lit, nothing else, on a clear ground; the
+    LCD rectangle at SEGMENTS_ART_SCALE pixels to a unit."""
+    build(model)
+    build(model, segments=frozenset(SEG_BOX))
+    out = svgkit.out
+    first = out.index('<g id="lcd-segments">')
+    depth, last = 0, first
+    for i in range(first, len(out)):
+        depth += out[i].count("<g ") - out[i].count("</g>")
+        if depth == 0:
+            last = i
+            break
+    lcd, k = G["lcd"], SEGMENTS_ART_SCALE
+    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(lcd["w"] * k)}" height="{round(lcd["h"] * k)}" '
+            f'viewBox="{lcd["x"]} {lcd["y"]} {lcd["w"]} {lcd["h"]}">')
+    return "\n".join([head, "<defs>", f"<style>{svgkit.font_faces(['PCHeros', 'PCGothicJP'])}</style>", "</defs>"]
+                     + out[first:last + 1] + ["</svg>"])
 
 
 def power_switch(position):
@@ -813,12 +883,15 @@ def main():
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
     ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")
+    ap.add_argument("--segments-art", action="store_true", help="the model's segments' art in place of its faceplate")
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
     segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
     svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""}, a.power)
+    if a.segments_art:
+        svg = segments_art(a.model)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 
@@ -844,17 +917,10 @@ def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     lcd = dict(G["lcd"], text_x0=G["text"][0], text_y0=G["text"][1], dot_pitch_x=G["dot_pitch"][0],
                dot_pitch_y=G["dot_pitch"][1], dot_w=G["dot"][0], dot_h=G["dot"][1], chars=G["chars"],
                cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_stride=G["stride"])
-    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY, segment_opacity=LCD_SEGMENT_OPACITY,
-                   ghost=G["ghost"][0], ghost_opacity=G["ghost"][1], inverted_text=LCD_INVERTED_TEXT,
-                   inverted=list(LCD_INVERTED), background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])
-    # How a GUI draws a segment's caption: stretched across its box's width (the PC-1403's glass) or its
-    # ink filling the box (the PC-1401's: the boxes are the measured ink), an inverted one's letter inset.
-    if "top_ink" in G:
-        segment_font = dict(size=SEG_BOX_FONT_SIZE, weight=SEG_FONT_WEIGHT, fit="box", inset=list(G["inverted_inset"]))
-    else:
-        segment_font = dict(size=SEG_FONT_SIZE, weight=SEG_FONT_WEIGHT, fit="width", inset=[0, 0])
+    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY,
+                   background=[[o, c] for o, c in zip(LCD_GRAD_OFFSETS, M["lcd"])])
     return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segment_font": segment_font,
+                 "segments_art": dict(file=segments_art_file(), scale=SEGMENTS_ART_SCALE),
                  "power_switch": dict(POWER_SWITCH, position=power), "palette": palette}
 
 

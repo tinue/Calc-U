@@ -82,15 +82,19 @@ test("cells_may_be_spaced_by_a_fraction_of_a_pitch", () => {
   assert.deepEqual(r.fills.filter((f) => f.style === "ink").map((f) => f.x), [0, 1, 2.5, 3.5]);
 });
 
-test("a_box_fitted_indicator_stretches_its_ink_to_the_box_less_its_inset", () => {
+test("an_art_indicator_is_its_box_cut_from_the_art_at_its_brightness", () => {
   const r = recorder();
-  const moves = [];
-  r.c.translate = (x, y) => moves.push(["translate", x, y]);
-  r.c.scale = (x, y) => moves.push(["scale", x, y]);
-  r.c.measureText = () => ({ width: 12, actualBoundingBoxLeft: 1, actualBoundingBoxRight: 9, actualBoundingBoxAscent: 4, actualBoundingBoxDescent: 0 });
-  const boxed = { ...layout, indicators: [{ ...layout.indicators[0], caption: "M", style: "inverted", fitBox: true, insetX: 1, insetY: 0.5, textColour: "letter" }] };
-  ctx.paintDotMatrix(r.c, boxed, { on: true, frame: { width: 0, height: 0, dots: [], brightness: [] }, indicators: [{ name: "BUSY", on: true, brightness: null }] }, 30, 10, colour);
-  // The box filled in the ink, the letter's 10 x 4 ink into the 8 x 3 inside the inset.
-  assert.deepEqual(r.fills.map((f) => [f.kind, f.style]), [["rect", "glass"], ["rect", "ink"], ["text", "letter"]]);
-  assert.deepEqual(moves, [["translate", 1 + 1 * 0.8, 0.5 + 4 * 0.75], ["scale", 0.8, 0.75]]);
+  const draws = [];
+  r.c.drawImage = (img, ...a) => draws.push([img, ...a, r.c.globalAlpha]);
+  const art = { name: "segments" };
+  const drawn = { ...layout, art: "segments.png", artScale: 2,
+    indicators: [{ ...layout.indicators[0], x: 3, y: 1, w: 10, h: 4, style: "art" }] };
+  const busy = (brightness) => ({ on: true, frame: { width: 0, height: 0, dots: [], brightness: [] }, indicators: [{ name: "BUSY", on: true, brightness }] });
+  ctx.paintDotMatrix(r.c, drawn, busy(0.5), 30, 10, colour, art);
+  // The box in art pixels (2 to a unit) onto the box on the canvas (1 to a unit), at the brightness.
+  assert.deepEqual(draws, [[art, 6, 2, 20, 8, 3, 1, 10, 4, 0.5]]);
+  // While the art loads, nothing.
+  draws.length = 0;
+  ctx.paintDotMatrix(r.c, drawn, busy(1), 30, 10, colour, null);
+  assert.deepEqual(draws, []);
 });

@@ -40,12 +40,10 @@ constexpr std::uint32_t kBrownLabel = 0xf4f3ef;
 constexpr std::uint32_t kBlueLabel = 0x4db6ee;   // BLUE_LABEL
 
 // A glass's LCD colours, whatever the appearance: the art's own glass (clear)
-// and its palette's inks.
+// and its palette's ink.
 void addLcd(calcu::shell::ChromeColours& k, const lcd::Colours& names, const faceplate::LcdPalette& lcd) {
     k.more.push_back({std::string(names.glass), of(lcd.background[lcd.backgroundCount / 2].colour).withAlpha(0)});
     k.more.push_back({std::string(names.ink), of(lcd.dotOn)});
-    k.more.push_back({std::string(names.indicator), of(lcd.indicatorOn)});
-    k.more.push_back({std::string(names.invertedText), of(lcd.invertedText)});
 }
 
 calcu::shell::ChromeColours light() {
@@ -168,7 +166,7 @@ const calcu::shell::Chrome& chrome1403() {
 std::vector<std::string_view> chrome1403Names() {
     std::vector<std::string_view> names{colour::kKeyPressed};
     for (const lcd::Colours& c : {lcd::kPc1403Colours, lcd::kPc1401Colours})
-        for (std::string_view n : {c.glass, c.ink, c.indicator, c.invertedText}) names.push_back(n);
+        for (std::string_view n : {c.glass, c.ink}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;
 }

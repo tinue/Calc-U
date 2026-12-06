@@ -40,6 +40,7 @@ const char* styleName(S s) {
         case S::Inverted: return "inverted";
         case S::Dot: return "dot";
         case S::Bar: return "bar";
+        case S::Art: return "art";
         case S::Text: break;
     }
     return "text";
@@ -111,9 +112,6 @@ Value toValue(const DotMatrixLayout& l) {
                                             {"style", styleName(s.style)},
                                             {"colour", s.colour},
                                             {"fitWidth", s.fitWidth},
-                                            {"fitBox", s.fitBox},
-                                            {"insetX", s.insetX},
-                                            {"insetY", s.insetY},
                                             {"textColour", s.textColour}}));
     const DotGrid& d = l.dots;
     return Value::object({{"width", l.width},
@@ -134,7 +132,9 @@ Value toValue(const DotMatrixLayout& l) {
                                                   {"cellStride", d.cellStride}})},
                           {"fontSize", l.fontSize},
                           {"fontWeight", l.fontWeight},
-                          {"indicators", Value(std::move(indicators))}});
+                          {"indicators", Value(std::move(indicators))},
+                          {"art", l.art},
+                          {"artScale", l.artScale}});
 }
 
 } // namespace calcu::shell

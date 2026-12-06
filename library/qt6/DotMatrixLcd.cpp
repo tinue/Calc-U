@@ -6,7 +6,6 @@
 #include <QFontMetrics>
 #include <QFontMetricsF>
 #include <QPainter>
-#include <QPainterPath>
 #include <algorithm>
 #include <variant>
 
@@ -33,7 +32,8 @@ DotMatrixLcd::DotMatrixLcd(const shell::Chrome& chrome, QWidget* parent) : QWidg
     setAttribute(Qt::WA_TransparentForMouseEvents);   // the faceplate's pointer
 }
 
-void DotMatrixLcd::setPanel(const shell::DotMatrixLayout& layout) {
+void DotMatrixLcd::setPanel(const shell::DotMatrixLayout& layout, const QString& folder) {
+    if (layout_ != &layout) art_ = layout.art.empty() ? QImage() : QImage(folder + QString::fromStdString(layout.art));
     layout_ = &layout;
     update();
 }
@@ -77,28 +77,22 @@ void DotMatrixLcd::paintIndicators(QPainter& painter, double left, double sx, do
             painter.fillRect(box, colour);
             continue;
         }
+        if (s.style == Style::Art) {
+            const double k = layout_->artScale;
+            if (!art_.isNull() && k > 0) {
+                painter.save();
+                painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+                painter.drawImage(box, art_, QRectF(s.x * k, s.y * k, s.w * k, s.h * k));
+                painter.restore();
+            }
+            continue;
+        }
         QFont font = fixedFont();   // only size and weight set: cheap at 60 Hz
         font.setWeight(static_cast<QFont::Weight>(layout_->fontWeight));
         font.setPixelSize(std::max(1, static_cast<int>(fontSize * s.scale)));
         painter.setFont(font);
         const QString text = QString::fromStdString(lit.text);
         const QColor textColour = s.textColour.empty() ? background : chrome::qcolour(chrome_.light.named(s.textColour));
-        if (s.fitBox) {
-            // The text's ink stretched to the box less its inset; an inverted one on the box itself.
-            if (s.style == Style::Inverted) painter.fillRect(box, colour);
-            QPainterPath path;
-            path.addText(0, 0, font, text);
-            const QRectF ink = path.boundingRect();
-            if (ink.width() <= 0 || ink.height() <= 0) continue;
-            const QRectF to = box.adjusted(s.insetX * sx, s.insetY * sy, -s.insetX * sx, -s.insetY * sy);
-            painter.save();
-            painter.translate(to.topLeft());
-            painter.scale(to.width() / ink.width(), to.height() / ink.height());
-            painter.translate(-ink.topLeft());
-            painter.fillPath(path, s.style == Style::Inverted ? textColour : colour);
-            painter.restore();
-            continue;
-        }
         if (s.fitWidth) {
             // Scaled across the box's width, centred in it; an inverted one on the box itself.
             if (s.style == Style::Inverted) {
