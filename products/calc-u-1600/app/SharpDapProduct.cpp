@@ -58,6 +58,7 @@ calcu::dap::DapProduct make() {
     calcu::dap::DapProduct p;
     p.prefix = "c1600";
     p.name = "Calc-U-1600";
+    p.version = CALCU1600_VERSION;   // APP_VERSION of the Qt build (CMake)
     p.defaultPort = Settings::kDefaultDapPort;
     p.keys = &debug::attach::kTables;
     p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}}};

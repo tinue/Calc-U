@@ -95,6 +95,7 @@ calcu::dap::DapProduct dapProduct1403(const calcu::harness::GlyphFont& font) {
     calcu::dap::DapProduct p;
     p.prefix = "c1403";
     p.name = std::string(kProductName);
+    p.version = CALCU1403_VERSION;   // APP_VERSION (CMake)
     p.defaultPort = kDefaultDapPort;
     p.keys = &attachKeys1403();
     p.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
