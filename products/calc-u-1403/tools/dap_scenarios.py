@@ -150,6 +150,11 @@ def reset_run(port):
         dap.wait_event("stopped")
     frames = dap.request("stackTrace", threadId=tid, startFrame=0, levels=10)["stackFrames"]
     check(len(frames) == 6, f"history after 5 steps: {len(frames) - 1}")
+    # ROM code without a listing: frame 0 has a document made on the fly.
+    src = top_frame(dap, tid).get("source", {})
+    ref = src.get("sourceReference", 0)
+    text = dap.request("source", sourceReference=ref).get("content", "") if ref else ""
+    check(ref > 0 and "disassembled by" in text, f"frame 0 in ROM has a source: {src.get('name')}")
     # 0EB3 is in the loop that waits for an answer to MEMORY ALL CLEAR O.K.?
     # (seen in the emulator). A pause at some time instead would not do:
     # the harness runs unpaced, and the ROM's auto power-off ends that loop

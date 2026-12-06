@@ -20,6 +20,11 @@
 //    its range overlaps -- the emulator knows which listing matches which
 //    bytes because it put them there.
 //  - static: attached as-is (typically ROM listings), in attach order.
+//  - checked by line: a static binding that never goes stale as a whole
+//    (a published ROM source, a document disassembled on the fly). Each
+//    line counts only while its own bytes are in memory, so a source of a
+//    bank that is not switched in, or of a ROM half that is not seen,
+//    shows nowhere.
 //
 // Lookups prefer loaded bindings (newest first), then static ones. A
 // binding whose bytes don't match memory is stale and takes no part.
@@ -55,11 +60,14 @@ public:
         std::string name;             ///< the listing path, for messages
         Listing listing;
         bool stale = false;
+        bool checkLines = false;      ///< never stale as a whole: each line is checked by lookup()
         int checked = 0, mismatched = 0; ///< last verification
         Index index;
     };
 
     int addStatic(int thread, Listing listing, const Qualifier& key, const std::string& name);
+    /// A static binding checked by line (above).
+    int addChecked(int thread, Listing listing, const Qualifier& key, const std::string& name);
     /// Replaces the loaded bindings of `thread` whose range overlaps [lo, hi].
     int addLoaded(int thread, Listing listing, const Qualifier& key, uint16_t lo, uint16_t hi, const std::string& name);
     void clear() { m_bindings.clear(); m_nextId = 1; }
@@ -70,7 +78,8 @@ public:
 
     /// Compares each listing line's bytes (within the binding's range, and
     /// only where its bank qualifier holds right now) with memory. Any
-    /// difference marks the binding stale. Returns the mismatching lines.
+    /// difference marks the binding stale (one checked by line stays).
+    /// Returns the mismatching lines.
     int verify(int id, const BankMatch& match, const CodePeek& peek);
 
     /// The source line of the instruction at `addr`. With `peek`, the
@@ -105,6 +114,11 @@ public:
     bool symbolValue(const std::string& name, uint16_t* value) const;
     /// A label whose value is exactly `addr` in a binding of `thread`, or "".
     std::string symbolAt(int thread, uint16_t addr) const;
+    /// The highest label of a live binding of `thread` at or below `addr`
+    /// and at most `within` below it, whose bank qualifier holds there now;
+    /// false: none.
+    bool labelAtOrBefore(int thread, uint16_t addr, uint16_t within, const BankMatch& match, uint16_t* at,
+                         std::string* name) const;
 
 private:
     int add(Binding b);

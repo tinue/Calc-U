@@ -29,6 +29,16 @@ int SourceMap::addStatic(int thread, Listing listing, const Qualifier& key, cons
     return add(std::move(b));
 }
 
+int SourceMap::addChecked(int thread, Listing listing, const Qualifier& key, const std::string& name) {
+    Binding b;
+    b.thread = thread;
+    b.key = key;
+    b.name = name;
+    b.checkLines = true;
+    b.listing = std::move(listing);
+    return add(std::move(b));
+}
+
 int SourceMap::addLoaded(int thread, Listing listing, const Qualifier& key, uint16_t lo, uint16_t hi, const std::string& name) {
     m_bindings.erase(std::remove_if(m_bindings.begin(), m_bindings.end(),
                                     [&](const Binding& old) {
@@ -73,7 +83,7 @@ int SourceMap::verify(int id, const BankMatch& match, const CodePeek& peek) {
             b.checked++;
             if (!same) b.mismatched++;
         }
-        b.stale = b.mismatched > 0;
+        b.stale = !b.checkLines && b.mismatched > 0;
         return b.mismatched;
     }
     return 0;
@@ -167,6 +177,26 @@ std::string SourceMap::symbolAt(int thread, uint16_t addr) const {
         return true;
     });
     return label;
+}
+
+bool SourceMap::labelAtOrBefore(int thread, uint16_t addr, uint16_t within, const BankMatch& match, uint16_t* at,
+                                std::string* name) const {
+    bool found = false;
+    for (const Binding& b : m_bindings) {
+        if (b.stale || b.thread != thread) continue;
+        auto it = b.index.labels.upper_bound(addr);
+        while (it != b.index.labels.begin()) {
+            --it;
+            if (uint16_t(addr - it->first) > within) break;
+            if (found && it->first <= *at) break;
+            if (match && !match(thread, b.key, it->first)) continue;
+            *at = it->first;
+            *name = it->second;
+            found = true;
+            break;
+        }
+    }
+    return found;
 }
 
 } // namespace calcu::debugger

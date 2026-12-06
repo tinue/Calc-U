@@ -91,6 +91,8 @@ public:
     // variant).
     std::optional<std::string> cannotRun(const machine::ModelId&,
                                          const std::optional<machine::VariantId>& = std::nullopt) const;
+    // The ROM set the machines are built from.
+    const std::shared_ptr<const roms::RomSet>& romSet() const { return roms_; }
     // The lookup's files that are missing or bad (none with a full set).
     const roms::RomsMissing& romsMissing() const { return missing_; }
     // A build inside an operation asked for regular speed at its end.

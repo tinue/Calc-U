@@ -291,6 +291,16 @@
                     "type": "string"
                   }
                 }
+              },
+              "romSources": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "description": "Folders with the published ROM sources (your clones of PC-1403-ROM): stepping into the ROM shows the annotated disassembly of the ROM the machine runs, found by its MD5."
               }
             }
           }
@@ -407,6 +417,17 @@
               }
             }
           }
+        },
+        "c1403.romSources": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "A folder, or a list of folders, with the published ROM sources: your clones of PC-1403-ROM (`~` for your home folder). Stepping into the ROM shows the annotated disassembly of the ROM the machine runs (matched by the dump's MD5); elsewhere a disassembly made on the fly."
         }
       }
     },

@@ -25,6 +25,7 @@ inline const Table kBlockKeys{
     {"listings", Kind::FileList},
     {"symbols", Kind::FileList},
     {"boot", Kind::Choice, 0, {"debug"}},
+    {"romSources", Kind::Folders},
 };
 
 /// `program:` -- the program to load.
