@@ -1,6 +1,6 @@
 # The VS Code templates filled in as the extension fills them: every `{{name}}` becomes the target's
-# default name (vscode/calcu1600-debug/scaffold.js: `rom` for a bus ROM
-# template, `main` otherwise; the rule of scaffold.js:58). The file a filled
+# default name (the `name` of its target in vscode/calcu1600-debug/extension.js:
+# `rom` for a bus ROM template, `main` otherwise). The file a filled
 # preset reads when it is checked (the bus ROM, the program) is written
 # beside it as a small stand-in, as a build would.
 #   cmake -DIN=<template> -DOUT=<file> -P fill_vscode_templates.cmake

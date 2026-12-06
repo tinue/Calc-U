@@ -1,14 +1,19 @@
 #include "qt6/DapHost.hpp"
 
+#include <QCommandLineOption>
+#include <QCommandLineParser>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 
 #include "dap/DapPart.hpp"
 #include "qt6/DapSocket.hpp"
 #include "qt6/SessionHost.hpp"
+#include "qt6/Shell.hpp"
 #include "qt6/ShellSettingsDialog.hpp"
+#include "shell/HostAppLog.hpp"
 
 namespace calcu::qt6 {
 
@@ -35,6 +40,32 @@ std::optional<std::string> DapHost::setRunPort(long port) {
                     if (!r.done) refused = r.reason;
                 });
     return refused;   // the command is carried out at once
+}
+
+namespace {
+const QString kDapOption = QStringLiteral("dap");
+}
+
+void DapHost::addRunPortOption(QCommandLineParser& parser) {
+    parser.addOption(QCommandLineOption(
+        kDapOption, QStringLiteral("Accept a debugger on 127.0.0.1:<port> for this run (Settings unchanged)."),
+        QStringLiteral("port")));
+}
+
+void DapHost::applyRunPortOption(const QCommandLineParser& parser) {
+    if (!parser.isSet(kDapOption)) return;
+    bool number = false;
+    long port = parser.value(kDapOption).toLong(&number);
+    if (!number) port = -1;   // refused as out of range
+    if (const std::optional<std::string> refused = setRunPort(port))
+        shell::hostAppLog().warn("--dap " + std::to_string(port) + ": " + *refused);
+}
+
+void DapHost::showStatusIn(Shell& shell) {
+    connect(&m_host, &SessionHost::called, this, [this, guarded = QPointer<Shell>(&shell)] {
+        if (!guarded) return;
+        if (ShellSettingsDialog* d = guarded->settingsDialog(); d && d->isVisible()) refreshSettings(*d);
+    });
 }
 
 QString DapHost::status() const {
