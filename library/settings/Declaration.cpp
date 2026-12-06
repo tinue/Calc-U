@@ -190,6 +190,17 @@ KeyDecl soundVolume() {
 KeyDecl serialLinkFolder() {
     return key("serial", "link-folder", ValueKind::Path, "", "The folder for serial links; empty: the save folder.");
 }
+KeyDecl dapEnabled() {
+    return key("debug", "dap-enabled", ValueKind::Boolean, "false",
+               "The debug server for VS Code (DAP, on 127.0.0.1 only): true or false.");
+}
+KeyDecl dapPort(int defaultPort) {
+    const std::string port = std::to_string(defaultPort);
+    KeyDecl d = key("debug", "dap-port", ValueKind::Integer, port, "The port of the debug server, 1024 to 65535; else " + port + ".");
+    d.min = 1024;
+    d.max = 65535;
+    return d;
+}
 KeyDecl openFolder(const std::string& kind, std::string label) {
     KeyDecl d = key("folders", kind, ValueKind::Text, "",
                     "Where the dialog for " + kind + " starts: the folder last used, or fixed:<folder>.");

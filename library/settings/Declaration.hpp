@@ -77,6 +77,8 @@ KeyDecl traceLocation();                             // [trace] location = app-s
 KeyDecl appLogLevel();                               // [app-log] level = default
 KeyDecl soundVolume();                               // [sound] volume = 50 (0-100, sessions/SoundVolume)
 KeyDecl serialLinkFolder();                          // [serial] link-folder
+KeyDecl dapEnabled();                                // [debug] dap-enabled = false
+KeyDecl dapPort(int defaultPort);                    // [debug] dap-port (1024-65535)
 // [folders] <kind> (app); `label` its dialog row's, else "<Kind> folder".
 KeyDecl openFolder(const std::string& kind, std::string label = {});
 // The folders of a product with a program loader: Load BASIC Program… and

@@ -53,6 +53,11 @@ std::vector<std::string> presetKeys(const settings::ProductDecl& decl) {
     return out;
 }
 
+DialogSection debuggerSection() {
+    using W = DialogRow::Widget;
+    return {"Debugger", {{W::Choice, "debug", "dap-enabled", "Debug server (DAP)"}, {W::Integer, "debug", "dap-port", "Port"}}};
+}
+
 DialogSpec familySections(const settings::ProductDecl& decl, const std::vector<std::string>& keysShown) {
     std::vector<DialogSection> sections;
     for (const auto& s : kSections) sections.push_back({s.title, {}});

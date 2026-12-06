@@ -319,7 +319,6 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
     if (const Value* s = d.find("symbols"); s && s->elements())
         for (const Value& p : *s->elements())
             if (p.string()) req.symbols.push_back(calcu::debugger::absolutePath(*p.string()));
-    req.thread = threadForCpu(textOf(d, "cpu"));
     req.key = qualifierOf(d, deps_.product->keys->program);
     if (const Value* a = d.find("address")) req.hasAddress = numberOf(*a, 0xFFFF, &req.address);
     // A number is the entry; text is a symbol of the listing or an address,
@@ -361,6 +360,9 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         *error = "Load failed: " + deps_.product->name + " loads no program";
         co_return false;
     }
+    // The CPU by its name among the targets of the machine the clean start
+    // gave (a preset's model comes with it).
+    req.thread = threadForCpu(textOf(d, "cpu"));
     calcu::debugger::LoadResult r = deps_.product->loadProgram(*m, req, map_, t.bankMatch(), t.codePeek());
     if (!r.ok) {
         *error = "Load failed: " + r.error;
