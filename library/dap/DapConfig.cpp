@@ -66,7 +66,15 @@ bool effectiveConfig(const Value& args, const calcu::presets::ReadSetup& read, c
         const Value* base = nullptr;
         for (const Value::Member& b : merged)
             if (b.key == m.key) base = &b.value;
-        if ((m.key == "listings" || m.key == "symbols") && isArray(base) && isArray(&m.value)) {
+        if (m.key == "romSources" && base) {
+            // A folder or a list of them, on both sides.
+            Value::Array both;
+            for (const Value* v : {base, &m.value}) {
+                if (v->string()) both.push_back(*v);
+                else if (v->elements()) both.insert(both.end(), v->elements()->begin(), v->elements()->end());
+            }
+            put(merged, m.key, Value(std::move(both)));
+        } else if ((m.key == "listings" || m.key == "symbols") && isArray(base) && isArray(&m.value)) {
             Value::Array both = *base->elements();
             for (const Value& v : *m.value.elements()) both.push_back(v);
             put(merged, m.key, Value(std::move(both)));
