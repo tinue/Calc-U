@@ -19,6 +19,8 @@ PRODUCT = "c1403"
 STACK_FRAMES = 1
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Calc-U-SDK, beside this repository (or $CALCU_SDK_DIR): the VS Code extension's presets.
+SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "Calc-U-SDK")
 FIXTURES = os.path.join(REPO, "tests/fixtures/sc61")
 DAPDEMO_ASM = os.path.join(FIXTURES, "dapdemo.asm")
 PRESET = os.path.join(FIXTURES, "dap-pc1403h.pc1403h")
@@ -104,7 +106,7 @@ def project_run(port):
     """The extension's preset: BASIC moved behind &8830; the attach names the preset and the program."""
     print("extension preset run:")
     dap = begin(port)
-    preset = os.path.join(REPO, "vscode/calcu1403-debug/presets/debug-pc1403h.pc1403h")
+    preset = os.path.join(SDK, "vscode/calcu-debug/presets/debug-pc1403h.pc1403h")
     dap.request("attach", preset=preset, program=program("stopOnEntry"))
     dap.request("configurationDone")
     stop = dap.wait_event("stopped", timeout=30)

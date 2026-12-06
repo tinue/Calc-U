@@ -14,8 +14,12 @@ int SourceMap::add(Binding b) {
         auto& lines = idx.byFileLine[l.file];
         if (!lines.count(l.line)) lines[l.line] = l.addr;
     }
+    // Address labels only within the binding's range: a loaded program's
+    // equates for ROM entries, system RAM or the CPU's internal RAM (an
+    // include's names) would otherwise name ROM addresses, ahead of the ROM's
+    // own labels. Name lookups (findSymbol) still see every symbol.
     for (const auto& [name, value] : b.listing.symbols)
-        if (!idx.labels.count(value)) idx.labels[value] = name;
+        if (value >= b.lo && value <= b.hi && !idx.labels.count(value)) idx.labels[value] = name;
     m_bindings.push_back(std::move(b));
     return m_bindings.back().id;
 }

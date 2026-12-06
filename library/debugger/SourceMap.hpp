@@ -49,7 +49,7 @@ public:
     struct Index {
         std::map<uint16_t, size_t> byAddr;                  // line start -> index into listing.lines
         std::map<int, std::map<int, uint16_t>> byFileLine;  // file index -> line -> first address
-        std::map<uint16_t, std::string> labels;             // value -> name
+        std::map<uint16_t, std::string> labels;             // value -> name, values in [lo, hi] only
     };
     struct Binding {
         int id = 0;

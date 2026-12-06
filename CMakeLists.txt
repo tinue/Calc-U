@@ -63,6 +63,11 @@ option(CALCU_TESTS "Build the products' test suites" ON)
 option(CALCU_LIBRARY_TESTS "Build the library's own test programs (with CALCU_TESTS)" ON)
 option(CALCU_TESTS_LONGER "Also register the Longer group's tests" OFF)
 option(CALCU_TESTS_CHECKPOINT "Also register the Checkpoint group's tests" OFF)
+# Calc-U-SDK, the sibling repository with the VS Code extension, its presets
+# and templates and the Python test kit: the tests of what it carries run
+# against it, and are left out (with a note) when it is not there.
+set(CALCU_SDK_DIR "${CMAKE_SOURCE_DIR}/../Calc-U-SDK" CACHE PATH "The Calc-U-SDK checkout the SDK tests run against")
+get_filename_component(CALCU_SDK_DIR "${CALCU_SDK_DIR}" ABSOLUTE)
 
 option(CALCU_TESTS_DEBUG "Build the cores and the test programs at -O0 in Debug, for stepping through" OFF)
 

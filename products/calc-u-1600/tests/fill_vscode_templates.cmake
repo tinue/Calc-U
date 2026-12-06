@@ -1,5 +1,5 @@
 # The VS Code templates filled in as the extension fills them: every `{{name}}` becomes the target's
-# default name (the `name` of its target in vscode/calcu1600-debug/extension.js:
+# default name (the `name` of its target in Calc-U-SDK's vscode/calcu-debug/extension.js:
 # `rom` for a bus ROM template, `main` otherwise). The file a filled
 # preset reads when it is checked (the bus ROM, the program) is written
 # beside it as a small stand-in, as a build would.

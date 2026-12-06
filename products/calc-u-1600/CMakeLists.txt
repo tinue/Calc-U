@@ -206,16 +206,25 @@ if(CALCU_TESTS)
   calcu_add_test(CalcU1600SessionTests frequent COMMAND CalcU1600SessionTests)
   calcu_add_test(CalcU1600AppSessionTests frequent COMMAND CalcU1600AppSessionTests)
   # Every preset of the repository is read by the library's reader through
-  # `calcu check-preset`. The VS Code templates are checked filled in.
+  # `calcu check-preset`; so are those of Calc-U-SDK's VS Code extension,
+  # its templates filled in.
   set(CALCU1600_PRESET_GLOBS)
   foreach(ext pc1500 pc1500a pc1600)
     list(APPEND CALCU1600_PRESET_GLOBS examples/*/*.${ext} examples/*/*/*.${ext} tests/fixtures/presets/*.${ext}
-         dev/hardware-checks/*.${ext} dev/presets/*.${ext} docs/developer/screenshots/presets/*.${ext}
-         vscode/calcu1600-debug/presets/*.${ext})
+         dev/hardware-checks/*.${ext} dev/presets/*.${ext} docs/developer/screenshots/presets/*.${ext})
   endforeach()
   calcu_add_preset_check(CalcU1600Presets PRODUCT c1600 FILES ${CALCU1600_PRESET_GLOBS})
-  calcu_add_preset_check(CalcU1600Templates PRODUCT c1600 FILES vscode/calcu1600-debug/templates/*/debug.*
-                         FILL tests/fill_vscode_templates.cmake)
+  if(EXISTS ${CALCU_SDK_DIR}/machines/pc1600)
+    calcu_add_preset_check(CalcU1600SdkPresets PRODUCT c1600
+                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500a
+                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1600)
+    calcu_add_preset_check(CalcU1600Templates PRODUCT c1600
+                           FILES ${CALCU_SDK_DIR}/machines/pc1600/templates/*/debug.*
+                                 ${CALCU_SDK_DIR}/machines/pc1500/templates/*/debug.*
+                           FILL tests/fill_vscode_templates.cmake)
+  else()
+    message(STATUS "Calc-U-1600: no Calc-U-SDK at ${CALCU_SDK_DIR}, its preset checks left out")
+  endif()
   # No file above the core includes or names a machine class. CI runs it
   # with the core tests.
   calcu_add_test(CalcU1600CoreSeam frequent COMMAND sh tools/check_machine_includes.sh)

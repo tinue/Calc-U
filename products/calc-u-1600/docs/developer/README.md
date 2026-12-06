@@ -32,7 +32,6 @@ with its debugger) is covered by the help (below, "The help").
 | `frontends/web/` | The web client: WASM bindings, worker, React UI, installable app, Playwright tests ([Web-Client.md](Web-Client.md)) |
 | `frontends/qt6/` | The desktop app (`frontends/qt6/app/`) and its bundled resources: cards, faceplates, platform files (`frontends/qt6/resources/`) |
 | `firmware/` | Our own ROMs, e.g. the host-drive driver ROM (`firmware/pc1600-hostdrive/`) |
-| `vscode/` | The VS Code debugger extension ([README](../../vscode/calcu1600-debug/README.md)); the repository's `tools/install_vscode_extension.sh` packages and installs it |
 | `tools/` | Build scripts, `build_wasm_check.sh`, `dap_scenarios.py` (for the repository's `tools/dap_smoke.py`), `read_trace.py`, `make_screenshots.sh` |
 | `examples/` | User-facing samples; the release bundles those `examples/bundle.yaml` lists ([README](../../examples/README.md)); `examples/setup/` prepares memory modules ([README](../../examples/setup/README.md)) |
 | `dev/` | Developer material that is not shipped: hardware checks and their presets ([README](../../dev/README.md)) |
