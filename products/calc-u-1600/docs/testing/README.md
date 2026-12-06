@@ -535,8 +535,8 @@ Reads:
 | `expect_memory(target, space, address, values, …)` | raises unless the bytes match |
 | `save_state(path)`, `restore_state(path)` | the whole machine |
 | `run_to(target, address, timeout)` | runs until the CPU reaches the address and stays paused there; seconds taken. A paused machine runs on first, so a `run_to` to where it stands comes back there the next time round |
-| `registers(target)` | the registers by name, as numbers |
-| `set_register(target, name, value)`, `poke(target, space, address, values, bank=, vbank=)` | write a register, memory bytes |
+| `registers(target)` | the registers by name, as numbers; named as the CPU manuals write them (`PC`, `AF'`), looked up in any case (`["pc"]`) |
+| `set_register(target, name, value)` (the name in any case), `poke(target, space, address, values, bank=, vbank=)` | write a register, memory bytes |
 | `step(count=1)`, `resume()` | steps the paused machine, lets it run on; the run state (`paused`, `reason`, …) |
 
 The real-time clock is set once, when the machine is built (2000-01-01 00:00:00), and then runs in

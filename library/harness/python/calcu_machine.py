@@ -57,6 +57,27 @@ def _values(values: bytes) -> str:
     return " ".join(f"{b:#x}" for b in values)
 
 
+class Registers(dict):
+    """A target's registers by name, as the processor's documentation writes
+    them ("PC", "AF'"); a lookup ignores case, so ["pc"] finds "PC"."""
+
+    def _name(self, name: object) -> object:
+        if isinstance(name, str) and not dict.__contains__(self, name):
+            for key in self:
+                if key.casefold() == name.casefold():
+                    return key
+        return name
+
+    def __getitem__(self, name: object) -> int:
+        return dict.__getitem__(self, self._name(name))
+
+    def __contains__(self, name: object) -> bool:
+        return dict.__contains__(self, self._name(name))
+
+    def get(self, name: object, default: Any = None) -> Any:
+        return dict.get(self, self._name(name), default)
+
+
 class Session:
     def __init__(self, workdir: os.PathLike | str, product: str, project: os.PathLike | str | None = None,
                  paths: Optional[dict[str, os.PathLike | str]] = None):
@@ -150,9 +171,10 @@ class Session:
         """Writes the cells from address on, one per byte of values; qualifiers as peek."""
         self.send(f"poke {target} {space} {address:#x} {_values(values)}{_qualifiers(qualifiers)}")
 
-    def registers(self, target: str) -> dict[str, int]:
-        """The registers of target, by name, as numbers."""
-        return {name: int(value, 0) for name, value in self.send(f"registers {target}").items()}
+    def registers(self, target: str) -> Registers:
+        """The registers of target, by name, as numbers; a name is looked up
+        ignoring case."""
+        return Registers({name: int(value, 0) for name, value in self.send(f"registers {target}").items()})
 
     def set_register(self, target: str, name: str, value: int) -> None:
         self.send(f"set-register {target} {name} {value:#x}")
