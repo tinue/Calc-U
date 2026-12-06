@@ -141,6 +141,12 @@ bool checkAttach(const Value& o, const calcu::debugger::attach::Table& table, co
             for (const Value& item : *v->elements())
                 if (!item.string()) return bad("a list of paths");
             break;
+        case Kind::Folders:
+            if (v->string()) break;
+            if (!v->elements()) return bad("a folder or a list of folders");
+            for (const Value& item : *v->elements())
+                if (!item.string()) return bad("a folder or a list of folders");
+            break;
         case Kind::Bool:
             if (!v->boolean()) return bad("true or false");
             break;

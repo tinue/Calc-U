@@ -43,6 +43,7 @@ Tables makeTables() {
         {"listings", Kind::FileList},
         {"symbols", Kind::FileList},
         {"boot", Kind::Choice, 0, {"debug"}},
+        {"romSources", Kind::Folders},
     };
     t.program = {
         {"bin", Kind::Path},

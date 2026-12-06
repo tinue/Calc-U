@@ -57,6 +57,11 @@ struct Checker {
                 if (!v.isSeq()) return error(v, name + ": expects a list of paths.");
                 for (YamlNode& item : v.seq) path(item);
                 return;
+            case Kind::Folders:
+                if (v.isScalar()) return path(v);
+                if (!v.isSeq()) return error(v, name + ": expects a folder or a list of folders.");
+                for (YamlNode& item : v.seq) path(item);
+                return;
             case Kind::Path: return path(v);
             default: break;
         }

@@ -1,0 +1,118 @@
+// The reader of the published ROM sources (debugger/RomSource) on excerpts
+// of the three repositories' files (fixtures/rom-sources/, README.md
+// there), and the source map's bindings checked by line that hold them.
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "TestHarness.hpp"
+#include "debugger/RomSource.hpp"
+#include "debugger/SourceMap.hpp"
+
+namespace {
+
+using namespace calcu::debugger;
+
+const std::string kDir = std::string(CALCU_DEBUGGER_FIXTURES) + "/rom-sources";
+
+const ListingLine* lineAt(const Listing& l, std::uint16_t addr) {
+    for (const ListingLine& x : l.lines)
+        if (x.addr == addr) return &x;
+    return nullptr;
+}
+
+} // namespace
+
+TEST(rom_source_sc61_lines_labels_md5) {
+    const std::string path = kDir + "/pc1403h/PC1403-INTROM.asm";
+    CHECK_EQ(romSourceMd5Of(path), std::string("ebc6b1f075881394720d70aa72043c9b"));
+    Listing l;
+    std::string error;
+    CHECK(readRomSource(path, &l, &error));
+    CHECK_EQ(l.files.size(), std::size_t(1));
+    const ListingLine* lia = lineAt(l, 0x0002);   // LIA $01  ; 0002  0201
+    CHECK(lia && lia->line == 11 && lia->bytes == (std::vector<std::uint8_t>{0x02, 0x01}));
+    CHECK(l.symbols.count("RESET") && l.symbols.at("RESET") == 0x0000);
+    CHECK(l.symbols.count("L0008") && l.symbols.at("L0008") == 0x0008);
+    CHECK(!l.symbols.count("LCD_RAM"));   // an equate, no label
+}
+
+TEST(rom_source_sdas_data_lines_and_equates_left_out) {
+    Listing l;
+    std::string error;
+    const std::string path = kDir + "/pc1500/PC-1500-A04.asm";
+    CHECK_EQ(romSourceMd5Of(path), std::string("8ebec8b0ef358645df14807c31df7d06"));
+    CHECK(readRomSource(path, &l, &error));
+    CHECK(lineAt(l, 0xC000) == nullptr);   // .db 0x55: data
+    CHECK(l.symbols.count("ST_MAIN_ROM") && l.symbols.at("ST_MAIN_ROM") == 0xC000);
+    const ListingLine* pop = lineAt(l, 0xC001);   // pop u  ; C001  fd2a
+    CHECK(pop && pop->bytes == (std::vector<std::uint8_t>{0xFD, 0x2A}));
+    const ListingLine* lda = lineAt(l, 0xC00E);
+    CHECK(lda && lda->line == 47 && lda->bytes.size() == 3);
+    CHECK(l.symbols.count("SAVEVARPTR") && l.symbols.at("SAVEVARPTR") == 0xC00E);
+    CHECK(!l.symbols.count("KATACHAR"));
+}
+
+TEST(rom_source_zasm_defb_and_name_equ) {
+    Listing l;
+    std::string error;
+    const std::string path = kDir + "/pc1600/PC1600-P0-B0.asm";
+    CHECK_EQ(romSourceMd5Of(path), std::string("404bf6f2df489e09649167078acd9a25"));
+    CHECK(readRomSource(path, &l, &error));
+    CHECK(!l.symbols.count("P_LH10"));   // `P_LH10: equ 10H`
+    CHECK(l.symbols.count("RST08") && l.symbols.at("RST08") == 0x0008);
+    CHECK(lineAt(l, 0x0011) == nullptr);   // defb
+    CHECK(lineAt(l, 0x0016) == nullptr);   // defw after RST 18H
+    const ListingLine* jp = lineAt(l, 0x0002);
+    CHECK(jp && jp->bytes == (std::vector<std::uint8_t>{0xC3, 0x23, 0x03}));
+}
+
+TEST(rom_source_md5_header_forms_and_none) {
+    CHECK_EQ(romSourceMd5({"; x", "; Image: dumps/a.bin  (16384 bytes at 4000), MD5 6D5A89E8C84AF6DB69266BEE8CE7D66F"}),
+             std::string("6d5a89e8c84af6db69266bee8ce7d66f"));
+    CHECK_EQ(romSourceMd5({"; ROM file: x.BIN  (MD5 404bf6f2df489e09649167078acd9a25)"}),
+             std::string("404bf6f2df489e09649167078acd9a25"));
+    CHECK(romSourceMd5({"; MD5 404bf6"}).empty());   // too short
+    std::vector<std::string> late(20, "; nothing");
+    late.push_back("; MD5 404bf6f2df489e09649167078acd9a25");
+    CHECK(romSourceMd5(late).empty());   // only the header counts
+    Listing l;
+    std::string error;
+    CHECK(!readRomSource(kDir + "/README.md", &l, &error));
+}
+
+TEST(rom_source_folders_searched_recursively) {
+    std::vector<std::string> problems;
+    const std::vector<std::string> found = findRomSources({kDir, kDir + "/no-such-folder"}, &problems);
+    CHECK_EQ(found.size(), std::size_t(3));
+    CHECK_EQ(problems.size(), std::size_t(1));
+}
+
+// A binding checked by line never goes stale; each line shows only while
+// its bytes are in memory.
+TEST(source_map_checked_by_line) {
+    Listing l;
+    std::string error;
+    CHECK(readRomSource(kDir + "/pc1403h/PC1403-INTROM.asm", &l, &error));
+    std::map<std::uint16_t, std::uint8_t> memory = {{0x0000, 0x4E}, {0x0001, 0xE0}, {0x0002, 0x02}, {0x0003, 0x99}};
+    const CodePeek peek = [&memory](int, std::uint16_t a, std::uint8_t* v) {
+        auto it = memory.find(a);
+        if (it == memory.end()) return false;
+        *v = it->second;
+        return true;
+    };
+    SourceMap map;
+    const int id = map.addChecked(1, l, {}, "introm");
+    CHECK(map.verify(id, {}, peek) > 0);
+    CHECK(!map.binding(id)->stale);
+    SourceLocation loc;
+    CHECK(map.lookup(1, 0x0000, {}, &loc, peek) && loc.line == 10);
+    CHECK(!map.lookup(1, 0x0002, {}, &loc, peek));   // 02 99, not 02 01
+    // The nearest label at or below, within reach.
+    std::uint16_t at = 0;
+    std::string name;
+    CHECK(map.labelAtOrBefore(1, 0x000A, 0x100, {}, &at, &name) && at == 0x0008 && name == "L0008");
+    CHECK(!map.labelAtOrBefore(1, 0x000A, 1, {}, &at, &name));
+    CHECK(!map.labelAtOrBefore(2, 0x000A, 0x100, {}, &at, &name));
+}

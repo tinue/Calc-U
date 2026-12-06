@@ -156,7 +156,8 @@ if(CALCU_TESTS AND NOT EMSCRIPTEN)
     # The fixtures of the preset tests.
     target_compile_definitions(calcu_library_tests PRIVATE CALCU_PRESET_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/presets/tests/fixtures"
                                                        CALCU_PAPER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/paper/tests/fixtures"
-                                                       CALCU_SHELL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/shell/tests")
+                                                       CALCU_SHELL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/shell/tests"
+                                                       CALCU_DEBUGGER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/debugger/tests/fixtures")
     calcu_add_test(calcu_library_tests frequent COMMAND calcu_library_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
     # The runner's Longer TESTs (TEST_IN(longer, …)): the harness giving up
     # on a key after an hour of emulated time.
