@@ -447,7 +447,7 @@ delete).
 | `disassemble` | request | `{target, address, count?}` | `{target, instructions: [{address, text, cells, symbol?}]}` |
 | `breakpoints` | request | `{setter?}` | `{entries: [{id, setter, target, address, qualifier: [..]}]}` |
 | `watches` | request | `{setter?}` | `{entries: [{id, setter, target, space (index), address, count, access, mode}]}` |
-| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, symbol?}], distinct}` |
+| `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, bankName?, vbank?, symbol?}], distinct}`: `bankName` the window's name of the bank and vertical bank (`3a`), else `vbank` where the target gives one |
 | `inspector-menu` | request | — | `{entries: [{name, title, group: "pill" \| "memory" \| "dump", enabled}]}` |
 | `inspector-view` | request | `{view}` | `{view, lines: [..]}` |
 

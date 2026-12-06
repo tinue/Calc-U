@@ -31,7 +31,7 @@ Eight fields, separated by one space:
 |---|---|---|
 | `cycle` | The machine's ticks when the instruction that made the access started, as the trace stamps that instruction (so a line joins its trace record on cycle and pc) | decimal; `-` where the target does not say |
 | `pc` | The address of that instruction, in the target's code space | `0x` and hex |
-| `bank` | The bank switched in at `pc` when the instruction ran, in the product's numbers (as `profile report`'s `bank=`) | `0x` and at least 2 hex digits; `-` outside a bank window or where the target does not say |
+| `bank` | The bank switched in at `pc` when the instruction ran, in the product's numbers (as `profile report`'s `bank=`), with its vertical bank where the target gives one | as the coverage file writes it ([coverage.md §2](coverage.md#2-a-line)): `0x` and at least 2 hex digits, a vertical bank after a `/` (`0x02/0x05`), a bank the window names by its name (`3a`); `-` outside a bank window or where the target does not say |
 | `target` | The debug target's name, as `targets` gives it | text |
 | `space` | The name of the space accessed | text |
 | `address` | The cell accessed | `0x` and hex |
@@ -61,7 +61,7 @@ calcu-watch-log 1
 | Product | cycle | bank | value | hits per instruction |
 |---|---|---|---|---|
 | Calc-U-1403 | the machine's ticks | 0x08–0x0b inside 4000–7FFF | yes | every watched cell, one per kind |
-| Calc-U-1600 | `-` | `-` | yes | the first watched access |
+| Calc-U-1600 | `-` | the SC7852's as in the coverage file (coverage.md §3); the LH5803: `-` | yes | the first watched access |
 | Calc-U-59 | — | — | — | its target offers no watches |
 
 ## 4. Where it goes

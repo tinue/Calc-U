@@ -34,7 +34,7 @@
 // with 2 vertical banks; 0xf0-0xff ROM, writes refused), `io` (16 cells: 0-7
 // write-only, 8-15 a device whose reading would disturb it, so unreadable)
 // and `io-written`. An instruction in the window reports its bank (bankAt,
-// the event). Qualifier field `bank` (0..3), decoding, a
+// the event), in bank 3 its vertical bank too (the event, a hit). Qualifier field `bank` (0..3), decoding, a
 // history of 8, watches (each hit with its value, the instruction's address
 // and bank), access marks (the accesses a watch sees), step over and out
 // (callDepth: 0x10000 - sp); a hit's cycle 3 per instruction before it.
