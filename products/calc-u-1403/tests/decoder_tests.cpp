@@ -174,8 +174,11 @@ TEST(decoder_flow_of_calls_and_returns) {
     CHECK_EQ(c1403::sc61860Flow(0xFF), Flow::Call);
     CHECK_EQ(c1403::sc61860Flow(0x7A), Flow::Call);   // CASE1 pushes its return address
     CHECK_EQ(c1403::sc61860Flow(0x37), Flow::Return);   // RTN
-    CHECK_EQ(c1403::sc61860Flow(0x79), Flow::Other);   // JP
-    CHECK_EQ(c1403::sc61860Flow(0x69), Flow::Other);   // CASE2 jumps; CASE1 made it a call
+    CHECK_EQ(c1403::sc61860Flow(0x79), Flow::Jump);   // JP
+    CHECK_EQ(c1403::sc61860Flow(0x2C), Flow::Jump);   // JRP
+    CHECK_EQ(c1403::sc61860Flow(0x2D), Flow::Jump);   // JRM
+    CHECK_EQ(c1403::sc61860Flow(0x69), Flow::Jump);   // CASE2 jumps; CASE1 made it a call
+    CHECK_EQ(c1403::sc61860Flow(0x28), Flow::Other);   // JRNZP: conditional
     CHECK_EQ(c1403::sc61860Flow(0x34), Flow::Other);   // PUSH
 }
 

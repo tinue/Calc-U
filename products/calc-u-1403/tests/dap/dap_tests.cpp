@@ -589,3 +589,25 @@ TEST(dap1403_pc1401_rom_stop_has_a_source) {
     CHECK(calcu::dap::intOf(t.source, "sourceReference", 0) > 0);
     CHECK(t.line > 0);
 }
+
+// A jump the ROM builds in RAM (the far call's JP 40jj at FF8C, followed by
+// its bank stack): the document made there ends after the JP.
+TEST(dap1403_document_ends_after_a_jump) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")},
+                                         {"value", Value("0xFF8C")}}))
+              .empty());
+    const Top t = top(c);
+    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    CHECK(ref > 0);
+    const std::string text =
+        calcu::dap::textOf(c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}})), "content");
+    CHECK(lineOf(text, t.line).find("JP") != std::string::npos);
+    CHECK(lineOf(text, t.line).find("; FF8C  7940") != std::string::npos);
+    CHECK(lineOf(text, t.line + 1).empty());   // nothing after the JP
+    CHECK(text.find("FF8C-FF8E") != std::string::npos);
+}

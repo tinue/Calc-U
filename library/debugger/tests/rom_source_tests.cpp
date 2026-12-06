@@ -116,3 +116,33 @@ TEST(source_map_checked_by_line) {
     CHECK(!map.labelAtOrBefore(1, 0x000A, 1, {}, &at, &name));
     CHECK(!map.labelAtOrBefore(2, 0x000A, 0x100, {}, &at, &name));
 }
+
+// In a bank window an address has a name per bank: with a bank match the
+// name comes from the binding whose bank is in now (the SC61860's 4006 is
+// V08_02 in bank 08, V09_02 in bank 09).
+TEST(symbol_at_by_the_bank_in_now) {
+    auto bankListing = [](const std::string& label) {
+        Listing l;
+        l.format = "symbols";
+        l.symbols[label] = 0x4006;
+        return l;
+    };
+    auto bank = [](const std::string& value) {
+        Qualifier q;
+        q.fields.push_back({"bank", value, "bank " + value});
+        return q;
+    };
+    SourceMap map;
+    map.addStatic(1, bankListing("V08_02"), bank("0x08"), "bank08");
+    map.addStatic(1, bankListing("V09_02"), bank("0x09"), "bank09");
+    std::string now = "0x09";
+    const BankMatch match = [&now](int, const Qualifier& k, std::uint16_t) {
+        return k.fields.empty() || k.fields.front().value == now;
+    };
+    CHECK_EQ(map.symbolAt(1, 0x4006, match), std::string("V09_02"));
+    now = "0x08";
+    CHECK_EQ(map.symbolAt(1, 0x4006, match), std::string("V08_02"));
+    now = "0x0a";
+    CHECK_EQ(map.symbolAt(1, 0x4006, match), std::string());
+    CHECK(!map.symbolAt(1, 0x4006).empty());   // no match: any bank's
+}

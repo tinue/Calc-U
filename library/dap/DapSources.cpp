@@ -207,7 +207,7 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     const calcu::machine::DebugTarget& target = t.target(thread);
     const std::size_t codeSpace = target.info().codeSpace;
     const calcu::debugger::SourceMap& map = map_;
-    const std::function<std::string(std::uint16_t)> names = [&map, thread](std::uint16_t a) { return map.symbolAt(thread, a); };
+    const std::function<std::string(std::uint16_t)> names = [&map, thread, match = targets().bankMatch()](std::uint16_t a) { return map.symbolAt(thread, a, match); };
 
     // From a label before the PC where decoding from it lands on the PC.
     std::uint16_t start = pc;
@@ -235,7 +235,8 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
     }
 
     // One line per instruction, until kAfterPc past the PC, code a source
-    // covers, the end of memory, an unreadable cell or another bank.
+    // covers, the end of memory, an unreadable cell, another bank, or the
+    // first unconditional jump or return from the PC on.
     Listing listing;
     listing.format = "disassembly";
     std::vector<std::string> body;
@@ -266,7 +267,7 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
             std::snprintf(hex, sizeof hex, "%02X", v);
             bytes += hex;
         }
-        if (const std::string name = map_.symbolAt(thread, at); !name.empty()) body.push_back(name + ":");
+        if (const std::string name = map_.symbolAt(thread, at, t.bankMatch()); !name.empty()) body.push_back(name + ":");
         std::string text = "\t" + d.text;
         if (text.size() < 32) text.resize(32, ' ');
         body.push_back(text + "  ; " + hex4(at) + "  " + bytes);
@@ -275,6 +276,12 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
         hi = std::uint16_t(a + d.len - 1);
         if (a > pc) ++after;
         a += d.len;
+        // What follows an unconditional jump or return need not be code
+        // (a jump built in RAM is followed by data): the document ends there.
+        if (at >= pc) {
+            const calcu::machine::Flow f = target.flowAt(at);
+            if (f == calcu::machine::Flow::Jump || f == calcu::machine::Flow::Return) break;
+        }
     }
     if (listing.lines.empty()) return false;
 

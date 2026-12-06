@@ -167,10 +167,11 @@ bool SourceMap::symbolValue(const std::string& name, uint16_t* value) const {
     return true;
 }
 
-std::string SourceMap::symbolAt(int thread, uint16_t addr) const {
+std::string SourceMap::symbolAt(int thread, uint16_t addr, const BankMatch& match) const {
     std::string label;
     firstOf([&](const Binding& b) {
         if (b.thread != thread) return false;
+        if (match && !match(thread, b.key, addr)) return false;
         auto it = b.index.labels.find(addr);
         if (it == b.index.labels.end()) return false;
         label = it->second;

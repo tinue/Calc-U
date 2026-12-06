@@ -111,7 +111,10 @@ struct NamedValue {
     std::string name, value;
 };
 
-enum class Flow { Other, Call, Return };       // what step over and out need
+// What step over and out need, and where a disassembly made on the fly
+// ends: after an unconditional transfer (Jump, Return), the next cells
+// need not be code.
+enum class Flow { Other, Call, Return, CondReturn, Jump };
 
 struct WatchRange {
     std::size_t space = 0;
