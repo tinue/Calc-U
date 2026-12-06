@@ -19,7 +19,7 @@ the same format.
   with `calcu-coverage 1 `.
 - Then one line per cell counted, sorted by target (in the order of
   `targets`), space (in the target's order), bank (no bank first, then
-  by number) and address. A cell no instruction ran at, read or wrote
+  by number), vertical bank (none first, then by number) and address. A cell no instruction ran at, read or wrote
   has no line.
 
 ## 2. A line
@@ -34,7 +34,7 @@ Seven fields, separated by one space:
 |---|---|---|
 | `target` | The debug target's name, as `targets` gives it | text |
 | `space` | The name of the cell's space | text |
-| `bank` | The bank switched in at the cell when it was counted, in the product's numbers (as `profile report`'s `bank=` and the watch log's bank) | `0x` and at least 2 hex digits; `-` outside a bank window or where the target does not say |
+| `bank` | The bank switched in at the cell when it was counted, in the product's numbers (as `profile report`'s `bank=` and the watch log's bank), with its vertical bank where the target gives one | `0x` and at least 2 hex digits; a vertical bank after a `/`, the same way (`0x02/0x05`); a bank and vertical bank the window names, by its name (`3a`); `-` outside a bank window or where the target does not say |
 | `address` | The cell | `0x` and hex, the digits of its space |
 | `exec` | How often an instruction starting at the cell was carried out (in the target's code space) | decimal |
 | `read` | How often an instruction read the cell | decimal; `0` without marks |
@@ -44,7 +44,8 @@ Seven fields, separated by one space:
   ([harness.md §5.5](harness.md#55-the-debugger), output padding):
   `0xff01` in a space of 65536 cells, `0x5` in one of 16.
 - A banked cell is a line per bank it was counted in: `0x4262` in bank
-  `0x0a` and in bank `0x0b` are two cells.
+  `0x0a` and in bank `0x0b` are two cells, and so are `0x4000` in the
+  PC-1600's banks `3a` and `3b` (one bank number, two memories).
 - Reads and writes are the accesses a watch sees: fetching an instruction
   is none. They are counted only with marks (`coverage on marks`) and
   only on a target that reports its accesses (`targets`: `offers …
@@ -67,7 +68,7 @@ SC61860 iram - 0x02 0 74604 63345
 | Product | exec | bank | read and write |
 |---|---|---|---|
 | Calc-U-1403 | memory | 0x08–0x0b inside 4000–7FFF | memory and iram, every access |
-| Calc-U-1600 | each target's code space | `-` | — (no marks) |
+| Calc-U-1600 | each target's code space | the SC7852: the page's bank of port 31H, `0x00`–`0x07` (pages A and D `0x00`–`0x01`); page B's bank 3 `3a` or `3b`; page C's banks 2 and 3 with Slot 2's vertical bank (port 28H), `0x02/0x05`. The LH5803: `-` | — (no marks) |
 | Calc-U-59 | `rom` of TMC0501 | `-` | — (no marks) |
 
 ## 4. The counter and where it goes

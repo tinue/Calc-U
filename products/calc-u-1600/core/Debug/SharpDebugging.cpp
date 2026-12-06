@@ -299,7 +299,13 @@ std::optional<calcu::machine::DebugStop> SharpDebugging::takeStop() {
     return s;
 }
 
-void SharpDebugging::latch(const ::DebugStop& core) {
+bool SharpDebugging::setExecutionSink(calcu::machine::ExecutionSink* s) {
+    for (std::size_t i = 0; i < m_targets.size() && i < 2; ++i) m_feeds[i].set(s, i);
+    m_feeding = s != nullptr;
+    return true;
+}
+
+void SharpDebugging::latch(const ::DebugStop& core, const Z80BankPorts* before) {
     if (core.kind == ::DebugStop::None || core.cpu == 0) return;
     const std::size_t t = std::min<std::size_t>(core.cpu - 1u, m_targets.size() - 1);
     SharpDebugTarget& target = *m_targets[t];
@@ -314,8 +320,13 @@ void SharpDebugging::latch(const ::DebugStop& core) {
         s.kind = calcu::machine::DebugStop::Watch;
         s.address = h.addr;
         // The core stops right after the instruction that hit: the newest
-        // history entry is its own.
-        s.hits.push_back(calcu::machine::WatchHit{h.space, h.addr, h.write, h.value, target.historyEntry(0).pc, {}});
+        // history entry is its own. Its bank is the one now where no bank
+        // selects from before it are given: the only Z-80 instructions that
+        // both make a data access and write a port, OUTI and OUTD (and
+        // their repeats), would name the bank they switched to.
+        const std::uint16_t pc = target.historyEntry(0).pc;
+        const CodeBank b = codeBank(t, pc, before ? *before : z80Banks());
+        s.hits.push_back(calcu::machine::WatchHit{h.space, h.addr, h.write, h.value, pc, b.bank, b.vbank, {}});
     }
     m_stop = std::move(s);
 }
@@ -338,33 +349,41 @@ void SharpDebugging::passOnce(std::size_t target) {
 
 Ticks SharpDebugging::run(Ticks ticks) {
     m_stop.reset();
-    if (!m_checks.observer) {
+    if (!m_checks.observer && !m_feeding) {
         // Breakpoints and watches: the core runs on its own path and ends the
         // advance at the latched stop.
         const Ticks r = runCore(ticks);
         latch(consumeCoreStop());
         return r;
     }
-    // The observer: one machine step at a time, the observer called after
-    // each instruction with the target that
-    // carried it out.
+    // The observer and the sink: one machine step at a time, each
+    // instruction fed and the observer called after it with the target
+    // that carried it out. The bank selects are taken before the step: the
+    // instruction may switch them.
     const std::uint64_t start = elapsed();
     while (elapsed() - start < ticks) {
         std::uint64_t before[2] = {0, 0};   // a Sharp machine has at most two CPUs
         for (std::size_t i = 0; i < m_targets.size() && i < 2; ++i) before[i] = m_targets[i]->retired();
         const std::uint64_t at = elapsed();
+        const Z80BankPorts banks = z80Banks();
         stepCore();
-        latch(consumeCoreStop());
-        if (m_stop) break;
+        latch(consumeCoreStop(), &banks);
         bool ran = false;
         for (std::size_t i = 0; i < m_targets.size() && i < 2; ++i) {
             if (m_targets[i]->retired() == before[i]) continue;
             ran = true;
             const debug::HistoryEntry h = m_targets[i]->historyEntry(0);
+            const CodeBank b = codeBank(i, h.pc, banks);
+            // The instruction that hit a watch counts too; an interrupt's
+            // entry is no instruction.
+            if (m_feeds[i] && !h.interrupt) m_feeds[i].ran(h.pc, b.bank, b.vbank);
+            if (!m_checks.observer || m_stop) continue;
             calcu::machine::InstructionEvent ev;
             ev.target = i;
             ev.address = h.pc;
             ev.nextAddress = m_targets[i]->pc();
+            ev.bank = b.bank;
+            ev.vbank = b.vbank;
             if (m_checks.observer->stopAfter(ev)) {
                 calcu::machine::DebugStop s;
                 s.kind = calcu::machine::DebugStop::Observer;
@@ -542,6 +561,29 @@ public:
         std::vector<debug::BankField> list;
         for (int p = 0; p < 4; p++) list.push_back({kPages[p], "bank " + bankName(kZ80, std::uint16_t(p << 14))});
         return list;
+    }
+    CodeBank codeBank(std::size_t target, std::uint16_t address, const Z80BankPorts& ports) const override {
+        if (target != kZ80) return {};
+        switch (address >> 14) {
+        case 0: return {ports.port31 & 0x01u, std::nullopt};
+        case 1: {
+            const std::uint32_t bank = (ports.port31 >> 1) & 0x07u;
+            // Bank 3's halves: the named banks 3a (vertical bank 0, 3DH bit 2 = 1) and 3b (1).
+            if (bank == 3) return {bank, (ports.port3d & 0x04) ? 0u : 1u};
+            return {bank, std::nullopt};
+        }
+        case 2: {
+            const std::uint32_t bank = (ports.port31 >> 4) & 0x07u;
+            // Slot 2's banks: its module's vertical bank (port 28H).
+            if (bank == 2 || bank == 3) return {bank, std::uint32_t{ports.port28}};
+            return {bank, std::nullopt};
+        }
+        default: return {(ports.port31 >> 7) & 0x01u, std::nullopt};
+        }
+    }
+    Z80BankPorts z80Banks() const override {
+        const PC1600Bank& b = m_machine.bank();
+        return {b.readPort31(), static_cast<std::uint8_t>(b.port3DLatch() & 0x07), b.slot2VerticalBank()};
     }
     std::string bankName(std::size_t target, std::uint16_t address) const override {
         if (target != kZ80) return {};

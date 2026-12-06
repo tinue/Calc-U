@@ -127,6 +127,29 @@ TEST(coverage_line_fields) {
                          "test-cpu io - 0x5 0 0 1\n"));
 }
 
+// A vertical bank is a memory of its own: counted apart from its bank,
+// written after a slash, or by the window's name for it.
+TEST(coverage_keeps_vertical_and_named_banks_apart) {
+    DebugOptions o;
+    o.program = defaultProgram();
+    o.program->named = {{"3x", 3, 0}};
+    DebugRig r(o);
+    ExecutionCounter c;
+    c.layout(r.machine()->debugging());
+    const std::size_t mem = calcu::machine::test::cpu::kMemory;
+    c.executed(0, mem, 3u, 0x84);
+    c.executed(0, mem, 3u, 0x84, 0u);
+    c.executed(0, mem, 3u, 0x84, 1u);
+    c.executed(0, mem, 3u, 0x84, 1u);
+    const std::uint64_t vertical = c.execs(0, mem, 3u, 0x84, 1, 1u)[0];
+    CHECK_EQ(vertical, std::uint64_t(2));
+    CHECK_EQ(coverageText(c, *r.machine()->debugging(), "Calc-U-Test", "test-seg"),
+             std::string("calcu-coverage 1 Calc-U-Test test-seg\n"
+                         "test-cpu memory 0x03 0x84 1 0 0\n"
+                         "test-cpu memory 3x 0x84 1 0 0\n"
+                         "test-cpu memory 0x03/0x01 0x84 2 0 0\n"));
+}
+
 TEST(coverage_marks_beside_a_stop_watch) {
     DebugRig r;
     r.send("coverage", on(true));
@@ -240,7 +263,7 @@ TEST(counter_direct_array_of_the_code_space) {
     CHECK(d.exec != nullptr && d.first == 0 && d.size == 256);
     if (!d.exec) return;
     d.exec[0x12] += 3;
-    c.ran(0, 0x13, std::nullopt);
+    c.ran(0, 0x13, std::nullopt, std::nullopt);
     const auto cells = c.cells();
     CHECK(cells.size() == 2 && cells[0].address == 0x12 && cells[0].exec == 3 && cells[1].exec == 1);
     c.clear();

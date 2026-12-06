@@ -208,6 +208,46 @@ TEST(banks_by_the_products_numbers) {
     CHECK(!has(r, "inner 0x50 bank="));
 }
 
+// A named bank's instructions are reported by its name, a vertical bank's
+// with vbank=, as peek takes them: the profile keeps the two memories of
+// bank 3 apart.
+TEST(profile_names_named_and_vertical_banks) {
+    TestRun run;
+    run.product.nextCpu().named = {{"3x", 3, 0}, {"3y", 3, 1}};
+    CHECK(done(run.line("model test-dot")));
+    run.line("pause");
+    CHECK(done(run.line("poke main memory 0x0b 0x80")));   // the main loop's jmp 0x00 made jmp 0x80
+    CHECK(done(run.line("poke main io 0 3")));
+    CHECK(done(run.line("poke main io 1 1")));
+    run.line("resume");
+    CHECK(done(run.line("profile on")));
+    run.line("wait 10ms");
+    run.line("pause");
+    CHECK(done(run.line("poke main io 1 0")));
+    run.line("resume");
+    run.line("wait 10ms");
+    CHECK(done(run.line("profile off")));
+    const std::string r = run.line("profile report 1000");
+    CHECK(has(r, "main 0x80 bank=3y "));
+    CHECK(has(r, "main 0x80 bank=3x "));
+    CHECK(!has(r, "vbank="));
+}
+
+// Without names, the vertical bank as vbank=.
+TEST(profile_names_vertical_banks) {
+    TestRun run;
+    CHECK(done(run.line("model test-dot")));
+    run.line("pause");
+    CHECK(done(run.line("poke main memory 0x0b 0x80")));
+    CHECK(done(run.line("poke main io 0 3")));
+    CHECK(done(run.line("poke main io 1 1")));
+    run.line("resume");
+    CHECK(done(run.line("profile on")));
+    run.line("wait 10ms");
+    CHECK(done(run.line("profile off")));
+    CHECK(has(run.line("profile report 1000"), "main 0x80 bank=0x03 vbank=0x01 "));
+}
+
 TEST(step_over_out_refused_without_offer) {
     TestRun run;
     run.product.nextCpu().bare = true;

@@ -155,4 +155,7 @@ TEST(watch_log_line_fields) {
     h.bank.reset();
     h.cycle = 42;
     CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h), std::string("42 0x84 - test-cpu io 0x5 w 0x0a"));
+    h.bank = 3;   // a vertical bank after a slash
+    h.vbank = 1;
+    CHECK_EQ(watchLogLine(*r.machine()->debugging(), 0, h), std::string("42 0x84 0x03/0x01 test-cpu io 0x5 w 0x0a"));
 }

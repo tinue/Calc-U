@@ -160,6 +160,9 @@ public:
         }
         const std::uint64_t at = regs_[kPc];
         const std::optional<std::uint32_t> bank = bankAt(kMemory, at);   // before an out can switch it
+        // Bank 3's two memories: its vertical bank too.
+        const std::optional<std::uint32_t> vbank =
+            bank && cpu_.bank() == 3 ? std::optional<std::uint32_t>(cpu_.vbank()) : std::nullopt;
         const std::uint8_t op = cpu_.readMem(at), arg = cpu_.readMem(at + 1);
         std::uint64_t next = (at + static_cast<std::uint64_t>(cellsOf(op))) & 0xff;
         std::uint64_t& a = regs_[kA];
@@ -167,7 +170,7 @@ public:
         std::uint64_t& sp = regs_[kSp];
         auto data = [&](std::size_t space, std::uint64_t addr, bool write, std::uint64_t value) {
             if (cpu_.checks_.watches && info_.offers.watches && watched(space, addr, write))
-                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank, retired_ * kCyclesPerInstruction});
+                cpu_.hits_.push_back(WatchHit{space, addr, write, value, at, bank, vbank, retired_ * kCyclesPerInstruction});
             if (cpu_.checks_.accesses && info_.offers.accessMarks)
                 cpu_.checks_.accesses->accessed(index, space, addr, bankAt(space, addr), write);
         };
@@ -219,7 +222,7 @@ public:
         }
         regs_[kPc] = next;
         ++retired_;
-        return InstructionEvent{index, at, next, op == kNop ? kProgramStep : 0u, bank};
+        return InstructionEvent{index, at, next, op == kNop ? kProgramStep : 0u, bank, vbank};
     }
 
 private:

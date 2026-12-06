@@ -502,7 +502,10 @@ Reply profileCmd(CommandContext& c) {
         const auto view = targetView(c, text(e.find("target")));
         const int abits = spaceBits(view, view->codeSpace);
         std::string l = text(e.find("target")) + " " + hexOf(u64(e.find("address")), abits);
-        if (const auto* b = e.find("bank")) l += " bank=" + hexOf(u64(b), 8);   // as peek's bank= takes it
+        // As peek's bank= and vbank= take them.
+        if (const auto* n = e.find("bankName")) l += " bank=" + text(n);
+        else if (const auto* b = e.find("bank")) l += " bank=" + hexOf(u64(b), 8);
+        if (const auto* v = e.find("vbank")) l += " vbank=" + hexOf(u64(v), 8);
         if (const auto* s = e.find("symbol")) l += " <" + text(s) + ">";
         lines.push_back(l + " " + std::to_string(u64(e.find("count"))));
     }
