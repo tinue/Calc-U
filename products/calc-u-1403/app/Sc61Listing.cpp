@@ -5,6 +5,7 @@
 #include <regex>
 #include <string_view>
 
+#include "debugger/CuasmListing.hpp"
 #include "debugger/ListingSymbolReaders.hpp"
 
 namespace c1403 {
@@ -111,7 +112,8 @@ bool parseSc61(const ListingInput& in, Listing* out, std::string* error) {
 }
 
 const calcu::debugger::ListingFormats& listingFormats1403() {
-    static const calcu::debugger::ListingFormats kFormats = {{"sc61", detectSc61, parseSc61}};
+    static const calcu::debugger::ListingFormats kFormats = {calcu::debugger::kCuasmListing,
+                                                             {"sc61", detectSc61, parseSc61}};
     return kFormats;
 }
 
