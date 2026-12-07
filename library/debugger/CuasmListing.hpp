@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -23,10 +24,39 @@
 // unless a phase moves it). Paths are relative to the `.dbg.json`'s
 // directory. Symbols outside 0..FFFF (constants) are left out.
 
+namespace calcu::sessions {
+class Value;
+}
+
 namespace calcu::debugger {
 
 bool detectCuasm(const std::vector<std::string>& text);
 bool parseCuasm(const ListingInput& in, Listing* out, std::string* error);
+
+/// A program as a record gives it: the listing, each output with its bytes,
+/// and the labels with where they are defined (for edit and continue).
+struct CuasmProgram {
+    struct Output {
+        std::uint32_t start = 0;
+        std::vector<std::uint8_t> bytes;
+        std::string bank;   // "" for none
+    };
+    struct Label {
+        std::string name;
+        std::uint16_t value = 0;
+        int file = 0;       // index into listing.files
+        int line = 0;       // 1-based; 0: unknown
+    };
+    Listing listing;
+    std::vector<Output> outputs;
+    std::vector<Label> labels;   // kinds label and local, values 0..FFFF
+};
+
+/// A record that came in a request (DAP `debugInfo`), not from a file: an
+/// object of the same form, each output's bytes in `data` (base64; `file`
+/// is not read), its paths relative to `dir` (absolute).
+bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir, CuasmProgram* out,
+                     std::string* error);
 
 /// The entry for a product's ListingFormats.
 inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm};

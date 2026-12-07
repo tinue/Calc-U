@@ -30,7 +30,8 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
         return r;
     }
     std::string unread;
-    const std::optional<std::vector<std::uint8_t>> bytes = calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
+    const std::optional<std::vector<std::uint8_t>> bytes =
+        req.image ? req.image : calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
     if (!bytes) {
         r.error = "can't read " + req.bin + ": " + unread;
         return r;

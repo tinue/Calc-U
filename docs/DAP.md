@@ -74,7 +74,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | Step | Rule |
 |---|---|
 | Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else (after building the configuration's `model`, where the product has that key) the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)" |
-| In memory | A `program` with `debugInfo` instead of `bin`: the program and its debug info come in the request, no file is read for them. `debugInfo` is a `calcu-asm-debug` record (version 1, Calc-U-Asm `docs/syntax.md`) as an object, each output with its bytes in `data` (base64; `file` is not read); its paths (`sources[].path`) are relative to `debugInfoDir` (an absolute folder, the one the record would have been written to). Each output is written at its `start`; the listing and symbols are the record's, as if read from a `.dbg.json` there. `bin`, `listing`, `symbols` and `address` do not go with it |
+| In memory | A `program` with `debugInfo` instead of `bin` (the client's, in the launch configuration or `<p>/load`; a preset's `debug:` block names files): the program and its debug info come in the request, no file is read for them. `debugInfo` is a `calcu-asm-debug` record (version 1, Calc-U-Asm `docs/syntax.md`) as an object, each output with its bytes in `data` (base64; `file` is not read); its paths (`sources[].path`) are relative to `debugInfoDir` (an absolute folder, the one the record would have been written to). Its one output is written at its `start` by the product's loader, as headerless code at an `address`; the listing and symbols are the record's, as if read from a `.dbg.json` there. `bin`, `listing`, `symbols` and `address` do not go with it |
 | Placing | `bin` by the product's machine-code loader (on the CPU `cpu` names among the machine the clean start gave), at `address`, else for code without a header at the lowest address of a listing line with bytes |
 | Entry | `entry` (a number or a listing symbol), else the header's start address, else the listing's entry inside the code, else the load address |
 | Binding | `listing` (with `source` as its main source file) and `symbols` are bound over the bytes loaded |
@@ -88,8 +88,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "a folder or a list of folders", "text", "a path") |
 | No `bin` in `program` | `Bad "bin": it is missing` (with neither `bin` nor `debugInfo`) |
 | `debugInfo` with `bin`, `listing`, `symbols` or `address` | `Bad "debugInfo": it brings the program and its listing; leave out "<key>"` |
-| `debugInfo` that is not a record cuasm writes | `Bad "debugInfo": <why>` (`<why>` as for a `.dbg.json` that cannot be read, or "output `<n>` has no data", "`debugInfoDir` is not an absolute folder") |
-| An output of `debugInfo` over memory that is not RAM | `Load failed: <start>-<end> is not RAM` |
+| `debugInfo` that is not a record cuasm writes | `Bad "debugInfo": <why>` (`<why>` as for a `.dbg.json` that cannot be read, or "an output has no data", "\"debugInfoDir\" is not an absolute folder", "`<n>` outputs; a program in memory has one") |
 | A `model` the product cannot run (no ROMs) | `Bad "model": <why>` |
 | An `entry` that is neither | `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing` |
 | `boot: debug` with `program` or `command` | `"boot": "debug" runs the boot under the debugger; it takes no "program" or "command"` |
@@ -183,7 +182,7 @@ instructions while the program goes in, and keeps running or stays paused.
 
 | Step | Rule |
 |---|---|
-| 1. Outputs | Each output must lie in RAM, else refused. Memory the old program held and the new one does not keeps its bytes |
+| 1. Output | Written by the product's loader as at a load, and refused where a load is (code outside RAM). Memory the old program held and the new one does not keeps its bytes |
 | 2. PC | Only when the PC is on a line of the old program (an address inside an old line's bytes): that line (source, line, offset into its bytes) goes through `changes` to its new line, and the PC to the same offset into the new line's bytes. Refused when the line was deleted or replaced by an edit, has no bytes in the new program, or its bytes differ from the old ones (the instruction under the PC changed). A PC elsewhere (BASIC, the ROM) stays |
 | 3. Moved labels | The old and the new record's labels (`label`, `local`) compared by name: the first, in the old addresses' order, whose value changed is told as "Labels moved by `<±n>` from `<name>` (`<file>`:`<line>`) on: return addresses on the stack and addresses kept in RAM may be stale." (`output`, `important`) and the program applied; with `movedLabels: refuse`, refused with the same text. A label that is gone counts as moved, told as "Label `<name>` (`<file>`:`<line>`) is gone: …" with the same ending; new labels do not |
 | 4. Write | The outputs' bytes are written, the listing and symbols bound again from the new record, the line breakpoints bound again by line as the client set them last (each told as `breakpoint` `changed`), the PC moved. Told as `output` "Applied `<main source>`: `<lo>`-`<hi>`", with "; PC `<old>` → `<new>`" when it moved; then `invalidated` (`areas: ["stacks", "variables"]`) when the machine is paused. Reply: `start`, `end` (memory references, as `<p>/load`), `pc` (the new PC's memory reference) when the PC moved, `moved` (`{name, file, line, by}`, `by` a number or `gone`) when labels moved |
@@ -194,11 +193,11 @@ error reply "Not applied: `<why>`":
 | `<why>` |
 |---|
 | "no program was loaded in this session with debugInfo" |
-| "`<start>`-`<end>` is not RAM" |
+| the loader's refusal, as after `Load failed: ` |
 | "the PC's line `<file>`:`<line>` was deleted" / "was changed" / "has no code now" |
 | "the instruction under the PC changed (`<file>`:`<line>`)" |
 | the moved-labels text, with `movedLabels: refuse` |
-| `Bad "debugInfo": …`, `Bad "changes": …`, `Bad "movedLabels": one of apply, refuse` |
+| `Bad "debugInfo": …`, `Bad "changes": a list of {path, edits: [{line, deleted, inserted}]}, the edits in order and apart`, `Bad "movedLabels": one of apply, refuse` |
 
 What is not rewritten: return addresses on the stack, and addresses the
 program kept in RAM (vectors, hooks, pointers). An edit that moves no

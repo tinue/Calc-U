@@ -9,6 +9,7 @@ namespace calcu::debugger {
 
 std::optional<Listing> requestListing(const ListingFormats& formats, const LoadRequest& request,
                                       std::vector<std::string>* warnings) {
+    if (request.given) return request.given;
     if (request.listing.empty() && request.symbols.empty()) return std::nullopt;
     Listing listing;
     if (!loadListingWithSymbols(formats, request.listing, request.source, request.symbols, &listing, warnings))
