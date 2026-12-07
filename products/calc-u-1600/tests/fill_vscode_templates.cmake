@@ -15,5 +15,8 @@ file(READ ${IN} text)
 string(REPLACE "{{name}}" "${name}" text "${text}")
 file(WRITE ${OUT} "${text}")
 get_filename_component(outdir ${OUT} DIRECTORY)
-# 16 bytes standing in for the build (a bus ROM must not be empty).
+# 16 bytes standing in for the build (a bus ROM must not be empty): beside
+# the preset and, for one in the project's .calcu/ (Calc-U-SDK decision 20:
+# it reads ../<name>.bin), in the folder above.
 file(WRITE ${outdir}/${name}.bin "0123456789abcdef")
+file(WRITE ${outdir}/../${name}.bin "0123456789abcdef")
