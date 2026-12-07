@@ -1,0 +1,21 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.4.0",
+  "cpu": "z80",
+  "sources": [
+    {"id": 0, "path": "page-b.asm", "md5": "fb449deb5943a581396090c4c6427595"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "page-b.bin", "start": 16384, "size": 2, "md5": "327e4290e50c9159c797ec02ae918689"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 16384, 1, 0, 5, 8],
+    [0, 16385, 1, 0, 6, 2]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "start", "value": 16384, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 5}
+  ]
+}

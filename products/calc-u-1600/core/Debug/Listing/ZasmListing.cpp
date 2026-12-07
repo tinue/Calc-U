@@ -50,6 +50,7 @@ bool detectZasm(const std::vector<std::string>& text) {
 bool parseZasm(const ListingInput& in, Listing* out, std::string* error) {
     static const std::regex kAssemble(R"re(; zasm: assemble "([^"]+)")re");
     static const std::regex kSymbol(R"(^(\S+)\s*=\s*\$([0-9A-Fa-f]+)\s*=\s*-?\d+)");
+    static const std::regex kSegment(R"(^#CODE\b.*=\s*\$([0-9A-Fa-f]+)\s*=.*size\s*=\s*\$([0-9A-Fa-f]+))");
 
     std::string main = in.source;
     size_t first = 0;
@@ -65,15 +66,36 @@ bool parseZasm(const ListingInput& in, Listing* out, std::string* error) {
 
     SourceWalker walker(*out, in.reader);
     walker.begin(main);
-    bool symbols = false;
+    bool symbols = false, symbolTable = false;
     bool lastWasCode = false;
+    // `XX...` ends a line whose remaining bytes are all XX (a `defs`, zasm's listfile.cpp): they run up to the next
+    // address the listing gives, or to the end of the segment. The line it belongs to, and XX.
+    size_t runLine = 0;
+    int runByte = -1;
+    auto endRun = [&](uint32_t to) {
+        if (runByte < 0) return;
+        ListingLine& l = out->lines[runLine];
+        const uint32_t end = uint32_t(l.addr) + uint32_t(l.bytes.size());
+        if (to > end && to - end <= 0x10000 - l.addr) l.bytes.insert(l.bytes.end(), to - end, uint8_t(runByte));
+        runByte = -1;
+    };
     for (size_t i = first; i < in.text.size(); i++) {
         std::string line = in.text[i];
         if (!line.empty() && line.back() == '\r') line.pop_back();
-        if (line.rfind("; +++ ", 0) == 0) { symbols = true; continue; }
+        if (line.rfind("; +++ ", 0) == 0) {
+            // The segments (`#CODE NAME = $C0C5 = …`) are not symbols: only the symbol tables are read.
+            symbols = true;
+            symbolTable = line.find("symbols") != std::string::npos;
+            continue;
+        }
         if (symbols) {
             std::smatch m;
-            if (std::regex_search(line, m, kSymbol))
+            if (!symbolTable && runByte >= 0 && std::regex_search(line, m, kSegment)) {
+                const uint32_t start = uint32_t(std::stoul(m[1].str(), nullptr, 16));
+                const uint32_t end = start + uint32_t(std::stoul(m[2].str(), nullptr, 16));
+                if (out->lines[runLine].addr >= start && out->lines[runLine].addr < end) endRun(end);
+            }
+            if (symbolTable && std::regex_search(line, m, kSymbol))
                 out->symbols[m[1].str()] = uint16_t(std::stoul(m[2].str(), nullptr, 16));
             continue;
         }
@@ -88,8 +110,13 @@ bool parseZasm(const ListingInput& in, Listing* out, std::string* error) {
                  j += 2)
                 bytes.push_back(uint8_t(std::stoi(hex.substr(j, 2), nullptr, 16)));
         }
+        if (hasAddr) endRun(addr);
         if (hasAddr && !bytes.empty() && normalizeSourceText(text).empty() && lastWasCode) {
             out->lines.back().bytes.insert(out->lines.back().bytes.end(), bytes.begin(), bytes.end());
+            if (bytes.size() == 1 && line.compare(8, 3, "...") == 0) {
+                runLine = out->lines.size() - 1;
+                runByte = bytes[0];
+            }
             continue;
         }
         int file = 0, srcLine = 0;

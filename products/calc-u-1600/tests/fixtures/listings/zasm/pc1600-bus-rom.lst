@@ -1,0 +1,86 @@
+                        ; --------------------------------------
+                        ; zasm: assemble "pc1600-bus-rom.asm"
+                        ; date: 2026-12-07 21:48:14
+                        ; --------------------------------------
+
+
+                        ; pc1600-bus-rom.asm -- a PC-1600 ROM module (Z80, zasm) in page 1, bank 6
+                        ; (4000H-7FFFH), plugged into the 60-pin bus by debug.pc1600's bus-rom:.
+                        ;
+                        ; At power-on the ROM's module scan (SCANMODS, 07C5H) finds the ID bytes
+                        ; 43H,16H at 4000H in banks 1-7 and calls each module's +02H entry with a
+                        ; function code in A. With `boot: debug` in debug.pc1600, F5 runs that
+                        ; boot under the debugger: set a breakpoint in MODRESET and it stops there.
+                        ; Build & Load (Cmd+Alt+L / Ctrl+Alt+L) rebuilds the ROM and powers the
+                        ; machine on again with it.
+                        ;
+                        ; The header layout is the one the ROM modules in banks 3 and 5 use; the
+                        ; host-drive ROM (firmware/pc1600-hostdrive/hostdrive.asm in Calc-U-1600)
+                        ; is a complete example with a file device and BASIC statements.
+                        
+                        #target rom
+4000:                   #code ROM, 4000H, 4000H
+                        
+4000: 4316              MODID:  defb 43H,16H            ; module ID
+4002: C36240   [10]             jp   MODRESET           ; +02H: reset / power functions (A = function)
+4005: C9       [20]             ret                     ; +05H: interrupt hook: nothing
+4006: 00       [24]             nop
+4007: 00       [28]             nop
+4008: 37       [32]             scf                     ; +08H: device IOCS 80H..8FH: none
+4009: C9       [42]             ret
+400A: 00       [46]             nop
+400B: 37       [50]             scf                     ; +0BH: spare
+400C: C9       [60]             ret
+400D: 00       [64]             nop
+400E: C36A40   [74]             jp   NOAUTO             ; +0EH: AUTORUN.BAS search: not supported
+4011: 1840                      defw DEVTAB             ; +11H: device-name table
+4013: 1940                      defw TOKTAB             ; +13H: token table
+4015: 37       [78]             scf                     ; +15H: file handler: no devices
+4016: C9       [88]             ret
+4017: 00       [92]             nop
+                        
+4018: 00                DEVTAB: defb 00H                ; no devices
+                        
+4019: 00000000          TOKTAB: defs 39H,00H            ; letter index: no statements
+401D: 00...             
+4052: 00                        defb 00H                ; end of the entries
+                        
+4053: 70633136                  defb "pc1600-bus-rom",00H
+4057: 30302D62          
+405B: 75732D72          
+405F: 6F6D00            
+                        
+                        ; Reset / power functions: A = 0..2 -> A := 0, NC; anything else CY.
+4062:                   MODRESET:
+4062: FE03     [ 7]             cp   03H
+4064: 3002     [14|19]          jr   nc,MODRESETCY
+4066: AF       [18]             xor  a
+4067: C9       [28]             ret
+4068:                   MODRESETCY:
+4068: 37       [ 4]             scf
+4069: C9       [14]             ret
+                        
+                        ; AUTORUN search: A := 9BH (device not available).
+406A: 3E9B     [ 7]     NOAUTO: ld   a,9BH
+406C: C9       [17]             ret
+
+
+; +++ segments +++
+
+#CODE ROM      = $4000 = 16384,  size = $4000 = 16384
+
+; +++ global symbols +++
+
+DEVTAB     = $4018 = 16408  ROM     pc1600-bus-rom.asm:36
+MODID      = $4000 = 16384  ROM     pc1600-bus-rom.asm:18 (unused)
+MODRESET   = $4062 = 16482  ROM     pc1600-bus-rom.asm:44
+MODRESETCY = $4068 = 16488  ROM     pc1600-bus-rom.asm:49
+NOAUTO     = $406A = 16490  ROM     pc1600-bus-rom.asm:54
+ROM        = $4000 = 16384  ROM     pc1600-bus-rom.asm:16 (unused)
+ROM_end    = $8000 = 32768  ROM     pc1600-bus-rom.asm:16 (unused)
+ROM_size   = $4000 = 16384  ROM     pc1600-bus-rom.asm:16 (unused)
+TOKTAB     = $4019 = 16409  ROM     pc1600-bus-rom.asm:38
+
+
+total time: 0.0004 sec.
+no errors
