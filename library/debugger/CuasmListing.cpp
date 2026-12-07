@@ -1,0 +1,156 @@
+#include "debugger/CuasmListing.hpp"
+
+#include <cstdint>
+#include <optional>
+#include <set>
+
+#include "files/Files.hpp"
+#include "sessions/Json.hpp"
+
+namespace calcu::debugger {
+
+using sessions::Value;
+
+namespace {
+
+constexpr const char* kFormat = "calcu-asm-debug";
+
+// An output of the debug info: where its bytes start and the bytes themselves.
+struct Output {
+    std::int64_t start = 0;
+    std::vector<std::uint8_t> bytes;
+    std::string bank;   // "" for none
+};
+
+struct Phase {
+    std::int64_t output, load, run, size;
+};
+
+const Value::Array& arrayOf(const Value& v, std::string_view key) {
+    static const Value::Array kNone;
+    const Value* a = sessions::member(v, key);
+    return a && a->elements() ? *a->elements() : kNone;
+}
+
+// The bank of an output as text: a number, a name, or "" for none.
+std::string bankText(const Value& output) {
+    const Value* b = sessions::member(output, "bank");
+    if (!b || b->isNull()) return {};
+    if (const std::string* s = b->string()) return *s;
+    if (const std::int64_t* i = b->integer()) return std::to_string(*i);
+    return {};
+}
+
+} // namespace
+
+bool detectCuasm(const std::vector<std::string>& text) {
+    const std::string tag = std::string("\"") + kFormat + "\"";
+    for (std::size_t i = 0; i < text.size() && i < 5; ++i)
+        if (text[i].find("\"format\"") != std::string::npos && text[i].find(tag) != std::string::npos) return true;
+    return false;
+}
+
+bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = in.path + ": " + why;
+        return false;
+    };
+    std::string whole;
+    for (const std::string& line : in.text) whole += line + '\n';
+    const std::optional<Value> doc = sessions::parseJson(whole);
+    if (!doc || !sessions::isObject(&*doc)) return fail("not JSON");
+    if (sessions::textOf(*doc, "format") != kFormat) return fail(std::string("not ") + kFormat);
+    if (const std::int64_t v = sessions::intOf(*doc, "version"); v != 1)
+        return fail(std::string(kFormat) + " version " + std::to_string(v) + " is not read (only 1)");
+    out->format = "cuasm";
+    const std::string dir = directoryOf(absolutePath(in.path));
+
+    // Sources by id; the main source is id 0.
+    std::vector<int> fileOfSource;
+    for (const Value& s : arrayOf(*doc, "sources")) {
+        const std::int64_t id = sessions::intOf(s, "id", -1);
+        const std::string path = sessions::textOf(s, "path");
+        if (id < 0 || path.empty()) return fail("a source without id or path");
+        if (std::size_t(id) >= fileOfSource.size()) fileOfSource.resize(std::size_t(id) + 1, -1);
+        fileOfSource[std::size_t(id)] = int(out->files.size());
+        out->files.push_back(absolutePath(path, dir));
+    }
+    if (out->files.empty()) return fail("no sources");
+
+    std::vector<Output> outputs;
+    std::set<std::string> banks;
+    for (const Value& o : arrayOf(*doc, "outputs")) {
+        Output put;
+        put.start = sessions::intOf(o, "start");
+        put.bank = bankText(o);
+        const std::string file = absolutePath(sessions::textOf(o, "file"), dir);
+        std::string problem;
+        std::optional<std::vector<std::uint8_t>> bytes = files::readBytes(files::toPath(file), &problem);
+        if (!bytes) return fail("cannot read the output " + file + ": " + problem);
+        if (std::int64_t(bytes->size()) != sessions::intOf(o, "size", -1))
+            return fail("the output " + file + " is not the size the debug info gives (built again since?)");
+        put.bytes = std::move(*bytes);
+        outputs.push_back(std::move(put));
+    }
+
+    std::vector<Phase> phases;
+    for (const Value& p : arrayOf(*doc, "phases"))
+        phases.push_back({sessions::intOf(p, "output", -1), sessions::intOf(p, "load"), sessions::intOf(p, "run"),
+                          sessions::intOf(p, "size")});
+
+    // The columns of `lines`, by name.
+    int cOutput = -1, cAddr = -1, cLen = -1, cSource = -1, cLine = -1;
+    const Value::Array& fields = arrayOf(*doc, "lines_fields");
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+        const std::string* f = fields[i].string();
+        if (!f) continue;
+        if (*f == "output") cOutput = int(i);
+        else if (*f == "run_addr") cAddr = int(i);
+        else if (*f == "len") cLen = int(i);
+        else if (*f == "source") cSource = int(i);
+        else if (*f == "line") cLine = int(i);
+    }
+    const Value::Array& rows = arrayOf(*doc, "lines");
+    if (!rows.empty() && (cOutput < 0 || cAddr < 0 || cLen < 0 || cSource < 0 || cLine < 0))
+        return fail("lines_fields lacks output, run_addr, len, source or line");
+
+    for (const Value& row : rows) {
+        const Value::Array* r = row.elements();
+        auto field = [&](int c) -> std::int64_t {
+            const std::int64_t* v = r && std::size_t(c) < r->size() ? (*r)[std::size_t(c)].integer() : nullptr;
+            return v ? *v : -1;
+        };
+        const std::int64_t o = field(cOutput), addr = field(cAddr), len = field(cLen), src = field(cSource),
+                           line = field(cLine);
+        if (o < 0 || std::size_t(o) >= outputs.size() || addr < 0 || addr > 0xFFFF || len <= 0 || src < 0 ||
+            std::size_t(src) >= fileOfSource.size() || fileOfSource[std::size_t(src)] < 0 || line <= 0)
+            return fail("a line that names no output, source or address");
+        const Output& put = outputs[std::size_t(o)];
+        std::int64_t at = addr - put.start;   // its offset in the output: by its load address
+        for (const Phase& p : phases)
+            if (p.output == o && addr >= p.run && addr < p.run + p.size) at = p.load - put.start + (addr - p.run);
+        if (at < 0 || at + len > std::int64_t(put.bytes.size())) return fail("a line outside its output");
+        ListingLine l;
+        l.addr = std::uint16_t(addr);
+        l.bytes.assign(put.bytes.begin() + at, put.bytes.begin() + at + len);
+        l.file = fileOfSource[std::size_t(src)];
+        l.line = int(line);
+        out->lines.push_back(std::move(l));
+        banks.insert(put.bank);
+    }
+    if (banks.size() > 1)
+        out->warnings.push_back(in.path + ": lines of " + std::to_string(banks.size()) +
+                                " banks in one listing; a binding sees them all at their addresses");
+
+    for (const Value& s : arrayOf(*doc, "symbols")) {
+        const std::string name = sessions::textOf(s, "name");
+        const Value* v = sessions::member(s, "value");
+        const std::int64_t* value = v ? v->integer() : nullptr;
+        if (name.empty() || !value || *value < 0 || *value > 0xFFFF) continue;
+        out->symbols[name] = std::uint16_t(*value);
+    }
+    if (out->lines.empty() && out->symbols.empty()) return fail("no code or symbols");
+    return true;
+}
+
+} // namespace calcu::debugger
