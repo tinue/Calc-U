@@ -7,6 +7,7 @@
 // PC-1401 ROM disassemblies too, by the operands' values (they name what the
 // decoder writes as numbers).
 
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -183,7 +184,8 @@ TEST(decoder_flow_of_calls_and_returns) {
 }
 
 // The ROM disassemblies' lines: "[LABEL:] STATEMENT ; AAAA  BYTES [comment]",
-// labels also on lines of their own, names by EQU. The decoder writes
+// labels also on lines of their own, names by `=` (cuasm's syntax, since
+// PC-1403-ROM-Dev ca318d5) or EQU (sc61's). The decoder writes
 // numbers; the listing a name wherever it has one, CASE1's count in
 // decimal: both sides compared by value.
 TEST(decoder_reads_the_rom_dev_disassemblies_back) {
@@ -215,9 +217,12 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
             const auto semi = line.find(';');
             std::string code = trim(line.substr(0, semi));
             if (code.empty() && semi == 0) continue;   // a comment line
-            if (const auto e = code.find(" EQU "); e != std::string::npos) {
-                const std::string v = trim(code.substr(e + 5));
-                symbols[trim(code.substr(0, e))] = std::stoul(v.substr(1), nullptr, 16);
+            // A constant: `NAME = 0xHHHH` (cuasm), `NAME EQU $HHHH` (sc61).
+            const auto eq = code.find(" = "), equ = code.find(" EQU ");
+            if (eq != std::string::npos || equ != std::string::npos) {
+                const bool cuasm = eq != std::string::npos;
+                const std::string v = trim(code.substr(cuasm ? eq + 3 : equ + 5));
+                symbols[trim(code.substr(0, cuasm ? eq : equ))] = std::stoul(v.substr(cuasm ? 2 : 1), nullptr, 16);
                 continue;
             }
             if (const auto colon = code.find(':'); colon != std::string::npos && code.find(' ') > colon) {
@@ -232,14 +237,23 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
             const auto at = static_cast<std::uint16_t>(std::stoul(address, nullptr, 16));
             for (const std::string& p : pending) symbols[p] = at;
             pending.clear();
-            const std::string m = word(code);
-            if (m == "DB" || m == "DL" || m == "DW" || m == "ORG" || !isHex(bytes) || bytes.size() % 2) continue;
-            lines.push_back({at, hexBytes(bytes), normalised(code)});
+            // Mnemonics in upper case, as the decoder writes them (cuasm's sources: lower case).
+            std::string statement = normalised(code);
+            for (std::size_t i = 0; i < statement.size() && statement[i] != ' '; ++i)
+                statement[i] = static_cast<char>(std::toupper(static_cast<unsigned char>(statement[i])));
+            // cuasm's names of three opcodes the decoder writes as sc61 does.
+            for (const auto& [cuasm, sc61] : {std::pair<std::string, std::string>{"PTC", "CASE1"}, {"DTC", "CASE2"}, {"DATA", "MVWP"}})
+                if (word(statement) == cuasm) statement = sc61 + statement.substr(cuasm.size());
+            const std::string m = word(statement);
+            if (m[0] == '.' || m == "DB" || m == "DL" || m == "DW" || m == "ORG" || !isHex(bytes) || bytes.size() % 2)
+                continue;
+            lines.push_back({at, hexBytes(bytes), statement});
         }
-        // An operand's value: a name, $hex or a decimal number.
+        // An operand's value: a name, $hex, 0xhex or a decimal number.
         auto value = [&](const std::string& s) -> std::optional<std::uint64_t> {
             if (s.empty()) return std::nullopt;
             if (s[0] == '$') return std::stoull(s.substr(1), nullptr, 16);
+            if (s.rfind("0x", 0) == 0 || s.rfind("0X", 0) == 0) return std::stoull(s.substr(2), nullptr, 16);
             if (s.find_first_not_of("0123456789") == std::string::npos) return std::stoull(s);
             const auto n = symbols.find(s);
             return n == symbols.end() ? std::nullopt : std::optional<std::uint64_t>(n->second);
