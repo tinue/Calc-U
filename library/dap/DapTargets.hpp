@@ -63,6 +63,9 @@ public:
     bool readRegister(int thread, const std::string& name, std::uint64_t* value) const;
     bool writeRegister(int thread, const std::string& name, std::uint64_t value) const;
     std::uint16_t pc(int thread) const;
+    // Moves the PC: the register "PC" (SC61860, Z80), else "P" (LH580x);
+    // false when the target did not take it.
+    bool setPc(int thread, std::uint16_t addr) const;
     // `second`: the space after the code space.
     bool peek(int thread, bool second, std::uint16_t addr, std::uint8_t* value) const;
     bool poke(int thread, bool second, std::uint16_t addr, std::uint8_t value) const;

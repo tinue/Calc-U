@@ -1,6 +1,8 @@
 #include "debugger/CuasmListing.hpp"
 
+#include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <set>
 
@@ -14,13 +16,6 @@ using sessions::Value;
 namespace {
 
 constexpr const char* kFormat = "calcu-asm-debug";
-
-// An output of the debug info: where its bytes start and the bytes themselves.
-struct Output {
-    std::int64_t start = 0;
-    std::vector<std::uint8_t> bytes;
-    std::string bank;   // "" for none
-};
 
 struct Phase {
     std::int64_t output, load, run, size;
@@ -50,57 +45,64 @@ bool detectCuasm(const std::vector<std::string>& text) {
     return false;
 }
 
-bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
-    auto fail = [&](const std::string& why) {
-        if (error) *error = in.path + ": " + why;
+namespace {
+
+// An output's bytes: from its plain file (a `.dbg.json`) or from `data` (a
+// record in a request). Empty optional: `why` says what failed.
+using OutputBytes = std::function<std::optional<std::vector<std::uint8_t>>(const Value& output, std::string* why)>;
+
+// The record `doc`, its paths relative to `dir`, into `out`; false with `why`.
+bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& bytesOf, CuasmProgram* out,
+                std::string* why) {
+    auto fail = [&](const std::string& text) {
+        *why = text;
         return false;
     };
-    std::string whole;
-    for (const std::string& line : in.text) whole += line + '\n';
-    const std::optional<Value> doc = sessions::parseJson(whole);
-    if (!doc || !sessions::isObject(&*doc)) return fail("not JSON");
-    if (sessions::textOf(*doc, "format") != kFormat) return fail(std::string("not ") + kFormat);
-    if (const std::int64_t v = sessions::intOf(*doc, "version"); v != 1)
+    if (!sessions::isObject(&doc)) return fail("not JSON");
+    if (sessions::textOf(doc, "format") != kFormat) return fail(std::string("not ") + kFormat);
+    if (const std::int64_t v = sessions::intOf(doc, "version"); v != 1)
         return fail(std::string(kFormat) + " version " + std::to_string(v) + " is not read (only 1)");
-    out->format = "cuasm";
-    const std::string dir = directoryOf(absolutePath(in.path));
+    Listing& listing = out->listing;
+    listing.format = "cuasm";
 
     // Sources by id; the main source is id 0.
     std::vector<int> fileOfSource;
-    for (const Value& s : arrayOf(*doc, "sources")) {
+    for (const Value& s : arrayOf(doc, "sources")) {
         const std::int64_t id = sessions::intOf(s, "id", -1);
         const std::string path = sessions::textOf(s, "path");
         if (id < 0 || path.empty()) return fail("a source without id or path");
         if (std::size_t(id) >= fileOfSource.size()) fileOfSource.resize(std::size_t(id) + 1, -1);
-        fileOfSource[std::size_t(id)] = int(out->files.size());
-        out->files.push_back(absolutePath(path, dir));
+        fileOfSource[std::size_t(id)] = int(listing.files.size());
+        listing.files.push_back(absolutePath(path, dir));
     }
-    if (out->files.empty()) return fail("no sources");
+    if (listing.files.empty()) return fail("no sources");
+    auto fileOf = [&](std::int64_t src) {
+        return src >= 0 && std::size_t(src) < fileOfSource.size() ? fileOfSource[std::size_t(src)] : -1;
+    };
 
-    std::vector<Output> outputs;
+    std::vector<CuasmProgram::Output>& outputs = out->outputs;
     std::set<std::string> banks;
-    for (const Value& o : arrayOf(*doc, "outputs")) {
-        Output put;
-        put.start = sessions::intOf(o, "start");
+    for (const Value& o : arrayOf(doc, "outputs")) {
+        CuasmProgram::Output put;
+        put.start = std::uint32_t(sessions::intOf(o, "start"));
         put.bank = bankText(o);
-        const std::string file = absolutePath(sessions::textOf(o, "file"), dir);
-        std::string problem;
-        std::optional<std::vector<std::uint8_t>> bytes = files::readBytes(files::toPath(file), &problem);
-        if (!bytes) return fail("cannot read the output " + file + ": " + problem);
+        std::optional<std::vector<std::uint8_t>> bytes = bytesOf(o, why);
+        if (!bytes) return false;
         if (std::int64_t(bytes->size()) != sessions::intOf(o, "size", -1))
-            return fail("the output " + file + " is not the size the debug info gives (built again since?)");
+            return fail("the output " + absolutePath(sessions::textOf(o, "file"), dir) +
+                        " is not the size the debug info gives (built again since?)");
         put.bytes = std::move(*bytes);
         outputs.push_back(std::move(put));
     }
 
     std::vector<Phase> phases;
-    for (const Value& p : arrayOf(*doc, "phases"))
+    for (const Value& p : arrayOf(doc, "phases"))
         phases.push_back({sessions::intOf(p, "output", -1), sessions::intOf(p, "load"), sessions::intOf(p, "run"),
                           sessions::intOf(p, "size")});
 
     // The columns of `lines`, by name.
     int cOutput = -1, cAddr = -1, cLen = -1, cSource = -1, cLine = -1;
-    const Value::Array& fields = arrayOf(*doc, "lines_fields");
+    const Value::Array& fields = arrayOf(doc, "lines_fields");
     for (std::size_t i = 0; i < fields.size(); ++i) {
         const std::string* f = fields[i].string();
         if (!f) continue;
@@ -110,7 +112,7 @@ bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
         else if (*f == "source") cSource = int(i);
         else if (*f == "line") cLine = int(i);
     }
-    const Value::Array& rows = arrayOf(*doc, "lines");
+    const Value::Array& rows = arrayOf(doc, "lines");
     if (!rows.empty() && (cOutput < 0 || cAddr < 0 || cLen < 0 || cSource < 0 || cLine < 0))
         return fail("lines_fields lacks output, run_addr, len, source or line");
 
@@ -122,34 +124,84 @@ bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
         };
         const std::int64_t o = field(cOutput), addr = field(cAddr), len = field(cLen), src = field(cSource),
                            line = field(cLine);
-        if (o < 0 || std::size_t(o) >= outputs.size() || addr < 0 || addr > 0xFFFF || len <= 0 || src < 0 ||
-            std::size_t(src) >= fileOfSource.size() || fileOfSource[std::size_t(src)] < 0 || line <= 0)
+        if (o < 0 || std::size_t(o) >= outputs.size() || addr < 0 || addr > 0xFFFF || len <= 0 || fileOf(src) < 0 ||
+            line <= 0)
             return fail("a line that names no output, source or address");
-        const Output& put = outputs[std::size_t(o)];
-        std::int64_t at = addr - put.start;   // its offset in the output: by its load address
+        const CuasmProgram::Output& put = outputs[std::size_t(o)];
+        std::int64_t at = addr - std::int64_t(put.start);   // its offset in the output: by its load address
         for (const Phase& p : phases)
-            if (p.output == o && addr >= p.run && addr < p.run + p.size) at = p.load - put.start + (addr - p.run);
+            if (p.output == o && addr >= p.run && addr < p.run + p.size)
+                at = p.load - std::int64_t(put.start) + (addr - p.run);
         if (at < 0 || at + len > std::int64_t(put.bytes.size())) return fail("a line outside its output");
         ListingLine l;
         l.addr = std::uint16_t(addr);
         l.bytes.assign(put.bytes.begin() + at, put.bytes.begin() + at + len);
-        l.file = fileOfSource[std::size_t(src)];
+        l.file = fileOf(src);
         l.line = int(line);
-        out->lines.push_back(std::move(l));
+        listing.lines.push_back(std::move(l));
         banks.insert(put.bank);
     }
     if (banks.size() > 1)
-        out->warnings.push_back(in.path + ": lines of " + std::to_string(banks.size()) +
-                                " banks in one listing; a binding sees them all at their addresses");
+        listing.warnings.push_back("lines of " + std::to_string(banks.size()) +
+                                   " banks in one listing; a binding sees them all at their addresses");
 
-    for (const Value& s : arrayOf(*doc, "symbols")) {
+    for (const Value& s : arrayOf(doc, "symbols")) {
         const std::string name = sessions::textOf(s, "name");
         const Value* v = sessions::member(s, "value");
         const std::int64_t* value = v ? v->integer() : nullptr;
         if (name.empty() || !value || *value < 0 || *value > 0xFFFF) continue;
-        out->symbols[name] = std::uint16_t(*value);
+        listing.symbols[name] = std::uint16_t(*value);
+        const std::string kind = sessions::textOf(s, "kind");
+        if (kind == "label" || kind == "local")
+            out->labels.push_back({name, std::uint16_t(*value), std::max(0, fileOf(sessions::intOf(s, "source", -1))),
+                                   int(std::max<std::int64_t>(0, sessions::intOf(s, "line")))});
     }
-    if (out->lines.empty() && out->symbols.empty()) return fail("no code or symbols");
+    if (listing.lines.empty() && listing.symbols.empty()) return fail("no code or symbols");
+    return true;
+}
+
+} // namespace
+
+bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
+    std::string whole;
+    for (const std::string& line : in.text) whole += line + '\n';
+    const std::optional<Value> doc = sessions::parseJson(whole);
+    const std::string dir = directoryOf(absolutePath(in.path));
+    const OutputBytes fromFile = [&dir](const Value& o, std::string* why) {
+        const std::string file = absolutePath(sessions::textOf(o, "file"), dir);
+        std::string problem;
+        std::optional<std::vector<std::uint8_t>> bytes = files::readBytes(files::toPath(file), &problem);
+        if (!bytes) *why = "cannot read the output " + file + ": " + problem;
+        return bytes;
+    };
+    CuasmProgram program;
+    std::string why = "not JSON";
+    if (!doc || !readRecord(*doc, dir, fromFile, &program, &why)) {
+        if (error) *error = in.path + ": " + why;
+        return false;
+    }
+    *out = std::move(program.listing);
+    for (std::string& w : out->warnings) w = in.path + ": " + w;
+    return true;
+}
+
+bool readCuasmRecord(const Value& record, const std::string& dir, CuasmProgram* out, std::string* error) {
+    const OutputBytes fromData = [](const Value& o, std::string* why) -> std::optional<std::vector<std::uint8_t>> {
+        const Value* data = sessions::member(o, "data");
+        const std::string* text = data ? data->string() : nullptr;
+        if (!text) {
+            *why = "an output has no data";
+            return std::nullopt;
+        }
+        const std::string bytes = sessions::unbase64(*text);
+        return std::vector<std::uint8_t>(bytes.begin(), bytes.end());
+    };
+    *out = CuasmProgram{};
+    std::string why;
+    if (!readRecord(record, dir, fromData, out, &why)) {
+        if (error) *error = why;
+        return false;
+    }
     return true;
 }
 

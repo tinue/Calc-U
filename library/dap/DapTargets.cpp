@@ -89,6 +89,13 @@ bool DapTargets::writeRegister(int thread, const std::string& name, std::uint64_
 }
 std::uint16_t DapTargets::pc(int thread) const { return static_cast<std::uint16_t>(target(thread).nextAddress()); }
 
+bool DapTargets::setPc(int thread, std::uint16_t addr) const {
+    calcu::machine::DebugTarget& t = target(thread);
+    for (const char* name : {"PC", "P"})
+        if (t.writeRegisterNamed(name, addr)) return pc(thread) == addr;
+    return false;
+}
+
 bool DapTargets::peek(int thread, bool second, std::uint16_t addr, std::uint8_t* value) const {
     const calcu::machine::DebugTarget& t = target(thread);
     const calcu::machine::CellRead c = t.peek(t.info().codeSpace + (second ? 1 : 0), addr, {});

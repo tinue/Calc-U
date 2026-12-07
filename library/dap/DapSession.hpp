@@ -10,6 +10,7 @@
 #include "dap/DapProduct.hpp"
 #include "dap/DapStepping.hpp"
 #include "dap/DapTargets.hpp"
+#include "debugger/CuasmListing.hpp"
 #include "debugger/SourceMap.hpp"
 #include "sessions/Operation.hpp"
 #include "sessions/SessionPart.hpp"
@@ -59,6 +60,14 @@ struct DapDeps {
     calcu::startup::MachineControl* control = nullptr;
     calcu::settings::SettingsFile* settings = nullptr;
     const calcu::presets::PresetBundle* bundle = nullptr;
+};
+
+// A program loaded with `debugInfo` (Build & Load, `<p>/apply`).
+struct InMemoryProgram {
+    int thread = 1;
+    calcu::debugger::Qualifier key;
+    int binding = 0;
+    calcu::debugger::CuasmProgram program;
 };
 
 class DapSession {
@@ -126,6 +135,7 @@ private:
     void evaluate(const Value& args, Body* body, std::string* error);
     void displayText(Body* body, std::string* error);
     void source(const Value& args, Body* body, std::string* error);
+    void apply(const Value& args, Body* body, std::string* error);
 
     // ── Requests answered at the end of an operation (DapSetup.cpp) ───────
     // attach/launch, restart, <prefix>/load, <prefix>/reset: false when it
@@ -153,6 +163,8 @@ private:
     // Pause cpu, landed between two instructions.
     calcu::sessions::Task<void> pauseNow(calcu::sessions::OperationContext&);
     void bindStatic(const Value& item, bool isListing);
+    bool programInMemory(const Value& program, calcu::debugger::LoadRequest* req, InMemoryProgram* out,
+                         std::string* error) const;
 
     // ── ROM sources and documents disassembled on the fly (DapSources.cpp) ──
     // The listings and ROM sources go; the documents made on the fly too,
@@ -227,6 +239,9 @@ private:
     DapBreakpoints breakpoints_;
     DapBreakpoints::SymbolLookup symbols_;
     bool stopOnEntry_ = false;
+    // The program loaded last with `debugInfo` (Build & Load, `<p>/apply`):
+    // what an apply replaces. None after a load from files.
+    std::optional<InMemoryProgram> inMemory_;
     Value launchArgs_;     // the client's attach arguments, for restart
     Value attachConfig_;   // effectiveConfig() of them
 
