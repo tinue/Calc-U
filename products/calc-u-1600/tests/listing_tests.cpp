@@ -7,6 +7,8 @@
 //                               sdaslh5801 -plosgff + sdld (the .rst), plus
 //                               its linked image memtest_stock.bin
 //   sdas-lh5801/include_main.*  an .include, and a .db that wraps
+//   sdas-lh5801/pc1500*.*       Calc-U-SDK's PC-1500 templates (+ PC1500.inc), the sdas side of
+//                               cuasm_listing_tests.cpp (fixtures/cuasm/README.md)
 //   sdas-z80/blink.*            sdasz80 -plosgff + sdldz80 -b CODE=0xC0C5:
 //                               the .lst holds area offsets, the .rst the
 //                               linked addresses
