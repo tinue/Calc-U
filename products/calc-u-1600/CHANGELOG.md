@@ -10,6 +10,7 @@
 - **Harness without a checkout:** `Calc-U-1600 --serve` runs the harness without a window on the ROMs and examples it carries, as `calcu --product c1600 --json serve` does; `about` names the product, its version, the preset format and the machine's ROM files with their MD5s; the debug server tells VS Code its version (`c1600/hello`).
 - **ROM names in the debugger:** a program's equates for ROM routines (an include) no longer rename ROM addresses in the call stack and the disassembly: the ROM's own labels stay.
 - **cuasm listings:** the debugger also reads the debug info of Calc-U-Asm's assembler cuasm (`X.dbg.json`, from `cuasm --debug`) as a `listing`, beside zasm's and sdas's.
+- **sdas listings:** a line at 8000H or above whose first byte the linker relocated (`.dw LABEL` in a bus ROM) is no longer missing from the source map.
 
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).
