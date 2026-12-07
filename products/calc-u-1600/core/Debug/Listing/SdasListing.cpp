@@ -72,15 +72,17 @@ const Layout& layoutOf(const std::vector<std::string>& text) {
 // The same file mixes both widths, so this is decided per line.
 constexpr Layout k16Wide = {3, 8, 12, 17, 21, 8, 29, 36};
 
-// `len` hex digits at `pos`, then a blank.
-bool hexRun(const std::string& s, size_t pos, size_t len) {
+// `len` hex digits at `pos`, then a blank (or one of `ends`).
+bool hexRun(const std::string& s, size_t pos, size_t len, const std::string& ends = " ") {
     uint32_t unused;
-    return s.size() > pos + len && s[pos + len] == ' ' && parseHexField(s, pos, len, &unused);
+    return s.size() > pos + len && ends.find(s[pos + len]) != std::string::npos &&
+           parseHexField(s, pos, len, &unused);
 }
 
 const Layout& lineLayout(const Layout& file, const std::string& line) {
     if (&file != &k16) return file;
-    if (hexRun(line, k16Wide.addr, 8) || (line.find_first_not_of(' ') >= 21 && hexRun(line, 21, 8)))
+    // A relocated first byte puts its marker where the blank would be: FFFF8842r88r56 (`.dw LABEL`).
+    if (hexRun(line, k16Wide.addr, 8, " rsRS") || (line.find_first_not_of(' ') >= 21 && hexRun(line, 21, 8)))
         return k16Wide;
     return k16;
 }

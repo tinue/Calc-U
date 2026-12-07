@@ -1,0 +1,25 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.3.0",
+  "cpu": "lh5801",
+  "sources": [
+    {"id": 0, "path": "pc1500a-program.asm", "md5": "ec0288ba9c3bf8fa6cc0b129d3f5f19a"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "pc1500a-program.bin", "start": 31745, "size": 9, "md5": "cd20f4700179f5507d31cb9a1a3288b9"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 31745, 3, 0, 11, 13],
+    [0, 31748, 1, 0, 12, 13],
+    [0, 31749, 3, 0, 13, 13],
+    [0, 31752, 1, 0, 14, 13],
+    [0, 31753, 1, 0, 16, 13]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "ENTRY", "value": 31745, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 11},
+    {"name": "COUNT", "value": 31753, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 16}
+  ]
+}
