@@ -5,7 +5,7 @@
   "cpu": "sc61860",
   "sources": [
     {"id": 0, "path": "count.asm", "md5": "d02543639dfcb97a4b98f0f0b1a69b82"},
-    {"id": 1, "path": "PC1403.inc", "md5": "2e38c1330aa0801e827d61b44f18daf7"}
+    {"id": 1, "path": "PC1403.inc", "md5": "6f3f282fd2770ff4f67c828bd6fef664"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "count.bin", "start": 32816, "size": 38, "md5": "5ad508201162e39a3ad1761a540e7e0f"}
