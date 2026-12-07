@@ -29,6 +29,12 @@ namespace calcu::debugger {
 
 struct LoadRequest {
     std::string bin;                  ///< the program, in a format the product's loader reads
+    /// The program's bytes in memory (DAP `debugInfo`): read instead of `bin`,
+    /// which then only names it in messages.
+    std::optional<std::vector<uint8_t>> image;
+    /// Its listing, already read (with `image`): taken instead of `listing`
+    /// and `symbols`, which then only name it.
+    std::optional<Listing> given;
     std::string listing;              ///< its listing; empty = none
     std::string source;               ///< the listing's main source, if not derivable
     std::vector<std::string> symbols; ///< extra symbol files

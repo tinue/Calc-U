@@ -15,9 +15,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -512,4 +514,116 @@ TEST(dap1403_verbose_step_in_stops_at_the_stub) {
     // Inside the switching a step is plain: one line, the stub's next.
     CHECK(stepped(c, "stepIn"));
     CHECK(c.top().name.rfind("1D48", 0) == 0);   // FARCALL_08
+}
+
+// ── A program in memory, edit and continue ──────────────────────────────
+//
+// tests/fixtures/cuasm/dapdemo.* and its edits made with cuasm (README.md
+// there): -e1 `lia 6` for `lia 5` (line 8), -e2 that with a `nopw` added
+// as line 9, -e3 that without the second `inca` of SUB (line 25).
+
+namespace {
+
+const std::string kCuasm = "tests/fixtures/cuasm/";
+std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
+
+std::string fileText(const std::string& p) {
+    std::ifstream in(p, std::ios::binary);
+    std::ostringstream s;
+    s << in.rdbuf();
+    return s.str();
+}
+
+// `name`.dbg.json with its output's bytes (`name`.bin) as `data`: what the
+// extension sends; the paths it names are those of dapdemo.asm.
+Value inMemory(const std::string& name, Value::Object more = {}) {
+    Value record = *calcu::sessions::parseJson(fileText(cuasmPath(name + ".dbg.json")));
+    Value::Object r = *record.members();
+    for (auto& [key, v] : r)
+        if (key == "outputs") {
+            Value::Array outputs = *v.elements();
+            Value::Object o = *outputs.front().members();
+            o.push_back({"data", Value(calcu::sessions::base64(fileText(cuasmPath(name + ".bin"))))});
+            outputs.front() = Value(std::move(o));
+            v = Value(std::move(outputs));
+        }
+    more.push_back({"debugInfo", Value(std::move(r))});
+    more.push_back({"debugInfoDir", Value(fs::absolute(kCuasm).lexically_normal().string())});
+    return Value(std::move(more));
+}
+
+Value edits(int line, int deleted, int inserted) {
+    return Value(Value::Array{obj({{"path", Value(cuasmPath("dapdemo.asm"))},
+                                   {"edits", Value(Value::Array{obj({{"line", Value(line)}, {"deleted", Value(deleted)},
+                                                                     {"inserted", Value(inserted)}})})}})});
+}
+
+} // namespace
+
+TEST(dap1403_program_in_memory_and_edit_and_continue) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"preset", Value(path("dap-pc1403h.pc1403h"))},
+                             {"program", inMemory("dapdemo", {{"after", Value("stopOnEntry")}})}}));
+    c.request("configurationDone");
+    CHECK_EQ(c.stopReason(), std::string("entry"));
+    CHECK(c.said("Loaded dapdemo.asm at E030-E055; start with CALL &E030"));
+    CHECK_EQ(calcu::sessions::textOf(c.top().source, "path"), cuasmPath("dapdemo.asm"));
+    CHECK_EQ(c.top().line, 8);
+    // Stopped in SUB, at its second inca (E04F).
+    Value::Array bp{obj({{"line", Value(24)}})};
+    c.request("setBreakpoints", obj({{"source", obj({{"path", Value(cuasmPath("dapdemo.asm"))}})}, {"breakpoints", Value(std::move(bp))}}));
+    CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
+    CHECK_EQ(c.top().line, 24);
+
+    // A constant changed (line 8): applied, nothing moves.
+    Value::Object a1 = *inMemory("dapdemo-e1").members();
+    a1.push_back({"changes", edits(8, 1, 1)});
+    const Value r1 = c.request("c1403/apply", Value(std::move(a1)));
+    CHECK_EQ(calcu::sessions::textOf(r1, "start"), std::string("0xE030"));
+    CHECK(!r1.find("pc") && !r1.find("moved"));
+    CHECK(c.said("Applied dapdemo.asm: E030-E055"));
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("[0xE031]")}})), "result").rfind("0x06", 0) == 0);
+    CHECK(c.event("invalidated").has_value());
+    CHECK_EQ(c.top().line, 24);
+
+    // An instruction added before the PC (line 9): the PC moves, SUB with it.
+    Value::Object a2 = *inMemory("dapdemo-e2").members();
+    a2.push_back({"changes", edits(9, 0, 1)});
+    const Value r2 = c.request("c1403/apply", Value(std::move(a2)));
+    CHECK_EQ(calcu::sessions::textOf(r2, "pc"), std::string("0xE050"));
+    const Value* moved = r2.find("moved");
+    CHECK(moved && calcu::sessions::textOf(*moved, "name") == "SUB" && calcu::sessions::intOf(*moved, "by") == 1 &&
+          calcu::sessions::intOf(*moved, "line") == 23);
+    CHECK(c.said("Labels moved by +1 from SUB (dapdemo.asm:23) on: return addresses on the stack"));
+    CHECK(c.said("Applied dapdemo.asm: E030-E056; PC E04F → E050"));
+    CHECK_EQ(c.top().line, 25);
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE050", 0) == 0);
+
+    // The PC's line deleted (line 25): refused, nothing changes.
+    Value::Object a3 = *inMemory("dapdemo-e3").members();
+    a3.push_back({"changes", edits(25, 1, 0)});
+    CHECK_EQ(c.refusal("c1403/apply", Value(std::move(a3))), std::string("Not applied: the PC's line dapdemo.asm:25 was deleted"));
+    CHECK_EQ(c.top().line, 25);
+
+    // Moved labels refused by setting: e1 again moves SUB back.
+    Value::Object a4 = *inMemory("dapdemo-e1", {{"movedLabels", Value("refuse")}}).members();
+    a4.push_back({"changes", edits(9, 1, 0)});
+    CHECK(c.refusal("c1403/apply", Value(std::move(a4))).rfind("Not applied: Labels moved by -1 from SUB (dapdemo.asm:24) on", 0) == 0);
+}
+
+TEST(dap1403_apply_needs_a_program_in_memory) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));   // loaded from files
+    CHECK_EQ(c.refusal("c1403/apply", inMemory("dapdemo-e1")),
+             std::string("Not applied: no program was loaded in this session with debugInfo"));
+    // debugInfo does not go with bin.
+    const std::string why = c.refusal("c1403/load", inMemory("dapdemo", {{"bin", Value(path("dapdemo.bin"))}}));
+    CHECK_EQ(why, std::string("Bad \"debugInfo\": it brings the program and its listing; leave out \"bin\""));
 }

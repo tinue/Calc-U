@@ -1,0 +1,41 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.2.0",
+  "cpu": "sc61860",
+  "sources": [
+    {"id": 0, "path": "dapdemo.asm", "md5": "e66fcce7b1e9f43bec1a647473f2cd38"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "dapdemo.bin", "start": 57392, "size": 38, "md5": "e228bcc7c582a81e06f05ce4e1e2a4e8"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 57392, 2, 0, 8, 9],
+    [0, 57394, 3, 0, 9, 9],
+    [0, 57397, 3, 0, 10, 9],
+    [0, 57400, 2, 0, 11, 9],
+    [0, 57402, 1, 0, 12, 9],
+    [0, 57403, 3, 0, 13, 9],
+    [0, 57406, 3, 0, 14, 9],
+    [0, 57409, 2, 0, 15, 9],
+    [0, 57411, 1, 0, 16, 9],
+    [0, 57412, 3, 0, 17, 9],
+    [0, 57415, 3, 0, 18, 9],
+    [0, 57418, 2, 0, 19, 9],
+    [0, 57420, 1, 0, 20, 9],
+    [0, 57421, 1, 0, 21, 9],
+    [0, 57422, 1, 0, 23, 9],
+    [0, 57423, 1, 0, 24, 9],
+    [0, 57424, 3, 0, 25, 9],
+    [0, 57427, 1, 0, 26, 9],
+    [0, 57428, 1, 0, 27, 9],
+    [0, 57429, 1, 0, 29, 9]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "START", "value": 57392, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 8},
+    {"name": "SUB", "value": 57422, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 23},
+    {"name": "DATA", "value": 57429, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 29}
+  ]
+}

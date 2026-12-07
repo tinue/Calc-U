@@ -170,6 +170,7 @@ void DapSession::handle(const Value& request) {
     else if (command == "evaluate") evaluate(args, &body, &error);
     else if (command == "source") source(args, &body, &error);
     else if (command == productRequest("display-text")) displayText(&body, &error);
+    else if (command == productRequest("apply")) apply(args, &body, &error);
     else if (command == productRequest("quit")) end();
     else error = "Unsupported request '" + command + "'";
     respond(request, error.empty(), std::move(body), error);
