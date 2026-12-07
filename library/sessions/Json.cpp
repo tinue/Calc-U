@@ -1,4 +1,4 @@
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace calcu::dap {
+namespace calcu::sessions {
 
 namespace {
 
@@ -349,4 +349,4 @@ std::string unbase64(std::string_view text) {
     return out;
 }
 
-} // namespace calcu::dap
+} // namespace calcu::sessions

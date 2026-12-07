@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string>
 
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "debugger/AttachKeys.hpp"
 #include "debugger/Qualifier.hpp"
 #include "presets/Reader.hpp"
@@ -16,6 +16,8 @@ class PresetBundle;
 // checked against the product's attach keys, on calcu::sessions::Value.
 
 namespace calcu::dap {
+
+using sessions::Value;
 
 // The configuration in force: `args` alone, or with `project` that preset's
 // `debug:` block as the base: the keys of `args` win, `program` is merged key

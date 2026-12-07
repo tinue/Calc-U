@@ -6,14 +6,11 @@
 
 #include "sessions/Value.hpp"
 
-// JSON text to and from calcu::sessions::Value:
-// the DAP's messages. A number without a fraction or an exponent is an
-// integer, any other a double; objects keep their members in order. The
-// DAP is the only user; a second one moves this to library/formats/.
+// JSON text to and from Value: the DAP's messages and the debugger's
+// calcu-asm-debug listings. A number without a fraction or an exponent is
+// an integer, any other a double; objects keep their members in order.
 
-namespace calcu::dap {
-
-using calcu::sessions::Value;
+namespace calcu::sessions {
 
 // The value of `text`, or std::nullopt when it is not one JSON value.
 std::optional<Value> parseJson(std::string_view text);
@@ -37,4 +34,4 @@ void put(Value::Object& o, std::string_view key, Value value);
 std::string base64(std::string_view bytes);
 std::string unbase64(std::string_view text);
 
-} // namespace calcu::dap
+} // namespace calcu::sessions
