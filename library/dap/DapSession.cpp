@@ -829,7 +829,7 @@ void DapSession::readMemory(const Value& args, Body* body, std::string* error) {
         data += static_cast<char>(b);
     }
     body->push_back({"address", Value(memoryReference(thread, std::uint16_t(addr + unreadable), second))});
-    body->push_back({"data", Value(base64(data))});
+    body->push_back({"data", Value(sessions::base64(data))});
     if (unreadable) body->push_back({"unreadableBytes", Value(unreadable)});
 }
 
@@ -839,7 +839,7 @@ void DapSession::writeMemory(const Value& args, Body* body, std::string* error) 
     std::uint16_t addr = 0;
     bool second = false;
     if (!memoryArgs(args, &thread, &addr, &second, error)) return;
-    const std::string data = unbase64(textOf(args, "data"));
+    const std::string data = sessions::unbase64(textOf(args, "data"));
     const DapTargets t = targets();
     int written = 0;
     for (const char c : data) {

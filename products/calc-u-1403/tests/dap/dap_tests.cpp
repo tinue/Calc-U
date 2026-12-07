@@ -32,7 +32,7 @@
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
 #include "dap/DapConfig.hpp"
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
 #include "dap/tests/DapTestClient.hpp"
@@ -136,7 +136,7 @@ bool atEntry(Client& c, Value extra = Value(Value::Object{}), const std::string&
     if (reason != "entry") {
         std::fprintf(stderr, "  no stop at the entry (%s):\n", reason.empty() ? "none" : reason.c_str());
         for (const auto& o : c.output) std::fprintf(stderr, "    %s", o.c_str());
-        std::fprintf(stderr, "    display: %s\n", calcu::dap::writeJson(c.request("c1403/display-text")).c_str());
+        std::fprintf(stderr, "    display: %s\n", calcu::sessions::writeJson(c.request("c1403/display-text")).c_str());
         return false;
     }
     return true;
@@ -181,15 +181,15 @@ TEST(dap1403_hello_after_initialized) {
     c.begin();
     c.pump();
     std::vector<std::string> names;
-    for (const Value& e : c.events) names.push_back(calcu::dap::textOf(e, "event"));
+    for (const Value& e : c.events) names.push_back(calcu::sessions::textOf(e, "event"));
     const auto at = std::find(names.begin(), names.end(), "initialized");
     CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1403/hello");
     const std::optional<Value> hello = c.event("c1403/hello");
     CHECK(hello.has_value());
     if (!hello) return;
-    CHECK_EQ(calcu::dap::textOf(*hello, "product"), std::string("Calc-U-1403"));
-    CHECK_EQ(calcu::dap::textOf(*hello, "version"), std::string(c1403::makeHarnessProduct()->version()));
-    CHECK_EQ(calcu::dap::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
+    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1403"));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(c1403::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
     CHECK_EQ(c.count("c1403/hello"), 0);   // once
 }
 
@@ -227,24 +227,24 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     CHECK(c.said("Loaded dapdemo.bin at E030-E055; start with CALL &E030"));
     CHECK(!c.said("don't match"));
     CHECK_EQ(c.top().line, 8);
-    CHECK_EQ(calcu::dap::textOf(c.top().source, "name"), std::string("dapdemo.asm"));
+    CHECK_EQ(calcu::sessions::textOf(c.top().source, "name"), std::string("dapdemo.asm"));
     // The registers by name, in any case, in expressions and the Registers scope.
-    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
-    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
     CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("0x12")}})).empty());
-    CHECK(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("a")}})), "result").rfind("0x12", 0) == 0);
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("a")}})), "result").rfind("0x12", 0) == 0);
     const Value regs = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 1)}}));
     const Value* list = regs.find("variables");
-    CHECK(list && list->elements() && !list->elements()->empty() && calcu::dap::textOf(list->elements()->front(), "name") == "A");
+    CHECK(list && list->elements() && !list->elements()->empty() && calcu::sessions::textOf(list->elements()->front(), "name") == "A");
     // The defaults: the listing's lowest line with bytes, the load address as entry.
     const Value b = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))},
                                                  {"cleanStart", Value(false)}}));
-    CHECK_EQ(calcu::dap::textOf(b, "start"), std::string("0xE030"));
-    CHECK_EQ(calcu::dap::textOf(b, "end"), std::string("0xE055"));
-    CHECK_EQ(calcu::dap::textOf(b, "call"), std::string("CALL &E030"));
+    CHECK_EQ(calcu::sessions::textOf(b, "start"), std::string("0xE030"));
+    CHECK_EQ(calcu::sessions::textOf(b, "end"), std::string("0xE055"));
+    CHECK_EQ(calcu::sessions::textOf(b, "call"), std::string("CALL &E030"));
     const Value sub = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))},
                                                    {"entry", Value("SUB")}, {"cleanStart", Value(false)}}));
-    CHECK_EQ(calcu::dap::textOf(sub, "call"), std::string("CALL &E04E"));
+    CHECK_EQ(calcu::sessions::textOf(sub, "call"), std::string("CALL &E04E"));
     // Without a listing the code needs its address.
     const std::string why = c.refusal("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"cleanStart", Value(false)}}));
     CHECK(why.find("needs the address") != std::string::npos && why.find("listing") != std::string::npos);
@@ -258,8 +258,8 @@ TEST(dap1403_line_breakpoint_hit) {
     CHECK(atEntry(c));
     const Value bps = c.breakpoints("dapdemo.asm", {22});   // the empty line before SUB: SUB's first
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified") &&
-          calcu::dap::intOf(list->elements()->front(), "line") == 23);
+    CHECK(list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified") &&
+          calcu::sessions::intOf(list->elements()->front(), "line") == 23);
     CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
     CHECK_EQ(c.top().line, 23);
 }
@@ -277,7 +277,7 @@ TEST(dap1403_step_over_a_call_and_out_of_it) {
     CHECK(!c.stoppedBy("next").empty());
     CHECK_EQ(c.top().line, 10);   // over it: SUB ran (A = 7 stored at DATA)
     const Value data = c.request("evaluate", obj({{"expression", Value("[DATA]")}, {"context", Value("watch")}}));
-    CHECK(calcu::dap::textOf(data, "result").rfind("0x07", 0) == 0);
+    CHECK(calcu::sessions::textOf(data, "result").rfind("0x07", 0) == 0);
     // Into SUB by its breakpoint, then out of it: back after the CALL.
     c.breakpoints("dapdemo.asm", {24});
     c.request("c1403/load", dapdemo("stopOnEntry"));
@@ -301,10 +301,10 @@ TEST(dap1403_rom_bank_listing_breakpoint_only_while_its_bank) {
     CHECK(!c.said("don't match"));   // bank 0A's bytes at 5D97, read without switching
     const Value bps = c.breakpoints("rom0a.asm", {8});
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
-    CHECK(list && list->elements() && calcu::dap::textOf(list->elements()->front(), "message") == "Only while bank 0x0a");
+    CHECK(list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && calcu::sessions::textOf(list->elements()->front(), "message") == "Only while bank 0x0a");
     CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
-    CHECK_EQ(calcu::dap::textOf(c.top().source, "name"), std::string("rom0a.asm"));
+    CHECK_EQ(calcu::sessions::textOf(c.top().source, "name"), std::string("rom0a.asm"));
     CHECK((fx.bankNow() == std::vector<std::string>{"0x0a"}));   // the second call, not the first
     c.request("continue", obj({{"threadId", Value(1)}}));
     fx.runFor(1);
@@ -324,8 +324,8 @@ TEST(dap1403_display_text_reset_quit) {
     const Value text = c.request("c1403/display-text");
     const Value* rows = text.find("rows");
     CHECK(rows && rows->elements() && !rows->elements()->empty());
-    CHECK(calcu::dap::isArray(text.find("indicators")));
-    CHECK(calcu::dap::intOf(text, "notText", -1) >= 0);
+    CHECK(calcu::sessions::isArray(text.find("indicators")));
+    CHECK(calcu::sessions::intOf(text, "notText", -1) >= 0);
     c.request("initialize");
     c.request("attach", obj({{"preset", Value(path("dap-pc1403h.pc1403h"))}}));
     c.request("configurationDone");
@@ -333,7 +333,7 @@ TEST(dap1403_display_text_reset_quit) {
     const Value ready = c.request("c1403/display-text");
     const Value* lines = ready.find("rows");
     CHECK(lines && lines->elements() && !lines->elements()->empty() &&
-          calcu::dap::textOf(Value::object({{"x", lines->elements()->front()}}), "x").find('>') != std::string::npos);
+          calcu::sessions::textOf(Value::object({{"x", lines->elements()->front()}}), "x").find('>') != std::string::npos);
     c.request("c1403/reset", obj({{"kind", Value("allReset")}}));
     CHECK_EQ(c.stopReason(), std::string("entry"));
     CHECK(c.rc().paused());
@@ -385,13 +385,13 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     Client c(fx);
     CHECK(intoRom(c));
     const Top t = c.top();
-    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    const std::int64_t ref = calcu::sessions::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
     CHECK(!t.source.find("path"));
-    CHECK_EQ(calcu::dap::textOf(t.source, "name"), std::string("5D97 (bank 0x0b).asm"));
+    CHECK_EQ(calcu::sessions::textOf(t.source, "name"), std::string("5D97 (bank 0x0b).asm"));
     CHECK(t.name.rfind("5D97", 0) == 0);
     const Value doc = c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}}));
-    const std::string text = calcu::dap::textOf(doc, "content");
+    const std::string text = calcu::sessions::textOf(doc, "content");
     CHECK(lineOf(text, t.line).find("; 5D97  37") != std::string::npos);
     CHECK(lineOf(text, t.line).find("RTN") != std::string::npos);
     CHECK(c.refusal("source", obj({{"sourceReference", Value(9999)}})).find("No source") != std::string::npos);
@@ -401,20 +401,20 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     CHECK(frames && frames->elements() && !frames->elements()->empty());
     if (frames && frames->elements() && !frames->elements()->empty()) {
         const Value& call = frames->elements()->front();
-        CHECK_EQ(calcu::dap::textOf(call, "presentationHint"), std::string("subtle"));
-        CHECK_EQ(calcu::dap::intOf(call, "line"), std::int64_t(13));
+        CHECK_EQ(calcu::sessions::textOf(call, "presentationHint"), std::string("subtle"));
+        CHECK_EQ(calcu::sessions::intOf(call, "line"), std::int64_t(13));
     }
     // A breakpoint in the document: only while bank 0B is in.
     const Value bps = c.request("setBreakpoints", obj({{"source", t.source},
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(t.line)}})})}}));
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
-    CHECK(list && list->elements() && calcu::dap::textOf(list->elements()->front(), "message") == "Only while bank 0x0b");
+    CHECK(list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && calcu::sessions::textOf(list->elements()->front(), "message") == "Only while bank 0x0b");
     c.request("c1403/load", dapdemo("stopOnEntry"));
     CHECK(!c.stopReason().empty());
     CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
     const Top again = c.top();
-    CHECK_EQ(calcu::dap::intOf(again.source, "sourceReference", 0), ref);   // the same document
+    CHECK_EQ(calcu::sessions::intOf(again.source, "sourceReference", 0), ref);   // the same document
     CHECK_EQ(again.line, t.line);
     c.request("continue", obj({{"threadId", Value(1)}}));
     fx.runFor(1);
@@ -432,13 +432,13 @@ TEST(dap1403_step_into_rom_shows_its_published_source) {
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
     CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
     const Top t = c.top();
-    CHECK_EQ(calcu::dap::textOf(t.source, "path"),
+    CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
              fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
     CHECK_EQ(t.line, 22);   // RTN  ; 5D97  37
     // Its labels name the code.
     const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x5D95")}, {"instructionCount", Value(1)}}));
     const Value* ins = dis.find("instructions");
-    CHECK(ins && ins->elements() && calcu::dap::textOf(ins->elements()->front(), "symbol") == "L5D95");
+    CHECK(ins && ins->elements() && calcu::sessions::textOf(ins->elements()->front(), "symbol") == "L5D95");
 }
 
 // No published source for the PC-1401: a document made on the fly.
@@ -453,7 +453,7 @@ TEST(dap1403_pc1401_rom_stop_has_a_source) {
     CHECK(!c.stopReason().empty());
     CHECK(!c.stoppedBy("stepIn").empty());
     const Top t = c.top();
-    CHECK(calcu::dap::intOf(t.source, "sourceReference", 0) > 0);
+    CHECK(calcu::sessions::intOf(t.source, "sourceReference", 0) > 0);
     CHECK(t.line > 0);
 }
 
@@ -469,10 +469,10 @@ TEST(dap1403_document_ends_after_a_jump) {
                                          {"value", Value("0xFF8C")}}))
               .empty());
     const Top t = c.top();
-    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    const std::int64_t ref = calcu::sessions::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
     const std::string text =
-        calcu::dap::textOf(c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}})), "content");
+        calcu::sessions::textOf(c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}})), "content");
     CHECK(lineOf(text, t.line).find("JP") != std::string::npos);
     CHECK(lineOf(text, t.line).find("; FF8C  7940") != std::string::npos);
     CHECK(lineOf(text, t.line + 1).empty());   // nothing after the JP
@@ -498,7 +498,7 @@ TEST(dap1403_step_in_and_out_pass_the_bank_switching) {
     CHECK(stepped(c, "stepOut"));
     const Top back = c.top();
     CHECK_EQ(back.line, 9);   // the RTN after the CALL: the way back runs too
-    CHECK(calcu::dap::textOf(back.source, "path").find("farcall") != std::string::npos);
+    CHECK(calcu::sessions::textOf(back.source, "path").find("farcall") != std::string::npos);
 }
 
 TEST(dap1403_verbose_step_in_stops_at_the_stub) {

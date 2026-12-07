@@ -153,7 +153,7 @@ void DapPart::take(DapInput in) {
         if (!client_) break;
         reader_.feed(in.bytes);
         while (std::optional<std::string> body = reader_.next())
-            if (std::optional<Value> message = parseJson(*body)) held_.push_back(std::move(*message));
+            if (std::optional<Value> message = sessions::parseJson(*body)) held_.push_back(std::move(*message));
         drain();
         break;
     case DapInput::Kind::Disconnected:
