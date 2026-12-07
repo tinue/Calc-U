@@ -113,8 +113,13 @@ if(CALCU_TESTS)
   if(EXISTS ${CALCU_SDK_DIR}/machines/pc1403)
     calcu_add_preset_check(CalcU1403SdkPresets PRODUCT c1403
                            FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1403h)
-    calcu_add_preset_check(CalcU1403Templates PRODUCT c1403 FILES ${CALCU_SDK_DIR}/machines/pc1403/templates/*/debug.*
-                           FILL tests/fill_vscode_templates.cmake)
+    # Since the SDK's decision 20 a program's template has no preset; a
+    # template that brings one (a ROM extension's) is read when there is one.
+    file(GLOB template_presets ${CALCU_SDK_DIR}/machines/pc1403/templates/*/debug.*)
+    if(template_presets)
+      calcu_add_preset_check(CalcU1403Templates PRODUCT c1403 FILES ${CALCU_SDK_DIR}/machines/pc1403/templates/*/debug.*
+                             FILL tests/fill_vscode_templates.cmake)
+    endif()
   else()
     message(STATUS "Calc-U-1403: no Calc-U-SDK at ${CALCU_SDK_DIR}, its preset checks left out")
   endif()
