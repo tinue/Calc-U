@@ -115,7 +115,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `variables` | `variablesReference` | the registers (16-bit ones with a `memoryReference`), `Flags` (expandable: one variable per flag bit of the target's status register) and, for frame 0, `Banks` (expandable: the target's memory state) |
 | `setVariable` | `variablesReference`, `name`, `value` (an expression) | live frame only: "Only the live frame's registers can be changed"; an unknown name: "Can't set `<name>`" |
 | `readMemory` | `memoryReference`, `offset`, `count` (at most 65536) | `address`, `data` (base64); leading unreadable bytes are counted in `unreadableBytes`, not sent |
-| `writeMemory` | `memoryReference`, `offset`, `data` (base64) | `bytesWritten`; none written: "Memory at HHHH isn't writable"; then the event `memory` |
+| `writeMemory` | `memoryReference`, `offset`, `data` (base64) | `bytesWritten`; none written: "Memory at 0xHHHH isn't writable"; then the event `memory` |
 | `disassemble` | `memoryReference`, `offset`, `instructionOffset`, `instructionCount` | `instructions`: `address`, `instructionBytes`, `instruction`, `symbol`, `location`, `line` |
 | `evaluate` | `expression`, `frameId` (default the bus owner's live frame) | `result`: a value 0 to FFFF as `HH (n)` / `HHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text |
 | `continue` | | resume; `allThreadsContinued: true` |
