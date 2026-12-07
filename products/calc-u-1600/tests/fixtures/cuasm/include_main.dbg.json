@@ -1,0 +1,28 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.4.0",
+  "cpu": "z80",
+  "sources": [
+    {"id": 0, "path": "include_main.asm", "md5": "89cccdf19631542a37a4d5cd56107443"},
+    {"id": 1, "path": "include_part.asm", "md5": "7d640508f8157cf2450fbd4882bd4a83"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "include_main.bin", "start": 49349, "size": 49, "md5": "c77478c9bc91a7130c557b9824ab8105"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 49349, 3, 0, 3, 8],
+    [0, 49352, 1, 1, 1, 9],
+    [0, 49353, 1, 1, 2, 2],
+    [0, 49354, 15, 0, 5, 8],
+    [0, 49369, 27, 0, 6, 2],
+    [0, 49396, 2, 0, 7, 2]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "start", "value": 49349, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 3},
+    {"name": "helper", "value": 49352, "bank": null, "output": 0, "kind": "label", "source": 1, "line": 1},
+    {"name": "after", "value": 49354, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 5}
+  ]
+}
