@@ -74,6 +74,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | Step | Rule |
 |---|---|
 | Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else (after building the configuration's `model`, where the product has that key) the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)" |
+| In memory | A `program` with `debugInfo` instead of `bin`: the program and its debug info come in the request, no file is read for them. `debugInfo` is a `calcu-asm-debug` record (version 1, Calc-U-Asm `docs/syntax.md`) as an object, each output with its bytes in `data` (base64; `file` is not read); its paths (`sources[].path`) are relative to `debugInfoDir` (an absolute folder, the one the record would have been written to). Each output is written at its `start`; the listing and symbols are the record's, as if read from a `.dbg.json` there. `bin`, `listing`, `symbols` and `address` do not go with it |
 | Placing | `bin` by the product's machine-code loader (on the CPU `cpu` names among the machine the clean start gave), at `address`, else for code without a header at the lowest address of a listing line with bytes |
 | Entry | `entry` (a number or a listing symbol), else the header's start address, else the listing's entry inside the code, else the load address |
 | Binding | `listing` (with `source` as its main source file) and `symbols` are bound over the bytes loaded |
@@ -85,7 +86,10 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | Case | Reply message |
 |---|---|
 | A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "a folder or a list of folders", "text", "a path") |
-| No `bin` in `program` | `Bad "bin": it is missing` |
+| No `bin` in `program` | `Bad "bin": it is missing` (with neither `bin` nor `debugInfo`) |
+| `debugInfo` with `bin`, `listing`, `symbols` or `address` | `Bad "debugInfo": it brings the program and its listing; leave out "<key>"` |
+| `debugInfo` that is not a record cuasm writes | `Bad "debugInfo": <why>` (`<why>` as for a `.dbg.json` that cannot be read, or "output `<n>` has no data", "`debugInfoDir` is not an absolute folder") |
+| An output of `debugInfo` over memory that is not RAM | `Load failed: <start>-<end> is not RAM` |
 | A `model` the product cannot run (no ROMs) | `Bad "model": <why>` |
 | An `entry` that is neither | `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing` |
 | `boot: debug` with `program` or `command` | `"boot": "debug" runs the boot under the debugger; it takes no "program" or "command"` |
@@ -125,7 +129,8 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `dataBreakpointInfo` | `name` (an expression), `variablesReference`, `frameId`, `bytes` | `dataId`, `description` (`HHHH (n bytes)`, `#HHHH` for the second space), `accessTypes` `read`/`write`/`readWrite`, `canPersist: true`; a register: "Registers can't be watched; use a conditional breakpoint"; not an address: "Not a memory address" |
 | `setDataBreakpoints` | `breakpoints[]` (`dataId`, `accessType`, default `write`, `condition`, `hitCondition`) | memory watches; instruction fetches do not trigger them; the machine stops after the instruction that made the access |
 | `setExceptionBreakpoints` | | `breakpoints: []` |
-| `<p>/load` | a `program` (when it has `bin`), else the configuration's | Build & Load; the project is read again. Reply: `start`, `end`, `entry` (memory references), `call` (the starting command). Without a program in the configuration (a ROM project): set-up steps 2 to 8 again, then as at `configurationDone` |
+| `<p>/load` | a `program` (when it has `bin` or `debugInfo`), else the configuration's | Build & Load; the project is read again. Reply: `start`, `end`, `entry` (memory references), `call` (the starting command). Without a program in the configuration (a ROM project): set-up steps 2 to 8 again, then as at `configurationDone` |
+| `<p>/apply` | `debugInfo`, `debugInfoDir`, `changes`, `movedLabels` | edit and continue ([below](#edit-and-continue)) |
 | `<p>/reset` | `kind` (`allReset`: Cold boot; else Reset), `stop` (default `true`) | Reset or Cold boot without the run to key readiness; stands before the first instruction (`stopped`, reason `entry`), or resumes with `stop: false` |
 | `<p>/display-text` | | the display as text (the product's), the object the harness's `display-text` gives with `--json`; needs a machine, not a DAP session |
 | `<p>/quit` | | ends the session and the program (the harness's run with exit status 0) |
@@ -160,6 +165,44 @@ Both are checked by line: one never goes stale as a whole, and each line
 shows only while its bytes are in memory, so the source of a bank that is
 not switched in, or of the other ROM revision, shows nowhere. A breakpoint
 on such a line holds by address and qualifier, without that check.
+
+### Edit and continue
+
+`<p>/apply` puts an edited program into the machine in place, without a
+clean start, and keeps the machine as it is otherwise (RAM, registers,
+stack). It replaces the program the session loaded last with `debugInfo`
+(at set-up, `<p>/load` or an earlier `<p>/apply`); the session keeps that
+program's record. Running or paused, the machine is held between two
+instructions while the program goes in, and keeps running or stays paused.
+
+| Argument | Meaning |
+|---|---|
+| `debugInfo`, `debugInfoDir` | the new program, as in [Build & Load](#build--load) |
+| `changes` | the lines the client changed since that program was assembled, per source: `[{path, edits: [{line, deleted, inserted}]}]`; `path` absolute; `line` 1-based in the old text, `deleted` old lines from it replaced by `inserted` new ones; edits in order and apart. A source not named is unchanged in its lines |
+| `movedLabels` | `apply` (default) or `refuse`: what to do when labels moved |
+
+| Step | Rule |
+|---|---|
+| 1. Outputs | Each output must lie in RAM, else refused. Memory the old program held and the new one does not keeps its bytes |
+| 2. PC | Only when the PC is on a line of the old program (an address inside an old line's bytes): that line (source, line, offset into its bytes) goes through `changes` to its new line, and the PC to the same offset into the new line's bytes. Refused when the line was deleted or replaced by an edit, has no bytes in the new program, or its bytes differ from the old ones (the instruction under the PC changed). A PC elsewhere (BASIC, the ROM) stays |
+| 3. Moved labels | The old and the new record's labels (`label`, `local`) compared by name: the first, in the old addresses' order, whose value changed is told as "Labels from `<name>` (`<file>`:`<line>`) on moved by `<±n>`: return addresses on the stack and addresses kept in RAM may be stale." (`output`, `important`) and the program applied, or with `movedLabels: refuse` refused with that text. A label that is gone counts as moved (`gone` for `<±n>`); new labels do not |
+| 4. Write | The outputs' bytes are written, the listing and symbols bound again from the new record, the line breakpoints bound again by line as the client set them last (each told as `breakpoint` `changed`), the PC moved. Told as `output` "Applied `<main source>`: `<lo>`-`<hi>`", with "; PC `<old>` → `<new>`" when it moved; then `invalidated` (`areas: ["stacks", "variables"]`) when the machine is paused |
+
+A refusal changes nothing (the old code, PC and bindings stay) and is the
+error reply "Not applied: `<why>`":
+
+| `<why>` |
+|---|
+| "no program was loaded in this session with debugInfo" |
+| "`<start>`-`<end>` is not RAM" |
+| "the PC's line `<file>`:`<line>` was deleted" / "was changed" / "has no code now" |
+| "the instruction under the PC changed (`<file>`:`<line>`)" |
+| the moved-labels text, with `movedLabels: refuse` |
+| `Bad "debugInfo": …`, `Bad "changes": …`, `Bad "movedLabels": one of apply, refuse` |
+
+What is not rewritten: return addresses on the stack, and addresses the
+program kept in RAM (vectors, hooks, pointers). An edit that moves no
+label is always safe.
 
 ### Breakpoint replies
 
@@ -248,7 +291,7 @@ VS Code extension adds are in the product's help (below).
 | `DapProduct` | `app/SharpDapProduct` | `app/DapProduct1403` |
 | Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | none yet; the keys below and the extension's `package.json` (Calc-U-SDK `vscode/calcu-debug/`) |
 | How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) | [Debug-Target.md](../products/calc-u-1403/docs/developer/Debug-Target.md) |
-| Listings of cuasm (both, tried first) | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`) | the same |
+| Listings of cuasm (both, tried first) | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, or from `data` in a record that came in a request ([In memory](#build--load)), the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`) | the same |
 
 ### Calc-U-1600
 
@@ -277,7 +320,7 @@ VS Code extension adds are in the product's help (below).
 | `model` | one of the catalogue's models (`PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`): the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
 | `reset` | `none`, `reset`, `allReset` |
 | Qualifier key | `bank` (listings and symbols, not `program`), a number from &08 to &0B, the PC-1403's ROM bank by its latch value; written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
-| `program` | `bin`, `listing`, `source`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
+| `program` | `bin`, `listing`, `source`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`, or in memory `debugInfo`, `debugInfoDir` in place of `bin`, `listing`, `symbols`, `address`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
 | Listings | cuasm's debug info, then sc61 (`SC61860 ASSEMBLER … ASSEMBLY LIST OF [<file>]`: the lines with bytes, their continuation lines, the source named in the header next to the listing, the map list's names as symbols); symbol tables: sc61 listings and `.SYMBOLS:` tables (`app/Sc61Listing`) |
 | ROM sources | Calc-U-SDK `machines/pc1403/disasm/pc1403h/`: INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b` (PC-1403H and PC-1403); the PC-1401, PC-1402 and PC-1421 have none published (`app/DapProduct1403`) |
 | Documents made on the fly | in 4000–7FFF of a PC-1403 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
