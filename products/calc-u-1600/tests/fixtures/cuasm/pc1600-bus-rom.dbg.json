@@ -1,0 +1,53 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.4.0",
+  "cpu": "z80",
+  "sources": [
+    {"id": 0, "path": "pc1600-bus-rom.asm", "md5": "9b52c1f69b5066337e70ee43f8770010"}
+  ],
+  "outputs": [
+    {"bank": "ROM", "number": null, "file": "pc1600-bus-rom-ROM.bin", "start": 16384, "size": 16384, "md5": "d2a90ac3e8471d40cefe36d5273d8686"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 16384, 2, 0, 18, 9],
+    [0, 16386, 3, 0, 19, 9],
+    [0, 16389, 1, 0, 20, 9],
+    [0, 16390, 1, 0, 21, 9],
+    [0, 16391, 1, 0, 22, 9],
+    [0, 16392, 1, 0, 23, 9],
+    [0, 16393, 1, 0, 24, 9],
+    [0, 16394, 1, 0, 25, 9],
+    [0, 16395, 1, 0, 26, 9],
+    [0, 16396, 1, 0, 27, 9],
+    [0, 16397, 1, 0, 28, 9],
+    [0, 16398, 3, 0, 29, 9],
+    [0, 16401, 2, 0, 30, 9],
+    [0, 16403, 2, 0, 31, 9],
+    [0, 16405, 1, 0, 32, 9],
+    [0, 16406, 1, 0, 33, 9],
+    [0, 16407, 1, 0, 34, 9],
+    [0, 16408, 1, 0, 36, 9],
+    [0, 16409, 57, 0, 38, 9],
+    [0, 16466, 1, 0, 39, 9],
+    [0, 16467, 15, 0, 41, 9],
+    [0, 16482, 2, 0, 45, 9],
+    [0, 16484, 2, 0, 46, 9],
+    [0, 16486, 1, 0, 47, 9],
+    [0, 16487, 1, 0, 48, 9],
+    [0, 16488, 1, 0, 50, 9],
+    [0, 16489, 1, 0, 51, 9],
+    [0, 16490, 2, 0, 54, 9],
+    [0, 16492, 1, 0, 55, 9]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "MODID", "value": 16384, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18},
+    {"name": "DEVTAB", "value": 16408, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 36},
+    {"name": "TOKTAB", "value": 16409, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 38},
+    {"name": "MODRESET", "value": 16482, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 44},
+    {"name": "MODRESETCY", "value": 16488, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 49},
+    {"name": "NOAUTO", "value": 16490, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 54}
+  ]
+}

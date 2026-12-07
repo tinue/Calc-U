@@ -16,6 +16,9 @@
 //   zasm/include_main.*         #include, and data lines that wrap
 //   zasm/page-b.*               two instructions at 4000H, page B (the DAP
 //                               tests' bank qualifier there)
+//   zasm/pc1600-*.*, hostdrive.* Calc-U-SDK's PC-1600 templates (+ PC1600.inc) and
+//                               firmware/pc1600-hostdrive, frozen: the zasm side of
+//                               cuasm_listing_tests.cpp (fixtures/cuasm/README.md)
 //   symbols.sym                 a .SYMBOLS: table
 //
 // Build & run: see tools/run_tests.sh (from the repo root)
@@ -202,6 +205,20 @@ TEST(zasm_rom_dumper_against_its_symbol_table) {
     }
     CHECK(compared > 50);
     CHECK(agreed == compared);
+}
+
+TEST(zasm_runs_of_equal_bytes_and_segments) {
+    // zasm lists a run of equal bytes as `401D: 00...`: the run goes on up to the next address, or the end of the
+    // segment; the segment table is not read as symbols.
+    calcu::debugger::Listing rom, drive;
+    std::string error;
+    CHECK(load("zasm/pc1600-bus-rom.lst", &rom, &error));
+    const calcu::debugger::ListingLine* toktab = lineAt(rom, 0x4019);
+    CHECK(toktab && toktab->line == 38 && toktab->bytes == std::vector<uint8_t>(0x39, 0x00));
+    CHECK(load("zasm/hostdrive.lst", &drive, &error));
+    const calcu::debugger::ListingLine* rest = lineAt(drive, 0x4234);
+    CHECK(rest && rest->line == 472 && rest->bytes == std::vector<uint8_t>(0x8000 - 0x4234, 0xFF));
+    CHECK(!drive.symbols.count("#CODE") && drive.symbols.count("_end") && drive.symbols.at("MODID") == 0x4000);
 }
 
 TEST(listing_symbols_file) {
