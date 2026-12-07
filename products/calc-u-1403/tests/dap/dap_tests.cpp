@@ -627,3 +627,22 @@ TEST(dap1403_apply_needs_a_program_in_memory) {
     const std::string why = c.refusal("c1403/load", inMemory("dapdemo", {{"bin", Value(path("dapdemo.bin"))}}));
     CHECK_EQ(why, std::string("Bad \"debugInfo\": it brings the program and its listing; leave out \"bin\""));
 }
+
+// While stopped: memory written (RAM, and the internal RAM as the second
+// space, 0x100000 + its cell), read back by expressions.
+TEST(dap1403_write_memory_while_stopped) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    const Value w = c.request("writeMemory", obj({{"memoryReference", Value("0xE060")}, {"data", Value(calcu::sessions::base64("\x5A\xA5"))}}));
+    CHECK_EQ(calcu::sessions::intOf(w, "bytesWritten"), std::int64_t(2));
+    CHECK(c.event("memory").has_value());
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("w[0xE060]")}})), "result").rfind("0xA55A", 0) == 0);
+    c.request("writeMemory", obj({{"memoryReference", Value("0x100010")}, {"data", Value(calcu::sessions::base64("\x42"))}}));
+    CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("#[0x10]")}})), "result").rfind("0x42", 0) == 0);
+    // ROM is not writable.
+    CHECK_EQ(c.refusal("writeMemory", obj({{"memoryReference", Value("0x0010")}, {"data", Value(calcu::sessions::base64(std::string(1, char(0))))}})),
+             std::string("Memory at 0x0010 isn't writable"));
+}
