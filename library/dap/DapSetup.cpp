@@ -110,8 +110,9 @@ Task<OperationResult> DapSession::runRequest(OperationContext& op, Value request
         // The project may have changed since the attach.
         ok = effectiveConfig(launchArgs_, deps_.presets->readSetup(), deps_.bundle, &attachConfig_, &error);
         const Value* configured = attachConfig_.find("program");
-        if (ok && (args.find("bin") || (configured && configured->members()))) {
-            const Value program = args.find("bin") ? args : *configured;
+        const bool given = args.find("bin") || args.find("debugInfo");
+        if (ok && (given || (configured && configured->members()))) {
+            const Value program = given ? args : *configured;
             ok = co_await buildAndLoad(op, program, /*startCommand=*/nullptr, &body, &error);
         } else if (ok) {
             // No program (a ROM project): the set-up again, then as at
@@ -204,6 +205,7 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     // The listings and symbols of the configuration (the ROM sources follow
     // in rebindListings()).
     clearSources(true);
+    inMemory_.reset();   // a program in memory comes again with the configuration's
     const Value* listings = config.find("listings");
     if (listings && listings->elements())
         for (const Value& v : *listings->elements()) bindStatic(v, true);
@@ -336,20 +338,27 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
             *error = *refused;
             co_return false;
         }
-    const std::string bin = textOf(d, "bin");
-    if (bin.empty()) {
-        *error = "Bad \"bin\": it is missing";
-        co_return false;
-    }
     calcu::debugger::LoadRequest req;
-    req.bin = calcu::debugger::absolutePath(bin);
-    if (const std::string listing = textOf(d, "listing"); !listing.empty()) req.listing = calcu::debugger::absolutePath(listing);
-    if (const std::string source = textOf(d, "source"); !source.empty()) req.source = calcu::debugger::absolutePath(source);
-    if (const Value* s = d.find("symbols"); s && s->elements())
-        for (const Value& p : *s->elements())
-            if (p.string()) req.symbols.push_back(calcu::debugger::absolutePath(*p.string()));
+    std::optional<InMemoryProgram> inMemory;
+    if (d.find("debugInfo")) {
+        // The program and its listing in the request: no file is read.
+        inMemory.emplace();
+        if (!programInMemory(d, &req, &*inMemory, error)) co_return false;
+    } else {
+        const std::string bin = textOf(d, "bin");
+        if (bin.empty()) {
+            *error = "Bad \"bin\": it is missing";
+            co_return false;
+        }
+        req.bin = calcu::debugger::absolutePath(bin);
+        if (const std::string listing = textOf(d, "listing"); !listing.empty()) req.listing = calcu::debugger::absolutePath(listing);
+        if (const std::string source = textOf(d, "source"); !source.empty()) req.source = calcu::debugger::absolutePath(source);
+        if (const Value* s = d.find("symbols"); s && s->elements())
+            for (const Value& p : *s->elements())
+                if (p.string()) req.symbols.push_back(calcu::debugger::absolutePath(*p.string()));
+        if (const Value* a = d.find("address")) req.hasAddress = numberOf(*a, 0xFFFF, &req.address);
+    }
     req.key = qualifierOf(d, deps_.product->keys->program);
-    if (const Value* a = d.find("address")) req.hasAddress = numberOf(*a, 0xFFFF, &req.address);
     // A number is the entry; text is a symbol of the listing or an address,
     // which the loader resolves once the listing is read.
     if (const Value* entry = d.find("entry")) {
@@ -404,6 +413,14 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
             *error = "Load failed: " + why;
             co_return false;
         }
+    // What a later <p>/apply replaces.
+    inMemory_.reset();
+    if (inMemory) {
+        inMemory->thread = req.thread;
+        inMemory->key = req.key;
+        inMemory->binding = r.binding;
+        inMemory_ = std::move(inMemory);
+    }
     if (after != "none") {
         if (const std::string command = textOf(attachConfig_, "command"); !command.empty()) r.callCommand = command;
         if (r.callCommand.empty()) {

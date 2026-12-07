@@ -28,7 +28,8 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
     }
     const bool pc1600 = memory->pc1600();
     std::string unread;
-    const std::optional<std::vector<uint8_t>> read = calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
+    const std::optional<std::vector<uint8_t>> read =
+        req.image ? req.image : calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
     if (!read) {
         r.error = "can't read " + req.bin + ": " + unread;
         return r;
