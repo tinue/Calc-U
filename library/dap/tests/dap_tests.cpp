@@ -7,7 +7,7 @@
 
 #include "TestHarness.hpp"
 #include "dap/DapBreakpoints.hpp"
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "dap/DapWire.hpp"
 #include "debugger/Expression.hpp"
 
@@ -17,16 +17,16 @@ using calcu::sessions::Value;
 
 TEST(dap_json_round_trip) {
     const std::string text = R"({"seq":3,"type":"request","arguments":{"n":-12,"x":1.5,"b":true,"z":null,"a":[1,"t\n\"é"]}})";
-    const auto v = calcu::dap::parseJson(text);
+    const auto v = calcu::sessions::parseJson(text);
     CHECK(v.has_value());
-    CHECK_EQ(calcu::dap::intOf(*v, "seq"), 3);
+    CHECK_EQ(calcu::sessions::intOf(*v, "seq"), 3);
     const Value* args = v->find("arguments");
-    CHECK(args && calcu::dap::intOf(*args, "n") == -12 && calcu::dap::boolOf(*args, "b"));
+    CHECK(args && calcu::sessions::intOf(*args, "n") == -12 && calcu::sessions::boolOf(*args, "b"));
     CHECK(args && args->find("x") && args->find("x")->real() && *args->find("x")->real() == 1.5);
-    CHECK_EQ(calcu::dap::writeJson(*v), text);
-    CHECK(!calcu::dap::parseJson("{\"a\":}"));
-    CHECK(!calcu::dap::parseJson("[1,2"));
-    CHECK_EQ(calcu::dap::unbase64(calcu::dap::base64("\x01\xFFmemory")), std::string("\x01\xFFmemory"));
+    CHECK_EQ(calcu::sessions::writeJson(*v), text);
+    CHECK(!calcu::sessions::parseJson("{\"a\":}"));
+    CHECK(!calcu::sessions::parseJson("[1,2"));
+    CHECK_EQ(calcu::sessions::unbase64(calcu::sessions::base64("\x01\xFFmemory")), std::string("\x01\xFFmemory"));
 }
 
 TEST(dap_wire_frames_across_reads) {

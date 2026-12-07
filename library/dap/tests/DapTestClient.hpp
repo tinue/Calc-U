@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
 #include "debugger/RunControl.hpp"
@@ -84,14 +84,14 @@ struct Client {
     std::int64_t send(const std::string& command, Value args = Value(Value::Object{})) {
         const std::int64_t s = seq++;
         const Value msg = obj({{"seq", Value(s)}, {"type", Value("request")}, {"command", Value(command)}, {"arguments", args}});
-        part.take(DapInput{DapInput::Kind::Bytes, frame(writeJson(msg))});
+        part.take(DapInput{DapInput::Kind::Bytes, frame(calcu::sessions::writeJson(msg))});
         return s;
     }
     void pump() {
         reader.feed(t.out);
         t.out.clear();
         while (auto body = reader.next()) {
-            auto v = parseJson(*body);
+            auto v = calcu::sessions::parseJson(*body);
             if (!v) continue;
             if (textOf(*v, "type") == "response") {
                 responses[intOf(*v, "request_seq")] = *v;

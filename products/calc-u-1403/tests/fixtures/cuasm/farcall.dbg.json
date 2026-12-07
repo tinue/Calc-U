@@ -1,0 +1,21 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.1.0",
+  "cpu": "sc61860",
+  "sources": [
+    {"id": 0, "path": "farcall.asm", "md5": "062a18efdf7fff3068b06cad90cd507e"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "farcall.bin", "start": 57392, "size": 4, "md5": "f1dbf8335c6e1c53a04184d5c9c22236"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 57392, 3, 0, 8, 9],
+    [0, 57395, 1, 0, 9, 9]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "START", "value": 57392, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 8}
+  ]
+}

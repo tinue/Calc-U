@@ -1,0 +1,29 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.1.0",
+  "cpu": "none",
+  "sources": [
+    {"id": 0, "path": "phase.asm", "md5": "eae689d3a5abf7547222e257e457a593"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "phase.bin", "start": 32768, "size": 6, "md5": "6ac1e56bc78f031059be7be854522c4c"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 32768, 2, 0, 5, 9],
+    [0, 28672, 1, 0, 7, 9],
+    [0, 28673, 2, 0, 8, 9],
+    [0, 32773, 1, 0, 10, 9]
+  ],
+  "phases": [
+    {"output": 0, "load": 32770, "run": 28672, "size": 3}
+  ],
+  "symbols": [
+    {"name": "START", "value": 32768, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 5},
+    {"name": "RUN", "value": 28672, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7},
+    {"name": "END", "value": 32773, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 10},
+    {"name": "BIG", "value": 74565, "bank": null, "output": null, "kind": "const", "source": 0, "line": 11},
+    {"name": "SMALL", "value": 64, "bank": null, "output": null, "kind": "const", "source": 0, "line": 12}
+  ]
+}

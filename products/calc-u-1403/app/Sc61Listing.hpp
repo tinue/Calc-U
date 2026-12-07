@@ -29,7 +29,7 @@
 
 namespace c1403 {
 
-// sc61.
+// cuasm's debug info (debugger/CuasmListing), then sc61.
 const calcu::debugger::ListingFormats& listingFormats1403();
 
 // The harness debugger's `symbols`: a `.SYMBOLS:` table, an sc61 listing.

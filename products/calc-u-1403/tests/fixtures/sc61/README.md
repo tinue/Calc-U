@@ -15,3 +15,6 @@ Each `NAME.asm` assembled with the SC61860 assembler sc61 Rev 0.04
   bound with `bank: 0x0a`.
 - `data`: data lines longer than four bytes (sc61 puts the rest on lines
   of their own) and an equate.
+- `count`: Calc-U-SDK's c1403 template (`machines/pc1403/templates/pc1403h-program/NAME.asm` as `count.asm`), with
+  the SDK's `PC1403.inc` beside it when assembled (not kept here: the listing reader reads no source). Written by
+  Calc-U-Asm's `oracle/m1_gate4.py`.
