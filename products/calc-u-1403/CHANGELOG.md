@@ -8,6 +8,7 @@
 - **Displays:** the PC-1403H's, PC-1403's, PC-1401's and PC-1402's glass as measured on the originals: dot size and spacing, the status symbols' letters and places (DEG, GRAD and RAD each read as one word), the mode bars and the print under them.
 - **Harness without a checkout:** `Calc-U-1403 --serve` runs the harness without a window on the ROMs and examples it carries, as `calcu --product c1403 --json serve` does; `about` names the product, its version, the preset format and the machine's ROM files with their MD5s; the debug server tells VS Code its version (`c1403/hello`).
 - **ROM names in the debugger:** a program's include (`PC1403.inc`) no longer renames ROM addresses in the call stack and the disassembly: the ROM's own labels stay.
+- **cuasm listings:** the debugger also reads the debug info of Calc-U-Asm's assembler cuasm (`X.dbg.json`, from `cuasm --debug`) as a program's or bank's `listing`, beside sc61's `.lst`.
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

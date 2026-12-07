@@ -1,0 +1,20 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.1.0",
+  "cpu": "sc61860",
+  "sources": [
+    {"id": 0, "path": "rom0a.asm", "md5": "9762ae48c7cd84bae6947f3847e498c0"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "rom0a.bin", "start": 23959, "size": 1, "md5": "8f14e45fceea167a5a36dedd4bea2543"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 23959, 1, 0, 8, 9]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "R0A_RTN", "value": 23959, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7}
+  ]
+}

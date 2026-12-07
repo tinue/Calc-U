@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "dap/DapBreakpoints.hpp"
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "dap/DapProduct.hpp"
 #include "dap/DapStepping.hpp"
 #include "dap/DapTargets.hpp"
@@ -46,6 +46,8 @@ class SettingsFile;
 //                after the code space (the LH580x's ME1)
 
 namespace calcu::dap {
+
+using sessions::Value;
 
 // What the server reaches the machine through: the library's parts, the
 // settings and the product's description, from the library's parts.

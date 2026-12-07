@@ -23,7 +23,7 @@
 #include "TestHarness.hpp"
 #include "Debug/AttachKeys.hpp"
 #include "dap/DapConfig.hpp"
-#include "dap/DapJson.hpp"
+#include "sessions/Json.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapSession.hpp"
 #include "dap/DapWire.hpp"
@@ -180,15 +180,15 @@ TEST(hello_after_initialized) {
     c.begin();
     c.pump();
     std::vector<std::string> names;
-    for (const Value& e : c.events) names.push_back(calcu::dap::textOf(e, "event"));
+    for (const Value& e : c.events) names.push_back(calcu::sessions::textOf(e, "event"));
     const auto at = std::find(names.begin(), names.end(), "initialized");
     CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1600/hello");
     const std::optional<Value> hello = c.event("c1600/hello");
     CHECK(hello.has_value());
     if (!hello) return;
-    CHECK_EQ(calcu::dap::textOf(*hello, "product"), std::string("Calc-U-1600"));
-    CHECK_EQ(calcu::dap::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
-    CHECK_EQ(calcu::dap::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
+    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1600"));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
     CHECK_EQ(c.count("c1600/hello"), 0);   // once
 }
 
@@ -201,7 +201,7 @@ TEST(stop_on_entry_stays_paused_entry) {
     c.request("attach", obj({{"stopOnEntry", Value(true)}}));
     c.request("configurationDone");
     const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "entry" && calcu::dap::boolOf(*stop, "allThreadsStopped"));
+    CHECK(stop && calcu::sessions::textOf(*stop, "reason") == "entry" && calcu::sessions::boolOf(*stop, "allThreadsStopped"));
     CHECK(c.rc().paused());
 }
 
@@ -224,13 +224,13 @@ TEST(project_block_is_the_base_keys_win) {
     Value config;
     std::string error;
     CHECK(calcu::dap::effectiveConfig(args, fx.part().presetsPart().readSetup(), &fx.part().presetBundle(), &config, &error));
-    CHECK_EQ(calcu::dap::textOf(config, "preset"), project.string());   // `project` is the preset
-    CHECK_EQ(calcu::dap::textOf(config, "command"), std::string("CALL &4000"));   // the client's key wins
-    CHECK(calcu::dap::boolOf(config, "stopOnEntry"));
+    CHECK_EQ(calcu::sessions::textOf(config, "preset"), project.string());   // `project` is the preset
+    CHECK_EQ(calcu::sessions::textOf(config, "command"), std::string("CALL &4000"));   // the client's key wins
+    CHECK(calcu::sessions::boolOf(config, "stopOnEntry"));
     const Value* program = config.find("program");
-    CHECK(program && calcu::dap::textOf(*program, "after") == "none");   // merged key by key
-    CHECK(program && calcu::dap::textOf(*program, "address") == "&4000");
-    CHECK(program && calcu::dap::textOf(*program, "bin").find("a.bin") != std::string::npos);
+    CHECK(program && calcu::sessions::textOf(*program, "after") == "none");   // merged key by key
+    CHECK(program && calcu::sessions::textOf(*program, "address") == "&4000");
+    CHECK(program && calcu::sessions::textOf(*program, "bin").find("a.bin") != std::string::npos);
     const Value* listings = config.find("listings");
     CHECK(listings && listings->elements() && listings->elements()->size() == 2);   // added
     const Value* folders = config.find("romSources");   // added, the block's beside the preset
@@ -242,7 +242,7 @@ TEST(project_block_is_the_base_keys_win) {
     // A launch configuration's own `preset` wins over the project.
     const Value own = obj({{"project", Value(project.string())}, {"preset", Value("other.pc1500")}});
     CHECK(calcu::dap::effectiveConfig(own, fx.part().presetsPart().readSetup(), &fx.part().presetBundle(), &config, &error));
-    CHECK_EQ(calcu::dap::textOf(config, "preset"), std::string("other.pc1500"));
+    CHECK_EQ(calcu::sessions::textOf(config, "preset"), std::string("other.pc1500"));
 }
 
 TEST(unknown_key_passed_over_numbers_by_preset_rule_bare_hex_refused) {
@@ -323,7 +323,7 @@ TEST(bus_rom_command_typed_whole_after_a_slow_configuration_done) {
     c.request("attach", obj({{"project", Value(project.string())}}));
     const Value bps = c.request("setFunctionBreakpoints", obj({{"breakpoints", Value(Value::Array{obj({{"name", Value("BUSHIT")}})})}}));
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && !list->elements()->empty() && calcu::dap::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && !list->elements()->empty() && calcu::sessions::boolOf(list->elements()->front(), "verified"));
     fx.runFor(0.5);   // the client is slow to send configurationDone
     c.request("configurationDone");
     CHECK_EQ(c.stopReason(), std::string("breakpoint"));
@@ -341,7 +341,7 @@ TEST(reset_stops_at_the_reset_vector_over_when_it_stops) {
     const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"levels", Value(1)}}));
     const Value* frames = st.find("stackFrames");
     CHECK(frames && frames->elements() &&
-          calcu::dap::textOf(frames->elements()->front(), "instructionPointerReference") == "0xE000");
+          calcu::sessions::textOf(frames->elements()->front(), "instructionPointerReference") == "0xE000");
     // Then stepping and breakpoints work normally.
     CHECK(!c.stoppedBy("stepIn", {{"granularity", Value("instruction")}}).empty());
 }
@@ -372,7 +372,7 @@ TEST(build_and_load_entry_and_call_in_setup_waits_for_configuration_done) {
     const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(asmPath)}})},
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(74)}})})}}));
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified"));
     fx.runFor(1);
     CHECK_EQ(c.count("stopped"), 0);   // nothing runs before configurationDone, so no breakpoint near the entry is missed
     c.request("configurationDone");
@@ -390,15 +390,15 @@ TEST(entry_rules_and_headerless_without_address) {
     const std::string bin = fs::absolute(kMemtestBin).string(), rst = fs::absolute(kMemtestRst).string();
     // No address: the lowest listing line with bytes; the listing's ENTRY.
     Value b = c.request("c1600/load", obj({{"bin", Value(bin)}, {"listing", Value(rst)}, {"cleanStart", Value(false)}}));
-    CHECK_EQ(calcu::dap::textOf(b, "start"), std::string("0x40C5"));
-    CHECK_EQ(calcu::dap::textOf(b, "entry"), std::string("0x40C5"));
+    CHECK_EQ(calcu::sessions::textOf(b, "start"), std::string("0x40C5"));
+    CHECK_EQ(calcu::sessions::textOf(b, "entry"), std::string("0x40C5"));
     b = c.request("c1600/load",
                   obj({{"bin", Value(bin)}, {"listing", Value(rst)}, {"entry", Value("MEMTEST")}, {"cleanStart", Value(false)}}));
-    CHECK_EQ(calcu::dap::textOf(b, "entry"), std::string("0x40CC"));
-    CHECK_EQ(calcu::dap::textOf(b, "call"), std::string("CALL &40CC"));
+    CHECK_EQ(calcu::sessions::textOf(b, "entry"), std::string("0x40CC"));
+    CHECK_EQ(calcu::sessions::textOf(b, "call"), std::string("CALL &40CC"));
     b = c.request("c1600/load", obj({{"bin", Value(bin)}, {"entry", Value(0x40D0)}, {"address", Value("&40C5")},
                                          {"cleanStart", Value(false)}}));
-    CHECK_EQ(calcu::dap::textOf(b, "entry"), std::string("0x40D0"));
+    CHECK_EQ(calcu::sessions::textOf(b, "entry"), std::string("0x40D0"));
     // Headerless, no address, no listing.
     const std::string why = c.refusal("c1600/load", obj({{"bin", Value(bin)}, {"cleanStart", Value(false)}}));
     CHECK(why.find("needs an address") != std::string::npos && why.find("listing") != std::string::npos);
@@ -429,7 +429,7 @@ TEST(rom_project_load_redoes_the_setup) {
     c.request("c1600/load");   // no program: the set-up again (the preset rebuilds the machine)
     CHECK(fx.session().machineSession().generation() != generation);
     const auto stop = c.event("stopped");   // and then as at configurationDone: stopOnEntry
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "entry");
+    CHECK(stop && calcu::sessions::textOf(*stop, "reason") == "entry");
 }
 
 // ── Held messages, ending ────────────────────────────────────────────────
@@ -452,9 +452,9 @@ TEST(messages_held_during_an_operation_answered_in_order) {
     CHECK(e && a && t);
     // Answered in the order of arrival: the server's seq of the responses.
     if (e && a && t) {
-        CHECK(calcu::dap::intOf(*a, "seq") < calcu::dap::intOf(*t, "seq"));
-        CHECK(calcu::dap::intOf(*t, "seq") < calcu::dap::intOf(*e, "seq"));
-        CHECK(calcu::dap::boolOf(*t, "success"));
+        CHECK(calcu::sessions::intOf(*a, "seq") < calcu::sessions::intOf(*t, "seq"));
+        CHECK(calcu::sessions::intOf(*t, "seq") < calcu::sessions::intOf(*e, "seq"));
+        CHECK(calcu::sessions::boolOf(*t, "success"));
     }
 }
 
@@ -559,20 +559,20 @@ TEST(requests_memory_references_unsupported) {
     const Value* v = vars.find("variables");
     bool banks = false;
     if (v && v->elements())
-        for (const Value& x : *v->elements()) banks = banks || calcu::dap::textOf(x, "name") == "Banks";
+        for (const Value& x : *v->elements()) banks = banks || calcu::sessions::textOf(x, "name") == "Banks";
     CHECK(banks);
     const Value bankVars = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 3)}}));
     const Value* bv = bankVars.find("variables");
     CHECK(bv && bv->elements() && bv->elements()->size() == 4);   // the SC7852's four pages
     // writeMemory, readMemory, the memory event.
-    c.request("writeMemory", obj({{"memoryReference", Value("0xC100")}, {"data", Value(calcu::dap::base64("\x5A"))}}));
+    c.request("writeMemory", obj({{"memoryReference", Value("0xC100")}, {"data", Value(calcu::sessions::base64("\x5A"))}}));
     CHECK(c.event("memory", 0).has_value());
     const Value mem = c.request("readMemory", obj({{"memoryReference", Value("0xC100")}, {"count", Value(1)}}));
-    CHECK_EQ(calcu::dap::unbase64(calcu::dap::textOf(mem, "data")), std::string("\x5A"));
+    CHECK_EQ(calcu::sessions::unbase64(calcu::sessions::textOf(mem, "data")), std::string("\x5A"));
     const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x0000")}, {"instructionCount", Value(4)}}));
     const Value* ins = dis.find("instructions");
     CHECK(ins && ins->elements() && ins->elements()->size() == 4);
-    CHECK_EQ(calcu::dap::textOf(c.request("evaluate", obj({{"expression", Value("2+3*4")}})), "result"), std::string("0x0E (14)"));
+    CHECK_EQ(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("2+3*4")}})), "result"), std::string("0x0E (14)"));
     // An error names what is wrong.
     CHECK(c.refusal("evaluate", obj({{"expression", Value("nosuch + 1")}})).find("nosuch") != std::string::npos);
     // Only the registers of now can be changed.
@@ -599,19 +599,19 @@ TEST(stopped_once_with_reason_ids_and_pause_from_elsewhere) {
     // A pause from elsewhere (the harness, a preset): told once.
     fx.part().debuggerPart().runControl().pause(calcu::debugger::kCpu);
     const auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "pause");
+    CHECK(stop && calcu::sessions::textOf(*stop, "reason") == "pause");
     fx.runFor(0.2);
     CHECK_EQ(c.count("stopped"), 0);   // once
     const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"levels", Value(1)}}));
-    const std::string pc = calcu::dap::textOf(st.find("stackFrames")->elements()->front(), "instructionPointerReference");
+    const std::string pc = calcu::sessions::textOf(st.find("stackFrames")->elements()->front(), "instructionPointerReference");
     const Value bps = c.request("setInstructionBreakpoints",
                                 obj({{"breakpoints", Value(Value::Array{obj({{"instructionReference", Value(pc)}})})}}));
-    const std::int64_t id = calcu::dap::intOf(bps.find("breakpoints")->elements()->front(), "id");
+    const std::int64_t id = calcu::sessions::intOf(bps.find("breakpoints")->elements()->front(), "id");
     c.request("continue", obj({{"threadId", Value(1)}}));
     const auto hit = c.event("stopped");
-    CHECK(hit && calcu::dap::textOf(*hit, "reason") == "breakpoint" && calcu::dap::boolOf(*hit, "allThreadsStopped"));
+    CHECK(hit && calcu::sessions::textOf(*hit, "reason") == "breakpoint" && calcu::sessions::boolOf(*hit, "allThreadsStopped"));
     const Value* ids = hit ? hit->find("hitBreakpointIds") : nullptr;
-    CHECK(ids && ids->elements() && calcu::dap::intOf(Value::object({{"x", ids->elements()->front()}}), "x") == id);
+    CHECK(ids && ids->elements() && calcu::sessions::intOf(Value::object({{"x", ids->elements()->front()}}), "x") == id);
 }
 
 // ── The server's own requests ────────────────────────────────────────────
@@ -627,9 +627,9 @@ TEST(reset_display_text_quit) {
     // value forms of the harness's `display-text` (on, rows, indicators, notText).
     const Value text = c.request("c1600/display-text");
     const Value* rows = text.find("rows");
-    CHECK(rows && rows->elements() && !rows->elements()->empty() && calcu::dap::boolOf(text, "on"));
-    CHECK(calcu::dap::isArray(text.find("indicators")));
-    CHECK(calcu::dap::intOf(text, "notText", -1) >= 0);
+    CHECK(rows && rows->elements() && !rows->elements()->empty() && calcu::sessions::boolOf(text, "on"));
+    CHECK(calcu::sessions::isArray(text.find("indicators")));
+    CHECK(calcu::sessions::intOf(text, "notText", -1) >= 0);
     CHECK(!text.find("poweredOn") && !text.find("unparsed") && !text.find("status"));
     CHECK_EQ(c.refusal("c1600/screen"), std::string("Unsupported request 'c1600/screen'"));   // `c1600/screen` is no request
     c.request("initialize");
@@ -637,7 +637,7 @@ TEST(reset_display_text_quit) {
     c.request("configurationDone");
     c.request("c1600/reset", obj({{"kind", Value("reset")}}));
     auto stop = c.event("stopped");
-    CHECK(stop && calcu::dap::textOf(*stop, "reason") == "entry" && c.rc().paused());
+    CHECK(stop && calcu::sessions::textOf(*stop, "reason") == "entry" && c.rc().paused());
     c.request("c1600/reset", obj({{"kind", Value("allReset")}, {"stop", Value(false)}}));
     fx.call();
     CHECK(!c.rc().paused());   // `stop: false` runs on
@@ -672,12 +672,12 @@ bool intoRom(Client& c, const std::string& code, const char* at, const char* com
     c.request("attach", Value(std::move(args)));
     c.request("configurationDone");
     if (!c.event("stopped")) return false;
-    const Value w = c.request("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::dap::base64(code))}}));
-    if (calcu::dap::intOf(w, "bytesWritten") != std::int64_t(code.size())) return false;
+    const Value w = c.request("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::sessions::base64(code))}}));
+    if (calcu::sessions::intOf(w, "bytesWritten") != std::int64_t(code.size())) return false;
     c.request("setInstructionBreakpoints", obj({{"breakpoints", Value(Value::Array{obj({{"instructionReference", Value(at)}})})}}));
     c.request("continue", obj({{"threadId", Value(1)}}));
     const auto hit = c.event("stopped", 6000);
-    if (!hit || calcu::dap::textOf(*hit, "reason") != "breakpoint") return false;
+    if (!hit || calcu::sessions::textOf(*hit, "reason") != "breakpoint") return false;
     c.request("setInstructionBreakpoints", obj({{"breakpoints", Value(Value::Array{})}}));
     return c.stoppedBy("stepIn") == "step";
 }
@@ -693,19 +693,19 @@ TEST(step_into_rom_shows_a_document_made_on_the_fly) {
     Client c(fx);
     CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500()));   // SJP C00E, RTN
     const Top t = c.top();
-    const std::int64_t ref = calcu::dap::intOf(t.source, "sourceReference", 0);
+    const std::int64_t ref = calcu::sessions::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
-    CHECK_EQ(calcu::dap::textOf(t.source, "name"), std::string("C00E.asm"));
-    const std::string text = calcu::dap::textOf(c.request("source", obj({{"source", t.source}})), "content");
+    CHECK_EQ(calcu::sessions::textOf(t.source, "name"), std::string("C00E.asm"));
+    const std::string text = calcu::sessions::textOf(c.request("source", obj({{"source", t.source}})), "content");
     CHECK(lineOf(text, t.line).find("; C00E  A57A07") != std::string::npos);
     // A breakpoint on the document's next instruction, hit.
     const Value bps = c.request("setBreakpoints", obj({{"source", t.source},
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(t.line + 1)}})})}}));
     const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && calcu::dap::boolOf(list->elements()->front(), "verified"));
+    CHECK(list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified"));
     CHECK_EQ(c.stoppedBy("continue"), std::string("breakpoint"));
     const Top next = c.top();
-    CHECK_EQ(calcu::dap::intOf(next.source, "sourceReference", 0), ref);
+    CHECK_EQ(calcu::sessions::intOf(next.source, "sourceReference", 0), ref);
     CHECK_EQ(next.line, t.line + 1);
 }
 
@@ -721,7 +721,7 @@ TEST(step_into_rom_shows_its_published_source) {
         CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500({{"romSources", Value(Value::Array{Value(folder)})}})));
         CHECK(c.said("ROM source PC-1500-A04.asm (LH5801)"));
         const Top t = c.top();
-        CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1500/PC-1500-A04.asm");
+        CHECK_EQ(calcu::sessions::textOf(t.source, "path"), folder + "/pc1500/PC-1500-A04.asm");
         CHECK_EQ(t.line, 47);   // lda (0x7A07)  ; C00E  a57a07
     }
     {
@@ -731,7 +731,7 @@ TEST(step_into_rom_shows_its_published_source) {
         CHECK(intoRom(c, std::string("\xCD\x0B\x00\xC9", 4), "0xC100", "CALL &C100", obj({{"romSources", Value(folder)}})));
         CHECK(c.said("ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)"));
         const Top t = c.top();
-        CHECK_EQ(calcu::dap::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
+        CHECK_EQ(calcu::sessions::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
         CHECK_EQ(t.line, 17);   // ld de,(CRSRY)  ; 000B  ed5b5ff0
     }
 }
@@ -757,7 +757,7 @@ TEST(page_b_rom_halves_are_banks_3a_and_3b) {
     const Value* list = bps.find("breakpoints");
     CHECK(list && list->elements() && !list->elements()->empty());
     if (list && list->elements() && !list->elements()->empty())
-        CHECK_EQ(calcu::dap::textOf(list->elements()->front(), "message"), std::string("Only while bank 3b"));
+        CHECK_EQ(calcu::sessions::textOf(list->elements()->front(), "message"), std::string("Only while bank 3b"));
 }
 
 TEST(bank_key_takes_3a_and_3b) {

@@ -248,6 +248,7 @@ VS Code extension adds are in the product's help (below).
 | `DapProduct` | `app/SharpDapProduct` | `app/DapProduct1403` |
 | Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | none yet; the keys below and the extension's `package.json` (Calc-U-SDK `vscode/calcu-debug/`) |
 | How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) | [Debug-Target.md](../products/calc-u-1403/docs/developer/Debug-Target.md) |
+| Listings of cuasm (both, tried first) | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`) | the same |
 
 ### Calc-U-1600
 
@@ -259,7 +260,7 @@ VS Code extension adds are in the product's help (below).
 | Refused qualifiers | a `bank` that never holds for the code it binds (`DebugTarget::qualifierRefused`): a plain `3` on page B, "Page B (4000-7FFF) has no plain bank 3: its two ROM halves are bank 3a (P1-B3, port 3DH bit 2 = 1) and bank 3b (P1-B3B, bit 2 = 0); give bank 3a or 3b."; `3a` or `3b` off page B. |
 | Second space | the LH580x's ME1 (`#[a]`, `#HHHH`) |
 | `slot` in `program` | `Bad "slot": not a key of "program": the loader places code by the machine's MODE, the program area TITLE selects, and the address. Set MODE / TITLE on the calculator first.` |
-| Listings | zasm, then sdas (`core/Debug/Listing/ListingFormats`) |
+| Listings | cuasm's debug info, zasm, then sdas (`core/Debug/Listing/ListingFormats`) |
 | ROM sources | Calc-U-SDK `machines/pc1600/disasm/{new,old}/` (Z-80: P0-B0 at 0000 `bank 0`, P1-B0 at 4000 `bank 0`, P1-B3 at 4000 `bank 3a`, P1-B3B at 4000 `bank 3b`, P2-B6 at 8000 `bank 6`; LH5803 C000), `machines/pc1600/disasm/ce1600p/` (4000 `bank 4`, `bank 5`); `machines/pc1500/disasm/a01`, `a03`, `a04` (LH5801 C000), `ce150` (A000 `pv=0`), `ce158` (8000 `pv=1`, LOW `pu=0`, HIGH `pu=1`: the halves of `CE-158.ROM`), on the LH5801 or the PC-1600's LH5803 (`app/SharpDapProduct`) |
 | Documents made on the fly | on the Z80 with the page bank at the PC ("`4021 (bank 3a).asm`"); on the LH580x none |
 | Starting command | the program loader's advice: `CALL` (with the plan's bank) for main-CPU code, `XCALL` for the PC-1600's LH5803 |
@@ -277,7 +278,7 @@ VS Code extension adds are in the product's help (below).
 | `reset` | `none`, `reset`, `allReset` |
 | Qualifier key | `bank` (listings and symbols, not `program`), a number from &08 to &0B, the PC-1403's ROM bank by its latch value; written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
 | `program` | `bin`, `listing`, `source`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
-| Listings | sc61 (`SC61860 ASSEMBLER … ASSEMBLY LIST OF [<file>]`: the lines with bytes, their continuation lines, the source named in the header next to the listing, the map list's names as symbols); symbol tables: sc61 listings and `.SYMBOLS:` tables (`app/Sc61Listing`) |
+| Listings | cuasm's debug info, then sc61 (`SC61860 ASSEMBLER … ASSEMBLY LIST OF [<file>]`: the lines with bytes, their continuation lines, the source named in the header next to the listing, the map list's names as symbols); symbol tables: sc61 listings and `.SYMBOLS:` tables (`app/Sc61Listing`) |
 | ROM sources | Calc-U-SDK `machines/pc1403/disasm/pc1403h/`: INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b` (PC-1403H and PC-1403); the PC-1401, PC-1402 and PC-1421 have none published (`app/DapProduct1403`) |
 | Documents made on the fly | in 4000–7FFF of a PC-1403 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Default load address | for headerless code, the lowest address of a listing line with bytes (comment and `EQU` lines carry none) |
