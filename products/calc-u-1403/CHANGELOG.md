@@ -13,6 +13,7 @@
 - **Edit and continue:** the debugger takes a cuasm program in memory with its debug info (`program.debugInfo`: the VS Code extension's F5 then writes no files) and, with `c1403/apply`, puts an edited program into the running or paused machine in place: the PC moves with its line, a refusal when its line is gone or changed, a note when labels moved.
 - **Load Program…:** File ▸ Load BASIC Program… and Load Machine Code… are one Load Program…, beside Load Preset… and Examples: the file's content decides how it loads, as for a drop; a preset chosen there is refused; an assembly source (`.asm`) is recognised, but not loaded yet.
 - **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
+- **ROM sources from cuasm's debug info:** where the SDK's ROM source `X.asm` has its `X.dbg.json` beside it (made from it as it is now), the debugger places the source's lines from it, tables and texts too, and every label at its address; a stale one or none: the addresses in the comments, as before.
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

@@ -196,6 +196,8 @@ if(CALCU_TESTS)
 
   calcu1600_test_program(CalcU1600CoreTests ${TEST_SOURCES})
   target_link_libraries(CalcU1600CoreTests PRIVATE ZLIB::ZLIB)
+  # The SDK's ROM sources (rom_source_agreement_tests.cpp; skipped without it).
+  target_compile_definitions(CalcU1600CoreTests PRIVATE "CALCU_SDK_DIR=\"${CALCU_SDK_DIR}\"")
   calcu1600_test_program(CalcU1600SessionTests ${SESSION_TEST_SOURCES} ${SUPPORT_TEST_SOURCES})
   calcu1600_test_program(CalcU1600AppSessionTests ${APP_SESSION_TEST_SOURCES} ${SUPPORT_TEST_SOURCES})
 

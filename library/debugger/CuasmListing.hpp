@@ -58,6 +58,12 @@ struct CuasmProgram {
 bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir, CuasmProgram* out,
                      std::string* error);
 
+/// A record whose outputs' plain files were never written, their bytes
+/// given here instead (`bytes[i]` those of `outputs[i]`): a ROM source's
+/// `.dbg.json`, whose one output is the dump (debugger/RomSource).
+bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir,
+                     const std::vector<std::vector<std::uint8_t>>& bytes, CuasmProgram* out, std::string* error);
+
 /// The entry for a product's ListingFormats.
 inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm};
 

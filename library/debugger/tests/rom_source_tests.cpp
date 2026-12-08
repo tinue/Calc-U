@@ -1,6 +1,8 @@
-// The reader of the published ROM sources (debugger/RomSource) on excerpts
-// of the three repositories' files (fixtures/rom-sources/, README.md
-// there), and the source map's bindings checked by line that hold them.
+// The reader of the ROM sources (debugger/RomSource) on excerpts of the
+// published repositories' files (fixtures/rom-sources/, README.md there)
+// and on a source with cuasm's debug info beside it
+// (fixtures/rom-source-debug-info/), and the source map's bindings checked
+// by line that hold them.
 #include <cstdint>
 #include <map>
 #include <string>
@@ -8,6 +10,7 @@
 
 #include "TestHarness.hpp"
 #include "debugger/RomSource.hpp"
+#include "files/Files.hpp"
 #include "debugger/SourceMap.hpp"
 #include "debugger/tests/ListingLookup.hpp"
 
@@ -18,6 +21,13 @@ using calcu::debugger::test::lineAt;
 using namespace calcu::debugger;
 
 const std::string kDir = std::string(CALCU_DEBUGGER_FIXTURES) + "/rom-sources";
+const std::string kDebugInfoDir = std::string(CALCU_DEBUGGER_FIXTURES) + "/rom-source-debug-info";
+
+// The "dump" ROMLET.asm was made from.
+std::vector<std::uint8_t> romletImage() {
+    std::string problem;
+    return calcu::files::readBytes(kDebugInfoDir + "/fresh/ROMLET.bin", &problem).value_or(std::vector<std::uint8_t>{});
+}
 
 } // namespace
 
@@ -84,6 +94,63 @@ TEST(rom_source_folders_searched_recursively) {
     const std::vector<std::string> found = findRomSources({kDir, kDir + "/no-such-folder"}, &problems);
     CHECK_EQ(found.size(), std::size_t(5));
     CHECK_EQ(problems.size(), std::size_t(1));
+}
+
+// With the image given and the .dbg.json usable, the listing is cuasm's:
+// every line, the data line too, and the labels without the constants.
+TEST(rom_source_from_debug_info) {
+    const std::string path = kDebugInfoDir + "/fresh/ROMLET.asm";
+    CHECK_EQ(romSourceDebugInfoPath(path), kDebugInfoDir + "/fresh/ROMLET.dbg.json");
+    const std::vector<std::uint8_t> image = romletImage();
+    CHECK_EQ(image.size(), std::size_t(16));
+    CHECK_EQ(romSourceMd5Of(path), std::string("cf030207f21d51b645cc59b75cccb629"));
+    Listing l;
+    std::string error, note;
+    CHECK(readRomSource(path, &l, &error, {image.data(), image.size()}, &note));
+    CHECK(note.empty());
+    CHECK_EQ(l.format, std::string("cuasm"));
+    CHECK_EQ(l.files.size(), std::size_t(1));
+    CHECK_EQ(l.files[0], calcu::debugger::absolutePath(path));
+    CHECK_EQ(l.lines.size(), std::size_t(8));
+    const ListingLine* lia = lineAt(l, 0x0002);   // lia 0x01  ; 0002  0201
+    CHECK(lia && lia->line == 9 && lia->bytes == (std::vector<std::uint8_t>{0x02, 0x01}));
+    const ListingLine* table = lineAt(l, 0x000C);   // .db: data, mapped now
+    CHECK(table && table->line == 17 && table->bytes == (std::vector<std::uint8_t>{0x55, 0xAA, 0x01, 0x02}));
+    CHECK(l.symbols.count("RESET") && l.symbols.at("RESET") == 0x0000);
+    CHECK(l.symbols.count("LOOP") && l.symbols.at("LOOP") == 0x0008);
+    CHECK(l.symbols.count("TABLE") && l.symbols.at("TABLE") == 0x000C);
+    CHECK(!l.symbols.count("LCD_STAT"));   // a constant
+    // Without the image: the comments, code lines only.
+    CHECK(readRomSource(path, &l, &error));
+    CHECK_EQ(l.format, std::string("rom-source"));
+    CHECK(lineAt(l, 0x0002) && lineAt(l, 0x0002)->line == 9);
+    CHECK(lineAt(l, 0x000C) == nullptr);
+}
+
+// A .dbg.json the source was edited after, or of another image, is no
+// error: the comments give the lines, and the note says why.
+TEST(rom_source_stale_debug_info_falls_back_to_comments) {
+    std::vector<std::uint8_t> image = romletImage();
+    Listing l;
+    std::string error, note;
+    CHECK(readRomSource(kDebugInfoDir + "/stale/ROMLET.asm", &l, &error, {image.data(), image.size()}, &note));
+    CHECK_EQ(l.format, std::string("rom-source"));
+    CHECK(lineAt(l, 0x0002) && lineAt(l, 0x0002)->line == 10);   // one line further down than the .dbg.json says
+    CHECK(lineAt(l, 0x000C) == nullptr);
+    CHECK(note.find("ROMLET.dbg.json") != std::string::npos && note.find("changed") != std::string::npos);
+
+    image[1] ^= 0xFF;   // another dump
+    note.clear();
+    CHECK(readRomSource(kDebugInfoDir + "/fresh/ROMLET.asm", &l, &error, {image.data(), image.size()}, &note));
+    CHECK_EQ(l.format, std::string("rom-source"));
+    CHECK(note.find("ROM image") != std::string::npos);
+    std::string why;
+    CHECK(!readRomSourceDebugInfo(kDebugInfoDir + "/fresh/ROMLET.asm", {image.data(), image.size() - 1}, &l, &why));
+
+    // No .dbg.json: no note.
+    note.clear();
+    CHECK(readRomSource(kDir + "/pc1403h/PC1403-INTROM.asm", &l, &error, {image.data(), image.size()}, &note));
+    CHECK(note.empty());
 }
 
 // A binding checked by line never goes stale; each line shows only while

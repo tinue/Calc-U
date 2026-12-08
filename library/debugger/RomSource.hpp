@@ -1,24 +1,37 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 #include "debugger/Listing.hpp"
 
-// ── Published ROM sources ────────────────────────────────────────────────
+// ── ROM sources ──────────────────────────────────────────────────────────
 //
-// The annotated disassemblies of the ROMs published beside the dumps
-// (PC-1403-ROM, PC-1600-ROM, PC-1500-ROM, each `disasm/`). Every code line
-// of them ends with a comment `; AAAA  hexbytes  comment`, its address and
-// the bytes it assembles to, and every label stands at the start of its
-// line (`NAME:`); the first lines name the dump the file was made from with
-// its MD5. So such a file maps its lines to addresses without being
-// assembled, in any of the assemblers' syntaxes, and the debugger finds the
-// file of a ROM image the machine runs by the image's MD5.
+// The annotated disassemblies of the ROMs: Calc-U-SDK's
+// `machines/*/disasm/` (what the DAP configuration's `romSources` names;
+// the published *-ROM repositories' `disasm/` are no longer written), made
+// in the ROM-Dev repositories. Each `X.asm` is cuasm source that assembles
+// to its dump, and `X.dbg.json` beside it is cuasm's debug info for it
+// (debugger/CuasmListing). The first lines of the `.asm` name the dump it
+// was made from with its MD5, so the debugger finds the file of a ROM image
+// the machine runs by the image's MD5.
 //
-// Data lines (DB, .dw, defb, …) take no part: their comment shows the bytes
-// as text or not at all, and code never stands there.
+// The listing comes from the `.dbg.json` where it is usable: format and
+// version known, its first source this `.asm` with the MD5 of its text
+// (not edited since), one output whose MD5 and size are the image's (the
+// lines' bytes are the image's; its plain file `X.bin` is not written).
+// It maps every line, data lines too, and its labels are the symbols
+// (constants are left out, as equates are below).
+//
+// Else (no image given, no `.dbg.json`, or a stale one) the comments do,
+// as they do in sources of any assembler's syntax: every code line ends
+// with `; AAAA  hexbytes  comment`, its address and the bytes it
+// assembles to, and every label stands at the start of its line
+// (`NAME:`). Data lines (DB, .dw, defb, …) take no part there: their
+// comment shows the bytes as text or not at all, and code never stands
+// there.
 
 namespace calcu::debugger {
 
@@ -29,10 +42,29 @@ std::string romSourceMd5(const std::vector<std::string>& text);
 /// none or cannot be read.
 std::string romSourceMd5Of(const std::string& path);
 
-/// The code lines of a ROM source and its labels as symbols; `path` is the
-/// listing's one file. False with `error` when the file cannot be read or
-/// has no code line.
-bool readRomSource(const std::string& path, Listing* out, std::string* error, SourceReader reader = diskReader());
+/// The bytes of the ROM image a source is matched to (by its MD5).
+struct RomImage {
+    const std::uint8_t* data = nullptr;
+    std::size_t size = 0;
+};
+
+/// The `.dbg.json` beside the ROM source at `path` (`X.asm`: `X.dbg.json`).
+std::string romSourceDebugInfoPath(const std::string& path);
+
+/// A ROM source's listing from its `.dbg.json` (`path` is the `.asm`), its
+/// lines' bytes from `image`. False with `why` when the file is not
+/// usable (see above).
+bool readRomSourceDebugInfo(const std::string& path, const RomImage& image, Listing* out, std::string* why,
+                            SourceReader reader = diskReader());
+
+/// The lines of a ROM source and its labels as symbols: from its
+/// `.dbg.json` when `image` is given and the file is usable, else from its
+/// comments (the code lines; `path` is the listing's one file). A
+/// `.dbg.json` that is there but not usable is no error: `note` says why
+/// the comments were read instead. False with `error` when the file cannot
+/// be read or has no code line.
+bool readRomSource(const std::string& path, Listing* out, std::string* error, const RomImage& image = {},
+                   std::string* note = nullptr, SourceReader reader = diskReader());
 /// The same from its text.
 void parseRomSource(const std::string& path, const std::vector<std::string>& text, Listing* out);
 

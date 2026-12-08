@@ -205,4 +205,23 @@ bool readCuasmRecord(const Value& record, const std::string& dir, CuasmProgram* 
     return true;
 }
 
+bool readCuasmRecord(const Value& record, const std::string& dir, const std::vector<std::vector<std::uint8_t>>& bytes,
+                     CuasmProgram* out, std::string* error) {
+    std::size_t next = 0;   // the outputs are read in order
+    const OutputBytes given = [&bytes, &next](const Value&, std::string* why) -> std::optional<std::vector<std::uint8_t>> {
+        if (next >= bytes.size()) {
+            *why = "more outputs than images";
+            return std::nullopt;
+        }
+        return bytes[next++];
+    };
+    *out = CuasmProgram{};
+    std::string why;
+    if (!readRecord(record, dir, given, out, &why)) {
+        if (error) *error = why;
+        return false;
+    }
+    return true;
+}
+
 } // namespace calcu::debugger

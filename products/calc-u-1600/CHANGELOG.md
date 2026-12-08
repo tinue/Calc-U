@@ -15,6 +15,7 @@
 - **zasm listings:** a `defs` (or any run of equal bytes zasm shortens to `00...`) maps all its addresses to its line, not only the first five; an `org` without `#code` no longer gives a symbol `#CODE`.
 - **Load Program…:** File ▸ Load BASIC Program… and Load Machine Code… are one Load Program…, beside Load Preset… and Examples: the file's content decides how it loads, as for a drop (a headerless `.bin` still asks its address); a preset chosen there is refused; an assembly source (`.asm`) is recognised, but not loaded yet.
 - **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
+- **ROM sources from cuasm's debug info:** where the SDK's ROM source `X.asm` has its `X.dbg.json` beside it (made from it as it is now), the debugger places the source's lines from it, tables and texts too, and every label at its address; a stale one or none: the addresses in the comments, as before.
 
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).

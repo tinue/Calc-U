@@ -171,7 +171,7 @@ private:
     // unless kept for the machine that follows (each line is checked
     // against memory, so one of another machine shows nowhere).
     void clearSources(bool keepDocuments);
-    // The published ROM sources of the configuration's `romSources` that
+    // The ROM sources of the configuration's `romSources` that
     // fit the ROM images of the machine as built, then the documents made
     // on the fly again, after them. Once per machine (rebindListings()).
     void bindRomSources();

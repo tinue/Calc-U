@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
@@ -432,6 +433,8 @@ TEST(dap1403_step_into_rom_shows_its_published_source) {
     const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
     CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
+    // Its .dbg.json is stale (a stand-in): told, and the comments give the lines.
+    CHECK(c.said("PC1403-BANK0B.dbg.json is not used (the source changed since it was written (MD5))"));
     const Top t = c.top();
     CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
              fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
@@ -440,6 +443,36 @@ TEST(dap1403_step_into_rom_shows_its_published_source) {
     const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x5D95")}, {"instructionCount", Value(1)}}));
     const Value* ins = dis.find("instructions");
     CHECK(ins && ins->elements() && calcu::sessions::textOf(ins->elements()->front(), "symbol") == "L5D95");
+}
+
+// Calc-U-SDK's ROM sources, each with its .dbg.json: the source binds
+// from the debug info (no note), frame 0 on the line of 5D97 (skipped
+// without the SDK checkout beside this one).
+TEST(dap1403_step_into_rom_shows_the_sdk_source_from_its_debug_info) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    const fs::path folder = fs::path(CALCU_SDK_DIR) / "machines/pc1403/disasm";
+    SKIP_UNLESS(fs::is_directory(folder), "Calc-U-SDK is not at hand");
+    const fs::path bank0b = (folder / "pc1403h/PC1403-BANK0B.asm").lexically_normal();
+    int line = 0;   // the line of 5D97 in the source
+    {
+        std::ifstream in(bank0b);
+        std::string text;
+        for (int n = 1; std::getline(in, text); n++)
+            if (text.find("; 5D97  ") != std::string::npos) {
+                line = n;
+                break;
+            }
+    }
+    CHECK(line > 0);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
+    CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
+    CHECK(!c.said("is not used"));
+    const Top t = c.top();
+    CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
+    CHECK_EQ(t.line, line);
 }
 
 // No published source for the PC-1401: a document made on the fly.
