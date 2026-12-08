@@ -9,7 +9,6 @@
 
 #include "debugger/AttachKeys.hpp"
 #include "debugger/BuildAndLoad.hpp"
-#include "debugger/Listing.hpp"
 #include "debugger/Qualifier.hpp"
 #include "machine/Ids.hpp"
 #include "sessions/Value.hpp"
@@ -50,7 +49,6 @@ struct DapProduct {
     // A configuration's `cpu` values and the targets they name; any other
     // (or none) is the first target.
     std::vector<std::pair<std::string, calcu::machine::DebugTargetId>> cpus;
-    const calcu::debugger::ListingFormats* listings = nullptr;
     calcu::debugger::ProgramLoad loadProgram;
     // A `program` block refused before anything is done (a key the
     // product's loader does not take); none: it is checked by the keys alone.

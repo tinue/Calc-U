@@ -142,9 +142,8 @@ void DapSession::bindStatic(const Value& v, bool isListing) {
     const std::string path = textOf(item, "path");
     calcu::debugger::Listing listing;
     std::vector<std::string> warnings;
-    const calcu::debugger::ListingFormats& formats = *deps_.product->listings;
-    const bool ok = isListing ? calcu::debugger::loadListingWithSymbols(formats, path, {}, &listing, &warnings)
-                              : calcu::debugger::loadListingWithSymbols(formats, {}, {path}, &listing, &warnings);
+    const bool ok = isListing ? calcu::debugger::loadListingWithSymbols(path, {}, &listing, &warnings)
+                              : calcu::debugger::loadListingWithSymbols({}, {path}, &listing, &warnings);
     for (const std::string& w : warnings) output(w, ok ? "console" : "important");
     const calcu::debugger::attach::Tables& keys = *deps_.product->keys;
     if (!ok) return;

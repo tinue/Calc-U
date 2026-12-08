@@ -8,7 +8,6 @@
 #include "../Machine/SharpProductKinds.hpp"
 #include "../MachineCodeFile.hpp"
 #include "../PC1500/PC1500MachineCodeLoader.hpp"
-#include "debugger/CuasmListing.hpp"
 #include "machine/Machine.hpp"
 
 namespace debug {
@@ -33,7 +32,7 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
 
     // The listing first: a headerless file without an "address" loads at the
     // listing's lowest address.
-    std::optional<Listing> listing = calcu::debugger::requestListing(calcu::debugger::listingFormats(), req, &r.warnings);
+    std::optional<Listing> listing = calcu::debugger::requestListing(req, &r.warnings);
     std::optional<uint32_t> address;
     if (req.hasAddress) address = req.address;
     else if (file.header == machinecode::File::Header::None && listing) address = calcu::debugger::lowestAddress(*listing);
