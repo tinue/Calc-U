@@ -1,13 +1,22 @@
-# cuasm's debug info for the debugger parity test
+# cuasm programs for the listing reader, the decoder and the DAP tests
 
-The fixtures of `../sc61/`, each converted by Calc-U-Asm's `cuasm convert --from sc61` and assembled by
-`cuasm --debug NAME.asm` (the converted source, its `NAME.bin`, its `NAME.dbg.json`). Calc-U-Asm's
-`oracle/m1_gate4.py` writes them, after checking that each binary equals sc61's; run it again after a change
-to cuasm's debug info.
+Each `NAME.asm` assembled by Calc-U-Asm's `cuasm --raw --debug NAME.asm` (cuasm 0.7.0), which writes `NAME.bin` and
+`NAME.dbg.json` beside it:
 
-`cuasm_listing_tests.cpp` reads both through the product's listing formats: the lines (address, bytes, file
-name, line) and the symbols must be the same. `count.dbg.json` names `PC1403.inc` (the SDK's, converted),
-which is not kept here: the reader reads no source.
+- `dapdemo`: a program for &E030 (the PC-1403H's RAM): a CALL of a subroutine to step over and out of, then two calls
+  of &5D97 with ROM bank 0B, then 0A, switched in (3C00). 5D97 holds an RTN in both banks (Calc-U-SDK
+  `machines/pc1403/disasm/pc1403h/PC1403-BANK0A.asm` and `…BANK0B.asm`), so both calls return at once; the program
+  leaves bank 0B in for BASIC.
+- `farcall`: a program for &E030 whose CALL of &1D46 (FAR_LINE_CLEAR, Calc-U-SDK
+  `machines/pc1403/disasm/pc1403h/PC1403-INTROM.asm`) goes through the ROM's bank switching to B08:LINE_CLEAR at 5A4E
+  and back.
+- `rom0a`: a stand-in for a listing of ROM bank 0A: its RTN at 5D97 alone, bound with `bank: 0x0a`.
+- `data`: a data line longer than four bytes, words, a text and an equate, then `ENTRY`.
+- `opcodes`: every SC61860 opcode with its operands, for `decoder_tests.cpp`.
+- `count`: Calc-U-SDK's c1403 template (`machines/pc1403/templates/pc1403h-program/NAME.asm` as `count.asm`), with
+  the SDK's `PC1403.inc` beside it when assembled (not kept here: the listing reader reads no source).
+
+`dap-pc1403h.pc1403h` is the DAP tests' clean start.
 
 `dapdemo-e1`, `-e2`, `-e3` (`.bin`, `.dbg.json`) are edits of `dapdemo.asm` for edit and continue
 (`tests/dap/dap_tests.cpp`), each assembled as `dapdemo.asm` (so its debug info names that source) by

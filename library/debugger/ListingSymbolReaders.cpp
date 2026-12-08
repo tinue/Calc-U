@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "debugger/CuasmListing.hpp"
+
 namespace calcu::debugger {
 
 namespace {
@@ -51,25 +53,19 @@ public:
     }
 
     std::optional<SymbolTable> read(const std::vector<std::uint8_t>& bytes, std::string* error) const override {
-        // The file's lines as a file of their own; the sources it names are
-        // read from disk if they are there (they only place lines, which a
-        // table of symbols does not need).
+        // Only the bytes: a listing's symbols need none of the files it
+        // names; a table is read as a file of its own.
         static const std::string kPath = "/calcu-symbols-input";
         const std::vector<std::string> text = linesOf(bytes);
-        const SourceReader disk = diskReader();
-        const SourceReader reader = [&text, &disk](const std::string& path, std::vector<std::string>* lines) {
-            if (path == kPath) {
-                *lines = text;
-                return true;
-            }
-            return disk(path, lines);
-        };
         Listing listing;
         std::string why;
-        const bool ok = format_ ? loadListing(formats_, kPath, &listing, &why, {}, reader)
-                                : loadSymbolFile(kPath, &listing, &why, reader);
-        if (!ok) {
-            if (error) *error = why.empty() ? std::string("The file has no symbols.") : why;
+        const bool ok = format_ ? formats_[*format_].symbols(text, &listing.symbols, &why)
+                                : loadSymbolFile(kPath, &listing, &why, [&text](const std::string&, std::vector<std::string>* lines) {
+                                      *lines = text;
+                                      return true;
+                                  });
+        if (!ok || listing.symbols.empty()) {
+            if (error) *error = !ok && !why.empty() ? why : std::string("The file has no symbols.");
             return std::nullopt;
         }
         SymbolTable table;
@@ -93,6 +89,11 @@ std::vector<const SymbolReader*> ListingSymbolReaders::readers() const {
     std::vector<const SymbolReader*> out;
     for (const auto& r : readers_) out.push_back(r.get());
     return out;
+}
+
+std::vector<const SymbolReader*> listingSymbolReaders() {
+    static const ListingSymbolReaders kReaders(listingFormats());
+    return kReaders.readers();
 }
 
 } // namespace calcu::debugger

@@ -1,13 +1,12 @@
 // The debugger's SC61860 decoder (core/Debug/Sc61860Code: cuasm's decoder
-// through libsharpdx, in cuasm syntax) against an independent assembler and
+// through libsharpdx, in cuasm syntax) against an assembled program and
 // the CPU core:
-// - the SC61 cross assembler's listing tests/fixtures/sc61/opcodes.lst
-//   (every opcode the SC61 takes with its operands, assembled once into
-//   opcodes.lst and opcodes.bin): each instruction's bytes decode to the
-//   listing's instruction, by name and operand values (the SC61 spells
-//   CASE1, CASE2 and MVWP as ptc, dtc and data; where it writes DB, cuasm
-//   writes .db, but for STH and CPID, which it knows), its labels as the
-//   names;
+// - tests/fixtures/cuasm/opcodes.asm (every opcode with its operands; the
+//   opcodes cuasm has no mnemonic for as .db, with the decoder's text as
+//   the comment) and its debug info and binary: each instruction's bytes
+//   decode to the source's instruction, by name and operand values (the
+//   source writes STH and CPID as .db, which the decoder knows), its labels
+//   as the names;
 // - where PC-1403-ROM-Dev is at hand ($PC1403_ROM_DEV, else
 //   ~/Development/sharp/PC-1403/PC-1403-ROM-Dev), the PC-1403 and PC-1401
 //   ROM disassemblies (cuasm sources), by the operands' values (they name
@@ -25,6 +24,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <map>
@@ -36,6 +36,7 @@
 #include "CPU/Sc61860.hpp"
 #include "Debug/Sc61860Code.hpp"
 #include "TestHarness.hpp"
+#include "debugger/CuasmListing.hpp"
 #include "sharpdx/SharpDx.hpp"
 #include "testing/Files.hpp"
 
@@ -45,7 +46,7 @@ using c1403::Sc61860Cell;
 
 namespace {
 
-const std::string kFixtures = "tests/fixtures/sc61/";
+const std::string kFixtures = "tests/fixtures/cuasm/";
 
 std::string trim(const std::string& s) {
     const auto b = s.find_first_not_of(" \t\r");
@@ -62,11 +63,6 @@ std::string normalised(const std::string& s) {
         out += c;
     }
     return out;
-}
-
-std::string lower(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    return s;
 }
 
 std::vector<std::uint8_t> hexBytes(const std::string& s) {
@@ -119,61 +115,54 @@ std::vector<std::optional<std::uint64_t>> operandValues(const std::string& state
 struct ListingLine {
     std::uint16_t address = 0;
     std::vector<std::uint8_t> bytes;
-    std::string statement;   // normalised
+    std::string statement;   // normalised, without its label
 };
 
-// The SC61's listing: "NNNNN:AAAA  BYTES     CYCLES LABEL:       STATEMENT",
-// fixed columns; the MAP LIST at its end gives each label's address.
+// opcodes.asm's lines with bytes, from its debug info, and its symbols by
+// address.
 struct Listing {
     std::vector<ListingLine> lines;
     std::map<std::uint64_t, std::string> names;
 };
 
-Listing readListing(const std::string& text) {
+Listing readListing() {
     Listing l;
-    std::istringstream in(text);
-    std::string line;
-    bool map = false;
-    while (std::getline(in, line)) {
-        if (line.find("MAP LIST") != std::string::npos) map = true;
-        if (map) {   // " NAME            :   E030h         NAME2 ..."
-            std::istringstream words(line);
-            std::string name, colon, address;
-            while (words >> name >> colon >> address)
-                if (colon == ":" && address.size() == 5 && address.back() == 'h')
-                    l.names.emplace(std::stoul(address.substr(0, 4), nullptr, 16), name);
-            continue;
-        }
-        if (line.size() < 42 || line[5] != ':' || !isHex(line.substr(6, 4))) continue;
-        ListingLine ll;
-        ll.address = static_cast<std::uint16_t>(std::stoul(line.substr(6, 4), nullptr, 16));
-        ll.bytes = hexBytes(trim(line.substr(12, 10)));
-        ll.statement = normalised(line.substr(42));
-        l.lines.push_back(std::move(ll));
+    calcu::debugger::Listing debug;
+    std::string error;
+    if (!calcu::debugger::loadListing(calcu::debugger::listingFormats(), kFixtures + "opcodes.dbg.json", &debug, &error)) {
+        std::fprintf(stderr, "  %s\n", error.c_str());
+        return l;
+    }
+    std::vector<std::string> source;
+    std::istringstream in(calcu::testing::readText(kFixtures + "opcodes.asm"));
+    for (std::string line; std::getline(in, line);) source.push_back(line);
+    for (const auto& [name, value] : debug.symbols) l.names.emplace(value, name);
+    for (const auto& dl : debug.lines) {
+        if (dl.line < 1 || std::size_t(dl.line) > source.size()) continue;
+        std::string text = source[std::size_t(dl.line) - 1];
+        const auto colon = text.find(':');
+        if (colon != std::string::npos && text.find(';') > colon && !std::isspace(static_cast<unsigned char>(text[0])))
+            text = text.substr(colon + 1);
+        l.lines.push_back({dl.addr, dl.bytes, normalised(text)});
     }
     return l;
 }
 
-// The SC61's spelling of an instruction as cuasm's: CASE1, CASE2 and MVWP
-// are ptc, dtc and data; DB stays .db, but for the two it has no mnemonic
-// for that cuasm knows (STH, CPID: their operands as the DB's after the
-// opcode).
-std::string asCuasm(const ListingLine& ll) {
-    const std::string m = word(ll.statement);
-    if (m == "DB") {
+// The decoder's spelling of a source line: the .db of STH and CPID as
+// their instructions (their operands as the .db's after the opcode).
+std::string asDecoded(const ListingLine& ll) {
+    const std::string c = code(ll.statement);
+    if (word(c) == ".db") {
         if (ll.bytes[0] == 0x33) return "sth";
-        if (ll.bytes[0] == 0xD7) return "cpid " + code(ll.statement).substr(code(ll.statement).find(',') + 1);
-        return ".db" + code(ll.statement).substr(2);
+        if (ll.bytes[0] == 0xD7) return "cpid " + trim(c.substr(c.find(',') + 1));
     }
-    const std::map<std::string, std::string> renamed = {{"CASE1", "ptc"}, {"CASE2", "dtc"}, {"MVWP", "data"}};
-    const auto r = renamed.find(m);
-    return (r != renamed.end() ? r->second : lower(m)) + ll.statement.substr(m.size());
+    return c;
 }
 
 } // namespace
 
-TEST(decoder_reads_the_sc61_listing_back) {
-    const Listing l = readListing(calcu::testing::readText(kFixtures + "opcodes.lst"));
+TEST(decoder_reads_the_assembled_opcodes_back) {
+    const Listing l = readListing();
     const std::vector<std::uint8_t> image = calcu::testing::readBytes(kFixtures + "opcodes.bin");
     CHECK(!image.empty());
     CHECK_EQ(l.names.size(), std::size_t{6});
@@ -189,24 +178,24 @@ TEST(decoder_reads_the_sc61_listing_back) {
     std::vector<bool> seen(256);
     for (const ListingLine& ll : l.lines) {
         const std::string m = word(ll.statement);
-        if (ll.bytes.empty() || m == "DL" || m == "DW") continue;   // directives, CASE2's table
-        // The image holds what the listing shows.
+        if (ll.bytes.empty() || m == ".case" || m == ".dw") continue;   // dtc's table
+        // The image holds the line's bytes.
         for (std::size_t i = 0; i < ll.bytes.size(); ++i) CHECK_EQ(fetch(ll.address + i).value_or(0), ll.bytes[i]);
         const auto ins = decodeSc61860Code(ll.address, fetch, names);
         CHECK(ins.has_value());
         if (!ins) continue;
-        const std::string want = asCuasm(ll);
+        const std::string want = asDecoded(ll);
         const bool same = word(ins->text) == word(want) && operandValues(ins->text, symbols) == operandValues(want, symbols);
         if (!same)
-            std::fprintf(stderr, "  %04X: decoded \"%s\", listed \"%s\" (\"%s\")\n", ll.address, ins->text.c_str(),
+            std::fprintf(stderr, "  %04X: decoded \"%s\", source \"%s\" (\"%s\")\n", ll.address, ins->text.c_str(),
                          ll.statement.c_str(), want.c_str());
         CHECK(same);
-        // A name where the listing has a label: ptc's return address, a jump's target.
+        // A name where the source has a label: ptc's return address, a jump's target.
         for (const auto& [a, n] : l.names)
             if (ll.statement.find("," + n) != std::string::npos || ll.statement.find(" " + n) != std::string::npos)
                 CHECK(ins->text.find(n) != std::string::npos);
         // DTC's cells take in its two entries and the default.
-        CHECK_EQ(ins->cells, m == "CASE2" ? 1u + 3 * 2 + 2 : static_cast<std::uint32_t>(ll.bytes.size()));
+        CHECK_EQ(ins->cells, m == "dtc" ? 1u + 3 * 2 + 2 : static_cast<std::uint32_t>(ll.bytes.size()));
         seen[ll.bytes[0]] = true;
         ++decoded;
     }

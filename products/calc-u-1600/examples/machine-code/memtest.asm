@@ -26,8 +26,8 @@
 ; expected/actual byte.
 ;
 ; Assembly command:
-;   sdaslh5801 -plosgff memtest.asm
-;   (or use the lh5801-asm VS Code extension's "LH5801: Assemble to BIN")
+;   cuasm --raw memtest.asm   (writes memtest.bin)
+;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
 ;
 ; --- Build selection: uncomment ONE ENTRY line, assemble, then PEEK
 ;     ENTRY+2..ENTRY+6 to read results ---
@@ -55,17 +55,17 @@
 ; ============================================================
 
 ; --- Build selection: uncomment ONE line ---
-ENTRY       .equ    0x40C5      ; PC-1500 stock, no module
-;ENTRY      .equ    0x7C01      ; PC-1500A
-;ENTRY      .equ    0x38C5      ; PC-1500 + CE-155
-;ENTRY      .equ    0x00C5      ; PC-1500 + 16K Y0 module
+ENTRY       =       0x40C5      ; PC-1500 stock, no module
+;ENTRY      =       0x7C01      ; PC-1500A
+;ENTRY      =       0x38C5      ; PC-1500 + CE-155
+;ENTRY      =       0x00C5      ; PC-1500 + 16K Y0 module
 
-BOTTOM_H    .equ    0x7867      ; High byte of BASIC's own free-memory pointer
-BOTTOM_L    .equ    0x7868      ; Low byte  of BASIC's own free-memory pointer
-RAM_END_H   .equ    0x7864      ; High byte of first invalid page (one past top of RAM)
+BOTTOM_H    =       0x7867      ; High byte of BASIC's own free-memory pointer
+BOTTOM_L    =       0x7868      ; Low byte  of BASIC's own free-memory pointer
+RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top of RAM)
 
 ; ============================================================
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    ENTRY
 ; ============================================================
 

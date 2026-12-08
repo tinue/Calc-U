@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -7,8 +8,8 @@
 
 // ── cuasm's debug info (calcu-asm-debug) ─────────────────────────────────
 //
-// The `.dbg.json` that `cuasm --debug` writes beside a program, for every
-// product's listing formats (one entry of its ListingFormats):
+// The `.dbg.json` that `cuasm --debug` writes beside a program, the one
+// listing format of every product (listingFormats()):
 //
 //   {"format": "calcu-asm-debug", "version": 1, "cpu": "sc61860",
 //    "sources": [{"id": 0, "path": "COUNT.asm", …}],
@@ -32,6 +33,9 @@ namespace calcu::debugger {
 
 bool detectCuasm(const std::vector<std::string>& text);
 bool parseCuasm(const ListingInput& in, Listing* out, std::string* error);
+/// The symbols of 0..FFFF alone: the outputs are not read (the harness's
+/// `symbols`, which may get only the file's bytes).
+bool cuasmSymbols(const std::vector<std::string>& text, std::map<std::string, std::uint16_t>* out, std::string* error);
 
 /// A program as a record gives it: the listing, each output with its bytes,
 /// and the labels with where they are defined (for edit and continue).
@@ -64,7 +68,10 @@ bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& di
 bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir,
                      const std::vector<std::vector<std::uint8_t>>& bytes, CuasmProgram* out, std::string* error);
 
-/// The entry for a product's ListingFormats.
-inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm};
+/// The entry for a ListingFormats.
+inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm, cuasmSymbols};
+
+/// The listing formats every product reads: cuasm's debug info.
+const ListingFormats& listingFormats();
 
 } // namespace calcu::debugger

@@ -33,13 +33,13 @@ flowchart LR
     end
     subgraph Project["your folder"]
         asm[".asm source"]
-        preset["project preset<br/>debug.pc1600 / .pc1500a"]
+        preset["project preset (optional)<br/>.calcu/debug.pc1600 / .pc1500a"]
     end
     subgraph App["Calc-U-1600"]
         dap["debug server<br/>127.0.0.1:32168"]
         machine["emulated machine"]
     end
-    asm -- "zasm / sdaslh5801" --> bin[".bin + listing"]
+    asm -- "cuasm" --> bin["program + debug info"]
     ext -- "Debug Adapter Protocol" --> dap
     preset -. "machine set-up + debug: block" .-> dap
     bin -.-> dap
@@ -74,28 +74,30 @@ installed. On a Mac the program is `Calc-U-1600.app/Contents/MacOS/Calc-U-1600`.
 Its command `about` names the release and the ROMs the machine runs on. The
 commands are in the [harness protocol](https://github.com/tinue/Calc-U/blob/main/docs/formats/harness.md).
 
-**2. Install Calc-U-SDK.** The extension, the assemblers and the
-commented ROMs are in [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK).
-You need `git`, `python3`, a C/C++ compiler and VS Code's `code` command on
-the `PATH`:
+**2. Install Calc-U-SDK.** The extension, the assembler cuasm
+(Calc-U-Asm) and the commented ROMs are in
+[Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). You need `git`,
+`python3`, `curl` and VS Code's `code` command on the `PATH` (with Rust's
+`cargo`, cuasm is built from source; without it, its release is
+downloaded):
 
 ```sh
 git clone https://github.com/tinue/Calc-U-SDK.git && cd Calc-U-SDK
-./install.sh                         # zasm (PC-1600), sdaslh5801, sdld, makebin (PC-1500)
-tools/install_vscode_extension.sh    # the extension, Calc-U Debugger
+./install.sh                         # cuasm, and the extension, Calc-U Debugger
 ```
 
-Then reload the VS Code window. Run the script again after updating the
-SDK. The extension is installed for your user, so it works in every
-folder; it finds the assemblers in the SDK, or on your `PATH`, or where the
-[settings](#setup) say. Uninstall the older Calc-U-1600 Debugger extension
-if you have it. The extension's own description is in its
+Then reload the VS Code window. Run it again after updating the SDK. The
+extension is installed for your user, so it works in every folder; cuasm
+runs inside it, so builds need nothing else. Uninstall the older
+Calc-U-1600 Debugger extension if you have it. The extension's own
+description is in its
 [README](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md).
 
-**4. Optionally, install a language extension** for LH5801 or Z80 assembly.
-It adds syntax colouring and lets you set breakpoints by clicking next to a
-line. Without one, set `"debug.allowBreakpointsEverywhere": true` in your
-VS Code settings.
+**3. The language comes with it.** The extension gives `.asm` files the
+`cuasm` language: syntax colouring, breakpoints by clicking next to a line,
+and errors in the Problems view while you type. If another extension has
+taken `.asm` files, choose *cuasm* in the status bar's language picker, or
+set `"debug.allowBreakpointsEverywhere": true` in your VS Code settings.
 
 ---
 
@@ -107,11 +109,13 @@ Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
 | Setting | What it is | Default |
 |---|---|---|
 | `c1600.port` | the debug server's port | `32168` |
-| `c1600.zasmPath` | the zasm executable | `$CALCU_ZASM`, else `zasm` on the `PATH` |
-| `c1600.sdccBinPath` | the folder with sdaslh5801, sdld and makebin | `$CALCU_SDCC_BIN`, else the `PATH` |
+| `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1600.inc`, `PC1500.inc` and the others | none |
 | `c1600.romListings` | ROM listings that every session loads | none |
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
 | `c1600.romSources` | folders with ROM sources of your own, besides the SDK's | none |
+
+The extension's [README](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md)
+lists its other settings (edit and continue, checks while typing).
 
 **ROM sources** show the firmware's annotated disassembly whenever you step
 into the ROM, without assembling anything. They come with Calc-U-SDK
@@ -122,12 +126,12 @@ extension always looks there; `c1600.romSources` adds folders of your own:
 "c1600.romSources": ["~/my-rom-sources"]
 ```
 
-The debugger looks through the folders for `.asm` files and takes the ones
+The debugger looks through the folders for cuasm sources (`.asm` files) and takes the ones
 made from the ROMs your machine runs: each file names its ROM dump by its
 MD5, and so does every ROM of Calc-U-1600. Where the assembler's debug info
 `X.dbg.json` (`cuasm --debug`) sits beside `X.asm` and was made from it as
 it is now, it places every line, tables and texts too; otherwise the
-addresses in the source's comments do. So the
+addresses in the source's comments do (`; AAAA  <bytes>`, as `cuasm disasm` writes them). So the
 PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
 The Debug Console lists them (`ROM source PC1600-P0-B0.asm (Z80 (SC7852),
@@ -149,8 +153,8 @@ from an assembler's listing of your own. The ROMs Calc-U-1600 runs need
 none: their ROM sources (above, from Calc-U-SDK's `machines/*/disasm/`, with
 the `X.dbg.json` beside each source) already give their lines and names. A
 listing is for ROM code you assembled yourself: cuasm's debug info
-(`X.dbg.json`, `cuasm --debug`), a zasm `.lst` or an sdas `.rst`. List it in
-your settings with the CPU and the bank it lives in:
+(`X.dbg.json`, `cuasm --debug`). List it in your settings with the CPU and
+the bank it lives in:
 
 ```jsonc
 "c1600.romListings": [
@@ -169,24 +173,23 @@ harm.
 You work in the program's own folder. *Create Debug Project…* sets it up
 once, and from then on F5 builds, loads and starts it.
 
-**Create the project.** Open an empty folder in VS Code, then run
+**Create the project.** Open a folder in VS Code, then run
 **Calc-U-1600: Create Debug Project…** from the Command Palette. Choose
-*PC-1600 program* or *PC-1500A program* and a name. To put the project into
-a subfolder of the workspace instead, right-click that folder in the
-Explorer and choose **Calc-U-1600: Create Debug Project Here…**; the launch
-configuration then names the folder (`Debug tmp/main`) and points into it.
-You get:
+*PC-1600 program* or *PC-1500A program* and a name. The extension makes a
+folder of that name with:
 
 | File | What it is |
 |---|---|
 | `main.asm` | a small program that runs: it prints a greeting on the PC-1600, or counts on the PC-1500A |
-| `debug.pc1600` or `debug.pc1500a` | the **project preset**: the machine to run on, and a `debug:` block that tells the debugger what to load |
-| `.vscode/launch.json` | one configuration, *Debug main*, that points at the project preset and says which file to build |
 | `.gitignore` | the build outputs |
 
-The project preset is an ordinary preset ([Presets](06-presets.md)), so you
-can also open it in Calc-U-1600 (**File ▸ Load Preset…**). Calc-U-1600 ignores the
-`debug:` block when loading it. The PC-1600 one looks like this:
+No launch configuration is needed: with `main.asm` open, F5 is *Debug
+current file* ([use case 2](#2-a-program-found-online)). It runs on the
+plain machine the extension brings, or on the folder's **project preset**
+when there is one: `.calcu/debug.pc1600` or `.calcu/debug.pc1500a` next to
+the source. A project preset is an ordinary preset ([Presets](06-presets.md)),
+so you can also open it in Calc-U-1600 (**File ▸ Load Preset…**). A PC-1600
+one that keeps BASIC off the program area looks like this:
 
 ```yaml
 format-version: 2
@@ -196,26 +199,25 @@ keys:
   - key: mode
   - type: NEW0
   - key: mode
-
-debug:
-  program:
-    bin: main.bin
-    listing: main.lst
-    after: stopOnEntry      # type its CALL and stop at the first line
 ```
 
 Add memory modules, a printer or anything else a preset can hold, and every
-debug session starts on that machine.
+debug session starts on that machine. A `debug:` block in it decides what
+is loaded instead ([use case 3](#3-developing-a-rom-extension)); Calc-U-1600
+ignores the block when loading the preset.
 
-**Debug.** Press **F5**. VS Code assembles `main.asm`; problems show in the
-Problems view. Then Calc-U-1600 does a clean start: it applies the project
-preset, loads the program, types its `CALL` and stops at its first line.
+**Debug.** Press **F5** with `main.asm` open. The extension assembles it
+with cuasm; problems show in the Problems view (also while you type). Then
+Calc-U-1600 does a clean start: it applies the preset, loads the program,
+types its `CALL` and stops at its first line. The program goes to
+Calc-U-1600 in memory: a debug session writes no files.
 
-**Change and reload.** After an edit, press **Build & Load**
-(`Cmd+Alt+L` / `Ctrl+Alt+L`). It rebuilds, does the same clean start and
-reloads the program without ending the session. Breakpoints move with the
-code. *Restart* in the debug toolbar sets the machine up again from the
-configuration.
+**Change and reload.** With the session running, a saved edit goes into the
+machine at once, in place (edit and continue; the extension's README says
+when it refuses one). **Build & Load** (`Cmd+Alt+L` / `Ctrl+Alt+L`)
+rebuilds, does the same clean start and reloads the program without ending
+the session. Breakpoints move with the code. *Restart* in the debug toolbar
+sets the machine up again from the configuration.
 
 ```mermaid
 sequenceDiagram
@@ -223,10 +225,10 @@ sequenceDiagram
     participant VS as VS Code
     participant App as Calc-U-1600
     You->>VS: F5 / Build & Load
-    VS->>VS: assemble (zasm / sdaslh5801)
+    VS->>VS: assemble (cuasm)
     VS->>App: attach / load
     App->>App: clean start: project preset
-    App->>App: load .bin, bind listing
+    App->>App: load the program, bind its debug info
     App->>App: type CALL (or command)
     App-->>VS: stopped at the entry
 ```
@@ -244,8 +246,8 @@ from the start of the area). When you load a program by hand,
 ([Machine-code programs](09-machine-code.md)).
 
 **LH5803 code on the PC-1600.** LH5801 code can also run on the PC-1600's
-LH5803. Build it with sdas and give the program `cpu: lh5803` and its LH5803
-address. The debugger starts it with `XCALL`, the PC-1600's BASIC command
+LH5803. Write it with `.cpu lh5803` and give the program `cpu: lh5803` and
+its LH5803 address. The debugger starts it with `XCALL`, the PC-1600's BASIC command
 for LH5803 code, and stops on the LH5803 thread.
 
 **Starting it differently.** In the `debug:` block:
@@ -265,7 +267,7 @@ agent disassemble each into an `.asm` file, and then want to step through
 them. You don't want a configuration per program.
 
 **Debug the file in the editor.** Open the folder, open one `.asm` file, and
-pick *Debug current file on PC-1600 (zasm)* or *… on PC-1500A (sdas)* from
+pick *Debug current file on PC-1600 (cuasm)* or *… on PC-1500A (cuasm)* from
 the Run and Debug view's list (under *Calc-U-1600*); they are there in every
 folder. Pressing **F5** in a folder without a `launch.json` offers the same
 choices (if VS Code first asks which debugger, choose *Calc-U-1600*). The
@@ -283,7 +285,7 @@ first preset it finds:
 flowchart TD
     start["Debug current file:<br/>FOO.asm"] --> a{"FOO.pc1600 / .pc1500a / .pc1500<br/>next to it?"}
     a -- yes --> useA["use it"]
-    a -- no --> b{"debug.pc1600 / .pc1500a / .pc1500<br/>in the folder?"}
+    a -- no --> b{"debug.pc1600 / .pc1500a / .pc1500<br/>in .calcu/ next to it,<br/>or in the workspace folder?"}
     b -- yes --> useB["use it"]
     b -- no --> useC["a plain machine<br/>(bundled with the extension)"]
 ```
@@ -291,8 +293,8 @@ flowchart TD
 **Tips for disassembled code.**
 - Ask the agent to keep the original load address as `.org` and to label
   the entry point `ENTRY`.
-- **Don't overwrite the original.** The build writes `<name>.bin` next to
-  the source. On a Mac disk, `DATABROS.bin` and `DATABROS.BIN` are the same
+- **Don't overwrite the original.** The build task (*Run Build Task*,
+  `cuasm: build current file`) writes `<name>.bin` next to the source. On a Mac disk, `DATABROS.bin` and `DATABROS.BIN` are the same
   file, so building `DATABROS.asm` next to the original `DATABROS.BIN`
   replaces it. Give the disassembly its own name (`DATABROS-dis.asm`) or keep
   it in a subfolder, then compare the rebuilt `.bin` with the original to
@@ -314,8 +316,12 @@ ROM targets:
 
 | Target | What you get |
 |---|---|
-| *PC-1600 ROM extension* | a minimal ROM module (ID, jump table, reset entry) in page 1, bank 6 of the 60-pin connector, built with zasm |
-| *PC-1500 ROM extension* | `RENUM`, a new BASIC command in a ROM at &8800 on the 60-pin connector, built with sdaslh5801 (see [the example below](#example-renum-on-the-pc-1500)) |
+| *PC-1600 ROM extension* | a minimal ROM module (ID, jump table, reset entry) in page 1, bank 6 of the 60-pin connector |
+| *PC-1500 ROM extension* | `RENUM`, a new BASIC command in a ROM at &8800 on the 60-pin connector (see [the example below](#example-renum-on-the-pc-1500)) |
+
+Each gets `main.asm`, `.gitignore` and its machine in `.calcu/` (`debug.pc1600`
+or `debug.pc1500a`), whose paths are relative to `.calcu/`. With `main.asm`
+open, F5 builds the ROM and starts that machine.
 
 **Plugging the ROM in.** The project preset's `bus-rom:` puts your `.bin`
 on the 60-pin connector ([Preset sections](10-preset-sections.md)):
@@ -325,13 +331,13 @@ format-version: 2
 model: PC-1600
 
 bus-rom:
-  - file: rom.bin
+  - file: ../main.bin
     bank: 6                 # PC-1600 system bus: page 1 (4000H-7FFFH), bank 4-7
 
 debug:
   boot: debug
   listings:
-    - path: rom.lst
+    - path: ../main.dbg.json
       cpu: z80
       bank: 6
 ```
@@ -391,24 +397,24 @@ renumbering a program. The PC-1500 ROM looks for such modules by itself, so
 the command works like a built-in one: typed, abbreviated as `REN.`, with
 the usual error messages.
 
-1. **Create it.** Open an empty folder, run **Create Debug Project…**, and
-   choose *PC-1500 ROM extension*. You get `rom.asm`, `debug.pc1500a` and a
-   launch configuration.
-2. **Look at the module.** The top of `rom.asm` is what the firmware looks
+1. **Create it.** Open a folder, run **Create Debug Project…**, and
+   choose *PC-1500 ROM extension*. You get `main.asm` and
+   `.calcu/debug.pc1500a`.
+2. **Look at the module.** The top of `main.asm` is what the firmware looks
    for: the `55H` at &8800, the power-on entry `INIT` at &880A, an index by
    first letter, and the keyword table with `RENUM`'s code and address. The
    comments say what each byte means.
 3. **Set a breakpoint and press F5.** Put one on `RENUM` (the first
    instruction of the command) or on `RENFIX` (where the references are
    rewritten). F5 builds the ROM, starts a PC-1500A with it, enters the
-   sample program from `debug.pc1500a` and types `RENUM 100,,10`. The
+   sample program from `.calcu/debug.pc1500a` and types `RENUM 100,,10`. The
    debugger stops at your breakpoint. Step through it, and watch the
    program area in memory (it starts at the address in &7865).
 4. **Look at the result.** Continue, switch to PRO mode and `LIST`: the
    lines are now numbered 100, 110, … and every `GOTO`, `GOSUB`, `THEN` and
    `RESTORE` was changed to match. `RUN` (in RUN mode) still prints 3, 2, 1
    and DONE.
-5. **Change it.** Edit `rom.asm`, then **Build & Load**: the machine starts
+5. **Change it.** Edit `main.asm`, then **Build & Load**: the machine starts
    again with the new ROM and runs `RENUM` again.
 6. **Debug the power-on.** Add `boot: debug` to `debug:` (and remove
    `command:`), set a breakpoint on `INIT`, and press F5: the firmware calls
@@ -506,7 +512,8 @@ project:
    whose debugger is *Calc-U-1600*.
 3. **A run configuration** (*Custom Build Application*) with the project
    folder as working directory and the build as a *Before launch* external
-   tool: `zasm -uwy main.asm main.lst main.bin`, or the sdas commands.
+   tool: `cuasm --debug -I <SDK>/machines/pc1600/include main.asm` (or
+   `…/pc1500/include`), which writes `main.bin` and `main.dbg.json`.
 
 CLion has none of the extension's commands. Restarting the session does what
 Build & Load does: build, clean start, load.
@@ -601,12 +608,11 @@ What to check:
 
 ### Listings
 
-- **Formats:** sdaslh5801 / sdasz80 `.lst` and the `.rst` sdld writes
-  (prefer the `.rst` for relocatable code), zasm `.lst` (`zasm -uwy`), and
-  `.SYMBOLS:` tables (`HHHH name` per line).
-- **Keep the sources next to the listing.** Neither assembler names the file
-  an included line comes from; the debugger finds each line in the source
-  files by its text.
+- **Formats:** cuasm's debug info (`X.dbg.json`, `cuasm --debug`), which
+  names each line's file and line, its paths relative to the `.dbg.json`;
+  and `.SYMBOLS:` tables (`HHHH name` per line, `cuasm --sym`). A source
+  written for another assembler is converted first:
+  `cuasm convert --from sdas|zasm|tasm X.asm -o Y.asm`.
 - **Checked against memory.** A listing whose bytes don't match memory is
   reported and not used for source: the wrong build, or another ROM variant.
   A frame whose bytes no longer match its line (self-modifying code) shows as
@@ -644,8 +650,8 @@ decimal.
 |---|---|
 | `project` | (launch configuration only) a project preset: it sets the machine up, and its `debug:` block gives the rest |
 | `preset` | a preset for the clean start; default: the model's startup preset from the settings, else a Cold boot |
-| `program` | the program to load: `bin`, `listing`, `source` (if the main source isn't `<listing>.asm`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
-| `listings` | listings of code that isn't loaded (ROM): a path, or `{path, source, cpu, bank, me, pu, pv}` |
+| `program` | the program to load: `bin`, `listing` (the `.dbg.json`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
+| `listings` | listings of code that isn't loaded (ROM): a path, or `{path, cpu, bank, me, pu, pv}` |
 | `symbols` | `.SYMBOLS:` tables: a path, or `{path, cpu, bank, me, pu, pv}` |
 | `romSources` | a folder, or a list of folders, with ROM sources ([setup](#setup)) |
 | `command` | a BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the machine is set up |
@@ -657,7 +663,7 @@ The VS Code extension adds these keys:
 
 | Key | Meaning |
 |---|---|
-| `build` | `{assembler: zasm \| sdas, file}`: assemble this file before the session and on Build & Load |
+| `build` | `{assembler: cuasm, file, inMemory}`: assemble this file before the session and on Build & Load; with `inMemory` (*Debug current file* sets it) the program goes to Calc-U-1600 in memory, nothing is written |
 | `buildTask` | a task to run instead, e.g. a Makefile target from `tasks.json` |
 | `currentFile` | `pc1600` / `pc1500a`: debug the `.asm` in the editor (use case 2) |
 | `port` | the server port, if not `c1600.port` |
@@ -671,9 +677,6 @@ with the other sections in [Preset sections](10-preset-sections.md).
   used as a bank qualifier.
 - ME1 can't be written from the debugger; on both machines it is I/O.
 - No stepping backwards.
-- The zasm problem matcher shows the first error of each file in the
-  Problems view; the terminal shows all of them.
-- TASM listings can't be read.
 - One debugger at a time: a second session is refused while one is attached.
   **File ▸ Settings… ▸ Debugger ▸ Disconnect** drops the attached one; the
   calculator runs on.

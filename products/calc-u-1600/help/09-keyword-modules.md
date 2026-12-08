@@ -92,7 +92,7 @@ calls:
 | `VEJ E0` / `VEJ E4` | raise ERROR UH / ERROR 1 |
 
 Branch offsets after a `VEJ` are forward, counted from the byte after the
-offset (in sdas: `.db TARGET-.-1`). sdaslh5801 writes the vector as a plain
+offset (in cuasm: `.db TARGET-$-1`). cuasm writes the vector as a plain
 number: `vej 0xDE`, not `vej (DE)`. A routine that changes the program
 calls `INIT_SYS_ADDR` (CFD0) as the ROM's own line editor does. That resets
 the DATA pointer, the GOSUB/FOR stacks, ON ERROR and CONT.
