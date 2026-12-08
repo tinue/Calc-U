@@ -26,7 +26,7 @@ struct DisplayOutput;
 
 namespace calcu::dap {
 
-// Where a part of a ROM image of the machine runs, for the published ROM
+// Where a part of a ROM image of the machine runs, for the ROM
 // sources (debugger/RomSource): a source binds where the MD5 its header
 // names is that of the image's part.
 struct RomPlacement {

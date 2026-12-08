@@ -7,8 +7,12 @@
 #include <optional>
 #include <system_error>
 
+#include "debugger/CuasmListing.hpp"
 #include "debugger/TextFields.hpp"
+#include "files/Files.hpp"
+#include "formats/Md5.hpp"
 #include "machine/Names.hpp"
+#include "sessions/Json.hpp"
 
 namespace calcu::debugger {
 
@@ -148,8 +152,71 @@ void parseRomSource(const std::string& path, const std::vector<std::string>& tex
     }
 }
 
-bool readRomSource(const std::string& path, Listing* out, std::string* error, SourceReader reader) {
+std::string romSourceDebugInfoPath(const std::string& path) {
+    fs::path p = calcu::files::toPath(path);
+    p.replace_extension(".dbg.json");
+    return calcu::files::fromPath(p);
+}
+
+bool readRomSourceDebugInfo(const std::string& path, const RomImage& image, Listing* out, std::string* why,
+                            SourceReader reader) {
+    namespace sessions = calcu::sessions;
+    auto fail = [why](const std::string& text) {
+        if (why) *why = text;
+        return false;
+    };
+    const std::string asmPath = absolutePath(path);
+    const std::string dbgPath = romSourceDebugInfoPath(asmPath);
+    std::vector<std::string> text;
+    if (!reader(dbgPath, &text)) return fail("can't read it");
+    std::string whole;
+    for (const std::string& line : text) whole += line + '\n';
+    const std::optional<sessions::Value> doc = sessions::parseJson(whole);
+    if (!doc || !sessions::isObject(&*doc)) return fail("not JSON");
+    if (sessions::textOf(*doc, "format") != "calcu-asm-debug" || sessions::intOf(*doc, "version") != 1)
+        return fail("not calcu-asm-debug version 1");
+    const std::string dir = directoryOf(dbgPath);
+    const sessions::Value* sources = sessions::member(*doc, "sources");
+    if (!sources || !sources->elements() || sources->elements()->empty()) return fail("no sources");
+    const sessions::Value& first = sources->elements()->front();
+    if (absolutePath(sessions::textOf(first, "path"), dir) != asmPath)
+        return fail("its first source is " + sessions::textOf(first, "path") + ", not this file");
+    std::string problem;
+    const std::optional<std::vector<std::uint8_t>> source = calcu::files::readBytes(calcu::files::toPath(asmPath), &problem);
+    if (!source) return fail("can't read the source: " + problem);
+    if (calcu::machine::lowerAscii(sessions::textOf(first, "md5")) != calcu::formats::md5Hex(*source))
+        return fail("the source changed since it was written (MD5)");
+    const sessions::Value* outputs = sessions::member(*doc, "outputs");
+    if (!outputs || !outputs->elements() || outputs->elements()->size() != 1) return fail("not one output");
+    const sessions::Value& output = outputs->elements()->front();
+    if (!image.data || std::int64_t(image.size) != sessions::intOf(output, "size", -1) ||
+        calcu::machine::lowerAscii(sessions::textOf(output, "md5")) != calcu::formats::md5Hex(image.data, image.size))
+        return fail("its output is not this ROM image (MD5)");
+    CuasmProgram program;
+    std::string error;
+    if (!readCuasmRecord(*doc, dir, {std::vector<std::uint8_t>(image.data, image.data + image.size)}, &program, &error))
+        return fail(error);
+    *out = std::move(program.listing);
+    // The labels name places in the ROM; the constants (RAM, ports) are
+    // left out, as the comments' equates are.
+    out->symbols.clear();
+    for (const CuasmProgram::Label& label : program.labels) out->symbols.emplace(label.name, label.value);
+    if (out->lines.empty()) return fail("no line");
+    return true;
+}
+
+bool readRomSource(const std::string& path, Listing* out, std::string* error, const RomImage& image, std::string* note,
+                   SourceReader reader) {
     const std::string abs = absolutePath(path);
+    if (image.data) {
+        const std::string dbgPath = romSourceDebugInfoPath(abs);
+        std::error_code ec;
+        if (fs::exists(calcu::files::toPath(dbgPath), ec)) {
+            std::string why;
+            if (readRomSourceDebugInfo(abs, image, out, &why, reader)) return true;
+            if (note) *note = dbgPath + " is not used (" + why + "); the lines come from the comments";
+        }
+    }
     std::vector<std::string> text;
     if (!reader(abs, &text)) {
         if (error) *error = "can't read " + abs;

@@ -51,7 +51,7 @@ Every model offers one debug target, `SC61860`
 `decode` and `decodeWith` (`core/Debug/Sc61860Code`) write an instruction
 in cuasm syntax, through libsharpdx's `cuasm_decode` (Calc-U-Asm
 `docs/syntax.md` §12): as `cuasm disasm` writes it and the SDK's ROM
-sources (PC-1403-ROM) are written, so that `disassemble`, the history and
+sources (Calc-U-SDK `machines/pc1403/disasm/`) are written, so that `disassemble`, the history and
 the DAP's Disassembly view read as those sources:
 
 | Operand | Written as | Example |
@@ -134,8 +134,8 @@ Emscripten and handed to the library's parts in `Product1403`'s
   address is the listing's lowest line with bytes, the starting command
   the loader's `codeAdvice` (`CALL &<entry>`).
 - `displayText`: `readDisplay` as the harness's `display-text` writes it.
-- `romPlacements`: where each ROM image is seen, for the published ROM
-  sources of `romSources` (PC-1403-ROM `disasm/pc1403h/`): `PC1403-INTROM`
+- `romPlacements`: where each ROM image is seen, for the ROM sources of
+  `romSources` (Calc-U-SDK `machines/pc1403/disasm/pc1403h/`): `PC1403-INTROM`
   at 0000, `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; the
   PC-1401's and PC-1421's CPU ROMs at 0000 and BASIC ROMs at 8000 (no
   published source yet). Where no source covers the PC, the server

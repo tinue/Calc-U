@@ -1,5 +1,5 @@
 // The sources of the code a DAP session shows besides the client's
-// listings: the published ROM sources the configuration's `romSources`
+// listings: the ROM sources the configuration's `romSources`
 // names (debugger/RomSource), bound where their dump's MD5 is that of a
 // ROM image the machine runs, and the documents disassembled on the fly
 // where neither covers the code the CPU stands on. VS Code shows the first
@@ -134,6 +134,7 @@ void DapSession::bindRomSourceFiles() {
 
     struct Image {
         std::string md5;
+        calcu::debugger::RomImage bytes;
         int thread = 1;
         std::uint16_t lo = 0, hi = 0;
         Qualifier key;
@@ -149,7 +150,8 @@ void DapSession::bindRomSourceFiles() {
             if (!thread) thread = t.threadNamed(cpu);
         if (!thread || length == 0) continue;
         const std::uint32_t hi = std::min<std::uint32_t>(0xFFFF, std::uint32_t(p.address) + std::uint32_t(length) - 1);
-        images.push_back({calcu::formats::md5Hex(bytes->data() + p.offset, length), thread, p.address,
+        images.push_back({calcu::formats::md5Hex(bytes->data() + p.offset, length), {bytes->data() + p.offset, length},
+                          thread, p.address,
                           std::uint16_t(hi), p.key});
     }
 
@@ -163,11 +165,12 @@ void DapSession::bindRomSourceFiles() {
         for (const Image& image : images) {
             if (image.md5 != md5) continue;
             Listing listing;
-            std::string error;
-            if (!calcu::debugger::readRomSource(file, &listing, &error)) {
+            std::string error, note;
+            if (!calcu::debugger::readRomSource(file, &listing, &error, image.bytes, &note)) {
                 output("romSources: " + error, "important");
                 break;
             }
+            if (!note.empty()) output("romSources: " + note);
             // Only the lines of the image's own range: its address space.
             std::vector<ListingLine> inside;
             for (ListingLine& l : listing.lines)

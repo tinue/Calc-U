@@ -111,20 +111,23 @@ Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
 | `c1600.sdccBinPath` | the folder with sdaslh5801, sdld and makebin | `$CALCU_SDCC_BIN`, else the `PATH` |
 | `c1600.romListings` | ROM listings that every session loads | none |
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
-| `c1600.romSources` | folders with the published ROM sources | none |
+| `c1600.romSources` | folders with ROM sources of your own, besides the SDK's | none |
 
 **ROM sources** show the firmware's annotated disassembly whenever you step
-into the ROM, without assembling anything. Clone the public repositories
-[PC-1600-ROM](https://github.com/tinue/PC-1600-ROM) and
-[PC-1500-ROM](https://github.com/tinue/PC-1500-ROM) and name their folders:
+into the ROM, without assembling anything. They come with Calc-U-SDK
+(`machines/pc1600/disasm/` and `machines/pc1500/disasm/`), and the VS Code
+extension always looks there; `c1600.romSources` adds folders of your own:
 
 ```jsonc
-"c1600.romSources": ["~/PC-1600-ROM", "~/PC-1500-ROM"]
+"c1600.romSources": ["~/my-rom-sources"]
 ```
 
-The debugger looks through the folders for the `.asm` files of their
-`disasm/` and takes the ones made from the ROMs your machine runs: each file
-names its ROM dump by its MD5, and so does every ROM of Calc-U-1600. So the
+The debugger looks through the folders for `.asm` files and takes the ones
+made from the ROMs your machine runs: each file names its ROM dump by its
+MD5, and so does every ROM of Calc-U-1600. Where the assembler's debug info
+`X.dbg.json` (`cuasm --debug`) sits beside `X.asm` and was made from it as
+it is now, it places every line, tables and texts too; otherwise the
+addresses in the source's comments do. So the
 PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
 The Debug Console lists them (`ROM source PC1600-P0-B0.asm (Z80 (SC7852),
@@ -645,7 +648,7 @@ decimal.
 | `program` | the program to load: `bin`, `listing`, `source` (if the main source isn't `<listing>.asm`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
 | `listings` | listings of code that isn't loaded (ROM): a path, or `{path, source, cpu, bank, me, pu, pv}` |
 | `symbols` | `.SYMBOLS:` tables: a path, or `{path, cpu, bank, me, pu, pv}` |
-| `romSources` | a folder, or a list of folders, with the published ROM sources ([setup](#setup)) |
+| `romSources` | a folder, or a list of folders, with ROM sources ([setup](#setup)) |
 | `command` | a BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the machine is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot without the boot, starting at the reset vector |

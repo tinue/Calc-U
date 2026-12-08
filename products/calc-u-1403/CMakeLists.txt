@@ -98,10 +98,13 @@ if(CALCU_TESTS)
   target_link_libraries(CalcU1403Tests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403Tests)
   calcu_add_test(CalcU1403Tests frequent COMMAND CalcU1403Tests)
+  # The SDK's ROM sources (rom_source_agreement_tests.cpp; skipped without it).
+  target_compile_definitions(CalcU1403Tests PRIVATE "CALCU_SDK_DIR=\"${CALCU_SDK_DIR}\"")
   # The DAP server's cases (tests/dap/), a program of their own so that
   # CalcU1403Tests' Frequent budget stays as it is.
   file(GLOB DAP_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/dap/*.cpp)
   add_executable(CalcU1403DapTests ${DAP_TEST_SOURCES})
+  target_compile_definitions(CalcU1403DapTests PRIVATE "CALCU_SDK_DIR=\"${CALCU_SDK_DIR}\"")
   target_link_libraries(CalcU1403DapTests PRIVATE calcu1403_harness calcu_test_runner calcu_warnings)
   calcu_debug_o1(CalcU1403DapTests)
   calcu_add_test(CalcU1403DapTests frequent COMMAND CalcU1403DapTests)

@@ -1,0 +1,30 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.7.0",
+  "cpu": "sc61860",
+  "sources": [
+    {"id": 0, "path": "ROMLET.asm", "md5": "88d05adf17b53b8760714624bfce9e3c"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "ROMLET.bin", "start": 0, "size": 16, "md5": "cf030207f21d51b645cc59b75cccb629"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 0, 2, 0, 8, 2],
+    [0, 2, 2, 0, 9, 2],
+    [0, 4, 2, 0, 10, 2],
+    [0, 6, 1, 0, 11, 2],
+    [0, 7, 1, 0, 12, 2],
+    [0, 8, 2, 0, 14, 2],
+    [0, 10, 2, 0, 15, 2],
+    [0, 12, 4, 0, 17, 2]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "LCD_STAT", "value": 12348, "bank": null, "output": null, "kind": "const", "source": 0, "line": 5},
+    {"name": "RESET", "value": 0, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 7},
+    {"name": "LOOP", "value": 8, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 13},
+    {"name": "TABLE", "value": 12, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 16}
+  ]
+}

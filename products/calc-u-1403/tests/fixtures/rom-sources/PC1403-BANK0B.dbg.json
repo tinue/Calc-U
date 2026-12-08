@@ -1,0 +1,16 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "a stale stand-in, written by hand: the MD5 of its source is not that of PC1403-BANK0B.asm (an excerpt), so the comments give the lines",
+  "cpu": "sc61860",
+  "sources": [
+    {"id": 0, "path": "PC1403-BANK0B.asm", "md5": "00000000000000000000000000000000"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "PC1403-BANK0B.bin", "start": 16384, "size": 16384, "md5": "2cdb5ac63c5acb01b57b750ad4a9bd25"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [],
+  "phases": [],
+  "symbols": []
+}
