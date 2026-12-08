@@ -166,6 +166,12 @@ Reply loadCodeCmd(CommandContext& c, const ProgramLoader::Capabilities& can) {
     v.set("newNote", l->newNote);
     v.set("start", l->callCommand);
     v.set("startNote", l->callNote);
+    Value usage = Value::array();
+    for (const std::string& u : l->usage) {
+        lines.push_back("start-usage: " + u);
+        usage.push(u);
+    }
+    v.set("usage", std::move(usage));
     Value warnings = Value::array();
     for (const std::string& w : l->warnings) {
         lines.push_back("warning: " + w);

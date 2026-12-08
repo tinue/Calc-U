@@ -91,6 +91,9 @@ struct CodeLoadedReply final : sessions::PayloadOf<CodeLoadedReply> {
     std::string area;          // a machine with memory areas: the area, else ""
     int bank = 0;
     std::string newCommand, newNote, callCommand, callNote;   // keeping BASIC off it, starting it; may be empty
+    // How to start it in the program's own words (an assembly source's
+    // `.usage` lines); where given, they stand in for the four above.
+    std::vector<std::string> usage;
     std::vector<std::string> warnings;
     bool started = false;      // `run`: the starting command was typed
     bool same(const CodeLoadedReply& o) const { return toValue() == o.toValue(); }
@@ -127,6 +130,7 @@ struct Assembly {
     std::string rendered;   // the diagnostics (errors, warnings) as the `cuasm` program prints them
     std::vector<AssemblyDiagnostic> diagnostics;   // the same, one by one
     std::vector<AssembledFile> files;
+    std::vector<std::string> usage;   // the source's `.usage` lines (how to start it), values filled in
 };
 // A file by its absolute path (`/` between its parts); nullopt: no such file.
 using SourceRead = std::function<std::optional<ProgramBytes>(const std::string& path)>;

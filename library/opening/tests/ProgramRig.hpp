@@ -29,8 +29,8 @@
 //   `RAW…`          headerless code, machine-code-program only in a `.bin`;
 //                   it needs an address
 // Its assembler (with `assembles`) takes a source of lines: `inc <file>`
-// reads <file> beside the source in its place, `err` does not assemble, any
-// other line is copied; the loadable file is `COD ` and those lines, named
+// reads <file> beside the source in its place, `err` does not assemble,
+// `use <text>` is a `.usage` line, any other line is copied; the loadable file is `COD ` and those lines, named
 // as the source with `.prg` for `.asm`; with debug info also the plain file
 // (`RAW `, `.bin`) and the `.dbg.json` that names both, as cuasm writes them.
 //   `TAPE\n` + programs separated by `\n--\n`: a container (`file`)
@@ -195,6 +195,8 @@ public:
                     return a;
                 }
                 body += TestLoader::text(*inc);
+            } else if (line.rfind("use ", 0) == 0) {
+                a.usage.push_back(line.substr(4));
             } else if (!line.empty()) {
                 body += line;
             }

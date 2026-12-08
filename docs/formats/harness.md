@@ -347,7 +347,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `open <path>` | `<as> <file>[ <detail>]` | `{as, file, detail}` |
 | `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
 | `load-basic <file> [<n>]` | — | — |
-| `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, warnings, started}` |
+| `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, usage, warnings, started}` |
 | `host-drive <folder>\|off` | — | — |
 
 - `<printer>` is the owner's name in any case; without it, the printer
@@ -402,7 +402,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   lines in this order: `range: <bytes written>`, `area: <area>` and `bank:
   <n>` (a machine with memory areas), `new: <command>` or `new: none`,
   `new-note: <why>`, `start: <command>`, `start-note: <where the start
-  comes from>`, `warning: <sentence>` per warning, `started: yes|no`.
+  comes from>`, `start-usage: <line>` per `.usage` line of an assembly
+  source (then `new` is none and `start`, `start-note` and `new-note` are
+  empty), `warning: <sentence>` per warning, `started: yes|no`.
 - Their own refusals: `usage: <the command's usage>`, `unknown argument
   <a>` (an argument the loader does not take), `length= takes a number of
   bytes`, `The file <file> cannot be read.`; the busy sentence while an

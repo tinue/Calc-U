@@ -64,7 +64,8 @@ function CalcuCodeAddressDialog({ shell, plan, bytes, index, done }) {
   );
 }
 
-// How to keep BASIC off the code and how to start it.
+// How to keep BASIC off the code and how to start it, or the program's own
+// words for starting it (`usage`).
 function CalcuCodeLoadedDialog({ result, done }) {
   return (
     <ShellModal title="Machine Code Loaded" name="loaded" onClose={() => done(true)}
@@ -74,6 +75,10 @@ function CalcuCodeLoadedDialog({ result, done }) {
         Keep BASIC from overwriting it:<br />
         {result.newCommand && <React.Fragment><b><tt>{result.newCommand}</tt></b><br /></React.Fragment>}
         <small>{result.newNote}</small>
+      </p>}
+      {result.usage && result.usage.length > 0 && <p>
+        Start it:
+        {result.usage.map((line, i) => <React.Fragment key={i}><br /><b><tt>{line}</tt></b></React.Fragment>)}
       </p>}
       {(result.callCommand || result.callNote) && <p>
         Start it:<br />

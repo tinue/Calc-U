@@ -182,6 +182,50 @@ TEST(assembly_source_loads_as_its_loadable_file) {
     CHECK(r.command(kOpenCommand, web2.toValue()).done);
 }
 
+// An assembly source's `.usage` lines go with its loadable file to the
+// frontend, which hands them back to `load-code`; there they stand in for
+// the loader's advice. The harness's `load-code` of the source takes them
+// itself.
+TEST(assembly_source_usage_is_the_advice) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.loader.assembles = true;
+    r.host().readTopic(kProgramOpenedTopic.value);   // what came before
+    const std::string body = "use X=5: CALL &0200,X\nuse then press DEF A\n ret\n";
+    const std::string src = r.write("go.asm", body);
+    OpenRequest q{{OpenedFile{"go.asm", src, TestLoader::bytes(body)}}, Way::Dialog};
+    q.program = true;
+    CHECK(r.command(kOpenCommand, q.toValue()).done);
+    const std::vector<std::string> usage{"X=5: CALL &0200,X", "then press DEF A"};
+    const auto read = r.host().readTopic(kProgramOpenedTopic.value);
+    CHECK(read && read->items.size() == 1);
+    if (read && read->items.size() == 1) {
+        const auto* p = sessions::payloadAs<ProgramOpenedPayload>(read->items[0]);
+        CHECK(p && p->usage == usage);
+    }
+
+    // The frontend's load-code with them: they are the advice.
+    Value::Array lines;
+    for (const std::string& l : usage) lines.push_back(Value(l));
+    const auto given = r.command(kLoadCodeCommand, programArgs("COD ret", "go.prg", {{"usage", Value(std::move(lines))}}));
+    const auto* loaded = sessions::payloadAs<CodeLoadedReply>(given.result);
+    CHECK(given.done && loaded);
+    if (loaded) {
+        CHECK(loaded->usage == usage);
+        CHECK(loaded->callCommand.empty() && loaded->callNote.empty());
+        CHECK(loaded->newCommand.empty() && loaded->newNote.empty());
+    }
+    // Without them the loader's advice.
+    const auto plain = r.command(kLoadCodeCommand, programArgs("COD ret"));
+    const auto* guessed = sessions::payloadAs<CodeLoadedReply>(plain.result);
+    CHECK(guessed && guessed->usage.empty() && guessed->callCommand == "2");
+
+    // The harness assembles the source itself.
+    const std::string reply = r.line("load-code " + src);
+    CHECK(reply.find("start: \n") != std::string::npos);
+    CHECK(reply.find("start-usage: X=5: CALL &0200,X\nstart-usage: then press DEF A\n") != std::string::npos);
+}
+
 TEST(program_kinds_only_with_a_loader) {
     ProgramRig r({true}, false);
     if (!r.server) return;

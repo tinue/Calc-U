@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // Reading the arguments of a command or request: a
 // member of the argument object by key, with what a missing or mistyped
@@ -52,6 +53,16 @@ inline std::optional<Value::Bytes> bytesArg(const Value& args, std::string_view 
     const Value* v = args.find(key);
     if (v && v->bytes()) return *v->bytes();
     return std::nullopt;
+}
+
+// The strings of an array (its other elements left out), or none.
+inline std::vector<std::string> textsArg(const Value& args, std::string_view key) {
+    std::vector<std::string> out;
+    const Value* v = args.find(key);
+    if (v && v->elements())
+        for (const Value& e : *v->elements())
+            if (e.string()) out.push_back(*e.string());
+    return out;
 }
 
 } // namespace calcu::sessions

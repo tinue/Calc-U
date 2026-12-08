@@ -149,14 +149,15 @@ What follows:
 | Way | Then |
 |---|---|
 | `harness` | loaded at once: BASIC by `loadBasic`, machine code by `loadCode` without an address; a container's first program. Code that needs an address is refused |
-| every other way | the stream topic `program-opened {name, kind, bytes, path}` (`kind` the kind's name, `path` empty when the host has none); the frontend runs the flow of that kind on it (§8) |
+| every other way | the stream topic `program-opened {name, kind, bytes, path, usage}` (`kind` the kind's name, `path` empty when the host has none, `usage` the `.usage` lines of the assembly source it was made of, else none); the frontend runs the flow of that kind on it (§8) |
 
 An `assembly-source` is assembled first (§3.4) into the loadable file of its
 `.machine`; that file then opens as above, by the kind the loader's `kindOf`
 takes it for (by its content and its own name), under its own name: by
 `harness` loaded at once, by every other way `program-opened` with the
 loadable file's name, bytes and kind (and its path beside the source, where
-the source has one; nothing is written there).
+the source has one; nothing is written there), and the source's `.usage`
+lines.
 
 Calc-U-1600 (over `programfile::classify` in
 `products/calc-u-1600/core/ProgramFile.hpp`):
@@ -345,8 +346,8 @@ file's bytes; nothing is kept between calls.
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `load-code` | command; an operation with `run` | `{bytes, name, path?, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
-| `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
+| `load-code` | command; an operation with `run` | `{bytes, name, path?, file?, address?, length?, usage?, run?, …}` | `CodeLoadedReply` |
+| `program-opened` | stream topic | — | `{name, kind, bytes, path, usage}` |
 
 - `file`: the program of a container (a cassette WAV), from 1; without
   it the first. `load-code` of an assembly source (a `name` that ends in
@@ -375,6 +376,11 @@ file's bytes; nothing is kept between calls.
   `callCommand`, `callNote` (how to keep BASIC off the code and how to
   start it; empty where the product has nothing to say, and the
   frontends then leave that part of their dialog out and type nothing),
+  `usage` (an assembly source's `.usage` lines, how to start it in the
+  program's own words: where there are any, the four before are empty and
+  the dialog shows these lines instead; they come with `load-code`'s
+  argument `usage`, which a frontend takes from `program-opened`, or from
+  the source `load-code` assembles itself),
   `warnings` and `started`. With `run`, and a file that names where to start, it is an
   operation: it types the starting command, then waits until the machine
   is idle by the product's idle rule (settled, as after a preset's
