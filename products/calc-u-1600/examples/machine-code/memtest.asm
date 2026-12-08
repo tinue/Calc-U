@@ -56,9 +56,9 @@
 
 ; --- Build selection: uncomment ONE line ---
 ENTRY       =       0x40C5      ; PC-1500 stock, no module
-;ENTRY      .equ    0x7C01      ; PC-1500A
-;ENTRY      .equ    0x38C5      ; PC-1500 + CE-155
-;ENTRY      .equ    0x00C5      ; PC-1500 + 16K Y0 module
+;ENTRY      =       0x7C01      ; PC-1500A
+;ENTRY      =       0x38C5      ; PC-1500 + CE-155
+;ENTRY      =       0x00C5      ; PC-1500 + 16K Y0 module
 
 BOTTOM_H    =       0x7867      ; High byte of BASIC's own free-memory pointer
 BOTTOM_L    =       0x7868      ; Low byte  of BASIC's own free-memory pointer

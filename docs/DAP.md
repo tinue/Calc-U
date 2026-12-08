@@ -349,7 +349,7 @@ VS Code extension adds are in the product's help (below).
 | ROM sources | Calc-U-SDK `machines/pc1403/disasm/pc1403h/`: INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b` (PC-1403H and PC-1403); the PC-1401, PC-1402 and PC-1421 have none published (`app/DapProduct1403`) |
 | Documents made on the fly | in 4000–7FFF of a PC-1403 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Instructions | cuasm's `sc61860` (`lidp 0x3C00`, `ptc 2, 0xE0F0`); a `dtc` right after the `ptc` that counts its table takes the table in (its entries and default: one line, its bytes) |
-| Default load address | for headerless code, the lowest address of a listing line with bytes (comment and `EQU` lines carry none) |
+| Default load address | for headerless code, the lowest address of a listing line with bytes (comment and constant lines carry none) |
 | Default entry | the listing's `ENTRY` symbol inside the code, else the load address |
 | Starting command | the program loader's advice, `CALL &<entry>` in RUN mode (the code must keep BASIC off it, as the loader says, and return with RTN) |
 | Registers | `A`, `B`, `I`, `J`, `X`, `Y`, `K`, `L`, `M`, `N`, `P`, `Q`, `R`, `DP`, `PC`, and the flags as registers `C`, `Z`; in expressions and `setVariable` in any case |
