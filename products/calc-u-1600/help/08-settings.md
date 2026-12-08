@@ -52,15 +52,14 @@ A startup preset is applied at each start and each switch to its model
 
 ## Folders
 
-`[folders] <kind>` of the family has four kinds here. Each is where a file
+`[folders] <kind>` of the family has three kinds here. Each is where a file
 dialog starts: the folder last used (written by the app), or a fixed folder
 given as `fixed:<folder>`.
 
 | Key | Dialog label | Where it applies |
 |---|---|---|
 | `[folders] presets` | Presets folder | **File ▸ Load Preset…** |
-| `[folders] basic-programs` | BASIC folder | **File ▸ Load BASIC Program…** |
-| `[folders] machine-code` | Assembly folder | **File ▸ Load Machine Code…** |
+| `[folders] programs` | Programs folder | **File ▸ Load Program…** |
 | `[folders] host-drive` | Host drive folder | **File ▸ Host Drive…** (the folder last mounted by default) |
 
 ## Debug server

@@ -32,6 +32,9 @@ public:
     // Changes the line of the key that counts, in place; a new key goes
     // after the last key line of its section, a new section at the end.
     void set(std::string_view section, std::string_view key, std::string_view value);
+    // Removes every line of `key` in `section`, and no other line (a comment
+    // above it stays). Whether there was one.
+    bool remove(std::string_view section, std::string_view key);
     // The document as text: the same bytes as parsed when nothing changed.
     std::string text() const;
 

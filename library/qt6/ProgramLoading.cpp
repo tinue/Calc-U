@@ -23,7 +23,7 @@ ProgramLoading::ProgramLoading(Shell& shell) : QObject(&shell), shell_(shell) {
 
 void ProgramLoading::choose(bool code) {
     const QString title = code ? tr("Load Machine Code") : tr("Load BASIC Program");
-    const std::string kind = code ? settings::family::kMachineCodeFolder : settings::family::kBasicProgramsFolder;
+    const std::string kind = settings::family::kProgramsFolder;
     const QString filter = QString::fromStdString(shell::programFileFilter(shell_.product(), code));
     const QString path = shell_.choosers().file(&shell_.window(), title, shell_.startFolder(kind), filter);
     if (path.isEmpty()) return;

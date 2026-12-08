@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <set>
+#include <tuple>
+#include <utility>
 
 // The settings file: the declaration, defaults, the first start, versions,
 // unreadable files, writing through and merging, the booleans.
@@ -388,4 +390,67 @@ TEST(window_place_round_trip) {
     CHECK(text.find("\nx = -30\n") != std::string::npos && text.find("\ny = 40\n") != std::string::npos);
     CHECK(windowPlace(again, kPaperWindowPrefix) ==
           (WindowPlace{std::nullopt, std::nullopt, kPaperWindowWidth, kPaperWindowHeight}));
+}
+
+// [folders] basic-programs and machine-code become [folders] programs when it
+// is absent: a fixed folder before a folder last used, of two of the same
+// sort the BASIC one; the two old lines go, nothing else changes.
+namespace {
+const ProductDecl& withProgramFolders() {
+    static const ProductDecl decl = [] {
+        ProductDecl d = testProduct();
+        for (KeyDecl& k : family::programFolders()) d.keys.push_back(std::move(k));
+        return d;
+    }();
+    return decl;
+}
+
+// The file after opening one whose [folders] holds `lines`, and `programs` as read.
+std::pair<std::string, std::string> migrated(const std::string& lines) {
+    TempDir dir;
+    writeText(iniPath(dir), kVersioned + "[folders]\npresets = /p\n" + lines + "[test]\nname = n\n");
+    const SettingsFile f = SettingsFile::open(withProgramFolders(), iniPath(dir));
+    return {readText(iniPath(dir)), f.text("folders", "programs")};
+}
+} // namespace
+
+TEST(settings_program_folders_migrate_none) {
+    const auto [file, programs] = migrated("");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\n[test]\nname = n\n");   // nothing to migrate
+    CHECK_EQ(programs, std::string());
+}
+
+TEST(settings_program_folders_migrate_one) {
+    auto [file, programs] = migrated("machine-code = /code\n");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = /code\n[test]\nname = n\n");
+    CHECK_EQ(programs, std::string("/code"));
+    std::tie(file, programs) = migrated("basic-programs =\nmachine-code =\n");   // a file the app wrote, never used
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms =\n[test]\nname = n\n");
+    std::tie(file, programs) = migrated("basic-programs =\nmachine-code = /code\n");
+    CHECK_EQ(programs, std::string("/code"));
+}
+
+TEST(settings_program_folders_migrate_both_last_used) {
+    const auto [file, programs] = migrated("basic-programs = /basic\nmachine-code = /code\n");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = /basic\n[test]\nname = n\n");
+    CHECK_EQ(programs, std::string("/basic"));
+}
+
+TEST(settings_program_folders_migrate_one_fixed) {
+    const auto [file, programs] = migrated("basic-programs = /basic\nmachine-code = fixed:~/code\n");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = fixed:~/code\n[test]\nname = n\n");
+    CHECK_EQ(programs, std::string("fixed:~/code"));
+}
+
+TEST(settings_program_folders_migrate_both_fixed) {
+    const auto [file, programs] = migrated("basic-programs = fixed:/basic\nmachine-code = fixed:/code\n");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = fixed:/basic\n[test]\nname = n\n");
+    CHECK_EQ(programs, std::string("fixed:/basic"));
+}
+
+// With [folders] programs in the file the old lines are left as they are.
+TEST(settings_program_folders_kept_when_programs_is_there) {
+    const auto [file, programs] = migrated("programs = /new\nbasic-programs = fixed:/basic\n");
+    CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = /new\nbasic-programs = fixed:/basic\n[test]\nname = n\n");
+    CHECK_EQ(programs, std::string("/new"));
 }

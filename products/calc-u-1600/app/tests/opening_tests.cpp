@@ -476,8 +476,7 @@ TEST(open_by_any_way_keeps_dialog_folders) {
     using cu1600::OpenFolder;
     using cu1600::openFolderKind;
     calcu::settings::rememberOpenFolder(f.settings.file(), openFolderKind(OpenFolder::Samples), "/before/presets");
-    calcu::settings::rememberOpenFolder(f.settings.file(), calcu::settings::family::kBasicProgramsFolder, "/before/basic");
-    calcu::settings::rememberOpenFolder(f.settings.file(), calcu::settings::family::kMachineCodeFolder, "/before/code");
+    calcu::settings::rememberOpenFolder(f.settings.file(), calcu::settings::family::kProgramsFolder, "/before/programs");
     const fs::path dir = f.root / "files";
     fs::create_directories(dir);
     std::ofstream(dir / "p.bas", std::ios::binary) << "10 PRINT 1\n";
@@ -486,8 +485,7 @@ TEST(open_by_any_way_keeps_dialog_folders) {
         CHECK(openFile(f, onDisk(fs::path(kCards) / "ce161.module.yaml"), w).done);
     }
     CHECK_EQ(f.settings.file().text("folders", openFolderKind(OpenFolder::Samples)), std::string("/before/presets"));
-    CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kBasicProgramsFolder), std::string("/before/basic"));
-    CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kMachineCodeFolder), std::string("/before/code"));
+    CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kProgramsFolder), std::string("/before/programs"));
 }
 
 // ---- Telling a dropped file by its content ----

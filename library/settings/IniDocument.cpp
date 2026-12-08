@@ -1,5 +1,6 @@
 #include "settings/IniDocument.hpp"
 #include "settings/Declaration.hpp"
+#include <algorithm>
 
 namespace calcu::settings {
 
@@ -179,6 +180,15 @@ void IniDocument::set(std::string_view section, std::string_view key, std::strin
     header.ending = newline_;
     lines_.push_back(std::move(header));
     lines_.push_back(std::move(line));
+}
+
+bool IniDocument::remove(std::string_view section, std::string_view key) {
+    const std::string s = lowerAscii(section), k = lowerAscii(key);
+    const auto before = lines_.size();
+    lines_.erase(std::remove_if(lines_.begin(), lines_.end(),
+                                [&](const Line& l) { return l.kind == Kind::Key && l.section == s && l.key == k; }),
+                 lines_.end());
+    return lines_.size() != before;
 }
 
 std::string IniDocument::text() const {

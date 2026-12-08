@@ -79,6 +79,7 @@ private:
     std::vector<std::pair<std::string, std::string>> pending_;
 
     WriteResult writePending();
+    void migrateProgramFolders();
 };
 
 // The app log's line for a change that did not reach the file:

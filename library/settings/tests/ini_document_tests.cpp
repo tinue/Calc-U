@@ -158,3 +158,14 @@ TEST(ini_unchanged_document_round_trips_bytes) {
     open.set("s", "n", "w");
     CHECK_EQ(open.text(), std::string("[s]\nk = v\nn = w\n"));
 }
+
+// A removed key takes its lines with it, every one of the section, and no
+// other line: its comment, other sections' keys of that name stay.
+TEST(ini_remove_touches_only_the_key_lines) {
+    IniDocument doc = parsed("# head\n[a]\n# about k\nk = 1\nm = 2\n[b]\nk = 3\n[a]\nK = 4\n");
+    CHECK(doc.remove("A", "k"));
+    CHECK_EQ(doc.text(), std::string("# head\n[a]\n# about k\nm = 2\n[b]\nk = 3\n[a]\n"));
+    CHECK(!doc.get("a", "k"));
+    CHECK(doc.get("b", "k") == std::optional<std::string>("3"));
+    CHECK(!doc.remove("a", "k"));
+}
