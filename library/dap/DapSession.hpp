@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "dap/DapStepping.hpp"
 #include "dap/DapTargets.hpp"
 #include "debugger/CuasmListing.hpp"
+#include "debugger/MiniAsm.hpp"
 #include "debugger/SourceMap.hpp"
 #include "sessions/Operation.hpp"
 #include "sessions/SessionPart.hpp"
@@ -136,6 +138,14 @@ private:
     void displayText(Body* body, std::string* error);
     void source(const Value& args, Body* body, std::string* error);
     void apply(const Value& args, Body* body, std::string* error);
+    // ── The Debug Console's commands (DapConsole.cpp) ──
+    // Whether `evaluate`'s arguments are a console command (context `repl`):
+    // `asm …`, or a line of the block that runs.
+    bool consoleCommand(const Value& args) const;
+    void console(const Value& args, Body* body, std::string* error);
+    // The mini-assembler's records go (a launch, a reset, a load, a new
+    // machine); its labels stay until the next launch.
+    void forgetAsm();
 
     // ── Requests answered at the end of an operation (DapSetup.cpp) ───────
     // attach/launch, restart, <prefix>/load, <prefix>/reset: false when it
@@ -242,6 +252,14 @@ private:
     // The program loaded last with `debugInfo` (Build & Load, `<p>/apply`):
     // what an apply replaces. None after a load from files.
     std::optional<InMemoryProgram> inMemory_;
+    // The console's mini-assembler, and per record of it the listing lines
+    // its write made stale and the binding of its labels.
+    calcu::debugger::MiniAssembler asm_{nullptr};
+    struct AsmMarks {
+        std::vector<calcu::debugger::SourceMap::LineRef> lines;
+        int labels = 0;
+    };
+    std::map<int, AsmMarks> asmMarks_;
     Value launchArgs_;     // the client's attach arguments, for restart
     Value attachConfig_;   // effectiveConfig() of them
 

@@ -590,6 +590,13 @@ What to check:
   edits) accept registers and flags in any case (`PC`, `CF`, `zf` …), listing symbols,
   `[addr]` (byte), `w[addr]` (word, in the CPU's byte order), `#[addr]` (a
   byte of an LH580x's ME1), and C operators.
+- **Assembling in the Debug Console** (while stopped): `asm 0xC100 ld a, 5; ret`
+  writes the instructions at once and shows their bytes; `asm 0xC100` alone
+  takes a line at a time until an empty line or `.`; `asm undo` (or
+  `asm undo all`) writes the old bytes back. The CPU is the selected
+  thread's (`cpu=z80u` for the Z-80's undocumented instructions); listing
+  symbols and a block's labels work as names; `bank=3a`, `pu=1`, `pv=0`,
+  `me=1` after the address choose where it writes. ROM is refused.
 
 ### Listings
 

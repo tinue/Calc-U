@@ -117,7 +117,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `readMemory` | `memoryReference`, `offset`, `count` (at most 65536) | `address`, `data` (base64); leading unreadable bytes are counted in `unreadableBytes`, not sent |
 | `writeMemory` | `memoryReference`, `offset`, `data` (base64) | `bytesWritten`; none written: "Memory at 0xHHHH isn't writable"; then the event `memory` |
 | `disassemble` | `memoryReference`, `offset`, `instructionOffset`, `instructionCount` | `instructions`: `address`, `instructionBytes`, `instruction` (cuasm syntax, Calc-U-Asm `docs/syntax.md` §12: as `cuasm disasm` writes it, under the product's CPU names below), `symbol`, `location`, `line` |
-| `evaluate` | `expression`, `frameId` (default the bus owner's live frame) | `result`: a value 0 to FFFF as `HH (n)` / `HHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text |
+| `evaluate` | `expression`, `frameId` (default the bus owner's live frame), `context` | `result`: a value 0 to FFFF as `HH (n)` / `HHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text. With `context: repl` a line that starts with a command word is a command ([Debug Console commands](#debug-console-commands)) |
 | `continue` | | resume; `allThreadsContinued: true` |
 | `pause` | | pause the CPU; `stopped` with reason `pause` |
 | `next`, `stepIn`, `stepOut` | `threadId`, `granularity`, `verbose` (`stepIn`) | step over / into / out of the named thread; with a source line and no `granularity: instruction`, until the line changes or code without source is reached. Without `granularity: instruction`, a step that starts outside the target's pass-through code (`DebugTarget::passThrough`: code that only passes control on, such as a ROM's switching between banks) and would end in it goes on, one instruction at a time, until it has left it; `verbose: true` on `stepIn` stops in it (the extensions' *Step Into (Verbose)*) |
@@ -232,7 +232,7 @@ space). Anything else is refused "Bad memory reference".
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
 | `invalidated` | `areas: ["all"]` | the machine was rebuilt (a model switch, a preset): with the `output` "The machine was rebuilt; breakpoints re-applied." |
-| `memory` | `memoryReference`, `offset`, `count` | after `writeMemory` |
+| `memory` | `memoryReference`, `offset`, `count` | after `writeMemory`, and after each write and undo of `asm` |
 | `terminated` | | after Disconnect in Settings ▸ Debugger, with the `output` (`important`) "Disconnected from the app (Settings > Debugger)." |
 
 There is no `continued` event.
@@ -274,6 +274,32 @@ Errors: "empty expression", "unexpected '`<c>`'", "missing ']'", "missing
 ')'", "missing hex digits", "unexpected end of expression", "unknown name
 '`<name>`'", "memory not available", "memory at `<n>` is not readable",
 "division by zero".
+
+## Debug Console commands
+
+In VS Code's Debug Console (`evaluate` with `context: repl`) a line whose
+first word is a command word is that command, not an expression (any other
+context, and any other line, is an expression as before). The harness has
+the same command (`asm`, on the bus owner's CPU; `cpu=` names another; a
+block's line is `asm <line>`, `asm .` ends it), on its own records, with the
+symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
+
+| Command | Effect |
+|---|---|
+| `asm ADDR insn[; insn…]` | assembles the instructions (one source line each, split at `;` outside quotes) at ADDR and writes them at once; the reply's `result` is a line per instruction, `HHHH  <bytes>  <instruction>`, decoded from the bytes as `disassemble` writes it |
+| `asm ADDR` | starts a block: each following console line is one source line, assembled at the block's address and written as entered (printed as above, a label as `HHHH  <name>:`), the address then past its bytes; an empty line or `.` ends it ("End of the block at HHHH."). A line that does not assemble is reported and refused, the lines before it stay, and the block goes on at the same address. While a block runs, every console line belongs to it |
+| `asm undo` | writes back the bytes of the latest write that is still recorded ("Undone: HHHH-HHHH (n bytes)"); its listing lines take part again and its labels go |
+| `asm undo all` | the same for every record, newest first |
+
+| Item | Rule |
+|---|---|
+| ADDR | an expression ([Expressions](#expressions): a symbol, `0x…`, a register), and `$pc`, the thread's PC; from 0 to FFFF. Qualifier words `key=value` may stand before or after it: the product's qualifier keys of a listing (Calc-U-1600: `bank=` on the Z-80, `me=`, `pu=`, `pv=` on the LH580x; Calc-U-1403: `bank=`), as the keys take them (`bank=3a`, `pv=1`). They go on the write (`DebugTarget::writeSelect`: a page bank of the Z-80, `me=1` the LH580x's ME1, `pu=`/`pv=` the PU/PV of the write, the other as the CPU has it now), not into the source; a key the thread's CPU does not have is refused "`<qualifier>` is no qualifier of `<target>`", one that never holds there with the target's reason |
+| CPU | the frame's thread's (`frameId`): `sc61860`; on Calc-U-1600 `lh5801` (PC-1500), `z80` (the PC-1600's Z-80) and `lh5803` (its LH5803). `cpu=z80u` assembles the Z-80's undocumented instructions; any other CPU's name is refused "cpu=`<name>` is not the CPU of this thread (`<cpu>`)" |
+| Source | in memory, `/repl/asm-N.asm`: `.cpu <cpu>`, every symbol of the session as `NAME = 0xHHHH` (the thread's live listings, ROM sources, symbol tables and earlier blocks' labels, in lookup order, the first of a name; only those without a qualifier, whose qualifier holds at ADDR now, or, with qualifier words, whose qualifier is among them; a name the lines define as a label is left out), `.org ADDR`, the lines. Assembled by cuasm (`cuasm_assemble`, formats `bin`, no debug info); the read serves only that source, so `.include` finds nothing. A name cuasm refuses as a symbol (a register, a reserved word, a name that is no cuasm name) is left out and the source assembled again (at most four times); it is not offered again in the session |
+| Refusals (nothing written) | not stopped: "The machine is running; pause it to assemble into memory."; a line with `.org`: "asm writes at ADDR: leave out .org."; not assembled: cuasm's diagnostics as `output` (`important`) and "Not assembled; nothing written." (in a block with " The block goes on at HHHH."); more than one output file (`.bank`): "The lines make `<n>` files; …"; past FFFF; a cell that cannot be written (ROM, no memory: each cell is read and written back as it is before anything is written): "HHHH[ (`<qualifier>`)] can't be written (ROM, or no memory there); nothing written." |
+| After a write | the event `memory`; the lines of bound listings whose bytes it overlaps (of a binding without a qualifier, or whose qualifier holds at ADDR now, or is among the qualifier words) go stale: lookups and line breakpoints pass them, the rest of the listing stays (a line breakpoint there moves to the next line with code); the breakpoints are resolved again. cuasm's warnings as `output` |
+| Labels | the global labels a block's line starts with (`loop:`) are session symbols at the line's address (a binding of its own, with the write's qualifier) until the next launch; `asm undo` of the line takes them back. A one-line `asm` defines none |
+| Records | one per write; dropped at a launch, `restart`, `<p>/reset`, `<p>/load` (Build & Load), a new machine, and where `<p>/apply` writes into their range |
 
 ## Launch configuration
 

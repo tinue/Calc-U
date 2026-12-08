@@ -85,6 +85,7 @@ bool parseMemoryReference(const std::string& ref, int* thread, std::uint16_t* ad
 
 DapSession::DapSession(const DapDeps& deps, calcu::sessions::SessionContext& ctx, Host host)
     : deps_(deps), ctx_(ctx), host_(std::move(host)) {
+    asm_ = calcu::debugger::MiniAssembler(deps_.debugger ? &deps_.debugger->setup().miniAsm : nullptr);
     symbols_ = [this](const std::string& name, std::int64_t* value) {
         std::uint16_t v = 0;
         if (!map_.symbolValue(name, &v)) return false;
@@ -274,6 +275,7 @@ void DapSession::poll() {
     if (!active_ || ended_) return;
     if (replacedPending_ && !ctx_.busy() && ctx_.machine()) {
         replacedPending_ = false;
+        forgetAsm();
         sendBreakpointChanges(rebindListings());
         event("invalidated", Body{{"areas", Value(Value::Array{Value("all")})}});
         output("The machine was rebuilt; breakpoints re-applied.");
@@ -857,6 +859,7 @@ void DapSession::writeMemory(const Value& args, Body* body, std::string* error) 
 
 void DapSession::evaluate(const Value& args, Body* body, std::string* error) {
     if (!ready(error)) return;
+    if (consoleCommand(args)) return console(args, body, error);
     const int frameId = static_cast<int>(intOf(args, "frameId", targets().busOwner() * 1000));
     const calcu::debugger::ExpressionResult r = calcu::debugger::evaluate(textOf(args, "expression"), frameContext(frameId));
     if (!r.ok) {

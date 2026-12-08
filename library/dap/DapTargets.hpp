@@ -51,6 +51,8 @@ public:
     // The library's name of the thread's target ("SC7852").
     calcu::machine::DebugTargetId targetId(int thread) const;
     int threadOf(std::size_t targetIndex) const { return static_cast<int>(targetIndex) + 1; }
+    // The target index of `thread` (one past the last names the last).
+    std::size_t targetIndex(int thread) const { return indexOf(thread); }
     // The thread of the target called `id`; 0: none.
     int threadNamed(const calcu::machine::DebugTargetId& id) const;
     // Thread::name of `thread`; empty: none.

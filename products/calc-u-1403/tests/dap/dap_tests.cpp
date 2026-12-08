@@ -671,3 +671,134 @@ TEST(dap1403_write_memory_while_stopped) {
     CHECK_EQ(c.refusal("writeMemory", obj({{"memoryReference", Value("0x0010")}, {"data", Value(calcu::sessions::base64(std::string(1, char(0))))}})),
              std::string("Memory at 0x0010 isn't writable"));
 }
+
+// ── The Debug Console's mini-assembler (docs/DAP.md, Debug Console commands) ──
+
+namespace {
+
+// A line of the Debug Console (`evaluate`, context `repl`) on thread 1's
+// live frame: the reply (null without one).
+std::optional<Value> repl(Client& c, const std::string& line) {
+    return c.response(c.send("evaluate", obj({{"expression", Value(line)}, {"context", Value("repl")}, {"frameId", Value(1000)}})));
+}
+std::string replResult(Client& c, const std::string& line) {
+    const auto r = repl(c, line);
+    if (!r || !calcu::sessions::boolOf(*r, "success")) {
+        std::fprintf(stderr, "  %s: %s\n", line.c_str(), r ? calcu::sessions::textOf(*r, "message").c_str() : "no response");
+        return {};
+    }
+    const Value* b = r->find("body");
+    return b ? calcu::sessions::textOf(*b, "result") : std::string();
+}
+std::string replRefusal(Client& c, const std::string& line) {
+    const auto r = repl(c, line);
+    if (!r) return "(no response)";
+    return calcu::sessions::boolOf(*r, "success") ? std::string() : calcu::sessions::textOf(*r, "message");
+}
+std::string byteAt(Client& c, const std::string& addr) {
+    return calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("[" + addr + "]")}, {"context", Value("watch")}})), "result");
+}
+bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+
+} // namespace
+
+// `asm ADDR insn; insn` writes at once and prints each instruction as the
+// disassembly shows it; the listing's symbols assemble (`call SUB`), the
+// write is told as `memory`, and expressions see the bytes.
+TEST(dap1403_asm_one_line_writes_and_prints) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    const std::string out = replResult(c, "asm 0xE060 lia 5; call SUB; rtn");
+    CHECK(has(out, "E060  02 05"));
+    CHECK(has(out, "E062  78 E0 4E"));
+    CHECK(has(out, "call SUB"));   // named as the disassembly names it
+    CHECK(has(out, "E065  37"));
+    CHECK(has(out, "rtn"));
+    const auto mem = c.event("memory");
+    CHECK(mem && calcu::sessions::textOf(*mem, "memoryReference") == "0xE060" && calcu::sessions::intOf(*mem, "count") == 6);
+    CHECK(byteAt(c, "0xE062").rfind("0x78", 0) == 0);
+    // ADDR is an expression: a symbol, $pc.
+    CHECK(has(replResult(c, "asm DATA+0x10 nopw"), "E065  4D"));
+    CHECK(has(replResult(c, "asm $pc+0x40 nopw"), "E070  4D"));
+    // Not a command: an expression as before.
+    CHECK(replResult(c, "DATA").rfind("0xE055", 0) == 0);
+}
+
+// `asm ADDR` alone: a line each, written as entered at the next address; a
+// line that fails is reported and the lines before it stay; the block goes
+// on at the same address. Its labels are session symbols afterwards.
+TEST(dap1403_asm_block_keeps_lines_before_a_failure_and_its_labels) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    CHECK(has(replResult(c, "asm 0xE070"), "Assembling at E070"));
+    CHECK(has(replResult(c, "twice: inca"), "E070  twice:"));
+    CHECK(has(replRefusal(c, "frobnicate 3"), "The block goes on at E071"));
+    CHECK(c.said("frobnicate"));   // cuasm's diagnostics, important
+    CHECK(has(replResult(c, "inca"), "E071  42"));
+    CHECK(has(replResult(c, "rtn"), "E072  37"));
+    CHECK(has(replResult(c, "."), "End of the block at E073"));
+    CHECK(byteAt(c, "0xE070").rfind("0x42", 0) == 0);
+    CHECK(byteAt(c, "0xE072").rfind("0x37", 0) == 0);
+    // The label is a session symbol: in asm, in expressions.
+    CHECK(has(replResult(c, "asm 0xE080 call twice"), "78 E0 70"));
+    CHECK(replResult(c, "twice").rfind("0xE070", 0) == 0);
+}
+
+// ROM is refused with nothing written; a running machine too; `asm undo`
+// takes back the latest write, `asm undo all` every one, newest first.
+TEST(dap1403_asm_refusals_and_undo) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    const std::string rom = byteAt(c, "0x0010");
+    CHECK(has(replRefusal(c, "asm 0x0010 nopw"), "can't be written"));
+    CHECK_EQ(byteAt(c, "0x0010"), rom);
+    CHECK(has(replRefusal(c, "asm 0xE060 nopw; .org 0xE000"), "leave out .org"));
+    CHECK(has(replRefusal(c, "asm undo"), "Nothing to undo"));
+
+    const std::string e060 = byteAt(c, "0xE060"), e061 = byteAt(c, "0xE061");
+    CHECK(!replResult(c, "asm 0xE060 nopw").empty());
+    CHECK(!replResult(c, "asm 0xE061 nopw").empty());
+    CHECK(byteAt(c, "0xE061").rfind("0x4D", 0) == 0);
+    CHECK(has(replResult(c, "asm undo"), "Undone: E061 (1 byte)"));
+    CHECK_EQ(byteAt(c, "0xE061"), e061);
+    CHECK(byteAt(c, "0xE060").rfind("0x4D", 0) == 0);
+    CHECK(!replResult(c, "asm 0xE061 incb; incb").empty());
+    const std::string all = replResult(c, "asm undo all");
+    CHECK(has(all, "Undone: E061-E062 (2 bytes)") && has(all, "Undone: E060 (1 byte)"));
+    CHECK(all.find("E061-E062") < all.find("Undone: E060"));   // newest first
+    CHECK_EQ(byteAt(c, "0xE060"), e060);
+    CHECK_EQ(byteAt(c, "0xE061"), e061);
+
+    // Running: refused.
+    c.request("continue");
+    CHECK(has(replRefusal(c, "asm 0xE060 nopw"), "running"));
+}
+
+// A write over a listing line's bytes makes that line stale (no code: a
+// breakpoint there goes to the next line), the rest of the listing stays.
+TEST(dap1403_asm_over_a_listing_line_makes_it_stale) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    CHECK(!replResult(c, "asm SUB incb").empty());   // line 23
+    const Value bps = c.breakpoints("dapdemo.asm", {23});
+    const Value* list = bps.find("breakpoints");
+    CHECK(list && list->elements() && calcu::sessions::intOf(list->elements()->front(), "line") == 24);
+    CHECK_EQ(c.top().line, 8);   // the listing still gives the PC's line
+    // Undone: the line has code again.
+    CHECK(!replResult(c, "asm undo").empty());
+    const Value again = c.breakpoints("dapdemo.asm", {23});
+    const Value* list2 = again.find("breakpoints");
+    CHECK(list2 && list2->elements() && calcu::sessions::intOf(list2->elements()->front(), "line") == 23);
+}

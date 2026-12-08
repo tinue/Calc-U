@@ -205,6 +205,7 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     // The listings and symbols of the configuration (the ROM sources follow
     // in rebindListings()).
     clearSources(true);
+    forgetAsm();
     inMemory_.reset();   // a program in memory comes again with the configuration's
     const Value* listings = config.find("listings");
     if (listings && listings->elements())
@@ -266,6 +267,7 @@ bool DapSession::resetBare(bool coldBoot, std::string* error) {
     // when the operation ends.
     ctx_.machineSession().dropInput();
     deps_.typing->engine().focusLost();
+    forgetAsm();
     runControl().pauseAtStart();
     if (coldBoot) m->coldBoot();
     else m->reset();
@@ -333,6 +335,7 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
 Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* startCommand, Body* body,
                                     std::string* error) {
     if (!checkAttach(d, deps_.product->keys->program, *deps_.product->keys, error)) co_return false;
+    forgetAsm();   // a clean start and a load: the console's writes are not taken back
     if (deps_.product->refuseProgram)
         if (const std::optional<std::string> refused = deps_.product->refuseProgram(d)) {
             *error = *refused;

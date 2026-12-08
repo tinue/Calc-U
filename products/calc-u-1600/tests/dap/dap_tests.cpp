@@ -781,3 +781,94 @@ TEST(rom_sources_key_checked) {
     CHECK(!calcu::dap::checkAttach(obj({{"romSources", Value(3)}}), keys.block, keys, &error));
     CHECK_EQ(error, std::string("Bad \"romSources\": a folder or a list of folders"));
 }
+
+// ── The Debug Console's mini-assembler (docs/DAP.md, Debug Console commands) ──
+
+namespace {
+
+// A line of the Debug Console (`evaluate`, context `repl`) on `frameId`.
+std::optional<Value> repl(Client& c, const std::string& line, int frameId = 1000) {
+    return c.response(c.send("evaluate", obj({{"expression", Value(line)}, {"context", Value("repl")}, {"frameId", Value(frameId)}})));
+}
+std::string replResult(Client& c, const std::string& line, int frameId = 1000) {
+    const auto r = repl(c, line, frameId);
+    if (!r || !calcu::sessions::boolOf(*r, "success")) {
+        std::fprintf(stderr, "  %s: %s\n", line.c_str(), r ? calcu::sessions::textOf(*r, "message").c_str() : "no response");
+        return {};
+    }
+    const Value* b = r->find("body");
+    return b ? calcu::sessions::textOf(*b, "result") : std::string();
+}
+std::string replRefusal(Client& c, const std::string& line, int frameId = 1000) {
+    const auto r = repl(c, line, frameId);
+    if (!r) return "(no response)";
+    return calcu::sessions::boolOf(*r, "success") ? std::string() : calcu::sessions::textOf(*r, "message");
+}
+std::string byteAt(Client& c, const std::string& addr, int frameId = 1000) {
+    return calcu::sessions::textOf(
+        c.request("evaluate", obj({{"expression", Value("[" + addr + "]")}, {"context", Value("watch")}, {"frameId", Value(frameId)}})),
+        "result");
+}
+bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+
+bool stoppedOnEntry(Client& c) {
+    c.begin();
+    c.request("attach", obj({{"stopOnEntry", Value(true)}}));
+    c.request("configurationDone");
+    return !c.stopReason().empty();
+}
+
+} // namespace
+
+// The CPU is the frame's thread's: on the PC-1600 the Z-80 (thread 1) and
+// the LH5803 (thread 2, whose ME0 0000-7FFF is the Z-80's 8000-FFFF);
+// cpu=z80u takes the Z-80's undocumented instructions, another CPU's name
+// is refused.
+TEST(asm_cpu_per_thread_on_the_pc1600) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx, "PC-1600"));
+    Client c(fx);
+    CHECK(stoppedOnEntry(c));
+    CHECK(has(replResult(c, "asm 0xC100 ld a, 5; ret"), "C100  3E 05"));
+    CHECK(byteAt(c, "0xC102").rfind("0xC9", 0) == 0);
+    CHECK(has(replRefusal(c, "asm 0xC110 sll a"), "Not assembled"));
+    CHECK(c.said("cpu z80u"));   // cuasm's diagnostic, as it prints it
+    CHECK(has(replResult(c, "asm 0xC110 cpu=z80u sll a"), "C110  CB 37"));
+    CHECK(has(replRefusal(c, "asm 0xC110 cpu=lh5803 nop"), "not the CPU of this thread"));
+    // The LH5803's thread: its instructions, its addresses.
+    CHECK(has(replResult(c, "asm 0x4120 nop; nop", 2000), "4120  38"));
+    CHECK(byteAt(c, "0xC121").rfind("0x38", 0) == 0);
+    const auto mem = c.event("memory");
+    CHECK(mem.has_value());
+    CHECK(has(replRefusal(c, "asm 0x4130 ld a, 5", 2000), "Not assembled"));
+}
+
+// ADDR's qualifiers go on the write: a page bank of the Z-80 (page D's
+// bank 0 is the internal RAM; page B's bank 3a is ROM, refused with nothing
+// written; a plain 3 there is no bank), PU/PV on the PC-1500's LH5801.
+TEST(asm_qualifiers_go_on_the_write) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    {
+        SessionFixture fx;
+        CHECK(started(fx, "PC-1600"));
+        Client c(fx);
+        CHECK(stoppedOnEntry(c));
+        CHECK(has(replResult(c, "asm 0xC120 bank=0 ld a, 7"), "C120  3E 07"));
+        CHECK(byteAt(c, "0xC121").rfind("0x07", 0) == 0);
+        const std::string rom = byteAt(c, "0x4010");
+        CHECK(has(replRefusal(c, "asm 0x4010 bank=3a nop"), "4010 (bank 3a) can't be written"));
+        CHECK(has(replRefusal(c, "asm 0x4010 bank=3 nop"), "no plain bank 3"));
+        CHECK_EQ(byteAt(c, "0x4010"), rom);
+        CHECK(has(replRefusal(c, "asm 0xC120 pv=1 nop"), "no qualifier of SC7852"));
+    }
+    {
+        SessionFixture fx;
+        CHECK(started(fx, "PC-1500A"));
+        Client c(fx);
+        CHECK(stoppedOnEntry(c));
+        CHECK(has(replResult(c, "asm 0x7C00 pu=1 pv=0 nop"), "7C00  38"));
+        CHECK(byteAt(c, "0x7C00").rfind("0x38", 0) == 0);
+        CHECK(has(replRefusal(c, "asm 0x7C00 bank=3 nop"), "no qualifier of LH5801"));
+    }
+}
