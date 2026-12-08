@@ -36,7 +36,12 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   cuasm --raw adrtest_1500a.asm   (writes adrtest_1500a.bin)
+;   cuasm adrtest_1500a.asm         (writes adrtest_1500a.ce158.bin, the CE-158 file
+;                                    with its load address, for `sde put` or
+;                                    File > Load Program...; both also take
+;                                    adrtest_1500a.asm itself)
+;   cuasm --raw adrtest_1500a.asm   (writes adrtest_1500a.bin, the plain bytes)
+; No .entry: the test is CALLed with X, it does not start on its own.
 ; ============================================================
 
 ENTRY       =       0x7C01      ; PC-1500A -- same "outside the module
@@ -46,6 +51,7 @@ ENTRY       =       0x7C01      ; PC-1500A -- same "outside the module
 
 ; ============================================================
             .cpu    lh5801
+            .machine pc1500
             .org    ENTRY
 ; ============================================================
 
