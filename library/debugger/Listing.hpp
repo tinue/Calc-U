@@ -38,7 +38,6 @@ SourceReader diskReader();
 struct ListingInput {
     std::string path;                ///< the listing file (absolute or relative to cwd)
     std::vector<std::string> text;   ///< its lines
-    std::string source;              ///< main source file if given (cuasm's debug info names its own)
     SourceReader reader;
 };
 
@@ -51,10 +50,9 @@ struct ListingFormat {
 /// A product's formats, tried in order by loadListing().
 using ListingFormats = std::vector<ListingFormat>;
 
-/// Reads `path`, picks the format and parses it. `source` optionally names
-/// the main source file.
+/// Reads `path`, picks the format and parses it.
 bool loadListing(const ListingFormats& formats, const std::string& path, Listing* out, std::string* error,
-                 const std::string& source = {}, SourceReader reader = diskReader());
+                 SourceReader reader = diskReader());
 
 /// A `.SYMBOLS:` table (lines of `HHHH name`) -- symbols only, no lines.
 bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, SourceReader reader = diskReader());
@@ -63,7 +61,7 @@ bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, S
 /// of `symbolFiles` merged in. Problems go to `warnings`, each naming its
 /// file. False if nothing could be loaded (the listing, or with no listing
 /// every symbol file, failed).
-bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath, const std::string& source,
+bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath,
                             const std::vector<std::string>& symbolFiles, Listing* out,
                             std::vector<std::string>* warnings, SourceReader reader = diskReader());
 

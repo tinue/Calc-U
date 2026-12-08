@@ -119,11 +119,11 @@ TEST(symbols_per_binding) {
     };
     calcu::debugger::Listing lh, z;
     std::vector<std::string> warnings;
-    CHECK(calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {}, {"/x/lh.sym"}, &lh, &warnings, reader) && warnings.empty());
-    CHECK(calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {}, {"/x/z.sym", "/x/missing.sym"}, &z, &warnings, reader));
+    CHECK(calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {"/x/lh.sym"}, &lh, &warnings, reader) && warnings.empty());
+    CHECK(calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {"/x/z.sym", "/x/missing.sym"}, &z, &warnings, reader));
     CHECK(warnings.size() == 1 && lh.symbols.size() == 2 && z.symbols.size() == 1);
     calcu::debugger::Listing none;
-    CHECK(!calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {}, {"/x/missing.sym"}, &none, &warnings, reader));
+    CHECK(!calcu::debugger::loadListingWithSymbols(calcu::debugger::listingFormats(), {}, {"/x/missing.sym"}, &none, &warnings, reader));
 
     calcu::debugger::SourceMap map;
     map.addStatic(2, lh, calcu::debugger::Qualifier{{{"pv", "1", "pv=1"}}}, "lh.sym");

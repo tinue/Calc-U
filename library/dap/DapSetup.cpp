@@ -143,8 +143,8 @@ void DapSession::bindStatic(const Value& v, bool isListing) {
     calcu::debugger::Listing listing;
     std::vector<std::string> warnings;
     const calcu::debugger::ListingFormats& formats = *deps_.product->listings;
-    const bool ok = isListing ? calcu::debugger::loadListingWithSymbols(formats, path, textOf(item, "source"), {}, &listing, &warnings)
-                              : calcu::debugger::loadListingWithSymbols(formats, {}, {}, {path}, &listing, &warnings);
+    const bool ok = isListing ? calcu::debugger::loadListingWithSymbols(formats, path, {}, &listing, &warnings)
+                              : calcu::debugger::loadListingWithSymbols(formats, {}, {path}, &listing, &warnings);
     for (const std::string& w : warnings) output(w, ok ? "console" : "important");
     const calcu::debugger::attach::Tables& keys = *deps_.product->keys;
     if (!ok) return;
@@ -355,7 +355,6 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         }
         req.bin = calcu::debugger::absolutePath(bin);
         if (const std::string listing = textOf(d, "listing"); !listing.empty()) req.listing = calcu::debugger::absolutePath(listing);
-        if (const std::string source = textOf(d, "source"); !source.empty()) req.source = calcu::debugger::absolutePath(source);
         if (const Value* s = d.find("symbols"); s && s->elements())
             for (const Value& p : *s->elements())
                 if (p.string()) req.symbols.push_back(calcu::debugger::absolutePath(*p.string()));

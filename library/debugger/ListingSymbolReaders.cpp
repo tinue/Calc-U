@@ -68,7 +68,7 @@ public:
         };
         Listing listing;
         std::string why;
-        const bool ok = format_ ? loadListing(formats_, kPath, &listing, &why, {}, reader)
+        const bool ok = format_ ? loadListing(formats_, kPath, &listing, &why, reader)
                                 : loadSymbolFile(kPath, &listing, &why, reader);
         if (!ok) {
             if (error) *error = why.empty() ? std::string("The file has no symbols.") : why;
