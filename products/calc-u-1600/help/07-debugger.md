@@ -144,32 +144,23 @@ It ends at the routine's first jump or return after the instruction, since what
 follows need not be code. You can set breakpoints in it like in any source. It
 stays the same document while you work in it.
 
-**ROM listings** give the firmware source lines and names in every session:
-you step through the ROM in its disassembly instead of bare instructions,
-and you can set a breakpoint on a routine by name. The PC-1600 ROM
-disassemblies in
-[github.com/tinue/PC-1600-ROM](https://github.com/tinue/PC-1600-ROM/tree/main/disasm)
-reassemble byte for byte with zasm, which writes the listing:
-
-```sh
-zasm -uwy PC1600-P0-B0.asm PC1600-P0-B0.lst PC1600-P0-B0.bin
-```
-
-Then list it in your settings with the CPU and the bank it lives in:
+**ROM listings** give source lines and names of ROM code in every session
+from an assembler's listing of your own. The ROMs Calc-U-1600 runs need
+none: their ROM sources (above, from Calc-U-SDK's `machines/*/disasm/`, with
+the `X.dbg.json` beside each source) already give their lines and names. A
+listing is for ROM code you assembled yourself: cuasm's debug info
+(`X.dbg.json`, `cuasm --debug`), a zasm `.lst` or an sdas `.rst`. List it in
+your settings with the CPU and the bank it lives in:
 
 ```jsonc
 "c1600.romListings": [
-  { "path": "~/PC-1600-ROM/disasm/new/PC1600-P0-B0.lst", "cpu": "z80", "bank": 0 }
+  { "path": "~/my-rom/MYROM.dbg.json", "cpu": "z80", "bank": 0 }
 ]
 ```
 
 A listing that doesn't match the machine's memory (another ROM variant, for
 example) is reported and not used, so a listing for the other model does no
 harm.
-
-The PC-1500 ROM disassembly (see the
-[acknowledgments](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/THIRD-PARTY-NOTICES.md#acknowledgments))
-is easiest to use as a ROM source (above).
 
 ---
 
