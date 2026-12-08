@@ -48,43 +48,44 @@ Every model offers one debug target, `SC61860`
 
 ## Decoding
 
-`decode` and `decodeWith` (`core/Debug/Sc61860Decoder`) write an
-instruction as the SC61 cross assembler (Rev 0.04) writes and takes it, so
-that `disassemble`, the history and the DAP's Disassembly view read as the
-program's sc61 listing and the ROM-Dev disassemblies:
+`decode` and `decodeWith` (`core/Debug/Sc61860Code`) write an instruction
+in cuasm syntax, through libsharpdx's `cuasm_decode` (Calc-U-Asm
+`docs/syntax.md` §12): as `cuasm disasm` writes it and the SDK's ROM
+sources (PC-1403-ROM) are written, so that `disassemble`, the history and
+the DAP's Disassembly view read as those sources:
 
 | Operand | Written as | Example |
 |---|---|---|
-| n | `$` and 2 hex digits | `LII $12`, `WAIT $20` |
-| nm (LIDP, JP, JPxx, CALL) | the address's name, else `$` and 4 hex digits | `LIDP $3C00`, `CALL FARCALL_0A` |
-| relative jump (`…P` forward, `…M` and LOOP back) | its target: the opcode's address + 1 ± n, as an address | `JRNZM $E030` |
-| LP | the opcode's low 6 bits | `LP $3F` |
-| CAL | its target in 0000-1FFF, as an address | `CAL $1D48` |
-| CASE1 | the count, the return address | `CASE1 $02,$E0F0` |
-| CASE2 | the opcode alone; its cells take in its table (the entries and the default) when the CASE1 that counts them stands right before it | `CASE2` |
+| n | `0x` and 2 hex digits | `lii 0x12`, `wait 0x20` |
+| nm (LIDP, JP, JPxx, CALL) | the address's name, else `0x` and 4 hex digits | `lidp 0x3C00`, `call FARCALL_0A` |
+| relative jump (`…p` forward, `…m` and `loop` back) | its target: the opcode's address + 1 ± n, as an address; the direction stays in the mnemonic (past an end of memory the address the assembler takes back, `jrp 0x10002`; the target wraps) | `jrnzm 0xE030` |
+| LP | the opcode's low 6 bits | `lp 0x3F` |
+| CAL | its target in 0000-1FFF, as an address | `cal 0x1D48` |
+| PTC (CASE1) | the count in decimal, the return address | `ptc 2, 0xE0F0` |
+| DTC (CASE2) | the opcode alone; its cells take in its table (the entries and the default) when the PTC that counts them stands right before it | `dtc` |
 
-- The mnemonics, lengths and operand kinds come from the generated
-  `core/CPU/Sc61860Opcodes.inc` (`tools/gen_opcodes.py`, from PC-1403-Ref
-  `CPU/data/sc61860-opcodes.csv`). Where the SC61 takes several names, the
-  one the ROM-Dev disassemblies write (35 is `MVWP`).
-- An opcode the SC61 has no mnemonic for (16, 33, 68, 6A, 73, D7, …) is a
-  `DB` of its bytes with the table's mnemonic as the comment
-  (`DB $D7,$12 ; CPID $12`: the SC61 assembles `CPID` as D6); one no
-  source documents is a `DB` alone (`DB $16`).
+- An opcode cuasm writes no mnemonic with is a `.db` of its bytes with
+  the instruction as the comment: a second opcode of a mnemonic
+  (`.db 0xCD ; nopw`, `.db 0x73, 0x16 ; liih 0x16`), one no source
+  documents `; unknown opcode` (`.db 0x16 ; unknown opcode`).
+- Step over and out take each opcode's flow from cuasm, with one change:
+  PTC counts as a call (it puts the return address of its DTC's call on
+  the stack). The history keeps as many cells as cuasm's length (a DTC:
+  one).
 - With cells given (a history entry's) the decoder sees those cells only:
-  a cell past them reads 0, and CASE2 is one cell.
-- The tests read `tests/fixtures/sc61/opcodes.lst` back (every opcode the
-  SC61 takes, assembled once with `sc61 opcodes.asm /b`) and, where
-  PC-1403-ROM-Dev is at hand, every instruction of the PC-1403 and PC-1401
-  ROM disassemblies.
+  a cell past them reads 0, and a DTC is one cell.
+- `tests/decoder_tests.cpp` holds it against the SC61 cross assembler's
+  listing of every opcode (by name and operand values), the PC-1403-ROM-Dev
+  sources where they are at hand, and each opcode's length against what
+  the CPU core runs, at the top of memory too.
 
 ## Step over and out
 
-- `flowAt`: CALL (78) and CAL (E0-FF) call; so does CASE1 (7A), which puts
-  the return address of the routine its CASE2 jumps to on the stack. RTN
+- `flowAt`: CALL (78) and CAL (E0-FF) call; so does PTC (7A), which puts
+  the return address of the routine its DTC jumps to on the stack. RTN
   (37) returns. Nothing else touches a return address: PUSH, POP, LOOP and
   LEAVE work on the byte at the top of the stack. JP (79), JRP (2C), JRM
-  (2D) and CASE2 (69) always jump (`Jump`: a document made on the fly ends
+  (2D) and DTC (69) always jump (`Jump`: a document made on the fly ends
   there).
 - `passThrough`: on a PC-1403 the ROM's switching between banks, as the
   PC-1403-ROM listings show it: the internal ROM's far calls, far jumps and
@@ -111,7 +112,7 @@ program's sc61 listing and the ROM-Dev disassemblies:
 `history` gives the last 32 instructions carried out while the checks were
 on (a breakpoint, a watch, a step or a pause pending: whatever the run
 control checks), newest first: the address, the registers before the instruction
-in `info()` order, its cells (up to 4; CASE2 without its table) and its
+in `info()` order, its cells (up to 4; a DTC without its table) and its
 text. Without the checks, `Sc61860Machine::advance` runs its own path and
 nothing is kept.
 

@@ -5,7 +5,7 @@
 
 // The Sharp SC61860 (ESR-H), the CPU of the PC-1401/1402/1403/1421 and their
 // relatives. Facts: PC-1403-Ref CPU/ (instruction set, programmer's model,
-// ports and timers). Cycle counts and lengths come from the generated table
+// ports and timers). Cycle counts come from the generated table
 // Sc61860Opcodes.inc (tools/gen_opcodes.py); this class holds the behaviour.
 //
 // On the chip, so here: the 96 bytes of internal RAM (registers, stack, port
@@ -55,31 +55,6 @@ public:
 protected:
     ~Sc61860Accesses() = default;
 };
-
-// What follows an opcode, for a decoder.
-enum class OpcodeOperand : std::uint8_t {
-    None,
-    Byte,       // n
-    Word,       // nm, high byte first
-    Lp,         // LP: the opcode's low 6 bits
-    Cal,        // CAL: the opcode's low 5 bits and n, an address in 0000-1FFF
-    Forward,    // a relative jump: the opcode's address + 1 + n
-    Backward,   // the opcode's address + 1 - n
-    Case1,      // the count n, the return address nm
-    Case2,      // the entries the CASE1 before it counted, then the default
-};
-
-struct OpcodeInfo {
-    const char* mnemonic;
-    std::uint8_t bytes;
-    std::uint8_t cycles;        // a jump not taken; every other instruction
-    std::uint8_t cyclesTaken;   // a jump taken
-    std::uint8_t perRepeat;     // added for each d (I, J, the WAIT operand, CASE entries)
-    bool documented;
-    OpcodeOperand operand;
-    const char* sc61;           // the SC61 cross assembler's mnemonic; null: it has none
-};
-const OpcodeInfo& opcodeInfo(std::uint8_t opcode);
 
 class Sc61860 {
 public:

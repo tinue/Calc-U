@@ -5,9 +5,8 @@
 
 #include "../PC1500/PC1500Machine.hpp"
 #include "../PC1600/PC1600Machine.hpp"
-#include "Disasm/LH5801Disassembler.hpp"
 #include "AttachKeys.hpp"
-#include "Disasm/Z80Disassembler.hpp"
+#include "Disasm/Disassembly.hpp"
 #include "PC1600BankNames.hpp"
 #include "debugger/TextFields.hpp"
 
@@ -21,8 +20,10 @@ namespace {
 
 disasm::Decoded decodeAs(debug::CpuKind kind, std::uint16_t addr, const disasm::FetchFn& fetch,
                          const disasm::SymbolFn& symbols) {
-    return kind == debug::CpuKind::Z80 ? disasm::decodeZ80(addr, fetch, symbols)
-                                       : disasm::decodeLH5801(addr, fetch, symbols);
+    const sharpdx::Cpu cpu = kind == debug::CpuKind::Z80      ? sharpdx::Cpu::Z80u
+                             : kind == debug::CpuKind::LH5803 ? sharpdx::Cpu::Lh5803
+                                                              : sharpdx::Cpu::Lh5801;
+    return disasm::decode(cpu, addr, fetch, symbols);
 }
 
 std::vector<std::string> values(int n) {
