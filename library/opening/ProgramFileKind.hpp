@@ -55,12 +55,14 @@ private:
 };
 
 // An assembly source (a name that ends in `.asm`, the loader taking it for
-// no program). Refused for now: it loads once libsharpdx assembles
-// (cuasm_assemble); then `open` assembles it here and goes on as machine
-// code does.
+// no program): assembled into the loadable file of its `.machine`
+// (AssemblySource.hpp), which then opens as that file would, by the kind
+// the loader takes it for; a source that does not assemble is refused with
+// cuasm's diagnostics.
 class AssemblySourceKind final : public FileKind {
 public:
-    explicit AssemblySourceKind(ProgramLoader& loader) : loader_(loader) {}
+    AssemblySourceKind(ProgramLoader& loader, ProgramFileKind& basic, ProgramFileKind& code)
+        : loader_(loader), basic_(basic), code_(code) {}
     std::string_view name() const override { return "assembly-source"; }
     bool takesName(std::string_view lowerName) const override;
     bool takes(const OpenedFile&) const override;
@@ -68,6 +70,8 @@ public:
 
 private:
     ProgramLoader& loader_;
+    ProgramFileKind& basic_;
+    ProgramFileKind& code_;
 };
 
 } // namespace calcu::opening

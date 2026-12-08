@@ -7,6 +7,7 @@
 #include "Program/ProgramMemory.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Args.hpp"
+#include "sharpdx/SharpDx.hpp"
 
 namespace c1403 {
 
@@ -207,6 +208,20 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         }
     }
     if (!block(from, area.size())) return std::nullopt;   // the last block, its FF too
+    return out;
+}
+
+std::optional<calcu::opening::Assembly> Loader1403::assemble(const std::string& path, std::string_view formats,
+                                                          bool debug, const calcu::opening::SourceRead& read) const {
+    sharpdx::AssembleRequest request;
+    request.source = path;
+    request.formats = std::string(formats);
+    request.debug = debug;
+    const sharpdx::Assembly a = sharpdx::assemble(request, read);
+    calcu::opening::Assembly out;
+    out.ok = a.ok;
+    out.rendered = a.rendered;
+    for (const sharpdx::OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
     return out;
 }
 

@@ -5,6 +5,7 @@
 #include "sessions/Value.hpp"
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -108,6 +109,21 @@ struct CodeLoaded {
     std::string startCommand;   // what starts it when the file says to (`run`, a preset), else ""
 };
 
+// An assembly source assembled (the product's assembler, libsharpdx's
+// cuasm_assemble): the files the `cuasm` program would write, by their
+// absolute paths, nothing written.
+struct AssembledFile {
+    std::string path;
+    ProgramBytes bytes;
+};
+struct Assembly {
+    bool ok = false;
+    std::string rendered;   // the diagnostics (errors, warnings) as the `cuasm` program prints them
+    std::vector<AssembledFile> files;
+};
+// A file by its absolute path (`/` between its parts); nullopt: no such file.
+using SourceRead = std::function<std::optional<ProgramBytes>(const std::string& path)>;
+
 // "<name>: <reason>", or the reason alone without a name.
 std::string programRefusal(std::string_view name, const std::string& reason);
 
@@ -161,6 +177,16 @@ public:
     // Writes what the plan says, or refuses writing nothing.
     virtual std::variant<CodeLoaded, std::string> loadCode(machine::Machine&, const ProgramBytes& image,
                                                            const CodeChoice&) = 0;
+
+    // Assembles the source at `path` (absolute) into the files of `formats`
+    // (cuasm's -f: "load" the loadable file its `.machine` names), with its
+    // debug info (`.dbg.json`) when `debug`, reading every file through
+    // `read`. nullopt: the product has no assembler.
+    virtual std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
+                                             const SourceRead& read) const {
+        (void)path, (void)formats, (void)debug, (void)read;
+        return std::nullopt;
+    }
 
 protected:
     ~ProgramLoader() = default;

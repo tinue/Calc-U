@@ -28,6 +28,11 @@
 //                   command is `2`, a key of test-seg
 //   `RAW…`          headerless code, machine-code-program only in a `.bin`;
 //                   it needs an address
+// Its assembler (with `assembles`) takes a source of lines: `inc <file>`
+// reads <file> beside the source in its place, `err` does not assemble, any
+// other line is copied; the loadable file is `COD ` and those lines, named
+// as the source with `.prg` for `.asm`; with debug info also the plain file
+// (`RAW `, `.bin`) and the `.dbg.json` that names both, as cuasm writes them.
 //   `TAPE\n` + programs separated by `\n--\n`: a container (`file`)
 //   other printable text: plain text; anything else: "a picture"
 // Loading BASIC with `bad` in it is refused.
@@ -38,7 +43,9 @@ namespace calcu::opening::test {
 class TestLoader final : public ProgramLoader {
 public:
     Capabilities caps{true};
+    bool assembles = false;
     std::vector<std::string> basicLoaded, codeLoaded;   // what each was given, as text
+    mutable std::vector<std::string> assembled;        // the sources' paths, as the assembler was given them
 
     static std::string text(const ProgramBytes& b) { return std::string(b.begin(), b.end()); }
     static bool tape(const std::string& s) { return s.rfind("TAPE\n", 0) == 0; }
@@ -156,6 +163,52 @@ public:
         out.reply.callCommand = "2";
         if (s.find("start") != std::string::npos) out.startCommand = "2";
         return out;
+    }
+
+    std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
+                                     const SourceRead& read) const override {
+        if (!assembles) return std::nullopt;
+        assembled.push_back(path + " " + std::string(formats) + (debug ? " debug" : ""));
+        Assembly a;
+        const std::string dir = path.substr(0, path.rfind('/') + 1);
+        const std::string stem = path.substr(0, path.size() - 4);
+        const auto source = read(path);
+        if (!source) {
+            a.rendered = path + ": error: not found\n";
+            return a;
+        }
+        std::string body, line;
+        const std::string text = TestLoader::text(*source) + "\n";
+        for (char c : text) {
+            if (c != '\n') {
+                line += c;
+                continue;
+            }
+            if (line == "err") {
+                a.rendered += path + ":1:1: error: `err` is no instruction\ntest: 1 error; nothing written\n";
+                return a;
+            }
+            if (line.rfind("inc ", 0) == 0) {
+                const auto inc = read(dir + line.substr(4));
+                if (!inc) {
+                    a.rendered += path + ":1:5: error: " + line.substr(4) + " not found\n";
+                    return a;
+                }
+                body += TestLoader::text(*inc);
+            } else if (!line.empty()) {
+                body += line;
+            }
+            line.clear();
+        }
+        a.ok = true;
+        a.files.push_back({stem + ".prg", bytes("COD " + body)});
+        if (debug) {   // as cuasm: the plain file too, which the debug info names
+            const std::string name = stem.substr(stem.rfind('/') + 1);
+            a.files.push_back({stem + ".bin", bytes("RAW " + body)});
+            a.files.push_back({stem + ".dbg.json", bytes(R"({"outputs": [{"file": ")" + name +
+                                                         R"(.bin", "loadable": {"file": ")" + name + R"(.prg"}}]})")});
+        }
+        return a;
     }
 
 private:

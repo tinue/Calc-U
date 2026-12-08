@@ -76,7 +76,7 @@ TEST(program_opened_by_a_way_with_a_window_is_a_topic) {
 
 // Load Program…'s file (`program`): routed by its content as a drop is, a
 // preset refused (by its extension or its content), an assembly source
-// refused for now.
+// refused where the product cannot assemble.
 TEST(load_program_routes_by_content_and_refuses_a_preset) {
     ProgramRig r;
     if (!r.server) return;
@@ -104,20 +104,82 @@ TEST(load_program_routes_by_content_and_refuses_a_preset) {
     // The same preset by a drop is opened.
     r.write("p.test-seg", kHeader);
     CHECK(r.drop("p.test-seg", kHeader).done);
-    // An assembly source: recognised, refused until libsharpdx assembles.
+    // An assembly source, where the product has no assembler.
     const auto source = chosen("hello.asm", "  .org 0x100\n  ret\n");
     CHECK(!source.done);
-    CHECK_EQ(source.reason, std::string("hello.asm is an assembly source, which this release cannot load yet; "
-                                        "assemble it with cuasm and load the .bin."));
+    CHECK_EQ(source.reason, std::string("hello.asm is an assembly source, which this product cannot assemble."));
     CHECK_EQ(r.line("open " + r.write("h.asm", "  ret\n")),
-             std::string("refused: h.asm is an assembly source, which this release cannot load yet; "
-                         "assemble it with cuasm and load the .bin.\n"));
+             std::string("refused: h.asm is an assembly source, which this product cannot assemble.\n"));
     // A .asm the loader reads as a program is that program.
     CHECK(startsWith(r.line("open " + r.write("l.asm", "10 PRINT 2\n")), "done 1\nfile-kind l.asm basic-program"));
     // A drag of a .asm is taken.
     const auto wt = r.ask(kWouldTakeRequest, Value::object({{"name", "x.asm"}}));
     CHECK(wt.done);
     CHECK(r.loader.codeLoaded.empty());
+}
+
+// An assembly source assembles into its loadable file, which then opens as
+// that file: by a way with a window as `program-opened` under the loadable
+// file's name, in the harness loaded at once (`open` and `load-code`); a
+// file it includes is read beside it; one that does not assemble is
+// refused with the assembler's diagnostics; without its folder (a Web
+// upload) it has only itself.
+TEST(assembly_source_loads_as_its_loadable_file) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.loader.assembles = true;
+    r.host().readTopic(kProgramOpenedTopic.value);   // what came before
+    r.write("defs.inc", "start2");
+    const std::string src = r.write("hello.asm", "inc defs.inc\n ret\n");
+    OpenRequest q{{OpenedFile{"hello.asm", src, TestLoader::bytes("inc defs.inc\n ret\n")}}, Way::Dialog};
+    q.program = true;
+    CHECK(r.command(kOpenCommand, q.toValue()).done);
+    CHECK_EQ(r.loader.assembled.size(), std::size_t(1));
+    if (!r.loader.assembled.empty()) CHECK_EQ(r.loader.assembled.back(), src + " load debug");
+    const auto read = r.host().readTopic(kProgramOpenedTopic.value);
+    CHECK(read && read->items.size() == 1);
+    if (read && read->items.size() == 1) {
+        const auto* p = sessions::payloadAs<ProgramOpenedPayload>(read->items[0]);
+        CHECK(p != nullptr);
+        if (p) {
+            CHECK_EQ(p->name, std::string("hello.prg"));
+            CHECK_EQ(p->kind, std::string("machine-code-program"));
+            CHECK_EQ(TestLoader::text(p->bytes), std::string("COD start2 ret"));
+            CHECK_EQ(p->path, r.folder / "hello.prg");
+        }
+    }
+    CHECK(r.loader.codeLoaded.empty());   // the frontend's flow loads it
+
+    // The harness: `open` and `load-code` load at once.
+    CHECK(startsWith(r.line("open " + src), "done 1\nfile-kind hello.asm assembly-source"));
+    CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(1));
+    if (!r.loader.codeLoaded.empty()) CHECK_EQ(r.loader.codeLoaded.back(), std::string("COD start2 ret"));
+    CHECK(startsWith(r.line("load-code " + src), "done"));
+    CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(2));
+
+    // One that does not assemble: the diagnostics, nothing loaded.
+    const std::string bad = r.write("bad.asm", "nop\nerr\n");
+    const auto refused = r.drop("bad.asm", "nop\nerr\n");
+    CHECK(!refused.done);
+    CHECK_EQ(refused.reason, "bad.asm does not assemble:\n" + bad +
+                                 ":1:1: error: `err` is no instruction\ntest: 1 error; nothing written");
+    // The harness writes a reply on one line.
+    CHECK_EQ(r.line("load-code " + bad), "refused: bad.asm does not assemble: " + bad +
+                                             ":1:1: error: `err` is no instruction test: 1 error; nothing written\n");
+    CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(2));
+
+    // An upload without its folder: only itself.
+    OpenRequest web{{OpenedFile{"hello.asm", std::nullopt, TestLoader::bytes("inc defs.inc\n")}}, Way::Dialog};
+    web.upload = true;
+    web.program = true;
+    const auto alone = r.command(kOpenCommand, web.toValue());
+    CHECK(!alone.done);
+    CHECK_EQ(alone.reason, std::string("hello.asm does not assemble:\n/hello.asm:1:5: error: defs.inc not found\n"
+                                       "hello.asm was opened without its folder, so the files it includes cannot be "
+                                       "read; put them into the source."));
+    OpenRequest web2{{OpenedFile{"one.asm", std::nullopt, TestLoader::bytes(" ret\n")}}, Way::Drop};
+    web2.upload = true;
+    CHECK(r.command(kOpenCommand, web2.toValue()).done);
 }
 
 TEST(program_kinds_only_with_a_loader) {

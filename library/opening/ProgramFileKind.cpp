@@ -1,5 +1,6 @@
 #include "opening/ProgramFileKind.hpp"
 
+#include "opening/AssemblySource.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include <memory>
@@ -51,9 +52,7 @@ CommandOutcome ProgramFileKind::open(const OpenedFile& f, Way way, sessions::Ses
     return Done{};
 }
 
-bool AssemblySourceKind::takesName(std::string_view lowerName) const {
-    return lowerName.size() > 4 && endsWith(lowerName, ".asm");
-}
+bool AssemblySourceKind::takesName(std::string_view lowerName) const { return isAssemblySourceName(lowerName); }
 
 bool AssemblySourceKind::takes(const OpenedFile& f) const {
     // Content over the name: a .asm file the loader reads as a program is one.
@@ -61,10 +60,22 @@ bool AssemblySourceKind::takes(const OpenedFile& f) const {
            loader_.kindOf(*f.bytes, fileNameOf(f)) == ProgramKind::None;
 }
 
-CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way, sessions::SessionContext&) {
-    // Until libsharpdx has cuasm_assemble: the one place that refuses it.
-    return Refused{fileNameOf(f) +
-                   " is an assembly source, which this release cannot load yet; assemble it with cuasm and load the .bin."};
+CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx) {
+    const std::string name = fileNameOf(f);
+    auto assembled = assembleForLoading(loader_, name, f.path, *f.bytes, ctx.appLog());   // takes() saw the bytes
+    if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
+    AssembledProgram& a = std::get<AssembledProgram>(assembled);
+    // On as the loadable file would open.
+    OpenedFile produced;
+    produced.name = a.name;
+    if (!a.path.empty()) produced.path = a.path;
+    const ProgramKind kind = loader_.kindOf(a.bytes, a.name);
+    produced.bytes = std::move(a.bytes);
+    if (kind == ProgramKind::Basic) return basic_.open(produced, way, ctx);
+    if (kind == ProgramKind::MachineCode) return code_.open(produced, way, ctx);
+    const std::string words = loader_.describe(*produced.bytes, produced.name).words;
+    return Refused{name + " assembles into " + produced.name + ", which this product does not load" +
+                   (words.empty() ? std::string(".") : " (it holds " + words + ").")};
 }
 
 } // namespace calcu::opening

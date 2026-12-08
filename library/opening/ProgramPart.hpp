@@ -17,8 +17,9 @@
 //   program-kind  {bytes, name?} → ProgramKindReply          what a file is
 //   code-plan     {bytes, file?, address?, length?, …} → CodePlanReply
 //   load-basic    {bytes, name, file?}                       at once
-//   load-code     {bytes, name, file?, address?, length?, run?, …} → CodeLoadedReply
-//                 at once; with `run`, and a file that names where to
+//   load-code     {bytes, name, path?, file?, address?, length?, run?, …} → CodeLoadedReply
+//                 at once (an assembly source `….asm`, at `path` where the
+//                 host has it, as its loadable file); with `run`, and a file that names where to
 //                 start, an operation that types the starting command and
 //                 waits until the machine is idle by the product's idle
 //                 rule, as a preset's `program:` does

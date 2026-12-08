@@ -450,7 +450,7 @@ test('the program file items', async ({ page }) => {
   const chooser = page.waitForEvent('filechooser');
   await h.menu(page, 'file', 'load-program');
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.wav,.bin');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.wav,.bin,.asm');
 });
 
 // The paper in its own window (the app page on a desktop): a popup with the

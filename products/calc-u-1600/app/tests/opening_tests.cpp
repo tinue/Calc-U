@@ -329,8 +329,7 @@ TEST(gui_way_sends_program_opened_topic) {
 
 // Load Program…'s file: the content decides its flow (a listing, tokenized
 // BASIC, headered code by any name; any headerless .bin); a preset,
-// by its extension or its content, is refused; an assembly source too, for
-// now.
+// by its extension or its content, is refused.
 TEST(load_program_routes_by_content) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
     SessionFixture f("calcu-opening-test");
@@ -362,11 +361,65 @@ TEST(load_program_routes_by_content) {
     CHECK_EQ(preset.reason, std::string("hanoi.pc1600 is a preset; use Load Preset… to load it."));
     const sessions::ReplyMessage byContent = chosen(named("hanoi.txt", text("model: PC-1600\n")));
     CHECK_EQ(byContent.reason, std::string("hanoi.txt is a preset; use Load Preset… to load it."));
-    const sessions::ReplyMessage source = chosen(named("hello.asm", text("        .cpu lh5801\n        .org 0x40C5\nstart:  rtn\n")));
-    CHECK(!source.done);
-    CHECK(source.reason.rfind("hello.asm is an assembly source", 0) == 0);
     CHECK(programsOpened(f, keep).empty());
     CHECK_EQ(takenAs(f, named("tiny.bin", kCode)), std::string("refused"));
+}
+
+// An assembly source assembles (cuasm, `-f load`) into the loadable file of
+// its `.machine`, which then goes the flow of that file: a Z-80 source for
+// the PC-1600 as its PC-1600 file, an LH5801 one for the PC-1500 (its
+// include read beside it) as its CE-158 file, each under the loadable
+// file's name. One that does not assemble, or names no `.machine`, is
+// refused with cuasm's diagnostics.
+TEST(load_program_assembles_a_source) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
+    SessionFixture f("calcu-opening-test");
+    CHECK(f.start("PC-1600"));
+    std::vector<sessions::PayloadPtr> keep;
+    (void)programsOpened(f, keep);
+    auto chosen = [&](const std::string& name, const std::string& source) {
+        const fs::path p = f.root / name;
+        std::ofstream(p, std::ios::binary) << source;
+        opening::OpenRequest r;
+        r.files = {onDisk(p)};
+        r.way = Way::Dialog;
+        r.program = true;
+        return f.run(opening::kOpenCommand, r.toValue());
+    };
+    const sessions::ReplyMessage z80 = chosen("ret.asm", ".cpu z80\n.machine pc1600\n.org 0xC100\n.entry start\nstart:  ret\n");
+    CHECK(z80.done && replyOf(z80) && replyOf(z80)->detail == "assembly-source");
+    auto opened = programsOpened(f, keep);
+    CHECK(opened.size() == 1);
+    if (opened.size() == 1) {
+        CHECK_EQ(opened[0]->name, std::string("ret.pc1600.bin"));
+        CHECK_EQ(opened[0]->kind, std::string("machine-code-program"));
+        // Length 1, load and run &C100 in bank 0, RET.
+        CHECK(opened[0]->bytes == Bytes({0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00, 0xC1, 0x00, 0x00, 0xC1,
+                                         0x00, 0x00, 0x0F, 0xC9}));
+    }
+
+    std::ofstream(f.root / "rtn.inc", std::ios::binary) << "BASE = 0x40C5\n";
+    const sessions::ReplyMessage lh = chosen("sample.asm", ".cpu lh5801\n.machine pc1500\n.include \"rtn.inc\"\n"
+                                                           ".org BASE\n        rtn\n        rtn\n        rtn\n        rtn\n");
+    CHECK(lh.done);
+    opened = programsOpened(f, keep);
+    CHECK(opened.size() == 1);
+    if (opened.size() == 1) {
+        CHECK_EQ(opened[0]->name, std::string("sample.ce158.bin"));
+        CHECK_EQ(opened[0]->kind, std::string("machine-code-program"));
+        Bytes want = ce158({0x9A, 0x9A, 0x9A, 0x9A}, 'B', 0x40C5);
+        want[0x19] = want[0x1A] = 0xFF;   // no address to start at
+        CHECK(opened[0]->bytes == want);
+    }
+
+    const sessions::ReplyMessage bad = chosen("bad.asm", ".cpu z80\n.machine pc1600\n.org 0xC100\n        foo\n");
+    CHECK(!bad.done);
+    CHECK(bad.reason.rfind("bad.asm does not assemble:\n", 0) == 0);
+    CHECK(bad.reason.find("bad.asm:4:9: error: ") != std::string::npos);
+    const sessions::ReplyMessage plain = chosen("plain.asm", ".cpu z80\n.org 0xC100\n        ret\n");
+    CHECK(!plain.done);
+    CHECK(plain.reason.find("the source has no `.machine`") != std::string::npos);
+    CHECK(programsOpened(f, keep).empty());
 }
 
 TEST(kept_file_also_sends_topic) {

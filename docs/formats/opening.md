@@ -16,6 +16,7 @@ Notice).
 | How a preset and a medium are opened (the presets and media parts) | `library/opening/OpenPart.cpp` |
 | A product's file kind | `library/opening/FileKind.hpp` |
 | The program file kinds, a program loader | `library/opening/ProgramFileKind.cpp`, `library/opening/ProgramLoader.hpp` |
+| An assembly source assembled for loading | `library/opening/AssemblySource.cpp`; the products' `ProgramLoader::assemble` over libsharpdx's `cuasm_assemble` (`vendor/sharpdx/SharpDx.hpp`) |
 | Loading a program: requests and commands (§8) | `library/opening/ProgramPart.cpp` |
 | Load Program… in File (§8) | `library/shell/MenuModel.cpp` (`ShellProduct::programSuffixes`) |
 | The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
@@ -150,8 +151,12 @@ What follows:
 | `harness` | loaded at once: BASIC by `loadBasic`, machine code by `loadCode` without an address; a container's first program. Code that needs an address is refused |
 | every other way | the stream topic `program-opened {name, kind, bytes, path}` (`kind` the kind's name, `path` empty when the host has none); the frontend runs the flow of that kind on it (§8) |
 
-An `assembly-source` is refused by every way for now (§3.3): this release
-does not assemble.
+An `assembly-source` is assembled first (§3.4) into the loadable file of its
+`.machine`; that file then opens as above, by the kind the loader's `kindOf`
+takes it for (by its content and its own name), under its own name: by
+`harness` loaded at once, by every other way `program-opened` with the
+loadable file's name, bytes and kind (and its path beside the source, where
+the source has one; nothing is written there).
 
 Calc-U-1600 (over `programfile::classify` in
 `products/calc-u-1600/core/ProgramFile.hpp`):
@@ -186,7 +191,31 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 | Calc-U-59 | `keystroke-program`, not a valid file or a step beyond the model's last step | "`<name>`: `<the keystroke program reader's reason>`" |
 | Calc-U-59 | `asm-overlay` | the ASM overlay reader's sentence |
 | a program loader | `harness`, the loader refuses | "`<name>`: `<the loader's reason>`" |
-| a program loader | `assembly-source` | "`<name>` is an assembly source, which this release cannot load yet; assemble it with cuasm and load the .bin." |
+| a program loader | `assembly-source`, no assembler | "`<name>` is an assembly source, which this product cannot assemble." |
+| a program loader | `assembly-source`, it does not assemble (also: no `.machine`) | "`<name>` does not assemble:" and cuasm's diagnostics on the next lines, as the `cuasm` program prints them |
+| a program loader | `assembly-source` without a path, a file it includes not found | the sentence above, then "`<name>` was opened without its folder, so the files it includes cannot be read; put them into the source." |
+| a program loader | `assembly-source`, several outputs | "`<name>` assembles into `<n>` loadable files (`<files>`); assemble it with cuasm and load each of them." |
+| a program loader | `assembly-source`, its loadable file no program of the product | "`<name>` assembles into `<file>`, which this product does not load." (with " (it holds `<words>`)" where the loader names what it holds) |
+
+### 3.4 Assembling a source
+
+The product's assembler (`ProgramLoader::assemble`; Calc-U-1600 and
+Calc-U-1403: libsharpdx's `cuasm_assemble`, Calc-U-Asm's request) assembles
+the source as `cuasm -f load --debug <source>` would, writing nothing:
+
+- The source's path is its `path`, made absolute; without one (a Web
+  upload) `/<name>`. Its own bytes are the file's `bytes`.
+- Every other file it reads (`.include`, `.incbin`) is read through the
+  host's files, beside the source by cuasm's search order; a source without
+  a path reads none.
+- The loadable file is the one the debug info (`.dbg.json`) names for the
+  source's one output (`outputs[].loadable.file`, else `outputs[].file`):
+  `.machine pc1403` a `CSAVE M` tape image `<stem>.tap`, `pc1500` (and
+  `pc1600` with `.cpu lh5803`) `<stem>.ce158.bin`, `pc1600` with `.cpu z80`
+  `<stem>.pc1600.bin`. A source of several outputs (banks) is refused.
+- cuasm's warnings of a source that assembles go into the app log (info).
+- The debug info is not attached to the loaded program.
+
 
 ## 4. Media
 
@@ -316,11 +345,14 @@ file's bytes; nothing is kept between calls.
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `load-code` | command; an operation with `run` | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
+| `load-code` | command; an operation with `run` | `{bytes, name, path?, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
 | `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
 
 - `file`: the program of a container (a cassette WAV), from 1; without
-  it the first. `name`: the file's name, put in front of every refusal
+  it the first. `load-code` of an assembly source (a `name` that ends in
+  `.asm`, the loader's `kindOf` taking it for no program) loads its
+  loadable file (§3.4); `path` is where the host has the source (the
+  harness gives it), for the files it includes. `name`: the file's name, put in front of every refusal
   ("`<name>`: `<reason>`"). `address`: the text the user typed, read by
   the loader; `length`: a number of bytes; a product's own arguments
   follow (Calc-U-1600: `cpu`, `lh5803` or `z80`, for headerless code).
