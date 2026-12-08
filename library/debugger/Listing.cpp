@@ -66,10 +66,9 @@ std::string normalizeSourceText(const std::string& text) {
 // ── Loading ───────────────────────────────────────────────────────────────
 
 bool loadListing(const ListingFormats& formats, const std::string& path, Listing* out, std::string* error,
-                 const std::string& source, SourceReader reader) {
+                 SourceReader reader) {
     ListingInput in;
     in.path = absolutePath(path);
-    in.source = source.empty() ? std::string() : absolutePath(source);
     in.reader = reader;
     if (!reader(in.path, &in.text)) {
         if (error) *error = "can't read listing " + in.path;
@@ -116,14 +115,14 @@ bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, S
     return true;
 }
 
-bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath, const std::string& source,
+bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath,
                             const std::vector<std::string>& symbolFiles, Listing* out,
                             std::vector<std::string>* warnings, SourceReader reader) {
     std::string err;
     *out = Listing();
     bool loaded = false;
     if (!listingPath.empty()) {
-        if (!loadListing(formats, listingPath, out, &err, source, reader)) {
+        if (!loadListing(formats, listingPath, out, &err, reader)) {
             warnings->push_back("listing not loaded: " + err);
             return false;
         }

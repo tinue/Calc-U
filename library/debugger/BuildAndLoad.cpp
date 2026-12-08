@@ -21,7 +21,7 @@ std::optional<Listing> requestListing(const ListingFormats& formats, const LoadR
     if (request.given) return request.given;
     if (request.listing.empty() && request.symbols.empty()) return std::nullopt;
     Listing listing;
-    if (!loadListingWithSymbols(formats, request.listing, request.source, request.symbols, &listing, warnings))
+    if (!loadListingWithSymbols(formats, request.listing, request.symbols, &listing, warnings))
         return std::nullopt;
     return listing;
 }

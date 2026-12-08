@@ -36,7 +36,6 @@ struct LoadRequest {
     /// and `symbols`, which then only name it.
     std::optional<Listing> given;
     std::string listing;              ///< its listing; empty = none
-    std::string source;               ///< the listing's main source, if not derivable
     std::vector<std::string> symbols; ///< extra symbol files
     int thread = 1;                   ///< the debug target it is for, from 1
     Qualifier key;
