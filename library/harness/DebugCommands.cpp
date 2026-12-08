@@ -2,7 +2,7 @@
 // (pause, resume, step,
 // pause-on-start, trace) and targets, registers, set-register, peek, poke,
 // break, watch, watch-log, history, disassemble, profile, coverage, step-over, step-out,
-// pause-at-start, expect-register, expect-memory and symbols, each turned
+// pause-at-start, expect-register, expect-memory, symbols and asm, each turned
 // into the session command or request of the DebuggerPart with the
 // setter `harness`. A product without a DebuggerPart in its session
 // refuses them with "The machine offers no debug target.".
@@ -597,6 +597,19 @@ Reply expectMemoryCmd(CommandContext& c) {
     return doneReply();
 }
 
+// The console's mini-assembler: `asm ADDR insn[; insn…]`, `asm ADDR` and
+// then a line of the block per `asm <line>` (`asm .` ends it), `asm undo [all]`.
+Reply asmCmd(CommandContext& c) {
+    if (!hasDebugger(c)) return noTarget();
+    const ReplyMessage r = send(c, dbg::kAsmCommand, sessions::Value::object({{"text", c.line.argText}}));
+    if (!r.done) return refusedReply(r.reason);
+    const sessions::Value v = valueOf(r);
+    std::vector<std::string> lines;
+    if (const auto* l = v.find("lines"); l && l->elements())
+        for (const auto& x : *l->elements()) lines.push_back(text(&x));
+    return doneReply(fromSession(v), std::move(lines));
+}
+
 } // namespace
 
 void addDebugCommands(CommandRegistry& r) {
@@ -623,6 +636,7 @@ void addDebugCommands(CommandRegistry& r) {
     r.add("expect-register", expectRegisterCmd, "expect-register <target> <register> <value>");
     r.add("expect-memory", expectMemoryCmd, "expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]");
     r.add("symbols", symbolsCmd, "symbols <file> [<target>]  names for the target's addresses");
+    r.add("asm", asmCmd, "asm <addr> [<insn>[; …]] [bank=…] [cpu=…] | asm undo [all]  assemble into memory (paused)");
 }
 
 } // namespace calcu::harness

@@ -178,10 +178,14 @@ const SymbolTable* DebuggerPart::symbols(const DebugTargetId& t) const {
     return it == symbols_.end() ? nullptr : &it->second;
 }
 
-void DebuggerPart::machineChanged(SessionContext&) { control_.sync(); }
+void DebuggerPart::machineChanged(SessionContext&) {
+    control_.sync();
+    asm_.forget();
+}
 
 void DebuggerPart::machineRestarted(SessionContext&, sessions::Restart r) {
     control_.restarted(r == sessions::Restart::Reset ? RestartKind::Reset : RestartKind::ColdBoot);
+    asm_.forget();
 }
 
 void DebuggerPart::operationEnded(SessionContext& c) {
@@ -461,6 +465,53 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
             return Done{sessions::valuePayload("symbols", Value::object({{"count", static_cast<std::int64_t>(n)}}))};
         }
         return Refused{"No assembler that " + std::string("this product supports wrote ") + file + "."};
+    });
+    // The console's `asm` on the bus owner (cpu= names another), the
+    // symbols those loaded by `symbols` and the block's labels.
+    s.command(kAsmCommand, [this, dbg, &rc](const Value& a, SessionContext& c) -> CommandOutcome {
+        std::string why;
+        machine::Debugging* d = dbg(c, &why);
+        if (!d) return Refused{why};
+        MiniAsmContext mc;
+        mc.debugging = d;
+        mc.target = d->current();
+        mc.anyTarget = true;
+        mc.stopped = rc.paused();
+        const auto tableOf = [this, d](std::size_t t) { return symbols(d->target(t).info().name); };
+        mc.expressions = [d, tableOf](std::size_t t) {
+            const SymbolTable* table = tableOf(t);
+            return expressionContext(d->target(t), [table](const std::string& name, std::int64_t* v) {
+                const auto at = table ? table->address(name) : std::nullopt;
+                if (at) *v = static_cast<std::int64_t>(*at);
+                return at.has_value();
+            });
+        };
+        mc.symbols = [tableOf](std::size_t t, std::uint16_t, const Qualifier&, const MiniAsmContext::Each& each) {
+            if (const SymbolTable* table = tableOf(t))
+                for (const auto& [name, value] : table->names())
+                    if (value <= 0xFFFF) each(name, static_cast<std::uint16_t>(value));
+        };
+        mc.name = [tableOf](std::size_t t, std::uint16_t at) {
+            const SymbolTable* table = tableOf(t);
+            const auto n = table ? table->nameAt(at) : std::nullopt;
+            return n && n->find('+') == std::string::npos ? *n : std::string();
+        };
+        // `text`: what follows the harness's `asm`, a line of the block while one runs.
+        const std::string text = sessions::textArg(a, "text");
+        const MiniAsmReply r = asm_.run(asm_.inBlock() ? text : "asm " + text, mc);
+        if (r.written)
+            for (const auto& [name, value] : r.written->labels) symbols_[d->target(r.written->target).info().name].add(name, value);
+        for (const MiniAsmWrite& w : r.undone)
+            for (const auto& [name, value] : w.labels) symbols_[d->target(w.target).info().name].remove(name);
+        Value::Array lines;
+        for (const std::string& l : r.lines) lines.push_back(Value(l));
+        if (!r.error.empty()) {
+            std::string reason = r.diagnostics;
+            while (!reason.empty() && reason.back() == '\n') reason.pop_back();
+            for (const std::string& l : r.lines) reason += (reason.empty() ? "" : "\n") + l;
+            return Refused{reason + (reason.empty() ? "" : "\n") + r.error};
+        }
+        return Done{sessions::valuePayload("asm", Value::object({{"lines", Value(std::move(lines))}, {"block", asm_.inBlock()}}))};
     });
 }
 

@@ -34,6 +34,7 @@ inline const sessions::CommandName kProfileCommand{"profile"};              // {
 inline const sessions::CommandName kCoverageCommand{"coverage"};            // {on, marks?}
 inline const sessions::CommandName kCoverageSaveCommand{"coverage-save"};   // {file}
 inline const sessions::CommandName kSymbolsCommand{"symbols"};              // {file, target?, bytes?}
+inline const sessions::CommandName kAsmCommand{"asm"};                      // {text}: after `asm`, or a block's line (MiniAsm.hpp)
 
 inline const sessions::RequestName kTargetsRequest{"targets"};
 inline const sessions::RequestName kRegistersRequest{"registers"};          // {target?}

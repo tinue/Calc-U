@@ -35,6 +35,22 @@ debugger::DebuggerSetup withTraces(debugger::DebuggerSetup d, const LibraryParts
     d.trace.folder = debugger::traceFolderOf(*s.paths);
     d.trace.limitMb = [file] { return static_cast<long>(file->integer("trace", "max-file-size-mb")); };
     if (d.product.empty()) d.product = s.productName;
+    // The console's mini-assembler assembles with the program loader's
+    // assembler: the plain file, no debug info.
+    if (s.programLoader && !d.miniAsm.assemble) {
+        const opening::ProgramLoader* loader = s.programLoader;
+        d.miniAsm.assemble = [loader](const std::string& path,
+                                      const debugger::AsmRead& read) -> std::optional<debugger::AsmAnswer> {
+            const std::optional<opening::Assembly> a = loader->assemble(path, "bin", false, read);
+            if (!a) return std::nullopt;
+            debugger::AsmAnswer out;
+            out.ok = a->ok;
+            out.rendered = a->rendered;
+            for (const opening::AssemblyDiagnostic& dg : a->diagnostics) out.diagnostics.push_back({dg.severity, dg.file, dg.line});
+            for (const opening::AssembledFile& f : a->files) out.files.push_back({f.path, f.bytes});
+            return out;
+        };
+    }
     return d;
 }
 
