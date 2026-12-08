@@ -17,6 +17,9 @@ namespace calcu::opening {
 
 // A name that ends in `.asm` and is longer than it (in ASCII lower case).
 bool isAssemblySourceName(std::string_view lowerName);
+// A source to assemble: a file whose name (or path) is an assembly
+// source's, the loader reading it as no program (content over the name).
+bool isAssemblySource(const ProgramLoader&, const ProgramBytes&, std::string_view name);
 
 struct AssembledProgram {
     std::string name;   // the loadable file's name ("store.tap")

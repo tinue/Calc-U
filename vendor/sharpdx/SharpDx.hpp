@@ -9,6 +9,10 @@
 
 #include "sharpdx/sharpdx.h"
 
+namespace calcu::opening {
+struct Assembly;
+}
+
 // ── libsharpdx's C++ face ──────────────────────────────────────────────
 //
 // What every product's program loader asks libsharpdx the same way: what a
@@ -146,5 +150,11 @@ struct Assembly {
 // exception is taken as "no such file"). An answer libsharpdx gives that
 // is not one is a bad request (`exit` 2, `error` says so).
 Assembly assemble(const AssembleRequest&, const ReadFile& read);
+
+// A program loader's assembler (opening::ProgramLoader::assemble, whose
+// SourceRead is a ReadFile): the source at `path` into `formats`, with its
+// debug info when `debug`.
+calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
+                                           const ReadFile& read);
 
 }  // namespace sharpdx

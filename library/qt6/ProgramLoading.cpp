@@ -33,20 +33,10 @@ void ProgramLoading::choose() {
     shell_.host().send(opening::kOpenCommand, request.toValue());
 }
 
-std::optional<sessions::Value::Object> ProgramLoading::programArgs(const QString& name, const QByteArray& raw,
-                                                                   const QString& title, std::optional<int> chosen) {
+sessions::Value::Object ProgramLoading::programArgs(const QString& name, const QByteArray& raw, int file) {
     sessions::Value::Object args{{"bytes", sessions::Value(sessions::Value::Bytes(raw.begin(), raw.end()))},
                                  {"name", sessions::Value(name.toStdString())}};
-    if (chosen) {   // 0: the only program, no choice to make
-        if (*chosen > 0) args.push_back({"file", sessions::Value(*chosen)});
-        return args;
-    }
-    // A container of several programs asks which one.
-    const sessions::ReplyMessage kind =
-        shell_.host().askNow(opening::kProgramKindRequest, sessions::Value::object({{"bytes", args.front().value}}));
-    const std::optional<int> file = pickProgram(title, name, sessions::payloadAs<opening::ProgramKindReply>(kind.result));
-    if (!file) return std::nullopt;
-    if (*file > 0) args.push_back({"file", sessions::Value(*file)});
+    if (file > 0) args.push_back({"file", sessions::Value(file)});   // 0: the only program
     return args;
 }
 
@@ -63,20 +53,16 @@ std::optional<int> ProgramLoading::pickProgram(const QString& title, const QStri
     return static_cast<int>(names.indexOf(picked)) + 1;
 }
 
-void ProgramLoading::loadBasic(const QString& name, const QByteArray& bytes, std::optional<int> file) {
-    const QString title = tr("Load BASIC Program");
-    std::optional<sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
-    shell_.sendChecked(opening::kLoadBasicCommand, sessions::Value(std::move(*args)));
+void ProgramLoading::loadBasic(const QString& name, const QByteArray& bytes, int file) {
+    shell_.sendChecked(opening::kLoadBasicCommand, sessions::Value(programArgs(name, bytes, file)));
 }
 
-void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, std::optional<int> file) {
+void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int file) {
     const QString title = tr("Load Machine Code");
-    std::optional<sessions::Value::Object> args = programArgs(name, bytes, title, file);
-    if (!args) return;
+    sessions::Value::Object args = programArgs(name, bytes, file);
     // The one plan: a refusal is the warning; headerless code asks the
     // address.
-    const sessions::ReplyMessage planned = shell_.host().askNow(opening::kCodePlanRequest, sessions::Value(*args));
+    const sessions::ReplyMessage planned = shell_.host().askNow(opening::kCodePlanRequest, sessions::Value(args));
     const auto* plan = sessions::payloadAs<opening::CodePlanReply>(planned.result);
     QWidget* parent = &shell_.window();
     if (!planned.done || !plan) {
@@ -85,15 +71,15 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, std:
         return;
     }
     if (plan->needsAddress) {
-        CodeAddressDialog dialog(parent, shell_.host(), sessions::Value(*args), *plan);
+        CodeAddressDialog dialog(parent, shell_.host(), sessions::Value(args), *plan);
         if (dialog.exec() != QDialog::Accepted) return;
-        args->push_back({"address", sessions::Value(dialog.address().toStdString())});
+        args.push_back({"address", sessions::Value(dialog.address().toStdString())});
     } else if (!plan->refusal.empty()) {
         qInfo("Load Machine Code: %s: %s", qPrintable(name), plan->refusal.c_str());
         QMessageBox::warning(parent, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
         return;
     }
-    shell_.host().send(opening::kLoadCodeCommand, sessions::Value(std::move(*args)),
+    shell_.host().send(opening::kLoadCodeCommand, sessions::Value(std::move(args)),
                        [this, parent, title, name](const sessions::ReplyMessage& r) {
                            const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
                            if (!r.done || !loaded) {
@@ -152,8 +138,8 @@ void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const 
         if (n < k->tapePrograms.size()) code = k->tapePrograms[n] == codeKind;
     }
     // The choice is made: the flow does not ask the kind again.
-    if (code) loadCode(name, bytes, file);
-    else loadBasic(name, bytes, file);
+    if (code) loadCode(name, bytes, *file);
+    else loadBasic(name, bytes, *file);
     flow_ = false;
 }
 

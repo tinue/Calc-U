@@ -17,13 +17,6 @@ bool space(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
 bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; }
 bool ident(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
-std::string trimmed(std::string_view s) {
-    std::size_t a = 0, b = s.size();
-    while (a < b && space(s[a])) ++a;
-    while (b > a && space(s[b - 1])) --b;
-    return std::string(s.substr(a, b - a));
-}
-
 std::string hex4(std::uint32_t v) { return hexDigits(v, 4); }
 
 // The pieces of a one-line `asm` between its `;`s, outside quotes (a `'`
@@ -85,7 +78,7 @@ bool movesOrigin(const std::string& line) {
 std::string withPc(const std::string& expr, std::uint64_t pc) {
     std::string out;
     for (std::size_t i = 0; i < expr.size(); ++i) {
-        if (expr[i] == '$' && i + 2 < expr.size() + 0 && std::tolower(static_cast<unsigned char>(expr[i + 1])) == 'p' &&
+        if (expr[i] == '$' && i + 2 < expr.size() && std::tolower(static_cast<unsigned char>(expr[i + 1])) == 'p' &&
             std::tolower(static_cast<unsigned char>(expr[i + 2])) == 'c' && (i + 3 >= expr.size() || !ident(expr[i + 3]))) {
             out += "0x" + hex4(static_cast<std::uint32_t>(pc & 0xFFFF));
             i += 2;

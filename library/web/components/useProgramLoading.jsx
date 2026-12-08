@@ -50,23 +50,16 @@ function useProgramLoading(shell, product, senders) {
 
   // The program of a container that holds several (from 1); 0 when there
   // is nothing to choose, null when the user cancels.
-  const pickContained = async (title, name, tapeFiles) => {
+  const pickContained = async (name, tapeFiles) => {
     if (!tapeFiles || tapeFiles.length <= 1) return 0;
     const names = tapeFiles.map((n, i) => `${i + 1}. ${n}`);
-    const picked = await dialogs.ask("choice", { title, text: `${name} holds ${names.length} files. Load which one?`, options: names });
+    const picked = await dialogs.ask("choice", { title: "Open", text: `${name} holds ${names.length} files. Load which one?`, options: names });
     return picked === null ? null : picked + 1;
   };
   // The flow of a kind on a file; `index`: the program of a container
-  // already chosen (from 1; 0: nothing to choose), else asked when it holds
-  // several.
+  // chosen (from 1; 0: nothing to choose).
   const openProgram = async (kind, name, bytes, index) => {
     const { sendChecked, send, notify } = latest.current;
-    const title = kind === "basic" ? "Load BASIC Program" : "Load Machine Code";
-    if (index == null) {
-      const k = await shell.request("program-kind", { bytes });
-      index = await pickContained(title, name, k.done && k.value ? k.value.tapeFiles : null);
-      if (index === null) return;
-    }
     if (kind === "basic") {
       await sendChecked("load-basic", { name, bytes, file: index });
       return;
@@ -110,7 +103,7 @@ function useProgramLoading(shell, product, senders) {
       let kind = calcuProgramFlow(p.kind);
       const k = await shell.request("program-kind", { bytes: p.bytes });
       const { tapeFiles, tapePrograms } = (k.done && k.value) || {};
-      const index = await pickContained("Open", p.name, tapeFiles);
+      const index = await pickContained(p.name, tapeFiles);
       if (index === null) return;
       if (index && tapePrograms && tapePrograms[index - 1]) kind = calcuProgramFlow(tapePrograms[index - 1]);
       await openProgram(kind, p.name, p.bytes, index);
