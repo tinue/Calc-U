@@ -57,7 +57,7 @@
 ; ============================================================
 ; Layout and calling convention
 ; ============================================================
-; D (0x7C01) is the scratch/result area -- 6 bytes, EQU'd once below so
+; D (0x7C01) is the scratch/result area -- 6 bytes, a constant defined once below so
 ; it can be relocated. It is NOT the CALL entry point: it holds a live
 ; data byte (D+0) that DRL/DRR operate on directly, so no code can sit
 ; there. The routine itself starts right after it, at D+6 (0x7C07 for

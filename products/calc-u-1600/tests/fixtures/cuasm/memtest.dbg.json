@@ -4,7 +4,7 @@
   "tool": "cuasm 0.7.0",
   "cpu": "lh5801",
   "sources": [
-    {"id": 0, "path": "memtest.asm", "md5": "638390ed11666cc5ca0e3b80c23c9166"}
+    {"id": 0, "path": "memtest.asm", "md5": "51f98253436c06a7325cf821d8ca7453"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "memtest.bin", "start": 16581, "size": 184, "md5": "0e79d9049be223ed116271e12c17fee9"}
