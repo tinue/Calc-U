@@ -4,19 +4,13 @@
 
 namespace disasm {
 
+namespace {
+
 std::string hex8(uint8_t v) {
     char buf[8];
     std::snprintf(buf, sizeof buf, "0x%02X", v);
     return buf;
 }
-
-std::string hex16(uint16_t v) {
-    char buf[8];
-    std::snprintf(buf, sizeof buf, "0x%04X", v);
-    return buf;
-}
-
-namespace {
 
 bool isLh(sharpdx::Cpu cpu) { return cpu == sharpdx::Cpu::Lh5801 || cpu == sharpdx::Cpu::Lh5803; }
 
@@ -43,8 +37,6 @@ std::optional<sharpdx::Instruction> instructionAt(sharpdx::Cpu cpu, uint16_t add
         if (!rest) return i;
         sharpdx::Instruction both = *rest;
         both.len = uint8_t(rest->len + 1);
-        both.undoc = true;
-        both.data = true;
         both.text = ".db " + hex8(op);
         for (uint8_t k = 0; k < rest->len; ++k) both.text += ", " + hex8(fetch(uint16_t(addr + 1 + k)));
         const std::size_t comment = rest->text.find(" ; ");
@@ -61,15 +53,12 @@ Decoded decode(sharpdx::Cpu cpu, uint16_t addr, const FetchFn& fetch, const Symb
     const std::optional<sharpdx::Instruction> i = instructionAt(cpu, addr, fetch, symbols);
     if (!i) {
         d.text = ".db " + hex8(fetch(addr));
-        d.illegal = true;
         return d;
     }
     d.text = i->text;
     d.len = i->len;
     d.hasTarget = i->target.has_value();
     d.target = i->target.value_or(0);
-    d.undocumented = i->undoc;
-    d.illegal = i->data && !i->undoc;   // cuasm knows no instruction there
     switch (i->flow) {
     case sharpdx::Flow::None: d.flow = Flow::None; break;
     case sharpdx::Flow::Jump: d.flow = Flow::Jump; break;
@@ -86,14 +75,6 @@ Decoded decode(sharpdx::Cpu cpu, uint16_t addr, const FetchFn& fetch, const Symb
     if (isLh(cpu) && d.hasTarget && (d.flow == Flow::Vector || d.flow == Flow::CondCall))
         d.target = uint16_t(fetch(d.target) << 8 | fetch(uint16_t(d.target + 1)));
     return d;
-}
-
-std::string addrText(uint16_t addr, const SymbolFn& symbols) {
-    if (symbols) {
-        std::string name = symbols(addr);
-        if (!name.empty()) return name;
-    }
-    return hex16(addr);
 }
 
 } // namespace disasm
