@@ -7,6 +7,9 @@
 #   cuasm -> Sharp-Data-Exchange -> Calc-U-1600, Calc-U-1403 -> the site
 #   cuasm -> Calc-U-SDK
 # Calc-U-59 pins nothing of these and is not a member.
+groups:
+  # `release train run --pin-only emulators`: re-pin them to what the train released, release them by hand
+  emulators: [calc-u-1600, calc-u-1403]
 members:
   - { name: cuasm, path: ../Calc-U-Asm }
   - { name: sde, path: ../../sharp/common/Sharp-Data-Exchange }
