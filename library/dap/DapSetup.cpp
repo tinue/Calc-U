@@ -414,13 +414,12 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
             co_return false;
         }
     // What a later <p>/apply replaces.
-    inMemory_.reset();
     if (inMemory) {
         inMemory->thread = req.thread;
         inMemory->key = req.key;
         inMemory->binding = r.binding;
-        inMemory_ = std::move(inMemory);
     }
+    inMemory_ = std::move(inMemory);
     if (after != "none") {
         if (const std::string command = textOf(attachConfig_, "command"); !command.empty()) r.callCommand = command;
         if (r.callCommand.empty()) {
