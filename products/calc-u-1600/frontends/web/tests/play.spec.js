@@ -497,7 +497,8 @@ test('More has the cassette with Name & Save on mobile', async ({ page }) => {
   await expect(nameAndSave(page)).toHaveCount(0);
 });
 
-test('headerless code asks the address, then NEW and CALL', async ({ page }) => {
+test('headerless code asks the address, then NEW and CALL in the INSPECTOR', async ({ page }) => {
+  await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   const chooser = page.waitForEvent('filechooser');
@@ -512,11 +513,10 @@ test('headerless code asks the address, then NEW and CALL', async ({ page }) => 
   await expect(dialog.getByRole('button', { name: 'Load' })).toBeDisabled();
   await dialog.locator('input').fill('&C0C5');
   await dialog.getByRole('button', { name: 'Load' }).click();
-  const loaded = page.locator('[data-calcu=loaded]');
-  await expect(loaded).toContainText('Loaded 4 bytes at &C0C5');
+  const loaded = page.locator('.calcu-inspector-output');
+  await expect(loaded).toContainText('rtn4.bin: Loaded 4 bytes at &C0C5');
   await expect(loaded).toContainText('CALL &C0C5');
-  await shot(loaded, 'loaded');
-  await loaded.getByRole('button', { name: 'OK' }).click();
+  await shot(page.locator('[data-panel=inspector]'), 'loaded');
   await waitForScreen(page, /CALL &C0C5/);
 });
 
@@ -566,7 +566,8 @@ test('a BASIC program is loaded, a preset is refused as a notice', async ({ page
   await expect(notice.locator('.calcu-shell-modal-title')).toHaveCount(0);
 });
 
-test('the loaded dialog and the CALL in the input line, not started', async ({ page }) => {
+test('the advice in the INSPECTOR and the CALL in the input line, not started', async ({ page }) => {
+  await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   // A PC-1600 header: Z-80 RET at &C100, no address to start at.
@@ -575,12 +576,12 @@ test('the loaded dialog and the CALL in the input line, not started', async ({ p
   await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'ret.bin', mimeType: 'application/octet-stream', buffer: file });
   await expect(page.locator('[data-calcu=machinecode]')).toHaveCount(0);
-  const loaded = page.locator('[data-calcu=loaded]');
+  const loaded = page.locator('.calcu-inspector-output');
   await expect(loaded).toContainText('Keep BASIC from overwriting it:');
   await expect(loaded).toContainText('Start it:');
   await expect(loaded).toContainText('CALL &C100');
-  await shot(loaded, 'loaded-header');
-  await loaded.getByRole('button', { name: 'OK' }).click();
+  await expect(page.locator('[data-calcu=loaded]')).toHaveCount(0);   // no dialog
+  await shot(page.locator('[data-panel=inspector]'), 'loaded-header');
   await waitForScreen(page, /CALL &C100/);
   await page.waitForTimeout(500);
   expect(await screen(page)).toMatch(/CALL &C100/);   // in the input line, not started
@@ -590,16 +591,22 @@ test('the loaded dialog and the CALL in the input line, not started', async ({ p
 // which then loads as that file does; one that does not assemble, or that
 // includes a file the Web cannot read beside it, is refused as a notice.
 test('an assembly source loads as its PC-1600 file', async ({ page }) => {
+  await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   const source = '.cpu z80\n.machine pc1600\n.org 0xC100\n        ret\n';
   let chooser = page.waitForEvent('filechooser');
   await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'ret.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
-  const loaded = page.locator('[data-calcu=loaded]');
+  const loaded = page.locator('.calcu-inspector-output');
   await expect(loaded).toContainText('CALL &C100');
-  await loaded.getByRole('button', { name: 'OK' }).click();
   await waitForScreen(page, /CALL &C100/);
+  // Its `.usage` lines in place of the advice; nothing typed for them.
+  chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'use.asm', mimeType: 'text/plain',
+    buffer: Buffer.from('.cpu z80\n.machine pc1600\n.usage "A=[count]: CALL &{GO}"\n.org 0xC100\nGO:     ret\n') });
+  await expect(loaded).toContainText('A=[count]: CALL &C100');
   chooser = page.waitForEvent('filechooser');
   await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'bad.asm', mimeType: 'text/plain', buffer: Buffer.from('.cpu z80\n.machine pc1600\n        foo\n') });

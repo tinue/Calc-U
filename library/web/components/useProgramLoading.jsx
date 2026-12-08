@@ -5,9 +5,9 @@
 // as a drop does (`program`: a preset is refused); a program file the
 // session opened (the stream `program-opened`) runs the flow of its kind.
 // Which program of a container is asked when it holds several; headerless
-// machine code asks its address; loaded code shows how to keep and start it
-// where the loader says, and its starting command, if any, is typed, ready
-// to run. A refusal is the shell's notice.
+// machine code asks its address; how to keep and start loaded code goes to
+// the INSPECTOR (the session does that), and its starting command, if any,
+// is typed, ready to run. A refusal is the shell's notice.
 //
 //   useProgramLoading(shell, product, {sendChecked, send, notify})
 //     → {loadProgram(), element, open}
@@ -19,7 +19,7 @@
 const calcuProgramFlow = (programKind) => (programKind === "machine-code-program" ? "code" : "basic");
 
 // The dialogs by kind; ask() shows one at a time and resolves with its answer.
-const CALCU_PROGRAM_DIALOGS = { choice: CalcuProgramChoiceDialog, address: CalcuCodeAddressDialog, loaded: CalcuCodeLoadedDialog };
+const CALCU_PROGRAM_DIALOGS = { choice: CalcuProgramChoiceDialog, address: CalcuCodeAddressDialog };
 
 function useCalcuProgramDialogs() {
   const [current, setCurrent] = React.useState(null);
@@ -74,7 +74,8 @@ function useProgramLoading(shell, product, senders) {
     } else if (plan.refusal) { notify(`${name}: ${plan.refusal}`); return; }
     const r = await sendChecked("load-code", { name, bytes, file: index, address, ...(usage && usage.length ? { usage } : {}) });
     if (!r.done) return;
-    await dialogs.ask("loaded", { result: r.value });
+    // What was loaded and how to start it is in the INSPECTOR (the session's
+    // `inspector-text`).
     // The proposed starting command typed, ready to run: the user presses ENTER.
     if (r.value.callCommand) send("paste", { text: r.value.callCommand });
   };

@@ -15,9 +15,9 @@
 // (`program`: a preset is refused); a program file the session opened by
 // any way with a window (SessionHost::programOpened) runs the flow of its
 // kind. Which program of a container is asked when it holds several;
-// headerless machine code asks its address (CodeAddressDialog); loaded code
-// shows how to keep and start it where the loader says, and its starting
-// command, if any, is typed, ready to run. A refusal is the session's
+// headerless machine code asks its address (CodeAddressDialog); how to keep
+// and start loaded code goes to the INSPECTOR (the session does that), and
+// its starting command, if any, is typed, ready to run. A refusal is the session's
 // notice, or a warning with its sentence. The Shell makes it and carries
 // out the item.
 
@@ -46,7 +46,6 @@ private:
     // The program of a container that holds several (from 1), asked;
     // 0 when there is nothing to choose, none when the user cancels.
     std::optional<int> pickProgram(const QString& title, const QString& name, const opening::ProgramKindReply* kind);
-    void showCodeLoaded(const opening::CodeLoadedReply& loaded);
 
     Shell& shell_;
     bool flow_ = false;   // an opened file's flow runs
