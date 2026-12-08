@@ -18,7 +18,7 @@ repository's own rules; it takes each release's help and Web assets.
 
 Calc-U-SDK (tinue/Calc-U-SDK, `../Calc-U-SDK`) holds what programmers use with the apps: the VS Code extension
 (debug types `c1403`, `c1600`), its presets and templates, the commented ROMs, the includes, the Python test kit and
-the assemblers' installer. Its tests here (`CALCU_SDK_DIR`, default `../Calc-U-SDK`) are left out without it. The
+`install.sh`, which builds cuasm. Its tests here (`CALCU_SDK_DIR`, default `../Calc-U-SDK`) are left out without it. The
 extension's protocol is `docs/DAP.md`: a change there lands here first, then in the SDK.
 
 ## Layout
