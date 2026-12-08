@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.0.0] - work in progress
+- **Linux:** the file dialogs (Load Program…, Load Preset…) also list files whose suffix is in capitals (`FB.BIN`, `GAME.BAS`). <!-- appstore: skip -->
 - **VS Code extension in Calc-U-SDK:** the debugger extension, the assemblers' installer, the commented ROMs and the Python test kit are now Calc-U-SDK (https://github.com/tinue/Calc-U-SDK); its one extension, Calc-U Debugger, replaces calcu1600-debug (uninstall it) and keeps its settings.
 - **Python tests in Calc-U-SDK:** the pytest driver is now the package `calcu-testkit` there (`from calcu_testkit.pc1600 import Machine`, `pytest_plugins = ["calcu_testkit"]`); it also runs the installed app (`Calc-U-1600 --serve`) without a checkout.
 - **ROM sources in VS Code:** stepping into the ROM shows the SDK's annotated disassembly of the ROM the machine runs (`c1600.romSources` adds your own); elsewhere a disassembly made on the fly, so the editor stays on the instruction the CPU stands on.

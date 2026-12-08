@@ -1,4 +1,5 @@
 #include "qt6/Shell.hpp"
+#include "qt6/FileOpening.hpp"
 #include "media/MediaTopics.hpp"
 #include "shell/HostAppLog.hpp"
 #include "qt6/FaceplateInput.hpp"
@@ -47,7 +48,11 @@ QString q(const std::string& s) { return QString::fromStdString(s); }
 ShellChoosers defaultChoosers() {
     ShellChoosers c;
     c.file = [](QWidget* parent, const QString& title, const QString& start, const QString& filter) {
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
         return QFileDialog::getOpenFileName(parent, title, start, filter);
+#else
+        return QFileDialog::getOpenFileName(parent, title, start, withUpperCasePatterns(filter));
+#endif
     };
     c.folder = [](QWidget* parent, const QString& title, const QString& start) {
         return QFileDialog::getExistingDirectory(parent, title, start);
