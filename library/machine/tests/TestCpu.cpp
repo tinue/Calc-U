@@ -95,6 +95,11 @@ public:
         }
         return CellRead{CellRead::Unreadable, 0};
     }
+    CellKind cellKind(std::size_t space, std::uint64_t a, BankSelect b) const override {
+        if (space == kMemory) return a >= kRomFirst || !cpu_.cell(a, b) ? CellKind::Fixed : CellKind::Memory;
+        if (space == kIo) return a < 16 ? CellKind::Device : CellKind::Fixed;
+        return CellKind::Fixed;
+    }
     bool poke(std::size_t space, std::uint64_t a, std::uint64_t v, BankSelect b) override {
         if (v > 0xff) return false;
         if (space == kMemory) {

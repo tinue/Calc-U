@@ -204,3 +204,77 @@ TEST(source_map_lines_written_over_go_stale) {
     map.unmarkWritten(marked);
     CHECK(map.lookup(1, 0x42, {}, &loc) && loc.line == 2);
 }
+
+namespace {
+
+// A target that counts its stores: 00-7F memory, 80-8F a device's
+// registers, 90-9F unknown, the rest ROM.
+struct Counting final : calcu::machine::Debugging, calcu::machine::DebugTarget {
+    calcu::machine::TargetInfo i;
+    std::uint8_t mem[256] = {};
+    int stores = 0;
+    Counting() {
+        i.name = DebugTargetId{"test-cpu"};
+        calcu::machine::SpaceInfo s;
+        s.name = "memory";
+        s.size = 256;
+        s.cellBits = 8;
+        i.spaces = {s};
+    }
+    std::size_t targetCount() const override { return 1; }
+    calcu::machine::DebugTarget& target(std::size_t) override { return *this; }
+    const calcu::machine::DebugTarget& target(std::size_t) const override { return *this; }
+    std::size_t current() const override { return 0; }
+    void setChecks(const calcu::machine::Checks&) override {}
+    std::optional<calcu::machine::DebugStop> takeStop() override { return std::nullopt; }
+    void passOnce(std::size_t) override {}
+    const calcu::machine::TargetInfo& info() const override { return i; }
+    std::uint64_t nextAddress() const override { return 0; }
+    std::uint64_t readRegister(std::size_t) const override { return 0; }
+    bool writeRegister(std::size_t, std::uint64_t) override { return false; }
+    calcu::machine::CellRead peek(std::size_t, std::uint64_t a, calcu::machine::BankSelect) const override {
+        return {calcu::machine::CellRead::Value, mem[a & 0xFF]};
+    }
+    bool poke(std::size_t, std::uint64_t a, std::uint64_t v, calcu::machine::BankSelect) override {
+        ++stores;
+        if (a >= 0x80 && a < 0x90) return true;   // a device takes it, with its effects
+        if (a >= 0x90) return false;
+        mem[a] = static_cast<std::uint8_t>(v);
+        return true;
+    }
+    calcu::machine::CellKind cellKind(std::size_t, std::uint64_t a, calcu::machine::BankSelect) const override {
+        using calcu::machine::CellKind;
+        return a < 0x80 ? CellKind::Memory : a < 0x90 ? CellKind::Device : a < 0xA0 ? CellKind::Unknown : CellKind::Fixed;
+    }
+    std::uint64_t retired() const override { return 0; }
+    void setBreakpoints(std::vector<std::uint64_t>) override {}
+};
+
+} // namespace
+
+// The check before a write stores nothing: a refused asm (I/O, a cell of
+// unknown kind, ROM) leaves the target without a single store; a write and
+// its undo store each byte once.
+TEST(mini_asm_refusal_stores_nothing) {
+    Counting cpu;
+    FakeAsm fake;
+    MiniAsmSetup setup;
+    setup.cpus = {{"test", DebugTargetId{"test-cpu"}}};
+    setup.assemble = [&fake](const std::string& p, const AsmRead& r) { return fake(p, r); };
+    MiniAssembler m(&setup);
+    MiniAsmContext c;
+    c.debugging = &cpu;
+    c.stopped = true;
+    const MiniAsmReply io = m.run("asm 0x7F byte 1; byte 2", c);
+    CHECK(io.error.find("0080 is I/O") != std::string::npos);
+    CHECK_EQ(cpu.stores, 0);
+    CHECK(m.run("asm 0x90 byte 1", c).error.find("not known without writing") != std::string::npos);
+    CHECK(m.run("asm 0xA0 byte 1", c).error.find("can't be written") != std::string::npos);
+    CHECK_EQ(cpu.stores, 0);
+    CHECK(m.run("asm 0x10 byte 1; byte 2", c).error.empty());
+    CHECK_EQ(cpu.stores, 2);
+    CHECK(m.run("asm undo", c).error.empty());
+    CHECK_EQ(cpu.stores, 4);
+    CHECK_EQ(int(cpu.mem[0x10]), 0);
+}
+

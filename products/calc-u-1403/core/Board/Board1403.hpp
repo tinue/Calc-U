@@ -44,6 +44,7 @@ public:
     void coldStart() override;
     std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
     bool writable(std::uint16_t a) const override;
+    bool ram(std::uint16_t a) const override { return a >= 0x8000; }
     int banks() const override { return static_cast<int>(banks_.size()); }
     std::uint8_t bankLatch() const override { return bank_; }
 

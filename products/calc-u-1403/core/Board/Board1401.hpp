@@ -41,6 +41,7 @@ public:
     void coldStart() override;
     std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
     bool writable(std::uint16_t a) const override;
+    bool ram(std::uint16_t a) const override { return a >= ramStart_ && a < kRamEnd; }
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override { return peek(a); }

@@ -750,7 +750,7 @@ TEST(dap1403_asm_block_keeps_lines_before_a_failure_and_its_labels) {
     CHECK(replResult(c, "twice").rfind("0xE070", 0) == 0);
 }
 
-// ROM is refused with nothing written; a running machine too; `asm undo`
+// ROM and I/O are refused with nothing written; a running machine too; `asm undo`
 // takes back the latest write, `asm undo all` every one, newest first.
 TEST(dap1403_asm_refusals_and_undo) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
@@ -761,6 +761,10 @@ TEST(dap1403_asm_refusals_and_undo) {
     const std::string rom = byteAt(c, "0x0010");
     CHECK(has(replRefusal(c, "asm 0x0010 nopw"), "can't be written"));
     CHECK_EQ(byteAt(c, "0x0010"), rom);
+    // The bank latch (3C00) is I/O: refused without a store, the bank stays.
+    const std::vector<std::string> bank = fx.bankNow();
+    CHECK(has(replRefusal(c, "asm 0x3C00 nopw"), "3C00 is I/O"));
+    CHECK(fx.bankNow() == bank);
     CHECK(has(replRefusal(c, "asm 0xE060 nopw; .org 0xE000"), "leave out .org"));
     CHECK(has(replRefusal(c, "asm undo"), "Nothing to undo"));
 

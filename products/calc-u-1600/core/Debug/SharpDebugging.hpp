@@ -77,6 +77,7 @@ public:
     bool writeRegister(std::size_t, std::uint64_t) override;
     calcu::machine::CellRead peek(std::size_t space, std::uint64_t address, calcu::machine::BankSelect) const override;
     bool poke(std::size_t space, std::uint64_t address, std::uint64_t value, calcu::machine::BankSelect) override;
+    calcu::machine::CellKind cellKind(std::size_t space, std::uint64_t address, calcu::machine::BankSelect) const override;
     std::vector<calcu::machine::HistoryEntry> history(std::size_t count) const override;
     std::optional<calcu::machine::Decoded> decode(std::uint64_t address) const override;
     std::optional<calcu::machine::Decoded> decodeWith(std::uint64_t address, const calcu::machine::DecodeInput&) const override;
@@ -167,6 +168,8 @@ public:
                                               calcu::machine::BankSelect) const = 0;
     virtual bool pokeCell(std::size_t target, std::size_t space, std::uint64_t address, std::uint8_t value,
                           calcu::machine::BankSelect) = 0;
+    virtual calcu::machine::CellKind cellKindOf(std::size_t target, std::size_t space, std::uint64_t address,
+                                                calcu::machine::BankSelect) const = 0;
     virtual int bankAt(std::size_t target, std::uint16_t address) const = 0;
     virtual std::string bankName(std::size_t target, std::uint16_t address) const = 0;
     // Why a bank qualifier `bank` never holds at `address` as written; "".

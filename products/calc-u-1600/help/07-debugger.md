@@ -595,8 +595,9 @@ What to check:
   takes a line at a time until an empty line or `.`; `asm undo` (or
   `asm undo all`) writes the old bytes back. The CPU is the selected
   thread's (`cpu=z80u` for the Z-80's undocumented instructions); listing
-  symbols and a block's labels work as names; `bank=3a`, `pu=1`, `pv=0`,
-  `me=1` after the address choose where it writes. ROM is refused.
+  symbols and a block's labels work as names; `bank=3a`, `pu=1`, `pv=0`
+  after the address choose where it writes. ROM and I/O (ME1, the
+  Z-80's ports) are refused, nothing written.
 
 ### Listings
 
