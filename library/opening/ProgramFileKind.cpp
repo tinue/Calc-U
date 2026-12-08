@@ -54,11 +54,7 @@ CommandOutcome ProgramFileKind::open(const OpenedFile& f, Way way, sessions::Ses
 
 bool AssemblySourceKind::takesName(std::string_view lowerName) const { return isAssemblySourceName(lowerName); }
 
-bool AssemblySourceKind::takes(const OpenedFile& f) const {
-    // Content over the name: a .asm file the loader reads as a program is one.
-    return f.bytes && takesName(lowerAscii(fileNameOf(f))) &&
-           loader_.kindOf(*f.bytes, fileNameOf(f)) == ProgramKind::None;
-}
+bool AssemblySourceKind::takes(const OpenedFile& f) const { return f.bytes && isAssemblySource(loader_, *f.bytes, fileNameOf(f)); }
 
 CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx) {
     const std::string name = fileNameOf(f);

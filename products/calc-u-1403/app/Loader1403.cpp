@@ -213,17 +213,7 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
 
 std::optional<calcu::opening::Assembly> Loader1403::assemble(const std::string& path, std::string_view formats,
                                                           bool debug, const calcu::opening::SourceRead& read) const {
-    sharpdx::AssembleRequest request;
-    request.source = path;
-    request.formats = std::string(formats);
-    request.debug = debug;
-    const sharpdx::Assembly a = sharpdx::assemble(request, read);
-    calcu::opening::Assembly out;
-    out.ok = a.ok;
-    out.rendered = a.rendered;
-    for (const sharpdx::Diagnostic& d : a.diagnostics) out.diagnostics.push_back({d.severity, d.file, d.line, d.message});
-    for (const sharpdx::OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
-    return out;
+    return sharpdx::assembleForLoader(path, formats, debug, read);
 }
 
 } // namespace c1403

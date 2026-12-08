@@ -36,12 +36,10 @@ public:
     void opened(const QString& name, const QByteArray& bytes, const QString& kind);
 
 private:
-    // `file`: the program of a container already chosen (from 1); none:
-    // asked when it holds several.
-    void loadBasic(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
-    void loadCode(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
-    std::optional<sessions::Value::Object> programArgs(const QString& name, const QByteArray& bytes, const QString& title,
-                                                       std::optional<int> file);
+    // `file`: the program of a container chosen (from 1); 0: the only one.
+    void loadBasic(const QString& name, const QByteArray& bytes, int file);
+    void loadCode(const QString& name, const QByteArray& bytes, int file);
+    sessions::Value::Object programArgs(const QString& name, const QByteArray& bytes, int file);
     // The program of a container that holds several (from 1), asked;
     // 0 when there is nothing to choose, none when the user cancels.
     std::optional<int> pickProgram(const QString& title, const QString& name, const opening::ProgramKindReply* kind);

@@ -77,6 +77,13 @@ void DapSession::console(const Value& args, Body* body, std::string* error) {
 
     const calcu::debugger::MiniAsmReply r = asm_.run(textOf(args, "expression"), mc);
 
+    // The bytes a write or an undo changed.
+    const auto memoryChanged = [this, thread](const calcu::debugger::MiniAsmWrite& w) {
+        if (w.count)
+            event("memory", Body{{"memoryReference", Value(memoryReference(thread, w.address, !w.codeSpace))},
+                                 {"offset", Value(0)},
+                                 {"count", Value(static_cast<std::int64_t>(w.count))}});
+    };
     bool rebind = false;
     for (const calcu::debugger::MiniAsmWrite& w : r.undone) {
         const auto it = asmMarks_.find(w.record);
@@ -85,10 +92,7 @@ void DapSession::console(const Value& args, Body* body, std::string* error) {
             if (it->second.labels) map_.remove(it->second.labels);
             asmMarks_.erase(it);
         }
-        if (w.count)
-            event("memory", Body{{"memoryReference", Value(memoryReference(thread, w.address, !w.codeSpace))},
-                                 {"offset", Value(0)},
-                                 {"count", Value(static_cast<std::int64_t>(w.count))}});
+        memoryChanged(w);
         rebind = true;
     }
     if (r.written) {
@@ -108,10 +112,7 @@ void DapSession::console(const Value& args, Body* body, std::string* error) {
             marks.labels = map_.addStatic(thread, std::move(labels), w.key, "the console's asm labels");
         }
         asmMarks_[w.record] = std::move(marks);
-        if (w.count)
-            event("memory", Body{{"memoryReference", Value(memoryReference(thread, w.address, !w.codeSpace))},
-                                 {"offset", Value(0)},
-                                 {"count", Value(static_cast<std::int64_t>(w.count))}});
+        memoryChanged(w);
         rebind = true;
     }
     if (rebind) sendBreakpointChanges(rebindListings());

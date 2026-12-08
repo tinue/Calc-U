@@ -1,7 +1,6 @@
 #include "opening/ProgramPart.hpp"
 
 #include "files/Files.hpp"
-#include "machine/Names.hpp"
 #include "opening/AssemblySource.hpp"
 #include "presets/IdleWatch.hpp"
 #include "sessions/Args.hpp"
@@ -90,8 +89,7 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         if (!ctx.machine()) return Refused{sessions::kNoMachine};
         ProgramBytes bytes = bytesOf(a);
         // An assembly source (the harness's load-code): its loadable file.
-        if (isAssemblySourceName(machine::lowerAscii(files::plainFileName(name))) &&
-            loader_.kindOf(bytes, name) == ProgramKind::None) {
+        if (isAssemblySource(loader_, bytes, name)) {
             const std::string path = sessions::textArg(a, "path");
             auto assembled = assembleForLoading(loader_, files::plainFileName(name),
                                                 path.empty() ? std::optional<std::string>() : path, bytes, ctx.appLog());

@@ -61,6 +61,11 @@ bool isAssemblySourceName(std::string_view lowerName) {
     return lowerName.size() > 4 && endsWith(lowerName, ".asm");
 }
 
+bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, std::string_view name) {
+    return isAssemblySourceName(lowerAscii(files::plainFileName(name))) &&
+           loader.kindOf(bytes, name) == ProgramKind::None;
+}
+
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::optional<std::string>& path,
                                                                const ProgramBytes& source, applog::AppLog& log) {

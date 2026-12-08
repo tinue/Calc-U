@@ -42,7 +42,8 @@ public:
                                            const calcu::opening::CodeChoice&) override;
     std::variant<calcu::opening::CodeLoaded, std::string> loadCode(calcu::machine::Machine&,
                                                                    const calcu::opening::ProgramBytes& image,
-                                                                   const calcu::opening::CodeChoice&) override;    std::optional<calcu::opening::Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
+                                                                   const calcu::opening::CodeChoice&) override;
+    std::optional<calcu::opening::Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
                                                      const calcu::opening::SourceRead& read) const override;
 };
 

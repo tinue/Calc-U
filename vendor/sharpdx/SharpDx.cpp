@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "opening/ProgramLoader.hpp"
 #include "sessions/Json.hpp"
 
 namespace sharpdx {
@@ -158,6 +159,8 @@ std::optional<Instruction> decode(Cpu cpu, std::uint16_t address, const CodeFetc
 
 namespace {
 
+using calcu::sessions::boolOf;
+using calcu::sessions::textOf;
 using calcu::sessions::Value;
 
 // The reader's state: the bytes handed out stay valid until the next call,
@@ -183,15 +186,8 @@ const std::uint8_t* readOf(void* ctx, const char* path, std::size_t* len) {
     return r->held.empty() ? &kNone : r->held.data();
 }
 
-int intOrZero(const Value& v, std::string_view key) {
-    const Value* m = v.find(key);
-    return m && m->integer() ? static_cast<int>(*m->integer()) : 0;
-}
-
-std::string textOrEmpty(const Value& v, std::string_view key) {
-    const Value* m = v.find(key);
-    return m && m->string() ? *m->string() : std::string();
-}
+// sessions::intOf as an int.
+int intAt(const Value& v, std::string_view key) { return static_cast<int>(calcu::sessions::intOf(v, key)); }
 
 const Value::Array& elementsOf(const Value& v, std::string_view key) {
     static const Value::Array kNone;
@@ -220,21 +216,35 @@ Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
         a.rendered = "cuasm: error: " + a.error + "\n";
         return a;
     }
-    const Value* ok = v->find("ok");
-    a.ok = ok && ok->boolean() && *ok->boolean();
-    a.exit = intOrZero(*v, "exit");
-    a.error = textOrEmpty(*v, "error");
-    a.rendered = textOrEmpty(*v, "rendered");
+    a.ok = boolOf(*v, "ok");
+    a.exit = intAt(*v, "exit");
+    a.error = textOf(*v, "error");
+    a.rendered = textOf(*v, "rendered");
     for (const Value& d : elementsOf(*v, "diagnostics"))
-        a.diagnostics.push_back({textOrEmpty(d, "severity"), textOrEmpty(d, "file"), intOrZero(d, "line"),
-                                 intOrZero(d, "col"), textOrEmpty(d, "message")});
+        a.diagnostics.push_back({textOf(d, "severity"), textOf(d, "file"), intAt(d, "line"),
+                                 intAt(d, "col"), textOf(d, "message")});
     for (const Value& s : elementsOf(*v, "sources"))
         if (s.string()) a.sources.push_back(*s.string());
     for (const Value& f : elementsOf(*v, "files")) {
-        const std::string bytes = calcu::sessions::unbase64(textOrEmpty(f, "base64"));
-        a.files.push_back({textOrEmpty(f, "path"), Bytes(bytes.begin(), bytes.end())});
+        const std::string bytes = calcu::sessions::unbase64(textOf(f, "base64"));
+        a.files.push_back({textOf(f, "path"), Bytes(bytes.begin(), bytes.end())});
     }
     return a;
+}
+
+calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
+                                           const ReadFile& read) {
+    AssembleRequest request;
+    request.source = path;
+    request.formats = std::string(formats);
+    request.debug = debug;
+    const Assembly a = assemble(request, read);
+    calcu::opening::Assembly out;
+    out.ok = a.ok;
+    out.rendered = a.rendered;
+    for (const Diagnostic& d : a.diagnostics) out.diagnostics.push_back({d.severity, d.file, d.line, d.message});
+    for (const OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
+    return out;
 }
 
 }  // namespace sharpdx
