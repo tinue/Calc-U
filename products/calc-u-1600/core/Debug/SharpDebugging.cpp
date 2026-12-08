@@ -103,6 +103,11 @@ bool SharpDebugTarget::poke(std::size_t space, std::uint64_t address, std::uint6
     return m_owner.pokeCell(m_index, space, address, static_cast<std::uint8_t>(value), bank);
 }
 
+calcu::machine::CellKind SharpDebugTarget::cellKind(std::size_t space, std::uint64_t address, BankSelect bank) const {
+    if (space >= m_info.spaces.size() || address >= m_info.spaces[space].size) return calcu::machine::CellKind::Fixed;
+    return m_owner.cellKindOf(m_index, space, address, bank);
+}
+
 bool SharpDebugTarget::peekByte(debug::Space space, std::uint16_t address, std::uint8_t* value) const {
     const CellRead c = m_owner.peekCell(m_index, space == debug::kSpaceME1 ? 1 : 0, address, {});
     if (c.kind != CellRead::Value) return false;
@@ -458,6 +463,19 @@ public:
         }
         return m_machine.memory().poke(static_cast<std::uint16_t>(address), value);
     }
+    // ME0 by the memory's decode under the bank; ME1 is I/O.
+    calcu::machine::CellKind cellKindOf(std::size_t, std::size_t space, std::uint64_t address, BankSelect bank) const override {
+        using calcu::machine::CellKind;
+        if (space == 1) return CellKind::Device;
+        if (space != 0) return CellKind::Fixed;
+        Banked b(m_machine, bank);
+        switch (m_machine.memory().debugCellME0(static_cast<std::uint16_t>(address))) {
+        case PC1500Memory::DebugCell::Memory: return CellKind::Memory;
+        case PC1500Memory::DebugCell::Device: return CellKind::Device;
+        case PC1500Memory::DebugCell::Fixed: break;
+        }
+        return CellKind::Fixed;
+    }
     int bankAt(std::size_t, std::uint16_t) const override { return -1; }
     std::string bankName(std::size_t, std::uint16_t) const override { return {}; }
     std::vector<debug::BankField> bankState(std::size_t) const override {
@@ -562,6 +580,22 @@ public:
         std::uint16_t z80 = 0;
         if (!LH5803SharedMemory::toZ80Address(static_cast<std::uint16_t>(address), &z80)) return false;
         return m_machine.pokeMemory(z80, &value, 1);
+    }
+    // Memory where the Z-80's memory takes a write (internal RAM, a memory
+    // card in a slot), under the bank; the Z-80's ports and the LH5803's
+    // ME1 are I/O; the LH5803's ME0 0000-7FFF is the Z-80's 8000-FFFF.
+    calcu::machine::CellKind cellKindOf(std::size_t target, std::size_t space, std::uint64_t address,
+                                        BankSelect bank) const override {
+        using calcu::machine::CellKind;
+        if (space == 1) return CellKind::Device;
+        if (space != 0) return CellKind::Fixed;
+        if (target == kZ80) {
+            PageBanked b(m_machine, static_cast<std::uint16_t>(address), bank);
+            return m_machine.memory().isWritable(static_cast<std::uint16_t>(address)) ? CellKind::Memory : CellKind::Fixed;
+        }
+        std::uint16_t z80 = 0;
+        if (!LH5803SharedMemory::toZ80Address(static_cast<std::uint16_t>(address), &z80)) return CellKind::Fixed;
+        return m_machine.memory().isWritable(z80) ? CellKind::Memory : CellKind::Fixed;
     }
     int bankAt(std::size_t target, std::uint16_t address) const override {
         if (target != kZ80) return -1;

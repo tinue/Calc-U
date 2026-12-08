@@ -88,6 +88,14 @@ struct WriteSelect {
     BankSelect bank;
 };
 
+// What a write of the debugger to a cell would reach, known without writing.
+enum class CellKind {
+    Unknown,   // the target does not say
+    Memory,    // RAM, a memory module: a write stores the byte and does nothing else
+    Fixed,     // ROM, no memory: nothing is stored
+    Device,    // a device's register (I/O): a write has effects
+};
+
 struct CellRead {
     enum Kind { Value, Unreadable, NoneWritten } kind = Value;
     std::uint64_t value = 0;
@@ -136,6 +144,12 @@ public:
     virtual bool writeRegister(std::size_t, std::uint64_t) = 0;                      // false: refused, nothing changed
     virtual CellRead peek(std::size_t space, std::uint64_t address, BankSelect) const = 0;   // no effect
     virtual bool poke(std::size_t space, std::uint64_t address, std::uint64_t value, BankSelect) = 0;
+    // What poke() there would reach, without writing (no effect).
+    virtual CellKind cellKind(std::size_t space, std::uint64_t address, BankSelect) const {
+        (void)space;
+        (void)address;
+        return CellKind::Unknown;
+    }
     virtual std::vector<HistoryEntry> history(std::size_t count) const {   // newest first
         (void)count;
         return {};

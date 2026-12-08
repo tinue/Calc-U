@@ -256,6 +256,17 @@ bool Sc61860Debugging::poke(std::size_t space, std::uint64_t address, std::uint6
     return true;
 }
 
+// The internal RAM and the board's RAM are memory; the display and the
+// latches the board writes are devices; the rest (ROM, open bus) is fixed.
+calcu::machine::CellKind Sc61860Debugging::cellKind(std::size_t space, std::uint64_t address, BankSelect) const {
+    using calcu::machine::CellKind;
+    if (space == kIram) return address < kIramCells ? CellKind::Memory : CellKind::Fixed;
+    if (space != kMemory || address > 0xFFFF) return CellKind::Fixed;
+    const auto a = static_cast<std::uint16_t>(address);
+    if (!board_.writable(a)) return CellKind::Fixed;
+    return board_.ram(a) ? CellKind::Memory : CellKind::Device;
+}
+
 std::uint8_t Sc61860Debugging::latchNow() const { return static_cast<std::uint8_t>(kFirstLatch | (board_.bankLatch() & 0x03)); }
 
 std::string Sc61860Debugging::bankNow() const { return bankText(latchNow()); }

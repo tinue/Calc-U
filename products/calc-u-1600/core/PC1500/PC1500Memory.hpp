@@ -101,6 +101,13 @@ public:
     /// is returned. Everything else reads as readME1() would.
     uint8_t debugPeekME1(uint16_t addr, bool* readable) const;
 
+    /// What poke() at ME0 `addr` would reach, found without a write: RAM
+    /// (resolve()) or the expansion card's memory (a module: a write it
+    /// drops is told by poke()) is memory, a 60-pin card that answers there
+    /// a device, the rest (ROM, open bus) nothing.
+    enum class DebugCell { Memory, Fixed, Device };
+    DebugCell debugCellME0(uint16_t addr) const;
+
     /// Whether the attached expansion card actually decodes `addr` (vs.
     /// this being genuine open bus) -- for the "Dump Mem" panel's
     /// per-region emptiness check: a card's own pin decode may not extend

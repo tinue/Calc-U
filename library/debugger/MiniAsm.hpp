@@ -29,6 +29,11 @@
 // `NAME = 0x…`, `.org ADDR`, the lines; the product's assembler (cuasm,
 // formats "bin", no debug info) gives one plain file. A symbol cuasm refuses
 // as a name (a register, a reserved word) is left out, not an error.
+//
+// A write (and an undo) goes ahead only where the target says, without
+// writing, that every cell is memory (DebugTarget::cellKind): ROM, no
+// memory and I/O are refused before anything is stored, so a refused `asm`
+// touches no device.
 
 namespace calcu::debugger {
 

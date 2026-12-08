@@ -870,5 +870,6 @@ TEST(asm_qualifiers_go_on_the_write) {
         CHECK(has(replResult(c, "asm 0x7C00 pu=1 pv=0 nop"), "7C00  38"));
         CHECK(byteAt(c, "0x7C00").rfind("0x38", 0) == 0);
         CHECK(has(replRefusal(c, "asm 0x7C00 bank=3 nop"), "no qualifier of LH5801"));
+        CHECK(has(replRefusal(c, "asm 0xF000 me=1 nop"), "F000 (me1) is I/O"));   // ME1: never written by asm
     }
 }

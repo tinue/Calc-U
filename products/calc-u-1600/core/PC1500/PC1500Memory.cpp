@@ -138,6 +138,17 @@ bool PC1500Memory::poke(uint16_t addr, uint8_t value) {
     return busWrite(addr, /*me1=*/false, value).stored;
 }
 
+PC1500Memory::DebugCell PC1500Memory::debugCellME0(uint16_t addr) const {
+    if (resolve(addr, /*forWrite=*/true)) return DebugCell::Memory;
+    uint8_t v;
+    if (m_expansionConnector.read(addr, m_pu, m_pv, v)) return DebugCell::Memory;
+    if (!m_systemBus.empty()) {
+        const SystemBusPins pins = busPins(addr, /*forWrite=*/false, /*me1=*/false);
+        if (m_systemBus.readHasSideEffects(pins) || m_systemBus.read(pins, v)) return DebugCell::Device;
+    }
+    return DebugCell::Fixed;
+}
+
 uint8_t PC1500Memory::debugPeekME1(uint16_t addr, bool* readable) const {
     *readable = true;
     // Same order as readME1(); a card register a read would disturb stays

@@ -77,6 +77,7 @@ public:
     bool writeRegister(std::size_t, std::uint64_t) override;
     calcu::machine::CellRead peek(std::size_t space, std::uint64_t address, calcu::machine::BankSelect) const override;
     bool poke(std::size_t space, std::uint64_t address, std::uint64_t value, calcu::machine::BankSelect) override;
+    calcu::machine::CellKind cellKind(std::size_t space, std::uint64_t address, calcu::machine::BankSelect) const override;
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     std::uint64_t retired() const override;

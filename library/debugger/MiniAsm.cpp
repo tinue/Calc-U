@@ -101,6 +101,37 @@ std::string where(std::uint16_t address, const Qualifier& key) {
     return hex4(address) + (key.any() ? " (" + key.describe() + ")" : std::string());
 }
 
+// Writes `bytes` at `address` only where every cell is memory, known
+// without writing (DebugTarget::cellKind: never a store to probe, so no
+// I/O is touched); `before` the cells as they were. A store the target
+// still refuses (a memory module that drops it) puts the cells written so
+// far back. "" when written, else why nothing was.
+std::string writeCells(calcu::machine::DebugTarget& t, std::size_t space, calcu::machine::BankSelect bank,
+                       std::uint16_t address, const Qualifier& key, const std::vector<std::uint8_t>& bytes,
+                       std::vector<std::uint8_t>* before) {
+    using calcu::machine::CellKind;
+    before->clear();
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        const auto at = static_cast<std::uint16_t>(address + i);
+        switch (t.cellKind(space, at, bank)) {
+        case CellKind::Memory: break;
+        case CellKind::Device: return where(at, key) + " is I/O (a device's register); asm writes no I/O. Nothing written.";
+        case CellKind::Fixed: return where(at, key) + " can't be written (ROM, or no memory there); nothing written.";
+        case CellKind::Unknown:
+            return "Whether " + where(at, key) + " can be written is not known without writing it; nothing written.";
+        }
+        const calcu::machine::CellRead c = t.peek(space, at, bank);
+        if (c.kind != calcu::machine::CellRead::Value) return where(at, key) + " can't be read; nothing written.";
+        before->push_back(static_cast<std::uint8_t>(c.value));
+    }
+    for (std::size_t i = 0; i < bytes.size(); ++i) {
+        if (t.poke(space, static_cast<std::uint16_t>(address + i), bytes[i], bank)) continue;
+        for (std::size_t k = 0; k < i; ++k) t.poke(space, static_cast<std::uint16_t>(address + k), (*before)[k], bank);
+        return where(static_cast<std::uint16_t>(address + i), key) + " did not take the byte (ROM?); nothing written.";
+    }
+    return {};
+}
+
 } // namespace
 
 bool MiniAssembler::isCommand(std::string_view line) {
@@ -336,20 +367,13 @@ MiniAsmReply MiniAssembler::put(const Place& place, const std::vector<std::strin
         return r;
     }
 
-    // Every cell writable first (a cell is written back as it is), then the write.
     const std::size_t sp = place.select.space;
     const calcu::machine::BankSelect bank = place.select.bank;
     Record rec;
-    for (std::size_t i = 0; i < bytes.size(); ++i) {
-        const auto at = static_cast<std::uint16_t>(place.address + i);
-        const calcu::machine::CellRead c = t.peek(sp, at, bank);
-        if (c.kind != calcu::machine::CellRead::Value || !t.poke(sp, at, c.value, bank)) {
-            r.error = where(at, place.key) + " can't be written (ROM, or no memory there); nothing written.";
-            return r;
-        }
-        rec.before.push_back(static_cast<std::uint8_t>(c.value));
+    if (std::string why = writeCells(t, sp, bank, place.address, place.key, bytes, &rec.before); !why.empty()) {
+        r.error = std::move(why);
+        return r;
     }
-    for (std::size_t i = 0; i < bytes.size(); ++i) t.poke(sp, static_cast<std::uint16_t>(place.address + i), bytes[i], bank);
 
     MiniAsmWrite& w = rec.write;
     w.record = nextRecord_++;
@@ -410,18 +434,11 @@ MiniAsmReply MiniAssembler::undo(bool all, const MiniAsmContext& ctx) {
             break;
         }
         calcu::machine::DebugTarget& t = ctx.debugging->target(w.target);
-        bool ok = true;
-        for (std::size_t i = 0; i < rec.before.size() && ok; ++i) {
-            const auto at = static_cast<std::uint16_t>(w.address + i);
-            const calcu::machine::CellRead c = t.peek(w.space, at, w.bank);
-            ok = c.kind == calcu::machine::CellRead::Value && t.poke(w.space, at, c.value, w.bank);
-        }
-        if (!ok) {
-            r.error = where(w.address, w.key) + " can't be written any more; not undone.";
+        std::vector<std::uint8_t> now;
+        if (std::string why = writeCells(t, w.space, w.bank, w.address, w.key, rec.before, &now); !why.empty()) {
+            r.error = why + " Not undone.";
             break;
         }
-        for (std::size_t i = 0; i < rec.before.size(); ++i)
-            t.poke(w.space, static_cast<std::uint16_t>(w.address + i), rec.before[i], w.bank);
         std::string line = "Undone: " + hex4(w.address);
         if (w.count > 1) line += "-" + hex4(static_cast<std::uint32_t>(w.address + w.count - 1));
         line += " (" + std::to_string(w.count) + (w.count == 1 ? " byte" : " bytes");
