@@ -115,6 +115,8 @@ void DapSession::apply(const Value& args, Body* body, std::string* error) {
     calcu::debugger::LoadResult r = deps_.product->loadProgram(*m, req, map_, t.bankMatch(), t.codePeek());
     if (!r.ok) return refuse(r.error);
     if (inMemory_->binding && inMemory_->binding != r.binding) map_.remove(inMemory_->binding);
+    // The console's writes there are not taken back over the program.
+    asm_.forgetOverlapping(t.targetIndex(req.thread), t.target(req.thread).info().codeSpace, r.lo, r.hi);
     next.thread = req.thread;
     next.key = req.key;
     next.binding = r.binding;
