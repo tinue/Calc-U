@@ -58,6 +58,19 @@ Run the Longer group without `-j`: the products' Playwright entries and
 their ROM-missing builds share ports (8059/8060, 8160/8161, 8140/8141) and `build/web`, and the
 XCUITest entries share the simulators.
 
+A full run by hand leaves out
+`-E "Pacing|\.checkpoint|HelpPictures|Shots|AppStoreScreenshots"`. Of
+these, only `CalcU1600HelpPictures` writes into the tracked
+`products/calc-u-1600/help/images/` (and builds `build/app-1600` first):
+after a run that includes it, restore `help/images/` until pictures are
+due. The `CalcU1600Shots.*` write into the build tree (`shots-check/`),
+`CalcU59AppStoreScreenshots` into the untracked
+`products/calc-u-59/appstore/screenshots/`.
+
+After a header is removed from the XCFramework, `CalcU59UIRegression`
+fails with "file … doesn't exist" (stale DerivedData) until DerivedData
+is cleared or the test is re-run.
+
 A test that outgrows its group's budget moves up a group or is split.
 
 The Longer group measured 291.5 s on an M4 Pro, within its 10 min.
@@ -113,6 +126,10 @@ the same Playwright container as the `web` jobs. Measured on an M4 Pro
 (machine `calcu` with 12 CPUs and 16 GB), the `gcc` job: 3.8 min with
 a new build tree, 35 s warm (most of it the tests).
 
+Never run it from an older tree (an older checkout or worktree): the copy
+into the volume (rsync) and ninja go by file times. `podman volume rm
+calcu-ci` only when needed.
+
 ## Library
 
 Measured on an M4 Pro, RelWithDebInfo.
@@ -164,7 +181,7 @@ Measured on an M4 Pro, RelWithDebInfo.
 | `CalcU59NoAttachSources` | `frontends/swift/check_no_attach.sh --sources`: attach only for the Debug `macos` and `ios-simulator` slices in `build_xcframework.sh`, the bridge's and the Swift call sites under the Debug and platform guard. The `--binary` half runs as a build phase of every Release and device build of the app | Frequent | 0.02 s |
 | `CalcU59NoTestAids` | `frontends/swift/check_no_test_aids.sh`: the Swift app's sources hold no `--UITesting`, `isUITesting`, `btn-key-rs`, `keystroke-playback-status`, `--setting`, `--module` or `isKeystrokesPlaying` | Frequent | 0.02 s |
 | | **Frequent, Calc-U-59** | | 31.2 s wall alone with `-j8`, `CalcU59Tests` the longest |
-| `CalcU59WebPlaywright` | `frontends/web/run-tests.sh`: Playwright over `frontends/web/tests/*.spec.js`, Chromium (root, sub-path) and WebKit (offline); the servers are `library/web/tools/serve.py` (started by `library/web/tools/playwright.sh`, the library's and both products' runner), the offline server and the prerender sandbox `library/web/tests/dist-helpers.js`, `gotoReady` in `tests/helpers.js`: the page on the library's shell (the three layouts, their screenshots in the test output), the session, storage, host keys, files through `open`, the debug panel, the cards, the window without ROMs (`rom-missing.spec.js`). 155 passed, 5 skipped | Longer | 78 s |
+| `CalcU59WebPlaywright` | `frontends/web/run-tests.sh`: Playwright over `frontends/web/tests/*.spec.js`, Chromium (root, sub-path) and WebKit (offline); the servers are `library/web/tools/serve.py` (started by `library/web/tools/playwright.sh`, the library's and both products' runner), the offline server and the prerender sandbox `library/web/tests/dist-helpers.js`, `gotoReady` in `tests/helpers.js`: the page on the library's shell (the three layouts, their screenshots in the test output), the session, storage, host keys, files through `open`, the debug panel, the cards, the window without ROMs (`rom-missing.spec.js`). 163 passed, 5 skipped | Longer | 78 s |
 | `CalcU59Tests.longer` | `CalcU59Tests --group longer`: `reference_runs_of_the_examples` (`tests/reference_runs_tests.cpp`), each example (every preset of `examples/`) through the harness entry in virtual time (`preset <file>`, then the bare `wait`), compared with its reference run (`tests/references/examples/`) in the display, the partition, the raw RAM (120 registers), the in-file and written magnetic cards and the paper (`paper text`, `paper marks`); ticks and the log are not compared; `historic/life.ti59` is only loaded. A difference is a finding, never a new reference. `CALCU59_REFERENCE_EXAMPLES=<folder>` compares a draft folder of examples; `CALCU59_REFERENCE_RECORD=<folder>` writes the references of every example into that folder, never into the references; 60 references | Longer | 7 s |
 | `CalcU59RomMissingBuild` | `tests/rom_missing_build.sh`: `roms/` without one file (default `TMC0583.txt`); the harness `calcu` on it (`CALCU59_ROMS_DIR`) and a Web `dist/` built from it start without a calculator and name the file; not registered on Windows | Longer | 3 s (the Web build tree already built) |
 | `CalcU59Scripts` | `tests/check_scripts.py`: `tools/coverage.py build boot digit5 add` and `show` give the words of the three scenarios of `tests/references/scripts/coverage.json`; `tools/fastmode_matrix.py label` gives the verdicts of the `label` cases of `fastmode-label.txt` (with Python 3); `--record <folder>` writes them into a draft folder | Longer | 6 s |
