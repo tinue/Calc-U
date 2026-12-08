@@ -77,7 +77,8 @@
 ;                                   File > Load Program...; both also take
 ;                                   memtest_bank.asm itself)
 ;   cuasm --raw memtest_bank.asm   (writes memtest_bank.bin, the plain bytes)
-; No .entry: the program is CALLed with X$, it does not start on its own.
+; No .entry: the program is CALLed with X$, it does not start on its own;
+; .usage prints the CALL with the build's address (sde put).
 ;
 ; ============================================================
 
@@ -97,6 +98,7 @@ CURSOR_PTR      =       0x7875      ; ROM's LCD cursor-column pointer (0-0x9C)
             .cpu    lh5801
             .machine pc1500
             .org    ENTRY
+            .usage  "X$=\"[passes].[banks]\": CALL &{ENTRY},X$"
 ; ============================================================
 
 ; +0  forward branch over the PEEKable result bytes to MEMTEST.
