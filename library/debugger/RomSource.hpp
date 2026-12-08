@@ -26,12 +26,13 @@
 // (constants are left out, as equates are below).
 //
 // Else (no image given, no `.dbg.json`, or a stale one) the comments do,
-// as they do in sources of any assembler's syntax: every code line ends
-// with `; AAAA  hexbytes  comment`, its address and the bytes it
-// assembles to, and every label stands at the start of its line
-// (`NAME:`). Data lines (DB, .dw, defb, …) take no part there: their
-// comment shows the bytes as text or not at all, and code never stands
-// there.
+// in a cuasm source as `cuasm disasm` and the ROM-Dev generators write it
+// (a ROM source of your own may have no `.dbg.json`): every code line
+// ends with `; AAAA  hexbytes  comment`, its address and the bytes it
+// assembles to, after its labels (`NAME:`, a local `.name:` under the
+// global label before it). Constants (`NAME = value`) and data lines
+// (`.db`, `.dw`, `.ds`, …) take no part there: their comment shows the
+// bytes as text or not at all, and code never stands there.
 
 namespace calcu::debugger {
 

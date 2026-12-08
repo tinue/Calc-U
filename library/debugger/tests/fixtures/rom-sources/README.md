@@ -1,11 +1,11 @@
 # Excerpts of the published ROM sources
 
-Short excerpts of the annotated disassemblies of the public repositories,
-for the reader of `debugger/RomSource` (`rom_source_tests.cpp`): their
-headers (the dump's MD5) and a few code lines in each assembler's syntax.
+Short excerpts of Calc-U-SDK's annotated disassemblies (`machines/*/disasm/`, cuasm sources), for the reader of
+`debugger/RomSource` (`rom_source_tests.cpp`) and the products' DAP tests: their headers (the dump's MD5), their
+`.cpu` and `.org`, a few constants and code and data lines. No `.dbg.json` beside them: the comments give the lines.
 
-- `pc1403h/PC1403-INTROM.asm`: PC-1403-ROM `disasm/pc1403h/PC1403-INTROM.asm` (sc61)
-- `pc1500/PC-1500-A04.asm`: PC-1500-ROM `disasm/a04/PC-1500-A04.asm` (sdas)
-- `pc1600/PC1600-P0-B0.asm`: PC-1600-ROM `disasm/new/PC1600-P0-B0.asm` (zasm), with one of its equates
-- `pc1600/PC1600-P1-B3.asm`, `pc1600/PC1600-P1-B3B.asm`: PC-1600-ROM `disasm/new/` (zasm), the two
-  halves of page B's bank 3 (banks 3a and 3b), the first lines of their jump tables
+- `pc1403h/PC1403-INTROM.asm`: `machines/pc1403/disasm/pc1403h/PC1403-INTROM.asm` (SC61860)
+- `pc1500/PC-1500-A04.asm`: `machines/pc1500/disasm/a04/PC-1500-A04.asm` (LH5801)
+- `pc1600/PC1600-P0-B0.asm`: `machines/pc1600/disasm/new/PC1600-P0-B0.asm` (Z-80), with one of its constants
+- `pc1600/PC1600-P1-B3.asm`, `pc1600/PC1600-P1-B3B.asm`: `machines/pc1600/disasm/new/` (Z-80), the two halves of
+  page B's bank 3 (banks 3a and 3b), the first lines of their jump tables

@@ -41,19 +41,19 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   sdaslh5801 -plosgff lcdallon_1500a.asm
+;   cuasm --raw lcdallon_1500a.asm   (writes lcdallon_1500a.bin)
 ; ============================================================
 
-ENTRY       .equ    0x7C01
+ENTRY       =       0x7C01
 
-IF_REG      .equ    0xF00B      ; ME1: LH5811 interrupt-flag register
-DOTS0       .equ    0x7600      ; dot-matrix half 0
-DOTS1       .equ    0x7700      ; dot-matrix half 1
-DOTS_LEN    .equ    0x4E        ; 78 bytes per half (also reaches SYMB1/SYMB2
+IF_REG      =       0xF00B      ; ME1: LH5811 interrupt-flag register
+DOTS0       =       0x7600      ; dot-matrix half 0
+DOTS1       =       0x7700      ; dot-matrix half 1
+DOTS_LEN    =       0x4E        ; 78 bytes per half (also reaches SYMB1/SYMB2
                                 ; immediately after DOTS0's 78 bytes)
 
 ; ============================================================
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    ENTRY
 ; ============================================================
 

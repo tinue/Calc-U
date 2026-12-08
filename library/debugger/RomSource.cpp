@@ -23,17 +23,12 @@ namespace {
 // The header names the dump within its first lines.
 constexpr std::size_t kHeaderLines = 16;
 
-bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_' || c == '.' || c == '$'; }
-bool identChar(char c) {
-    return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '.' || c == '$' || c == '?' || c == '@';
-}
+bool identStart(char c) { return std::isalpha(static_cast<unsigned char>(c)) || c == '_'; }
+bool identChar(char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }
 
-// The directives that lay down data rather than code, in the three
-// assemblers' spellings.
+// cuasm's directives that lay down data rather than code.
 bool dataDirective(const std::string& instruction) {
-    static const char* const kData[] = {"db",     "dw",     "dm",     "ds",     "defb",  "defw",  "defm",   "defs",
-                                        ".db",    ".dw",    ".ds",    ".byte",  ".word", ".ascii", ".asciz", ".fcb",
-                                        ".fdb",   ".fcc",   ".str",   ".strz",  ".blkb", ".rmb",   ".blkw",  ".text"};
+    static const char* const kData[] = {".db", ".byte", ".dw", ".word", ".ds", ".case", ".incbin"};
     std::size_t end = 0;
     while (end < instruction.size() && !std::isspace(static_cast<unsigned char>(instruction[end]))) end++;
     const std::string first = calcu::machine::lowerAscii(instruction.substr(0, end));
@@ -42,11 +37,31 @@ bool dataDirective(const std::string& instruction) {
     return false;
 }
 
-// `NAME = value`, `NAME EQU value`, `NAME: equ value`: a name, not code.
-bool equate(const std::string& instruction) {
-    const std::string t = calcu::machine::lowerAscii(instruction);
-    return t.find(" equ ") != std::string::npos || t.rfind("equ ", 0) == 0 || t.rfind(".equ", 0) == 0 ||
-           t.find(" = ") != std::string::npos || t.rfind("= ", 0) == 0 || t.find(" .equ ") != std::string::npos;
+// A name at `at` in `text` (`NAME`, `.local`, `GLOBAL.local`); its end,
+// or `at` when none stands there.
+std::size_t nameEnd(const std::string& text, std::size_t at) {
+    auto word = [&text](std::size_t p) {
+        if (p >= text.size() || !identStart(text[p])) return p;
+        while (p < text.size() && identChar(text[p])) p++;
+        return p;
+    };
+    if (at < text.size() && text[at] == '.') {
+        const std::size_t end = word(at + 1);
+        return end == at + 1 ? at : end;
+    }
+    const std::size_t end = word(at);
+    if (end == at || end >= text.size() || text[end] != '.') return end;
+    const std::size_t local = word(end + 1);
+    return local == end + 1 ? end : local;
+}
+
+// `NAME = value`, `NAME ?= value`: a constant, not code.
+bool constant(const std::string& instruction) {
+    std::size_t p = nameEnd(instruction, 0);
+    if (p == 0) return false;
+    while (p < instruction.size() && instruction[p] == ' ') p++;
+    if (p < instruction.size() && instruction[p] == '?') p++;
+    return p < instruction.size() && instruction[p] == '=' && (p + 1 == instruction.size() || instruction[p + 1] != '=');
 }
 
 struct AddressComment {
@@ -86,18 +101,28 @@ std::optional<AddressComment> addressComment(const std::string& line) {
     return std::nullopt;
 }
 
-// The label a line starts with (`NAME:` at the line's start); the rest of
-// the line after it in `rest`.
-std::string labelOf(const std::string& line, std::string* rest) {
-    *rest = line;
-    if (line.empty() || !identStart(line[0])) return {};
-    std::size_t end = 1;
-    while (end < line.size() && identChar(line[end])) end++;
-    if (end >= line.size() || line[end] != ':') return {};
-    *rest = line.substr(end + 1);
-    // `NAME: equ 10H` names a value, not a place in the code.
-    if (equate(" " + trimmed(*rest) + " ")) return {};
-    return line.substr(0, end);
+// The labels a line starts with (`NAME:`, `.local:`, several in a row), a
+// local one under the global label before it (`GLOBAL.local`, as cuasm
+// names it); the rest of the line after them in `rest`.
+std::vector<std::string> labelsOf(const std::string& line, std::string* global, std::string* rest) {
+    std::vector<std::string> out;
+    std::size_t p = 0;
+    for (;;) {
+        std::size_t q = p;
+        while (q < line.size() && (line[q] == ' ' || line[q] == '\t')) q++;
+        const std::size_t end = nameEnd(line, q);
+        if (end == q || end >= line.size() || line[end] != ':') break;
+        const std::string name = line.substr(q, end - q);
+        if (name[0] == '.') {
+            out.push_back(*global + name);
+        } else {
+            if (name.find('.') == std::string::npos) *global = name;
+            out.push_back(name);
+        }
+        p = end + 1;
+    }
+    *rest = line.substr(p);
+    return out;
 }
 
 } // namespace
@@ -105,13 +130,13 @@ std::string labelOf(const std::string& line, std::string* rest) {
 std::string romSourceMd5(const std::vector<std::string>& text) {
     for (std::size_t i = 0; i < text.size() && i < kHeaderLines; i++) {
         const std::string& line = text[i];
-        const std::size_t at = calcu::machine::lowerAscii(line).find("md5");
-        if (at == std::string::npos) continue;
-        std::size_t p = at + 3;
-        while (p < line.size() && (line[p] == ' ' || line[p] == ':' || line[p] == '=')) p++;
-        std::size_t end = p;
-        while (end < line.size() && hexDigit(line[end]) >= 0) end++;
-        if (end - p == 32) return calcu::machine::lowerAscii(line.substr(p, 32));
+        for (std::size_t at = line.find("MD5 "); at != std::string::npos; at = line.find("MD5 ", at + 1)) {
+            std::size_t p = at + 4;
+            while (p < line.size() && line[p] == ' ') p++;
+            std::size_t end = p;
+            while (end < line.size() && hexDigit(line[end]) >= 0) end++;
+            if (end - p == 32) return calcu::machine::lowerAscii(line.substr(p, 32));
+        }
     }
     return {};
 }
@@ -130,16 +155,16 @@ void parseRomSource(const std::string& path, const std::vector<std::string>& tex
     out->format = "rom-source";
     out->files.push_back(path);
     std::vector<std::string> pending;   // labels waiting for the next address
+    std::string global;                 // the scope of local labels
     for (std::size_t i = 0; i < text.size(); i++) {
         std::string line = text[i];
         if (!line.empty() && line.back() == '\r') line.pop_back();
         std::string rest;
-        const std::string label = labelOf(line, &rest);
-        if (!label.empty()) pending.push_back(label);
+        for (std::string& label : labelsOf(line, &global, &rest)) pending.push_back(std::move(label));
         const std::optional<AddressComment> c = addressComment(rest);
         if (!c) continue;
         const std::string instruction = trimmed(rest.substr(0, c->at));
-        if (instruction.empty() || equate(" " + instruction + " ")) continue;
+        if (instruction.empty() || constant(instruction)) continue;
         for (const std::string& name : pending) out->symbols.emplace(name, c->addr);
         pending.clear();
         if (dataDirective(instruction) || c->bytes.empty()) continue;
@@ -198,7 +223,7 @@ bool readRomSourceDebugInfo(const std::string& path, const RomImage& image, List
         return fail(error);
     *out = std::move(program.listing);
     // The labels name places in the ROM; the constants (RAM, ports) are
-    // left out, as the comments' equates are.
+    // left out, as the comments' are.
     out->symbols.clear();
     for (const CuasmProgram::Label& label : program.labels) out->symbols.emplace(label.name, label.value);
     if (out->lines.empty()) return fail("no line");

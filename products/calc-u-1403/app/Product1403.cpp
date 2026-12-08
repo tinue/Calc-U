@@ -7,10 +7,10 @@
 #include "Board/Sc61860Keyboard.hpp"
 #include "AttachKeys1403.hpp"
 #include "DapProduct1403.hpp"
-#include "Sc61Listing.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/TraceRecords.hpp"
+#include "debugger/ListingSymbolReaders.hpp"
 #include "roms/FullSet.hpp"
 #include "settings/WindowPlace.hpp"
 
@@ -102,7 +102,7 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
     // The preset format leaves pause:, step:, resume: undefined on the Sharp
     // models; the harness's debugger commands need no steps.
     d.runControlSteps = [](const ModelId&) { return false; };
-    d.symbolReaders = symbolReaders1403();
+    d.symbolReaders = calcu::debugger::listingSymbolReaders();
     // The console's mini-assembler: cuasm's sc61860, the listing's qualifier keys.
     d.miniAsm.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
     d.miniAsm.keys = &attachKeys1403();

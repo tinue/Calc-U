@@ -104,7 +104,7 @@ debugging, does nothing with the block beyond reading it.
 debug:
   program:
     bin: build/memtest.bin
-    listing: build/memtest.rst
+    listing: build/memtest.dbg.json
     cpu: lh5801
     address: &7C01
     after: stopOnEntry
@@ -113,8 +113,8 @@ debug:
 
 | Key | Meaning |
 |---|---|
-| `program` | The program to load: `bin`, `listing`, `source` (if the main source isn't `<listing>.asm`), `symbols`, `cpu` (`lh5801`, `z80` or `lh5803`), `address`, `entry`, `after` (`stopOnEntry`, `call` or `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
-| `listings` | Listings of code that isn't loaded (ROM): a path, or `{ path, source, cpu, bank, me, pu, pv }` |
+| `program` | The program to load: `bin`, `listing` (cuasm's debug info, `.dbg.json`), `symbols`, `cpu` (`lh5801`, `z80` or `lh5803`), `address`, `entry`, `after` (`stopOnEntry`, `call` or `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
+| `listings` | Listings of code that isn't loaded (ROM): a path, or `{ path, cpu, bank, me, pu, pv }` |
 | `symbols` | Symbol tables: a path, or `{ path, cpu, bank, me, pu, pv }` |
 | `command` | A BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the computer is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |

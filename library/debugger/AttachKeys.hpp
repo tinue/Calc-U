@@ -75,7 +75,6 @@ inline Table commonProgramKeys(const std::vector<const char*>& cpus) {
     return {
         {"bin", Kind::Path},
         {"listing", Kind::Path},
-        {"source", Kind::Path},
         {"symbols", Kind::PathList},
         {"cpu", Kind::Choice, 0, cpus},
         {"address", Kind::Number, 0xFFFF},
@@ -87,7 +86,7 @@ inline Table commonProgramKeys(const std::vector<const char*>& cpus) {
 
 /// A `listings:` item given as a map.
 inline Table commonListingKeys(const std::vector<const char*>& cpus) {
-    return {{"path", Kind::Path}, {"source", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}};
+    return {{"path", Kind::Path}, {"cpu", Kind::Choice, 0, cpus}};
 }
 
 /// A `symbols:` item given as a map.

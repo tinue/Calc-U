@@ -1,10 +1,10 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.1.0",
+  "tool": "cuasm 0.7.0",
   "cpu": "sc61860",
   "sources": [
-    {"id": 0, "path": "dapdemo.asm", "md5": "6be2fd4241a3ee4cd6ecd64c21ab308f"}
+    {"id": 0, "path": "dapdemo.asm", "md5": "2e10bcb59c59116bed662da91025c060"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "dapdemo.bin", "start": 57392, "size": 38, "md5": "1a559f9fa7e0c4127f0a4e7c0dfc0e1d"}

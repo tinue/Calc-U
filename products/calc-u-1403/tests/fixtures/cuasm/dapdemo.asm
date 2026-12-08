@@ -1,7 +1,7 @@
 ; Calc-U-1403's DAP test program (tests/dap/): a CALL to step over and
 ; out of, and two calls of 5D97, an RTN in ROM banks 0A and 0B alike: a
 ; breakpoint there bound to bank 0A stops only on the second one.
-; Assembled with sc61 Rev 0.04: sc61 dapdemo.asm /b
+; Assembled with: cuasm --raw --debug dapdemo.asm
         .cpu     sc61860
         .org    0xE030
 

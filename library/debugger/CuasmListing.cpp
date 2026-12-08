@@ -36,6 +36,34 @@ std::string bankText(const Value& output) {
     return {};
 }
 
+// The text of a `.dbg.json` as JSON.
+std::optional<Value> documentOf(const std::vector<std::string>& text) {
+    std::string whole;
+    for (const std::string& line : text) whole += line + '\n';
+    return sessions::parseJson(whole);
+}
+
+// The format and version this reader takes; false with `why`.
+bool knownRecord(const Value& doc, std::string* why) {
+    if (!sessions::isObject(&doc)) *why = "not JSON";
+    else if (sessions::textOf(doc, "format") != kFormat) *why = std::string("not ") + kFormat;
+    else if (const std::int64_t v = sessions::intOf(doc, "version"); v != 1)
+        *why = std::string(kFormat) + " version " + std::to_string(v) + " is not read (only 1)";
+    else return true;
+    return false;
+}
+
+// Each symbol with a value of 0..FFFF (constants beyond are no address).
+void forEachSymbol(const Value& doc, const std::function<void(const Value& s, const std::string& name, std::uint16_t value)>& each) {
+    for (const Value& s : arrayOf(doc, "symbols")) {
+        const std::string name = sessions::textOf(s, "name");
+        const Value* v = sessions::member(s, "value");
+        const std::int64_t* value = v ? v->integer() : nullptr;
+        if (name.empty() || !value || *value < 0 || *value > 0xFFFF) continue;
+        each(s, name, std::uint16_t(*value));
+    }
+}
+
 } // namespace
 
 bool detectCuasm(const std::vector<std::string>& text) {
@@ -58,10 +86,7 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
         *why = text;
         return false;
     };
-    if (!sessions::isObject(&doc)) return fail("not JSON");
-    if (sessions::textOf(doc, "format") != kFormat) return fail(std::string("not ") + kFormat);
-    if (const std::int64_t v = sessions::intOf(doc, "version"); v != 1)
-        return fail(std::string(kFormat) + " version " + std::to_string(v) + " is not read (only 1)");
+    if (!knownRecord(doc, why)) return false;
     Listing& listing = out->listing;
     listing.format = "cuasm";
 
@@ -145,17 +170,13 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
         listing.warnings.push_back("lines of " + std::to_string(banks.size()) +
                                    " banks in one listing; a binding sees them all at their addresses");
 
-    for (const Value& s : arrayOf(doc, "symbols")) {
-        const std::string name = sessions::textOf(s, "name");
-        const Value* v = sessions::member(s, "value");
-        const std::int64_t* value = v ? v->integer() : nullptr;
-        if (name.empty() || !value || *value < 0 || *value > 0xFFFF) continue;
-        listing.symbols[name] = std::uint16_t(*value);
+    forEachSymbol(doc, [&](const Value& s, const std::string& name, std::uint16_t value) {
+        listing.symbols[name] = value;
         const std::string kind = sessions::textOf(s, "kind");
         if (kind == "label" || kind == "local")
-            out->labels.push_back({name, std::uint16_t(*value), std::max(0, fileOf(sessions::intOf(s, "source", -1))),
+            out->labels.push_back({name, value, std::max(0, fileOf(sessions::intOf(s, "source", -1))),
                                    int(std::max<std::int64_t>(0, sessions::intOf(s, "line")))});
-    }
+    });
     if (listing.lines.empty() && listing.symbols.empty()) return fail("no code or symbols");
     return true;
 }
@@ -163,9 +184,7 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
 } // namespace
 
 bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
-    std::string whole;
-    for (const std::string& line : in.text) whole += line + '\n';
-    const std::optional<Value> doc = sessions::parseJson(whole);
+    const std::optional<Value> doc = documentOf(in.text);
     const std::string dir = directoryOf(absolutePath(in.path));
     const OutputBytes fromFile = [&dir](const Value& o, std::string* why) {
         const std::string file = absolutePath(sessions::textOf(o, "file"), dir);
@@ -183,6 +202,23 @@ bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
     *out = std::move(program.listing);
     for (std::string& w : out->warnings) w = in.path + ": " + w;
     return true;
+}
+
+bool cuasmSymbols(const std::vector<std::string>& text, std::map<std::string, std::uint16_t>* out, std::string* error) {
+    const std::optional<Value> doc = documentOf(text);
+    std::string why = "not JSON";
+    if (!doc || !knownRecord(*doc, &why)) {
+        if (error) *error = why;
+        return false;
+    }
+    out->clear();
+    forEachSymbol(*doc, [out](const Value&, const std::string& name, std::uint16_t value) { (*out)[name] = value; });
+    return true;
+}
+
+const ListingFormats& listingFormats() {
+    static const ListingFormats kFormats = {kCuasmListing};
+    return kFormats;
 }
 
 bool readCuasmRecord(const Value& record, const std::string& dir, CuasmProgram* out, std::string* error) {

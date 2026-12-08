@@ -55,7 +55,7 @@ test suite checks it).
 | `memtest_ce155.pc1500` | PC-1500 + CE-155 | Memory test with the CE-155 module |
 | `memtest_CE1638.pc1500` | PC-1500 + CE-1638 | Memory test with the CE-1638 module |
 | `memtest_bank.pc1500a` | PC-1500A + CE-1638 | Memory test across all banks of a banked module |
-| `memtest.asm`, `memtest_bank.asm` | | Sources of the memory tests (LH5801, sdas syntax) |
+| `memtest.asm`, `memtest_bank.asm` | | Sources of the memory tests (LH5801, cuasm syntax) |
 | `Calculat.pc1600` | PC-1600 | CalCula, an HP-style RPN calculator (KiKiSoft); user guide in the preset header |
 
 ## dwx/ — DiskWorks, self-contained

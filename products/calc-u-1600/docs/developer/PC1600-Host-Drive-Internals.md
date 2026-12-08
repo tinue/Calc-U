@@ -18,8 +18,9 @@ PC-1600 BASIC ──FILE 01DEH──▶ FILE_I (105FH) ──device "S3"/"Y"─�
 ```
 
 - **Driver ROM** `firmware/pc1600-hostdrive/hostdrive.asm`, assembled by
-  `tools/build_hostdrive_rom.sh` (zasm). The `.bin` and `.lst` are committed
-  and bundled with the app.
+  `tools/build_hostdrive_rom.sh` (cuasm). The `.bin` and its debug info
+  `PC1600-P1-B7-HOSTDRIVE.dbg.json` are committed; the `.bin` is bundled
+  with the app.
   - It is a ROM module (ID `43 16`) with device table `S3`=42H and `Y`=43H,
     and a token table at +13H (CDIR, LDIR; see BASIC below).
   - 4020H/4023H/4026H are the MEP's fixed entries CDIR, DIRMODE and

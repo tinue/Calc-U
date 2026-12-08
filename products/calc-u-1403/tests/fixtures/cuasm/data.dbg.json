@@ -1,10 +1,10 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.1.0",
+  "tool": "cuasm 0.7.0",
   "cpu": "sc61860",
   "sources": [
-    {"id": 0, "path": "data.asm", "md5": "9d7a4e323c84dbc63e2e32a5611e56d0"}
+    {"id": 0, "path": "data.asm", "md5": "f0ec797ebb197c43932cca35a7e4ddf6"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "data.bin", "start": 57392, "size": 30, "md5": "dd8ef9e3af524d753a8c5490cea932f1"}

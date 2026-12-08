@@ -18,3 +18,5 @@ in `products/<product>/TODO.md`.
 - **Web storage mounts** differ: Calc-U-59 `/persist-calc-u-59`, Calc-U-1600 `/persist` (each `frontends/web/build.js`).
 - **Swift `xcodebuild`** fails from a worktree under `.claude/worktrees/`; it works from the main checkout.
 - **The Playwright drag test** is flaky locally.
+- **web-1403 Playwright `paper.spec.js`** "the INSPECTOR and the CE-126P" flaked once (LPRINT within 30 s).
+- **`tools/run_tests.sh … --group longer`** needs the full product name (`calc-u-1600`).

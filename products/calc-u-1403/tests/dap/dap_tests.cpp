@@ -1,6 +1,6 @@
 // The DAP server (library/dap/) on Calc-U-1403 (app/DapProduct1403): the
 // part (its port, a second client) and the session (the attach keys,
-// Build & Load of an sc61 program with its listing, line breakpoints,
+// Build & Load of a program with its listing, line breakpoints,
 // stepping over and out of a CALL, a ROM bank's listing bound to its bank,
 // the display, the model) -- driven through a test transport (bytes in and
 // out, on the test's thread) in the app session as a GUI hosts it
@@ -8,7 +8,7 @@
 // scenarios of tools/dap_smoke.py --product c1403 run against the harness
 // and the Qt app (CalcU1403DapSmoke, …SmokeQt). A program of its own
 // (CalcU1403DapTests), so that CalcU1403Tests' budget stays as it is.
-// The programs are those of tests/fixtures/sc61/ (README.md there).
+// The programs are those of tests/fixtures/cuasm/ (README.md there).
 
 #include <algorithm>
 #include <chrono>
@@ -52,7 +52,7 @@ using calcu::dap::Value;
 using c1403::test::kNoRoms;
 using c1403::test::romsPresent;
 
-const std::string kDir = "tests/fixtures/sc61/";
+const std::string kDir = "tests/fixtures/cuasm/";
 std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
 
 // The app session as a GUI hosts it, on the test's wall time: each read of
@@ -120,9 +120,9 @@ struct Client : calcu::dap::test::Client<Fixture> {
     }
 };
 
-// A program of the fixtures: `name`.bin with its listing `name`.lst.
+// A program of the fixtures: `name`.bin with its listing `name`.dbg.json.
 Value program(const std::string& name, const char* after) {
-    return obj({{"bin", Value(path(name + ".bin"))}, {"listing", Value(path(name + ".lst"))}, {"after", Value(after)}});
+    return obj({{"bin", Value(path(name + ".bin"))}, {"listing", Value(path(name + ".dbg.json"))}, {"after", Value(after)}});
 }
 Value dapdemo(const char* after) { return program("dapdemo", after); }
 
@@ -202,8 +202,8 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     std::string error;
     using calcu::dap::checkAttach;
     // A ROM bank's listing: 08-0B, as the target writes it.
-    CHECK(checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value("0x0a")}}), keys.listing, keys, &error));
-    CHECK(!checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value(3)}}), keys.listing, keys, &error));
+    CHECK(checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value("0x0a")}}), keys.listing, keys, &error));
+    CHECK(!checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(3)}}), keys.listing, keys, &error));
     CHECK_EQ(error, std::string("Bad \"bank\": a number from &08 to &0B (&, 0x or $ for hex)"));
     const calcu::debugger::Qualifier q = calcu::dap::qualifierOf(obj({{"bank", Value("&0A")}}), keys.listing);
     CHECK_EQ(q.describe(), std::string("bank 0x0a"));
@@ -239,12 +239,12 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     const Value* list = regs.find("variables");
     CHECK(list && list->elements() && !list->elements()->empty() && calcu::sessions::textOf(list->elements()->front(), "name") == "A");
     // The defaults: the listing's lowest line with bytes, the load address as entry.
-    const Value b = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))},
+    const Value b = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.dbg.json"))},
                                                  {"cleanStart", Value(false)}}));
     CHECK_EQ(calcu::sessions::textOf(b, "start"), std::string("0xE030"));
     CHECK_EQ(calcu::sessions::textOf(b, "end"), std::string("0xE055"));
     CHECK_EQ(calcu::sessions::textOf(b, "call"), std::string("CALL &E030"));
-    const Value sub = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.lst"))},
+    const Value sub = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.dbg.json"))},
                                                    {"entry", Value("SUB")}, {"cleanStart", Value(false)}}));
     CHECK_EQ(calcu::sessions::textOf(sub, "call"), std::string("CALL &E04E"));
     // Without a listing the code needs its address.
@@ -298,7 +298,7 @@ TEST(dap1403_rom_bank_listing_breakpoint_only_while_its_bank) {
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
-    const Value listings(Value::Array{obj({{"path", Value(path("rom0a.lst"))}, {"bank", Value("0x0a")}})});
+    const Value listings(Value::Array{obj({{"path", Value(path("rom0a.dbg.json"))}, {"bank", Value("0x0a")}})});
     CHECK(atEntry(c, obj({{"listings", listings}})));
     CHECK(!c.said("don't match"));   // bank 0A's bytes at 5D97, read without switching
     const Value bps = c.breakpoints("rom0a.asm", {8});
@@ -355,7 +355,7 @@ TEST(dap1403_model_without_a_preset) {
     CHECK(fx.machine() && fx.machine()->model().value == "PC-1403");
     c.request("configurationDone");
     // Build & Load's clean start keeps the configuration's model.
-    c.request("c1403/load", obj({{"bin", Value(path("data.bin"))}, {"listing", Value(path("data.lst"))}, {"after", Value("none")}}));
+    c.request("c1403/load", obj({{"bin", Value(path("data.bin"))}, {"listing", Value(path("data.dbg.json"))}, {"after", Value("none")}}));
     CHECK(c.said("Clean start: Cold boot"));
     CHECK(fx.machine() && fx.machine()->model().value == "PC-1403");
     CHECK(c.said("Loaded data.bin at E030-E04D; start with CALL &E04B"));   // its ENTRY
@@ -423,9 +423,9 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     CHECK_EQ(c.count("stopped"), 0);   // bank 0A's 5D97 passes it
 }
 
-// With `romSources` naming a folder with the bank's published source: frame
-// 0 is its line.
-TEST(dap1403_step_into_rom_shows_its_published_source) {
+// With `romSources` naming a folder with an excerpt of the bank's ROM
+// source: frame 0 is its line.
+TEST(dap1403_step_into_rom_shows_its_rom_source) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Fixture fx;
     CHECK(fx.started());

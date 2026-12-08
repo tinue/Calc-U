@@ -36,16 +36,16 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   sdaslh5801 -plosgff adrtest_1500a.asm
+;   cuasm --raw adrtest_1500a.asm   (writes adrtest_1500a.bin)
 ; ============================================================
 
-ENTRY       .equ    0x7C01      ; PC-1500A -- same "outside the module
+ENTRY       =       0x7C01      ; PC-1500A -- same "outside the module
                                  ; window, no BASIC-program-space
                                  ; reservation needed" convention as
                                  ; examples/machine-code/memtest.asm.
 
 ; ============================================================
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    ENTRY
 ; ============================================================
 

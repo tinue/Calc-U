@@ -74,8 +74,8 @@ the DAP's Disassembly view read as those sources:
   one).
 - With cells given (a history entry's) the decoder sees those cells only:
   a cell past them reads 0, and a DTC is one cell.
-- `tests/decoder_tests.cpp` holds it against the SC61 cross assembler's
-  listing of every opcode (by name and operand values), the PC-1403-ROM-Dev
+- `tests/decoder_tests.cpp` holds it against a cuasm program of every
+  opcode (by name and operand values), the PC-1403-ROM-Dev
   sources where they are at hand, and each opcode's length against what
   the CPU core runs, at the top of memory too.
 
@@ -127,8 +127,10 @@ Emscripten and handed to the library's parts in `Product1403`'s
   preset's `debug:` block (`PresetRules1403` adds that block to the
   preset vocabulary); `bank` is a qualifier from &08 to &0B written in hex
   ("0x0a"), as `qualifierNow()` gives it.
-- `app/Sc61Listing`: the sc61 listing format and the symbol readers
-  (`DebuggerSetup::symbolReaders`, also the harness's `symbols`).
+- Listings and symbol readers are the library's: cuasm's debug info
+  (`debugger/CuasmListing`'s `listingFormats()`) and `.SYMBOLS:` tables
+  (`debugger/ListingSymbolReaders`, `DebuggerSetup::symbolReaders`, also
+  the harness's `symbols`).
 - `loadProgram1403`: Build & Load through the program loader
   (`program::read` as machine code, `program::loadFile`); the default
   address is the listing's lowest line with bytes, the starting command
@@ -144,6 +146,6 @@ Emscripten and handed to the library's parts in `Product1403`'s
 
 Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
 the harness's `serve --dap` (`HarnessProduct`'s add-on). Tests:
-`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/sc61/`
-and the excerpt of a published source in `tests/fixtures/rom-sources/`),
+`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/cuasm/`
+and the excerpt of a ROM source in `tests/fixtures/rom-sources/`),
 `CalcU1403DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).
