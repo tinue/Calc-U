@@ -66,11 +66,10 @@ using ProgramLoad = std::function<LoadResult(calcu::machine::Machine&, const Loa
 /// `*error` ("can't read …") when it could not be read.
 std::optional<std::vector<uint8_t>> requestBytes(const LoadRequest& request, std::string* error);
 
-/// The request's listing with its symbol files merged in, read in the
-/// product's `formats`; none when the request names neither, or nothing
-/// could be read. Problems go to `warnings`.
-std::optional<Listing> requestListing(const ListingFormats& formats, const LoadRequest& request,
-                                      std::vector<std::string>* warnings);
+/// The request's listing with its symbol files merged in; none when the
+/// request names neither, or nothing could be read. Problems go to
+/// `warnings`.
+std::optional<Listing> requestListing(const LoadRequest& request, std::vector<std::string>* warnings);
 
 /// The lowest address of the listing's lines (the source's ORG), where
 /// code without an address of its own goes, so one launch configuration

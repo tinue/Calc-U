@@ -128,7 +128,7 @@ Emscripten and handed to the library's parts in `Product1403`'s
   preset vocabulary); `bank` is a qualifier from &08 to &0B written in hex
   ("0x0a"), as `qualifierNow()` gives it.
 - Listings and symbol readers are the library's: cuasm's debug info
-  (`debugger/CuasmListing`'s `listingFormats()`) and `.SYMBOLS:` tables
+  (`debugger/CuasmListing`) and `.SYMBOLS:` tables
   (`debugger/ListingSymbolReaders`, `DebuggerSetup::symbolReaders`, also
   the harness's `symbols`).
 - `loadProgram1403`: Build & Load through the program loader

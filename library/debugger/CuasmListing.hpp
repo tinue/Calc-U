@@ -8,8 +8,8 @@
 
 // ── cuasm's debug info (calcu-asm-debug) ─────────────────────────────────
 //
-// The `.dbg.json` that `cuasm --debug` writes beside a program, the one
-// listing format of every product (listingFormats()):
+// The `.dbg.json` that `cuasm --debug` writes beside a program, the
+// listing every product reads (debugger/Listing's loadListing()):
 //
 //   {"format": "calcu-asm-debug", "version": 1, "cpu": "sc61860",
 //    "sources": [{"id": 0, "path": "COUNT.asm", …}],
@@ -32,7 +32,8 @@ class Value;
 namespace calcu::debugger {
 
 bool detectCuasm(const std::vector<std::string>& text);
-bool parseCuasm(const ListingInput& in, Listing* out, std::string* error);
+/// The lines `text` of the `.dbg.json` at `path`; its outputs are read.
+bool parseCuasm(const std::string& path, const std::vector<std::string>& text, Listing* out, std::string* error);
 /// The symbols of 0..FFFF alone: the outputs are not read (the harness's
 /// `symbols`, which may get only the file's bytes).
 bool cuasmSymbols(const std::vector<std::string>& text, std::map<std::string, std::uint16_t>* out, std::string* error);
@@ -67,11 +68,5 @@ bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& di
 /// `.dbg.json`, whose one output is the dump (debugger/RomSource).
 bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir,
                      const std::vector<std::vector<std::uint8_t>>& bytes, CuasmProgram* out, std::string* error);
-
-/// The entry for a ListingFormats.
-inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm, cuasmSymbols};
-
-/// The listing formats every product reads: cuasm's debug info.
-const ListingFormats& listingFormats();
 
 } // namespace calcu::debugger

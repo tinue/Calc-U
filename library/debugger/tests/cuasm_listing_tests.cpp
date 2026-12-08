@@ -19,22 +19,16 @@ using namespace calcu::debugger;
 
 const std::string kDir = std::string(CALCU_DEBUGGER_FIXTURES) + "/cuasm";
 
-const ListingFormats& formats() {
-    static const ListingFormats kFormats = {kCuasmListing};
-    return kFormats;
-}
-
 // A debug info given as text, read as if it were /x/t.dbg.json.
 bool parseText(const std::string& json, Listing* out, std::string* error) {
-    ListingInput in;
-    in.path = "/x/t.dbg.json";
+    std::vector<std::string> text;
     std::string line;
     for (char c : json) {
-        if (c == '\n') { in.text.push_back(line); line.clear(); }
+        if (c == '\n') { text.push_back(line); line.clear(); }
         else line += c;
     }
-    in.text.push_back(line);
-    return parseCuasm(in, out, error);
+    text.push_back(line);
+    return parseCuasm("/x/t.dbg.json", text, out, error);
 }
 
 } // namespace
@@ -42,7 +36,7 @@ bool parseText(const std::string& json, Listing* out, std::string* error) {
 TEST(cuasm_listing_lines_phase_and_symbols) {
     Listing l;
     std::string error;
-    CHECK(loadListing(formats(), kDir + "/phase.dbg.json", &l, &error));
+    CHECK(loadListing(kDir + "/phase.dbg.json", &l, &error));
     CHECK_EQ(l.format, std::string("cuasm"));
     CHECK(l.files.size() == 1 && l.files[0] == absolutePath(kDir + "/phase.asm"));
     CHECK_EQ(l.lines.size(), std::size_t(4));
@@ -67,7 +61,7 @@ TEST(cuasm_listing_detected_by_its_format) {
     CHECK(!detectCuasm({"{", "  \"format\": \"something-else\","}));
     Listing l;
     std::string error;
-    CHECK(!loadListing(formats(), kDir + "/phase.asm", &l, &error) && !error.empty());   // a source is no listing
+    CHECK(!loadListing(kDir + "/phase.asm", &l, &error) && !error.empty());   // a source is no listing
 }
 
 TEST(cuasm_listing_refusals) {
