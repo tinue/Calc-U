@@ -68,6 +68,12 @@ void drop(QDropEvent*, QObject* context, std::function<void(const QString&)> ope
 std::optional<QString> startFile(const std::vector<std::string>& arguments);
 std::optional<QString> startFile(const QStringList& arguments);
 
+// A file dialog's filter ("Programs (*.bas *.bin);;All Files (*)") with each
+// pattern's upper-case form after it ("*.bas *.BAS"): where the file system
+// tells case apart, so do the dialogs (Qt's own, GTK, the desktop portal),
+// and a Sharp machine writes its file names in capitals.
+QString withUpperCasePatterns(const QString& filter);
+
 // macOS hands a file dropped onto the Dock icon, or opened from Finder
 // (Open With), to the application object as a QFileOpenEvent, at a cold
 // launch before there is a window. An event filter on the application

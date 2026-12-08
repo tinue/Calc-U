@@ -1,6 +1,7 @@
 # Changelog
 
 ## [0.2.0] - work in progress
+- **Linux:** the file dialogs (Load Program…, Load Preset…) also list files whose suffix is in capitals (`FB.BIN`, `GAME.BAS`). <!-- appstore: skip -->
 - **PC-1401 and PC-1402:** two more models, each with its faceplate, its 16-character display and POWER switch; presets `.pc1401`, `.pc1402`. BASIC and machine-code programs load into them (listings by their own keywords); INSPECTOR shows their memory, pointers and GOSUB stack; the CE-126P prints and takes their tapes.
 - **PC-1421 in the harness:** `calcu --product c1403` runs a PC-1421 (presets `.pc1421`; no faceplate in the apps yet): programs load (its financial keywords not yet), the display reads as text, the CE-126P prints and takes its tapes, traces and the debugger work.
 - **VS Code debugger:** Calc-U-SDK's VS Code extension (https://github.com/tinue/Calc-U-SDK) debugs SC61860 machine code in the desktop app (Settings ▸ Debugger, port 32140) or the harness (`serve --dap`): Build & Load of a `.bin` with its listing, started by `CALL`, breakpoints in the source and in listings of a ROM bank, stepping, registers, memory, the display as text; presets take a `debug:` block; stepping into the ROM shows the SDK's annotated disassembly (`c1403.romSources` adds your own), elsewhere a disassembly made on the fly; Step Into and Step Out go through the ROM's switching between banks, Step Into (Verbose) stops in it.
