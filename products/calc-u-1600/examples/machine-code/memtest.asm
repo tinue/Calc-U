@@ -26,8 +26,15 @@
 ; expected/actual byte.
 ;
 ; Assembly command:
-;   cuasm --raw memtest.asm   (writes memtest.bin)
+;   cuasm memtest.asm         (writes memtest.ce158.bin, the CE-158 file
+;                              with its load address, for `sde put` or
+;                              File > Load Program...; both also take
+;                              memtest.asm itself)
+;   cuasm --raw memtest.asm   (writes memtest.bin, the plain bytes; the
+;                              memtest_*.bin beside it are these, one per
+;                              ENTRY below)
 ;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
+; No .entry: the program is CALLed with X, it does not start on its own.
 ;
 ; --- Build selection: uncomment ONE ENTRY line, assemble, then PEEK
 ;     ENTRY+2..ENTRY+6 to read results ---
@@ -66,6 +73,7 @@ RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top 
 
 ; ============================================================
             .cpu    lh5801
+            .machine pc1500
             .org    ENTRY
 ; ============================================================
 

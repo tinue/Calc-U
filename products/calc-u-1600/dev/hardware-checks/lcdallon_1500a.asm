@@ -41,7 +41,12 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   cuasm --raw lcdallon_1500a.asm   (writes lcdallon_1500a.bin)
+;   cuasm lcdallon_1500a.asm         (writes lcdallon_1500a.ce158.bin, the CE-158 file
+;                                     with its load address, for `sde put` or
+;                                     File > Load Program...; both also take
+;                                     lcdallon_1500a.asm itself)
+;   cuasm --raw lcdallon_1500a.asm   (writes lcdallon_1500a.bin, the plain bytes)
+; No .entry: the test is CALLed, it does not start on its own.
 ; ============================================================
 
 ENTRY       =       0x7C01
@@ -54,6 +59,7 @@ DOTS_LEN    =       0x4E        ; 78 bytes per half (also reaches SYMB1/SYMB2
 
 ; ============================================================
             .cpu    lh5801
+            .machine pc1500
             .org    ENTRY
 ; ============================================================
 
