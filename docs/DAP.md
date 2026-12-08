@@ -331,6 +331,6 @@ VS Code extension adds are in the product's help (below).
 | Registers | `A`, `B`, `I`, `J`, `X`, `Y`, `K`, `L`, `M`, `N`, `P`, `Q`, `R`, `DP`, `PC`, and the flags as registers `C`, `Z`; in expressions and `setVariable` in any case |
 | Second space | the internal RAM, 96 cells (`#[a]`) |
 | Byte order of `w[a]` | low byte first |
-| Steps | step over counts CALL, CAL and CASE1 against RTN, so it steps over a far call of the ROM between banks |
+| Steps | step over counts CALL, CAL and PTC against RTN, so it steps over a far call of the ROM between banks |
 | Pass-through code | on a PC-1403 the ROM's switching between banks (Calc-U-SDK `machines/pc1403/disasm/pc1403h/`): the internal ROM's far calls, far jumps and fixed entry table 1D36–1FCF, the `JP 40jj` they build at FF8C–FF8E, each bank's jump vectors and far-call stubs 4000–40FF (bank 08: 4000–420B). A step into a far call stops in the routine it calls, a step out of that routine right after the far call; *Step Into (Verbose)* stops at the stub. The PC-1401, PC-1402 and PC-1421 have none |
 | History | the instructions run while the target checks (breakpoints, watches, a step), up to 32; none before the first stop |

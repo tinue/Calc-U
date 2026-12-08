@@ -80,6 +80,15 @@ bool isHex(const std::string& s) {
     return !s.empty() && s.find_first_not_of("0123456789ABCDEF") == std::string::npos;
 }
 
+// `bytes` as the cells from `base` on; none elsewhere.
+Sc61860Cell cellsAt(std::uint16_t base, const std::vector<std::uint8_t>& bytes) {
+    return [base, &bytes](std::uint16_t a) -> std::optional<std::uint8_t> {
+        const std::uint16_t i = static_cast<std::uint16_t>(a - base);
+        if (i >= bytes.size()) return std::nullopt;
+        return bytes[i];
+    };
+}
+
 std::string word(const std::string& s) { return s.substr(0, s.find(' ')); }
 
 // An instruction without its comment.
@@ -169,10 +178,7 @@ TEST(decoder_reads_the_sc61_listing_back) {
     CHECK(!image.empty());
     CHECK_EQ(l.names.size(), std::size_t{6});
     constexpr std::uint16_t kBase = 0xE030;
-    const Sc61860Cell fetch = [&](std::uint16_t a) -> std::optional<std::uint8_t> {
-        if (a < kBase || a - kBase >= static_cast<int>(image.size())) return std::nullopt;
-        return image[a - kBase];
-    };
+    const Sc61860Cell fetch = cellsAt(kBase, image);
     const c1403::Sc61860Name names = [&](std::uint64_t a) {
         const auto n = l.names.find(a);
         return n == l.names.end() ? std::string() : n->second;
@@ -212,12 +218,7 @@ TEST(decoder_reads_the_sc61_listing_back) {
 
 TEST(decoder_spells_numbers_and_targets) {
     auto decoded = [](std::vector<std::uint8_t> code, std::uint16_t at = 0xE030, c1403::Sc61860Name names = {}) {
-        const Sc61860Cell fetch = [&](std::uint16_t a) -> std::optional<std::uint8_t> {
-            const std::uint16_t i = static_cast<std::uint16_t>(a - at);
-            if (i >= code.size()) return std::nullopt;
-            return code[i];
-        };
-        return decodeSc61860Code(at, fetch, names).value_or(calcu::machine::Decoded{"(none)", 0});
+        return decodeSc61860Code(at, cellsAt(at, code), names).value_or(calcu::machine::Decoded{"(none)", 0});
     };
     auto text = [&](std::vector<std::uint8_t> code, std::uint16_t at = 0xE030, c1403::Sc61860Name names = {}) {
         return decoded(std::move(code), at, std::move(names)).text;
@@ -259,12 +260,7 @@ TEST(decoder_spells_numbers_and_targets) {
     CHECK(dtc && dtc->cells == 1u && dtc->text == "dtc");
     CHECK_EQ(decoded({0x7A, 0x02, 0xE0, 0x50, 0x69}, 0xE030).cells, 4u);
     const std::vector<std::uint8_t> table{0x7A, 0x02, 0xE0, 0x50, 0x69, 0x41, 0xE0, 0x30, 0x42, 0xE0, 0x40, 0xE0, 0x50};
-    const Sc61860Cell cells = [&table](std::uint16_t a) -> std::optional<std::uint8_t> {
-        const std::uint16_t i = static_cast<std::uint16_t>(a - 0xE030);
-        if (i >= table.size()) return std::nullopt;
-        return table[i];
-    };
-    const auto withTable = decodeSc61860Code(0xE034, cells);
+    const auto withTable = decodeSc61860Code(0xE034, cellsAt(0xE030, table));
     CHECK(withTable && withTable->cells == 1u + 3 * 2 + 2);
 }
 
@@ -455,12 +451,7 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
             lines.push_back({at, hexBytes(bytes), statement});
         }
         for (const Line& l : lines) {
-            const Sc61860Cell fetch = [&l](std::uint16_t a) -> std::optional<std::uint8_t> {
-                const std::uint16_t i = static_cast<std::uint16_t>(a - l.address);
-                if (i >= l.bytes.size()) return std::nullopt;
-                return l.bytes[i];
-            };
-            const auto ins = decodeSc61860Code(l.address, fetch);
+            const auto ins = decodeSc61860Code(l.address, cellsAt(l.address, l.bytes));
             const bool same = ins && word(ins->text) == word(l.statement) &&
                               operandValues(ins->text, symbols) == operandValues(l.statement, symbols) &&
                               ins->cells == l.bytes.size();

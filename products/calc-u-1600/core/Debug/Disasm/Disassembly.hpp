@@ -27,7 +27,7 @@ using SymbolFn = std::function<std::string(uint16_t addr)>;
 
 enum class Flow : uint8_t {
     None,      ///< falls through to the next instruction
-    Jump,      ///< unconditional transfer; `target` valid unless `indirect`
+    Jump,      ///< unconditional transfer; no `target` when indirect (jp (hl), stx p)
     CondJump,  ///< conditional transfer (branch, loop) or fall through
     Call,      ///< pushes a return address, then transfers (SJP, CALL, RST)
     CondCall,  ///< conditional Call (CALL cc, the LH5801's VCS/VZR/...)
