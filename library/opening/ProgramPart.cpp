@@ -1,5 +1,6 @@
 #include "opening/ProgramPart.hpp"
 
+#include "debugger/Inspector.hpp"
 #include "files/Files.hpp"
 #include "opening/AssemblySource.hpp"
 #include "presets/IdleWatch.hpp"
@@ -46,6 +47,7 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
     sessions::StreamTopic* opened = &setup.streamTopic(kProgramOpenedTopic, sessions::History::None);
     basicKind_.setTopic(opened);
     codeKind_.setTopic(opened);
+    inspectorText_ = &setup.streamTopic(debugger::kInspectorTextTopic, sessions::History::None);
 
     setup.request(kProgramKindRequest, [this, busy](const Value& a, SessionContext& ctx) {
         if (ctx.busy()) return sessions::replyRefused(busy);
@@ -116,6 +118,10 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
             reply->callCommand.clear();
             reply->callNote.clear();
         }
+        // What was loaded stays readable in the INSPECTOR while the machine runs.
+        auto text = std::make_shared<debugger::InspectorText>();
+        text->lines = codeLoadedLines(files::plainFileName(name), *reply);
+        inspectorText_->append(std::move(text));
         // `run` starts code whose file names where to start; else nothing is started.
         if (!sessions::flagArg(a, "run") || code.startCommand.empty()) return Done{std::move(reply)};
         const std::string command = code.startCommand;

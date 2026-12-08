@@ -374,14 +374,19 @@ file's bytes; nothing is kept between calls.
 - `load-basic` and `load-code` write at once. `load-code` answers
   `summary`, `range`, `area`, `bank`, `newCommand`, `newNote`,
   `callCommand`, `callNote` (how to keep BASIC off the code and how to
-  start it; empty where the product has nothing to say, and the
-  frontends then leave that part of their dialog out and type nothing),
+  start it; empty where the product has nothing to say),
   `usage` (an assembly source's `.usage` lines, how to start it in the
-  program's own words: where there are any, the four before are empty and
-  the dialog shows these lines instead; they come with `load-code`'s
-  argument `usage`, which a frontend takes from `program-opened`, or from
-  the source `load-code` assembles itself),
-  `warnings` and `started`. With `run`, and a file that names where to start, it is an
+  program's own words: where there are any, the four before are empty;
+  they come with `load-code`'s argument `usage`, which a frontend takes
+  from `program-opened`, or from the source `load-code` assembles itself),
+  `warnings` and `started`. It also appends to the stream topic
+  `inspector-text` (History::None, `{lines}`: debugger/Inspector) what was
+  loaded and how to keep and start it (`codeLoadedLines`: "`<name>`:
+  `<summary>`.", "Keep BASIC from overwriting it:" and "Start it:" each
+  with its lines indented, a part only where it has one, "Warning:
+  `<sentence>`" per warning); the INSPECTORs add it to their output as a
+  view's text, and the frontends show no dialog for it. A frontend types
+  `callCommand`, where there is one, ready to run. With `run`, and a file that names where to start, it is an
   operation: it types the starting command, then waits until the machine
   is idle by the product's idle rule (settled, as after a preset's
   `program:`, preset.md §6), at most one hour of
@@ -402,7 +407,7 @@ file's bytes; nothing is kept between calls.
   `[folders] programs` and hands the file to `open` with `way: dialog` and
   `program: true` (§1); the session tells what it is, and a program comes
   back as `program-opened`. The flows on `program-opened` (which program of
-  a container, the address dialog of headerless code, what was loaded) are
+  a container, the address dialog of headerless code) are
   `qt6/ProgramLoading` with `qt6/CodeAddressDialog` and the Web's
   `useProgramLoading` with `CodeAddressDialog.jsx`. The harness keeps its
   commands `load-basic` and `load-code`.

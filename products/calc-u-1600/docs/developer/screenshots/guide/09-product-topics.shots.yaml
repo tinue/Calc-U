@@ -48,11 +48,11 @@ shots:
       - choose-file: ../../../../examples/machine-code/memtest_1500a.bin
     capture: { target: dialog, file: 06-start-address.png }
 
-  # A file with a PC-1600 header: loaded straight away, then the advice.
+  # A file with a PC-1600 header: loaded straight away, the advice in the INSPECTOR.
   - name: 06-loaded
     window: 1430x1000
     preset: ../presets/pc1600-ready.pc1600
     steps:
       - action: File > Load Program…
       - choose-file: ../../../../examples/machine-code/CALCULAT.BIN
-    capture: { target: dialog, file: 06-loaded.png }
+    capture: { target: debugpanel, file: 06-loaded.png }

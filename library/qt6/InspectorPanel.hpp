@@ -21,7 +21,9 @@ class QPushButton;
 // applies depends on what is plugged in), the stretch, the product's own
 // pills (addPill, Calc-U-1600's Module YAML), Clear last. The pills follow
 // the machine: the menu is asked again when the control state's model
-// changes. The output is a ring of the last entries, a page of the
+// changes. What the session puts into the INSPECTOR of its own accord (the
+// topic `inspector-text`: a machine-code load's advice) is added as a view
+// is. The output is a ring of the last entries, a page of the
 // newest shown after a long view. Its text shrinks to fit the panel's
 // width (shell::fitTextSize), between the fixed font's size and 7 px;
 // below that it scrolls sideways.
@@ -44,6 +46,8 @@ public:
     QPushButton* addPill(const QString& text, const QString& objectName, const QString& toolTip = {});
     // Entries at the end of the output, each one ring entry (a view is one).
     void append(const std::vector<std::string>& entries);
+    // A view's lines as one entry (none: nothing).
+    void appendLines(const std::vector<std::string>& lines);
     // Asks the menu again and puts the view pills and the pill menus up.
     void refreshPills();
 

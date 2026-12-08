@@ -1,12 +1,11 @@
 // The dialogs of the program flows (useProgramLoading), each in the React
 // set's ShellModal, as the Qt6 set's (library/qt6/ProgramLoading,
 // CodeAddressDialog): which program of a container, the start address of
-// machine code without a header and what was loaded. Each is done with its
+// machine code without a header. Each is done with its
 // answer (null: cancelled).
 //
 //   <CalcuProgramChoiceDialog title text options done/>   data-calcu="choice"; the index chosen
 //   <CalcuCodeAddressDialog shell plan bytes index done/> data-calcu="machinecode"; the text typed
-//   <CalcuCodeLoadedDialog result done/>                  data-calcu="loaded"; true
 
 // Cancel and OK (or `label`), the default button.
 function CalcuOkCancel({ ok, cancel, label = "OK", disabled = false }) {
@@ -60,31 +59,6 @@ function CalcuCodeAddressDialog({ shell, plan, bytes, index, done }) {
       </div>
       {plan.cpuNote && <p className="calcu-shell-notice-text">{plan.cpuNote}</p>}
       {check.hint && <p className={check.valid ? "calcu-shell-notice-text" : "calcu-shell-problem"}>{check.hint}</p>}
-    </ShellModal>
-  );
-}
-
-// How to keep BASIC off the code and how to start it, or the program's own
-// words for starting it (`usage`).
-function CalcuCodeLoadedDialog({ result, done }) {
-  return (
-    <ShellModal title="Machine Code Loaded" name="loaded" onClose={() => done(true)}
-      buttons={<button type="button" className="calcu-shell-default" onClick={() => done(true)}>OK</button>}>
-      <p>{result.summary}.</p>
-      {(result.newCommand || result.newNote) && <p>
-        Keep BASIC from overwriting it:<br />
-        {result.newCommand && <React.Fragment><b><tt>{result.newCommand}</tt></b><br /></React.Fragment>}
-        <small>{result.newNote}</small>
-      </p>}
-      {result.usage && result.usage.length > 0 && <p>
-        Start it:
-        {result.usage.map((line, i) => <React.Fragment key={i}><br /><b><tt>{line}</tt></b></React.Fragment>)}
-      </p>}
-      {(result.callCommand || result.callNote) && <p>
-        Start it:<br />
-        <b><tt>{result.callCommand}</tt></b><br />
-        <small>{result.callNote}</small>
-      </p>}
     </ShellModal>
   );
 }
