@@ -6,13 +6,13 @@
 // listing (tests/fixtures/sc61/).
 
 #include <cstdint>
-#include <filesystem>
 #include <string>
 #include <vector>
 
 #include "Sc61Listing.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Listing.hpp"
+#include "debugger/tests/ListingParity.hpp"
 #include "testing/Files.hpp"
 
 namespace {
@@ -20,28 +20,6 @@ namespace {
 using calcu::debugger::Listing;
 
 const std::string kFixtures = "tests/fixtures/";
-
-std::string fileName(const std::string& path) {
-    return std::filesystem::path(path).filename().string();
-}
-
-// The line the debugger shows for each address of the listing, as text to compare and print.
-std::vector<std::string> lineMap(const Listing& l) {
-    std::vector<std::string> out;
-    for (const auto& line : l.lines) {
-        char addr[8];
-        std::snprintf(addr, sizeof addr, "%04X", line.addr);
-        std::string bytes;
-        for (std::uint8_t b : line.bytes) {
-            char hex[4];
-            std::snprintf(hex, sizeof hex, "%02X", b);
-            bytes += hex;
-        }
-        out.push_back(std::string(addr) + " " + bytes + " " + fileName(l.files[std::size_t(line.file)]) + ":" +
-                      std::to_string(line.line));
-    }
-    return out;
-}
 
 bool same(const std::string& name) {
     Listing old, now;
@@ -52,29 +30,8 @@ bool same(const std::string& name) {
         std::fprintf(stderr, "    %s: %s\n", name.c_str(), error.c_str());
         return false;
     }
-    bool ok = old.format == "sc61" && now.format == "cuasm" && now.warnings.empty();
-    const std::vector<std::string> a = lineMap(old), b = lineMap(now);
-    for (std::size_t i = 0; i < std::max(a.size(), b.size()); ++i) {
-        const std::string x = i < a.size() ? a[i] : "-", y = i < b.size() ? b[i] : "-";
-        if (x != y) {
-            std::fprintf(stderr, "    %s line %zu: sc61 %s, cuasm %s\n", name.c_str(), i, x.c_str(), y.c_str());
-            ok = false;
-        }
-    }
-    for (const auto& [symbol, value] : old.symbols) {
-        const auto it = now.symbols.find(symbol);
-        if (it == now.symbols.end() || it->second != value) {
-            std::fprintf(stderr, "    %s: symbol %s %04X in sc61's, %s in cuasm's\n", name.c_str(), symbol.c_str(),
-                         value, it == now.symbols.end() ? "missing" : "another value");
-            ok = false;
-        }
-    }
-    for (const auto& [symbol, value] : now.symbols)
-        if (!old.symbols.count(symbol)) {
-            std::fprintf(stderr, "    %s: symbol %s %04X only in cuasm's\n", name.c_str(), symbol.c_str(), value);
-            ok = false;
-        }
-    return ok;
+    const bool ok = old.format == "sc61" && now.format == "cuasm" && now.warnings.empty();
+    return calcu::debugger::test::sameLinesAndSymbols(old, now, name, "sc61") && ok;
 }
 
 } // namespace

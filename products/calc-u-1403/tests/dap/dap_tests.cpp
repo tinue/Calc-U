@@ -15,11 +15,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -35,6 +33,7 @@
 #include "TestHarness.hpp"
 #include "dap/DapConfig.hpp"
 #include "sessions/Json.hpp"
+#include "testing/Files.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
 #include "dap/tests/DapTestClient.hpp"
@@ -527,23 +526,16 @@ namespace {
 const std::string kCuasm = "tests/fixtures/cuasm/";
 std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
 
-std::string fileText(const std::string& p) {
-    std::ifstream in(p, std::ios::binary);
-    std::ostringstream s;
-    s << in.rdbuf();
-    return s.str();
-}
-
 // `name`.dbg.json with its output's bytes (`name`.bin) as `data`: what the
 // extension sends; the paths it names are those of dapdemo.asm.
 Value inMemory(const std::string& name, Value::Object more = {}) {
-    Value record = *calcu::sessions::parseJson(fileText(cuasmPath(name + ".dbg.json")));
+    Value record = *calcu::sessions::parseJson(calcu::testing::readText(cuasmPath(name + ".dbg.json")));
     Value::Object r = *record.members();
     for (auto& [key, v] : r)
         if (key == "outputs") {
             Value::Array outputs = *v.elements();
             Value::Object o = *outputs.front().members();
-            o.push_back({"data", Value(calcu::sessions::base64(fileText(cuasmPath(name + ".bin"))))});
+            o.push_back({"data", Value(calcu::sessions::base64(calcu::testing::readText(cuasmPath(name + ".bin"))))});
             outputs.front() = Value(std::move(o));
             v = Value(std::move(outputs));
         }

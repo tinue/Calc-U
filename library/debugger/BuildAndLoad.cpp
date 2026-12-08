@@ -3,9 +3,18 @@
 #include <algorithm>
 #include <utility>
 
+#include "files/Files.hpp"
 #include "formats/Number.hpp"
 
 namespace calcu::debugger {
+
+std::optional<std::vector<uint8_t>> requestBytes(const LoadRequest& request, std::string* error) {
+    if (request.image) return request.image;
+    std::string unread;
+    std::optional<std::vector<uint8_t>> bytes = calcu::files::readBytes(calcu::files::toPath(request.bin), &unread);
+    if (!bytes) *error = "can't read " + request.bin + ": " + unread;
+    return bytes;
+}
 
 std::optional<Listing> requestListing(const ListingFormats& formats, const LoadRequest& request,
                                       std::vector<std::string>* warnings) {

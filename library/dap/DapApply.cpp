@@ -134,11 +134,11 @@ void DapSession::apply(const Value& args, Body* body, std::string* error) {
     body->push_back({"start", Value(memoryReference(req.thread, r.lo))});
     body->push_back({"end", Value(memoryReference(req.thread, r.hi))});
     if (pcMoved) body->push_back({"pc", Value(memoryReference(req.thread, pcMove.to))});
-    if (movedLabel) {
-        Body m2{{"name", Value(movedLabel->name)}, {"file", Value(movedLabel->file)}, {"line", Value(movedLabel->line)}};
-        m2.push_back({"by", movedLabel->by ? Value(*movedLabel->by) : Value("gone")});
-        body->push_back({"moved", Value(std::move(m2))});
-    }
+    if (movedLabel)
+        body->push_back({"moved", Value(Body{{"name", Value(movedLabel->name)},
+                                             {"file", Value(movedLabel->file)},
+                                             {"line", Value(movedLabel->line)},
+                                             {"by", movedLabel->by ? Value(*movedLabel->by) : Value("gone")}})});
 }
 
 } // namespace calcu::dap

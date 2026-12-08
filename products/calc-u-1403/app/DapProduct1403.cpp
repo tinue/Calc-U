@@ -29,13 +29,8 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
         r.error = "This machine takes no program.";
         return r;
     }
-    std::string unread;
-    const std::optional<std::vector<std::uint8_t>> bytes =
-        req.image ? req.image : calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
-    if (!bytes) {
-        r.error = "can't read " + req.bin + ": " + unread;
-        return r;
-    }
+    const std::optional<std::vector<std::uint8_t>> bytes = calcu::debugger::requestBytes(req, &r.error);
+    if (!bytes) return r;
     const std::string name = calcu::files::plainFileName(req.bin);
     const program::ProgramFile file = program::read(*bytes, program::Wanted::Code, memory->basic());
 
