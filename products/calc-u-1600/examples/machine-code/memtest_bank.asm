@@ -72,7 +72,12 @@
 ;     &7C08  BANK_AT_ERR bank the fault / mismatch was found in
 ;
 ; Assembly command:
-;   cuasm --raw memtest_bank.asm   (writes memtest_bank.bin)
+;   cuasm memtest_bank.asm         (writes memtest_bank.ce158.bin, the CE-158 file
+;                                   with its load address, for `sde put` or
+;                                   File > Load Program...; both also take
+;                                   memtest_bank.asm itself)
+;   cuasm --raw memtest_bank.asm   (writes memtest_bank.bin, the plain bytes)
+; No .entry: the program is CALLed with X$, it does not start on its own.
 ;
 ; ============================================================
 
@@ -90,6 +95,7 @@ CURSOR_PTR      =       0x7875      ; ROM's LCD cursor-column pointer (0-0x9C)
 
 ; ============================================================
             .cpu    lh5801
+            .machine pc1500
             .org    ENTRY
 ; ============================================================
 

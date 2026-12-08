@@ -86,7 +86,15 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   cuasm --raw instrquirks_1500a.asm   (writes instrquirks_1500a.bin)
+;   cuasm --name INSTRQUIRKS instrquirks_1500a.asm
+;                                       (writes instrquirks_1500a.ce158.bin, the
+;                                        CE-158 file with its load address, for
+;                                        `sde put` or File > Load Program...; both
+;                                        also take instrquirks_1500a.asm itself.
+;                                        --name: a CE-158 name has at most 16
+;                                        characters, the stem has 17)
+;   cuasm --raw instrquirks_1500a.asm   (writes instrquirks_1500a.bin, the plain bytes)
+; No .entry: the test is CALLed, it does not start on its own.
 ; ============================================================
 
 D           =       0x7C01      ; scratch/result area base -- move this
@@ -101,6 +109,7 @@ D_T_ADR     =       D+5
 
 ; ============================================================
             .cpu    lh5801
+            .machine pc1500
             .org    D
 ; ============================================================
 
