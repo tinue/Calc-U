@@ -15,14 +15,16 @@ found=0
 while IFS= read -r -d '' file; do
   # Code only: a line without its // comment; no lines of /* */ blocks that
   # start with *, no # comment lines (but #include).
-  hits=$(awk -v names="$NAMES" '
+  # The pattern through the environment: `-v` would turn its `\.` into
+  # any character, in every awk.
+  hits=$(NAMES="$NAMES" awk '
     {
       line = $0
       if (line ~ /^[[:space:]]*(\*|\/\*)/) next
       if (line ~ /^[[:space:]]*#/ && line !~ /^[[:space:]]*#[[:space:]]*include/) next
       sub(/[[:space:]]\/\/.*$/, "", line)
       sub(/^[[:space:]]*\/\/.*$/, "", line)
-      if (line ~ /#[[:space:]]*include[[:space:]]*[<"]products\// || line ~ names) printf "%d: %s\n", NR, $0
+      if (line ~ /#[[:space:]]*include[[:space:]]*[<"]products\// || line ~ ENVIRON["NAMES"]) printf "%d: %s\n", NR, $0
     }' "$file")
   if [ -n "$hits" ]; then
     echo "$file:"
