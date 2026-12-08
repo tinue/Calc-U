@@ -1,5 +1,7 @@
 #include "sharpdx/SharpDx.hpp"
 
+#include <array>
+
 namespace sharpdx {
 
 Bytes take(std::uint8_t* out, std::size_t len) {
@@ -75,6 +77,79 @@ std::string holdsRefusal(std::string_view token, Wanted wanted, std::string_view
     const std::string who = machine.empty() ? std::string() : std::string(machine) + " ";
     return "This file holds " + words(token) +
            (wanted == Wanted::Code ? ", not " + who + "machine code." : ", not a " + who + "BASIC program.");
+}
+
+namespace {
+
+const char* cpuName(Cpu cpu) {
+    switch (cpu) {
+    case Cpu::Sc61860: return "sc61860";
+    case Cpu::Lh5801: return "lh5801";
+    case Cpu::Lh5803: return "lh5803";
+    case Cpu::Z80: return "z80";
+    case Cpu::Z80u: return "z80u";
+    }
+    return "none";
+}
+
+Flow flowOf(cuasm_flow f) {
+    switch (f) {
+    case CUASM_FLOW_NONE: return Flow::None;
+    case CUASM_FLOW_JUMP: return Flow::Jump;
+    case CUASM_FLOW_COND_JUMP: return Flow::CondJump;
+    case CUASM_FLOW_CALL: return Flow::Call;
+    case CUASM_FLOW_COND_CALL: return Flow::CondCall;
+    case CUASM_FLOW_VECTOR: return Flow::Vector;
+    case CUASM_FLOW_RETURN: return Flow::Return;
+    case CUASM_FLOW_COND_RETURN: return Flow::CondReturn;
+    case CUASM_FLOW_HALT: return Flow::Halt;
+    case CUASM_FLOW_INDIRECT: return Flow::Indirect;
+    }
+    return Flow::None;
+}
+
+// The name callback's state: the text handed out stays valid until the
+// next call, as cuasm_name_fn asks.
+struct Names {
+    const AddressName& name;
+    std::string held;
+};
+
+const char* nameOf(void* ctx, std::uint16_t address) {
+    auto* n = static_cast<Names*>(ctx);
+    try {   // nothing may unwind into libsharpdx
+        n->held = n->name(address);
+    } catch (...) {
+        return nullptr;
+    }
+    return n->held.c_str();
+}
+
+}  // namespace
+
+std::optional<Instruction> decode(Cpu cpu, std::uint16_t address, const CodeFetch& fetch, const AddressName& name) {
+    constexpr std::size_t kMost = 5;   // the LH5801's longest; cuasm_decode needs no more
+    std::array<std::uint8_t, kMost> bytes{};
+    std::size_t have = 0, want = 1;
+    Names names{name, {}};
+    for (;;) {
+        for (; have < want; ++have) bytes[have] = fetch(static_cast<std::uint16_t>(address + have));
+        cuasm_insn out{};
+        const std::int32_t r =
+            cuasm_decode(cpuName(cpu), address, bytes.data(), have, name ? nameOf : nullptr, &names, &out);
+        if (r == 0) {
+            Instruction i;
+            i.text = out.text;
+            i.len = out.len;
+            i.flow = flowOf(out.flow);
+            if (out.has_target) i.target = out.target;
+            i.undoc = out.undoc;
+            i.data = out.data;
+            return i;
+        }
+        if (r < 0 || static_cast<std::size_t>(r) <= have || static_cast<std::size_t>(r) > kMost) return std::nullopt;
+        want = static_cast<std::size_t>(r);
+    }
 }
 
 }  // namespace sharpdx

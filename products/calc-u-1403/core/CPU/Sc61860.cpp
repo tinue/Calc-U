@@ -6,7 +6,16 @@ namespace c1403 {
 
 namespace {
 
-constexpr OpcodeInfo kOpcodes[256] = {
+// An opcode's cycles: a jump not taken (and every other instruction), a
+// jump taken, and those added for each d (I, J, the WAIT operand, the
+// entries CASE2 passes).
+struct OpcodeCycles {
+    std::uint8_t cycles;
+    std::uint8_t cyclesTaken;
+    std::uint8_t perRepeat;
+};
+
+constexpr OpcodeCycles kOpcodes[256] = {
 #include "CPU/Sc61860Opcodes.inc"
 };
 
@@ -43,8 +52,6 @@ std::uint8_t bcdSub(std::uint8_t dst, std::uint8_t src, bool& borrow) {
 }
 
 } // namespace
-
-const OpcodeInfo& opcodeInfo(std::uint8_t op) { return kOpcodes[op]; }
 
 Sc61860::Sc61860(Sc61860Bus& bus, std::uint32_t cyclesPerSecond)
     : bus_(bus), period2_(std::max<std::uint32_t>(1, cyclesPerSecond / 500)) {
@@ -193,7 +200,7 @@ int Sc61860::step() {
         taken = execute(op, repeats, m);
     }
     ++retired_;
-    const OpcodeInfo& t = kOpcodes[op];
+    const OpcodeCycles& t = kOpcodes[op];
     const int n = (taken ? t.cyclesTaken : t.cycles) + static_cast<int>(t.perRepeat * repeats);
     tick(n);
     return n;

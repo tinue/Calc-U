@@ -59,10 +59,10 @@ cd "$BUILD"
 # so `ld` doesn't warn about objects built for a newer macOS.
 export MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-15.8}
 
-# Library only, without the `serial` and `audio` transports (the default
-# features pull them in for the `sde` binary): the same build the release
-# archives ship, with no serial-port, IOKit or audio code to link.
-CARGO_FLAGS="--release --lib --no-default-features"
+# The C library only (the workspace's sharpdx-ffi crate: no serial, audio or
+# sde code), with the feature `asm` (cuasm's decoder, cuasm_decode and
+# cuasm_version): the same build the release archives ship.
+CARGO_FLAGS="--release -p sharpdx-ffi --features asm"
 
 # Refuse a library whose objects claim a newer macOS than the deployment
 # target. Not every Rust toolchain ships std built for rustc's default
@@ -95,7 +95,7 @@ else
 fi
 
 # WebAssembly: only the static library (the crate's cdylib output is skipped).
-cargo rustc $CARGO_FLAGS --target wasm32-unknown-emscripten --crate-type staticlib
+cargo rustc $CARGO_FLAGS --lib --target wasm32-unknown-emscripten --crate-type staticlib
 cp target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
 
 cp include/sharpdx.h "$DST/sharpdx.h"

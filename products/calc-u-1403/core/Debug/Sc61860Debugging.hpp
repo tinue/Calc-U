@@ -25,9 +25,9 @@
 // bank, the latch untouched. A poke is the CPU's write (into 3C00 it
 // switches the bank); the ROMs and the open bus refuse it.
 //
-// It decodes as the SC61 assembler writes (Debug/Sc61860Decoder) and steps
-// over and out. The call depth counts the calls (CALL, CAL, CASE1) less the
-// returns (RTN) carried out while checking(), not the R stack: the ROM's far
+// It decodes in cuasm syntax (Debug/Sc61860Code) and steps over and out.
+// The call depth counts the calls (CALL, CAL, PTC) less the returns (RTN)
+// carried out while checking(), not the R stack: the ROM's far
 // call between the PC-1403's banks moves its caller's return address off
 // the R stack onto its own bank stack (FF72) and back (PC-1403-Ref
 // PC-140x/PC-140x-ROM-Routines.md, far-call trampoline), so R alone would
@@ -119,7 +119,7 @@ private:
     void record();
 
     // An instruction as it ran: the registers before it (the internal RAM
-    // ones as cells 00-0B) and its cells (CASE2 without its table).
+    // ones as cells 00-0B) and its cells (a dtc without its table).
     struct Ran {
         std::uint16_t pc = 0, dp = 0;
         std::array<std::uint8_t, 12> cells{};
