@@ -86,21 +86,21 @@
 ;
 ; ============================================================
 ; Assembly command:
-;   sdaslh5801 -plosgff instrquirks_1500a.asm
+;   cuasm --raw instrquirks_1500a.asm   (writes instrquirks_1500a.bin)
 ; ============================================================
 
-D           .equ    0x7C01      ; scratch/result area base -- move this
+D           =       0x7C01      ; scratch/result area base -- move this
                                  ; one line to relocate the whole test
 
-D_SCRATCH   .equ    D+0
-D_A_DRL     .equ    D+1
-D_MEM_DRL   .equ    D+2
-D_A_DRR     .equ    D+3
-D_MEM_DRR   .equ    D+4
-D_T_ADR     .equ    D+5
+D_SCRATCH   =       D+0
+D_A_DRL     =       D+1
+D_MEM_DRL   =       D+2
+D_A_DRR     =       D+3
+D_MEM_DRR   =       D+4
+D_T_ADR     =       D+5
 
 ; ============================================================
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    D
 ; ============================================================
 
@@ -121,8 +121,8 @@ START:
 ; X = &D_SCRATCH for the whole routine -- both the DRL/DRR operand
 ; pointer and the source LDA reads back the post-instruction memory
 ; byte from.
-            ldi     xh,>D_SCRATCH
-            ldi     xl,<D_SCRATCH
+            ldi     xh,hi(D_SCRATCH)
+            ldi     xl,lo(D_SCRATCH)
 
 ; ------------------------------------------------------------
 ; Test 1 -- DRL (X)
@@ -133,8 +133,8 @@ START:
             drl     (x)         ; D7 -- the instruction under test
 
 ; Y walks D_A_DRL, D_MEM_DRL.
-            ldi     yh,>D_A_DRL
-            ldi     yl,<D_A_DRL
+            ldi     yh,hi(D_A_DRL)
+            ldi     yl,lo(D_A_DRL)
             sta     (y)         ; D_A_DRL = A after DRL
             inc     y
             lda     (x)         ; re-read D_SCRATCH -- DRL's memory result
@@ -151,8 +151,8 @@ START:
             drr     (x)         ; D3 -- the instruction under test
 
 ; Y walks D_A_DRR, D_MEM_DRR.
-            ldi     yh,>D_A_DRR
-            ldi     yl,<D_A_DRR
+            ldi     yh,hi(D_A_DRR)
+            ldi     yl,lo(D_A_DRR)
             sta     (y)         ; D_A_DRR = A after DRR
             inc     y
             lda     (x)         ; re-read D_SCRATCH -- DRR's memory result
@@ -181,8 +181,8 @@ START:
             adr     u           ; FD EA -- the instruction under test:
                                  ; U = U + A (16-bit)
             tta                 ; FD AA -- A = T, read back after ADR
-            ldi     yh,>D_T_ADR
-            ldi     yl,<D_T_ADR
+            ldi     yh,hi(D_T_ADR)
+            ldi     yl,lo(D_T_ADR)
             sta     (y)         ; D_T_ADR = T after ADR
 
             rtn                 ; 9A -- back to BASIC
