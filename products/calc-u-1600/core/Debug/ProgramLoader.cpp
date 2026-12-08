@@ -8,7 +8,6 @@
 #include "../Machine/SharpProductKinds.hpp"
 #include "../MachineCodeFile.hpp"
 #include "../PC1500/PC1500MachineCodeLoader.hpp"
-#include "files/Files.hpp"
 #include "Listing/ListingFormats.hpp"
 #include "machine/Machine.hpp"
 
@@ -27,13 +26,8 @@ LoadResult loadProgram(calcu::machine::Machine& machine, const LoadRequest& req,
         return r;
     }
     const bool pc1600 = memory->pc1600();
-    std::string unread;
-    const std::optional<std::vector<uint8_t>> read =
-        req.image ? req.image : calcu::files::readBytes(calcu::files::toPath(req.bin), &unread);
-    if (!read) {
-        r.error = "can't read " + req.bin + ": " + unread;
-        return r;
-    }
+    const std::optional<std::vector<uint8_t>> read = calcu::debugger::requestBytes(req, &r.error);
+    if (!read) return r;
     const std::vector<uint8_t>& bytes = *read;
     const machinecode::File file = machinecode::readFile(bytes);
 

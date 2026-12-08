@@ -63,6 +63,10 @@ struct LoadResult {
 using ProgramLoad = std::function<LoadResult(calcu::machine::Machine&, const LoadRequest&, SourceMap&,
                                              const BankMatch&, const CodePeek&)>;
 
+/// The request's program: `image`, else the file `bin` read; none with
+/// `*error` ("can't read …") when it could not be read.
+std::optional<std::vector<uint8_t>> requestBytes(const LoadRequest& request, std::string* error);
+
 /// The request's listing with its symbol files merged in, read in the
 /// product's `formats`; none when the request names neither, or nothing
 /// could be read. Problems go to `warnings`.

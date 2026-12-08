@@ -11,7 +11,6 @@
 // product's listing formats, gives the same lines (address, bytes, file
 // name, line) and the same symbols as the old assembler's listing.
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -23,6 +22,7 @@
 #include "../core/Debug/Listing/ListingFormats.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Listing.hpp"
+#include "debugger/tests/ListingParity.hpp"
 #include "testing/Files.hpp"
 
 namespace {
@@ -30,28 +30,6 @@ namespace {
 using calcu::debugger::Listing;
 
 const std::string kFixtures = "tests/fixtures/";
-
-std::string fileName(const std::string& path) {
-    return std::filesystem::path(path).filename().string();
-}
-
-// The line the debugger shows for each address of the listing, as text to compare and print.
-std::vector<std::string> lineMap(const Listing& l) {
-    std::vector<std::string> out;
-    for (const auto& line : l.lines) {
-        char addr[8];
-        std::snprintf(addr, sizeof addr, "%04X", line.addr);
-        std::string bytes;
-        for (std::uint8_t b : line.bytes) {
-            char hex[4];
-            std::snprintf(hex, sizeof hex, "%02X", b);
-            bytes += hex;
-        }
-        out.push_back(std::string(addr) + " " + bytes + " " + fileName(l.files[std::size_t(line.file)]) + ":" +
-                      std::to_string(line.line));
-    }
-    return out;
-}
 
 // The known differences of a case: names only the old listing has, names only cuasm's has.
 struct Known {
@@ -98,37 +76,7 @@ bool same(const std::string& oldListing, const std::string& format, const std::s
     for (const auto& w : old.warnings)
         std::fprintf(stderr, "    %s: %s: %s\n", name.c_str(), format.c_str(), w.c_str());
     for (const auto& w : now.warnings) std::fprintf(stderr, "    %s: cuasm: %s\n", name.c_str(), w.c_str());
-    const std::vector<std::string> a = lineMap(old), b = lineMap(now);
-    for (std::size_t i = 0; i < std::max(a.size(), b.size()); ++i) {
-        const std::string x = i < a.size() ? a[i] : "-", y = i < b.size() ? b[i] : "-";
-        if (x != y) {
-            std::fprintf(stderr, "    %s line %zu: %s %s, cuasm %s\n", name.c_str(), i, format.c_str(), x.c_str(),
-                         y.c_str());
-            ok = false;
-        }
-    }
-    for (const auto& [symbol, value] : old.symbols) {
-        if (known.oldOnly.count(symbol)) {
-            if (now.symbols.count(symbol)) {
-                std::fprintf(stderr, "    %s: symbol %s is known as %s's only, but cuasm's has it\n", name.c_str(),
-                             symbol.c_str(), format.c_str());
-                ok = false;
-            }
-            continue;
-        }
-        const auto it = now.symbols.find(symbol);
-        if (it == now.symbols.end() || it->second != value) {
-            std::fprintf(stderr, "    %s: symbol %s %04X in %s's, %s in cuasm's\n", name.c_str(), symbol.c_str(),
-                         value, format.c_str(), it == now.symbols.end() ? "missing" : "another value");
-            ok = false;
-        }
-    }
-    for (const auto& [symbol, value] : now.symbols)
-        if (!old.symbols.count(symbol) && !known.cuasmOnly.count(symbol)) {
-            std::fprintf(stderr, "    %s: symbol %s %04X only in cuasm's\n", name.c_str(), symbol.c_str(), value);
-            ok = false;
-        }
-    return ok;
+    return calcu::debugger::test::sameLinesAndSymbols(old, now, name, format, known.oldOnly, known.cuasmOnly) && ok;
 }
 
 // zasm's names of a code segment (`#code CODE, …` defines CODE, CODE_end and CODE_size; an `org` without one
