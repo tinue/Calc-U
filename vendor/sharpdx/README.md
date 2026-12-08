@@ -23,9 +23,11 @@ Which kinds a machine loads, and its other refusals, stay in the product.
 
 It is a required dependency of both. We vendor the built artifact rather than
 adding a Rust toolchain to the build. The library does no file I/O and never
-panics across the FFI boundary. It is built without sharpdx's `serial` and
-`audio` features (`--lib --no-default-features`), so it links no serial-port
-or audio code or frameworks.
+panics across the FFI boundary. It is the workspace's C-library crate alone
+(`-p sharpdx-ffi`), so it links no serial-port or audio code or frameworks.
+With the feature `asm` (`--features asm`) it also carries Calc-U-Asm's
+disassembler, `cuasm_decode` and `cuasm_version` (declared in `sharpdx.h`);
+no product calls them yet.
 
 ## Architecture
 
@@ -50,7 +52,7 @@ whose objects say otherwise.
 
 `tools/sharpdx/refresh.sh` builds the tag in `TAG` (or `SHARPDX_TAG`) in a
 temporary worktree of the sibling Sharp-Data-Exchange checkout, with
-`--release --lib --no-default-features`, for macOS and WebAssembly, and copies
+`--release -p sharpdx-ffi --features asm`, for macOS and WebAssembly, and copies
 both libraries and `include/sharpdx.h` here. Commit the result. Linux and
 Windows fetch the same release's prebuilt library instead
 (`tools/sharpdx/fetch.sh`; not committed), checked against `SHA256SUMS`,
