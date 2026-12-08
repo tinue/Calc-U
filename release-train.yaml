@@ -1,0 +1,33 @@
+# The projects that pin each other's releases, for ReleaseIt's `release train`:
+#
+#   release train status        what each would do, in order
+#   release train run           re-pin, release candidate and release, one after the other
+#
+# The order comes from the pins (each release.yaml's `pins:`):
+#   cuasm -> Sharp-Data-Exchange -> Calc-U-1600, Calc-U-1403 -> the site
+#   cuasm -> Calc-U-SDK
+# Calc-U-59 pins nothing of these and is not a member.
+members:
+  - { name: cuasm, path: ../Calc-U-Asm }
+  - { name: sde, path: ../../sharp/common/Sharp-Data-Exchange }
+  - { name: sdk, path: ../Calc-U-SDK }
+  - { name: calc-u-1600, path: products/calc-u-1600 }
+  - { name: calc-u-1403, path: products/calc-u-1403 }
+  # The site publishes on a push to main, by its own procedure (its CLAUDE.md, the site skills):
+  # the train shows its re-pins and runs none of them.
+  - name: site
+    path: ../Calc-U-Site
+    release: false
+    pins:
+      - name: site-1600
+        repo: tinue/Calc-U
+        tag_prefix: calc-u-1600-
+        read: { file: 1600/pins.json, regex: '"release":\s*"([^"]+)"' }
+        update: node .help/pins.js 1600 --pin {tag}
+        files: [1600/]
+      - name: site-59
+        repo: tinue/Calc-U
+        tag_prefix: calc-u-59-
+        read: { file: 59/pins.json, regex: '"release":\s*"([^"]+)"' }
+        update: node .help/pins.js 59 --pin {tag}
+        files: [59/]
