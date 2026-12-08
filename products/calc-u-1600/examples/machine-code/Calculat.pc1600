@@ -63,9 +63,10 @@
 # Verified on the emulator with that file poked into &CC00: "5", then
 # SML q gives 25 (duplicate, multiply); SML w then gives 28 (+3).
 #
-# ── How it was analysed ────────────────────────────────────────────────
+# ── How it works ───────────────────────────────────────────────────────
 #
-# Disassembled with z80dasm (org &D000). The message table shows the file
+# The code runs at &D000 (`cuasm disasm --cpu z80 --org 0xCFF0 --from 0xD000
+# CALCULAT.BIN` shows it, past the header). The message table shows the file
 # name "CC      CFG" (8.3) at &D4EC, copied to &D7C3 and then into the file
 # control block at &F3C7; the device field comes from the 4 bytes at &D5A7,
 # "S2". Files are opened/read/closed through the ROM routine at &01DE

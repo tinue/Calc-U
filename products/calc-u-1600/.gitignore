@@ -11,21 +11,13 @@ build/
 # headless/ (see core/PC1500/PC1500TraceFile.hpp for the format) -- root only, other .bin under subdirectories is unaffected by this rule.
 /*.bin
 
-# sdas/zasm build output of the VS Code build tasks run on example sources
+# cuasm build output of the VS Code build task run on example sources
 # (see help/07-debugger.md). The example .bin files are tracked, except
 # memtest.bin: memtest.asm's own build, identical to memtest_stock.bin.
-/examples/**/*.ihx
-/examples/**/*.lnk
+/examples/**/*.dbg.json
 /examples/**/*.lst
-/examples/**/*.map
-/examples/**/*.rel
-/examples/**/*.rst
 /examples/**/*.sym
-/dev/**/*.ihx
-/dev/**/*.lnk
+/dev/**/*.dbg.json
 /dev/**/*.lst
-/dev/**/*.map
-/dev/**/*.rel
-/dev/**/*.rst
 /dev/**/*.sym
 /examples/machine-code/memtest.bin

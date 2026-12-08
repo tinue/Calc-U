@@ -72,24 +72,24 @@
 ;     &7C08  BANK_AT_ERR bank the fault / mismatch was found in
 ;
 ; Assembly command:
-;   sdaslh5801 -plosgff memtest_bank.asm
+;   cuasm --raw memtest_bank.asm   (writes memtest_bank.bin)
 ;
 ; ============================================================
 
-ENTRY           .equ    0x7C01      ; PC-1500A machine-language area
+ENTRY           =       0x7C01      ; PC-1500A machine-language area
 
-RAM_START_H     .equ    0x7863      ; page of first valid RAM byte (low byte 0):
+RAM_START_H     =       0x7863      ; page of first valid RAM byte (low byte 0):
                                      ; 0x40 on a stock PC-1500A, 0x00 with a
                                      ; 16K module in the low window
-RAM_END_H       .equ    0x7864      ; page of first invalid RAM byte (low byte 0)
+RAM_END_H       =       0x7864      ; page of first invalid RAM byte (low byte 0)
 
-BANK_SEL        .equ    0x6800      ; bank-select strobe base: a write to
+BANK_SEL        =       0x6800      ; bank-select strobe base: a write to
                                      ; BANK_SEL + N selects bank N (the value
                                      ; written is irrelevant)
-CURSOR_PTR      .equ    0x7875      ; ROM's LCD cursor-column pointer (0-0x9C)
+CURSOR_PTR      =       0x7875      ; ROM's LCD cursor-column pointer (0-0x9C)
 
 ; ============================================================
-            .area   CODE (ABS)
+            .cpu    lh5801
             .org    ENTRY
 ; ============================================================
 
@@ -290,8 +290,8 @@ RO_GO:
             ldi     a,0x00
             sta     (PAT_IDX)
 RUN_PAT:
-            ldi     xh,>PAT_TBL
-            ldi     xl,<PAT_TBL
+            ldi     xh,hi(PAT_TBL)
+            ldi     xl,lo(PAT_TBL)
             lda     (PAT_IDX)
             adr     x
             lda     (x)
@@ -375,7 +375,7 @@ BREAK_HIT:
 ; BANK_IDX is 0..9, so BANK_SEL + BANK_IDX never leaves page 0x68.
 ; ============================================================
 SEL_BANK:
-            ldi     xh,>BANK_SEL
+            ldi     xh,hi(BANK_SEL)
             lda     (BANK_IDX)
             sta     xl
             ldi     a,0x00
@@ -386,7 +386,7 @@ SEL_BANK:
 SEL_BANK0:
             lda     (BANK_COUNT)
             bzs     SB0_DONE
-            ldi     xh,>BANK_SEL
+            ldi     xh,hi(BANK_SEL)
             ldi     xl,0x00
             ldi     a,0x00
             sta     (x)
@@ -451,22 +451,22 @@ VFY_BAD:
 ; returns with carry set.
 ; ============================================================
 RETURN_OK:
-            ldi     xh,>MSG_OK
-            ldi     xl,<MSG_OK
+            ldi     xh,hi(MSG_OK)
+            ldi     xl,lo(MSG_OK)
             ldi     a,0x07
             sec
             rtn
 
 RETURN_NOTRUN:
-            ldi     xh,>MSG_NOTRUN
-            ldi     xl,<MSG_NOTRUN
+            ldi     xh,hi(MSG_NOTRUN)
+            ldi     xl,lo(MSG_NOTRUN)
             ldi     a,0x07
             sec
             rtn
 
 RETURN_BREAK:
-            ldi     xh,>MSG_BREAK
-            ldi     xl,<MSG_BREAK
+            ldi     xh,hi(MSG_BREAK)
+            ldi     xl,lo(MSG_BREAK)
             ldi     a,0x05
             sec
             rtn
@@ -477,8 +477,8 @@ RETURN_BREAK:
 ; and ERR_ADDR_H/L, then return it (X=buf, A=len, carry set).
 ; ============================================================
 BUILD_RESULT:
-            ldi     xh,>RESULT_BUF
-            ldi     xl,<RESULT_BUF
+            ldi     xh,hi(RESULT_BUF)
+            ldi     xl,lo(RESULT_BUF)
             lda     xl
             sta     (LEN_BASE)         ; buf-start low byte, for the length calc
 
@@ -487,8 +487,8 @@ BUILD_RESULT:
             bzs     BR_MISMATCH
 
 ; ---- "Fail B" <bank> " &" <HHHH> ----
-            ldi     yh,>MSG_FAIL
-            ldi     yl,<MSG_FAIL
+            ldi     yh,hi(MSG_FAIL)
+            ldi     yl,lo(MSG_FAIL)
             ldi     a,0x06
             sjp     BR_COPY
             lda     (BANK_AT_ERR)     ; bank index is a single digit (0-9)
@@ -507,8 +507,8 @@ BUILD_RESULT:
 
 ; ---- "Bank mismatch: " <bank> ----
 BR_MISMATCH:
-            ldi     yh,>MSG_MISM
-            ldi     yl,<MSG_MISM
+            ldi     yh,hi(MSG_MISM)
+            ldi     yl,lo(MSG_MISM)
             ldi     a,0x0F            ; 15
             sjp     BR_COPY
             lda     (BANK_AT_ERR)     ; bank index is a single digit (0-9)
@@ -521,8 +521,8 @@ BR_FINISH:
             sec
             sbc     (LEN_BASE)         ; A = bytes written = string length
             sta     (LEN_BASE)
-            ldi     xh,>RESULT_BUF
-            ldi     xl,<RESULT_BUF
+            ldi     xh,hi(RESULT_BUF)
+            ldi     xl,lo(RESULT_BUF)
             lda     (LEN_BASE)
             sec
             rtn
@@ -605,21 +605,21 @@ DISPLAY_STATUS:
             lda     (DISP_SHOWBANK)
             bzs     DS_PASSLBL
 
-            ldi     xh,>MSG_BANK
-            ldi     xl,<MSG_BANK
+            ldi     xh,hi(MSG_BANK)
+            ldi     xl,lo(MSG_BANK)
             ldi     a,0x06
             sjp     PRINT_STR
             lda     (BANK_IDX)
             sjp     PRINT_BYTE_DEC
-            ldi     xh,>MSG_PASS
-            ldi     xl,<MSG_PASS
+            ldi     xh,hi(MSG_PASS)
+            ldi     xl,lo(MSG_PASS)
             ldi     a,0x09
             sjp     PRINT_STR
             bch     DS_VALUE
 
 DS_PASSLBL:
-            ldi     xh,>MSG_PASS        ; "Pass: " == MSG_PASS + 3 (skip " / ")
-            ldi     xl,<MSG_PASS
+            ldi     xh,hi(MSG_PASS)     ; "Pass: " == MSG_PASS + 3 (skip " / ")
+            ldi     xl,lo(MSG_PASS)
             inc     x
             inc     x
             inc     x
@@ -631,14 +631,14 @@ DS_VALUE:
             bzs     DS_NUM
             cpi     a,0x01
             bzs     DS_MARK
-            ldi     xh,>MSG_CHECK
-            ldi     xl,<MSG_CHECK
+            ldi     xh,hi(MSG_CHECK)
+            ldi     xl,lo(MSG_CHECK)
             ldi     a,0x05
             sjp     PRINT_STR
             bch     DS_END
 DS_MARK:
-            ldi     xh,>MSG_MARK
-            ldi     xl,<MSG_MARK
+            ldi     xh,hi(MSG_MARK)
+            ldi     xl,lo(MSG_MARK)
             ldi     a,0x04
             sjp     PRINT_STR
             bch     DS_END
@@ -747,12 +747,12 @@ LEN_BASE:       .db     0x00
 
 PAT_TBL:        .db     0x55,0xAA,0xFF,0x00
 
-MSG_OK:         .ascii  "Test ok"
-MSG_NOTRUN:     .ascii  "Not run"
-MSG_BREAK:      .ascii  "Break"
-MSG_BANK:       .ascii  "Bank: "
-MSG_PASS:       .ascii  " / Pass: "
-MSG_MARK:       .ascii  "Mark"
-MSG_CHECK:      .ascii  "Check"
-MSG_FAIL:       .ascii  "Fail B"
-MSG_MISM:       .ascii  "Bank mismatch: "
+MSG_OK:         .db     "Test ok"
+MSG_NOTRUN:     .db     "Not run"
+MSG_BREAK:      .db     "Break"
+MSG_BANK:       .db     "Bank: "
+MSG_PASS:       .db     " / Pass: "
+MSG_MARK:       .db     "Mark"
+MSG_CHECK:      .db     "Check"
+MSG_FAIL:       .db     "Fail B"
+MSG_MISM:       .db     "Bank mismatch: "
