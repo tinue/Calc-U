@@ -9,8 +9,8 @@
 // CE-158's printer panel; the shell's settings, About, notices and
 // "Loading…". The session is the React set's (useShell); everything sent is a
 // library command or one of the product's (`c1600.*`), nothing decided here.
-// The program files' flows (Load BASIC Program…, Load Machine Code…, an
-// opened program file) are the library's (useProgramLoading, by the
+// The program files' flows (Load Program…, an opened program
+// file) are the library's (useProgramLoading, by the
 // product's program suffixes).
 
 // The art of each model and its width / height, known before the session

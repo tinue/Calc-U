@@ -23,7 +23,10 @@
 #include "Program/ProgramMemory.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
+#include "opening/OpenRequest.hpp"
+#include "opening/ProgramFileKind.hpp"
 #include "testing/Files.hpp"
 #include "testing/TempFolder.hpp"
 
@@ -585,4 +588,43 @@ TEST(loader_pc1421_listing_code_and_financial_refusals) {
     CHECK(r.done("preset " + preset));
     CHECK(peek(r, 0x3900, 7) == code);
     CHECK(peek(r, 0x3A00, 1) == std::vector<std::uint8_t>{0x5A});
+}
+
+// Load Program…'s file (`open` with `program`): a CSAVE M image named .bas
+// goes to the machine-code flow, a listing and a .bin to theirs; a preset
+// is refused, by its extension or its content; an assembly source too, for
+// now.
+TEST(loader_load_program_routes_by_content) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
+    namespace op = calcu::opening;
+    namespace ss = calcu::sessions;
+    auto chosen = [&](const std::string& name, std::vector<std::uint8_t> bytes) {
+        op::OpenRequest q{{op::OpenedFile{name, std::nullopt, std::move(bytes)}}, op::Way::Dialog};
+        q.program = true;
+        return r.server->host().command(ss::Command{op::kOpenCommand, q.toValue()});
+    };
+    auto textBytes = [](const std::string& s) { return std::vector<std::uint8_t>(s.begin(), s.end()); };
+    r.server->host().readTopic(op::kProgramOpenedTopic.value);   // what came before
+    CHECK(chosen("code.bas", readBytes(kFixtures + "store5a.tap")).done);
+    CHECK(chosen("six.bas", textBytes("10 PRINT 6*7\n")).done);
+    CHECK(chosen("store5a.bin", readBytes(kFixtures + "store5a.bin")).done);
+    const auto read = r.server->host().readTopic(op::kProgramOpenedTopic.value);
+    CHECK(read && read->items.size() == 3);
+    if (read && read->items.size() == 3) {
+        const char* kinds[] = {"machine-code-program", "basic-program", "machine-code-program"};
+        for (std::size_t i = 0; i < 3; ++i) {
+            const auto* p = ss::payloadAs<op::ProgramOpenedPayload>(read->items[i]);
+            CHECK(p && p->kind == kinds[i]);
+        }
+    }
+    const auto preset = chosen("six.pc1403h", textBytes("format-version: 2\nmodel: PC-1403H\n"));
+    CHECK(!preset.done);
+    CHECK_EQ(preset.reason, std::string("six.pc1403h is a preset; use Load Preset… to load it."));
+    const auto byContent = chosen("six.txt", textBytes("format-version: 2\nmodel: PC-1403H\n"));
+    CHECK_EQ(byContent.reason, std::string("six.txt is a preset; use Load Preset… to load it."));
+    const auto source = chosen("store.asm", textBytes("        .org 0xE030\n        lidp 0xE100\n        rtn\n"));
+    CHECK(!source.done);
+    CHECK(has(source.reason, "store.asm is an assembly source"));
 }

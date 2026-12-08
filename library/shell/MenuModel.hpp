@@ -62,9 +62,9 @@ struct Traits {
 namespace actions {
 inline constexpr const char* kLoadPreset = "load-preset";   // a file dialog, then `load-preset {ref}`
 // A product with a program loader (ShellProduct::programSuffixes): a file
-// dialog, then the library's program flow of the kind.
-inline constexpr const char* kLoadBasicProgram = "load-basic-program";
-inline constexpr const char* kLoadMachineCode = "load-machine-code";
+// dialog, then `open {…, way: dialog, program: true}`; the session tells
+// what the file is and the library's program flow of its kind follows.
+inline constexpr const char* kLoadProgram = "load-program";
 inline constexpr const char* kSavedMedia = "saved-media";   // the media components' saved media dialog
 inline constexpr const char* kSettings = "settings";
 inline constexpr const char* kQuit = "quit";

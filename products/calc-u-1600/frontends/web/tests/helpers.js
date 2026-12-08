@@ -8,7 +8,7 @@ const { c, topic, notBusy } = h;
 
 const screen = async (page) => (await h.ask(page, 'c1600.display-text')).value || '';
 
-// A menu item by the shell's names: menu(page, 'file', 'load-basic-program')
+// A menu item by the shell's names: menu(page, 'file', 'load-program')
 // or with submenus between: menu(page, 'machine', 'peripherals', 'peripheral-printer-CE-150').
 async function menu(page, menuId, ...items) {
   await page.locator(c(`menu-${menuId}`)).click();

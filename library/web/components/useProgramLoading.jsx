@@ -1,18 +1,19 @@
 // The program flows of a page whose product has a program loader (the
 // product's `programSuffixes`; opening/ProgramPart in the session), as the
-// Qt6 set's (library/qt6/ProgramLoading): File ▸ Load BASIC Program… and
-// Load Machine Code… (the files picked by the kind's suffixes), and a program
-// file the session opened (the stream `program-opened`), which runs the same
-// flow without the file picker. Which program of a container is asked when
-// it holds several; headerless machine code asks its address; loaded code
-// shows how to keep and start it where the loader says, and its starting
-// command, if any, is typed, ready to run. A refusal is the shell's notice.
+// Qt6 set's (library/qt6/ProgramLoading): File ▸ Load Program… (one file
+// picked by the product's suffixes) hands the file to the session's `open`
+// as a drop does (`program`: a preset is refused); a program file the
+// session opened (the stream `program-opened`) runs the flow of its kind.
+// Which program of a container is asked when it holds several; headerless
+// machine code asks its address; loaded code shows how to keep and start it
+// where the loader says, and its starting command, if any, is typed, ready
+// to run. A refusal is the shell's notice.
 //
 //   useProgramLoading(shell, product, {sendChecked, send, notify})
-//     → {loadProgram(kind), element, open}
-//     kind "basic" or "code"; `element`: the open dialog, for the page to
-//     draw; `open`: a dialog is open. Without the product's programSuffixes
-//     it does nothing. The senders are read when used.
+//     → {loadProgram(), element, open}
+//     `element`: the open dialog, for the page to draw; `open`: a dialog is
+//     open. Without the product's programSuffixes it does nothing. The
+//     senders are read when used.
 
 // The flow a program kind of the session (opening::programKindName) goes to.
 const calcuProgramFlow = (programKind) => (programKind === "machine-code-program" ? "code" : "basic");
@@ -83,10 +84,11 @@ function useProgramLoading(shell, product, senders) {
     // The proposed starting command typed, ready to run: the user presses ENTER.
     if (r.value.callCommand) send("paste", { text: r.value.callCommand });
   };
-  const loadProgram = async (kind) => {
+  const loadProgram = async () => {
     if (!suffixes || !shell) return;
-    const [f] = await calcuPickFiles((kind === "basic" ? suffixes.basic : suffixes.code).join(","), false);
-    if (f) openProgram(kind, f.name, new Uint8Array(await f.arrayBuffer()));
+    const files = await calcuPickFiles(suffixes.join(","), false);
+    if (!files.length) return;
+    latest.current.sendChecked("open", { files: await calcuNamedFiles(files.slice(0, 1)), way: "dialog", upload: true, program: true });
   };
 
   // A program file the session opened runs the flow of its kind without

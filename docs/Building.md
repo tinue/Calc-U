@@ -90,8 +90,7 @@ own) is bundled and read outside the lookup.
 ### `libsharpdx` (Calc-U-1600, Calc-U-1403)
 
 Every program loader reads files through a vendored Rust static library,
-`vendor/sharpdx/`: Calc-U-1600's (Load BASIC Program…, Load Machine
-Code…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
+`vendor/sharpdx/`: Calc-U-1600's (Load Program…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
 the harness's `open`). It tells what a file is and tokenizes BASIC
 listings. `tools/sharpdx/refresh.sh` builds the committed libraries from
 the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.

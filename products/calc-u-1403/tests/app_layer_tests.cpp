@@ -172,18 +172,15 @@ TEST(app1403_shell_product) {
     CHECK_EQ(a.version, std::string("Version 0.1.0 (test)"));
     // The Web shows its keys only, Qt every family key.
     CHECK(c1403::settingsSpec(true).sections.size() > c1403::settingsSpec(false).sections.size());
-    // The program loader's files: File has its two items (More too), the
+    // The program loader's files: File has Load Program… (More too), the
     // presets' uploads take the files a preset names.
     CHECK(p.programSuffixes.has_value());
     if (p.programSuffixes) {
-        CHECK(p.programSuffixes->basic == (std::vector<std::string>{".bas", ".tap", ".img"}));
-        CHECK(p.programSuffixes->code == (std::vector<std::string>{".bin", ".tap"}));
+        CHECK(*p.programSuffixes == (std::vector<std::string>{".bas", ".tap", ".img", ".bin"}));
     }
     CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.pc1401,.pc1402,.bas,.tap,.img,.bin,.yaml"));
-    for (const char* id : {shell::actions::kLoadBasicProgram, shell::actions::kLoadMachineCode}) {
-        const shell::MenuItem* item = shell::findItem(ms, id);
-        CHECK(item != nullptr && item->enabled);
-    }
+    const shell::MenuItem* item = shell::findItem(ms, shell::actions::kLoadProgram);
+    CHECK(item != nullptr && item->enabled);
 }
 
 // The settings declare the folders File ▸ Load Program… and Host Drive…

@@ -118,7 +118,7 @@ captures the whole window. More captures can go in `steps:` as
 | `action: Menu > … > Item` | Trigger a menu item. `&` mnemonics are ignored, and `...` matches `…`. |
 | `menu: Menu > Submenu` | Open a menu and leave it open. See the macOS note below. |
 | `close` | Close the topmost popup, dialog, or native menu. |
-| `choose-file: <path>` | Pick that file (relative to the scenario) in the open file dialog and accept it, e.g. after `action: File > Load Machine Code…`. In a Save dialog (`File > Tape > Record…`) the file may not exist yet; its folder must. |
+| `choose-file: <path>` | Pick that file (relative to the scenario) in the open file dialog and accept it, e.g. after `action: File > Load Program…`. In a Save dialog (`File > Tape > Record…`) the file may not exist yet; its folder must. |
 | `enter-text: <text>` | Type into the text field of the open dialog, e.g. a name in Name & Save. |
 | `accept` | Accept the open dialog (its OK button), e.g. after `enter-text`. |
 | `capture: …` | Write an image; see below. |
@@ -193,7 +193,7 @@ Two macOS details:
 | objectName | Widget |
 |---|---|
 | `faceplate`, `lcd` | calculator face / its LCD |
-| `menu-bar`, `menu-file`, `menu-edit`, `menu-machine`, `menu-help`, `item-<id>` | the shell's menus and items (`item-load-preset`, `item-settings`, `item-reset`, `item-cold-boot`, `item-resume`, `item-help`, `item-about`, `item-load-basic-program`, `item-load-machine-code`, `item-mount-directory`, `item-unmount-directory`, …) |
+| `menu-bar`, `menu-file`, `menu-edit`, `menu-machine`, `menu-help`, `item-<id>` | the shell's menus and items (`item-load-preset`, `item-settings`, `item-reset`, `item-cold-boot`, `item-resume`, `item-help`, `item-about`, `item-load-program`, `item-mount-directory`, `item-unmount-directory`, …) |
 | `control-bar` | the whole control bar (the shell's) |
 | `bar-model` | model picker |
 | `bar-slot-slot-1`, `bar-slot-slot-2` | a module slot's control; in it `media-picker-slot-1`, `media-save-slot-1` (Name & Save), and the same for `slot-2` |

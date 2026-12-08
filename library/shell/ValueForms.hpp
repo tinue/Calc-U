@@ -15,7 +15,7 @@
 namespace calcu::shell {
 
 // What the page needs of the product beside the models: {name, helpUrl,
-// presetUploads, programSuffixes: {basic: [".bas", …], code: […]} or null
+// presetUploads, programSuffixes: [".bas", …] or null
 // (no program loader), nameAndSave: {slotButtons}, items: [{id, label}]}
 // (the page acts on its items by id). Not in it: `version`, `build` (the page has its
 // own), About and the Name & Save prompts (ModelHost serves them).

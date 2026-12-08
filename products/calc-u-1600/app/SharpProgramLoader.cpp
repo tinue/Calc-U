@@ -73,6 +73,16 @@ ProgramKind SharpProgramLoader::kindOf(const ProgramBytes& bytes, std::string_vi
     return kindOfFile(programfile::classify(bytes), name);
 }
 
+// Load Program… of a headerless `.bin` is machine code, as the user says,
+// whatever the classifier guesses; the code plan then says what it cannot
+// load.
+ProgramKind SharpProgramLoader::kindOfChosen(const ProgramBytes& bytes, std::string_view name) const {
+    const programfile::ProgramFile f = programfile::classify(bytes);
+    if (f.kind == programfile::Kind::Headerless && calcu::opening::endsWith(calcu::opening::lowerAscii(name), ".bin"))
+        return ProgramKind::MachineCode;
+    return kindOfFile(f, name);
+}
+
 calcu::opening::ProgramKindReply SharpProgramLoader::describe(const ProgramBytes& bytes, std::string_view name) const {
     const programfile::ProgramFile pf = programfile::classify(bytes);
     const sharp::loaders::FileKind k = sharp::loaders::fileKind(bytes, pf);

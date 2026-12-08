@@ -231,8 +231,9 @@ TEST(preset_extensions_media_suffixes) {
 TEST(kinds_asked_basic_then_code) {
     Built b;
     const opening::OpenSetup& s = b.f.part().openPart().setup();
-    CHECK(s.kinds.size() == 2);
-    CHECK(s.kinds.size() == 2 && s.kinds[0]->name() == "basic-program" && s.kinds[1]->name() == "machine-code-program");
+    CHECK(s.kinds.size() == 3);
+    CHECK(s.kinds.size() == 3 && s.kinds[0]->name() == "basic-program" && s.kinds[1]->name() == "machine-code-program" &&
+          s.kinds[2]->name() == "assembly-source");
 }
 
 TEST(listing_and_tokenized_are_basic) {
@@ -324,6 +325,48 @@ TEST(gui_way_sends_program_opened_topic) {
     CHECK(code.done && replyOf(code) && replyOf(code)->detail == "machine-code-program");
     const auto opened = programsOpened(f, keep);
     CHECK(opened.size() == 1 && opened[0]->kind == "machine-code-program");
+}
+
+// Load Program…'s file: the content decides its flow (a listing, tokenized
+// BASIC, headered code by any name; any headerless .bin); a preset,
+// by its extension or its content, is refused; an assembly source too, for
+// now.
+TEST(load_program_routes_by_content) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
+    SessionFixture f("calcu-opening-test");
+    CHECK(f.start("PC-1600"));
+    std::vector<sessions::PayloadPtr> keep;
+    (void)programsOpened(f, keep);
+    auto chosen = [&](const OpenedFile& file) {
+        opening::OpenRequest r;
+        r.files = {file};
+        r.way = Way::Dialog;
+        r.program = true;
+        return f.run(opening::kOpenCommand, r.toValue());
+    };
+    const std::pair<OpenedFile, const char*> routed[] = {
+        {named("list.bas", text("10 PRINT 1\n")), "basic-program"},
+        {named("tok.bin", pc1600(basicPayload(), 0x21)), "basic-program"},
+        {named("code.bas", pc1600(kCode, 0x10, 0xC0C5)), "machine-code-program"},
+        {named("raw.bin", z80Code()), "machine-code-program"},
+        {named("tiny.bin", kCode), "machine-code-program"},   // too short to look like code: a drop refuses it
+    };
+    for (const auto& [file, kind] : routed) {
+        const sessions::ReplyMessage r = chosen(file);
+        CHECK(r.done && replyOf(r) && replyOf(r)->detail == kind);
+        const auto opened = programsOpened(f, keep);
+        CHECK(opened.size() == 1 && opened[0]->kind == kind && opened[0]->name == file.name);
+    }
+    const sessions::ReplyMessage preset = chosen(named("hanoi.pc1600", text("model: PC-1600\n")));
+    CHECK(!preset.done);
+    CHECK_EQ(preset.reason, std::string("hanoi.pc1600 is a preset; use Load Preset… to load it."));
+    const sessions::ReplyMessage byContent = chosen(named("hanoi.txt", text("model: PC-1600\n")));
+    CHECK_EQ(byContent.reason, std::string("hanoi.txt is a preset; use Load Preset… to load it."));
+    const sessions::ReplyMessage source = chosen(named("hello.asm", text("        .cpu lh5801\n        .org 0x40C5\nstart:  rtn\n")));
+    CHECK(!source.done);
+    CHECK(source.reason.rfind("hello.asm is an assembly source", 0) == 0);
+    CHECK(programsOpened(f, keep).empty());
+    CHECK_EQ(takenAs(f, named("tiny.bin", kCode)), std::string("refused"));
 }
 
 TEST(kept_file_also_sends_topic) {

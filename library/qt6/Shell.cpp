@@ -300,8 +300,8 @@ void Shell::choose(const shell::MenuItem& item) {
     else if (item.id == a::kAbout) openAbout();
     else if (item.id == a::kHelp) openHelp();
     else if (item.id == a::kShowAppLog) showAppLog();
-    else if (item.id == a::kLoadBasicProgram || item.id == a::kLoadMachineCode) {
-        if (programs_) programs_->choose(item.id == a::kLoadMachineCode);
+    else if (item.id == a::kLoadProgram) {
+        if (programs_) programs_->choose();
     }
     else if (item.id == a::kQuit) window_.close();
     else if (item.id.rfind(a::kNameAndSavePrefix, 0) == 0) nameAndSave(shell::read::text(item.args, "place"));

@@ -1,6 +1,6 @@
 # Machine-code programs
 
-**File ▸ Load Machine Code…** opens a `.bin` file (or a machine-code file on
+**File ▸ Load Program…** opens a `.bin` file (or a machine-code file on
 a cassette WAV, see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav))
 and writes it into the calculator's memory. It never runs the code. On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
@@ -9,7 +9,7 @@ happens next depends on the file:
 
 ```mermaid
 flowchart TD
-    F["File ▸ Load Machine Code… (.bin)"] --> H{"Header?"}
+    F["File ▸ Load Program… (.bin)"] --> H{"Header?"}
     H -->|"PC-1600 header (16 bytes)"| Z["Z-80 code, address known"]
     H -->|"CE-158 header (27 bytes)<br/>PC-1500/1500A, or a PC-1600 in MODE 1"| L["LH5801 code, LH5803 address known"]
     H -->|none| D{"MODE (PC-1600)"}

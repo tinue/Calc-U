@@ -295,7 +295,7 @@ TEST(code_to_basic_loader_hint) {
     f[0x18] = 0x01;                   // 2 bytes
     f.insert(f.end(), {0x9A, 0x9A});
     BasicLoadResult r = loadertest::loadBasic(m, f);
-    CHECK(!r.ok && r.error.find("machine code") != std::string::npos && r.error.find("Load Machine Code") != std::string::npos);
+    CHECK(!r.ok && r.error.find("machine code") != std::string::npos && r.error.find("not a BASIC program") != std::string::npos);
 }
 
 }  // namespace

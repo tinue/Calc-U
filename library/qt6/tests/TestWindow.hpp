@@ -71,7 +71,7 @@ public:
     std::vector<QUrl> opened;
     bool openSucceeds = true;
     QString clipboard = QStringLiteral("12+3");
-    int productActs = 0;   // the product item `load-program` chosen
+    int productActs = 0;   // the product item `load-overlay` chosen
 };
 
 } // namespace calcu::qt6::test

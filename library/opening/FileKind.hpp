@@ -16,6 +16,8 @@ public:
     virtual bool takesName(std::string_view lowerName) const = 0;  // by the name alone, for a drag
     // Test 4: by its own rule; by default by the name, as takesName.
     virtual bool takes(const OpenedFile& f) const { return takesName(machine::lowerAscii(f.name)); }
+    // Test 4 for a file chosen in Load Program… (`program`): by default as takes.
+    virtual bool takesChosen(const OpenedFile& f) const { return takes(f); }
     // A kind may refuse what it takes, with its own sentence; the open part
     // adds the notice.
     virtual sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&) = 0;

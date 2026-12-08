@@ -93,7 +93,7 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
         return result("c1600.path", Value(path));
     });
 #endif
-    // Load BASIC Program / Load Machine Code: the page sends the library's
+    // Load Program…: the page sends the library's `open` and
     // program commands (opening/ProgramPart).
 
     // ── The INSPECTOR's Module YAML (its views are the library's

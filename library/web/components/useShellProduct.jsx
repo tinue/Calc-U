@@ -9,7 +9,7 @@
 //     `build` and `buildTime`; the answer's also Copy Screen (`copyScreen`, or null:
 //     none), Load Preset… (the files picked by the product's
 //     `presetUploads`: the preset with the files it names, through
-//     `openFiles(files, "dialog")`), the program flows (`loadProgram(kind)`,
+//     `openFiles(files, "dialog")`), Load Program… (`loadProgram()`,
 //     where the answer has `programSuffixes`) and the items' acts (`acts`, by
 //     id); its `nameAndSave` the shell carries out. copyScreen, openFiles,
 //     loadProgram and acts are read when used, so they may be new closures
@@ -64,7 +64,7 @@ function useShellProduct(shell, options) {
         if (files.length) latest.current.openFiles(files, "dialog");
       },
       // The program flows where the product has a program loader.
-      loadProgram: p.programSuffixes ? (kind) => { if (latest.current.loadProgram) latest.current.loadProgram(kind); } : null,
+      loadProgram: p.programSuffixes ? () => { if (latest.current.loadProgram) latest.current.loadProgram(); } : null,
       acts: Object.fromEntries(p.items.map((i) => [i.id, () => { const act = (latest.current.acts || {})[i.id]; if (act) act(); }])),
     };
   }, [data, hasCopyScreen]);

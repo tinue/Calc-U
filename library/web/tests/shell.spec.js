@@ -37,7 +37,7 @@ test('the menus', async ({ page }) => {
   const titles = await page.locator('[data-calcu^="menu-"]:not([data-calcu="menu-bar"])').allTextContents();
   expect(titles).toEqual(['File', 'Edit', 'Machine', 'Help']);   // Edit: the test product has Paste Text
   await el(page, 'menu-file').click();
-  for (const id of ['load-preset', 'examples', 'load-program', 'settings']) await expect(el(page, `item-${id}`)).toBeVisible();
+  for (const id of ['load-preset', 'examples', 'load-overlay', 'settings']) await expect(el(page, `item-${id}`)).toBeVisible();
   await el(page, 'item-examples').click();
   await el(page, 'item-examples-Games').click();
   await el(page, 'item-example-examples:games/one.test').click();
@@ -53,7 +53,7 @@ test('the menus', async ({ page }) => {
   await expect(el(page, 'item-disk-thing')).toHaveAttribute('aria-disabled', 'true');
   await expect(el(page, 'item-disk-thing')).toHaveAttribute('title', 'No disk drive.');
   await page.mouse.click(5, 5);
-  await chooseItem(page, 'file', 'load-program');
+  await chooseItem(page, 'file', 'load-overlay');
   expect(await page.evaluate(() => window.calcuTestActs)).toBe(1);
 });
 

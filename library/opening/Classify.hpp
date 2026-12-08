@@ -25,7 +25,9 @@ struct Classified {
     FileKind* kind = nullptr;     // Kind
 };
 
-Classified classify(const OpenedFile&, Way, const OpenSetup&);
+// `program`: the file was chosen in Load Program… (test 4 asks the kinds'
+// takesChosen).
+Classified classify(const OpenedFile&, Way, const OpenSetup&, bool program = false);
 
 // Test 5: UTF-8 without a zero byte,
 // after an optional byte-order mark, with a line that starts with `model:`

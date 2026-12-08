@@ -179,14 +179,14 @@ TEST(test_read_headerless) {
 
 // ── The refusals, in the order they are checked ────────────────────────
 
-// Refusal 1: not machine code (a BASIC file with the hint), or a damaged header.
+// Refusal 1: not machine code (a BASIC file, said so), or a damaged header.
 TEST(refused_not_code_basic_hint) {
-    CHECK(plan(Target::PC1500, machinecode::readFile(ce158File(kCode, 0, 0, 0x40)), {}).error.find("Load BASIC Program") != std::string::npos);
-    CHECK(plan(Target::PC1600, machinecode::readFile(pc1600File(kCode, 0, 0, 0x21)), kStock).error.find("Load BASIC Program") != std::string::npos);
+    CHECK(plan(Target::PC1500, machinecode::readFile(ce158File(kCode, 0, 0, 0x40)), {}).error.find("not machine code") != std::string::npos);
+    CHECK(plan(Target::PC1600, machinecode::readFile(pc1600File(kCode, 0, 0, 0x21)), kStock).error.find("not machine code") != std::string::npos);
     const std::string bas = "10 PRINT \"HI\"\n20 END\n";
     const Plan listing = plan(Target::PC1500, machinecode::readFile(std::vector<uint8_t>(bas.begin(), bas.end())), {});
     CHECK(listing.e == LoadError::BadFile && listing.error.find("BASIC listing") != std::string::npos &&
-          listing.error.find("Load BASIC Program") != std::string::npos);
+          listing.error.find("not machine code") != std::string::npos);
     const std::string notes = "Just some notes,\nnot a program.\n";
     CHECK(plan(Target::PC1500, machinecode::readFile(std::vector<uint8_t>(notes.begin(), notes.end())), {}).error.find("plain text") != std::string::npos);
     // A CE-158 header of an unknown type ('Z'): magic without a known header.

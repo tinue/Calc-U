@@ -75,8 +75,8 @@ keys:
   `NEW0`, as above, and switch to RUN mode afterwards. For a PC-1500
   program on the PC-1600, type `MODE1` first; for a program module,
   `INIT"S1:","P"` and `TITLE"S1:"`. The loader follows MODE and `TITLE`,
-  as Load BASIC Program does.
-- `file:` works like **File ▸ Load BASIC Program…**
+  as Load Program… does.
+- `file:` works like **File ▸ Load Program…**
   ([Loading a BASIC program](09-basic-programs.md)) and is fast: the file
   is a `.bas` listing, a tokenized `.bbin`, or a cassette WAV. What the
   file holds decides how it is loaded, as when you drop it on the window.
@@ -103,7 +103,7 @@ program:
 - **Numbers:** `&`, `0x` or `$` makes a number hex; without one it is
   decimal. This holds for every number in a preset.
 - **Files with a header** (PC-1600, CE-158) bring their own address.
-- **PC-1600:** the loader places the code the way Load Machine Code does,
+- **PC-1600:** the loader places the code the way Load Program… does,
   by MODE, `TITLE` and the address: in MODE 1 `address:` is an LH5803
   address. Switch MODE or `TITLE` in a `keys:` section first.
 - **Auto-run:** if the header has an auto-run address, the preset types

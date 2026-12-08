@@ -246,7 +246,7 @@ while there is no BASIC program. To keep BASIC off your code, put a `NEW`
 that reserves it into the preset's `keys:`: on the PC-1500 `NEW &addr` (the
 first address after your program), on the PC-1600 `NEW "S0:",n` (n bytes
 from the start of the area). When you load a program by hand,
-**File ▸ Load Machine Code…** shows the exact `NEW` for it
+**File ▸ Load Program…** shows the exact `NEW` for it
 ([Machine-code programs](09-machine-code.md)).
 
 **LH5803 code on the PC-1600.** LH5801 code can also run on the PC-1600's

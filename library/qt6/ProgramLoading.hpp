@@ -8,14 +8,16 @@
 
 // The program flows of a Qt6 window whose product has a program loader
 // (ShellProduct::programSuffixes; opening/ProgramPart in the session): File ▸
-// Load BASIC Program… and Load Machine Code… (a file dialog that starts in,
-// and remembers, Settings' folder of its kind), and a program file the
-// session opened by a way with a window (SessionHost::programOpened), which
-// runs the same flow without the file dialog. Which program of a container
-// is asked when it holds several; headerless machine code asks its address
-// (CodeAddressDialog); loaded code shows how to keep and start it where the
-// loader says, and its starting command, if any, is typed, ready to run. A refusal is a warning with the
-// session's sentence. The Shell makes it and carries out the two items.
+// Load Program… (a file dialog that starts in, and remembers, Settings'
+// programs folder) hands the file to the session's `open` as a drop does
+// (`program`: a preset is refused); a program file the session opened by
+// any way with a window (SessionHost::programOpened) runs the flow of its
+// kind. Which program of a container is asked when it holds several;
+// headerless machine code asks its address (CodeAddressDialog); loaded code
+// shows how to keep and start it where the loader says, and its starting
+// command, if any, is typed, ready to run. A refusal is the session's
+// notice, or a warning with its sentence. The Shell makes it and carries
+// out the item.
 
 namespace calcu::qt6 {
 
@@ -26,8 +28,8 @@ class ProgramLoading : public QObject {
 public:
     explicit ProgramLoading(Shell&);
 
-    // The file dialog of the kind, then its flow.
-    void choose(bool code);
+    // Load Program…: the file dialog, then `open`.
+    void choose();
     // A program file the session opened: the flow of its kind (or of the
     // container's program chosen), one at a time; one that comes meanwhile
     // is not opened (an app log line).
@@ -38,7 +40,6 @@ private:
     // asked when it holds several.
     void loadBasic(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
     void loadCode(const QString& name, const QByteArray& bytes, std::optional<int> file = std::nullopt);
-    std::optional<QByteArray> readChosen(const QString& path, const QString& title);
     std::optional<sessions::Value::Object> programArgs(const QString& name, const QByteArray& bytes, const QString& title,
                                                        std::optional<int> file);
     // The program of a container that holds several (from 1), asked;

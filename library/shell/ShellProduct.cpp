@@ -103,12 +103,11 @@ std::string nameAndSavePrompt(const ShellProduct& p, const std::string& place) {
     return it != p.nameAndSave.prompts.end() ? it->second : p.nameAndSave.prompt;
 }
 
-std::string programFileFilter(const ShellProduct& p, bool code) {
+std::string programFileFilter(const ShellProduct& p) {
     if (!p.programSuffixes) return {};
     std::string patterns;
-    for (const auto& s : code ? p.programSuffixes->code : p.programSuffixes->basic)
-        patterns += (patterns.empty() ? "*" : " *") + s;
-    return std::string(code ? "Machine Code (" : "BASIC Programs (") + patterns + ");;All Files (*)";
+    for (const auto& s : *p.programSuffixes) patterns += (patterns.empty() ? "*" : " *") + s;
+    return "Programs (" + patterns + ");;All Files (*)";
 }
 
 namespace {
@@ -145,7 +144,7 @@ std::vector<std::string> checkShellProduct(const ShellProduct& p, const sessions
         for (const auto& f : read::elements(place, "fitting"))
             if (read::elements(f, "variants").size() > 1) needsLabel(read::text(f, "id"));
     std::set<std::string> ids;
-    if (p.programSuffixes) ids = {actions::kLoadBasicProgram, actions::kLoadMachineCode};   // the shell's own
+    if (p.programSuffixes) ids = {actions::kLoadProgram};   // the shell's own
     eachItem(p.items, [&](const ProductItem& i) {
         if (!ids.insert(i.id).second) problems.push_back("The item id " + i.id + " is given twice.");
         if (i.checkedBy && i.command.value.empty()) problems.push_back("The item " + i.id + " follows a topic and sends no command.");

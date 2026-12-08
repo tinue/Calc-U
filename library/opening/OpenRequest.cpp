@@ -52,7 +52,8 @@ Value OpenRequest::toValue() const {
     return Value::object({{"files", Value(std::move(list))},
                           {"way", std::string(wayName(way))},
                           {"upload", upload},
-                          {"confirmed", confirmed}});
+                          {"confirmed", confirmed},
+                          {"program", program}});
 }
 
 std::optional<OpenRequest> OpenRequest::fromValue(const Value& v, std::string* why) {
@@ -82,6 +83,7 @@ std::optional<OpenRequest> OpenRequest::fromValue(const Value& v, std::string* w
     r.way = *w;
     r.upload = sessions::flagArg(v, "upload");
     r.confirmed = sessions::flagArg(v, "confirmed");
+    r.program = sessions::flagArg(v, "program");
     return r;
 }
 

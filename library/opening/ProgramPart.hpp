@@ -8,10 +8,9 @@
 #include <string>
 #include <vector>
 
-// ProgramPart: a product's program loader in the app session, for the
-// File menu's Load BASIC Program… and Load Machine Code…, a program file
-// opened by a way with a window (the topic `program-opened`,
-// ProgramFileKind) and the harness. Stateless: each call carries the file's
+// ProgramPart: a product's program loader in the app session, for a
+// program file opened by File ▸ Load Program… or another way with a window
+// (the topic `program-opened`, ProgramFileKind) and the harness. Stateless: each call carries the file's
 // bytes (`bytes`), its name for the sentences (`name`) and, in a container
 // of several programs, which one (`file`, from 1; the first without it).
 //
@@ -40,8 +39,9 @@ class ProgramPart final : public sessions::SessionPart {
 public:
     ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, presets::ProductRules& rules);
 
-    // The two file kinds, BASIC first, for the open part.
-    std::vector<FileKind*> fileKinds() { return {&basicKind_, &codeKind_}; }
+    // The file kinds, BASIC first, then machine code and assembly sources,
+    // for the open part.
+    std::vector<FileKind*> fileKinds() { return {&basicKind_, &codeKind_, &asmKind_}; }
     ProgramLoader& loader() { return loader_; }
 
     // How long `load-code … run` waits for the machine to be idle, in
@@ -59,6 +59,7 @@ private:
     presets::ProductRules& rules_;
     ProgramFileKind basicKind_;
     ProgramFileKind codeKind_;
+    AssemblySourceKind asmKind_;
     double idleBound_ = 3600;
 };
 

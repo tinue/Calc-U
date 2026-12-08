@@ -154,9 +154,9 @@ file decides:
 |---|---|
 | a preset (`.pc1500`, `.pc1500a`, `.pc1600`, or a line starting with `model:`) | **File ▸ Load Preset…** ([Presets](06-presets.md)) |
 | a module (`.module.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while the CE-1600F is there |
-| a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load BASIC Program…** ([BASIC programs](09-basic-programs.md)) |
-| machine code with a CE-158 or PC-1600 header | **File ▸ Load Machine Code…** ([Machine code](09-machine-code.md)) |
-| machine code without a header, in a `.bin` file | **File ▸ Load Machine Code…**, which asks for the address |
+| a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
+| machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
+| machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
 | a cassette's sound file (`.wav`) of a PC-1500 (CE-150) or PC-1600 (CE-1600P) | by the file on the tape, as above; with several files you choose one |
 
 Anything else, and a file over 1 MiB, is refused with a notice. A file

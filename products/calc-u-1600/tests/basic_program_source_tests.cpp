@@ -154,7 +154,7 @@ TEST(test_tokenized_rejects) {
     // Machine code, with either header.
     const auto ml = basic::readBasicProgram(pc1600(kRecords, /*type=*/0x10), basic::TransferModel::PC1600);
     CHECK(!ml.ok);
-    CHECK(ml.error.find("Load Machine Code") != std::string::npos);
+    CHECK(ml.error.find("not a BASIC program") != std::string::npos);
     CHECK(!basic::readBasicProgram(ce158(kRecords, /*type=*/0x42), basic::TransferModel::PC1500).ok);
     // A trailing byte the length field doesn't account for.
     auto trailing = ce158(kRecords);

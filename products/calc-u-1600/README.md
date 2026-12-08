@@ -15,10 +15,10 @@ The same emulator runs in the browser at
 2. Launch the app and pick one of the presets under **File ▸ Examples**:
    each builds a machine and runs a program on it.
 3. Open **Settings…** (Cmd-, / Ctrl-,), and point the **Presets folder**
-   and the **BASIC folder** at the downloaded `examples/` folder.
+   and the **Programs folder** at the downloaded `examples/` folder.
 4. Pick a model (PC-1500, PC-1500A, or PC-1600) from the control bar, and
    attach a memory module and/or a plotter if you'd like to try those.
-5. **File ▸ Load BASIC Program…**, pick a `.bas` file from `examples/`
+5. **File ▸ Load Program…**, pick a `.bas` file from `examples/`
    (e.g. `plotter/lissajou-1600.bas` on a PC-1600), and `RUN` it.
    `examples/README.md` lists what else is in there.
 

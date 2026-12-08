@@ -74,6 +74,52 @@ TEST(program_opened_by_a_way_with_a_window_is_a_topic) {
     CHECK(r.loader.codeLoaded.empty());
 }
 
+// Load Program…'s file (`program`): routed by its content as a drop is, a
+// preset refused (by its extension or its content), an assembly source
+// refused for now.
+TEST(load_program_routes_by_content_and_refuses_a_preset) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.host().readTopic(kProgramOpenedTopic.value);   // what came before
+    auto chosen = [&](const std::string& name, const std::string& content) {
+        OpenRequest q{{OpenedFile{name, r.folder / name, TestLoader::bytes(content)}}, Way::Dialog};
+        q.program = true;
+        return r.command(kOpenCommand, q.toValue());
+    };
+    CHECK(chosen("code.bas", "COD 1").done);   // content over the name
+    CHECK(chosen("list.txt", "10 PRINT 1\n").done);
+    const auto read = r.host().readTopic(kProgramOpenedTopic.value);
+    CHECK(read && read->items.size() == 2);
+    if (read && read->items.size() == 2) {
+        const auto* code = sessions::payloadAs<ProgramOpenedPayload>(read->items[0]);
+        const auto* basic = sessions::payloadAs<ProgramOpenedPayload>(read->items[1]);
+        CHECK(code && code->kind == "machine-code-program" && code->name == "code.bas");
+        CHECK(basic && basic->kind == "basic-program");
+    }
+    const auto byName = chosen("p.test-seg", kHeader);
+    CHECK(!byName.done);
+    CHECK_EQ(byName.reason, std::string("p.test-seg is a preset; use Load Preset… to load it."));
+    const auto byContent = chosen("p.txt", kHeader);
+    CHECK_EQ(byContent.reason, std::string("p.txt is a preset; use Load Preset… to load it."));
+    // The same preset by a drop is opened.
+    r.write("p.test-seg", kHeader);
+    CHECK(r.drop("p.test-seg", kHeader).done);
+    // An assembly source: recognised, refused until libsharpdx assembles.
+    const auto source = chosen("hello.asm", "  .org 0x100\n  ret\n");
+    CHECK(!source.done);
+    CHECK_EQ(source.reason, std::string("hello.asm is an assembly source, which this release cannot load yet; "
+                                        "assemble it with cuasm and load the .bin."));
+    CHECK_EQ(r.line("open " + r.write("h.asm", "  ret\n")),
+             std::string("refused: h.asm is an assembly source, which this release cannot load yet; "
+                         "assemble it with cuasm and load the .bin.\n"));
+    // A .asm the loader reads as a program is that program.
+    CHECK(startsWith(r.line("open " + r.write("l.asm", "10 PRINT 2\n")), "done 1\nfile-kind l.asm basic-program"));
+    // A drag of a .asm is taken.
+    const auto wt = r.ask(kWouldTakeRequest, Value::object({{"name", "x.asm"}}));
+    CHECK(wt.done);
+    CHECK(r.loader.codeLoaded.empty());
+}
+
 TEST(program_kinds_only_with_a_loader) {
     ProgramRig r({true}, false);
     if (!r.server) return;

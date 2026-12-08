@@ -313,7 +313,7 @@ keycodes: |
   program clears the password.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
   &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF,
-  PC-1402 &2000–&47FF); it is not started. The apps' Load Machine Code… then says
+  PC-1402 &2000–&47FF); it is not started. The apps' Load Program… of machine code then says
   how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
   PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, with the address after the code,
   then `NEW` in PRO mode) and how to start it (`CALL`).

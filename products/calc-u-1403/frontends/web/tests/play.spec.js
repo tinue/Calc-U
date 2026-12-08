@@ -74,9 +74,9 @@ test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
   await expect(page.locator('[data-calcu=lcd]')).toHaveCount(1);
 });
 
-// File ▸ Load BASIC Program… through More: the chooser offers the BASIC
-// files; the program loads at once and runs.
-test('Load BASIC Program… through More loads', async ({ page }) => {
+// File ▸ Load Program… through More: the chooser offers the program files;
+// a BASIC program loads at once and runs.
+test('Load Program… through More loads', async ({ page }) => {
   await h.gotoReady(page);
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);
   await h.click(page, 'enter');
@@ -86,9 +86,9 @@ test('Load BASIC Program… through More loads', async ({ page }) => {
   await expect.poll(() => h.indicators(page)).toContain('RUN');
   await page.locator(h.c('bar-more')).click();
   const chooser = page.waitForEvent('filechooser');
-  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-basic-program')).click();
+  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-program')).click();
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.tap,.img');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.tap,.img,.bin');
   await fc.setFiles({ name: 'six.bas', mimeType: 'text/plain', buffer: Buffer.from('10 PRINT 6*7\n') });
   await expect(page.locator(h.c('notice'))).toHaveCount(0);
   await page.locator('.calcu-client').focus();

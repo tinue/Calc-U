@@ -131,8 +131,7 @@ public:
     QString startFolder(const std::string& kind) const;
     void rememberFolder(const std::string& kind, const QString& file);
     const ShellChoosers& choosers() const { return choosers_; }
-    // The program flows (File ▸ Load BASIC Program…, Load Machine Code…, an
-    // opened program file) where the product has a program loader, else null.
+    // The program flows (File ▸ Load Program…, an opened program file) where the product has a program loader, else null.
     ProgramLoading* programLoading() const { return programs_; }
     // The paper in its own window again where [window] paper-own-window
     // says so (at the main window's first show).

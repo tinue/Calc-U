@@ -23,7 +23,7 @@
 //   calcuShellList, calcuShellText, calcuShellAvailability: reading the topics' Values
 
 const CALCU_SHELL_ACTIONS = {
-  loadPreset: "load-preset", loadBasicProgram: "load-basic-program", loadMachineCode: "load-machine-code", savedMedia: "saved-media", settings: "settings", quit: "quit",
+  loadPreset: "load-preset", loadProgram: "load-program", savedMedia: "saved-media", settings: "settings", quit: "quit",
   copyScreen: "copy-screen", pasteText: "paste-text", help: "help", showAppLog: "show-app-log", about: "about",
   nameAndSavePrefix: "media-name-and-save-",
 };

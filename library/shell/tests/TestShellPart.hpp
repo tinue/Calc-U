@@ -150,7 +150,7 @@ inline ShellProduct product() {
     p.presetUploads = ".test";
     p.moduleSlotPinOuts = {"module"};
     p.placesWithoutControl = {"host-drive"};
-    p.items.push_back(ProductItem{MenuGroup::FileKinds, "load-program", "Load Program…", "", {}});
+    p.items.push_back(ProductItem{MenuGroup::FileKinds, "load-overlay", "Load Overlay…", "", {}});
     p.items.push_back(ProductItem{MenuGroup::FileMedia, "mount-drive", "Host Drive…", "", {}});
     p.items.push_back(ProductItem{MenuGroup::MachineEnd, "disk-thing", "Disk Thing", "tp.disk", {}});
     return p;
@@ -209,7 +209,7 @@ public:
             return sessions::replyGiven(sessions::valuePayload("tsp.sent", Value::object({{"sent", Value(std::move(list))}})));
         });
         for (const char* n : {"model", "variant", "attach", "detach", "load-preset", "resume", "paste", "media.import",
-                              "screen-key-down", "screen-key-up", "tsp.confirm", "choose-startup-preset"}) {
+                              "screen-key-down", "screen-key-up", "tsp.confirm", "choose-startup-preset", "open"}) {
             const std::string name = n;
             if (!runControl_ && name == "resume") continue;
             if (!media_ && name == "media.import") continue;

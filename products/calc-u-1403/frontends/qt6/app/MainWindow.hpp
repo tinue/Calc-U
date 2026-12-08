@@ -30,7 +30,7 @@ class PanelArea;
 // product's: the layout (the faceplate, below it the bar, below it the
 // panel area), the running model's art and the LCD (the library's
 // FaceplateView and DotMatrixLcd on app/'s layouts), the host keys and the input method, the
-// drop and Open With. File ▸ Load BASIC Program… and Load Machine Code…, and
+// drop and Open With. File ▸ Load Program…, and
 // a program file dropped or opened, are the shell's (qt6/ProgramLoading).
 class MainWindow : public QMainWindow {
     Q_OBJECT
