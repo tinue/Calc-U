@@ -1,6 +1,7 @@
 // The harness commands of a product's program loader, each the session
-// request or command of opening::ProgramPart with the file's bytes and its
-// path as the name:
+// request or command of opening::ProgramPart with the file's bytes, its
+// path as the name and its absolute path (an assembly source's includes
+// are read beside it):
 //   program-kind <file>
 //   load-basic <file> [<n>]
 //   load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]
@@ -12,6 +13,8 @@
 #include "opening/ProgramPart.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <filesystem>
+#include <system_error>
 
 namespace calcu::harness {
 
@@ -50,7 +53,10 @@ LoaderArgs loaderArgs(const std::string& argText, const ProgramLoader::Capabilit
         out.error = "The file " + w[0] + " cannot be read.";
         return out;
     }
+    std::error_code ec;
+    const std::filesystem::path absolute = std::filesystem::absolute(files::toPath(w[0]), ec);
     sessions::Value::Object o{{"bytes", sessions::Value(*bytes)}, {"name", sessions::Value(w[0])}};
+    if (!ec) o.push_back({"path", sessions::Value(files::fromPath(absolute))});
     const auto option = [&can](const std::string& key) {
         return std::any_of(can.codeOptions.begin(), can.codeOptions.end(),
                            [&key](const ProgramLoader::CodeOption& c) { return c.key == key; });

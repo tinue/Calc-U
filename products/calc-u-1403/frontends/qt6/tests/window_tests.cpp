@@ -629,7 +629,7 @@ TEST(load_program_starts_in_its_folder) {
     CHECK(f.fileAsks.size() == 1);
     if (f.fileAsks.size() != 1) return;
     CHECK(f.fileAsks[0] == "Load Program" &&
-          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.tap *.img *.bin)")));
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.tap *.img *.bin *.asm)")));
     f.fileAnswer = QString::fromStdString(kFixtures + "program.bas");
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(300);

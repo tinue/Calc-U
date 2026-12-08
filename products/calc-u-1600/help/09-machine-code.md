@@ -1,7 +1,8 @@
 # Machine-code programs
 
-**File ▸ Load Program…** opens a `.bin` file (or a machine-code file on
-a cassette WAV, see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav))
+**File ▸ Load Program…** opens a `.bin` file, an assembly source (`.asm`,
+below), or a machine-code file on
+a cassette WAV (see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav)),
 and writes it into the calculator's memory. It never runs the code. On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
 where it goes and which CPU it is for; Calc-U-1600 never changes them. What
@@ -47,6 +48,17 @@ On a PC-1500, a load that meets a byte that is not RAM writes nothing. After loa
   ENTER.
 
 ![The advice after loading a PC-1600 program](images/06-loaded.png)
+
+**Assembly sources.** Load Program… (and a drop) also takes an assembly
+source (`.asm`) written for cuasm, Calc-U-Asm's assembler, which
+Calc-U-1600 has built in. It assembles the source as `cuasm` would and loads
+the file that gives, exactly as above: the source's `.machine pc1600` (with
+`.cpu z80`) gives a PC-1600 file, `.machine pc1500` (or `pc1600` with `.cpu
+lh5803`) a CE-158 file; `.entry` names where it starts. The files it
+includes are read from its folder (in the browser it has only itself, so put
+everything into the one file). A source that does not assemble, or that has
+no `.machine`, is refused with cuasm's messages, which say the line and what
+is wrong.
 
 To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes

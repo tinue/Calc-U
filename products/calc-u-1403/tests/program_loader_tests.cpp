@@ -592,8 +592,7 @@ TEST(loader_pc1421_listing_code_and_financial_refusals) {
 
 // Load Program…'s file (`open` with `program`): a CSAVE M image named .bas
 // goes to the machine-code flow, a listing and a .bin to theirs; a preset
-// is refused, by its extension or its content; an assembly source too, for
-// now.
+// is refused, by its extension or its content.
 TEST(loader_load_program_routes_by_content) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;
@@ -624,7 +623,53 @@ TEST(loader_load_program_routes_by_content) {
     CHECK_EQ(preset.reason, std::string("six.pc1403h is a preset; use Load Preset… to load it."));
     const auto byContent = chosen("six.txt", textBytes("format-version: 2\nmodel: PC-1403H\n"));
     CHECK_EQ(byContent.reason, std::string("six.txt is a preset; use Load Preset… to load it."));
-    const auto source = chosen("store.asm", textBytes("        .org 0xE030\n        lidp 0xE100\n        rtn\n"));
-    CHECK(!source.done);
-    CHECK(has(source.reason, "store.asm is an assembly source"));
+}
+
+// An assembly source (`.machine pc1403`) assembles into the CSAVE M tape
+// image cuasm writes, byte for byte the fixture's, which then loads as that
+// `.tap` does: by Load Program… as `program-opened` under the tape's name,
+// by the harness's `open` and `load-code` at once; its include is read
+// beside it. One that does not assemble, or names no `.machine`, is refused
+// with cuasm's diagnostics.
+TEST(loader_assembly_source_loads_as_its_tap) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-asm");
+    Run r;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
+    namespace op = calcu::opening;
+    namespace ss = calcu::sessions;
+    const std::string source = ".cpu sc61860\n.machine pc1403\n.include \"defs.inc\"\n.org 0xE030\n"
+                               "        lidp TARGET\n        lia 0x5A\n        std\n        rtn\n";
+    writeText(tmp.str() + "/defs.inc", "TARGET = 0xE100\n");
+    const std::string asmPath = tmp.str() + "/store5a.asm";
+    writeText(asmPath, source);
+
+    r.server->host().readTopic(op::kProgramOpenedTopic.value);   // what came before
+    op::OpenRequest q{{op::OpenedFile{"store5a.asm", asmPath, std::vector<std::uint8_t>(source.begin(), source.end())}},
+                      op::Way::Dialog};
+    q.program = true;
+    CHECK(r.server->host().command(ss::Command{op::kOpenCommand, q.toValue()}).done);
+    const auto read = r.server->host().readTopic(op::kProgramOpenedTopic.value);
+    CHECK(read && read->items.size() == 1);
+    if (read && read->items.size() == 1) {
+        const auto* p = ss::payloadAs<op::ProgramOpenedPayload>(read->items[0]);
+        CHECK(p && p->name == "store5a.tap" && p->kind == "machine-code-program");
+        CHECK(p && p->bytes == readBytes(kFixtures + "store5a.tap"));
+    }
+
+    CHECK_EQ(r.line("open " + asmPath), std::string("done 1\nfile-kind store5a.asm assembly-source\n"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(kFixtures + "store5a.bin"));
+    modeKey(r);   // RUN
+    CHECK(r.done("type CALL &E030"));
+    CHECK(r.done("wait"));
+    CHECK(peek(r, 0xE100, 1) == std::vector<std::uint8_t>{0x5A});
+    CHECK(has(r.line("load-code " + asmPath), "range: &E030"));
+
+    writeText(tmp.str() + "/bad.asm", ".cpu sc61860\n.machine pc1403\n.org 0xE030\nfoo\n");
+    const std::string bad = r.line("open " + tmp.str() + "/bad.asm");
+    CHECK(has(bad, "refused: bad.asm does not assemble: "));
+    CHECK(has(bad, "bad.asm:4:1: error: unknown instruction `foo` for cpu sc61860"));
+    writeText(tmp.str() + "/plain.asm", ".cpu sc61860\n.org 0xE030\nrtn\n");
+    CHECK(has(r.line("load-code " + tmp.str() + "/plain.asm"),
+              "refused: plain.asm does not assemble: cuasm: error: -f load: the source has no `.machine`"));
 }

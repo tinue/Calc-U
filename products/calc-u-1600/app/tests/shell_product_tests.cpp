@@ -46,7 +46,7 @@ TEST(shell_product_complete) {
     CHECK(web == (std::vector<std::string>{"Host Drive…", "Unmount"}));
     // The program loader's files: the library's Load Program… and its filter.
     CHECK(p.programSuffixes.has_value());
-    CHECK_EQ(calcu::shell::programFileFilter(p), std::string("Programs (*.bas *.bbin *.wav *.bin);;All Files (*)"));
+    CHECK_EQ(calcu::shell::programFileFilter(p), std::string("Programs (*.bas *.bbin *.wav *.bin *.asm);;All Files (*)"));
 }
 
 TEST(help_address_and_about_texts) {

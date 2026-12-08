@@ -479,6 +479,24 @@ TEST(load_basic_with_n) {
     server->finish();
 }
 
+// `load-code` of an assembly source: its loadable file (a PC-1600 file
+// with the address to start at), with the include beside it.
+TEST(load_code_assembly_source) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    std::unique_ptr<HarnessProduct> product;
+    auto server = loaderServer(product);
+    if (!server) return;
+    CHECK_EQ(server->line("model PC-1600").text, std::string("done\n"));
+    scratch("loader_asm.inc", "AT = 0xC100\n");
+    const std::string src =
+        scratch("loader_asm.asm", ".cpu z80\n.machine pc1600\n.include \"loader_asm.inc\"\n.org AT\n.entry start\nstart:  ret\n");
+    const std::string r = server->line("load-code " + src).text;
+    CHECK(r.find("range: &C100-&C100\n") != std::string::npos && r.find("start: CALL &C100\n") != std::string::npos);
+    const std::string bad = scratch("loader_bad.asm", ".cpu z80\n.machine pc1600\n.org 0xC100\n        foo\n");
+    CHECK(server->line("load-code " + bad).text.rfind("refused: loader_bad.asm does not assemble: ", 0) == 0);
+    server->finish();
+}
+
 TEST(load_code_options_and_run) {
     SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
     std::unique_ptr<HarnessProduct> product;

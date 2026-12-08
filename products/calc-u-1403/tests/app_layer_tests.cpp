@@ -176,7 +176,7 @@ TEST(app1403_shell_product) {
     // presets' uploads take the files a preset names.
     CHECK(p.programSuffixes.has_value());
     if (p.programSuffixes) {
-        CHECK(*p.programSuffixes == (std::vector<std::string>{".bas", ".tap", ".img", ".bin"}));
+        CHECK(*p.programSuffixes == (std::vector<std::string>{".bas", ".tap", ".img", ".bin", ".asm"}));
     }
     CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.pc1401,.pc1402,.bas,.tap,.img,.bin,.yaml"));
     const shell::MenuItem* item = shell::findItem(ms, shell::actions::kLoadProgram);

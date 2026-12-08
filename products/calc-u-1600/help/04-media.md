@@ -157,6 +157,7 @@ file decides:
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
 | machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
+| an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |
 | a cassette's sound file (`.wav`) of a PC-1500 (CE-150) or PC-1600 (CE-1600P) | by the file on the tape, as above; with several files you choose one |
 
 Anything else, and a file over 1 MiB, is refused with a notice. A file

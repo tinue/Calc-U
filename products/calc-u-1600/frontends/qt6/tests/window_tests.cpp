@@ -825,7 +825,7 @@ TEST(file_items_and_filters) {
     CHECK(f.fileAsks.size() == 1);
     if (f.fileAsks.size() != 1) return;
     CHECK(f.fileAsks[0] == "Load Program" &&
-          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.wav *.bin)")));
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.wav *.bin *.asm)")));
     // The start folder of [folders] programs: the one it last used.
     f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
     answerNextModal();

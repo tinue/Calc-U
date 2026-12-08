@@ -1,0 +1,34 @@
+#pragma once
+#include "applog/AppLog.hpp"
+#include "opening/ProgramLoader.hpp"
+#include <optional>
+#include <string>
+#include <string_view>
+#include <variant>
+
+// An assembly source opened to be loaded: assembled by the product's
+// assembler (ProgramLoader::assemble) into the loadable file its `.machine`
+// names (cuasm's `-f load`: a PC-1403 `.tap`, a CE-158 or PC-1600 `.bin`
+// with its header), which then loads as that file would. The files it
+// includes are read beside it, through the host's files; a source without a
+// path (a Web upload) has only itself.
+
+namespace calcu::opening {
+
+// A name that ends in `.asm` and is longer than it (in ASCII lower case).
+bool isAssemblySourceName(std::string_view lowerName);
+
+struct AssembledProgram {
+    std::string name;   // the loadable file's name ("store.tap")
+    std::string path;   // where cuasm would write it, beside the source; empty without the source's path
+    ProgramBytes bytes;
+};
+
+// The loadable file of the source `name` (at `path` where the host has it),
+// or the refusal, which names the file: cuasm's diagnostics as it prints
+// them when it does not assemble. Its warnings go into the app log.
+std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader&, std::string_view name,
+                                                               const std::optional<std::string>& path,
+                                                               const ProgramBytes& source, applog::AppLog&);
+
+} // namespace calcu::opening

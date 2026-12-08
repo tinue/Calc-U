@@ -6,6 +6,7 @@
 #include "ProgramFile.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Args.hpp"
+#include "sharpdx/SharpDx.hpp"
 
 namespace cu1600 {
 
@@ -186,6 +187,20 @@ std::variant<calcu::opening::CodeLoaded, std::string> SharpProgramLoader::loadCo
     out.reply.warnings = c.warnings;
     // Auto-run: code whose header names where to start is started by its CALL.
     if (c.headerStart) out.startCommand = c.advice.callCommand;
+    return out;
+}
+
+std::optional<calcu::opening::Assembly> SharpProgramLoader::assemble(const std::string& path, std::string_view formats,
+                                                          bool debug, const calcu::opening::SourceRead& read) const {
+    sharpdx::AssembleRequest request;
+    request.source = path;
+    request.formats = std::string(formats);
+    request.debug = debug;
+    const sharpdx::Assembly a = sharpdx::assemble(request, read);
+    calcu::opening::Assembly out;
+    out.ok = a.ok;
+    out.rendered = a.rendered;
+    for (const sharpdx::OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
     return out;
 }
 

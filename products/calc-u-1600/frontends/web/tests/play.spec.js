@@ -586,6 +586,33 @@ test('the loaded dialog and the CALL in the input line, not started', async ({ p
   expect(await screen(page)).toMatch(/CALL &C100/);   // in the input line, not started
 });
 
+// An assembly source: assembled in the page's engine into its PC-1600 file,
+// which then loads as that file does; one that does not assemble, or that
+// includes a file the Web cannot read beside it, is refused as a notice.
+test('an assembly source loads as its PC-1600 file', async ({ page }) => {
+  await gotoReady(page);
+  await pickModel(page, 'PC-1600');
+  const source = '.cpu z80\n.machine pc1600\n.org 0xC100\n        ret\n';
+  let chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'ret.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
+  const loaded = page.locator('[data-calcu=loaded]');
+  await expect(loaded).toContainText('CALL &C100');
+  await loaded.getByRole('button', { name: 'OK' }).click();
+  await waitForScreen(page, /CALL &C100/);
+  chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'bad.asm', mimeType: 'text/plain', buffer: Buffer.from('.cpu z80\n.machine pc1600\n        foo\n') });
+  const notice = page.locator(c('notice'));
+  await expect(notice).toContainText('bad.asm does not assemble:');
+  await expect(notice).toContainText('unknown instruction');
+  await page.locator(c('notice-ok')).click();
+  chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'inc.asm', mimeType: 'text/plain', buffer: Buffer.from('.include "defs.inc"\n') });
+  await expect(notice).toContainText('inc.asm was opened without its folder');
+});
+
 test('the inspector shows the pointers and the module dump', async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);

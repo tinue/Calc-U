@@ -1,5 +1,8 @@
 #include "opening/ProgramPart.hpp"
 
+#include "files/Files.hpp"
+#include "machine/Names.hpp"
+#include "opening/AssemblySource.hpp"
 #include "presets/IdleWatch.hpp"
 #include "sessions/Args.hpp"
 #include "sessions/LibraryTopics.hpp"
@@ -21,8 +24,12 @@ namespace {
 
 ProgramBytes bytesOf(const Value& a) { return sessions::bytesArg(a, "bytes").value_or(ProgramBytes{}); }
 
+std::variant<ProgramBytes, std::string> imageOf(const ProgramLoader& loader, const Value& a, const ProgramBytes& bytes) {
+    return loader.image(bytes, static_cast<int>(sessions::truncatedIntegerArg(a, "file", 0)));
+}
+
 std::variant<ProgramBytes, std::string> imageOf(const ProgramLoader& loader, const Value& a) {
-    return loader.image(bytesOf(a), static_cast<int>(sessions::truncatedIntegerArg(a, "file", 0)));
+    return imageOf(loader, a, bytesOf(a));
 }
 
 } // namespace
@@ -33,7 +40,7 @@ ProgramPart::ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, pres
       rules_(rules),
       basicKind_(ProgramKind::Basic, loader),
       codeKind_(ProgramKind::MachineCode, loader),
-      asmKind_(loader) {}
+      asmKind_(loader, basicKind_, codeKind_) {}
 
 void ProgramPart::attach(sessions::SessionSetup& setup) {
     const char* busy = sessions::kAnotherOperationRuns;
@@ -81,7 +88,17 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         if (ctx.busy()) return Refused{busy};
         const std::string name = sessions::textArg(a, "name");
         if (!ctx.machine()) return Refused{sessions::kNoMachine};
-        auto img = imageOf(loader_, a);
+        ProgramBytes bytes = bytesOf(a);
+        // An assembly source (the harness's load-code): its loadable file.
+        if (isAssemblySourceName(machine::lowerAscii(files::plainFileName(name))) &&
+            loader_.kindOf(bytes, name) == ProgramKind::None) {
+            const std::string path = sessions::textArg(a, "path");
+            auto assembled = assembleForLoading(loader_, files::plainFileName(name),
+                                                path.empty() ? std::optional<std::string>() : path, bytes, ctx.appLog());
+            if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
+            bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
+        }
+        auto img = imageOf(loader_, a, bytes);
         if (const auto* why = std::get_if<std::string>(&img)) return Refused{programRefusal(name, *why)};
         auto choice = loader_.codeChoice(a);
         if (const auto* why = std::get_if<std::string>(&choice)) return Refused{programRefusal(name, *why)};

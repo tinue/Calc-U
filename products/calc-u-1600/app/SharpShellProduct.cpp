@@ -50,7 +50,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.nameAndSave.prompts = {{"floppy", "Disk name:"}, {"cassette", "Cassette name:"}};
     // The program loader's files (app/SharpProgramLoader): BASIC as a
     // listing or tokenized, machine code, and either on a cassette's WAV.
-    p.programSuffixes = std::vector<std::string>{".bas", ".bbin", ".wav", ".bin"};
+    p.programSuffixes = std::vector<std::string>{".bas", ".bbin", ".wav", ".bin", ".asm"};
     auto item = [](shell::MenuGroup g, const char* id, const char* label, const char* entry = "") {
         shell::ProductItem i;
         i.group = g;

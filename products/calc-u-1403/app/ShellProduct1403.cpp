@@ -36,7 +36,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.placesOnPaper = {kPrinterPlace};   // the CE-126P's button over its paper
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.
-    p.programSuffixes = std::vector<std::string>{".bas", ".tap", ".img", ".bin"};
+    p.programSuffixes = std::vector<std::string>{".bas", ".tap", ".img", ".bin", ".asm"};
     // The host drive's items, there where the host hands over a folder.
     calcu::media::addHostDriveItems(p);
     return p;
