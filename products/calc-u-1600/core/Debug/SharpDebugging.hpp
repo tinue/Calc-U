@@ -86,6 +86,8 @@ public:
     std::vector<std::string> qualifierNow() const override;
     bool qualifierMatches(const std::vector<std::string>& wanted, std::uint64_t address) const override;
     std::string qualifierRefused(const std::vector<std::string>& wanted, std::uint64_t address) const override;
+    std::optional<calcu::machine::WriteSelect> writeSelect(const std::vector<std::string>& wanted,
+                                                           std::uint64_t address) const override;
     // The Z-80's page bank at the address, by window number (3 for both 3a
     // and 3b: the qualifier tells them apart); none on the LH580x.
     std::optional<std::uint32_t> bankAt(std::size_t space, std::uint64_t address) const override;

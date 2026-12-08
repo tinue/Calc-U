@@ -18,11 +18,15 @@ namespace calcu::debugger {
 class SymbolTable {
 public:
     void add(std::string name, std::uint64_t address);
+    // The name goes; an address it named keeps another name of it, if any.
+    void remove(std::string_view name);
     std::optional<std::uint64_t> address(std::string_view name) const;
     // "name", "name+0x3" for the nearest name at or below the address, or none.
     std::optional<std::string> nameAt(std::uint64_t address) const;
     std::size_t size() const { return byName_.size(); }
     bool empty() const { return byName_.empty(); }
+    // Every name with its address, by name.
+    const std::map<std::string, std::uint64_t, std::less<>>& names() const { return byName_; }
 
 private:
     std::map<std::string, std::uint64_t, std::less<>> byName_;

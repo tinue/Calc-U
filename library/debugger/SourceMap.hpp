@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -63,6 +64,9 @@ public:
         bool checkLines = false;      ///< never stale as a whole: each line is checked by lookup()
         int checked = 0, mismatched = 0; ///< last verification
         Index index;
+        /// Lines (indices into listing.lines) a write went over (markWritten):
+        /// they take no part, the rest of the binding does.
+        std::set<size_t> staleLines;
     };
 
     /// With `checkLines`, a static binding checked by line (above).
@@ -73,6 +77,19 @@ public:
     void remove(int id);
 
     const Binding* binding(int id) const;
+
+    /// A line of a binding.
+    struct LineRef {
+        int binding = 0;
+        size_t line = 0;   ///< index into listing.lines
+        bool operator==(const LineRef&) const = default;
+    };
+    /// A write went over [lo, hi] of `thread`: the lines of the bindings
+    /// `which` takes whose bytes it overlaps go stale, the rest of each
+    /// binding stays. Returns the lines it marked.
+    std::vector<LineRef> markWritten(int thread, uint16_t lo, uint16_t hi, const std::function<bool(const Binding&)>& which);
+    /// The lines take part again (an undone write).
+    void unmarkWritten(const std::vector<LineRef>& lines);
     const std::vector<Binding>& bindings() const { return m_bindings; }
 
     /// Compares each listing line's bytes (within the binding's range, and

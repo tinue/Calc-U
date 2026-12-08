@@ -238,6 +238,23 @@ std::string SharpDebugTarget::qualifierRefused(const std::vector<std::string>& w
     return m_owner.bankRefused(m_index, wanted[0], static_cast<std::uint16_t>(address));
 }
 
+// The Z-80's by its page bank (the default); the LH580x's: me=1 the space
+// ME1, pu= and pv= the PU/PV a poke sets (bank = PU * 2 + PV), the one not
+// given as the CPU has it now.
+std::optional<calcu::machine::WriteSelect> SharpDebugTarget::writeSelect(const std::vector<std::string>& wanted,
+                                                                         std::uint64_t address) const {
+    if (kind() == debug::CpuKind::Z80) return DebugTarget::writeSelect(wanted, address);
+    const int me = fieldOf(wanted, 0), pu = fieldOf(wanted, 1), pv = fieldOf(wanted, 2);
+    calcu::machine::WriteSelect w;
+    w.space = me == 1 ? 1 : 0;
+    if (pu >= 0 || pv >= 0) {
+        const bool u = pu >= 0 ? pu != 0 : m_view->pu();
+        const bool v = pv >= 0 ? pv != 0 : m_view->pv();
+        w.bank.bank = (u ? 2u : 0u) + (v ? 1u : 0u);
+    }
+    return w;
+}
+
 void SharpDebugTarget::setBreakpoints(std::vector<std::uint64_t> addresses) {
     m_breakpoints.clear();
     for (std::uint64_t a : addresses)
