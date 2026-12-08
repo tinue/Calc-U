@@ -1,5 +1,5 @@
-// The reader of the ROM sources (debugger/RomSource) on excerpts of the
-// published repositories' files (fixtures/rom-sources/, README.md there)
+// The reader of the ROM sources (debugger/RomSource) on excerpts of
+// Calc-U-SDK's cuasm sources (fixtures/rom-sources/, README.md there)
 // and on a source with cuasm's debug info beside it
 // (fixtures/rom-source-debug-info/), and the source map's bindings checked
 // by line that hold them.
@@ -31,21 +31,21 @@ std::vector<std::uint8_t> romletImage() {
 
 } // namespace
 
-TEST(rom_source_sc61_lines_labels_md5) {
+TEST(rom_source_sc61860_lines_labels_md5) {
     const std::string path = kDir + "/pc1403h/PC1403-INTROM.asm";
     CHECK_EQ(romSourceMd5Of(path), std::string("ebc6b1f075881394720d70aa72043c9b"));
     Listing l;
     std::string error;
     CHECK(readRomSource(path, &l, &error));
     CHECK_EQ(l.files.size(), std::size_t(1));
-    const ListingLine* lia = lineAt(l, 0x0002);   // LIA $01  ; 0002  0201
+    const ListingLine* lia = lineAt(l, 0x0002);   // lia 0x01  ; 0002  0201
     CHECK(lia && lia->line == 11 && lia->bytes == (std::vector<std::uint8_t>{0x02, 0x01}));
     CHECK(l.symbols.count("RESET") && l.symbols.at("RESET") == 0x0000);
     CHECK(l.symbols.count("L0008") && l.symbols.at("L0008") == 0x0008);
-    CHECK(!l.symbols.count("LCD_RAM"));   // an equate, no label
+    CHECK(!l.symbols.count("LCD_RAM"));   // a constant, no label
 }
 
-TEST(rom_source_sdas_data_lines_and_equates_left_out) {
+TEST(rom_source_lh5801_data_lines_and_constants_left_out) {
     Listing l;
     std::string error;
     const std::string path = kDir + "/pc1500/PC-1500-A04.asm";
@@ -61,18 +61,42 @@ TEST(rom_source_sdas_data_lines_and_equates_left_out) {
     CHECK(!l.symbols.count("KATACHAR"));
 }
 
-TEST(rom_source_zasm_defb_and_name_equ) {
+TEST(rom_source_z80_db_dw_and_constant) {
     Listing l;
     std::string error;
     const std::string path = kDir + "/pc1600/PC1600-P0-B0.asm";
     CHECK_EQ(romSourceMd5Of(path), std::string("404bf6f2df489e09649167078acd9a25"));
     CHECK(readRomSource(path, &l, &error));
-    CHECK(!l.symbols.count("P_LH10"));   // `P_LH10: equ 10H`
+    CHECK(!l.symbols.count("P_LH10"));   // `P_LH10 = 0x10`
     CHECK(l.symbols.count("RST08") && l.symbols.at("RST08") == 0x0008);
-    CHECK(lineAt(l, 0x0011) == nullptr);   // defb
-    CHECK(lineAt(l, 0x0016) == nullptr);   // defw after RST 18H
+    CHECK(lineAt(l, 0x0011) == nullptr);   // .db
+    CHECK(lineAt(l, 0x0016) == nullptr);   // .dw after rst 0x18
     const ListingLine* jp = lineAt(l, 0x0002);
     CHECK(jp && jp->bytes == (std::vector<std::uint8_t>{0xC3, 0x23, 0x03}));
+    const ListingLine* ld = lineAt(l, 0x000B);   // ld de, (CRSRY)
+    CHECK(ld && ld->line == 19);
+}
+
+// Labels as cuasm writes them: several on a line, indented, local ones
+// under the global label before them; a constant `?=` too.
+TEST(rom_source_cuasm_labels_and_constants) {
+    Listing l;
+    parseRomSource("x.asm",
+                   {"; MD5 404bf6f2df489e09649167078acd9a25", "\t.cpu z80", "N ?= 3  ; 0000  00",
+                    "COPY: ENTRY:  ld a, b   ; 0000  78", ".loop:\tdjnz .loop  ; 0001  10fe",
+                    "  INNER:", "\t.ds 2  ; 0003  0000", "\tret  ; 0005  c9", "  .done: ret  ; 0006  c9",
+                    "COPY.far: nop  ; 0007  00"},
+                   &l);
+    CHECK_EQ(l.lines.size(), std::size_t(5));
+    CHECK(l.symbols.count("COPY") && l.symbols.at("COPY") == 0x0000);
+    CHECK(l.symbols.count("ENTRY") && l.symbols.at("ENTRY") == 0x0000);
+    CHECK(l.symbols.count("ENTRY.loop") && l.symbols.at("ENTRY.loop") == 0x0001);
+    CHECK(l.symbols.count("INNER") && l.symbols.at("INNER") == 0x0003);   // over the .ds
+    CHECK(lineAt(l, 0x0003) == nullptr);
+    CHECK(l.symbols.count("INNER.done") && l.symbols.at("INNER.done") == 0x0006);
+    CHECK(l.symbols.count("COPY.far") && l.symbols.at("COPY.far") == 0x0007);
+    CHECK(!l.symbols.count("N"));
+    CHECK(lineAt(l, 0x0006) && lineAt(l, 0x0006)->line == 9);
 }
 
 TEST(rom_source_md5_header_forms_and_none) {

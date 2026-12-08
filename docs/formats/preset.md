@@ -181,7 +181,7 @@ project, not to the block. Its keys:
 | `program` | The program to load: `bin`, `listing` (cuasm's debug info, `.dbg.json`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
 | `listings` | Listings of code that isn't loaded (ROM): a path, or `{path, cpu, bank, me, pu, pv}` |
 | `symbols` | Symbol tables: a path, or `{path, cpu, bank, me, pu, pv}` |
-| `romSources` | A folder, or a list of folders, with the published ROM sources (the annotated disassemblies of PC-1600-ROM, PC-1500-ROM, PC-1403-ROM); each path resolved as a `file:` reference is, `~/` the home folder. A file there whose header names the MD5 of a ROM the machine runs gives that ROM's source lines and labels |
+| `romSources` | A folder, or a list of folders, with ROM sources in cuasm syntax (the annotated disassemblies of Calc-U-SDK's `machines/*/disasm/`, PC-1600-ROM, PC-1500-ROM, PC-1403-ROM); each path resolved as a `file:` reference is, `~/` the home folder. A file there whose header names the MD5 of a ROM the machine runs gives that ROM's source lines and labels |
 | `command` | A BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the machine is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
