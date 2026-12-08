@@ -126,12 +126,12 @@ extension always looks there; `c1600.romSources` adds folders of your own:
 "c1600.romSources": ["~/my-rom-sources"]
 ```
 
-The debugger looks through the folders for `.asm` files and takes the ones
+The debugger looks through the folders for cuasm sources (`.asm` files) and takes the ones
 made from the ROMs your machine runs: each file names its ROM dump by its
 MD5, and so does every ROM of Calc-U-1600. Where the assembler's debug info
 `X.dbg.json` (`cuasm --debug`) sits beside `X.asm` and was made from it as
 it is now, it places every line, tables and texts too; otherwise the
-addresses in the source's comments do. So the
+addresses in the source's comments do (`; AAAA  <bytes>`, as `cuasm disasm` writes them). So the
 PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
 The Debug Console lists them (`ROM source PC1600-P0-B0.asm (Z80 (SC7852),

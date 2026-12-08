@@ -732,7 +732,7 @@ TEST(step_into_rom_shows_its_published_source) {
         CHECK(c.said("ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)"));
         const Top t = c.top();
         CHECK_EQ(calcu::sessions::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
-        CHECK_EQ(t.line, 17);   // ld de,(CRSRY)  ; 000B  ed5b5ff0
+        CHECK_EQ(t.line, 19);   // ld de, (CRSRY)  ; 000B  ed5b5ff0
     }
 }
 
@@ -753,7 +753,7 @@ TEST(page_b_rom_halves_are_banks_3a_and_3b) {
     CHECK(c.said("ROM source PC1600-P1-B3B.asm (Z80 (SC7852), bank 3b)"));
     CHECK(c.said("page-b.dbg.json: Page B (4000-7FFF) has no plain bank 3"));
     const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(folder + "/pc1600/PC1600-P1-B3B.asm")}})},
-                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(12)}})})}}));
+                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(14)}})})}}));
     const Value* list = bps.find("breakpoints");
     CHECK(list && list->elements() && !list->elements()->empty());
     if (list && list->elements() && !list->elements()->empty())
