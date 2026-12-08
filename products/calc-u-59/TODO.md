@@ -13,6 +13,7 @@ Unsorted collection of ideas, bugs, observations etc.
 ## UI
 - **Keyboard support** for debugging panels — the calculator itself is done (the Qt6 app and the website's `/59/play/`, see `docs/developer/App-Layer.md` § "Physical Keyboard Mapping"); the debug panels and the printer were deliberately left out. On the desktop all three panels are visible at once, so Space (R/S vs. STEP) and Ctrl+C/Ctrl+X (printer tape vs. selected debugger text) have no unambiguous owner.
 - **Keyboard support on iPadOS** — an iPad with a hardware keyboard is a plausible case. The map is platform-neutral (`app/TITyping`); the Swift app's `KeyboardView` and a focus story for the portrait page navigation would need work.
+- **The Web and iOS bars never drop the model picker** (`CalcU59.jsx` `useShellBarFit` ignores `dropped`; `TIBarFit` likewise); Qt does, so the CHANGELOG says "desktop window".
 
 ## Debugger
 ### CPU Debugger
@@ -40,6 +41,7 @@ Unsorted collection of ideas, bugs, observations etc.
 - **ROM articles and the agent prompt** say "library module" and "the emulator" (TI-59-ROM-Dev `disasm/fastmode.md`, `disasm/printerinterrupt.md`, the ROM guides; `prompt/ti59-agent-prompt.md`): use the glossary's terms.
 - **Help pictures to retake** — `app-screenshot.png`, `ipad-13-2752x2064.png`, `ipad-2752x2064-asm.png`, `iphone-duo-2852x2006.png`, `cuecard-key-grid.png`, `cuecard-single-label.png`, `iphone-debug.png`; missing: the Mac window with its menus, the iPhone bar with More open.
 - **Duo debug header** wraps mid-word.
+- **`TIShell.mm`**: three `static_cast` enum mappings (lines 107, 237, 238).
 - **Trace display snapshot** — a trace carries no display state (digits, control, decimal point position), so a trace cannot redraw the display.
 
 ## Far out (if ever)
