@@ -144,6 +144,7 @@ struct Assembly {
     std::vector<Diagnostic> diagnostics;
     std::vector<std::string> sources;      // every file read, the source first
     std::vector<OutFile> files;            // what the program would write
+    std::vector<std::string> usage;        // the source's `.usage` lines, values filled in
 };
 
 // Assembles through `read` (which must not throw into libsharpdx: an

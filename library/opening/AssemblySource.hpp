@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 // An assembly source opened to be loaded: assembled by the product's
 // assembler (ProgramLoader::assemble) into the loadable file its `.machine`
@@ -25,6 +26,7 @@ struct AssembledProgram {
     std::string name;   // the loadable file's name ("store.tap")
     std::string path;   // where cuasm would write it, beside the source; empty without the source's path
     ProgramBytes bytes;
+    std::vector<std::string> usage;   // the source's `.usage` lines
 };
 
 // The loadable file of the source `name` (at `path` where the host has it),

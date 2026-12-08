@@ -139,7 +139,9 @@ void SessionHost::dispatch(const sessions::Message& m) {
                 QTimer::singleShot(0, this, [this, name = QString::fromStdString(o->name),
                                              bytes = QByteArray(reinterpret_cast<const char*>(o->bytes.data()),
                                                                 static_cast<qsizetype>(o->bytes.size())),
-                                             kind = QString::fromStdString(o->kind)] { emit programOpened(name, bytes, kind); });
+                                             kind = QString::fromStdString(o->kind), usage = o->usage] {
+                    emit programOpened(name, bytes, kind, usage);
+                });
         emit topicChanged(QString::fromStdString(s->topic.value));
         // The handlers took what they keep; the mirror does not keep it.
         listener_.mirror().takeAppended(s->topic);

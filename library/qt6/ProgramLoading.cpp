@@ -57,9 +57,15 @@ void ProgramLoading::loadBasic(const QString& name, const QByteArray& bytes, int
     shell_.sendChecked(opening::kLoadBasicCommand, sessions::Value(programArgs(name, bytes, file)));
 }
 
-void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int file) {
+void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int file,
+                              const std::vector<std::string>& usage) {
     const QString title = tr("Load Machine Code");
     sessions::Value::Object args = programArgs(name, bytes, file);
+    if (!usage.empty()) {
+        sessions::Value::Array lines;
+        for (const std::string& l : usage) lines.push_back(sessions::Value(l));
+        args.push_back({"usage", sessions::Value(std::move(lines))});
+    }
     // The one plan: a refusal is the warning; headerless code asks the
     // address.
     const sessions::ReplyMessage planned = shell_.host().askNow(opening::kCodePlanRequest, sessions::Value(args));
@@ -100,6 +106,12 @@ void ProgramLoading::showCodeLoaded(const opening::CodeLoadedReply& loaded) {
             html += QStringLiteral("<b><tt>%1</tt></b><br>").arg(QString::fromStdString(loaded.newCommand).toHtmlEscaped());
         html += QStringLiteral("<small>%1</small></p>").arg(QString::fromStdString(loaded.newNote).toHtmlEscaped());
     }
+    if (!loaded.usage.empty()) {
+        QString lines;
+        for (const std::string& l : loaded.usage)
+            lines += QStringLiteral("<br><b><tt>%1</tt></b>").arg(QString::fromStdString(l).toHtmlEscaped());
+        html += QStringLiteral("<p>%1%2</p>").arg(tr("Start it:").toHtmlEscaped(), lines);
+    }
     if (!loaded.callCommand.empty() || !loaded.callNote.empty())
         html += QStringLiteral("<p>%1<br><b><tt>%2</tt></b><br><small>%3</small></p>")
                     .arg(tr("Start it:").toHtmlEscaped(), QString::fromStdString(loaded.callCommand).toHtmlEscaped(),
@@ -114,7 +126,8 @@ void ProgramLoading::showCodeLoaded(const opening::CodeLoadedReply& loaded) {
     if (!loaded.callCommand.empty()) shell_.host().send(typing::kPaste, sessions::Value::object({{"text", loaded.callCommand}}));
 }
 
-void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const QString& kind) {
+void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const QString& kind,
+                            const std::vector<std::string>& usage) {
     if (flow_) {
         qInfo().noquote() << "Open: a program load is asking already;" << name << "is not opened.";
         return;
@@ -138,7 +151,7 @@ void ProgramLoading::opened(const QString& name, const QByteArray& bytes, const 
         if (n < k->tapePrograms.size()) code = k->tapePrograms[n] == codeKind;
     }
     // The choice is made: the flow does not ask the kind again.
-    if (code) loadCode(name, bytes, *file);
+    if (code) loadCode(name, bytes, *file, usage);
     else loadBasic(name, bytes, *file);
     flow_ = false;
 }

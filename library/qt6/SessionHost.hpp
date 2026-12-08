@@ -98,8 +98,10 @@ signals:
     // A program file opened by a way with a window (the stream
     // `program-opened`, opening/ProgramFileKind), after the message was
     // handed on, so a flow's dialogs open outside the host call. `kind`:
-    // basic-program or machine-code-program.
-    void programOpened(const QString& name, const QByteArray& bytes, const QString& kind);
+    // basic-program or machine-code-program; `usage`: an assembly source's
+    // `.usage` lines, for `load-code`.
+    void programOpened(const QString& name, const QByteArray& bytes, const QString& kind,
+                       const std::vector<std::string>& usage);
 
 private:
     void take(const sessions::Message&);

@@ -13,7 +13,13 @@ using sessions::Refused;
 using sessions::Value;
 
 Value ProgramOpenedPayload::toValue() const {
-    return Value::object({{"name", name}, {"kind", kind}, {"bytes", Value(Value::Bytes(bytes))}, {"path", path}});
+    Value::Array lines;
+    for (const std::string& l : usage) lines.push_back(Value(l));
+    return Value::object({{"name", name},
+                          {"kind", kind},
+                          {"bytes", Value(Value::Bytes(bytes))},
+                          {"path", path},
+                          {"usage", Value(std::move(lines))}});
 }
 
 bool ProgramFileKind::takes(const OpenedFile& f) const {
@@ -25,6 +31,11 @@ bool ProgramFileKind::takesChosen(const OpenedFile& f) const {
 }
 
 CommandOutcome ProgramFileKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx) {
+    return open(f, way, ctx, {});
+}
+
+CommandOutcome ProgramFileKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx,
+                                     std::vector<std::string> usage) {
     const std::string name = fileNameOf(f);
     const ProgramBytes& bytes = *f.bytes;   // takes() saw them
     if (way != Way::Harness && topic_) {
@@ -33,6 +44,7 @@ CommandOutcome ProgramFileKind::open(const OpenedFile& f, Way way, sessions::Ses
         p->kind = std::string(programKindName(which_));
         p->bytes = bytes;
         p->path = f.path.value_or(std::string());
+        p->usage = std::move(usage);
         topic_->append(std::move(p));
         return Done{};
     }
@@ -68,7 +80,7 @@ CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way way, sessions::
     const ProgramKind kind = loader_.kindOf(a.bytes, a.name);
     produced.bytes = std::move(a.bytes);
     if (kind == ProgramKind::Basic) return basic_.open(produced, way, ctx);
-    if (kind == ProgramKind::MachineCode) return code_.open(produced, way, ctx);
+    if (kind == ProgramKind::MachineCode) return code_.open(produced, way, ctx, std::move(a.usage));
     const std::string words = loader_.describe(*produced.bytes, produced.name).words;
     return Refused{name + " assembles into " + produced.name + ", which this product does not load" +
                    (words.empty() ? std::string(".") : " (it holds " + words + ").")};

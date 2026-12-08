@@ -27,7 +27,7 @@ its errors as text, `fileInfo`, `tokenize` and `detokenize` per device, the
 words for every kind token (`words`), the refusals that name no machine, and
 `decode`: one instruction in cuasm syntax through a byte fetch and a name
 callback, and `assemble`: cuasm_assemble's JSON request built, its files read
-through a callback, its answer read (with the library's `sessions/Json`, so
+through a callback, its answer read (the source's `.usage` lines among it) (with the library's `sessions/Json`, so
 `calcu_sharpdx` links `calcu_library`) and freed, and `assembleForLoader`:
 that as a program loader's `opening::Assembly`. Which kinds a machine loads, and its other refusals, stay in the product.
 

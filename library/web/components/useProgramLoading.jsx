@@ -57,8 +57,9 @@ function useProgramLoading(shell, product, senders) {
     return picked === null ? null : picked + 1;
   };
   // The flow of a kind on a file; `index`: the program of a container
-  // chosen (from 1; 0: nothing to choose).
-  const openProgram = async (kind, name, bytes, index) => {
+  // chosen (from 1; 0: nothing to choose); `usage`: an assembly source's
+  // `.usage` lines, which `load-code` makes its advice.
+  const openProgram = async (kind, name, bytes, index, usage) => {
     const { sendChecked, send, notify } = latest.current;
     if (kind === "basic") {
       await sendChecked("load-basic", { name, bytes, file: index });
@@ -71,7 +72,7 @@ function useProgramLoading(shell, product, senders) {
       address = await dialogs.ask("address", { shell, plan, bytes, index });
       if (address === null) return;
     } else if (plan.refusal) { notify(`${name}: ${plan.refusal}`); return; }
-    const r = await sendChecked("load-code", { name, bytes, file: index, address });
+    const r = await sendChecked("load-code", { name, bytes, file: index, address, ...(usage && usage.length ? { usage } : {}) });
     if (!r.done) return;
     await dialogs.ask("loaded", { result: r.value });
     // The proposed starting command typed, ready to run: the user presses ENTER.
@@ -106,7 +107,7 @@ function useProgramLoading(shell, product, senders) {
       const index = await pickContained(p.name, tapeFiles);
       if (index === null) return;
       if (index && tapePrograms && tapePrograms[index - 1]) kind = calcuProgramFlow(tapePrograms[index - 1]);
-      await openProgram(kind, p.name, p.bytes, index);
+      await openProgram(kind, p.name, p.bytes, index, p.usage);
     })().finally(() => { flow.current = false; });
   }, [shell, suffixes, programs, dialogs.open]);
 
