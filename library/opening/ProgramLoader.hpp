@@ -116,9 +116,16 @@ struct AssembledFile {
     std::string path;
     ProgramBytes bytes;
 };
+struct AssemblyDiagnostic {
+    std::string severity;   // "error", "warning"
+    std::string file;       // absolute; empty: about the whole run
+    int line = 0;           // 1-based; 0: none
+    std::string message;
+};
 struct Assembly {
     bool ok = false;
     std::string rendered;   // the diagnostics (errors, warnings) as the `cuasm` program prints them
+    std::vector<AssemblyDiagnostic> diagnostics;   // the same, one by one
     std::vector<AssembledFile> files;
 };
 // A file by its absolute path (`/` between its parts); nullopt: no such file.

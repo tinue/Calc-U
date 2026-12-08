@@ -2,6 +2,8 @@
 
 #include "machine/Names.hpp"
 
+#include <cstdlib>
+
 namespace calcu::machine {
 
 namespace {
@@ -46,6 +48,37 @@ bool DebugTarget::writeRegisterNamed(std::string_view name, std::uint64_t value)
     const std::uint64_t mask = std::uint64_t{1} << bit;
     const std::uint64_t now = readRegister(reg);
     return writeRegister(reg, value ? now | mask : now & ~mask);
+}
+
+std::optional<WriteSelect> DebugTarget::writeSelect(const std::vector<std::string>& wanted, std::uint64_t address) const {
+    const TargetInfo& i = info();
+    WriteSelect w;
+    w.space = i.codeSpace;
+    for (std::size_t f = 0; f < wanted.size(); ++f) {
+        if (wanted[f].empty()) continue;
+        if (f >= i.offers.qualifier.size() || i.offers.qualifier[f].name != "bank" || i.codeSpace >= i.spaces.size())
+            return std::nullopt;
+        const SpaceInfo& space = i.spaces[i.codeSpace];
+        const BankWindow* window = nullptr;
+        for (const BankWindow& b : space.banked)
+            if (address >= b.first && address - b.first < b.count) window = &b;
+        if (!window) return std::nullopt;
+        bool named = false;
+        for (const NamedBank& n : window->named)
+            if (sameIgnoringCase(n.name, wanted[f])) {
+                w.bank.bank = n.bank;
+                w.bank.vbank = n.vbank;
+                named = true;
+            }
+        if (named) continue;
+        char* end = nullptr;
+        const unsigned long long b = std::strtoull(wanted[f].c_str(), &end, 0);
+        if (!end || *end != '\0' || b < window->firstBank || b - window->firstBank >= window->banks) return std::nullopt;
+        for (const NamedBank& n : window->named)
+            if (n.bank == b) return std::nullopt;   // that bank only by its names
+        w.bank.bank = static_cast<std::uint32_t>(b);
+    }
+    return w;
 }
 
 } // namespace calcu::machine

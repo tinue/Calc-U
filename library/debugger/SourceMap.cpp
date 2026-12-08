@@ -62,12 +62,35 @@ const SourceMap::Binding* SourceMap::binding(int id) const {
     return nullptr;
 }
 
+std::vector<SourceMap::LineRef> SourceMap::markWritten(int thread, uint16_t lo, uint16_t hi,
+                                                       const std::function<bool(const Binding&)>& which) {
+    std::vector<LineRef> marked;
+    for (Binding& b : m_bindings) {
+        if (b.thread != thread || (which && !which(b))) continue;
+        for (size_t i = 0; i < b.listing.lines.size(); i++) {
+            const ListingLine& l = b.listing.lines[i];
+            const unsigned last = unsigned(l.addr) + unsigned(l.bytes.size()) - 1;
+            if (l.addr > hi || last < lo || b.staleLines.count(i)) continue;
+            b.staleLines.insert(i);
+            marked.push_back({b.id, i});
+        }
+    }
+    return marked;
+}
+
+void SourceMap::unmarkWritten(const std::vector<LineRef>& lines) {
+    for (const LineRef& r : lines)
+        for (Binding& b : m_bindings)
+            if (b.id == r.binding) b.staleLines.erase(r.line);
+}
+
 int SourceMap::verify(int id, const BankMatch& match, const CodePeek& peek) {
     for (Binding& b : m_bindings) {
         if (b.id != id) continue;
         b.checked = 0;
         b.mismatched = 0;
         for (const auto& [addr, i] : b.index.byAddr) {
+            if (b.staleLines.count(i)) continue;
             if (match && !match(b.thread, b.key, addr)) continue;
             const ListingLine& l = b.listing.lines[i];
             bool same = true;
@@ -91,6 +114,7 @@ bool SourceMap::lookup(int thread, uint16_t addr, const BankMatch& match, Source
         auto it = b.index.byAddr.upper_bound(addr);
         if (it == b.index.byAddr.begin()) return false;
         --it;
+        if (b.staleLines.count(it->second)) return false;
         const ListingLine& l = b.listing.lines[it->second];
         if (addr >= l.addr + l.bytes.size()) return false; // between lines: not code from this listing
         if (peek) {
@@ -122,8 +146,14 @@ std::vector<SourceMap::CodeAddress> SourceMap::addressesFor(const std::string& f
     // First the nearest code line at or below `line` over all bindings of
     // the file, then every address that line has.
     int best = 0;
-    forEachFileLines([&](const Binding&, const std::map<int, uint16_t>& lines) {
+    // A line a write went over has no code.
+    const auto live = [](const Binding& b, uint16_t addr) {
+        const auto at = b.index.byAddr.find(addr);
+        return at == b.index.byAddr.end() || !b.staleLines.count(at->second);
+    };
+    forEachFileLines([&](const Binding& b, const std::map<int, uint16_t>& lines) {
         auto it = lines.lower_bound(line);
+        while (it != lines.end() && !live(b, it->second)) ++it;
         if (it != lines.end() && (best == 0 || it->first < best)) best = it->first;
     });
     if (resolvedLine) *resolvedLine = best;
@@ -131,7 +161,7 @@ std::vector<SourceMap::CodeAddress> SourceMap::addressesFor(const std::string& f
     if (best == 0) return out;
     forEachFileLines([&](const Binding& b, const std::map<int, uint16_t>& lines) {
         auto it = lines.find(best);
-        if (it != lines.end()) out.push_back({b.thread, it->second, b.key, b.id});
+        if (it != lines.end() && live(b, it->second)) out.push_back({b.thread, it->second, b.key, b.id});
     });
     return out;
 }

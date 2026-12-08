@@ -221,6 +221,7 @@ std::optional<calcu::opening::Assembly> Loader1403::assemble(const std::string& 
     calcu::opening::Assembly out;
     out.ok = a.ok;
     out.rendered = a.rendered;
+    for (const sharpdx::Diagnostic& d : a.diagnostics) out.diagnostics.push_back({d.severity, d.file, d.line, d.message});
     for (const sharpdx::OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
     return out;
 }

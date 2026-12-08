@@ -82,6 +82,12 @@ struct BankSelect {
     std::optional<std::uint32_t> bank, vbank;  // none: as the processor sees it now; bank in the window's numbers
 };
 
+// Where a write goes: the space and bank selection of DebugTarget::poke.
+struct WriteSelect {
+    std::size_t space = 0;
+    BankSelect bank;
+};
+
 struct CellRead {
     enum Kind { Value, Unreadable, NoneWritten } kind = Value;
     std::uint64_t value = 0;
@@ -164,6 +170,13 @@ public:
         (void)address;
         return {};
     }
+    // Where a write to `address` of the code space goes under `wanted` (a
+    // value per qualifier field, "" for a field left free): the space and
+    // bank selection for poke(); none: the target writes no such way. The
+    // default takes a field `bank` as the bank of the code space's window
+    // there (a bank the window names, "3a", by its name; else its number,
+    // which a named bank's number is not) and refuses any other field.
+    virtual std::optional<WriteSelect> writeSelect(const std::vector<std::string>& wanted, std::uint64_t address) const;
     virtual Flow flowAt(std::uint64_t address) const {   // stepOverOut only
         (void)address;
         return Flow::Other;
