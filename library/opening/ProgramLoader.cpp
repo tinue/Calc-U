@@ -93,6 +93,7 @@ Value CodeLoadedReply::toValue() const {
                           {"newNote", newNote},
                           {"callCommand", callCommand},
                           {"callNote", callNote},
+                          {"usage", strings(usage)},
                           {"warnings", strings(warnings)},
                           {"started", started}});
 }

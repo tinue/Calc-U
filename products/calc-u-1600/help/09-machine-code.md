@@ -58,7 +58,10 @@ lh5803`) a CE-158 file; `.entry` names where it starts. The files it
 includes are read from its folder (in the browser it has only itself, so put
 everything into the one file). A source that does not assemble, or that has
 no `.machine`, is refused with cuasm's messages, which say the line and what
-is wrong.
+is wrong. A source that says how to start it, with `.usage` lines
+(`.usage "X=[number of passes]: CALL &{ENTRY},X"`), gets these lines,
+values filled in, in the dialog after loading, in place of the `NEW` and the
+`CALL`; nothing is typed then.
 
 To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes
