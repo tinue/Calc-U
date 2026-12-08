@@ -446,6 +446,7 @@ only the INSPECTOR's views (below).
 | `expect-register <target> <register> <value>` | — | — |
 | `expect-memory <target> <space> <address> <value>… [bank=<b>] [vbank=<v>]` | — | — |
 | `symbols <file> [<target>]` | `<n> symbols` | `{count}` |
+| `asm <address> [<insn>[; …]] [<qualifier>=<v>…] [cpu=<cpu>]`, `asm undo [all]`; in a block `asm <line>`, `asm .` | the Debug Console's lines (`docs/DAP.md`, Debug Console commands): `<address>  <bytes>  <text>` per instruction, `Undone: …` | `{lines, block}` |
 | `inspect` | `<view>: [Memory ▸ \| Dump ▸ ]<title>[ (not now)]` per view | `[{name, title, group, enabled}]` |
 | `inspect <view>` | the view's lines | `[..]`, the lines |
 

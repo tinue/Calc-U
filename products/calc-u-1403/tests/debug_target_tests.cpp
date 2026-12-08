@@ -422,3 +422,28 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     CHECK(c1403::test::has(after, "PC = 0xc003"));
     CHECK_EQ(field(after, "R"), field(before, "R"));
 }
+
+// The harness's `asm`, the Debug Console's mini-assembler on the bus owner
+// (docs/DAP.md, Debug Console commands): only while paused; a line written
+// at once and printed; a block, a line per `asm <line>` up to `asm .`, its
+// labels then symbols; ROM refused; undo.
+TEST(sc61860_harness_asm_writes_blocks_and_undoes) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    c1403::test::Run r;
+    if (!c1403::test::ready(r, c1403::kPc1403H)) return;
+    CHECK(c1403::test::has(r.line("asm 0xc000 nopw"), "running"));
+    CHECK(c1403::test::has(r.line("pause"), "paused"));
+    const std::string one = r.line("asm 0xc000 call 0x1D58; nopw");
+    CHECK(c1403::test::has(one, "C000  78 1D 58"));
+    CHECK(c1403::test::has(one, "C003  4D"));
+    CHECK(c1403::test::has(r.line("peek SC61860 memory 0xc003"), "0xc003: 0x4d"));
+    CHECK(c1403::test::has(r.line("asm 0xc010"), "Assembling at C010"));
+    CHECK(c1403::test::has(r.line("asm lp: inca"), "C010  lp:"));
+    CHECK(c1403::test::has(r.line("asm rtn"), "C011  37"));
+    CHECK(c1403::test::has(r.line("asm ."), "End of the block at C012"));
+    CHECK(c1403::test::has(r.line("asm 0xc020 call lp"), "78 C0 10"));
+    CHECK(c1403::test::has(r.line("asm 0x0010 nopw"), "can't be written"));
+    CHECK(c1403::test::has(r.line("asm undo"), "Undone: C020-C022"));
+    CHECK(c1403::test::has(r.line("asm undo all"), "Undone: C000-C003"));
+    CHECK(c1403::test::has(r.line("asm undo"), "Nothing to undo"));
+}

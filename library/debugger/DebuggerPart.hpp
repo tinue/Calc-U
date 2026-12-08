@@ -1,5 +1,6 @@
 #pragma once
 #include "debugger/Levels.hpp"
+#include "debugger/MiniAsm.hpp"
 #include "debugger/RunControl.hpp"
 #include "debugger/RunState.hpp"
 #include "debugger/Symbols.hpp"
@@ -41,6 +42,9 @@ struct DebuggerSetup {
     // tells the frontend to show one; unset: none shown.
     std::function<std::vector<std::string>(const machine::ModelId&)> panelViews;
     std::function<void(sessions::SessionContext&, const std::string& view)> showPanel;
+    // The console's mini-assembler (`asm`); its assembler is set by the
+    // library parts from the product's program loader.
+    MiniAsmSetup miniAsm;
 };
 
 class DebuggerPart final : public sessions::SessionPart {
@@ -69,6 +73,7 @@ private:
     std::optional<std::uint64_t> addressOf(const sessions::Value* v, const machine::DebugTargetId&, std::string* error) const;
 
     DebuggerSetup setup_;
+    MiniAssembler asm_{&setup_.miniAsm};   // the harness's `asm`
     CpuOnlyRules ownRules_;
     TraceSession trace_;
     WatchLog watchLog_{trace_};

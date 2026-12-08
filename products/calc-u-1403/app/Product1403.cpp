@@ -5,6 +5,7 @@
 #include <variant>
 
 #include "Board/Sc61860Keyboard.hpp"
+#include "AttachKeys1403.hpp"
 #include "DapProduct1403.hpp"
 #include "Sc61Listing.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
@@ -102,6 +103,9 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
     // models; the harness's debugger commands need no steps.
     d.runControlSteps = [](const ModelId&) { return false; };
     d.symbolReaders = symbolReaders1403();
+    // The console's mini-assembler: cuasm's sc61860, the listing's qualifier keys.
+    d.miniAsm.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
+    d.miniAsm.keys = &attachKeys1403();
     return d;
 }
 
