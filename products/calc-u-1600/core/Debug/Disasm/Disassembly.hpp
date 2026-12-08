@@ -51,8 +51,7 @@ struct Decoded {
 /// A call through the LH580x's vector table (Vector, and the conditional
 /// vcr … vvs) gets the handler as its target, read big-endian at the
 /// vector's address FFxx through `fetch`. Length and flow are what the
-/// CPU cores run: the LH5801's even opcodes F8-FE call through their
-/// vector (cuasm writes them as `.db`), and the SC7852 runs a DD or FD
+/// CPU cores run: the SC7852 runs a DD or FD
 /// before an opcode without an index form as one instruction with it
 /// (`.db 0xDD, 0xC9 ; ret`). Never fails: should libsharpdx refuse, the
 /// byte at `addr` as `.db`.
