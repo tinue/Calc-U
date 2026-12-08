@@ -14,6 +14,8 @@ with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
 - Every product builds from the same `main`. A library change made for one
   product ships in the others with their next release, so every product's
   tests stay green on `main`.
+- The `history` branch is frozen by the GitHub ruleset `history`; lift
+  the ruleset before adding to it.
 
 ### A new version
 
