@@ -2,6 +2,8 @@
 
 #include <array>
 
+#include "sessions/Json.hpp"
+
 namespace sharpdx {
 
 Bytes take(std::uint8_t* out, std::size_t len) {
@@ -150,6 +152,89 @@ std::optional<Instruction> decode(Cpu cpu, std::uint16_t address, const CodeFetc
         if (r < 0 || static_cast<std::size_t>(r) <= have || static_cast<std::size_t>(r) > kMost) return std::nullopt;
         want = static_cast<std::size_t>(r);
     }
+}
+
+// ── cuasm's assembler ────────────────────────────────────────────────
+
+namespace {
+
+using calcu::sessions::Value;
+
+// The reader's state: the bytes handed out stay valid until the next call,
+// as cuasm_read_fn asks.
+struct Reads {
+    const ReadFile& read;
+    Bytes held;
+};
+
+const std::uint8_t* readOf(void* ctx, const char* path, std::size_t* len) {
+    auto* r = static_cast<Reads*>(ctx);
+    std::optional<Bytes> got;
+    try {   // nothing may unwind into libsharpdx
+        got = r->read(path);
+    } catch (...) {
+        return nullptr;
+    }
+    if (!got) return nullptr;
+    r->held = std::move(*got);
+    *len = r->held.size();
+    // An empty file is a pointer all the same.
+    static const std::uint8_t kNone = 0;
+    return r->held.empty() ? &kNone : r->held.data();
+}
+
+int intOrZero(const Value& v, std::string_view key) {
+    const Value* m = v.find(key);
+    return m && m->integer() ? static_cast<int>(*m->integer()) : 0;
+}
+
+std::string textOrEmpty(const Value& v, std::string_view key) {
+    const Value* m = v.find(key);
+    return m && m->string() ? *m->string() : std::string();
+}
+
+const Value::Array& elementsOf(const Value& v, std::string_view key) {
+    static const Value::Array kNone;
+    const Value* m = v.find(key);
+    return m && m->elements() ? *m->elements() : kNone;
+}
+
+}  // namespace
+
+Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
+    Value::Array dirs;
+    for (const std::string& d : request.includeDirs) dirs.push_back(Value(d));
+    Value::Object o{{"source", Value(request.source)}, {"debug", Value(request.debug)},
+                    {"include_dirs", Value(std::move(dirs))}};
+    if (!request.formats.empty()) o.push_back({"formats", Value(request.formats)});
+    const std::string json = calcu::sessions::writeJson(Value(std::move(o)));
+
+    Reads reads{read, {}};
+    char* answer = cuasm_assemble(json.c_str(), readOf, &reads);
+    const std::optional<Value> v = calcu::sessions::parseJson(answer ? std::string_view(answer) : std::string_view());
+    cuasm_free(answer);
+
+    Assembly a;
+    if (!v || !v->members()) {
+        a.error = "libsharpdx's assembler gave no answer";
+        a.rendered = "cuasm: error: " + a.error + "\n";
+        return a;
+    }
+    const Value* ok = v->find("ok");
+    a.ok = ok && ok->boolean() && *ok->boolean();
+    a.exit = intOrZero(*v, "exit");
+    a.error = textOrEmpty(*v, "error");
+    a.rendered = textOrEmpty(*v, "rendered");
+    for (const Value& d : elementsOf(*v, "diagnostics"))
+        a.diagnostics.push_back({textOrEmpty(d, "severity"), textOrEmpty(d, "file"), intOrZero(d, "line"),
+                                 intOrZero(d, "col"), textOrEmpty(d, "message")});
+    for (const Value& s : elementsOf(*v, "sources"))
+        if (s.string()) a.sources.push_back(*s.string());
+    for (const Value& f : elementsOf(*v, "files")) {
+        const std::string bytes = calcu::sessions::unbase64(textOrEmpty(f, "base64"));
+        a.files.push_back({textOrEmpty(f, "path"), Bytes(bytes.begin(), bytes.end())});
+    }
+    return a;
 }
 
 }  // namespace sharpdx

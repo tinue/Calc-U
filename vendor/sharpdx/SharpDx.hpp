@@ -17,7 +17,8 @@
 // on the machine. libsharpdx's buffers are freed here, and its errors come
 // back as text. Which kinds a machine loads, and its other refusals, stay
 // with the product. And cuasm's decoder (cuasm_decode), which the
-// debuggers' disassembly is written with.
+// debuggers' disassembly is written with, and its assembler
+// (cuasm_assemble), which loads an assembly source.
 
 namespace sharpdx {
 
@@ -102,5 +103,48 @@ using AddressName = std::function<std::string(std::uint16_t)>;
 // `fetch`, names the words of its text through `name`. nullopt only when
 // libsharpdx refuses (it was built without cuasm's decoder, or panicked).
 std::optional<Instruction> decode(Cpu, std::uint16_t address, const CodeFetch& fetch, const AddressName& name = {});
+
+// ── cuasm's assembler ────────────────────────────────────────────────
+//
+// cuasm_assemble's request and answer (Calc-U-Asm crates/cuasm/src/request.rs):
+// the source assembled as the `cuasm` program would, nothing written; the
+// files it would write come back as bytes.
+
+struct AssembleRequest {
+    std::string source;                     // absolute, `/` between its parts
+    std::string formats;                    // "bin", "load", "bin,load"; empty: cuasm's default
+    bool debug = false;                     // also the `.dbg.json`
+    std::vector<std::string> includeDirs;   // absolute, searched after the including file's folder
+};
+
+// A file by its absolute path (`/` separators); nullopt: no such file.
+using ReadFile = std::function<std::optional<Bytes>(const std::string& path)>;
+
+struct Diagnostic {
+    std::string severity;   // "error", "warning"
+    std::string file;       // absolute; empty: about the whole run
+    int line = 0, col = 0;  // 1-based; 0: none
+    std::string message;
+};
+
+struct OutFile {
+    std::string path;   // absolute: where cuasm would write it
+    Bytes bytes;
+};
+
+struct Assembly {
+    bool ok = false;
+    int exit = 2;                          // the program's exit code: 0, 1 errors, 2 a bad request
+    std::string error;                     // a bad request's message
+    std::string rendered;                  // the diagnostics as the program prints them
+    std::vector<Diagnostic> diagnostics;
+    std::vector<std::string> sources;      // every file read, the source first
+    std::vector<OutFile> files;            // what the program would write
+};
+
+// Assembles through `read` (which must not throw into libsharpdx: an
+// exception is taken as "no such file"). An answer libsharpdx gives that
+// is not one is a bad request (`exit` 2, `error` says so).
+Assembly assemble(const AssembleRequest&, const ReadFile& read);
 
 }  // namespace sharpdx

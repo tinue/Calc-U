@@ -24,7 +24,8 @@ endif()
 # The library with its C++ face (SharpDx.hpp, "sharpdx/SharpDx.hpp").
 add_library(calcu_sharpdx STATIC SharpDx.cpp)
 target_compile_features(calcu_sharpdx PUBLIC cxx_std_20)
-target_link_libraries(calcu_sharpdx PUBLIC ${SHARPDX_LIB})
+# calcu_library: its JSON (sessions/Json) reads cuasm_assemble's answer.
+target_link_libraries(calcu_sharpdx PUBLIC ${SHARPDX_LIB} calcu_library)
 target_include_directories(calcu_sharpdx PUBLIC ${CMAKE_SOURCE_DIR}/vendor)
 if(EMSCRIPTEN)
   target_compile_options(calcu_sharpdx PRIVATE -fwasm-exceptions)
