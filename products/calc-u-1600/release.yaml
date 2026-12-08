@@ -50,3 +50,12 @@ build:
 # ReleaseIt's `renew-certs` (see docs/macos-signing.md at the repository root).
 certs:
   team_id: 7Q3QN9AV9J
+
+# libsharpdx, vendored beside both Sharp products (vendor/sharpdx/): `release pin sharpdx` once
+# Sharp-Data-Exchange has its release. pin.sh builds it and checks the release's archives.
+pins:
+  - name: sharpdx
+    repo: tinue/Sharp-Data-Exchange
+    read: { file: ../../vendor/sharpdx/TAG, regex: '^(\S+)' }
+    update: ../../tools/sharpdx/pin.sh {tag}
+    files: [../../vendor/sharpdx/]
