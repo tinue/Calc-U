@@ -120,4 +120,22 @@ bool FileOpenFilter::eventFilter(QObject* watched, QEvent* event) {
     return true;
 }
 
+QString withUpperCasePatterns(const QString& filter) {
+    QStringList entries = filter.split(QStringLiteral(";;"));
+    for (QString& entry : entries) {
+        const qsizetype open = entry.lastIndexOf(u'(');
+        const qsizetype close = entry.lastIndexOf(u')');
+        if (open < 0 || close < open) continue;
+        const QStringList patterns = entry.mid(open + 1, close - open - 1).split(u' ', Qt::SkipEmptyParts);
+        QStringList out;
+        for (const QString& p : patterns) {
+            out << p;
+            const QString upper = p.toUpper();
+            if (upper != p && !patterns.contains(upper)) out << upper;
+        }
+        entry = entry.left(open + 1) + out.join(u' ') + entry.mid(close);
+    }
+    return entries.join(QStringLiteral(";;"));
+}
+
 } // namespace calcu::qt6
