@@ -619,33 +619,29 @@ TEST(drop_basic_program_then_list) {
     }
 }
 
-// File ▸ Load BASIC Program… starts in Settings' BASIC folder, the one it
-// last loaded from; Load Machine Code… in its own.
-TEST(load_basic_program_starts_in_its_folder) {
+// File ▸ Load Program… starts in Settings' programs folder, the one it last
+// loaded from; the file goes to the flow its content decides.
+TEST(load_program_starts_in_its_folder) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     CHECK(intoPro(f));
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
-    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
-    CHECK(f.fileAsks.size() == 2);
-    if (f.fileAsks.size() != 2) return;
-    CHECK(f.fileAsks[0] == "Load BASIC Program" &&
-          f.fileFilters[0].startsWith(QStringLiteral("BASIC Programs (*.bas *.tap *.img)")));
-    CHECK(f.fileAsks[1] == "Load Machine Code" && f.fileFilters[1].startsWith(QStringLiteral("Machine Code (*.bin *.tap)")));
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
+    CHECK(f.fileAsks.size() == 1);
+    if (f.fileAsks.size() != 1) return;
+    CHECK(f.fileAsks[0] == "Load Program" &&
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.tap *.img *.bin)")));
     f.fileAnswer = QString::fromStdString(kFixtures + "program.bas");
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(300);
     CHECK(QApplication::activeModalWidget() == nullptr);
     CHECK_EQ(peekByte(f, 0x8031), 0x00);   // line 10 after the start marker
     CHECK_EQ(peekByte(f, 0x8032), 10);
     f.fileAnswer.clear();
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     CHECK(f.fileStarts.back().endsWith(QStringLiteral("tests/fixtures/pc1403")));
-    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
-    CHECK(!f.fileStarts.back().endsWith(QStringLiteral("tests/fixtures/pc1403")));
 }
 
-// Load Machine Code… of headerless code asks its address: &8030 is RAM on
+// Load Program… of headerless code asks its address: &8030 is RAM on
 // the PC-1403H and the code loads there; on the PC-1403 it is not, and the
 // dialog says so and does not load.
 TEST(load_machine_code_asks_the_address) {
@@ -684,7 +680,7 @@ TEST(load_machine_code_asks_the_address) {
             d->accept();
         });
         const int before = peekByte(f, 0x8030);
-        f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
+        f.action(calcu::shell::actions::kLoadProgram)->trigger();
         f.run(300);
         CHECK(QApplication::activeModalWidget() == nullptr);
         CHECK(asked);

@@ -2,7 +2,7 @@
 
 ## Loading a BASIC program
 
-**File ▸ Load BASIC Program…** opens a plain-text BASIC listing (`.bas`), an
+**File ▸ Load Program…** opens a plain-text BASIC listing (`.bas`), an
 already tokenized program (`.bbin`, as Sharp-Data-Exchange's `sde convert`
 writes it, with a CE-158 or PC-1600 header), or a cassette WAV
 ([below](#fast-loading-a-cassette-wav)), converts a listing to BASIC's
@@ -15,7 +15,7 @@ or run `NEW` for you. So prepare the machine the same way you would for
 flowchart TD
     A{"Model?"} -->|PC-1600| B["MODE (to PRO)<br/>then type NEW0"]
     A -->|PC-1500 / 1500A| C["CL<br/>then type NEW0"]
-    B --> D["File ▸ Load BASIC Program…"]
+    B --> D["File ▸ Load Program…"]
     C --> D
     D --> E["LIST to check it (PRO mode)"]
     E --> F["MODE (to RUN), then RUN"]
@@ -45,11 +45,11 @@ Good to know:
 - **Tokenized files carry their machine.** A PC-1600 `.bbin` loads in both
   MODEs, as with the calculator's own `LOAD`. A PC-1500 one (CE-158 header)
   loads on a PC-1500 or PC-1500A, and on a PC-1600 in MODE 1 only.
-- **Any way in.** Machine code is refused here with a pointer to
-  [Load Machine Code…](09-machine-code.md), and a BASIC program is refused
-  there. Dropping the file onto the window, or choosing it in
-  **File ▸ Load Preset…**, opens it as what it is and picks the right loader
-  for you ([Media](../../../library/help/04-media.md)).
+- **One way in for every program.** **Load Program…** tells by the file's
+  content what it is: a BASIC program loads as above, machine code as in
+  [Machine-code programs](09-machine-code.md). A preset chosen there is
+  refused: **File ▸ Load Preset…** loads it. Dropping the file onto the
+  window opens it the same way ([Media](../../../library/help/04-media.md)).
 - **Nothing is switched for you.** Calc-U-1600 never changes MODE or `TITLE`;
   set them first, as on the real calculator.
 - **Single lines.** **Edit ▸ Paste Text** types the clipboard's text through
@@ -66,7 +66,7 @@ Good to know:
 
 ### Fast-loading a cassette WAV
 
-**File ▸ Load BASIC Program…**, **File ▸ Load Machine Code…** and a drop also
+**File ▸ Load Program…** and a drop also
 open a cassette WAV of a PC-1500 or PC-1500A (CE-150) or PC-1600 (CE-1600P,
 MODE 0): a real recording or one Calc-U-1600 saved. The tape is decoded at
 once (by libsharpdx, the same code as `sde get tape.wav`) and the file on it

@@ -4,6 +4,8 @@
 // SettingsPart, no code of a product.
 #include "TestHarness.hpp"
 #include "TestWindow.hpp"
+#include "Files.hpp"
+#include "TempFolder.hpp"
 #include "qt6/HostInfo.hpp"
 #include "qt6/MediaPicker.hpp"
 #include "qt6/PanelArea.hpp"
@@ -87,7 +89,7 @@ TEST(menus_and_items_on_widgets) {
     CHECK(menus == (QStringList{"File", "Machine", "Help"}));   // no Edit: the test product has no Edit item
     auto* file = w.find<QMenu>("menu-file");
     CHECK(file != nullptr);
-    CHECK(titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-program", "-",
+    CHECK(titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-overlay", "-",
                                        "item-mount-drive", "-", "item-settings", "item-quit"}));
     auto* machine = w.find<QMenu>("menu-machine");
     CHECK(titles(machine) == (QStringList{"item-model-menu", "item-variants-model-menu", "item-peripherals-menu", "-",
@@ -189,49 +191,58 @@ TEST(roles_on_widgets) {
     CHECK(w.action("settings")->menuRole() == QAction::PreferencesRole);
     CHECK(w.action("about")->menuRole() == QAction::AboutRole);
     CHECK(w.action("quit")->menuRole() == QAction::QuitRole);
-    for (const char* id : {"load-preset", "load-program", "reset", "cold-boot", "resume", "help", "model-Model-A"})
+    for (const char* id : {"load-preset", "load-overlay", "reset", "cold-boot", "resume", "help", "model-Model-A"})
         CHECK(w.action(id)->menuRole() == QAction::NoRole);
 }
 
 TEST(product_item_on_widgets) {
     TestWindow w;
-    CHECK(w.action("load-program") != nullptr);
+    CHECK(w.action("load-overlay") != nullptr);
     CHECK(w.action("mount-drive") != nullptr);
     // The act of a product item runs when it is chosen.
-    w.action("load-program")->trigger();
+    w.action("load-overlay")->trigger();
     w.settle();
     CHECK_EQ(w.productActs, 1);
     CHECK(w.part.sent.empty());   // it sends nothing itself
 }
 
-// A product with a program loader: the shell's two items before the
-// product's in File, each opening the file dialog of its kind with the
-// filter of the product's suffixes; cancelled, nothing is sent.
+// A product with a program loader: Load Program… after Examples, its file
+// dialog with the one filter of the product's suffixes; cancelled, nothing
+// is sent; a file chosen goes to the session's `open` as Load Program…'s.
 TEST(program_items_on_widgets) {
     TestWindow plain;
-    CHECK(plain.action(shell::actions::kLoadBasicProgram) == nullptr);
+    CHECK(plain.action(shell::actions::kLoadProgram) == nullptr);
     CHECK(plain.shell->programLoading() == nullptr);
     TestWindow w(true, TestWindow::defaultOptions(), [](shell::ShellProduct& p) {
-        p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+        p.programSuffixes = std::vector<std::string>{".tb", ".wav", ".tc"};
     });
     CHECK(w.shell->programLoading() != nullptr);
     auto* file = w.find<QMenu>("menu-file");
-    CHECK(file && titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-basic-program",
-                                               "item-load-machine-code", "item-load-program", "-", "item-mount-drive",
-                                               "-", "item-settings", "item-quit"}));
-    CHECK(w.action(shell::actions::kLoadBasicProgram)->text() == QStringLiteral("Load BASIC Program…"));
-    CHECK(w.action(shell::actions::kLoadMachineCode)->text() == QStringLiteral("Load Machine Code…"));
-    w.action(shell::actions::kLoadBasicProgram)->trigger();
-    w.action(shell::actions::kLoadMachineCode)->trigger();
+    CHECK(file && titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "item-load-program", "-",
+                                               "item-load-overlay", "-", "item-mount-drive", "-", "item-settings",
+                                               "item-quit"}));
+    CHECK(w.action(shell::actions::kLoadProgram)->text() == QStringLiteral("Load Program…"));
+    w.action(shell::actions::kLoadProgram)->trigger();
     w.settle();
-    CHECK_EQ(w.fileAsks.size(), std::size_t{2});
-    if (w.fileAsks.size() != 2) return;
-    CHECK(w.fileAsks[0] == QStringLiteral("Load BASIC Program"));
-    CHECK(w.fileFilters[0] == QStringLiteral("BASIC Programs (*.tb *.wav);;All Files (*)"));
-    CHECK(w.fileAsks[1] == QStringLiteral("Load Machine Code"));
-    CHECK(w.fileFilters[1] == QStringLiteral("Machine Code (*.tc);;All Files (*)"));
-    CHECK_EQ(w.productActs, 0);   // the shell's items, not the product's
+    CHECK_EQ(w.fileAsks.size(), std::size_t{1});
+    if (w.fileAsks.size() != 1) return;
+    CHECK(w.fileAsks[0] == QStringLiteral("Load Program"));
+    CHECK(w.fileFilters[0] == QStringLiteral("Programs (*.tb *.wav *.tc);;All Files (*)"));
+    CHECK_EQ(w.productActs, 0);   // the shell's item, not the product's
     CHECK(w.part.sent.empty());
+    calcu::testing::TempFolder dir;
+    const std::string path = dir / "p.tb";
+    calcu::testing::writeText(path, "10 END\n");
+    w.fileAnswer = QString::fromStdString(path);
+    w.action(shell::actions::kLoadProgram)->trigger();
+    w.settle();
+    const auto* open = w.part.last("open");
+    CHECK(open != nullptr);
+    if (!open) return;
+    CHECK_EQ(shell::read::text(open->args, "way"), std::string("dialog"));
+    CHECK(shell::read::flag(open->args, "program"));
+    const auto files = shell::read::elements(open->args, "files");
+    CHECK(files.size() == 1 && shell::read::text(files.front(), "name") == "p.tb");
 }
 
 TEST(bar_on_widgets) {
@@ -707,7 +718,7 @@ TEST(qt6_file_menu_without_media_items) {
     CHECK(file != nullptr);
     CHECK(w.action("import-media") == nullptr);
     CHECK(w.action("saved-media") == nullptr);
-    CHECK(file && titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-program", "-",
+    CHECK(file && titles(file) == (QStringList{"item-load-preset", "item-examples-menu", "-", "item-load-overlay", "-",
                                                "item-mount-drive", "-", "item-settings", "item-quit"}));
 }
 

@@ -44,10 +44,9 @@ TEST(shell_product_complete) {
     std::vector<std::string> web;   // no trace on the Web; the host drive's items follow the session
     for (const auto& i : cu1600::shellProduct("1.0", "", false).items) web.push_back(i.label);
     CHECK(web == (std::vector<std::string>{"Host Drive…", "Unmount"}));
-    // The program loader's files: the library's File items and filters.
+    // The program loader's files: the library's Load Program… and its filter.
     CHECK(p.programSuffixes.has_value());
-    CHECK_EQ(calcu::shell::programFileFilter(p, false), std::string("BASIC Programs (*.bas *.bbin *.wav);;All Files (*)"));
-    CHECK_EQ(calcu::shell::programFileFilter(p, true), std::string("Machine Code (*.bin *.wav);;All Files (*)"));
+    CHECK_EQ(calcu::shell::programFileFilter(p), std::string("Programs (*.bas *.bbin *.wav *.bin);;All Files (*)"));
 }
 
 TEST(help_address_and_about_texts) {

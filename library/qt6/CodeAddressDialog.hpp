@@ -8,8 +8,8 @@ class QDialogButtonBox;
 class QLabel;
 class QLineEdit;
 
-// The start address of machine code without a header (Load Machine Code…
-// and an opened file, ProgramLoading). What it says and whether an address
+// The start address of machine code without a header (a program file
+// opened by Load Program… or another way, ProgramLoading). What it says and whether an address
 // holds come from the session's `code-plan` (opening/ProgramPart over the
 // product's loader), asked again with each change of the text; Load is
 // enabled only while the plan holds. `args` are the file's ({bytes, file?});

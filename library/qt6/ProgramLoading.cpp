@@ -1,14 +1,13 @@
 #include "qt6/ProgramLoading.hpp"
 #include "opening/ProgramPart.hpp"
 #include "qt6/CodeAddressDialog.hpp"
+#include "qt6/FileOpening.hpp"
 #include "qt6/Shell.hpp"
 #include "settings/Declaration.hpp"
 #include "shell/ShellProduct.hpp"
 #include "typing/TypingTopics.hpp"
 
 #include <QDebug>
-#include <QFile>
-#include <QFileInfo>
 #include <QInputDialog>
 #include <QMainWindow>
 #include <QMessageBox>
@@ -21,27 +20,17 @@ ProgramLoading::ProgramLoading(Shell& shell) : QObject(&shell), shell_(shell) {
     connect(&shell_.host(), &SessionHost::programOpened, this, &ProgramLoading::opened);
 }
 
-void ProgramLoading::choose(bool code) {
-    const QString title = code ? tr("Load Machine Code") : tr("Load BASIC Program");
+void ProgramLoading::choose() {
     const std::string kind = settings::family::kProgramsFolder;
-    const QString filter = QString::fromStdString(shell::programFileFilter(shell_.product(), code));
-    const QString path = shell_.choosers().file(&shell_.window(), title, shell_.startFolder(kind), filter);
+    const QString filter = QString::fromStdString(shell::programFileFilter(shell_.product()));
+    const QString path = shell_.choosers().file(&shell_.window(), tr("Load Program"), shell_.startFolder(kind), filter);
     if (path.isEmpty()) return;
     shell_.rememberFolder(kind, path);
-    const auto bytes = readChosen(path, title);
-    if (!bytes) return;
-    if (code) loadCode(QFileInfo(path).fileName(), *bytes);
-    else loadBasic(QFileInfo(path).fileName(), *bytes);
-}
-
-std::optional<QByteArray> ProgramLoading::readChosen(const QString& path, const QString& title) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) {
-        qWarning("%s cannot be read: %s", qPrintable(path), qPrintable(file.errorString()));
-        QMessageBox::warning(&shell_.window(), title, tr("Could not read %1: %2").arg(path, file.errorString()));
-        return std::nullopt;
-    }
-    return file.readAll();
+    // The session tells what it is, as for a drop; a program comes back as
+    // `program-opened` (opened()), a refusal as a notice.
+    opening::OpenRequest request = openRequest(path, opening::Way::Dialog, {});
+    request.program = true;
+    shell_.host().send(opening::kOpenCommand, request.toValue());
 }
 
 std::optional<sessions::Value::Object> ProgramLoading::programArgs(const QString& name, const QByteArray& raw,

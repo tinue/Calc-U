@@ -4,8 +4,8 @@
 #include <vector>
 
 // The result of the fast tokenized BASIC loaders (PC1500BasicLoader /
-// PC1600BasicLoader: a preset's BASIC `program:` and the GUI's Load BASIC
-// Program).
+// PC1600BasicLoader: a preset's BASIC `program:` and the GUI's Load
+// Program… of BASIC).
 
 /// loadBasicProgram() / loadBasicBinaryPayload()'s outcome. Addresses
 /// are in the main CPU's address space (LH5801 on the PC-1500, SC7852 on the

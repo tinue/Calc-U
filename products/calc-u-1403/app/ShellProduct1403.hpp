@@ -13,7 +13,7 @@
 // disks X: and Y: on the bar, the library's disk control; File ▸ Host
 // Drive… and Unmount, media/HostDrive, there where the session's host hands
 // over a folder, whose chooser the Qt6 frontend adds; the program loader's suffixes, so File has
-// Load BASIC Program… and Load Machine Code…; no help address, so Help is
+// Load Program…; no help address, so Help is
 // shown disabled); the page
 // gets it through the request `c1403.shell-product`. The faceplate's hit map
 // and the LCD's layout come from the generator's table (app/Faceplate1403Layout,

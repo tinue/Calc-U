@@ -106,14 +106,14 @@ std::string refusal(const ProgramFile& f, Wanted wanted) {
             if (f.damaged) return "The file starts like a CE-158 or PC-1600 header, but has no complete header of a known type.";
             return code ? std::string() : "This is neither a BASIC listing nor tokenized BASIC with a CE-158 or PC-1600 header.";
         case Kind::BasicListing:
-            return code ? "This is a BASIC listing, not machine code -- use Load BASIC Program." : std::string();
+            return code ? "This is a BASIC listing, not machine code." : std::string();
         case Kind::BasicPC1500:
         case Kind::BasicPC1600:
-            if (code) return "This is a tokenized " + header + " BASIC program, not machine code -- use Load BASIC Program.";
+            if (code) return "This is a tokenized " + header + " BASIC program, not machine code.";
             break;
         case Kind::CodeLH5801:
         case Kind::CodeZ80:
-            if (!code) return "This is machine code (" + header + " header), not a BASIC program -- use Load Machine Code.";
+            if (!code) return "This is machine code (" + header + " header), not a BASIC program.";
             break;
     }
     const char* what = code ? "code" : "program";

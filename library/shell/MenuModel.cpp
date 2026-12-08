@@ -169,7 +169,7 @@ std::vector<MenuItem> mediaMenus(const ShellInputs& in, const ShellProduct& p, T
 
 std::vector<MenuItem> fileMenu(const ShellInputs& in, const ShellProduct& p, Traits t) {
     std::vector<MenuItem> items;
-    // FileOpen: Load Preset…, Examples ▸.
+    // FileOpen: Load Preset…, Examples ▸, a program loader's Load Program….
     std::vector<MenuItem> open;
     if (const Value* lp = in.started() ? actionEntry(in.controlState, actions::kLoadPreset) : nullptr) {
         const Availability a = availabilityOf(*lp);
@@ -205,14 +205,11 @@ std::vector<MenuItem> fileMenu(const ShellInputs& in, const ShellProduct& p, Tra
             open.push_back(submenu("examples", "Examples", std::move(sub)));
         }
     }
+    if (p.programSuffixes && in.started()) open.push_back(action(actions::kLoadProgram, "Load Program…"));
     for (auto& i : productItems(in, p, MenuGroup::FileOpen)) open.push_back(std::move(i));
     appendGroup(items, std::move(open));
-    // FileKinds: a program loader's two items, then the product's.
+    // FileKinds: the product's.
     std::vector<MenuItem> kinds;
-    if (p.programSuffixes && in.started()) {
-        kinds.push_back(action(actions::kLoadBasicProgram, "Load BASIC Program…"));
-        kinds.push_back(action(actions::kLoadMachineCode, "Load Machine Code…"));
-    }
     for (auto& i : productItems(in, p, MenuGroup::FileKinds)) kinds.push_back(std::move(i));
     appendGroup(items, std::move(kinds));
     // FileMedia: Import Media…, Saved Media… where the frontend has the list

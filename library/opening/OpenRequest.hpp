@@ -9,12 +9,13 @@
 #include <vector>
 
 // Opening a file: the one command a drop, Open With, a file named at the
-// start, the file dialog of Load Preset… and the harness send, its request
-// and its reply. The session finds out what the file is; no
+// start, the file dialogs of Load Preset… and Load Program… and the harness
+// send, its request and its reply. The session finds out what the file is; no
 // frontend decides it.
 //
-//   open             {files: [{name, path?, bytes?}], way, upload?, confirmed?}
+//   open             {files: [{name, path?, bytes?}], way, upload?, confirmed?, program?}
 //                    way: drop | open-with | start | dialog | harness
+//                    program: the file of Load Program…, which refuses a preset
 //   open-would-take  {name, size?} → {takes}  (a drag, before the drop)
 
 namespace calcu::opening {
@@ -34,6 +35,7 @@ struct OpenRequest {
     Way way = Way::Drop;
     bool upload = false;             // the host cannot write the file back (a Web frontend)
     bool confirmed = false;          // the user said yes to replacing a medium of that name (sent again after `asks:`)
+    bool program = false;            // chosen in Load Program…: one file, never a preset
 
     sessions::Value toValue() const;
     // nullopt: the arguments are not an open request (the reason in *why).

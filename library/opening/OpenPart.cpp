@@ -135,6 +135,15 @@ void OpenPart::afterCall(SessionContext& c, pacing::WallTime) {
 }
 
 CommandOutcome OpenPart::open(const OpenRequest& req, SessionContext& c) {
+    // Load Program…: its one file as a drop opens it, but a preset is Load
+    // Preset…'s (it replaces the machine).
+    if (req.program) {
+        const OpenedFile& f = req.files.front();
+        if (classify(f, req.way, setup_, true).what == Classified::What::Preset)
+            return refuse(c, fileNameOf(f) + " is a preset; use Load Preset… to load it.");
+        if (req.upload) keep({f}, nullptr, c);
+        return openOne(f, req, c);
+    }
     // Every uploaded file but the preset: a preset loaded once is not kept.
     if (req.upload) keep(req.files, presetAmong(req.files), c);
     if (req.files.size() > 1) return openSeveral(req, c);
@@ -148,7 +157,7 @@ CommandOutcome OpenPart::open(const OpenRequest& req, SessionContext& c) {
 
 CommandOutcome OpenPart::openOne(const OpenedFile& f, const OpenRequest& req, SessionContext& c) {
     const std::string name = fileNameOf(f);
-    const Classified k = classify(f, req.way, setup_);
+    const Classified k = classify(f, req.way, setup_, req.program);
     switch (k.what) {
     case Classified::What::Refused: return refuse(c, k.refusal);
     case Classified::What::Preset: {

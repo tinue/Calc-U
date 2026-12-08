@@ -13,6 +13,7 @@
 - **cuasm listings:** the debugger also reads the debug info of Calc-U-Asm's assembler cuasm (`X.dbg.json`, from `cuasm --debug`) as a `listing`, beside zasm's and sdas's.
 - **sdas listings:** a line at 8000H or above whose first byte the linker relocated (`.dw LABEL` in a bus ROM) is no longer missing from the source map.
 - **zasm listings:** a `defs` (or any run of equal bytes zasm shortens to `00...`) maps all its addresses to its line, not only the first five; an `org` without `#code` no longer gives a symbol `#CODE`.
+- **Load Program…:** File ▸ Load BASIC Program… and Load Machine Code… are one Load Program…, beside Load Preset… and Examples: the file's content decides how it loads, as for a drop (a headerless `.bin` still asks its address); a preset chosen there is refused; an assembly source (`.asm`) is recognised, but not loaded yet.
 - **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
 
 ## [0.9.1] - 2026-12-05

@@ -103,7 +103,7 @@ bool looksLikePreset(const std::vector<std::uint8_t>& bytes) {
     return false;
 }
 
-Classified classify(const OpenedFile& f, Way way, const OpenSetup& s) {
+Classified classify(const OpenedFile& f, Way way, const OpenSetup& s, bool program) {
     Classified out;
     const std::string name = fileNameOf(f);
     const std::string lower = machine::lowerAscii(name);
@@ -128,7 +128,7 @@ Classified classify(const OpenedFile& f, Way way, const OpenSetup& s) {
         return out;
     }
     for (FileKind* k : s.kinds)   // 4, in the product's order
-        if (k && k->takes(f)) {
+        if (k && (program ? k->takesChosen(f) : k->takes(f))) {
             out.what = Classified::What::Kind;
             out.kind = k;
             return out;

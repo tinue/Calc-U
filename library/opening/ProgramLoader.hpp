@@ -136,6 +136,10 @@ public:
 
     // What a file of this name opens as (the open part's file kinds).
     virtual ProgramKind kindOf(const ProgramBytes&, std::string_view name) const = 0;
+    // The same for a file the user chose in Load Program…, which may take
+    // more than a drop (Calc-U-1600: any headerless `.bin` as machine code,
+    // which a drop takes only when it looks like code); by default kindOf.
+    virtual ProgramKind kindOfChosen(const ProgramBytes& b, std::string_view name) const { return kindOf(b, name); }
     // What a file is, for `program-kind` (`program` by kindOf).
     virtual ProgramKindReply describe(const ProgramBytes&, std::string_view name) const = 0;
     // The program `file` of a container (from 1; 0 the first), or the file

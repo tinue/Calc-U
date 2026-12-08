@@ -41,7 +41,7 @@ TEST(menus_and_items_in_order) {
     const auto ms = menus(st::inputs(), p, kQt);
     CHECK_EQ(join(menuIds(ms)), std::string("file edit machine help"));
     CHECK_EQ(join(ids(findMenu(ms, "file")->items)),
-             std::string("load-preset examples - load-program - mount-drive - settings quit"));
+             std::string("load-preset examples - load-overlay - mount-drive - settings quit"));
     CHECK_EQ(join(ids(findMenu(ms, "edit")->items)), std::string("copy-screen paste-text"));
     CHECK_EQ(join(ids(findMenu(ms, "machine")->items)),
              std::string("model variants-model peripherals - reset cold-boot resume disk-thing"));
@@ -208,7 +208,7 @@ TEST(menu_roles_and_no_quit_on_web) {
     CHECK(findItem(qt, "about")->role == MenuItem::Role::About);
     CHECK(findItem(qt, "quit")->role == MenuItem::Role::Quit);
     int others = 0;   // every other item has no role
-    for (const char* id : {"load-preset", "examples", "load-program", "model", "reset", "cold-boot", "resume", "help"})
+    for (const char* id : {"load-preset", "examples", "load-overlay", "model", "reset", "cold-boot", "resume", "help"})
         others += findItem(qt, id)->role == MenuItem::Role::None ? 1 : 0;
     CHECK_EQ(others, 8);
     const auto web = menus(st::inputs(), st::product(), kWeb);
@@ -224,7 +224,7 @@ TEST(product_item_in_its_group) {
     p.items.push_back(ProductItem{MenuGroup::Help, "tips", "Tips", "", {}});
     const auto ms = menus(st::inputs(), p, kQt);
     CHECK_EQ(join(ids(findMenu(ms, "file")->items)),
-             std::string("load-preset examples open-thing - load-program - mount-drive - end-thing settings quit"));
+             std::string("load-preset examples open-thing - load-overlay - mount-drive - end-thing settings quit"));
     CHECK_EQ(join(ids(findMenu(ms, "edit")->items)), std::string("copy-log"));
     CHECK_EQ(join(ids(findMenu(ms, "help")->items)), std::string("help show-app-log tips about"));
     // Shown and disabled like the shell's own, from its product entry.
@@ -246,40 +246,35 @@ TEST(product_item_only_with_its_entry) {
     CHECK(listed && !listed->enabled && listed->reason == "No disk drive.");
 }
 
-// A product with a program loader: Load BASIC Program… and Load Machine
-// Code… in FileKinds, before the product's own items there, in More too;
-// none without a loader, none before the start.
+// A product with a program loader: Load Program… in FileOpen after Load
+// Preset… and Examples, in More too; none without a loader, none before
+// the start.
 TEST(program_items_only_with_a_program_loader) {
     auto p = st::product();
-    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadBasicProgram) == nullptr);
-    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadMachineCode) == nullptr);
-    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    CHECK(findItem(menus(st::inputs(), p, kQt), actions::kLoadProgram) == nullptr);
+    p.programSuffixes = std::vector<std::string>{".tb", ".wav", ".tc"};
     const auto ms = menus(st::inputs(), p, kQt);
     CHECK_EQ(join(ids(findMenu(ms, "file")->items)),
-             std::string("load-preset examples - load-basic-program load-machine-code load-program - mount-drive - settings quit"));
-    const MenuItem* basic = findItem(ms, actions::kLoadBasicProgram);
-    const MenuItem* code = findItem(ms, actions::kLoadMachineCode);
-    CHECK(basic && basic->label == "Load BASIC Program…" && basic->enabled && basic->command.value.empty());
-    CHECK(code && code->label == "Load Machine Code…" && code->enabled && code->command.value.empty());
+             std::string("load-preset examples load-program - load-overlay - mount-drive - settings quit"));
+    const MenuItem* load = findItem(ms, actions::kLoadProgram);
+    CHECK(load && load->label == "Load Program…" && load->enabled && load->command.value.empty());
     Traits phone = kWeb;
     phone.mobile = true;
     const auto more = moreItems(menus(st::inputs(), p, phone));
-    CHECK_EQ(join(ids(more)).find("heading-file load-preset examples - load-basic-program load-machine-code load-program -"),
-             std::size_t{0});
+    CHECK_EQ(join(ids(more)).find("heading-file load-preset examples load-program - load-overlay -"), std::size_t{0});
     ShellInputs notStarted;
     notStarted.romsMissing = Value::object({{"text", "ROM files are missing."}});
-    CHECK(findItem(menus(notStarted, p, kQt), actions::kLoadBasicProgram) == nullptr);
+    CHECK(findItem(menus(notStarted, p, kQt), actions::kLoadProgram) == nullptr);
 }
 
-// The file dialogs' filters by the product's suffixes.
+// Load Program…'s one filter of the product's suffixes.
 TEST(program_file_filters_from_the_suffixes) {
     auto p = st::product();
-    CHECK_EQ(programFileFilter(p, false), std::string());
-    p.programSuffixes = ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
-    CHECK_EQ(programFileFilter(p, false), std::string("BASIC Programs (*.tb *.wav);;All Files (*)"));
-    CHECK_EQ(programFileFilter(p, true), std::string("Machine Code (*.tc);;All Files (*)"));
-    // The shell's item ids are taken: a product item with one is given twice.
-    p.items.push_back(ProductItem{MenuGroup::FileKinds, actions::kLoadMachineCode, "Mine", "", {}});
+    CHECK_EQ(programFileFilter(p), std::string());
+    p.programSuffixes = std::vector<std::string>{".tb", ".wav", ".tc"};
+    CHECK_EQ(programFileFilter(p), std::string("Programs (*.tb *.wav *.tc);;All Files (*)"));
+    // The shell's item id is taken: a product item with it is given twice.
+    p.items.push_back(ProductItem{MenuGroup::FileKinds, actions::kLoadProgram, "Mine", "", {}});
     const auto problems = checkShellProduct(p, st::controlValue());
     CHECK_EQ(problems.size(), std::size_t{1});
 }
@@ -289,7 +284,7 @@ TEST(media_items_where_saved_media_and_kinds) {
     in.media = st::mediaWithKind();
     const auto web = menus(in, st::product(), kWeb);
     CHECK_EQ(join(ids(findMenu(web, "file")->items)),
-             std::string("load-preset examples - load-program - import-media saved-media mount-drive - settings"));
+             std::string("load-preset examples - load-overlay - import-media saved-media mount-drive - settings"));
     CHECK_EQ(findItem(web, "import-media")->label, std::string("Import Media…"));
     CHECK_EQ(findItem(web, "import-media")->command.value, std::string("media.import"));
     CHECK_EQ(findItem(web, "saved-media")->label, std::string("Saved Media…"));
@@ -363,7 +358,7 @@ TEST(more_items_are_every_menu_under_its_heading) {
     // Every item of every menu, each menu after its heading; submenus stay submenus.
     const auto more = moreItems(ms);
     CHECK_EQ(join(ids(more)),
-             std::string("heading-file load-preset examples - load-program - import-media saved-media mount-drive - settings "
+             std::string("heading-file load-preset examples - load-overlay - import-media saved-media mount-drive - settings "
                          "heading-machine model variants-model peripherals - reset cold-boot resume disk-thing "
                          "heading-help help show-app-log about"));
     CHECK(more[0].kind == MenuItem::Kind::Heading);

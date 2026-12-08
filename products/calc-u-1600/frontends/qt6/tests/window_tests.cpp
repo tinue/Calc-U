@@ -167,7 +167,7 @@ TEST(qt_menus_in_family_order) {
     Fixture f("PC-1500");
     CHECK(checkList("menus", menuTitles(f.w().menuBar()), {"File", "Edit", "Machine", "Help"}));
     CHECK(checkList("File", labels(f.find<QMenu>(names::menu("file"))),
-                    {"Load Preset…", "Examples ▸", "-", "Load BASIC Program…", "Load Machine Code…", "-",
+                    {"Load Preset…", "Examples ▸", "Load Program…", "-",
                      "Host Drive…", "Unmount", "-", "Settings…", "Quit"}));
     CHECK(checkList("Edit", labels(f.find<QMenu>(names::menu("edit"))), {"Copy Screen", "Paste Text"}));
     CHECK(checkList("Machine", labels(f.find<QMenu>(names::menu("machine"))),
@@ -816,25 +816,33 @@ TEST(roms_missing_in_window) {
     CHECK(f.w().isVisible());   // the app runs on, the text in place of the calculator
 }
 
-// ── The two File items ──────────────────────────────────────────────────
+// ── Load Program… ───────────────────────────────────────────────────────
 
 TEST(file_items_and_filters) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
-    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
-    CHECK(f.fileAsks.size() == 2);
-    if (f.fileAsks.size() != 2) return;
-    CHECK(f.fileAsks[0] == "Load BASIC Program" && f.fileFilters[0].startsWith(QStringLiteral("BASIC Programs (*.bas *.bbin *.wav)")));
-    CHECK(f.fileAsks[1] == "Load Machine Code" && f.fileFilters[1].startsWith(QStringLiteral("Machine Code (*.bin *.wav)")));
-    // The start folder of [folders]: the one the dialog of its kind last used.
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
+    CHECK(f.fileAsks.size() == 1);
+    if (f.fileAsks.size() != 1) return;
+    CHECK(f.fileAsks[0] == "Load Program" &&
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.wav *.bin)")));
+    // The start folder of [folders] programs: the one it last used.
     f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
     answerNextModal();
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(300);
     f.fileAnswer.clear();
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     CHECK(f.fileStarts.back().endsWith(QStringLiteral("examples/basic")));
+    // A preset chosen there is refused, as a notice.
+    f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.pc1600");
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
+    CHECK(f.waitFor([&] { return f.find<QMessageBox>(names::kNotice) != nullptr; }, 5000));
+    auto* box = f.find<QMessageBox>(names::kNotice);
+    if (!box) return;
+    CHECK(box->text().contains(QStringLiteral("hanoi.pc1600 is a preset; use Load Preset… to load it.")));
+    if (auto* ok = box->findChild<QAbstractButton*>(names::kNoticeOk)) ok->click();
+    f.run(50);
 }
 
 // ── Opening files: drop, Open With, the Dock, a file name at the start ──
@@ -959,7 +967,7 @@ TEST(qt_wav_with_several_programs_asks_which_one) {
         if (auto* box = m ? m->findChild<QComboBox*>() : nullptr) items = box->count();
         else if (auto* list = m ? m->findChild<QAbstractItemView*>() : nullptr) items = list->model()->rowCount();
     }, "load-choice");
-    f.action(calcu::shell::actions::kLoadBasicProgram)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(100);
     CHECK_EQ(items, 2);
 }
@@ -981,7 +989,7 @@ TEST(qt_headerless_code_asks_the_address) {
         title = m->windowTitle();
         addressField = m->findChild<QLineEdit*>() != nullptr;
     }, "load-address");
-    f.action(calcu::shell::actions::kLoadMachineCode)->trigger();
+    f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(100);
     CHECK(addressField);
     if (!addressField) std::fprintf(stderr, "  dialog: %s\n", qPrintable(title));

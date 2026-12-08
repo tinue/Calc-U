@@ -30,6 +30,7 @@ class SharpProgramLoader final : public calcu::opening::ProgramLoader {
 public:
     Capabilities capabilities() const override { return {true, {{"cpu", "lh5803|z80"}}}; }
     calcu::opening::ProgramKind kindOf(const calcu::opening::ProgramBytes&, std::string_view name) const override;
+    calcu::opening::ProgramKind kindOfChosen(const calcu::opening::ProgramBytes&, std::string_view name) const override;
     calcu::opening::ProgramKindReply describe(const calcu::opening::ProgramBytes&, std::string_view name) const override;
     std::variant<calcu::opening::ProgramBytes, std::string> image(const calcu::opening::ProgramBytes&,
                                                                   int file) const override;

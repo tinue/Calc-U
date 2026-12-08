@@ -17,7 +17,7 @@ test('the web menus', async ({ page }) => {
   expect(menus).toEqual(['File', 'Edit', 'Machine', 'Help']);
   // Load Preset… and Examples ▸ are two items; the program files; the
   // media items; Settings…; no Host Drive…, Unmount, Quit.
-  expect(await items(page, 'file')).toEqual(['load-preset', 'examples', 'load-basic-program', 'load-machine-code',
+  expect(await items(page, 'file')).toEqual(['load-preset', 'examples', 'load-program',
     'import-media', 'saved-media', 'settings']);
   expect(await items(page, 'edit')).toEqual(['copy-screen', 'paste-text']);
   expect(await items(page, 'machine')).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
@@ -441,19 +441,16 @@ test('peripheral buttons, disk picker and tape controls disabled while loading',
   }
 });
 
-// The two program-file items in File and the files they offer.
+// Load Program… in File and the files it offers.
 test('the program file items', async ({ page }) => {
   await h.gotoReady(page);
   await page.locator(c('menu-file')).click();
-  await expect(page.locator(c('item-load-basic-program'))).toHaveText(/Load BASIC Program…/);
-  await expect(page.locator(c('item-load-machine-code'))).toHaveText(/Load Machine Code…/);
+  await expect(page.locator(c('item-load-program'))).toHaveText(/Load Program…/);
   await page.locator(c('menu-file')).click();
-  for (const [item, accept] of [['load-basic-program', '.bas,.bbin,.wav'], ['load-machine-code', '.bin,.wav']]) {
-    const chooser = page.waitForEvent('filechooser');
-    await h.menu(page, 'file', item);
-    const fc = await chooser;
-    expect(await fc.element().evaluate((e) => e.accept)).toBe(accept);
-  }
+  const chooser = page.waitForEvent('filechooser');
+  await h.menu(page, 'file', 'load-program');
+  const fc = await chooser;
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.wav,.bin');
 });
 
 // The paper in its own window (the app page on a desktop): a popup with the

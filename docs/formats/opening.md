@@ -2,7 +2,7 @@
 
 How a file handed to a product is classified and what it is opened as:
 by a drop, by Open With, as the file named when a desktop program
-starts, from the file dialog of Load Preset…, or from the harness. The frontend decides nothing about the
+starts, from the file dialogs of Load Preset… and Load Program…, or from the harness. The frontend decides nothing about the
 file; the app session classifies it and opens it.
 
 Terms follow `docs/GLOSSARY.md` (Open, File kind, Preset, Medium,
@@ -17,7 +17,7 @@ Notice).
 | A product's file kind | `library/opening/FileKind.hpp` |
 | The program file kinds, a program loader | `library/opening/ProgramFileKind.cpp`, `library/opening/ProgramLoader.hpp` |
 | Loading a program: requests and commands (§8) | `library/opening/ProgramPart.cpp` |
-| The program items of File (§8) | `library/shell/MenuModel.cpp` (`ShellProduct::programSuffixes`) |
+| Load Program… in File (§8) | `library/shell/MenuModel.cpp` (`ShellProduct::programSuffixes`) |
 | The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
 | The start file | `library/opening/StartFile.cpp` |
 | Calc-U-59's file kinds | `products/calc-u-59/app/TIFileKinds.cpp` |
@@ -29,7 +29,7 @@ Notice).
 ## 1. The command
 
 ```
-open             {files: [{name, path?, bytes?}], way, upload?, confirmed?}
+open             {files: [{name, path?, bytes?}], way, upload?, confirmed?, program?}
 open-would-take  {name, size?} → {takes}
 ```
 
@@ -42,6 +42,7 @@ open-would-take  {name, size?} → {takes}
 | `way` | `drop`, `open-with`, `start`, `dialog` or `harness`. Absent: `drop` |
 | `upload` | The host cannot write the file back (a Web frontend). A preset is then opened from an upload folder (§5), or from its content without one; a medium is imported first |
 | `confirmed` | The user said yes to replacing a medium of the same name (§4) |
+| `program` | The file chosen in Load Program… (§8): its first file only, opened as by the checks of §2, but a preset (check 4 or 7) is refused: "`<name>` is a preset; use Load Preset… to load it."; check 6 asks the kinds what they take of a file chosen as a program (`FileKind::takesChosen`, §3.2) |
 
 **Reply.** `{as, file, detail}`:
 
@@ -134,17 +135,23 @@ the same name.
 ### 3.2 Program files
 
 A product with a program loader (`LibraryPartsSetup::programLoader`) has
-the library's two kinds `basic-program` and `machine-code-program`, asked
-after its own kinds, BASIC first. Both take every name (`takesName` is
-always true); the content decides (the loader's `kindOf`, which may also
-read the name).
+the library's three kinds `basic-program`, `machine-code-program` and
+`assembly-source`, asked after its own kinds, in that order. The first two
+take every name (`takesName` is always true); the content decides (the
+loader's `kindOf`, which may also read the name). `assembly-source` takes
+a name that ends in `.asm` and is longer than it (`takesName`), when the
+loader's `kindOf` takes the file for neither program: content over the
+name.
 
 What follows:
 
 | Way | Then |
 |---|---|
 | `harness` | loaded at once: BASIC by `loadBasic`, machine code by `loadCode` without an address; a container's first program. Code that needs an address is refused |
-| every other way | the stream topic `program-opened {name, kind, bytes, path}` (`kind` the kind's name, `path` empty when the host has none); the frontend runs the flow of File ▸ Load BASIC Program… or Load Machine Code… on it, without their file dialog (§8) |
+| every other way | the stream topic `program-opened {name, kind, bytes, path}` (`kind` the kind's name, `path` empty when the host has none); the frontend runs the flow of that kind on it (§8) |
+
+An `assembly-source` is refused by every way for now (§3.3): this release
+does not assemble.
 
 Calc-U-1600 (over `programfile::classify` in
 `products/calc-u-1600/core/ProgramFile.hpp`):
@@ -154,6 +161,7 @@ Calc-U-1600 (over `programfile::classify` in
 | a BASIC listing, or tokenized BASIC of the PC-1500 or PC-1600 | `basic-program` |
 | machine code behind a CE-158 or PC-1600 header (LH5801 or Z-80) | `machine-code-program` |
 | headerless, taken for code by the classifier, and named `….bin` (any case) | `machine-code-program` |
+| headerless, named `….bin`, chosen in Load Program… (`program`; the loader's `kindOfChosen`) | `machine-code-program` |
 | headerless otherwise (also `.rom`) | neither |
 | a cassette WAV: its first readable file | the kind of that file, by the rows above |
 | a cassette WAV without a readable file | `basic-program` (its loader says why) |
@@ -178,6 +186,7 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 | Calc-U-59 | `keystroke-program`, not a valid file or a step beyond the model's last step | "`<name>`: `<the keystroke program reader's reason>`" |
 | Calc-U-59 | `asm-overlay` | the ASM overlay reader's sentence |
 | a program loader | `harness`, the loader refuses | "`<name>`: `<the loader's reason>`" |
+| a program loader | `assembly-source` | "`<name>` is an assembly source, which this release cannot load yet; assemble it with cuasm and load the .bin." |
 
 ## 4. Media
 
@@ -281,7 +290,7 @@ refusal is then a notice only, and a question becomes the notice
 | `drop` | one file dragged onto the window; the window is raised first | none | exactly one file dropped onto the page; a drop of more is ignored. `upload: true` |
 | `open-with` | macOS: a file opened from Finder or dropped onto the Dock icon, also at a cold launch | none | none |
 | `start` | the last argument after the program's name that does not start with `-` and names an existing file, opened once the window is shown | none | none |
-| `dialog` | the file chosen in Load Preset… | the file chosen in the file importer of Load Preset… | the files chosen in Load Preset… (the product's `presetUploads`: the presets and the files a preset can name), `upload: true` |
+| `dialog` | the file chosen in Load Preset…; the file chosen in Load Program…, `program: true` | the file chosen in the file importer of Load Preset… | the files chosen in Load Preset… (the product's `presetUploads`: the presets and the files a preset can name), `upload: true`; the file chosen in Load Program… (the product's `programSuffixes`), `upload: true`, `program: true` |
 | `harness` | the harness's `open <path>` | — | — |
 
 The settings row's "Choose…" (§5a) is no `open`: Qt6 sends the chosen
@@ -298,8 +307,8 @@ out of the arguments before the start file is looked for
 ## 8. Loading a program
 
 `opening/ProgramPart.hpp`: the requests and commands of a product with a
-program loader, for File ▸ Load BASIC Program… and Load Machine Code…,
-the flow on `program-opened` (§3.2) and the harness. Each call carries the
+program loader, for the flows on `program-opened` (§3.2: a file opened by
+File ▸ Load Program…, a drop or another way with a window) and the harness. Each call carries the
 file's bytes; nothing is kept between calls.
 
 | Name | Shape | Arguments | Value |
@@ -347,12 +356,15 @@ file's bytes; nothing is kept between calls.
   does a file; its keys follow the loader's capabilities: `length:` only
   where it takes a length.
 - The frontends' side is the library's too. A product with a program
-  loader names the suffixes of its files per kind in its shell product
+  loader names the suffixes of its program files in its shell product
   (`shell::ShellProduct::programSuffixes`); the menu model then puts Load
-  BASIC Program… (`load-basic-program`) and Load Machine Code…
-  (`load-machine-code`) into File, and More, before the product's own
-  items there. The flows above (the file dialog with the kind's filter or
-  accept list and its folder of `[folders]`, which program of a container,
-  the address dialog, what was loaded, the flow on `program-opened`) are
+  Program… (`load-program`) into File, and More, after Load Preset… and
+  Examples. Its file dialog (one filter, "Programs (…)" of those suffixes,
+  and All Files; on the Web the suffixes as the accept list) starts in
+  `[folders] programs` and hands the file to `open` with `way: dialog` and
+  `program: true` (§1); the session tells what it is, and a program comes
+  back as `program-opened`. The flows on `program-opened` (which program of
+  a container, the address dialog of headerless code, what was loaded) are
   `qt6/ProgramLoading` with `qt6/CodeAddressDialog` and the Web's
-  `useProgramLoading` with `CodeAddressDialog.jsx`.
+  `useProgramLoading` with `CodeAddressDialog.jsx`. The harness keeps its
+  commands `load-basic` and `load-code`.

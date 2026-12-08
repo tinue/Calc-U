@@ -22,9 +22,8 @@
 //       browserKeys   the keys that stay the browser's (function keys)
 //       modalOpen     a dialog of the product's own is open
 //       copyScreen, acts  useShellProduct's
-//       (File ▸ Load BASIC Program… and Load Machine Code… are the library's
-//       program flows, useProgramLoading, where the product has a program
-//       loader: no acts)
+//       (File ▸ Load Program… and the program flows are the library's,
+//       useProgramLoading, where the product has a program loader: no acts)
 //       panelsToShow  (controlState) → whether there are panels to show
 //                     (the view rule's panelsToShow; absent: not passed)
 //     client: {embedded, shell, s, rootRef, send, sendChecked, notify,
@@ -80,7 +79,7 @@ function useShellClient(props, o) {
   const { product, ready: productReady, chrome } = useShellProduct(shell, {
     request: `${o.prefix}.shell-product`, fallback: o.noProduct, version: component.version, build: component.build,
     buildTime: component.buildTime, copyScreen: o.copyScreen || null, openFiles, acts: o.acts,
-    loadProgram: (kind) => programs.loadProgram(kind),
+    loadProgram: () => programs.loadProgram(),
   });
   // The program flows, where the product has a program loader.
   const programs = useProgramLoading(shell, product, { sendChecked, send, notify });

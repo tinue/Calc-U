@@ -32,7 +32,8 @@ ProgramPart::ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, pres
       typing_(typing),
       rules_(rules),
       basicKind_(ProgramKind::Basic, loader),
-      codeKind_(ProgramKind::MachineCode, loader) {}
+      codeKind_(ProgramKind::MachineCode, loader),
+      asmKind_(loader) {}
 
 void ProgramPart::attach(sessions::SessionSetup& setup) {
     const char* busy = sessions::kAnotherOperationRuns;

@@ -7,16 +7,17 @@
 #include <string>
 #include <vector>
 
-// The two file kinds of a product with a program loader, `basic-program`
-// and `machine-code-program`: the content decides (ProgramLoader::kindOf),
-// never the name alone, so both take every name for a drag.
+// The file kinds of a product with a program loader, `basic-program` and
+// `machine-code-program`: the content decides (ProgramLoader::kindOf),
+// never the name alone, so both take every name for a drag. After them
+// `assembly-source`: a `.asm` file that is neither.
 //
 // What follows: in the harness the kind loads the file at once (a
 // container's first program; code without the address it needs is
 // refused). By every way with a window it appends to the stream topic
-// `program-opened`, and the frontend runs the flow of File ▸ Load BASIC
-// Program… or Load Machine Code… on it, without their file dialog (the
-// frontend asks which program of a container, and the address).
+// `program-opened`, and the frontend runs the flow of its kind on it, as
+// after File ▸ Load Program… (the frontend asks which program of a
+// container, and the address).
 
 namespace calcu::opening {
 
@@ -42,6 +43,7 @@ public:
     std::string_view name() const override { return programKindName(which_); }
     bool takesName(std::string_view) const override { return true; }
     bool takes(const OpenedFile&) const override;
+    bool takesChosen(const OpenedFile&) const override;   // by the loader's kindOfChosen
     sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&) override;
     // The topic of a program file opened (ProgramPart sets it at attach).
     void setTopic(sessions::StreamTopic* topic) { topic_ = topic; }
@@ -50,6 +52,22 @@ private:
     ProgramKind which_;
     ProgramLoader& loader_;
     sessions::StreamTopic* topic_ = nullptr;
+};
+
+// An assembly source (a name that ends in `.asm`, the loader taking it for
+// no program). Refused for now: it loads once libsharpdx assembles
+// (cuasm_assemble); then `open` assembles it here and goes on as machine
+// code does.
+class AssemblySourceKind final : public FileKind {
+public:
+    explicit AssemblySourceKind(ProgramLoader& loader) : loader_(loader) {}
+    std::string_view name() const override { return "assembly-source"; }
+    bool takesName(std::string_view lowerName) const override;
+    bool takes(const OpenedFile&) const override;
+    sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&) override;
+
+private:
+    ProgramLoader& loader_;
 };
 
 } // namespace calcu::opening

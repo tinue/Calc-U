@@ -16,7 +16,7 @@
 // control bar with a media control for `test-card` and a product control,
 // the area for panels with the paper panel, and the dialogs; the topics come
 // from library/shell/tests/TestShellPart.hpp. `window.calcuTestActs` counts
-// the product item `load-program`.
+// the product item `load-overlay`.
 // In the product Test-M, whose session hosts the library's
 // MediaPart, the media control of the bar is the React set's media
 // components over the topic `media`: a CalcuMediaPicker per place, with a
@@ -37,7 +37,7 @@ const CALCU_TEST_SHELL_PRODUCT = {
   name: "Test-Product", version: "1.2.3", build: "abc123", buildTime: "2026-11-24T11:49:08Z", helpUrl: "https://calc-u.org/test/",
   presetUploads: ".test", copyScreen: null,
   nameAndSave: { slotButtons: false },
-  acts: { "load-program": () => { if (typeof window !== "undefined") window.calcuTestActs = (window.calcuTestActs || 0) + 1; } },
+  acts: { "load-overlay": () => { if (typeof window !== "undefined") window.calcuTestActs = (window.calcuTestActs || 0) + 1; } },
 };
 // TestShellPart.hpp's hitMap(): keys 1 to 3 in a row, the display above.
 const CALCU_TEST_HIT_MAP = {

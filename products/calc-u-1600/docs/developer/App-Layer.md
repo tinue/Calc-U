@@ -183,7 +183,7 @@ the product's: the faceplate and LCD (the media controls of the bar are
 the shell's: the disk's `calcu::qt6::DiskPlaceControl`, the cassette's
 `calcu::qt6::TapeControl`), the INSPECTOR (the library's `calcu::qt6::InspectorPanel`
 with the product's Module YAML pill) and the CE-158 panel; the program
-flows of File ▸ Load BASIC Program… and Load Machine Code… and of an opened
+flows of File ▸ Load Program… and of an opened
 program file are the library's `calcu::qt6::ProgramLoading` (with
 `CodeAddressDialog`), which the shell makes for a product with program
 suffixes (`SharpShellProduct`); the host keys and the SHIFT tap are the library's

@@ -44,7 +44,7 @@ shots:
     window: 900x1000
     preset: ../presets/pc1500a-ready.pc1500a
     steps:
-      - action: File > Load Machine Code…
+      - action: File > Load Program…
       - choose-file: ../../../../examples/machine-code/memtest_1500a.bin
     capture: { target: dialog, file: 06-start-address.png }
 
@@ -53,6 +53,6 @@ shots:
     window: 1430x1000
     preset: ../presets/pc1600-ready.pc1600
     steps:
-      - action: File > Load Machine Code…
+      - action: File > Load Program…
       - choose-file: ../../../../examples/machine-code/CALCULAT.BIN
     capture: { target: dialog, file: 06-loaded.png }

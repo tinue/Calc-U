@@ -23,9 +23,9 @@ TEST(shell_product_value_form) {
                                       {"items", Value(Value::Array{Value::object({{"id", "mount"}, {"label", "Mount…"}})})}});
     CHECK_EQ(sessions::toText(shell::toValue(p)), sessions::toText(want));
     // A program loader's suffixes per kind, for the page's accept lists.
-    p.programSuffixes = shell::ShellProduct::ProgramSuffixes{{".tb", ".wav"}, {".tc"}};
+    p.programSuffixes = std::vector<std::string>{".tb", ".wav", ".tc"};
     CHECK_EQ(sessions::toText(*shell::toValue(p).find("programSuffixes")),
-             sessions::toText(Value::object({{"basic", Value(Value::Array{".tb", ".wav"})}, {"code", Value(Value::Array{".tc"})}})));
+             sessions::toText(Value(Value::Array{".tb", ".wav", ".tc"})));
     p.nameAndSave.slotButtons = true;
     CHECK_EQ(sessions::toText(*shell::toValue(p).find("nameAndSave")),
              sessions::toText(Value::object({{"slotButtons", true}})));

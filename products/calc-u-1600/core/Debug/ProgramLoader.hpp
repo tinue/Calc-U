@@ -5,7 +5,7 @@
 // ── Build & Load ─────────────────────────────────────────────────────────
 //
 // Calc-U-1600's loader for the debugger's Build & Load: the one plan and
-// writer of "Load Machine Code…" (sharp::loaders::planCode, loadCode) for
+// writer of Load Program…'s machine code (sharp::loaders::planCode, loadCode) for
 // a .bin, headerless or with a CE-158 / PC-1600 header, its listing read
 // in the product's formats. Thread 1 is the main CPU, 2 the PC-1600's
 // LH5803; the command that starts it is CALL or XCALL.

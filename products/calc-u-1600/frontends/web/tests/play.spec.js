@@ -501,7 +501,7 @@ test('headerless code asks the address, then NEW and CALL', async ({ page }) => 
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   const chooser = page.waitForEvent('filechooser');
-  await menu(page, 'file', 'load-machine-code');
+  await menu(page, 'file', 'load-program');
   await (await chooser).setFiles(path.join(FIXTURES, 'rtn4.bin'));
   const dialog = page.locator('[data-calcu=machinecode]');
   await expect(dialog.locator('input')).toHaveValue('&C0C5');
@@ -536,7 +536,7 @@ function doubledTape() {
 test('a WAV with several programs asks which one', async ({ page }) => {
   await gotoReady(page);
   const chooser = page.waitForEvent('filechooser');
-  await menu(page, 'file', 'load-basic-program');
+  await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'two.wav', mimeType: 'audio/wav', buffer: doubledTape() });
   const dialog = page.locator('[data-calcu=choice]');
   await expect(dialog).toContainText('two.wav holds 2 files. Load which one?');
@@ -546,24 +546,23 @@ test('a WAV with several programs asks which one', async ({ page }) => {
   await expect(dialog).toHaveCount(0);
 });
 
-test('a BASIC program is loaded, a refusal is a notice', async ({ page }) => {
+test('a BASIC program is loaded, a preset is refused as a notice', async ({ page }) => {
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   let chooser = page.waitForEvent('filechooser');
-  await menu(page, 'file', 'load-basic-program');
+  await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'six.bas', mimeType: 'text/plain', buffer: Buffer.from('10 PRINT 6*7\n') });
   await expect(page.locator(c('notice'))).toHaveCount(0);
   await page.locator('.calcu-client').focus();
   await page.keyboard.type('RUN', { delay: 60 });
   await page.keyboard.press('Enter');
   await waitForScreen(page, /42/);
-  // Machine code given to the BASIC loader: refused, as a notice without a
-  // title.
+  // A preset chosen in Load Program…: refused, as a notice without a title.
   chooser = page.waitForEvent('filechooser');
-  await menu(page, 'file', 'load-basic-program');
-  await (await chooser).setFiles(path.join(FIXTURES, 'rtn4.bin'));
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'six.pc1600', mimeType: 'text/plain', buffer: Buffer.from('model: PC-1600\n') });
   const notice = page.locator(c('notice'));
-  await expect(notice).toContainText('rtn4.bin: ');
+  await expect(notice).toContainText('six.pc1600 is a preset; use Load Preset… to load it.');
   await expect(notice.locator('.calcu-shell-modal-title')).toHaveCount(0);
 });
 
@@ -573,7 +572,7 @@ test('the loaded dialog and the CALL in the input line, not started', async ({ p
   // A PC-1600 header: Z-80 RET at &C100, no address to start at.
   const file = Buffer.from([0xFF, 0x10, 0x00, 0x00, 0x10, 0x01, 0x00, 0x00, 0x00, 0xC1, 0x00, 0xFF, 0xFF, 0x00, 0x00, 0x0F, 0xC9]);
   const chooser = page.waitForEvent('filechooser');
-  await menu(page, 'file', 'load-machine-code');
+  await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'ret.bin', mimeType: 'application/octet-stream', buffer: file });
   await expect(page.locator('[data-calcu=machinecode]')).toHaveCount(0);
   const loaded = page.locator('[data-calcu=loaded]');
