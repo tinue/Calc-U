@@ -1,0 +1,60 @@
+# TODO
+
+The living backlog: known bugs, unbuilt features, and pre-release
+obligations.
+
+## Help and release
+
+- **No help yet** (`products/calc-u-1403/help/`, `helpUrl`, Calc-U-Site `/1403/`), pictures with it, the PC-1401/1402 included.
+- **`CALCU_PRODUCT_1403` is OFF by default**; turning it on needs `=OFF` in `library.yml`, the other two workflows, the 59's XCFramework and `calcu59.py`.
+
+## Loader and Load Program…
+
+- **`.entry` and `.usage`**: the loader advises `CALL &8400` for a program (e.g. PC-1403-ROM `dumper/romcopy.asm`) and ignores `.entry`; with `.usage` (after libsharpdx is refreshed from sharpdx's final 0.9.0 tag) it should show those lines.
+- **A PC-1403 WAV as a program file** (Load Program…, `program:`) needs a libsharpdx PC-1403 WAV codec; `ProgramFile` classes a WAV as Other.
+- **`c1403 save-basic` of a merged program** writes the blocks' lines as one listing; line numbers may repeat.
+- **CLOAD vs the loader** (reported, not decided): CLOAD of an ID 70 file onto a protected program clears only FF14 b5 and leaves FF09–FF10, the loader zeroes them; CLOAD sets FF13 b2, the loader does not.
+- **Headerless code without `address:`** was refused at run time, not read time (not re-checked).
+- **`tests/program_loader_tests.cpp:66`**: the comment says "from RUN after the boot", but the machine is in CAL there.
+- **A file alone** is classified with the PC-1403's BASIC.
+
+## PC-1421
+
+- **No faceplate in the apps**: `build_svg.py`'s 1421 top row is wrong; the other symbols' bits need the display photo.
+- **No financial keywords**: they need a PC-1421 dialect in sde.
+- **Clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
+
+## INSPECTOR
+
+- **Step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
+
+## Debugger
+
+- **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).
+
+## State and clock
+
+- **No machine-state capability**: no state save; the POWER switch position is not kept.
+- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Sc61860Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
+
+## Compare with a real PC-1403H
+
+- **The wake after POWER ON** (BRK assumed).
+- **Pasted text at MEMORY ALL CLEAR** waits while BUSY.
+- **Keys right after ENTER** there: a 60 ms press is dropped up to ~190 ms after ENTER's release, while `idle-state` says "takes keys" from ~175 ms (`isKeyReady` counts a key-scan call as ready).
+- **A fast double click on POWER** sends the old position twice.
+
+## Display (glass)
+
+- **A preset reading the display** shortens the next frame's duty window.
+- **One raw frame** after state-restore.
+- **The WAIT0 level** depends a little on the frame rate.
+- **One exponent** cannot be both linear above 10 % and cleared within 0.5 s (the user's call).
+- **In dark mode the pill** (`kBrownFace`) is nearly the bar's colour (`kBezelDark`), Qt and Web.
+
+## Code cleanup
+
+- **Faceplates**: the model → layout group mapping is repeated (`build.sh`, `keys.py`, `kFaceplates`, `layoutFor`, the tests); `build_svg.py --segments` still says "segments"; `build_svg_1600.py:60` names a non-existent `kP16BackgroundRgb`.
+- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Sc61860Board::elapse`; `Board1403` steps every device on each ACK poll.
+- **Tests**: `CalcU1403TraceReader` overlaps `CalcU1403RomDevRun`; one app-session fixture could serve `dap_tests` (`Fixture`) and `app_layer_tests` (`Rig`).
+- **Watches** (unverified): log watches stop the advance per hit; `Sc61860::Reported` may count read marks twice in ADN/SBN/ANMA….

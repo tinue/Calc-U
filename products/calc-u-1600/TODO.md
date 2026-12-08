@@ -399,6 +399,9 @@ See docs/developer/App-Layer.md and Web-Client.md.
   `launch.json` merge; Build & Load after an edit; the RENUM template
   (breakpoint in `RENFIX`, `boot: debug` stops in `INIT`). CLion: the
   recipe in help/07-debugger.md ▸ CLion is untried.
+- **Step through bank switching**: a `DebugTarget::passThrough` for the
+  1600 as the 1403 has (the RST 18H bank jump at 0A92H and others; ranges
+  from the PC-1600/PC-1500 listings); then Step Into (Verbose) applies.
 - **BASIC-level debugger** (line breakpoints, step by statement,
   variables). Not started. First the ROM research (statement boundary,
   current line, variable/stack layout per interpreter, each confirmed by a
@@ -453,6 +456,9 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **Help pictures to retake** with `tools/make_screenshots.sh <chapter>`: `04-tape-recording`, `04-tape-loading`, `04-tape-save`, `05-floppy-picker`, `05-slot-picker`, `09-debug-panel`.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
+- **`c1600/apply` (edit and continue)** has no test and no CHANGELOG line; cuasm assembles LH5801/Z80 now, so it can be tested.
+- **`harness_page_b_banks_3a_3b`** (`tests/harness_tests.cpp:282`) samples the idle PC and checks 3b only if it happens to stop there; a deterministic one needs ROM code at 4000 of known behaviour.
+- **F055H/F05BH**: PC-1600-Ref `Storage/PC-1600-Filesystem.md:406` calls them the RAM-disk size; the INSPECTOR reads them as the RAM outside the disk, and FORMAT caps the disk at 8 × the first bank; unverified in the ROM.
 - **`roms/CE-502B.module.yaml`**: other checkouts keep the file under its earlier name until `fetch_roms.sh` runs there again.
 
 ## Code cleanup backlog
