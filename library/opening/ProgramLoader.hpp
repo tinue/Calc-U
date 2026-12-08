@@ -100,6 +100,10 @@ struct CodeLoadedReply final : sessions::PayloadOf<CodeLoadedReply> {
     sessions::Value toValue() const override;
 };
 
+// What was loaded and how to keep and start it, as the INSPECTOR shows it:
+// "<name>: <summary>." and the advice, each part only where it has one.
+std::vector<std::string> codeLoadedLines(std::string_view name, const CodeLoadedReply&);
+
 // What a caller gives for machine code by hand.
 struct CodeChoice {
     std::optional<std::uint32_t> address;

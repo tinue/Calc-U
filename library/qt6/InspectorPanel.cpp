@@ -5,6 +5,7 @@
 #include <QHBoxLayout>
 #include <QMenu>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QStyle>
@@ -58,6 +59,15 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     row->addStretch(1);
     row->addWidget(clear_);
     connect(clear_, &QPushButton::clicked, this, &InspectorPanel::clear);
+
+    // What the session puts into the output of its own accord (a machine-code
+    // load's advice), as a view's text.
+    host_.addMessageHandler([self = QPointer<InspectorPanel>(this)](const sessions::Message& m) {
+        const auto* s = std::get_if<sessions::StreamMessage>(&m);
+        if (!self || !s || s->topic != debugger::kInspectorTextTopic) return;
+        for (const auto& p : s->appended)
+            if (const auto* t = sessions::payloadAs<debugger::InspectorText>(p)) self->appendLines(t->lines);
+    });
 
     // A new model may have other views: the pills follow the control state's model.
     connect(&host_, &SessionHost::topicChanged, this, [this](const QString& topic) {
@@ -134,7 +144,10 @@ void InspectorPanel::showView(const std::string& name) {
     const sessions::ReplyMessage r =
         host_.askNow(debugger::kInspectorViewRequest, sessions::Value::object({{"view", name}}));
     if (!r.done || !r.result) return;
-    const std::vector<std::string> lines = debugger::inspectorLines(r.result->toValue());
+    appendLines(debugger::inspectorLines(r.result->toValue()));
+}
+
+void InspectorPanel::appendLines(const std::vector<std::string>& lines) {
     if (lines.empty()) return;
     // One ring entry, so a long dump isn't cut to the last page.
     std::string text;

@@ -1,6 +1,7 @@
 #pragma once
 #include "machine/Capability.hpp"
 #include "sessions/Messages.hpp"
+#include "sessions/Payload.hpp"
 #include <optional>
 #include <string>
 #include <vector>
@@ -29,6 +30,18 @@ const char* inspectorGroupName(InspectorGroup);   // "pill", "memory", "dump"
 inline const sessions::RequestName kInspectorMenuRequest{"inspector-menu"};
 inline const sessions::RequestName kInspectorViewRequest{"inspector-view"};   // {view}
 inline constexpr const char* kNoInspector = "The machine has no INSPECTOR.";
+
+// Text the session puts into the INSPECTOR's output of its own accord (what
+// a machine-code load says about keeping and starting the code): the stream
+// topic `inspector-text`, History::None, one entry each; the panels add it
+// to their output as a view's text.
+inline const sessions::TopicName kInspectorTextTopic{"inspector-text"};
+struct InspectorText final : sessions::PayloadOf<InspectorText> {
+    static constexpr sessions::PayloadKind kKind{"inspector-text"};
+    std::vector<std::string> lines;
+    bool same(const InspectorText& o) const { return lines == o.lines; }
+    sessions::Value toValue() const override;
+};
 
 struct InspectorEntry {
     std::string name;    // the short name: `inspect <name>`, `inspector-view {view}` ("pointers", "dump-disk-s2")

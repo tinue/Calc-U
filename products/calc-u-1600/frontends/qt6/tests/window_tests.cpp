@@ -884,12 +884,13 @@ TEST(open_with_bin_runs_the_machine_code_flow) {
     Fixture f("PC-1600");
     const std::string bin = std::string(CALCU1600_DIR) + "/examples/machine-code/CALCULAT.BIN";
     SKIP_UNLESS(std::filesystem::exists(bin), "no machine-code fixture");
-    // The flow's dialogs: the address (headerless) or the result; answered.
-    answerNextModal("open-bin-1");
-    QTimer::singleShot(400, [] { answerNextModal("open-bin-2"); });
+    // It has a header: no dialog; what was loaded and how to start it in the INSPECTOR.
     f.w().openFile(QString::fromStdString(bin), calcu::opening::Way::OpenWith);
     f.run(1500);
     CHECK(QApplication::activeModalWidget() == nullptr);
+    auto* out = f.w().inspector()->findChild<QPlainTextEdit*>("debugpanel-output");
+    CHECK(out && out->toPlainText().contains(QStringLiteral("CALCULAT.BIN: Loaded")) &&
+          out->toPlainText().contains(QStringLiteral("Start it:")));
 }
 
 TEST(start_with_a_file_name) {

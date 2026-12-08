@@ -20,7 +20,7 @@ flowchart TD
     L --> P
     DZ --> P
     DL --> P
-    P --> B["'Machine Code Loaded':<br/>NEW that protects the code, CALL / XCALL that starts it"]
+    P --> B["INSPECTOR:<br/>NEW that protects the code, CALL / XCALL that starts it"]
     B --> C["the command is typed for you — press ENTER"]
 ```
 
@@ -39,7 +39,7 @@ PC-1500 only.
 
 ![Start address for a file without a header](images/06-start-address.png)
 
-On a PC-1500, a load that meets a byte that is not RAM writes nothing. After loading, Calc-U-1600 tells you two things:
+On a PC-1500, a load that meets a byte that is not RAM writes nothing. After loading, Calc-U-1600 adds two things to the INSPECTOR's text, where they stay while you work:
 - which `NEW` keeps BASIC from overwriting the code: `NEW "S0:",size` in
   MODE 0, `NEW &addr` the PC-1500 way in MODE 1, `NEW "S1:",size` for code
   in a selected program module;
@@ -60,8 +60,8 @@ everything into the one file). A source that does not assemble, or that has
 no `.machine`, is refused with cuasm's messages, which say the line and what
 is wrong. A source that says how to start it, with `.usage` lines
 (`.usage "X=[number of passes]: CALL &{ENTRY},X"`), gets these lines,
-values filled in, in the dialog after loading, in place of the `NEW` and the
-`CALL`; nothing is typed then.
+values filled in, in the INSPECTOR, in place of the `NEW` and the `CALL`;
+nothing is typed then.
 
 To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes
