@@ -81,13 +81,11 @@ KeyDecl dapEnabled();                                // [debug] dap-enabled = fa
 KeyDecl dapPort(int defaultPort);                    // [debug] dap-port (1024-65535)
 // [folders] <kind> (app); `label` its dialog row's, else "<Kind> folder".
 KeyDecl openFolder(const std::string& kind, std::string label = {});
-// The folders of a product with a program loader: Load BASIC Program… and
-// Load Machine Code… start in them.
-inline constexpr const char* kBasicProgramsFolder = "basic-programs";
-inline constexpr const char* kMachineCodeFolder = "machine-code";
+// The folder of a product with a program loader: Load Program… starts in it.
+inline constexpr const char* kProgramsFolder = "programs";
 // [folders] host-drive: where File ▸ Host Drive… starts (media/HostDrive).
 inline constexpr const char* kHostDriveFolder = "host-drive";
-std::vector<KeyDecl> programFolders();               // [folders] basic-programs, machine-code (app)
+std::vector<KeyDecl> programFolders();               // [folders] programs (app)
 } // namespace family
 
 // Whether `value` is accepted for `decl`; a value that is not counts as

@@ -46,7 +46,7 @@ inline const ProductDecl& testProduct() {
             family::traceLocation(),
             family::serialLinkFolder(),
             family::openFolder("presets"),
-            family::openFolder("programs"),
+            family::openFolder("listings"),
         };
         for (KeyDecl& k : family::windowPlace("", 900, 700)) d.keys.push_back(std::move(k));
         for (KeyDecl& k : family::paperWindow()) d.keys.push_back(std::move(k));

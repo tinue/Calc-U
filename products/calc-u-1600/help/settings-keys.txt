@@ -19,8 +19,7 @@ product [debug] dap-port
 family [serial] link-folder
 family [folders] <kind>
 product [folders] presets
-product [folders] basic-programs
-product [folders] machine-code
+product [folders] programs
 product [folders] host-drive
 family [window] <key>
 product [window] x

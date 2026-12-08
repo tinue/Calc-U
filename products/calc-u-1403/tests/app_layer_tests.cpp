@@ -186,13 +186,13 @@ TEST(app1403_shell_product) {
     }
 }
 
-// The settings declare the folders File ▸ Load BASIC Program…, Load
-// Machine Code… and Host Drive… start in, beside Load Preset…'s.
+// The settings declare the folders File ▸ Load Program… and Host Drive…
+// start in, beside Load Preset…'s.
 TEST(app1403_program_folders) {
     std::set<std::string> folders;
     for (const calcu::settings::KeyDecl& k : c1403::settingsDecl().keys)
         if (k.section == "folders") folders.insert(k.key);
-    CHECK((folders == std::set<std::string>{"presets", "host-drive", "basic-programs", "machine-code"}));
+    CHECK((folders == std::set<std::string>{"presets", "host-drive", "programs"}));
 }
 
 TEST(app1403_chrome) {

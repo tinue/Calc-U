@@ -81,7 +81,7 @@ TEST(open_folder_fixed_else_last_used_else_home) {
     // A pick is remembered, per kind.
     CHECK(rememberOpenFolder(f, "presets", "/home/u/presets").ok);
     CHECK_EQ(openStartFolder(f, "presets", "/home/u"), std::string("/home/u/presets"));
-    CHECK_EQ(openStartFolder(f, "programs", "/home/u"), std::string("/home/u"));
+    CHECK_EQ(openStartFolder(f, "listings", "/home/u"), std::string("/home/u"));
     CHECK(!hasFixedOpenFolder(f, "presets"));
     // A fixed folder: picks do not change it.
     CHECK(setFixedOpenFolder(f, "presets", "~/fixed").ok);

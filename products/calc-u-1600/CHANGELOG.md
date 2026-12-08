@@ -13,6 +13,7 @@
 - **cuasm listings:** the debugger also reads the debug info of Calc-U-Asm's assembler cuasm (`X.dbg.json`, from `cuasm --debug`) as a `listing`, beside zasm's and sdas's.
 - **sdas listings:** a line at 8000H or above whose first byte the linker relocated (`.dw LABEL` in a bus ROM) is no longer missing from the source map.
 - **zasm listings:** a `defs` (or any run of equal bytes zasm shortens to `00...`) maps all its addresses to its line, not only the first five; an `org` without `#code` no longer gives a symbol `#CODE`.
+- **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
 
 ## [0.9.1] - 2026-12-05
 - **Control bar:** a window too narrow for the whole bar leaves out the controls the menus also have (the CE-158, the CE-150 or the printer picker, then the model picker).

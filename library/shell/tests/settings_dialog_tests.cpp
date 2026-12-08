@@ -226,9 +226,9 @@ TEST(folder_row_home_change_reset) {
     r.set("folders", "presets", Value());
     CHECK(!sett::hasFixedOpenFolder(r.file, "presets"));
     // remember-folder: a pick remembers the folder last used.
-    r.session->send(r.id, {commands::kRememberFolder, Value::object({{"kind", "programs"}, {"folder", r.home.str() + "/p"}})});
-    CHECK_EQ(std::string(find(shown(r), "folders.programs")->shown), std::string("~/p"));
-    CHECK(!find(shown(r), "folders.programs")->resettable);
+    r.session->send(r.id, {commands::kRememberFolder, Value::object({{"kind", "listings"}, {"folder", r.home.str() + "/p"}})});
+    CHECK_EQ(std::string(find(shown(r), "folders.listings")->shown), std::string("~/p"));
+    CHECK(!find(shown(r), "folders.listings")->resettable);
 }
 
 TEST(set_setting_while_operation_runs) {
@@ -322,15 +322,15 @@ TEST(remember_window_writes_declared_window_keys) {
     CHECK(r.file.text("window", "paper-y").empty());
 }
 
-// The program folders of a product with a program loader have the family's
-// labels; any other open folder is named after its kind.
+// The program folder of a product with a program loader has the family's
+// label, one row; any other open folder is named after its kind.
 TEST(program_folders_labelled_by_the_family) {
-    sett::ProductDecl decl = sett::test::testProduct();   // its own: presets, programs
+    sett::ProductDecl decl = sett::test::testProduct();   // its own: presets, listings
     for (sett::KeyDecl& k : sett::family::programFolders()) decl.keys.push_back(std::move(k));
     std::vector<std::string> labels;
     for (const auto& s : familySections(decl).sections)
         if (s.title == "Folders")
             for (const auto& row : s.rows) labels.push_back(row.key + "=" + row.label);
-    CHECK_EQ(labels, (std::vector<std::string>{"presets=Presets folder", "programs=Programs folder",
-                                               "basic-programs=BASIC folder", "machine-code=Assembly folder"}));
+    CHECK_EQ(labels, (std::vector<std::string>{"presets=Presets folder", "listings=Listings folder",
+                                               "programs=Programs folder"}));
 }

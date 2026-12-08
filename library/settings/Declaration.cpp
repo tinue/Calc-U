@@ -217,7 +217,7 @@ KeyDecl openFolder(const std::string& kind, std::string label) {
 }
 
 std::vector<KeyDecl> programFolders() {
-    return {openFolder(kBasicProgramsFolder, "BASIC folder"), openFolder(kMachineCodeFolder, "Assembly folder")};
+    return {openFolder(kProgramsFolder, "Programs folder")};
 }
 
 } // namespace family

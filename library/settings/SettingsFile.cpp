@@ -1,5 +1,6 @@
 #include "settings/SettingsFile.hpp"
 #include "settings/AtomicFile.hpp"
+#include "settings/OpenFolders.hpp"
 #include <algorithm>
 #include <charconv>
 #include <system_error>
@@ -100,7 +101,37 @@ SettingsFile SettingsFile::open(const ProductDecl& product, std::string path, bo
     }
     f.doc_ = std::move(*parsed.doc);
     f.writable_ = true;
+    f.migrateProgramFolders();
     return f;
+}
+
+// [folders] basic-programs and machine-code became one [folders] programs.
+// A file without it takes one of the two (a fixed folder before a folder
+// last used; of two of the same sort the BASIC one, as nothing tells which
+// was used last), and loses the two lines. The keys are no longer declared,
+// so they are read raw.
+void SettingsFile::migrateProgramFolders() {
+    constexpr const char* kSection = "folders";
+    const char* const kOld[] = {"basic-programs", "machine-code"};   // in the order that wins
+    if (!product_->find(kSection, family::kProgramsFolder) || doc_.get(kSection, family::kProgramsFolder)) return;
+    std::optional<std::string> fixed, last;
+    bool found = false;
+    for (const char* key : kOld) {
+        const std::optional<std::string> v = doc_.get(kSection, key);
+        if (!v) continue;
+        found = true;
+        if (v->empty()) continue;
+        std::optional<std::string>& sort = v->rfind(kFixedPrefix, 0) == 0 ? fixed : last;
+        if (!sort) sort = *v;
+    }
+    if (!found) return;
+    doc_.set(kSection, family::kProgramsFolder, fixed ? *fixed : last.value_or(""));
+    pending_.push_back({kSection, family::kProgramsFolder});
+    for (const char* key : kOld) {
+        doc_.remove(kSection, key);
+        pending_.push_back({kSection, key});
+    }
+    writePending();   // a file that cannot be written now is migrated again at the next start
 }
 
 std::optional<std::string> SettingsFile::raw(std::string_view section, std::string_view key) const {
@@ -156,8 +187,10 @@ SettingsFile::WriteResult SettingsFile::writePending() {
         if (versionOutcome(*parsed.doc) != Outcome::Read)
             return {false, path_ + " was changed while the product runs and cannot be read now"};
         disk = std::move(*parsed.doc);
-        for (const auto& [s, k] : pending_)
+        for (const auto& [s, k] : pending_) {
             if (const auto v = doc_.get(s, k)) disk.set(s, k, *v);
+            else disk.remove(s, k);   // removed in this run
+        }
     }
     const FileWrite w = writeFileAtomically(path_, disk.text());
     if (!w.ok) return {false, w.problem};

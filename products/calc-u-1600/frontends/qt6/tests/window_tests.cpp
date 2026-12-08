@@ -372,7 +372,7 @@ TEST(settings_sections_and_rows) {
                                   "Sound: Volume",
                                   "Startup presets: PC-1500 PC-1500A PC-1600",
                                   "Storage: Save folder Cassettes",
-                                  "Folders: Presets folder BASIC folder Assembly folder Host drive folder",
+                                  "Folders: Presets folder Programs folder Host drive folder",
                                   "Tracing: Trace folder Maximum file size (MB)"};
 #ifndef Q_OS_WIN
     want.push_back("Serial ports: Link folder");

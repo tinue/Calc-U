@@ -11,6 +11,7 @@
 - **Disassembly in cuasm syntax:** the debugger (VS Code's disassembly made on the fly, Disassembly view and call stack) and the harness's `disassemble` and `history` write instructions as Calc-U-Asm's cuasm writes them, as the SDK's ROM sources are written (`lidp 0x3C00`, `ptc 2, 0xE0F0`), no longer in sc61's spelling.
 - **cuasm listings:** the debugger also reads the debug info of Calc-U-Asm's assembler cuasm (`X.dbg.json`, from `cuasm --debug`) as a program's or bank's `listing`, beside sc61's `.lst`.
 - **Edit and continue:** the debugger takes a cuasm program in memory with its debug info (`program.debugInfo`: the VS Code extension's F5 then writes no files) and, with `c1403/apply`, puts an edited program into the running or paused machine in place: the PC moves with its line, a refusal when its line is gone or changed, a note when labels moved.
+- **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

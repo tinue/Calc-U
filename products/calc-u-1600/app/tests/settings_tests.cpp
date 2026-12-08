@@ -47,8 +47,8 @@ TEST(settings_declaration_keys_and_defaults) {
         {"app-log.level", "default"},
         {"debug.dap-enabled", "false"},
         {"debug.dap-port", "32168"},        {"serial.link-folder", ""},
-        {"folders.presets", ""},            {"folders.basic-programs", ""},
-        {"folders.machine-code", ""},       {"folders.host-drive", ""},
+        {"folders.presets", ""},            {"folders.programs", ""},
+        {"folders.host-drive", ""},
         {"window.x", ""},                   {"window.y", ""},
         {"window.width", "900"},            {"window.height", "700"},
         {"window.paper-own-window", "false"},
@@ -63,8 +63,8 @@ TEST(settings_declaration_keys_and_defaults) {
     std::set<std::string> byApp;
     for (const cs::KeyDecl& k : d.keys)
         if (k.writtenByApp) byApp.insert(k.section + "." + k.key);
-    CHECK((byApp == std::set<std::string>{"startup.last-model", "folders.presets", "folders.basic-programs",
-                                          "folders.machine-code", "folders.host-drive", "window.x", "window.y",
+    CHECK((byApp == std::set<std::string>{"startup.last-model", "folders.presets", "folders.programs",
+                                          "folders.host-drive", "window.x", "window.y",
                                           "window.width", "window.height", "window.paper-own-window",
                                           "window.paper-x", "window.paper-y", "window.paper-width",
                                           "window.paper-height"}));
