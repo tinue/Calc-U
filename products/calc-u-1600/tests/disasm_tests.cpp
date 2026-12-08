@@ -19,8 +19,6 @@
 // opcodes of 2 bytes). Where cuasm's own answer differs from the core's, the
 // core is the reference and disasm::decode resolves it; every such class
 // is reported with its count, and a class not listed here fails:
-//   lh-vej-f8  LH5801 F8, FA, FC, FE: the core calls through the vector,
-//              cuasm knows no instruction (no assembler writes them)
 //   z80-dd-op  DD or FD before an opcode without an index form, or before
 //              ED: the core runs both as one instruction, cuasm writes the
 //              prefix alone
@@ -416,10 +414,9 @@ TEST(test_lh5801_vectors_resolve_through_the_table) {
     CHECK(vmj.len == 2 && vmj.flow == disasm::Flow::Vector && vmj.target == 0xD461);
     disasm::Decoded vcs = lh(0x4003, fetch);
     CHECK(vcs.flow == disasm::Flow::CondCall && vcs.target == 0xD461);
-    // F8 (and FA, FC, FE): no assembler writes them, the core calls through
-    // FFF8 as for any other even opcode from C0 on.
+    // F8 (and FA, FC, FE): the undocumented vej through FFF8, as the core runs it.
     disasm::Decoded f8 = lh(0x4005, fetch);
-    CHECK_TEXT(f8.text, ".db 0xF8 ; unknown opcode");
+    CHECK_TEXT(f8.text, "vej 0xF8");
     CHECK(f8.len == 1 && f8.flow == disasm::Flow::Vector && f8.hasTarget && f8.target == 0x1234);
     // At the top of memory the vector's bytes wrap: FFFE reads FFFE, FFFF.
     mem[0xFFFE] = 0xE0; mem[0xFFFF] = 0x00;
@@ -686,7 +683,7 @@ struct Tally {
             for (const std::string& e : c.second) std::printf("        %s\n", e.c_str());
         }
         for (const auto& [cls, c] : classes)
-            if (cls != "lh-vej-f8" && cls != "z80-dd-op") {
+            if (cls != "z80-dd-op") {
                 std::fprintf(stderr, "  a class of its own (%s): %s\n", cls.c_str(), c.second.front().c_str());
                 testharness::failCount()++;
             }
@@ -746,9 +743,9 @@ TEST(test_lh5801_sweep_matches_cpu) {
                 return;
             }
             if (raw->len != d.len || rawFlow(raw->flow) != d.flow || raw->target.has_value() != d.hasTarget)
-                t.add(code[0] >= 0xF8 ? "lh-vej-f8" : "lh-other", e);
+                t.add("lh-other", e);
             // cuasm knows no instruction exactly where the core finds an
-            // unknown opcode (F8-FE aside: the core calls through them).
+            // unknown opcode.
             const LhRun r = lhRun(mem, at);
             const std::string kUnknown = "; unknown opcode";
             const bool unknown = d.flow != disasm::Flow::Vector && raw->text.size() > kUnknown.size() &&
