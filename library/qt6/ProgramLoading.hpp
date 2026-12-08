@@ -5,6 +5,8 @@
 #include <QObject>
 #include <QString>
 #include <optional>
+#include <string>
+#include <vector>
 
 // The program flows of a Qt6 window whose product has a program loader
 // (ShellProduct::programSuffixes; opening/ProgramPart in the session): File ▸
@@ -33,12 +35,13 @@ public:
     // A program file the session opened: the flow of its kind (or of the
     // container's program chosen), one at a time; one that comes meanwhile
     // is not opened (an app log line).
-    void opened(const QString& name, const QByteArray& bytes, const QString& kind);
+    void opened(const QString& name, const QByteArray& bytes, const QString& kind,
+                const std::vector<std::string>& usage);
 
 private:
     // `file`: the program of a container chosen (from 1); 0: the only one.
     void loadBasic(const QString& name, const QByteArray& bytes, int file);
-    void loadCode(const QString& name, const QByteArray& bytes, int file);
+    void loadCode(const QString& name, const QByteArray& bytes, int file, const std::vector<std::string>& usage = {});
     sessions::Value::Object programArgs(const QString& name, const QByteArray& bytes, int file);
     // The program of a container that holds several (from 1), asked;
     // 0 when there is nothing to choose, none when the user cancels.

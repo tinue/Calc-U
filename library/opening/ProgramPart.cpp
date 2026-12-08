@@ -88,6 +88,9 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         const std::string name = sessions::textArg(a, "name");
         if (!ctx.machine()) return Refused{sessions::kNoMachine};
         ProgramBytes bytes = bytesOf(a);
+        // How to start it as the program says (`.usage`): given by the
+        // frontend that had the source assembled, or the source's own.
+        std::vector<std::string> usage = sessions::textsArg(a, "usage");
         // An assembly source (the harness's load-code): its loadable file.
         if (isAssemblySource(loader_, bytes, name)) {
             const std::string path = sessions::textArg(a, "path");
@@ -95,6 +98,7 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
                                                 path.empty() ? std::optional<std::string>() : path, bytes, ctx.appLog());
             if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
             bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
+            usage = std::move(std::get<AssembledProgram>(assembled).usage);
         }
         auto img = imageOf(loader_, a, bytes);
         if (const auto* why = std::get_if<std::string>(&img)) return Refused{programRefusal(name, *why)};
@@ -104,6 +108,14 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         if (const auto* why = std::get_if<std::string>(&loaded)) return Refused{programRefusal(name, *why)};
         CodeLoaded& code = std::get<CodeLoaded>(loaded);
         auto reply = std::make_shared<CodeLoadedReply>(std::move(code.reply));
+        // The program's own words win over what the loader can only guess.
+        if (!usage.empty()) {
+            reply->usage = std::move(usage);
+            reply->newCommand.clear();
+            reply->newNote.clear();
+            reply->callCommand.clear();
+            reply->callNote.clear();
+        }
         // `run` starts code whose file names where to start; else nothing is started.
         if (!sessions::flagArg(a, "run") || code.startCommand.empty()) return Done{std::move(reply)};
         const std::string command = code.startCommand;

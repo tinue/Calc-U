@@ -31,8 +31,11 @@ struct ProgramOpenedPayload final : sessions::PayloadOf<ProgramOpenedPayload> {
     std::string kind;   // programKindName
     std::vector<std::uint8_t> bytes;
     std::string path;   // empty: none
+    // An assembly source's `.usage` lines: the frontend hands them to
+    // `load-code`, whose advice they become.
+    std::vector<std::string> usage;
     bool same(const ProgramOpenedPayload& o) const {
-        return name == o.name && kind == o.kind && bytes == o.bytes && path == o.path;
+        return name == o.name && kind == o.kind && bytes == o.bytes && path == o.path && usage == o.usage;
     }
     sessions::Value toValue() const override;
 };
@@ -45,6 +48,9 @@ public:
     bool takes(const OpenedFile&) const override;
     bool takesChosen(const OpenedFile&) const override;   // by the loader's kindOfChosen
     sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&) override;
+    // The same with how to start it in the program's own words (an
+    // assembly source's `.usage` lines).
+    sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&, std::vector<std::string> usage);
     // The topic of a program file opened (ProgramPart sets it at attach).
     void setTopic(sessions::StreamTopic* topic) { topic_ = topic; }
 

@@ -103,6 +103,7 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
     p.name = files::plainFileName(loadable.front()->path);
     if (hasFolder) p.path = loadable.front()->path;
     p.bytes = loadable.front()->bytes;
+    p.usage = a->usage;
     return p;
 }
 
