@@ -100,7 +100,7 @@ TEST(bank_qualified_listing) {
     // breakpoints are set but never stop.
     calcu::debugger::Listing listing;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
+    CHECK(calcu::debugger::loadListing(calcu::debugger::listingFormats(), "tests/fixtures/cuasm/memtest.dbg.json", &listing, &error));
     r.map.clear();
     r.map.addStatic(1, listing, calcu::debugger::Qualifier{{{"pv", "1", "pv=1"}}}, "pv1");
     auto st = r.lineBreakpoint(89);
@@ -209,7 +209,7 @@ TEST(other_bank_passed_status_only_while) {
     if (!r.ok) return;
     calcu::debugger::Listing listing;
     std::string error;
-    CHECK(calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error));
+    CHECK(calcu::debugger::loadListing(calcu::debugger::listingFormats(), "tests/fixtures/cuasm/memtest.dbg.json", &listing, &error));
     r.map.clear();
     r.map.addStatic(1, listing, calcu::debugger::Qualifier{{{"pu", "1", "pu=1"}}}, "pu1");   // PU = 1 only; the CPU runs with PU = 0
     auto st = r.lineBreakpoint(89);

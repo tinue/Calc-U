@@ -7,15 +7,14 @@
 #include "dap/DapBreakpoints.hpp"
 #include "dap/DapStepping.hpp"
 #include "dap/DapTargets.hpp"
-#include "../core/Debug/Listing/ListingFormats.hpp"
+#include "debugger/CuasmListing.hpp"
 #include "debugger/SourceMap.hpp"
-#include "../core/PC1500/PC1500Machine.hpp"
 #include "../core/PC1500/PC1500Machine.hpp"
 #include "SharpDebugRig.hpp"
 #include "testing/Files.hpp"
 
-// The real memtest program (fixtures/listings/sdas-lh5801/memtest_stock.bin,
-// ENTRY 0x40C5) and its sdas listing on a PC-1500A with no ROM, in a session
+// The real memtest program (fixtures/cuasm/memtest.bin, ENTRY 0x40C5) and
+// its listing (cuasm's debug info) on a PC-1500A with no ROM, in a session
 // with Calc-U-1600's DebuggerPart, driven through the DAP's layer
 // (library/dap/: DapBreakpoints, DapStepping, DapTargets) -- the run-control
 // cases on the library's run control. A small harness calls it:
@@ -38,10 +37,10 @@ struct Rig {
     bool ok = false;
 
     Rig() {
-        std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/listings/sdas-lh5801/memtest_stock.bin");
+        std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/cuasm/memtest.bin");
         calcu::debugger::Listing listing;
         std::string error;
-        if (image.empty() || !calcu::debugger::loadListing(debug::listingFormats(), "tests/fixtures/listings/sdas-lh5801/memtest.rst", &listing, &error))
+        if (image.empty() || !calcu::debugger::loadListing(calcu::debugger::listingFormats(), "tests/fixtures/cuasm/memtest.dbg.json", &listing, &error))
             return;
         asmFile = listing.files[0];
         ok = true;
@@ -54,7 +53,7 @@ struct Rig {
         cpu.setPC(0x4600);
         cpu.setSP(0x7AFF);
         cpu.setX(0x0001);
-        const int id = map.addLoaded(1, listing, {}, 0x40C5, uint16_t(0x40C5 + image.size() - 1), "memtest.rst");
+        const int id = map.addLoaded(1, listing, {}, 0x40C5, uint16_t(0x40C5 + image.size() - 1), "memtest.dbg.json");
         ok = ok && map.verify(id, targets().bankMatch(), targets().codePeek()) == 0;
         rig.rc().pause(calcu::debugger::kCpu);   // a pause of `cpu` lands at once
     }

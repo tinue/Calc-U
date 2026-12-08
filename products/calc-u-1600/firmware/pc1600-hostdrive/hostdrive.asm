@@ -2,8 +2,9 @@
 ; Calc-U-1600 host-directory drive -- PC-1600 ROM module, Page 1 / Bank 7
 ; (4000H-7FFFH). Original work, part of Calc-U-1600.
 ;
-; Build: tools/build_hostdrive_rom.sh (zasm) -> PC1600-P1-B7-HOSTDRIVE.bin,
-; committed next to this file. help/09-host-drive.md has the design.
+; Build: tools/build_hostdrive_rom.sh (cuasm) -> PC1600-P1-B7-HOSTDRIVE.bin and
+; PC1600-P1-B7-HOSTDRIVE.dbg.json, committed next to this file.
+; help/09-host-drive.md has the design.
 ;
 ; OVERVIEW
 ; A ROM module (ID 43H,16H) that makes a directory on the host computer a
@@ -42,40 +43,40 @@
 ;   OUT (91H),FEH       DIRMODE: SEARCH FIRST/NEXT list subdirectories
 ; ============================================================================
 
-P_HDDATA:   equ 90H     ; host drive: request / response byte stream
-P_HDCMD:    equ 91H     ; host drive: write = start a transaction (function)
+P_HDDATA    =   0x90    ; host drive: request / response byte stream
+P_HDCMD     =   0x91    ; host drive: write = start a transaction (function)
 
-HDRESETCMD: equ 0FFH    ; transaction without payload: drop open searches
-HDDIRCMD:   equ 0FEH    ; transaction without payload: DIRMODE
-HDFILECMD:  equ 0FDH    ; transaction without payload: FILEMODE
-HDCDIRCMD:  equ 0FCH    ; CDIR: length and path follow, status and ERL back
-FCBHDRLEN:  equ 39H     ; FCB+00H..+38H travel; the buffer at +39H does not
+HDRESETCMD  =   0xFF    ; transaction without payload: drop open searches
+HDDIRCMD    =   0xFE    ; transaction without payload: DIRMODE
+HDFILECMD   =   0xFD    ; transaction without payload: FILEMODE
+HDCDIRCMD   =   0xFC    ; CDIR: length and path follow, status and ERL back
+FCBHDRLEN   =   0x39    ; FCB+00H..+38H travel; the buffer at +39H does not
 
-DEVNAME:    equ 0FC16H  ; device code of the FILE call (set by FILE_I)
-DMAADR:     equ 0FC46H  ; FILE 1AH SET DMA address
-ERL:        equ 0F89BH  ; error code of the last file operation
-PROCPTR:    equ 0FE00H  ; interpreter processing pointer
-PORT3D_M:   equ 0F07DH  ; mirror of the write-only port 3DH
-XX_TYPE:    equ 0FA04H  ; XX+4: >= B3H for a string
-XX_STRAD:   equ 0FA05H  ; XX+5/+6: string address (high without b7, low)
-XX_STRLEN:  equ 0FA07H  ; XX+7: string length
-MEPPROMPT:  equ 0FB10H  ; CDIR prompt, the MEP's documented result buffer
-PROMPTLEN:  equ 27      ; 26 characters + CR
+DEVNAME     =   0xFC16  ; device code of the FILE call (set by FILE_I)
+DMAADR      =   0xFC46  ; FILE 1AH SET DMA address
+ERL         =   0xF89B  ; error code of the last file operation
+PROCPTR     =   0xFE00  ; interpreter processing pointer
+PORT3D_M    =   0xF07D  ; mirror of the write-only port 3DH
+XX_TYPE     =   0xFA04  ; XX+4: >= B3H for a string
+XX_STRAD    =   0xFA05  ; XX+5/+6: string address (high without b7, low)
+XX_STRLEN   =   0xFA07  ; XX+7: string length
+MEPPROMPT   =   0xFB10  ; CDIR prompt, the MEP's documented result buffer
+PROMPTLEN   =   27      ; 26 characters + CR
 
-P_BANK:     equ 31H     ; bank select (b3-b1 = page 1)
-P_ROMSEL:   equ 3DH     ; bank 3 variant: 00H = bank 3b
+P_BANK      =   0x31    ; bank select (b3-b1 = page 1)
+P_ROMSEL    =   0x3D    ; bank 3 variant: 00H = bank 3b
 
-PRTASTR:    equ 00EBH   ; print the text at DE up to the character A
-CRSRSET:    equ 0115H   ; cursor to column D, row E
-CRSRPOS:    equ 0118H   ; cursor position -> D column, E row
-UPSCRL:     equ 012DH   ; scroll the display up one row
-EOCHK2:     equ 025CH   ; Z = statement end at (HL)
-EXPRESS:    equ 0274H   ; evaluate an expression at (HL) -> XX
-COMMADR:    equ 02BCH   ; token DE -> handler HL, bank field C
+PRTASTR     =   0x00EB  ; print the text at DE up to the character A
+CRSRSET     =   0x0115  ; cursor to column D, row E
+CRSRPOS     =   0x0118  ; cursor position -> D column, E row
+UPSCRL      =   0x012D  ; scroll the display up one row
+EOCHK2      =   0x025C  ; Z = statement end at (HL)
+EXPRESS     =   0x0274  ; evaluate an expression at (HL) -> XX
+COMMADR     =   0x02BC  ; token DE -> handler HL, bank field C
 
-TOKFILES:   equ 0F098H  ; built-in FILES statement (bank 3b)
-
-	org 4000H
+TOKFILES    =   0xF098  ; built-in FILES statement (bank 3b)
+	.cpu z80
+	.org 0x4000
 
 
 
@@ -83,7 +84,7 @@ TOKFILES:   equ 0F098H  ; built-in FILES statement (bank 3b)
 ; 4000H - ROM module header (same layout as banks 3 and 5)
 ;------------------------------------------------------------------------------
 MODID:
-	defb 43H,16H
+	.db  0x43,0x16
 	jp HDRESET              ; +02H: reset / power functions (A = function)
 	ret                     ; +05H: interrupt hook: nothing
 	nop
@@ -95,21 +96,21 @@ MODID:
 	ret
 	nop
 	jp HDNOAUTO             ; +0EH: AUTORUN.BAS search: not supported
-	defw HDDEVTAB           ; +11H: device-name table
-	defw HDTOKTAB           ; +13H: token table (CDIR, LDIR)
+	.dw  HDDEVTAB           ; +11H: device-name table
+	.dw  HDTOKTAB           ; +13H: token table (CDIR, LDIR)
 	jp HDFILE               ; +15H: file handler
-	defs 4020H-$,0C9H       ; +18H..+1FH: RET, as the MEP module
+	.ds  0x4020-$, 0xC9     ; +18H..+1FH: RET, as the MEP module
 
 	jp HDCDIR               ; 4020H: MEP CDIR (DE = path, B = length)
 	jp HDDIRMODE            ; 4023H: MEP DIRMODE
 	jp HDFILEMODE           ; 4026H: MEP FILEMODE
 
 HDDEVTAB:
-	defb "S3",00H,00H,42H
-	defb "Y",00H,00H,00H,43H
-	defb 00H
+	.db  "S3",0x00,0x00,0x42
+	.db  'Y',0x00,0x00,0x00,0x43
+	.db  0x00
 
-	defb "Calc-U-1600 host drive 1.1",00H
+	.db  "Calc-U-1600 host drive 1.1",0x00
 
 
 
@@ -121,23 +122,23 @@ HDDEVTAB:
 ; program with CDIR / LDIR lines runs on both.
 ;------------------------------------------------------------------------------
 HDTOKTAB:
-	defw 0000H,0000H,0000H  ; index: -, A, B
-	defw TOKCDIR+6          ; C
-	defw 0000H,0000H,0000H,0000H,0000H,0000H,0000H,0000H ; D..K
-	defw TOKLDIR+6          ; L
-	defw 0000H,0000H,0000H,0000H,0000H,0000H,0000H ; M..S
-	defw 0000H,0000H,0000H,0000H,0000H,0000H,0000H ; T..Z
+	.dw  0x0000,0x0000,0x0000 ; index: -, A, B
+	.dw  TOKCDIR+6          ; C
+	.dw  0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000 ; D..K
+	.dw  TOKLDIR+6          ; L
+	.dw  0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000 ; M..S
+	.dw  0x0000,0x0000,0x0000,0x0000,0x0000,0x0000,0x0000 ; T..Z
 TOKCDIR:
-	defb 0EH
-	defw CMDCDIR
-	defw 0F2D0H
-	defb 0BDH,4,"CDIR"
+	.db  0x0E
+	.dw  CMDCDIR
+	.dw  0xF2D0
+	.db  0xBD,4,"CDIR"
 TOKLDIR:
-	defb 0EH
-	defw CMDLDIR
-	defw 0F2D1H
-	defb 0ADH,4,"LDIR"
-	defb 00H,00H,00H,00H,00H,00H,00H
+	.db  0x0E
+	.dw  CMDLDIR
+	.dw  0xF2D1
+	.db  0xAD,4,"LDIR"
+	.db  0x00,0x00,0x00,0x00,0x00,0x00,0x00
 
 
 
@@ -154,7 +155,7 @@ HDRESET:
 	out (P_HDCMD),a
 	pop af
 	out (P_HDDATA),a
-	cp 03H
+	cp 0x03
 	jr nc,HDRESETCY
 	xor a
 	ret
@@ -168,7 +169,7 @@ HDRESETCY:
 ; AUTORUN search (module +0EH): A := 9BH (device not available)
 ;------------------------------------------------------------------------------
 HDNOAUTO:
-	ld a,9BH
+	ld a,0x9B
 	ret
 
 
@@ -223,7 +224,7 @@ CMDCDIR:
 	call EXPRESS
 	jr c,CMDERR01
 	ld a,(XX_TYPE)
-	cp 0B3H
+	cp 0xB3
 	jr c,CMDERR07
 	ld hl,(XX_STRAD)        ; L = high (b7 clear), H = low
 	ld a,h
@@ -233,7 +234,7 @@ CMDCDIR:
 	ld a,(XX_STRLEN)
 	or a
 	jr z,CMDERR12
-	cp 0FFH
+	cp 0xFF
 	jr nc,CMDERR12
 	ld b,a
 	ex de,hl                ; DE = path
@@ -251,32 +252,32 @@ CMDCDIR:
 	ret
 CMDCDIROK:
 	call CRSRPOS            ; to the start of the next row
-	ld d,00H
+	ld d,0x00
 	ld a,e
-	cp 03H
+	cp 0x03
 	jr c,CMDNEXTROW
 	call UPSCRL
-	ld e,02H
+	ld e,0x02
 CMDNEXTROW:
 	inc e
 	call CRSRSET
 	ld de,MEPPROMPT
-	ld a,0DH
+	ld a,0x0D
 	call PRTASTR
 	ld hl,(PROCPTR)         ; the statement continues from here
 	xor a
 	ret
 
 CMDERR01:
-	ld a,01H
+	ld a,0x01
 	scf
 	ret
 CMDERR07:
-	ld a,07H
+	ld a,0x07
 	scf
 	ret
 CMDERR12:
-	ld a,12H
+	ld a,0x12
 	scf
 	ret
 
@@ -300,10 +301,10 @@ CMDLDIR:
 	ld de,TOKFILES
 	call COMMADR            ; HL = handler, C = its bank field
 	ld a,c
-	and 0EH
+	and 0x0E
 	ld c,a
 	in a,(P_BANK)
-	and 0F1H
+	and 0xF1
 	or c
 	ld b,a                  ; B = port 31H for FILES
 	ex de,hl                ; DE = handler
@@ -363,32 +364,32 @@ LDIRTRAMP:
 	out (P_ROMSEL),a
 	ld (PORT3D_M),a
 TRBANKI:
-	ld a,00H                ; port 31H with page 1 = FILES's bank
+	ld a,0x00               ; port 31H with page 1 = FILES's bank
 	out (P_BANK),a
 TRTEXTI:
-	ld hl,0000H             ; HL = processing pointer = the text
+	ld hl,0x0000            ; HL = processing pointer = the text
 	xor a
 TRCALLI:
-	call 0000H              ; FILES
+	call 0x0000             ; FILES
 	push af
 TROLD3DI:
-	ld a,00H                ; the caller's port 3DH
+	ld a,0x00               ; the caller's port 3DH
 	out (P_ROMSEL),a
 	ld (PORT3D_M),a
 TROLDBANKI:
-	ld a,00H                ; the caller's port 31H: this bank again
+	ld a,0x00               ; the caller's port 31H: this bank again
 	out (P_BANK),a
 	pop af
 	ret
 LDIRTEXT:
-	defb 22H,"S3:",22H,0DH
-TRAMPLEN:   equ $-LDIRTRAMP
-TRBANK:     equ TRBANKI+1-LDIRTRAMP     ; operand offsets
-TRTEXTP:    equ TRTEXTI+1-LDIRTRAMP
-TRCALL:     equ TRCALLI+1-LDIRTRAMP
-TROLD3D:    equ TROLD3DI+1-LDIRTRAMP
-TROLDBANK:  equ TROLDBANKI+1-LDIRTRAMP
-TRTEXT:     equ LDIRTEXT-LDIRTRAMP
+	.db  0x22,"S3:",0x22,0x0D
+TRAMPLEN    =   $-LDIRTRAMP
+TRBANK      =   TRBANKI+1-LDIRTRAMP     ; operand offsets
+TRTEXTP     =   TRTEXTI+1-LDIRTRAMP
+TRCALL      =   TRCALLI+1-LDIRTRAMP
+TROLD3D     =   TROLD3DI+1-LDIRTRAMP
+TROLDBANK   =   TROLDBANKI+1-LDIRTRAMP
+TRTEXT      =   LDIRTEXT-LDIRTRAMP
 
 
 
@@ -419,7 +420,7 @@ HDMODE:
 ;------------------------------------------------------------------------------
 HDFILE:
 	ld a,c
-	cp 1AH                  ; SET DMA stays in the PC-1600
+	cp 0x1A                 ; SET DMA stays in the PC-1600
 	jr z,HDSETDMA
 	push de
 	out (P_HDCMD),a         ; start the transaction
@@ -431,10 +432,10 @@ HDFILE:
 	ex de,hl                ; HL = FCB
 	ld b,FCBHDRLEN
 	otir
-	cp 15H                  ; SEQUENTIAL WRITE: the record follows
+	cp 0x15                 ; SEQUENTIAL WRITE: the record follows
 	jr nz,HDREPLY
 	ld hl,(DMAADR)
-	ld b,00H                ; 256 bytes
+	ld b,0x00               ; 256 bytes
 	otir
 HDREPLY:
 	pop hl                  ; HL = FCB
@@ -469,4 +470,4 @@ HDSETDMA:
 	ld (ERL),a
 	ret
 
-	defs 8000H-$,0FFH       ; rest of the bank: FFH, no module at 6000H
+	.ds  0x8000-$, 0xFF     ; rest of the bank: FFH, no module at 6000H

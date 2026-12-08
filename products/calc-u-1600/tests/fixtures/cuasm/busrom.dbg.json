@@ -1,0 +1,27 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.7.0",
+  "cpu": "lh5801",
+  "sources": [
+    {"id": 0, "path": "busrom.asm", "md5": "f2d74fe9e053b267db596b4bcc48a56b"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "busrom.bin", "start": 32768, "size": 14, "md5": "1fcd3331240c7d644fd83b6d4278d897"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 32768, 1, 0, 14, 13],
+    [0, 32769, 1, 0, 15, 13],
+    [0, 32770, 3, 0, 16, 13],
+    [0, 32773, 1, 0, 17, 13],
+    [0, 32774, 8, 0, 18, 13]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "SCRATCH", "value": 36864, "bank": null, "output": null, "kind": "const", "source": 0, "line": 9},
+    {"name": "BUSROM", "value": 32768, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 14},
+    {"name": "BUSHIT", "value": 32770, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 16},
+    {"name": "TABLE", "value": 32774, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 18}
+  ]
+}

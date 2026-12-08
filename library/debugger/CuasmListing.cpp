@@ -185,6 +185,11 @@ bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
     return true;
 }
 
+const ListingFormats& listingFormats() {
+    static const ListingFormats kFormats = {kCuasmListing};
+    return kFormats;
+}
+
 bool readCuasmRecord(const Value& record, const std::string& dir, CuasmProgram* out, std::string* error) {
     const OutputBytes fromData = [](const Value& o, std::string* why) -> std::optional<std::vector<std::uint8_t>> {
         const Value* data = sessions::member(o, "data");

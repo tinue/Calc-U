@@ -415,9 +415,9 @@ TEST(keys_values_paths_from_preset_folder) {
     PresetReadRig r;
     const auto plan = r.read(kPc1600 +
                              "debug:\n  reset: allReset\n  stopOnEntry: true\n  command: CALL &C0C5\n"
-                             "  program:\n    bin: hello.bin\n    listing: hello.lst\n    entry: START\n    after: call\n"
+                             "  program:\n    bin: hello.bin\n    listing: hello.dbg.json\n    entry: START\n    after: call\n"
                              "    address: &C0C5\n    bank: 1\n"
-                             "  listings:\n    - rom/b7.lst\n    - { path: rom/b6.lst, cpu: z80, bank: 6 }\n"
+                             "  listings:\n    - rom/b7.dbg.json\n    - { path: rom/b6.dbg.json, cpu: z80, bank: 6 }\n"
                              "  symbols:\n    - x.sym\n");
     const auto* p = std::get_if<calcu::presets::LoadPlan>(&plan);
     CHECK(p != nullptr);
@@ -430,7 +430,7 @@ TEST(keys_values_paths_from_preset_folder) {
     const std::string bin = calcu::formats::scalarText(*block->node.find("program")->find("bin"));
     CHECK(bin == (r.folder.path() / "hello.bin").generic_string());
     const std::string first = calcu::formats::scalarText(block->node.find("listings")->seq[0]);
-    CHECK(first == (r.folder.path() / "rom/b7.lst").generic_string());
+    CHECK(first == (r.folder.path() / "rom/b7.dbg.json").generic_string());
 }
 
 TEST(unknown_key_wrong_value_refused) {
@@ -438,10 +438,10 @@ TEST(unknown_key_wrong_value_refused) {
     CHECK(has(r.error(kPc1600 + "debug:\n  colour: red\n"), "debug: unknown key colour"));
     CHECK(has(r.error(kPc1600 + "debug:\n  reset: sometimes\n"), "debug: reset is one of none, reset, allReset"));
     CHECK(has(r.error(kPc1600 + "debug:\n  stopOnEntry: \"true\"\n"), "true or false, without quotes"));
-    CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    listing: a.lst\n"), "debug: program: needs at least bin"));
+    CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    listing: a.dbg.json\n"), "debug: program: needs at least bin"));
     CHECK(has(r.error(kPc1600 + "debug:\n  program:\n    bin: a.bin\n    bank: 9\n"), "debug: bank is one of 0, 1, 2, 3, 3a, 3b, 4, 5, 6, 7, not 9."));
-    CHECK(!has(r.error(kPc1600 + "debug:\n  listings:\n    - path: a.lst\n      bank: 3b\n"), "bank is"));
-    CHECK(has(r.error(kPc1600 + "debug:\n  listings: a.lst\n"), "debug: listings: expects a list"));
+    CHECK(!has(r.error(kPc1600 + "debug:\n  listings:\n    - path: a.dbg.json\n      bank: 3b\n"), "bank is"));
+    CHECK(has(r.error(kPc1600 + "debug:\n  listings: a.dbg.json\n"), "debug: listings: expects a list"));
     CHECK(has(r.error(kPc1600 + "debug: yes\n"), "debug: takes a block of settings"));
 }
 
@@ -474,7 +474,7 @@ TEST(blocks_by_the_file_syntax) {
     r.write("b.bin", std::string(0x10, '\0'));
     // Every block form: block maps, flow maps, flow lists,
     // comments, quoted text, hex numbers in each notation.
-    CHECK(r.ok(kPc1600 + "debug:   # the project\n  listings: [a.lst, \"b c.lst\"]\n  symbols:\n    - { path: s.sym, cpu: lh5803, me: 1 }\n"
+    CHECK(r.ok(kPc1600 + "debug:   # the project\n  listings: [a.dbg.json, \"b c.dbg.json\"]\n  symbols:\n    - { path: s.sym, cpu: lh5803, me: 1 }\n"
                          "  program: { bin: x.bin, address: 0xC0C5, entry: $C0C5 }\n"
                          "bus-rom:\n  - file: b.bin   # comment\n    address: $8000\n"));
 }

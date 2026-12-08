@@ -10,8 +10,8 @@
 // The product's part of the library's DAP server (library/dap/): the
 // requests c1403/load, c1403/reset, c1403/display-text and c1403/quit of
 // its VS Code extension, the attach keys of app/AttachKeys1403, the one CPU
-// (the SC61860 target), sc61 listings (app/Sc61Listing) bound to a ROM
-// bank by `bank`, Build & Load through the program loader
+// (the SC61860 target), cuasm's debug info as listings (debugger/CuasmListing)
+// bound to a ROM bank by `bank`, Build & Load through the program loader
 // (core/Program: a .bin at an address, a CSAVE M image at its own),
 // started with CALL, and the display as the harness's `display-text`
 // reads it. Every model of the product takes it; the Web has none.

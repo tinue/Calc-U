@@ -1,10 +1,10 @@
 #include "app/SharpDapProduct.hpp"
 
 #include "Debug/AttachKeys.hpp"
-#include "Debug/Listing/ListingFormats.hpp"
 #include "Debug/ProgramLoader.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpDisplayLines.hpp"
+#include "debugger/CuasmListing.hpp"
 #include "harness/DisplayText.hpp"
 #include "harness/SessionValue.hpp"
 
@@ -62,7 +62,7 @@ calcu::dap::DapProduct make() {
     p.defaultPort = Settings::kDefaultDapPort;
     p.keys = &debug::attach::kTables;
     p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}}};
-    p.listings = &debug::listingFormats();
+    p.listings = &calcu::debugger::listingFormats();
     p.loadProgram = debug::loadProgram;
     p.romPlacements = romPlacements();
     p.refuseProgram = [](const calcu::sessions::Value& program) -> std::optional<std::string> {

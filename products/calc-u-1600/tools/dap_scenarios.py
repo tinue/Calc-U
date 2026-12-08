@@ -18,10 +18,10 @@ PRODUCT = "c1600"
 STACK_FRAMES = 21
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MEMTEST = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/memtest")
+MEMTEST = os.path.join(REPO, "tests/fixtures/cuasm/memtest")
 MEMTEST_ASM = MEMTEST + ".asm"
-MEMTEST_BIN = MEMTEST + "_stock.bin"
-MEMTEST_RST = MEMTEST + ".rst"
+MEMTEST_BIN = MEMTEST + ".bin"
+MEMTEST_LISTING = MEMTEST + ".dbg.json"
 DEFAULT_PC1500 = os.path.join(REPO, "examples/startup/default-pc1500.pc1500")
 # Calc-U-SDK, beside this repository (or $CALCU_SDK_DIR): the VS Code extension's presets.
 SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "Calc-U-SDK")
@@ -39,7 +39,7 @@ def program_run(port):
     attach = {"type": "c1600", "request": "attach",
               "preset": DEFAULT_PC1500,
               "program": {"bin": MEMTEST_BIN,
-                          "listing": MEMTEST_RST,
+                          "listing": MEMTEST_LISTING,
                           "address": "0x40C5", "after": "stopOnEntry"}}
     dap.request("attach", **{k: v for k, v in attach.items() if k not in ("type", "request")})
     bps = dap.request("setBreakpoints", source={"path": MEMTEST_ASM}, breakpoints=[{"line": 88}])["breakpoints"]
@@ -64,30 +64,30 @@ def program_run(port):
     # Build & Load again (what the extension sends): clean start, load,
     # auto-start, stop at the entry.
     body = dap.request("c1600/load", bin=MEMTEST_BIN,
-                       listing=MEMTEST_RST,
+                       listing=MEMTEST_LISTING,
                        address="0x40C5", after="stopOnEntry")
     check(body.get("start") == "0x40C5", f"c1600/load -> {body}")
     stop = dap.wait_event("stopped", timeout=30)
     check(stop.get("reason") == "entry" and top_frame(dap, 1).get("line") == 74, "reloaded and stopped at the entry again")
     # Entry from the listing: its ENTRY by default, or a named symbol.
-    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, after="none")
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_LISTING, after="none")
     check(body.get("start") == "0x40C5" and body.get("entry") == "0x40C5", f"load without address/entry -> {body}")
-    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST,
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_LISTING,
                        entry="MEMTEST", after="none")
     check(body.get("entry") == "0x40CC" and body.get("call") == "CALL &40CC", f"entry MEMTEST -> {body}")
     # Numbers follow the preset's rule: `&`, `0x` or `$` is hex, a bare
     # number decimal; bare hex is refused.
-    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, address="16581", entry="&40CC", after="none")
+    body = dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_LISTING, address="16581", entry="&40CC", after="none")
     check(body.get("start") == "0x40C5" and body.get("entry") == "0x40CC", f"address \"16581\", entry \"&40CC\" -> {body}")
     try:
-        dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, address="40C5", after="none")
+        dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_LISTING, address="40C5", after="none")
         check(False, "address \"40C5\" (bare hex) refused")
     except RuntimeError as e:
         check("address" in str(e), f"address \"40C5\" (bare hex) refused: {e}")
     # Other values are checked against the attach-key table.
     for bad in ({"after": "foo"}, {"cpu": "x86"}, {"cleanStart": "false"}):
         try:
-            dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_RST, **bad)
+            dap.request("c1600/load", bin=MEMTEST_BIN, listing=MEMTEST_LISTING, **bad)
             check(False, f"{bad} refused")
         except RuntimeError as e:
             check(next(iter(bad)) in str(e), f"{bad} refused: {e}")
@@ -112,14 +112,14 @@ def program_run(port):
 
 
 def pc1600_run(port):
-    """PC-1600: the zasm ROM dumper with its listing; two CPU threads."""
+    """PC-1600: the ROM dumper with its listing; two CPU threads."""
     print("PC-1600 run:")
-    dumper = os.path.join(REPO, "tests/fixtures/listings/zasm/pc1600-rom-dumper")
+    dumper = os.path.join(REPO, "tests/fixtures/cuasm/pc1600-rom-dumper")
     dap = begin(port)
     # No "address": the headerless .bin loads at the listing's lowest
     # address (C0C5), as "Debug current file on PC-1600" relies on.
     dap.request("attach", preset=DEBUG_PC1600,
-                program={"bin": dumper + ".bin", "listing": dumper + ".lst", "after": "stopOnEntry"})
+                program={"bin": dumper + ".bin", "listing": dumper + ".dbg.json", "after": "stopOnEntry"})
     dap.request("configurationDone")
     stop = dap.wait_event("stopped", timeout=60)
     top = top_frame(dap, stop["threadId"])
@@ -143,7 +143,7 @@ def pc1600_run(port):
 def project_run(port):
     """A project preset: the machine and its `debug:` block; the attach names only the project."""
     print("project run:")
-    dumper = os.path.join(REPO, "tests/fixtures/listings/zasm/pc1600-rom-dumper")
+    dumper = os.path.join(REPO, "tests/fixtures/cuasm/pc1600-rom-dumper")
     with tempfile.TemporaryDirectory() as tmp:
         project = os.path.join(tmp, "debug.pc1600")
         with open(project, "w") as f:
@@ -156,7 +156,7 @@ def project_run(port):
                     "debug:\n"
                     "  program:\n"
                     f"    bin: {os.path.relpath(dumper + '.bin', tmp)}\n"
-                    f"    listing: {dumper}.lst\n"
+                    f"    listing: {dumper}.dbg.json\n"
                     "    address: &C0C5\n"
                     "    after: stopOnEntry\n")
         dap = begin(port)
@@ -200,7 +200,7 @@ def rom_project(tmp, extra):
                 "    bank: 7\n"
                 "debug:\n"
                 "  listings:\n"
-                f"    - path: {HOSTDRIVE}/PC1600-P1-B7-HOSTDRIVE.lst\n"
+                f"    - path: {HOSTDRIVE}/PC1600-P1-B7-HOSTDRIVE.dbg.json\n"
                 "      cpu: z80\n"
                 "      bank: 7\n" + extra)
     return project
@@ -209,7 +209,7 @@ def rom_project(tmp, extra):
 def bus_rom_run(port):
     """ROM extensions: a PC-1500 bus ROM entered by `command`, the host-drive ROM rebuilt, the boot under the debugger."""
     print("bus ROM runs:")
-    source = os.path.join(REPO, "tests/fixtures/listings/sdas-lh5801/busrom.asm")
+    source = os.path.join(REPO, "tests/fixtures/cuasm/busrom.asm")
     with tempfile.TemporaryDirectory() as tmp:
         project = os.path.join(tmp, "debug.pc1500a")
         with open(project, "w") as f:
@@ -221,7 +221,7 @@ def bus_rom_run(port):
                     "debug:\n"
                     "  command: CALL &8000\n"
                     "  listings:\n"
-                    f"    - {source[:-4]}.rst\n")
+                    f"    - {source[:-4]}.dbg.json\n")
         dap = begin(port)
         dap.request("attach", project=project)
         bps = dap.request("setFunctionBreakpoints", breakpoints=[{"name": "BUSHIT"}])["breakpoints"]
@@ -273,15 +273,15 @@ def bus_rom_run(port):
 def renum_template_run(port):
     """The PC-1500 ROM extension template: RENUM, stopped in, and run.
 
-    The ROM is the template built once with sdaslh5801 as the extension
-    builds it (extension.js, assembleCommand) and kept as a fixture,
-    tests/fixtures/dap/pc1500-bus-rom/ (rom.asm and debug.pc1500a are the
-    template's files with {{name}} = rom), so no assembler is needed.
+    The ROM is Calc-U-SDK's template built once with cuasm as the extension
+    builds it and kept as a fixture, tests/fixtures/dap/pc1500-bus-rom/
+    (rom.asm and debug.pc1500a are the template's files with {{name}} = rom,
+    the preset's paths beside it), so no assembler is needed.
     """
     print("RENUM template run:")
     fixture = os.path.join(REPO, "tests/fixtures/dap/pc1500-bus-rom")
     with tempfile.TemporaryDirectory() as tmp:
-        for name in ("rom.asm", "rom.bin", "rom.rst", "debug.pc1500a"):
+        for name in ("rom.asm", "rom.bin", "rom.dbg.json", "debug.pc1500a"):
             shutil.copy(os.path.join(fixture, name), os.path.join(tmp, name))
         dap = begin(port)
         # As VS Code sends it: the extension adds `listings` / `symbols` (the
@@ -329,7 +329,7 @@ def lh5803_run(port):
     dap = begin(port)
     dap.request("attach", preset=DEBUG_PC1600,
                 program={"bin": MEMTEST_BIN,
-                         "listing": MEMTEST_RST,
+                         "listing": MEMTEST_LISTING,
                          "cpu": "lh5803", "address": "0x40C5", "after": "stopOnEntry"})
     dap.request("configurationDone")
     stop = dap.wait_event("stopped", timeout=60)
@@ -421,7 +421,7 @@ def vscode_session(port):
     them for a launch configuration of the extension, here a launch."""
     dap_client.vscode_session(port, PRODUCT, "launch", "Debug memtest",
                               {"preset": DEFAULT_PC1500,
-                               "program": {"bin": MEMTEST_BIN, "listing": MEMTEST_RST, "address": "0x40C5", "after": "call"}},
+                               "program": {"bin": MEMTEST_BIN, "listing": MEMTEST_LISTING, "address": "0x40C5", "after": "call"}},
                               source=MEMTEST_ASM, line=88, stop_line=89, next_line=90, register=("P", ""))
 
 

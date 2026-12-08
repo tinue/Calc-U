@@ -7,8 +7,8 @@
 
 // ── cuasm's debug info (calcu-asm-debug) ─────────────────────────────────
 //
-// The `.dbg.json` that `cuasm --debug` writes beside a program, for every
-// product's listing formats (one entry of its ListingFormats):
+// The `.dbg.json` that `cuasm --debug` writes beside a program, the one
+// listing format of every product (listingFormats()):
 //
 //   {"format": "calcu-asm-debug", "version": 1, "cpu": "sc61860",
 //    "sources": [{"id": 0, "path": "COUNT.asm", …}],
@@ -64,7 +64,10 @@ bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& di
 bool readCuasmRecord(const calcu::sessions::Value& record, const std::string& dir,
                      const std::vector<std::vector<std::uint8_t>>& bytes, CuasmProgram* out, std::string* error);
 
-/// The entry for a product's ListingFormats.
+/// The entry for a ListingFormats.
 inline constexpr ListingFormat kCuasmListing{"cuasm", detectCuasm, parseCuasm};
+
+/// The listing formats every product reads: cuasm's debug info.
+const ListingFormats& listingFormats();
 
 } // namespace calcu::debugger

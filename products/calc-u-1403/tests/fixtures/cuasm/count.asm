@@ -1,4 +1,4 @@
-; count.asm -- a PC-1403H machine-code program (SC61860, sc61).
+; count.asm -- a PC-1403H machine-code program (SC61860, cuasm).
 ;
 ; F5 assembles it, sets up a PC-1403H with &8030-&882F kept free of BASIC
 ; (debug.pc1403h), loads it at &8030 and stops at START. After an edit,
