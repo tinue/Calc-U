@@ -176,6 +176,8 @@ pointer, About's page and display rows).
 - Short feature branches from `main`, merged with `--no-ff`; development
   and releases follow `docs/Process.md`. Pushing is fine; force-pushing
   is not.
+- A fresh worktree lacks the git-ignored ROM folders: copy them from the
+  main checkout, never commit them.
 - Tests: every test is in a group of `docs/test-groups.md` (Frequent on
   every change). Golden runs and reference runs are references: a
   difference is a finding to report, never a new reference.

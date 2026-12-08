@@ -40,7 +40,11 @@ The commands below run from the repository root and put their trees under
 - **CMake** 3.21 or newer, and **Ninja**.
 - A **C++20** compiler (plain portable C++; the long machine operations
   are C++20 coroutines, the library's `calcu::sessions::Task`): Xcode
-  clang, GCC 11+, MSVC 2019 16.8+.
+  clang, GCC 11+, MSVC 2019 16.8+. GCC 13 (the Linux CI) has two
+  pitfalls: a temporary built inside a `co_await` expression (a braced
+  list, a `?:` that makes an optional) is an internal compiler error; and
+  GCC evaluates arguments right to left, so never pass a state snapshot
+  beside the call that changes that state.
 - **Python 3**: the help checks (`tools/help`) and the products' scripts
   among the tests.
 - For the desktop apps, **Qt 6.3 or newer** with the `Widgets` and
