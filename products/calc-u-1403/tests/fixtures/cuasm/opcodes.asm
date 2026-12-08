@@ -1,7 +1,7 @@
-; Every SC61860 opcode the SC61 cross assembler (Rev 0.04) takes, with its operands,
+; Every SC61860 opcode with its operands,
 ; spelt as the debug target's decoder writes it; the opcodes it has no mnemonic for
-; as DB with the decoder's comment. Assembled with: sc61 opcodes.asm /b
-; (writes opcodes.lst and opcodes.bin; the tests read both).
+; as .db with the decoder's comment. Assembled with: cuasm --raw --debug opcodes.asm
+; (writes opcodes.bin and opcodes.dbg.json; the tests read both).
         .cpu     sc61860
 FARCALL_0A     = 0x1D6E
 

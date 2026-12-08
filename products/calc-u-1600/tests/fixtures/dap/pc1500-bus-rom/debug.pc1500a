@@ -37,4 +37,4 @@ keys:
 debug:
   command: RENUM 100,,10    # typed once the machine is up; MODE, then LIST shows the result
   listings:
-    - rom.rst
+    - rom.dbg.json

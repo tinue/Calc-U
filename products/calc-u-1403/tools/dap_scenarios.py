@@ -1,9 +1,9 @@
 """Calc-U-1403's DAP scenarios for tools/dap_smoke.py (--product c1403):
-Build & Load of an sc61 program with its listing (breakpoints, stepping
+Build & Load of a program with its listing (breakpoints, stepping
 over and out of a CALL), a ROM bank's listing bound to its bank, the
 extension's preset, the model without a preset, All Reset, the display
 read-out and a VS Code session as the extension runs it. The programs are
-those of tests/fixtures/sc61/ (README.md there).
+those of tests/fixtures/cuasm/ (README.md there).
 """
 
 import os
@@ -21,13 +21,13 @@ STACK_FRAMES = 1
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Calc-U-SDK, beside this repository (or $CALCU_SDK_DIR): the VS Code extension's presets.
 SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "Calc-U-SDK")
-FIXTURES = os.path.join(REPO, "tests/fixtures/sc61")
+FIXTURES = os.path.join(REPO, "tests/fixtures/cuasm")
 DAPDEMO_ASM = os.path.join(FIXTURES, "dapdemo.asm")
 PRESET = os.path.join(FIXTURES, "dap-pc1403h.pc1403h")
 
 
 def program(after):
-    return {"bin": os.path.join(FIXTURES, "dapdemo.bin"), "listing": os.path.join(FIXTURES, "dapdemo.lst"), "after": after}
+    return {"bin": os.path.join(FIXTURES, "dapdemo.bin"), "listing": os.path.join(FIXTURES, "dapdemo.dbg.json"), "after": after}
 
 
 def begin(port):
@@ -84,7 +84,7 @@ def bank_run(port):
     dap = begin(port)
     rom = os.path.join(FIXTURES, "rom0a.asm")
     dap.request("attach", preset=PRESET, program=program("call"),
-                listings=[{"path": os.path.join(FIXTURES, "rom0a.lst"), "bank": "0x0a"}])
+                listings=[{"path": os.path.join(FIXTURES, "rom0a.dbg.json"), "bank": "0x0a"}])
     bps = dap.request("setBreakpoints", source={"path": rom}, breakpoints=[{"line": 8}])["breakpoints"]
     check(bps and bps[0]["verified"] and bps[0].get("message") == "Only while bank 0x0a",
           f"breakpoint in bank 0A's listing: {bps and bps[0].get('message')}")

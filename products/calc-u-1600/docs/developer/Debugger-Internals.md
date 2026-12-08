@@ -58,24 +58,24 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
     runs as one instruction with it; the LH5801's even opcodes F8-FE are cuasm's undocumented
     `vej 0xF8` … `vej 0xFE`)
     and the LH580x's vector calls resolved to their handlers (`tests/disasm_tests.cpp`
-    holds it against sdas's test vectors and every opcode's length against the cores);
+    holds it against the test vectors of an independent LH5801 assembler and every opcode's
+    length against the cores);
   - `SharpDebugging` + `CpuViews`: the machine's `calcu::machine::Debugging`, one
     `SharpDebugTarget` per CPU (LH5801; SC7852 and LH5803) with the spaces `me0`,
     `me1`, `me1-written` / `memory`, `io`, `io-written`, the bank windows and the
     qualifier fields; `SharpMachine::advance` runs it while a check is on;
   - `CpuRegisters`: the register tables and the shared types (`Register`, …);
   - `AttachKeys`: the product's attach keys (the tables of `library/debugger/AttachKeys`);
-  - `Listing/`: the sdas and zasm readers; `listingFormats()` is the table the library's
-    `debugger/Listing` reads them by;
   - `ProgramLoader`: Build & Load's rules (the address, the entry, the range a listing
     binds to); it places the bytes with the product's machine-code loader (`core/Loaders`).
 - **`app/`:** `SharpDebuggerSetup` (the `DebuggerPart`'s set-up: `cpu` only, the
   trace session, no run-control steps on the Sharp models), `SharpTraceRecorder`,
-  `SharpSymbolReaders` (sdas, zasm, `.SYMBOLS:` for `symbols`), `SharpDapProduct` (the
+  `SharpDapProduct` (the
   `DapProduct` the library's DAP server runs on: `c1600`, port 32168, the CPUs,
   the attach keys, the listings, `ProgramLoader`, the display text).
 - **The library** (`library/debugger/`: `Expression`, `SourceMap`, `Listing`,
-  `Qualifier`, `AttachKeys`, `DebugBlock`; `library/dap/`): the DAP server and its
+  `Qualifier`, `AttachKeys`, `DebugBlock`; the listings and symbol tables, cuasm's debug info
+  and `.SYMBOLS:`, `CuasmListing`, `ListingSymbolReaders`; `library/dap/`): the DAP server and its
   hosts, described in [docs/DAP.md](../../../../docs/DAP.md).
 - **Hooks elsewhere:**
   - `SharpAppPart`: the `DebuggerPart` and, through the library's parts, the `DapPart`;

@@ -1,8 +1,8 @@
 #include "app/SharpDebuggerSetup.hpp"
 
 #include "Debug/AttachKeys.hpp"
-#include "app/SharpSymbolReaders.hpp"
 #include "app/SharpTraceRecorder.hpp"
+#include "debugger/ListingSymbolReaders.hpp"
 
 namespace cu1600 {
 
@@ -11,7 +11,7 @@ calcu::debugger::DebuggerSetup sharpDebuggerSetup() {
     d.rules = nullptr;   // CpuOnlyRules
     d.trace.recorder = [](calcu::machine::Machine& m) { return makeSharpTraceRecorder(m); };
     d.trace.handOver = false;   // the Web fails a trace
-    d.symbolReaders = sharpSymbolReaders();
+    d.symbolReaders = calcu::debugger::listingSymbolReaders();
     d.runControlSteps = [](const calcu::machine::ModelId&) { return false; };   // none on the Sharp models
     // The console's mini-assembler: cuasm's CPU of each target, the Z-80's
     // undocumented instructions as `cpu=z80u`, the listing's qualifier keys.

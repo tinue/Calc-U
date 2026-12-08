@@ -39,9 +39,9 @@ namespace sessions = calcu::sessions;
 using sessionfixture::SessionFixture;
 using calcu::dap::Value;
 
-const char* kMemtestBin = "tests/fixtures/listings/sdas-lh5801/memtest_stock.bin";
-const char* kMemtestRst = "tests/fixtures/listings/sdas-lh5801/memtest.rst";
-const char* kMemtestAsm = "tests/fixtures/listings/sdas-lh5801/memtest.asm";
+const char* kMemtestBin = "tests/fixtures/cuasm/memtest.bin";
+const char* kMemtestListing = "tests/fixtures/cuasm/memtest.dbg.json";
+const char* kMemtestAsm = "tests/fixtures/cuasm/memtest.asm";
 const char* kPc1500Preset = "examples/startup/default-pc1500.pc1500";
 
 using calcu::dap::test::obj;
@@ -57,7 +57,7 @@ struct Client : calcu::dap::test::Client<SessionFixture> {
 
 Value memtestProgram(const char* after) {
     return obj({{"bin", Value(fs::absolute(kMemtestBin).string())},
-                {"listing", Value(fs::absolute(kMemtestRst).string())},
+                {"listing", Value(fs::absolute(kMemtestListing).string())},
                 {"address", Value("0x40C5")},
                 {"after", Value(after)}});
 }
@@ -213,12 +213,12 @@ TEST(project_block_is_the_base_keys_win) {
         std::ofstream f(project);
         f << "format-version: 2\nmodel: PC-1500\ndebug:\n  stopOnEntry: true\n  command: RUN\n"
              "  program:\n    bin: a.bin\n    address: &4000\n    after: call\n"
-             "  listings:\n    - a.rst\n  romSources: roms\n";
+             "  listings:\n    - a.dbg.json\n  romSources: roms\n";
     }
     const Value args = obj({{"project", Value(project.string())},
                             {"command", Value("CALL &4000")},
                             {"program", obj({{"after", Value("none")}})},
-                            {"listings", Value(Value::Array{Value("b.rst")})},
+                            {"listings", Value(Value::Array{Value("b.dbg.json")})},
                             {"romSources", Value("/b")},
                             {"vscodeKey", Value(1)}});
     Value config;
@@ -267,7 +267,7 @@ TEST(bad_key_refused_with_reason) {
     c.begin();
     c.request("attach");
     const std::string bin = fs::absolute(kMemtestBin).string();
-    CHECK(c.refusal("attach", obj({{"program", obj({{"listing", Value("x.rst")}})}})).rfind("Bad \"bin\"", 0) == 0);
+    CHECK(c.refusal("attach", obj({{"program", obj({{"listing", Value("x.dbg.json")}})}})).rfind("Bad \"bin\"", 0) == 0);
     CHECK(c.refusal("c1600/load", obj({{"bin", Value(bin)}, {"after", Value("foo")}})).rfind("Bad \"after\"", 0) == 0);
     CHECK(c.refusal("c1600/load", obj({{"bin", Value(bin)}, {"cpu", Value("x86")}})).rfind("Bad \"cpu\"", 0) == 0);
     CHECK(c.refusal("c1600/load", obj({{"bin", Value(bin)}, {"slot", Value(2)}})).rfind("Bad \"slot\": not a key of \"program\":", 0) == 0);
@@ -312,11 +312,11 @@ TEST(bus_rom_command_typed_whole_after_a_slow_configuration_done) {
     SessionFixture fx;
     CHECK(started(fx));
     const fs::path project = fx.root / "debug.pc1500a";
-    const std::string rom = fs::absolute("tests/fixtures/listings/sdas-lh5801/busrom").string();
+    const std::string rom = fs::absolute("tests/fixtures/cuasm/busrom").string();
     {
         std::ofstream f(project);
         f << "format-version: 2\nmodel: PC-1500A\nbus-rom:\n  - file: " << rom << ".bin\n    address: 0x8000\n"
-          << "debug:\n  command: CALL &8000\n  listings:\n    - " << rom << ".rst\n";
+          << "debug:\n  command: CALL &8000\n  listings:\n    - " << rom << ".dbg.json\n";
     }
     Client c(fx);
     c.begin();
@@ -354,7 +354,7 @@ TEST(listings_bound_to_their_cpu_with_qualifier_told) {
     c.begin();
     // memtest's listing on a machine that does not hold memtest: bound, and
     // the client told how many lines differ.
-    c.request("attach", obj({{"listings", Value(Value::Array{obj({{"path", Value(fs::absolute(kMemtestRst).string())},
+    c.request("attach", obj({{"listings", Value(Value::Array{obj({{"path", Value(fs::absolute(kMemtestListing).string())},
                                                                    {"cpu", Value("lh5801")}})})}}));
     CHECK(c.said("lines don't match memory"));
 }
@@ -367,7 +367,7 @@ TEST(build_and_load_entry_and_call_in_setup_waits_for_configuration_done) {
     c.begin();
     c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"program", memtestProgram("call")}}));
     CHECK(c.said("Clean start: preset"));
-    CHECK(c.said("Loaded memtest_stock.bin at 40C5-417C; start with CALL &40C5"));
+    CHECK(c.said("Loaded memtest.bin at 40C5-417C; start with CALL &40C5"));
     const std::string asmPath = fs::absolute(kMemtestAsm).string();
     const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(asmPath)}})},
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(74)}})})}}));
@@ -387,13 +387,13 @@ TEST(entry_rules_and_headerless_without_address) {
     Client c(fx);
     c.begin();
     c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}}));
-    const std::string bin = fs::absolute(kMemtestBin).string(), rst = fs::absolute(kMemtestRst).string();
+    const std::string bin = fs::absolute(kMemtestBin).string(), listing = fs::absolute(kMemtestListing).string();
     // No address: the lowest listing line with bytes; the listing's ENTRY.
-    Value b = c.request("c1600/load", obj({{"bin", Value(bin)}, {"listing", Value(rst)}, {"cleanStart", Value(false)}}));
+    Value b = c.request("c1600/load", obj({{"bin", Value(bin)}, {"listing", Value(listing)}, {"cleanStart", Value(false)}}));
     CHECK_EQ(calcu::sessions::textOf(b, "start"), std::string("0x40C5"));
     CHECK_EQ(calcu::sessions::textOf(b, "entry"), std::string("0x40C5"));
     b = c.request("c1600/load",
-                  obj({{"bin", Value(bin)}, {"listing", Value(rst)}, {"entry", Value("MEMTEST")}, {"cleanStart", Value(false)}}));
+                  obj({{"bin", Value(bin)}, {"listing", Value(listing)}, {"entry", Value("MEMTEST")}, {"cleanStart", Value(false)}}));
     CHECK_EQ(calcu::sessions::textOf(b, "entry"), std::string("0x40CC"));
     CHECK_EQ(calcu::sessions::textOf(b, "call"), std::string("CALL &40CC"));
     b = c.request("c1600/load", obj({{"bin", Value(bin)}, {"entry", Value(0x40D0)}, {"address", Value("&40C5")},
@@ -742,7 +742,7 @@ TEST(step_into_rom_shows_its_published_source) {
 TEST(page_b_rom_halves_are_banks_3a_and_3b) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     const std::string folder = fs::absolute(kRomSources).lexically_normal().string();
-    const std::string pageB = fs::absolute("tests/fixtures/listings/zasm/page-b.lst").string();
+    const std::string pageB = fs::absolute("tests/fixtures/cuasm/page-b.dbg.json").string();
     SessionFixture fx;
     CHECK(started(fx, "PC-1600"));
     Client c(fx);
@@ -751,7 +751,7 @@ TEST(page_b_rom_halves_are_banks_3a_and_3b) {
                              {"listings", Value(Value::Array{obj({{"path", Value(pageB)}, {"cpu", Value("z80")}, {"bank", Value(3)}})})}}));
     CHECK(c.said("ROM source PC1600-P1-B3.asm (Z80 (SC7852), bank 3a)"));
     CHECK(c.said("ROM source PC1600-P1-B3B.asm (Z80 (SC7852), bank 3b)"));
-    CHECK(c.said("page-b.lst: Page B (4000-7FFF) has no plain bank 3"));
+    CHECK(c.said("page-b.dbg.json: Page B (4000-7FFF) has no plain bank 3"));
     const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(folder + "/pc1600/PC1600-P1-B3B.asm")}})},
                                                         {"breakpoints", Value(Value::Array{obj({{"line", Value(12)}})})}}));
     const Value* list = bps.find("breakpoints");
@@ -763,10 +763,10 @@ TEST(page_b_rom_halves_are_banks_3a_and_3b) {
 TEST(bank_key_takes_3a_and_3b) {
     const auto& keys = debug::attach::kTables;
     std::string error;
-    const Value item3b = obj({{"path", Value("a.lst")}, {"bank", Value("3b")}});
+    const Value item3b = obj({{"path", Value("a.dbg.json")}, {"bank", Value("3b")}});
     CHECK(calcu::dap::checkAttach(item3b, keys.listing, keys, &error));
-    CHECK(calcu::dap::checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value(3)}}), keys.listing, keys, &error));
-    CHECK(!calcu::dap::checkAttach(obj({{"path", Value("a.lst")}, {"bank", Value(8)}}), keys.listing, keys, &error));
+    CHECK(calcu::dap::checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(3)}}), keys.listing, keys, &error));
+    CHECK(!calcu::dap::checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(8)}}), keys.listing, keys, &error));
     CHECK_EQ(error, std::string("Bad \"bank\": one of 0, 1, 2, 3, 3a, 3b, 4, 5, 6, 7"));
     const calcu::debugger::Qualifier q = calcu::dap::qualifierOf(item3b, keys.listing);
     CHECK(q.fields.size() == 1 && q.fields[0].value == "3b" && q.describe() == "bank 3b");

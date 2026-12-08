@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "debugger/CuasmListing.hpp"
+
 namespace calcu::debugger {
 
 namespace {
@@ -93,6 +95,11 @@ std::vector<const SymbolReader*> ListingSymbolReaders::readers() const {
     std::vector<const SymbolReader*> out;
     for (const auto& r : readers_) out.push_back(r.get());
     return out;
+}
+
+std::vector<const SymbolReader*> listingSymbolReaders() {
+    static const ListingSymbolReaders kReaders(listingFormats());
+    return kReaders.readers();
 }
 
 } // namespace calcu::debugger

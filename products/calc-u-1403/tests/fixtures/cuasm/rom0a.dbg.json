@@ -1,10 +1,10 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.1.0",
+  "tool": "cuasm 0.7.0",
   "cpu": "sc61860",
   "sources": [
-    {"id": 0, "path": "rom0a.asm", "md5": "9762ae48c7cd84bae6947f3847e498c0"}
+    {"id": 0, "path": "rom0a.asm", "md5": "8e57983d26755c3597d15cb289561734"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "rom0a.bin", "start": 23959, "size": 1, "md5": "8f14e45fceea167a5a36dedd4bea2543"}

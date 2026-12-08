@@ -1,10 +1,10 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.1.0",
+  "tool": "cuasm 0.7.0",
   "cpu": "sc61860",
   "sources": [
-    {"id": 0, "path": "opcodes.asm", "md5": "35c9b5ba88174b379715dacda553c6f7"}
+    {"id": 0, "path": "opcodes.asm", "md5": "e8f79d07df45d2d1d1cfb6ed9f052333"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "opcodes.bin", "start": 57392, "size": 269, "md5": "2148b8b319910fa5662ee35181cecce8"}

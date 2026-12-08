@@ -1,11 +1,11 @@
 {
   "format": "calcu-asm-debug",
   "version": 1,
-  "tool": "cuasm 0.1.0",
+  "tool": "cuasm 0.7.0",
   "cpu": "sc61860",
   "sources": [
-    {"id": 0, "path": "count.asm", "md5": "d02543639dfcb97a4b98f0f0b1a69b82"},
-    {"id": 1, "path": "PC1403.inc", "md5": "6f3f282fd2770ff4f67c828bd6fef664"}
+    {"id": 0, "path": "count.asm", "md5": "fd7685bce253f23e5abb65cbde5b5610"},
+    {"id": 1, "path": "PC1403.inc", "md5": "cf57b2394135b73625324a8ecc001501"}
   ],
   "outputs": [
     {"bank": null, "number": null, "file": "count.bin", "start": 32816, "size": 38, "md5": "5ad508201162e39a3ad1761a540e7e0f"}
@@ -602,7 +602,7 @@
     {"name": "FAR_DECI_PLAIN", "value": 7490, "bank": null, "output": null, "kind": "const", "source": 1, "line": 594},
     {"name": "FAR_LINE_CLEAR", "value": 7494, "bank": null, "output": null, "kind": "const", "source": 1, "line": 595},
     {"name": "FARCALL_08", "value": 7496, "bank": null, "output": null, "kind": "const", "source": 1, "line": 596},
-    {"name": "FAR_LCD_CURSOR", "value": 7508, "bank": null, "output": null, "kind": "const", "source": 1, "line": 597},
+    {"name": "FAR_LCD_DRAW_CURSOR", "value": 7508, "bank": null, "output": null, "kind": "const", "source": 1, "line": 597},
     {"name": "FAR_PROMPT_LCD", "value": 7512, "bank": null, "output": null, "kind": "const", "source": 1, "line": 598},
     {"name": "FAR_FMT_VALUE", "value": 7516, "bank": null, "output": null, "kind": "const", "source": 1, "line": 599},
     {"name": "FARCALL_09", "value": 7518, "bank": null, "output": null, "kind": "const", "source": 1, "line": 600},

@@ -1,16 +1,16 @@
 #!/bin/sh
 # Assemble the PC-1600 host-directory drive ROM (firmware/pc1600-hostdrive/)
-# into PC1600-P1-B7-HOSTDRIVE.bin + .lst next to the source. Both outputs are
-# committed; rerun this after editing hostdrive.asm.
+# into PC1600-P1-B7-HOSTDRIVE.bin and its debug info PC1600-P1-B7-HOSTDRIVE.dbg.json
+# next to the source. Both outputs are committed; rerun this after editing
+# hostdrive.asm.
 #
-# zasm: $CALCU_ZASM, default ~/Development/3rdparty/sharp/zasm/zasm (as in
-# the VS Code extension, c1600.zasmPath).
+# cuasm (Calc-U-Asm): $CALCU_CUASM, default `cuasm` on the PATH.
 set -eu
 
-ZASM="${CALCU_ZASM:-$HOME/Development/3rdparty/sharp/zasm/zasm}"
+CUASM="${CALCU_CUASM:-cuasm}"
 DIR="$(cd "$(dirname "$0")/../firmware/pc1600-hostdrive" && pwd)"
 
-"$ZASM" -uwy "$DIR/hostdrive.asm" "$DIR/PC1600-P1-B7-HOSTDRIVE.lst" "$DIR/PC1600-P1-B7-HOSTDRIVE.bin"
+"$CUASM" --raw --debug -o "$DIR/PC1600-P1-B7-HOSTDRIVE.bin" "$DIR/hostdrive.asm"
 
 size=$(wc -c < "$DIR/PC1600-P1-B7-HOSTDRIVE.bin" | tr -d ' ')
 if [ "$size" -ne 16384 ]; then
