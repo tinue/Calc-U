@@ -45,6 +45,8 @@ struct ListingFormat {
     const char* name;
     bool (*detect)(const std::vector<std::string>& text);
     bool (*parse)(const ListingInput& in, Listing* out, std::string* error);
+    /// Only the symbols of a listing's text: no other file is read.
+    bool (*symbols)(const std::vector<std::string>& text, std::map<std::string, uint16_t>* out, std::string* error);
 };
 
 /// A product's formats, tried in order by loadListing().

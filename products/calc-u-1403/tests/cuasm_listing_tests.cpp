@@ -52,4 +52,10 @@ TEST(cuasm_symbol_readers_of_the_harness_debugger) {
     CHECK(read && read->size() == 1);
     const std::vector<std::uint8_t> json = calcu::testing::readBytes(kFixtures + "dapdemo.dbg.json");
     CHECK(!readers.front()->reads("dapdemo.dbg.json", json) && readers.back()->reads("dapdemo.dbg.json", json));
+    // Only the bytes come (the harness's `symbols`, a file or `bytes`): the
+    // symbols need no output beside the debug info.
+    error.clear();
+    const auto labels = readers.back()->read(json, &error);
+    if (!labels) std::fprintf(stderr, "    %s\n", error.c_str());
+    CHECK(labels && labels->size() == 3 && labels->address("START") == 0xE030u && labels->address("DATA") == 0xE055u);
 }
