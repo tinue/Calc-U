@@ -100,6 +100,7 @@ test('Load Program… through More loads', async ({ page }) => {
 // An assembly source chosen in Load Program…: assembled in the page's
 // engine into its CSAVE M tape image, which loads as that .tap does.
 test('Load Program… assembles a source', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await h.gotoReady(page);
   await h.waitForScreen(page, /MEMORY ALL CLEAR/);
   await h.click(page, 'enter');
@@ -109,7 +110,8 @@ test('Load Program… assembles a source', async ({ page }) => {
   await page.locator(h.c('more-menu')).locator(h.c('more-item-load-program')).click();
   const source = '.cpu sc61860\n.machine pc1403\n.org 0xE030\n        lidp 0xE100\n        lia 0x5A\n        std\n        rtn\n';
   await (await chooser).setFiles({ name: 'store.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
-  const loaded = page.locator('[data-calcu=loaded]');
+  const loaded = page.locator('.calcu-inspector-output');
+  await expect(loaded).toContainText('store.tap: Loaded');
   await expect(loaded).toContainText('CALL &E030');
   await expect(page.locator(h.c('notice'))).toHaveCount(0);
 });

@@ -84,6 +84,22 @@ Value CodePlanReply::toValue() const {
                           {"where", where}});
 }
 
+std::vector<std::string> codeLoadedLines(std::string_view name, const CodeLoadedReply& r) {
+    std::vector<std::string> out{(name.empty() ? std::string() : std::string(name) + ": ") + r.summary + "."};
+    const auto part = [&out](const char* heading, const std::vector<std::string>& lines) {
+        bool any = false;
+        for (const std::string& l : lines) any = any || !l.empty();
+        if (!any) return;
+        out.push_back(heading);
+        for (const std::string& l : lines)
+            if (!l.empty()) out.push_back("  " + l);
+    };
+    part("Keep BASIC from overwriting it:", {r.newCommand, r.newNote});
+    part("Start it:", r.usage.empty() ? std::vector<std::string>{r.callCommand, r.callNote} : r.usage);
+    for (const std::string& w : r.warnings) out.push_back("Warning: " + w);
+    return out;
+}
+
 Value CodeLoadedReply::toValue() const {
     return Value::object({{"summary", summary},
                           {"range", range},

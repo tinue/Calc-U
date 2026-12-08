@@ -7,6 +7,7 @@
 #include "MediaFixture.hpp"
 #include "ProgramRig.hpp"
 #include "TestHarness.hpp"
+#include "debugger/Inspector.hpp"
 #include "TestPresetRules.hpp"
 #include "TestProfiles.hpp"
 #include "typing/TypingPart.hpp"
@@ -215,10 +216,21 @@ TEST(assembly_source_usage_is_the_advice) {
         CHECK(loaded->callCommand.empty() && loaded->callNote.empty());
         CHECK(loaded->newCommand.empty() && loaded->newNote.empty());
     }
+    // Each load's text goes to the INSPECTOR.
+    r.host().readTopic(calcu::debugger::kInspectorTextTopic.value);   // what came before
     // Without them the loader's advice.
-    const auto plain = r.command(kLoadCodeCommand, programArgs("COD ret"));
+    const auto plain = r.command(kLoadCodeCommand, programArgs("COD ret", "dir/go.prg"));
     const auto* guessed = sessions::payloadAs<CodeLoadedReply>(plain.result);
     CHECK(guessed && guessed->usage.empty() && guessed->callCommand == "2");
+    const auto text = r.host().readTopic(calcu::debugger::kInspectorTextTopic.value);
+    CHECK(text && text->items.size() == 1);
+    if (text && text->items.size() == 1) {
+        const auto* t = sessions::payloadAs<calcu::debugger::InspectorText>(text->items[0]);
+        CHECK(t && t->lines == (std::vector<std::string>{"go.prg: Loaded 7 bytes.", "Start it:", "  2"}));
+    }
+    if (loaded)
+        CHECK(codeLoadedLines("go.prg", *loaded) ==
+          (std::vector<std::string>{"go.prg: Loaded 7 bytes.", "Start it:", "  X=5: CALL &0200,X", "  then press DEF A"}));
 
     // The harness assembles the source itself.
     const std::string reply = r.line("load-code " + src);

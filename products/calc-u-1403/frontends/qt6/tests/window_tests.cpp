@@ -642,7 +642,8 @@ TEST(load_program_starts_in_its_folder) {
 }
 
 // Load Program… of headerless code asks its address: &8030 is RAM on
-// the PC-1403H and the code loads there; on the PC-1403 it is not, and the
+// the PC-1403H and the code loads there, what went where and how to keep
+// and start it then in the INSPECTOR; on the PC-1403 it is not, and the
 // dialog says so and does not load.
 TEST(load_machine_code_asks_the_address) {
     SKIP_UNLESS_WINDOW();
@@ -653,7 +654,7 @@ TEST(load_machine_code_asks_the_address) {
         pressKey(f, "enter");   // the BASIC pointers set, for the advice
         f.fileAnswer = QString::fromStdString(kFixtures + "store5a.bin");
         QString hint;
-        bool asked = false, loadEnabled = false, told = false;
+        bool asked = false, loadEnabled = false;
         onNextModal([&](QWidget* m) {
             auto* d = qobject_cast<QDialog*>(m);
             auto* field = m ? m->findChild<QLineEdit*>() : nullptr;
@@ -668,15 +669,6 @@ TEST(load_machine_code_asks_the_address) {
                 d->reject();
                 return;
             }
-            // Loaded: what went where, how to keep BASIC off it and start it.
-            onNextModal([&](QWidget* loaded) {
-                if (auto* b = qobject_cast<QMessageBox*>(loaded)) {
-                    told = b->text().contains(QStringLiteral("Loaded 7 bytes at &amp;8030")) &&
-                           b->text().contains(QStringLiteral("POKE &amp;FF01,&amp;37,&amp;80")) &&
-                           b->text().contains(QStringLiteral("CALL &amp;8030"));
-                    b->accept();
-                }
-            });
             d->accept();
         });
         const int before = peekByte(f, 0x8030);
@@ -686,7 +678,10 @@ TEST(load_machine_code_asks_the_address) {
         CHECK(asked);
         CHECK_EQ(loadEnabled, fits);
         if (fits) {
-            CHECK(told);
+            auto* output = f.find<QPlainTextEdit>("inspector-output");
+            const QString told = output ? output->toPlainText() : QString();
+            CHECK(told.contains(QStringLiteral("store5a.bin: Loaded 7 bytes at &8030")) &&
+                  told.contains(QStringLiteral("POKE &FF01,&37,&80")) && told.contains(QStringLiteral("CALL &8030")));
             CHECK(hint == QStringLiteral("Goes to &8030-&8036."));
             CHECK_EQ(peekByte(f, 0x8030), 0x10);   // LIDP &E100
             CHECK_EQ(peekByte(f, 0x8036), 0x37);   // RTN
