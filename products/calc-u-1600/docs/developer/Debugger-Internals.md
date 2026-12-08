@@ -54,8 +54,9 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
 - **`core/Debug/`:**
   - `Disasm/`: `disasm::decode`, cuasm's decoder (libsharpdx's `cuasm_decode`) in cuasm syntax
     (LH5801, LH5803, the Z80 as `z80u`), with the CPU cores' lengths and flows where cuasm
-    writes bytes as `.db` (the LH5801's even opcodes F8-FE call through their vector; a DD or
-    FD before an opcode without an index form, or before ED, runs as one instruction with it)
+    writes bytes as `.db` (a DD or FD before an opcode without an index form, or before ED,
+    runs as one instruction with it; the LH5801's even opcodes F8-FE are cuasm's undocumented
+    `vej 0xF8` … `vej 0xFE`)
     and the LH580x's vector calls resolved to their handlers (`tests/disasm_tests.cpp`
     holds it against sdas's test vectors and every opcode's length against the cores);
   - `SharpDebugging` + `CpuViews`: the machine's `calcu::machine::Debugging`, one

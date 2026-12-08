@@ -20,13 +20,6 @@ std::optional<sharpdx::Instruction> instructionAt(sharpdx::Cpu cpu, uint16_t add
     std::optional<sharpdx::Instruction> i = sharpdx::decode(cpu, addr, fetch, symbols);
     if (!i || !i->data) return i;
     const uint8_t op = fetch(addr);
-    // The LH5801 core calls through the vector table for every even opcode
-    // from C0 on: F8, FA, FC and FE too, which no assembler writes as vej.
-    if (isLh(cpu) && i->len == 1 && op >= 0xF8 && (op & 1) == 0) {
-        i->flow = sharpdx::Flow::Vector;
-        i->target = uint16_t(0xFF00 | op);
-        return i;
-    }
     // The SC7852 core runs a DD or FD before an opcode without an index
     // form (ED too) as one instruction with it: written as the bytes of
     // both, what it does as the comment. Before another DD or FD it is an
