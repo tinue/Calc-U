@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.2.0] - work in progress
+- **Linux:** the file dialogs (Load Preset…, an ASM overlay) also list files whose suffix is in capitals. <!-- appstore: skip -->
 - **Harness:** `about` names the product, its version, the preset format and the machine's ROM files with their MD5s. <!-- appstore: skip -->
 
 ## [3.1.0] - 2026-12-05

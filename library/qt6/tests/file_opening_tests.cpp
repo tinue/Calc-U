@@ -31,6 +31,14 @@ QString writeFile(const QTemporaryDir& dir, const QString& name, int bytes) {
 
 } // namespace
 
+TEST(qt_filter_gets_upper_case_patterns) {
+    CHECK_EQ(qt6::withUpperCasePatterns(QStringLiteral("Programs (*.bas *.bin);;All Files (*)")).toStdString(),
+             std::string("Programs (*.bas *.BAS *.bin *.BIN);;All Files (*)"));
+    CHECK_EQ(qt6::withUpperCasePatterns(QStringLiteral("Presets (*.pc1600 *.PC1600)")).toStdString(),
+             std::string("Presets (*.pc1600 *.PC1600)"));   // already there: not twice
+    CHECK(qt6::withUpperCasePatterns(QString()).isEmpty());
+}
+
 TEST(qt_dragged_file_is_one_local_file) {
     QMimeData one;
     one.setUrls({QUrl::fromLocalFile(QStringLiteral("/tmp/a.ti59"))});
