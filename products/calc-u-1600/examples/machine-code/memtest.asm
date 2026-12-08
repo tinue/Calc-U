@@ -45,27 +45,33 @@
 ;
 ; PC-1500 stock, no module -- built-in 2K RAM starts at &4000 (see
 ; examples/machine-code/memtest_stock.pc1500):
-;   ENTRY = 0x40C5   NEW &417D            RUN: CALL &40C5,X
+;   ENTRY = 0x40C5   NEW &CODE_END        RUN: CALL &40C5,X
 ;
 ; PC-1500 + CE-155 -- clamps around the built-in 2K (2K before it, 6K
 ; after), giving one contiguous &3800-&5FFF block (10K):
-;   ENTRY = 0x38C5   NEW &397D            RUN: CALL &38C5,X
+;   ENTRY = 0x38C5   NEW &CODE_END        RUN: CALL &38C5,X
 ;
 ; PC-1500 + a 16K Y0 module -- &0000-&3FFF, contiguous with the built-in
 ; 2K that follows it at &4000-&47FF (18K total):
-;   ENTRY = 0x00C5   NEW &017D            RUN: CALL &C5,X
+;   ENTRY = 0x00C5   NEW &CODE_END        RUN: CALL &C5,X
 ;
-; NEW's value above is ENTRY + this build's assembled size (184 bytes for
-; all four -- ENTRY doesn't change the code's own length), i.e. the exact
-; first free byte after the loaded stub, not a rounded-up guess.
+; PC-1500 + CE-163F/CE-163X -- the module keeps its bank-switching code at
+; &00C5-&0111 (hence its usual NEW &112), so the stub goes right after it:
+;   ENTRY = 0x0112   NEW &CODE_END        RUN: CALL &112,X
+;
+; CODE_END is the label after the last instruction: the first free byte
+; after the loaded stub. NEW must start BASIC there, never lower: the test
+; starts at BASIC's free-memory pointer and would overwrite its own code.
+; The .usage lines print both commands with the build's values (sde put).
 ;
 ; ============================================================
 
 ; --- Build selection: uncomment ONE line ---
-ENTRY       =       0x40C5      ; PC-1500 stock, no module
+;ENTRY      =       0x40C5      ; PC-1500 stock, no module
 ;ENTRY      =       0x7C01      ; PC-1500A
 ;ENTRY      =       0x38C5      ; PC-1500 + CE-155
 ;ENTRY      =       0x00C5      ; PC-1500 + 16K Y0 module
+ENTRY       =       0x0112      ; PC-1500 + CE-163X
 
 BOTTOM_H    =       0x7867      ; High byte of BASIC's own free-memory pointer
 BOTTOM_L    =       0x7868      ; Low byte  of BASIC's own free-memory pointer
@@ -75,6 +81,10 @@ RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top 
             .cpu    lh5801
             .machine pc1500
             .org    ENTRY
+            .if     ENTRY != 0x7C01     ; the PC-1500A's ML area needs no NEW
+            .usage  "NEW &{CODE_END}"
+            .endif
+            .usage  "X=[number of passes]: CALL &{ENTRY},X"
 ; ============================================================
 
 ; +0  Two-byte forward branch; lands at MEMTEST (+7), skipping
@@ -271,3 +281,7 @@ ERROR:
             ldi     xl,0x01
             sec                         ; carry set -> BASIC writes result to variable
             rtn
+
+; First byte after the code: where BASIC may start (NEW), so that the
+; test's free memory never includes the code itself.
+CODE_END:
