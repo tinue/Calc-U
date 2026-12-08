@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <fstream>
 
+#include "debugger/CuasmListing.hpp"
+
 namespace calcu::debugger {
 
 namespace fs = std::filesystem;
@@ -65,23 +67,19 @@ std::string normalizeSourceText(const std::string& text) {
 
 // ── Loading ───────────────────────────────────────────────────────────────
 
-bool loadListing(const ListingFormats& formats, const std::string& path, Listing* out, std::string* error,
-                 SourceReader reader) {
-    ListingInput in;
-    in.path = absolutePath(path);
-    in.reader = reader;
-    if (!reader(in.path, &in.text)) {
-        if (error) *error = "can't read listing " + in.path;
+bool loadListing(const std::string& path, Listing* out, std::string* error, SourceReader reader) {
+    const std::string abs = absolutePath(path);
+    std::vector<std::string> text;
+    if (!reader(abs, &text)) {
+        if (error) *error = "can't read listing " + abs;
         return false;
     }
-    for (const ListingFormat& f : formats) {
-        if (!f.detect(in.text)) continue;
-        *out = Listing();
-        out->format = f.name;
-        return f.parse(in, out, error);
+    if (!detectCuasm(text)) {
+        if (error) *error = "unrecognised listing format: " + abs;
+        return false;
     }
-    if (error) *error = "unrecognised listing format: " + in.path;
-    return false;
+    *out = Listing();
+    return parseCuasm(abs, text, out, error);
 }
 
 bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, SourceReader reader) {
@@ -115,14 +113,13 @@ bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, S
     return true;
 }
 
-bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath,
-                            const std::vector<std::string>& symbolFiles, Listing* out,
+bool loadListingWithSymbols(const std::string& listingPath, const std::vector<std::string>& symbolFiles, Listing* out,
                             std::vector<std::string>* warnings, SourceReader reader) {
     std::string err;
     *out = Listing();
     bool loaded = false;
     if (!listingPath.empty()) {
-        if (!loadListing(formats, listingPath, out, &err, reader)) {
+        if (!loadListing(listingPath, out, &err, reader)) {
             warnings->push_back("listing not loaded: " + err);
             return false;
         }

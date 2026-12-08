@@ -10,7 +10,6 @@
 #include "Program/ProgramFile.hpp"
 #include "Program/ProgramLoader.hpp"
 #include "Program/ProgramMemory.hpp"
-#include "debugger/CuasmListing.hpp"
 #include "files/Files.hpp"
 #include "harness/SessionValue.hpp"
 #include "machine/Machine.hpp"
@@ -36,7 +35,7 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
 
     // The listing first: code without a header and without an "address"
     // goes to the listing's lowest address.
-    std::optional<Listing> listing = calcu::debugger::requestListing(calcu::debugger::listingFormats(), req, &r.warnings);
+    std::optional<Listing> listing = calcu::debugger::requestListing(req, &r.warnings);
     std::optional<std::uint16_t> address;
     if (req.hasAddress) address = static_cast<std::uint16_t>(req.address);
     else if (file.kind != program::Kind::TapeCode && listing) address = calcu::debugger::lowestAddress(*listing);
@@ -95,7 +94,6 @@ calcu::dap::DapProduct dapProduct1403(const calcu::harness::GlyphFont& font) {
     p.defaultPort = kDefaultDapPort;
     p.keys = &attachKeys1403();
     p.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
-    p.listings = &calcu::debugger::listingFormats();
     p.loadProgram = loadProgram1403;
     p.romPlacements = romPlacements();
     // {on, rows, indicators: [{name, brightness}], notText}, as the

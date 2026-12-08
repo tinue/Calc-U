@@ -40,7 +40,7 @@ struct Rig {
         std::vector<uint8_t> image = calcu::testing::readBytes("tests/fixtures/cuasm/memtest.bin");
         calcu::debugger::Listing listing;
         std::string error;
-        if (image.empty() || !calcu::debugger::loadListing(calcu::debugger::listingFormats(), "tests/fixtures/cuasm/memtest.dbg.json", &listing, &error))
+        if (image.empty() || !calcu::debugger::loadListing("tests/fixtures/cuasm/memtest.dbg.json", &listing, &error))
             return;
         asmFile = listing.files[0];
         ok = true;
