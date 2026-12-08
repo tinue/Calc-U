@@ -488,8 +488,8 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         };
         mc.symbols = [tableOf](std::size_t t, std::uint16_t, const Qualifier&, const MiniAsmContext::Each& each) {
             if (const SymbolTable* table = tableOf(t))
-                for (const auto& [name, value] : table->names())
-                    if (value <= 0xFFFF) each(name, static_cast<std::uint16_t>(value));
+                for (const auto& entry : table->names())
+                    if (entry.second <= 0xFFFF) each(entry.first, static_cast<std::uint16_t>(entry.second));
         };
         mc.name = [tableOf](std::size_t t, std::uint16_t at) {
             const SymbolTable* table = tableOf(t);
