@@ -52,7 +52,12 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
     `BreakpointSet`, `WatchSet` (two spaces: ME0 or the Z-80's memory, ME1) and `TraceRing`
     (`library/debugger/`).
 - **`core/Debug/`:**
-  - `Disasm/`;
+  - `Disasm/`: `disasm::decode`, cuasm's decoder (libsharpdx's `cuasm_decode`) in cuasm syntax
+    (LH5801, LH5803, the Z80 as `z80u`), with the CPU cores' lengths and flows where cuasm
+    writes bytes as `.db` (the LH5801's even opcodes F8-FE call through their vector; a DD or
+    FD before an opcode without an index form, or before ED, runs as one instruction with it)
+    and the LH580x's vector calls resolved to their handlers; the old decoders
+    `LH5801Disassembler`, `Z80Disassembler` until they go;
   - `SharpDebugging` + `CpuViews`: the machine's `calcu::machine::Debugging`, one
     `SharpDebugTarget` per CPU (LH5801; SC7852 and LH5803) with the spaces `me0`,
     `me1`, `me1-written` / `memory`, `io`, `io-written`, the bank windows and the

@@ -4,6 +4,8 @@
 #include <functional>
 #include <string>
 
+#include "sharpdx/SharpDx.hpp"
+
 // ── Shared disassembler types ────────────────────────────────────────────
 //
 // The debugger's disassemblers (LH5801Disassembler, Z80Disassembler) decode
@@ -34,7 +36,7 @@ enum class Flow : uint8_t {
 };
 
 struct Decoded {
-    std::string text;       ///< e.g. "lda (0x7A00)" -- assembler syntax of the toolchain
+    std::string text;       ///< e.g. "lda (0x7A00)": cuasm syntax (the old decoders: sdas / zasm)
     uint8_t     len = 1;    ///< instruction length in bytes, >= 1
     Flow        flow = Flow::None;
     bool        hasTarget = false; ///< `target` is a known static address
@@ -43,6 +45,19 @@ struct Decoded {
     bool        undocumented = false; ///< executes (LH5801 "V" opcodes) but the toolchain cannot
                                       ///< assemble it: `text` is ".db ..." with the mnemonic as comment
 };
+
+/// Decodes the instruction at `addr` with cuasm's decoder (libsharpdx), in
+/// cuasm syntax: `cpu` is Lh5801, Lh5803 or Z80u (the SC7852 runs the
+/// Z80's undocumented instructions, so they are written as instructions).
+/// A call through the LH580x's vector table (Vector, and the conditional
+/// vcr … vvs) gets the handler as its target, read big-endian at the
+/// vector's address FFxx through `fetch`. Length and flow are what the
+/// CPU cores run: the LH5801's even opcodes F8-FE call through their
+/// vector (cuasm writes them as `.db`), and the SC7852 runs a DD or FD
+/// before an opcode without an index form as one instruction with it
+/// (`.db 0xDD, 0xC9 ; ret`). Never fails: should libsharpdx refuse, the
+/// byte at `addr` as `.db`.
+Decoded decode(sharpdx::Cpu cpu, uint16_t addr, const FetchFn& fetch, const SymbolFn& symbols = {});
 
 /// "0x1F" / "0x7A00" -- the operand style both assemblers accept.
 std::string hex8(uint8_t v);
