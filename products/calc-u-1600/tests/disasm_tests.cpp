@@ -1,31 +1,43 @@
-// Headless tests for the debugger's disassemblers
-// (core/Debug/Disasm/) and the CPUs' always-on history rings
+// Headless tests for the debugger's disassembler, disasm::decode
+// (core/Debug/Disasm/: cuasm's decoder through libsharpdx, with the
+// product's resolutions), and the CPUs' always-on history rings
 // (core/CPU/HistoryRing.hpp). Same assert-and-tally style as
 // lh5801_tests.cpp.
 //
 // The LH5801 text vectors are the instruction/byte pairs of the
 // sdaslh5801 assembler's own test table (sdcc-pc1500
-// sdas/aslh5801/test_lh5801.py), so a disassembly reads back as source the
-// project's assembler accepts. `ldx x` / `stx x` (FD 08 / FD 4A) are left
-// out: the assembler encodes them, but the CPU core treats them as
-// undocumented, and the disassembler follows the core.
+// sdas/aslh5801/test_lh5801.py), written in cuasm syntax: an independent
+// assembler's bytes, decoded.
 //
 // The opcode-map sweeps check every decode against the CPU cores
-// themselves: for every opcode that falls through, the decoded length must
-// equal how far step() moved the program counter, and "illegal" must agree
-// with the core's own undocumented-opcode detection.
+// themselves, over every opcode of every page with sampled operand bytes
+// at sampled addresses (the top of memory too): for every opcode that
+// falls through, the decoded length must equal how far step() moved the
+// program counter, and cuasm knows no instruction exactly where the core
+// finds an unknown opcode (but for FD 08 and FD 4A: cuasm writes `ldx x`
+// and `stx x`, as sdas assembles them; the core takes them for unknown
+// opcodes of 2 bytes). Where cuasm's own answer differs from the core's, the
+// core is the reference and disasm::decode resolves it; every such class
+// is reported with its count, and a class not listed here fails:
+//   lh-vej-f8  LH5801 F8, FA, FC, FE: the core calls through the vector,
+//              cuasm knows no instruction (no assembler writes them)
+//   z80-dd-op  DD or FD before an opcode without an index form, or before
+//              ED: the core runs both as one instruction, cuasm writes the
+//              prefix alone
 //
 // Build & run: see tools/run_tests.sh
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "../core/CPU/LH5801/LH5801.hpp"
 #include "../core/CPU/SC7852/SC7852.hpp"
-#include "../core/Debug/Disasm/LH5801Disassembler.hpp"
-#include "../core/Debug/Disasm/Z80Disassembler.hpp"
+#include "../core/Debug/Disasm/Disassembly.hpp"
 #include "TestRoms.hpp"
 #include "TestHarness.hpp"
 
@@ -61,6 +73,14 @@ disasm::FetchFn fetchFrom(const std::vector<uint8_t>& bytes, uint16_t base) {
         uint16_t i = uint16_t(a - base);
         return i < bytes.size() ? bytes[i] : 0x00;
     };
+}
+
+disasm::Decoded lh(uint16_t at, const disasm::FetchFn& fetch, const disasm::SymbolFn& symbols = {}) {
+    return disasm::decode(sharpdx::Cpu::Lh5801, at, fetch, symbols);
+}
+
+disasm::Decoded z80(uint16_t at, const disasm::FetchFn& fetch, const disasm::SymbolFn& symbols = {}) {
+    return disasm::decode(sharpdx::Cpu::Z80u, at, fetch, symbols);
 }
 
 // ── LH5801 ────────────────────────────────────────────────────────────────
@@ -183,51 +203,51 @@ TEST(test_lh5801_assembler_vectors) {
     {"dcs #(x)", {0xFD, 0x0C}, 2},
     {"dcs #(y)", {0xFD, 0x1C}, 2},
     {"dcs #(u)", {0xFD, 0x2C}, 2},
-    {"adi a,0x11", {0xB3, 0x11}, 2},
-    {"adi (x),0x11", {0x4F, 0x11}, 2},
-    {"adi (y),0x11", {0x5F, 0x11}, 2},
-    {"adi (u),0x11", {0x6F, 0x11}, 2},
-    {"adi (0x1234),0x11", {0xEF, 0x12, 0x34, 0x11}, 4},
-    {"adi #(x),0x11", {0xFD, 0x4F, 0x11}, 3},
-    {"adi #(y),0x11", {0xFD, 0x5F, 0x11}, 3},
-    {"adi #(u),0x11", {0xFD, 0x6F, 0x11}, 3},
-    {"adi #(0x1234),0x11", {0xFD, 0xEF, 0x12, 0x34, 0x11}, 5},
-    {"ani a,0x11", {0xB9, 0x11}, 2},
-    {"ani (x),0x11", {0x49, 0x11}, 2},
-    {"ani (y),0x11", {0x59, 0x11}, 2},
-    {"ani (u),0x11", {0x69, 0x11}, 2},
-    {"ani (0x1234),0x11", {0xE9, 0x12, 0x34, 0x11}, 4},
-    {"ani #(x),0x11", {0xFD, 0x49, 0x11}, 3},
-    {"ani #(y),0x11", {0xFD, 0x59, 0x11}, 3},
-    {"ani #(u),0x11", {0xFD, 0x69, 0x11}, 3},
-    {"ani #(0x1234),0x11", {0xFD, 0xE9, 0x12, 0x34, 0x11}, 5},
-    {"ori a,0x11", {0xBB, 0x11}, 2},
-    {"ori (x),0x11", {0x4B, 0x11}, 2},
-    {"ori (y),0x11", {0x5B, 0x11}, 2},
-    {"ori (u),0x11", {0x6B, 0x11}, 2},
-    {"ori (0x1234),0x11", {0xEB, 0x12, 0x34, 0x11}, 4},
-    {"ori #(x),0x11", {0xFD, 0x4B, 0x11}, 3},
-    {"ori #(y),0x11", {0xFD, 0x5B, 0x11}, 3},
-    {"ori #(u),0x11", {0xFD, 0x6B, 0x11}, 3},
-    {"ori #(0x1234),0x11", {0xFD, 0xEB, 0x12, 0x34, 0x11}, 5},
-    {"bii a,0x11", {0xBF, 0x11}, 2},
-    {"bii (x),0x11", {0x4D, 0x11}, 2},
-    {"bii (y),0x11", {0x5D, 0x11}, 2},
-    {"bii (u),0x11", {0x6D, 0x11}, 2},
-    {"bii (0x1234),0x11", {0xED, 0x12, 0x34, 0x11}, 4},
-    {"bii #(x),0x11", {0xFD, 0x4D, 0x11}, 3},
-    {"bii #(y),0x11", {0xFD, 0x5D, 0x11}, 3},
-    {"bii #(u),0x11", {0xFD, 0x6D, 0x11}, 3},
-    {"bii #(0x1234),0x11", {0xFD, 0xED, 0x12, 0x34, 0x11}, 5},
-    {"cpi a,0x11", {0xB7, 0x11}, 2},
-    {"cpi xl,0x11", {0x4E, 0x11}, 2},
-    {"cpi yl,0x11", {0x5E, 0x11}, 2},
-    {"cpi ul,0x11", {0x6E, 0x11}, 2},
-    {"cpi xh,0x11", {0x4C, 0x11}, 2},
-    {"cpi yh,0x11", {0x5C, 0x11}, 2},
-    {"cpi uh,0x11", {0x6C, 0x11}, 2},
-    {"sbi a,0x11", {0xB1, 0x11}, 2},
-    {"eai a,0x11", {0xBD, 0x11}, 2},
+    {"adi a, 0x11", {0xB3, 0x11}, 2},
+    {"adi (x), 0x11", {0x4F, 0x11}, 2},
+    {"adi (y), 0x11", {0x5F, 0x11}, 2},
+    {"adi (u), 0x11", {0x6F, 0x11}, 2},
+    {"adi (0x1234), 0x11", {0xEF, 0x12, 0x34, 0x11}, 4},
+    {"adi #(x), 0x11", {0xFD, 0x4F, 0x11}, 3},
+    {"adi #(y), 0x11", {0xFD, 0x5F, 0x11}, 3},
+    {"adi #(u), 0x11", {0xFD, 0x6F, 0x11}, 3},
+    {"adi #(0x1234), 0x11", {0xFD, 0xEF, 0x12, 0x34, 0x11}, 5},
+    {"ani a, 0x11", {0xB9, 0x11}, 2},
+    {"ani (x), 0x11", {0x49, 0x11}, 2},
+    {"ani (y), 0x11", {0x59, 0x11}, 2},
+    {"ani (u), 0x11", {0x69, 0x11}, 2},
+    {"ani (0x1234), 0x11", {0xE9, 0x12, 0x34, 0x11}, 4},
+    {"ani #(x), 0x11", {0xFD, 0x49, 0x11}, 3},
+    {"ani #(y), 0x11", {0xFD, 0x59, 0x11}, 3},
+    {"ani #(u), 0x11", {0xFD, 0x69, 0x11}, 3},
+    {"ani #(0x1234), 0x11", {0xFD, 0xE9, 0x12, 0x34, 0x11}, 5},
+    {"ori a, 0x11", {0xBB, 0x11}, 2},
+    {"ori (x), 0x11", {0x4B, 0x11}, 2},
+    {"ori (y), 0x11", {0x5B, 0x11}, 2},
+    {"ori (u), 0x11", {0x6B, 0x11}, 2},
+    {"ori (0x1234), 0x11", {0xEB, 0x12, 0x34, 0x11}, 4},
+    {"ori #(x), 0x11", {0xFD, 0x4B, 0x11}, 3},
+    {"ori #(y), 0x11", {0xFD, 0x5B, 0x11}, 3},
+    {"ori #(u), 0x11", {0xFD, 0x6B, 0x11}, 3},
+    {"ori #(0x1234), 0x11", {0xFD, 0xEB, 0x12, 0x34, 0x11}, 5},
+    {"bii a, 0x11", {0xBF, 0x11}, 2},
+    {"bii (x), 0x11", {0x4D, 0x11}, 2},
+    {"bii (y), 0x11", {0x5D, 0x11}, 2},
+    {"bii (u), 0x11", {0x6D, 0x11}, 2},
+    {"bii (0x1234), 0x11", {0xED, 0x12, 0x34, 0x11}, 4},
+    {"bii #(x), 0x11", {0xFD, 0x4D, 0x11}, 3},
+    {"bii #(y), 0x11", {0xFD, 0x5D, 0x11}, 3},
+    {"bii #(u), 0x11", {0xFD, 0x6D, 0x11}, 3},
+    {"bii #(0x1234), 0x11", {0xFD, 0xED, 0x12, 0x34, 0x11}, 5},
+    {"cpi a, 0x11", {0xB7, 0x11}, 2},
+    {"cpi xl, 0x11", {0x4E, 0x11}, 2},
+    {"cpi yl, 0x11", {0x5E, 0x11}, 2},
+    {"cpi ul, 0x11", {0x6E, 0x11}, 2},
+    {"cpi xh, 0x11", {0x4C, 0x11}, 2},
+    {"cpi yh, 0x11", {0x5C, 0x11}, 2},
+    {"cpi uh, 0x11", {0x6C, 0x11}, 2},
+    {"sbi a, 0x11", {0xB1, 0x11}, 2},
+    {"eai a, 0x11", {0xBD, 0x11}, 2},
     {"inc a", {0xDD}, 1},
     {"inc xl", {0x40}, 1},
     {"inc yl", {0x50}, 1},
@@ -283,14 +303,14 @@ TEST(test_lh5801_assembler_vectors) {
     {"att", {0xFD, 0xEC}, 2},
     {"cdv", {0xFD, 0x8E}, 2},
     {"cin", {0xF7}, 1},
-    {"ldi xl,0x11", {0x4A, 0x11}, 2},
-    {"ldi yl,0x11", {0x5A, 0x11}, 2},
-    {"ldi ul,0x11", {0x6A, 0x11}, 2},
-    {"ldi xh,0x11", {0x48, 0x11}, 2},
-    {"ldi yh,0x11", {0x58, 0x11}, 2},
-    {"ldi uh,0x11", {0x68, 0x11}, 2},
-    {"ldi a,0x11", {0xB5, 0x11}, 2},
-    {"ldi s,0x1234", {0xAA, 0x12, 0x34}, 3},
+    {"ldi xl, 0x11", {0x4A, 0x11}, 2},
+    {"ldi yl, 0x11", {0x5A, 0x11}, 2},
+    {"ldi ul, 0x11", {0x6A, 0x11}, 2},
+    {"ldi xh, 0x11", {0x48, 0x11}, 2},
+    {"ldi yh, 0x11", {0x58, 0x11}, 2},
+    {"ldi uh, 0x11", {0x68, 0x11}, 2},
+    {"ldi a, 0x11", {0xB5, 0x11}, 2},
+    {"ldi s, 0x1234", {0xAA, 0x12, 0x34}, 3},
     {"lde x", {0x47}, 1},
     {"lde y", {0x57}, 1},
     {"lde u", {0x67}, 1},
@@ -307,6 +327,8 @@ TEST(test_lh5801_assembler_vectors) {
     {"ldx u", {0xFD, 0x28}, 2},
     {"ldx s", {0xFD, 0x48}, 2},
     {"ldx p", {0xFD, 0x58}, 2},
+    {"ldx x", {0xFD, 0x08}, 2},
+    {"stx x", {0xFD, 0x4A}, 2},
     {"stx y", {0xFD, 0x5A}, 2},
     {"stx u", {0xFD, 0x6A}, 2},
     {"stx s", {0xFD, 0x4E}, 2},
@@ -334,11 +356,13 @@ TEST(test_lh5801_assembler_vectors) {
     {"vej 0xF6", {0xF6}, 1},
     };
     for (const auto& v : kVectors) {
-        disasm::Decoded d = disasm::decodeLH5801(0x4000, fetchFrom(v.bytes, 0x4000));
+        disasm::Decoded d = lh(0x4000, fetchFrom(v.bytes, 0x4000));
         CHECK_TEXT(d.text, v.text);
         CHECK(d.len == v.len);
-        CHECK(!d.illegal);
     }
+    // The LH5803 (the PC-1600's) decodes the same.
+    for (const auto& v : kVectors)
+        CHECK_TEXT(disasm::decode(sharpdx::Cpu::Lh5803, 0x4000, fetchFrom(v.bytes, 0x4000)).text, v.text);
 }
 
 TEST(test_lh5801_branches_and_flow) {
@@ -349,22 +373,27 @@ TEST(test_lh5801_branches_and_flow) {
         {0x1007, {0x9E, 0x02}, "bch 0x1007", 0x1007, disasm::Flow::Jump},
         {0x1009, {0x9E, 0x0B}, "bch 0x1000", 0x1000, disasm::Flow::Jump},
         {0x100B, {0x9B, 0x09}, "bzs 0x1004", 0x1004, disasm::Flow::CondJump},
-        {0x1010, {0x88, 0x05}, "lop ul,0x100D", 0x100D, disasm::Flow::CondJump},
+        {0x1010, {0x88, 0x05}, "lop ul, 0x100D", 0x100D, disasm::Flow::CondJump},
         {0x2000, {0xBE, 0xE3, 0x3D}, "sjp 0xE33D", 0xE33D, disasm::Flow::Call},
         {0x2000, {0xBA, 0x12, 0x34}, "jmp 0x1234", 0x1234, disasm::Flow::Jump},
+        // Past an end of memory: the text is the address the assembler takes
+        // back, the target wraps as the program counter does.
+        {0xFFFE, {0x8E, 0x05}, "bch 0x10005", 0x0005, disasm::Flow::Jump},
+        {0x0002, {0x9E, 0x05}, "bch -0x1", 0xFFFF, disasm::Flow::Jump},
     };
     for (const auto& c : kCases) {
-        disasm::Decoded d = disasm::decodeLH5801(c.at, fetchFrom(c.bytes, c.at));
+        disasm::Decoded d = lh(c.at, fetchFrom(c.bytes, c.at));
         CHECK_TEXT(d.text, c.text);
         CHECK(d.hasTarget && d.target == c.target);
         CHECK(d.flow == c.flow);
     }
     // Returns, halts, the indirect jump through X
-    std::vector<uint8_t> rtn{0x9A}, rti{0x8A}, hlt{0xFD, 0xB1}, stxp{0xFD, 0x5E};
-    CHECK(disasm::decodeLH5801(0, fetchFrom(rtn, 0)).flow == disasm::Flow::Return);
-    CHECK(disasm::decodeLH5801(0, fetchFrom(rti, 0)).flow == disasm::Flow::Return);
-    CHECK(disasm::decodeLH5801(0, fetchFrom(hlt, 0)).flow == disasm::Flow::Halt);
-    disasm::Decoded j = disasm::decodeLH5801(0, fetchFrom(stxp, 0));
+    std::vector<uint8_t> rtn{0x9A}, rti{0x8A}, hlt{0xFD, 0xB1}, off{0xFD, 0x4C}, stxp{0xFD, 0x5E};
+    CHECK(lh(0, fetchFrom(rtn, 0)).flow == disasm::Flow::Return);
+    CHECK(lh(0, fetchFrom(rti, 0)).flow == disasm::Flow::Return);
+    CHECK(lh(0, fetchFrom(hlt, 0)).flow == disasm::Flow::Halt);
+    CHECK(lh(0, fetchFrom(off, 0)).flow == disasm::Flow::Halt);
+    disasm::Decoded j = lh(0, fetchFrom(stxp, 0));
     CHECK(j.flow == disasm::Flow::Jump && !j.hasTarget);
 }
 
@@ -373,83 +402,61 @@ TEST(test_lh5801_vectors_resolve_through_the_table) {
     std::vector<uint8_t> mem(65536, 0);
     mem[0xFFC4] = 0xE8; mem[0xFFC5] = 0x9A;
     mem[0xFF20] = 0xD4; mem[0xFF21] = 0x61;
+    mem[0xFFF8] = 0x12; mem[0xFFF9] = 0x34;
     mem[0x4000] = 0xC4;
     mem[0x4001] = 0xCD; mem[0x4002] = 0x20;
     mem[0x4003] = 0xC3; mem[0x4004] = 0x20;
+    mem[0x4005] = 0xF8;
     auto fetch = [&mem](uint16_t a) { return mem[a]; };
-    disasm::Decoded vej = disasm::decodeLH5801(0x4000, fetch);
+    disasm::Decoded vej = lh(0x4000, fetch);
     CHECK_TEXT(vej.text, "vej 0xC4");
     CHECK(vej.len == 1 && vej.flow == disasm::Flow::Vector && vej.target == 0xE89A);
-    disasm::Decoded vmj = disasm::decodeLH5801(0x4001, fetch);
+    disasm::Decoded vmj = lh(0x4001, fetch);
     CHECK_TEXT(vmj.text, "vmj 0x20");
     CHECK(vmj.len == 2 && vmj.flow == disasm::Flow::Vector && vmj.target == 0xD461);
-    disasm::Decoded vcs = disasm::decodeLH5801(0x4003, fetch);
+    disasm::Decoded vcs = lh(0x4003, fetch);
     CHECK(vcs.flow == disasm::Flow::CondCall && vcs.target == 0xD461);
+    // F8 (and FA, FC, FE): no assembler writes them, the core calls through
+    // FFF8 as for any other even opcode from C0 on.
+    disasm::Decoded f8 = lh(0x4005, fetch);
+    CHECK_TEXT(f8.text, ".db 0xF8 ; unknown opcode");
+    CHECK(f8.len == 1 && f8.flow == disasm::Flow::Vector && f8.hasTarget && f8.target == 0x1234);
+    // At the top of memory the vector's bytes wrap: FFFE reads FFFE, FFFF.
+    mem[0xFFFE] = 0xE0; mem[0xFFFF] = 0x00;
+    mem[0x4006] = 0xFE;
+    disasm::Decoded fe = lh(0x4006, fetch);
+    CHECK(fe.flow == disasm::Flow::Vector && fe.target == 0xE000);
 }
 
-TEST(test_lh5801_symbols_and_illegal) {
+TEST(test_lh5801_symbols_and_unknown_opcodes) {
     std::vector<uint8_t> call{0xBE, 0xE3, 0x3D}, load{0xA5, 0x78, 0x65}, bad{0xE5}, badFd{0xFD, 0x00};
     auto symbols = [](uint16_t a) -> std::string { return a == 0xE33D ? "PRINT" : a == 0x7865 ? "WORK" : ""; };
-    CHECK_TEXT(disasm::decodeLH5801(0, fetchFrom(call, 0), symbols).text, "sjp PRINT");
-    CHECK_TEXT(disasm::decodeLH5801(0, fetchFrom(load, 0), symbols).text, "lda (WORK)");
-    disasm::Decoded d = disasm::decodeLH5801(0, fetchFrom(bad, 0));
-    CHECK(d.illegal && d.len == 1);
-    CHECK_TEXT(d.text, ".db 0xE5");
-    disasm::Decoded f = disasm::decodeLH5801(0, fetchFrom(badFd, 0));
-    CHECK(f.illegal && f.len == 2);
-    CHECK_TEXT(f.text, ".db 0xFD,0x00");
+    CHECK_TEXT(lh(0, fetchFrom(call, 0), symbols).text, "sjp PRINT");
+    CHECK_TEXT(lh(0, fetchFrom(load, 0), symbols).text, "lda (WORK)");
+    disasm::Decoded d = lh(0, fetchFrom(bad, 0));
+    CHECK(d.len == 1 && d.flow == disasm::Flow::None);
+    CHECK_TEXT(d.text, ".db 0xE5 ; unknown opcode");
+    disasm::Decoded f = lh(0, fetchFrom(badFd, 0));
+    CHECK(f.len == 2 && f.flow == disasm::Flow::None);
+    CHECK_TEXT(f.text, ".db 0xFD, 0x00 ; unknown opcode");
 }
 
-TEST(test_lh5801_undocumented_v_opcodes) {
-    std::vector<uint8_t> sbc{0x30}, ldi{0x7A, 0x40}, fd{0xFD, 0x35};
-    disasm::Decoded a = disasm::decodeLH5801(0, fetchFrom(sbc, 0));
-    CHECK(a.undocumented && !a.illegal && a.len == 1);
-    CHECK_TEXT(a.text, ".db 0x30 ; sbc vl (undocumented)");
-    disasm::Decoded b = disasm::decodeLH5801(0, fetchFrom(ldi, 0));
-    CHECK(b.undocumented && b.len == 2);
-    CHECK_TEXT(b.text, ".db 0x7A,0x40 ; ldi vl,0x40 (undocumented)");
-    disasm::Decoded c = disasm::decodeLH5801(0, fetchFrom(fd, 0));
-    CHECK(c.undocumented && c.len == 2);
-    CHECK_TEXT(c.text, ".db 0xFD,0x35 ; lda #(v) (undocumented)");
-}
-
-// Runs one instruction of `code` at 0x4000 on the real core and returns how
-// far P moved and whether the core flagged it undocumented.
-struct LhRun { int advance; bool illegal; };
-LhRun runLh5801(const std::vector<uint8_t>& code) {
-    LhBus bus;
-    for (size_t i = 0; i < code.size(); i++) bus.mem[0x4000 + i] = code[i];
-    bus.mem[0xFFFE] = 0x40; bus.mem[0xFFFF] = 0x00;
-    LH5801 cpu(bus);
-    cpu.reset();
-    cpu.setSP(0x7000);
-    cpu.step();
-    return {int(uint16_t(cpu.pc() - 0x4000)), cpu.consumeIllegalOpcodeHit()};
-}
-
-TEST(test_lh5801_sweep_matches_cpu) {
-    int checked = 0;
-    for (int prefix = 0; prefix < 2; prefix++) {
-        for (int op = 0; op < 256; op++) {
-            std::vector<uint8_t> code;
-            if (prefix) code.push_back(0xFD);
-            else if (op == 0xFD) continue;
-            code.push_back(uint8_t(op));
-            code.insert(code.end(), {0x12, 0x34, 0x56, 0x78});
-            disasm::Decoded d = disasm::decodeLH5801(0x4000, fetchFrom(code, 0x4000));
-            LhRun r = runLh5801(code);
-            if (d.illegal != r.illegal)
-                std::fprintf(stderr, "  LH5801 %s%02X: decoder illegal=%d, core illegal=%d\n", prefix ? "FD " : "", op, d.illegal, r.illegal);
-            CHECK(d.illegal == r.illegal);
-            if (d.flow == disasm::Flow::None) {
-                if (d.len != r.advance)
-                    std::fprintf(stderr, "  LH5801 %s%02X \"%s\": len %d, core advanced %d\n", prefix ? "FD " : "", op, d.text.c_str(), d.len, r.advance);
-                CHECK(d.len == r.advance);
-                checked++;
-            }
-        }
+TEST(test_lh5801_undocumented_opcodes) {
+    // The "V" opcodes run on the core; cuasm writes them as instructions
+    // (under .cpu lh5801 they assemble back).
+    struct U { std::vector<uint8_t> bytes; const char* text; int len; };
+    const U kCases[] = {
+        {{0x30}, "sbc vl", 1},
+        {{0x7A, 0x40}, "ldi vl, 0x40", 2},
+        {{0xFD, 0x35}, "lda #(v)", 2},
+    };
+    for (const auto& c : kCases) {
+        disasm::Decoded d = lh(0, fetchFrom(c.bytes, 0));
+        CHECK_TEXT(d.text, c.text);
+        CHECK(d.len == c.len && d.flow == disasm::Flow::None);
+        const std::optional<sharpdx::Instruction> raw = sharpdx::decode(sharpdx::Cpu::Lh5801, 0, fetchFrom(c.bytes, 0));
+        CHECK(raw && raw->undoc);
     }
-    CHECK(checked > 300);
 }
 
 TEST(test_lh5801_reset_code_from_rom) {
@@ -462,10 +469,10 @@ TEST(test_lh5801_reset_code_from_rom) {
     auto fetch = [&rom](uint16_t a) -> uint8_t { return a >= 0xC000 ? rom[a - 0xC000] : 0; };
     const uint16_t reset = uint16_t((fetch(0xFFFE) << 8) | fetch(0xFFFF));
     CHECK(reset == 0xE000);
-    const char* const kWant[] = {"rie", "ldi a,0x00", "am0", "rdp"};
+    const char* const kWant[] = {"rie", "ldi a, 0x00", "am0", "rdp"};
     uint16_t pc = reset;
     for (const char* want : kWant) {
-        disasm::Decoded d = disasm::decodeLH5801(pc, fetch);
+        disasm::Decoded d = lh(pc, fetch);
         CHECK_TEXT(d.text, want);
         pc = uint16_t(pc + d.len);
     }
@@ -478,80 +485,82 @@ struct ZVector { uint16_t at; std::vector<uint8_t> bytes; const char* text; int 
 TEST(test_z80_vectors) {
     static const ZVector kVectors[] = {
         {0x0100, {0x00}, "nop", 1},
-        {0x0100, {0x01, 0x34, 0x12}, "ld bc,0x1234", 3},
-        {0x0100, {0x08}, "ex af,af'", 1},
+        {0x0100, {0x01, 0x34, 0x12}, "ld bc, 0x1234", 3},
+        {0x0100, {0x08}, "ex af, af'", 1},
         {0x0100, {0x10, 0xFE}, "djnz 0x0100", 2},
         {0x0100, {0x18, 0x00}, "jr 0x0102", 2},
-        {0x0100, {0x20, 0x05}, "jr nz,0x0107", 2},
-        {0x0100, {0x38, 0xFC}, "jr c,0x00FE", 2},
-        {0x0100, {0x22, 0x34, 0x12}, "ld (0x1234),hl", 3},
-        {0x0100, {0x2A, 0x34, 0x12}, "ld hl,(0x1234)", 3},
-        {0x0100, {0x32, 0x00, 0xF0}, "ld (0xF000),a", 3},
-        {0x0100, {0x3A, 0x00, 0xF0}, "ld a,(0xF000)", 3},
-        {0x0100, {0x36, 0x55}, "ld (hl),0x55", 2},
+        {0x0100, {0x20, 0x05}, "jr nz, 0x0107", 2},
+        {0x0100, {0x38, 0xFC}, "jr c, 0x00FE", 2},
+        {0xFFFE, {0x18, 0x05}, "jr 0x10005", 2},   // the target wraps: 0x0005
+        {0x0100, {0x22, 0x34, 0x12}, "ld (0x1234), hl", 3},
+        {0x0100, {0x2A, 0x34, 0x12}, "ld hl, (0x1234)", 3},
+        {0x0100, {0x32, 0x00, 0xF0}, "ld (0xF000), a", 3},
+        {0x0100, {0x3A, 0x00, 0xF0}, "ld a, (0xF000)", 3},
+        {0x0100, {0x36, 0x55}, "ld (hl), 0x55", 2},
         {0x0100, {0x76}, "halt", 1},
-        {0x0100, {0x7E}, "ld a,(hl)", 1},
-        {0x0100, {0x86}, "add a,(hl)", 1},
+        {0x0100, {0x7E}, "ld a, (hl)", 1},
+        {0x0100, {0x86}, "add a, (hl)", 1},
         {0x0100, {0x96}, "sub (hl)", 1},
         {0x0100, {0xFE, 0x0D}, "cp 0x0D", 2},
         {0x0100, {0xC3, 0x34, 0x12}, "jp 0x1234", 3},
-        {0x0100, {0xCA, 0x34, 0x12}, "jp z,0x1234", 3},
+        {0x0100, {0xCA, 0x34, 0x12}, "jp z, 0x1234", 3},
         {0x0100, {0xC9}, "ret", 1},
         {0x0100, {0xD8}, "ret c", 1},
         {0x0100, {0xCD, 0x34, 0x12}, "call 0x1234", 3},
-        {0x0100, {0xD3, 0x3C}, "out (0x3C),a", 2},
-        {0x0100, {0xDB, 0x3C}, "in a,(0x3C)", 2},
-        {0x0100, {0xE3}, "ex (sp),hl", 1},
+        {0x0100, {0xD3, 0x3C}, "out (0x3C), a", 2},
+        {0x0100, {0xDB, 0x3C}, "in a, (0x3C)", 2},
+        {0x0100, {0xE3}, "ex (sp), hl", 1},
         {0x0100, {0xE9}, "jp (hl)", 1},
-        {0x0100, {0xEB}, "ex de,hl", 1},
+        {0x0100, {0xEB}, "ex de, hl", 1},
         {0x0100, {0xF5}, "push af", 1},
-        {0x0100, {0xFF}, "rst 0x0038", 1},
+        {0x0100, {0xFF}, "rst 0x38", 1},
         {0x0100, {0xCB, 0x00}, "rlc b", 2},
         {0x0100, {0xCB, 0x36}, "sll (hl)", 2},
-        {0x0100, {0xCB, 0x7E}, "bit 7,(hl)", 2},
-        {0x0100, {0xCB, 0xC7}, "set 0,a", 2},
-        {0x0100, {0xED, 0x43, 0x34, 0x12}, "ld (0x1234),bc", 4},
-        {0x0100, {0xED, 0x7B, 0x34, 0x12}, "ld sp,(0x1234)", 4},
-        {0x0100, {0xED, 0x42}, "sbc hl,bc", 2},
-        {0x0100, {0xED, 0x7A}, "adc hl,sp", 2},
+        {0x0100, {0xCB, 0x7E}, "bit 7, (hl)", 2},
+        {0x0100, {0xCB, 0xC7}, "set 0, a", 2},
+        {0x0100, {0xED, 0x43, 0x34, 0x12}, "ld (0x1234), bc", 4},
+        {0x0100, {0xED, 0x7B, 0x34, 0x12}, "ld sp, (0x1234)", 4},
+        {0x0100, {0xED, 0x42}, "sbc hl, bc", 2},
+        {0x0100, {0xED, 0x7A}, "adc hl, sp", 2},
         {0x0100, {0xED, 0x44}, "neg", 2},
         {0x0100, {0xED, 0x4D}, "reti", 2},
         {0x0100, {0xED, 0x45}, "retn", 2},
         {0x0100, {0xED, 0x5E}, "im 2", 2},
         {0x0100, {0xED, 0x56}, "im 1", 2},
-        {0x0100, {0xED, 0x47}, "ld i,a", 2},
-        {0x0100, {0xED, 0x78}, "in a,(c)", 2},
-        {0x0100, {0xED, 0x70}, "in f,(c)", 2},
-        {0x0100, {0xED, 0x71}, "out (c),0", 2},
+        {0x0100, {0xED, 0x47}, "ld i, a", 2},
+        {0x0100, {0xED, 0x78}, "in a, (c)", 2},
+        {0x0100, {0xED, 0x70}, "in (c)", 2},
+        {0x0100, {0xED, 0x71}, "out (c), 0", 2},
         {0x0100, {0xED, 0xB0}, "ldir", 2},
         {0x0100, {0xED, 0xBB}, "otdr", 2},
-        {0x0100, {0xDD, 0x21, 0x34, 0x12}, "ld ix,0x1234", 4},
-        {0x0100, {0xDD, 0x7E, 0x05}, "ld a,(ix+0x05)", 3},
-        {0x0100, {0xDD, 0x66, 0xFB}, "ld h,(ix-0x05)", 3},
-        {0x0100, {0xDD, 0x74, 0x01}, "ld (ix+0x01),h", 3},
-        {0x0100, {0xDD, 0x36, 0x02, 0x99}, "ld (ix+0x02),0x99", 4},
-        {0x0100, {0xDD, 0x26, 0x12}, "ld ixh,0x12", 3},
-        {0x0100, {0xFD, 0x7D}, "ld a,iyl", 2},
-        {0x0100, {0xDD, 0x86, 0x00}, "add a,(ix+0x00)", 3},
-        {0x0100, {0xDD, 0x09}, "add ix,bc", 2},
-        {0x0100, {0xDD, 0x29}, "add ix,ix", 2},
+        {0x0100, {0xDD, 0x21, 0x34, 0x12}, "ld ix, 0x1234", 4},
+        {0x0100, {0xDD, 0x7E, 0x05}, "ld a, (ix + 0x05)", 3},
+        {0x0100, {0xDD, 0x66, 0xFB}, "ld h, (ix - 0x05)", 3},
+        {0x0100, {0xDD, 0x74, 0x01}, "ld (ix + 0x01), h", 3},
+        {0x0100, {0xDD, 0x36, 0x02, 0x99}, "ld (ix + 0x02), 0x99", 4},
+        {0x0100, {0xDD, 0x26, 0x12}, "ld ixh, 0x12", 3},
+        {0x0100, {0xFD, 0x7D}, "ld a, iyl", 2},
+        {0x0100, {0xDD, 0x86, 0x00}, "add a, (ix + 0x00)", 3},
+        {0x0100, {0xDD, 0x09}, "add ix, bc", 2},
+        {0x0100, {0xDD, 0x29}, "add ix, ix", 2},
         {0x0100, {0xDD, 0xE9}, "jp (ix)", 2},
-        {0x0100, {0xDD, 0xE3}, "ex (sp),ix", 2},
-        {0x0100, {0xDD, 0xEB}, "ex de,hl", 2},
+        {0x0100, {0xDD, 0xE3}, "ex (sp), ix", 2},
         {0x0100, {0xFD, 0xE5}, "push iy", 2},
-        {0x0100, {0xDD, 0x2A, 0x34, 0x12}, "ld ix,(0x1234)", 4},
-        {0x0100, {0xDD, 0xCB, 0x03, 0x06}, "rlc (ix+0x03)", 4},
-        {0x0100, {0xDD, 0xCB, 0x03, 0x00}, "rlc (ix+0x03),b", 4},
-        {0x0100, {0xFD, 0xCB, 0xFE, 0x46}, "bit 0,(iy-0x02)", 4},
-        {0x0100, {0xFD, 0xCB, 0x01, 0xFE}, "set 7,(iy+0x01)", 4},
-        {0x0100, {0xDD, 0xED, 0xB0}, "ldir", 3},
+        {0x0100, {0xDD, 0x2A, 0x34, 0x12}, "ld ix, (0x1234)", 4},
+        {0x0100, {0xDD, 0xCB, 0x03, 0x06}, "rlc (ix + 0x03)", 4},
+        {0x0100, {0xDD, 0xCB, 0x03, 0x00}, "rlc (ix + 0x03), b", 4},
+        {0x0100, {0xFD, 0xCB, 0xFE, 0x46}, "bit 0, (iy - 0x02)", 4},
+        {0x0100, {0xFD, 0xCB, 0x01, 0xFE}, "set 7, (iy + 0x01)", 4},
+        // A DD or FD before an opcode without an index form (or ED) runs
+        // with it: its bytes, what it does as the comment.
+        {0x0100, {0xDD, 0xEB}, ".db 0xDD, 0xEB ; ex de, hl", 2},
+        {0x0100, {0xDD, 0xED, 0xB0}, ".db 0xDD, 0xED, 0xB0 ; ldir", 3},
     };
     for (const auto& v : kVectors) {
-        disasm::Decoded d = disasm::decodeZ80(v.at, fetchFrom(v.bytes, v.at));
+        disasm::Decoded d = z80(v.at, fetchFrom(v.bytes, v.at));
         CHECK_TEXT(d.text, v.text);
         if (d.len != v.len) std::fprintf(stderr, "  Z80 \"%s\": len %d, want %d\n", v.text, d.len, v.len);
         CHECK(d.len == v.len);
-        CHECK(!d.illegal);
     }
 }
 
@@ -566,12 +575,15 @@ TEST(test_z80_flow) {
         {{0xED, 0x4D}, disasm::Flow::Return, false, 0},
         {{0xC3, 0x00, 0x80}, disasm::Flow::Jump, true, 0x8000},
         {{0xE9}, disasm::Flow::Jump, false, 0},
+        {{0xDD, 0xE9}, disasm::Flow::Jump, false, 0},
         {{0x10, 0x00}, disasm::Flow::CondJump, true, 0x0002},
         {{0x76}, disasm::Flow::Halt, false, 0},
         {{0x3E, 0x01}, disasm::Flow::None, false, 0},
+        {{0xDD, 0xC9}, disasm::Flow::Return, false, 0},              // runs as the ret it prefixes
+        {{0xFD, 0xCD, 0x34, 0x12}, disasm::Flow::Call, true, 0x1234},
     };
     for (const auto& c : kCases) {
-        disasm::Decoded d = disasm::decodeZ80(0, fetchFrom(c.bytes, 0));
+        disasm::Decoded d = z80(0, fetchFrom(c.bytes, 0));
         CHECK(d.flow == c.flow);
         CHECK(d.hasTarget == c.hasTarget);
         if (c.hasTarget) CHECK(d.target == c.target);
@@ -579,56 +591,222 @@ TEST(test_z80_flow) {
 }
 
 TEST(test_z80_prefix_oddities) {
-    std::vector<uint8_t> ddfd{0xDD, 0xFD, 0x21, 0x00, 0x00}, edBad{0xED, 0x00};
-    disasm::Decoded d = disasm::decodeZ80(0, fetchFrom(ddfd, 0));
-    CHECK(d.illegal && d.len == 1);
-    CHECK_TEXT(d.text, ".db 0xDD");
-    disasm::Decoded rest = disasm::decodeZ80(1, fetchFrom(ddfd, 0));
-    CHECK_TEXT(rest.text, "ld iy,0x0000");
-    disasm::Decoded e = disasm::decodeZ80(0, fetchFrom(edBad, 0));
-    CHECK(e.illegal && e.len == 2);
-    CHECK_TEXT(e.text, ".db 0xED,0x00");
+    std::vector<uint8_t> ddfd{0xDD, 0xFD, 0x21, 0x00, 0x00}, edBad{0xED, 0x00}, ddRet{0xDD, 0xC9};
+    // A DD before another prefix is an instruction of its own: the core
+    // carries the later prefix into its next step.
+    disasm::Decoded d = z80(0, fetchFrom(ddfd, 0));
+    CHECK(d.len == 1 && d.flow == disasm::Flow::None);
+    CHECK_TEXT(d.text, ".db 0xDD ; nop");
+    disasm::Decoded rest = z80(1, fetchFrom(ddfd, 0));
+    CHECK_TEXT(rest.text, "ld iy, 0x0000");
+    disasm::Decoded e = z80(0, fetchFrom(edBad, 0));
+    CHECK(e.len == 2 && e.flow == disasm::Flow::None);
+    CHECK_TEXT(e.text, ".db 0xED, 0x00 ; nop");
+    disasm::Decoded r = z80(0, fetchFrom(ddRet, 0));
+    CHECK(r.len == 2);
+    CHECK_TEXT(r.text, ".db 0xDD, 0xC9 ; ret");
 }
 
-// Runs one instruction at 0x4000 on the SC7852 core; returns how far PC moved.
-int runZ80(const std::vector<uint8_t>& code) {
+// ── Sweeps against the cores ─────────────────────────────────────────────
+
+// 64 K of memory: the instruction at `at`, a fixed pattern elsewhere (the
+// LH5801's vector table included).
+std::vector<uint8_t> memoryWith(uint16_t at, const std::vector<uint8_t>& code) {
+    std::vector<uint8_t> m(65536);
+    for (std::size_t i = 0; i < m.size(); ++i) m[i] = uint8_t(i * 37 + (i >> 8) * 11 + 5);
+    for (std::size_t i = 0; i < code.size(); ++i) m[uint16_t(at + i)] = code[i];
+    return m;
+}
+
+// One instruction at `at` on the LH5801 core: how far P moved and whether
+// the core flagged an unknown opcode.
+struct LhRun { int advance; bool illegal; };
+LhRun lhRun(const std::vector<uint8_t>& mem, uint16_t at) {
+    LhBus bus;
+    std::copy(mem.begin(), mem.end(), bus.mem);
+    bus.mem[0xFFFE] = uint8_t(at >> 8);
+    bus.mem[0xFFFF] = uint8_t(at);
+    LH5801 cpu(bus);
+    cpu.reset();
+    cpu.setSP(0x7000);
+    cpu.step();
+    return {int(uint16_t(cpu.pc() - at)), cpu.consumeIllegalOpcodeHit()};
+}
+
+int zAdvance(const std::vector<uint8_t>& mem, uint16_t at) {
     ZBus bus;
-    for (size_t i = 0; i < code.size(); i++) bus.mem[0x4000 + i] = code[i];
+    std::copy(mem.begin(), mem.end(), bus.mem);
     SC7852 cpu(bus);
     cpu.reset();
-    cpu.setPC(0x4000);
+    cpu.setPC(at);
     cpu.setSP(0x7000);
-    cpu.setBC(0x0001); // block moves/compares stop after one iteration
+    cpu.setBC(0x0001);   // block moves and compares stop after one round
     cpu.step();
-    return int(uint16_t(cpu.pc() - 0x4000));
+    return int(uint16_t(cpu.pc() - at));
+}
+
+disasm::Flow rawFlow(sharpdx::Flow f) {
+    switch (f) {
+    case sharpdx::Flow::None: return disasm::Flow::None;
+    case sharpdx::Flow::Jump:
+    case sharpdx::Flow::Indirect: return disasm::Flow::Jump;
+    case sharpdx::Flow::CondJump: return disasm::Flow::CondJump;
+    case sharpdx::Flow::Call: return disasm::Flow::Call;
+    case sharpdx::Flow::CondCall: return disasm::Flow::CondCall;
+    case sharpdx::Flow::Vector: return disasm::Flow::Vector;
+    case sharpdx::Flow::Return: return disasm::Flow::Return;
+    case sharpdx::Flow::CondReturn: return disasm::Flow::CondReturn;
+    case sharpdx::Flow::Halt: return disasm::Flow::Halt;
+    }
+    return disasm::Flow::None;
+}
+
+std::string hexBytes(const std::vector<uint8_t>& mem, uint16_t at, int n) {
+    std::string s;
+    char b[4];
+    for (int i = 0; i < n; ++i) {
+        std::snprintf(b, sizeof b, "%s%02X", i ? " " : "", mem[uint16_t(at + i)]);
+        s += b;
+    }
+    return s;
+}
+
+struct Tally {
+    std::size_t decoded = 0, cored = 0;
+    // class -> count, first examples
+    std::map<std::string, std::pair<std::size_t, std::vector<std::string>>> classes;
+    void add(const std::string& cls, const std::string& example) {
+        auto& c = classes[cls];
+        if (c.first++ < 4) c.second.push_back(example);
+    }
+    void report(const char* cpu) const {
+        std::printf("  %s: %zu decodes, %zu lengths run on the core\n", cpu, decoded, cored);
+        for (const auto& [cls, c] : classes) {
+            std::printf("    %zu resolved as the core runs them, %s, e.g.\n", c.first, cls.c_str());
+            for (const std::string& e : c.second) std::printf("        %s\n", e.c_str());
+        }
+        for (const auto& [cls, c] : classes)
+            if (cls != "lh-vej-f8" && cls != "z80-dd-op") {
+                std::fprintf(stderr, "  a class of its own (%s): %s\n", cls.c_str(), c.second.front().c_str());
+                testharness::failCount()++;
+            }
+    }
+};
+
+const std::vector<std::vector<uint8_t>>& operandSamples() {
+    static const std::vector<std::vector<uint8_t>> s = {
+        {0x00, 0x00, 0x00, 0x00}, {0x12, 0x34, 0x56, 0x78}, {0xFF, 0xFF, 0xFF, 0xFF},
+        {0x80, 0x7F, 0x01, 0xFE}, {0x05, 0xC0, 0x20, 0x9A},
+    };
+    return s;
+}
+
+// An ordinary address, one near the bottom and one whose operands wrap
+// past FFFF.
+const uint16_t kAddresses[] = {0x4000, 0x0003, 0xFFF8};
+
+// Every opcode after each of `pages` (the prefixes), with each operand
+// sample at each address: `visit(code, at, mem)`.
+template <class Visit>
+void sweep(const std::vector<std::vector<uint8_t>>& pages, Visit visit) {
+    for (const auto& page : pages)
+        for (int op = 0; op < 256; ++op)
+            for (const auto& sample : operandSamples())
+                for (uint16_t at : kAddresses) {
+                    std::vector<uint8_t> code = page;
+                    // DD CB d op / FD CB d op: the displacement before the opcode.
+                    if (page.size() == 2 && page[1] == 0xCB) code.push_back(sample[0]);
+                    code.push_back(uint8_t(op));
+                    code.insert(code.end(), sample.begin(), sample.end());
+                    visit(code, at, memoryWith(at, code));
+                }
+}
+
+std::string example(const std::vector<uint8_t>& mem, uint16_t at, const disasm::Decoded& d,
+                    const std::optional<sharpdx::Instruction>& raw) {
+    char e[256];
+    std::snprintf(e, sizeof e, "%04X %s: \"%s\" %d, cuasm \"%s\" %d", at,
+                  hexBytes(mem, at, std::max<int>(d.len, raw ? raw->len : 1)).c_str(), d.text.c_str(), d.len,
+                  raw ? raw->text.c_str() : "-", raw ? raw->len : 0);
+    return e;
+}
+
+TEST(test_lh5801_sweep_matches_cpu) {
+    for (sharpdx::Cpu cpu : {sharpdx::Cpu::Lh5801, sharpdx::Cpu::Lh5803}) {
+        Tally t;
+        sweep({{}, {0xFD}}, [&](const std::vector<uint8_t>& code, uint16_t at, const std::vector<uint8_t>& mem) {
+            const disasm::FetchFn fetch = [&mem](uint16_t a) { return mem[a]; };
+            const disasm::Decoded d = disasm::decode(cpu, at, fetch);
+            const std::optional<sharpdx::Instruction> raw = sharpdx::decode(cpu, at, fetch);
+            ++t.decoded;
+            const std::string e = example(mem, at, d, raw);
+            if (!raw) {
+                std::fprintf(stderr, "  no decode: %s\n", e.c_str());
+                testharness::failCount()++;
+                return;
+            }
+            if (raw->len != d.len || rawFlow(raw->flow) != d.flow || raw->target.has_value() != d.hasTarget)
+                t.add(code[0] >= 0xF8 ? "lh-vej-f8" : "lh-other", e);
+            // cuasm knows no instruction exactly where the core finds an
+            // unknown opcode (F8-FE aside: the core calls through them).
+            const LhRun r = lhRun(mem, at);
+            const std::string kUnknown = "; unknown opcode";
+            const bool unknown = d.flow != disasm::Flow::Vector && raw->text.size() > kUnknown.size() &&
+                                 raw->text.compare(raw->text.size() - kUnknown.size(), kUnknown.size(), kUnknown) == 0;
+            const bool ldxStxX = code.size() > 1 && code[0] == 0xFD && (code[1] == 0x08 || code[1] == 0x4A);
+            if (unknown != (r.illegal && !ldxStxX)) {
+                std::fprintf(stderr, "  cuasm unknown=%d, core illegal=%d: %s\n", unknown, r.illegal, e.c_str());
+                testharness::failCount()++;
+            }
+            if (d.flow == disasm::Flow::None) {
+                ++t.cored;
+                if (r.advance != d.len) {
+                    std::fprintf(stderr, "  core moved %d: %s\n", r.advance, e.c_str());
+                    testharness::failCount()++;
+                }
+            }
+        });
+        t.report(cpu == sharpdx::Cpu::Lh5801 ? "LH5801" : "LH5803");
+        CHECK(t.decoded > 7000);
+        CHECK(t.cored > 4000);
+    }
 }
 
 TEST(test_z80_sweep_matches_cpu) {
-    int checked = 0;
-    auto check = [&](std::vector<uint8_t> code) {
-        // The repeating block ops (ED B0-B3, B8-BB) loop until their
-        // counter runs out; their length is 2 either way.
-        if (code.size() == 2 && code[0] == 0xED && (code[1] & 0xF4) == 0xB0) return;
-        code.insert(code.end(), {0x12, 0x34, 0x56});
-        disasm::Decoded d = disasm::decodeZ80(0x4000, fetchFrom(code, 0x4000));
-        if (d.flow != disasm::Flow::None) return;
-        if (d.illegal && d.len == 1) return; // a dropped DD/FD: the core carries the next prefix instead
-        int advance = runZ80(code);
-        if (d.len != advance)
-            std::fprintf(stderr, "  Z80 %02X %02X %02X %02X \"%s\": len %d, core advanced %d\n",
-                         code[0], code[1], code[2], code[3], d.text.c_str(), d.len, advance);
-        CHECK(d.len == advance);
-        checked++;
-    };
-    for (int op = 0; op < 256; op++) {
-        check({uint8_t(op)});
-        check({0xCB, uint8_t(op)});
-        check({0xED, uint8_t(op)});
-        check({0xDD, uint8_t(op)});
-        check({0xFD, uint8_t(op)});
-        check({0xDD, 0xCB, 0x05, uint8_t(op)});
-    }
-    CHECK(checked > 1200);
+    Tally t;
+    sweep({{}, {0xCB}, {0xED}, {0xDD}, {0xFD}, {0xDD, 0xCB}, {0xFD, 0xCB}},
+          [&](const std::vector<uint8_t>& code, uint16_t at, const std::vector<uint8_t>& mem) {
+              const disasm::FetchFn fetch = [&mem](uint16_t a) { return mem[a]; };
+              const disasm::Decoded d = z80(at, fetch);
+              const std::optional<sharpdx::Instruction> raw = sharpdx::decode(sharpdx::Cpu::Z80u, at, fetch);
+              ++t.decoded;
+              const std::string e = example(mem, at, d, raw);
+              if (!raw) {
+                  std::fprintf(stderr, "  no decode: %s\n", e.c_str());
+                  testharness::failCount()++;
+                  return;
+              }
+              if (raw->len != d.len || rawFlow(raw->flow) != d.flow || raw->target.has_value() != d.hasTarget)
+                  t.add(code[0] == 0xDD || code[0] == 0xFD ? "z80-dd-op" : "z80-other", e);
+              // The core is the reference for every length it can show. (A DD
+              // or FD before another: the core carries the later one into its
+              // next step, which starts the next instruction. The repeating
+              // block instructions, ED B0-B3 and B8-BB, run until their
+              // counter is out: 2 bytes either way.)
+              const bool carried = (code[0] == 0xDD || code[0] == 0xFD) && (code[1] == 0xDD || code[1] == 0xFD);
+              const std::size_t ed = code[0] == 0xED ? 0 : code[1] == 0xED ? 1 : 99;
+              const bool repeats = ed + 1 < code.size() && (code[ed + 1] & 0xF4) == 0xB0;
+              if (d.flow != disasm::Flow::None || carried || repeats) return;
+              ++t.cored;
+              const int moved = zAdvance(mem, at);
+              if (moved != d.len) {
+                  std::fprintf(stderr, "  core moved %d: %s\n", moved, e.c_str());
+                  testharness::failCount()++;
+              }
+          });
+    t.report("Z80");
+    CHECK(t.decoded > 25000);
+    CHECK(t.cored > 20000);
 }
 
 // ── History rings ─────────────────────────────────────────────────────────

@@ -58,7 +58,7 @@ the DAP's Disassembly view read as those sources:
 |---|---|---|
 | n | `0x` and 2 hex digits | `lii 0x12`, `wait 0x20` |
 | nm (LIDP, JP, JPxx, CALL) | the address's name, else `0x` and 4 hex digits | `lidp 0x3C00`, `call FARCALL_0A` |
-| relative jump (`…p` forward, `…m` and `loop` back) | its target: the opcode's address + 1 ± n, as an address; the direction stays in the mnemonic | `jrnzm 0xE030` |
+| relative jump (`…p` forward, `…m` and `loop` back) | its target: the opcode's address + 1 ± n, as an address; the direction stays in the mnemonic (past an end of memory the address the assembler takes back, `jrp 0x10002`; the target wraps) | `jrnzm 0xE030` |
 | LP | the opcode's low 6 bits | `lp 0x3F` |
 | CAL | its target in 0000-1FFF, as an address | `cal 0x1D48` |
 | PTC (CASE1) | the count in decimal, the return address | `ptc 2, 0xE0F0` |
@@ -74,9 +74,10 @@ the DAP's Disassembly view read as those sources:
   one).
 - With cells given (a history entry's) the decoder sees those cells only:
   a cell past them reads 0, and a DTC is one cell.
-- `tests/cuasm_decode_parity_tests.cpp` holds it against the SC61-syntax
-  decoder it replaces (`core/Debug/Sc61860Decoder`) over every opcode, on
-  length, flow and target, and each length against what the CPU core runs.
+- `tests/decoder_tests.cpp` holds it against the SC61 cross assembler's
+  listing of every opcode (by name and operand values), the PC-1403-ROM-Dev
+  sources where they are at hand, and each opcode's length against what
+  the CPU core runs, at the top of memory too.
 
 ## Step over and out
 
