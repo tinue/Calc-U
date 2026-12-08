@@ -285,7 +285,7 @@ TEST(sc61860_event_carries_the_bank_it_ran_in) {
     CHECK_EQ(one.bank.value_or(0), 0x0Au);   // the RTN at 4000 in bank 0A
 }
 
-// CALL 8010; NOPW; ... 8010: LIA 05; RTN. Decoded as the SC61 writes it,
+// CALL 8010; NOPW; ... 8010: LIA 05; RTN. Decoded in cuasm syntax,
 // through a name where one is given; the flow of each instruction.
 TEST(sc61860_decodes_and_tells_calls_from_returns) {
     std::vector<std::uint8_t> code(0x13, 0x4D);
@@ -297,28 +297,28 @@ TEST(sc61860_decodes_and_tells_calls_from_returns) {
     CHECK(offers.decode && offers.stepOverOut);
     CHECK_EQ(offers.history, std::size_t{32});
     auto d = r.t->decode(kCode);
-    CHECK(d.has_value() && d->text == "CALL $8010" && d->cells == 3u);
+    CHECK(d.has_value() && d->text == "call 0x8010" && d->cells == 3u);
     DecodeInput named;
     named.name = [](std::uint64_t a) { return a == 0x8010 ? std::string("SUB") : std::string(); };
     d = r.t->decodeWith(kCode, named);
-    CHECK(d.has_value() && d->text == "CALL SUB");
+    CHECK(d.has_value() && d->text == "call SUB");
     d = r.t->decode(0x8010);
-    CHECK(d.has_value() && d->text == "LIA $05" && d->cells == 2u);
-    d = r.t->decode(0x0000);   // the mask ROM: 12 00, LIP $00
-    CHECK(d.has_value() && d->text == "LIP $00");
-    const std::vector<std::uint64_t> cells{0xE0, 0x10};   // cells given: CAL 0010
+    CHECK(d.has_value() && d->text == "lia 0x05" && d->cells == 2u);
+    d = r.t->decode(0x0000);   // the mask ROM: 12 00, lip 0x00
+    CHECK(d.has_value() && d->text == "lip 0x00");
+    const std::vector<std::uint64_t> cells{0xE0, 0x10};   // cells given: cal 0x0010
     d = r.t->decodeWith(0x9000, DecodeInput{&cells, {}});
-    CHECK(d.has_value() && d->text == "CAL $0010" && d->cells == 2u);
+    CHECK(d.has_value() && d->text == "cal 0x0010" && d->cells == 2u);
     CHECK(!r.t->decode(0x10000).has_value());
     CHECK_EQ(r.t->flowAt(kCode), Flow::Call);
     CHECK_EQ(r.t->flowAt(0x8012), Flow::Return);
     CHECK_EQ(r.t->flowAt(0x8003), Flow::Other);
 }
 
-// The call depth grows with CALL and CASE1 and falls with RTN, counted
+// The call depth grows with CALL and PTC and falls with RTN, counted
 // while the checks are on; the history keeps those instructions, newest
 // first, with the registers before each and its cells.
-// 8000 CALL 8010; 8003 CASE1 1,800E; 8007 CASE2 (05: 8010, default 8010);
+// 8000 CALL 8010; 8003 PTC 1,800E; 8007 DTC (05: 8010, default 8010);
 // 8010 LIA 05; RTN.
 TEST(sc61860_call_depth_and_history) {
     std::vector<std::uint8_t> code(0x13, 0x4D);
@@ -342,7 +342,7 @@ TEST(sc61860_call_depth_and_history) {
     steps(2);   // LIA, RTN
     CHECK_EQ(r.t->callDepth(), depth0);
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{0x8003});
-    steps(2);   // CASE1, CASE2 into 8010 with the return address 800E
+    steps(2);   // PTC, DTC into 8010 with the return address 800E
     CHECK_EQ(r.t->callDepth(), depth0 + 1);
     CHECK_EQ(r.t->nextAddress(), std::uint64_t{0x8010});
     steps(2);   // LIA, RTN to 800E
@@ -357,16 +357,16 @@ TEST(sc61860_call_depth_and_history) {
     CHECK_EQ(at, (std::vector<std::uint64_t>{0x8012, 0x8010, 0x8007, 0x8003, 0x8012, 0x8010, 0x8000}));
     const HistoryEntry& call = h.back();
     CHECK_EQ(call.code, (std::vector<std::uint64_t>{0x78, 0x80, 0x10}));
-    CHECK(call.text == "CALL $8010");
+    CHECK(call.text == "call 0x8010");
     CHECK_EQ(call.registers.size(), r.t->info().registers.size());
     CHECK_EQ(call.registers[r.reg("R")], std::uint64_t{0x5C});   // before the call
     CHECK_EQ(call.registers[r.reg("PC")], std::uint64_t{0x8000});
     CHECK_EQ(h[5].registers[r.reg("R")], std::uint64_t{0x5A});   // LIA inside the routine
     CHECK_EQ(h[4].registers[r.reg("A")], std::uint64_t{0x05});   // RTN, after LIA 05
-    CHECK(h[3].text == "CASE1 $01,$800E" && h[3].code.size() == 4);
-    CHECK(h[2].text == "CASE2" && h[2].code == std::vector<std::uint64_t>{0x69});   // its table not kept
+    CHECK(h[3].text == "ptc 1, 0x800E" && h[3].code.size() == 4);
+    CHECK(h[2].text == "dtc" && h[2].code == std::vector<std::uint64_t>{0x69});   // its table not kept
     auto d = r.t->decodeWith(call.address, DecodeInput{&call.code, {}});
-    CHECK(d.has_value() && d->text == "CALL $8010");
+    CHECK(d.has_value() && d->text == "call 0x8010");
     const std::vector<HistoryEntry> two = r.t->history(2);
     CHECK_EQ(two.size(), std::size_t{2});
     CHECK(!two.empty() && two[0].address == 0x8012);
@@ -392,8 +392,8 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     CHECK(r.done("poke SC61860 memory 0xc000 0x78 0x1d 0x58 0x4d"));
     CHECK(r.done("set-register SC61860 PC 0xc000"));
     const std::string disassembly = r.line("disassemble SC61860 0xc000 2");
-    CHECK(c1403::test::has(disassembly, "CALL $1D58"));
-    CHECK(c1403::test::has(disassembly, "NOPW"));
+    CHECK(c1403::test::has(disassembly, "call 0x1D58"));
+    CHECK(c1403::test::has(disassembly, "nopw"));
     CHECK(c1403::test::has(r.line("targets"), "offers: watches step-over-out decode access-marks history 32"));
     const std::string before = r.line("registers SC61860");
     CHECK(c1403::test::has(r.line("step-over"), "paused"));
@@ -404,7 +404,7 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
         return at == std::string::npos ? std::string() : regs.substr(at + 1, regs.find('\n', at + 1) - at - 1);
     };
     CHECK_EQ(field(after, "R"), field(before, "R"));
-    CHECK(c1403::test::has(r.line("history SC61860 1"), "RTN"));   // the far call's own, at 1DEC
+    CHECK(c1403::test::has(r.line("history SC61860 1"), "rtn"));   // the far call's own, at 1DEC
     CHECK(c1403::test::has(r.line("history SC61860 1"), "0x1dec"));
 
     // Into the routine in bank 09, then out twice.
@@ -413,7 +413,7 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     CHECK(c1403::test::has(r.line("resume"), "running"));
     CHECK(c1403::test::has(r.line("wait 1s"), "reason breakpoint"));
     CHECK(c1403::test::has(r.line("registers SC61860"), "PC = 0x4006"));
-    CHECK(c1403::test::has(r.line("history SC61860 1"), "JP $4006"));   // the jump the far call built at FF8C
+    CHECK(c1403::test::has(r.line("history SC61860 1"), "jp 0x4006"));   // the jump the far call built at FF8C
     CHECK(r.done("break off"));
     CHECK(c1403::test::has(r.line("step-out"), "paused"));
     CHECK(c1403::test::has(r.line("registers SC61860"), "PC = 0x1dc3"));

@@ -394,7 +394,7 @@ TEST(dap1403_step_into_rom_shows_a_document_made_on_the_fly) {
     const Value doc = c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}}));
     const std::string text = calcu::sessions::textOf(doc, "content");
     CHECK(lineOf(text, t.line).find("; 5D97  37") != std::string::npos);
-    CHECK(lineOf(text, t.line).find("RTN") != std::string::npos);
+    CHECK(lineOf(text, t.line).find("\trtn ") != std::string::npos);
     CHECK(c.refusal("source", obj({{"sourceReference", Value(9999)}})).find("No source") != std::string::npos);
     // The history keeps the CALL at its line of dapdemo.asm, subtle.
     const Value st = c.request("stackTrace", obj({{"threadId", Value(1)}, {"startFrame", Value(1)}, {"levels", Value(1)}}));
@@ -474,7 +474,7 @@ TEST(dap1403_document_ends_after_a_jump) {
     CHECK(ref > 0);
     const std::string text =
         calcu::sessions::textOf(c.request("source", obj({{"source", t.source}, {"sourceReference", Value(ref)}})), "content");
-    CHECK(lineOf(text, t.line).find("JP") != std::string::npos);
+    CHECK(lineOf(text, t.line).find("\tjp 0x40") != std::string::npos);
     CHECK(lineOf(text, t.line).find("; FF8C  7940") != std::string::npos);
     CHECK(lineOf(text, t.line + 1).empty());   // nothing after the JP
     CHECK(text.find("FF8C-FF8E") != std::string::npos);

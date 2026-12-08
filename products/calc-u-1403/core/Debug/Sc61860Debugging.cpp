@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "Board/Sc61860Board.hpp"
-#include "Debug/Sc61860Decoder.hpp"
+#include "Debug/Sc61860Code.hpp"
 #include "debugger/TextFields.hpp"
 
 using namespace calcu::machine;
@@ -114,7 +114,7 @@ bool Sc61860Debugging::stopBefore() {
 // that a step or a profile counts it.
 bool Sc61860Debugging::stopAfter(std::uint16_t address, std::optional<std::uint32_t> bank, std::uint64_t cycle) {
     const std::uint16_t next = board_.cpu().pc();
-    switch (sc61860Flow(history_[newest_].code[0])) {   // stopBefore() kept the instruction
+    switch (sc61860StepFlow(history_[newest_].code[0])) {   // stopBefore() kept the instruction
     case Flow::Call: ++depth_; break;
     case Flow::Return: --depth_; break;
     case Flow::CondReturn:   // the SC61860 has none
@@ -283,8 +283,7 @@ void Sc61860Debugging::record() {
     e.c = c.carry();
     e.z = c.zero();
     e.code[0] = codeAt(e.pc);
-    const OpcodeInfo& info = opcodeInfo(e.code[0]);
-    e.length = info.operand == OpcodeOperand::Case2 ? 1 : std::min<std::uint8_t>(info.bytes, 4);
+    e.length = std::min<std::uint8_t>(sc61860Cells(e.code[0]), static_cast<std::uint8_t>(e.code.size()));
     for (std::uint8_t i = 1; i < e.length; ++i) e.code[i] = codeAt(static_cast<std::uint16_t>(e.pc + i));
 }
 
@@ -316,7 +315,7 @@ std::optional<Decoded> Sc61860Debugging::decode(std::uint64_t address) const { r
 std::optional<Decoded> Sc61860Debugging::decodeWith(std::uint64_t address, const DecodeInput& in) const {
     if (address > 0xFFFF) return std::nullopt;
     const auto at = static_cast<std::uint16_t>(address);
-    Sc61860Fetch fetch;
+    Sc61860Cell fetch;
     if (in.code) {
         const std::vector<std::uint64_t>& code = *in.code;
         fetch = [&code, at](std::uint16_t a) -> std::optional<std::uint8_t> {
@@ -327,13 +326,12 @@ std::optional<Decoded> Sc61860Debugging::decodeWith(std::uint64_t address, const
     } else {
         fetch = [this](std::uint16_t a) -> std::optional<std::uint8_t> { return codeAt(a); };
     }
-    const Sc61860Instruction i = decodeSc61860(at, fetch, in.name);
-    return Decoded{i.text, i.cells};
+    return decodeSc61860Code(at, fetch, in.name);
 }
 
 Flow Sc61860Debugging::flowAt(std::uint64_t address) const {
     if (address > 0xFFFF) return Flow::Other;
-    return sc61860Flow(codeAt(static_cast<std::uint16_t>(address)));
+    return sc61860StepFlow(codeAt(static_cast<std::uint16_t>(address)));
 }
 
 // The PC-1403's ROM passes control between its banks in code that does
