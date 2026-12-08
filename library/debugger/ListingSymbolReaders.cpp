@@ -4,9 +4,9 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 
 #include "debugger/CuasmListing.hpp"
+#include "debugger/Listing.hpp"
 
 namespace calcu::debugger {
 
@@ -36,20 +36,15 @@ bool hasSymbolTable(const std::vector<std::string>& text) {
     return false;
 }
 
-} // namespace
-
-// The `.SYMBOLS:` table (no format), or the listing of `format`.
-class ListingSymbolReaders::Reader final : public SymbolReader {
+// The `.SYMBOLS:` table, or (`table` false) cuasm's debug info.
+class Reader final : public SymbolReader {
 public:
-    Reader(const ListingFormats& formats, std::optional<std::size_t> format) : formats_(formats), format_(format) {}
+    explicit Reader(bool table) : table_(table) {}
 
     bool reads(std::string_view, const std::vector<std::uint8_t>& bytes) const override {
         const std::vector<std::string> text = linesOf(bytes);
-        if (hasSymbolTable(text)) return !format_;
-        if (!format_) return false;
-        for (std::size_t i = 0; i < *format_; ++i)
-            if (formats_[i].detect(text)) return false;
-        return formats_[*format_].detect(text);
+        if (hasSymbolTable(text)) return table_;
+        return !table_ && detectCuasm(text);
     }
 
     std::optional<SymbolTable> read(const std::vector<std::uint8_t>& bytes, std::string* error) const override {
@@ -59,11 +54,11 @@ public:
         const std::vector<std::string> text = linesOf(bytes);
         Listing listing;
         std::string why;
-        const bool ok = format_ ? formats_[*format_].symbols(text, &listing.symbols, &why)
-                                : loadSymbolFile(kPath, &listing, &why, [&text](const std::string&, std::vector<std::string>* lines) {
-                                      *lines = text;
-                                      return true;
-                                  });
+        const bool ok = table_ ? loadSymbolFile(kPath, &listing, &why, [&text](const std::string&, std::vector<std::string>* lines) {
+                                     *lines = text;
+                                     return true;
+                                 })
+                               : cuasmSymbols(text, &listing.symbols, &why);
         if (!ok || listing.symbols.empty()) {
             if (error) *error = !ok && !why.empty() ? why : std::string("The file has no symbols.");
             return std::nullopt;
@@ -74,26 +69,14 @@ public:
     }
 
 private:
-    const ListingFormats& formats_;
-    std::optional<std::size_t> format_;
+    bool table_;
 };
 
-ListingSymbolReaders::ListingSymbolReaders(ListingFormats formats) : formats_(std::move(formats)) {
-    readers_.push_back(std::make_unique<Reader>(formats_, std::nullopt));
-    for (std::size_t i = 0; i < formats_.size(); ++i) readers_.push_back(std::make_unique<Reader>(formats_, i));
-}
-
-ListingSymbolReaders::~ListingSymbolReaders() = default;
-
-std::vector<const SymbolReader*> ListingSymbolReaders::readers() const {
-    std::vector<const SymbolReader*> out;
-    for (const auto& r : readers_) out.push_back(r.get());
-    return out;
-}
+} // namespace
 
 std::vector<const SymbolReader*> listingSymbolReaders() {
-    static const ListingSymbolReaders kReaders(listingFormats());
-    return kReaders.readers();
+    static const Reader kTable(true), kCuasm(false);
+    return {&kTable, &kCuasm};
 }
 
 } // namespace calcu::debugger

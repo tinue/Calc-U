@@ -1,5 +1,5 @@
 // cuasm's debug info as Calc-U-1403 reads it (tests/fixtures/cuasm/,
-// README.md there): every fixture through the listing formats, the bytes of
+// README.md there): every fixture read as a listing, the bytes of
 // a listing against its binary, and the harness debugger's symbol readers.
 
 #include <cstdint>
@@ -24,8 +24,7 @@ TEST(cuasm_listing_fixtures_read) {
     for (const char* name : {"dapdemo", "data", "farcall", "opcodes", "rom0a", "count"}) {
         Listing l;
         std::string error;
-        const bool ok = calcu::debugger::loadListing(calcu::debugger::listingFormats(),
-                                                     kFixtures + name + ".dbg.json", &l, &error);
+        const bool ok = calcu::debugger::loadListing(kFixtures + name + ".dbg.json", &l, &error);
         if (!ok) std::fprintf(stderr, "    %s: %s\n", name, error.c_str());
         CHECK(ok && l.format == "cuasm" && l.warnings.empty() && !l.lines.empty());
     }
@@ -35,7 +34,7 @@ TEST(cuasm_listing_bytes_are_the_binary) {
     // The bytes come from the output beside the debug info: in order, they are the whole binary.
     Listing l;
     std::string error;
-    CHECK(calcu::debugger::loadListing(calcu::debugger::listingFormats(), kFixtures + "data.dbg.json", &l, &error));
+    CHECK(calcu::debugger::loadListing(kFixtures + "data.dbg.json", &l, &error));
     std::vector<std::uint8_t> all;
     for (const auto& line : l.lines) all.insert(all.end(), line.bytes.begin(), line.bytes.end());
     CHECK(all == calcu::testing::readBytes(kFixtures + "data.bin"));

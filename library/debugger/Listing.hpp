@@ -9,9 +9,8 @@
 // ── Assembler listings ───────────────────────────────────────────────────
 //
 // One parsed listing: every source line that produced bytes, with the file
-// and line it came from, plus the symbols it defines. A table of formats
-// (ListingFormats) recognises a listing and turns it into this model; the
-// products read cuasm's debug info (debugger/CuasmListing).
+// and line it came from, plus the symbols it defines. A listing is cuasm's
+// debug info (debugger/CuasmListing).
 
 namespace calcu::debugger {
 
@@ -27,7 +26,7 @@ struct Listing {
     std::vector<std::string> files;   ///< absolute paths; [0] is the main source
     std::vector<ListingLine> lines;   ///< in listing order
     std::map<std::string, uint16_t> symbols; ///< labels and equates
-    std::vector<std::string> warnings;       ///< non-fatal: unmatched lines, missing sources
+    std::vector<std::string> warnings;       ///< non-fatal (lines of several banks)
 };
 
 /// Reads a text file as lines (without line terminators); false if it
@@ -35,26 +34,9 @@ struct Listing {
 using SourceReader = std::function<bool(const std::string& path, std::vector<std::string>* lines)>;
 SourceReader diskReader();
 
-struct ListingInput {
-    std::string path;                ///< the listing file (absolute or relative to cwd)
-    std::vector<std::string> text;   ///< its lines
-    SourceReader reader;
-};
-
-struct ListingFormat {
-    const char* name;
-    bool (*detect)(const std::vector<std::string>& text);
-    bool (*parse)(const ListingInput& in, Listing* out, std::string* error);
-    /// Only the symbols of a listing's text: no other file is read.
-    bool (*symbols)(const std::vector<std::string>& text, std::map<std::string, uint16_t>* out, std::string* error);
-};
-
-/// A product's formats, tried in order by loadListing().
-using ListingFormats = std::vector<ListingFormat>;
-
-/// Reads `path`, picks the format and parses it.
-bool loadListing(const ListingFormats& formats, const std::string& path, Listing* out, std::string* error,
-                 SourceReader reader = diskReader());
+/// Reads `path` (absolute or relative to the cwd), cuasm's debug info, and
+/// parses it.
+bool loadListing(const std::string& path, Listing* out, std::string* error, SourceReader reader = diskReader());
 
 /// A `.SYMBOLS:` table (lines of `HHHH name`) -- symbols only, no lines.
 bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, SourceReader reader = diskReader());
@@ -63,8 +45,7 @@ bool loadSymbolFile(const std::string& path, Listing* out, std::string* error, S
 /// of `symbolFiles` merged in. Problems go to `warnings`, each naming its
 /// file. False if nothing could be loaded (the listing, or with no listing
 /// every symbol file, failed).
-bool loadListingWithSymbols(const ListingFormats& formats, const std::string& listingPath,
-                            const std::vector<std::string>& symbolFiles, Listing* out,
+bool loadListingWithSymbols(const std::string& listingPath, const std::vector<std::string>& symbolFiles, Listing* out,
                             std::vector<std::string>* warnings, SourceReader reader = diskReader());
 
 // ── Shared helpers for the parsers ────────────────────────────────────────

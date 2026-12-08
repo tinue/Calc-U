@@ -129,7 +129,7 @@ Listing readListing() {
     Listing l;
     calcu::debugger::Listing debug;
     std::string error;
-    if (!calcu::debugger::loadListing(calcu::debugger::listingFormats(), kFixtures + "opcodes.dbg.json", &debug, &error)) {
+    if (!calcu::debugger::loadListing(kFixtures + "opcodes.dbg.json", &debug, &error)) {
         std::fprintf(stderr, "  %s\n", error.c_str());
         return l;
     }

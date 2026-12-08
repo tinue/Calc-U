@@ -16,12 +16,11 @@ std::optional<std::vector<uint8_t>> requestBytes(const LoadRequest& request, std
     return bytes;
 }
 
-std::optional<Listing> requestListing(const ListingFormats& formats, const LoadRequest& request,
-                                      std::vector<std::string>* warnings) {
+std::optional<Listing> requestListing(const LoadRequest& request, std::vector<std::string>* warnings) {
     if (request.given) return request.given;
     if (request.listing.empty() && request.symbols.empty()) return std::nullopt;
     Listing listing;
-    if (!loadListingWithSymbols(formats, request.listing, request.symbols, &listing, warnings))
+    if (!loadListingWithSymbols(request.listing, request.symbols, &listing, warnings))
         return std::nullopt;
     return listing;
 }

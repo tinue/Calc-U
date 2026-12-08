@@ -183,9 +183,9 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
 
 } // namespace
 
-bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
-    const std::optional<Value> doc = documentOf(in.text);
-    const std::string dir = directoryOf(absolutePath(in.path));
+bool parseCuasm(const std::string& path, const std::vector<std::string>& text, Listing* out, std::string* error) {
+    const std::optional<Value> doc = documentOf(text);
+    const std::string dir = directoryOf(absolutePath(path));
     const OutputBytes fromFile = [&dir](const Value& o, std::string* why) {
         const std::string file = absolutePath(sessions::textOf(o, "file"), dir);
         std::string problem;
@@ -196,11 +196,11 @@ bool parseCuasm(const ListingInput& in, Listing* out, std::string* error) {
     CuasmProgram program;
     std::string why = "not JSON";
     if (!doc || !readRecord(*doc, dir, fromFile, &program, &why)) {
-        if (error) *error = in.path + ": " + why;
+        if (error) *error = path + ": " + why;
         return false;
     }
     *out = std::move(program.listing);
-    for (std::string& w : out->warnings) w = in.path + ": " + w;
+    for (std::string& w : out->warnings) w = path + ": " + w;
     return true;
 }
 
@@ -214,11 +214,6 @@ bool cuasmSymbols(const std::vector<std::string>& text, std::map<std::string, st
     out->clear();
     forEachSymbol(*doc, [out](const Value&, const std::string& name, std::uint16_t value) { (*out)[name] = value; });
     return true;
-}
-
-const ListingFormats& listingFormats() {
-    static const ListingFormats kFormats = {kCuasmListing};
-    return kFormats;
 }
 
 bool readCuasmRecord(const Value& record, const std::string& dir, CuasmProgram* out, std::string* error) {
