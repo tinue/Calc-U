@@ -191,15 +191,20 @@ public:
             return a;
         }
         std::string body, line;
+        int lineNo = 0, errors = 0;   // every `err` line an error, as cuasm prints it (the line under it)
         const std::string text = TestLoader::text(*source) + "\n";
         for (char c : text) {
             if (c != '\n') {
                 line += c;
                 continue;
             }
+            ++lineNo;
             if (line == "err") {
-                a.rendered += path + ":1:1: error: `err` is no instruction\ntest: 1 error; nothing written\n";
-                return a;
+                a.rendered += path + ":" + std::to_string(lineNo) + ":1: error: `err` is no instruction\n    " +
+                              std::to_string(lineNo) + " | err: error: in the line itself\n";
+                ++errors;
+                line.clear();
+                continue;
             }
             if (line.rfind("inc ", 0) == 0) {
                 const auto inc = read(dir + line.substr(4));
@@ -216,6 +221,10 @@ public:
                 body += line;
             }
             line.clear();
+        }
+        if (errors) {
+            a.rendered += "test: " + std::to_string(errors) + " error" + (errors == 1 ? "" : "s") + "; nothing written\n";
+            return a;
         }
         a.ok = true;
         for (const std::string& d : defines) {

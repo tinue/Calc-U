@@ -1,6 +1,9 @@
 # Changelog
 
 ## [1.0.0] - work in progress
+- **Loaded code that starts:** a program dropped or loaded with Load Program… whose file names its start is started and the machine is yours again at once: code that runs on, loops or hangs no longer keeps "Loading…" up (for up to an hour) with the keys refused. A preset still waits until its machine is idle.
+- **Focus:** a window that loses the focus (a file dropped from another app, a switch to another window) lets go of the keys held, but no longer stops what is being typed: a paste goes on, and code loaded with a start address starts (it was typed half, with a "The focus was lost." dialog).
+- **Assembly sources:** the machines' ROM names are built in (cuasm 0.9.1): `.include "PC1600.inc"` (`PC1500.inc`, `PC1403.inc`, …) needs no file beside the source. One that does not assemble is refused with cuasm's first error and how many more there are, not a dialog of hundreds of lines; all of them go to the app log.
 - **Linux:** the file dialogs (Load Program…, Load Preset…) also list files whose suffix is in capitals (`FB.BIN`, `GAME.BAS`). <!-- appstore: skip -->
 - **VS Code extension in Calc-U-SDK:** the debugger extension, the assemblers' installer, the commented ROMs and the Python test kit are now Calc-U-SDK (https://github.com/tinue/Calc-U-SDK); its one extension, Calc-U Debugger, replaces calcu1600-debug (uninstall it) and keeps its settings.
 - **Python tests in Calc-U-SDK:** the pytest driver is now the package `calcu-testkit` there (`from calcu_testkit.pc1600 import Machine`, `pytest_plugins = ["calcu_testkit"]`); it also runs the installed app (`Calc-U-1600 --serve`) without a checkout.

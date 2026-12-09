@@ -81,10 +81,12 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int 
         QMessageBox::warning(parent, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
         return;
     }
-    // Code whose file names where to start is started (`run`); what was
-    // loaded and how to start it is in the INSPECTOR (the session's
-    // `inspector-text`).
+    // Code whose file names where to start is started (`run`), and the
+    // machine is the user's again as soon as its CALL is typed (`wait`:
+    // false), whatever the code does; what was loaded and how to start it
+    // is in the INSPECTOR (the session's `inspector-text`).
     args.push_back({"run", sessions::Value(true)});
+    args.push_back({"wait", sessions::Value(false)});
     shell_.host().send(opening::kLoadCodeCommand, sessions::Value(std::move(args)),
                        [parent, title, name](const sessions::ReplyMessage& r) {
                            if (r.done) return;

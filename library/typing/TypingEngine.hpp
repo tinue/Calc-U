@@ -47,7 +47,7 @@ struct TypeResult {
 
 inline constexpr const char* kStoppedByKey = "Stopped by a key.";                  // live input stopped a `key` or `type`
 inline constexpr const char* kStartedOver = "The machine started over.";           // drop() or a new machine
-inline constexpr const char* kFocusWasLost = "The focus was lost.";                 // focusLost()
+inline constexpr const char* kFocusWasLost = "The focus was lost.";                 // focusLost(): live presses only
 
 struct Queued {
     Token token = 0;
@@ -84,7 +84,7 @@ public:
     void hostText(std::u32string_view);   // committed by the input method: each character a press of the minimum hold
     void screenKeyDown(const machine::KeyId&, std::uint32_t pointer);
     void screenKeyUp(const machine::KeyId&, std::uint32_t pointer);
-    void focusLost();   // live keys let go (after their minimum hold), what waits dropped
+    void focusLost();   // live keys let go (after their minimum hold), live presses waiting dropped; typed text goes on
 
     // ── Typed text and commands ──
     void paste(std::string_view utf8);   // first line, unknown left out, no ENTER, appended
@@ -167,7 +167,8 @@ private:
     bool keyBusy(machine::Ticks now) const;   // a key down, waiting, or in the gap
     bool startFront(machine::Ticks now);
     void keyDown(const machine::KeyId&, machine::Ticks now);
-    void dropWaiting(const char* reason, bool keepLive);
+    enum class Waiting { Typed, Live };   // what dropWaiting drops: typed text and commands, or live presses
+    void dropWaiting(const char* reason, Waiting);
     void finish(Token, TypeResult);
     void heldChanged();
     void liveDown(const machine::KeyId&, const std::string& holder);
