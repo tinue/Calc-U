@@ -23,7 +23,8 @@ class QPushButton;
 // the machine: the menu is asked again when the control state's model
 // changes. What the session puts into the INSPECTOR of its own accord (the
 // topic `inspector-text`: a machine-code load's advice) is added as a view
-// is. The output is a ring of the last entries, a page of the
+// is; an entry with `clear` (a preset built a new machine) empties the
+// output first. The output is a ring of the last entries, a page of the
 // newest shown after a long view. Its text shrinks to fit the panel's
 // width (shell::fitTextSize), between the fixed font's size and 7 px;
 // below that it scrolls sideways.

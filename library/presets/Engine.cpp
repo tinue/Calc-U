@@ -76,6 +76,7 @@ Task<LoadOutcome> carryOut(sessions::OperationContext& op, std::shared_ptr<const
         s, machinePlan(*plan), opts.startup ? startup::BuildOrigin::StartupPreset : startup::BuildOrigin::Preset);
     if (refused)   // nothing changed
         co_return LoadOutcome{LoadOutcome::Kind::NotBuilt, errorText(name, lineOfPlace(*plan, refused->place), refused->reason)};
+    if (deps.built) deps.built();
     progress("Preset " + name + ": " + withVariant(plan->model.value, plan->variant));
     for (const auto& r : plan->places)
         progress("  " + machine::placeText(r.request.place) + ": " + withVariant(r.request.peripheral.value, r.request.variant));

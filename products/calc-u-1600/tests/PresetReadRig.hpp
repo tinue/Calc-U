@@ -41,7 +41,7 @@ struct PresetReadRig {
         sharp::addModuleDefinitions(catalogue, "frontends/qt6/resources/cards");
         calcu::presets::addLibraryKeywords(vocabulary);
         rules.addKeywords(vocabulary);
-        calcu::opening::addProgramSection(vocabulary, programs);
+        calcu::opening::addProgramSection(vocabulary, programs, nullptr);
         calcu::media::addHostDriveKey(vocabulary, hostFolders);
         calcu::media::MediaSetup ms;
         ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue, calcu::media::sourceTreeFloppies(),

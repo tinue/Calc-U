@@ -510,6 +510,37 @@ TEST(program_section_assembles_a_source) {
              std::string("line 4: program: go.asm is an assembly source, which this product cannot assemble."));
 }
 
+// A preset empties the INSPECTOR once it has built its machine; machine
+// code it loads is there as Load Program…'s is: a source's `.usage` lines
+// say how to start it (again, once it ran).
+TEST(program_section_shows_the_load_in_the_inspector) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.loader.assembles = true;
+    r.write("go.asm", "use X=2: CALL &0200,X\n ret\n");
+    r.write("run.asm", "use X=2: CALL &0200,X\n start\n");
+    r.write("raw.bin", "RAW ret");
+    const auto shown = [&r](const std::string& program) {
+        r.host().readTopic(calcu::debugger::kInspectorTextTopic.value);   // what came before
+        const std::string p = r.write("i.test-seg", kHeader + "program:\n" + program);
+        CHECK_EQ(r.line("preset " + p), std::string("done\n"));
+        const auto text = r.host().readTopic(calcu::debugger::kInspectorTextTopic.value);
+        if (!text || text->items.size() != 2) return std::vector<std::string>{"(not two)"};
+        const auto* cleared = sessions::payloadAs<calcu::debugger::InspectorText>(text->items[0]);
+        const auto* t = sessions::payloadAs<calcu::debugger::InspectorText>(text->items[1]);
+        if (!cleared || !cleared->clear || !cleared->lines.empty() || !t || t->clear)
+            return std::vector<std::string>{"(no clear first)"};
+        return t->lines;
+    };
+    CHECK(shown("  file: go.asm\n") ==
+          (std::vector<std::string>{"go.asm: Loaded 8 bytes.", "Start it:", "  X=2: CALL &0200,X"}));
+    CHECK(shown("  file: run.asm\n") == (std::vector<std::string>{"run.asm: Loaded 10 bytes.", "Start it:",
+                                                                  "  It should have started automatically.",
+                                                                  "  X=2: CALL &0200,X"}));
+    CHECK(shown("  file: raw.bin\n  address: &300\n") ==
+          (std::vector<std::string>{"raw.bin: Loaded 7 bytes.", "Start it:", "  2"}));
+}
+
 // defines: gives the source's `NAME ?=` constants their values (cuasm's
 // -D); a name the source does not take, or defines: without a source, is
 // the preset's error at the defines: line.
