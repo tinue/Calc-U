@@ -171,6 +171,8 @@ std::variant<calcu::opening::CodeLoaded, std::string> Loader1403::loadCode(calcu
     out.reply.newNote = advice.newNote;
     out.reply.callCommand = advice.callCommand;
     out.reply.callNote = advice.callNote;
+    // A PC-1403 file never names where to start: no command, only the guess.
+    calcu::opening::noStartGiven(out.reply, program::hex(l.start));
     return out;
 }
 

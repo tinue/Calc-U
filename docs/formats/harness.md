@@ -401,8 +401,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   line); only code whose file names where to start is started. Reply
   lines in this order: `range: <bytes written>`, `area: <area>` and `bank:
   <n>` (a machine with memory areas), `new: <command>` or `new: none`,
-  `new-note: <why>`, `start: <command>`, `start-note: <where the start
-  comes from>`, `start-usage: <line>` per `.usage` line of an assembly
+  `new-note: <why>`, `start: <command>` (empty where the file names no
+  start), `start-note: <where the start comes from>` (where it names none:
+  the guess at the code's first byte), `start-usage: <line>` per `.usage` line of an assembly
   source (then `new` is none and `start`, `start-note` and `new-note` are
   empty), `warning: <sentence>` per warning, `started: yes|no`.
 - Their own refusals: `usage: <the command's usage>`, `unknown argument

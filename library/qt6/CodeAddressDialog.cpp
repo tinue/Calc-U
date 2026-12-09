@@ -30,7 +30,7 @@ CodeAddressDialog::CodeAddressDialog(QWidget* parent, SessionHost& host, session
     addressField_ = new QLineEdit(this);
     addressField_->setPlaceholderText(QString::fromStdString(plan.placeholder));
     addressField_->setText(QString::fromStdString(plan.proposed));
-    form->addRow(tr("Start address:"), addressField_);
+    form->addRow(tr("Load address:"), addressField_);
     connect(addressField_, &QLineEdit::textChanged, this, &CodeAddressDialog::refresh);
     form->addRow(tr("Length:"), new QLabel(tr("%1 bytes").arg(static_cast<qulonglong>(plan.length)), this));
 
