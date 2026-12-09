@@ -72,11 +72,11 @@ function useProgramLoading(shell, product, senders) {
       address = await dialogs.ask("address", { shell, plan, bytes, index });
       if (address === null) return;
     } else if (plan.refusal) { notify(`${name}: ${plan.refusal}`); return; }
-    // Code whose file names where to start is started (`run`); what was
-    // loaded and how to start it is in the INSPECTOR (the session's
-    // `inspector-text`). Not awaited: the reply comes once the started
-    // code has settled, and the next file must not wait for that.
-    sendChecked("load-code", { name, bytes, file: index, address, run: true, ...(usage && usage.length ? { usage } : {}) });
+    // Code whose file names where to start is started (`run`), and the
+    // machine is the user's again as soon as its CALL is typed (`wait`:
+    // false), whatever the code does; what was loaded and how to start it
+    // is in the INSPECTOR (the session's `inspector-text`).
+    await sendChecked("load-code", { name, bytes, file: index, address, run: true, wait: false, ...(usage && usage.length ? { usage } : {}) });
   };
   const loadProgram = async () => {
     if (!suffixes || !shell) return;

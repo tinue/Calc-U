@@ -61,11 +61,13 @@ source (`.asm`) written for cuasm, Calc-U-Asm's assembler, which
 Calc-U-1600 has built in. It assembles the source as `cuasm` would and loads
 the file that gives, exactly as above: the source's `.machine pc1600` (with
 `.cpu z80`) gives a PC-1600 file, `.machine pc1500` (or `pc1600` with `.cpu
-lh5803`) a CE-158 file; `.entry` names where it starts. The files it
-includes are read from its folder (in the browser it has only itself, so put
-everything into the one file). A source that does not assemble, or that has
-no `.machine`, is refused with cuasm's messages, which say the line and what
-is wrong. A source that says how to start it, with `.usage` lines
+lh5803`) a CE-158 file; `.entry` names where it starts. The ROM's names are
+built in: `.include "PC1600.inc"` (or `PC1500.inc`, `CE158.inc` and the
+others of the SDK) needs no file. Other files it includes are read from its
+folder (in the browser it has only itself, so put everything into the one
+file). A source that does not assemble, or that has no `.machine`, is
+refused with cuasm's first message, which says the line and what is wrong,
+and how many more there are; all of them go to the app log. A source that says how to start it, with `.usage` lines
 (`.usage "X=[number of passes]: CALL &{ENTRY},X"`), gets these lines,
 values filled in, in the INSPECTOR, in place of the `NEW` and the `CALL`;
 with `.entry` it is started all the same, so leave `.entry` out of a

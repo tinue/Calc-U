@@ -335,12 +335,13 @@ void TypingEngine::runOnce(Ticks now) {
 // What waits goes, but the presses that must finish; live presses that
 // wait (single keys and the sequence of a shifted character) stay unless
 // the focus went: a fast typist's next key must not cut the last one short.
-void TypingEngine::dropWaiting(const char* reason, bool keepLive) {
+void TypingEngine::dropWaiting(const char* reason, Waiting which) {
     std::vector<Token> dropped;
     std::deque<Item> kept;
     for (Item& it : queue_) {
+        const bool live = it.origin == Origin::Live;
         if (it.press.mustFinish && !it.isChar) kept.push_back(std::move(it));
-        else if (keepLive && it.origin == Origin::Live) kept.push_back(std::move(it));
+        else if (live != (which == Waiting::Live)) kept.push_back(std::move(it));
         else if (it.token) dropped.push_back(it.token);
     }
     queue_ = std::move(kept);
@@ -353,7 +354,7 @@ void TypingEngine::dropWaiting(const char* reason, bool keepLive) {
 
 void TypingEngine::liveDown(const KeyId& key, const std::string& holder) {
     const Ticks t = now();
-    dropWaiting(kStoppedByKey, true);
+    dropWaiting(kStoppedByKey, Waiting::Typed);
     // Another holder of a key the user still holds.
     for (Down& d : down_)
         if (d.key == key && d.liveSingle && !d.releaseAsked) {
@@ -406,7 +407,7 @@ void TypingEngine::hostKeyDown(const HostKeyEvent& e) {
         liveDown(m->presses.front().key, hostHolder(e.physical));
         return;
     }
-    dropWaiting(kStoppedByKey, true);
+    dropWaiting(kStoppedByKey, Waiting::Typed);
     queueLiveSequence(m->presses);
     run(now());
 }
@@ -418,7 +419,7 @@ void TypingEngine::hostKeyUp(const std::string& physical) {
 
 void TypingEngine::hostText(std::u32string_view text) {
     if (!current() || !map_ || text.empty()) return;
-    dropWaiting(kStoppedByKey, true);
+    dropWaiting(kStoppedByKey, Waiting::Typed);
     for (char32_t c : text) {   // each a press of the minimum hold
         HostKeyEvent e;
         e.produced = c;
@@ -448,14 +449,17 @@ void TypingEngine::screenKeyUp(const KeyId&, std::uint32_t pointer) {
     liveUp(screenHolder(pointer));
 }
 
-void TypingEngine::focusLost() {   // keys keep their minimum hold, so no press is too short for the ROM
+// Keys keep their minimum hold, so no press is too short for the ROM. Typed
+// text and commands (a paste, the CALL that starts loaded code) go on: they
+// need no focus, and a window loses it on a mere drop from another app.
+void TypingEngine::focusLost() {
     if (!current()) return;
     for (Down& d : down_)
         if (!d.holders.empty()) {
             d.holders.clear();
             requestRelease(d);
         }
-    dropWaiting(kFocusWasLost, false);
+    dropWaiting(kFocusWasLost, Waiting::Live);
     heldChanged();
     run(now());
 }

@@ -238,7 +238,7 @@ TEST(two_holders_one_key_down_until_last) {
     CHECK_EQ(r.log(from).size(), std::size_t(2));
 }
 
-TEST(focus_lost_releases_after_min_drops_waiting) {
+TEST(focus_lost_releases_after_min_keeps_typed_text) {
     TypingRig r;
     r.run(100);
     const std::size_t from = r.m->keyEvents().size();
@@ -250,9 +250,10 @@ TEST(focus_lost_releases_after_min_drops_waiting) {
     CHECK_EQ(r.log(from).size(), std::size_t(1));   // a: its minimum first
     r.run(10'000);
     const auto log = r.log(from);
-    CHECK_EQ(log.size(), std::size_t(2));
-    CHECK(log.size() == 2 && tickOf(log[1]) >= t + 1000 && tickOf(log[1]) < t + 1005);
+    // a comes up after its minimum; then the waiting keys run, focus or not (1 and 2: down and up).
+    CHECK_EQ(log.size(), std::size_t(6));
+    CHECK(log.size() >= 2 && tickOf(log[1]) >= t + 1000 && tickOf(log[1]) < t + 1005);
     const auto* rep = r.reply(k);
-    CHECK(rep && !rep->done && rep->reason == kFocusWasLost);
+    CHECK(rep && rep->done);
     CHECK(r.part.engine().idle());
 }
