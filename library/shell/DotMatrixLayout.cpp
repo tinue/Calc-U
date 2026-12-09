@@ -1,4 +1,5 @@
 #include "shell/DotMatrixLayout.hpp"
+#include "sessions/Args.hpp"
 
 #include <algorithm>
 #include <string_view>
@@ -55,12 +56,6 @@ const char* alignName(A a) {
     return "top";
 }
 
-Value strings(const std::vector<std::string>& v) {
-    Value::Array out;
-    for (const auto& s : v) out.emplace_back(s);
-    return Value(std::move(out));
-}
-
 } // namespace
 
 std::vector<LitIndicator> litIndicators(const DotMatrixLayout& layout, const machine::DisplayOutput& frame) {
@@ -101,7 +96,7 @@ Value toValue(const DotMatrixLayout& l) {
     Value::Array indicators;
     for (const DotMatrixIndicator& s : l.indicators)
         indicators.push_back(Value::object({{"kind", kindName(s.kind)},
-                                            {"names", strings(s.names)},
+                                            {"names", sessions::textsValue(s.names)},
                                             {"caption", s.caption},
                                             {"x", s.x},
                                             {"y", s.y},

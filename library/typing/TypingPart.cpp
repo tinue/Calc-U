@@ -29,10 +29,8 @@ std::vector<std::string> namesOf(const Value& args) {
     std::vector<std::string> out;
     const Value* v = args.find("names");
     if (!v) return out;
-    if (const auto* a = v->elements()) {
-        for (const auto& e : *a)
-            if (e.string()) out.push_back(*e.string());
-    } else if (const std::string* s = v->string()) {
+    if (v->elements()) return sessions::textsArg(args, "names");
+    if (const std::string* s = v->string()) {
         std::string word;
         for (char c : *s + " ") {
             if (c == ' ' || c == '\t') {

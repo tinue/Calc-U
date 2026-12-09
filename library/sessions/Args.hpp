@@ -65,4 +65,11 @@ inline std::vector<std::string> textsArg(const Value& args, std::string_view key
     return out;
 }
 
+// The strings as an array: what textsArg reads back.
+inline Value textsValue(const std::vector<std::string>& texts) {
+    Value::Array a;
+    for (const std::string& t : texts) a.emplace_back(t);
+    return Value(std::move(a));
+}
+
 } // namespace calcu::sessions

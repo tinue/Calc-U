@@ -66,8 +66,7 @@ public:
                 if (const auto* why = std::get_if<std::string>(&loaded)) co_return failed(programRefusal(name, *why));
                 CodeLoaded& code = std::get<CodeLoaded>(loaded);
                 run.progress("  program: " + code.reply.summary);
-                code.reply.started = !code.startCommand.empty();
-                if (shows) shows->showLoaded(lastPartOf(name), code.reply, usage);
+                if (shows) shows->showLoaded(lastPartOf(name), code, /*run=*/true, usage);
                 if (code.startCommand.empty()) co_return ItemResult{};
                 // Auto-run (preset.md §4.1): the starting command; the
                 // implicit wait lets the code return.
@@ -105,7 +104,7 @@ std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, 
     const std::string onDisk = ctx.source().resolvedName(path);
     const bool absolute = files::toPath(onDisk).is_absolute();
     const std::string sourcePath =
-        absolute ? files::fromPath(files::toPath(onDisk).lexically_normal())
+        absolute ? sourcePathOf(path, onDisk)
                  : files::fromPath((std::filesystem::path("/") / files::toPath(path)).lexically_normal());
     const SourceRead read = [&ctx, absolute](const std::string& p) -> std::optional<ProgramBytes> {
         auto r = ctx.source().readNamed(absolute ? p : p.substr(1));

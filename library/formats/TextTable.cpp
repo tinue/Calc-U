@@ -18,13 +18,13 @@ std::string padTo(const std::string& s, size_t width, bool right) {
     return right ? fill + s : s + fill;
 }
 
-void addNote(std::vector<std::string>& out, const std::string& text) {
-    const size_t width = std::max<size_t>(60, out.empty() ? 0 : displayWidth(out.front()));
+void wrapWords(std::vector<std::string>& out, const std::string& text, size_t width, const std::string& indent) {
+    const size_t room = width > displayWidth(indent) ? width - displayWidth(indent) : 1;
     std::string line, word;
     auto flushWord = [&] {
         if (word.empty()) return;
-        if (!line.empty() && displayWidth(line) + 1 + displayWidth(word) > width) {
-            out.push_back(line);
+        if (!line.empty() && displayWidth(line) + 1 + displayWidth(word) > room) {
+            out.push_back(indent + line);
             line.clear();
         }
         line += (line.empty() ? "" : " ") + word;
@@ -35,7 +35,11 @@ void addNote(std::vector<std::string>& out, const std::string& text) {
         else word += ch;
     }
     flushWord();
-    if (!line.empty()) out.push_back(line);
+    if (!line.empty()) out.push_back(indent + line);
+}
+
+void addNote(std::vector<std::string>& out, const std::string& text) {
+    wrapWords(out, text, std::max<size_t>(60, out.empty() ? 0 : displayWidth(out.front())));
 }
 
 TextTable::TextTable(std::vector<std::string> headers, std::vector<Align> align)

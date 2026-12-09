@@ -1,21 +1,12 @@
 #include "opening/ProgramLoader.hpp"
 
+#include "formats/TextTable.hpp"
 #include "sessions/Args.hpp"
 #include <cctype>
 
 namespace calcu::opening {
 
 using sessions::Value;
-
-namespace {
-
-Value strings(const std::vector<std::string>& v) {
-    Value::Array a;
-    for (const std::string& s : v) a.push_back(Value(s));
-    return Value(std::move(a));
-}
-
-} // namespace
 
 std::string_view programKindName(ProgramKind k) {
     switch (k) {
@@ -68,9 +59,9 @@ Value ProgramKindReply::toValue() const {
                           {"bank", bank},
                           {"length", static_cast<std::int64_t>(length)},
                           {"start", static_cast<std::int64_t>(start)},
-                          {"tapeFiles", strings(tapeFiles)},
-                          {"tapeKinds", strings(tapeKinds)},
-                          {"tapePrograms", strings(tapePrograms)}});
+                          {"tapeFiles", sessions::textsValue(tapeFiles)},
+                          {"tapeKinds", sessions::textsValue(tapeKinds)},
+                          {"tapePrograms", sessions::textsValue(tapePrograms)}});
 }
 
 Value CodePlanReply::toValue() const {
@@ -93,26 +84,6 @@ void noStartGiven(CodeLoadedReply& r, std::string_view firstByte) {
 
 namespace {
 
-// `text` in lines of at most `columns`, broken at spaces, each line after
-// `indent`; a word longer than a line stands alone.
-void wrapped(std::vector<std::string>& out, const std::string& indent, const std::string& text, std::size_t columns) {
-    const std::size_t room = columns > indent.size() + 20 ? columns - indent.size() : 20;
-    std::string line;
-    std::size_t i = 0;
-    while (i < text.size()) {
-        const std::size_t next = text.find(' ', i);
-        const std::string word = text.substr(i, next == std::string::npos ? std::string::npos : next - i);
-        i = next == std::string::npos ? text.size() : next + 1;
-        if (word.empty()) continue;
-        if (!line.empty() && line.size() + 1 + word.size() > room) {
-            out.push_back(indent + line);
-            line.clear();
-        }
-        line += (line.empty() ? "" : " ") + word;
-    }
-    if (!line.empty()) out.push_back(indent + line);
-}
-
 std::vector<std::string> startLines(const CodeLoadedReply& r) {
     if (!r.usage.empty()) {
         if (!r.started) return r.usage;
@@ -132,18 +103,18 @@ std::vector<std::string> startLines(const CodeLoadedReply& r) {
 
 std::vector<std::string> codeLoadedLines(std::string_view name, const CodeLoadedReply& r) {
     std::vector<std::string> out;
-    wrapped(out, "", (name.empty() ? std::string() : std::string(name) + ": ") + r.summary + ".", kCodeLoadedColumns);
+    formats::wrapWords(out, (name.empty() ? std::string() : std::string(name) + ": ") + r.summary + ".", kCodeLoadedColumns);
     const auto part = [&out](const char* heading, const std::vector<std::string>& lines) {
         bool any = false;
         for (const std::string& l : lines) any = any || !l.empty();
         if (!any) return;
         out.push_back(heading);
         for (const std::string& l : lines)
-            if (!l.empty()) wrapped(out, "  ", l, kCodeLoadedColumns);
+            if (!l.empty()) formats::wrapWords(out, l, kCodeLoadedColumns, "  ");
     };
     part("Keep BASIC from overwriting it:", {r.newCommand, r.newNote});
     part("Start it:", startLines(r));
-    for (const std::string& w : r.warnings) wrapped(out, "", "Warning: " + w, kCodeLoadedColumns);
+    for (const std::string& w : r.warnings) formats::wrapWords(out, "Warning: " + w, kCodeLoadedColumns);
     return out;
 }
 
@@ -156,8 +127,8 @@ Value CodeLoadedReply::toValue() const {
                           {"newNote", newNote},
                           {"callCommand", callCommand},
                           {"callNote", callNote},
-                          {"usage", strings(usage)},
-                          {"warnings", strings(warnings)},
+                          {"usage", sessions::textsValue(usage)},
+                          {"warnings", sessions::textsValue(warnings)},
                           {"started", started}});
 }
 

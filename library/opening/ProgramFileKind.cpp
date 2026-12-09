@@ -2,6 +2,7 @@
 
 #include "opening/AssemblySource.hpp"
 #include "opening/Classify.hpp"
+#include "sessions/Args.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include <memory>
 
@@ -13,13 +14,11 @@ using sessions::Refused;
 using sessions::Value;
 
 Value ProgramOpenedPayload::toValue() const {
-    Value::Array lines;
-    for (const std::string& l : usage) lines.push_back(Value(l));
     return Value::object({{"name", name},
                           {"kind", kind},
                           {"bytes", Value(Value::Bytes(bytes))},
                           {"path", path},
-                          {"usage", Value(std::move(lines))}});
+                          {"usage", sessions::textsValue(usage)}});
 }
 
 bool ProgramFileKind::takes(const OpenedFile& f) const {
