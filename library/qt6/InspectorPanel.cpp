@@ -68,7 +68,7 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
         for (const auto& p : s->appended)
             if (const auto* t = sessions::payloadAs<debugger::InspectorText>(p)) {
                 if (t->clear) self->clear();
-                if (!t->lines.empty()) self->appendLines(t->lines);
+                self->appendLines(t->lines);
             }
     });
 

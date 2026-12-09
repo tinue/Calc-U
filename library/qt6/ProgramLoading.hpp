@@ -17,7 +17,7 @@
 // kind. Which program of a container is asked when it holds several;
 // headerless machine code asks its address (CodeAddressDialog); how to keep
 // and start loaded code goes to the INSPECTOR (the session does that), and
-// its starting command, if any, is typed, ready to run. A refusal is the session's
+// code whose file names its start is started. A refusal is the session's
 // notice, or a warning with its sentence. The Shell makes it and carries
 // out the item.
 
@@ -41,7 +41,7 @@ public:
 private:
     // `file`: the program of a container chosen (from 1); 0: the only one.
     void loadBasic(const QString& name, const QByteArray& bytes, int file);
-    void loadCode(const QString& name, const QByteArray& bytes, int file, const std::vector<std::string>& usage = {});
+    void loadCode(const QString& name, const QByteArray& bytes, int file, const std::vector<std::string>& usage);
     sessions::Value::Object programArgs(const QString& name, const QByteArray& bytes, int file);
     // The program of a container that holds several (from 1), asked;
     // 0 when there is nothing to choose, none when the user cancels.

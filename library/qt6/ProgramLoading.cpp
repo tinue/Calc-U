@@ -3,6 +3,7 @@
 #include "qt6/CodeAddressDialog.hpp"
 #include "qt6/FileOpening.hpp"
 #include "qt6/Shell.hpp"
+#include "sessions/Args.hpp"
 #include "settings/Declaration.hpp"
 #include "shell/ShellProduct.hpp"
 
@@ -60,11 +61,7 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int 
                               const std::vector<std::string>& usage) {
     const QString title = tr("Load Machine Code");
     sessions::Value::Object args = programArgs(name, bytes, file);
-    if (!usage.empty()) {
-        sessions::Value::Array lines;
-        for (const std::string& l : usage) lines.push_back(sessions::Value(l));
-        args.push_back({"usage", sessions::Value(std::move(lines))});
-    }
+    if (!usage.empty()) args.push_back({"usage", sessions::textsValue(usage)});
     // The one plan: a refusal is the warning; headerless code asks the
     // address.
     const sessions::ReplyMessage planned = shell_.host().askNow(opening::kCodePlanRequest, sessions::Value(args));

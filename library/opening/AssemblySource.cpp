@@ -9,9 +9,6 @@
 
 namespace calcu::opening {
 
-namespace {
-
-// The source's absolute path with `/` between its parts, as cuasm takes it.
 std::string sourcePathOf(std::string_view name, const std::optional<std::string>& path) {
     if (!path || path->empty()) return "/" + files::plainFileName(name);
     std::error_code ec;
@@ -19,6 +16,8 @@ std::string sourcePathOf(std::string_view name, const std::optional<std::string>
     if (ec) p = files::toPath(*path);
     return files::fromPath(p.lexically_normal());
 }
+
+namespace {
 
 // The file each output loads as: its loadable file, else its plain one, by
 // the debug info's `outputs` (`loadable.file`, `file`: relative to the
@@ -55,71 +54,14 @@ std::string trimmed(std::string s) {
     return s;
 }
 
-} // namespace
-
-bool isAssemblySourceName(std::string_view lowerName) {
-    return lowerName.size() > 4 && endsWith(lowerName, ".asm");
-}
-
-bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, std::string_view name) {
-    return isAssemblySourceName(lowerAscii(files::plainFileName(name))) &&
-           loader.kindOf(bytes, name) == ProgramKind::None;
-}
-
-namespace {
-
 std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
                                                       const std::string& sourcePath, bool hasFolder,
                                                       const SourceRead& read, const std::vector<std::string>& defines,
-                                                      applog::AppLog& log, const bool& missed);
-
-} // namespace
-
-std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
-                                                               const std::optional<std::string>& path,
-                                                               const ProgramBytes& source, applog::AppLog& log) {
-    const std::string sourcePath = sourcePathOf(name, path);
-    const bool hasFolder = path && !path->empty();
-    bool missed = false;   // a file it names was not found
-    const SourceRead read = [&](const std::string& p) -> std::optional<ProgramBytes> {
-        if (p == sourcePath) return source;
-        std::optional<ProgramBytes> bytes;
-        std::error_code ec;
-        if (hasFolder && std::filesystem::is_regular_file(files::toPath(p), ec)) bytes = files::readBytes(files::toPath(p));
-        if (!bytes) missed = true;
-        return bytes;
-    };
-    return assembled(loader, name, sourcePath, hasFolder, read, {}, log, missed);
-}
-
-std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
-                                                               const std::string& sourcePath, const ProgramBytes& source,
-                                                               const SourceRead& read,
-                                                               const std::vector<std::string>& defines, applog::AppLog& log) {
-    const bool missed = false;
-    const SourceRead all = [&](const std::string& p) -> std::optional<ProgramBytes> {
-        if (p == sourcePath) return source;
-        return read(p);
-    };
-    return assembled(loader, name, sourcePath, true, all, defines, log, missed);
-}
-
-namespace {
-
-std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
-                                                      const std::string& sourcePath, bool hasFolder,
-                                                      const SourceRead& read, const std::vector<std::string>& defines,
-                                                      applog::AppLog& log, const bool& missed) {
+                                                      applog::AppLog& log) {
     const std::string shown(name);
     const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read, defines);
     if (!a) return shown + " is an assembly source, which this product cannot assemble.";
-    if (!a->ok) {
-        std::string why = shown + " does not assemble:\n" + trimmed(a->rendered);
-        if (!hasFolder && missed)
-            why += "\n" + shown + " was opened without its folder, so the files it includes cannot be read; "
-                                  "put them into the source.";
-        return why;
-    }
+    if (!a->ok) return shown + " does not assemble:\n" + trimmed(a->rendered);
     if (!trimmed(a->rendered).empty()) log.info(shown + ": cuasm warns:\n" + trimmed(a->rendered));
     const std::vector<const AssembledFile*> loadable = loadableFiles(a->files);
     if (loadable.empty()) return shown + " assembles into no loadable file.";
@@ -144,5 +86,46 @@ std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loade
 }
 
 } // namespace
+
+bool isAssemblySourceName(std::string_view lowerName) {
+    return lowerName.size() > 4 && endsWith(lowerName, ".asm");
+}
+
+bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, std::string_view name) {
+    return isAssemblySourceName(lowerAscii(files::plainFileName(name))) &&
+           loader.kindOf(bytes, name) == ProgramKind::None;
+}
+
+std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
+                                                               const std::optional<std::string>& path,
+                                                               const ProgramBytes& source, applog::AppLog& log) {
+    const std::string sourcePath = sourcePathOf(name, path);
+    const bool hasFolder = path && !path->empty();
+    bool missed = false;   // a file it names was not found
+    const SourceRead read = [&](const std::string& p) -> std::optional<ProgramBytes> {
+        if (p == sourcePath) return source;
+        std::optional<ProgramBytes> bytes;
+        std::error_code ec;
+        if (hasFolder && std::filesystem::is_regular_file(files::toPath(p), ec)) bytes = files::readBytes(files::toPath(p));
+        if (!bytes) missed = true;
+        return bytes;
+    };
+    auto result = assembled(loader, name, sourcePath, hasFolder, read, {}, log);
+    if (auto* why = std::get_if<std::string>(&result); why && !hasFolder && missed)
+        *why += "\n" + std::string(name) + " was opened without its folder, so the files it includes cannot be read; "
+                                            "put them into the source.";
+    return result;
+}
+
+std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
+                                                               const std::string& sourcePath, const ProgramBytes& source,
+                                                               const SourceRead& read,
+                                                               const std::vector<std::string>& defines, applog::AppLog& log) {
+    const SourceRead all = [&](const std::string& p) -> std::optional<ProgramBytes> {
+        if (p == sourcePath) return source;
+        return read(p);
+    };
+    return assembled(loader, name, sourcePath, true, all, defines, log);
+}
 
 } // namespace calcu::opening
