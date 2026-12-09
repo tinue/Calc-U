@@ -54,14 +54,15 @@ public:
     void attach(sessions::SessionSetup&) override;
 
     // What loaded code says in the INSPECTOR, `usage` (the source's
-    // `.usage` lines) over what the loader can only guess; the reply
-    // carries the same.
-    void showLoaded(std::string_view name, CodeLoadedReply& reply, std::vector<std::string> usage);
+    // `.usage` lines) over what the loader can only guess; its reply
+    // carries the same, `started` where `run` starts it.
+    void showLoaded(std::string_view name, CodeLoaded& code, bool run, std::vector<std::string> usage);
     // Empties the INSPECTOR's output: a preset built a new machine, and
     // what was loaded into the old one no longer holds.
     void clearInspector();
 
 private:
+    void showText(std::vector<std::string> lines, bool clear);   // to the INSPECTOR's output
     static sessions::Task<sessions::OperationResult> startOperation(ProgramPart* self, sessions::OperationContext& ctx,
                                                                     sessions::PayloadPtr loaded, std::string command);
 

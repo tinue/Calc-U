@@ -6,10 +6,10 @@
 // session opened (the stream `program-opened`) runs the flow of its kind.
 // Which program of a container is asked when it holds several; headerless
 // machine code asks its address; how to keep and start loaded code goes to
-// the INSPECTOR (the session does that), and its starting command, if any,
-// is typed, ready to run. A refusal is the shell's notice.
+// the INSPECTOR (the session does that), and code whose file names its
+// start is started. A refusal is the shell's notice.
 //
-//   useProgramLoading(shell, product, {sendChecked, send, notify})
+//   useProgramLoading(shell, product, {sendChecked, notify})
 //     → {loadProgram(), element, open}
 //     `element`: the open dialog, for the page to draw; `open`: a dialog is
 //     open. Without the product's programSuffixes it does nothing. The

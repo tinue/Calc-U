@@ -9,6 +9,7 @@
 #include "harness/HarnessHost.hpp"
 #include "harness/Product.hpp"
 #include "paper/PaperTopics.hpp"
+#include "sessions/Args.hpp"
 #include <cerrno>
 #include <cstring>
 #include <fstream>
@@ -31,15 +32,10 @@ std::optional<Reply> noPaper(CommandContext& c) {
 
 Reply linesReply(const sessions::ReplyMessage& r) {
     if (!r.done) return refusedReply(r.reason);
-    std::vector<std::string> lines;
-    Value arr = Value::array();
     const sessions::Value v = r.result ? r.result->toValue() : sessions::Value();
-    if (const sessions::Value* l = v.find("lines"); l && l->elements())
-        for (const auto& e : *l->elements())
-            if (e.string()) {
-                lines.push_back(*e.string());
-                arr.push(*e.string());
-            }
+    std::vector<std::string> lines = sessions::textsArg(v, "lines");
+    Value arr = Value::array();
+    for (const std::string& l : lines) arr.push(l);
     return doneReply(std::move(arr), std::move(lines));
 }
 

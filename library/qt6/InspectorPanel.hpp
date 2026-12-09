@@ -47,8 +47,6 @@ public:
     QPushButton* addPill(const QString& text, const QString& objectName, const QString& toolTip = {});
     // Entries at the end of the output, each one ring entry (a view is one).
     void append(const std::vector<std::string>& entries);
-    // A view's lines as one entry (none: nothing).
-    void appendLines(const std::vector<std::string>& lines);
     // Asks the menu again and puts the view pills and the pill menus up.
     void refreshPills();
 
@@ -69,6 +67,7 @@ private:
     std::vector<debugger::InspectorEntry> menu() const;
     void fillMenu(QMenu*, debugger::InspectorGroup);
     void showView(const std::string& name);
+    void appendLines(const std::vector<std::string>& lines);   // as one entry (none: nothing)
     void refreshOutput();
     void clear();
 

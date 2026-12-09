@@ -466,6 +466,15 @@ TEST(program_section_carries_out_file_and_text) {
     CHECK(r.line("preset " + badText).find("It is damaged.") != std::string::npos);
 }
 
+// The reply to a preset of `body`: "done\n", or its refusal without the
+// "refused: <path>, " before it.
+static std::string presetReply(ProgramRig& r, const std::string& body) {
+    const std::string p = r.write("e.test-seg", kHeader + body);
+    const std::string reply = r.line("preset " + p);
+    const std::string prefix = "refused: " + p + ", ";
+    return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
+}
+
 // An assembly source a preset names loads as its loadable file; the files
 // it includes are read as the preset reads the files it names: beside the
 // source in a folder, inside the bundle for a bundled preset.
@@ -493,12 +502,7 @@ TEST(program_section_assembles_a_source) {
     // preset's error at its line, nothing loaded.
     r.write("bad.asm", "nop\nerr\n");
     r.write("lost.asm", "inc gone.inc\n");
-    const auto error = [&r](const std::string& body) {
-        const std::string p = r.write("e.test-seg", kHeader + body);
-        const std::string reply = r.line("preset " + p);
-        const std::string prefix = "refused: " + p + ", ";
-        return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
-    };
+    const auto error = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(error("program:\n  file: bad.asm\n"),
              "line 4: program: bad.asm does not assemble: " + r.folder / "bad.asm" +
                  ":1:1: error: `err` is no instruction test: 1 error; nothing written");
@@ -550,12 +554,7 @@ TEST(program_section_defines_set_a_sources_constants) {
     r.loader.assembles = true;
     r.write("go.asm", "def ENTRY\n ret\n");
     r.write("b.bas", "10 PRINT 2\n");
-    const auto run = [&r](const std::string& body) {
-        const std::string p = r.write("d.test-seg", kHeader + body);
-        const std::string reply = r.line("preset " + p);
-        const std::string prefix = "refused: " + p + ", ";
-        return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
-    };
+    const auto run = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(run("program:\n  file: go.asm\n  defines: { ENTRY: &7C01 }\n"), std::string("done\n"));
     CHECK_EQ(r.loader.codeLoaded.back(), std::string("COD ENTRY=31745 ret"));
     CHECK_EQ(r.loader.assembled.back(), r.folder / "go.asm" + " load debug -D ENTRY=31745");
@@ -583,12 +582,7 @@ TEST(program_section_read_errors_have_their_lines) {
     r.write("c.prg", "COD 1");
     r.write("e.bas", "");
     r.write("n.txt", "hello");
-    const auto error = [&r](const std::string& body) {
-        const std::string p = r.write("e.test-seg", kHeader + body);
-        const std::string reply = r.line("preset " + p);
-        const std::string prefix = "refused: " + p + ", ";
-        return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
-    };
+    const auto error = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(error("program: a.bas\n"), std::string("line 3: program: is a block with file: or text:."));
     // A block's own line is that of its first key.
     CHECK_EQ(error("program:\n  file: a.bas\n  text: |\n    10 A=1\n"),
@@ -621,12 +615,7 @@ TEST(program_section_takes_only_what_the_loader_takes) {
     ProgramRig r({false});
     if (!r.server) return;
     r.write("a.bas", "10 PRINT 1\n");
-    const auto error = [&r](const std::string& body) {
-        const std::string p = r.write("e.test-seg", kHeader + body);
-        const std::string reply = r.line("preset " + p);
-        const std::string prefix = "refused: " + p + ", ";
-        return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
-    };
+    const auto error = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(error("program:\n  file: a.bas\n  length: 2\n"),
              std::string("line 5: program: has no field length; its fields are file, text, address and defines."));
     CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  length: 2\n"),
