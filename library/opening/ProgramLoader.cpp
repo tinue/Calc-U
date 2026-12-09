@@ -84,19 +84,66 @@ Value CodePlanReply::toValue() const {
                           {"where", where}});
 }
 
+void noStartGiven(CodeLoadedReply& r, std::string_view firstByte) {
+    r.callNote = r.callCommand.empty()
+                     ? std::string()
+                     : "The first byte is at " + std::string(firstByte) + ", maybe " + r.callCommand + " does work.";
+    r.callCommand.clear();
+}
+
+namespace {
+
+// `text` in lines of at most `columns`, broken at spaces, each line after
+// `indent`; a word longer than a line stands alone.
+void wrapped(std::vector<std::string>& out, const std::string& indent, const std::string& text, std::size_t columns) {
+    const std::size_t room = columns > indent.size() + 20 ? columns - indent.size() : 20;
+    std::string line;
+    std::size_t i = 0;
+    while (i < text.size()) {
+        const std::size_t next = text.find(' ', i);
+        const std::string word = text.substr(i, next == std::string::npos ? std::string::npos : next - i);
+        i = next == std::string::npos ? text.size() : next + 1;
+        if (word.empty()) continue;
+        if (!line.empty() && line.size() + 1 + word.size() > room) {
+            out.push_back(indent + line);
+            line.clear();
+        }
+        line += (line.empty() ? "" : " ") + word;
+    }
+    if (!line.empty()) out.push_back(indent + line);
+}
+
+std::vector<std::string> startLines(const CodeLoadedReply& r) {
+    if (!r.usage.empty()) {
+        if (!r.started) return r.usage;
+        std::vector<std::string> lines{"It should have started automatically."};
+        lines.insert(lines.end(), r.usage.begin(), r.usage.end());
+        return lines;
+    }
+    if (r.callCommand.empty())
+        return {"No start address is given. Check the documentation of the program for start instructions.", r.callNote};
+    if (r.started)
+        return {"It should have started automatically with " + r.callCommand +
+                (r.callNote.empty() ? std::string(".") : " (" + r.callNote + ").")};
+    return {r.callCommand, r.callNote};
+}
+
+} // namespace
+
 std::vector<std::string> codeLoadedLines(std::string_view name, const CodeLoadedReply& r) {
-    std::vector<std::string> out{(name.empty() ? std::string() : std::string(name) + ": ") + r.summary + "."};
+    std::vector<std::string> out;
+    wrapped(out, "", (name.empty() ? std::string() : std::string(name) + ": ") + r.summary + ".", kCodeLoadedColumns);
     const auto part = [&out](const char* heading, const std::vector<std::string>& lines) {
         bool any = false;
         for (const std::string& l : lines) any = any || !l.empty();
         if (!any) return;
         out.push_back(heading);
         for (const std::string& l : lines)
-            if (!l.empty()) out.push_back("  " + l);
+            if (!l.empty()) wrapped(out, "  ", l, kCodeLoadedColumns);
     };
     part("Keep BASIC from overwriting it:", {r.newCommand, r.newNote});
-    part("Start it:", r.usage.empty() ? std::vector<std::string>{r.callCommand, r.callNote} : r.usage);
-    for (const std::string& w : r.warnings) out.push_back("Warning: " + w);
+    part("Start it:", startLines(r));
+    for (const std::string& w : r.warnings) wrapped(out, "", "Warning: " + w, kCodeLoadedColumns);
     return out;
 }
 
