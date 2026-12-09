@@ -11,6 +11,16 @@
 #   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG
 #   tools/sharpdx/refresh.sh --checkout   # the checkout as it is (developing
 #                                         # sde; not for a commit)
+#   tools/sharpdx/refresh.sh --local PATH [--wasm]
+#                                         # the sde checkout PATH as it is, with
+#                                         # the cuasm its tools/pin-cuasm.sh
+#                                         # --local named, into the git-ignored
+#                                         # build/sharpdx-local/ (lib,
+#                                         # include/sharpdx/sharpdx.h; the wasm lib
+#                                         # only with --wasm). The products build
+#                                         # it with CALCU_SHARPDX_DIR
+#                                         # (tools/run_qt.sh N --local); ReleaseIt's
+#                                         # `release train local` runs both
 #
 # The tag is built in a temporary worktree of the Sharp-Data-Exchange
 # checkout (SHARPDX_SRC, default the sibling ~/Development/sharp/common/…),
@@ -27,13 +37,22 @@ SRC=${SHARPDX_SRC:-$REPO_ROOT/../../sharp/common/Sharp-Data-Exchange}
 TAG=${SHARPDX_TAG:-$(cat "$DST/TAG")}
 UNIVERSAL=0
 CHECKOUT=0
-for arg in "$@"; do
-  case "$arg" in
+LOCAL=0
+WASM=1
+while [ $# -gt 0 ]; do
+  case "$1" in
     --universal) UNIVERSAL=1 ;;
     --checkout) CHECKOUT=1 ;;
-    *) echo "refresh.sh: unknown option $arg" >&2; exit 2 ;;
+    --local)
+      [ $# -ge 2 ] || { echo "refresh.sh: --local needs the sde checkout's path" >&2; exit 2; }
+      LOCAL=1 CHECKOUT=1 WASM=0 SRC=$(cd "$2" && pwd) DST="$REPO_ROOT/build/sharpdx-local"
+      shift ;;
+    --wasm) WASM=1 ;;
+    *) echo "refresh.sh: unknown option $1" >&2; exit 2 ;;
   esac
+  shift
 done
+mkdir -p "$DST"
 
 if [ ! -d "$SRC/.git" ] && [ ! -f "$SRC/.git" ]; then
   echo "Sharp-Data-Exchange checkout not found at $SRC" >&2
@@ -54,6 +73,12 @@ else
   git -C "$BUILD" submodule update -q --init --recursive
 fi
 cd "$BUILD"
+# Local: through sde's tools/build-local.sh, which applies the cuasm patch of its
+# tools/pin-cuasm.sh --local (and leaves its Cargo.lock as it was).
+CARGO=cargo
+if [ $LOCAL = 1 ] && [ -x tools/build-local.sh ]; then
+  CARGO=tools/build-local.sh
+fi
 
 # Calc-U's macOS minimum (the root CMakeLists.txt's CMAKE_OSX_DEPLOYMENT_TARGET),
 # so `ld` doesn't warn about objects built for a newer macOS.
@@ -83,10 +108,10 @@ check_minos() {
   fi
 }
 
-cargo build $CARGO_FLAGS --target aarch64-apple-darwin
+$CARGO build $CARGO_FLAGS --target aarch64-apple-darwin
 check_minos target/aarch64-apple-darwin/release/libsharpdx.a
 if [ $UNIVERSAL = 1 ]; then
-  cargo build $CARGO_FLAGS --target x86_64-apple-darwin
+  $CARGO build $CARGO_FLAGS --target x86_64-apple-darwin
   check_minos target/x86_64-apple-darwin/release/libsharpdx.a
   lipo -create target/aarch64-apple-darwin/release/libsharpdx.a \
                target/x86_64-apple-darwin/release/libsharpdx.a -output "$DST/libsharpdx.a"
@@ -95,11 +120,22 @@ else
 fi
 
 # WebAssembly: only the static library (the crate's cdylib output is skipped).
-cargo rustc $CARGO_FLAGS --lib --target wasm32-unknown-emscripten --crate-type staticlib
-cp target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
+if [ $WASM = 1 ]; then
+  $CARGO rustc $CARGO_FLAGS --lib --target wasm32-unknown-emscripten --crate-type staticlib
+  cp target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
+fi
 
-cp include/sharpdx.h "$DST/sharpdx.h"
-if [ $CHECKOUT = 1 ]; then
+if [ $LOCAL = 1 ]; then
+  # Found before vendor/sharpdx's (vendor/sharpdx/CMakeLists.txt).
+  mkdir -p "$DST/include/sharpdx"
+  cp include/sharpdx.h "$DST/include/sharpdx/sharpdx.h"
+  echo "refresh.sh: built the checkout $SRC as it is ($(git describe --always --dirty)) into $DST" >&2
+else
+  cp include/sharpdx.h "$DST/sharpdx.h"
+fi
+if [ $LOCAL = 1 ]; then
+  :
+elif [ $CHECKOUT = 1 ]; then
   echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
 else
   echo "$TAG" > "$DST/TAG"
