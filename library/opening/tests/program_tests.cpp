@@ -162,11 +162,15 @@ TEST(assembly_source_loads_as_its_loadable_file) {
     const std::string bad = r.write("bad.asm", "nop\nerr\n");
     const auto refused = r.drop("bad.asm", "nop\nerr\n");
     CHECK(!refused.done);
-    CHECK_EQ(refused.reason, "bad.asm does not assemble:\n" + bad +
-                                 ":1:1: error: `err` is no instruction\ntest: 1 error; nothing written");
+    CHECK_EQ(refused.reason, "bad.asm does not assemble: " + bad + ":2:1: error: `err` is no instruction");
     // The harness writes a reply on one line.
-    CHECK_EQ(r.line("load-code " + bad), "refused: bad.asm does not assemble: " + bad +
-                                             ":1:1: error: `err` is no instruction test: 1 error; nothing written\n");
+    CHECK_EQ(r.line("load-code " + bad),
+             "refused: bad.asm does not assemble: " + bad + ":2:1: error: `err` is no instruction\n");
+    // Many errors (a source of another assembler): the first and how many more; all of them in the app log.
+    const std::string worse = r.write("worse.asm", "err\nnop\nerr\nerr\n");
+    CHECK_EQ(r.drop("worse.asm", "err\nnop\nerr\nerr\n").reason,
+             "worse.asm does not assemble: " + worse + ":1:1: error: `err` is no instruction\n"
+             "(and 2 more errors; all of them are in the app log)");
     CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(2));
 
     // An upload without its folder: only itself.
@@ -175,7 +179,7 @@ TEST(assembly_source_loads_as_its_loadable_file) {
     web.program = true;
     const auto alone = r.command(kOpenCommand, web.toValue());
     CHECK(!alone.done);
-    CHECK_EQ(alone.reason, std::string("hello.asm does not assemble:\n/hello.asm:1:5: error: defs.inc not found\n"
+    CHECK_EQ(alone.reason, std::string("hello.asm does not assemble: /hello.asm:1:5: error: defs.inc not found\n"
                                        "hello.asm was opened without its folder, so the files it includes cannot be "
                                        "read; put them into the source."));
     OpenRequest web2{{OpenedFile{"one.asm", std::nullopt, TestLoader::bytes(" ret\n")}}, Way::Drop};
@@ -439,6 +443,19 @@ TEST(program_calls_refused_while_an_operation_runs) {
     CHECK(done && done->done);
     // Free again.
     CHECK_EQ(send(kLoadBasicCommand, programArgs("10 A=1\n")), std::string());
+
+    // The GUIs' start (`wait: false`): done once the command is typed; the
+    // idle rule is not even asked.
+    const int asked = rules.seg.idleAsked + rules.dot.idleAsked;
+    CHECK(asked > 0);   // the waiting start above asked it
+    const sessions::CallId gui = f.session->send(
+        f.id, sessions::Command{kLoadCodeCommand,
+                                programArgs("COD start", "c.prg", {{"run", Value(true)}, {"wait", Value(false)}})});
+    f.callWhileBusy();
+    const sessions::ReplyMessage* typed = f.fe.reply(gui);
+    CHECK(typed && typed->done);
+    CHECK_EQ(rules.seg.idleAsked + rules.dot.idleAsked, asked);
+    CHECK(!f.session->busy());
 }
 
 // ── The preset section ─────────────────────────────────────────────────
@@ -505,7 +522,7 @@ TEST(program_section_assembles_a_source) {
     const auto error = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(error("program:\n  file: bad.asm\n"),
              "line 4: program: bad.asm does not assemble: " + r.folder / "bad.asm" +
-                 ":1:1: error: `err` is no instruction test: 1 error; nothing written");
+                 ":2:1: error: `err` is no instruction");
     CHECK(startsWith(error("program:\n  file: lost.asm\n"), "line 4: program: lost.asm does not assemble: "));
     CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(2));
     // A loader that cannot assemble says so.

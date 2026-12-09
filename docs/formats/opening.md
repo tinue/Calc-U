@@ -193,7 +193,7 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 | Calc-U-59 | `asm-overlay` | the ASM overlay reader's sentence |
 | a program loader | `harness`, the loader refuses | "`<name>`: `<the loader's reason>`" |
 | a program loader | `assembly-source`, no assembler | "`<name>` is an assembly source, which this product cannot assemble." |
-| a program loader | `assembly-source`, it does not assemble (also: no `.machine`) | "`<name>` does not assemble:" and cuasm's diagnostics on the next lines, as the `cuasm` program prints them |
+| a program loader | `assembly-source`, it does not assemble (also: no `.machine`) | "`<name>` does not assemble: `<cuasm's first error, as the cuasm program prints it>`", then, with more, "(and `<n>` more errors; all of them are in the app log)" on the next line; cuasm's whole output goes to the app log (warn) |
 | a program loader | `assembly-source` without a path, a file it includes not found | the sentence above, then "`<name>` was opened without its folder, so the files it includes cannot be read; put them into the source." |
 | a program loader | `assembly-source`, several outputs | "`<name>` assembles into `<n>` loadable files (`<files>`); assemble it with cuasm and load each of them." |
 | a program loader | `assembly-source`, its loadable file no program of the product | "`<name>` assembles into `<file>`, which this product does not load." (with " (it holds `<words>`)" where the loader names what it holds) |
@@ -208,7 +208,9 @@ the source as `cuasm -f load --debug <source>` would, writing nothing:
   upload) `/<name>`. Its own bytes are the file's `bytes`.
 - Every other file it reads (`.include`, `.incbin`) is read through the
   host's files, beside the source by cuasm's search order; a source without
-  a path reads none.
+  a path reads none. An `.include` no file answers takes cuasm's built-in
+  file of that name (the machines' ROM names, `PC1600.inc`, `PC1500.inc`,
+  `PC1403.inc`, …; cuasm 0.9.1), with or without a path.
 - The loadable file is the one the debug info (`.dbg.json`) names for the
   source's one output (`outputs[].loadable.file`, else `outputs[].file`):
   `.machine pc1403` a `CSAVE M` tape image `<stem>.tap`, `pc1500` (and
@@ -346,7 +348,7 @@ file's bytes; nothing is kept between calls.
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `load-code` | command; an operation with `run` | `{bytes, name, path?, file?, address?, length?, usage?, run?, …}` | `CodeLoadedReply` |
+| `load-code` | command; an operation with `run` | `{bytes, name, path?, file?, address?, length?, usage?, run?, wait?, …}` | `CodeLoadedReply` |
 | `program-opened` | stream topic | — | `{name, kind, bytes, path, usage}` |
 
 - `file`: the program of a container (a cassette WAV), from 1; without
@@ -388,13 +390,16 @@ file's bytes; nothing is kept between calls.
   view's text, and the frontends show no dialog for it. A preset's
   `program:` of machine code appends the same lines. A preset that has
   built its machine appends `{lines: [], clear: true}` before anything
-  runs on it: the INSPECTORs empty their output. A frontend types
-  `callCommand`, where there is one, ready to run. With `run`, and a file that names where to start, it is an
-  operation: it types the starting command, then waits until the machine
-  is idle by the product's idle rule (settled, as after a preset's
-  `program:`, preset.md §6), at most one hour of
-  emulated time (then done all the same, with a `log` line); `started`
-  is then true.
+  runs on it: the INSPECTORs empty their output. With `run`, and a file
+  that names where to start, it is an operation: it types the starting
+  command; `started` is then true. With `wait` (the default, the
+  harness's `load-code … run`) it then waits until the machine is idle by
+  the product's idle rule (settled, as after a preset's `program:`,
+  preset.md §6), at most one hour of emulated time (then done all the same,
+  with a `log` line). The GUIs (a drop, Load Program…) send `wait: false`:
+  the operation ends once the command is typed, so code that runs on, loops
+  or hangs leaves the machine to the user at once. A preset is not loaded
+  this way: it waits as preset.md says.
 - Every call is refused while an operation runs ("Another operation is
   running."); every one but `program-kind` needs a machine.
 - The preset section `program:` (`opening/ProgramSection`, preset.md

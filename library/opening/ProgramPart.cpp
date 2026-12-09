@@ -113,9 +113,14 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         auto reply = std::make_shared<CodeLoadedReply>(std::move(code.reply));
         if (!reply->started) return Done{std::move(reply)};
         const std::string command = code.startCommand;
+        // `wait` (the default): done once the machine is idle, for a script
+        // that goes on from there; the GUIs send `wait: false` and get the
+        // machine back as soon as the command is typed, whatever the code does.
+        const Value* waitArg = a.find("wait");
+        const bool wait = !(waitArg && waitArg->boolean() && !*waitArg->boolean());
         sessions::PayloadPtr payload = std::move(reply);
-        return sessions::StartOperation{[this, payload, command](OperationContext& op) {
-            return startOperation(this, op, payload, command);
+        return sessions::StartOperation{[this, payload, command, wait](OperationContext& op) {
+            return startOperation(this, op, payload, command, wait);
         }};
     });
 }
@@ -148,18 +153,20 @@ void ProgramPart::showText(std::vector<std::string> lines, bool clear) {
 }
 
 sessions::Task<OperationResult> ProgramPart::startOperation(ProgramPart* self, OperationContext& ctx,
-                                                            sessions::PayloadPtr loaded, std::string command) {
+                                                            sessions::PayloadPtr loaded, std::string command,
+                                                            bool wait) {
     machine::Machine* m = ctx.session().machine();
     if (!m) co_return OperationResult{false, sessions::kNoMachine};
     // Idle as after a preset's `program:`: the product's idle rule, waited
     // for at most the bound (an hour), then done all the same with a log line.
-    presets::IdleWatch watch(self->rules_.forModel(m->model()).idle());
-    const auto bound = static_cast<machine::Ticks>(self->idleBound_ * m->descriptor().tickRate);
     typing::TypeOptions o;
     o.origin = typing::Origin::Preset;
     const typing::TypeResult t = co_await typing::typeTextAndWait(ctx, self->typing_.engine(), command,
                                                                   /*enter=*/true, o);
     if (!t.done) co_return OperationResult{false, t.reason};
+    if (!wait) co_return OperationResult{true, {}, loaded};
+    presets::IdleWatch watch(self->rules_.forModel(m->model()).idle());
+    const auto bound = static_cast<machine::Ticks>(self->idleBound_ * m->descriptor().tickRate);
     const presets::IdleOutcome w = co_await watch.wait(ctx, bound);
     if (w.noMachine) co_return OperationResult{false, sessions::kNoMachine};
     if (w.paused) co_return OperationResult{false, "The machine is paused."};

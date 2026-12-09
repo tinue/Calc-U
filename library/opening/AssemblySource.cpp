@@ -54,6 +54,31 @@ std::string trimmed(std::string s) {
     return s;
 }
 
+// A source that does not assemble, in a few words: its first error as cuasm
+// prints it (no source line, no caret) and how many more there are; all of
+// them go to the app log. A source of another assembler gives hundreds.
+std::string notAssembled(const std::string& shown, const Assembly& a, applog::AppLog& log) {
+    log.warn(shown + " does not assemble:\n" + trimmed(a.rendered));
+    std::string first;
+    std::size_t errors = 0;
+    for (std::size_t at = 0; at < a.rendered.size();) {
+        std::size_t end = a.rendered.find('\n', at);
+        if (end == std::string::npos) end = a.rendered.size();
+        const std::string line = a.rendered.substr(at, end - at);
+        if (line.find(": error: ") != std::string::npos && line.rfind(' ', 0) != 0) {
+            if (first.empty()) first = line;
+            ++errors;
+        }
+        at = end + 1;
+    }
+    if (first.empty()) return shown + " does not assemble:\n" + trimmed(a.rendered);   // only a run-wide message
+    std::string out = shown + " does not assemble: " + first;
+    if (errors > 1)
+        out += "\n(and " + std::to_string(errors - 1) + " more error" + (errors == 2 ? "" : "s") +
+               "; all of them are in the app log)";
+    return out;
+}
+
 std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
                                                       const std::string& sourcePath, bool hasFolder,
                                                       const SourceRead& read, const std::vector<std::string>& defines,
@@ -61,7 +86,7 @@ std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loade
     const std::string shown(name);
     const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read, defines);
     if (!a) return shown + " is an assembly source, which this product cannot assemble.";
-    if (!a->ok) return shown + " does not assemble:\n" + trimmed(a->rendered);
+    if (!a->ok) return notAssembled(shown, *a, log);
     if (!trimmed(a->rendered).empty()) log.info(shown + ": cuasm warns:\n" + trimmed(a->rendered));
     const std::vector<const AssembledFile*> loadable = loadableFiles(a->files);
     if (loadable.empty()) return shown + " assembles into no loadable file.";

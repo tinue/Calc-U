@@ -555,7 +555,7 @@ delete).
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
-| `load-code` | command (op with `run`) | `{bytes, name, file?, address?, length?, run?, …}` | `CodeLoadedReply` |
+| `load-code` | command (op with `run`) | `{bytes, name, file?, address?, length?, run?, wait?, …}` | `CodeLoadedReply` |
 
 - `way` is `drop` (the default), `open-with`, `start`, `dialog` or
   `harness`. Several files come only from a Web file dialog. `upload`:
