@@ -70,7 +70,8 @@ namespace {
 
 std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
                                                       const std::string& sourcePath, bool hasFolder,
-                                                      const SourceRead& read, applog::AppLog& log, const bool& missed);
+                                                      const SourceRead& read, const std::vector<std::string>& defines,
+                                                      applog::AppLog& log, const bool& missed);
 
 } // namespace
 
@@ -88,27 +89,29 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
         if (!bytes) missed = true;
         return bytes;
     };
-    return assembled(loader, name, sourcePath, hasFolder, read, log, missed);
+    return assembled(loader, name, sourcePath, hasFolder, read, {}, log, missed);
 }
 
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::string& sourcePath, const ProgramBytes& source,
-                                                               const SourceRead& read, applog::AppLog& log) {
+                                                               const SourceRead& read,
+                                                               const std::vector<std::string>& defines, applog::AppLog& log) {
     const bool missed = false;
     const SourceRead all = [&](const std::string& p) -> std::optional<ProgramBytes> {
         if (p == sourcePath) return source;
         return read(p);
     };
-    return assembled(loader, name, sourcePath, true, all, log, missed);
+    return assembled(loader, name, sourcePath, true, all, defines, log, missed);
 }
 
 namespace {
 
 std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
                                                       const std::string& sourcePath, bool hasFolder,
-                                                      const SourceRead& read, applog::AppLog& log, const bool& missed) {
+                                                      const SourceRead& read, const std::vector<std::string>& defines,
+                                                      applog::AppLog& log, const bool& missed) {
     const std::string shown(name);
-    const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read);
+    const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read, defines);
     if (!a) return shown + " is an assembly source, which this product cannot assemble.";
     if (!a->ok) {
         std::string why = shown + " does not assemble:\n" + trimmed(a->rendered);
@@ -131,6 +134,12 @@ std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loade
     if (hasFolder) p.path = loadable.front()->path;
     p.bytes = loadable.front()->bytes;
     p.usage = a->usage;
+    // cuasm only warns about a -D no `NAME ?=` takes: "-D NAME: …", about the whole run.
+    for (const AssemblyDiagnostic& d : a->diagnostics) {
+        const std::size_t colon = d.message.find(':');
+        if (d.severity == "warning" && d.file.empty() && d.message.rfind("-D ", 0) == 0 && colon != std::string::npos)
+            p.unusedDefines.push_back(d.message.substr(3, colon - 3));
+    }
     return p;
 }
 

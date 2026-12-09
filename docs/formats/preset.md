@@ -277,6 +277,7 @@ keycodes: |
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), tokenized BASIC, machine code with or without a header, the sound of a tape (`.wav`), whose program goes into the program area, or an assembly source (`.asm`, below). A cassette definition is not a program file |
 | `address: <n>` | Machine code: where it goes. Required for headerless code |
 | `length: <n>` | Machine code: load only this many bytes |
+| `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants (cuasm's `-D NAME=<n>`) |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section is the library's (`library/opening/ProgramSection`) over
@@ -295,6 +296,12 @@ keycodes: |
   beside the source on disk, inside the bundle for a bundled preset, only
   the uploaded files for an uploaded one. A source that does not assemble
   is the preset's error at the `file:` line, with cuasm's messages.
+- **`defines:`** goes with an assembly source only. Each key is a
+  constant's name, each value a number; cuasm assembles with `-D
+  NAME=<n>` for each, which replaces the source's `NAME ?= default`. A
+  name the source has no `NAME ?=` for is the preset's error at the
+  `defines:` line; one written `NAME =` is cuasm's error at the `file:`
+  line.
 - The file or the text is read and told when the preset is read; every
   error has its line (a `text:` that is no BASIC listing is refused there,
   as a file of plain text is).
@@ -310,6 +317,7 @@ keycodes: |
 |---|---|
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
+| `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants, as for [1600] |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section and its rules are the library's, as for [1600] above;

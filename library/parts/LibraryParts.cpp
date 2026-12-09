@@ -41,7 +41,7 @@ debugger::DebuggerSetup withTraces(debugger::DebuggerSetup d, const LibraryParts
         const opening::ProgramLoader* loader = s.programLoader;
         d.miniAsm.assemble = [loader](const std::string& path,
                                       const debugger::AsmRead& read) -> std::optional<debugger::AsmAnswer> {
-            const std::optional<opening::Assembly> a = loader->assemble(path, "bin", false, read);
+            const std::optional<opening::Assembly> a = loader->assemble(path, "bin", false, read, {});
             if (!a) return std::nullopt;
             debugger::AsmAnswer out;
             out.ok = a->ok;

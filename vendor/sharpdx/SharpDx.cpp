@@ -200,8 +200,10 @@ const Value::Array& elementsOf(const Value& v, std::string_view key) {
 Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
     Value::Array dirs;
     for (const std::string& d : request.includeDirs) dirs.push_back(Value(d));
+    Value::Array defines;
+    for (const std::string& d : request.defines) defines.push_back(Value(d));
     Value::Object o{{"source", Value(request.source)}, {"debug", Value(request.debug)},
-                    {"include_dirs", Value(std::move(dirs))}};
+                    {"include_dirs", Value(std::move(dirs))}, {"defines", Value(std::move(defines))}};
     if (!request.formats.empty()) o.push_back({"formats", Value(request.formats)});
     const std::string json = calcu::sessions::writeJson(Value(std::move(o)));
 
@@ -236,9 +238,10 @@ Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
 }
 
 calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
-                                           const ReadFile& read) {
+                                           const ReadFile& read, const std::vector<std::string>& defines) {
     AssembleRequest request;
     request.source = path;
+    request.defines = defines;
     request.formats = std::string(formats);
     request.debug = debug;
     const Assembly a = assemble(request, read);

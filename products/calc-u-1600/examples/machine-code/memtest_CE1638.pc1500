@@ -16,8 +16,8 @@ keys:
   - key: mode
 
 program:
-  file: memtest_CE1638.bin
-  address: 0x00C5
+  file: memtest.asm
+  defines: { ENTRY: 0x00C5 }
 
 keys:
   - type: X=2

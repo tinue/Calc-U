@@ -119,6 +119,7 @@ struct AssembleRequest {
     std::string formats;                    // "bin", "load", "bin,load"; empty: cuasm's default
     bool debug = false;                     // also the `.dbg.json`
     std::vector<std::string> includeDirs;   // absolute, searched after the including file's folder
+    std::vector<std::string> defines;       // cuasm's -D: "NAME=value"
 };
 
 // A file by its absolute path (`/` separators); nullopt: no such file.
@@ -154,8 +155,8 @@ Assembly assemble(const AssembleRequest&, const ReadFile& read);
 
 // A program loader's assembler (opening::ProgramLoader::assemble, whose
 // SourceRead is a ReadFile): the source at `path` into `formats`, with its
-// debug info when `debug`.
+// debug info when `debug`, `defines` as cuasm's -D.
 calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
-                                           const ReadFile& read);
+                                           const ReadFile& read, const std::vector<std::string>& defines);
 
 }  // namespace sharpdx

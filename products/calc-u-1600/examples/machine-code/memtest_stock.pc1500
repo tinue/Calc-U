@@ -14,8 +14,7 @@ keys:
   - key: mode
 
 program:
-  file: memtest_stock.bin
-  address: 0x40C5
+  file: memtest.asm
 
 keys:
   - type: X=2
