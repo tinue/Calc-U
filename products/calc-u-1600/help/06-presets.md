@@ -118,6 +118,10 @@ program:
   address. Switch MODE or `TITLE` in a `keys:` section first.
 - **Auto-run:** if the header has an auto-run address, the preset types
   `CALL` for you and waits until the code returns.
+- **INSPECTOR:** a preset builds a new machine, so it empties the
+  INSPECTOR first. Then, as after Load Program…, it shows what was loaded and
+  how to start it (again); for an assembly source in the words of its
+  `.usage` lines.
 
 More on machine code is in [Machine-code programs](09-machine-code.md).
 

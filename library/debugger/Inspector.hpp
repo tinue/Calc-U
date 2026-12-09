@@ -34,12 +34,14 @@ inline constexpr const char* kNoInspector = "The machine has no INSPECTOR.";
 // Text the session puts into the INSPECTOR's output of its own accord (what
 // a machine-code load says about keeping and starting the code): the stream
 // topic `inspector-text`, History::None, one entry each; the panels add it
-// to their output as a view's text.
+// to their output as a view's text, after emptying the output where
+// `clear` (a preset built a new machine).
 inline const sessions::TopicName kInspectorTextTopic{"inspector-text"};
 struct InspectorText final : sessions::PayloadOf<InspectorText> {
     static constexpr sessions::PayloadKind kKind{"inspector-text"};
     std::vector<std::string> lines;
-    bool same(const InspectorText& o) const { return lines == o.lines; }
+    bool clear = false;
+    bool same(const InspectorText& o) const { return lines == o.lines && clear == o.clear; }
     sessions::Value toValue() const override;
 };
 
