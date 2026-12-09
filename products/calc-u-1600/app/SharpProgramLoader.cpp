@@ -194,8 +194,9 @@ std::variant<calcu::opening::CodeLoaded, std::string> SharpProgramLoader::loadCo
 }
 
 std::optional<calcu::opening::Assembly> SharpProgramLoader::assemble(const std::string& path, std::string_view formats,
-                                                          bool debug, const calcu::opening::SourceRead& read) const {
-    return sharpdx::assembleForLoader(path, formats, debug, read);
+                                                          bool debug, const calcu::opening::SourceRead& read,
+                                                          const std::vector<std::string>& defines) const {
+    return sharpdx::assembleForLoader(path, formats, debug, read, defines);
 }
 
 } // namespace cu1600

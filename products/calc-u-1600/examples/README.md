@@ -55,7 +55,7 @@ test suite checks it).
 | `memtest_ce155.pc1500` | PC-1500 + CE-155 | Memory test with the CE-155 module |
 | `memtest_CE1638.pc1500` | PC-1500 + CE-1638 | Memory test with the CE-1638 module |
 | `memtest_bank.pc1500a` | PC-1500A + CE-1638 | Memory test across all banks of a banked module |
-| `memtest.asm`, `memtest_bank.asm` | PC-1500 (`memtest.asm`), PC-1500A | Sources of the memory tests (LH5801, cuasm syntax, `.machine pc1500`): **File ▸ Load Program…** (or a drop) loads a source as it stands, at the address of its `ENTRY` line; then start it with `CALL` as its header says. `cuasm X.asm` writes the CE-158 file `X.ce158.bin` (also for `sde put`), `cuasm --raw X.asm` the plain `.bin` the presets load |
+| `memtest.asm`, `memtest_bank.asm` | PC-1500 (`memtest.asm`), PC-1500A | Sources of the memory tests (LH5801, cuasm syntax, `.machine pc1500`): **File ▸ Load Program…** (or a drop) loads a source as it stands (`memtest.asm` at the PC-1500's &40C5); then start it with `CALL` as its header says. The presets load the sources too, `memtest.asm` with its `ENTRY` for their machine (`defines:`); `cuasm -D ENTRY=… memtest.asm` builds the same. `cuasm X.asm` writes the CE-158 file `X.ce158.bin` (also for `sde put`), `cuasm --raw X.asm` the plain `.bin` |
 | `Calculat.pc1600` | PC-1600 | CalCula, an HP-style RPN calculator (KiKiSoft); user guide in the preset header |
 
 ## dwx/ — DiskWorks, self-contained

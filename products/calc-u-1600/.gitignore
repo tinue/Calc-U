@@ -12,9 +12,8 @@ build/
 /*.bin
 
 # cuasm build output of the VS Code build task run on example sources
-# (see help/07-debugger.md). The example .bin files are tracked, except
-# memtest.bin: memtest.asm's own build, identical to memtest_stock.bin.
-# The loadable files cuasm writes for a source with .machine (*.ce158.bin)
+# (see help/07-debugger.md): the memtest presets assemble their sources,
+# so the plain builds (memtest*.bin) are not tracked. The loadable files cuasm writes for a source with .machine (*.ce158.bin)
 # are not tracked either: Load Program... and `sde put` take the .asm.
 /examples/**/*.dbg.json
 /examples/**/*.lst
@@ -22,6 +21,6 @@ build/
 /dev/**/*.dbg.json
 /dev/**/*.lst
 /dev/**/*.sym
-/examples/machine-code/memtest.bin
+/examples/machine-code/memtest*.bin
 /examples/**/*.ce158.bin
 /dev/**/*.ce158.bin

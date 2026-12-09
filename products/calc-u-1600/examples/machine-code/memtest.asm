@@ -30,14 +30,15 @@
 ;                              with its load address, for `sde put` or
 ;                              File > Load Program...; both also take
 ;                              memtest.asm itself)
-;   cuasm --raw memtest.asm   (writes memtest.bin, the plain bytes; the
-;                              memtest_*.bin beside it are these, one per
-;                              ENTRY below)
+;   cuasm --raw memtest.asm   (writes memtest.bin, the plain bytes)
+;   cuasm -D ENTRY=0x7C01 memtest.asm   (the build for another machine;
+;                              a preset's program: gives it as
+;                              defines: { ENTRY: 0x7C01 })
 ;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
 ; No .entry: the program is CALLed with X, it does not start on its own.
 ;
-; --- Build selection: uncomment ONE ENTRY line, assemble, then PEEK
-;     ENTRY+2..ENTRY+6 to read results ---
+; --- Build selection: ENTRY is the PC-1500's (0x40C5) unless -D ENTRY=…
+;     gives another one below; PEEK ENTRY+2..ENTRY+6 to read results ---
 ;
 ; PC-1500A -- machine language area, always present regardless of any
 ; module (see examples/machine-code/memtest_1500a.pc1500a):
@@ -66,12 +67,7 @@
 ;
 ; ============================================================
 
-; --- Build selection: uncomment ONE line ---
-;ENTRY      =       0x40C5      ; PC-1500 stock, no module
-;ENTRY      =       0x7C01      ; PC-1500A
-;ENTRY      =       0x38C5      ; PC-1500 + CE-155
-;ENTRY      =       0x00C5      ; PC-1500 + 16K Y0 module
-ENTRY       =       0x0112      ; PC-1500 + CE-163X
+ENTRY       ?=      0x40C5      ; PC-1500 stock; -D ENTRY=… for the others above
 
 BOTTOM_H    =       0x7867      ; High byte of BASIC's own free-memory pointer
 BOTTOM_L    =       0x7868      ; Low byte  of BASIC's own free-memory pointer
