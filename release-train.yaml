@@ -2,6 +2,10 @@
 #
 #   release train status        what each would do, in order
 #   release train run           re-pin, release candidate and release, one after the other
+#   release train local         build them all from the checkouts as they are, in the same order: no
+#                               release, no GitHub (each release.yaml's pin `local` and `local_build`;
+#                               overrides only in git-ignored places). --check: every checkout clean
+#                               first; --strict: also pushed, which `run` checks before it starts
 #
 # The order comes from the pins (each release.yaml's `pins:`):
 #   cuasm -> Sharp-Data-Exchange -> Calc-U-1600, Calc-U-1403 -> the site
