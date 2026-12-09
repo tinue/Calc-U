@@ -75,7 +75,7 @@ the DAP's Disassembly view read as those sources:
 - With cells given (a history entry's) the decoder sees those cells only:
   a cell past them reads 0, and a DTC is one cell.
 - `tests/decoder_tests.cpp` holds it against a cuasm program of every
-  opcode (by name and operand values), the PC-1403-ROM-Dev
+  opcode (by name and operand values), the public PC-1403-ROM's
   sources where they are at hand, and each opcode's length against what
   the CPU core runs, at the top of memory too.
 
