@@ -414,7 +414,7 @@ TEST(load_program_assembles_a_source) {
 
     const sessions::ReplyMessage bad = chosen("bad.asm", ".cpu z80\n.machine pc1600\n.org 0xC100\n        foo\n");
     CHECK(!bad.done);
-    CHECK(bad.reason.rfind("bad.asm does not assemble:\n", 0) == 0);
+    CHECK(bad.reason.rfind("bad.asm does not assemble: ", 0) == 0);
     CHECK(bad.reason.find("bad.asm:4:9: error: ") != std::string::npos);
     const sessions::ReplyMessage plain = chosen("plain.asm", ".cpu z80\n.org 0xC100\n        ret\n");
     CHECK(!plain.done);

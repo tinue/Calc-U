@@ -295,7 +295,8 @@ keycodes: |
   files it includes are read as the preset reads the files it names:
   beside the source on disk, inside the bundle for a bundled preset, only
   the uploaded files for an uploaded one. A source that does not assemble
-  is the preset's error at the `file:` line, with cuasm's messages.
+  is the preset's error at the `file:` line, with cuasm's first message
+  (all of them in the app log).
 - **`defines:`** goes with an assembly source only. Each key is a
   constant's name, each value a number; cuasm assembles with `-D
   NAME=<n>` for each, which replaces the source's `NAME ?= default`. A

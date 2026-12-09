@@ -17,7 +17,7 @@
 //   program-kind  {bytes, name?} → ProgramKindReply          what a file is
 //   code-plan     {bytes, file?, address?, length?, …} → CodePlanReply
 //   load-basic    {bytes, name, file?}                       at once
-//   load-code     {bytes, name, path?, file?, address?, length?, usage?, run?, …} → CodeLoadedReply
+//   load-code     {bytes, name, path?, file?, address?, length?, usage?, run?, wait?, …} → CodeLoadedReply
 //                 at once (an assembly source `….asm`, at `path` where the
 //                 host has it, as its loadable file); what was loaded and
 //                 how to keep and start it also goes to the INSPECTOR
@@ -64,7 +64,8 @@ public:
 private:
     void showText(std::vector<std::string> lines, bool clear);   // to the INSPECTOR's output
     static sessions::Task<sessions::OperationResult> startOperation(ProgramPart* self, sessions::OperationContext& ctx,
-                                                                    sessions::PayloadPtr loaded, std::string command);
+                                                                    sessions::PayloadPtr loaded, std::string command,
+                                                                    bool wait);
 
     ProgramLoader& loader_;
     typing::TypingPart& typing_;
