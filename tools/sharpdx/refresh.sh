@@ -73,6 +73,9 @@ else
   git -C "$BUILD" submodule update -q --init --recursive
 fi
 cd "$BUILD"
+# Copies only what changed: an unchanged library or header keeps its time, so
+# the products' build has nothing to redo.
+put() { cmp -s "$1" "$2" || cp "$1" "$2"; }
 # Local: through sde's tools/build-local.sh, which applies the cuasm patch of its
 # tools/pin-cuasm.sh --local (and leaves its Cargo.lock as it was).
 CARGO=cargo
@@ -116,22 +119,22 @@ if [ $UNIVERSAL = 1 ]; then
   lipo -create target/aarch64-apple-darwin/release/libsharpdx.a \
                target/x86_64-apple-darwin/release/libsharpdx.a -output "$DST/libsharpdx.a"
 else
-  cp target/aarch64-apple-darwin/release/libsharpdx.a "$DST/libsharpdx.a"
+  put target/aarch64-apple-darwin/release/libsharpdx.a "$DST/libsharpdx.a"
 fi
 
 # WebAssembly: only the static library (the crate's cdylib output is skipped).
 if [ $WASM = 1 ]; then
   $CARGO rustc $CARGO_FLAGS --lib --target wasm32-unknown-emscripten --crate-type staticlib
-  cp target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
+  put target/wasm32-unknown-emscripten/release/libsharpdx.a "$DST/libsharpdx-wasm.a"
 fi
 
 if [ $LOCAL = 1 ]; then
   # Found before vendor/sharpdx's (vendor/sharpdx/CMakeLists.txt).
   mkdir -p "$DST/include/sharpdx"
-  cp include/sharpdx.h "$DST/include/sharpdx/sharpdx.h"
+  put include/sharpdx.h "$DST/include/sharpdx/sharpdx.h"
   echo "refresh.sh: built the checkout $SRC as it is ($(git describe --always --dirty)) into $DST" >&2
 else
-  cp include/sharpdx.h "$DST/sharpdx.h"
+  put include/sharpdx.h "$DST/sharpdx.h"
 fi
 if [ $LOCAL = 1 ]; then
   :
