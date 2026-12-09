@@ -274,7 +274,7 @@ keycodes: |
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), tokenized BASIC, machine code with or without a header, or the sound of a tape (`.wav`), whose program goes into the program area. A cassette definition is not a program file |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`), tokenized BASIC, machine code with or without a header, the sound of a tape (`.wav`), whose program goes into the program area, or an assembly source (`.asm`, below). A cassette definition is not a program file |
 | `address: <n>` | Machine code: where it goes. Required for headerless code |
 | `length: <n>` | Machine code: load only this many bytes |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
@@ -287,20 +287,28 @@ keycodes: |
 - `address` and `length` go with a `file:` of machine code only.
 - `text:` lines that are empty or start with `#` are left out; the rest
   is loaded as the same lines in a `.bas` file would be.
+- **Assembly source:** a `file:` whose name ends in `.asm` and that the
+  loader reads as no program is assembled by the product's assembler
+  (cuasm) into the loadable file its `.machine` names, which then loads
+  as that file would (its `.entry` is the header's start address). The
+  files it includes are read as the preset reads the files it names:
+  beside the source on disk, inside the bundle for a bundled preset, only
+  the uploaded files for an uploaded one. A source that does not assemble
+  is the preset's error at the `file:` line, with cuasm's messages.
 - The file or the text is read and told when the preset is read; every
   error has its line (a `text:` that is no BASIC listing is refused there,
   as a file of plain text is).
 - **PC-1600:** code and BASIC are placed by the machine's MODE, the
   program area `TITLE` selects, and the address. A preset switches MODE
   or `TITLE` in a `keys:` section before the `program:`.
-- **Auto-run:** machine code whose header has an auto-run address is
-  started with `CALL`.
+- **Auto-run:** machine code whose header has an auto-run address (not 0
+  or &FFFF) is started with `CALL`; other code is not started.
 
 **[1403]: a BASIC or machine-code program, written into memory.**
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), or machine code without a header (`.bin`) |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
@@ -316,7 +324,8 @@ keycodes: |
   PC-1402 &2000–&47FF); it is not started. The apps' Load Program… of machine code then says
   how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
   PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, with the address after the code,
-  then `NEW` in PRO mode) and how to start it (`CALL`).
+  then `NEW` in PRO mode) and that no start is given, with the first
+  byte's `CALL` as a guess.
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
   section before the `program:`. The PC-1401, PC-1402 and PC-1421 ask nothing;

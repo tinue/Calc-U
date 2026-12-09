@@ -1,6 +1,9 @@
 #include "opening/ProgramSection.hpp"
 
+#include "applog/AppLog.hpp"
+#include "files/Files.hpp"
 #include "formats/Flow.hpp"
+#include "opening/AssemblySource.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
 #include "presets/Engine.hpp"
@@ -8,6 +11,7 @@
 #include "sessions/LibraryTopics.hpp"
 #include "typing/Awaitable.hpp"
 #include <algorithm>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <set>
@@ -86,6 +90,26 @@ private:
 };
 
 // A key given twice inside the block is refused.
+// An assembly source a preset names: its loadable file, its includes read
+// as the preset reads the files it names. On disk the source is where it
+// lies; in the bundle or without a folder cuasm sees it below "/", its
+// path from the preset's folder, and the files it names are read from there
+// again.
+std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, ReadContext& ctx,
+                                                         const std::string& path, const ProgramBytes& source) {
+    const std::string onDisk = ctx.source().resolvedName(path);
+    const bool absolute = files::toPath(onDisk).is_absolute();
+    const std::string sourcePath =
+        absolute ? files::fromPath(files::toPath(onDisk).lexically_normal())
+                 : files::fromPath((std::filesystem::path("/") / files::toPath(path)).lexically_normal());
+    const SourceRead read = [&ctx, absolute](const std::string& p) -> std::optional<ProgramBytes> {
+        auto r = ctx.source().readNamed(absolute ? p : p.substr(1));
+        if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&r)) return std::move(*bytes);
+        return std::nullopt;
+    };
+    return assembleForLoading(loader, lastPartOf(path), sourcePath, source, read, applog::nullAppLog());
+}
+
 bool twice(const YamlNode& block, ReadContext& ctx, int line) {
     std::set<std::string> seen;
     bool found = false;
@@ -175,6 +199,15 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (!bytes) return nullptr;
     const std::string name = lastPartOf(path);
     item->name = path;
+    // An assembly source loads as the file it assembles into.
+    if (isAssemblySource(loader, *bytes, name)) {
+        auto assembled = assembledFor(loader, ctx, path, *bytes);
+        if (const auto* why = std::get_if<std::string>(&assembled)) {
+            ctx.error(fileLine, "program: " + *why);
+            return nullptr;
+        }
+        bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
+    }
     auto image = loader.image(*bytes, 0);   // a container: its first program
     if (const auto* why = std::get_if<std::string>(&image)) {
         ctx.error(fileLine, "program: " + name + ": " + *why);

@@ -66,10 +66,17 @@ bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, st
            loader.kindOf(bytes, name) == ProgramKind::None;
 }
 
+namespace {
+
+std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
+                                                      const std::string& sourcePath, bool hasFolder,
+                                                      const SourceRead& read, applog::AppLog& log, const bool& missed);
+
+} // namespace
+
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::optional<std::string>& path,
                                                                const ProgramBytes& source, applog::AppLog& log) {
-    const std::string shown(name);
     const std::string sourcePath = sourcePathOf(name, path);
     const bool hasFolder = path && !path->empty();
     bool missed = false;   // a file it names was not found
@@ -81,6 +88,26 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
         if (!bytes) missed = true;
         return bytes;
     };
+    return assembled(loader, name, sourcePath, hasFolder, read, log, missed);
+}
+
+std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
+                                                               const std::string& sourcePath, const ProgramBytes& source,
+                                                               const SourceRead& read, applog::AppLog& log) {
+    const bool missed = false;
+    const SourceRead all = [&](const std::string& p) -> std::optional<ProgramBytes> {
+        if (p == sourcePath) return source;
+        return read(p);
+    };
+    return assembled(loader, name, sourcePath, true, all, log, missed);
+}
+
+namespace {
+
+std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
+                                                      const std::string& sourcePath, bool hasFolder,
+                                                      const SourceRead& read, applog::AppLog& log, const bool& missed) {
+    const std::string shown(name);
     const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read);
     if (!a) return shown + " is an assembly source, which this product cannot assemble.";
     if (!a->ok) {
@@ -106,5 +133,7 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
     p.usage = a->usage;
     return p;
 }
+
+} // namespace
 
 } // namespace calcu::opening
