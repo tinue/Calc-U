@@ -82,7 +82,7 @@ function useShellClient(props, o) {
     loadProgram: () => programs.loadProgram(),
   });
   // The program flows, where the product has a program loader.
-  const programs = useProgramLoading(shell, product, { sendChecked, send, notify });
+  const programs = useProgramLoading(shell, product, { sendChecked, notify });
 
   const s = useCalcuShell(shell, product, CALCU_SHELL_WEB_TRAITS);
   sRef.current = s;

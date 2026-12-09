@@ -1,6 +1,7 @@
 #include "shell/SettingsPart.hpp"
 #include "settings/OpenFolders.hpp"
 #include "shell/Inputs.hpp"
+#include "sessions/Args.hpp"
 #include <cmath>
 #include <utility>
 
@@ -24,12 +25,6 @@ const char* kindName(const KeyDecl& d) {
     case ValueKind::ModelName: return "model-name";
     }
     return "text";
-}
-
-Value textList(const std::vector<std::string>& xs) {
-    Value::Array a;
-    for (const auto& x : xs) a.push_back(Value(x));
-    return Value(std::move(a));
 }
 
 // A value as the file writes it: a page's numbers and flags as text.
@@ -140,7 +135,7 @@ Value SettingsPart::state() const {
             for (const auto& m : decl.models) choices.push_back(m);
         }
         if (d.kind == ValueKind::ModelName) choices = decl.models;
-        row.push_back({"choices", textList(choices)});
+        row.push_back({"choices", sessions::textsValue(choices)});
         if (d.min) row.push_back({"min", Value(static_cast<std::int64_t>(*d.min))});
         if (d.max) row.push_back({"max", Value(static_cast<std::int64_t>(*d.max))});
         row.push_back({"inUse", Value(inUse(d))});

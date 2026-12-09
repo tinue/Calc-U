@@ -22,6 +22,10 @@ bool isAssemblySourceName(std::string_view lowerName);
 // source's, the loader reading it as no program (content over the name).
 bool isAssemblySource(const ProgramLoader&, const ProgramBytes&, std::string_view name);
 
+// The source's absolute path with `/` between its parts, as cuasm takes it:
+// `path` made absolute, or without one "/<name>".
+std::string sourcePathOf(std::string_view name, const std::optional<std::string>& path);
+
 struct AssembledProgram {
     std::string name;   // the loadable file's name ("store.tap")
     std::string path;   // where cuasm would write it, beside the source; empty without the source's path

@@ -30,9 +30,7 @@ std::vector<InspectorEntry> inspectorEntries(const sessions::Value& menuReply) {
 }
 
 sessions::Value InspectorText::toValue() const {
-    sessions::Value::Array a;
-    for (const std::string& l : lines) a.push_back(sessions::Value(l));
-    return sessions::Value::object({{"lines", sessions::Value(std::move(a))}, {"clear", sessions::Value(clear)}});
+    return sessions::Value::object({{"lines", sessions::textsValue(lines)}, {"clear", sessions::Value(clear)}});
 }
 
 std::vector<std::string> inspectorLines(const sessions::Value& viewReply) {
