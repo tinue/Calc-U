@@ -6,7 +6,17 @@
 #    / sharpdx.lib -- different names, so a fetch never dirties the
 #    committed macOS binary.
 #  - Emscripten: libsharpdx-wasm.a (committed, tools/sharpdx/refresh.sh).
-set(SHARPDX_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+# CALCU_SHARPDX_DIR: a local libsharpdx instead, built from a Sharp-Data-Exchange
+# checkout by tools/sharpdx/refresh.sh --local (build/sharpdx-local: the libraries
+# and include/sharpdx/sharpdx.h), for trying an sde or cuasm change before its
+# release (tools/run_qt.sh N --local). Never for a release.
+set(CALCU_SHARPDX_DIR "" CACHE PATH "A local libsharpdx (tools/sharpdx/refresh.sh --local), not for a release")
+if(CALCU_SHARPDX_DIR)
+  message(WARNING "libsharpdx from ${CALCU_SHARPDX_DIR}: a local build, not for a release")
+  set(SHARPDX_DIR ${CALCU_SHARPDX_DIR})
+else()
+  set(SHARPDX_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
 if(EMSCRIPTEN)
   set(SHARPDX_LIB ${SHARPDX_DIR}/libsharpdx-wasm.a)
 elseif(WIN32)
@@ -27,6 +37,10 @@ target_compile_features(calcu_sharpdx PUBLIC cxx_std_20)
 # calcu_library: its JSON (sessions/Json) reads cuasm_assemble's answer.
 target_link_libraries(calcu_sharpdx PUBLIC ${SHARPDX_LIB} calcu_library)
 target_include_directories(calcu_sharpdx PUBLIC ${CMAKE_SOURCE_DIR}/vendor)
+if(CALCU_SHARPDX_DIR)
+  # Its sharpdx/sharpdx.h before the vendored one.
+  target_include_directories(calcu_sharpdx BEFORE PUBLIC ${CALCU_SHARPDX_DIR}/include)
+endif()
 if(EMSCRIPTEN)
   target_compile_options(calcu_sharpdx PRIVATE -fwasm-exceptions)
 endif()
