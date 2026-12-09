@@ -89,14 +89,14 @@ private:
     static ItemResult failed(std::string why) { return ItemResult{false, std::move(why), {}}; }
 };
 
-// A key given twice inside the block is refused.
 // An assembly source a preset names: its loadable file, its includes read
 // as the preset reads the files it names. On disk the source is where it
 // lies; in the bundle or without a folder cuasm sees it below "/", its
 // path from the preset's folder, and the files it names are read from there
 // again.
 std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, ReadContext& ctx,
-                                                         const std::string& path, const ProgramBytes& source) {
+                                                         const std::string& path, const ProgramBytes& source,
+                                                         const std::vector<std::string>& defines) {
     const std::string onDisk = ctx.source().resolvedName(path);
     const bool absolute = files::toPath(onDisk).is_absolute();
     const std::string sourcePath =
@@ -107,9 +107,35 @@ std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, 
         if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&r)) return std::move(*bytes);
         return std::nullopt;
     };
-    return assembleForLoading(loader, lastPartOf(path), sourcePath, source, read, applog::nullAppLog());
+    return assembleForLoading(loader, lastPartOf(path), sourcePath, source, read, defines, applog::nullAppLog());
 }
 
+bool isSymbolName(const std::string& s) {
+    const auto letter = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_'; };
+    if (s.empty() || !letter(s[0])) return false;
+    return std::all_of(s.begin(), s.end(), [&](char c) { return letter(c) || (c >= '0' && c <= '9'); });
+}
+
+// `defines:` as cuasm's -D ("NAME=value", the value in decimal), or
+// nullopt after its error.
+std::optional<std::vector<std::string>> readDefines(const YamlNode& n, ReadContext& ctx, int line) {
+    if (!n.isMap() || n.map.empty()) {
+        ctx.error(line, "program: defines: is a block of NAME: number, for the source's NAME ?= ….");
+        return std::nullopt;
+    }
+    std::vector<std::string> out;
+    for (const auto& [name, v] : n.map) {
+        const auto value = v.isScalar() ? formats::parseNumber(text(v)) : std::nullopt;
+        if (!isSymbolName(name) || !value) {
+            ctx.error(v.lineOr(line), "program: defines: " + name + ": is a symbol's name and a number.");
+            return std::nullopt;
+        }
+        out.push_back(name + "=" + std::to_string(*value));
+    }
+    return out;
+}
+
+// A key given twice inside the block is refused.
 bool twice(const YamlNode& block, ReadContext& ctx, int line) {
     std::set<std::string> seen;
     bool found = false;
@@ -131,6 +157,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (twice(n, ctx, at)) return nullptr;
     std::vector<std::string> fields{"file", "text", "address"};
     if (can.takesLength) fields.push_back("length");
+    fields.push_back("defines");
     bool ok = true;
     for (const auto& [k, v] : n.map)
         if (std::find(fields.begin(), fields.end(), k) == fields.end()) {
@@ -142,6 +169,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     const YamlNode* textNode = n.find("text");
     const YamlNode* address = n.find("address");
     const YamlNode* length = n.find("length");
+    const YamlNode* definesNode = n.find("defines");
     if (!file == !textNode) {
         ctx.error(at, "program: takes exactly one of file: and text:.");
         return nullptr;
@@ -165,7 +193,19 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     }
     const std::string onlyCode = can.takesLength ? "program: address: and length: go with machine code; "
                                                  : "program: address: goes with machine code; ";
+    const int definesLine = definesNode ? definesNode->lineOr(at) : at;
+    std::vector<std::string> defines;
+    if (definesNode) {
+        auto d = readDefines(*definesNode, ctx, definesLine);
+        if (!d) return nullptr;
+        defines = std::move(*d);
+    }
+    const std::string onlyAsm = "program: defines: goes with an assembly source (file: X.asm); ";
     if (textNode) {
+        if (definesNode) {
+            ctx.error(definesLine, onlyAsm + "text: is BASIC.");
+            return nullptr;
+        }
         // A listing in the preset loads as the same listing in a file
         // would, and is told now as a file is.
         const int textLine = textNode->lineOr(at);
@@ -201,12 +241,21 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     item->name = path;
     // An assembly source loads as the file it assembles into.
     if (isAssemblySource(loader, *bytes, name)) {
-        auto assembled = assembledFor(loader, ctx, path, *bytes);
+        auto assembled = assembledFor(loader, ctx, path, *bytes, defines);
         if (const auto* why = std::get_if<std::string>(&assembled)) {
             ctx.error(fileLine, "program: " + *why);
             return nullptr;
         }
-        bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
+        AssembledProgram& a = std::get<AssembledProgram>(assembled);
+        // A misspelt name would load the source's default unnoticed.
+        if (!a.unusedDefines.empty()) {
+            ctx.error(definesLine, "program: defines: " + name + " has no " + a.unusedDefines.front() + " ?= ….");
+            return nullptr;
+        }
+        bytes = std::move(a.bytes);
+    } else if (definesNode) {
+        ctx.error(definesLine, onlyAsm + name + " is none.");
+        return nullptr;
     }
     auto image = loader.image(*bytes, 0);   // a container: its first program
     if (const auto* why = std::get_if<std::string>(&image)) {

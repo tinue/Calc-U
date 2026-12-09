@@ -10,6 +10,7 @@
 #include <cctype>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -166,9 +167,21 @@ public:
     }
 
     std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
-                                     const SourceRead& read) const override {
+                                     const SourceRead& read, const std::vector<std::string>& defines) const override {
         if (!assembles) return std::nullopt;
-        assembled.push_back(path + " " + std::string(formats) + (debug ? " debug" : ""));
+        std::string call = path + " " + std::string(formats) + (debug ? " debug" : "");
+        for (const std::string& d : defines) call += " -D " + d;
+        assembled.push_back(call);
+        // `def NAME` is cuasm's `NAME ?= 0`: the line becomes NAME=<value>.
+        std::set<std::string> used;
+        const auto defined = [&](const std::string& name) {
+            for (const std::string& d : defines)
+                if (d.rfind(name + "=", 0) == 0) {
+                    used.insert(name);
+                    return d;
+                }
+            return name + "=0";
+        };
         Assembly a;
         const std::string dir = path.substr(0, path.rfind('/') + 1);
         const std::string stem = path.substr(0, path.size() - 4);
@@ -195,6 +208,8 @@ public:
                     return a;
                 }
                 body += TestLoader::text(*inc);
+            } else if (line.rfind("def ", 0) == 0) {
+                body += defined(line.substr(4));
             } else if (line.rfind("use ", 0) == 0) {
                 a.usage.push_back(line.substr(4));
             } else if (!line.empty()) {
@@ -203,6 +218,14 @@ public:
             line.clear();
         }
         a.ok = true;
+        for (const std::string& d : defines) {
+            const std::string name = d.substr(0, d.find('='));
+            if (!used.count(name)) {
+                const std::string why = "-D " + name + ": the source has no `" + name + " ?= …`";
+                a.diagnostics.push_back({"warning", "", 0, why});
+                a.rendered += "warning: " + why + "\n";
+            }
+        }
         a.files.push_back({stem + ".prg", bytes("COD " + body)});
         if (debug) {   // as cuasm: the plain file too, which the debug info names
             const std::string name = stem.substr(stem.rfind('/') + 1);

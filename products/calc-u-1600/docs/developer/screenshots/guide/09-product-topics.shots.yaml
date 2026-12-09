@@ -45,7 +45,7 @@ shots:
     preset: ../presets/pc1500a-ready.pc1500a
     steps:
       - action: File > Load Program…
-      - choose-file: ../../../../examples/machine-code/memtest_1500a.bin
+      - choose-file: ../../../../tests/fixtures/cuasm/memtest.bin
     capture: { target: dialog, file: 06-start-address.png }
 
   # A file with a PC-1600 header: loaded straight away, the advice in the INSPECTOR.

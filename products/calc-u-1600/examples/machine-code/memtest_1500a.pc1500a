@@ -16,8 +16,8 @@ keys:
   - key: mode
 
 program:
-  file: memtest_1500a.bin
-  address: 0x7C01
+  file: memtest.asm
+  defines: { ENTRY: 0x7C01 }
 
 keys:
   - type: X=2

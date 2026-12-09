@@ -95,9 +95,19 @@ keys:
 
 ```yaml
 program:
-  file: memtest_bank.bin
+  file: game.bin
   address: &7C01              # needed if the file has no header
 # length: &200                # load only part of the file
+```
+
+An assembly source is assembled and loaded the same way; `defines:` sets
+the constants it declares with `?=`, so one source serves several
+machines:
+
+```yaml
+program:
+  file: memtest.asm           # ENTRY ?= 0x40C5 in the source
+  defines: { ENTRY: &7C01 }   # here the PC-1500A's address
 ```
 
 - **Numbers:** `&`, `0x` or `$` makes a number hex; without one it is

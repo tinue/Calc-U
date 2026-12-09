@@ -15,8 +15,7 @@ keys:
   - key: mode
 
 program:
-  file: memtest_bank.bin
-  address: 0x7C01
+  file: memtest_bank.asm
 
 keys:
   - type: X$="2.8"

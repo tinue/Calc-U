@@ -374,11 +374,11 @@ TEST(loader_preset_read_refusals) {
     const std::string length =
         programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
     CHECK(has(r.line("check-preset " + length),
-              "line 8: program: has no field length; its fields are file, text and address."));
+              "line 8: program: has no field length; its fields are file, text, address and defines."));
     const std::string bas = std::filesystem::absolute(kFixtures + "program.bas").generic_string();
     const std::string typed = programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bas + "\n  typed: true\n");
     CHECK(has(r.line("check-preset " + typed),
-              "line 7: program: has no field typed; its fields are file, text and address."));
+              "line 7: program: has no field typed; its fields are file, text, address and defines."));
     const std::string words = programPreset(tmp.str(), "PC-1403H", "program:\n  text: |\n    Just some words.\n");
     CHECK(has(r.line("check-preset " + words), "line 7: program: text: is plain text, not a BASIC listing."));
 }
