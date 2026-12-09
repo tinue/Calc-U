@@ -73,7 +73,7 @@ program that must not start on its own.
 
 To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes
-machine code too ([Preset sections](10-preset-sections.md)).
+machine code and assembly sources too ([Preset sections](10-preset-sections.md)).
 
 **Debugging.** With the debug server on (**File ▸ Settings… ▸ Debugger**),
 VS Code can attach to Calc-U-1600 and debug the program. It can build, load
