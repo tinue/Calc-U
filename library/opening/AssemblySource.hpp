@@ -36,4 +36,11 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
                                                                const std::optional<std::string>& path,
                                                                const ProgramBytes& source, applog::AppLog&);
 
+// The same for a source whose files are read by `read` (a preset's
+// source): `sourcePath` the absolute path cuasm sees it at, `read` given
+// the absolute path of every other file it names.
+std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader&, std::string_view name,
+                                                               const std::string& sourcePath, const ProgramBytes& source,
+                                                               const SourceRead& read, applog::AppLog&);
+
 } // namespace calcu::opening

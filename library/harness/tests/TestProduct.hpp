@@ -86,6 +86,7 @@ public:
     // model to start with under the default settings (the fallback model of
     // the declaration; test-seg unless set), the version.
     const roms::test::TempFolder& romFolder() const { return roms_; }
+    const roms::test::TempFolder& presetFolder() const { return presetFolder_; }   // the bundle (`examples:`)
     std::optional<machine::ModelId> startModel;
     std::string version_ = "1.0-test";
     // Every press of the test profiles waits for key readiness (with

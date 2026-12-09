@@ -466,6 +466,50 @@ TEST(program_section_carries_out_file_and_text) {
     CHECK(r.line("preset " + badText).find("It is damaged.") != std::string::npos);
 }
 
+// An assembly source a preset names loads as its loadable file; the files
+// it includes are read as the preset reads the files it names: beside the
+// source in a folder, inside the bundle for a bundled preset.
+TEST(program_section_assembles_a_source) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.loader.assembles = true;
+    r.write("src/defs.inc", "start2");
+    r.write("src/go.asm", "inc defs.inc\n ret\n");
+    const std::string preset = r.write("p.test-seg", kHeader + "program:\n  file: src/go.asm\n");
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    CHECK_EQ(r.loader.codeLoaded, (std::vector<std::string>{"COD start2 ret"}));
+    CHECK(!r.loader.assembled.empty() && r.loader.assembled.back() == r.folder / "src/go.asm" + " load debug");
+
+    // Bundled: cuasm sees it below "/", its path from the preset's folder.
+    const auto& bundle = r.product.presetFolder();
+    bundle.write("asm/src/defs.inc", "start3");
+    bundle.write("asm/src/go.asm", "inc defs.inc\n ret\n");
+    bundle.write("asm/go.test-seg", kHeader + "program:\n  file: src/go.asm\n");
+    CHECK_EQ(r.line("preset examples:asm/go.test-seg"), std::string("done\n"));
+    CHECK(r.loader.codeLoaded.size() == 2 && r.loader.codeLoaded.back() == "COD start3 ret");
+    CHECK(r.loader.assembled.back() == "/src/go.asm load debug");
+
+    // One that does not assemble, or whose include is missing: the
+    // preset's error at its line, nothing loaded.
+    r.write("bad.asm", "nop\nerr\n");
+    r.write("lost.asm", "inc gone.inc\n");
+    const auto error = [&r](const std::string& body) {
+        const std::string p = r.write("e.test-seg", kHeader + body);
+        const std::string reply = r.line("preset " + p);
+        const std::string prefix = "refused: " + p + ", ";
+        return startsWith(reply, prefix) ? reply.substr(prefix.size(), reply.size() - prefix.size() - 1) : reply;
+    };
+    CHECK_EQ(error("program:\n  file: bad.asm\n"),
+             "line 4: program: bad.asm does not assemble: " + r.folder / "bad.asm" +
+                 ":1:1: error: `err` is no instruction test: 1 error; nothing written");
+    CHECK(startsWith(error("program:\n  file: lost.asm\n"), "line 4: program: lost.asm does not assemble: "));
+    CHECK_EQ(r.loader.codeLoaded.size(), std::size_t(2));
+    // A loader that cannot assemble says so.
+    r.loader.assembles = false;
+    CHECK_EQ(error("program:\n  file: src/go.asm\n"),
+             std::string("line 4: program: go.asm is an assembly source, which this product cannot assemble."));
+}
+
 TEST(program_section_read_errors_have_their_lines) {
     ProgramRig r;
     if (!r.server) return;
