@@ -27,7 +27,8 @@
 //     Its text shrinks to fit the panel's width (calcuFitInspectorText).
 //     What the session puts into it of its own accord (the stream
 //     `inspector-text`: a machine-code load's advice) is added as a view
-//     is, also what came while it was not drawn.
+//     is, also what came while it was not drawn; an entry with `clear` (a
+//     preset built a new machine) empties the output first.
 
 function ShellPanel({ title, className, children, buttons, panel, empty }) {
   return (
@@ -160,7 +161,11 @@ function ShellInspector({ shell, buttons }) {
     const fresh = calcuStreamAfter(sent, taken.current);
     if (!fresh.length) return;
     taken.current = fresh[fresh.length - 1];
-    add(fresh.map((t) => (t.lines || []).join("\n")).filter((t) => t));
+    // A clear (a preset built a new machine) drops what came before it.
+    const last = fresh.map((t) => !!t.clear).lastIndexOf(true);
+    const chunks = fresh.slice(Math.max(last, 0)).map((t) => (t.lines || []).join("\n")).filter((t) => t);
+    if (last >= 0) setEntries(chunks.slice(-CALCU_INSPECTOR_MAX_ENTRIES));
+    else add(chunks);
   }, [sent]);
   const ask = (name, args) => (shell ? shell.request(name, args) : Promise.resolve({ value: null })).then((r) => r.value);
   const menu = async () => (((await ask("inspector-menu", null)) || {}).entries) || [];

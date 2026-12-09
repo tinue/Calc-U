@@ -4,6 +4,7 @@
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
 #include "opening/AssemblySource.hpp"
+#include "opening/ProgramPart.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
 #include "presets/Engine.hpp"
@@ -42,12 +43,14 @@ enum class ProgramWay { LoadBasic, Code };
 
 class ProgramItem final : public Item {
 public:
-    explicit ProgramItem(ProgramLoader& l) : loader(l) {}
+    ProgramItem(ProgramLoader& l, ProgramPart* s) : loader(l), shows(s) {}
     ProgramLoader& loader;
+    ProgramPart* shows;
     ProgramWay way = ProgramWay::LoadBasic;
     ProgramBytes bytes;
     std::string name;     // the file as written; empty for text:
     CodeChoice choice;
+    std::vector<std::string> usage;   // an assembly source's `.usage` lines
 
     Task<ItemResult> carryOut(RunContext& run) override {
         machine::Machine* m = run.machine();
@@ -61,8 +64,10 @@ public:
             case ProgramWay::Code: {
                 auto loaded = loader.loadCode(*m, bytes, choice);
                 if (const auto* why = std::get_if<std::string>(&loaded)) co_return failed(programRefusal(name, *why));
-                const CodeLoaded& code = std::get<CodeLoaded>(loaded);
+                CodeLoaded& code = std::get<CodeLoaded>(loaded);
                 run.progress("  program: " + code.reply.summary);
+                code.reply.started = !code.startCommand.empty();
+                if (shows) shows->showLoaded(lastPartOf(name), code.reply, usage);
                 if (code.startCommand.empty()) co_return ItemResult{};
                 // Auto-run (preset.md §4.1): the starting command; the
                 // implicit wait lets the code return.
@@ -147,7 +152,7 @@ bool twice(const YamlNode& block, ReadContext& ctx, int line) {
     return found;
 }
 
-std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLoader& loader) {
+std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLoader& loader, ProgramPart* shows) {
     const ProgramLoader::Capabilities can = loader.capabilities();
     const int at = n.line;
     if (!n.isMap() || n.map.empty()) {
@@ -174,7 +179,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         ctx.error(at, "program: takes exactly one of file: and text:.");
         return nullptr;
     }
-    auto item = std::make_unique<ProgramItem>(loader);
+    auto item = std::make_unique<ProgramItem>(loader, shows);
     if (address) {
         const auto a = address->isScalar() ? formats::parseNumber(text(*address)) : std::nullopt;
         if (!a || *a < 0 || *a > 0xFFFF) {
@@ -253,6 +258,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
             return nullptr;
         }
         bytes = std::move(a.bytes);
+        item->usage = std::move(a.usage);
     } else if (definesNode) {
         ctx.error(definesLine, onlyAsm + name + " is none.");
         return nullptr;
@@ -298,9 +304,9 @@ std::string programLines(const std::string& block) {
     return out;
 }
 
-void addProgramSection(presets::Vocabulary& v, ProgramLoader& loader) {
-    v.add(presets::SectionDef{"program", [&loader](const YamlNode& n, ReadContext& ctx) {
-                                  return readProgram(n, ctx, loader);
+void addProgramSection(presets::Vocabulary& v, ProgramLoader& loader, ProgramPart* shows) {
+    v.add(presets::SectionDef{"program", [&loader, shows](const YamlNode& n, ReadContext& ctx) {
+                                  return readProgram(n, ctx, loader, shows);
                               }});
 }
 

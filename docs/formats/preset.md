@@ -310,6 +310,10 @@ keycodes: |
   or `TITLE` in a `keys:` section before the `program:`.
 - **Auto-run:** machine code whose header has an auto-run address (not 0
   or &FFFF) is started with `CALL`; other code is not started.
+- **INSPECTOR:** a preset that has built its machine empties it; loaded
+  machine code then shows there as after Load Program…: what was loaded
+  and how to start it, an assembly source's `.usage` lines over the
+  loader's guess.
 
 **[1403]: a BASIC or machine-code program, written into memory.**
 

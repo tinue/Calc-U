@@ -380,12 +380,15 @@ file's bytes; nothing is kept between calls.
   they come with `load-code`'s argument `usage`, which a frontend takes
   from `program-opened`, or from the source `load-code` assembles itself),
   `warnings` and `started`. It also appends to the stream topic
-  `inspector-text` (History::None, `{lines}`: debugger/Inspector) what was
+  `inspector-text` (History::None, `{lines, clear}`: debugger/Inspector) what was
   loaded and how to keep and start it (`codeLoadedLines`: "`<name>`:
   `<summary>`.", "Keep BASIC from overwriting it:" and "Start it:" each
   with its lines indented, a part only where it has one, "Warning:
   `<sentence>`" per warning); the INSPECTORs add it to their output as a
-  view's text, and the frontends show no dialog for it. A frontend types
+  view's text, and the frontends show no dialog for it. A preset's
+  `program:` of machine code appends the same lines. A preset that has
+  built its machine appends `{lines: [], clear: true}` before anything
+  runs on it: the INSPECTORs empty their output. A frontend types
   `callCommand`, where there is one, ready to run. With `run`, and a file that names where to start, it is an
   operation: it types the starting command, then waits until the machine
   is idle by the product's idle rule (settled, as after a preset's

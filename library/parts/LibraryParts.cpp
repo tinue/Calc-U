@@ -112,7 +112,8 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     media::addMediaToPresets(presets_->vocabulary(), *media_);
     if (setup_.programLoader) {
         program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_, *setup_.presetRules);
-        opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader);
+        opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader, program_.get());
+        presets_->onBuilt([program = program_.get()] { program->clearInspector(); });
     }
     opening::OpenSetup open;
     open.productName = setup_.productName;

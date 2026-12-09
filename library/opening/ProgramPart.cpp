@@ -110,21 +110,10 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         if (const auto* why = std::get_if<std::string>(&loaded)) return Refused{programRefusal(name, *why)};
         CodeLoaded& code = std::get<CodeLoaded>(loaded);
         auto reply = std::make_shared<CodeLoadedReply>(std::move(code.reply));
-        // The program's own words win over what the loader can only guess.
-        if (!usage.empty()) {
-            reply->usage = std::move(usage);
-            reply->newCommand.clear();
-            reply->newNote.clear();
-            reply->callCommand.clear();
-            reply->callNote.clear();
-        }
         // `run` starts code whose file names where to start (an assembly
         // source's `.entry`), `.usage` lines or not.
         reply->started = sessions::flagArg(a, "run") && !code.startCommand.empty();
-        // What was loaded stays readable in the INSPECTOR while the machine runs.
-        auto text = std::make_shared<debugger::InspectorText>();
-        text->lines = codeLoadedLines(files::plainFileName(name), *reply);
-        inspectorText_->append(std::move(text));
+        showLoaded(files::plainFileName(name), *reply, std::move(usage));
         if (!reply->started) return Done{std::move(reply)};
         const std::string command = code.startCommand;
         sessions::PayloadPtr payload = std::move(reply);
@@ -132,6 +121,29 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
             return startOperation(this, op, payload, command);
         }};
     });
+}
+
+void ProgramPart::showLoaded(std::string_view name, CodeLoadedReply& reply, std::vector<std::string> usage) {
+    // The program's own words win over what the loader can only guess.
+    if (!usage.empty()) {
+        reply.usage = std::move(usage);
+        reply.newCommand.clear();
+        reply.newNote.clear();
+        reply.callCommand.clear();
+        reply.callNote.clear();
+    }
+    // What was loaded stays readable in the INSPECTOR while the machine runs.
+    if (!inspectorText_) return;
+    auto text = std::make_shared<debugger::InspectorText>();
+    text->lines = codeLoadedLines(name, reply);
+    inspectorText_->append(std::move(text));
+}
+
+void ProgramPart::clearInspector() {
+    if (!inspectorText_) return;
+    auto text = std::make_shared<debugger::InspectorText>();
+    text->clear = true;
+    inspectorText_->append(std::move(text));
 }
 
 sessions::Task<OperationResult> ProgramPart::startOperation(ProgramPart* self, OperationContext& ctx,
