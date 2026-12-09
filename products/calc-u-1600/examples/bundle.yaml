@@ -39,4 +39,4 @@ groups:
     examples:
       - preset: { file: machine-code/memtest_1500a.pc1500a }
         files:
-          - { file: machine-code/memtest_1500a.bin }
+          - { file: machine-code/memtest.asm }

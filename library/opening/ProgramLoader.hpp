@@ -207,10 +207,11 @@ public:
     // Assembles the source at `path` (absolute) into the files of `formats`
     // (cuasm's -f: "load" the loadable file its `.machine` names), with its
     // debug info (`.dbg.json`) when `debug`, reading every file through
-    // `read`. nullopt: the product has no assembler.
+    // `read`, with `defines` as cuasm's -D ("NAME=value", for the source's
+    // `NAME ?= …`). nullopt: the product has no assembler.
     virtual std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
-                                             const SourceRead& read) const {
-        (void)path, (void)formats, (void)debug, (void)read;
+                                             const SourceRead& read, const std::vector<std::string>& defines) const {
+        (void)path, (void)formats, (void)debug, (void)read, (void)defines;
         return std::nullopt;
     }
 

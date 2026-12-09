@@ -30,7 +30,7 @@ Paths are relative to the preset; `~/` is your home folder.
 
 | Section | Value |
 |---|---|
-| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it; with `.entry` it is started); with `address:` (needed for headerless machine code) or `length:`. Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
+| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it; with `.entry` it is started; `defines: { NAME: value }` gives its `NAME ?= …` constants their values); with `address:` (needed for headerless machine code) or `length:`. Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
 | `keys:` | a list of steps |
 
 Both may appear any number of times, and are carried out in file order.
