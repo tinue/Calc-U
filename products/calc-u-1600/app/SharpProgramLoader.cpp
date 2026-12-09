@@ -185,8 +185,11 @@ std::variant<calcu::opening::CodeLoaded, std::string> SharpProgramLoader::loadCo
     out.reply.callCommand = c.advice.callCommand;
     out.reply.callNote = c.advice.callNote;
     out.reply.warnings = c.warnings;
-    // Auto-run: code whose header names where to start is started by its CALL.
+    // Auto-run: code whose header names where to start is started by its
+    // CALL; other code (no header, or a header start of 0 or &FFFF) gets
+    // no command, only the guess at its first byte.
     if (c.headerStart) out.startCommand = c.advice.callCommand;
+    else calcu::opening::noStartGiven(out.reply, hexAddress(c.address));
     return out;
 }
 

@@ -118,14 +118,15 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
             reply->callCommand.clear();
             reply->callNote.clear();
         }
+        // `run` starts code whose file names where to start (an assembly
+        // source's `.entry`), `.usage` lines or not.
+        reply->started = sessions::flagArg(a, "run") && !code.startCommand.empty();
         // What was loaded stays readable in the INSPECTOR while the machine runs.
         auto text = std::make_shared<debugger::InspectorText>();
         text->lines = codeLoadedLines(files::plainFileName(name), *reply);
         inspectorText_->append(std::move(text));
-        // `run` starts code whose file names where to start; else nothing is started.
-        if (!sessions::flagArg(a, "run") || code.startCommand.empty()) return Done{std::move(reply)};
+        if (!reply->started) return Done{std::move(reply)};
         const std::string command = code.startCommand;
-        reply->started = true;
         sessions::PayloadPtr payload = std::move(reply);
         return sessions::StartOperation{[this, payload, command](OperationContext& op) {
             return startOperation(this, op, payload, command);

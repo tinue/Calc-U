@@ -90,7 +90,11 @@ struct CodeLoadedReply final : sessions::PayloadOf<CodeLoadedReply> {
     std::string range;
     std::string area;          // a machine with memory areas: the area, else ""
     int bank = 0;
-    std::string newCommand, newNote, callCommand, callNote;   // keeping BASIC off it, starting it; may be empty
+    std::string newCommand, newNote;   // keeping BASIC off it; may be empty
+    // The command that starts it, only where the file names where to start
+    // (and its note); else "" and the note the guess the loader dares
+    // (noStartGiven): nothing unsure is typed for the user.
+    std::string callCommand, callNote;
     // How to start it in the program's own words (an assembly source's
     // `.usage` lines); where given, they stand in for the four above.
     std::vector<std::string> usage;
@@ -100,8 +104,15 @@ struct CodeLoadedReply final : sessions::PayloadOf<CodeLoadedReply> {
     sessions::Value toValue() const override;
 };
 
+// Code whose file names no start: `callCommand`, the loader's guess at
+// `firstByte`, goes into the note, the command is cleared.
+void noStartGiven(CodeLoadedReply&, std::string_view firstByte);
+
 // What was loaded and how to keep and start it, as the INSPECTOR shows it:
-// "<name>: <summary>." and the advice, each part only where it has one.
+// "<name>: <summary>." and the advice, each part only where it has one,
+// wrapped at kCodeLoadedColumns: the INSPECTOR's font shrinks to its
+// widest line.
+inline constexpr std::size_t kCodeLoadedColumns = 72;
 std::vector<std::string> codeLoadedLines(std::string_view name, const CodeLoadedReply&);
 
 // What a caller gives for machine code by hand.

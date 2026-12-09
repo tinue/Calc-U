@@ -60,7 +60,7 @@ function useProgramLoading(shell, product, senders) {
   // chosen (from 1; 0: nothing to choose); `usage`: an assembly source's
   // `.usage` lines, which `load-code` makes its advice.
   const openProgram = async (kind, name, bytes, index, usage) => {
-    const { sendChecked, send, notify } = latest.current;
+    const { sendChecked, notify } = latest.current;
     if (kind === "basic") {
       await sendChecked("load-basic", { name, bytes, file: index });
       return;
@@ -72,12 +72,11 @@ function useProgramLoading(shell, product, senders) {
       address = await dialogs.ask("address", { shell, plan, bytes, index });
       if (address === null) return;
     } else if (plan.refusal) { notify(`${name}: ${plan.refusal}`); return; }
-    const r = await sendChecked("load-code", { name, bytes, file: index, address, ...(usage && usage.length ? { usage } : {}) });
-    if (!r.done) return;
-    // What was loaded and how to start it is in the INSPECTOR (the session's
-    // `inspector-text`).
-    // The proposed starting command typed, ready to run: the user presses ENTER.
-    if (r.value.callCommand) send("paste", { text: r.value.callCommand });
+    // Code whose file names where to start is started (`run`); what was
+    // loaded and how to start it is in the INSPECTOR (the session's
+    // `inspector-text`). Not awaited: the reply comes once the started
+    // code has settled, and the next file must not wait for that.
+    sendChecked("load-code", { name, bytes, file: index, address, run: true, ...(usage && usage.length ? { usage } : {}) });
   };
   const loadProgram = async () => {
     if (!suffixes || !shell) return;

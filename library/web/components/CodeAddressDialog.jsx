@@ -50,7 +50,7 @@ function CalcuCodeAddressDialog({ shell, plan, bytes, index, done }) {
     <ShellModal title="Load Machine Code" name="machinecode" onClose={() => done(null)}
       buttons={<CalcuOkCancel ok={ok} cancel={() => done(null)} label="Load" disabled={!check.valid} />}>
       <label className="calcu-shell-setting">
-        <span className="calcu-shell-setting-label">Start address:</span>
+        <span className="calcu-shell-setting-label">Load address:</span>
         <input type="text" autoFocus value={text} placeholder={plan.placeholder} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") ok(); }} />
       </label>
