@@ -7,9 +7,9 @@
 //   decode to the source's instruction, by name and operand values (the
 //   source writes STH and CPID as .db, which the decoder knows), its labels
 //   as the names;
-// - where PC-1403-ROM-Dev is at hand ($PC1403_ROM_DEV, else
-//   ~/Development/sharp/PC-1403/PC-1403-ROM-Dev), the PC-1403 and PC-1401
-//   ROM disassemblies (cuasm sources), by the operands' values (they name
+// - where the public PC-1403-ROM is at hand ($PC1403_ROM, else
+//   ~/Development/sharp/PC-1403/PC-1403-ROM), its PC-1403H ROM
+//   disassemblies (cuasm sources), by the operands' values (they name
 //   what the decoder writes as numbers);
 // - the core: every opcode with sampled operand bytes at sampled addresses
 //   (the top of memory too); a falling-through instruction's length is how
@@ -385,20 +385,20 @@ TEST(decoder_lengths_match_the_core) {
 }
 
 // The ROM disassemblies' lines: "[LABEL:] STATEMENT ; AAAA  BYTES [comment]",
-// labels also on lines of their own, names by `=`. The decoder writes
-// numbers; the sources a name wherever they have one, ptc's count in
-// decimal: both sides compared by value.
-TEST(decoder_reads_the_rom_dev_disassemblies_back) {
-    const char* env = std::getenv("PC1403_ROM_DEV");
+// labels also on lines of their own, names by `=`; a label `.x` is local to
+// the last label before it, `GLOBAL.x` from elsewhere (cuasm's scopes). The
+// decoder writes numbers; the sources a name wherever they have one, ptc's
+// count in decimal: both sides compared by value.
+TEST(decoder_reads_the_rom_disassemblies_back) {
+    const char* env = std::getenv("PC1403_ROM");
     const char* home = std::getenv("HOME");
     const std::filesystem::path root = env ? std::filesystem::path(env)
-                                           : std::filesystem::path(home ? home : "") / "Development/sharp/PC-1403/PC-1403-ROM-Dev";
-    const std::filesystem::path rom = root / "disasm/rom";
-    SKIP_UNLESS(std::filesystem::is_directory(rom / "pc1403"), "PC-1403-ROM-Dev is not at hand");
+                                           : std::filesystem::path(home ? home : "") / "Development/sharp/PC-1403/PC-1403-ROM";
+    const std::filesystem::path rom = root / "disasm/pc1403h";
+    SKIP_UNLESS(std::filesystem::is_directory(rom), "PC-1403-ROM is not at hand");
     std::size_t files = 0, checked = 0;
-    for (const char* name : {"pc1403/PC1403-INTROM.asm", "pc1403/PC1403-BANK08.asm", "pc1403/PC1403-BANK09.asm",
-                             "pc1403/PC1403-BANK0A.asm", "pc1403/PC1403-BANK0B.asm", "pc1401/PC1401-CPU.asm",
-                             "pc1401/PC1401-BAS.asm"}) {
+    for (const char* name : {"PC1403-INTROM.asm", "PC1403-BANK08.asm", "PC1403-BANK09.asm", "PC1403-BANK0A.asm",
+                             "PC1403-BANK0B.asm"}) {
         const std::string text = calcu::testing::readText(rom / name);
         if (text.empty()) continue;
         ++files;
@@ -410,6 +410,19 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
         std::vector<Line> lines;
         std::map<std::string, std::uint64_t> symbols;
         std::vector<std::string> pending;   // labels waiting for their address
+        std::string scope;                  // the last label that is not local
+        // A local name `.x` as the scope's `SCOPE.x`; other words as they are.
+        const auto qualified = [&scope](const std::string& statement) {
+            const auto space = statement.find(' ');
+            if (space == std::string::npos) return statement;
+            std::string out = statement.substr(0, space);
+            for (std::size_t i = space; i < statement.size(); ++i) {
+                const char before = statement[i - 1];
+                if (statement[i] == '.' && (before == ' ' || before == ',')) out += scope;
+                out += statement[i];
+            }
+            return out;
+        };
         std::istringstream in(text);
         std::string line;
         while (std::getline(in, line)) {
@@ -424,7 +437,9 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
                 continue;
             }
             if (const auto colon = code.find(':'); colon != std::string::npos && code.find(' ') > colon) {
-                pending.push_back(code.substr(0, colon));
+                const std::string label = code.substr(0, colon);
+                if (label[0] != '.') scope = label;
+                pending.push_back(label[0] == '.' ? scope + label : label);
                 code = trim(code.substr(colon + 1));
             }
             if (semi == std::string::npos || code.empty()) continue;
@@ -435,7 +450,7 @@ TEST(decoder_reads_the_rom_dev_disassemblies_back) {
             const auto at = static_cast<std::uint16_t>(std::stoul(address, nullptr, 16));
             for (const std::string& p : pending) symbols[p] = at;
             pending.clear();
-            const std::string statement = normalised(code);
+            const std::string statement = qualified(normalised(code));
             if (statement[0] == '.' || !isHex(bytes) || bytes.size() % 2) continue;
             lines.push_back({at, hexBytes(bytes), statement});
         }
