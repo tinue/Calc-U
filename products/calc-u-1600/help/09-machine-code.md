@@ -3,7 +3,8 @@
 **File ▸ Load Program…** opens a `.bin` file, an assembly source (`.asm`,
 below), or a machine-code file on
 a cassette WAV (see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav)),
-and writes it into the calculator's memory. It never runs the code. On a
+and writes it into the calculator's memory. It runs the code only where
+the file's header names where to start. On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
 where it goes and which CPU it is for; Calc-U-1600 never changes them. What
 happens next depends on the file:
@@ -20,11 +21,15 @@ flowchart TD
     L --> P
     DZ --> P
     DL --> P
-    P --> B["INSPECTOR:<br/>NEW that protects the code, CALL / XCALL that starts it"]
-    B --> C["the command is typed for you — press ENTER"]
+    P --> B["INSPECTOR:<br/>NEW that protects the code, how to start it"]
+    B --> C{"start address in the header?"}
+    C -->|yes| R["started with its CALL / XCALL"]
+    C -->|no| N["not started: see the program's documentation"]
 ```
 
-A file without a header needs a start address. On a PC-1600 the dialog says
+A file without a header needs a load address. The dialog proposes the
+start of the selected program area (on a stock PC-1600 &C0C5, with a RAM
+module in slot 2 &80C5 there). On a PC-1600 the dialog says
 which address space it expects: in MODE 0 a Z-80 address (Z-80 code is
 assumed), in MODE 1 an LH5803 address as on a PC-1500 (LH5801 code is
 assumed; the internal RAM is &4000-&7FFF there). For every address that
@@ -37,15 +42,17 @@ part of the WAKE$ strings. The PC-1500A's machine-code area &7C01 is
 PC-1600 system work area, one reason the PC-1600 is compatible with the
 PC-1500 only.
 
-![Start address for a file without a header](images/06-start-address.png)
+![Load address for a file without a header](images/06-start-address.png)
 
 On a PC-1500, a load that meets a byte that is not RAM writes nothing. After loading, Calc-U-1600 adds two things to the INSPECTOR's text, where they stay while you work:
 - which `NEW` keeps BASIC from overwriting the code: `NEW "S0:",size` in
   MODE 0, `NEW &addr` the PC-1500 way in MODE 1, `NEW "S1:",size` for code
   in a selected program module;
-- how to start it: `CALL` for Z-80 code, `XCALL` for LH5801 code. The
-  command is already typed on the calculator, so you only have to press
-  ENTER.
+- how to start it. A file whose header names a start address (other than
+  0 or &FFFF) has been started already, with `CALL` for Z-80 code, `XCALL`
+  for LH5801 code. Any other file names no start: the INSPECTOR says so and
+  where the first byte is, which is often, but not always, where the code
+  starts. See the program's documentation; nothing is typed for you.
 
 ![The advice after loading a PC-1600 program](images/06-loaded.png)
 
@@ -61,7 +68,8 @@ no `.machine`, is refused with cuasm's messages, which say the line and what
 is wrong. A source that says how to start it, with `.usage` lines
 (`.usage "X=[number of passes]: CALL &{ENTRY},X"`), gets these lines,
 values filled in, in the INSPECTOR, in place of the `NEW` and the `CALL`;
-nothing is typed then.
+with `.entry` it is started all the same, so leave `.entry` out of a
+program that must not start on its own.
 
 To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes

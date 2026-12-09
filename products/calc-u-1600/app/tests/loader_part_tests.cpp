@@ -284,7 +284,8 @@ TEST(address_checked_as_typed) {
     CHECK(p.refusal.empty() && !p.where.empty());
     const sessions::ReplyMessage r = f.run(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&7C01"));
     const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
-    CHECK(r.done && loaded && loaded->summary == "Loaded 4 bytes at &7C01–&7C04" && loaded->callCommand == "CALL &7C01");
+    CHECK(r.done && loaded && loaded->summary == "Loaded 4 bytes at &7C01–&7C04" && loaded->callCommand.empty() &&
+          loaded->callNote == "The first byte is at &7C01, maybe CALL &7C01 does work.");
 
     CHECK(f.model("PC-1600"));
     p = plan("");
@@ -293,7 +294,8 @@ TEST(address_checked_as_typed) {
     CHECK(p.refusal.empty());
     const sessions::ReplyMessage r2 = f.run(opening::kLoadCodeCommand, with(file(kRtn4), "address", "&C0C5"));
     const auto* l2 = sessions::payloadAs<opening::CodeLoadedReply>(r2.result);
-    CHECK(r2.done && l2 && l2->summary == "Loaded 4 bytes at &C0C5–&C0C8 (S0)" && l2->callCommand == "CALL &C0C5");
+    CHECK(r2.done && l2 && l2->summary == "Loaded 4 bytes at &C0C5–&C0C8 (S0)" && l2->callCommand.empty() &&
+          l2->callNote == "The first byte is at &C0C5, maybe CALL &C0C5 does work.");
     p = plan("&F800");   // into the work area: a warning, still loadable
     CHECK(p.refusal.empty() && p.where.find("work area") != std::string::npos);
 }

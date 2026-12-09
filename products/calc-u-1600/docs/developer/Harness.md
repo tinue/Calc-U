@@ -143,7 +143,8 @@ a payload that does not decode.
   "<cpu>" (lh5803, z80).`); `length=` is taken. `range:` is in the
   processor's address space; `area: S0|S1|S2` and `bank:` on the PC-1600
   only; `new:` is `NEW &<a>` or `NEW "S<n>:",&<a>`; `start:` is `CALL
-  &<a>`, `CALL #<bank>,&<a>` or `XCALL &<a>`; a warning names code in a
+  &<a>`, `CALL #<bank>,&<a>` or `XCALL &<a>` where the header names a
+  start other than 0 or &FFFF, else empty; a warning names code in a
   work area BASIC can overwrite. Other sentences: `Not a hex address
   (&0000-&FFFF).`, the classifier's for a file that is no machine code
   (`This is a BASIC listing, not machine code -- use Load BASIC

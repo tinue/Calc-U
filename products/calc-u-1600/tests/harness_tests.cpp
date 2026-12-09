@@ -508,7 +508,9 @@ TEST(load_code_options_and_run) {
     const std::string r = server->line("load-code " + raw + " address=C100 length=2").text;
     CHECK(r.find("range: &C100-&C101\n") != std::string::npos && r.find("area: S0\n") != std::string::npos &&
           r.find("bank: 0\n") != std::string::npos && r.find("new: NEW \"S0:\",&102\n") != std::string::npos &&
-          r.find("start: CALL &C100\n") != std::string::npos && r.find("started: no\n") != std::string::npos);
+          r.find("start: \n") != std::string::npos &&
+          r.find("start-note: The first byte is at &C100, maybe CALL &C100 does work.\n") != std::string::npos &&
+          r.find("started: no\n") != std::string::npos);
     CHECK(server->line("load-code " + raw + " address=&4000 cpu=lh5803").text.find("refused: ") == std::string::npos);
     CHECK(server->line("load-code " + raw + " address=&F800").text.find("warning: ") != std::string::npos);
     CHECK(server->line("load-code " + raw + " cpu=6502").text.rfind("refused: ", 0) == 0);
@@ -518,6 +520,12 @@ TEST(load_code_options_and_run) {
     const std::string run = server->line("load-code " + hdr + " run").text;
     CHECK(run.find("started: yes\n") != std::string::npos);
     CHECK(server->line("display-text").text.find("CALL &C100") != std::string::npos);
+    // A header start of &FFFF names none: nothing is proposed, nothing typed.
+    const std::string none = scratch("loader_hdr_none.bin",
+                                     std::string("\xFF\x10\x00\x00\x10\x01\x00\x00\x00\xC2\x00\xFF\xFF\x00\x00\x0F\xC9", 17));
+    const std::string noRun = server->line("load-code " + none + " run").text;
+    CHECK(noRun.find("start: \n") != std::string::npos && noRun.find("started: no\n") != std::string::npos);
+    CHECK(server->line("display-text").text.find("CALL &C200") == std::string::npos);
     server->finish();
 }
 

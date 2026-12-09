@@ -497,7 +497,7 @@ test('More has the cassette with Name & Save on mobile', async ({ page }) => {
   await expect(nameAndSave(page)).toHaveCount(0);
 });
 
-test('headerless code asks the address, then NEW and CALL in the INSPECTOR', async ({ page }) => {
+test('headerless code asks the address, then NEW and the first byte in the INSPECTOR', async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
@@ -515,9 +515,11 @@ test('headerless code asks the address, then NEW and CALL in the INSPECTOR', asy
   await dialog.getByRole('button', { name: 'Load' }).click();
   const loaded = page.locator('.calcu-inspector-output');
   await expect(loaded).toContainText('rtn4.bin: Loaded 4 bytes at &C0C5');
-  await expect(loaded).toContainText('CALL &C0C5');
+  await expect(loaded).toContainText('No start address is given.');
+  await expect(loaded).toContainText('maybe CALL &C0C5 does work.');
   await shot(page.locator('[data-panel=inspector]'), 'loaded');
-  await waitForScreen(page, /CALL &C0C5/);
+  await page.waitForTimeout(500);
+  expect(await screen(page)).not.toMatch(/CALL/);   // nothing typed
 });
 
 // The fixture tape twice in one WAV: its data chunk doubled.
@@ -566,7 +568,7 @@ test('a BASIC program is loaded, a preset is refused as a notice', async ({ page
   await expect(notice.locator('.calcu-shell-modal-title')).toHaveCount(0);
 });
 
-test('the advice in the INSPECTOR and the CALL in the input line, not started', async ({ page }) => {
+test('a header without a start: the advice in the INSPECTOR, nothing typed', async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
@@ -579,12 +581,12 @@ test('the advice in the INSPECTOR and the CALL in the input line, not started', 
   const loaded = page.locator('.calcu-inspector-output');
   await expect(loaded).toContainText('Keep BASIC from overwriting it:');
   await expect(loaded).toContainText('Start it:');
-  await expect(loaded).toContainText('CALL &C100');
+  await expect(loaded).toContainText('No start address is given.');
+  await expect(loaded).toContainText('maybe CALL &C100 does work.');
   await expect(page.locator('[data-calcu=loaded]')).toHaveCount(0);   // no dialog
   await shot(page.locator('[data-panel=inspector]'), 'loaded-header');
-  await waitForScreen(page, /CALL &C100/);
   await page.waitForTimeout(500);
-  expect(await screen(page)).toMatch(/CALL &C100/);   // in the input line, not started
+  expect(await screen(page)).not.toMatch(/CALL/);   // nothing typed
 });
 
 // An assembly source: assembled in the page's engine into its PC-1600 file,
@@ -599,7 +601,13 @@ test('an assembly source loads as its PC-1600 file', async ({ page }) => {
   await menu(page, 'file', 'load-program');
   await (await chooser).setFiles({ name: 'ret.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
   const loaded = page.locator('.calcu-inspector-output');
-  await expect(loaded).toContainText('CALL &C100');
+  await expect(loaded).toContainText('maybe CALL &C100 does work.');
+  // With `.entry` its file names the start: it is started.
+  chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles({ name: 'go.asm', mimeType: 'text/plain',
+    buffer: Buffer.from('.cpu z80\n.machine pc1600\n.org 0xC100\n.entry GO\nGO:     ret\n') });
+  await expect(loaded).toContainText('It should have started automatically with CALL &C100');
   await waitForScreen(page, /CALL &C100/);
   // Its `.usage` lines in place of the advice; nothing typed for them.
   chooser = page.waitForEvent('filechooser');

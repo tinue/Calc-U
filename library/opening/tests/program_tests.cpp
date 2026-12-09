@@ -238,6 +238,38 @@ TEST(assembly_source_usage_is_the_advice) {
     CHECK(reply.find("start-usage: X=5: CALL &0200,X\nstart-usage: then press DEF A\n") != std::string::npos);
 }
 
+// How to start it, in the INSPECTOR: the file's start, typed or not; no
+// start, only the guess; every line within the INSPECTOR's columns.
+TEST(code_loaded_lines_start_and_width) {
+    CodeLoadedReply r;
+    r.summary = "Loaded 4 bytes at &C264";
+    r.callCommand = "CALL &C264";
+    r.callNote = "auto-run address from the file header";
+    CHECK(codeLoadedLines("a.bin", r) ==
+          (std::vector<std::string>{"a.bin: Loaded 4 bytes at &C264.", "Start it:", "  CALL &C264",
+                                    "  auto-run address from the file header"}));
+    r.started = true;
+    CHECK(codeLoadedLines("a.bin", r) ==
+          (std::vector<std::string>{"a.bin: Loaded 4 bytes at &C264.", "Start it:",
+                                    "  It should have started automatically with CALL &C264 (auto-run address",
+                                    "  from the file header)."}));
+    r.usage = {"Read X after the run"};
+    CHECK(codeLoadedLines("a.bin", r) ==
+          (std::vector<std::string>{"a.bin: Loaded 4 bytes at &C264.", "Start it:",
+                                    "  It should have started automatically.", "  Read X after the run"}));
+    r.usage.clear();
+    r.started = false;
+    noStartGiven(r, "&C264");
+    CHECK(r.callCommand.empty() && r.callNote == "The first byte is at &C264, maybe CALL &C264 does work.");
+    r.newNote = std::string(300, 'x').replace(100, 1, " ").replace(200, 1, " ");
+    const std::vector<std::string> lines = codeLoadedLines("a.bin", r);
+    CHECK(lines.size() == 9 && lines[5] == "Start it:" &&
+          lines[6] == "  No start address is given. Check the documentation of the program for" &&
+          lines[7] == "  start instructions." && lines[8] == "  The first byte is at &C264, maybe CALL &C264 does work.");
+    for (std::size_t i = 0; i < lines.size(); ++i)
+        if (i < 2 || i > 4) CHECK(lines[i].size() <= kCodeLoadedColumns);   // 2-4: three words of 100 stand alone
+}
+
 TEST(program_kinds_only_with_a_loader) {
     ProgramRig r({true}, false);
     if (!r.server) return;

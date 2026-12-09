@@ -5,7 +5,6 @@
 #include "qt6/Shell.hpp"
 #include "settings/Declaration.hpp"
 #include "shell/ShellProduct.hpp"
-#include "typing/TypingTopics.hpp"
 
 #include <QDebug>
 #include <QInputDialog>
@@ -85,20 +84,15 @@ void ProgramLoading::loadCode(const QString& name, const QByteArray& bytes, int 
         QMessageBox::warning(parent, title, name + QStringLiteral(": ") + QString::fromStdString(plan->refusal));
         return;
     }
+    // Code whose file names where to start is started (`run`); what was
+    // loaded and how to start it is in the INSPECTOR (the session's
+    // `inspector-text`).
+    args.push_back({"run", sessions::Value(true)});
     shell_.host().send(opening::kLoadCodeCommand, sessions::Value(std::move(args)),
-                       [this, parent, title, name](const sessions::ReplyMessage& r) {
-                           const auto* loaded = sessions::payloadAs<opening::CodeLoadedReply>(r.result);
-                           if (!r.done || !loaded) {
-                               qInfo("Load Machine Code: %s: %s", qPrintable(name), r.reason.c_str());
-                               QMessageBox::warning(parent, title, QString::fromStdString(r.reason));
-                               return;
-                           }
-                           // What was loaded and how to start it is in the INSPECTOR (the
-                           // session's `inspector-text`); the proposed starting command
-                           // typed, ready to run: the user presses ENTER.
-                           if (!loaded->callCommand.empty())
-                               shell_.host().send(typing::kPaste,
-                                                  sessions::Value::object({{"text", loaded->callCommand}}));
+                       [parent, title, name](const sessions::ReplyMessage& r) {
+                           if (r.done) return;
+                           qInfo("Load Machine Code: %s: %s", qPrintable(name), r.reason.c_str());
+                           QMessageBox::warning(parent, title, QString::fromStdString(r.reason));
                        });
 }
 
