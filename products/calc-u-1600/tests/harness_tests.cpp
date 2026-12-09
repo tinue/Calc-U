@@ -497,6 +497,32 @@ TEST(load_code_assembly_source) {
     server->finish();
 }
 
+// A preset's `program:` names an assembly source: assembled with the
+// include beside it, loaded, and started by its `.entry`; one that does not
+// assemble fails the preset's check at its line.
+TEST(preset_program_assembly_source) {
+    SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    std::unique_ptr<HarnessProduct> product;
+    auto server = loaderServer(product);
+    if (!server) return;
+    scratch("preset_asm.inc", "AT = 0xC100\n");
+    scratch("preset_asm.asm", ".cpu z80\n.machine pc1600\n.include \"preset_asm.inc\"\n.org AT\n.entry start\nstart:  ret\n");
+    const std::string preset =
+        scratch("preset_asm.pc1600", "format-version: 2\nmodel: PC-1600\nprogram: { file: preset_asm.asm }\n");
+    CHECK(server->line("check-preset " + preset).text.find("ok ") != std::string::npos);
+    CHECK_EQ(server->line("log-level info").text, std::string("done\n"));
+    CHECK(server->line("preset " + preset).text.rfind("done", 0) == 0);
+    const std::string log = server->line("state log").text;
+    CHECK(log.find("program: Loaded 1 bytes at &C100") != std::string::npos &&
+          log.find("program: started with CALL &C100") != std::string::npos);
+    scratch("preset_bad.asm", ".cpu z80\n.machine pc1600\n.org 0xC100\n        foo\n");
+    const std::string bad =
+        scratch("preset_bad.pc1600", "format-version: 2\nmodel: PC-1600\nprogram: { file: preset_bad.asm }\n");
+    CHECK(server->line("check-preset " + bad).text.find("line 3: program: preset_bad.asm does not assemble: ") !=
+          std::string::npos);
+    server->finish();
+}
+
 TEST(load_code_options_and_run) {
     SKIP_UNLESS(std::filesystem::exists("roms/PC1600-P0-B0-new.bin"), "the ROMs are not fetched (roms/fetch_roms.sh)");
     std::unique_ptr<HarnessProduct> product;
