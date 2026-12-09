@@ -66,7 +66,10 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
         const auto* s = std::get_if<sessions::StreamMessage>(&m);
         if (!self || !s || s->topic != debugger::kInspectorTextTopic) return;
         for (const auto& p : s->appended)
-            if (const auto* t = sessions::payloadAs<debugger::InspectorText>(p)) self->appendLines(t->lines);
+            if (const auto* t = sessions::payloadAs<debugger::InspectorText>(p)) {
+                if (t->clear) self->clear();
+                if (!t->lines.empty()) self->appendLines(t->lines);
+            }
     });
 
     // A new model may have other views: the pills follow the control state's model.

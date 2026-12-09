@@ -743,6 +743,33 @@ test('a dropped file over 1 MiB is refused with a notice', async ({ page }) => {
   await expect(page.locator(c('notice'))).toContainText('big.bas is larger than 1 MiB', { timeout: 30000 });
 });
 
+// A preset builds a new machine: the INSPECTOR starts empty, then says
+// how to start the code the preset loaded (an assembly source's .usage).
+test('a preset empties the INSPECTOR and shows its program\'s usage', async ({ page }) => {
+  await page.setViewportSize(TALL);
+  await gotoReady(page);
+  await pickModel(page, 'PC-1600');
+  let chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-program');
+  await (await chooser).setFiles(path.join(FIXTURES, 'rtn4.bin'));
+  const dialog = page.locator('[data-calcu=machinecode]');
+  await dialog.getByRole('button', { name: 'Load' }).click();
+  const output = page.locator('.calcu-inspector-output');
+  await expect(output).toContainText('rtn4.bin: Loaded 4 bytes');
+  chooser = page.waitForEvent('filechooser');
+  await menu(page, 'file', 'load-preset');
+  await (await chooser).setFiles([
+    { name: 'go.asm', mimeType: 'text/plain',
+      buffer: Buffer.from('.cpu z80\n.machine pc1600\n.org 0xC100\n.usage "Run it: CALL &C100"\n        ret\n') },
+    { name: 'go.pc1600', mimeType: 'text/plain',
+      buffer: Buffer.from('format-version: 2\nmodel: PC-1600\nprogram: { file: go.asm }\n') },
+  ]);
+  await expect(output).toContainText('Run it: CALL &C100', { timeout: 30000 });
+  await expect(output).toContainText('go.asm: Loaded 1 byte');
+  await expect(output).not.toContainText('rtn4.bin');
+  await expect(page.locator(c('notice'))).toHaveCount(0);
+});
+
 // File ▸ Load Preset… takes several files; the preset among
 // them is opened with the files it names beside it.
 test('Load Preset opens the preset among its files', async ({ page }) => {

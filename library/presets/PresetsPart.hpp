@@ -83,6 +83,9 @@ public:
     sessions::Task<sessions::OperationResult> loadWithin(sessions::OperationContext&, std::string ref, bool buildOnly,
                                                          std::optional<machine::ModelId> forModel);
     void operationEnded(sessions::SessionContext&) override;   // regular speed at the end
+    // Called when a preset has built its machine, before anything runs on
+    // it (the composition root: the INSPECTOR is emptied).
+    void onBuilt(std::function<void()> f) { built_ = std::move(f); }
     // Whether `ref` would load as the startup preset of `model` (read as
     // the startup load reads it): nullopt, or the sentence why not.
     std::optional<std::string> checkStartup(const std::string& ref, const machine::ModelId& model) const;
@@ -107,6 +110,7 @@ private:
     Vocabulary vocabulary_;
     ElapsedBase elapsed_;
     EngineDeps deps_;
+    std::function<void()> built_;
     bool regularDue_ = false;
     bool readRefusal_ = false;   // the last loadPreset refused for a read error (noticed by the command)
 };

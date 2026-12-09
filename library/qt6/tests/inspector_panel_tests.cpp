@@ -41,6 +41,20 @@ struct InspectorRig {
     }
 };
 
+// Puts text into the INSPECTOR as the program part does.
+struct TextPart final : sessions::SessionPart {
+    sessions::StreamTopic* topic = nullptr;
+    void attach(sessions::SessionSetup& setup) override {
+        topic = &setup.streamTopic(debugger::kInspectorTextTopic, sessions::History::None);
+    }
+    void send(std::vector<std::string> lines, bool clear = false) {
+        auto t = std::make_shared<debugger::InspectorText>();
+        t->lines = std::move(lines);
+        t->clear = clear;
+        topic->append(std::move(t));
+    }
+};
+
 std::vector<std::string> labels(QMenu* m) {
     std::vector<std::string> out;
     for (QAction* a : m->actions()) out.push_back(a->text().toStdString() + (a->isEnabled() ? "" : " (off)"));
@@ -79,6 +93,37 @@ TEST(qt6_inspector_pills_from_the_menu_and_views_as_text) {
     CHECK(out && out->toPlainText().endsWith(QStringLiteral("\nproduct text")));
     clear->click();
     CHECK(out && out->toPlainText().isEmpty() && !clear->isEnabled());
+}
+
+// The session's own text is added as a view's; a `clear` empties the
+// output first (a preset built a new machine).
+TEST(qt6_inspector_text_of_the_session_and_its_clear) {
+    debugger::DebuggerPart part{debugger::DebuggerSetup{}};
+    TextPart text;
+    sessions::AppSessionSetup s;
+    s.clock = [] { return pacing::WallTime{0}; };
+    s.parts = {&part, &text};
+    s.hosting = sessions::Hosting::VirtualTime;
+    sessions::AppSession session(std::move(s));
+    session.machineSession().setMachine(machine::test::buildTestMachine(machine::test::kSeg), {}, 0);
+    session.advanceUnpaced(100);
+    qt6::SessionHost host(session, sessions::HostServices{});
+    shell::Chrome chrome;
+    qt6::InspectorPanel panel(chrome, host, QStringLiteral("insp"));
+    auto* out = panel.findChild<QPlainTextEdit*>("insp-output");
+    CHECK(out != nullptr);
+    if (!out) return;
+    const auto deliver = [&] {
+        session.advanceUnpaced(1);
+        QCoreApplication::processEvents();
+    };
+    text.send({"old.bin: Loaded 4 bytes."});
+    deliver();
+    CHECK(out->toPlainText() == QStringLiteral("old.bin: Loaded 4 bytes."));
+    text.send({}, true);
+    text.send({"go.asm: Loaded 1 byte.", "Start it:", "  CALL &C100"});
+    deliver();
+    CHECK(out->toPlainText() == QStringLiteral("go.asm: Loaded 1 byte.\nStart it:\n  CALL &C100"));
 }
 
 TEST(qt6_inspector_without_views_has_clear_only) {

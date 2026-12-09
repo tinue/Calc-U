@@ -34,6 +34,7 @@ struct EngineDeps {
     typing::TypingPart* typing = nullptr;         // typing's
     std::function<std::optional<std::string>()> screenshotFolder;   // the settings' Paths; the harness: the run's
     ElapsedBase* elapsed = nullptr;                                 // `elapsed-time: start`
+    std::function<void()> built;   // a preset built its machine, before anything runs on it
 };
 
 struct LoadOptions {

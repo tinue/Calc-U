@@ -22,7 +22,12 @@
 
 namespace calcu::opening {
 
-void addProgramSection(presets::Vocabulary&, ProgramLoader&);
+class ProgramPart;
+
+// Machine code a preset loads shows in the INSPECTOR as Load Program…'s
+// does (`shows`' showLoaded), with an assembly source's `.usage`; without
+// `shows` (reading presets only) nowhere.
+void addProgramSection(presets::Vocabulary&, ProgramLoader&, ProgramPart* shows);
 
 // The lines of a text: listing as the section loads them: empty lines and
 // lines that start with `#` left out, the rest as it is, each ended by a

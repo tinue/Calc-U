@@ -50,6 +50,7 @@ EngineDeps& PresetsPart::deps() {
     deps_.typing = setup_.typing;
     deps_.screenshotFolder = setup_.screenshotFolder;
     deps_.elapsed = &elapsed_;
+    deps_.built = built_;
     return deps_;
 }
 
