@@ -374,11 +374,11 @@ TEST(loader_preset_read_refusals) {
     const std::string length =
         programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bin + "\n  address: 0xE030\n  length: 7\n");
     CHECK(has(r.line("check-preset " + length),
-              "line 8: program: has no field length; its fields are file, text, address and defines."));
+              "line 8: program: has no field length; its fields are file, text, address, defines, machine, mem, mem1 and mem2."));
     const std::string bas = std::filesystem::absolute(kFixtures + "program.bas").generic_string();
     const std::string typed = programPreset(tmp.str(), "PC-1403H", "program:\n  file: " + bas + "\n  typed: true\n");
     CHECK(has(r.line("check-preset " + typed),
-              "line 7: program: has no field typed; its fields are file, text, address and defines."));
+              "line 7: program: has no field typed; its fields are file, text, address, defines, machine, mem, mem1 and mem2."));
     const std::string words = programPreset(tmp.str(), "PC-1403H", "program:\n  text: |\n    Just some words.\n");
     CHECK(has(r.line("check-preset " + words), "line 7: program: text: is plain text, not a BASIC listing."));
 }
@@ -630,7 +630,7 @@ TEST(loader_load_program_routes_by_content) {
 // `.tap` does: by Load Program… as `program-opened` under the tape's name,
 // by the harness's `open` and `load-code` at once; its include is read
 // beside it. One that does not assemble, or names no `.machine`, is refused
-// with cuasm's diagnostics.
+// with cuasm's diagnostics; one for other models, by its `.machine`.
 TEST(loader_assembly_source_loads_as_its_tap) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1403-asm");
@@ -638,7 +638,7 @@ TEST(loader_assembly_source_loads_as_its_tap) {
     if (!c1403::test::ready(r, "PC-1403H")) return;
     namespace op = calcu::opening;
     namespace ss = calcu::sessions;
-    const std::string source = ".cpu sc61860\n.machine pc1403\n.include \"defs.inc\"\n.org 0xE030\n"
+    const std::string source = ".cpu sc61860\n.machine pc1403, pc1403h\n.include \"defs.inc\"\n.org 0xE030\n"
                                "        lidp TARGET\n        lia 0x5A\n        std\n        rtn\n";
     writeText(tmp.str() + "/defs.inc", "TARGET = 0xE100\n");
     const std::string asmPath = tmp.str() + "/store5a.asm";
@@ -672,4 +672,9 @@ TEST(loader_assembly_source_loads_as_its_tap) {
     writeText(tmp.str() + "/plain.asm", ".cpu sc61860\n.org 0xE030\nrtn\n");
     CHECK(has(r.line("load-code " + tmp.str() + "/plain.asm"),
               "refused: plain.asm does not assemble: cuasm: error: -f load: the source has no `.machine`"));
+    // A source for other models: refused by its `.machine`, by `open` and `load-code` alike.
+    writeText(tmp.str() + "/other.asm", ".cpu sc61860\n.machine pc1401, pc1402\n.org 0x3830\nrtn\n");
+    for (const char* how : {"open ", "load-code "})
+        CHECK_EQ(r.line(how + tmp.str() + "/other.asm"),
+                 std::string("refused: other.asm is for the PC-1401 and PC-1402; this is a PC-1403H.\n"));
 }

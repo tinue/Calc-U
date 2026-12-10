@@ -60,8 +60,11 @@ On a PC-1500, a load that meets a byte that is not RAM writes nothing. After loa
 source (`.asm`) written for cuasm, Calc-U-Asm's assembler, which
 Calc-U-1600 has built in. It assembles the source as `cuasm` would and loads
 the file that gives, exactly as above: the source's `.machine pc1600` (with
-`.cpu z80`) gives a PC-1600 file, `.machine pc1500` (or `pc1600` with `.cpu
-lh5803`) a CE-158 file; `.entry` names where it starts. The ROM's names are
+`.cpu z80`) gives a PC-1600 file, `.machine pc1500` or `pc1500a` (or
+`pc1600` with `.cpu lh5801` or `lh5803`) a CE-158 file; `.entry` names where
+it starts. `.machine` names each model the program runs on
+(`.machine pc1500, pc1500a`): a source for other models than the one
+running is refused, and says which it is for. The ROM's names are
 built in: `.include "PC1600.inc"` (or `PC1500.inc`, `CE158.inc` and the
 others of the SDK) needs no file. Other files it includes are read from its
 folder, so keep all of a program's files in one folder, without subfolders

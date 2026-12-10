@@ -167,10 +167,15 @@ public:
     }
 
     std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
-                                     const SourceRead& read, const std::vector<std::string>& defines) const override {
+                                     const SourceRead& read, const AssemblySettings& settings) const override {
         if (!assembles) return std::nullopt;
+        const std::vector<std::string>& defines = settings.defines;
         std::string call = path + " " + std::string(formats) + (debug ? " debug" : "");
         for (const std::string& d : defines) call += " -D " + d;
+        if (!settings.machine.empty()) call += " --machine " + settings.machine;
+        static constexpr const char* kSlots[3] = {"mem", "mem1", "mem2"};
+        for (std::size_t i = 0; i < settings.mem.size(); ++i)
+            if (!settings.mem[i].empty()) call += std::string(" --") + kSlots[i] + " " + settings.mem[i];
         assembled.push_back(call);
         // `def NAME` is cuasm's `NAME ?= 0`: the line becomes NAME=<value>.
         std::set<std::string> used;

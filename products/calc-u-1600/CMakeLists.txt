@@ -218,7 +218,8 @@ if(CALCU_TESTS)
   calcu_add_preset_check(CalcU1600Presets PRODUCT c1600 FILES ${CALCU1600_PRESET_GLOBS})
   if(EXISTS ${CALCU_SDK_DIR}/machines/pc1600)
     calcu_add_preset_check(CalcU1600SdkPresets PRODUCT c1600
-                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500a
+                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500
+                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500a
                                  ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1600)
     calcu_add_preset_check(CalcU1600Templates PRODUCT c1600
                            FILES ${CALCU_SDK_DIR}/machines/pc1600/templates/*/debug.*

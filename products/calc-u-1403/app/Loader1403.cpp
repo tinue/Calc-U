@@ -215,8 +215,8 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
 
 std::optional<calcu::opening::Assembly> Loader1403::assemble(const std::string& path, std::string_view formats,
                                                           bool debug, const calcu::opening::SourceRead& read,
-                                                          const std::vector<std::string>& defines) const {
-    return sharpdx::assembleForLoader(path, formats, debug, read, defines);
+                                                          const calcu::opening::AssemblySettings& settings) const {
+    return sharpdx::assembleForLoader(path, formats, debug, read, settings);
 }
 
 } // namespace c1403

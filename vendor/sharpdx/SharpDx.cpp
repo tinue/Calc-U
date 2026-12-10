@@ -205,6 +205,10 @@ Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
     Value::Object o{{"source", Value(request.source)}, {"debug", Value(request.debug)},
                     {"include_dirs", Value(std::move(dirs))}, {"defines", Value(std::move(defines))}};
     if (!request.formats.empty()) o.push_back({"formats", Value(request.formats)});
+    if (!request.machine.empty()) o.push_back({"machine", Value(request.machine)});
+    static constexpr const char* kSlots[3] = {"mem", "mem1", "mem2"};
+    for (std::size_t i = 0; i < request.mem.size(); ++i)
+        if (!request.mem[i].empty()) o.push_back({kSlots[i], Value(request.mem[i])});
     const std::string json = calcu::sessions::writeJson(Value(std::move(o)));
 
     Reads reads{read, {}};
@@ -231,17 +235,22 @@ Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
         const std::string bytes = calcu::sessions::unbase64(textOf(f, "base64"));
         a.files.push_back({textOf(f, "path"), Bytes(bytes.begin(), bytes.end())});
     }
-    if (const Value* program = v->find("program"))
+    if (const Value* program = v->find("program")) {
         for (const Value& line : elementsOf(*program, "usage"))
             if (line.string()) a.usage.push_back(*line.string());
+        for (const Value& m : elementsOf(*program, "machines"))
+            if (m.string()) a.machines.push_back(*m.string());
+    }
     return a;
 }
 
 calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
-                                           const ReadFile& read, const std::vector<std::string>& defines) {
+                                           const ReadFile& read, const calcu::opening::AssemblySettings& settings) {
     AssembleRequest request;
     request.source = path;
-    request.defines = defines;
+    request.defines = settings.defines;
+    request.machine = settings.machine;
+    request.mem = settings.mem;
     request.formats = std::string(formats);
     request.debug = debug;
     const Assembly a = assemble(request, read);
@@ -251,6 +260,7 @@ calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_
     for (const Diagnostic& d : a.diagnostics) out.diagnostics.push_back({d.severity, d.file, d.line, d.message});
     for (const OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
     out.usage = a.usage;
+    out.machines = a.machines;
     return out;
 }
 

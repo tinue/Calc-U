@@ -591,6 +591,24 @@ TEST(program_section_defines_set_a_sources_constants) {
              std::string("line 6: program: defines: goes with an assembly source (file: X.asm); text: is BASIC."));
 }
 
+// machine:, mem:, mem1:, mem2: stand in for the source's `.machine` and
+// slot directives (cuasm's --machine, --mem…); like defines:, only for a
+// source.
+TEST(program_section_names_the_sources_machine_and_modules) {
+    ProgramRig r;
+    if (!r.server) return;
+    r.loader.assembles = true;
+    r.write("go.asm", " ret\n");
+    r.write("b.bas", "10 PRINT 2\n");
+    const auto run = [&r](const std::string& body) { return presetReply(r, body); };
+    CHECK_EQ(run("program:\n  file: go.asm\n  machine: pc1500a\n  mem: ce163f\n  mem2: none\n"), std::string("done\n"));
+    CHECK_EQ(r.loader.assembled.back(), r.folder / "go.asm" + " load debug --machine pc1500a --mem ce163f --mem2 none");
+    CHECK_EQ(run("program:\n  file: go.asm\n  mem1: [ce161]\n"),
+             std::string("line 5: program: mem1: names the module (ce163f; none: no module), in place of the source's .mem1."));
+    CHECK_EQ(run("program:\n  file: b.bas\n  machine: pc1500\n"),
+             std::string("line 5: program: machine: goes with an assembly source (file: X.asm); b.bas is none."));
+}
+
 TEST(program_section_read_errors_have_their_lines) {
     ProgramRig r;
     if (!r.server) return;
@@ -605,9 +623,9 @@ TEST(program_section_read_errors_have_their_lines) {
     CHECK_EQ(error("program:\n  file: a.bas\n  text: |\n    10 A=1\n"),
              std::string("line 4: program: takes exactly one of file: and text:."));
     CHECK_EQ(error("program:\n  file: a.bas\n  speed: 2\n"),
-             std::string("line 5: program: has no field speed; its fields are file, text, address, length and defines."));
+             std::string("line 5: program: has no field speed; its fields are file, text, address, length, defines, machine, mem, mem1 and mem2."));
     CHECK_EQ(error("program:\n  file: a.bas\n  typed: true\n"),
-             std::string("line 5: program: has no field typed; its fields are file, text, address, length and defines."));
+             std::string("line 5: program: has no field typed; its fields are file, text, address, length, defines, machine, mem, mem1 and mem2."));
     CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  address: 0x300\n"),
              std::string("line 6: program: address: and length: go with machine code; text: is BASIC."));
     // A text that is no listing is told when the preset is read, as a file is.
@@ -634,9 +652,9 @@ TEST(program_section_takes_only_what_the_loader_takes) {
     r.write("a.bas", "10 PRINT 1\n");
     const auto error = [&r](const std::string& body) { return presetReply(r, body); };
     CHECK_EQ(error("program:\n  file: a.bas\n  length: 2\n"),
-             std::string("line 5: program: has no field length; its fields are file, text, address and defines."));
+             std::string("line 5: program: has no field length; its fields are file, text, address, defines, machine, mem, mem1 and mem2."));
     CHECK_EQ(error("program:\n  text: |\n    10 A=1\n  length: 2\n"),
-             std::string("line 6: program: has no field length; its fields are file, text, address and defines."));
+             std::string("line 6: program: has no field length; its fields are file, text, address, defines, machine, mem, mem1 and mem2."));
     CHECK_EQ(error("program:\n  file: a.bas\n  address: 0x300\n"),
              std::string("line 5: program: address: goes with machine code; a.bas is BASIC."));
 }

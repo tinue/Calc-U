@@ -23,6 +23,7 @@
 #include "debugger/TextFields.hpp"
 #include "files/Files.hpp"
 #include "machine/Machine.hpp"
+#include "machine/ProgramMachines.hpp"
 #include "presets/PresetsPart.hpp"
 #include "sessions/MachineSession.hpp"
 #include "settings/Startup.hpp"
@@ -398,6 +399,21 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
     if (!deps_.product->loadProgram) {
         *error = "Load failed: " + deps_.product->name + " loads no program";
         co_return false;
+    }
+    // The machines the program is for (its source's `.machine`), against the one the clean start gave.
+    if (const Value* info = d.find("debugInfo")) {
+        std::vector<std::string> machines;
+        if (const Value* names = info->find("machines"); names && names->elements())
+            for (const Value& n : *names->elements())
+                if (n.string()) machines.push_back(*n.string());
+        std::string program = "The program";
+        if (const Value* sources = info->find("sources"); sources && sources->elements() && !sources->elements()->empty())
+            if (const std::string path = textOf(sources->elements()->front(), "path"); !path.empty())
+                program = calcu::files::plainFileName(path);
+        if (const std::string why = calcu::machine::wrongMachine(program, machines, m->model()); !why.empty()) {
+            *error = "Load failed: " + why;
+            co_return false;
+        }
     }
     // The CPU by its name among the targets of the machine the clean start
     // gave (a preset's model comes with it).
