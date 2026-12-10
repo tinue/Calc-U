@@ -40,6 +40,7 @@ bool resolveEntry(const LoadRequest& request, const Listing* listing, std::optio
         if (it == listing->symbols.end()) return std::nullopt;
         return it->second;
     };
+    if (listing) result->program = listing->program;
     if (request.hasEntry) {
         result->entry = request.entry;
     } else if (!request.entrySymbol.empty()) {

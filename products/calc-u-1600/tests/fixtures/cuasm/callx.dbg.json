@@ -1,0 +1,30 @@
+{
+  "format": "calcu-asm-debug",
+  "version": 1,
+  "tool": "cuasm 0.9.2",
+  "cpu": "lh5801",
+  "machines": ["pc1500a"],
+  "mem": {},
+  "entry": null,
+  "entry_bank": null,
+  "usage": ["X=[a number]: CALL &7C01,X"],
+  "breakpoints": [{"value": 31745, "bank": null}],
+  "sources": [
+    {"id": 0, "path": "callx.asm", "md5": "02f16590e18acf3f5cda5b6f1c53117e"}
+  ],
+  "outputs": [
+    {"bank": null, "number": null, "file": "callx.bin", "start": 31745, "size": 5, "md5": "caf13d7f211fe94408d7346053a38062"}
+  ],
+  "lines_fields": ["output", "run_addr", "len", "source", "line", "col"],
+  "lines": [
+    [0, 31745, 1, 0, 8, 13],
+    [0, 31746, 1, 0, 9, 13],
+    [0, 31747, 1, 0, 10, 13],
+    [0, 31748, 1, 0, 11, 13],
+    [0, 31749, 1, 0, 12, 13]
+  ],
+  "phases": [],
+  "symbols": [
+    {"name": "START", "value": 31745, "bank": null, "output": 0, "kind": "label", "source": 0, "line": 8}
+  ]
+}

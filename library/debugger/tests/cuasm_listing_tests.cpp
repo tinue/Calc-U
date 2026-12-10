@@ -86,3 +86,26 @@ TEST(cuasm_listing_refusals) {
     CHECK(parseText(head + "1" + sources + ", \"symbols\": [{\"name\": \"K\", \"value\": 7}]}", &l, &error));
     CHECK(l.files.size() == 1 && l.files[0] == absolutePath("/x/t.asm") && l.symbols.at("K") == 7);
 }
+
+// How the program starts: `entry`, `usage` and `breakpoints`; a record
+// without `breakpoints` (an older cuasm) says nothing.
+TEST(cuasm_listing_start_metadata) {
+    const std::string head = "{\"format\": \"calcu-asm-debug\", \"version\": 1, \"sources\": [{\"id\": 0, \"path\": \"t.asm\"}], "
+                             "\"symbols\": [{\"name\": \"K\", \"value\": 7}]";
+    Listing l;
+    std::string error;
+    CHECK(parseText(head + ", \"entry\": null, \"usage\": []}", &l, &error));
+    CHECK(!l.program);
+    l = {};
+    CHECK(parseText(head + ", \"entry\": null, \"usage\": [\"CALL &7C01,X\"], \"breakpoints\": [{\"value\": 31745, "
+                           "\"bank\": null}, {\"value\": 7, \"bank\": 2}]}",
+                    &l, &error));
+    CHECK(l.program && !l.program->hasEntry && l.program->usage == std::vector<std::string>{"CALL &7C01,X"} &&
+          l.program->breakpoints == (std::vector<std::uint16_t>{0x7C01, 7}));
+    l = {};
+    CHECK(parseText(head + ", \"entry\": 16581, \"usage\": [], \"breakpoints\": []}", &l, &error));
+    CHECK(l.program && l.program->hasEntry && l.program->usage.empty() && l.program->breakpoints.empty());
+    l = {};
+    CHECK(!parseText(head + ", \"breakpoints\": [{\"value\": 65536}]}", &l, &error) &&
+          error.find("a breakpoint that is no address") != std::string::npos);
+}

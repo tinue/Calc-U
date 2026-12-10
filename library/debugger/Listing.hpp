@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -21,12 +22,21 @@ struct ListingLine {
     int line = 0;               ///< 1-based line in that file
 };
 
+/// What a cuasm record says about starting the program (its `.entry`,
+/// `.usage` and `.breakpoint`); a record from before these fields has none.
+struct ListingProgram {
+    bool hasEntry = false;                 ///< the source gives `.entry`
+    std::vector<std::string> usage;        ///< the `.usage` lines, values filled in
+    std::vector<uint16_t> breakpoints;     ///< the `.breakpoint` addresses, in source order
+};
+
 struct Listing {
     std::string format;               ///< "cuasm", "symbols", "rom-source"
     std::vector<std::string> files;   ///< absolute paths; [0] is the main source
     std::vector<ListingLine> lines;   ///< in listing order
     std::map<std::string, uint16_t> symbols; ///< labels and equates
     std::vector<std::string> warnings;       ///< non-fatal (lines of several banks)
+    std::optional<ListingProgram> program;   ///< a cuasm record's start metadata, if it has it
 };
 
 /// Reads a text file as lines (without line terminators); false if it
