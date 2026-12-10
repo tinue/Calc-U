@@ -1,5 +1,8 @@
 #pragma once
 #include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
 
 #include "app/SharpPresetKeys.hpp"
 #include "presets/ProductRules.hpp"
@@ -26,6 +29,10 @@ public:
                                           const calcu::presets::ExpectText&) override;
     calcu::presets::Applies applies(std::string_view keyword) const override;
     void checkHeader(const calcu::presets::LoadPlan&, calcu::presets::ReadContext&) const override;
+    // A PC-1500's or PC-1500A's `.mem` in slot 1; a PC-1600's `.mem1` in
+    // slot 1 and `.mem2` in slot 2.
+    std::variant<std::vector<calcu::machine::PeripheralRequest>, std::string> placesFor(
+        const calcu::presets::SourceModules&, const calcu::machine::Catalogue&) const override;
 
 private:
     bool pc1600() const;
@@ -42,6 +49,12 @@ public:
 private:
     SharpModelRules m_pc1500{"PC-1500"}, m_pc1500a{"PC-1500A"}, m_pc1600{"PC-1600"};
 };
+
+// The module a source's `.mem` names (cuasm's dashless lower case:
+// "ce163f"): the module definition whose module-name, lower case without
+// dashes and spaces, is that name ("CE-163F", "superRAM r4"); "cus256" is the
+// "256K custom". nullptr: none.
+const calcu::machine::PeripheralDescriptor* moduleOfSource(const calcu::machine::Catalogue&, std::string_view name);
 
 // The PNG of Copy Screen's picture of the display: the dot matrix,
 // without the indicators, at the real display's size.

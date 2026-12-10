@@ -11,6 +11,9 @@
 #include "presets/IdleWatch.hpp"
 #include "typing/Awaitable.hpp"
 
+#include <algorithm>
+#include <cctype>
+
 namespace cu1600 {
 
 using calcu::presets::Applies;
@@ -116,6 +119,61 @@ void SharpModelRules::checkHeader(const calcu::presets::LoadPlan& plan, calcu::p
     if (printer && interface)
         ctx.error(std::max(printer->line, interface->line), "The CE-1600P and the CE-158 cannot be used together.");
     checkSharpHeader(plan, ctx);
+}
+
+namespace {
+
+std::string dashless(std::string_view s) {
+    std::string out;
+    for (const char c : s)
+        if (std::isalnum(static_cast<unsigned char>(c))) out += char(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+} // namespace
+
+const calcu::machine::PeripheralDescriptor* moduleOfSource(const calcu::machine::Catalogue& c, std::string_view name) {
+    const std::string want = name == "cus256" ? std::string("256kcustom") : dashless(name);
+    for (const calcu::machine::PeripheralDescriptor& p : c.peripherals())
+        if (dynamic_cast<const sharp::ModuleDefinitionData*>(p.productData.get()) && dashless(p.name) == want) return &p;
+    return nullptr;
+}
+
+std::variant<std::vector<calcu::machine::PeripheralRequest>, std::string> SharpModelRules::placesFor(
+    const calcu::presets::SourceModules& m, const calcu::machine::Catalogue& c) const {
+    using calcu::machine::PlaceName;
+    std::vector<calcu::machine::PeripheralRequest> out;
+    std::string why;
+    auto plug = [&](const std::string& name, const char* directive, const char* slot) {
+        if (name.empty() || !why.empty()) return;
+        const calcu::machine::PeripheralDescriptor* module = moduleOfSource(c, name);
+        if (!module) {
+            why = "The source's " + std::string(directive) + " names " + name + ", a module Calc-U-1600 does not have.";
+            return;
+        }
+        const auto place = c.place(calcu::machine::ModelId{m_model}, PlaceName{slot});
+        const bool fits = place && std::find(place->fitting.begin(), place->fitting.end(), module->id) != place->fitting.end();
+        if (!fits) {
+            why = "The source's " + std::string(directive) + " names the " + module->name + ", which does not fit " + slot +
+                  " of the " + m_model + ".";
+            return;
+        }
+        calcu::machine::PeripheralRequest r;
+        r.place = calcu::machine::PlacePath{{PlaceName{slot}}};
+        r.peripheral = module->id;
+        out.push_back(std::move(r));
+    };
+    if (pc1600()) {
+        if (!m.mem.empty()) return std::string("The PC-1600 takes .mem1 and .mem2, not the source's .mem.");
+        plug(m.mem1, ".mem1", sharp::kSlot1);
+        plug(m.mem2, ".mem2", sharp::kSlot2);
+    } else {
+        if (!m.mem1.empty() || !m.mem2.empty())
+            return "The " + m_model + " takes .mem, not the source's .mem1 or .mem2.";
+        plug(m.mem, ".mem", sharp::kSlot1);
+    }
+    if (!why.empty()) return why;
+    return out;
 }
 
 calcu::presets::ModelRules& SharpPresetRules::forModel(const calcu::machine::ModelId& m) {

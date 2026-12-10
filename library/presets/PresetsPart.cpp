@@ -6,6 +6,7 @@
 #include "sessions/Args.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
+#include <algorithm>
 #include <memory>
 
 namespace calcu::presets {
@@ -72,13 +73,29 @@ Task<OperationResult> PresetsPart::runLoad(OperationContext& op, std::shared_ptr
 }
 
 std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
-    const std::string& ref, const std::optional<machine::ModelId>& forModel) const {
+    const std::string& ref, const std::optional<machine::ModelId>& forModel, const SourceModules& modules) const {
     const auto source = sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder);
     auto read = readPreset(*source, readSetup());
     if (auto* e = std::get_if<ReadError>(&read)) return e->message;
-    auto plan = std::make_shared<const LoadPlan>(std::get<LoadPlan>(std::move(read)));
-    if (forModel && plan->model != *forModel) return source->name() + " is a preset for the " + plan->model.value;
-    return plan;
+    LoadPlan plan = std::get<LoadPlan>(std::move(read));
+    if (forModel && plan.model != *forModel) return source->name() + " is a preset for the " + plan.model.value;
+    if (!modules.empty() && plan.rules) {
+        auto places = plan.rules->placesFor(modules, *setup_.catalogue);
+        if (auto* why = std::get_if<std::string>(&places)) return *why;
+        for (machine::PeripheralRequest& r : std::get<std::vector<machine::PeripheralRequest>>(places)) {
+            auto same = std::find_if(plan.places.begin(), plan.places.end(),
+                                     [&](const PlaceRequest& p) { return p.request.place == r.place; });
+            if (same != plan.places.end()) same->request = std::move(r);   // the source's, not the preset's
+            else plan.places.push_back(PlaceRequest{std::move(r), plan.modelLine});
+        }
+    }
+    return std::make_shared<const LoadPlan>(std::move(plan));
+}
+
+std::variant<std::vector<machine::PeripheralRequest>, std::string> PresetsPart::placesFor(
+    const machine::ModelId& model, const SourceModules& modules) const {
+    if (modules.empty() || !setup_.rules) return std::vector<machine::PeripheralRequest>{};
+    return setup_.rules->forModel(model).placesFor(modules, *setup_.catalogue);
 }
 
 std::optional<std::string> PresetsPart::checkStartup(const std::string& ref, const machine::ModelId& model) const {
@@ -105,8 +122,8 @@ Task<startup::PresetLoad> PresetsPart::load(std::string ref, std::optional<machi
 }
 
 Task<OperationResult> PresetsPart::loadWithin(OperationContext& op, std::string ref, bool buildOnly,
-                                             std::optional<machine::ModelId> forModel) {
-    auto read = readFor(ref, forModel);
+                                             std::optional<machine::ModelId> forModel, SourceModules modules) {
+    auto read = readFor(ref, forModel, modules);
     if (auto* why = std::get_if<std::string>(&read)) co_return OperationResult{false, *why};
     const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions options{buildOnly, false};

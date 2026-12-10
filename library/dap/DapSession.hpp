@@ -14,6 +14,7 @@
 #include "debugger/CuasmListing.hpp"
 #include "debugger/MiniAsm.hpp"
 #include "debugger/SourceMap.hpp"
+#include "presets/ProductRules.hpp"
 #include "sessions/Operation.hpp"
 #include "sessions/SessionPart.hpp"
 
@@ -161,8 +162,11 @@ private:
                                              Body* body, std::string* error);
     // Build & Load's clean start: from the configuration's preset, else the
     // model's (the configuration's `model`, else the running one) startup
-    // preset, else a Cold boot to key readiness.
-    calcu::sessions::Task<bool> cleanStart(calcu::sessions::OperationContext&, std::string* how, std::string* error);
+    // preset, else a Cold boot to key readiness (the built-in default
+    // machine, rebuilt, where the source names modules). The source's
+    // `modules` go in on top, each replacing what the preset puts there.
+    calcu::sessions::Task<bool> cleanStart(calcu::sessions::OperationContext&, std::string* how, std::string* error,
+                                           calcu::presets::SourceModules modules = {});
     // Reset or Cold boot without the run to key readiness, standing at
     // the reset vector.
     bool resetBare(bool coldBoot, std::string* error);
