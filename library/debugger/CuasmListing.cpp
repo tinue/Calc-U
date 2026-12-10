@@ -178,6 +178,22 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
                                    int(std::max<std::int64_t>(0, sessions::intOf(s, "line")))});
     });
     if (listing.lines.empty() && listing.symbols.empty()) return fail("no code or symbols");
+
+    // How the program starts. `breakpoints` came last of these fields: a
+    // record without it is from an older cuasm and says nothing.
+    if (sessions::member(doc, "breakpoints")) {
+        ListingProgram program;
+        const Value* entry = sessions::member(doc, "entry");
+        program.hasEntry = entry && entry->integer();
+        for (const Value& u : arrayOf(doc, "usage"))
+            if (const std::string* line = u.string()) program.usage.push_back(*line);
+        for (const Value& b : arrayOf(doc, "breakpoints")) {
+            const std::int64_t v = sessions::intOf(b, "value", -1);
+            if (v < 0 || v > 0xFFFF) return fail("a breakpoint that is no address");
+            program.breakpoints.push_back(std::uint16_t(v));
+        }
+        listing.program = std::move(program);
+    }
     return true;
 }
 

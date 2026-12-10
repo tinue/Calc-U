@@ -249,10 +249,23 @@ LH5803. Write it with `.cpu lh5803` and give the program `cpu: lh5803` and
 its LH5803 address. The debugger starts it with `XCALL`, the PC-1600's BASIC command
 for LH5803 code, and stops on the LH5803 thread.
 
+**A program called with arguments.** The debugger types `CALL` only for a
+program whose source gives `.entry`. A program without it, such as one
+started with `CALL &7C01,X`, is loaded only: the DEBUG CONSOLE shows its
+`.usage` lines, and you start it yourself on the calculator. Put a
+`.breakpoint` line into the source (`.breakpoint START`, several addresses
+separated by commas, or several lines), and the debugger stops there the
+first time the program reaches it:
+
+```asm
+        .usage      "X=[number of passes]: CALL &{START},X"
+        .breakpoint START
+```
+
 **Starting it differently.** In the `debug:` block:
 - `entry: START` starts at a symbol (or an address) instead of the default;
 - `command: CALL &C0C5,X` types that line instead of the plain `CALL`, e.g.
-  to pass a variable to the program;
+  to pass a variable to the program (also without `.entry`);
 - `after: call` starts the program without stopping; `after: none`, the
   default, only loads it. The program starts only once VS Code has set your
   breakpoints, so a breakpoint at its first lines is not missed.
