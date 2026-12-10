@@ -109,7 +109,6 @@ Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
 | Setting | What it is | Default |
 |---|---|---|
 | `c1600.port` | the debug server's port | `32168` |
-| `c1600.includeDirs` | more folders for cuasm's `.include`, before the SDK's `PC1600.inc`, `PC1500.inc` and the others | none |
 | `c1600.romListings` | ROM listings that every session loads | none |
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
 | `c1600.romSources` | folders with ROM sources of your own, besides the SDK's | none |
