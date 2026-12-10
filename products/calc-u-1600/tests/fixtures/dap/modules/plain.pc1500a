@@ -1,0 +1,10 @@
+# A PC-1500A without a memory module, NEW'd, in RUN mode: the clean start of
+# the DAP tests that plug in the source's `.mem` (as the SDK's debug preset).
+
+format-version: 2
+model: PC-1500A
+
+keys:
+  - key: cl
+  - type: NEW0
+  - key: mode

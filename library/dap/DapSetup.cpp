@@ -7,12 +7,14 @@
 //
 // GCC 13: no temporaries inside a co_await expression (named locals).
 
+#include <algorithm>
 #include <functional>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 
 #include "dap/DapConfig.hpp"
 #include "dap/DapSession.hpp"
@@ -296,12 +298,13 @@ bool DapSession::buildModel(bool* built, std::string* error) {
     return true;
 }
 
-Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::string* error) {
+Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::string* error,
+                                  calcu::presets::SourceModules modules) {
     const std::string preset = textOf(attachConfig_, "preset");
     if (!preset.empty()) {
         *how = "preset " + preset;
         const std::optional<calcu::machine::ModelId> anyModel;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, false, anyModel);
+        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, false, anyModel, modules);
         if (!r.ok) *error = r.message;
         co_return r.ok;
     }
@@ -319,9 +322,33 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         // for another model is refused.
         *how = "startup preset " + startup;
         const std::optional<calcu::machine::ModelId> forModel = model;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, forModel);
+        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, forModel, modules);
         if (!r.ok) *error = r.message;
         co_return r.ok;
+    }
+    if (!modules.empty()) {
+        // No preset, and the source's modules: the built-in default machine
+        // with them, built anew, at key readiness.
+        auto places = deps_.presets->placesFor(model, modules);
+        if (const std::string* why = std::get_if<std::string>(&places)) {
+            *error = *why;
+            co_return false;
+        }
+        calcu::startup::MachineControl& control = *deps_.control;
+        calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
+        for (calcu::machine::PeripheralRequest& r : std::get<std::vector<calcu::machine::PeripheralRequest>>(places)) {
+            auto same = std::find_if(plan.peripherals.begin(), plan.peripherals.end(),
+                                     [&](const calcu::machine::PeripheralRequest& p) { return p.place == r.place; });
+            if (same != plan.peripherals.end()) *same = std::move(r);
+            else plan.peripherals.push_back(std::move(r));
+        }
+        if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
+            *error = refused->reason;
+            co_return false;
+        }
+        *how = "the built-in " + model.value;
+        co_await control.untilKeyReady(op);
+        co_return true;
     }
     // No preset: the machine as Cold boot leaves it, at key readiness.
     *how = "Cold boot (no startup preset for this model)";
@@ -380,15 +407,28 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         }
     }
     const std::string after = textOf(d, "after", "none");   // none by default
+    // The memory modules its source names (`.mem`, `.mem1`, `.mem2`; the
+    // first of each list, the one cuasm assembled for): the clean start plugs
+    // them in.
+    calcu::presets::SourceModules modules;
+    std::string moduleText;
+    if (const Value* info = d.find("debugInfo"))
+        if (const Value* mem = info->find("mem"))
+            for (auto [key, into] : {std::pair{"mem", &modules.mem}, {"mem1", &modules.mem1}, {"mem2", &modules.mem2}})
+                if (const Value* names = mem->find(key); names && names->elements() && !names->elements()->empty())
+                    if (const std::string* name = names->elements()->front().string()) {
+                        *into = *name;
+                        moduleText += std::string(moduleText.empty() ? "" : ", ") + "." + key + " " + *name;
+                    }
     // A clean machine first, unless the load says otherwise.
     if (boolOf(d, "cleanStart", true)) {
         std::string how, why;
-        const bool clean = co_await cleanStart(op, &how, &why);
+        const bool clean = co_await cleanStart(op, &how, &why, modules);
         if (!clean) {
             *error = "Clean start failed: " + why;
             co_return false;
         }
-        output("Clean start: " + how);
+        output("Clean start: " + how + (moduleText.empty() ? "" : ", with the source's " + moduleText));
     }
     calcu::machine::Machine* m = ctx_.machine();
     const DapTargets t = targets();

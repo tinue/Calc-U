@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <string>
@@ -368,6 +369,107 @@ TEST(no_entry_loaded_only_usage_told_breakpoint_stops_once) {
     fx.runUntilTyped(10);
     fx.runFor(1);
     CHECK(fx.screen().find("7") != std::string::npos);   // 5, plus one per run
+}
+
+// callx's cuasm record as VS Code sends it (debugInfo), with the modules
+// `mem` names ({"mem": ["ce155"]}) and the machines `machines` names.
+Value callxInMemory(Value mem, std::vector<std::string> machines = {"pc1500a"}) {
+    std::ifstream in(fs::absolute("tests/fixtures/cuasm/callx.dbg.json"));
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::optional<Value> parsed = calcu::sessions::parseJson(text);
+    Value::Object record = parsed ? calcu::sessions::membersOf(*parsed) : Value::Object{};
+    calcu::sessions::put(record, "mem", std::move(mem));
+    // The output's bytes in the record, as cuasm's request answer has them.
+    std::ifstream bin(fs::absolute("tests/fixtures/cuasm/callx.bin"), std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    if (const Value* outputs = calcu::sessions::member(*parsed, "outputs"); outputs && outputs->elements()) {
+        Value::Array withData;
+        for (const Value& o : *outputs->elements()) {
+            Value::Object one = calcu::sessions::membersOf(o);
+            calcu::sessions::put(one, "data", Value(calcu::sessions::base64(bytes)));
+            withData.push_back(Value(std::move(one)));
+        }
+        calcu::sessions::put(record, "outputs", Value(std::move(withData)));
+    }
+    Value::Array names;
+    for (const std::string& m : machines) names.push_back(Value(m));
+    calcu::sessions::put(record, "machines", Value(std::move(names)));
+    return obj({{"debugInfo", Value(std::move(record))},
+                {"debugInfoDir", Value(fs::absolute("tests/fixtures/cuasm").string())},
+                {"after", Value("stopOnEntry")}});
+}
+
+Value memList(const char* slot, const char* name) {
+    return obj({{slot, Value(Value::Array{Value(name)})}});
+}
+
+TEST(source_mem_plugged_into_a_preset_without_modules) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string())},
+                             {"program", callxInMemory(memList("mem", "ce155"))}}));
+    CHECK(c.said("with the source's .mem ce155"));
+    CHECK(c.said("Loaded callx"));
+    CHECK_EQ(fx.part().slotModuleName(1), std::string("CE-155"));
+}
+
+TEST(source_mem_replaces_the_presets_module) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    // The bundled startup preset puts a CE-163F into slot 1.
+    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+                             {"program", callxInMemory(memList("mem", "ce161"))}}));
+    CHECK(c.said("Loaded callx"));
+    CHECK_EQ(fx.part().slotModuleName(1), std::string("CE-161"));
+}
+
+TEST(no_source_mem_no_module) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string())},
+                             {"program", callxInMemory(Value(Value::Object{}))}}));
+    CHECK(c.said("Loaded callx"));
+    CHECK(!c.said("with the source's"));
+    CHECK(fx.part().slotModuleName(1).empty());
+}
+
+TEST(source_mem_the_model_does_not_take_refused) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    const std::string preset = fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string();
+    std::string why = c.refusal("attach", obj({{"preset", Value(preset)}, {"program", callxInMemory(memList("mem", "ce1600m"))}}));
+    CHECK(why.find("Clean start failed") != std::string::npos);
+    CHECK(why.find("CE-1600M, which does not fit slot-1 of the PC-1500A") != std::string::npos);
+    why = c.refusal("attach", obj({{"preset", Value(preset)}, {"program", callxInMemory(memList("mem", "ce999"))}}));
+    CHECK(why.find("names ce999, a module Calc-U-1600 does not have") != std::string::npos);
+    why = c.refusal("attach", obj({{"preset", Value(preset)}, {"program", callxInMemory(memList("mem2", "ce161"))}}));
+    CHECK(why.find("takes .mem, not the source's .mem1 or .mem2") != std::string::npos);
+}
+
+TEST(source_mem1_and_mem2_fill_the_pc1600_slots) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx, "PC-1600"));
+    Client c(fx);
+    c.begin();
+    const Value mem = obj({{"mem1", Value(Value::Array{Value("ce1600m")})}, {"mem2", Value(Value::Array{Value("cus256"), Value("ce161")})}});
+    c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1600").string())},
+                             {"program", callxInMemory(mem, {})}}));
+    CHECK(c.said("with the source's .mem1 ce1600m, .mem2 cus256"));
+    CHECK_EQ(fx.part().slotModuleName(1), std::string("CE-1600M"));
+    CHECK_EQ(fx.part().slotModuleName(2), std::string("256K custom"));
 }
 
 TEST(reset_stops_at_the_reset_vector_over_when_it_stops) {
