@@ -146,6 +146,7 @@ struct Assembly {
     std::vector<AssemblyDiagnostic> diagnostics;   // the same, one by one
     std::vector<AssembledFile> files;
     std::vector<std::string> usage;   // the source's `.usage` lines (how to start it), values filled in
+    std::vector<std::string> machines;   // the source's `.machine` names ("pc1500a"); none: it names none
 };
 // A file by its absolute path (`/` between its parts); nullopt: no such file.
 using SourceRead = std::function<std::optional<ProgramBytes>(const std::string& path)>;

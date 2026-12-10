@@ -3,6 +3,7 @@
 #include "applog/AppLog.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
+#include "machine/ProgramMachines.hpp"
 #include "opening/AssemblySource.hpp"
 #include "opening/ProgramPart.hpp"
 #include "formats/Number.hpp"
@@ -51,10 +52,13 @@ public:
     std::string name;     // the file as written; empty for text:
     CodeChoice choice;
     std::vector<std::string> usage;   // an assembly source's `.usage` lines
+    std::vector<std::string> machines;   // an assembly source's `.machine` names
 
     Task<ItemResult> carryOut(RunContext& run) override {
         machine::Machine* m = run.machine();
         if (!m) co_return ItemResult{false, sessions::kNoMachine, {}};
+        if (std::string why = machine::wrongMachine(lastPartOf(name), machines, m->model()); !why.empty())
+            co_return failed(std::move(why));
         switch (way) {
             case ProgramWay::LoadBasic: {
                 const std::string refused = loader.loadBasic(*m, bytes, run.session().appLog());
@@ -258,6 +262,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         }
         bytes = std::move(a.bytes);
         item->usage = std::move(a.usage);
+        item->machines = std::move(a.machines);
     } else if (definesNode) {
         ctx.error(definesLine, onlyAsm + name + " is none.");
         return nullptr;
