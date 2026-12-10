@@ -262,8 +262,14 @@ void DapBreakpoints::setEntry(int thread, uint16_t addr) {
     m_entryAddr = addr;
 }
 
+void DapBreakpoints::setOneShots(int thread, const std::vector<uint16_t>& addrs, const calcu::debugger::Qualifier& key) {
+    m_oneShots.clear();
+    for (const uint16_t addr : addrs) m_oneShots.push_back({m_nextOneShot++, thread, addr, key, true});
+}
+
 void DapBreakpoints::clear() {
     m_entryArmed = false;
+    m_oneShots.clear();
     m_sources.clear();
     m_sourceArmed.clear();
     m_instructionArmed.clear();
@@ -329,6 +335,17 @@ void DapBreakpoints::apply(calcu::debugger::BreakpointTable& table, const DapTar
         };
         const auto r = table.addBreakpoint(kDapSetter, *d, t.info().name, m_entryAddr, {}, std::move(once));
         if (const auto* lib = std::get_if<calcu::debugger::BreakpointId>(&r)) m_entryId = *lib;
+    }
+    for (const OneShot& o : m_oneShots) {
+        if (!o.armed) continue;
+        const calcu::machine::DebugTarget& t = targets.target(o.thread);
+        calcu::debugger::HitTest once = [this, id = o.id](const calcu::machine::DebugTarget&) {
+            const auto it = std::find_if(m_oneShots.begin(), m_oneShots.end(), [id](const OneShot& x) { return x.id == id; });
+            if (it == m_oneShots.end() || !it->armed) return false;
+            it->armed = false;   // it stops once, then disappears
+            return true;
+        };
+        table.addBreakpoint(kDapSetter, *d, t.info().name, o.addr, o.key.wanted(t.info()), std::move(once));
     }
     for (std::size_t i = 0; i < m_data.size(); ++i) {
         const Data& w = m_data[i];

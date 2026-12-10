@@ -43,6 +43,7 @@ const char* kMemtestBin = "tests/fixtures/cuasm/memtest.bin";
 const char* kMemtestListing = "tests/fixtures/cuasm/memtest.dbg.json";
 const char* kMemtestAsm = "tests/fixtures/cuasm/memtest.asm";
 const char* kPc1500Preset = "examples/startup/default-pc1500.pc1500";
+const char* kPc1500aPreset = "examples/startup/default-pc1500a.pc1500a";
 
 using calcu::dap::test::obj;
 using calcu::dap::test::TestTransport;
@@ -327,6 +328,46 @@ TEST(bus_rom_command_typed_whole_after_a_slow_configuration_done) {
     fx.runFor(0.5);   // the client is slow to send configurationDone
     c.request("configurationDone");
     CHECK_EQ(c.stopReason(), std::string("breakpoint"));
+}
+
+// A cuasm program without `.entry` (callx: CALL &7C01,X) is loaded only, its
+// `.usage` told; the person starts it, and its `.breakpoint` stops once.
+TEST(no_entry_loaded_only_usage_told_breakpoint_stops_once) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    const std::string stem = fs::absolute("tests/fixtures/cuasm/callx").string();
+    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+                             {"program", obj({{"bin", Value(stem + ".bin")},
+                                              {"listing", Value(stem + ".dbg.json")},
+                                              {"after", Value("stopOnEntry")}})}}));
+    CHECK(c.said("Loaded callx.bin at 7C01-7C05"));
+    CHECK(!c.said("start with"));
+    CHECK(c.said("No .entry: the debugger does not start it. Start it yourself:"));
+    CHECK(c.said("  X=[a number]: CALL &7C01,X"));
+    CHECK(c.said("Stops once at 7C01 (.breakpoint)"));
+    c.request("configurationDone");
+    fx.runFor(1);
+    CHECK_EQ(c.count("stopped"), 0);   // nothing was typed
+    fx.typeLine("X=5");
+    fx.runUntilTyped(10);
+    fx.runFor(0.5);
+    fx.typeLine("CALL &7C01,X");
+    fx.runUntilTyped(10);
+    CHECK_EQ(c.stopReason(), std::string("breakpoint"));
+    CHECK_EQ(c.top().line, 8);   // START
+    c.request("continue", obj({{"threadId", Value(1)}}));
+    fx.runFor(1);
+    fx.typeLine("CALL &7C01,X");   // the second run does not stop
+    fx.runUntilTyped(10);
+    fx.runFor(1);
+    CHECK_EQ(c.count("stopped"), 0);   // none since the one stopReason() took
+    fx.typeLine("X");
+    fx.runUntilTyped(10);
+    fx.runFor(1);
+    CHECK(fx.screen().find("7") != std::string::npos);   // 5, plus one per run
 }
 
 TEST(reset_stops_at_the_reset_vector_over_when_it_stops) {

@@ -54,6 +54,7 @@ struct LoadResult {
     std::string callCommand;          ///< the command that runs it, e.g. "CALL &40C5"; empty: none
     int binding = 0;                  ///< the SourceMap binding of its listing (0 = no listing)
     std::vector<std::string> warnings;
+    std::optional<ListingProgram> program; ///< the listing's start metadata (cuasm's `.entry`, `.usage`, `.breakpoint`)
 };
 
 /// The product's loader. It verifies the bound listing against memory
@@ -81,7 +82,8 @@ std::optional<uint16_t> lowestAddress(const Listing& listing);
 /// defines wins over reading it as a number), else `fileEntry` (what the
 /// file says), else the listing's ENTRY if it lies in the loaded range,
 /// else the load address. False with `result->error` if the request's
-/// entry is neither.
+/// entry is neither. It also takes the listing's start metadata
+/// (`result->program`).
 bool resolveEntry(const LoadRequest& request, const Listing* listing, std::optional<uint16_t> fileEntry,
                   LoadResult* result);
 
