@@ -37,6 +37,9 @@
 ;                              and mem:)
 ;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
 ; No .entry: the program is CALLed with X, it does not start on its own.
+; The debugger (VS Code: Debug current file) therefore only loads it and
+; shows the .usage lines; start it as they say, and it stops at the
+; .breakpoint, the first instruction.
 ;
 ; --- Setup: name the machine and the module below; where the code loads
 ;     (ENTRY) follows from them. PEEK ENTRY+2..ENTRY+6 to read the
@@ -76,8 +79,8 @@ RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top 
 
 ; ============================================================
             .cpu     lh5801
-            .machine pc1500             ; pc1500 or pc1500a: one of them
-;           .mem     ce161              ; the module, if any: ce155, ce161, ce1638, ce163f
+            .machine pc1500a             ; pc1500 or pc1500a: one of them
+            .mem     ce155              ; the module, if any: ce155, ce161, ce1638, ce163f
 
             .if     machine(pc1500a)
             .org    0x7C01
@@ -98,6 +101,7 @@ ENTRY       =       $
             .usage  "NEW &{CODE_END}"
             .endif
             .usage  "X=[number of passes]: CALL &{ENTRY},X"
+            .breakpoint ENTRY           ; the debugger stops here once
 ; ============================================================
 
 ; +0  Two-byte forward branch; lands at MEMTEST (+7), skipping
