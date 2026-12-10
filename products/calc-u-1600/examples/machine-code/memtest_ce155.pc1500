@@ -18,7 +18,7 @@ keys:
 
 program:
   file: memtest.asm
-  defines: { SETUP: 2 }
+  mem: ce155
 
 keys:
   - type: X=2

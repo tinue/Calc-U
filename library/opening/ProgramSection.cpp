@@ -104,7 +104,7 @@ private:
 // again.
 std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, ReadContext& ctx,
                                                          const std::string& path, const ProgramBytes& source,
-                                                         const std::vector<std::string>& defines) {
+                                                         const AssemblySettings& settings) {
     const std::string onDisk = ctx.source().resolvedName(path);
     const bool absolute = files::toPath(onDisk).is_absolute();
     const std::string sourcePath =
@@ -115,7 +115,7 @@ std::variant<AssembledProgram, std::string> assembledFor(ProgramLoader& loader, 
         if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&r)) return std::move(*bytes);
         return std::nullopt;
     };
-    return assembleForLoading(loader, lastPartOf(path), sourcePath, source, read, defines, applog::nullAppLog());
+    return assembleForLoading(loader, lastPartOf(path), sourcePath, source, read, settings, applog::nullAppLog());
 }
 
 bool isSymbolName(const std::string& s) {
@@ -165,7 +165,9 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     if (twice(n, ctx, at)) return nullptr;
     std::vector<std::string> fields{"file", "text", "address"};
     if (can.takesLength) fields.push_back("length");
-    fields.push_back("defines");
+    // cuasm's -D, --machine, --mem…: for an assembly source only.
+    const std::vector<std::string> asmFields{"defines", "machine", "mem", "mem1", "mem2"};
+    fields.insert(fields.end(), asmFields.begin(), asmFields.end());
     bool ok = true;
     for (const auto& [k, v] : n.map)
         if (std::find(fields.begin(), fields.end(), k) == fields.end()) {
@@ -202,16 +204,35 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     const std::string onlyCode = can.takesLength ? "program: address: and length: go with machine code; "
                                                  : "program: address: goes with machine code; ";
     const int definesLine = definesNode ? definesNode->lineOr(at) : at;
-    std::vector<std::string> defines;
+    AssemblySettings settings;
     if (definesNode) {
         auto d = readDefines(*definesNode, ctx, definesLine);
         if (!d) return nullptr;
-        defines = std::move(*d);
+        settings.defines = std::move(*d);
     }
-    const std::string onlyAsm = "program: defines: goes with an assembly source (file: X.asm); ";
+    // The first assembly field given, for the error when the file is no source.
+    const YamlNode* asmNode = nullptr;
+    std::string asmField;
+    for (const std::string& f : asmFields)
+        if (const YamlNode* v = n.find(f)) {
+            if (!asmNode) asmNode = v, asmField = f;
+            if (f == "defines") continue;
+            const std::string value = v->isScalar() ? text(*v) : std::string();
+            if (value.empty()) {
+                ctx.error(v->lineOr(at), "program: " + f + ": names " +
+                                             (f == "machine" ? "the machines (pc1500a, or pc1500, pc1500a)"
+                                                             : "the module (ce163f; none: no module)") +
+                                             ", in place of the source's ." + f + ".");
+                return nullptr;
+            }
+            if (f == "machine") settings.machine = value;
+            else settings.mem[f == "mem" ? 0 : f == "mem1" ? 1 : 2] = value;
+        }
+    const int asmLine = asmNode ? asmNode->lineOr(at) : at;
+    const std::string onlyAsm = "program: " + asmField + ": goes with an assembly source (file: X.asm); ";
     if (textNode) {
-        if (definesNode) {
-            ctx.error(definesLine, onlyAsm + "text: is BASIC.");
+        if (asmNode) {
+            ctx.error(asmLine, onlyAsm + "text: is BASIC.");
             return nullptr;
         }
         // A listing in the preset loads as the same listing in a file
@@ -249,7 +270,7 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
     item->name = path;
     // An assembly source loads as the file it assembles into.
     if (isAssemblySource(loader, *bytes, name)) {
-        auto assembled = assembledFor(loader, ctx, path, *bytes, defines);
+        auto assembled = assembledFor(loader, ctx, path, *bytes, settings);
         if (const auto* why = std::get_if<std::string>(&assembled)) {
             ctx.error(fileLine, "program: " + *why);
             return nullptr;
@@ -263,8 +284,8 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
         bytes = std::move(a.bytes);
         item->usage = std::move(a.usage);
         item->machines = std::move(a.machines);
-    } else if (definesNode) {
-        ctx.error(definesLine, onlyAsm + name + " is none.");
+    } else if (asmNode) {
+        ctx.error(asmLine, onlyAsm + name + " is none.");
         return nullptr;
     }
     auto image = loader.image(*bytes, 0);   // a container: its first program
