@@ -79,8 +79,8 @@ RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top 
 
 ; ============================================================
             .cpu     lh5801
-            .machine pc1500             ; pc1500 or pc1500a: one of them
-;           .mem     ce161              ; the module, if any: ce155, ce161, ce1638, ce163f
+            .machine pc1500a             ; pc1500 or pc1500a: one of them
+            .mem     ce155              ; the module, if any: ce155, ce161, ce1638, ce163f
 
             .if     machine(pc1500a)
             .org    0x7C01
