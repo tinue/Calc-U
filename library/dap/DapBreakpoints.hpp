@@ -111,6 +111,10 @@ public:
     /// A one-shot stop at `addr` (Build & Load's stopOnEntry): it stops
     /// once (reason "entry"), then disappears.
     void setEntry(int thread, uint16_t addr);
+    /// One-shot stops of a program's `.breakpoint`s: each stops once
+    /// (reason "breakpoint"), then disappears. They replace those of the
+    /// load before; `key` ties them to the program's bank.
+    void setOneShots(int thread, const std::vector<uint16_t>& addrs, const calcu::debugger::Qualifier& key);
 
     /// Re-resolves source and function breakpoints after the source map
     /// changed (a new load, a stale listing). Returns the ones whose status
@@ -184,6 +188,15 @@ private:
     bool m_entryArmed = false;
     int m_entryThread = 1;
     uint16_t m_entryAddr = 0;
+    struct OneShot {
+        int id = 0;        // unique, so a test finds its own entry after a change
+        int thread = 1;
+        uint16_t addr = 0;
+        calcu::debugger::Qualifier key;
+        bool armed = true;
+    };
+    std::vector<OneShot> m_oneShots;
+    int m_nextOneShot = 1;
 
     std::map<calcu::debugger::BreakpointId, int> m_dapIdOf;   // the library's ID -> the DAP's
     std::optional<calcu::debugger::BreakpointId> m_entryId;

@@ -437,8 +437,18 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         inMemory->binding = r.binding;
     }
     inMemory_ = std::move(inMemory);
-    if (after != "none") {
-        if (const std::string command = textOf(attachConfig_, "command"); !command.empty()) r.callCommand = command;
+    // A cuasm program without `.entry` is loaded only: the person starts it
+    // as its `.usage` says (a CALL with arguments the debugger cannot know),
+    // unless the configuration gives the command.
+    const std::string command = textOf(attachConfig_, "command");
+    const bool loadOnly = after != "none" && command.empty() && r.program && !r.program->hasEntry;
+    if (loadOnly) r.callCommand.clear();
+    // Its `.breakpoint`s stop once each, also when the person starts it.
+    const std::vector<std::uint16_t> oneShots = r.program ? r.program->breakpoints : std::vector<std::uint16_t>{};
+    breakpoints_.setOneShots(req.thread, oneShots, req.key);
+    if (!oneShots.empty()) applyBreakpoints();
+    if (after != "none" && !loadOnly) {
+        if (!command.empty()) r.callCommand = command;
         if (r.callCommand.empty()) {
             r.warnings.push_back("no BASIC command starts this code; load it, then call it from your own code");
         } else {
@@ -461,6 +471,13 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
     std::string message = "Loaded " + calcu::files::plainFileName(req.bin) + " at " + hexDigits(r.lo, 4) + "-" + hexDigits(r.hi, 4);
     if (!r.callCommand.empty()) message += "; start with " + r.callCommand;
     output(message);
+    if (loadOnly) {
+        output("No .entry: the debugger does not start it. Start it yourself" +
+                   std::string(r.program->usage.empty() ? " (the source gives no .usage)." : ":"),
+               "important");
+        for (const std::string& line : r.program->usage) output("  " + line, "important");
+    }
+    for (const std::uint16_t at : oneShots) output("Stops once at " + hexDigits(at, 4) + " (.breakpoint)");
     if (body) {
         body->push_back({"start", Value(memoryReference(req.thread, r.lo))});
         body->push_back({"end", Value(memoryReference(req.thread, r.hi))});

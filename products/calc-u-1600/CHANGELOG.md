@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.0.0] - work in progress
+- **Debugging code that takes arguments:** "Debug current file" types `CALL` only for a source with `.entry`; one without it (started with `CALL &7C01,X`) is loaded only, and the DEBUG CONSOLE shows its `.usage` lines for you to start it; cuasm's `.breakpoint START` (cuasm 0.9.2) stops there once.
 - **Assembly sources for their models:** a source names each model it runs on (`.machine pc1500a`, cuasm 0.9.2); one for other models is refused before it loads, by open, Load Program…, a preset and VS Code alike, and says which it is for. A preset's `program:` names the machine and module to assemble a source for (`machine: pc1500a`, `mem: ce155`), in place of its `.machine` and `.mem`. A `.machine pc1500` source runs on the PC-1500 only now: name `pc1500a` too where it runs there.
 - **Loaded code that starts:** a program dropped or loaded with Load Program… whose file names its start is started and the machine is yours again at once: code that runs on, loops or hangs no longer keeps "Loading…" up (for up to an hour) with the keys refused. A preset still waits until its machine is idle.
 - **Focus:** a window that loses the focus (a file dropped from another app, a switch to another window) lets go of the keys held, but no longer stops what is being typed: a paste goes on, and code loaded with a start address starts (it was typed half, with a "The focus was lost." dialog).
