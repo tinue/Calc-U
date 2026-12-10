@@ -17,7 +17,7 @@ keys:
 
 program:
   file: memtest.asm
-  defines: { SETUP: 1 }
+  machine: pc1500a
 
 keys:
   - type: X=2

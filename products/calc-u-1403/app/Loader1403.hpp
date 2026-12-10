@@ -43,7 +43,7 @@ public:
                                                                    const calcu::opening::CodeChoice&) override;
     std::optional<calcu::opening::Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
                                                      const calcu::opening::SourceRead& read,
-                                                     const std::vector<std::string>& defines) const override;
+                                                     const calcu::opening::AssemblySettings& settings) const override;
 };
 
 // The BASIC program in `m` as listing lines (the harness's `c1403

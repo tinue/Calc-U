@@ -3,6 +3,7 @@
 #include "machine/Machine.hpp"
 #include "sessions/Payload.hpp"
 #include "sessions/Value.hpp"
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -148,6 +149,14 @@ struct Assembly {
     std::vector<std::string> usage;   // the source's `.usage` lines (how to start it), values filled in
     std::vector<std::string> machines;   // the source's `.machine` names ("pc1500a"); none: it names none
 };
+// What a preset sets for the assembly of its source: cuasm's -D, and
+// --machine, --mem, --mem1, --mem2 in place of the source's `.machine`
+// and slot directives.
+struct AssemblySettings {
+    std::vector<std::string> defines;   // "NAME=value"
+    std::string machine;                // "pc1500a", "pc1500, pc1500a"; empty: the source's own
+    std::array<std::string, 3> mem;     // .mem, .mem1, .mem2: "ce163f"; "none": no module; empty: the source's own
+};
 // A file by its absolute path (`/` between its parts); nullopt: no such file.
 using SourceRead = std::function<std::optional<ProgramBytes>(const std::string& path)>;
 
@@ -208,11 +217,11 @@ public:
     // Assembles the source at `path` (absolute) into the files of `formats`
     // (cuasm's -f: "load" the loadable file its `.machine` names), with its
     // debug info (`.dbg.json`) when `debug`, reading every file through
-    // `read`, with `defines` as cuasm's -D ("NAME=value", for the source's
-    // `NAME ?= …`). nullopt: the product has no assembler.
+    // `read`, with `settings` (-D for the source's `NAME ?= …`, its
+    // machine and modules). nullopt: the product has no assembler.
     virtual std::optional<Assembly> assemble(const std::string& path, std::string_view formats, bool debug,
-                                             const SourceRead& read, const std::vector<std::string>& defines) const {
-        (void)path, (void)formats, (void)debug, (void)read, (void)defines;
+                                             const SourceRead& read, const AssemblySettings& settings) const {
+        (void)path, (void)formats, (void)debug, (void)read, (void)settings;
         return std::nullopt;
     }
 
