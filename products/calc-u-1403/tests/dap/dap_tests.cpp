@@ -653,6 +653,26 @@ TEST(dap1403_apply_needs_a_program_in_memory) {
     CHECK_EQ(why, std::string("Bad \"debugInfo\": it brings the program and its listing; leave out \"bin\""));
 }
 
+// A record whose `machines` (the source's `.machine`) name other models
+// than the one the clean start gave: refused by them, nothing loaded.
+TEST(dap1403_program_for_another_model_is_refused) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    CHECK(atEntry(c));
+    Value program = inMemory("dapdemo");
+    Value::Object p = *program.members();
+    for (auto& [key, v] : p)
+        if (key == "debugInfo") {
+            Value::Object info = *v.members();
+            info.push_back({"machines", Value(Value::Array{Value("pc1401"), Value("pc1402")})});
+            v = Value(std::move(info));
+        }
+    CHECK_EQ(c.refusal("c1403/load", Value(std::move(p))),
+             std::string("Load failed: dapdemo.asm is for the PC-1401 and PC-1402; this is a PC-1403H."));
+}
+
 // While stopped: memory written (RAM, and the internal RAM as the second
 // space, 0x100000 + its cell), read back by expressions.
 TEST(dap1403_write_memory_while_stopped) {

@@ -106,8 +106,8 @@ machines:
 
 ```yaml
 program:
-  file: memtest.asm           # ENTRY ?= 0x40C5 in the source
-  defines: { ENTRY: &7C01 }   # here the PC-1500A's address
+  file: memtest.asm           # SETUP ?= 0 in the source
+  defines: { SETUP: 1 }       # here the PC-1500A: .machine pc1500a
 ```
 
 - **Numbers:** `&`, `0x` or `$` makes a number hex; without one it is

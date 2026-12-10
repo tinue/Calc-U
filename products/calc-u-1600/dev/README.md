@@ -8,7 +8,7 @@ bundles the presets `examples/bundle.yaml` lists). User-facing demos and learnin
   `.bin`, and a preset that loads them) written to settle emulator questions
   against real hardware: ADR flag preservation, DRL/DRR nibble rotates,
   LCD all-pixels-on sizing. Each `.asm` header explains the background and
-  the expected results. The sources declare `.machine pc1500`: **File ▸
+  the expected results. The sources declare `.machine pc1500a`: **File ▸
   Load Program…** or `sde put` take the `.asm` itself; `cuasm --raw`
   rebuilds the `.bin`.
 - `presets/` — presets used while debugging or regression-checking the

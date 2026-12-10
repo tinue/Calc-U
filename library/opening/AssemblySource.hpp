@@ -31,6 +31,7 @@ struct AssembledProgram {
     std::string path;   // where cuasm would write it, beside the source; empty without the source's path
     ProgramBytes bytes;
     std::vector<std::string> usage;   // the source's `.usage` lines
+    std::vector<std::string> machines;   // the source's `.machine` names (machine::wrongMachine)
     std::vector<std::string> unusedDefines;   // names of `defines` the source has no `NAME ?= …` for
 };
 

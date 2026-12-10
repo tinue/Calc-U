@@ -231,9 +231,12 @@ Assembly assemble(const AssembleRequest& request, const ReadFile& read) {
         const std::string bytes = calcu::sessions::unbase64(textOf(f, "base64"));
         a.files.push_back({textOf(f, "path"), Bytes(bytes.begin(), bytes.end())});
     }
-    if (const Value* program = v->find("program"))
+    if (const Value* program = v->find("program")) {
         for (const Value& line : elementsOf(*program, "usage"))
             if (line.string()) a.usage.push_back(*line.string());
+        for (const Value& m : elementsOf(*program, "machines"))
+            if (m.string()) a.machines.push_back(*m.string());
+    }
     return a;
 }
 
@@ -251,6 +254,7 @@ calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_
     for (const Diagnostic& d : a.diagnostics) out.diagnostics.push_back({d.severity, d.file, d.line, d.message});
     for (const OutFile& f : a.files) out.files.push_back({f.path, f.bytes});
     out.usage = a.usage;
+    out.machines = a.machines;
     return out;
 }
 

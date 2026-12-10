@@ -17,7 +17,7 @@ keys:
 
 program:
   file: memtest.asm
-  defines: { ENTRY: 0x00C5 }
+  defines: { SETUP: 3 }
 
 keys:
   - type: X=2

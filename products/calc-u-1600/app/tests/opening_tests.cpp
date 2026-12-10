@@ -370,7 +370,8 @@ TEST(load_program_routes_by_content) {
 // the PC-1600 as its PC-1600 file, an LH5801 one for the PC-1500 (its
 // include read beside it) as its CE-158 file, each under the loadable
 // file's name. One that does not assemble, or names no `.machine`, is
-// refused with cuasm's diagnostics.
+// refused with cuasm's diagnostics; one whose `.machine` names other models
+// than the running one, by them.
 TEST(load_program_assembles_a_source) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
     SessionFixture f("calcu-opening-test");
@@ -399,7 +400,7 @@ TEST(load_program_assembles_a_source) {
     }
 
     std::ofstream(f.root / "rtn.inc", std::ios::binary) << "BASE = 0x40C5\n";
-    const sessions::ReplyMessage lh = chosen("sample.asm", ".cpu lh5801\n.machine pc1500\n.include \"rtn.inc\"\n"
+    const sessions::ReplyMessage lh = chosen("sample.asm", ".cpu lh5801\n.machine pc1500, pc1600\n.include \"rtn.inc\"\n"
                                                            ".org BASE\n        rtn\n        rtn\n        rtn\n        rtn\n");
     CHECK(lh.done);
     opened = programsOpened(f, keep);
@@ -419,6 +420,10 @@ TEST(load_program_assembles_a_source) {
     const sessions::ReplyMessage plain = chosen("plain.asm", ".cpu z80\n.org 0xC100\n        ret\n");
     CHECK(!plain.done);
     CHECK(plain.reason.find("the source has no `.machine`") != std::string::npos);
+    // A source for other machines than the one running: refused by name.
+    const sessions::ReplyMessage other = chosen("other.asm", ".cpu lh5801\n.machine pc1500a\n.org 0x7C01\n        rtn\n");
+    CHECK(!other.done);
+    CHECK_EQ(other.reason, std::string("other.asm is for the PC-1500A; this is a PC-1600."));
     CHECK(programsOpened(f, keep).empty());
 }
 

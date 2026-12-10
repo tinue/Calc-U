@@ -26,38 +26,38 @@
 ; expected/actual byte.
 ;
 ; Assembly command:
-;   cuasm memtest.asm         (writes memtest.ce158.bin, the CE-158 file
-;                              with its load address, for `sde put` or
-;                              File > Load Program...; both also take
-;                              memtest.asm itself)
-;   cuasm --raw memtest.asm   (writes memtest.bin, the plain bytes)
-;   cuasm -D ENTRY=0x7C01 memtest.asm   (the build for another machine;
-;                              a preset's program: gives it as
-;                              defines: { ENTRY: 0x7C01 })
+;   cuasm memtest.asm         (the plain bytes, memtest.bin; `sde put
+;                              memtest.asm` and File > Load Program... take
+;                              the source itself and send or load the
+;                              CE-158 file)
+;   cuasm -D SETUP=1 memtest.asm   (the build for another setup, below; a
+;                              preset's program: gives it as
+;                              defines: { SETUP: 1 })
 ;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
 ; No .entry: the program is CALLed with X, it does not start on its own.
 ;
-; --- Build selection: ENTRY is the PC-1500's (0x40C5) unless -D ENTRY=…
-;     gives another one below; PEEK ENTRY+2..ENTRY+6 to read results ---
+; --- Setup: the machine and the module the build is for. SETUP picks the
+;     .machine and .mem lines below; where the code loads follows from
+;     them (ENTRY). PEEK ENTRY+2..ENTRY+6 to read the results ---
 ;
-; PC-1500A -- machine language area, always present regardless of any
-; module (see examples/machine-code/memtest_1500a.pc1500a):
-;   ENTRY = 0x7C01   NEW: none needed     RUN: CALL &7C01,X
-;
-; PC-1500 stock, no module -- built-in 2K RAM starts at &4000 (see
-; examples/machine-code/memtest_stock.pc1500):
+; SETUP 0 -- PC-1500 or PC-1500A, no module: the built-in RAM at &4000
+;   (examples/machine-code/memtest_stock.pc1500):
 ;   ENTRY = 0x40C5   NEW &CODE_END        RUN: CALL &40C5,X
 ;
-; PC-1500 + CE-155 -- clamps around the built-in 2K (2K before it, 6K
-; after), giving one contiguous &3800-&5FFF block (10K):
+; SETUP 1 -- PC-1500A: its machine language area, present whatever
+;   module is fitted (examples/machine-code/memtest_1500a.pc1500a):
+;   ENTRY = 0x7C01   NEW: none needed     RUN: CALL &7C01,X
+;
+; SETUP 2 -- PC-1500 + CE-155: it clamps around the built-in 2K (2K before
+;   it, 6K after), giving one contiguous &3800-&5FFF block (10K):
 ;   ENTRY = 0x38C5   NEW &CODE_END        RUN: CALL &38C5,X
 ;
-; PC-1500 + a 16K Y0 module -- &0000-&3FFF, contiguous with the built-in
-; 2K that follows it at &4000-&47FF (18K total):
+; SETUP 3 -- PC-1500 + a 16K Y0 module (CE-161, CE-1638): &0000-&3FFF,
+;   contiguous with the built-in 2K that follows it at &4000-&47FF:
 ;   ENTRY = 0x00C5   NEW &CODE_END        RUN: CALL &C5,X
 ;
-; PC-1500 + CE-163F/CE-163X -- the module keeps its bank-switching code at
-; &00C5-&0111 (hence its usual NEW &112), so the stub goes right after it:
+; SETUP 4 -- PC-1500 + CE-163F: the module keeps its bank-switching code
+;   at &00C5-&0111 (hence its usual NEW &112), so the stub goes after it:
 ;   ENTRY = 0x0112   NEW &CODE_END        RUN: CALL &112,X
 ;
 ; CODE_END is the label after the last instruction: the first free byte
@@ -67,7 +67,7 @@
 ;
 ; ============================================================
 
-ENTRY       ?=      0x40C5      ; PC-1500 stock; -D ENTRY=… for the others above
+SETUP       ?=      0           ; -D SETUP=… for the others above
 
 BOTTOM_H    =       0x7867      ; High byte of BASIC's own free-memory pointer
 BOTTOM_L    =       0x7868      ; Low byte  of BASIC's own free-memory pointer
@@ -75,9 +75,37 @@ RAM_END_H   =       0x7864      ; High byte of first invalid page (one past top 
 
 ; ============================================================
             .cpu    lh5801
+            .if     SETUP == 0
+            .machine pc1500, pc1500a
+            .elif   SETUP == 1
+            .machine pc1500a
+            .elif   SETUP == 2
             .machine pc1500
-            .org    ENTRY
-            .if     ENTRY != 0x7C01     ; the PC-1500A's ML area needs no NEW
+            .mem    ce155
+            .elif   SETUP == 3
+            .machine pc1500
+            .mem    ce161, ce1638
+            .elif   SETUP == 4
+            .machine pc1500
+            .mem    ce163f
+            .else
+            .assert 0, "SETUP is 0 to 4"
+            .endif
+
+            .if     machine(pc1500a) && !machine(pc1500)    ; only the PC-1500A
+            .org    0x7C01
+            .elif   mem(ce163f)
+            .org    0x0112
+            .elif   mem(ce161) || mem(ce1638)
+            .org    0x00C5
+            .elif   mem(ce155)
+            .org    0x38C5
+            .else
+            .org    0x40C5
+            .endif
+ENTRY       =       $
+
+            .if     !(machine(pc1500a) && !machine(pc1500))  ; its ML area needs no NEW
             .usage  "NEW &{CODE_END}"
             .endif
             .usage  "X=[number of passes]: CALL &{ENTRY},X"

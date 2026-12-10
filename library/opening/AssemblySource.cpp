@@ -101,6 +101,7 @@ std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loade
     if (hasFolder) p.path = loadable.front()->path;
     p.bytes = loadable.front()->bytes;
     p.usage = a->usage;
+    p.machines = a->machines;
     // cuasm only warns about a -D no `NAME ?=` takes: "-D NAME: …", about the whole run.
     for (const AssemblyDiagnostic& d : a->diagnostics) {
         const std::size_t colon = d.message.find(':');

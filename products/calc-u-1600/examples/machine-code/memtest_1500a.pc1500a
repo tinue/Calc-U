@@ -17,7 +17,7 @@ keys:
 
 program:
   file: memtest.asm
-  defines: { ENTRY: 0x7C01 }
+  defines: { SETUP: 1 }
 
 keys:
   - type: X=2
