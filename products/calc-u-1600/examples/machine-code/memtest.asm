@@ -37,6 +37,9 @@
 ;                              and mem:)
 ;   (or Calc-U-SDK's VS Code extension: cuasm: build current file)
 ; No .entry: the program is CALLed with X, it does not start on its own.
+; The debugger (VS Code: Debug current file) therefore only loads it and
+; shows the .usage lines; start it as they say, and it stops at the
+; .breakpoint, the first instruction.
 ;
 ; --- Setup: name the machine and the module below; where the code loads
 ;     (ENTRY) follows from them. PEEK ENTRY+2..ENTRY+6 to read the
@@ -98,6 +101,7 @@ ENTRY       =       $
             .usage  "NEW &{CODE_END}"
             .endif
             .usage  "X=[number of passes]: CALL &{ENTRY},X"
+            .breakpoint ENTRY           ; the debugger stops here once
 ; ============================================================
 
 ; +0  Two-byte forward branch; lands at MEMTEST (+7), skipping
