@@ -79,9 +79,16 @@ public:
     // The load of `ref` inside another part's operation (Calc-U-1600's DAP:
     // its set-up and clean start), read and carried out as `load-preset {ref,
     // buildOnly}` does; with `forModel`, a preset for another model is not
-    // loaded. Its failure is the result, no notice.
+    // loaded. `modules` (a program's source's) go in on top of the preset's
+    // places, each replacing what it puts there. Its failure is the result,
+    // no notice.
     sessions::Task<sessions::OperationResult> loadWithin(sessions::OperationContext&, std::string ref, bool buildOnly,
-                                                         std::optional<machine::ModelId> forModel);
+                                                         std::optional<machine::ModelId> forModel,
+                                                         SourceModules modules = {});
+    // The places and peripherals of a source's modules on `model` (its
+    // rules' placesFor), or why they cannot be plugged in.
+    std::variant<std::vector<machine::PeripheralRequest>, std::string> placesFor(const machine::ModelId& model,
+                                                                                const SourceModules& modules) const;
     void operationEnded(sessions::SessionContext&) override;   // regular speed at the end
     // Called when a preset has built its machine, before anything runs on
     // it (the composition root: the INSPECTOR is emptied).
@@ -99,9 +106,11 @@ public:
 private:
     std::unique_ptr<PresetSource> sourceOf(const sessions::Value& args) const;
     // load's and loadWithin's: the plan of `ref`, or why it is not loaded (a
-    // read error, or with `forModel` a preset for another model).
+    // read error, or with `forModel` a preset for another model, or modules
+    // the model does not take), with `modules` in its places.
     std::variant<std::shared_ptr<const LoadPlan>, std::string> readFor(const std::string& ref,
-                                                                      const std::optional<machine::ModelId>& forModel) const;
+                                                                      const std::optional<machine::ModelId>& forModel,
+                                                                      const SourceModules& modules = {}) const;
     sessions::Task<sessions::OperationResult> runLoad(sessions::OperationContext&, std::shared_ptr<const LoadPlan>,
                                                       LoadOptions);
     EngineDeps& deps();   // refreshed for each operation (one runs at a time)

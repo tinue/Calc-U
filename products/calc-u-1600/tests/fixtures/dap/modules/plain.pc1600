@@ -1,0 +1,10 @@
+# A plain PC-1600, NEW'd, in RUN mode: the clean start of the DAP tests that
+# plug in the source's `.mem1` / `.mem2` (as the SDK's debug preset).
+
+format-version: 2
+model: PC-1600
+
+keys:
+  - key: mode
+  - type: NEW0
+  - key: mode
