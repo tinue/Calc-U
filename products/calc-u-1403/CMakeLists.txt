@@ -115,7 +115,10 @@ if(CALCU_TESTS)
                          examples/*/*.pc1401 examples/*/*.pc1402)
   if(EXISTS ${CALCU_SDK_DIR}/machines/pc1403)
     calcu_add_preset_check(CalcU1403SdkPresets PRODUCT c1403
-                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1403h)
+                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1403h
+                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1403
+                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1401
+                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1402)
     # Since the SDK's decision 20 a program's template has no preset; a
     # template that brings one (a ROM extension's) is read when there is one.
     file(GLOB template_presets ${CALCU_SDK_DIR}/machines/pc1403/templates/*/debug.*)
