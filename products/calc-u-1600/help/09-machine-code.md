@@ -64,8 +64,11 @@ the file that gives, exactly as above: the source's `.machine pc1600` (with
 lh5803`) a CE-158 file; `.entry` names where it starts. The ROM's names are
 built in: `.include "PC1600.inc"` (or `PC1500.inc`, `CE158.inc` and the
 others of the SDK) needs no file. Other files it includes are read from its
-folder (in the browser it has only itself, so put everything into the one
-file). A source that does not assemble, or that has no `.machine`, is
+folder, so keep all of a program's files in one folder, without subfolders
+(in the browser it has only itself, so put everything into the one file).
+On Windows, a source on a network path (`\\server\…`, and WSL's
+`\\wsl.localhost\…`) cannot be assembled: assembling is supported on
+macOS and Linux, on Windows through WSL with the project on a Windows drive. A source that does not assemble, or that has no `.machine`, is
 refused with cuasm's first message, which says the line and what is wrong,
 and how many more there are; all of them go to the app log. A source that says how to start it, with `.usage` lines
 (`.usage "X=[number of passes]: CALL &{ENTRY},X"`), gets these lines,

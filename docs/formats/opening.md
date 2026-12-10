@@ -211,6 +211,12 @@ the source as `cuasm -f load --debug <source>` would, writing nothing:
   a path reads none. An `.include` no file answers takes cuasm's built-in
   file of that name (the machines' ROM names, `PC1600.inc`, `PC1500.inc`,
   `PC1403.inc`, …; cuasm 0.9.1), with or without a path.
+- Supported is a source whose includes are all in its own folder (no
+  subfolders, no `..`, no other include folders: the SDK's extension
+  searches none either). In the Web app a source has no folder: it reads
+  only the built-in includes. On Windows, a path on a network share (UNC,
+  `\\server\…`, WSL's `\\wsl.localhost\…` included) is not supported:
+  cuasm reads it as a path on the current drive.
 - The loadable file is the one the debug info (`.dbg.json`) names for the
   source's one output (`outputs[].loadable.file`, else `outputs[].file`):
   `.machine pc1403` a `CSAVE M` tape image `<stem>.tap`, `pc1500` (and
