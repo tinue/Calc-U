@@ -219,9 +219,14 @@ the source as `cuasm -f load --debug <source>` would, writing nothing:
   cuasm reads it as a path on the current drive.
 - The loadable file is the one the debug info (`.dbg.json`) names for the
   source's one output (`outputs[].loadable.file`, else `outputs[].file`):
-  `.machine pc1403` a `CSAVE M` tape image `<stem>.tap`, `pc1500` (and
-  `pc1600` with `.cpu lh5803`) `<stem>.ce158.bin`, `pc1600` with `.cpu z80`
-  `<stem>.pc1600.bin`. A source of several outputs (banks) is refused.
+  `.machine pc1401` … `pc1421` a `CSAVE M` tape image `<stem>.tap`,
+  `pc1500`, `pc1500a` (and `pc1600` with `.cpu lh5801` or `lh5803`)
+  `<stem>.ce158.bin`, `pc1600` with `.cpu z80` `<stem>.pc1600.bin`. A
+  source of several outputs (banks) is refused.
+- A source whose `.machine` names models, none of them the running one, is
+  refused by them before it loads: "`<name>` is for the PC-1500A; this is
+  a PC-1500." (`machine::wrongMachine`; open, `load-code` and a preset's
+  `program:` alike). Its `.mem` modules are not checked.
 - cuasm's warnings of a source that assembles go into the app log (info).
 - The debug info is not attached to the loaded program.
 

@@ -1,6 +1,6 @@
-# PC-1500 memory test. Loads at the start of general RAM and starts with:
+# PC-1500 memory test with a CE-1638. Loads after the module's bank code (&0112) and starts with:
 #  X=2 (for 2 passes)
-#  CALL &C5,X
+#  CALL &112,X
 # When finished, check X for the test result.
 
 format-version: 2
@@ -12,15 +12,15 @@ slot-1: { name: CE-1638 }
 
 keys:
   - key: cl
-  - type: NEW&017D
+  - type: NEW&01CA
   - key: mode
 
 program:
   file: memtest.asm
-  defines: { ENTRY: 0x00C5 }
+  mem: ce1638
 
 keys:
   - type: X=2
-  - type: CALL&C5,X
+  - type: CALL&112,X
   - type: X
   - wait: 5s

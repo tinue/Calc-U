@@ -17,7 +17,7 @@ keys:
 
 program:
   file: memtest.asm
-  defines: { ENTRY: 0x7C01 }
+  machine: pc1500a
 
 keys:
   - type: X=2

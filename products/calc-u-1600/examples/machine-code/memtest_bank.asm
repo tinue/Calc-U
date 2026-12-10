@@ -96,7 +96,8 @@ CURSOR_PTR      =       0x7875      ; ROM's LCD cursor-column pointer (0-0x9C)
 
 ; ============================================================
             .cpu    lh5801
-            .machine pc1500
+            .machine pc1500a
+            .mem    ce1638
             .org    ENTRY
             .usage  "X$=\"[passes].[banks]\": CALL &{ENTRY},X$"
 ; ============================================================

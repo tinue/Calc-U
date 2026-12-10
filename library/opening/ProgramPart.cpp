@@ -2,6 +2,7 @@
 
 #include "debugger/Inspector.hpp"
 #include "files/Files.hpp"
+#include "machine/ProgramMachines.hpp"
 #include "opening/AssemblySource.hpp"
 #include "presets/IdleWatch.hpp"
 #include "sessions/Args.hpp"
@@ -99,6 +100,11 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
             auto assembled = assembleForLoading(loader_, files::plainFileName(name),
                                                 path.empty() ? std::optional<std::string>() : path, bytes, ctx.appLog());
             if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
+            if (std::string why = machine::wrongMachine(files::plainFileName(name),
+                                                        std::get<AssembledProgram>(assembled).machines,
+                                                        ctx.machine()->model());
+                !why.empty())
+                return Refused{why};
             bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
             usage = std::move(std::get<AssembledProgram>(assembled).usage);
         }

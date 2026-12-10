@@ -278,6 +278,8 @@ keycodes: |
 | `address: <n>` | Machine code: where it goes. Required for headerless code |
 | `length: <n>` | Machine code: load only this many bytes |
 | `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants (cuasm's `-D NAME=<n>`) |
+| `machine: <names>` | Assembly source: the machines in place of its `.machine` (`pc1500a`; `pc1500, pc1500a`; cuasm's `--machine`) |
+| `mem: <module>`, `mem1:`, `mem2:` | Assembly source: the module in place of that slot's directive (`ce163f`; `none`: no module; cuasm's `--mem`, `--mem1`, `--mem2`) |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section is the library's (`library/opening/ProgramSection`) over
@@ -303,6 +305,11 @@ keycodes: |
   name the source has no `NAME ?=` for is the preset's error at the
   `defines:` line; one written `NAME =` is cuasm's error at the `file:`
   line.
+- **`machine:`, `mem:`, `mem1:`, `mem2:`** go with an assembly source
+  only. Each is one line of names, as the directive takes them; cuasm
+  assembles with them in place of the source's own, so its `machine()`
+  and `mem()` conditions place the program for this setting. The machines
+  then named are checked against the model like the source's own.
 - The file or the text is read and told when the preset is read; every
   error has its line (a `text:` that is no BASIC listing is refused there,
   as a file of plain text is).
@@ -323,6 +330,7 @@ keycodes: |
 | `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
 | `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants, as for [1600] |
+| `machine: <names>` | Assembly source: the machines in place of its `.machine`, as for [1600] (`pc1401`) |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section and its rules are the library's, as for [1600] above;

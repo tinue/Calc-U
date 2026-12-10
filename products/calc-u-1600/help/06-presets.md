@@ -100,14 +100,16 @@ program:
 # length: &200                # load only part of the file
 ```
 
-An assembly source is assembled and loaded the same way; `defines:` sets
-the constants it declares with `?=`, so one source serves several
-machines:
+An assembly source is assembled and loaded the same way. `machine:` and
+`mem:` stand in for its `.machine` and `.mem` lines, so one source serves
+several machines and modules; `defines:` sets the constants it declares
+with `?=`:
 
 ```yaml
 program:
-  file: memtest.asm           # ENTRY ?= 0x40C5 in the source
-  defines: { ENTRY: &7C01 }   # here the PC-1500A's address
+  file: memtest.asm           # .machine pc1500 in the source
+  machine: pc1500a            # here the PC-1500A: its ML area, &7C01
+# mem: ce155                  # or a module, in place of its .mem
 ```
 
 - **Numbers:** `&`, `0x` or `$` makes a number hex; without one it is

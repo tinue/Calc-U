@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -11,6 +12,7 @@
 
 namespace calcu::opening {
 struct Assembly;
+struct AssemblySettings;
 }
 
 // ── libsharpdx's C++ face ──────────────────────────────────────────────
@@ -120,6 +122,8 @@ struct AssembleRequest {
     bool debug = false;                     // also the `.dbg.json`
     std::vector<std::string> includeDirs;   // absolute, searched after the including file's folder
     std::vector<std::string> defines;       // cuasm's -D: "NAME=value"
+    std::string machine;                    // --machine ("pc1500a"); empty: the source's
+    std::array<std::string, 3> mem;         // --mem, --mem1, --mem2 ("ce161", "none"); empty: the source's
 };
 
 // A file by its absolute path (`/` separators); nullopt: no such file.
@@ -146,6 +150,7 @@ struct Assembly {
     std::vector<std::string> sources;      // every file read, the source first
     std::vector<OutFile> files;            // what the program would write
     std::vector<std::string> usage;        // the source's `.usage` lines, values filled in
+    std::vector<std::string> machines;     // the source's `.machine` names ("pc1500a"), in order
 };
 
 // Assembles through `read` (which must not throw into libsharpdx: an
@@ -155,8 +160,8 @@ Assembly assemble(const AssembleRequest&, const ReadFile& read);
 
 // A program loader's assembler (opening::ProgramLoader::assemble, whose
 // SourceRead is a ReadFile): the source at `path` into `formats`, with its
-// debug info when `debug`, `defines` as cuasm's -D.
+// debug info when `debug`, `settings` as cuasm's -D, --machine and --mem….
 calcu::opening::Assembly assembleForLoader(const std::string& path, std::string_view formats, bool debug,
-                                           const ReadFile& read, const std::vector<std::string>& defines);
+                                           const ReadFile& read, const calcu::opening::AssemblySettings& settings);
 
 }  // namespace sharpdx

@@ -81,10 +81,10 @@ std::string notAssembled(const std::string& shown, const Assembly& a, applog::Ap
 
 std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loader, std::string_view name,
                                                       const std::string& sourcePath, bool hasFolder,
-                                                      const SourceRead& read, const std::vector<std::string>& defines,
+                                                      const SourceRead& read, const AssemblySettings& settings,
                                                       applog::AppLog& log) {
     const std::string shown(name);
-    const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read, defines);
+    const std::optional<Assembly> a = loader.assemble(sourcePath, "load", /*debug=*/true, read, settings);
     if (!a) return shown + " is an assembly source, which this product cannot assemble.";
     if (!a->ok) return notAssembled(shown, *a, log);
     if (!trimmed(a->rendered).empty()) log.info(shown + ": cuasm warns:\n" + trimmed(a->rendered));
@@ -101,6 +101,7 @@ std::variant<AssembledProgram, std::string> assembled(const ProgramLoader& loade
     if (hasFolder) p.path = loadable.front()->path;
     p.bytes = loadable.front()->bytes;
     p.usage = a->usage;
+    p.machines = a->machines;
     // cuasm only warns about a -D no `NAME ?=` takes: "-D NAME: …", about the whole run.
     for (const AssemblyDiagnostic& d : a->diagnostics) {
         const std::size_t colon = d.message.find(':');
@@ -145,12 +146,12 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::string& sourcePath, const ProgramBytes& source,
                                                                const SourceRead& read,
-                                                               const std::vector<std::string>& defines, applog::AppLog& log) {
+                                                               const AssemblySettings& settings, applog::AppLog& log) {
     const SourceRead all = [&](const std::string& p) -> std::optional<ProgramBytes> {
         if (p == sourcePath) return source;
         return read(p);
     };
-    return assembled(loader, name, sourcePath, true, all, defines, log);
+    return assembled(loader, name, sourcePath, true, all, settings, log);
 }
 
 } // namespace calcu::opening

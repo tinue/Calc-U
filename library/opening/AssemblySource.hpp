@@ -31,6 +31,7 @@ struct AssembledProgram {
     std::string path;   // where cuasm would write it, beside the source; empty without the source's path
     ProgramBytes bytes;
     std::vector<std::string> usage;   // the source's `.usage` lines
+    std::vector<std::string> machines;   // the source's `.machine` names (machine::wrongMachine)
     std::vector<std::string> unusedDefines;   // names of `defines` the source has no `NAME ?= …` for
 };
 
@@ -43,11 +44,11 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
 
 // The same for a source whose files are read by `read` (a preset's
 // source): `sourcePath` the absolute path cuasm sees it at, `read` given
-// the absolute path of every other file it names, `defines` cuasm's -D
-// ("NAME=value").
+// the absolute path of every other file it names, `settings` its -D,
+// machine and modules.
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader&, std::string_view name,
                                                                const std::string& sourcePath, const ProgramBytes& source,
                                                                const SourceRead& read,
-                                                               const std::vector<std::string>& defines, applog::AppLog&);
+                                                               const AssemblySettings&, applog::AppLog&);
 
 } // namespace calcu::opening
