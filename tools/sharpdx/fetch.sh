@@ -119,8 +119,14 @@ cd "$WORK"
 case "$EXT" in
   tar.gz) tar xzf "$ARCHIVE" ;;
   zip)
+    # Without unzip, Windows' own tar.exe (bsdtar) reads zip; the tar first
+    # on Git Bash's PATH is GNU tar, which does not.
+    wintar=
+    [ -n "${SYSTEMROOT:-}" ] && command -v cygpath >/dev/null 2>&1 &&
+      wintar="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
     if command -v unzip >/dev/null 2>&1; then unzip -q "$ARCHIVE"
-    else tar xf "$ARCHIVE"  # Windows' built-in tar.exe (bsdtar) also reads zip
+    elif [ -n "$wintar" ] && [ -x "$wintar" ]; then "$wintar" xf "$ARCHIVE"
+    else echo "fetch.sh: no unzip, and no Windows tar.exe, to unpack $ARCHIVE" >&2; exit 1
     fi
     ;;
 esac
