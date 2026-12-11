@@ -667,6 +667,11 @@ lines, one of each, give the same replies byte for byte.
 | Linux, installed or AppImage | `<prefix>/bin/<App>` (the AppImage runs it) | `<prefix>/share/calc-u-<n>` |
 | Linux, a build tree | `<App>` | `resources/` beside it |
 
+- In an AppImage, `<prefix>` is the image's `usr/`, under a mount point
+  that changes with every start and exists only while the image is
+  mounted. A client that reads the bundled files itself mounts the image
+  with the AppImage runtime's `--appimage-mount`, which prints the mount
+  point (Calc-U-SDK's test kit does).
 - A path in a command is the host's; `examples:<path>` names a preset of
   the app's `examples/`. The app carries only the examples of its
   `examples/bundle.yaml`.
