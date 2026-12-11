@@ -197,16 +197,14 @@ jobs:
               echo "::warning::$dir plugins not found in $QT_PLUGINS_DIR"
             fi
           done
-          # Qt loads a platform theme only when QT_QPA_PLATFORMTHEME names one,
-          # and the plugin's AppRun sets none: gtk3 unless the session names
-          # its own (qt5ct, kde, ...).
-          mv AppDir/AppRun AppDir/AppRun.qt
-          # shellcheck disable=SC2016 # the wrapper's expansions run in the wrapper
-          printf '%s\n' '#!/bin/sh' \
-            'export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-gtk3}"' \
-            'HERE="$(dirname "$(readlink -f "$0")")"' \
-            'exec "$HERE/AppRun.qt" "$@"' > AppDir/AppRun
-          chmod +x AppDir/AppRun
+          # The launch: linuxdeploy writes AppRun again on every run, sourcing
+          # each file of apprun-hooks/ (sorted by name), so the launch is ours
+          # only as a hook: the check for the system libraries the AppImage
+          # leaves out, and the platform theme (ci/linux/appimage-hook.sh).
+          # It replaces the Qt plugin's hook, whose theme Qt 6 lacks.
+          rm -f AppDir/apprun-hooks/linuxdeploy-plugin-qt-hook.sh
+          mkdir -p AppDir/apprun-hooks
+          cp "$GITHUB_WORKSPACE/ci/linux/appimage-hook.sh" AppDir/apprun-hooks/calcu-launch.sh
           linuxdeploy.AppImage --appdir=AppDir --output=appimage
       - name: Upload artifact
         uses: actions/upload-artifact@v6

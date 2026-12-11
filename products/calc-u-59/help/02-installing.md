@@ -56,7 +56,10 @@ other program. It needs a Mac with Apple silicon and macOS 15.8 or later.
    `Calc-U-59-linux-x86_64.AppImage` for most PCs,
    `Calc-U-59-linux-aarch64.AppImage` for ARM.
 2. Make it executable (`chmod +x Calc-U-59-*.AppImage`, or the file's
-   Properties dialog) and run it. Nothing else needs installing.
+   Properties dialog) and run it. It brings everything it needs except
+   the system's graphics libraries; if one is missing (Ubuntu 26.04 may
+   lack `libOpenGL.so.0`), it says which and the package to install
+   (`sudo apt install libopengl0`) instead of starting.
 
 **Where your files go.** Magnetic cards and the TI-58C's constant memory
 (`ti58c.memory.yaml`) are kept in the save folder, `Calc-U-59` in your
