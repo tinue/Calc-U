@@ -90,8 +90,8 @@ Then reload the VS Code window. Run it again after updating the SDK. The
 extension is installed for your user, so it works in every folder; cuasm
 runs inside it, so builds need nothing else. Uninstall the older
 Calc-U-1600 Debugger extension if you have it. The extension's own
-description is in its
-[README](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md).
+manual is the
+[Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md).
 
 **3. The language comes with it.** The extension gives `.asm` files the
 `cuasm` language: syntax colouring, breakpoints by clicking next to a line,
@@ -104,7 +104,7 @@ set `"debug.allowBreakpointsEverywhere": true` in your VS Code settings.
 ## Setup
 
 The extension's settings are in VS Code's user settings (**Settings ▸
-Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
+Extensions ▸ Calc-U Debugger**, or `settings.json`):
 
 | Setting | What it is | Default |
 |---|---|---|
@@ -113,7 +113,7 @@ Extensions ▸ Calc-U-1600 Debugger**, or `settings.json`):
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
 | `c1600.romSources` | folders with ROM sources of your own, besides the SDK's | none |
 
-The extension's [README](https://github.com/tinue/Calc-U-SDK/blob/main/vscode/calcu-debug/README.md)
+The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#27-settings)
 lists its other settings (edit and continue, checks while typing).
 
 **ROM sources** show the firmware's annotated disassembly whenever you step
