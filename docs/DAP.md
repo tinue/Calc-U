@@ -261,6 +261,11 @@ the harness protocol's version.
   becomes `1.0`.
 - From then on an addition raises the minor; a breaking change raises the
   major and sets the minor to 0.
+- From then on a documented request, event, field or configuration key is
+  not removed or renamed for the sake of another product or of tidiness:
+  where a new form replaces it, the old one stays as an alias, which makes
+  the change an addition. An alias goes only with a major that is raised
+  for another reason.
 - A client fits when its major is the same and the minor it needs is not
   above the server's. An app whose `<p>/hello` has no `dapVersion` is too
   old. Calc-U-SDK's extension ends the session with an app that does not
