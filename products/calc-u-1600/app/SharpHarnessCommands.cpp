@@ -13,7 +13,6 @@
 #include "Connector/PrintableBytes.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpProductKinds.hpp"
-#include "app/BasicListing.hpp"
 #include "app/SerialScripts.hpp"
 #include "app/SharpAppPart.hpp"
 #include "app/SharpTopics.hpp"
@@ -60,21 +59,6 @@ machine::Machine* machineOf(CommandContext& c) { return c.host.session().context
 
 Reply noMachine() { return refusedReply(sessions::kNoMachine); }
 Reply notInThisRun() { return refusedReply("This command needs a run of calcu; it is not offered through attach."); }
-
-// ── list-basic ──────────────────────────────────────────────────────────
-
-Reply listBasicCmd(CommandContext& c) {
-    if (!c.line.argText.empty()) return refusedReply("usage: c1600 list-basic");
-    machine::Machine* m = machineOf(c);
-    if (!m) return noMachine();
-    const sharp::LoaderMemory* mem = calcu::machine::first<sharp::LoaderMemory>(*m);
-    if (!mem) return refusedReply("The machine has no BASIC memory.");
-    BasicListingReply l = basicListing(*mem);
-    if (!l.problem.empty()) return refusedReply(l.problem);
-    harness::Value arr = harness::Value::array();
-    for (const std::string& line : l.lines) arr.push(line);
-    return doneReply(std::move(arr), std::move(l.lines));
-}
 
 // ── serial ──────────────────────────────────────────────────────────────
 
@@ -241,7 +225,6 @@ Reply callCmd(CommandContext& c) {
 } // namespace
 
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
-    r.addProduct("c1600", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
     r.addProduct("c1600", "serial", [parts](CommandContext& c) { return serialCmd(c, parts); },
                  "serial ce158|rs232c feed <file> [hold=<n>] | capture <file> | link | report  a serial port's peer");
     r.addProduct("c1600", "call", callCmd,

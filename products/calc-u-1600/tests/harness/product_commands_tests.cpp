@@ -63,10 +63,11 @@ TEST(commands_under_c1600_on_every_model) {
     for (const std::string& u : r.server->commands().usage()) usage += u + "\n";
     // The library's program commands, with the 1600's code option.
     for (const char* c : {"program-kind <file>", "load-basic <file> [<n>]",
-                          "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]"})
+                          "load-code <file> [<n>] [address=<a>] [length=<l>] [cpu=<lh5803|z80>] [run]", "list-basic"})
         CHECK(has(usage, c));
-    for (const char* c : {"c1600 list-basic", "inspect [<view>]", "tape record <file.wav> | tape status", "c1600 serial", "host-drive", "c1600 call"})
+    for (const char* c : {"inspect [<view>]", "tape record <file.wav> | tape status", "c1600 serial", "host-drive", "c1600 call"})
         CHECK(has(usage, c));
+    CHECK(!has(usage, "c1600 list-basic"));   // the library's `list-basic`
     CHECK(!has(usage, "c1600 inspect"));      // the library's `inspect`
     CHECK(!has(usage, "c1600 dump-basic"));   // the INSPECTOR's views `pointers` and `dump-basic` show it
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
@@ -124,11 +125,11 @@ TEST(list_basic_pc1500a) {
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
-    CHECK_EQ(r.line("c1600 list-basic"), std::string("done\n"));   // no program yet: no lines
+    CHECK_EQ(r.line("list-basic"), std::string("done\n"));   // no program yet: no lines
     onePrintLine(r);
     CHECK_EQ(r.line("type 20 GOTO 10"), std::string("done\n"));
     CHECK(starts(r.line("wait"), "done "));
-    CHECK_EQ(r.line("c1600 list-basic"), std::string("done 2\n10 PRINT 1\n20 GOTO 10\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 1\n20 GOTO 10\n"));
 }
 
 // With a CE-1600M in slot 1, S0 runs through both of its 16 KB banks: a
@@ -156,7 +157,7 @@ TEST(list_basic_pc1600_across_module_banks) {
     CHECK(starts(r.line("load-basic " + (dir.path() / "long.bas").string()), "done"));
     std::string want = "done 600\n";
     for (const std::string& l : lines) want += l + "\n";
-    CHECK_EQ(r.line("c1600 list-basic"), want);
+    CHECK_EQ(r.line("list-basic"), want);
 }
 
 TEST(list_basic_refused_in_mode1) {
@@ -167,7 +168,7 @@ TEST(list_basic_refused_in_mode1) {
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
     CHECK_EQ(r.line("type MODE1"), std::string("done\n"));
     CHECK(starts(r.line("wait"), "done "));
-    CHECK_EQ(r.line("c1600 list-basic"), std::string("refused: list-basic reads a program in MODE 0 only.\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("refused: list-basic reads a program in MODE 0 only.\n"));
 }
 
 // ── inspect ──────────────────────────────────────────────────────────────
@@ -645,7 +646,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     CHECK_EQ(r.line("type LOAD\"S3:P.BAS\""), std::string("done\n"));
     r.line("wait");
     CHECK(has(r.line("display-text"), "\n>\n"));
-    CHECK(has(r.line("c1600 list-basic"), "\n2000 PRINT \"LINE 200 "));
+    CHECK(has(r.line("list-basic"), "\n2000 PRINT \"LINE 200 "));
 }
 
 TEST(refused_on_pc1500_and_for_no_folder) {

@@ -35,6 +35,7 @@ public:
     calcu::opening::ProgramClass classify(const calcu::opening::ProgramBytes&) const override;
     std::string loadBasic(calcu::machine::Machine&, const calcu::opening::ProgramBytes& image,
                           calcu::applog::AppLog&) override;
+    std::variant<std::vector<std::string>, std::string> listBasic(calcu::machine::Machine&) const override;
     std::variant<calcu::opening::CodeChoice, std::string> codeChoice(const calcu::sessions::Value& args) const override;
     calcu::opening::CodePlanReply planCode(calcu::machine::Machine&, const calcu::opening::ProgramBytes& image,
                                            const calcu::opening::CodeChoice&) override;
@@ -46,8 +47,8 @@ public:
                                                      const calcu::opening::AssemblySettings& settings) const override;
 };
 
-// The BASIC program in `m` as listing lines (the harness's `c1403
-// list-basic` and `save-basic`), or nullopt and *error.
+// The BASIC program in `m` as listing lines (the harness's
+// `list-basic` and `c1403 save-basic`), or nullopt and *error.
 std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, std::string* error);
 
 } // namespace c1403
