@@ -39,19 +39,6 @@ using harness::Reply;
 
 machine::Machine* machineOf(CommandContext& c) { return c.host.session().context().machine(); }
 
-// The BASIC program as listing lines (the de-tokenizer's).
-Reply listBasicCmd(CommandContext& c) {
-    if (!c.line.argText.empty()) return refusedReply("usage: c1403 list-basic");
-    machine::Machine* m = machineOf(c);
-    if (!m) return refusedReply(sessions::kNoMachine);
-    std::string why;
-    auto lines = listProgram(*m, &why);
-    if (!lines) return refusedReply(why);
-    harness::Value arr = harness::Value::array();
-    for (const std::string& line : *lines) arr.push(line);
-    return doneReply(std::move(arr), std::move(*lines));
-}
-
 // The BASIC program into a file: a CSAVE tape image (ID 70) for .tap, else a
 // listing.
 Reply saveBasicCmd(CommandContext& c) {
@@ -110,7 +97,6 @@ public:
     }
     parts::LibraryParts& libraryParts() override { return *parts_; }
     void addCommands(harness::CommandRegistry& r) override {
-        r.addProduct("c1403", "list-basic", listBasicCmd, "list-basic  the BASIC program as listing lines");
         r.addProduct("c1403", "save-basic", saveBasicCmd,
                      "save-basic <file>  the BASIC program into a listing, or a tape image (.tap)");
     }

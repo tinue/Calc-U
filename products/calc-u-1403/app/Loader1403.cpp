@@ -124,6 +124,13 @@ std::string Loader1403::loadBasic(calcu::machine::Machine& m, const ProgramBytes
     return l.ok ? std::string() : l.refusal;
 }
 
+std::variant<std::vector<std::string>, std::string> Loader1403::listBasic(calcu::machine::Machine& m) const {
+    std::string why;
+    auto lines = listProgram(m, &why);
+    if (!lines) return why;
+    return std::move(*lines);
+}
+
 std::variant<CodeChoice, std::string> Loader1403::codeChoice(const Value& a) const {
     CodeChoice c;
     if (std::string refusal = calcu::opening::addressArg(a, c); !refusal.empty()) return refusal;

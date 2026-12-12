@@ -102,7 +102,9 @@ void addMediaCommands(CommandRegistry&, media::MediaPart&);
 void addOpenCommand(CommandRegistry&);
 // program-kind, load-basic, load-code (ProgramCommands.cpp), each the
 // session request or command of opening::ProgramPart; `load-code` takes the
-// loader's length and code options. Only for a product with a loader.
+// loader's length and code options. And list-basic, the loader's listing of
+// the program in memory; the loader outlives the registry. Only for a
+// product with a loader.
 void addProgramCommands(CommandRegistry&, const opening::ProgramLoader&);
 // `host-drive <folder>|off` (HostDriveCommand.cpp), the session command
 // media::kMountHostDriveCommand. Only for a product with a host drive.

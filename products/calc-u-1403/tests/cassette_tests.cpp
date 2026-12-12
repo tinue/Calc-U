@@ -86,9 +86,9 @@ TEST(cassette_csave_cload) {
     CHECK(has(status, "motor: off"));
     playBack(r, t);
     newProgram(r);
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done\n"));
     CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
     CHECK(has(r.line("tape status"), "motor: off"));
     playBack(r, t);   // rewound
     CHECK(!has(typed(r, "CLOAD? \"A\""), "ERROR"));
@@ -108,7 +108,7 @@ TEST(cassette_cload_finds_the_named_file) {
     playBack(r, t);
     newProgram(r);
     CHECK(!has(typed(r, "CLOAD \"B\""), "ERROR"));
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 PRINT 2\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 1\n10 PRINT 2\n"));
 }
 
 // MERGE puts the tape's program after the one in memory, as a block of its own.
@@ -124,7 +124,7 @@ TEST(cassette_merge) {
     program(r, {"10 PRINT 1"});
     CHECK(!has(typed(r, "MERGE \"B\""), "ERROR"));
     // Two blocks: the one in memory, then the tape's, each with its line 10.
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 1\n10 PRINT 2\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 1\n10 PRINT 2\n"));
 }
 
 // CSAVE M of four bytes, the bytes cleared, CLOAD M puts them back.
@@ -214,8 +214,8 @@ TEST(cassette_pc1402_pc1421_csave_cload) {
         CHECK(has(status, "motor: off"));
         playBack(r, t);
         newProgram(r);
-        CHECK_EQ(r.line("c1403 list-basic"), std::string("done\n"));
+        CHECK_EQ(r.line("list-basic"), std::string("done\n"));
         CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
-        CHECK_EQ(r.line("c1403 list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
+        CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
     }
 }

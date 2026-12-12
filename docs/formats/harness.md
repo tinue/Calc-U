@@ -369,6 +369,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 | `program-kind <file>` | what the file is (below) | `{kind, name?, load?, bank?, length?, start?, looksLike?, words?, files?}` |
 | `load-basic <file> [<n>]` | — | — |
 | `load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]` | what was loaded (below) | `{range, area?, bank?, new, newNote, start, startNote, usage, warnings, started}` |
+| `list-basic` | the BASIC program in memory, one listing line per program line | the lines, `[..]` |
 | `host-drive <folder>\|off` | — | — |
 
 - `<printer>` is the owner's name in any case; without it, the printer
@@ -404,6 +405,11 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   Elsewhere they are unknown commands. `<n>` (decimal) chooses a
   container's program, from 1; without it the first. `load-basic` puts
   the program into memory at once (not typed).
+- `list-basic` is offered by the same products: the program's lines as the
+  loader's detokenizer writes them, with the model's keywords (`10 PRINT
+  "A"`); no program: `done` and no lines. What is read, and when it is
+  refused, is in the products' Harness.md. An argument: `refused: usage:
+  list-basic`; without a machine the session's `No machine is running.`
 - `program-kind` reply lines, each only where it applies: `kind: <the
   product's format>`; for a file with a header `name: <name>` (when it
   carries one), `load: &<hex>` and `start: &<hex>` or `start: none` (code),

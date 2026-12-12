@@ -284,6 +284,7 @@ TEST(program_kinds_only_with_a_loader) {
     // No harness commands of a loader.
     for (const char* c : {"program-kind", "load-basic", "load-code"})
         CHECK(startsWith(r.line(std::string(c) + " " + r.write("a.bas", "10 PRINT 1\n")), "refused: "));
+    CHECK(startsWith(r.line("list-basic"), "refused: unknown command"));
     // No section `program:` either.
     const std::string preset = r.write("p.test-seg", kHeader + "program:\n  file: a.bas\n");
     CHECK(startsWith(r.line("preset " + preset), "refused: " + preset + ", line 3: "));
@@ -405,6 +406,18 @@ TEST(harness_program_commands) {
     if (!plain.server) return;
     CHECK_EQ(plain.line("load-code " + plain.write("x.bin", "RAW 1") + " address=&0300 length=1"),
              std::string("refused: unknown argument length=1\n"));
+}
+
+// `list-basic`: the loader's lines, or its reason.
+TEST(harness_list_basic) {
+    ProgramRig r;
+    if (!r.server) return;
+    CHECK_EQ(r.line("list-basic"), std::string("done\n"));   // no program: no lines
+    CHECK_EQ(r.line("load-basic " + r.write("a.bas", "10 A=1\n20 END\n")), std::string("done\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 A=1\n20 END\n"));
+    CHECK_EQ(r.line("list-basic 1"), std::string("refused: usage: list-basic\n"));
+    CHECK_EQ(r.line("load-basic " + r.write("u.bas", "10 unreadable\n")), std::string("done\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("refused: It can't be read.\n"));
 }
 
 // Paced, so that starting loaded code runs over host calls: the media

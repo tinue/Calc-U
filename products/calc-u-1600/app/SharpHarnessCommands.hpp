@@ -4,9 +4,8 @@
 #include "harness/Commands.hpp"
 
 // Calc-U-1600's product commands under `c1600` (docs/formats/harness.md):
-// `list-basic`,
-// `serial <port> feed|capture|link|report`, `call` (the loaders, the host
-// drive and `inspect` are the library's commands). Every handler reaches the machine
+// `serial <port> feed|capture|link|report`, `call` (the loaders,
+// `list-basic`, the host drive and `inspect` are the library's commands). Every handler reaches the machine
 // through the product's machine kinds and the generic kinds, or through the
 // session's commands; none names a machine class.
 

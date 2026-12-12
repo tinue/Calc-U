@@ -11,6 +11,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -123,6 +124,16 @@ public:
         log.warn("loaded as BASIC: " + s);
         basicLoaded.push_back(s);
         return {};
+    }
+
+    // What was loaded last, line by line; `unreadable` in it is refused.
+    std::variant<std::vector<std::string>, std::string> listBasic(machine::Machine&) const override {
+        std::vector<std::string> lines;
+        if (basicLoaded.empty()) return lines;
+        if (basicLoaded.back().find("unreadable") != std::string::npos) return std::string("It can't be read.");
+        std::istringstream in(basicLoaded.back());
+        for (std::string line; std::getline(in, line);) lines.push_back(line);
+        return lines;
     }
 
     std::variant<CodeChoice, std::string> codeChoice(const sessions::Value& a) const override {

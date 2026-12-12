@@ -3,7 +3,9 @@
 #include <memory>
 
 #include "Loaders.hpp"
+#include "Machine/SharpProductKinds.hpp"
 #include "ProgramFile.hpp"
+#include "app/BasicListing.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Args.hpp"
 #include "sharpdx/SharpDx.hpp"
@@ -132,6 +134,14 @@ std::string SharpProgramLoader::loadBasic(calcu::machine::Machine& m, const Prog
     for (const std::string& w : r.warnings) log.warn(w);
     for (const std::string& d : r.details) log.debug(d);
     return r.ok ? std::string() : r.refusal;
+}
+
+std::variant<std::vector<std::string>, std::string> SharpProgramLoader::listBasic(calcu::machine::Machine& m) const {
+    const sharp::LoaderMemory* memory = calcu::machine::first<sharp::LoaderMemory>(m);
+    if (!memory) return std::string("The machine has no BASIC memory.");
+    BasicListingReply l = basicListing(*memory);
+    if (!l.problem.empty()) return l.problem;
+    return l.lines;
 }
 
 std::variant<CodeChoice, std::string> SharpProgramLoader::codeChoice(const Value& a) const {

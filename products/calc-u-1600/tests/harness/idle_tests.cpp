@@ -339,7 +339,7 @@ TEST(idle_pc1600_direct_load_is_busy_until_it_ends) {
     s.pause("100ms");
     expectBusy(s, 1);
     expectSettlesAfterWork(s);   // once the LOAD has ended
-    CHECK(has(s.line("c1600 list-basic"), "\n2000 PRINT \"LINE 200 "));
+    CHECK(has(s.line("list-basic"), "\n2000 PRINT \"LINE 200 "));
 }
 
 TEST(idle_pc1600_ce1600p_is_busy_while_it_prints) {
@@ -462,7 +462,7 @@ TEST(idle_pc1600_direct_load_com1_awaits_the_port_then_loads) {
     s.line("c1600 serial rs232c feed " + file.string());
     expectSettlesAfterWork(s);   // the LOAD has ended
     expectRow(s.idle(), true, true, true);
-    CHECK(has(s.line("c1600 list-basic"), "\n20 PRINT A\n"));
+    CHECK(has(s.line("list-basic"), "\n20 PRINT A\n"));
 }
 
 TEST(idle_pc1600_cload_awaits_the_tape_and_a_playing_tape_is_work) {
@@ -489,6 +489,6 @@ TEST(idle_pc1600_cload_awaits_the_tape_and_a_playing_tape_is_work) {
         expectBusy(s, 2);
         expectSettlesAfterWork(s);
         expectRow(s.idle(), true, true, true);
-        CHECK(has(s.line("c1600 list-basic"), "\n180 END\n500 PRINT \"SUBROUTINE\":RETURN\n"));   // the whole program
+        CHECK(has(s.line("list-basic"), "\n180 END\n500 PRINT \"SUBROUTINE\":RETURN\n"));   // the whole program
     }
 }

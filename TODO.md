@@ -35,7 +35,7 @@ in `products/<product>/TODO.md`.
 ## Code cleanup
 
 - **The dot-matrix read** (`get_if<DotMatrixFrame>` + glyph read) is repeated in `products/calc-u-1403/app/Product1403.cpp:150`, the 1403 `QtFixture.cpp`, the 1600 `SharpDisplayLines.cpp`, `library/presets/tests/TestPresetRules.hpp`, `library/harness/tests/TestProduct.cpp`; one helper beside `harness/DisplayText`.
-- **Small duplicates**: trim/trimmed five times (`formats/Yaml`, `debugger/TextFields`, `harness/Commands`, `opening/AssemblySource`, `presets/HostValues`); `hexAddress` (`harness/ProgramCommands`) beside `parseHexAddress` (`opening/ProgramLoader`); `referenceOf` only in the 1600 `SharpPresetKeys`; `c1403 list-basic` and `c1600 list-basic` have the same body.
+- **Small duplicates**: trim/trimmed five times (`formats/Yaml`, `debugger/TextFields`, `harness/Commands`, `opening/AssemblySource`, `presets/HostValues`); `hexAddress` (`harness/ProgramCommands`) beside `parseHexAddress` (`opening/ProgramLoader`); `referenceOf` only in the 1600 `SharpPresetKeys`.
 - **Called too often**: `HostDriveRules::productEntries` on every flush; `FloppySideVolume` lists the FAT 2–4× per command; SET over k files does k+1 folder scans.
 - **TapeDeck's own file I/O** (`loadForPlay(path)`, `m_path`, `takeLastError`) sits in the machine state record; only `PC1500Machine` uses it.
 
