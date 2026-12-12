@@ -1,4 +1,4 @@
-preset: examples/machine-code/memtest_bank.pc1500a
+preset: examples/machine-code/memtest_bank_CE1638.pc1500a
 === display-text
 Test ok
 indicators: DE G RUN I
