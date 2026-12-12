@@ -862,7 +862,7 @@ TEST(step_into_rom_shows_its_published_source) {
         CHECK(started(fx));
         Client c(fx);
         CHECK(intoRom(c, "\xBE\xC0\x0E\x9A", "0x40C5", "CALL &40C5", pc1500({{"romSources", Value(Value::Array{Value(folder)})}})));
-        CHECK(c.said("ROM source PC-1500-A04.asm (LH5801)"));
+        CHECK(!c.said("ROM source "));   // a source taken is not told
         const Top t = c.top();
         CHECK_EQ(calcu::sessions::textOf(t.source, "path"), folder + "/pc1500/PC-1500-A04.asm");
         CHECK_EQ(t.line, 47);   // lda (0x7A07)  ; C00E  a57a07
@@ -872,7 +872,6 @@ TEST(step_into_rom_shows_its_published_source) {
         CHECK(started(fx, "PC-1600"));
         Client c(fx);
         CHECK(intoRom(c, std::string("\xCD\x0B\x00\xC9", 4), "0xC100", "CALL &C100", obj({{"romSources", Value(folder)}})));
-        CHECK(c.said("ROM source PC1600-P0-B0.asm (Z80 (SC7852), bank 0)"));
         const Top t = c.top();
         CHECK_EQ(calcu::sessions::textOf(t.source, "path"), folder + "/pc1600/PC1600-P0-B0.asm");
         CHECK_EQ(t.line, 19);   // ld de, (CRSRY)  ; 000B  ed5b5ff0
@@ -892,15 +891,16 @@ TEST(page_b_rom_halves_are_banks_3a_and_3b) {
     c.begin();
     c.request("attach", obj({{"romSources", Value(folder)},
                              {"listings", Value(Value::Array{obj({{"path", Value(pageB)}, {"cpu", Value("z80")}, {"bank", Value(3)}})})}}));
-    CHECK(c.said("ROM source PC1600-P1-B3.asm (Z80 (SC7852), bank 3a)"));
-    CHECK(c.said("ROM source PC1600-P1-B3B.asm (Z80 (SC7852), bank 3b)"));
     CHECK(c.said("page-b.dbg.json: Page B (4000-7FFF) has no plain bank 3"));
-    const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(folder + "/pc1600/PC1600-P1-B3B.asm")}})},
-                                                        {"breakpoints", Value(Value::Array{obj({{"line", Value(14)}})})}}));
-    const Value* list = bps.find("breakpoints");
-    CHECK(list && list->elements() && !list->elements()->empty());
-    if (list && list->elements() && !list->elements()->empty())
-        CHECK_EQ(calcu::sessions::textOf(list->elements()->front(), "message"), std::string("Only while bank 3b"));
+    const auto messageAt = [&](const char* file, int line) {
+        const Value bps = c.request("setBreakpoints", obj({{"source", obj({{"path", Value(folder + "/pc1600/" + file)}})},
+                                                            {"breakpoints", Value(Value::Array{obj({{"line", Value(line)}})})}}));
+        const Value* list = bps.find("breakpoints");
+        return list && list->elements() && !list->elements()->empty()
+                   ? calcu::sessions::textOf(list->elements()->front(), "message") : std::string("no breakpoint");
+    };
+    CHECK_EQ(messageAt("PC1600-P1-B3.asm", 14), std::string("Only while bank 3a"));
+    CHECK_EQ(messageAt("PC1600-P1-B3B.asm", 14), std::string("Only while bank 3b"));
 }
 
 TEST(bank_key_takes_3a_and_3b) {
