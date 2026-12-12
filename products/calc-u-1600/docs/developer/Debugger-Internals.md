@@ -36,7 +36,7 @@ the server speaks it is [docs/DAP.md](../../../../docs/DAP.md).
   folder, limits every trace to `[trace] max-file-size-mb` MiB and says so
   in a notice. The Web has no trace folder: a trace fails there.
 - **`launch` is `attach`:** `calcu::dap::DapSession` treats a `launch` request as
-  `attach`, which the CLion recipe relies on.
+  `attach`.
 - **Installing the extension:** VS Code ignores extensions symlinked into
   `~/.vscode/extensions`. Calc-U-SDK's `tools/install_vscode_extension.sh`
   packages the `.vsix` and installs it.
