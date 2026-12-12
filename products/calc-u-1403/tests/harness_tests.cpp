@@ -283,8 +283,8 @@ TEST(harness_about_names_the_roms_of_the_model) {
     Run r;
     if (!started(r, "PC-1403H")) return;
     const std::string about = r.line("about");
-    CHECK(about.starts_with("done 9\nproduct: Calc-U-1403 (c1403)\nversion: "));
-    CHECK(has(about, "\npreset format: 2\nmodel: PC-1403H\n"));
+    CHECK(about.starts_with("done 10\nproduct: Calc-U-1403 (c1403)\nversion: "));
+    CHECK(has(about, "\nharness version: 0.9\npreset format: 2\nmodel: PC-1403H\n"));
     CHECK(has(about, "\nrom PC1403-INTROM.bin ebc6b1f075881394720d70aa72043c9b PC-1403H\n"));
     CHECK(has(about, "\nrom PC1403-BANK0B.bin 2cdb5ac63c5acb01b57b750ad4a9bd25 PC-1403H\n"));
     CHECK(r.done("model PC-1401"));

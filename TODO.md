@@ -10,6 +10,11 @@ in `products/<product>/TODO.md`.
 - **`tape play <wav>`** for the harness; would replace the hand-written cassette YAML in the tests.
 - **`asm` block mode** does not work through `serve`: the lines after `asm 0x8030` are unknown commands.
 
+## Protocol versions, for the release of Calc-U-1600 1.0.0
+
+- **Switch to 1.0:** `kDapVersion` (`library/dap/DapProduct.hpp`) and `kHarnessVersion` (`library/harness/Protocol.hpp`), with Calc-U-SDK's `DAP_VERSION` and `HARNESS_VERSION`; 0.9 and 1.0 refuse each other, so the apps and the SDK go out together.
+- **A test that a change raises the version:** the commands, requests and reply fields against a checked-in list. From 1.0 on only; 0.9 may still change.
+
 ## Help
 
 - **Glossary warnings** of `tools/help check` (822 for Calc-U-59, 960 for Calc-U-1600): the check takes every word after `_Avoid_:`, also words the glossary avoids only in one sense. Warn only on unqualified words, and qualify the sense-bound ones.

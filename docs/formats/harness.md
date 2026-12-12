@@ -201,7 +201,7 @@ A usage error is `refused: usage: <the command's usage>`.
 | `state-save <file>` | — | — |
 | `state-restore <file>` | — | — |
 | `quit` | no reply | no reply |
-| `about` | `product: <name> (<product word>)`, `version: <version>`, `preset format: <n>`, `model: <model>[:<variant>]` (`model: none` without a machine), then `rom <file> <md5> <user>[ @<place>]` per ROM file of the machine as built | `{product, productWord, version, presetFormat, model, variant, roms: [{file, md5, user, place}]}`; `model` and `variant` `null` where there are none, `place` `null` for the model's own files |
+| `about` | `product: <name> (<product word>)`, `version: <version>`, `harness version: <major>.<minor>`, `preset format: <n>`, `model: <model>[:<variant>]` (`model: none` without a machine), then `rom <file> <md5> <user>[ @<place>]` per ROM file of the machine as built | `{product, productWord, version, harnessVersion, presetFormat, model, variant, roms: [{file, md5, user, place}]}`; `model` and `variant` `null` where there are none, `place` `null` for the model's own files |
 
 - `on` is false while the display shows nothing, its dots and indicators
   all 0: it has no power or clock, or the program switched it off (the
@@ -250,13 +250,28 @@ A usage error is `refused: usage: <the command's usage>`.
   first file and starts the new one. The file is complete at the end of
   the run. A machine without sound: `refused: This machine has no sound.`
 - **About.** `about` says which release runs: the product, its version
-  (the one of the state file's header), the preset format it reads
-  (`format-version`), and the ROM files of the machine as built: those
-  of its model in its variant, then those of each plugged peripheral in
+  (the one of the state file's header), the version of the harness
+  protocol (below), the preset format it reads (`format-version`), and
+  the ROM files of the machine as built: those of its model in its variant, then those of each plugged peripheral in
   its variant (`user` its ID, `place` its place path), each file once.
   `md5` is the MD5 of the file's bytes as bundled, 32 lower-case hex
   digits; for a dump it is the one its fetch script checks and a
   published ROM source names. Arguments: `refused: usage: about`.
+- **Protocol version.** `harnessVersion` is the version of what this
+  document and the products' Harness.md say: the commands, the common and
+  the product ones, and their replies (`kHarnessVersion`,
+  `library/harness/Protocol.hpp`). It is `major.minor`, now `0.9`, the
+  same for all products and independent of their releases and of the DAP
+  server's protocol version.
+
+  - It stays `0.9`, even for a breaking change, until Calc-U-1600 1.0.0,
+    Calc-U-SDK 1.0.0 and Calc-U-Asm 1.0.0 are released. For that release it
+    becomes `1.0`.
+  - From then on an addition raises the minor; a breaking change raises the
+    major and sets the minor to 0.
+  - A client fits when its major is the same and the minor it needs is not
+    above the harness's. A harness whose `about` has no `harnessVersion`
+    is too old. Calc-U-SDK's Testkit refuses a harness that does not fit.
 - **Machine state.** `state-save` writes the full state of the machine
   and its plugged peripherals, `state-restore` continues from it. The
   file is a header, an empty line, then bytes internal to the product.

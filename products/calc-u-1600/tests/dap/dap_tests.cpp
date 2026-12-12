@@ -190,6 +190,7 @@ TEST(hello_after_initialized) {
     if (!hello) return;
     CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1600"));
     CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "dapVersion"), std::string(calcu::dap::kDapVersion));
     CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
     CHECK_EQ(c.count("c1600/hello"), 0);   // once
 }

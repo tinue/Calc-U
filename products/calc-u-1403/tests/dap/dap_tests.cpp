@@ -191,6 +191,7 @@ TEST(dap1403_hello_after_initialized) {
     if (!hello) return;
     CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1403"));
     CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(c1403::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "dapVersion"), std::string(calcu::dap::kDapVersion));
     CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
     CHECK_EQ(c.count("c1403/hello"), 0);   // once
 }
