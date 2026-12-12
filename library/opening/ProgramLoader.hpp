@@ -203,6 +203,9 @@ public:
     // Loads BASIC at once; "" when loaded, else the reason, nothing written.
     // Warnings go into the app log.
     virtual std::string loadBasic(machine::Machine&, const ProgramBytes& image, applog::AppLog&) = 0;
+    // The BASIC program in memory as listing lines (none: no program), for
+    // the harness's `list-basic`; else the reason it can't be read.
+    virtual std::variant<std::vector<std::string>, std::string> listBasic(machine::Machine&) const = 0;
 
     // What a call's arguments ask for machine code (`address` as the user
     // typed it, `length`, the product's own), or the reason they ask nothing

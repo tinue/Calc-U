@@ -52,6 +52,10 @@ start address of `CSAVE M`) and `start: none`. `load-code` takes
 `address=` and `run`, no `length=` and no other option; nothing it loads
 names where to start, so `run` starts nothing.
 
+`list-basic` reads the program area from the start to the end pointer
+(FF01 to FF03, 46E1 to 46E3), every block of a merged program in memory
+order; with pointers that frame no area it is refused.
+
 ## The host drive
 
 `host-drive <folder>|off` (the library's, `docs/formats/harness.md` §5.4)
@@ -76,13 +80,9 @@ floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The di
 
 | Command | Plain result | `result` |
 |---|---|---|
-| `c1403 list-basic` | the BASIC program's lines, de-tokenized (`10 PRINT "A"`) | the lines |
 | `c1403 save-basic <file>` | — | — |
 
-- `list-basic` reads the program area from the start to the end pointer
-  (FF01 to FF03, 46E1 to 46E3); with pointers
-  that frame no area it is refused.
-- `save-basic` writes the program as a `CSAVE` tape image (ID 70, the
+- `save-basic` reads the program as `list-basic` does and writes it as a `CSAVE` tape image (ID 70, the
   file's stem as its name, up to 7 characters) when the name ends in
   `.tap`, else as a listing (LF line ends). A password is not saved.
   Machine code cannot be saved as a `CSAVE M` image: libsharpdx's C ABI

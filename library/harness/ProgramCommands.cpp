@@ -1,16 +1,19 @@
-// The harness commands of a product's program loader, each the session
-// request or command of opening::ProgramPart with the file's bytes, its
-// path as the name and its absolute path (an assembly source's includes
-// are read beside it):
+// The harness commands of a product's program loader. Those that take a
+// file are each the session request or command of opening::ProgramPart with
+// the file's bytes, its path as the name and its absolute path (an assembly
+// source's includes are read beside it); `list-basic` asks the loader:
 //   program-kind <file>
 //   load-basic <file> [<n>]
 //   load-code <file> [<n>] [address=<a>] [length=<l>] [<option>=<value>…] [run]
+//   list-basic
 // `<n>` is a container's program (from 1); `length=` where the loader takes
 // a length, the options its own code options (ProgramLoader::Capabilities).
 #include "files/Files.hpp"
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "opening/ProgramPart.hpp"
+#include "sessions/AppSession.hpp"
+#include "sessions/LibraryTopics.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -183,6 +186,18 @@ Reply loadCodeCmd(CommandContext& c, const ProgramLoader::Capabilities& can) {
     return doneReply(std::move(v), std::move(lines));
 }
 
+Reply listBasicCmd(CommandContext& c, const ProgramLoader& loader) {
+    if (!c.line.argText.empty()) return refusedReply("usage: list-basic");
+    machine::Machine* m = c.host.session().context().machine();
+    if (!m) return refusedReply(sessions::kNoMachine);
+    auto listed = loader.listBasic(*m);
+    if (const auto* why = std::get_if<std::string>(&listed)) return refusedReply(*why);
+    auto& lines = std::get<std::vector<std::string>>(listed);
+    Value v = Value::array();
+    for (const std::string& line : lines) v.push(line);
+    return doneReply(std::move(v), std::move(lines));
+}
+
 } // namespace
 
 void addProgramCommands(CommandRegistry& r, const ProgramLoader& loader) {
@@ -191,6 +206,8 @@ void addProgramCommands(CommandRegistry& r, const ProgramLoader& loader) {
     r.add("load-basic", [can](CommandContext& c) { return loadBasicCmd(c, can); },
           usageOf(can, false) + "  load a BASIC program");
     r.add("load-code", [can](CommandContext& c) { return loadCodeCmd(c, can); }, usageOf(can, true) + "  load machine code");
+    r.add("list-basic", [&loader](CommandContext& c) { return listBasicCmd(c, loader); },
+          "list-basic  the BASIC program as listing lines");
 }
 
 } // namespace calcu::harness
