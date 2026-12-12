@@ -161,7 +161,7 @@ TEST(about_names_product_version_preset_format_and_roms) {
     TestRun run;
     CHECK(run.server != nullptr);
     if (!run.server) return;
-    CHECK_EQ(run.line("about"), std::string("done 5\nproduct: Calc-U-Test (test)\nversion: 1.0-test\npreset format: 2\n"
+    CHECK_EQ(run.line("about"), std::string("done 6\nproduct: Calc-U-Test (test)\nversion: 1.0-test\nharness version: 0.9\npreset format: 2\n"
                                             "model: test-seg\n"
                                             "rom test-seg.rom cfb767f225d58469c5de3632a8803958 test-seg\n"));
     CHECK_EQ(run.line("attach slot-1 test-module:8k"), std::string("done\n"));
@@ -175,7 +175,7 @@ TEST(about_names_product_version_preset_format_and_roms) {
     if (!json.server) return;
     CHECK_EQ(json.line("about"),
              std::string("{\"done\":true,\"result\":{\"product\":\"Calc-U-Test\",\"productWord\":\"test\","
-                         "\"version\":\"1.0-test\",\"presetFormat\":2,\"model\":\"test-dot\",\"variant\":\"V1\","
+                         "\"version\":\"1.0-test\",\"harnessVersion\":\"0.9\",\"presetFormat\":2,\"model\":\"test-dot\",\"variant\":\"V1\","
                          "\"roms\":[{\"file\":\"test-dot-v1.rom\",\"md5\":\"20439f79e4e9dc95be34b21029221f80\","
                          "\"user\":\"test-dot\",\"place\":null}]},\"reason\":null}\n"));
 }

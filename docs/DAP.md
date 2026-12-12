@@ -228,7 +228,7 @@ space). Anything else is refused "Bad memory reference".
 | Event | Body | When |
 |---|---|---|
 | `initialized` | | after the `initialize` reply |
-| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `presetFormat` (the preset format it reads, `2`): the facts of the harness's `about` | right after `initialized`, once per `initialize`; a client tells from it that the app is too old for it |
+| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `0.9`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
 | `stopped` | `reason`, `threadId` (the CPU that caused it), `allThreadsStopped: true`, `hitBreakpointIds` (the client's breakpoints hit) | the machine paused outside the set-up and outside a line step |
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
@@ -247,6 +247,24 @@ There is no `continued` event.
 | `step` | a step ended |
 | `entry` | the entry breakpoint of `after: stopOnEntry`, `stopOnEntry` at `configurationDone` or `restart`, `<p>/reset` with `stop` |
 | `pause` | `pause`, or a pause from elsewhere (Machine ▸ Pause, the harness) |
+
+### Protocol version
+
+`dapVersion` in `<p>/hello` is the version of what this document says: the
+requests, the events, the launch configuration and the products' additions
+(`kDapVersion`, `library/dap/DapProduct.hpp`). It is `major.minor`, now
+`0.9`, the same for all products and independent of their releases and of
+the harness protocol's version.
+
+- It stays `0.9`, even for a breaking change, until Calc-U-1600 1.0.0,
+  Calc-U-SDK 1.0.0 and Calc-U-Asm 1.0.0 are released. For that release it
+  becomes `1.0`.
+- From then on an addition raises the minor; a breaking change raises the
+  major and sets the minor to 0.
+- A client fits when its major is the same and the minor it needs is not
+  above the server's. An app whose `<p>/hello` has no `dapVersion` is too
+  old. Calc-U-SDK's extension ends the session with an app that does not
+  fit.
 
 ## Conditions, hit conditions, log messages
 
