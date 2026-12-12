@@ -176,10 +176,7 @@ void DapSession::bindRomSourceFiles() {
             for (ListingLine& l : listing.lines)
                 if (l.addr >= image.lo && l.addr + l.bytes.size() - 1 <= image.hi) inside.push_back(std::move(l));
             listing.lines = std::move(inside);
-            std::string where = t.threadName(image.thread);
-            if (image.key.any()) where += ", " + image.key.describe();
             romBindings_.push_back(map_.addStatic(image.thread, std::move(listing), image.key, file, /*checkLines=*/true));
-            output("ROM source " + calcu::files::plainFileName(file) + " (" + where + ")");
             ++bound;
         }
     }

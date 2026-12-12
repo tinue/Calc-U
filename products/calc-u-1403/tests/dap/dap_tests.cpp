@@ -432,7 +432,7 @@ TEST(dap1403_step_into_rom_shows_its_rom_source) {
     Client c(fx);
     const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
-    CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
+    CHECK(!c.said("ROM source "));   // a source taken is not told
     // Its .dbg.json is stale (a stand-in): told, and the comments give the lines.
     CHECK(c.said("PC1403-BANK0B.dbg.json is not used (the source changed since it was written (MD5))"));
     const Top t = c.top();
@@ -468,7 +468,6 @@ TEST(dap1403_step_into_rom_shows_the_sdk_source_from_its_debug_info) {
     CHECK(fx.started());
     Client c(fx);
     CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
-    CHECK(c.said("ROM source PC1403-BANK0B.asm (SC61860, bank 0x0b)"));
     CHECK(!c.said("is not used"));
     const Top t = c.top();
     CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
