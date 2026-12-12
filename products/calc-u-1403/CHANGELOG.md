@@ -23,6 +23,7 @@
 - **Programs folder:** `[folders] programs` (Settings ▸ Folders ▸ Programs folder) replaces `basic-programs` and `machine-code`; the first start takes it over from them (a fixed folder first, else the BASIC folder).
 - **ROM sources from cuasm's debug info:** where the SDK's ROM source `X.asm` has its `X.dbg.json` beside it (made from it as it is now), the debugger places the source's lines from it, tables and texts too, and every label at its address; a stale one or none: the addresses in the comments, as before.
 - **Assembling in the Debug Console:** while stopped, VS Code's Debug Console assembles with the built-in cuasm and writes into memory: `asm 0xE030 <instruction>[; …]` at once, printing each instruction's bytes; `asm 0xE030` alone a line at a time until an empty line or `.` (a line that fails is reported, the ones before it stay); `asm undo` / `asm undo all` write the old bytes back. Listing and ROM symbols work as names, a block's labels become symbols; ROM and I/O are refused, nothing written; a listing line written over no longer counts for source. The harness has the same `asm`.
+- **Harness:** `list-basic` replaces `c1403 list-basic`; the Testkit's `listing()` needs Calc-U-SDK 0.9.8.
 
 ## [0.1.0] - 2026-12-05
 - **First version:** Calc-U-1403 emulates the Sharp PC-1403H and PC-1403, each with its own faceplate, as a desktop app (macOS, Windows, Linux) and a Web app (full app, demo and an installable mobile app that works offline); Help is not there yet.

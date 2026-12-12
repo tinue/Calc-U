@@ -147,7 +147,7 @@ TEST(loader_tape_images_load_their_listings) {
             std::fprintf(stderr, "  %s.tap: the program area differs from its listing's\n", name);
             CHECK(false);
         }
-        CHECK_EQ(fromTape.line("c1403 list-basic") == fromListing.line("c1403 list-basic"), true);
+        CHECK_EQ(fromTape.line("list-basic") == fromListing.line("list-basic"), true);
     }
 }
 
@@ -474,7 +474,7 @@ TEST(loader_code_advice_on_the_rom) {
     CHECK_EQ(peek16(r, 0xFF01), 0x8037u);
     CHECK(r.done("type 10 END"));
     CHECK(r.done("wait"));
-    CHECK_EQ(r.line("c1403 list-basic"), std::string("done 1\n10 END\n"));
+    CHECK_EQ(r.line("list-basic"), std::string("done 1\n10 END\n"));
     CHECK(peek(r, 0x8030, 7) == code);
 }
 

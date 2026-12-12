@@ -74,7 +74,6 @@ is none. A file argument is a path relative to the working directory.
 
 | Command | Does |
 |---|---|
-| `c1600 list-basic` | the BASIC program as listing lines |
 | `c1600 serial ce158\|rs232c feed <file> [hold=<n>]` | feeds a file into a serial port |
 | `c1600 serial ce158\|rs232c capture <file>` | writes what the port sends into a file |
 | `c1600 serial ce158\|rs232c link` | gives the port a host link |
@@ -150,9 +149,9 @@ a payload that does not decode.
   (`This is a BASIC listing, not machine code -- use Load BASIC
   Program.`, …).
 
-### `c1600 list-basic`
+#### The listing: `list-basic`
 
-The program as listing lines, one per program line, as the detokenizer
+The common harness's `list-basic` gives the program as listing lines, one per program line, as the detokenizer
 (`libsharpdx`, `sde_detokenize`) writes them, with the model's keyword
 table: no blank between a variable or number and the keyword after it
 (`40 ON N+1GOTO 70,50`). PC-1500, PC-1500A: the program from BASPRG_ST
@@ -163,7 +162,7 @@ RAM as the BASIC loader lays it down: a module bank's part ends with its
 
 `--json`: `["10 PRINT 1", "20 GOTO 10"]`.
 
-Refusals: `usage: c1600 list-basic` (an argument given); `The machine has
+Refusals: `The machine has
 no BASIC memory.`; `list-basic reads a program in MODE 0 only.` (a PC-1600
 in MODE 1); the placement's reason when the program area can't be worked
 out; `The program can't be read: <the detokenizer's reason>`.
