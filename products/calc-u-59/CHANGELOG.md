@@ -3,7 +3,7 @@
 ## [3.2.0] - work in progress
 - **Linux:** when the system lacks a library the AppImage needs (Ubuntu 26.04 may lack `libOpenGL.so.0`), the app names it and the package to install, in a dialog when started from the desktop, instead of not starting. <!-- appstore: skip -->
 - **Linux:** the file dialogs (Load Preset…, an ASM overlay) also list files whose suffix is in capitals. <!-- appstore: skip -->
-- **Harness:** `about` names the product, its version, the preset format and the machine's ROM files with their MD5s. <!-- appstore: skip -->
+- **Harness:** `about` names the product, its version, the version of the harness protocol (0.9), the preset format and the machine's ROM files with their MD5s. <!-- appstore: skip -->
 
 ## [3.1.0] - 2026-12-05
 - **Fixed-width text:** the paper and the debugger use the app's own font, JetBrains Mono, on every platform; a Linux desktop with a proportional fixed font no longer breaks the debugger's columns. <!-- appstore: skip -->
