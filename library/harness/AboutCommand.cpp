@@ -1,11 +1,12 @@
-// `about`: the product, its version, the preset format it reads, and the
-// ROM files of the machine as built with their MD5s -- what a test report
+// `about`: the product, its version, the harness protocol's version, the
+// preset format it reads, and the ROM files of the machine as built with their MD5s -- what a test report
 // names so that a run can be told apart from one on another release or
 // other ROMs.
 #include "formats/Md5.hpp"
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Product.hpp"
+#include "harness/Protocol.hpp"
 #include "machine/Attach.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/Machine.hpp"
@@ -48,9 +49,11 @@ Reply aboutCmd(CommandContext& c, parts::LibraryParts* parts) {
     v.set("product", std::string(product.name()));
     v.set("productWord", std::string(product.shortName()));
     v.set("version", std::string(product.version()));
+    v.set("harnessVersion", std::string(kHarnessVersion));
     v.set("presetFormat", presets::kPresetFormat);
     std::vector<std::string> lines{"product: " + std::string(product.name()) + " (" + std::string(product.shortName()) + ")",
                                    "version: " + std::string(product.version()),
+                                   "harness version: " + std::string(kHarnessVersion),
                                    "preset format: " + std::to_string(presets::kPresetFormat)};
     const machine::Machine* m = c.host.session().context().machine();
     Value roms = Value::array();
@@ -85,7 +88,7 @@ Reply aboutCmd(CommandContext& c, parts::LibraryParts* parts) {
 
 void addAboutCommand(CommandRegistry& r, parts::LibraryParts* parts) {
     r.add("about", [parts](CommandContext& c) { return aboutCmd(c, parts); },
-          "about                    the product, its version, the preset format, the machine's ROM files with their MD5s");
+          "about                    the product, its version, the harness version, the preset format, the machine's ROM files with their MD5s");
 }
 
 } // namespace calcu::harness

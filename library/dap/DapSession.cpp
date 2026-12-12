@@ -182,6 +182,7 @@ void DapSession::handle(const Value& request) {
         event(deps_.product->prefix + "/hello",
               Body{{"product", Value(deps_.product->name)},
                    {"version", Value(deps_.product->version)},
+                   {"dapVersion", Value(kDapVersion)},
                    {"presetFormat", Value(calcu::presets::kPresetFormat)}});
     }
     if (command == "disconnect") {

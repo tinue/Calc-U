@@ -62,8 +62,8 @@ void addFirstCommands(CommandRegistry&);
 // key, type (TypingCommands.cpp); called by addFirstCommands.
 void addTypingCommands(CommandRegistry&);
 
-// `about` (AboutCommand.cpp): the product, its version, the preset format
-// and the ROM files of the machine as built, with their MD5s, from the
+// `about` (AboutCommand.cpp): the product, its version, the harness
+// protocol's version, the preset format and the ROM files of the machine as built, with their MD5s, from the
 // run's parts (null: for the usage text, --help).
 void addAboutCommand(CommandRegistry&, parts::LibraryParts*);
 

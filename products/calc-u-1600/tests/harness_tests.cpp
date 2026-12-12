@@ -636,8 +636,8 @@ TEST(harness_about_names_the_roms_of_the_machine) {
     if (!server) return;
     auto reply = [&](const std::string& l) { return server->line(l).text; };
     const std::string about = reply("about");
-    CHECK(about.rfind("done 5\nproduct: Calc-U-1600 (c1600)\nversion: ", 0) == 0);
-    CHECK(about.find("\npreset format: 2\nmodel: PC-1500A:A04\n"
+    CHECK(about.rfind("done 6\nproduct: Calc-U-1600 (c1600)\nversion: ", 0) == 0);
+    CHECK(about.find("\nharness version: 0.9\npreset format: 2\nmodel: PC-1500A:A04\n"
                      "rom PC-1500_A04.ROM 8ebec8b0ef358645df14807c31df7d06 PC-1500A\n") != std::string::npos);
     CHECK_EQ(reply("attach printer CE-150"), std::string("done\n"));
     CHECK(reply("about").find("\nrom CE-150.ROM ") != std::string::npos);
