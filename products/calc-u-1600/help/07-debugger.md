@@ -6,8 +6,7 @@ has no run-control buttons: you pause and step from the debugger in VS
 Code, and **Machine ▸ Resume** resumes. This page covers what Calc-U-1600
 adds: debugging machine code from VS Code, and the INSPECTOR panel.
 
-Calc-U-1600 can debug machine code while it runs, from VS Code (and, not yet
-tested, CLion):
+Calc-U-1600 can debug machine code while it runs, from VS Code:
 - LH5801 code on the PC-1500 and PC-1500A;
 - Z80 (SC7852) and LH5803 code on the PC-1600.
 
@@ -28,7 +27,7 @@ machine right now, without a debugger.
 
 ```mermaid
 flowchart LR
-    subgraph IDE["VS Code (or CLion)"]
+    subgraph IDE["VS Code"]
         ext["Calc-U-1600 extension<br/>configurations, builds, commands"]
     end
     subgraph Project["your folder"]
@@ -179,7 +178,7 @@ folder of that name with:
 
 | File | What it is |
 |---|---|
-| `main.asm` | a small program that runs: it prints a greeting on the PC-1600, or counts on the PC-1500A |
+| `main.asm` | a small program that runs: it shows HELLO, WORLD! until a key is pressed |
 | `.gitignore` | the build outputs |
 
 No launch configuration is needed: with `main.asm` open, F5 is *Debug
@@ -212,20 +211,21 @@ types its `CALL` and stops at its first line. The program goes to
 Calc-U-1600 in memory: a debug session writes no files.
 
 **Change and reload.** With the session running, a saved edit goes into the
-machine at once, in place (edit and continue; the extension's README says
-when it refuses one). **Build & Load** (`Cmd+Alt+L` / `Ctrl+Alt+L`)
-rebuilds, does the same clean start and reloads the program without ending
-the session. Breakpoints move with the code. *Restart* in the debug toolbar
-sets the machine up again from the configuration.
+machine at once, in place; the Calc-U Debugger Manual says when it refuses one
+([Edit and continue](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#25-edit-and-continue)).
+**Restart** in the debug toolbar (`Cmd+Shift+F5` / `Ctrl+Shift+F5`)
+assembles the source again, does the same clean start and loads the new
+program without ending the session. Breakpoints move with the code. If the
+source has an error, the session goes on with the old program.
 
 ```mermaid
 sequenceDiagram
     participant You
     participant VS as VS Code
     participant App as Calc-U-1600
-    You->>VS: F5 / Build & Load
+    You->>VS: F5 / Restart
     VS->>VS: assemble (cuasm)
-    VS->>App: attach / load
+    VS->>App: attach / restart, with the program
     App->>App: clean start: project preset
     App->>App: load the program, bind its debug info
     App->>App: type CALL (or command)
@@ -279,13 +279,16 @@ agent disassemble each into an `.asm` file, and then want to step through
 them. You don't want a configuration per program.
 
 **Debug the file in the editor.** Open the folder, open one `.asm` file, and
-pick *Debug current file on PC-1600 (cuasm)* or *… on PC-1500A (cuasm)* from
-the Run and Debug view's list (under *Calc-U-1600*); they are there in every
-folder. Pressing **F5** in a folder without a `launch.json` offers the same
-choices (if VS Code first asks which debugger, choose *Calc-U-1600*). The
-session assembles the file, loads it at its `.org` into a plain machine, and
-stops at its first instruction, or at `ENTRY` if the source defines that
-label.
+press **F5**. The first time for each file, VS Code asks **Select debugger**:
+choose *Calc-U-1600*. The source's `.machine` line names the model; if it names
+several, VS Code asks which one. The session assembles the file, loads it at
+its `.org` into a plain machine, and stops at the address its `.entry` names.
+Without `.entry`, the program is loaded only.
+
+If the folder has a `launch.json`, F5 starts the configuration selected in the
+Run and Debug view instead. *Debug current file on PC-1600 (cuasm)*, *… on
+PC-1500A (cuasm)* and *… on PC-1500 (cuasm)* are in that view's list in every
+folder, under *Calc-U-1600*.
 
 **Give one program its own machine.** Some programs need more than a plain
 machine: a memory module, a printer, their data, or a `NEW` that reserves
@@ -303,15 +306,15 @@ flowchart TD
 ```
 
 **Tips for disassembled code.**
-- Ask the agent to keep the original load address as `.org` and to label
-  the entry point `ENTRY`.
+- Ask the agent to keep the original load address as `.org`, to name the
+  model with `.machine` and to name the entry point with `.entry`.
 - **Don't overwrite the original.** The build task (*Run Build Task*,
   `cuasm: build current file`) writes `<name>.bin` next to the source. On a Mac disk, `DATABROS.bin` and `DATABROS.BIN` are the same
   file, so building `DATABROS.asm` next to the original `DATABROS.BIN`
   replaces it. Give the disassembly its own name (`DATABROS-dis.asm`) or keep
   it in a subfolder, then compare the rebuilt `.bin` with the original to
   check that the disassembly is complete.
-- Build & Load assembles the file the session started with, even if another
+- Restart assembles the file the session started with, even if another
   file is in focus.
 
 ---
@@ -357,7 +360,7 @@ debug:
 On the PC-1500 (or the PC-1600's LH5803 side), a bus ROM has an `address:`
 instead of a `bank:`, and it can be limited to one PV / PU state with
 `pv:` / `pu:`, like the CE-158's ROM. Each clean start reads the file again,
-so F5 and Build & Load always run your latest build. Calc-U-1600 doesn't need
+so F5 and Restart always run your latest build. Calc-U-1600 doesn't need
 restarting.
 
 **Replacing a bundled ROM.** A bus ROM takes precedence over a built-in
@@ -397,7 +400,7 @@ flowchart LR
     end
 ```
 
-**Build & Load** in a ROM project rebuilds the ROM and does the whole set-up
+**Restart** in a ROM project rebuilds the ROM and does the whole set-up
 again: power-on with the new ROM, listings read again, `command` typed (or
 the boot run under the debugger).
 
@@ -426,7 +429,7 @@ the usual error messages.
    lines are now numbered 100, 110, … and every `GOTO`, `GOSUB`, `THEN` and
    `RESTORE` was changed to match. `RUN` (in RUN mode) still prints 3, 2, 1
    and DONE.
-5. **Change it.** Edit `main.asm`, then **Build & Load**: the machine starts
+5. **Change it.** Edit `main.asm`, then **Restart**: the machine starts
    again with the new ROM and runs `RENUM` again.
 6. **Debug the power-on.** Add `boot: debug` to `debug:` (and remove
    `command:`), set a breakpoint on `INIT`, and press F5: the firmware calls
@@ -474,12 +477,12 @@ the system ROM finds it by its &55 header at power-on.
 
 You study the calculator's own ROM, in any folder.
 
-**Reset and stop.** Run the ready-made configuration *Calc-U-1600: Reset and
-stop*. It uses whatever machine Calc-U-1600 runs, resets it and stops before
-the first instruction: E000 on the PC-1500, 0000 on the PC-1600's Z80. Step
-from there, or set breakpoints and continue. **Reset & Stop** and
-**All Reset & Stop** (a Cold boot) in the Command Palette, and *Restart* in
-the debug toolbar, do the same during a session.
+**Debug the ROM's reset.** Run **Calc-U-1600: Debug ROM Reset** from the
+Command Palette. It uses whatever machine Calc-U-1600 runs, does a Cold boot
+and stops before the first instruction: E000 on the PC-1500, 0000 on the
+PC-1600's Z80. Step from there, or set breakpoints and continue. Without a
+debug session, the command starts one; during a session, it does the Cold boot
+in that session.
 
 **With source.** With the [ROM sources or ROM listings](#setup) in your
 settings, you step through the disassembly's source, and you can set a function breakpoint on a
@@ -494,47 +497,11 @@ to the folder's `launch.json`:
 ```jsonc
 {
   "type": "c1600", "request": "attach", "name": "Firmware with CE-1600P",
+  "sdkVersion": "0.9.0",
   "preset": "${workspaceFolder}/with-plotter.pc1600",
   "reset": "reset", "stopOnEntry": true
 }
 ```
-
----
-
-## CLion
-
-> Not tried yet. CLion 2026.1 and later can use DAP debuggers, including
-> over TCP. The recipe below follows JetBrains' documentation; please report
-> what works.
-
-CLion sets DAP debuggers up per IDE, not per project. Use a project preset
-(as in use cases 1 and 3), so that everything project-specific lives in the
-project:
-
-1. **Settings ▸ Build, Execution, Deployment ▸ Debugger ▸ DAP Debuggers:**
-   add *Calc-U-1600*.
-   - Connection: TCP, port 32168.
-   - Executable: Calc-U-1600 with the arguments `--dap $DebuggerPort$`, so
-     that CLion starts it for the session. Alternatively, use a placeholder
-     executable, if CLion accepts one, to connect to Calc-U-1600 while it
-     runs.
-   - Launch parameters: `{"project": "$WorkingDir$/debug.pc1600"}`. Attach
-     parameters: the same.
-2. **Settings ▸ Build, Execution, Deployment ▸ Toolchains:** a toolchain
-   whose debugger is *Calc-U-1600*.
-3. **A run configuration** (*Custom Build Application*) with the project
-   folder as working directory and the build as a *Before launch* external
-   tool: `cuasm --debug -I <SDK>/machines/pc1600/include main.asm` (or
-   `…/pc1500/include`), which writes `main.bin` and `main.dbg.json`.
-
-CLion has none of the extension's commands. Restarting the session does what
-Build & Load does: build, clean start, load.
-
-What to check:
-- does CLion connect to a server it didn't start;
-- does it allow breakpoints in `.asm` files;
-- does `$WorkingDir$` expand in the launch parameters;
-- does the build run before each session.
 
 ---
 
@@ -648,7 +615,7 @@ leaves out, and the configuration's own keys win. `program` merges key by
 key, and the configuration's `listings`, `symbols` and `romSources` add to the block's
 (the extension sends the `c1600.romListings` / `romSymbols` settings
 there, and the `c1600.romSources` folders join the configuration's
-`romSources`). The project is read again at every restart and Build & Load.
+`romSources`). The project is read again at every restart.
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`; `bank` also takes
 `3a` and `3b`) follow the preset
@@ -675,10 +642,11 @@ The VS Code extension adds these keys:
 
 | Key | Meaning |
 |---|---|
-| `build` | `{assembler: cuasm, file, inMemory}`: assemble this file before the session and on Build & Load; with `inMemory` (*Debug current file* sets it) the program goes to Calc-U-1600 in memory, nothing is written |
+| `build` | `{assembler: cuasm, file, inMemory}`: assemble this file before the session and on Restart; with `inMemory` (*Debug current file* sets it) the program goes to Calc-U-1600 in memory, nothing is written |
 | `buildTask` | a task to run instead, e.g. a Makefile target from `tasks.json` |
-| `currentFile` | `pc1600` / `pc1500a`: debug the `.asm` in the editor (use case 2) |
+| `currentFile` | `pc1600` / `pc1500a` / `pc1500`: debug the `.asm` in the editor (use case 2) |
 | `port` | the server port, if not `c1600.port` |
+| `sdkVersion` | the format of the configuration, `0.9.0`; the extension refuses a configuration without it, and offers to delete it |
 
 The preset sections for ROM development, `bus-rom:` and `debug:`, are listed
 with the other sections in [Preset sections](10-preset-sections.md).
