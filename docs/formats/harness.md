@@ -269,6 +269,12 @@ A usage error is `refused: usage: <the command's usage>`.
     becomes `1.0`.
   - From then on an addition raises the minor; a breaking change raises the
     major and sets the minor to 0.
+  - From then on a documented command, option or reply field, common or a
+    product's, is not removed or renamed for the sake of another product or
+    of tidiness: where a new form replaces it (a product command that
+    becomes a common one), the old one stays as an alias, which makes the
+    change an addition. An alias goes only with a major that is raised for
+    another reason. The same holds for the methods of Calc-U-SDK's Testkit.
   - A client fits when its major is the same and the minor it needs is not
     above the harness's. A harness whose `about` has no `harnessVersion`
     is too old. Calc-U-SDK's Testkit refuses a harness that does not fit.
