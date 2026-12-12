@@ -396,9 +396,8 @@ See docs/developer/App-Layer.md and Web-Client.md.
   stops with reason `entry`; dynamic configurations are listed and F5
   works without `launch.json`; the build-task problem matchers resolve
   absolute paths; *Create Debug Project…* in a real folder, including the
-  `launch.json` merge; Build & Load after an edit; the RENUM template
-  (breakpoint in `RENFIX`, `boot: debug` stops in `INIT`). CLion: the
-  recipe in help/07-debugger.md ▸ CLion is untried.
+  `launch.json` merge; Restart after an edit; the RENUM template
+  (breakpoint in `RENFIX`, `boot: debug` stops in `INIT`).
 - **Step through bank switching**: a `DebugTarget::passThrough` for the
   1600 as the 1403 has (the RST 18H bank jump at 0A92H and others; ranges
   from the PC-1600/PC-1500 listings); then Step Into (Verbose) applies.
