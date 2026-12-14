@@ -27,7 +27,7 @@ namespace calcu::dap {
 
 // The version of the protocol (docs/DAP.md, Protocol version, says when it
 // is raised), in <prefix>/hello.
-inline constexpr const char* kDapVersion = "0.9";
+inline constexpr const char* kDapVersion = "1.0";
 
 // Where a part of a ROM image of the machine runs, for the ROM
 // sources (debugger/RomSource): a source binds where the MD5 its header
