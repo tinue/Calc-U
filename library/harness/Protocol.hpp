@@ -32,7 +32,7 @@ inline constexpr const char* kThen = "then";
 
 // The version of the harness protocol (docs/formats/harness.md, "Protocol
 // version", says when it is raised), in `about`.
-inline constexpr const char* kHarnessVersion = "0.9";
+inline constexpr const char* kHarnessVersion = "1.0";
 
 // The line split into its command and argument text, or the refusal
 // (`unknown command <word>`). An empty line gives an empty path.
