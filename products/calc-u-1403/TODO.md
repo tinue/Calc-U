@@ -10,13 +10,24 @@ obligations.
 
 ## Loader and Load Program…
 
-- **`.entry`**: the loader ignores it: for a source without `.usage` it guesses `CALL` of the first byte, also where `.entry` names another address.
+- **`.entry`**: the loader ignores it: for a source without `.usage` it guesses `CALL` of the first byte, also where `.entry` names another address. Pass the assembler's entry address to the advice (`Loader1403.cpp`).
 - **A PC-1403 WAV as a program file** (Load Program…, `program:`) needs a libsharpdx PC-1403 WAV codec; `ProgramFile` classes a WAV as Other.
 - **`c1403 save-basic` of a merged program** writes the blocks' lines as one listing; line numbers may repeat.
 - **CLOAD vs the loader** (reported, not decided): CLOAD of an ID 70 file onto a protected program clears only FF14 b5 and leaves FF09–FF10, the loader zeroes them; CLOAD sets FF13 b2, the loader does not.
 - **Headerless code without `address:`** was refused at run time, not read time (not re-checked).
 - **`tests/program_loader_tests.cpp`, `modeKey`**: the comment says "from RUN after the boot", but the machine is in CAL there.
 - **A file alone** is classified with the PC-1403's BASIC.
+
+## Presets
+
+- **`eject: floppy-y`** is refused ("takes floppy or cassette."): the check (`library/media/PresetMedia.cpp`) knows the model's media places only, Y: is the CE-140F's. Accept the peripherals' places too.
+- **`sync-clock:`** is accepted and does nothing, as the machine has no clock, and the log says it was set: refuse it as Calc-U-59 does (`PresetRules1403.cpp`, `applies`), best before a 1.0.
+
+## Web and menus
+
+- **No paper in a window of its own** in the full Web app: `frontends/web/build.js` lacks the prop `paperWindow: true`.
+- **No Run Log ▸ menu**: the INSPECTOR shows the log, but only the harness sets its level, so never how a preset is carried out.
+- **`app/manifest.json`**'s description leaves out the PC-1401 and PC-1402.
 
 ## PC-1421
 

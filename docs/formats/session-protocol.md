@@ -563,7 +563,9 @@ delete).
   view <name>. The views: <the names>.` `inspector-text`, in a product with
   a program loader, is text the panel adds to its output (what was loaded
   and how to start it, [opening.md](opening.md#8-loading-a-program) §8);
-  with `clear` it empties its output first.
+  with `clear` it empties its output first. The panel adds the lines of
+  the stream `log` too; a flush sends `log` after the other streams, so a
+  `clear` comes before the lines of the preset that caused it.
 
 ## 12. Opening
 

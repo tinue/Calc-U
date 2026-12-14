@@ -12,6 +12,8 @@
 - **Debug Console:** `asm 0xE030 <instruction>` assembles into memory while stopped, `asm undo` takes it back; the harness has the same `asm`.
 - **Displays and faceplates:** the glass as measured on the originals (dots, status symbols, mode bars), the print in the original's colours.
 - **Harness:** `Calc-U-1403 --serve` runs it from the installed app, without a window; `about` names the versions and ROM files; `disassemble` and `history` write Calc-U-Asm's syntax; `list-basic` replaces `c1403 list-basic`.
+- **INSPECTOR:** also shows the log: why a preset stopped, a refused `INIT`.
+- **Web:** files and settings are no longer lost when Calc-U-1600 is open in the same browser; those kept by 0.1.0 are taken over.
 - **Focus:** a window that loses the focus no longer cuts off what is being typed or pasted.
 - **Linux:** the app names a missing system library and the package to install instead of not starting; the file dialogs also list suffixes in capitals (`FB.BIN`). <!-- appstore: skip -->
 

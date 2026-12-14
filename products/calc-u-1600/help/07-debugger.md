@@ -715,7 +715,7 @@ debugger above.
 - **Module YAML:** the memory module in each slot, as an `initial-content:`
   block for a module definition (see
   [Module definitions](09-module-definitions.md#a-module-with-content-already-on-it)).
-- **Clear** (bin icon): empties the log.
+- **Clear** (bin icon): empties the INSPECTOR.
 
 Two items of the **Machine** menu belong with it (desktop only):
 
@@ -727,9 +727,10 @@ Two items of the **Machine** menu belong with it (desktop only):
   `tools/read_trace.py` of the source prints each address with its bank
   (`3b:4021`). The size limit and its notice are the family's
   ([Debugger](../../../library/help/07-debugger.md)).
-- **Run Log ▸ Off, Info, Debug:** the log's level, the one in use ticked.
-  At Info the log also shows how a preset is carried out, each step as it
-  is done; Debug adds nothing yet.
+- **Run Log ▸ Off, Info, Debug:** the level of the run log, whose lines
+  appear in the INSPECTOR; the one in use is ticked. At Info the log also
+  shows how a preset is carried out, each step as it is done; Debug adds
+  nothing yet.
 
 The harness prints the same views without a window:
 `calcu --product c1600 inspect <view>` with `pointers`, `inventory`,

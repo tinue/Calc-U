@@ -98,5 +98,44 @@ async function calcuOpenStorage(Module, config, onRefused) {
   }
   if (!writer) return memory("second-copy", CALCU_SENTENCES.secondCopy);
   open = true;
+  if (config.takeFrom) await calcuTakeOverStore(Module, config);
   return { mode: "kept", sentence: "" };
+}
+
+// A product whose files were kept at another mount, `config.takeFrom`, which
+// another product uses: its own files there (settings, save folder, file
+// cache) are copied into its still empty store. The other store is only read.
+async function calcuTakeOverStore(Module, config) {
+  const FS = Module.FS;
+  const from = config.takeFrom;
+  const to = config.mount;
+  const entries = (dir) => FS.readdir(dir).filter((n) => n !== "." && n !== "..");
+  if (entries(to).length) return;
+  const exists = (p) => FS.analyzePath(p).exists;
+  const settings = `settings/${config.name}`;
+  const copy = (rel) => {
+    if (FS.isDir(FS.stat(`${from}/${rel}`).mode)) {
+      FS.mkdirTree(`${to}/${rel}`);
+      for (const n of entries(`${from}/${rel}`)) copy(`${rel}/${n}`);
+      return;
+    }
+    let bytes = FS.readFile(`${from}/${rel}`);
+    // The settings name files by their full path.
+    if (rel.startsWith(`${settings}/`)) bytes = new TextDecoder().decode(bytes).replaceAll(`${from}/`, `${to}/`);
+    FS.writeFile(`${to}/${rel}`, bytes);
+  };
+  let mounted = false;
+  try {
+    FS.mkdir(from);
+    const mount = FS.mount(Module.IDBFS, {}, from).mount;
+    mounted = true;
+    await new Promise((resolve, reject) => Module.IDBFS.syncfs(mount, true, (e) => (e ? reject(e) : resolve())));
+    if (exists(`${from}/${settings}`) || exists(`${from}/${config.name}`)) {
+      for (const rel of [config.name, "cache", settings]) if (exists(`${from}/${rel}`)) copy(rel);
+      calcuAppLog("info", `storage: the files of ${config.name} were taken over from ${from}.`);
+    }
+  } catch (e) {
+    calcuAppLog("warn", `storage: the files at ${from} could not be taken over: ${calcuErrorText(e)}`);
+  }
+  if (mounted) FS.unmount(from);
 }

@@ -65,6 +65,47 @@ test('Test-A and Test-B on one origin see only their own', async ({ page, contex
   expect(await files(b2)).toEqual(['only-b.txt']);
 });
 
+// A product whose files were in another product's store (takeFrom) takes its
+// own over once, and leaves that store as it is.
+test('files kept in another product\'s store are taken over once', async ({ page, context }) => {
+  await open(page, 'Test-A');
+  await send(page, 'tp.write', { name: 'only-a.txt', text: 'a' });
+  await page.waitForTimeout(1000);
+  await page.goto('Test-A/files.json');   // the origin, without Test-A's worker
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const o = indexedDB.open('/persist-test-a');
+    o.onerror = () => reject(o.error);
+    o.onsuccess = () => {
+      const t = o.result.transaction('FILE_DATA', 'readwrite');
+      const s = t.objectStore('FILE_DATA');
+      const put = (path, mode, text) => s.put({ timestamp: new Date(), mode,
+        ...(text === undefined ? {} : { contents: new TextEncoder().encode(text) }) }, `/persist-test-a/${path}`);
+      put('Test-B', 0o40777);
+      put('Test-B/old.txt', 0o100666, 'old');
+      put('settings/Test-B', 0o40777);
+      put('settings/Test-B/Test-B.ini', 0o100666, '[startup]\nmodel = test-dot\n');
+      t.oncomplete = () => { o.result.close(); resolve(); };
+      t.onerror = () => reject(t.error);
+    };
+  }));
+  await page.close();
+
+  const b = await context.newPage();
+  await open(b, 'Test-B');
+  expect(await files(b)).toEqual(['old.txt']);
+  expect((await request(b, 'tp.read', { name: 'old.txt' })).value.text).toBe('old');
+  expect((await request(b, 'tp.settings')).value.path).toBe('/persist-test-b/settings/Test-B/Test-B.ini');
+  expect((await send(b, 'tp.delete', { name: 'old.txt' })).done).toBe(true);
+  await b.waitForTimeout(1000);
+  await b.reload();
+  await open(b, 'Test-B');
+  expect(await files(b)).toEqual([]);   // not a second time
+
+  const a = await context.newPage();
+  await open(a, 'Test-A');
+  expect(await files(a)).toEqual(['only-a.txt']);
+});
+
 test('second tab works in memory and says so', async ({ page, context }) => {
   await open(page);
   await expect(page.locator('.calcu-client')).toHaveAttribute('data-storage', 'kept');
