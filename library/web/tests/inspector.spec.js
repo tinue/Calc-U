@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { open, request } = require('./helpers');
+const { open, request, send } = require('./helpers');
 
 // The INSPECTOR of the React component set, ShellInspector, on the test
 // product's session with the library's DebuggerPart and the machine's test
@@ -51,4 +51,14 @@ test('the inspector\'s text shrinks to its width, between its size and 7 px', as
   await expect.poll(size).toBe(7);
   await fitsAt('400px');
   await expect.poll(size).toBe(11);
+});
+
+test('the inspector shows the log, behind a clear that came with it', async ({ page }) => {
+  await open(page, 'Test-A', 'width=480&height=1200');
+  const out = page.locator('.calcu-test-inspector .calcu-inspector-output');
+  await send(page, 'tp.log', { text: 'one' });
+  await send(page, 'tp.log', { text: 'two' });
+  await expect(out).toHaveText('one\ntwo');
+  await send(page, 'tp.log', { text: 'Preset p.yaml: model-a', clear: 'yes' });
+  await expect(out).toHaveText('Preset p.yaml: model-a');
 });

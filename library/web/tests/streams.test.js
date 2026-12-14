@@ -92,3 +92,13 @@ test("stream_after_a_reset", () => {
   p.stream("t", lines(10, 1), true);
   assert.deepEqual(texts(p.ctx.calcuStreamAfter(p.items("t"), marker)), ["10"]);
 });
+
+test("arrival gives the order of the items of all streams", () => {
+  const { shell, stream, items } = page();
+  stream("log", lines(1, 2));
+  stream("inspector-text", lines(3, 1));
+  stream("log", lines(4, 1));
+  const at = (t) => items(t).map((i) => shell.arrival(i));
+  assert.deepEqual(Array.from(at("log")), [1, 2, 4]);
+  assert.deepEqual(Array.from(at("inspector-text")), [3]);
+});

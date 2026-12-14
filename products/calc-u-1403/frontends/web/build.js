@@ -23,10 +23,12 @@ buildWebProduct({
   cmakeArgs: ["-DCALCU_PRODUCT_1403=ON"],
   // File system: /bundle (the ROM files) and /presets (the bundled
   // examples) from files.json, /uploads (files the user opened), and
-  // /persist, the persistent file system in IndexedDB: the settings file
+  // /persist-calc-u-1403, the persistent file system in IndexedDB: the settings file
   // (settings/Calc-U-1403/Calc-U-1403.ini) and the save folder
-  // (Calc-U-1403/). One tab at a time writes it (Web Locks).
-  worker: { factory: "createCalcU1403Module", host: "CalcU1403Host", mount: "/persist", lock: "calcu1403-storage" },
+  // (Calc-U-1403/). One tab at a time writes it (Web Locks). Version 0.1.0
+  // kept them in /persist, Calc-U-1600's store: they are taken over once.
+  worker: { factory: "createCalcU1403Module", host: "CalcU1403Host", mount: "/persist-calc-u-1403", lock: "calcu1403-storage",
+            takeFrom: "/persist" },
   files: [
     // The ROM set; the CE-140F's bundled disks are the library's (libraryMedia).
     ["bundle/", filesIn(ROMS, /\.bin$/i)],

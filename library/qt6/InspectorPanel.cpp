@@ -16,6 +16,7 @@
 #include "debugger/Inspector.hpp"
 #include "qt6/FixedFont.hpp"
 #include "qt6/SessionHost.hpp"
+#include "sessions/LibraryTopics.hpp"
 #include "shell/TextFit.hpp"
 
 namespace calcu::qt6 {
@@ -61,10 +62,18 @@ InspectorPanel::InspectorPanel(const shell::Chrome& chrome, SessionHost& host, c
     connect(clear_, &QPushButton::clicked, this, &InspectorPanel::clear);
 
     // What the session puts into the output of its own accord (a machine-code
-    // load's advice), as a view's text.
+    // load's advice), as a view's text, and the session's log.
     host_.addMessageHandler([self = QPointer<InspectorPanel>(this)](const sessions::Message& m) {
         const auto* s = std::get_if<sessions::StreamMessage>(&m);
-        if (!self || !s || s->topic != debugger::kInspectorTextTopic) return;
+        if (!self || !s) return;
+        if (s->topic == sessions::kLogTopic) {
+            std::vector<std::string> lines;
+            for (const auto& p : s->appended)
+                if (const auto* l = sessions::payloadAs<sessions::LogLine>(p)) lines.push_back(l->text);
+            self->appendLines(lines);
+            return;
+        }
+        if (s->topic != debugger::kInspectorTextTopic) return;
         for (const auto& p : s->appended)
             if (const auto* t = sessions::payloadAs<debugger::InspectorText>(p)) {
                 if (t->clear) self->clear();

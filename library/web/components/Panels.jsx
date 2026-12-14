@@ -28,7 +28,8 @@
 //     What the session puts into it of its own accord (the stream
 //     `inspector-text`: a machine-code load's advice) is added as a view
 //     is, also what came while it was not drawn; an entry with `clear` (a
-//     preset built a new machine) empties the output first.
+//     preset built a new machine) empties the output first. The lines of
+//     the session's `log` are added too.
 
 function ShellPanel({ title, className, children, buttons, panel, empty }) {
   return (
@@ -153,20 +154,26 @@ function ShellInspector({ shell, buttons }) {
   const [views, setViews] = React.useState([]);
   const outRef = React.useRef(null);
   const add = (chunks) => setEntries((e) => e.concat(chunks).slice(-CALCU_INSPECTOR_MAX_ENTRIES));
-  // The session's own entries after the last one taken (a marker: the
-  // stream keeps only its last items).
+  // The session's own entries and its log, in the order they came, after the
+  // last ones taken (markers: a stream keeps only its last items).
   const sent = useStream(shell, "inspector-text");
-  const taken = React.useRef(null);
+  const logged = useStream(shell, "log");
+  const taken = React.useRef({ sent: null, logged: null });
   React.useEffect(() => {
-    const fresh = calcuStreamAfter(sent, taken.current);
-    if (!fresh.length) return;
-    taken.current = fresh[fresh.length - 1];
+    const own = calcuStreamAfter(sent, taken.current.sent);
+    const log = calcuStreamAfter(logged, taken.current.logged);
+    if (own.length) taken.current.sent = own[own.length - 1];
+    if (log.length) taken.current.logged = log[log.length - 1];
+    if (!own.length && !log.length) return;
+    const fresh = own.concat(log.map((l) => ({ lines: [l.text], at: shell.arrival(l) })))
+      .map((t) => ({ ...t, at: t.at || shell.arrival(t) }))
+      .sort((a, b) => a.at - b.at);
     // A clear (a preset built a new machine) drops what came before it.
     const last = fresh.map((t) => !!t.clear).lastIndexOf(true);
     const chunks = fresh.slice(Math.max(last, 0)).map((t) => (t.lines || []).join("\n")).filter((t) => t);
     if (last >= 0) setEntries(chunks.slice(-CALCU_INSPECTOR_MAX_ENTRIES));
     else add(chunks);
-  }, [sent]);
+  }, [sent, logged]);
   const ask = (name, args) => (shell ? shell.request(name, args) : Promise.resolve({ value: null })).then((r) => r.value);
   const menu = async () => (((await ask("inspector-menu", null)) || {}).entries) || [];
   // The pills follow the machine: its menu, asked again for a new model.

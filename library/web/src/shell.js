@@ -13,6 +13,8 @@
 //                                              {topic, reset, value: [item, ...]}
 //                                              (a component that keeps more than
 //                                              CALCU_STREAM_KEEP items: the paper)
+//     arrival(item) → number,                  a stream item's place among the
+//                                              items of all streams, from 1
 //     unlockAudio(), destroy(),
 //   }
 //   state: {start: "starting" | "running" | "failed", failure (the sentence:
@@ -34,6 +36,8 @@ function createShell({ product, workerUrl, start, services }) {
   let framePending = false;
   const waiters = new Map();
   let lastCall = 0;
+  const arrivals = new WeakMap();   // stream item → its place among all that came
+  let lastArrival = 0;
   const offered = services || calcuWebHostServices();
   const audio = calcuCreateAudio();
   let worker = null;
@@ -93,6 +97,7 @@ function createShell({ product, workerUrl, start, services }) {
     set({ ...state, topics: { ...state.topics, [m.topic]: m.value } });
   };
   const onStream = (m) => {
+    (m.value || []).forEach((item) => { if (item && typeof item === "object") arrivals.set(item, ++lastArrival); });
     const before = m.reset ? [] : state.streams[m.topic] || [];
     set({ ...state, streams: { ...state.streams, [m.topic]: before.concat(m.value || []).slice(-CALCU_STREAM_KEEP) } });
     streamListeners.forEach((l) => l({ topic: m.topic, reset: !!m.reset, value: m.value || [] }));
@@ -158,6 +163,8 @@ function createShell({ product, workerUrl, start, services }) {
     frames,
     getState: () => state,
     subscribe: (l) => { listeners.add(l); return () => listeners.delete(l); },
+    // Where a stream's item stands among the items of all streams, from 1.
+    arrival: (item) => arrivals.get(item) || 0,
     listenStream: (l) => { streamListeners.add(l); return () => streamListeners.delete(l); },
     send: (name, args) => call("command", name, args),
     request: (name, args) => call("request", name, args),

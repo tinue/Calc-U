@@ -126,6 +126,8 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
 
 ## PC-1600 loading
 
+- **`CLOAD` with a CE-150 in MODE 1 and no cassette** is not seen as a wait for a tape (`idle-state`: `waits: no`; `yes` with the CE-1600P), so a preset may wait until its timeout.
+  `PC1600Machine::noteTapeWait` knows only the CE-1600P's loader; note the CE-150 ROM's wait on the LH5803 as the PC-1500 does.
 - **The open questions of the load/save matrix**
   ([Ref/Storage/PC-1600-Load-Save-Matrix.md](https://github.com/tinue/PC-1600-Ref/blob/main/Storage/PC-1600-Load-Save-Matrix.md) §6), to be discussed:
   `INPUT#-1` in MODE 1 through the CE-1600P (the ROM allows it,
@@ -437,7 +439,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
 ## Documentation and checks
 
 - **Settings: Debug server (DAP)** shows `true`/`false` (`debuggerSection()` in `library/shell/SettingsModel.cpp`, a `Choice`, so in every product); show it as on/off.
-- **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field.
+- **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field. With `initial-content` it also takes any word: check it against the known classes, best before 1.0.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
