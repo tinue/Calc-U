@@ -60,8 +60,8 @@ Stricter checks, best before 1.0 is released: later they would break existing fi
 - **`tools/run_tests.sh`** configures `build/tests` as Debug; the documents' recipe is RelWithDebInfo.
 - **Swift `xcodebuild`** fails from a worktree under `.claude/worktrees/`; it works from the main checkout.
 - **The Playwright drag test** is flaky locally.
-- **web-1403 Playwright `paper.spec.js`** "the INSPECTOR and the CE-126P" flaked once (LPRINT within 30 s).
+- **web-1403 Playwright `paper.spec.js`** "the INSPECTOR and the CE-126P" fails now and then when the whole suite runs (LPRINT prints nothing within 30 s; 1 run in 7 on 2026-12-14), never alone.
 - **`tools/run_tests.sh … --group longer`** needs the full product name (`calc-u-1600`).
 - **Flaky under load**: the CalcU1403QtTests SHIFT test (`window_tests.cpp`, fixed waits `run(1000/500/150)`; ~1 in 3 under `-j8`); `library/shell/tests/session_thread_tests.cpp` `ordered` (once under `-j8`); `CalcU59RomMissingBuild`; the Qt DAP smokes (lose the window focus while typing).
-- **Checkpoint drift**: `CalcU59Tests.checkpoint` +0.04–0.10 s / 200 s (bound 0.035 s), `CalcU1600SessionTests.checkpoint` −0.12 s / 600 s, both last seen 2026-11-30; check on an idle Mac.
+- **Checkpoint drift**: `CalcU59Tests.checkpoint` +0.04–0.10 s / 200 s (bound 0.035 s), last seen 2026-11-30, and `CalcU1600SessionTests.checkpoint` (PC-1600) −0.12 s / 600 s, last seen 2026-12-14 on an idle Mac; check on an idle Mac.
 - **Calc-U-Site** still names the old Load BASIC Program… / Load Machine Code… items; it changes with the next Calc-U-1600 release.
