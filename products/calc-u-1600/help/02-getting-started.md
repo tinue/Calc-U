@@ -179,7 +179,7 @@ A link can choose the model by its name (`model=PC-1500`, `PC-1500A` or
 
 ## Opening files
 
-A file you drop on the window, or open with **File ▸ Load Preset…**, is
-opened as what it is; the family's rules are in
+A file you drop on the window, or open with Calc-U-1600 from your file
+manager, is opened as what it is; the family's rules are in
 [Media](../../../library/help/04-media.md), and the kinds of file
 Calc-U-1600 opens are in [this product's media part](04-media.md#opening-a-file).

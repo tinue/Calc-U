@@ -6,7 +6,7 @@ product: `docs/formats/preset.md` §6.2 at the repository root. Here: which
 state of the ROM gives each signal on these models, and the cases. B means
 here: no program and no CALLed machine code runs, the machine is at the
 BASIC prompt. Addresses are those of the annotated disassemblies (research
-skill `PC1500`): the PC-1500 A04 (the same in A01 and A03 for every
+skill `sharp`): the PC-1500 A04 (the same in A01 and A03 for every
 routine named here), the PC-1600 NEW ROM (OLD where it differs).
 "Measured" means with the harness.
 
@@ -196,7 +196,7 @@ Not counted as waiting for a medium:
   (`SerialPort::setPeerSending`).
 - The media topic: the cassette place (the library's
   `calcu::media::CassettePlace`, `media/Cassette`) waits for a medium while
-  `tapeAwaited()` holds, so the topic `media` shows the place `cassette`
+  `tapeAwaited()` holds, so the topic `media` shows the place `cassette-recorder`
   with `waits` as Calc-U-59's shows its card reader. The serial ports are
   peripherals, not media places: their wait is the idle signal only. The
   CE-1600F's drive never waits.

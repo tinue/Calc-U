@@ -342,7 +342,8 @@ engine with the TI profile (`app/TITyping.hpp`):
 ### Focus
 
 Keys reach the calculator only while it has focus. It takes focus at launch
-and on every click on the calculator. There is no focus indicator, so
+and on every click on the calculator. There is no focus indicator (the web client draws an outline only when it got
+the focus by Tab), so
 clicking into the debug panel silently stops keys reaching the calculator.
 Panels that need keys
 themselves (the CPU inspector's arrow keys) take focus on click, never on
@@ -732,7 +733,7 @@ START is `pause-on-start`, the RUN LOG tab's TRACE the trace session's button
 trace. What the tabs show is the session's: the product topics
 of `app/TIDebugPart` and the library's `log`; the buttons send its commands
 (`c59.dump`, `c59.heatmap-reset`, `c59.asm-load`,
-`c59.asm-run`, `c59.asm-clear`); Run, TRACE and the CALCULATOR tab follow
+`c59.asm-run`, `c59.asm-clear`); Run and the CALCULATOR tab follow
 the control state's product entries.
 
 **Opening files.** A file picked with the file importer of Load Preset…

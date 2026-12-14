@@ -8,8 +8,8 @@ battery-backed module, the fourth kind of medium, is a module definition
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600]; Calc-U-1403 |
-| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); Calc-U-1403: the CE-126P's | [1600]; Calc-U-1403 |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403] |
+| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); Calc-U-1403: the CE-126P's | [1600], [1403] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
 
@@ -26,7 +26,7 @@ is stored:
 - **No `template` key (or `false`):** an **instance**, saved in place
   after each change (autosave).
 - **Name & Save** gives a template a name and saves a copy as an
-  instance, without the `template` key. A preset's `saveas:` can also
+  instance, without the `template` key (a magnetic card: §1.3). A preset's `saveas:` can also
   save a copy as a template ([preset.md §5.2.1](preset.md#521-saveas)).
 - **`insert-notice`** (every kind, optional): one line the user has to
   know before using the medium (a module that needs its own setup
@@ -131,8 +131,8 @@ registers. A preset's **in-file card** ([preset.md §3.1](preset.md#31-magnetic-
 describes a side by its contents instead (bank, program, data), and is
 built into the same bytes when it goes in. A preset saves an in-file
 card, with its cue card, by `saveas:` ([preset.md §5.2.1](preset.md#521-saveas));
-the user does so with Name & Save. A new card starts as a fresh in-file
-card, from the implicit template.
+there is no other way to save one. A card the user starts new is the
+fresh card, under a name given when it is armed (§1.3).
 
 ### 1.3 Using a card
 
@@ -142,11 +142,10 @@ card, from the implicit template.
 - **Insert** (`card:` in a preset, or the user feeding an armed card):
   one side passes through the reader, which reads it or writes it. After
   it has passed, the card is fitted ([cue-card.md §2](cue-card.md#2-fitting)).
-- A reference to a card file that doesn't exist is an error; a new card
-  starts fresh and is saved by Name & Save. A frontend may ask for the
-  name when it fits a fresh card: that is Name & Save done up front, and
-  the instance's file is written at the card's first write. The fresh
-  card itself is never written.
+- A reference to a card file that doesn't exist is an error. A frontend
+  asks for the name when it arms a fresh card: that is Name & Save done up
+  front, and the instance's file is written at the card's first write. The
+  fresh card itself is never written.
 
 ### 1.4 Written cards
 
@@ -248,8 +247,8 @@ not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
   `template` (when true), `saved`, `sides`. Indent 2 spaces per level; `addressed-hex` in its canonical
   form ([README.md §1.1](README.md#11-byte-blocks)).
 - `saved` is set on every write; the file is always rewritten whole.
-- Calc-U-1600 keeps an inserted disk in memory and rewrites the whole
-  file about half a second after the PC-1600 writes to it (under the
+- A product keeps an inserted disk in memory and rewrites the whole
+  file about half a second after the machine writes to it (under the
   harness: at the end of the command). A change another tool makes to
   the file while the disk is inserted is lost at the next such write:
   eject the disk (or quit the product) before editing its file, and
@@ -296,7 +295,7 @@ position: 0
   PCM of 8, 16, 24 or 32 bits or 32-bit float, any rate, the channels
   mixed down when read; a recording
   is written as mono 16-bit PCM at 48 000 samples per second.
-- A cassette is the same file in both products; what is on its tape is
+- A cassette is the same file in every product; what is on its tape is
   the machine's own format, so a PC-1403's CLOAD finds nothing on a
   PC-1500's tape.
 - The library bundles one template, **Blank** (`library/media/cassettes/`):

@@ -21,7 +21,7 @@ that `EmulatorController` makes, with Calc-U-59's data from
 `app/TIShellProduct` (`cu59::shellProduct`, `cu59::settingsSpec(ShellFrontend::Qt6, …)`,
 `cu59::faceplateHitMap`). The shell draws the menus (File, Machine, Help; no
 Edit), the control bar (the model picker, the shell's `SlotPicker` for `slot-1`,
-the "PC-100C" button, the product's `CardControls` by `registerMediaControls("magnetic-card", …)`),
+the product's `CardControls` by `registerMediaControls("magnetic-card", …)`),
 the settings dialog, About, Help, notices, "Loading…" and "ROMs missing",
 all from the control state and the library's commands. **A new menu item
 goes into the menu model (`cu59::shellProduct().items` or the library's
@@ -69,9 +69,9 @@ Everything that isn't drawing: `docs/developer/App-Layer.md`.
    into Qt signals; it keeps the RUN LOG tab's view of `log`. Notices, the log
    to the platform, "Loading…" are the shell's. The paper is the library's
    paper panel in the shell's panel area (owner from the control state;
-   `MainWindow::followPrinter` sets the PC-100C's PRINT, ADV and TRACE with
-   their positions from the control state's `controls`,
-   `EmulatorController::printerControls`); FREEZE, STEP and RESUME are the
+   the panel takes the PC-100C's PRINT, ADV and TRACE with their positions
+   from the control state's `controls`, and the "PC-100C" button is in its
+   header); FREEZE, STEP and RESUME are the
    library's run-control buttons of the levels `program` (CALCULATOR) and
    `cpu` (CPU), FREEZE ON START sends `pause-on-start`, TRACE sends
    `trace {button: true}`. The model, the module, the printer and
@@ -124,7 +124,7 @@ Everything that isn't drawing: `docs/developer/App-Layer.md`.
 | `CueCardRenderer` | `CueCardView` |
 | the library's `calcu::qt6::PaperPanel` in the shell's panel area | `PrinterView` |
 | `CardPickerDialog` | `CardPickerView` |
-| `debug/DebugPanel`, `debug/AsmOverlayBox`, `debug/LogWidget` | `DebugView` (`ASMDebugContent`, `StaticDebugContent`); they draw `TIDebugPart`'s product topics through `EmulatorController`, which keeps the RUN LOG tab's view (`cu59::RingLog`) of the `log` topic; Run, TRACE and the CALCULATOR tab follow the product entries (`entryAvailable`) |
+| `debug/DebugPanel`, `debug/AsmOverlayBox`, `debug/LogWidget` | `DebugView` (`ASMDebugContent`, `StaticDebugContent`); they draw `TIDebugPart`'s product topics through `EmulatorController`, which keeps the RUN LOG tab's view (`cu59::RingLog`) of the `log` topic; Run and the CALCULATOR tab follow the product entries (`entryAvailable`), TRACE can always be pressed |
 | `debug/LiveDebugWidget` | `LiveDebugView` |
 | `debug/DebugHeaderRow` (both tabs' header from app/'s `debugHeader`) | `DebugHeaderView` |
 | `debug/CpuInspectorWidget`, `debug/RomHeatmapWidget` | `CPUInspectorView` |
@@ -138,10 +138,10 @@ Everything that isn't drawing: `docs/developer/App-Layer.md`.
 ```bash
 ../../tools/run_qt.sh 59 --build      # Release build into ../../build/app-59 (configures once)
 ../../tools/run_qt.sh 59 [file.ti59]  # build and start (user's call — see rule 6)
-cmake -S ../.. -B ../../build/all -G Ninja && cmake --build ../../build/all   # root project: both products, tests + Qt apps
+cmake -S ../.. -B ../../build/all -G Ninja && cmake --build ../../build/all   # root project: Calc-U-59 and Calc-U-1600, tests + Qt apps
 ```
 
-All C++ builds go through the repository's root `CMakeLists.txt` (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_FRONTEND_QT`); the
+All C++ builds go through the repository's root `CMakeLists.txt` (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_PRODUCT_1403` (off by default), `CALCU_FRONTEND_QT`); the
 product directory and `frontends/qt6/` do not configure on their own. The
 packaging jobs in CI (the repository's `.github/workflows/qt-desktop.yml`,
 the `desktop` job of `calc-u-59.yml`) configure the root into `build/release`
@@ -163,7 +163,7 @@ The version is read from the Xcode project's `MARKETING_VERSION`.
   <App> VERSION <version>)` (`library/qt6/CMakeLists.txt`; the product's
   own files before it with `calcu_qt6_bundle_files(<target> <place>
   <files>…)`, places `data[/<folder>]`, `licenses`). By convention it
-  bundles `examples/bundle.yaml` and the files it lists, the five licence
+  bundles `examples/bundle.yaml` and the files it lists, the six licence
   files, the macOS icon and `Info.plist.in` of `resources/macos/` (bundle id
   `ch.erzberger.<target>`), and installs `resources/linux/<app>.desktop`,
   `.png` and `.xml`. Each build also brings the bundle's

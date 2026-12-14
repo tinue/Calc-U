@@ -104,7 +104,8 @@ On the desktop:
 | Copy Screen | Ctrl+C | ⌘C |
 | Paste Text | Ctrl+V | ⌘V |
 
-Settings… and Quit have the system's own keys (on macOS ⌘, and ⌘Q). A shortcut is taken before the key reaches the machine. In the browser
+Copy Screen and Paste Text are there only where the product's Edit menu has
+them. Settings… and Quit have the system's own keys (on macOS ⌘, and ⌘Q). A shortcut is taken before the key reaches the machine. In the browser
 the menu items have no shortcuts, because these keys are the browser's
 own.
 

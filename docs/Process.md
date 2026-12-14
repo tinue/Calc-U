@@ -21,29 +21,53 @@ with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
 
 1. **Bump the version**, once, on `main` (pushed, clean index):
    `release -C products/calc-u-59 --next`. It cuts no branch: it sets the
-   version in the Xcode project to 3.1.0, adds
+   version to 3.1.0 (in the Xcode project; Calc-U-1600's is in its
+   `frontends/qt6/CMakeLists.txt`, Calc-U-1403's in its `CMakeLists.txt`),
+   adds
    `## [3.1.0] - work in progress` to the product's `CHANGELOG.md` and
    commits "Bump Calc-U-59 version to 3.1.0" on `main`.
 2. **One short branch per change**, not one per release:
    `git switch -c <topic> main`, commit the change with its line under
    `## [3.1.0]` in the CHANGELOG, then
    `git switch main && git merge --no-ff <topic> && git branch -d <topic>`.
-   Repeat until 3.1.0 is complete. Work on the other product merges into
+   Repeat until 3.1.0 is complete. Work on another product merges into
    `main` in the meantime.
 3. **Pre-release**, as often as needed, on `main`:
    `release -C products/calc-u-59`. It sets or moves the tag
    `calc-u-59-v3.1.0-pre` to the current `main` and dispatches
    `.github/workflows/calc-u-59.yml` (with `qt-desktop.yml`) for the macOS DMG, Windows, Linux,
-   the web client and the help. The iOS app goes to TestFlight with
+   the web client and the help (Calc-U-1403 has none). The iOS app goes to TestFlight with
    `release ios`; in App Store Connect it is not offered on Macs (the
    Mac app is the Qt6 DMG).
 4. **Release candidate**: `release -C products/calc-u-59 --rc` dates the
-   CHANGELOG entry and commits it on `main`.
+   CHANGELOG entry, commits it on `main` and cuts the pre-release again;
+   `--reopen` opens the entry again.
 5. **Release**: `release -C products/calc-u-59 --release` puts the tag
    `calc-u-59-v3.1.0` on the commit of the `-pre` tag, even if `main` has
-   moved on since (for example by work on the other product), and turns
+   moved on since (for example by work on another product), and turns
    the pre-release into the release, never marked "Latest".
 6. Start the next version with step 1 (`--next`, 3.2.0).
+
+### Pins and the release train
+
+Calc-U-1600 and Calc-U-1403 are built against a Sharp-Data-Exchange
+release, `vendor/sharpdx/` (`pins:` in their `release.yaml`):
+`release -C products/calc-u-1600 pin sharpdx` re-pins it to the newest
+one, for both products. `--rc` and `--release` refuse a pin on a `-pre`
+tag.
+
+`release-train.yaml` names the projects that pin each other (cuasm,
+Sharp-Data-Exchange, Calc-U-SDK, Calc-U-1600, Calc-U-1403 and the site),
+from the repository root:
+
+- `release train status` shows each one's version, commits since its
+  release and pins;
+- `release train run` re-pins and releases them in the order of their
+  pins; the site it only tells what to re-pin;
+- `release train local` builds them from the checkouts as they are,
+  without a release.
+
+Calc-U-59 pins nothing and is not in the train.
 
 ### What a build shows
 

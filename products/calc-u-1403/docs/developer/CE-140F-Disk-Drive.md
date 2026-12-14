@@ -1,4 +1,4 @@
-# CE-140F disk drive — what the user sees, what is fixed, what is free, how it is built
+# CE-140F disk drive
 
 The Calc-U-1403 disk drive: a peripheral on the 11-pin port that the PC-1403's own ROM drives as a CE-140F pocket
 disk drive. It is not a model of the real drive's mechanics or firmware. It answers the CE-140F **protocol**, so the
@@ -10,9 +10,7 @@ CE-140F frames) and `PC-140x/PC-140x-BASIC.md`; the hardware in `Shared/Peripher
 operation manual (`_text/CE-140F-OPERATION-MANUAL-EN-DE-FR`, pages cited as "manual p.N"). Open points are in
 PC-1403-Ref `Open-Questions.md` (§ CE-140F select code 45, § CE-140F parameter 01 …). The
 disk format (§8) is the CE-1600F's, from PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5 and
-`Storage/PC-1600-Floppy-CE-1600F.md` §2. This page repeats only what the design needs.
-
-§1–§4 are the design as written before the build; §5–§8 are what was built. Where they differ, §5–§8 win.
+`Storage/PC-1600-Floppy-CE-1600F.md` §2. This page repeats only what the drive needs.
 
 ## 1. What the user sees
 
@@ -83,31 +81,22 @@ full", "protected" alike.
 | Item parsing | the drive splits INPUT# items (commands 13/14/1F/20 return one item each) | Ref § frames |
 | Power order | PC on first, then the drive, insert the disk last | manual p.7 |
 
-### 2.3 Free: proposed choices
+### 2.3 Free: what the drive does
 
-The proposals from before the build. §5 holds the decisions: the X:/Y:, capacity and INIT rows were built as proposed
-here, write protection and the disk file were not.
+§5 has the choices that differ between the host drive and the CE-140F. These hold for both:
 
-| Question | Proposal | Why |
+| Question | The drive | Why |
 |---|---|---|
-| Capacity | DSKF reports the real free space of the backing store, capped at FFFFFF; an **authentic** option limits a disk to 62 464 bytes / 48 files with 512-byte rounding | 64 KB is a nuisance on a host; the option keeps old programs that probe DSKF honest |
-| Number of files | no limit on the store; FILES shows the first 255 matches, sorted | the ROM's count is one byte |
-| File size | up to 16 MB − 1 (wire limit); programs are bounded by the PC's RAM anyway | — |
-| Sides | not modelled on a host folder; a disk file has sides A and B and a "Flip disk" action | flipping is a media action, not a BASIC one |
-| X: and Y: | two independent places, `floppy` (X:) and `floppy-y` (Y:); COPY between them answers 00 at once, no swap prompt. With Y: empty, Y: means X: | the swap dance exists only because there was one drive |
-| Write protection | per place (the medium's switch, `MediumInfo::writeProtected`); P attribute = host owner-write bit, as on the PC-1600 host drive | same rules as Calc-U-1600 |
-| Case | match case-insensitively; show and create upper case; keep the host spelling when overwriting | same as the PC-1600 host drive; lower-case names typed on the PC still find the file |
-| Katakana / odd characters | names with A1–DF or a space inside are stored with those bytes mapped to a reversible escape (`%A3`), otherwise left out | host file systems choke on raw bytes ≥ 80 |
-| Text files from the host | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write | lets a plain `.BAS` or `.TXT` written on a Mac load directly; files the PC wrote stay byte for byte |
-| Speed | instant drive (it answers each handshake at once); the remaining time is the ROM's own select delays (≈ 120 ms per frame: 9 + 21 TEST 02 ticks of set-up, 8 bits of 6 ms, the answer). An optional turbo runs the machine unpaced while a disk frame is in flight | 1700 bit/s is authentic but pointless; turbo is the same pacing tool as for the cassette |
-| Error detail | statuses 10–1F with a meaning each (not found, exists, protected, disk full, write-protected, no disk, not open, bad name), shown in the RUN LOG and the app log | the PC shows ERROR 8; the log tells the user why |
-| `INIT` | on a disk file: empties the side; on a host folder: **refused** (status → ERROR 8) | a format must never wipe a host folder (PC-1600 rule) |
+| Number of files in a listing | FILES shows the first 255 matches, sorted by name | the ROM's count is one byte |
+| Case | names are matched case-insensitively and created in upper case; a host file written again keeps its spelling | lower-case names typed on the PC still find the file |
+| Text files from the computer | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write | lets a plain `.BAS` or `.TXT` written on the computer load directly; files the PC wrote stay byte for byte |
+| Speed | the drive answers each handshake at once; the remaining time is the ROM's own select delays (≈ 120 ms per frame: 9 + 21 TEST 02 ticks of set-up, 8 bits of 6 ms, the answer) | 1700 bit/s is authentic but pointless |
+| Error detail | statuses 10–1F with a meaning each (§6), shown in the RUN LOG | the PC shows ERROR 8; the log tells the user why |
 
-**Can a folder on the computer be a floppy?** Yes. The ROM never sees sectors; it asks for files by name. Anything that
+**Why a folder on the computer can be the disk.** The ROM never sees sectors; it asks for files by name. Anything that
 can list, read, write, rename and delete files can back the drive. The limits that remain are the ROM's: 8.3 names, no
 subfolders reachable from BASIC, six open files, 255 names per listing, 16 MB per file. The Web frontend has no folder
-access by default; there the disk file is the backing store (a Chromium-only File System Access backend is possible
-later).
+access; there the disk file is the only store.
 
 ## 3. Files on the backing store
 
@@ -131,7 +120,7 @@ The drive is emulated at the 11-pin port's lines, and the PC-1403 ROM's own bank
 FDD_SENDBYTE/FDD_RECVBYTE would be smaller, but it would bypass the select phase, the time-outs, BRK during transfers
 and the printer sharing the same lines, and it would not exist for a different ROM version or a program that talks to
 the drive itself. The signal-level drive also gives the trace and debugger real port activity, and the same wire
-layer serves the CE-126P printer too (CE-126P-Printer.md), later the cassette remote.
+layer serves the CE-126P printer and its cassette remote too (CE-126P-Printer.md).
 
 ### 4.2 Layers
 
@@ -140,9 +129,6 @@ SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140f
  (3A00 b0–b3, IB b4–b7,     (lines, wired-OR ACK)      └─▶ Ce126p (printer)            ├ HostFolderVolume
   control port XOUT, BUSY, 3C00 b7 ACK)                                                 └ FloppySideVolume
 ```
-
-As built, the planned `Ce140fFrames` layer is part of `Ce140fDrive` (items 3 and 4 are one class), and the planned
-`DiskFileVolume` is `FloppySideVolume` on the Sharp pocket floppy (§7, §8).
 
 1. **Board1403 / Port11** (product `core/Board/`). The board takes the port's devices (a drive and the printer) as one
    11-pin bus: the computer's outputs (XOUT, BUSY, DOUT, IO1, IO2, DIN when driven) and the inputs as the
@@ -153,35 +139,32 @@ As built, the planned `Ce140fFrames` layer is part of `Ce140fDrive` (items 3 and
      BUSY low; after XOUT drops answer only codes 41 and 45: ACK high after ≥ 2 ms and ≤ 5 ms, low again within 20 ms;
    - byte phase: receive nibbles (low first) on BUSY edges; send nibbles: put the nibble, ACK high, wait for BUSY high,
      ACK low, wait for BUSY low;
-   - scheduled answers use a small event queue keyed by cycle count, so the drive is deterministic and replays exactly.
+   - what the drive does later is due at a cycle count, so the drive is deterministic and replays exactly.
    It yields bytes up and takes bytes down; it knows nothing of commands.
-3. **Ce140fFrames**: the command table (parameter count per command, Ref § CE-140F frames), the checksums, the status
-   reply, and the follow-on frames without a new select (SAVE data blocks of 256, `SAVE ,A` lines, PRINT# data, the
-   INPUT# `A(*)` FF/00 continuation byte, the COPY FF byte). A wrong sum is answered with a status ≥ 10. Select 45:
-   close all files, nothing else (until Open-Questions § select code 45 says more).
-4. **Ce140fDrive**: the drive's logic: the open-file table (#2–#7, mode, position), the directory cursor of 05/06/07,
-   INPUT# item splitting (the rules of manual p.22), the LOAD/SAVE header handling, DSKF/LOF/LOC, the capacity mode,
-   the status codes of §2.3. Pure logic, testable with byte frames only.
-5. **Ce140fVolume** (interface, as built): `present`, `formatted`, `list(pattern)`, `find(name)`, `read(name)`,
+3. **Ce140fDrive**: the frames and the drive's logic.
+   - frames: the parameter count per command (Ref § CE-140F frames), the checksums, the status reply, and the follow-on
+     frames without a new select (SAVE data blocks of 256, `SAVE ,A` lines, PRINT# data, the INPUT# `A(*)` FF/00
+     continuation byte, the COPY FF byte). A wrong sum is answered with a status ≥ 10. Select 45 closes all files,
+     nothing else;
+   - logic: the open-file table (#2–#7, mode, position), the directory cursor of 05/06/07, INPUT# item splitting (the
+     rules of manual p.22), the LOAD/SAVE header handling, DSKF/LOF/LOC, the status codes of §6. It is testable with
+     byte frames only.
+4. **Ce140fVolume** (interface): `present`, `formatted`, `list(pattern)`, `find(name)`, `read(name)`,
    `write(name, bytes)`, `remove`, `rename`, `setProtected`, `freeBytes`, `format`, `where`; names in the
-   11-character form `NAMEXXXXEXT`. There is no `append` (APPEND reads the file whole at OPEN) and no
-   `writeProtected`. Files are read whole on open and written on close (programs are ≤ 32 KB, data files small), so a
-   crash never leaves a host file half written; on a host folder a write goes to a temporary file and is renamed into
-   place (`settings::writeFileAtomically`).
-   - **HostFolderVolume**: the visible-name rule, case folding and attribute mapping of the PC-1600 host drive, now
-     in the library (`library/files/HostFolder`) with both products on it.
+   11-character form `NAMEXXXXEXT`. APPEND reads the file whole at OPEN. Files are read whole on open and written on
+   close (programs are ≤ 32 KB, data files small), so a crash never leaves a host file half written; on a host folder
+   a write goes to a temporary file and is renamed into place (`settings::writeFileAtomically`).
+   - **HostFolderVolume**: the visible-name rule, case folding and attribute mapping of the library's
+     `library/files/HostFolder`, which Calc-U-1600's host drive uses too.
    - **FloppySideVolume**: the side of a Sharp pocket floppy that faces up in a drive (`FloppyDrive`, in
-     `FloppySideVolume.hpp`), through libsharpdx's `sde_disk_*`. The disk format is in §8. This replaces the planned
-     `DiskFileVolume` (a file-level `<name>.disk140.yaml`). That plan rested on the format being unknown. Using the
-     CE-1600F's format instead means one disk file works in both products.
+     `FloppySideVolume.hpp`), through libsharpdx's `sde_disk_*`. The disk format is in §8; one disk file works in both
+     products.
 
-The wire, frames and drive layers are SC61860-family specific (the CE-140F also served the PC-1360/1425/1460) and stay
-in the product until a second product needs them. The media kind, the place, the host-folder name rules and the pacing
-hooks are library parts.
+The wire and drive layers are SC61860-family specific (the CE-140F also served the PC-1360/1425/1460) and stay
+in the product until a second product needs them. The media kind, the place and the host-folder name rules
+are library parts.
 
 ### 4.3 Places, GUI, presets
-
-As built (§6, §7). This replaces the plan for one drive whose places took either a disk file or a host folder.
 
 - Offered on the PC-1403 and PC-1403H only (the PC-1401/1402/1421 have no IO1/IO2 lines).
 - Two drive peripherals for the 11-pin port, each on its own or both: the **host drive** (place `host-drive`, a folder, File ▸
@@ -194,15 +177,9 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 
 ### 4.4 Tests
 
-- `Ce140fDrive` frame tests: byte frames in, byte frames out, for every command row of the Ref table, on a temporary
-  host folder and on a disk file.
-- Wire tests: a scripted computer side driving the lines with the ROM's timings, including BRK in mid-byte and the
-  time-outs.
-- End to end with the real ROM, BASIC typed at the prompt (as `pc1600_host_drive_tests.cpp`): SAVE/LOAD binary and
-  ASCII, OPEN/PRINT#/INPUT#/EOF, FILES with more than 255 files, COPY X: → Y:, KILL of a protected file, a cold start
-  with and without the drive.
-- Against hardware (if a CE-140F is at hand): logic-analyser captures of the same scenarios settle the open questions
-  and become reference runs.
+- `tests/ce140f_wire_tests.cpp`: a scripted computer side drives the lines with the ROM's timings.
+- `tests/ce140f_frame_tests.cpp`: byte frames in, byte frames out, on a temporary host folder and on a floppy.
+- `tests/ce140f_rom_tests.cpp`: the real ROM, BASIC typed at the prompt.
 
 ## 5. Decisions
 
@@ -217,12 +194,12 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 | Write protection | the file's P by the library's host-folder rule | the file's P is attribute bit 0 in its directory entry (§8); the disk's write-protect tab is not modelled (status 14 unused) |
 | Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes both: two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third); one `Ce140fDrive` answers select 41 while either is in, and what is in decides the volume behind each letter (`Pc140xMachine::assignVolumes`); the log lines name the drive of the volume ("CE-140F", "Host drive") |
 
-## 6. The host drive as built
+## 6. The host drive
 
-- `core/Ce140f/`: `Ce140fWire` (§4.2 layer 2), `Ce140fDrive` (layers 3 and 4: the frames and the drive's logic in one),
+- `core/Ce140f/`: `Ce140fWire` (§4.2 layer 2), `Ce140fDrive` (layer 3: the frames and the drive's logic),
   `Ce140fVolume` with `HostFolderVolume` on the library's `files/HostFolder` (the 8.3 visible-name, case and P rules
   that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board/Port11.hpp`; the device runs on
-  the board's clock. Place `host-drive` on the connector `11-pin` of both models; the capabilities
+  the board's clock. Place `host-drive` on the connector `11-pin` of the PC-1403H and the PC-1403; the capabilities
   `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the RUN LOG, a
   failure of the computer's files also into the app log).
 - The library's `media/HostDrive` gives File ▸ Host Drive… and Unmount (Qt; the Web hands over no folder), the
@@ -231,7 +208,7 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
   looks after 2 ms, within 5 ms, and for the fall within 20 ms); the first byte the drive sends after the computer's
   own waits 1 ms, so the computer sees ACK low first.
 - Statuses: 00; 01 only for `EOF(n)` at the end; FF only for the disk change; 10–1F errors with a meaning each
-  (`Ce140fDrive::Status`; 14 "write-protected" is defined but nothing sends it yet, 1F "not formatted" comes only
+  (`Ce140fDrive::Status`; 14 "write-protected" is defined but nothing sends it, 1F "not formatted" comes only
   from a floppy side, §7). On an error status the ROM stops, so nothing follows it. INPUT# past the last item is
   status 1E (ERROR 8): a status 01–0F there would make the ROM wait for an item.
 - What the ROM needs that the Ref's table leaves open (from the bank 0A code, PC-1403-ROM-Dev's listing): 0F sends
@@ -244,7 +221,7 @@ As built (§6, §7). This replaces the plan for one drive whose places took eith
 - Tests: `tests/ce140f_wire_tests.cpp`, `ce140f_frame_tests.cpp`, `ce140f_rom_tests.cpp` (the real ROM, BASIC typed
   at the prompt), `docs/test-groups.md`.
 
-## 7. The CE-140F as built
+## 7. The CE-140F
 
 - **The disk.** The CE-1600F's format (§8), on the library's Sharp pocket floppy (`media/Floppy`), so a disk goes
   between Calc-U-1403 and Calc-U-1600.

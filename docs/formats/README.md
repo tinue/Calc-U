@@ -1,12 +1,11 @@
 # Calc-U file formats
 
-The formal specifications of Calc-U-59 and Calc-U-1600: the preset and
-media formats, and the interfaces between the products and the tools,
-frontends and pages that use them. They say **what** each file holds and means, including the
-runtime behaviour that is part of that meaning (speed, waiting). It does
-not say how a product implements a format, or whether it implements every
-part of it: which keywords a product's loader carries out is decided per
-product.
+The formal specifications of Calc-U-59, Calc-U-1600 and Calc-U-1403: the
+preset and media formats, and the interfaces between the products and the
+tools, frontends and pages that use them. They say **what** each file
+holds and means, including the runtime behaviour that is part of that
+meaning (speed, waiting). They do not say how a product implements a
+format.
 
 Terms follow `docs/GLOSSARY.md`.
 
@@ -33,21 +32,24 @@ Terms follow `docs/GLOSSARY.md`.
 
 The product commands of the harness and the DAP server are specified next
 to their code: `products/calc-u-59/docs/developer/Harness.md`,
-`products/calc-u-1600/docs/developer/Harness.md`; the DAP server in `docs/DAP.md`.
+`products/calc-u-1600/docs/developer/Harness.md`,
+`products/calc-u-1403/docs/developer/Harness.md`; the DAP server in
+`docs/DAP.md`. So is Calc-U-1403's trace file:
+`products/calc-u-1403/docs/developer/Trace-Format.md`.
 
 ## Formats at a glance
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` | — | 2 | `preset-name` | all |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1421` (the harness only) | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
-| Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600) |
-| Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |
+| Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600), Calc-U-1403 (PC-1403H, PC-1403) |
+| Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600, Calc-U-1403 |
 | Constant memory | — | `ti58c.memory.yaml` | `ti58c-constant-memory` | 1 | `memory-name` | Calc-U-59 (TI-58C) |
 | Module definition | module (memory module) | `.module.yaml` | `memory-module` (optional on read) | 1 | `module-name` | Calc-U-1600 |
 | Keystroke program | — | `.keystrokes.yaml` | `ti-keystroke-program` | 1 | `program-name` | Calc-U-59 |
 | Solid State ROM module | module | `.rom.yaml` | `solid-state-rom-module` | 1 | `module-name` | Calc-U-59 |
-| Bundle file | — | `examples/bundle.yaml` | `example-bundle` | 1 | — | both |
+| Bundle file | — | `examples/bundle.yaml` | `example-bundle` | 1 | — | all |
 
 Each medium has a format of its own; media are not merged into one
 format.
@@ -67,11 +69,14 @@ Every format is written in one YAML subset, not general YAML:
 - Flow sequences `[a, b, c]` and flow mappings `{ key: value, key: value }`.
 - Scalars bare, `"double-quoted"` or `'single-quoted'`, with **no escape
   processing**: a quoted value cannot contain its own quote character.
+  A quote opens only at the start of a value (`Martin's` is fine bare).
 - `key: |` literal block scalars, common indentation stripped.
 - `#` starts a comment as a whole line, or as ` #` after a value,
   outside quotes and outside `[]` / `{}`. Exception: the payload of a
-  preset's `type:` and `expect:` steps runs verbatim to the end of the
-  line ([preset.md §5.1](preset.md#51-input)).
+  preset's `type:`, `expect:` and `not-expect:` steps runs verbatim to
+  the end of the line ([preset.md §5.1](preset.md#51-input)).
+- A key given twice in one block mapping is an error; only a preset's
+  sections may repeat ([preset.md §4](preset.md#4-sections)).
 - Not supported: anchors and aliases, tags, `>` folded scalars, several
   documents, complex keys, flow scalars over several lines.
 
@@ -79,14 +84,14 @@ Every format is written in one YAML subset, not general YAML:
 `format-version`, `cue-card`, `full-speed`, `solid-state-card`. Values
 the user picks (names, texts, key IDs) keep their case unless a format
 says otherwise. The exception is the preset's `debug:` block
-([preset.md §3.4](preset.md#34-debug-1600)): its keys and values are camelCase
+([preset.md §3.4](preset.md#34-debug-1600-1403)): its keys and values are camelCase
 (`stopOnEntry`, `cleanStart`, `allReset`), as in the debug launch
 configuration they mirror.
 Keys are matched exactly, and so are a medium's header values
 (`format`, `template`; `format: memory-module`). Other fixed values are
 written in lower case; presets, cue cards and the sides of the magnetic
-card file read them in any case (`Center` is `center`), Calc-U-1600's
-media files and the module definition only as written.
+card file read them in any case (`Center` is `center`), the floppy disk,
+the cassette and the module definition only as written.
 
 **Numbers.** In presets, `&`, `0x` or `$` makes a number hex; without
 one it is decimal. In the module definition, a number is decimal or hex
@@ -137,11 +142,12 @@ Every format has these keys at the top level:
   A format whose requirements stay the same keeps its number, even when
   its specification is rewritten: a new edition of this specification
   is no reason for a new version.
-- When a new version of a format becomes available, a release reads the
-  previous version and silently upgrades the file in place to the
-  current one. The first release of each product from the
-  source repository is the one exception: it reads only the current
-  version, and older files are upgraded by hand.
+- When a new version of a format becomes available, a release reads at
+  least the previous version, and the next write makes the file the
+  current one. The floppy disk does so
+  ([media.md §2.1](media.md#21-keys)). The other formats have no readable
+  earlier version: such files are converted by hand
+  ([preset.md §9](preset.md#9-from-version-1)).
 - A preset without `preset-name` is named by its file stem (`hanoi` for
   `hanoi.pc1600`). A `preset-name` is short (18 characters at most) and
   differs from the other presets of the same model. These two rules
@@ -190,13 +196,14 @@ these keys, plus the options its owner allows (`side:` and so on):
 
 Every keyword says where it applies:
 
-- **[both]**: defined for both products.
-- **[59]**, **[1600]**, **[1403]**: one product only. A model in parentheses narrows
+- **[all]**: defined for every product.
+- **[59]**, **[1600]**, **[1403]**: Calc-U-59, Calc-U-1600, Calc-U-1403
+  only; several markers, those products. A model after a colon narrows
   it further: **[59: TI-59]**, **[1600: PC-1600]**.
 - **[undefined]**: the meaning is clear, but the syntax would be specific
   to one platform and is not defined yet. A file that uses it is
   rejected until a later version of the format defines it.
 
-A keyword marked for one product is an error in a preset for the other
+A keyword marked for one product is an error in a preset for another
 product's models. Within one product, a keyword used with a model it
 doesn't apply to is an error too (for example `slot-2:` on a PC-1500).

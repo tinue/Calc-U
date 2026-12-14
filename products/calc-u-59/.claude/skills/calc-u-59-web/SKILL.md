@@ -49,7 +49,7 @@ Never edit the calculator there — that copy is generated.
    `ShellStorageBanner`, `ShellRomsMissing`, and `useShellFaceplate` on the
    hit map of `c59.faceplate-map` (a press on a fitted card's corner is the
    product's first: `c59.tap-card`). The product's data are the request
-   `c59.shell-product {layout, version}` (`app/TIShellProduct`: items,
+   `c59.shell-product {version, build}` (`app/TIShellProduct`: items,
    About texts and links, the settings spec of the layout); a new menu
    item goes into `TIShellProduct` (the menu model), not into the page.
    The page's glue is the library's (`library/web/components/
@@ -97,18 +97,18 @@ Never edit the calculator there — that copy is generated.
    feature the web has needs the matching change in the apps, or a
    `Pending` row in `Frontend-Parity.md` — and the reverse. Update the table
    either way.
-3. **Location-independent** (`Web-Client.md` § "Location independence"). Files the worker
+3. **Location-independent** (`docs/formats/web-embed.md` §1). Files the worker
    loads go into `dist/bundle/` or `dist/presets/` (`files.json`); other new
    files go into `build.js`'s `files` list; the library's service worker
    precaches everything in `vendor/`, `wasm/`, `img/` and `fonts/`
    (`library/web/build/product.js`; the build fails on a missing file).
-4. **Render has no side effects** (`Web-Client.md` § "No side effects in render").
+4. **Render has no side effects** (`docs/formats/web-embed.md` §1).
 5. **`calc.js` exposes `CalcU59` only** (`src/CalcU59.jsx`). The sources are concatenated
    into one closure; a new file goes into `sources` in `build.js` (the
-   product's values for the library's `buildWebProduct`), in load order. Its props (`Web-Client.md` § "Mounting it": the family's
+   product's values for the library's `buildWebProduct`), in load order. Its props (`docs/formats/web-embed.md` §1.1: the family's
    shared ones from the library's `embedProps`, in the order `width`,
-   `keyboard`, `layout`, `preset`, `height`, `model`, `workerUrl`, then
-   `settings`) and the stable hooks
+   `keyboard`, `layout`, `preset`, `height`, `model`, `workerUrl`,
+   `paperWindow`, then `settings`) and the stable hooks
    are the contract — changing them is a change for the website too.
 6. **The client brings its own styling** (`docs/developer/Web-Client.md`). Fonts and
    React are self-hosted in `frontends/web/` (no CDN).

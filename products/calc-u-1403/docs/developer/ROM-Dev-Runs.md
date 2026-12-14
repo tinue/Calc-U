@@ -70,7 +70,8 @@ python3 -I tools/read_trace.py --watch-log <watch log>
   (the longest instruction) after the last. A run ends at the start of
   its last instruction; a gap of 1 to 3 bytes inside a run may not have
   run. Addresses outside the ROMs are named by their space.
-- The trace's cycle is before the instruction, the watch log's after it.
+- The trace and the watch log give the same cycle: the one the
+  instruction started at.
 
 ## The example
 

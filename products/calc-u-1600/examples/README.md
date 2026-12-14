@@ -23,6 +23,7 @@ test suite checks it).
 | `lissajou-1500.pc1500a` | PC-1500A + CE-150 | Lissajous figure |
 | `lissajou-1600.pc1600` | PC-1600 + CE-1600P | Lissajous figure |
 | `lissajou-ce150.pc1600` | PC-1600 + CE-150 | Lissajous figure, PC-1600 driving the CE-150 in MODE 1 |
+| `rectangles-1600.pc1600` | PC-1600 + CE-1600P | Four nested rectangles, one in each colour |
 | `biorhythmus_1600.pc1600` | PC-1600 + CE-1600P | Biorhythm chart for a name and birth date |
 | `globus.pc1600` | PC-1600 + CE-1600P | Globe of the earth |
 | `ascii.pc1600` | PC-1600 + CE-1600P | ASCII/hex character chart |

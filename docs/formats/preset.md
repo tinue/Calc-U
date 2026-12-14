@@ -1,11 +1,11 @@
 # Preset format
 
 A preset is a file that sets up a machine: the model, its peripherals and
-modules, then program, data and scripted input. One format serves both
-products. This document specifies `format-version: 2`.
+modules, then program, data and scripted input. One format serves every
+product. This document specifies `format-version: 2`.
 
 The rules all formats share (syntax, byte blocks, version, name,
-addressing a resource, errors, the markers [both], [59], [1600],
+addressing a resource, errors, the markers [all], [59], [1600], [1403],
 [undefined]) are in [README.md](README.md).
 
 ## 1. The file
@@ -40,7 +40,9 @@ keys:
    specified; where none is given, the cold boot's state holds.
 2. **Cold boot** it, as on the real hardware: all memory zeroed, the
    constant memory of a TI-58C included, before the processor is
-   powered; then the ROM's start-up runs.
+   powered; then the ROM's start-up runs. On a PC-1500 or PC-1500A that
+   asks `NEW0? :CHECK`, `CL` is pressed for the preset (at most five
+   times).
 3. **Carry out the sections** in file order (§4). Each item starts only
    after the item before it has finished, unless a `skip-wait:` follows
    that item ([§6](#6-speed-and-waiting)).
@@ -54,18 +56,18 @@ Without a `cue-card:` section, no cue card is fitted.
 
 | Key | Where | Value |
 |---|---|---|
-| `format-version` | [both] | `2`. Required |
-| `model` | [both] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421` (the harness only) (Calc-U-1403). Any case. The part after `:` is the **variant** |
-| `preset-name` | [both] | The name tag. Optional; default: the file stem |
-| `description` | [both] | One line for lists, menus and tooltips |
-| `timeout` | [both] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time ([§6.3](#63-timeout)). Optional; default `3600` |
-| `printer` | [both]; Calc-U-1403 | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` (Calc-U-1403: on the 11-pin port, on the PC-1403H and PC-1403 beside `disk-drive` or `host-drive`). Any case |
-| `interface` | [1600] | `CE-158` |
-| `slot-1` | [both] | A module, as a reference by `file:` or `name:`. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)); `name:` is its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)); `name:` is its `module-name` |
+| `format-version` | [all] | `2`. Required |
+| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421` (the harness only) [1403]. Any case. The part after `:` is the **variant** |
+| `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
+| `description` | [all] | One line for lists, menus and tooltips |
+| `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
+| `printer` | [all] | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` [1403] (on the 11-pin port, on the PC-1403H and PC-1403 also beside `disk-drive` and `host-drive`). Any case |
+| `interface` | [1600] | `CE-158`. Not together with `printer: CE-1600P` |
+| `slot-1` | [59], [1600] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name` |
 | `slot-2` | [1600: PC-1600] | As `slot-1` |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
-| `disk-drive` | Calc-U-1403: PC-1403H, PC-1403 | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600: PC-1600]; Calc-U-1403: PC-1403H, PC-1403 | The folder that backs drive `S3:` (Calc-U-1403: the CE-140F's `X:`), by `folder:` |
+| `disk-drive` | [1403: PC-1403H, PC-1403] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
+| `host-drive` | [1600: PC-1600], [1403: PC-1403H, PC-1403] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
@@ -95,7 +97,7 @@ as a real card keeps what was written. An in-file card is saved to a file only b
 ```yaml
 magnetic-cards:
   - card-name: MyVars
-    cue-card:                 # optional
+    cue-card:                 # optional; see cue-card.md
       title: My Vars
     sides:
       0:
@@ -129,7 +131,8 @@ magnetic-cards:
 - A card's corners show the banks its sides hold; they are empty while a
   side is fresh and show the bank once it is written. They are not set
   by hand.
-- Two items with one `card-name` are an error.
+- Two items with one `card-name` are an error, and so is a register
+  given twice.
 
 ### 3.2 `slot-N-rom` [1600]
 
@@ -165,7 +168,9 @@ bus-rom:
 ```
 
 Each item has `file` and either `bank` (4–7, PC-1600 only) or `address`
-(&0000–&FFFF). `me`, `pv` and `pu` (0 or 1) go with `address` only.
+(&0000–&FFFF). `me`, `pv` and `pu` (0 or 1) go with `address` only. The
+list has at least one item. A file for a `bank` holds 1 to &4000 bytes,
+one for an `address` at most up to &FFFF.
 `file` is a path, resolved as a `file:` reference is.
 
 ### 3.4 `debug` [1600], [1403]
@@ -178,9 +183,9 @@ project, not to the block. Its keys:
 
 | Key | Meaning |
 |---|---|
-| `program` | The program to load: `bin`, `listing` (cuasm's debug info, `.dbg.json`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
-| `listings` | Listings of code that isn't loaded (ROM): a path, or `{path, cpu, bank, me, pu, pv}` |
-| `symbols` | Symbol tables: a path, or `{path, cpu, bank, me, pu, pv}` |
+| `program` | The program to load: `bin` (required), `listing` (cuasm's debug info, `.dbg.json`), `symbols` (a path or a list of paths), `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
+| `listings` | Listings of code that isn't loaded (ROM): a list, each item a path or `{path, cpu, bank, me, pu, pv}` |
+| `symbols` | Symbol tables: a list, each item a path or `{path, cpu, bank, me, pu, pv}` |
 | `romSources` | A folder, or a list of folders, with ROM sources in cuasm syntax (the annotated disassemblies of Calc-U-SDK's `machines/*/disasm/`, PC-1600-ROM, PC-1500-ROM, PC-1403-ROM); each path resolved as a `file:` reference is, `~/` the home folder. A file there whose header names the MD5 of a ROM the machine runs gives that ROM's source lines and labels |
 | `command` | A BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the machine is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
@@ -188,7 +193,9 @@ project, not to the block. Its keys:
 | `stopOnEntry` | Stop right after attaching (after a reset: before the first instruction) |
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the
-number rule; an `entry` may also be a symbol.
+number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
+`7`, or `3a` / `3b`, the two halves of bank 3; `me`, `pu` and `pv` are
+`0` or `1`.
 
 [1403]: the same keys, with these differences. `cpu` is `sc61860`.
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
@@ -205,11 +212,11 @@ section changes the machine in the middle of the script.
 
 | Section | Where | Value |
 |---|---|---|
-| `program` | [both], [1403] | A program to put into memory (§4.1) |
+| `program` | [all] | A program to put into memory (§4.1) |
 | `data` | [59]; [undefined] on the Sharp models | Data to put into memory (§4.2) |
 | `partition` | [59] | The partition, as a value (§4.3) |
 | `cue-card` | [59] | A stand-alone cue card to fit (§4.4) |
-| `keys` | [both] | A list of steps (§5) |
+| `keys` | [all] | A list of steps (§5) |
 
 ### 4.1 `program`
 
@@ -287,7 +294,8 @@ keycodes: |
   errors are those of every product with a loader; a loader that takes
   no length has no `length:`.
 - Exactly one of `file:` and `text:`.
-- `address` and `length` go with a `file:` of machine code only.
+- `address` (at most &FFFF) and `length` go with a `file:` of machine
+  code only.
 - `text:` lines that are empty or start with `#` are left out; the rest
   is loaded as the same lines in a `.bas` file would be.
 - **Assembly source:** a `file:` whose name ends in `.asm` and that the
@@ -331,6 +339,7 @@ keycodes: |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
 | `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants, as for [1600] |
 | `machine: <names>` | Assembly source: the machines in place of its `.machine`, as for [1600] (`pc1401`) |
+| `mem: <module>`, `mem1:`, `mem2:` | Assembly source: the module in place of that slot's directive, as for [1600] |
 | `text: \|` | A BASIC listing inline, loaded as a `.bas` file |
 
 - The section and its rules are the library's, as for [1600] above;
@@ -374,7 +383,8 @@ data:
   A whole number with more than 13 significant digits keeps its first
   13: the digits after the 13th are cut.
 - **Only the listed registers are written.** Every other register keeps
-  its contents (zero after the cold boot).
+  its contents (zero after the cold boot). A register given twice is an
+  error.
 - `program:` and `data:` are written as given, in file order; a listing
   may put registers in the program area or steps in the data area.
 - **On the Sharp models**, the counterpart is pre-populated BASIC
@@ -420,8 +430,8 @@ keys:
 
 | Step | Where | Meaning |
 |---|---|---|
-| `key: <id> [<id> …]` | [both] | **Press**: press and release each key, one after the other. Each press waits for key readiness before it goes down, except the first press of a step right after a `skip-wait:`, which goes down at once, ready or not; each press holds the key long enough for the machine to register it, but not much longer; the exact time is the product's. Key IDs (§8) are separated by spaces and compared in any case |
-| `type: <text>` | [1600]; Calc-U-1403 | **Typing**: type the text as key presses, then ENTER. The text runs verbatim to the end of the line: `#` and quotes are typed, not read as a comment or quotes; only host values (§5.1.1) are replaced |
+| `key: <id> [<id> …]` | [all] | **Press**: press and release each key, one after the other. Each press waits for key readiness before it goes down, except the first press of a step right after a `skip-wait:`, which goes down at once, ready or not; each press holds the key long enough for the machine to register it, but not much longer; the exact time is the product's. Key IDs (§8) are separated by spaces and compared in any case |
+| `type: <text>` | [1600], [1403] | **Typing**: type the text as key presses, then ENTER. The text runs verbatim to the end of the line: `#` and quotes are typed, not read as a comment or quotes; only host values (§5.1.1) are replaced |
 
 - `key:` presses keys; it doesn't type text. `key: PRINT` is an error,
   not five letters; text is typed with `type:`. Several keys on one line
@@ -468,10 +478,10 @@ keys:
 |---|---|---|
 | `card: <reference>` | [59: TI-59] | **Insert** a magnetic card: push one side through the card reader. Reference by `file:`, `name:` or `mem:`, with `side: 0\|1` (default 0) |
 | `arm: <reference>` | [59: TI-59] | **Arm** a magnetic card: make it ready for the user to feed. Reference by `file:`, `name:` or `mem:`, without a side |
-| `floppy: <reference>` | [1600: PC-1600 with `printer: CE-1600P`]; Calc-U-1403 with `disk-drive: CE-140F` | **Insert** a floppy disk ([media.md §2](media.md#2-floppy-disk)) into the CE-1600F drive (Calc-U-1403: the CE-140F's X:), by `file:` or `name:`, with `side: 0\|1` (default `0`) and, for another drive of the kind, `place:` (Calc-U-1403's Y: is `place: floppy-y`). A disk that is in the drive is ejected first |
-| `cassette: <reference>` | [1600: with `printer: CE-150` or `CE-1600P`]; Calc-U-1403 with `printer: CE-126P` | **Insert** a cassette ([media.md §3](media.md#3-cassette)) into the printer's cassette recorder, by `file:` or `name:`. A cassette that is in is ejected first |
-| `eject: <place>` | [1600]; Calc-U-1403 | **Eject** the floppy disk (`floppy`; Calc-U-1403 also `floppy-y`) or the cassette (`cassette`): the place is empty afterwards, and its selector shows it so. An empty place: nothing happens. The place is named by its place word (the glossary's **Place word**): the kind's eject word where one place holds the kind, so `cassette` for the place `cassette-recorder` |
-| `saveas: <target>` | [both] | **Name & Save** the medium or module at a place, or an in-file magnetic card [59: TI-59] (§5.2.1) |
+| `floppy: <reference>` | [1600: PC-1600 with `printer: CE-1600P`], [1403: PC-1403H, PC-1403 with `disk-drive: CE-140F`] | **Insert** a floppy disk ([media.md §2](media.md#2-floppy-disk)) into the CE-1600F drive ([1403]: the CE-140F's X:), by `file:` or `name:`, with `side: 0\|1` (default `0`) and, for another drive of the kind, `place:` ([1403]: Y: is `place: floppy-y`). A disk that is in the drive is ejected first |
+| `cassette: <reference>` | [1600: with `printer: CE-150` or `CE-1600P`], [1403: with `printer: CE-126P`] | **Insert** a cassette ([media.md §3](media.md#3-cassette)) into the printer's cassette recorder, by `file:` or `name:`. A cassette that is in is ejected first |
+| `eject: <place>` | [1600], [1403] | **Eject** the floppy disk (`floppy`; [1403] also `floppy-y`) or the cassette (`cassette`): the place is empty afterwards, and its selector shows it so. An empty place: nothing happens. The place is named by its place word (the glossary's **Place word**): the kind's eject word where one place holds the kind, so `cassette` for the place `cassette-recorder` |
+| `saveas: <target>` | [all] | **Name & Save** the medium or module at a place, or an in-file magnetic card [59: TI-59] (§5.2.1) |
 
 **`card:`** is the user pushing a card into the calculator. The ROM
 reads the side, or writes it if the machine waits for a card to write.
@@ -508,14 +518,19 @@ one only to leave it to the user, typically as its last step.
 
 | Key | Value |
 |---|---|
-| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); Calc-U-1403: `floppy`, `floppy-y` or `cassette` |
+| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); [1403]: `floppy`, `floppy-y` or `cassette` |
 | `card` | [59: TI-59]: the `card-name` of an in-file card (§3.1), defined or fresh. Exactly one of `place` and `card` |
 | `as` | `live`: an instance, saved again after each change. `template`: a template, never written again |
 | `protected` | `true`: save with the module's write-protect switch on, and switch it on in the machine. Only for a module that has the switch (CE-161); not for a floppy disk or a magnetic card |
 | `name` / `file` | Exactly one. `name`: the name tag of the saved copy, which goes into the save folder. `file`: the file to write; its name tag is the file name without the suffix (`.module.yaml`, `.floppy.yaml`, `.cassette.yaml`, `.magnetcard.yaml`), which it must have |
 
-- A name must not contain `"`. A saved copy never takes the name of a
-  bundled template.
+- A name is not empty and holds no control character and none of
+  `/ \ : * ? " < > |`; blanks at its ends are dropped, several in a row
+  become one.
+- A saved copy never takes the name, nor the file, of a bundled
+  template. `as: live` replaces an instance of that name, unless it is in
+  another place now, but no template; `as: template` replaces a template,
+  but no instance.
 - A module with a `slot-N-rom:` can't be saved.
 - **A magnetic card** [59: TI-59] is saved with its sides as they stand
   (written by the machine or defined in §3.1) and with the in-file
@@ -539,11 +554,11 @@ keys:
 
 | Step | Where | Meaning |
 |---|---|---|
-| `regular-speed:` | [both] | The items after it run at regular speed |
-| `full-speed:` | [both] | The items after it run at full speed |
-| `wait: <duration>` | [both] | **Wait**: let the duration pass, in emulated time, after the item before has finished; while the machine is paused, in wall-clock time. The duration is required and needs a unit: `2s`, `1.5s`, `500ms` |
-| `skip-wait:` | [both] | **Skip wait**: the item before it is not waited for; the next item starts as soon as that one has been carried out. Not as the first or the last item |
-| `let-it-finish:` | [both] | **Let it finish**: keep the machine running at the speed in force until it is idle, then end the preset. Only as the last item; without limit |
+| `regular-speed:` | [all] | The items after it run at regular speed |
+| `full-speed:` | [all] | The items after it run at full speed |
+| `wait: <duration>` | [all] | **Wait**: let the duration pass, in emulated time, after the item before has finished; while the machine is paused, in wall-clock time. The duration is required and needs a unit: `2s`, `1.5s`, `500ms` |
+| `skip-wait:` | [all] | **Skip wait**: the item before it is not waited for; the next item starts as soon as that one has been carried out. Not as the first or the last item |
+| `let-it-finish:` | [all] | **Let it finish**: keep the machine running at the speed in force until it is idle, then end the preset. Only as the last item; without limit |
 
 Their meaning is the subject of [§6](#6-speed-and-waiting).
 
@@ -551,12 +566,12 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 
 | Step | Where | Meaning |
 |---|---|---|
-| `expect: <text>` | [both] | Fail the preset unless the display shows the text. Verbatim to the end of the line, like `type:`. [1600]: one line of the display contains the text; a backslash is written `\\`, a character outside ASCII `\xHH`. [59]: the text is a number, compared with the value in the display register X in its full precision (13 digits, not rounded, whatever the display format: after `π`, `3.14159265359` passes, `3.141592654` fails); blinking is not tested |
-| `not-expect: <text>` | [both] | The inverse of `expect:`: fail the preset if the display shows the text, by the same comparison; passes whatever else it shows |
-| `expect: /<regex>/`, `not-expect: /<regex>/` | [1600] | A text between slashes is a regular expression (ECMAScript), matched somewhere in one line of the display: `not-expect: /ERROR 1\b/` fails on ERROR 1, not on ERROR 10. A literal text beginning with `/` is written `\/`. [59]: refused |
-| `screenshot: <file name>` | [both] | Save an image of the display into the product's folder for screenshots, where the GUI saves its screenshots (the save folder). No path separator |
-| `trace: <file name>` / `trace: off` | [both] | Start a trace into that file in the trace folder, or stop it. No path separator. A new `trace:` closes the previous one; `trace: off` with no trace open has no effect. An open trace is closed when the preset ends |
-| `elapsed-time: start` / `elapsed-time: report` | [both] | Take the emulated time as the baseline; log the emulated time since the baseline (or since the start of the preset) as `m:ss.mmm` |
+| `expect: <text>` | [all] | Fail the preset unless the display shows the text. Verbatim to the end of the line, like `type:`. [1600], [1403]: one line of the display contains the text; on [1600] a backslash is written `\\`, a character outside ASCII `\xHH`. [59]: the text is a number, compared with the value in the display register X in its full precision (13 digits, not rounded, whatever the display format: after `π`, `3.14159265359` passes, `3.141592654` fails); blinking is not tested. An empty text is an error; a display that is off fails |
+| `not-expect: <text>` | [all] | The inverse of `expect:`: fail the preset if the display shows the text, by the same comparison; passes whatever else it shows, also when the display is off |
+| `expect: /<regex>/`, `not-expect: /<regex>/` | [1600], [1403] | A text between slashes is a regular expression (ECMAScript), matched somewhere in one line of the display: `not-expect: /ERROR 1\b/` fails on ERROR 1, not on ERROR 10. A literal text beginning with `/` is written `\/`. [59]: refused |
+| `screenshot: <file name>` | [59], [1600] | Save an image of the display into the product's folder for screenshots, where the GUI saves its screenshots (the save folder). No path separator |
+| `trace: <file name>` / `trace: off` | [all] | Start a trace into that file in the trace folder, or stop it. No path separator. A new `trace:` closes the previous one; `trace: off` with no trace open has no effect. An open trace is closed when the preset ends |
+| `elapsed-time: start` / `elapsed-time: report` | [all] | Take the emulated time as the baseline; log the emulated time since the baseline (or since the start of the preset) as `m:ss.mmm` |
 | `sync-clock:` | [1600] | Set the machine's clock from the host's |
 
 - `expect:` checks after the step before has finished: after
@@ -570,8 +585,8 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
 | `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
-| `cut-paper:` | [both]; Calc-U-1403 | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
-| `copy-paper:` | [both]; Calc-U-1403 | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
+| `cut-paper:` | [all] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
+| `copy-paper:` | [all] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 
 ### 5.6 Debugger
 
@@ -579,7 +594,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 |---|---|---|
 | `pause: program` / `cpu` | [59]; [undefined] on the Sharp models | **Pause** the machine at that level. Already paused: no effect |
 | `pause-on-start: program` / `cpu` / `off` | [59]; [undefined] on the Sharp models | Pause when a program starts: `program` before its first program step, `cpu` when the ROM leaves its keyboard scan loop. `off` disarms both |
-| `step: { level: program\|cpu, count: n }` | [59]; [undefined] on the Sharp models | Step n times (default 1, at most 100000) while paused: a program step or an instruction. Not paused: no effect, and a line in the log |
+| `step: { level: program\|cpu, count: n }` | [59]; [undefined] on the Sharp models | Step n times (default 1, at most 100000) while paused: a program step or an instruction (`level`, default `cpu`). Not paused: no effect, and a line in the log |
 | `resume:` | [59]; [undefined] on the Sharp models | **Resume** |
 
 - The levels: `cpu` is one instruction, `program` one program step.
@@ -601,7 +616,7 @@ frontend step never fails; it has finished when it has taken effect.
 
 | Step | Where | Meaning |
 |---|---|---|
-| `debug-panel: <view>` | [59] | Show that tab of the debug panel: `calculator`, `cpu`, `log`; `calculator` is ignored while an ASM overlay runs. The Sharp models have no such step: their debug panel, the INSPECTOR, is always shown |
+| `debug-panel: <view>` | [59] | Show that tab of the debug panel: `calculator`, `cpu`, `log`; `calculator` is ignored while an ASM overlay runs. The Sharp models have no such step |
 
 `debug-panel:` only chooses what is shown. `pause: cpu` pauses the
 machine whichever view is shown.
@@ -730,6 +745,8 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 
 ## 7. Which keyword applies where
 
+**Calc-U-59 and Calc-U-1600:**
+
 | Keyword | TI-59 | TI-58 | TI-58C | PC-1500 | PC-1500A | PC-1600 |
 |---|---|---|---|---|---|---|
 | `format-version`, `model`, `preset-name`, `description`, `timeout` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -750,6 +767,19 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 | `saveas` | `card` | | | `slot-1`, `cassette` | `slot-1`, `cassette` | `slot-1`, `slot-2`, `floppy`, `cassette` |
 | `printer-trace`, `debug-panel` | ✓ | ✓ | ✓ | | | |
 | `pause`, `pause-on-start`, `step`, `resume` | ✓ | ✓ | ✓ | undefined | undefined | undefined |
+
+**Calc-U-1403:**
+
+| Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421 |
+|---|---|---|
+| `format-version`, `model`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ |
+| `printer` | CE-126P | CE-126P |
+| `disk-drive`, `host-drive`, step `floppy` | ✓ | |
+| `program` | BASIC, code | BASIC, code |
+| `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `switch`, `cut-paper`, `copy-paper` | ✓ | ✓ |
+| steps `cassette`, `eject` | ✓ | ✓ |
+| `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` |
+| `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined |
 
 ## 8. Key IDs
 
@@ -847,6 +877,19 @@ ASCII spellings of the printer names with characters outside ASCII:
 - `enter`, `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`,
   `off`, `up`, `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`).
 - on the PC-1600 also `ctrl`, `kbii` and `bs`.
+
+### 8.3 PC-1403H/1403/1401/1402/1421
+
+- a single letter or digit;
+- `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma`, `sign` (the +/−
+  key), `pow`, `sqrt`, `recip`, `xm` (x→M), `rm`, `mplus`;
+- `enter`, `spc` (SPACE), `cce` (C·CE), `brk` (BRK), `shift`, `def`,
+  `basic`, `cal`, `up`, `down`, `left`, `right`;
+- not on the PC-1421: `lpar`, `rpar`, `sq`, `exp`, `sin`, `cos`, `tan`,
+  `hyp`, `ln`, `log`, `deg`, `hex`, `stat`, `fse`;
+- on the PC-1403H and PC-1403 also `sml`;
+- on the PC-1421 its financial keys: `fin-n`, `fin-i`, `pv`, `pmt`, `fv`,
+  `pct`, `amrt`, `p1p2`, `acc`, `comp`, `cfi`, `cst`, `sel`, `mar`.
 
 ## 9. From version 1
 
@@ -971,9 +1014,10 @@ sides:
 
 ### 9.4 Calc-U-1600 floppy disk version 1
 
-| Version 1 | Version 2 |
+| Version 1 | Version 3 |
 |---|---|
-| `format-version: 1` | `format-version: 2` |
+| `format: ce1600f-floppy` | `format: sharp-floppy` |
+| `format-version: 1` | `format-version: 3` |
 | `sides:` with `a:` and `b:` | `sides:` with `0:` and `1:`, the same bytes |
 
 ## 10. Examples

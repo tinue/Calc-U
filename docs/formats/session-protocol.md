@@ -13,7 +13,11 @@ defines its names in the file the tables name.
 
 Product topics, commands and requests carry the product's prefix and are
 not listed here: `c59.*` in `products/calc-u-59/docs/developer/Debug-API.md`,
-`c1600.*` in `products/calc-u-1600/docs/developer/App-Layer.md`.
+`c1600.*` in `products/calc-u-1600/docs/developer/App-Layer.md`,
+`c1403.*` in `products/calc-u-1403/docs/developer/App-Layer.md`. Neither
+are those of the DAP server (`dap`, `dap-disconnect`, `dap-port`:
+[DAP.md](../DAP.md#hosting)) and of the Web worker (`web.start`,
+`web.storage`, `web.shell`: [web-embed.md](web-embed.md)).
 
 ## 1. Values
 
@@ -257,7 +261,7 @@ Its members, in this order:
 | `screen-key-up` | command | `{key, pointer}` | — |
 | `focus-lost` | command | — | — |
 | `paste` | command | `{text}` | — |
-| `key` | command, deferred | `{names: [..]}` or `{names: "<names parted by spaces>"}` | — |
+| `key` | command, deferred | `{names: [..], hold?}` or `{names: "<names parted by spaces>", hold?}` | — |
 | `type` | command, deferred | `{text}` | — |
 | `held-keys` | state | — | `{live: [key IDs]}`: the keys live input holds down |
 | `typing` | request | — | `{idle, waiting}` |
@@ -271,7 +275,8 @@ Its members, in this order:
 - `host-key-down`, `host-text`, `paste` and `screen-key-down` are dropped
   (done, nothing typed) while an operation runs.
 - `key` and `type` reply when their last key is up. `key` takes key IDs or
-  other spellings; refused: `The key command needs one or more key IDs.`,
+  other spellings; `hold` (a real, seconds of emulated time) holds each
+  key exactly that long; refused: `The key command needs one or more key IDs.`,
   `Unknown key: <name>.` `type` exists only in a product that types text;
   refused: `Unknown command: type.` (a model without text typing), `This
   model types no text.`, `No key types the character "<c>".`
@@ -282,14 +287,18 @@ Its members, in this order:
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `load-preset` | command, operation | `{ref, buildOnly?}` or `{content, name?, buildOnly?}` | — |
+| `load-preset` | command, operation | `{ref, upload?, buildOnly?}` or `{content, name?, buildOnly?}` | — |
 | `run-step` | command | `{verb, value}` | — or `{text}` |
 | `wait-idle` | command, operation | — | — |
-| `check-preset` | request | `{ref}` or `{content, name?}` | `{ok: true}` |
+| `wait-finished` | command, operation | — | — |
+| `idle-state` | request | — | `{takesKeys, waits, ended, busy: [..]}` |
+| `check-preset` | request | `{ref, upload?}` or `{content, name?}` | `{ok: true}` |
 | `preset-list` | request | — | `{entries: [{bundlePath, model, name, description, kind: "startup" \| "example", group, files: [..]}], cacheFolder}` (`cacheFolder`: the Web's file cache, else empty) |
 
 - `ref` is a path, or `examples:<path>` for a bundled preset. `content` is
   the preset's text; `name` names it in sentences (else `the preset`).
+  `upload`: `ref` is a file chosen together with the files it names (the
+  Web), which has no folder of its own.
 - `load-preset` reads and checks the whole file first: a read error is
   the refusal and a notice. Its operation builds and carries out the
   preset; with `buildOnly` it only builds. At its end the speed is
@@ -300,8 +309,13 @@ Its members, in this order:
   over when it took effect is done at once, with `{text}` where it gives
   a line (`elapsed-time report`); the others are an operation. Refused
   while an operation runs, without a machine, or `The machine is paused.`
-- `wait-idle` waits until the machine is idle, at most one hour of
-  emulated time; on a paused machine: `The machine is paused.`
+- `wait-idle` waits until the machine is idle (settled: it waits for the
+  user and nothing is busy, for the product's stretch), `wait-finished`
+  until its program has ended too, each at most one hour of emulated time;
+  on a paused machine: `The machine is paused.`
+- `idle-state` gives the product's answers now: the machine takes keys,
+  it waits, it waits and the program has ended, and what is busy (names,
+  empty: nothing).
 - `preset-list` without bundled presets: `This product bundles no presets
   of format 2 yet.`; an entry that cannot be read is left out and its
   sentence goes to the app log (warn).
@@ -440,6 +454,7 @@ delete).
 | `coverage` | command | `{on: true, marks?}` or `{on: false}` | — |
 | `coverage-save` | command | `{file}` | — |
 | `symbols` | command | `{file, target?, bytes?}` | `{count}` |
+| `asm` | command | `{text}` | `{lines: [..], block}` |
 | `targets` | request | — | `{targets: [{name, registers: [{name, bits, writable}], spaces: [{name, cellBits, size, writtenView, banked: [{first, count, banks, vbanks, firstBank, named: [{name, bank, vbank}]}]}], codeSpace, offers: {watches, stepOverOut, decode, accessMarks, history, qualifier: [{name, values, now}]}}]}` |
 | `registers` | request | `{target?}` | `{target, registers: [{name, bits, value}]}` |
 | `peek` | request | `{target, space, address, count?, bank?, vbank?}` | `{target, space, cellBits, cells: [{address, value} \| {address, unreadable: true} \| {address, none: true}]}` |
@@ -450,6 +465,7 @@ delete).
 | `profile-report` | request | `{count?}` | `{entries: [{target, address, count, bank?, bankName?, vbank?, symbol?}], distinct}`: `bankName` the window's name of the bank and vertical bank (`3a`), else `vbank` where the target gives one |
 | `inspector-menu` | request | — | `{entries: [{name, title, group: "pill" \| "memory" \| "dump", enabled}]}` |
 | `inspector-view` | request | `{view}` | `{view, lines: [..]}` |
+| `inspector-text` | stream, no history | — | `{lines: [..], clear}` |
 
 - **Run state.** `owner` is the level that paused (null while running);
   `reason` is `pause`, `step`, `breakpoint`, `watch`, `pause-on-start` or
@@ -517,6 +533,10 @@ delete).
   ([coverage.md](coverage.md)), handed over at once where it is kept in
   memory, refused when larger than the size limit;
   `coverage-save takes a file name without a folder.`
+- **`asm`** takes the line after the word `asm` (`text`) and carries it
+  out as the Debug Console does ([DAP.md](../DAP.md#debug-console-commands)),
+  on the bus owner's CPU and with the names `symbols` loaded; `lines` is
+  what the console would show, `block` true while a block runs.
 - **The profile and the coverage share one counter.** The first of them
   turned on clears it and starts counting; the second turned on joins it
   and keeps what is counted; counting goes on while either is on. Off
@@ -540,7 +560,10 @@ delete).
   Without a machine or one without views, the list is empty.
   `inspector-view {view}` gives the view's lines, read without an effect
   on the machine; refused with `The machine has no INSPECTOR.`, or `No
-  view <name>. The views: <the names>.`
+  view <name>. The views: <the names>.` `inspector-text`, in a product with
+  a program loader, is text the panel adds to its output (what was loaded
+  and how to start it, [opening.md](opening.md#8-loading-a-program) §8);
+  with `clear` it empties its output first.
 
 ## 12. Opening
 
@@ -548,10 +571,10 @@ delete).
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `open` | command | `{files: [{name, path?, bytes?}], way?, upload?, confirmed?}` | `{as, file, detail}` |
+| `open` | command | `{files: [{name, path?, bytes?}], way?, upload?, confirmed?, program?}` | `{as, file, detail}` |
 | `open-would-take` | request | `{name, size?}` | `{takes}` |
 | `choose-startup-preset` | command | `{model, ref}` or `{model, files: [{name, bytes}]}` (the Web) | — |
-| `program-opened` | stream topic | — | `{name, kind, bytes, path}` |
+| `program-opened` | stream, no history | — | `{name, kind, bytes, path, usage: [..]}` |
 | `program-kind` | request | `{bytes, name?}` | `ProgramKindReply` |
 | `code-plan` | request | `{bytes, file?, address?, length?, …}` | `CodePlanReply` |
 | `load-basic` | command | `{bytes, name, file?}` | — |
@@ -560,7 +583,8 @@ delete).
 - `way` is `drop` (the default), `open-with`, `start`, `dialog` or
   `harness`. Several files come only from a Web file dialog. `upload`:
   the host cannot write the file back. `bytes` missing: the host could not
-  read the file. A file needs a name or a path.
+  read the file. `program`: the file of Load Program…, which refuses a
+  preset. A file needs a name or a path.
 - The reply (`OpenReply`): `as` is `preset`, `medium` (`detail`: the place
   word, or `imported`), `file-kind` (`detail`: the kind's name) or `kept`.
 - While an operation runs or before a machine exists, the file is
@@ -615,8 +639,8 @@ delete).
 as values: `control-state`, `busy`, `run-state`, `roms-missing`,
 `settings`, `media` (topics) and the reply of `preset-list`. They send
 `model`, `variant`, `attach`, `detach`, `reset`, `cold-boot`,
-`load-preset`, `resume`, `paste`, `media.import`, `screen-key-down`,
-`screen-key-up`, `speed`, `set-setting`, `choose-startup-preset`,
+`load-preset`, `resume`, `paste`, `media.import`, `media.choose`,
+`screen-key-down`, `screen-key-up`, `speed`, `set-setting`, `choose-startup-preset`,
 `remember-folder`, `remember-window`. A startup preset row of the
 settings dialog ends with `choose` ("Choose…"), an entry with no value:
 it opens the platform's file chooser and sends `choose-startup-preset`.

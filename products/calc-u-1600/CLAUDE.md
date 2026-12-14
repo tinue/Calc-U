@@ -6,7 +6,7 @@ User help is `help/` (the product parts, `help/help.yaml`) and `library/help/` a
 
 ## Test builds
 
-All C++ builds go through the repository's root CMake project (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_FRONTEND_QT`, `CALCU_TESTS`), the Emscripten ones too (`build/web`); this directory does not configure on its own. Run the test suite optimized: `../../tools/run_tests.sh calc-u-1600` (the repository's one test script: every Frequent CTest entry of the product, `-O1`, the repository's `build/tests` tree) or the `CalcU1600CoreTests` target of any root tree (`-O1` in Debug). When chasing a bug — a debugger, stepping, inspecting variables — first build a full-debug tree and work there, leaving the other trees as they are:
+All C++ builds go through the repository's root CMake project (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_PRODUCT_1403`, `CALCU_FRONTEND_QT`, `CALCU_TESTS`), the Emscripten ones too (`build/web`); this directory does not configure on its own. Run the test suite optimized: `../../tools/run_tests.sh calc-u-1600` (the repository's one test script: every Frequent CTest entry of the product, `-O1`, the repository's `build/tests` tree) or the `CalcU1600CoreTests` target of any root tree (`-O1` in Debug). When chasing a bug — a debugger, stepping, inspecting variables — first build a full-debug tree and work there, leaving the other trees as they are:
 
 ```sh
 cmake -S ../.. -B ../../build/debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCALCU_FRONTEND_QT=OFF -DCALCU_TESTS_DEBUG=ON

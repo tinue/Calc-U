@@ -299,7 +299,7 @@ repository), trace-verified in `TI-59-ROM/traces/sbr444-quirk-analysis.md`.
 ### Constant ROM
 
 `m_constant[64][16]`, loaded from the two ROM chips' `*-CONST-K.txt` files
-(32 rows each, `app/MachineModelInfo.hpp`). Rows 0–15 are the numeric
+(32 rows each, named in `core/TICatalogue.cpp`). Rows 0–15 are the numeric
 constants of the transcendental functions; rows 16–63 hold the 384 keycodes
 of the keycode sub-programs (PRG SOURCE 8, `romKeycode()`). An ALU
 `…CON` operand reads the row selected by KR bits 4–6 and 8–11; the ROM walks
@@ -575,14 +575,14 @@ The return value carries the weight in `kWeightMask` and two bits:
   "Frozen-display semantics").
 
 `TI59Machine::step()` adds `kBreakpointHit` (the core's own breakpoints,
-`TRACE_BREAKPOINTS`; the harness's `break` and the tests only).
+`TRACE_BREAKPOINTS`; the tests only).
 
 **Debug target (`core/TIDebugging.hpp`).**
 `TIMachine::debugging()` gives `TIDebugging` with one target, `TMC0501`
 (`TIDebugTarget`): the registers of the processor frame (`A`–`E` as 16
 digits, `KR`, `SR`, `fA`, `fB`, `flags`, `R5`, `digit`, `EXT`, `PREG`, `pc`;
 read only), the spaces `rom` (13-bit words with the overlay range), `ram`
-(16-digit registers), `scom` and `program` (program steps 00–99; `ram` and
+(16-digit registers), `scom` and `program` (the whole RAM as program steps; `ram` and
 `program` take writes), a history (the frame ring, newest first) and
 decoding; no watches, no step over or out. While the run control's
 `Checks` are off, `TIMachine::advance()` takes the fast path. While they

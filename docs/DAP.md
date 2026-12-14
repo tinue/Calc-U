@@ -73,7 +73,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 
 | Step | Rule |
 |---|---|
-| Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else (after building the configuration's `model`, where the product has that key) the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)" |
+| Clean start | With `cleanStart` (default `true`): the configuration's `preset`, else (after building the configuration's `model`, where the product has that key) the model's startup preset (refused when it is for another model), else a Cold boot to key readiness. Told as `output` "Clean start: preset `<path>`" / "Clean start: startup preset `<path>`" / "Clean start: Cold boot (no startup preset for this model)". The memory modules the source of a program with `debugInfo` names (the record's `mem`: `.mem`, `.mem1`, `.mem2`, the first of each list) are plugged in on top, each replacing what the preset puts in that place; without a preset the model's built-in default machine is built with them, told as "Clean start: the built-in `<model>`"; the line then ends ", with the source's .mem `<name>`" (`.mem1`, `.mem2` alike). Modules the model does not take fail the clean start |
 | In memory | A `program` with `debugInfo` instead of `bin` (the client's, in the launch configuration or `<p>/load`; a preset's `debug:` block names files): the program and its debug info come in the request, no file is read for them. `debugInfo` is a `calcu-asm-debug` record (version 1, Calc-U-Asm `docs/syntax.md`) as an object, each output with its bytes in `data` (base64; `file` is not read); its paths (`sources[].path`) are relative to `debugInfoDir` (an absolute folder, the one the record would have been written to). Its one output is written at its `start` by the product's loader, as headerless code at an `address`; the listing and symbols are the record's, as if read from a `.dbg.json` there. Where the record names `machines` (the source's `.machine`) and the machine the clean start gave is none of them, the load fails: "Load failed: `<source>` is for the PC-1500A; this is a PC-1500." `bin`, `listing`, `symbols` and `address` do not go with it |
 | Placing | `bin` by the product's machine-code loader (on the CPU `cpu` names among the machine the clean start gave), at `address`, else for code without a header at the lowest address of a listing line with bytes |
 | Entry | `entry` (a number or a listing symbol), else the header's start address, else the listing's entry inside the code, else the load address |
@@ -86,12 +86,12 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 
 | Case | Reply message |
 |---|---|
-| A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 7 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "a folder or a list of folders", "text", "a path") |
+| A key with a wrong value | `Bad "<key>": <what>` (`<what>`: "a number from 0 to 1 (&, 0x or $ for hex)", "a number up to &FFFF (&, 0x or $ for hex)", "one of <the key's choices>" (e.g. "one of none, reset, allReset"; the product's attach keys over `library/debugger/AttachKeys.hpp`), "true or false", "a block of settings", "a list of paths or {path, ...} objects", "a list of paths", "a folder or a list of folders", "text", "a path") |
 | No `bin` in `program` | `Bad "bin": it is missing` (with neither `bin` nor `debugInfo`) |
 | `debugInfo` with `bin`, `listing`, `symbols` or `address` | `Bad "debugInfo": it brings the program and its listing; leave out "<key>"` |
-| `debugInfo` that is not a record cuasm writes | `Bad "debugInfo": <why>` (`<why>` as for a `.dbg.json` that cannot be read, or "an output has no data", "\"debugInfoDir\" is not an absolute folder", "`<n>` outputs; a program in memory has one") |
+| `debugInfo` that is not a record cuasm writes | `Bad "debugInfo": <why>` (`<why>` as for a `.dbg.json` that cannot be read, or "an output has no data", "its output is empty or not from 0 to &FFFF", "\"debugInfoDir\" is not an absolute folder", "`<n>` outputs; a program in memory has one") |
 | A `model` the product cannot run (no ROMs) | `Bad "model": <why>` |
-| An `entry` that is neither | `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing` |
+| An `entry` that is neither | a number: `Bad "entry": an address from 0 to &FFFF, or a symbol of the listing`; a text: `Load failed: "entry": <text> is neither a symbol of the listing nor an address` |
 | `boot: debug` with `program` or `command` | `"boot": "debug" runs the boot under the debugger; it takes no "program" or "command"` |
 | `project` unreadable | `Project <path>: <why>` |
 | A preset that fails | `Preset failed: <why>` |
@@ -118,7 +118,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `readMemory` | `memoryReference`, `offset`, `count` (at most 65536) | `address`, `data` (base64); leading unreadable bytes are counted in `unreadableBytes`, not sent |
 | `writeMemory` | `memoryReference`, `offset`, `data` (base64) | `bytesWritten`; none written: "Memory at 0xHHHH isn't writable"; then the event `memory` |
 | `disassemble` | `memoryReference`, `offset`, `instructionOffset`, `instructionCount` | `instructions`: `address`, `instructionBytes`, `instruction` (cuasm syntax, Calc-U-Asm `docs/syntax.md` §12: as `cuasm disasm` writes it, under the product's CPU names below), `symbol`, `location`, `line` |
-| `evaluate` | `expression`, `frameId` (default the bus owner's live frame), `context` | `result`: a value 0 to FFFF as `HH (n)` / `HHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text. With `context: repl` a line that starts with a command word is a command ([Debug Console commands](#debug-console-commands)) |
+| `evaluate` | `expression`, `frameId` (default the bus owner's live frame), `context` | `result`: a value 0 to FFFF as `0xHH (n)` / `0xHHHH (n)` with a `memoryReference`, any other as decimal; an error gives the expression's error text. With `context: repl` a line that starts with a command word is a command ([Debug Console commands](#debug-console-commands)) |
 | `continue` | | resume; `allThreadsContinued: true` |
 | `pause` | | pause the CPU; `stopped` with reason `pause` |
 | `next`, `stepIn`, `stepOut` | `threadId`, `granularity`, `verbose` (`stepIn`) | step over / into / out of the named thread; with a source line and no `granularity: instruction`, until the line changes or code without source is reached. Without `granularity: instruction`, a step that starts outside the target's pass-through code (`DebugTarget::passThrough`: code that only passes control on, such as a ROM's switching between banks) and would end in it goes on, one instruction at a time, until it has left it; `verbose: true` on `stepIn` stops in it (the extensions' *Step Into (Verbose)*) |
@@ -126,7 +126,7 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | `source` | `sourceReference` (or `source.sourceReference`) | `content` (the document's text), `mimeType: text/x-asm`; an unknown reference: "No source with reference `<n>`" |
 | `setFunctionBreakpoints` | `breakpoints[]` (`name`, …) | a listing or symbol-table symbol; on the CPU and bank qualifier of its binding |
 | `setInstructionBreakpoints` | `breakpoints[]` (`instructionReference`, `offset`, …) | at an address |
-| `dataBreakpointInfo` | `name` (an expression), `variablesReference`, `frameId`, `bytes` | `dataId`, `description` (`HHHH (n bytes)`, `#HHHH` for the second space), `accessTypes` `read`/`write`/`readWrite`, `canPersist: true`; a register: "Registers can't be watched; use a conditional breakpoint"; not an address: "Not a memory address" |
+| `dataBreakpointInfo` | `name` (an expression), `variablesReference`, `frameId`, `bytes` | `dataId`, `description` (`0xHHHH (n bytes)`, `#0xHHHH` for the second space), `accessTypes` `read`/`write`/`readWrite`, `canPersist: true`. Without one, `dataId` is null and `description` says why: a variable (`variablesReference` not 0): "Registers can't be watched; use a conditional breakpoint"; not an address: "Not a memory address" |
 | `setDataBreakpoints` | `breakpoints[]` (`dataId`, `accessType`, default `write`, `condition`, `hitCondition`) | memory watches; instruction fetches do not trigger them; the machine stops after the instruction that made the access |
 | `setExceptionBreakpoints` | | `breakpoints: []` |
 | `<p>/load` | a `program` (when it has `bin` or `debugInfo`), else the configuration's | Build & Load; the project is read again. Reply: `start`, `end`, `entry` (memory references), `call` (the starting command). Without a program in the configuration (a ROM project): set-up steps 2 to 8 again, then as at `configurationDone` |
@@ -137,8 +137,9 @@ breakpoint or watch pauses it and nothing in it is told as `stopped`.
 | any other | | "Unsupported request '`<name>`'" |
 
 `initialize` and `<p>/display-text` need a machine; every other request
-but `disconnect` and `<p>/quit` needs an initialized session on a machine
-with debug targets. Else: "No machine is running".
+but `disconnect`, `source`, `setExceptionBreakpoints` and `<p>/quit` needs
+an initialized session on a machine with debug targets. Else: "No machine
+is running".
 
 Capabilities in the `initialize` reply: `supportsConfigurationDoneRequest`,
 `supportsConditionalBreakpoints`, `supportsHitConditionalBreakpoints`,
@@ -212,7 +213,7 @@ Each breakpoint is answered with `id`, `verified`, `line`,
 | Message | When |
 |---|---|
 | "No code at or after this line in a loaded listing" | a line breakpoint that binds nowhere |
-| "Only while `<qualifier>`" (the product's spelling: `bank 3b`, `pv=1`, …) | a breakpoint tied to a bank qualifier; it is passed while that bank is not switched in |
+| "Only while `<qualifier>`" (the product's spelling: `bank 3b`, `pv=1`, …) | a breakpoint tied to a bank qualifier; it is passed while that bank is not switched in. Bound in several banks: each qualifier, parted by "; " |
 | "Unknown symbol '`<name>`'" | a function breakpoint on no known symbol |
 | "Unknown instruction reference" | an unreadable instruction reference |
 
@@ -228,7 +229,7 @@ space). Anything else is refused "Bad memory reference".
 | Event | Body | When |
 |---|---|---|
 | `initialized` | | after the `initialize` reply |
-| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `0.9`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
+| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `1.0`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
 | `stopped` | `reason`, `threadId` (the CPU that caused it), `allThreadsStopped: true`, `hitBreakpointIds` (the client's breakpoints hit) | the machine paused outside the set-up and outside a line step |
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
@@ -253,15 +254,12 @@ There is no `continued` event.
 `dapVersion` in `<p>/hello` is the version of what this document says: the
 requests, the events, the launch configuration and the products' additions
 (`kDapVersion`, `library/dap/DapProduct.hpp`). It is `major.minor`, now
-`0.9`, the same for all products and independent of their releases and of
+`1.0`, the same for all products and independent of their releases and of
 the harness protocol's version.
 
-- It stays `0.9`, even for a breaking change, until Calc-U-1600 1.0.0,
-  Calc-U-SDK 1.0.0 and Calc-U-Asm 1.0.0 are released. For that release it
-  becomes `1.0`.
-- From then on an addition raises the minor; a breaking change raises the
+- An addition raises the minor; a breaking change raises the
   major and sets the minor to 0.
-- From then on a documented request, event, field or configuration key is
+- A documented request, event, field or configuration key is
   not removed or renamed for the sake of another product or of tidiness:
   where a new form replaces it, the old one stays as an alias, which makes
   the change an addition. An alias goes only with a major that is raised
@@ -303,7 +301,7 @@ Errors: "empty expression", "unexpected '`<c>`'", "missing ']'", "missing
 
 In VS Code's Debug Console (`evaluate` with `context: repl`) a line whose
 first word is a command word is that command, not an expression (any other
-context, and any other line, is an expression as before). The harness has
+line, and every line in another context, is an expression). The harness has
 the same command (`asm`, on the bus owner's CPU; `cpu=` names another; a
 block's line is `asm <line>`, `asm .` ends it), on its own records, with the
 symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
@@ -311,8 +309,8 @@ symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
 | Command | Effect |
 |---|---|
 | `asm ADDR insn[; insn…]` | assembles the instructions (one source line each, split at `;` outside quotes) at ADDR and writes them at once; the reply's `result` is a line per instruction, `HHHH  <bytes>  <instruction>`, decoded from the bytes as `disassemble` writes it |
-| `asm ADDR` | starts a block: each following console line is one source line, assembled at the block's address and written as entered (printed as above, a label as `HHHH  <name>:`), the address then past its bytes; an empty line or `.` ends it ("End of the block at HHHH."). A line that does not assemble is reported and refused, the lines before it stay, and the block goes on at the same address. While a block runs, every console line belongs to it |
-| `asm undo` | writes back the bytes of the latest write that is still recorded ("Undone: HHHH-HHHH (n bytes)"); its listing lines take part again and its labels go |
+| `asm ADDR` | starts a block ("Assembling at HHHH: a line each, written as entered; an empty line or . ends."): each following console line is one source line, assembled at the block's address and written as entered (printed as above, a label as `HHHH  <name>:`), the address then past its bytes; an empty line or `.` ends it ("End of the block at HHHH."). A line that does not assemble is reported and refused, the lines before it stay, and the block goes on at the same address. While a block runs, every console line belongs to it |
+| `asm undo` | writes back the bytes of the latest write that is still recorded ("Undone: HHHH-HHHH (n bytes)"); its listing lines take part again and its labels go. Without a record: "Nothing to undo." |
 | `asm undo all` | the same for every record, newest first |
 
 | Item | Rule |
@@ -320,7 +318,7 @@ symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
 | ADDR | an expression ([Expressions](#expressions): a symbol, `0x…`, a register), and `$pc`, the thread's PC; from 0 to FFFF. Qualifier words `key=value` may stand before or after it: the product's qualifier keys of a listing (Calc-U-1600: `bank=` on the Z-80, `me=`, `pu=`, `pv=` on the LH580x; Calc-U-1403: `bank=`), as the keys take them (`bank=3a`, `pv=1`). They go on the write (`DebugTarget::writeSelect`: a page bank of the Z-80, `me=1` the LH580x's ME1, `pu=`/`pv=` the PU/PV of the write, the other as the CPU has it now), not into the source; a key the thread's CPU does not have is refused "`<qualifier>` is no qualifier of `<target>`", one that never holds there with the target's reason |
 | CPU | the frame's thread's (`frameId`): `sc61860`; on Calc-U-1600 `lh5801` (PC-1500), `z80` (the PC-1600's Z-80) and `lh5803` (its LH5803). `cpu=z80u` assembles the Z-80's undocumented instructions; any other CPU's name is refused "cpu=`<name>` is not the CPU of this thread (`<cpu>`)" |
 | Source | in memory, `/repl/asm-N.asm`: `.cpu <cpu>`, every symbol of the session as `NAME = 0xHHHH` (the thread's live listings, ROM sources, symbol tables and earlier blocks' labels, in lookup order, the first of a name; only those without a qualifier, whose qualifier holds at ADDR now, or, with qualifier words, whose qualifier is among them; a name the lines define as a label is left out), `.org ADDR`, the lines. Assembled by cuasm (`cuasm_assemble`, formats `bin`, no debug info); the read serves only that source, so `.include` finds nothing. A name cuasm refuses as a symbol (a register, a reserved word, a name that is no cuasm name) is left out and the source assembled again (at most four times); it is not offered again in the session |
-| Refusals (nothing written) | not stopped: "The machine is running; pause it to assemble into memory."; a line with `.org`: "asm writes at ADDR: leave out .org."; not assembled: cuasm's diagnostics as `output` (`important`) and "Not assembled; nothing written." (in a block with " The block goes on at HHHH."); more than one output file (`.bank`): "The lines make `<n>` files; …"; past FFFF. Before anything is stored, the target tells for each cell, without writing it, what a write would reach (`DebugTarget::cellKind`): memory (RAM, a memory module) is written; ROM or no memory: "HHHH[ (`<qualifier>`)] can't be written (ROM, or no memory there); nothing written."; I/O (a device's register: the PC-1403's display and latches, the LH580x's ME1 (`me=1`), the Z-80's ports, a 60-pin card in the PC-1500's ME0): "HHHH[ (…)] is I/O (a device's register); asm writes no I/O. Nothing written."; a target that cannot tell: "Whether HHHH[ (…)] can be written is not known without writing it; nothing written.". A memory module that still drops a byte has the bytes written so far put back: "HHHH[ (…)] did not take the byte (ROM?); nothing written." `asm undo` writes back under the same check |
+| Refusals (nothing written) | not stopped: "The machine is running; pause it to assemble into memory." (`asm undo`: "The machine is running; pause it to undo."); a line with `.org`: "asm writes at ADDR: leave out .org."; not assembled: cuasm's diagnostics as `output` (`important`) and "Not assembled; nothing written." (in a block with " The block goes on at HHHH."); more than one output file (`.bank`): "The lines make `<n>` files; …"; past FFFF. Before anything is stored, the target tells for each cell, without writing it, what a write would reach (`DebugTarget::cellKind`): memory (RAM, a memory module) is written; ROM or no memory: "HHHH[ (`<qualifier>`)] can't be written (ROM, or no memory there); nothing written."; I/O (a device's register: the PC-1403's display and latches, the LH580x's ME1 (`me=1`), the Z-80's ports, a 60-pin card in the PC-1500's ME0): "HHHH[ (…)] is I/O (a device's register); asm writes no I/O. Nothing written."; a target that cannot tell: "Whether HHHH[ (…)] can be written is not known without writing it; nothing written.". A memory module that still drops a byte has the bytes written so far put back: "HHHH[ (…)] did not take the byte (ROM?); nothing written." `asm undo` writes back under the same check |
 | After a write | the event `memory`; the lines of bound listings whose bytes it overlaps (of a binding without a qualifier, or whose qualifier holds at ADDR now, or is among the qualifier words) go stale: lookups and line breakpoints pass them, the rest of the listing stays (a line breakpoint there moves to the next line with code); the breakpoints are resolved again. cuasm's warnings as `output` |
 | Labels | the global labels a block's line starts with (`loop:`) are session symbols at the line's address (a binding of its own, with the write's qualifier) until the next launch; `asm undo` of the line takes them back. A one-line `asm` defines none |
 | Records | one per write; dropped at a launch, `restart`, `<p>/reset`, `<p>/load` (Build & Load), a new machine, and where `<p>/apply` writes into their range |
@@ -338,7 +336,7 @@ VS Code extension adds are in the product's help (below).
 | Harness name `<p>`, product name | `c1600`, Calc-U-1600 | `c1403`, Calc-U-1403 |
 | Default port | 32168 | 32140 |
 | `DapProduct` | `app/SharpDapProduct` | `app/DapProduct1403` |
-| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | none yet; the keys below and the extension's `package.json` (Calc-U-SDK `vscode/calcu-debug/`) |
+| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | Calc-U-SDK `docs/debugger/manual.md`; the keys below |
 | How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) | [Debug-Target.md](../products/calc-u-1403/docs/developer/Debug-Target.md) |
 | Listings (both) | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, or from `data` in a record that came in a request ([In memory](#build--load)), the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`); symbol tables: `.SYMBOLS:` tables (`HHHH name` per line, as `cuasm --sym` writes them) (`debugger/ListingSymbolReaders`) | the same |
 

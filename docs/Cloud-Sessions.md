@@ -27,9 +27,9 @@ apt-get install -y \
 ```
 
 Python 3 runs the help checks and the products' scripts among the tests
-(Calc-U-59's `core-tests` installs it), zlib is Calc-U-1600's test
-suite's (`CalcU1600CoreTests`); the Qt6 packages are those Calc-U-1600's
-Linux jobs install for its Qt6 app. The VM already includes GCC, Clang,
+(Calc-U-59's and Calc-U-1403's `core-tests` install it), zlib is Calc-U-1600's test
+suite's (`CalcU1600CoreTests`); the Qt6 packages are those Calc-U-1600
+and Calc-U-1403 need to build their Qt6 apps. The VM already includes GCC, Clang,
 cmake, ninja and git. Network
 access **Trusted** (the default) covers the Ubuntu mirrors,
 raw.githubusercontent.com (ROMs) and GitHub release downloads (sharpdx),
@@ -42,26 +42,31 @@ First fetch what the repository does not hold, from the repository root:
 ```bash
 products/calc-u-59/roms/fetch_roms.sh
 products/calc-u-1600/roms/fetch_roms.sh
+products/calc-u-1403/roms/fetch_roms.sh
 tools/sharpdx/fetch.sh
 ```
 
-Then build and test as the `core-tests` jobs do, both products in one
+Then build and test as the `core-tests` jobs do, every product in one
 tree:
 
 ```bash
-cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF
+cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCALCU_FRONTEND_QT=OFF -DCALCU_PRODUCT_1403=ON
 cmake --build build/tests
 ctest --test-dir build/tests --output-on-failure
 ```
 
 No display, so the GUI apps (`-DCALCU_FRONTEND_QT=ON`, Qt needed) can't be
-driven interactively. Use the harness `calcu --product c59` or
-`calcu --product c1600` (the library's app session in emulated time; the
-products' `CLAUDE.md`) for anything that needs to run an emulator.
+driven interactively. Use the harness `calcu --product c59`,
+`c1600` or `c1403` (the library's app session in emulated time;
+[formats/harness.md](formats/harness.md)) for anything that needs to run an emulator.
 
 ## Limitations
 
-- `vendor/sharpdx/sharpdx.h` may show as
-  modified after the sharpdx fetch. Don't commit that change.
+- The sharpdx fetch writes the release's `vendor/sharpdx/sharpdx.h`: the
+  committed one, unless `SHARPDX_TAG` names another release. Don't commit
+  that change.
+- Calc-U-SDK is not there: the tests that run against it are left out or
+  skipped.
 - Your user-level `~/.claude/CLAUDE.md` and auto-memory stay on your
   machine and don't reach cloud sessions. Only what's committed here does.

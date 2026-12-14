@@ -70,7 +70,7 @@ calc-engine-worker.js → library-worker.js ── wasm/calcu59-core.{js,wasm} �
 | `app/` | The installable PWA's own files: `index.html` (with the page's colours), `manifest.json`; its page script, `app.css`, service worker and worker entry are the library's (`library/web/app/`) |
 | `index.html` | Demo and test page, sized to the window: `?layout=wide|portrait`, `?mobile=0|1` (the library's override), also `width`, `height`, `model` (by its name), `preset` (a path of `examples/bundle.yaml`, sent as the bundle path `examples:<path>` with the library's `start`) |
 | `examples/bundle.yaml` (the product's) | What File ▸ Examples ▸ offers: the request `preset-list` gives its examples in their groups (`docs/formats/bundle.md`). `build.js` copies exactly the files it lists, and the file itself, to `dist/presets/` |
-| `library/web/vendor/` (the repository's) | React 18 and ReactDOM (shipped), Babel (build only), ReactDOMServer (tests only); one copy for both products |
+| `library/web/vendor/` (the repository's) | React 18 and ReactDOM (shipped), Babel (build only), ReactDOMServer (tests only); one copy for all products |
 | `build.sh`, `build.js` | The build (below): `build.js` names what is the product's (the engine, the worker's configuration with the persistent mount `/persist-calc-u-59` and the lock `calcu59-storage`, the files, the sources), the library's `library/web/build/product.js` does the steps |
 | `tests/`, `run-tests.sh`, `playwright.config.js`, `package.json` | Playwright tests (`tests/helpers.js`: `gotoReady`); the servers and the shared configuration are the library's (`library/web/tools/playwright.sh`, `playwright-config.js`) |
 
@@ -134,7 +134,7 @@ the release the build images run, in the repository's
 `.github/workflows/calc-u-59.yml`, job `web`, as for Calc-U-1600),
 `ninja` and `node`. It runs `build.js`, which hands the product's values to
 the library's Web build (`library/web/build/product.js`, the same steps for
-Calc-U-1600). `CALCU_WEB_DIST` names another output folder,
+every product). `CALCU_WEB_DIST` names another output folder,
 `CALCU59_ROMS_DIR` another ROM folder (`tests/rom_missing_build.sh`). The
 build
 
@@ -185,7 +185,7 @@ What is Calc-U-59's own:
   the window's size, the PWA's choice: needs `width` and `height`).
 - `keyboard`: the keys of `App-Layer.md` § "Physical Keyboard Mapping".
 - `width` in wide: the calculator artwork takes 40 % (at most 420 px
-  without `height`, never below 400 px), the printer 220–320 px, the
+  without `height`, never below 400 px), the printer 240–400 px, the
   debugger the rest (at least 220 px).
 - `height`: without it the height follows the artwork's aspect plus the
   50 px bar; with it the artwork fits inside (the PWA passes `#root`'s
@@ -206,7 +206,7 @@ another module names a preset that sets it.
 
 The client has a minimum size, as the apps' windows do: the narrowest
 artwork whose control bar still fits (400 px wide, 264 px portrait), plus
-the printer's and debugger's minimums in wide — 862 × 856 px wide,
+the printer's and debugger's minimums in wide — 882 × 856 px wide,
 280 × 587 px portrait. Given less, it keeps that size (it never shrinks as
 a flex item) and the host scrolls, as `index.html` does.
 
