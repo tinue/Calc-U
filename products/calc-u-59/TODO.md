@@ -33,6 +33,8 @@ Unsorted collection of ideas, bugs, observations etc.
 - **Frozen** - Visually indicate when the calculator is frozen in one of the debuggers (mostly useful on iPhone, where only one panel is visible at a time)
 
 ## Documentation and checks
+- **`c59 partition` right after `c59 asm clear`** answers `0-1`: the calculator is restarting (`app/TIPresetCommands.cpp`); refuse it, or wait until the partition is set.
+- **Solid State ROM module files accept unknown keys** (`core/ModuleFile.cpp`, `readModuleFile`), against `docs/formats/README.md` §1: refuse them, best before a format change; the bundled files use `chip`, `notes` and others, so allow those first.
 - **Checks by hand** — a loaded ASM overlay on a model switch (removed or kept); the preset format's speed-dependent `Adv` text against the behaviour; the tutorial's iCloud advice; `.keystrokes.yaml` files in Load Preset.
 - **`saveas: { card: }` on a TI-58** is accepted; `docs/formats/preset.md` allows it on the TI-59 only.
 - **Module cue cards accept `pencil-color`** (`app/ModuleCueCards.cpp` reads them as stand-alone cue cards); `docs/formats/cue-card.md` does not allow it there.

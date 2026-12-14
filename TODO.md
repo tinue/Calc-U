@@ -5,14 +5,23 @@ in `products/<product>/TODO.md`.
 
 ## Harness
 
-- **`calcu --help`** lists only part of the commands (no `peek`, `poke`, `reset`, `registers`, `break`, `pause`, `resume`, `profile`, `media`, `model`, …); `docs/formats/harness.md` says it lists every command's usage line.
+- **`calcu --help`** lists only part of the commands (no `peek`, `poke`, `reset`, `registers`, `break`, `pause`, `resume`, `profile`, `media`, `model`, `open`, …) and `--product` without `c1403`; `docs/formats/harness.md` says it lists every command's usage line. `cli/Cli.cpp` registers fewer than `Run.cpp`'s `addServeCommands`: build both from one registration.
 - **Attach** refuses `--rom-folder`/`--roms` (`library/harness/attach/AttachClient.cpp`, `docs/formats/harness.md`), options `calcu` does not have.
 - **`tape play <wav>`** for the harness; would replace the hand-written cassette YAML in the tests.
 - **`asm` block mode** does not work through `serve`: the lines after `asm 0x8030` are unknown commands.
 
+- **`idle-state` in JSON lacks `busy`**, which the text shows (`library/harness/FirstCommands.cpp`, `idleState`): add it as an array, and to `docs/formats/harness.md`; a protocol addition, so best before 1.0 is released.
+- **An attached `wait-finished`** answers `done` without ticks, seconds and hour reached (`library/harness/attach/AttachedHarness.cpp` knows only `wait`; read, not run): treat it like `wait`, idle.
+
 ## Protocol versions
 
 - **A test that a change raises the version:** the commands, requests and reply fields against a checked-in list.
+
+## Presets and file formats
+
+Stricter checks, best before 1.0 is released: later they would break existing files.
+
+- **A key given twice in a flow mapping** (`{ side: 0, side: 1 }`) is accepted, the last one wins (`library/formats/Yaml.hpp`, `parseFlow`); in a block mapping it is an error.
 
 ## Help
 
@@ -26,6 +35,9 @@ in `products/<product>/TODO.md`.
 
 ## Debugger
 
+- **A trace ended by a new machine**: Calc-U-59 writes a SESSION_END, against `docs/formats/trace-container.md` §3; Calc-U-1600 and Calc-U-1403 don't. Leave it out there too (`products/calc-u-59/app/TITraceRecorder.cpp`, `end` after `machineGone`).
+- **`--dap <not a number>`** is logged as `--dap -1` (`library/qt6/DapHost.cpp`): log the text as given.
+- **Calc-U-SDK's extension**, type `c1403` (`vscode/calcu-debug/package.json`): offers `program.bank`, which the app does not know, and lacks `program.cpu`.
 - **`romSources` merged by name** in `DapConfig::effectiveConfig` (`DapConfig.cpp:70`), not by key kind; needs the key table passed in.
 - **The DAP variables scheme `1000 * 4 + 1`** is spelled out in the 1403 and 1600 `dap_tests.cpp` and the 1403 `dap_scenarios.py`; name it.
 - **The Qt Settings ▸ Debugger rows** are found by the group box's title in the tests.
@@ -44,8 +56,8 @@ in `products/<product>/TODO.md`.
 
 ## Tools, tests and Web
 
+- **`tools/run_tests.sh 1403`** leaves out `CalcU1403DapTests` (`RUNNERS`): it is not built, and a name filter misses it.
 - **`tools/run_tests.sh`** configures `build/tests` as Debug; the documents' recipe is RelWithDebInfo.
-- **Web storage mounts** differ: Calc-U-59 `/persist-calc-u-59`, Calc-U-1600 `/persist` (each `frontends/web/build.js`).
 - **Swift `xcodebuild`** fails from a worktree under `.claude/worktrees/`; it works from the main checkout.
 - **The Playwright drag test** is flaky locally.
 - **web-1403 Playwright `paper.spec.js`** "the INSPECTOR and the CE-126P" flaked once (LPRINT within 30 s).

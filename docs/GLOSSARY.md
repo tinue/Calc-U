@@ -781,8 +781,8 @@ then typed, length-prefixed records (`docs/formats/trace-container.md`).
 **Log** (of the session):
 What the calculator ran, as lines of the session's topic `log` at the
 **log level** off, info or debug: how a preset was carried out, the
-elapsed time, Calc-U-59's register writes. Shown in Calc-U-59's RUN LOG tab and in Calc-U-1600's INSPECTOR (its
-level under Machine ▸ Run Log ▸).
+elapsed time, Calc-U-59's register writes. Shown in Calc-U-59's RUN LOG tab and in the INSPECTOR of Calc-U-1600 (its
+level under Machine ▸ Run Log ▸) and Calc-U-1403.
 _Avoid_: app log (for this)
 
 **App log**:
