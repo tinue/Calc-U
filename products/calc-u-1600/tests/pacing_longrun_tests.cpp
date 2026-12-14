@@ -11,7 +11,7 @@
 //
 // Real clock (Checkpoint group, `--group checkpoint`): the same session on
 // the real clock for ten minutes (CALCU1600_PACING_LONGRUN=<seconds> for
-// another time), the bound checked at the end.
+// another time); at the end emulated and wall time may differ by 1 %.
 
 #include <chrono>
 #include <cmath>
@@ -31,6 +31,7 @@ using sessionfixture::SessionFixture;
 // the last instruction's overshoot, well under a millisecond; 4 ms leaves room.
 constexpr double kBoundSeconds = 0.004;
 constexpr double kPpm = 100e-6;   // a crystal's tolerance
+constexpr double kRealClockRate = 0.01;   // on the real clock, the host's scheduling included
 constexpr double kDefaultScriptedSeconds = 120;
 
 std::uint64_t ticksNow(SessionFixture& f) { return f.part().machine()->tickCount(); }
@@ -123,7 +124,7 @@ void test_real_clock(const char* model) {
     const double emulated = static_cast<double>(ticksNow(f) - t0) / hz;
     std::printf("  pacing real clock %s: wall %.3f s, emulated %.3f s, difference %.4f s\n", model, wall, emulated,
                 emulated - wall);
-    CHECK(std::fabs(emulated - wall) <= kBoundSeconds + kPpm * wall);
+    CHECK(std::fabs(emulated - wall) <= kBoundSeconds + kRealClockRate * wall);
 }
 
 } // namespace

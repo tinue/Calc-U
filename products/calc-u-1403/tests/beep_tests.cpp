@@ -177,6 +177,27 @@ TEST(beep_negative) {
 
 // BRK during a tone: the ROM's exit leaves no tone on (bank 09's
 // annotation asks "tone left on?"); the prompt takes keys again.
+TEST(idle_state_names_the_busy_buzzer_in_json) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::harness::RunOptions o;
+    o.json = true;
+    Run r(o);
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    r.line("model PC-1403H");
+    r.line("cold-boot");
+    r.line("wait");
+    r.line("key enter");   // MEMORY ALL CLEAR O.K.?
+    r.line("wait");
+    CHECK(has(r.line("idle-state"), "\"busy\":[]"));
+    r.line("key basic");
+    r.line("wait 500ms");
+    r.line("type BEEP 9");
+    r.line("wait 300ms");
+    const std::string during = r.line("idle-state");
+    CHECK(has(during, "\"busy\":[\"the buzzer\"]"));
+}
+
 TEST(beep_brk_ends_the_tone) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     Run r;

@@ -188,7 +188,7 @@ A usage error is `refused: usage: <the command's usage>`.
 | `wait <duration>` | `ticks: <n>`, `seconds: <s>`: what passed; may exceed the duration by less than one instruction. When the debugger has the machine paused after it, also `run state: paused, owner <level>, reason <reason>` | `{ticks, seconds}`; paused: `{ticks, seconds, runState}` with the `run-state` value |
 | `wait` | Until the machine is idle (settled: it waits for the user and nothing is busy, for the product's stretch), at most one hour of emulated time (the session's `wait-idle`): `ticks: <n>`, `seconds: <s>`, `hour reached: yes\|no` | `{ticks, seconds, hourReached}` |
 | `wait-finished` | Until the machine is finished (idle, and its program has ended), at most one hour (the session's `wait-finished`): as `wait` | as `wait` |
-| `idle-state` | the product's answers now: `takes keys: yes\|no`, `waits: yes\|no`, `ended: yes\|no` (waits, and the program has ended), `busy: <what>, …\|nothing` (the session's request `idle-state`) | `{takesKeys, waits, ended}` |
+| `idle-state` | the product's answers now: `takes keys: yes\|no`, `waits: yes\|no`, `ended: yes\|no` (waits, and the program has ended), `busy: <what>, …\|nothing` (the session's request `idle-state`) | `{takesKeys, waits, ended, busy: [<what>, …]}`, `busy` empty for nothing |
 | `key-down <key ID>`, `key-up <key ID>` | — | — |
 | `key <key ID> … [hold=<duration>]` | — (when the last key is up) | — |
 | `type <text>` | — (when ENTER is up) | — |
