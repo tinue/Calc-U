@@ -11,6 +11,18 @@ obligations.
   watch hit in the same instruction does not pause. The library's watch hit
   also carries no cycles from the PC-1500/1600 yet.
 
+- **Debugger: no breakpoints in a program at 8000-BFFF.** Such a program
+  (extension memory S0, e.g. a CE-161 in slot 1) loads and runs, but the
+  Debug Console says "<n> listing lines don't match the loaded bytes -- is
+  the listing from this build?", every breakpoint is refused ("No code at or
+  after this line in a loaded listing") and no source line shows. Seen with
+  the Calc-U-SDK's `pc1600-program` template moved to `.org 0x80C5`.
+  `SourceMap::verify` (called by `bindListing`, `core/Debug/ProgramLoader.cpp`)
+  seems to read page C while the ROM has another bank in there. Naming the
+  bank in the launch configuration avoids it (`"program": {"bank": 0}`),
+  which the SDK's extension does for C programs only. Fix: take the bank from
+  the load plan, or compare with the memory the loader wrote.
+
 - **PC-1600 BASIC runs ~0.4-0.65% fast vs a real unit (MODE 0); cause open.**
   Measured from audio recordings (BEEP markers, ms precision; the recorder
   reads 0.22% slow, calibrated from the F-register whistle):
