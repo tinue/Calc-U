@@ -230,9 +230,14 @@ Reply idleStateCmd(CommandContext& c) {
                                       std::string("waits: ") + (yes("waits") ? "yes" : "no"),
                                       std::string("ended: ") + (yes("ended") ? "yes" : "no")};
     std::string busy;
+    Value::Array busyList;
     if (const sessions::Value* b = v.find("busy"); b && b->elements())
         for (const sessions::Value& e : *b->elements())
-            if (e.string()) busy += (busy.empty() ? "" : ", ") + *e.string();
+            if (e.string()) {
+                busy += (busy.empty() ? "" : ", ") + *e.string();
+                busyList.push_back(*e.string());
+            }
+    result.set("busy", Value(std::move(busyList)));
     lines.push_back("busy: " + (busy.empty() ? std::string("nothing") : busy));
     return doneReply(std::move(result), std::move(lines));
 }

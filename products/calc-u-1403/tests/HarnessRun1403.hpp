@@ -16,7 +16,7 @@ struct Run {
     std::unique_ptr<calcu::harness::HarnessProduct> product = c1403::makeHarnessProduct();
     std::unique_ptr<calcu::harness::Server> server;
     std::string error;
-    Run() { server = calcu::harness::Server::start(*product, {}, &error); }
+    explicit Run(const calcu::harness::RunOptions& o = {}) { server = calcu::harness::Server::start(*product, o, &error); }
     ~Run() {
         if (server) server->finish();
     }

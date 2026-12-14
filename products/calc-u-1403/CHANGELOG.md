@@ -11,7 +11,7 @@
 - **VS Code debugger:** Calc-U-SDK 1.0.0 (https://github.com/tinue/Calc-U-SDK) debugs SC61860 machine code in the desktop app (Settings ▸ Debugger) or the harness (`serve --dap`): breakpoints, stepping through the commented ROM, registers, memory, edit and continue; presets take a `debug:` block.
 - **Debug Console:** `asm 0xE030 <instruction>` assembles into memory while stopped, `asm undo` takes it back; the harness has the same `asm`.
 - **Displays and faceplates:** the glass as measured on the originals (dots, status symbols, mode bars), the print in the original's colours.
-- **Harness:** `Calc-U-1403 --serve` runs it from the installed app, without a window; `about` names the versions and ROM files; `disassemble` and `history` write Calc-U-Asm's syntax; `list-basic` replaces `c1403 list-basic`.
+- **Harness:** `Calc-U-1403 --serve` runs it from the installed app, without a window; `about` names the versions and ROM files; `disassemble` and `history` write Calc-U-Asm's syntax; `list-basic` replaces `c1403 list-basic`; `idle-state` in JSON names what is `busy`.
 - **INSPECTOR:** also shows the log: why a preset stopped, a refused `INIT`.
 - **Web:** files and settings are no longer lost when Calc-U-1600 is open in the same browser; those kept by 0.1.0 are taken over.
 - **Focus:** a window that loses the focus no longer cuts off what is being typed or pasted.
