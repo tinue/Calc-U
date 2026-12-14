@@ -13,7 +13,7 @@
 - **Banks 3a and 3b:** the PC-1600's two ROM halves at bank 3 have their own names in the debugger, harness and traces: change `bank: 3` to one of them. Traces (format version 4), profiles, coverage and watch logs name the bank.
 - **Register names:** as the CPU manuals write them (AF, PC, IFF1; A, X, PU); lookups ignore case.
 - **Python tests:** the pytest driver is Calc-U-SDK's package `calcu-testkit`: import `Machine` from `calcu_testkit.pc1600`.
-- **Harness:** `Calc-U-1600 --serve` runs it from the installed app, without a window; `about` names the versions and ROM files; `list-basic` replaces `c1600 list-basic`.
+- **Harness:** `Calc-U-1600 --serve` runs it from the installed app, without a window; `about` names the versions and ROM files; `list-basic` replaces `c1600 list-basic`; `idle-state` in JSON names what is `busy`.
 - **Run Log:** its lines, such as how a preset is carried out, show in the INSPECTOR.
 - **Focus:** a window that loses the focus no longer cuts off what is being typed or pasted.
 - **Linux:** the app names a missing system library and the package to install instead of not starting; the file dialogs also list suffixes in capitals (`FB.BIN`). <!-- appstore: skip -->
