@@ -260,16 +260,13 @@ A usage error is `refused: usage: <the command's usage>`.
 - **Protocol version.** `harnessVersion` is the version of what this
   document and the products' Harness.md say: the commands, the common and
   the product ones, and their replies (`kHarnessVersion`,
-  `library/harness/Protocol.hpp`). It is `major.minor`, now `0.9`, the
+  `library/harness/Protocol.hpp`). It is `major.minor`, now `1.0`, the
   same for all products and independent of their releases and of the DAP
   server's protocol version.
 
-  - It stays `0.9`, even for a breaking change, until Calc-U-1600 1.0.0,
-    Calc-U-SDK 1.0.0 and Calc-U-Asm 1.0.0 are released. For that release it
-    becomes `1.0`.
-  - From then on an addition raises the minor; a breaking change raises the
+  - An addition raises the minor; a breaking change raises the
     major and sets the minor to 0.
-  - From then on a documented command, option or reply field, common or a
+  - A documented command, option or reply field, common or a
     product's, is not removed or renamed for the sake of another product or
     of tidiness: where a new form replaces it (a product command that
     becomes a common one), the old one stays as an alias, which makes the
