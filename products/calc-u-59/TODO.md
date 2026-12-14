@@ -41,7 +41,7 @@ Unsorted collection of ideas, bugs, observations etc.
 - **`kPolledHardware`** is set by `core/TMC0501.cpp` and read by nothing: use it or remove it.
 - **`tools/calcu59.py`** configures the shared `build/tools` with `-DCALCU_PRODUCT_1600=OFF`.
 - **ROM articles** say "library module" and "the emulator" (TI-59-ROM-Dev `disasm/fastmode.md`, `disasm/printerinterrupt.md`, the ROM guides): use the glossary's terms.
-- **Help pictures to retake** — `app-screenshot.png`, `ipad-13-2752x2064.png`, `ipad-2752x2064-asm.png`, `iphone-duo-2852x2006.png`, `cuecard-key-grid.png`, `cuecard-single-label.png`, `iphone-debug.png`; missing: the Mac window with its menus, the iPhone bar with More open.
+- **Help pictures**: retake `iphone-duo-2852x2006.png` (`bin/run-screenshots iphoneduo`, the Duo's simulator opened by hand in Device Hub); missing: the Mac window with its menus, the iPhone bar with More open.
 - **Duo debug header** wraps mid-word.
 - **`TIShell.mm`**: three `static_cast` enum mappings (lines 107, 237, 238).
 - **Trace display snapshot** — a trace carries no display state (digits, control, decimal point position), so a trace cannot redraw the display.
