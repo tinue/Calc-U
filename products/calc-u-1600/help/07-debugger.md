@@ -28,7 +28,7 @@ machine right now, without a debugger.
 ```mermaid
 flowchart LR
     subgraph IDE["VS Code"]
-        ext["Calc-U-1600 extension<br/>configurations, builds, commands"]
+        ext["Calc-U Debugger extension<br/>configurations, builds, commands"]
     end
     subgraph Project["your folder"]
         asm[".asm source"]
@@ -73,11 +73,17 @@ installed. On a Mac the program is `Calc-U-1600.app/Contents/MacOS/Calc-U-1600`.
 Its command `about` names the release and the ROMs the machine runs on. The
 commands are in the [harness protocol](https://github.com/tinue/Calc-U/blob/main/docs/formats/harness.md).
 
-**2. Install Calc-U-SDK.** The extension, the assembler cuasm
-(Calc-U-Asm) and the commented ROMs are in
-[Calc-U-SDK](https://github.com/tinue/Calc-U-SDK). You need `git`,
-`python3`, `curl` and VS Code's `code` command on the `PATH` (with Rust's
-`cargo`, cuasm is built from source; without it, its release is
+**2. Install the extension.** Calc-U Debugger is part of
+[Calc-U-SDK](https://github.com/tinue/Calc-U-SDK) and brings the assembler
+Calc-U-Asm, the include files and the commented ROMs with it. Download
+`calcu-debug-<version>.vsix` from the
+[latest release](https://github.com/tinue/Calc-U-SDK/releases/latest), then
+choose **Install from VSIX…** in the menu (three dots) of VS Code's
+Extensions view.
+
+To have `cuasm` on the command line too, install from a clone instead. You
+need `git`, `python3`, `curl` and VS Code's `code` command on the `PATH` (with
+Rust's `cargo`, cuasm is built from source; without it, its release is
 downloaded):
 
 ```sh
@@ -85,10 +91,9 @@ git clone https://github.com/tinue/Calc-U-SDK.git && cd Calc-U-SDK
 ./install.sh                         # cuasm, and the extension, Calc-U Debugger
 ```
 
-Then reload the VS Code window. Run it again after updating the SDK. The
-extension is installed for your user, so it works in every folder; cuasm
-runs inside it, so builds need nothing else. Uninstall the older
-Calc-U-1600 Debugger extension if you have it. The extension's own
+Then reload the VS Code window. Run `./install.sh` again after updating the
+clone. The extension is installed for your user, so it works in every folder;
+cuasm runs inside it, so builds need nothing else. The extension's own
 manual is the
 [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md).
 
@@ -112,7 +117,7 @@ Extensions ▸ Calc-U Debugger**, or `settings.json`):
 | `c1600.romSymbols` | ROM symbol tables that every session loads | none |
 | `c1600.romSources` | folders with ROM sources of your own, besides the SDK's | none |
 
-The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#27-settings)
+The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#33-settings)
 lists its other settings (edit and continue, checks while typing).
 
 **ROM sources** show the firmware's annotated disassembly whenever you step
@@ -132,8 +137,7 @@ it is now, it places every line, tables and texts too; otherwise the
 addresses in the source's comments do (`; AAAA  <bytes>`, as `cuasm disasm` writes them). So the
 PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
-The Debug Console lists them (`ROM source PC1600-P0-B0.asm (Z80 (SC7852),
-bank 0)`), and the routines' labels name the code in the Call Stack and the
+The routines' labels name the code in the Call Stack and the
 Disassembly view. A line shows only while its bytes are in memory, so a
 bank that isn't switched in never shows its source.
 
@@ -212,7 +216,7 @@ Calc-U-1600 in memory: a debug session writes no files.
 
 **Change and reload.** With the session running, a saved edit goes into the
 machine at once, in place; the Calc-U Debugger Manual says when it refuses one
-([Edit and continue](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#25-edit-and-continue)).
+([Edit and continue](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md#31-edit-and-continue)).
 **Restart** in the debug toolbar (`Cmd+Shift+F5` / `Ctrl+Shift+F5`)
 assembles the source again, does the same clean start and loads the new
 program without ending the session. Breakpoints move with the code. If the
@@ -463,8 +467,7 @@ slot-1-rom: { file: build/module.bin } # read at every clean start
 ```
 
 The `.bin` must be exactly the ROM's size, so pad it to the full size. Calc-U-1600
-never saves such a module back. There is no template for slot modules
-yet.
+never saves such a module back. There is no template for slot modules.
 
 A PC-1500 *BASIC* program module (header, reserve area, program, &FF fill,
 closing `65279 END` line) follows Sharp's layout in
@@ -591,7 +594,7 @@ to the folder's `launch.json`:
   names each line's file and line, its paths relative to the `.dbg.json`;
   and `.SYMBOLS:` tables (`HHHH name` per line, `cuasm --sym`). A source
   written for another assembler is converted first:
-  `cuasm convert --from sdas|zasm|tasm X.asm -o Y.asm`.
+  `cuasm convert --from sc61|sdas|tasm|zasm X.asm -o Y.asm`.
 - **Checked against memory.** A listing whose bytes don't match memory is
   reported and not used for source: the wrong build, or another ROM variant.
   A frame whose bytes no longer match its line (self-modifying code) shows as
@@ -646,7 +649,7 @@ The VS Code extension adds these keys:
 | `buildTask` | a task to run instead, e.g. a Makefile target from `tasks.json` |
 | `currentFile` | `pc1600` / `pc1500a` / `pc1500`: debug the `.asm` in the editor (use case 2) |
 | `port` | the server port, if not `c1600.port` |
-| `sdkVersion` | the format of the configuration, `0.9.0`; the extension refuses a configuration without it, and offers to delete it |
+| `sdkVersion` | the format of the configuration, `0.9.0`; the extension refuses a configuration without it or with an older one, and offers to delete it |
 
 The preset sections for ROM development, `bus-rom:` and `debug:`, are listed
 with the other sections in [Preset sections](10-preset-sections.md).

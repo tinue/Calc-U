@@ -65,10 +65,13 @@ entry when a primary source or a ROM trace disagrees with it.
 ### LH5803 — `core/CPU/LH5803/`
 *(PC-1600 sub-processor, PC-1500-compatibility CPU.)*
 
-- **ME0 / ME1 are not two separate 64 KB spaces**: ME1 aliases ME0 except
-  for the blocks routed below (the A030H–A03FH control ports with the A038H
-  handoff, the LCD ports, F000H–F00FH, the UART / sub-CPU block, and
-  8000H–FFFFH offered to the 60-pin cards). `LH5803SharedMemory.hpp`
+- **ME1 reaches neither the RAM nor any ROM**: an ME1 cycle is the
+  SC7852's IORQ. What answers is the blocks routed below (the
+  A030H–A03FH control ports with the A038H handoff, the LCD ports,
+  F000H–F00FH, the UART / sub-CPU block, and 8000H–FFFFH offered to the
+  60-pin cards). An ME1 read nothing answers returns the last byte the bus
+  carried (measured); a write goes nowhere.
+  `LH5803SharedMemory::readME1()`
 - **ME1 A020H–A033H** is routed to the UART / sub-CPU block like
   0020H–0033H, by analogy with the A03xH control-port shadow. rom1500 uses
   only the literal form (E538H); the shadow is unverified on hardware.
@@ -274,11 +277,10 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
   undocumented — only bank 0 content is ever loaded. `PC1600Memory.hpp`
   (page-A comment)
 - **Ports without a device read open bus** (`0xFF`) and ignore writes.
-  Decoded: 14H, 17H-18H, 1AH-1FH (PIO, keyboard, buzzer), 20H-27H
+  Decoded: 14H, 16H-1FH (PIO, keyboard, buzzer, serial block), 20H-27H
   (TC8576F), 28H-2FH (Slot 2 card), 31H-33H, 35H-39H, 3CH-3DH (banks,
   interrupts, sub-CPU, LCD clock, CPU switch), 50H-5BH (LCD) and 70H-9FH
-  (60-pin bus). Not modelled: 15H-16H, 19H (G), 30H (P_MOD), 34H
-  (P_LHMSK2), 3AH-3BH.
+  (60-pin bus). Not modelled: 15H, 30H (P_MOD), 34H (P_LHMSK2), 3AH-3BH.
   `PC1600Memory::readIO()` / `writeIO()`
 - **Keyboard strobes consult DDA/DDB**: a KS line counts as strobed only
   while its PA bit is an output (DDA = 1) driven low; PB6 likewise. Both
@@ -333,8 +335,7 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
     high for them. They hit the same RAM and are mirrored the same way.
     Both points are measured. `LH5803SharedMemory::lha90()`.
   - **774EH / 774FH:** measured; they draw nothing.
-  - **ME1:** an ME1 write there reaches only the RAM. ME1 is unlikely to
-    drive the mirror, and the ROM uses it only for I/O.
+  - **ME1:** an ME1 write there reaches neither the RAM nor the LCD.
 
 ---
 
@@ -357,8 +358,9 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
   line OR-wired onto the same latch TP's rising edge sets — "plausible but
   unconfirmed by ROM tracing", and unconfirmable by disassembly since no
   software sets that bit. `PC1500Memory::setOnKeyPressed()`
-- **ME1 outside the I/O-chip decode window mirrors ME0** — no source
-  documents anything else there. `PC1500Memory.hpp` (class comment)
+- **ME1 outside the I/O chip and the 60-pin cards is open bus**: reads
+  give FFH (measured on a real PC-1500A), writes go nowhere.
+  `PC1500Memory::readME1()`
 - **uPD1990AC RTC**: test mode (C0-C2 select) not modelled; the live
   clock advances via a 1 Hz cycle accumulator, not the host wall-clock.
   `Upd1990ac.hpp`
@@ -425,17 +427,18 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
   devices on (`SETDEV PO` reaches the CE-158), yet `INPUT` after
   `SETDEV KI` still takes the keyboard. Why is open (TODO.md).
   `core/Connector/Ce158Card.hpp`, `LH5803SharedMemory.cpp`
-- **Cassette (CMT) through a CE-150 on the PC-1600** — no tape path, and
-  the CE-150's cassette is not offered on the PC-1600 (its media place
-  exists only at the PC-1500's printer pin-out; TODO.md, "Cassette").
-  `LH5803SharedMemory.cpp`, `SharpCatalogue.cpp`
-- **Buzzer: partial.** Modelled: the PC-1500 OPC/PC6 line, the PC-1600 OPC
-  b7/b6 line, and the PC-1600 F-register (17H) modulator in its idle case
-  (SDO = FX, phi = 1.3 MHz / 4, measured). The PC-1600 also has an
-  acoustic transducer model. Not modelled: serial transmit through
-  L (16H), so SXO never leaves mark and FY is never heard; the G register
-  (19H); and the buzzer's second input F from the sub-CPU (key click,
-  alarm). `PiezoSampler.hpp`, `PC1600Memory.hpp` (m_fReg)
+- **Buzzer: no sub-CPU input.** Modelled: the PC-1500 OPC/PC6 line, the
+  PC-1600 OPC b7/b6 line, and on both the serial block's output SDO
+  (divider, G clock, F modulation, L transmitter; on the PC-1600 ports
+  14H, 16H, 17H and 19H, phi = 1.3 MHz while the LH-5803 runs and a
+  quarter of it while the SC7852 runs). The PC-1600 also has an acoustic
+  transducer model. Not modelled: the buzzer's second input F from the
+  sub-CPU (key click, alarm) and the serial block's receive side.
+  `PiezoSampler.hpp`, `core/CPU/LH5811Serial.hpp`, `PC1600Memory.hpp`
+  (`m_serial`)
+- **Cassette: PC-1500 tapes through the CE-1600P in MODE 1** — `CLOAD`
+  there doesn't read them yet (TODO.md, "Cassette"). Through a CE-150 the
+  PC-1600 loads and saves PC-1500 tapes in MODE 1.
 
 ## CE-1600P plotter / CE-1600F floppy
 
@@ -463,5 +466,5 @@ wildcards, the interrupt mask/pending bits and INT6, the password, the reset
 
 The library's reader (`library/presets/`) with the product's rules and keys (`app/SharpPresetRules`, `app/SharpPresetKeys`)
 
-- **YAML-shaped, not YAML**: tabs, flow style and multiple documents are
-  rejected; 2-space indentation only.
+- **A subset of YAML**: tabs, anchors, tags, `>` scalars, multiple
+  documents and flow values over several lines are not supported.

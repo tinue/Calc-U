@@ -101,8 +101,9 @@ program:
 ```
 
 An assembly source is assembled and loaded the same way. `machine:` and
-`mem:` stand in for its `.machine` and `.mem` lines, so one source serves
-several machines and modules; `defines:` sets the constants it declares
+`mem:` (on the PC-1600 `mem1:` and `mem2:`, one per slot) stand in for its
+`.machine` and `.mem` (`.mem1`, `.mem2`) lines, so one source serves
+several machines and modules; `mem: none` is no module. `defines:` sets the constants it declares
 with `?=`:
 
 ```yaml
@@ -153,8 +154,8 @@ Besides the [family's steps](../../../library/help/06-presets.md#steps):
 | `- expect: 11834` | Stops the preset with an error unless one line of the display contains that text. A backslash is written `\\`, a character outside ASCII `\xHH` (its code); between slashes (`/ERROR 1\b/`) the text is a regular expression |
 | `- sync-clock:` | Sets the computer's clock from your computer's. Put it last: a preset runs at full speed, so the clock runs ahead |
 
-The debugger steps of the family (`pause:`, `step:`, `resume:`) are not
-available on the Sharp models.
+The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
+`resume:`, `debug-panel:`) are not available on the Sharp models.
 
 **Key IDs for `key:`:** a single letter, digit, or `+ - * / = ( ) .`;
 `enter`, `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`,

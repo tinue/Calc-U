@@ -54,15 +54,16 @@ them. `28` switches the handshake-line checks off.
 
 ```sh
 # computer → PC-1600: start LOAD "COM1:" on the calculator, then
-sde put myprogram.bas --device pc1600emul --port ~/Calc-U-1600/calcu1600-rs232c.serial
+sde put myprogram.bas --device pc1600emul
 
 # PC-1600 → computer: start this first, then SAVE "COM1:" on the calculator
-sde get myprogram.bas --device pc1600emul --port ~/Calc-U-1600/calcu1600-rs232c.serial
+sde get myprogram.bas --device pc1600emul
 ```
 
-To avoid typing `--port` every time, store the folder once:
-`sde config set pc1600emul.port ~/Calc-U-1600`. sde's own default is
-`/tmp`, which is not where Calc-U-1600 puts the file.
+sde finds the serial port file in `~/Calc-U-1600`. If you chose another
+link folder, tell sde once: `sde config set emulator.dir <folder>`. With
+`--device pc1500emul` it uses the CE-158's serial port file
+([below](#ce-158-serial-and-printer-port)).
 
 ## CE-158: serial and printer port
 

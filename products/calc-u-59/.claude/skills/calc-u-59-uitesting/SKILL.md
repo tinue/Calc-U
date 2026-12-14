@@ -80,7 +80,7 @@ xcodebuild test \
   -project frontends/swift/Calc-U-59.xcodeproj \
   -scheme "Calc-U-59" \
   -destination "platform=iOS Simulator,id=<UDID from bin/simulators status>" \
-  -only-testing "frontends/swift/Calc-U-59UITests/PresetLoadTests/testLoadDiagPreset"
+  -only-testing "Calc-U-59UITests/PresetLoadTests/testLoadDiagPreset"
 ```
 
 ---
@@ -164,7 +164,7 @@ the same host call, so the button states follow the `run-state` topic
 (`calcu::debugger::buttonUse`); TRACE starts the library's trace session
 (one at a time; the file `CALCU59_TRACE.bin` and its siblings by model,
 with no key or card records). The panel draws the
-session's product topics; Run, TRACE and the CALCULATOR tab follow the
+session's product topics; Run and the CALCULATOR tab follow the
 control state's entries (the tab is disabled while an overlay runs).
 The CALCULATOR tab's STEP is `btn-step`.
 

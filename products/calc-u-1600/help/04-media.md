@@ -144,8 +144,8 @@ the box ticked, and `NEW 0`.
 
 ## Opening a file
 
-Drop a file on the window, or open it with **File ▸ Load Preset…**, and it
-is opened as what it is (the family's rules for opening files are in the
+Drop a file on the window, or open it with Calc-U-1600 from your file
+manager, and it is opened as what it is (the family's rules for opening files are in the
 [shared part](../../../library/help/04-media.md)). A preset and a module,
 disk or cassette file are told by their names; for the rest, what's inside the
 file decides:
@@ -160,7 +160,8 @@ file decides:
 | an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |
 | a cassette's sound file (`.wav`) of a PC-1500 (CE-150) or PC-1600 (CE-1600P) | by the file on the tape, as above; with several files you choose one |
 
-Anything else, and a file over 1 MiB, is refused with a notice. A file
+Anything else, and a file over 1 MiB, is refused with a notice; the
+**File** menu's dialogs have no size limit. A file
 loads into the running computer, exactly like the menu item, so prepare
 the computer the same way first (`NEW0` before a BASIC program, and so
 on). In the browser a module, disk or cassette file is imported into the

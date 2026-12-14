@@ -16,7 +16,7 @@ This skill covers the user help (`help/`), the reference architecture docs (`doc
   installing, operating, syncing, modules, settings, the file formats and
   the debug panel from a user's point of view. It is Markdown in this
   repository (`docs/formats/help.md`): the product parts in `help/` (one file or
-  more per chapter, `help/help.yaml`), the parts both products share in
+  more per chapter, `help/help.yaml`), the parts all products share in
   `library/help/` at the repository root. If you're about to write
   something an app user (not a contributor) would want to read, it goes
   there, not in `docs/developer/` or a root markdown file.
@@ -133,7 +133,7 @@ Triggered by the user saying **"update documentation"** (or similar) after finis
 
 4. **Update reference docs** (`docs/developer/Core-Architecture.md`, `docs/developer/App-Layer.md`, `docs/developer/Debug-API.md`, `docs/developer/Frontend-Parity.md`, `docs/developer/Web-Client.md`, `docs/developer/New-GUI-Guide.md`, `docs/developer/Harness.md`, `docs/developer/Idle.md`, and the ROM guides in TI-59-ROM-Dev) for anything the diff invalidated: register model, SCOM layout, PC encoding, models, bridge/debug API surface, settings, file formats.
 
-5. **Update the help (`help/`, and `library/help/` where both products change).** Update its chapters for anything user-facing in any GUI: new settings, module behaviour, install steps (iPhone and iPad, Mac, Windows, Linux), preset keys and steps, file formats, speed or accuracy; run `tools/help check calc-u-59`. The site renders the help asset of the release. What stays the site's (the software collection, the articles derived from the ROM guides, the example copies under `59/software-files/`) is updated in `../Calc-U-Site` under its own `site-59` skill and `CLAUDE.md`, committed there. Leave the web client alone: the site fetches `59/calc/` from a release by its own rules.
+5. **Update the help (`help/`, and `library/help/` where the change is every product's).** Update its chapters for anything user-facing in any GUI: new settings, module behaviour, install steps (iPhone and iPad, Mac, Windows, Linux), preset keys and steps, file formats, speed or accuracy; run `tools/help check calc-u-59`. The site renders the help asset of the release. What stays the site's (the software collection, the articles derived from the ROM guides, the example copies under `59/software-files/`) is updated in `../Calc-U-Site` under its own `site-59` skill and `CLAUDE.md`, committed there. Leave the web client alone: the site fetches `59/calc/` from a release by its own rules.
 
 6. **The web client** (`frontends/web/`): if the diff touched `core/`, `app/`, `roms/` or `frontends/web/`, build and test it as the calc-u-59-web skill says. The site picks up a new build by pinning the release's `Calc-U-59-web.zip`.
 

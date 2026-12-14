@@ -1,6 +1,6 @@
 # Privacy Policy — Calc-U-59
 
-**Last updated: 2026-11-20**
+**Last updated: 2026-12-14**
 
 Calc-U-59 is a cycle-accurate emulator of three famous programmable calculators of the late 1970s and early 1980s. This policy covers the iOS and iPadOS app, the macOS, Windows and Linux app, and the website at calc-u.org.
 
@@ -19,9 +19,9 @@ If you have iCloud Drive enabled on your device, iOS and iPadOS may sync magneti
 
 You can disable iCloud sync for Calc-U-59 at any time in **Settings → [your name] → iCloud → Apps Using iCloud**.
 
-## Windows and Linux
+## macOS, Windows and Linux
 
-The Windows and Linux app does not use iCloud or any other cloud service. It
+The macOS, Windows and Linux app does not use iCloud or any other cloud service. It
 stores card files and the TI-58C constant memory file in a local folder
 (`Calc-U-59` in your home folder by default, changeable in Settings).
 

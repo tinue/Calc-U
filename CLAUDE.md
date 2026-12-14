@@ -196,7 +196,8 @@ pointer, About's page and display rows).
   has to act (a file to convert, a renamed command or key).
 - The formal specifications are binding: the file formats in
   `docs/formats/`, and the product references next to the code
-  (`products/calc-u-59/docs/developer/`, `products/calc-u-1600/docs/developer/`).
+  (`products/calc-u-59/docs/developer/`, `products/calc-u-1600/docs/developer/`,
+  `products/calc-u-1403/docs/developer/`).
   A change to a format, protocol or interface updates its specification
   in the same branch.
 - Hardware and firmware facts come from the research skills (`sharp` for
