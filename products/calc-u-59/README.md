@@ -18,7 +18,7 @@ Whether you want a classic calculator that just works, or you want to run progra
 
 ### → https://calc-u.org/59/
 
-The user guide is the help in [`help/`](help/) (Calc-U-59's chapters) and [`library/help/`](../../library/help/) (the chapters both Calc-U products share), Markdown that each release carries as `Calc-U-59-help.zip` and calc-u.org/59 renders. Everything else here is developer documentation: architecture and APIs for people building or extending the emulator (including AI agents doing so).
+The user guide is the help in [`help/`](help/) (Calc-U-59's chapters) and [`library/help/`](../../library/help/) (the chapters all Calc-U products share), Markdown that each release carries as `Calc-U-59-help.zip` and calc-u.org/59 renders. Everything else here is developer documentation: architecture and APIs for people building or extending the emulator (including AI agents doing so).
 
 Pre-built macOS DMGs, Windows installers (x64, ARM64) and Linux AppImages (x86_64, aarch64) are on the [Releases page](https://github.com/tinue/Calc-U/releases); the iPhone and iPad app is on the App Store.
 
@@ -37,7 +37,7 @@ Pre-built macOS DMGs, Windows installers (x64, ARM64) and Linux AppImages (x86_6
 
 **Printer:** The PC-100C thermal printer is simulated functionally: the emulator intercepts the ROM's print commands, keeps the printer busy for a line's print time (enough for the [printer interrupt](https://github.com/tinue/TI-59-ROM/blob/main/disasm/printerinterrupt.md)), and renders characters with a dot-matrix font calibrated against physical hardware. For a line cut short, the head's column-by-column firing and each dot's heating time are modeled, measured on a real PC-100A; the paper mechanics are not.
 
-**Debugger:** Live view and inspection, and stepping both calculator-level and CPU-level instructions work. The core has a breakpoint API used by the harness's `break` (`docs/developer/Debug-API.md` § "Breakpoints"), but no GUI has a UI to set one. Also missing: keypress latch while single-stepping and conditional freezes (e.g. on a register change). The API surface will change as it matures.
+**Debugger:** Live view and inspection, and stepping both calculator-level and CPU-level instructions work. The run control has PC breakpoints, set with the harness's `break` (`docs/developer/Debug-API.md` § "Breakpoints"), but no GUI has a UI to set one. Also missing: keypress latch while single-stepping and conditional freezes (e.g. on a register change). The API surface will change as it matures.
 
 ## Building
 
@@ -59,7 +59,7 @@ The file [`prompt/ti59-agent-prompt.md`](prompt/ti59-agent-prompt.md) is a syste
 2. Ask for a program in plain language, e.g. *"Write a program that sums 1 to N"* or *"Print a sine table from 0° to 90° in 5° steps"*.
 3. The model returns a `.ti59` file. Save it and load it in the emulator.
 
-**Token cost:** The prompt and the format are large (about 40 KB and 45 KB, roughly 22 000 tokens together). Every conversation turn carries this overhead. Use a model with a generous context window and be aware that costs add up quickly in long sessions.
+**Token cost:** The prompt and the format are large (about 40 KB and 55 KB, roughly 25 000 tokens together). Every conversation turn carries this overhead. Use a model with a generous context window and be aware that costs add up quickly in long sessions.
 
 ## Changelog
 

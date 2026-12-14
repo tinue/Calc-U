@@ -8,8 +8,8 @@ Written by Hynek Sladský
 ## File Format
 
 Each example is an ASM overlay file in the ASM overlay format, version 2.0,
-the only version Calc-U-59 reads. The help's reference chapter describes the format
-from Calc-U-59 3.0 on; until then this section does.
+the only version Calc-U-59 reads. The help describes the format in full:
+[ASM overlay files](../../help/10-asm-overlay.md).
 
 ```
 Calc-U-59 ASM 2.0

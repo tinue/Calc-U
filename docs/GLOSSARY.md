@@ -8,7 +8,7 @@ skill, comment and visible label in the project.
 
 **Product**:
 One separately released emulator of the family, with its own version,
-releases and help site: Calc-U-59, Calc-U-1600.
+releases and help site: Calc-U-59, Calc-U-1600, Calc-U-1403.
 _Avoid_: app, emulator (for the released whole)
 
 **Family**:
@@ -17,12 +17,14 @@ _Avoid_: suite
 
 **Model**:
 A real device a product reproduces and the user picks: TI-59, TI-58,
-TI-58C, PC-1500, PC-1500A, PC-1600.
+TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402.
+The PC-1421 is a model of the harness only.
 _Avoid_: machine variant, variant (for this)
 
 **Model family**:
 The models one product emulates together: the TI-58/58C/59 for Calc-U-59,
-the PC-1500/1500A/1600 for Calc-U-1600.
+the PC-1500/1500A/1600 for Calc-U-1600, the PC-1401/1402/1403/1403H/1421
+for Calc-U-1403.
 
 **Variant**:
 A user-selectable revision of a model or device that changes behaviour,
@@ -60,7 +62,8 @@ _Avoid_: cycle, step (for the unit across models)
 
 **Connector**:
 The physical part a peripheral plugs into, with its form and contacts: the
-40-pin connector, the 60-pin connector, the PC-100C printer connector.
+40-pin connector, the 60-pin connector, the PC-100C printer connector, the
+11-pin connector of the PC-1403.
 _Avoid_: port, bus, slot (for the physical part)
 
 **Pin-out**:
@@ -107,7 +110,7 @@ key matrix, such as the PC-1403's POWER switch; set with `set-control`
 `switch:`.
 
 **Printer**:
-A peripheral that prints or plots: PC-100C, CE-150, CE-1600P.
+A peripheral that prints or plots: PC-100C, CE-150, CE-1600P, CE-126P.
 
 **Mark**:
 One thing a printer put on its paper: a dot, or a pen stroke with its
@@ -174,13 +177,13 @@ _Avoid_: card definition, card file
 **Place**:
 A named position on a machine or peripheral where the user puts a
 peripheral or a medium, named by its ID: `slot-1`, `printer`,
-`interface`, `card-reader`, `floppy`, `cassette-recorder`. Several places
+`interface`, `disk-drive`, `card-reader`, `floppy`, `cassette-recorder`. Several places
 can share one connector.
 _Avoid_: bay, slot (for this), port
 
 **Media place**:
 A place for a medium: the card reader, a floppy drive, the cassette
-recorder of a CE-150 or CE-1600P. It is **pass-through** (takes the
+recorder of a CE-150, CE-1600P or CE-126P. It is **pass-through** (takes the
 medium through and gives it back, as the TI-59 card reader) or
 **holding** (keeps it until it is ejected).
 _Avoid_: bay, drive (for the general term)
@@ -189,11 +192,12 @@ _Avoid_: bay, drive (for the general term)
 The word preset steps and the media commands use for a media place: the
 eject word of its kind where only one place of the machine holds that
 kind (`cassette`, `floppy`), else the place's ID (`card-reader`,
-`slot-1`). A preset step never names `cassette-recorder`.
+`slot-1`, `floppy-y` for the CE-140F's second drive). A preset step never names `cassette-recorder`.
 
 **Host drive**:
 A drive that the emulator backs with a folder on the computer, chosen
-with File ▸ Host Drive… (the PC-1600's S3:, the PC-1403's X:). It has no
+with File ▸ Host Drive… (the PC-1600's S3:; the PC-1403's X:, or its Y:
+beside a CE-140F). It has no
 real counterpart (the PC-1403 sees a CE-140F).
 _Avoid_: mounted directory, virtual drive
 
@@ -246,9 +250,9 @@ _Avoid_: CLI, API, headless emulator, agentic runner
 
 **Product word**:
 The short word that names a product wherever a developer types or reads
-it: `c59`, `c1600`. It is the harness's product command word
-(`c59 asm`), the value of `--product`, the prefix of the DAP server's own
-requests and the VS Code debug type; with a dot, the prefix of product
+it: `c59`, `c1600`, `c1403`. It is the harness's product command word
+(`c59 asm`), the value of `--product` and, for a product with a DAP server,
+the prefix of its own requests and the VS Code debug type; with a dot, the prefix of product
 topics, commands and requests (`c59.cue-card`). Model names (`ti59`,
 `pc1600`) stay for files and machines.
 _Avoid_: short form, command word (for the product)
@@ -491,7 +495,8 @@ _Avoid_: scan loop (for the general term)
 **Reset**:
 The emulator restarting a machine with its memory kept. On the TI-58/59
 the real calculator cannot do this; on the TI-58C it equals a power cycle;
-on the PC-1500/1600 it is the reset button.
+on the PC-1500/1600 it is the reset button, on the PC-1401/1402/1403/1421
+the RESET button with C·CE held.
 _Avoid_: soft reset, restart, power cycle (for this)
 
 **Cold boot**:
@@ -503,7 +508,7 @@ _Avoid_: Reset All, clean reset, Clean, power cycle (for this)
 **Power cycle**:
 Switching a real device off and on. What survives depends on the model:
 the TI-58/59 lose their RAM, the TI-58C keeps its constant memory, the
-PC-1500/1600 keep all memory.
+Sharp models keep all memory.
 _Avoid_: reset (for this)
 
 **Reset button**:
@@ -644,10 +649,15 @@ User instructions stored in a machine's memory. The kinds are the
 _Avoid_: code, listing (for this)
 
 **Program loader**:
-What loading a BASIC or machine-code program means on a product's
-machines: what a file holds, where it goes, how it is kept and started.
+What loading a BASIC or machine-code program, or an assembly source,
+means on a product's machines: what a file holds, where it goes, how it is kept and started.
 The product gives it; the library builds the program file kinds, the
 session's program commands and the preset section `program:` around it.
+
+**Assembly source**:
+A machine-code program as text (`.asm`), which the program loader assembles
+with the built-in Calc-U-Asm and then loads. Not the assembly of a
+keystroke program.
 
 **Program step**:
 One memory cell of a keystroke program.
@@ -866,7 +876,7 @@ part, or both. The help asset is the file `<Product>-help.zip` a
 release carries; the help tool builds and checks it.
 
 **Site folder**, **Pin** (of the site), **Preview**:
-A product's site folder is its part of calc-u.org, `/59/` or `/1600/`.
+A product's site folder is its part of calc-u.org: `/59/`, `/1600/` or `/1403/`.
 A pin is the site's record of one release file by its address, version
 and sha256, or, for the examples, of the release's tag. A preview is a
 build of a coming release shown next to the released one.
@@ -887,8 +897,8 @@ The tag of one release, with the product as prefix, such as
 _Avoid_: version tag (for this)
 
 **Research repository**:
-A repository of hardware and firmware research, such as `TI-59-Ref` or
-`PC-1600-Ref`.
+A repository of hardware and firmware research, such as `TI-59-Ref`,
+`PC-1600-Ref` or `PC-1403-Ref`.
 
 **ROM repository**:
 A repository that holds ROM dumps, from which a product fetches them at

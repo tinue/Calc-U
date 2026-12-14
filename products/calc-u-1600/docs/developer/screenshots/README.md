@@ -179,7 +179,7 @@ Privacy & Security**:
 A missing permission fails the shot with that message, never a silently
 wrong picture. The guide uses `system` for only two shots: the title-bar
 window in `01-introduction` and the Machine menu in `02-getting-started`.
-Everything else is Qt-rendered and byte-identical from run to run.
+Everything else is Qt-rendered.
 
 Two macOS details:
 - The app adds items of its own to any menu titled "Edit" (writing tools,
@@ -193,13 +193,13 @@ Two macOS details:
 | objectName | Widget |
 |---|---|
 | `faceplate`, `lcd` | calculator face / its LCD |
-| `menu-bar`, `menu-file`, `menu-edit`, `menu-machine`, `menu-help`, `item-<id>` | the shell's menus and items (`item-load-preset`, `item-settings`, `item-reset`, `item-cold-boot`, `item-resume`, `item-help`, `item-about`, `item-load-program`, `item-mount-directory`, `item-unmount-directory`, …) |
+| `menu-bar`, `menu-file`, `menu-edit`, `menu-machine`, `menu-help`, `item-<id>` | the shell's menus and items (`item-load-preset`, `item-settings`, `item-reset`, `item-cold-boot`, `item-resume`, `item-help`, `item-about`, `item-load-program`, `item-host-drive`, `item-unmount-host-drive`, …) |
 | `control-bar` | the whole control bar (the shell's) |
 | `bar-model` | model picker |
 | `bar-slot-slot-1`, `bar-slot-slot-2` | a module slot's control; in it `media-picker-slot-1`, `media-save-slot-1` (Name & Save), and the same for `slot-2` |
 | `bar-place-printer`, `bar-place-interface` | the button (one peripheral fits: CE-150, CE-158 on a PC-1500/1500A; CE-158 on a PC-1600) or picker (several: the PC-1600's printer, None, CE-150, CE-1600P) of a place |
 | `bar-media-floppy`; `media-picker-floppy`, `media-side-floppy`, `media-save-floppy`, `media-lamp-floppy` | the CE-1600F's controls (every PC-1600; usable with the CE-1600P) |
-| `bar-media-cassette-recorder`; `media-picker-cassette`, `media-save-cassette`, `media-counter-tape` | the cassette's controls (with a CE-150 on a PC-1500/1500A, or a CE-1600P) |
+| `bar-media-cassette-recorder`; `media-picker-cassette`, `media-save-cassette`, `media-counter-tape` | the cassette's controls (with a CE-150 or a CE-1600P) |
 | `debugpanel`, `debugpanel.pointers`, `debugpanel.memory`, `debugpanel.dump`, `debugpanel.module-yaml`, `debugpanel.clear`, `debugpanel.trace` | Inspector panel and its buttons (`open:` on `debugpanel.memory` / `debugpanel.dump` shows the menu) |
 | `panel-area`, `paper-panel`, `paper-copy`, `paper-cut` | the shell's panel area, the paper panel (the library's `PaperPanel`, always there) and its buttons |
 | `ce158printer`, `ce158printer.save`, `ce158printer.clear` | CE-158 printer panel |
@@ -223,7 +223,9 @@ and use `expect-panel`, `expect-title` and `command`.
 ## Presets
 
 [presets/](presets/) holds the presets written for screenshots, so the
-pictures don't change when an example preset does.
+pictures don't change when an example preset does. They are ordinary
+presets of format 2 (see [Presets](../../../help/06-presets.md)) and may point at
+files elsewhere in the repo, e.g. `../../../../examples/plotter/lissajou-1600.bas`.
 
 **Leave the calculator in RUN mode.** PRO mode is only right when the shot
 shows a LIST or program entry. A capture taken in PRO mode logs a note. Start
@@ -233,6 +235,4 @@ and so on) are garbage:
 - PC-1500/1500A cold boot lands in PRO mode, so use `key: cl`, `type: NEW0`,
   then `key: mode`.
 - The PC-1600 boots in RUN mode, and `NEW0` is only accepted in PRO mode,
-  so use `key: mode`, `type: NEW0`, then `key: mode`. They are ordinary
-presets of format 2 (see [Presets](../../../help/06-presets.md)) and may point at
-files elsewhere in the repo, e.g. `../../../../examples/plotter/lissajou-1600.bas`.
+  so use `key: mode`, `type: NEW0`, then `key: mode`.

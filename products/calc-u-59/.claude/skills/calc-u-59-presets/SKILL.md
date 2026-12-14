@@ -6,7 +6,7 @@ user-invocable: true
 
 # Calc-U-59 presets
 
-The format is specified once for both products, in
+The format is specified once for all products, in
 **`docs/formats/preset.md`** (repository root): the header keys, the TI
 sections `partition:` (§4.3), `program:` (§4.1, the keycode notation;
 §4.1.1 keystroke program files), `data:` (§4.2), `cue-card:` (§4.4), the

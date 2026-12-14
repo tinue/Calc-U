@@ -17,7 +17,7 @@ source repository only.
 |---|---|---|
 | `format` | yes | `example-bundle` |
 | `format-version` | yes | `1` |
-| `startup` | yes | The startup presets, one entry each (§2), in the order in which they are offered |
+| `startup` | yes | The startup presets, one entry each (§2), in the order in which they are offered; `[]` for a product without one |
 | `groups` | yes | The groups of examples, in the order in which they are shown; each has `group` (its name, as shown) and `examples` (its entries, §2, in the order in which they are shown) |
 
 The bundle file has no name tag and no `description` (README §2): it is

@@ -2,7 +2,7 @@
 
 For `rom_source_tests.cpp` (debugger/RomSource): a 16-byte SC61860 "ROM"
 written as the ROM sources are (header with the dump's MD5, `; AAAA  bytes`
-comments), assembled with `cuasm --raw --debug ROMLET.asm` (cuasm 0.7.0).
+comments), assembled with `cuasm --debug ROMLET.asm`.
 
 - `fresh/`: `ROMLET.asm`, its `ROMLET.dbg.json`, and `ROMLET.bin`, the
   "dump" (the tests give its bytes as the ROM image; the reader never reads

@@ -8,7 +8,7 @@ how to *use* a product once it's built, see its help (`library/help/` and
 Everything here is derived from the repository's own recipes: the root
 [`CMakeLists.txt`](../CMakeLists.txt), each product's `CMakeLists.txt`
 and `frontends/qt6/CMakeLists.txt`, and the CI workflows
-[`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml)
+[`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml),
 [`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml)
 and [`.github/workflows/calc-u-1403.yml`](../.github/workflows/calc-u-1403.yml)
 with their shared desktop packaging
@@ -31,6 +31,9 @@ choose what is built:
 | `CALCU_LIBRARY_TESTS` | ON | with `CALCU_TESTS`, the library's own test programs (`calcu_library_tests`, `calcu_library_pty_tests`) |
 | `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer and Checkpoint entries ([test-groups.md](test-groups.md)) |
 | `CALCU_TESTS_DEBUG` | OFF | the cores and the tests at `-O0`, for stepping through |
+| `CALCU_SANITIZE` | empty | sanitizers for every target ([test-groups.md](test-groups.md#sanitizers)) |
+| `CALCU_SDK_DIR` | `../Calc-U-SDK` | the Calc-U-SDK checkout the tests of its presets, ROM sources and test kit run against; they are left out or skipped without it |
+| `CALCU_SHARPDX_DIR` | empty | a local `libsharpdx` in place of the vendored one ([below](#libsharpdx-calc-u-1600-calc-u-1403)) |
 
 The commands below run from the repository root and put their trees under
 `build/`.
@@ -48,18 +51,20 @@ The commands below run from the repository root and put their trees under
 - **Python 3**: the help checks (`tools/help`) and the products' scripts
   among the tests.
 - For the desktop apps, **Qt 6.3 or newer** with the `Widgets` and
-  `Network` components, and for Calc-U-1600 also `Multimedia` (the
-  buzzer's audio output). Older Qt6 (e.g. Ubuntu 22.04's packaged 6.2.4)
+  `Network` components, and for Calc-U-1600 and Calc-U-1403 also
+  `Multimedia` (the buzzer's audio output). Older Qt6 (e.g. Ubuntu 22.04's packaged 6.2.4)
   doesn't provide `qt_standard_project_setup()` and won't configure. On
   macOS the Xcode command-line tools too: the Qt apps have Objective-C++
   sources (the library's `library/qt6/MacClipboard.mm` for the clipboard
-  pictures, `library/qt6/MacHost.mm` for the host settings, Calc-U-1600's
+  pictures, `library/qt6/MacHost.mm` for the host settings,
+  `library/qt6/MacDisplay.mm` for the display's own pixels in About, Calc-U-1600's
   `screenshots/MacShotSupport.mm`).
 - For the web clients, **Emscripten** (`emcc`/`emcmake`: Homebrew
   `emscripten`, or an activated emsdk) and **node**.
 - For Calc-U-59's Swift app, **Xcode**.
 - For Calc-U-1600, **zlib** for its tests (`zlib1g-dev` on Ubuntu; macOS
-  has it) and `libsharpdx` (below).
+  has it).
+- For Calc-U-1600 and Calc-U-1403, `libsharpdx` (below).
 
 ## Get the source and the ROMs
 
@@ -68,6 +73,7 @@ git clone <this repository's URL>
 cd Calc-U
 products/calc-u-59/roms/fetch_roms.sh
 products/calc-u-1600/roms/fetch_roms.sh
+products/calc-u-1403/roms/fetch_roms.sh
 ```
 
 The products need real ROM images, which aren't committed (each
@@ -79,13 +85,17 @@ and checks every file against its md5:
   State ROM modules (24 files).
 - Calc-U-1600: the 21 dumps and the CE-502B's module definition
   (`CE-502B.module.yaml`, which holds the module's ROM).
+- Calc-U-1403: the five dumps the PC-1403H and the PC-1403 share, the two
+  of the PC-1401 and PC-1402 and the two of the PC-1421 (9 files).
 
 The builds bundle the set with the apps (the Qt6 app's resources, the
 Web `dist/`). Skipping this step doesn't fail the build, but the built
 product doesn't start a machine: at its start the library's ROM lookup
 (`calcu::roms::lookUp`) checks every file of the set, and if one is
 missing or bad the app names each such file instead of starting, and the
-harness `calcu` ends at its start with exit status 2. Tests that need the
+harness `calcu` ends at its start with exit status 2. Calc-U-1403 goes by
+model: a model whose files are all there runs, and only without any such
+model nothing starts. Tests that need the
 ROMs report themselves as skipped without them. On Calc-U-1600 no ROM set
 is used in place of another (a missing Old ROM set does not fall back to
 the New one); only the host-drive ROM (`firmware/pc1600-hostdrive/`, our
@@ -96,7 +106,7 @@ own) is bundled and read outside the lookup.
 Every program loader reads files through a vendored Rust static library,
 `vendor/sharpdx/`: Calc-U-1600's (Load Program…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
 the harness's `open`). It tells what a file is and tokenizes BASIC
-listings. `tools/sharpdx/refresh.sh` builds the committed libraries from
+listings and assembles assembly sources. `tools/sharpdx/refresh.sh` builds the committed libraries from
 the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.
 
 - On **macOS** it is committed: nothing to do.
@@ -109,6 +119,14 @@ the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.
 
 CMake stops with an error if the library is missing. No Rust toolchain is
 needed.
+
+To build against a Sharp-Data-Exchange checkout as it is on disk (this one
+needs Rust), in a tree of its own, `build/local-<n>`; never for a release:
+
+```sh
+tools/sharpdx/refresh.sh --local <Sharp-Data-Exchange>   # into build/sharpdx-local/; --wasm: the Web's library too
+tools/run_qt.sh 1600 --local --build                     # configured with CALCU_SHARPDX_DIR
+```
 
 ## The tests
 
@@ -123,7 +141,8 @@ tests compile at `-O1`), builds the product's test programs and the
 harness `calcu`, and runs every Frequent CTest entry of the product: its
 runner programs (`CalcU59Tests`; `CalcU1600CoreTests`,
 `CalcU1600SessionTests`, `CalcU1600AppSessionTests`, `CalcU1600DapTests`,
-`CalcU1600HelpTests`), the help and preset checks and the source checks.
+`CalcU1600HelpTests`; `CalcU1403Tests`), the help and preset checks and
+the source checks.
 An argument is a filter for the runner programs. The tests run in the
 product directory, since they load `roms/` and their fixtures by relative
 paths.
@@ -135,18 +154,19 @@ ROMs starts with `SKIP_UNLESS(...)`. The runner's `main()` (target
 `calcu_test_runner`) runs every registered test; there is no list to
 keep.
 
-Both products and the library in one tree, as a plain `ctest` (the
+Every product and the library in one tree, as a plain `ctest` (the
 Frequent group):
 
 ```sh
-cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF
+cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCALCU_FRONTEND_QT=OFF -DCALCU_PRODUCT_1403=ON
 cmake --build build/tests
 ctest --test-dir build/tests -j8
 ```
 
 This is the script's tree: `tools/run_tests.sh` configures `build/tests`
-as Debug only when it is missing, and uses a tree configured by hand as
-it is.
+as Debug only when it is missing (with Calc-U-1403 on), and uses a tree
+configured by hand as it is.
 
 CI's `core-tests` jobs run the same with one product each
 (`-DCALCU_PRODUCT_1600=OFF`, `-DCALCU_PRODUCT_59=OFF`, or both off and
@@ -179,7 +199,7 @@ also need the Qt apps in the tree, Playwright a built
 
 ```sh
 cmake -S . -B build/groups -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCALCU_TESTS_LONGER=ON -DCALCU_TESTS_CHECKPOINT=ON
+  -DCALCU_PRODUCT_1403=ON -DCALCU_TESTS_LONGER=ON -DCALCU_TESTS_CHECKPOINT=ON
 cmake --build build/groups
 ctest --test-dir build/groups/products/calc-u-1600 -L longer
 ```
@@ -187,7 +207,7 @@ ctest --test-dir build/groups/products/calc-u-1600 -L longer
 [`test-groups.md`](test-groups.md) lists every entry and its group.
 
 **Checking presets.** `calcu_preset_check.<name>` runs
-`calcu --product <c59|c1600> check-preset` over the product's presets;
+`calcu --product <c59|c1600|c1403> check-preset` over the product's presets;
 by hand: `calcu --product c1600 check-preset <file>…`.
 
 ## The Qt6 desktop apps
@@ -266,7 +286,7 @@ tools/run_qt.sh 1600 --build
 ```
 
 (Calc-U-59 needs neither `qt6-multimedia-dev`, `zlib1g-dev` nor
-sharpdx.) This produces a plain executable plus a `resources/` folder
+sharpdx, Calc-U-1403 no `zlib1g-dev`.) This produces a plain executable plus a `resources/` folder
 (and `licenses/`) that must stay next to it, or an install of it
 (Installing, above). That's enough to run on the machine that built it.
 The standalone `.AppImage` is built by the `linux` jobs of
@@ -278,23 +298,27 @@ copy their steps.
 ### Windows (CI-derived)
 
 ```powershell
-# Qt 6.8.x (MSVC, win64_msvc2022_64; for Calc-U-1600 with the qtmultimedia
-# module) and Ninja by whatever means you prefer (CI uses the
+# Qt 6.8.x (MSVC, win64_msvc2022_64; for Calc-U-1600 and Calc-U-1403 with
+# the qtmultimedia module) and Ninja by whatever means you prefer (CI uses the
 # aqtinstall-based jurplel/install-qt-action).
-cmake -S . -B build\app-1600 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCALCU_PRODUCT_59=OFF
+cmake -S . -B build\app-1600 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCALCU_PRODUCT_59=OFF -DCALCU_TESTS=OFF
 cmake --build build\app-1600
 ```
 
+For Calc-U-1403 the products' options are
+`-DCALCU_PRODUCT_59=OFF -DCALCU_PRODUCT_1600=OFF -DCALCU_PRODUCT_1403=ON`.
+Without `-DCALCU_TESTS=OFF` Calc-U-1600 needs zlib for its tests.
+
 Run this from a shell with the MSVC toolchain on `PATH` (a Visual Studio
 "Developer Command Prompt", or `vcvarsall.bat`/`ilammy/msvc-dev-cmd`'s
-equivalent); Calc-U-1600 needs `tools\sharpdx\fetch.sh`
+equivalent); Calc-U-1600 and Calc-U-1403 need `tools\sharpdx\fetch.sh`
 first (a POSIX sh script: run it with Git's bash). This produces
 `Calc-U-1600.exe` plus a `resources\` and a `licenses\` folder that must
 stay next to it; `cmake --install build\app-1600` makes a runnable
 `%LOCALAPPDATA%\Programs\Calc-U-1600` with Qt's DLLs (Installing, above).
 The packaging jobs (`qt-desktop.yml`) configure the root into
 `build/release` with `-DCALCU_TESTS=OFF` (no tests, so no zlib on the
-Windows runners) and the other product off, stage the app with
+Windows runners) and the other products off, stage the app with
 `cmake --install build/release --prefix build/release/install` (the
 install runs `windeployqt --release --compiler-runtime`) and package
 `build\release\install\Calc-U-<n>` with Inno Setup: the product's
@@ -305,8 +329,8 @@ are unsigned.
 
 CI also builds native ARM64 installers (`windows-arm64`) on a
 `windows-11-arm` runner, the same way with Qt's `win64_msvc2022_arm64`
-kit and `ilammy/msvc-dev-cmd`'s `arm64` toolchain (Calc-U-1600: the
-`windows-aarch64` sharpdx release). `ISCC.exe /DAPP_ARCH=arm64` makes the
+kit and `ilammy/msvc-dev-cmd`'s `arm64` toolchain (Calc-U-1600 and Calc-U-1403:
+the `windows-aarch64` sharpdx release). `ISCC.exe /DAPP_ARCH=arm64` makes the
 `.iss` produce `Calc-U-<n>-Setup-arm64.exe`. To build it yourself on a
 Windows ARM64 machine, run the steps above from an ARM64 developer prompt
 (`vcvarsall.bat arm64`) with the ARM64 Qt kit.
@@ -335,18 +359,19 @@ update the two container identifiers in `Calc-U-59.entitlements`.
 ## The web clients
 
 ```sh
-products/calc-u-59/frontends/web/build.sh       # or calc-u-1600
+products/calc-u-59/frontends/web/build.sh       # or calc-u-1600, calc-u-1403
 products/calc-u-59/frontends/web/run-tests.sh   # Playwright against frontends/web/dist/
 ```
 
 `build.sh` compiles `core/` and `app/` with Emscripten (`emcmake` on the
-repository root, into `build/web`; the engine targets `calcu59_web` and
-`calcu1600_web`) and builds a self-contained `frontends/web/dist/` that
+repository root, into `build/web`; the engine targets `calcu59_web`,
+`calcu1600_web` and `calcu1403_web`) and builds a self-contained `frontends/web/dist/` that
 the website embeds; `run-tests.sh` installs Playwright's Chromium and
 WebKit and runs the product's tests against it. Serve `dist/` over HTTP
 (`python3 -m http.server -d products/calc-u-1600/frontends/web/dist`) to
-try it. CI's `web` jobs build and test it and upload it zipped. Each
-product's `docs/developer/Web-Client.md` describes its client.
+try it. CI's `web` jobs build and test it and upload it zipped.
+Calc-U-59's and Calc-U-1600's `docs/developer/Web-Client.md` and
+Calc-U-1403's `docs/developer/App-Layer.md` describe the clients.
 
 Calc-U-1600 also has a WebAssembly check:
 `products/calc-u-1600/tools/build_wasm_check.sh` builds `core/` and `app/`
@@ -359,8 +384,9 @@ the ROMs it only builds.
 ## CLion and other IDEs
 
 Open the repository root in CLion (or any CMake-aware IDE) and it
-configures the root project with every product: the Qt6 apps, the
-harness `calcu` and the test programs as CTest targets. The repository's
+configures the root project with Calc-U-59 and Calc-U-1600 (Calc-U-1403
+with `-DCALCU_PRODUCT_1403=ON` in the CMake profile's options): the Qt6
+apps, the harness `calcu` and the test programs as CTest targets. The repository's
 `.run/` holds shared run/debug configurations:
 
 | Run configuration | CMake target | Notes |
@@ -375,8 +401,8 @@ run and debug interactively (breakpoints, variable inspection, stepping).
 
 The sources of each product's `core/` and `app/` go into two static
 libraries per product (`calcu59_core` / `calcu59_shared`,
-`calcu1600_core` / `calcu1600_shared`, in the product's
-`CMakeLists.txt`). Calc-U-1600's are globbed: a new `.cpp` needs no list
+`calcu1600_core` / `calcu1600_shared`, `calcu1403_core` /
+`calcu1403_shared`, in the product's `CMakeLists.txt`). They are globbed: a new `.cpp` needs no list
 entry, re-run CMake (or let Ninja's glob check do it); Calc-U-59's core
 sources are listed in its `CMakeLists.txt`.
 
@@ -386,7 +412,7 @@ Release packaging (installers, AppImages, the web and help zips, Mac
 signing and notarization) is done by ReleaseIt's `release` command
 ([ReleaseIt](https://github.com/tinue/ReleaseIt)) from each product's
 `release.yaml`, which dispatches the product's workflow
-([Process.md](Process.md)). Both Mac apps are built, signed and
+([Process.md](Process.md)). The Mac apps are built, signed and
 notarized in CI ([macos-signing.md](macos-signing.md)); Calc-U-59's iOS
 app is built locally by Xcode (`release ios`). The Windows installers are
 unsigned.

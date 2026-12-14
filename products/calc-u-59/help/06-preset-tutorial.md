@@ -240,7 +240,7 @@ the program runs now and shows 15.
 numbers at the calculator's full precision of 13 digits. The value
 here, `3.000000000004` in register 29, is chosen because it is awkward
 to key in by hand on the real calculator (you would need **SUM** and a
-division to land on it exactly); a preset just states the value. Only
+division to land on it exactly); a preset states the value. Only
 the registers listed are written; the others stay zero.
 
 ```yaml

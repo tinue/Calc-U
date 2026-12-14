@@ -22,8 +22,9 @@ Notice).
 | The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
 | The start file | `library/opening/StartFile.cpp` |
 | Calc-U-59's file kinds | `products/calc-u-59/app/TIFileKinds.cpp` |
-| Calc-U-1600's size limits | `products/calc-u-1600/app/SharpFileKinds.cpp` |
+| The size limits (`kMaxOpenBytes`) | `products/calc-u-1600/app/SharpFileKinds.hpp`, `products/calc-u-1403/app/Product1403.hpp`, over `opening::outsideLimits` (`library/opening/OpenPart.hpp`) |
 | Calc-U-1600's program loader | `products/calc-u-1600/app/SharpProgramLoader.cpp` |
+| Calc-U-1403's program loader | `products/calc-u-1403/app/Loader1403.cpp` |
 
 ---
 
@@ -80,7 +81,7 @@ decides.
 | 7 | presets are opened, and `looksLikePreset(bytes)` | a preset |
 | 8 | none | refused: "`<product>` cannot open `<name>`." |
 
-`<product>` is `Calc-U-59` or `Calc-U-1600`. Presets are opened when the
+`<product>` is `Calc-U-59`, `Calc-U-1600` or `Calc-U-1403`. Presets are opened when the
 open part is given the presets part. A preset that does not load is
 refused with the preset loader's sentence.
 
@@ -89,7 +90,7 @@ refused with the preset loader's sentence.
 | Product | `drop` | `open-with` | `start` | `dialog` | `harness` |
 |---|---|---|---|---|---|
 | Calc-U-59 | none | none | none | none | none |
-| Calc-U-1600 | 1 MiB | 1 MiB | 1 MiB | none | none |
+| Calc-U-1600, Calc-U-1403 | 1 MiB | 1 MiB | 1 MiB | none | none |
 
 `<limit>` is written as `<n> MiB` or `<n> KiB` when it is a whole number
 of them, else `<n> bytes` (`sizeText`).
@@ -111,7 +112,7 @@ True when all of these hold, after an optional UTF-8 byte-order mark
 |---|---|---|
 | Calc-U-59 | `.ti59` `.ti58` `.ti58c` | `.magnetcard.yaml` |
 | Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` | `.module.yaml` `.floppy.yaml` `.cassette.yaml` |
-| Calc-U-1403 | `.pc1403h` `.pc1403` | — |
+| Calc-U-1403 | `.pc1403h` `.pc1403` `.pc1401` `.pc1402`, in the harness also `.pc1421` | `.floppy.yaml` `.cassette.yaml` |
 
 ## 3. File kinds
 
@@ -193,9 +194,10 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 | Calc-U-59 | `asm-overlay` | the ASM overlay reader's sentence |
 | a program loader | `harness`, the loader refuses | "`<name>`: `<the loader's reason>`" |
 | a program loader | `assembly-source`, no assembler | "`<name>` is an assembly source, which this product cannot assemble." |
-| a program loader | `assembly-source`, it does not assemble (also: no `.machine`) | "`<name>` does not assemble: `<cuasm's first error, as the cuasm program prints it>`", then, with more, "(and `<n>` more errors; all of them are in the app log)" on the next line; cuasm's whole output goes to the app log (warn) |
+| a program loader | `assembly-source`, it does not assemble (also: no `.machine`) | "`<name>` does not assemble: `<cuasm's first error, as the cuasm program prints it>`", then, with more, "(and `<n>` more errors; all of them are in the app log)" ("1 more error") on the next line; cuasm's whole output goes to the app log (warn) |
 | a program loader | `assembly-source` without a path, a file it includes not found | the sentence above, then "`<name>` was opened without its folder, so the files it includes cannot be read; put them into the source." |
 | a program loader | `assembly-source`, several outputs | "`<name>` assembles into `<n>` loadable files (`<files>`); assemble it with cuasm and load each of them." |
+| a program loader | `assembly-source`, no loadable file | "`<name>` assembles into no loadable file." |
 | a program loader | `assembly-source`, its loadable file no program of the product | "`<name>` assembles into `<file>`, which this product does not load." (with " (it holds `<words>`)" where the loader names what it holds) |
 
 ### 3.4 Assembling a source
@@ -210,7 +212,7 @@ the source as `cuasm -f load --debug <source>` would, writing nothing:
   host's files, beside the source by cuasm's search order; a source without
   a path reads none. An `.include` no file answers takes cuasm's built-in
   file of that name (the machines' ROM names, `PC1600.inc`, `PC1500.inc`,
-  `PC1403.inc`, …; cuasm 0.9.1), with or without a path.
+  `PC1403.inc`, …), with or without a path.
 - Supported is a source whose includes are all in its own folder (no
   subfolders, no `..`, no other include folders: the SDK's extension
   searches none either). In the Web app a source has no folder: it reads
@@ -343,8 +345,9 @@ Web the files picked with the product's `presetUploads`.
 
 A drag shows a pointer that accepts only one file the session would take
 (`open-would-take`, with the file's size). Calc-U-59's Qt6 frontend takes
-its own options and their values (`--grab`, `--after`, `--pacing-probe`)
-out of the arguments before the start file is looked for
+its own options and their values (`--grab`, `--after`, `--pacing-probe`,
+`--app-log-level`, `--attach-port`) out of the arguments before the start
+file is looked for
 (`programArguments`).
 
 ## 8. Loading a program

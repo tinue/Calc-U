@@ -4,8 +4,9 @@
 
 Calc-U-1403's Qt6 desktop app is built on [Qt6](https://www.qt.io/), (c) The
 Qt Company Ltd and other contributors, through the repository's Qt6 component
-set (`library/qt6/`): the Qt Widgets module and its transitive dependencies
-(QtCore, QtGui, QtDBus, and related platform-integration modules).
+set (`library/qt6/`): the Qt Widgets, Qt Multimedia and Qt Network modules
+and their transitive dependencies (QtCore, QtGui, QtDBus, and related
+platform-integration modules).
 
 Qt6 is used here under the **GNU Lesser General Public License, version 3**
 (LGPLv3) -- see [licenses/LGPL-3.0.txt](licenses/LGPL-3.0.txt), which
@@ -52,9 +53,10 @@ see the `LICENSE` file (at the repository root, and beside this file in the
 packages) for Calc-U-1403's own code, and treat `roms/` as a separate,
 unlicensed-by-us inclusion. They are not in this repository: `roms/fetch_roms.sh`
 downloads them from the public ROM repository
-[tinue/PC-1403-ROM](https://github.com/tinue/PC-1403-ROM) (`dumps/pc1403h/`),
-the PC-1403H's CPU mask ROM and its four banks, dumped from our own machine
-(`roms/README.md`).
+[tinue/PC-1403-ROM](https://github.com/tinue/PC-1403-ROM): the PC-1403H's CPU
+mask ROM and its four banks, dumped from our own machine (`dumps/pc1403h/`),
+and the CPU and BASIC ROMs of the PC-1401 (`dumps/pc1401/`) and the PC-1421
+(`dumps/pc1421/`); their origin is in `roms/README.md`.
 
 ## Fonts of the faceplate
 

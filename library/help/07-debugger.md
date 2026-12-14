@@ -59,8 +59,8 @@ trace button or with a preset's `trace:` step.
 - The trace file goes into the trace folder: the save folder, unless
   `[trace] folder` names another one. A frontend that offers
   `[trace] location` follows it instead: the product's Application
-  Support folder (`app-support`, the default), the save folder
-  (`icloud`), or `[trace] folder` (`folder`) ([Settings](08-settings.md)). A
+  Support folder (`app-support`, the default) or the save folder
+  (`icloud`) ([Settings](08-settings.md)). A
   file of the same name is replaced. In a Web frontend that has traces,
   a trace that has ended is offered as a download.
 - The trace folder and the size limit are read when a trace starts, so a

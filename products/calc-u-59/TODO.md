@@ -38,7 +38,7 @@ Unsorted collection of ideas, bugs, observations etc.
 - **Module cue cards accept `pencil-color`** (`app/ModuleCueCards.cpp` reads them as stand-alone cue cards); `docs/formats/cue-card.md` does not allow it there.
 - **`kPolledHardware`** is set by `core/TMC0501.cpp` and read by nothing: use it or remove it.
 - **`tools/calcu59.py`** configures the shared `build/tools` with `-DCALCU_PRODUCT_1600=OFF`.
-- **ROM articles and the agent prompt** say "library module" and "the emulator" (TI-59-ROM-Dev `disasm/fastmode.md`, `disasm/printerinterrupt.md`, the ROM guides; `prompt/ti59-agent-prompt.md`): use the glossary's terms.
+- **ROM articles** say "library module" and "the emulator" (TI-59-ROM-Dev `disasm/fastmode.md`, `disasm/printerinterrupt.md`, the ROM guides): use the glossary's terms.
 - **Help pictures to retake** — `app-screenshot.png`, `ipad-13-2752x2064.png`, `ipad-2752x2064-asm.png`, `iphone-duo-2852x2006.png`, `cuecard-key-grid.png`, `cuecard-single-label.png`, `iphone-debug.png`; missing: the Mac window with its menus, the iPhone bar with More open.
 - **Duo debug header** wraps mid-word.
 - **`TIShell.mm`**: three `static_cast` enum mappings (lines 107, 237, 238).

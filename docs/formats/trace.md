@@ -81,3 +81,6 @@ Post-execution state of one instruction.
 
 **Gaps.** After a TRACE_GAP the next TRACE_EVENT's `seqno` is higher by
 the frames it says were lost.
+
+**The size limit.** A trace that reaches it counts in its SESSION_END the
+frames that did not fit.

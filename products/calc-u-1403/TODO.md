@@ -10,12 +10,12 @@ obligations.
 
 ## Loader and Load Program…
 
-- **`.entry` and `.usage`**: the loader advises `CALL &8400` for a program (e.g. PC-1403-ROM `dumper/romcopy.asm`) and ignores `.entry`; with `.usage` (after libsharpdx is refreshed from sharpdx's final 0.9.0 tag) it should show those lines.
+- **`.entry`**: the loader ignores it: for a source without `.usage` it guesses `CALL` of the first byte, also where `.entry` names another address.
 - **A PC-1403 WAV as a program file** (Load Program…, `program:`) needs a libsharpdx PC-1403 WAV codec; `ProgramFile` classes a WAV as Other.
 - **`c1403 save-basic` of a merged program** writes the blocks' lines as one listing; line numbers may repeat.
 - **CLOAD vs the loader** (reported, not decided): CLOAD of an ID 70 file onto a protected program clears only FF14 b5 and leaves FF09–FF10, the loader zeroes them; CLOAD sets FF13 b2, the loader does not.
 - **Headerless code without `address:`** was refused at run time, not read time (not re-checked).
-- **`tests/program_loader_tests.cpp:66`**: the comment says "from RUN after the boot", but the machine is in CAL there.
+- **`tests/program_loader_tests.cpp`, `modeKey`**: the comment says "from RUN after the boot", but the machine is in CAL there.
 - **A file alone** is classified with the PC-1403's BASIC.
 
 ## PC-1421

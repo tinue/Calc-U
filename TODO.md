@@ -12,8 +12,8 @@ in `products/<product>/TODO.md`.
 
 ## Protocol versions, for the release of Calc-U-1600 1.0.0
 
-- **Switch to 1.0:** `kDapVersion` (`library/dap/DapProduct.hpp`) and `kHarnessVersion` (`library/harness/Protocol.hpp`), with Calc-U-SDK's `DAP_VERSION` and `HARNESS_VERSION`; 0.9 and 1.0 refuse each other, so the apps and the SDK go out together.
-- **A test that a change raises the version:** the commands, requests and reply fields against a checked-in list. From 1.0 on only; 0.9 may still change.
+- **Switch to 1.0:** `kDapVersion` (`library/dap/DapProduct.hpp`) and `kHarnessVersion` (`library/harness/Protocol.hpp`), with Calc-U-SDK's `DAP_VERSION` and `HARNESS_VERSION`; the code still says 0.9, `docs/DAP.md` and `docs/formats/harness.md` say 1.0. 0.9 and 1.0 refuse each other, so the apps and the SDK go out together.
+- **A test that a change raises the version:** the commands, requests and reply fields against a checked-in list.
 
 ## Help
 

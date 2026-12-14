@@ -24,17 +24,14 @@ The same emulator runs in the browser at
 
 ## Status
 
-This is a **beta release**. The emulation itself is complete and
-working: all three models run their real firmware, not a simulated
-subset. Future releases will focus on the surroundings around that core
-— things like the debugger and the Inspector — rather than the emulation
-itself. What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+The emulation is complete: all three models run their real firmware, not
+a simulated subset. What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
-## Web version (preview)
+## Web version
 
 <https://calc-u.org/1600/play/> runs the same emulator in the browser,
 compiled to WebAssembly, with the desktop app's faceplate, menus, control
-bar and panels. It is a preview, made for tablets and desktop browsers; a
+bar and panels. It is made for tablets and desktop browsers; a
 phone works, and in landscape it shows the calculator alone. The browser
 can install it as an app (<https://calc-u.org/1600/calc/app/>), which
 then runs offline.
@@ -89,7 +86,7 @@ PC-1600 drive `S3:`.
 
 The emulated PC-1600's RS-232C port appears on your computer as a serial
 port file, `calcu1600-rs232c.serial` (the CE-158's as
-`calcu1600-ce158.serial`) — **macOS and Linux only** for now. Point any serial program at it, for example
+`calcu1600-ce158.serial`) — **macOS and Linux only**. Point any serial program at it, for example
 [Sharp-Data-Exchange](https://github.com/tinue/Sharp-Data-Exchange) to copy
 programs to and from the calculator. The help's
 [COM ports](help/09-com-ports.md) chapter has the settings.

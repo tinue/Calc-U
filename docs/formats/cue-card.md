@@ -83,8 +83,9 @@ longer token is matched before a shorter one it begins with.
 | Superscript | `^{-1}` ⁻¹, `^{-2}` ⁻², `^{-3}` ⁻³, `^{-}` ⁻, `^{+}` ⁺, `^{*}` ˣ, `^{n}` ⁿ, `^{T}` ᵀ, `^{x}` / `^{X}` ˣ, `^{y}` / `^{Y}` ʸ, `^{z}` / `^{Z}` ᶻ, `^{0}` … `^{9}` ⁰ … ⁹ |
 | Subscript | `_{-1}` ₋₁, `_{-}` ₋, `_{+}` ₊, `_{0}` … `_{9}` ₀ … ₉, `_{i}` ᵢ, `_{j}` ⱼ, `_{a}` ₐ, `_{e}` ₑ, `_{o}` ₒ, `_{x}` / `_{X}` ₓ, `_{y}` / `_{Y}` ᵧ, `_{n}` ₙ, `_{m}` ₘ, `_{k}` ₖ |
 
-Quoted values have no escapes, so a text is written in quotes when it
-contains `: ` or ` #`, or starts with `[`, `{`, `"` or `'`:
+Quoted values have no escapes. A text is written in quotes when it
+contains `: ` or ` #`, or starts with `[`, `{`, `"` or `'`; one that
+holds a `"` goes in single quotes:
 
 ```yaml
 cue-cards:

@@ -16,7 +16,7 @@ tools/help build 59 --version 3.0.0 --out /tmp/help
 ```
 
 The product is named by its name or short form, any case (`Calc-U-1600`,
-`1600`, `Calc-U-59`, `59`). Each product's CTest entries
+`1600`, `Calc-U-59`, `59`); Calc-U-1403 has no help yet. Each product's CTest entries
 `<Product>HelpCheck` and `<Product>HelpBuild` run them in Frequent. The help's sources:
 
 - `library/help/`: the shared parts, one file per chapter that has one;
@@ -62,6 +62,7 @@ table; the outputs are committed.
 ```sh
 tools/run_tests.sh calc-u-59           # every Frequent CTest entry of the product
 tools/run_tests.sh calc-u-1600 ce158   # the TESTs whose name contains ce158, in each runner program
+tools/run_tests.sh calc-u-59 --group longer   # the runner programs' Longer TESTs
 ```
 
 Builds the product's runner programs (and `calcu`) in the repository's
@@ -94,6 +95,7 @@ tools/run_qt.sh 59 [file.ti59]   # build build/app-59 (only that product on) and
 tools/run_qt.sh 1600 --build     # build only
 tools/run_qt.sh 1403 --app-dir   # print the directory holding the built app
 tools/run_qt.sh 59 --clean --build  # rebuild from scratch (every warning again)
+tools/run_qt.sh 1600 --local --build  # with the local libsharpdx (sharpdx/, below), in build/local-1600
 ```
 
 The local development build (Release, Ninja; configured the first time
@@ -112,13 +114,30 @@ Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
 ```sh
 tools/sharpdx/fetch.sh               # off macOS: the release's library and header into vendor/sharpdx/
 tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the tag in vendor/sharpdx/TAG
+tools/sharpdx/refresh.sh --local <Sharp-Data-Exchange> [--wasm]  # the checkout as it is, into build/sharpdx-local/
+tools/sharpdx/pin.sh <tag>           # refresh.sh for another release, its archives checked
 ```
 
 libsharpdx (Sharp-Data-Exchange) gives the program loaders of Calc-U-1600
-and Calc-U-1403 their file formats and tokenizer (`vendor/sharpdx/README.md`).
+and Calc-U-1403 their file formats, tokenizer and assembler, the debuggers
+their disassembler (`vendor/sharpdx/README.md`).
 `refresh.sh` builds the macOS and WebAssembly libraries that are committed;
 `fetch.sh` downloads the Linux or Windows library of the same release,
-which is not committed.
+which is not committed. `pin.sh` is what `release pin sharpdx` runs (the
+products' `release.yaml`); `refresh.sh --local` with `run_qt.sh --local`
+is the local build, never for a release (`release train local`).
+
+## dap_smoke.py: the DAP smoke test
+
+```sh
+uv run tools/dap_smoke.py --product c1600 --app <the app's program>   # or --harness <calcu>, or a running server's --port
+```
+
+Drives a product's DAP server (`docs/DAP.md`) as VS Code does, then the
+product's scenarios (`products/<product>/tools/dap_scenarios.py`), for
+`c1600` and `c1403`; `dap_client.py` is their DAP client. Python 3,
+standard library only. CTests `CalcU1600DapSmoke`, `CalcU1600DapSmokeQt`,
+`CalcU1403DapSmoke`, `CalcU1403DapSmokeQt` (Longer).
 
 ## check_toolchain_versions.sh: one version of each pinned toolchain
 
