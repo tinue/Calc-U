@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.2.0] - work in progress
+## [0.2.0] - 2026-12-14
 - **PC-1401 and PC-1402:** two more models with their faceplates and presets (`.pc1401`, `.pc1402`), program loading, INSPECTOR and the CE-126P with its cassette.
 - **PC-1421:** in the harness only (`.pc1421`), without its financial keywords in loaded programs.
 - **Load Program…:** replaces Load BASIC Program… and Load Machine Code…: the file's content decides how it loads, as for a drop; what was loaded and how to start it is in the INSPECTOR instead of a dialog.
