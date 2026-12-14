@@ -91,7 +91,7 @@ full", "protected" alike.
 | Case | names are matched case-insensitively and created in upper case; a host file written again keeps its spelling | lower-case names typed on the PC still find the file |
 | Text files from the computer | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write | lets a plain `.BAS` or `.TXT` written on the computer load directly; files the PC wrote stay byte for byte |
 | Speed | the drive answers each handshake at once; the remaining time is the ROM's own select delays (≈ 120 ms per frame: 9 + 21 TEST 02 ticks of set-up, 8 bits of 6 ms, the answer) | 1700 bit/s is authentic but pointless |
-| Error detail | statuses 10–1F with a meaning each (§6), shown in the RUN LOG | the PC shows ERROR 8; the log tells the user why |
+| Error detail | statuses 10–1F with a meaning each (§6), shown in the INSPECTOR | the PC shows ERROR 8; the log tells the user why |
 
 **Why a folder on the computer can be the disk.** The ROM never sees sectors; it asks for files by name. Anything that
 can list, read, write, rename and delete files can back the drive. The limits that remain are the ROM's: 8.3 names, no
@@ -200,7 +200,7 @@ are library parts.
   `Ce140fVolume` with `HostFolderVolume` on the library's `files/HostFolder` (the 8.3 visible-name, case and P rules
   that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board/Port11.hpp`; the device runs on
   the board's clock. Place `host-drive` on the connector `11-pin` of the PC-1403H and the PC-1403; the capabilities
-  `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the RUN LOG, a
+  `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the log, a
   failure of the computer's files also into the app log).
 - The library's `media/HostDrive` gives File ▸ Host Drive… and Unmount (Qt; the Web hands over no folder), the
   command `mount-host-drive`, the preset key `host-drive: { folder: … }` and the harness's `host-drive`.

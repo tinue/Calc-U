@@ -261,7 +261,7 @@ configuration of its `build.js`) sets `self.CALCU_PRODUCT` and loads the
 library's worker:
 
 ```js
-self.CALCU_PRODUCT = { name, wasm, factory, host, mount, lock };
+self.CALCU_PRODUCT = { name, wasm, factory, host, mount, lock, takeFrom };
 importScripts(`${self.CALC_ROOT || ""}library-worker.js`);
 ```
 
@@ -271,8 +271,9 @@ importScripts(`${self.CALC_ROOT || ""}library-worker.js`);
 | `wasm` | the engine's file stem in `wasm/` | `calcu59-core` | `calcu1600-core` | `calcu1403-core` |
 | `factory` | the engine's module factory | `createCalcU59Module` | `createCalcU1600Module` | `createCalcU1403Module` |
 | `host` | the class `CALCU_WEB_PRODUCT` registers | `CalcU59Host` | `CalcU1600Host` | `CalcU1403Host` |
-| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` | as its `build.js` sets it |
+| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` | `/persist-calc-u-1403` |
 | `lock` | the Web Lock of the one writer | `calcu59-storage` | `calcu1600-storage` | `calcu1403-storage` |
+| `takeFrom` | optional: another product's mount point where this product's files were kept (§4.2) | — | — | `/persist` |
 
 `CALC_ROOT` is the folder of `dist/` relative to the worker; the
 installed app's `app/engine-worker.js` sets it to `../`. The worker
@@ -307,10 +308,15 @@ fetch that fails is a failed start.
 | `<mount>/<Product>/` | the save folder |
 | `<mount>/cache/` | the file cache: every file the page uploads or picks but a preset it loads once, by its name, and the startup presets chosen with "Choose…" (`opening.md` §5, §5a); the worker passes it as `dirs.cache` |
 
-`<mount>` is `/persist-calc-u-59` for Calc-U-59 and `/persist` for
-Calc-U-1600. Each product has its own: IDBFS names its IndexedDB
+`<mount>` is `/persist-calc-u-59` for Calc-U-59, `/persist` for
+Calc-U-1600 and `/persist-calc-u-1403` for Calc-U-1403. Each product has its own: IDBFS names its IndexedDB
 database after the mount point, so two products on one origin never
 share a store.
+
+With `takeFrom`, a copy that keeps its files (mode `kept`, §5) and finds
+`<mount>` empty copies `settings/<Product>/`, `<Product>/` and `cache/`
+from there, the paths in the settings file changed to `<mount>`. The
+other store is only read.
 
 ## 5. Persistent storage
 

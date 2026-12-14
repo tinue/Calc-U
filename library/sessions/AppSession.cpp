@@ -555,8 +555,12 @@ void AppSession::Impl::flush() {
 
     for (auto& t : states)
         if (auto m = t.flush()) outbox.push_back(Out{std::nullopt, std::move(*m)});
+    // The log last: the INSPECTOR shows it below its own text, whose `clear`
+    // (a preset built a new machine) comes before that preset's lines.
     for (auto& t : streams)
-        if (auto m = t.flush()) outbox.push_back(Out{std::nullopt, std::move(*m)});
+        if (&t != logTopic)
+            if (auto m = t.flush()) outbox.push_back(Out{std::nullopt, std::move(*m)});
+    if (auto m = logTopic->flush()) outbox.push_back(Out{std::nullopt, std::move(*m)});
     for (auto& r : replies) outbox.push_back(std::move(r));
     replies.clear();
     for (auto& a : asks) outbox.push_back(std::move(a));

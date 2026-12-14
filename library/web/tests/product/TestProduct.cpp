@@ -51,6 +51,7 @@
 // for inspector.spec.js.
 
 #include "debugger/DebuggerPart.hpp"
+#include "debugger/Inspector.hpp"
 #include "machine/tests/TestMachines.hpp"
 #include "media/MediaPart.hpp"
 #include "media/tests/TestKinds.hpp"
@@ -194,6 +195,7 @@ public:
         machine_ = &setup.stateTopic(s::TopicName{"tp.machine"});
         files_ = &setup.stateTopic(s::TopicName{"tp.files"});
         answers_ = &setup.streamTopic(s::TopicName{"tp.answers"}, s::History::SinceReset);
+        inspectorText_ = &setup.streamTopic(calcu::debugger::kInspectorTextTopic, s::History::None);
         printer_ = &setup.stateTopic(s::TopicName{"tp.printer"});
         printer_->set(std::make_shared<Given>(s::Value::object({{"owner", s::Value()}, {"name", ""}, {"controls", s::Value(s::Value::Array{})}})));
         setup.command(s::CommandName{"tp.attach"}, [this](const s::Value& a, s::SessionContext& c) -> s::CommandOutcome {
@@ -220,6 +222,16 @@ public:
                     return s::Done{};
                 }
             return s::Refused{"Nothing is plugged in there."};
+        });
+        setup.command(s::CommandName{"tp.log"}, [this](const s::Value& a, s::SessionContext& c) -> s::CommandOutcome {
+            // With `clear`, as a preset that built a new machine.
+            if (textArg(a, "clear") == "yes") {
+                auto t = std::make_shared<calcu::debugger::InspectorText>();
+                t->clear = true;
+                inspectorText_->append(std::move(t));
+            }
+            c.log(textArg(a, "text"));
+            return s::Done{};
         });
         setup.command(s::CommandName{"tp.press"}, [](const s::Value& a, s::SessionContext& c) -> s::CommandOutcome {
             cm::Machine* m = c.machine();
@@ -389,6 +401,7 @@ private:
     st::Paths paths_;
     s::StateTopic *machine_ = nullptr, *files_ = nullptr, *printer_ = nullptr;
     s::StreamTopic* answers_ = nullptr;
+    s::StreamTopic* inspectorText_ = nullptr;
     std::int64_t calls_ = 0;
 };
 

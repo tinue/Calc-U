@@ -124,3 +124,17 @@ test("version from release.yaml, as ReleaseIt and the help tool read it", () => 
   put("release.yaml", "version:\n  preset: cargo\n");
   assert.throws(() => dist.releaseVersion(dir), /no version/);
 });
+
+// IDBFS names the IndexedDB database after the mount: a shared one would be
+// written over by each product in turn.
+test("every product has a store and a lock of its own", () => {
+  const products = path.join(__dirname, "..", "..", "..", "products");
+  const of = (key) => fs.readdirSync(products)
+    .map((p) => path.join(products, p, "frontends", "web", "build.js")).filter((f) => fs.existsSync(f))
+    .map((f) => new RegExp(`\\b${key}: "([^"]+)"`).exec(fs.readFileSync(f, "utf8"))[1]);
+  for (const key of ["mount", "lock"]) {
+    const all = of(key);
+    assert.ok(all.length >= 3);
+    assert.equal(new Set(all).size, all.length, `${key}: ${all}`);
+  }
+});

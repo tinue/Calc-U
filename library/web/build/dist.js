@@ -16,7 +16,7 @@
 //   writeLibraryWorker(dist)     src/sentences.js + storage.js + worker.js →
 //                                dist/library-worker.js
 //   writeProductWorker(dist, config)   dist/calc-engine-worker.js: self.CALCU_PRODUCT
-//                                (name, wasm, factory, host, mount, lock), then
+//                                (name, wasm, factory, host, mount, lock, takeFrom), then
 //                                library-worker.js
 //   writeFilesList(dist, {bundle, presets})   dist/files.json
 //   stampServiceWorker(dist, {id, core})       app/sw.js: id, list, hash

@@ -53,6 +53,11 @@ struct TextPart final : sessions::SessionPart {
         t->clear = clear;
         topic->append(std::move(t));
     }
+    std::vector<std::string> log;   // the log's lines at the next flush
+    void beforeFlush(sessions::SessionContext& c) override {
+        for (std::string& l : log) c.log(std::move(l));
+        log.clear();
+    }
 };
 
 std::vector<std::string> labels(QMenu* m) {
@@ -124,6 +129,14 @@ TEST(qt6_inspector_text_of_the_session_and_its_clear) {
     text.send({"go.asm: Loaded 1 byte.", "Start it:", "  CALL &C100"});
     deliver();
     CHECK(out->toPlainText() == QStringLiteral("go.asm: Loaded 1 byte.\nStart it:\n  CALL &C100"));
+    // The log's lines follow, also behind a clear that came with them.
+    text.log = {"one", "two"};
+    deliver();
+    CHECK(out->toPlainText().endsWith(QStringLiteral("CALL &C100\none\ntwo")));
+    text.log = {"Preset p.yaml: model-a"};
+    text.send({}, true);
+    deliver();
+    CHECK(out->toPlainText() == QStringLiteral("Preset p.yaml: model-a"));
 }
 
 TEST(qt6_inspector_without_views_has_clear_only) {

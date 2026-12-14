@@ -47,6 +47,7 @@ for (const f of ["react.production.min.js", "react-dom.production.min.js"]) copy
 dist.writeProductWorker(OUT, {
   name: NAME, wasm: "calcutest-core", factory: "createCalcUTestModule", host: "CalcUTestHost",
   mount: `/persist-${ID}`, lock: `${ID}-storage`,
+  ...(NAME === "Test-B" ? { takeFrom: "/persist-test-a" } : {}),   // its files were once in Test-A's store
 });
 
 // Workers for the failure tests (a start that fails, an unreadable store,
