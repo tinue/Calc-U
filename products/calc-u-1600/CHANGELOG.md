@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - work in progress
+## [1.0.0] - 2026-12-14
 - **Load Program…:** replaces Load BASIC Program… and Load Machine Code…: the file's content decides how it loads, as for a drop; what was loaded and how to start it is in the INSPECTOR instead of a dialog.
 - **Assembly sources:** Load Program…, a drop, a preset's `program:` and the harness assemble a `.asm` file with the built-in Calc-U-Asm, the machines' ROM names (`PC1500.inc`, `PC1600.inc`, …) included; a source for another model (`.machine`) is refused.
 - **Presets:** `program:` sets an assembly source's constants (`defines:`), machine and module (`machine:`, `mem:`).
