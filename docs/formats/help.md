@@ -61,7 +61,7 @@ The chapters today:
 | Key | Meaning |
 |---|---|
 | `format-version` | `1` (not checked by the tool) |
-| `product` | The product's name: `Calc-U-59`, `Calc-U-1600`. Names the asset |
+| `product` | The product's name: `Calc-U-59`, `Calc-U-1600` (Calc-U-1403 has no help). Names the asset |
 | `short` | The short form (`"59"`, `"1600"`), quoted so that it stays text |
 | `site` | The product's site folder (`https://calc-u.org/59/`); not used by the tool |
 | `version-from` | The release file whose `version:` gives the asset's version (§4.1), relative to the help folder |

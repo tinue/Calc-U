@@ -30,7 +30,7 @@ Paths are relative to the preset; `~/` is your home folder.
 
 | Section | Value |
 |---|---|
-| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it, in the same folder; with `.entry` it is started; `defines: { NAME: value }` gives its `NAME ?= …` constants their values); with `address:` (needed for headerless machine code) or `length:`. Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
+| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it, in the same folder; with `.entry` it is started; `defines: { NAME: value }` gives its `NAME ?= …` constants their values; `machine:` and `mem:`, on the PC-1600 `mem1:` and `mem2:`, stand in for its `.machine` and `.mem`, `.mem1`, `.mem2` lines, `none` for no module); with `address:` (needed for headerless machine code) or `length:`. Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
 | `keys:` | a list of steps |
 
 Both may appear any number of times, and are carried out in file order.
@@ -41,8 +41,8 @@ Both may appear any number of times, and are carried out in file order.
 `regular-speed:`, `expect:`, `not-expect:`, `screenshot:`, `sync-clock:`,
 `trace:`, `elapsed-time:`, `cut-paper:`, `copy-paper:`, and the media steps `floppy:`,
 `cassette:`, `eject:`, `saveas:` ([Presets](06-presets.md#media-steps)). The
-debugger steps `pause:`, `pause-on-start:`, `step:` and `resume:` are not
-available on these models.
+debugger steps `pause:`, `pause-on-start:`, `step:`, `resume:` and
+`debug-panel:` are not available on these models.
 
 | Step | Value |
 |---|---|
@@ -116,6 +116,7 @@ debug:
 | `program` | The program to load: `bin`, `listing` (cuasm's debug info, `.dbg.json`), `symbols`, `cpu` (`lh5801`, `z80` or `lh5803`), `address`, `entry`, `after` (`stopOnEntry`, `call` or `none`; default `none`), `cleanStart` (default `true`), and the bank qualifiers `bank`, `me`, `pu`, `pv` |
 | `listings` | Listings of code that isn't loaded (ROM): a path, or `{ path, cpu, bank, me, pu, pv }` |
 | `symbols` | Symbol tables: a path, or `{ path, cpu, bank, me, pu, pv }` |
+| `romSources` | A folder, or a list of folders, with ROM sources ([Debugger](07-debugger.md#setup)) |
 | `command` | A BASIC line typed to start the code: in place of the program's `CALL`, or, without a program, once the computer is set up |
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default), `reset` or `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |

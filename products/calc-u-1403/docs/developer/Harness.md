@@ -20,6 +20,7 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 |---|---|---|
 | `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's, which its ROM stores alike, and a listing using one of its financial keywords, or an abbreviation its ROM reads as one, is refused: libsharpdx does not know them), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
 | `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
+| `assembly-source` | `.asm` | The source assembled (cuasm, in libsharpdx), then loaded as machine code at its own address; refused when it does not assemble or its `.machine` names another model |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
 `PC-140x/PC-140x-System-RAM.md`; the PC-1401's, PC-1402's and PC-1421's
@@ -49,8 +50,10 @@ files the same way. `program-kind` gives the kinds `empty`,
 `basic-listing`, `tape-basic`, `tape-code`, `headerless` and `other`; a
 tape image's `name:` and `length:`, and for `tape-code` its `load:` (the
 start address of `CSAVE M`) and `start: none`. `load-code` takes
-`address=` and `run`, no `length=` and no other option; nothing it loads
-names where to start, so `run` starts nothing.
+`address=` and `run`, no `length=` and no other option; the loader takes
+no start from a file, so `run` starts nothing. The reply says how to start
+the code: an assembly source's `.usage` lines (`start-usage:`), else the
+guess `CALL` its first byte.
 
 `list-basic` reads the program area from the start to the end pointer
 (FF01 to FF03, 46E1 to 46E3), every block of a merged program in memory

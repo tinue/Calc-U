@@ -282,17 +282,9 @@ per machine; on the PC-1600 both CPUs drive it (`PC1600BusDrive`).
   would make the timer one PC-1500 "1" half cycle. Real-unit check: a short
   machine-code loop doing `OUT (17H),01H`, `OUT (14H),A`, then counting
   `IN A,(1AH)` b7 toggles for a fixed number of loops, with and without
-  F = 00H. Only then model it. The PC-1600 doesn't use `LH5811Serial`; it
-  has its own small modulator in `PC1600Memory` (`m_fReg`, `m_sdo`, ports
-  14H/17H), which would grow the divider or move onto `LH5811Serial`.
-- **CE-150 on a PC-1600 (MODE 1): no tape path**, so its cassette is not
-  offered there (`SharpCatalogue.cpp`). The CE-150 ROM runs on
-  the LH5803 and drives ME1 F004H-F00FH, which reach the SC-7852's ports
-  14H-1FH. `attachCE150` connects no recorder, port 16H (L, transmit)
-  isn't handled, and CMTOUT comes only from OPC b7. Open: whether the
-  SC-7852 has a transmitter whose SDO reaches SD0' (pin 76:
-  `SD0 = OR(SD0', PC7')`, SD0' = "CE-150 cassette output"), and what
-  drives CL1 (1AH b7) for reading.
+  F = 00H. Today `PC1600Memory` runs the block as a PC-1500's
+  (`LH5811Serial`: 14H divider reset, 19H G, and 1AH b7 reads CL0), so
+  with G never written b7 stays low and `CLOAD` waits for ever.
 - **Real-hardware cross-check:** `CLOAD` an emulator `CSAVE` WAV on the
   real units (PC-1500 + CE-150, PC-1600 + CE-1600P).
 
@@ -331,11 +323,8 @@ that. Groundwork that needs indexing time can start before 1.0.
 
 See docs/developer/App-Layer.md and Web-Client.md.
 
-- **The play page on calc-u.org/1600**, wiring the pinned
-  `Calc-U-1600-web.zip` into calc-u-site like `59/` (fetch script, page,
-  app link), in place of the preview at tinue.github.io/1600.
-  Then a user-guide section for the web (README has a short one) and a
-  parity table (Calc-U-59 style).
+- **Web documentation**: a user-guide section for the web (README has a
+  short one) and a parity table (Calc-U-59 style).
 - **Check on a real iPad**: touch, two-finger SHIFT + key, install from
   Safari, persistence after closing the app, audio.
 
@@ -379,7 +368,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
   once; today `PC1600Machine::attachCE1600P`/`attachCE158` detach each
   other and the preset parser rejects the pair. Both sit on the one
   60-pin `SystemBus`. Blocked on the IO7N question in "Expansion
-  connectors" (User Guide says "not yet supported").
+  connectors".
 - Allow viewing a memory module's or diskette's binary file contents in the
   INSPECTOR, without having to save them out first. Disk Areas / Dump ▾
   already show where a RAM disk sits, its boot sector and its raw bytes;
@@ -415,18 +404,18 @@ See docs/developer/App-Layer.md and Web-Client.md.
   (the ROM's `KEYWK3` F07BH bit), and no OFF/ON control beyond the
   faceplate keys.
 - **Pick up outside changes to an inserted floppy: a `dirty` key**
-  *(pre-1.0: adds a key to the floppy format)*. Today an `sde put` while
+  *(adds a key to the floppy format)*. Today an `sde put` while
   the disk is in the drive is overwritten at the next autosave; the rule
   is "eject first" (`docs/formats/media.md` §2.3 at the repository root).
   Idea: a new optional top-level key `dirty` (boolean) in `.floppy.yaml`.
   A tool that writes the image (sde) sets `dirty: true`. The emulator
   checks the inserted disk's file periodically; when it finds
   `dirty: true` it unloads the floppy, writes the file back without the
-  key, and loads it again. It has to land before 1.0, because from 1.0 on
-  the format only changes compatibly. Rules:
+  key, and loads it again. Rules:
   - **Written only when dirty.** `dirty: true` or no key at all; a clean
     file never carries `dirty: false`. The reader accepts `false` as clean.
-  - **`format-version` stays 2** (pre-1.0, no bump).
+  - **`format-version`** is 3 today; whether an added key needs a new one
+    is to decide.
   - **Conflicts: the emulator wins.** If the emulator has its own writes
     to the disk that aren't saved yet when it finds `dirty: true`, it
     doesn't reload: its autosave writes the image as usual (without the
@@ -434,28 +423,28 @@ See docs/developer/App-Layer.md and Web-Client.md.
   - **Templates can't be dirty.** `dirty` together with `template: true`
     is a parse error.
   Work:
-  - Format: `dirty` in `parseFloppyFile`'s key list (`core/Connector/FloppyImageFile.hpp`) (with
+  - Format: `dirty` in `parseFloppyFile`'s key list (`library/media/Floppy`; with
     the template check) and `formatFloppyFile`, the canonical key order
     and the key table in `docs/formats/media.md` §2.1.
   - Emulator: a cheap periodic check of the inserted disk (mtime first,
     then the header only, not the 1 MB of sector hex) and the
     unload/clear/reload of the floppy place (`core/Machine/SharpMediaPlaces`,
-    `FloppyPlace`, with the library's media part), skipped while an
+    the library's `DiskPlace`, with its media part), skipped while an
     autosave is pending.
   - Sharp-Data-Exchange (separate repo): `sde put`/`del` set `dirty: true`
     (and refuse a template), and libsharpdx's reader accepts the key.
 
 ## Documentation and checks
 
-- **Settings: Debug server (DAP)** shows `true`/`false` (`app/SharpShellProduct.cpp`, a `Choice`); show it as on/off.
-- **`pc1600-module-class`** is read by no product code: check it against its four values and the module header bytes (`docs/formats/modules.md`), or drop the field.
+- **Settings: Debug server (DAP)** shows `true`/`false` (`debuggerSection()` in `library/shell/SettingsModel.cpp`, a `Choice`, so in every product); show it as on/off.
+- **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Help pictures to retake** with `tools/make_screenshots.sh <chapter>`: `04-tape-recording`, `04-tape-loading`, `04-tape-save`, `05-floppy-picker`, `05-slot-picker`, `09-debug-panel`.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
-- **`c1600/apply` (edit and continue)** has no test and no CHANGELOG line; cuasm assembles LH5801/Z80 now, so it can be tested.
+- **`c1600/apply` (edit and continue)** has no test in this repository; cuasm assembles LH5801/Z80 now, so it can be tested.
 - **`harness_page_b_banks_3a_3b`** (`tests/harness_tests.cpp:282`) samples the idle PC and checks 3b only if it happens to stop there; a deterministic one needs ROM code at 4000 of known behaviour.
 - **F055H/F05BH**: PC-1600-Ref `Storage/PC-1600-Filesystem.md:406` calls them the RAM-disk size; the INSPECTOR reads them as the RAM outside the disk, and FORMAT caps the disk at 8 × the first bank; unverified in the ROM.
 - **`roms/CE-502B.module.yaml`**: other checkouts keep the file under its earlier name until `fetch_roms.sh` runs there again.

@@ -56,8 +56,9 @@ No other place is searched. The rules of the file are in the
   and the order of the file are kept when the product writes it.
 - A file that cannot be read is left untouched; the product starts with
   the defaults and says so in its app log.
-- A file without its `format-version` line is not read; the product
-  starts with the defaults and says so.
+- A file without its `format-version` line, or with another version, is
+  not read and stays as it is; the product starts with the defaults and
+  says so.
 - When two copies of the product run, the last one to write wins.
 
 ## The family's keys

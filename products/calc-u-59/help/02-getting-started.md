@@ -30,7 +30,7 @@ fits ([Cue cards](09-cue-cards.md)).
   for a long program or a long listing on the printer; it runs at
   regular speed again when you let go.
 - The display can draw its segments **Modernized** or **Classic**
-  (Settings ▸ Display ▸ Segment Style).
+  (Settings ▸ Display ▸ Segment Style); the browser always draws Classic.
 
 ## The control bar
 
@@ -119,7 +119,7 @@ your browser.
 On a computer you can type on the calculator with your keyboard: the
 digits, the operation keys, **A**–**E**, **EE** and the parentheses,
 with **Shift** and a letter for **A′**–**E′**. In the browser, click the
-calculator first; a golden outline shows that it has the keyboard. The
+calculator first, so that it has the keyboard. The
 whole table is the [keyboard map](10-keyboard-map.md).
 
 ## Opening files

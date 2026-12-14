@@ -31,7 +31,7 @@ indicators: DE G RUN I
 not text: 0
 ```
 
-`LcdText::report()` (the `--lcd-text` form, `core/Display/LcdText.hpp`)
+`LcdText::report()` (`core/Display/LcdText.hpp`)
 writes the rows, then `status: …` and, when nonzero, `unparsed: n`.
 
 ## What a cell becomes

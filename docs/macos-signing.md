@@ -3,7 +3,7 @@
 Every product ships its Qt6 app for the Mac, signed with the same Apple
 Developer ID (team `7Q3QN9AV9J`): the **Developer ID Application**
 certificate and the hardened runtime, notarized and stapled, in a `.dmg`.
-Both are signed in CI, by the `mac-aarch64` job of
+All are signed in CI, by the `mac-aarch64` job of
 [`.github/workflows/qt-desktop.yml`](../.github/workflows/qt-desktop.yml),
 which the product's workflow runs as its `desktop` job, with the
 repository secrets below:
@@ -71,10 +71,11 @@ Each year: create new ones in the developer portal with the **G2 Sub-CA**
 2027-02-01). The steps are listed by `renew-certs guide`
 ([ReleaseIt](https://github.com/tinue/ReleaseIt)). Then run
 `renew-certs apply` in `products/calc-u-1600/`, where its `release.yaml`
-is (the team ID comes from its `certs:` section). It exports the certificates from
+is (the team ID comes from its `certs:` section; one run serves every
+product, as the secrets are the repository's). It exports the certificates from
 the keychain, checks them, and sets the two `_P12_BASE64` secrets and
-`APPLE_CERT_P12_PASSWORD`. The same certificates sign Sharp-Data-Exchange;
-run `apply` there too. It also records the uploaded certificates as the
+`APPLE_CERT_P12_PASSWORD`. The same certificates sign Sharp-Data-Exchange and
+Calc-U-Asm; run `apply` there too. It also records the uploaded certificates as the
 repository variables `APPLE_CERT_{APPLICATION,INSTALLER}_{SHA1,EXPIRES}`;
 `renew-certs status` reports them and their expiry. The `.p12` password is
 random per run and kept nowhere else; if a secret breaks, run `apply`

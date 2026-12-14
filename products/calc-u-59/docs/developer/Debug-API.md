@@ -1,6 +1,6 @@
 # Debug API Reference
 
-The debugger has three layers:
+The debugger has four layers:
 
 | Layer | Where | What |
 |---|---|---|
@@ -342,7 +342,7 @@ run control's checks) gives `TRACE_PC | TRACE_REGS_FULL`; none gives
 | `TRACE_PC` | Low | Identity fields |
 | `TRACE_REGS_LIGHT` | Medium | + light registers |
 | `TRACE_REGS_FULL` | High | + full snapshot |
-| `TRACE_BREAKPOINTS` | Low | Breakpoint check per step (the run control's `break`) |
+| `TRACE_BREAKPOINTS` | Low | Check of the core's own breakpoints per step (the tests only) |
 
 ### Breakpoints
 
@@ -351,7 +351,7 @@ The run control's breakpoints: the debug target `TMC0501`
 breakpoint's ROM address while the run control's checks say so; a resume
 passes it once. They are set through the session's `break` command (the
 harness's `break TMC0501 <address>`); no GUI sets them. The core's own breakpoints (`TRACE_BREAKPOINTS`, `kBreakpointHit`)
-are left to the harness's tests.
+are used only by the core tests.
 
 ### Disassembler
 

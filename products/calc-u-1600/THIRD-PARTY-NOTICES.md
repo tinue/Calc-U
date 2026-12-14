@@ -112,8 +112,8 @@ is Calc-U-1600's own; the module, its manuals and its initialisation
 program SRAMINIT.BIN are spellbound's and are not included. SRAMINIT.BIN
 comes with the module.
 
-**Automated tests, with spellbound.** The pytest driver, now Calc-U-SDK's
-test kit `calcu-testkit` (`python/`, guide `docs/testing/README.md`), was
+**Automated tests, with spellbound.** Calc-U-SDK's test kit
+`calcu-testkit` (`python/`, guide `docs/testkit/manual.md`) was
 developed together with spellbound. Its run report is spellbound's, fitted
 to the driver, and the guide's example tests are adapted from spellbound's
 superRAM r4 regression suite.

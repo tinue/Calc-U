@@ -25,7 +25,7 @@ service, Save folder, Bundle file).
 | A product's whole build: the engine in `build/web`, `dist/`, `--release` | `library/web/build/product.js` |
 | The test servers and the Playwright configuration | `library/web/tools/playwright.sh`, `playwright-config.js` |
 | The installed app | `library/web/app/` |
-| A product's component | `products/calc-u-59/frontends/web/src/CalcU59.jsx`, `products/calc-u-1600/frontends/web/src/CalcU1600.jsx` |
+| A product's component | `products/calc-u-59/frontends/web/src/CalcU59.jsx`, `products/calc-u-1600/frontends/web/src/CalcU1600.jsx`, `products/calc-u-1403/frontends/web/src/CalcU1403.jsx` |
 | A product's build: its values (engine, worker configuration, files) | `products/<product>/frontends/web/build.js` |
 
 ---
@@ -50,6 +50,7 @@ as a classic `<script src>` (not inlined, bundled or a module),
 |---|---|---|
 | Calc-U-59 | `CalcU59` | `CalcU59.portraitWidth(height)`: the portrait client's width for a height |
 | Calc-U-1600 | `CalcU1600` | |
+| Calc-U-1403 | `CalcU1403` | |
 
 `calc.js` is one closure and adds no other global. It finds the rest of
 `dist/` from its own URL (`CALC_BASE`, captured from
@@ -78,7 +79,7 @@ The shared props, in this order, then the product's own:
 | 9 | the product's own | | Calc-U-59: `settings` (default `true`): whether Settings… is offered |
 
 - Without both `width` and `height` as numbers the component fills its
-  parent (Calc-U-1600) or sizes itself from the width (Calc-U-59); a
+  parent (Calc-U-1600, Calc-U-1403) or sizes itself from the width (Calc-U-59); a
   faceplate of fixed shape keeps that shape inside.
 - `preset`, `model` and `workerUrl` are read once, at mount.
 - The component passes `preset` to the session as `examples:<path>`. A
@@ -91,7 +92,7 @@ The shared props, in this order, then the product's own:
 | Product | Values | Default |
 |---|---|---|
 | Calc-U-59 | `portrait`, `wide`, `auto` | `portrait` |
-| Calc-U-1600 | `auto` | `auto` |
+| Calc-U-1600, Calc-U-1403 | `auto` | `auto` |
 
 Another value draws the default, and the app log gets, once per
 component and value, the warning (values in JSON quotes):
@@ -127,7 +128,7 @@ of `dist/` at its root.
 | `files.json` | §4.1 | no |
 | `bundle/` | ROM files, bundled modules and media | no |
 | `presets/` | `bundle.yaml` and the bundled presets it lists | no |
-| `img/`, `fonts/` | artwork; Calc-U-59's fonts | no |
+| `img/`, `fonts/` | artwork; JetBrains Mono NL and, for Calc-U-59, Archivo | no |
 | `vendor/` | `react.production.min.js`, `react-dom.production.min.js`, for `app/` and `index.html` | no |
 | `app/` | the installed app (§6) | no |
 | `index.html` | a demo page, also what the tests load | no |
@@ -140,7 +141,7 @@ and `MANIFEST.json`. Every other name may change with any build.
 ```json
 {
   "name": "Calc-U-1600-web",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "commit": "38aef7f29dc55724a82b0c9d650e42f7bdfb73c4",
   "files": { "app/app.css": "<sha256 hex>", "calc.js": "<sha256 hex>", "…": "…" }
 }
@@ -148,7 +149,7 @@ and `MANIFEST.json`. Every other name may change with any build.
 
 | Key | Meaning |
 |---|---|
-| `name` | `Calc-U-59-web`, `Calc-U-1600-web` |
+| `name` | `Calc-U-59-web`, `Calc-U-1600-web`, `Calc-U-1403-web` |
 | `version` | the product's version, read from the file and preset `release.yaml` names |
 | `commit` | `git rev-parse HEAD` of the build, with `-dirty` when the working tree had changes; `unknown` without git |
 | `files` | every file of `dist/` but `MANIFEST.json` and dotfiles, by its `/`-separated path, sorted: the sha256 of its bytes in lower-case hex |
@@ -264,22 +265,24 @@ self.CALCU_PRODUCT = { name, wasm, factory, host, mount, lock };
 importScripts(`${self.CALC_ROOT || ""}library-worker.js`);
 ```
 
-| Key | Meaning | Calc-U-59 | Calc-U-1600 |
-|---|---|---|---|
-| `name` | the product's name | `Calc-U-59` | `Calc-U-1600` |
-| `wasm` | the engine's file stem in `wasm/` | `calcu59-core` | `calcu1600-core` |
-| `factory` | the engine's module factory | `createCalcU59Module` | `createCalcU1600Module` |
-| `host` | the class `CALCU_WEB_PRODUCT` registers | `CalcU59Host` | `CalcU1600Host` |
-| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` |
-| `lock` | the Web Lock of the one writer | `calcu59-storage` | `calcu1600-storage` |
+| Key | Meaning | Calc-U-59 | Calc-U-1600 | Calc-U-1403 |
+|---|---|---|---|---|
+| `name` | the product's name | `Calc-U-59` | `Calc-U-1600` | `Calc-U-1403` |
+| `wasm` | the engine's file stem in `wasm/` | `calcu59-core` | `calcu1600-core` | `calcu1403-core` |
+| `factory` | the engine's module factory | `createCalcU59Module` | `createCalcU1600Module` | `createCalcU1403Module` |
+| `host` | the class `CALCU_WEB_PRODUCT` registers | `CalcU59Host` | `CalcU1600Host` | `CalcU1403Host` |
+| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` | as its `build.js` sets it |
+| `lock` | the Web Lock of the one writer | `calcu59-storage` | `calcu1600-storage` | `calcu1403-storage` |
 
 `CALC_ROOT` is the folder of `dist/` relative to the worker; the
 installed app's `app/engine-worker.js` sets it to `../`. The worker
 resolves `files.json`, `bundle/`, `presets/` and `wasm/` against it.
 
 The host class is built with `{product, dirs: {settingsBase, saveFolder,
-home}, storage: {mode, sentence}, post}` and has `failure()`,
-`receive(message)` and `call()`.
+cache, home}, storage: {mode, sentence}, bare, appLogLevel, post}` and has
+`failure()`, `receive(message)` and `call()`. `bare` is true with `?bare=1`
+on the worker's URL: a fresh install then starts without the first
+settings a product gives it.
 
 ### 4.1 `files.json`
 
@@ -341,7 +344,7 @@ The Web has three kinds of page, each drawn by the same component:
 Its service worker (`app/sw.js`, scope `app/`)
 precaches the app page, `calc.js`, `calc.css`, the workers, the engine,
 the images and every file of `files.json`. Its cache is named
-`<id>-app <scope> <hash>` (`<id>`: `calcu59`, `calc-u-1600`); a new
+`<id>-app <scope> <hash>` (`<id>`: `calcu59`, `calc-u-1600`, `calc-u-1403`); a new
 release waits until no window of the app is open, or until a page posts it
 `{type: "skip-waiting"}`, then takes over (claiming the open pages, which
 reload) and removes the older caches of the same prefix. The page offers

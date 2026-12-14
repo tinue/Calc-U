@@ -53,7 +53,7 @@ calcu attach [--port N] [--json] [--messages]
 | End | A line ends at `\n`; a `\r` before it is dropped |
 | Space | Spaces and tabs at the start and the end are dropped |
 | Empty line | No command; no reply |
-| Command | The first word is a common command, or a product word (`c59`, `c1600`) followed by the product command's name |
+| Command | The first word is a common command, or a product word (`c59`, `c1600`, `c1403`) followed by the product command's name |
 | Argument text | The rest of the line after the command's name, as written, trimmed |
 | Unknown word | `refused: unknown command <word>` |
 | Product word alone | `refused: unknown command <word> (a product command needs its name)` |
@@ -121,7 +121,7 @@ agree byte for byte between runs. Attach replaces no path.
 
 | Option | Meaning |
 |---|---|
-| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`), in any case. Required |
+| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`, `c1403`), in any case. Required |
 | `--json` | Each reply as one JSON object (§3.2) |
 | `--settings <file>` | Use this settings file. Without it the defaults are used, and no settings file is read or written |
 | `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end |
@@ -174,7 +174,7 @@ and one line `  <name> (<short name>)` each.
 
 ## 5. The common commands
 
-The commands at the top level, in the order of `--help`. Each is the
+The commands at the top level. Each is the
 session command or request named in [session-protocol.md](session-protocol.md);
 a command that starts an operation replies when the operation has ended.
 "—" in a result column: the reply is `done` and `result` is `null`.
@@ -343,7 +343,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   media steps of the product's kinds (`card`, `floppy`, `cassette`,
   `arm`), `eject`, `saveas`, and the product's own (`printer-trace`). The value of `expect`, `not-expect` and the
   other steps whose value is raw is the rest of the line as written.
-  `screenshot` writes into the output folder.
+  `screenshot` writes into the output folder; a product without a picture
+  of the display (Calc-U-1403) refuses it: `There is no picture of the
+  display.`
 - Steps that are no command of their own name: `key`, `type`, `wait`,
   `full-speed`, `regular-speed`, `cut-paper` and `copy-paper` have the
   commands above and below (`copy-paper` has `paper copy`); `pause`, `resume`, `step`, `pause-on-start` and `trace` have
@@ -648,7 +650,7 @@ one command line per `send()`, its one reply back (the JSON object, or
 `{done, lines, reason}` in plain form). Standard library only.
 
 The pytest test kit is Calc-U-SDK's `calcu-testkit` (`python/`, guide
-`docs/testing/README.md` there): `Session` and the products' `Machine`s on
+`docs/testkit/manual.md` there): `Session` and the products' `Machine`s on
 `calcu serve` or an app's `--serve`, and the run report. Its tests run here
 as `CalcUSdkTestKit` (`docs/test-groups.md`).
 

@@ -20,7 +20,7 @@ through `keys.py` (the table's types are the library's `shell::KeyRect` and
 A product's `faceplate/build.sh` renders its faceplates, copies the PNGs to
 the frontends' resources and rewrites the key table. It is run by hand after
 a generator changed, and its outputs are committed: no build renders. It needs
-`uv` (the scripts declare their Python packages: fontTools, pyoxipng) and
+`uv` (the scripts declare their Python packages: fontTools, pyoxipng, Pillow) and
 Google Chrome.
 
 Every generator starts with the same header: what it draws, the coordinate

@@ -1,7 +1,7 @@
 # Calc-U-59 reference
 
-This chapter describes the files Calc-U-59 reads and writes, each in its
-current version, and the keyboard map. What every product of the family
+Calc-U-59 reads and writes the files in this table, each in its
+current version. What every product of the family
 shares (the grammar of the preset format, the rules of the settings
 file, the glossary) is in the [shared reference](../../../library/help/10-reference.md);
 the pages below add what is Calc-U-59's own.

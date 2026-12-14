@@ -9,8 +9,8 @@ into a module slot. Its two kinds have a format each:
 | Solid State ROM module | §2, `.rom.yaml` | 1 | [59] |
 
 A preset puts a module into a slot with `slot-1:` / `slot-2:`, by
-`file:` or by `name:`; the name is the file's `module-name` in both
-formats ([preset.md §3](preset.md#3-header-keys)). Common rules:
+`name:`, a memory module also by `file:`; the name is the file's
+`module-name` in both formats ([preset.md §3](preset.md#3-header-keys)). Common rules:
 [README.md](README.md).
 
 ---
@@ -51,7 +51,7 @@ four independent dimensions; none can be inferred from another:
 | D1 | Addressing | Enable groups OR'd together, each a set of terms AND'd: chip-select lines, an address-line qualifier (a few address lines at fixed levels, standing for on-module decode logic, not a bus-window comparison), or a direct memory-range match. Specified once per region; a banked region nests a second one as its bank window |
 | D2 | Content | **Regular** (read/write by the CPU; optionally wired read-only, optionally with a write-protect switch), **ROM** (bytes in the file, never written), **Flash** (optional initial bytes in the file, rewritten only through the chip's command protocol). Once per region, or once per bank range in a banked region |
 | D3 | Banking | Unbanked, or banked: several copies of the content behind one addressing, one of them selected |
-| D4 | Bank latch (banked only) | **Trigger-based**: a strobe (a pin, or an `OUT` to an I/O port) at which the module samples lines and latches the bank number. **Line-based**: lines read live at each access, no latch |
+| D4 | Bank latch (banked only) | **Trigger-based**: a strobe (a pin, or an `OUT` to an I/O port) at which the module samples lines and latches the bank number. **Line-based** (lines read live at each access, no latch) is refused in format version 1 |
 
 - There is no "vertical / horizontal" field. Trigger-based is what
   "vertical" denotes, line-based what "horizontal" denotes. Note the
@@ -95,7 +95,7 @@ four independent dimensions; none can be inferred from another:
 | `description` | no | One line (`"8 KB static RAM"`), the picker's tooltip. A saved instance keeps its template's |
 | `insert-notice` | no | One line, shown when a battery-backed template is plugged in by the user ([media.md, Templates and instances](media.md#templates-and-instances)): the superRAM r4 names the setup program it needs. A saved instance keeps the line and shows nothing |
 | `compatible-hosts` | yes | A non-empty list from `PC-1500`, `PC-1500A`, `PC-1600-Slot-1`, `PC-1600-Slot-2`. The loader's only compatibility check |
-| `definition-terminology` | yes | One of the same four. The vocabulary every `chip-select` / `signal` / `line` name in the file is resolved against. Must be in `compatible-hosts` |
+| `definition-terminology` | yes | One of the same four. The vocabulary every `chip-select` and `signal` name in the file is resolved against. Must be in `compatible-hosts` |
 | `regions` | yes | A list of one or more regions (§1.3) |
 | `battery` | no | `true` for battery-backed hardware. A battery-backed template offers Name & Save, which makes it a medium. A file without it (a ROM module, which keeps its bytes anyway) is plugged as the module it defines and never written |
 | `template` | no | `true`: a template, never written. Absent or `false`: an instance, autosaved in place. Name & Save and autosave never write it; a preset's `saveas: { as: template }` writes `template: true` (after `module-name`) |
@@ -131,7 +131,7 @@ on a real unit; the Technical Reference Manual prints them swapped),
 | `banking` | yes | `none`, or a banking map (§1.6), D3/D4 |
 | `capacity` | unbanked only | Size in bytes of the region's one copy. Required with `banking: none`; left out when banked (it is `bank-count × bank-size`) |
 | `initial-content` | ROM: yes, covering every byte; otherwise optional | Bytes carried in the file (§1.7) |
-| `pc1600-module-class` | PC-1600 regions only | `program`, `system`, `ram-disk` or `plain-ram-no-header`: the cross-check against the header bytes. Absent: `plain-ram-no-header`. Left out on PC-1500/1500A regions |
+| `pc1600-module-class` | PC-1600 regions only | `program`, `system`, `ram-disk` or `plain-ram-no-header`: the cross-check against the header bytes. Absent: `plain-ram-no-header`. Every other class needs `initial-content`, which holds the header. Left out on PC-1500/1500A regions |
 
 ### 1.4 Addressing
 
@@ -169,7 +169,7 @@ may give the bare term.
 | `maps-to` | packed in order, each after the previous | Offset in the region (or, in a `bank-window`, in the current bank) where the slice starts |
 
 The slices must tile `capacity` (unbanked) or `bank-size` (banked)
-exactly: no gap, no overlap.
+exactly: no gap, no overlap. A `span` is a power of two.
 
 ### 1.5 Content
 
@@ -204,7 +204,8 @@ content:
 
 - Every `protocol` key is required except `command-address-mask`
   (default: the full address). `content: flash` without `protocol` is an
-  error.
+  error. `unlock-sequence` has exactly two steps; `sector-size` is a
+  power of two that divides `bank-size` (unbanked: `capacity`).
 - `rom` has no options; its bytes come from `initial-content`.
 - **Split content** in a banked region:
 
@@ -223,13 +224,12 @@ content:
 ```yaml
 banking:
   latch:
-    type: trigger-based            # trigger-based | line-based
-    trigger: { pin: 18 }           # a write-strobe pin, or { io-port: 0x28 }
+    type: trigger-based            # the only type; line-based is refused
+    trigger: { pin: 18 }           # a write-strobe pin (1–40), or { io-port: 0x28 } (0–0xFF)
     sampled-lines: [A0, A1, A2, A3]  # sampled-lines[0] is the least significant bit
     source-domain: address         # address (CE-163) | data (CE-1601M's OUT (28H))
-    # line-based instead: lines: [K0, K1, K2], source-domain: address-select
   bank-count: 2                    # banks fitted (may be fewer than the latch allows)
-  bank-size: 0x8000
+  bank-size: 0x8000                # a power of two
   bank-window:                     # addressing (§1.4), one level deeper
     any-of: [ ... ]
 ```
@@ -245,8 +245,8 @@ into the current bank.
 initial-content:
   fill: 0xFF                 # bytes no block covers; default: the range's power-up-fill
   blocks:
-    - bank: 0                # left out for an unbanked region
-      offset: 0x0000         # start within the region or bank
+    - bank: 0                # required when banked, an error when not
+      offset: 0x0000         # start within the region or bank; default 0
       encoding: addressed-hex   # hex | base64 | addressed-hex (README.md §1.1)
       bytes: |
         $0000: 43 16 00 00 ...
@@ -308,8 +308,8 @@ The model expresses these modules:
 | CE-502B | Y0 | ROM: a program module (header at &0000, BASIC from &00C5) | Unbanked | PC-1500, PC-1500A |
 
 CE-157's ROM half and CE-160's exact layout are not known; the model
-can express them once they are. A line-based latch is expressible,
-though no known module needs one.
+can express them once they are. No known module needs a line-based
+latch.
 
 ---
 
@@ -375,7 +375,7 @@ is the only visible name a module has.
 
 | Key | Value |
 |---|---|
-| `size` | The ROM's size in bytes, at most 5000 |
+| `size` | The ROM's size in bytes, 1 to 5000 |
 | `encoding` | `addressed-hex`, `hex` or `base64` ([README.md §1.1](README.md#11-byte-blocks)) |
 | `bytes` | Covers exactly `0` … `size − 1` |
 
