@@ -18,11 +18,11 @@ namespace {
 
 // Answers every line with `done 1` and the line, after a message line.
 struct EchoApp final : AttachInbox {
-    AttachEndpoint endpoint{*this, 0};
     std::mutex m;
     std::vector<std::string> lines;
     int detached = 0;
     bool refuseJson = false;   // an app that does not know `json on`
+    AttachEndpoint endpoint{*this, 0};   // last: its thread posts here until it is joined
     void post(AttachEvent e) override {
         if (e.kind == AttachEvent::Kind::Detached) {
             std::lock_guard<std::mutex> lock(m);
