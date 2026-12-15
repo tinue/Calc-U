@@ -35,6 +35,14 @@ obligations.
 - **No financial keywords**: they need a PC-1421 dialect in sde.
 - **Clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
 
+## PC-1360
+
+- **ROMs not fetched**: `fetch_roms.sh` lacks them (PC-1403-ROM has no PC-1360 dump); tests skip without them.
+- **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes.
+- **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses; the DAP's attach keys and ROM listings (`AttachKeys1403`, `DapProduct1403`) know only banks 08-0B.
+- **One card**: 8 KB in slot 1; no second card, no other sizes; no CE-140F; the serial port (PORT U b1-b3) is not wired.
+- **No faceplate**.
+
 ## INSPECTOR
 
 - **Step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.

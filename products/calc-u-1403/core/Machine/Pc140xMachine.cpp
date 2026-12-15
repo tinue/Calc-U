@@ -14,8 +14,6 @@ namespace c1403 {
 
 namespace {
 
-// The key held with the RESET button so that the ROM keeps the RAM.
-constexpr const char* kResetKey = "cce";
 const CapabilityId kControlsId{"keyboard/controls"};
 const CapabilityId kProgramMemoryId{"cpu/program-memory"};
 const CapabilityId kInspectorId{"cpu/inspector"};
@@ -32,7 +30,7 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> board, const Model1403& model)
     : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(model), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
     if (model.inspector) {
         auto plugs = [this] { return port11Plugs(); };
@@ -42,17 +40,21 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
             inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
     }
     board_->coldStart();
-    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
+    if (!controls(model).empty())
+        controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
 
-std::vector<ControlDescriptor> Pc140xMachine::controls() {
+// The POWER switch; the PC-1360 has none (its OFF is a key).
+std::vector<ControlDescriptor> Pc140xMachine::controls(const Model1403& m) {
+    if (m.keys->power == Sc61860Keyboard::PowerSwitch::None) return {};
     return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
-    out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
+    if (model_.basic)
+        out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
     if (inspector_)
         out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     for (const auto& c : driveCaps_) out.push_back(c.entry);
@@ -68,7 +70,7 @@ std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
 
 Capability* Pc140xMachine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
-    if (id == kProgramMemoryId) return &memory_;
+    if (id == kProgramMemoryId) return model_.basic ? &memory_ : nullptr;
     if (id == kInspectorId) return inspector_.get();
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
@@ -288,7 +290,7 @@ void Pc140xMachine::powerSwitch(bool on) {
 // holds C·CE until that scan returns.
 void Pc140xMachine::reset() {
     board_->reset();
-    board_->keyboard().press(kResetKey, true);
+    board_->keyboard().press(model_.resetKey, true);
     resetKeyHeld_ = true;
     scanned_ = false;
 }
@@ -301,13 +303,14 @@ void Pc140xMachine::coldBoot() {
 
 void Pc140xMachine::releaseResetKey() {
     if (!resetKeyHeld_) return;
-    board_->keyboard().press(kResetKey, false);
+    board_->keyboard().press(model_.resetKey, false);
     resetKeyHeld_ = false;
 }
 
 bool Pc140xMachine::isKeyReady() const {
     const Sc61860& cpu = board_->cpu();
     if (cpu.off()) return false;
+    if (model_.keyHeldMask && (board_->peek(model_.keyHeldAddress) & model_.keyHeldMask)) return false;
     if (cpu.halted()) return true;
     return scanned_ && tickCount() - lastScan_ < scanWindow_;
 }

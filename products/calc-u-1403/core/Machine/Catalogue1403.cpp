@@ -12,10 +12,11 @@ namespace c1403 {
 
 namespace {
 
-// A model's descriptor: the buzzer, the key matrix with its POWER switch,
-// the SC61860 to debug, and the 11-pin port. The printer fits every board's
-// port and comes first, so the bar's pickers keep their places across the
-// models; the drives need board B's IO1 and IO2.
+// A model's descriptor: the buzzer, the key matrix with its POWER switch
+// (the PC-1360 has an OFF key instead), the SC61860 to debug, and the 11-pin
+// port. The printer fits every board's port and comes first, so the bar's
+// pickers keep their places across the models; the drives need board B's
+// IO1 and IO2 (the PC-1360's drives wait).
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
@@ -23,11 +24,12 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     d.display = Sc61860Lcd::descriptor(*m.panel);
     d.hasSound = true;   // the buzzer (Board/Sc61860Buzzer)
     for (const std::string& name : Sc61860Keyboard::names(*m.keys)) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
+    d.controls = Pc140xMachine::controls(m);
     d.components = {ComponentDescriptor{ComponentId{"cpu"}, m.cpu, Depth::Separate, std::nullopt},
-                    ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
-                                        std::nullopt}};
+                    ComponentDescriptor{ComponentId{"keyboard"},
+                                        d.controls.empty() ? "key matrix" : "key matrix and POWER switch",
+                                        Depth::Functional, std::nullopt}};
     d.debugTargets = {DebugTargetId{"SC61860"}};   // Debug/Sc61860Debugging
-    d.controls = Pc140xMachine::controls();
     d.roms = *m.roms;
     const auto pinOut = [](const char* id) {
         return PinOutDescriptor{PinOutId{id}, PinOutLevel::Functional, Takes::Chain, AfterChange::Nothing};

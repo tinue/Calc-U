@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "DisplayFont1403.hpp"
 #include "DriveLog1403.hpp"
 #include "Loader1403.hpp"
 #include "PresetRules1403.hpp"
@@ -51,15 +52,17 @@ inline constexpr std::uint64_t kMaxOpenBytes = 1u << 20;
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,
                                      const calcu::machine::Catalogue& catalogue = c1403::catalogue());
 
-// The display's glyphs, from the character generator in bank 09
-// (PC-1403-Ref PC-140x/PC-140x-Display.md, character generator); empty
-// without the set.
-calcu::harness::GlyphFont displayFont(const calcu::roms::RomSet*);
+// The displays' glyphs: the PC-140x's from the character generator in the
+// PC-1403's bank 09 (PC-1403-Ref PC-140x/PC-140x-Display.md, character
+// generator), else the PC-1401's BASIC ROM; the PC-1360's from its bank 1
+// [ROM:pc1360/B1-1360.rom@418B].
+DisplayFont1403 displayFont(const calcu::roms::RomSet*);
 
-// The display as text, read with `font` (the harness's, the preset rules',
-// the Web tests'); none for a frame that is not the dot matrix.
+// The display as text, read with the model's font of `font` (the
+// harness's, the preset rules', the Web tests'); none for a frame that is
+// not the dot matrix.
 std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::DisplayOutput&,
-                                                       const calcu::harness::GlyphFont& font,
+                                                       const DisplayFont1403& font,
                                                        const calcu::machine::MachineDescriptor&);
 
 // The models of `catalogue`: the GUIs' (catalogue()) or the harness's
@@ -93,12 +96,18 @@ private:
 // a host key is the faceplate's only.
 class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
 public:
-    KeyboardMap1403(const calcu::typing::TypingProfile& profile, bool sml) : profile_(&profile), sml_(sml) {}
+    // `modeKey`: the key that changes the mode (BASIC, the PC-1360's MODE);
+    // `clearKey`: C·CE, the PC-1360's CLS.
+    KeyboardMap1403(const calcu::typing::TypingProfile& profile, bool sml, const char* modeKey = "basic",
+                    const char* clearKey = "cce")
+        : profile_(&profile), sml_(sml), modeKey_(modeKey), clearKey_(clearKey) {}
     std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;
 
 private:
     const calcu::typing::TypingProfile* profile_;
     bool sml_;
+    const char* modeKey_;
+    const char* clearKey_;
 };
 
 // A profile and a keyboard map per model, at its clock and on its keys
@@ -130,7 +139,7 @@ struct ProductData1403 {
     Machines1403 machines;
     Typing1403 typing;
     Loader1403 loader;
-    calcu::harness::GlyphFont font;
+    DisplayFont1403 font;
     PresetRules1403 rules{font};
     DriveLogPart1403 driveLog;   // a part of the product's own
     calcu::dap::DapProduct dap;  // the DAP server's product part (librarySetup; none on the Web)

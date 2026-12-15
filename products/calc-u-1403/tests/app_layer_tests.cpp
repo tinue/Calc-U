@@ -71,7 +71,8 @@ struct Rig {
         dirs.frontend = calcu::settings::FrontendKind::Given;
         paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
         c1403::AppSetup1403 s;
-        s.roms = c1403::test::roms();
+        // As the GUIs: over their models, without the harness's (whose ROMs may be missing).
+        s.roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
         s.settings = &settings;
         s.paths = paths.get();
         s.examplesFolder = "examples";

@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 
+#include "DisplayFont1403.hpp"
 #include "harness/DisplayText.hpp"
 #include "machine/EmulatedTime.hpp"
 #include "presets/ProductRules.hpp"
@@ -21,7 +22,7 @@ class ModelRules1403 final : public calcu::presets::ModelRules {
 public:
     // `ticksPerSecond`: the model's clock, which the idle sample counts in;
     // `waitColdStart`: the first section waits for the cold start's end.
-    ModelRules1403(const calcu::harness::GlyphFont& font, calcu::machine::TickRate ticksPerSecond, bool waitColdStart)
+    ModelRules1403(const DisplayFont1403& font, calcu::machine::TickRate ticksPerSecond, bool waitColdStart)
         : font_(&font), rate_(ticksPerSecond), waitColdStart_(waitColdStart) {}
     calcu::presets::IdleRule idle() const override;
     calcu::sessions::Task<calcu::presets::ItemResult> afterBuild(calcu::presets::RunContext&) override;
@@ -32,7 +33,7 @@ public:
     calcu::presets::Applies applies(std::string_view keyword) const override;
 
 private:
-    const calcu::harness::GlyphFont* font_;
+    const DisplayFont1403* font_;
     calcu::machine::TickRate rate_;
     bool waitColdStart_;
 };
@@ -40,7 +41,7 @@ private:
 // `font`: the display font of the run's ROM set; it outlives the rules.
 class PresetRules1403 final : public calcu::presets::ProductRules {
 public:
-    explicit PresetRules1403(const calcu::harness::GlyphFont& font);
+    explicit PresetRules1403(const DisplayFont1403& font);
     std::string_view productName() const override;
     // The same rules for every model, at its clock (Models1403).
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;

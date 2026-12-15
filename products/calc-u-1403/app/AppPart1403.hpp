@@ -70,7 +70,7 @@ public:
     calcu::parts::LibraryParts& libraryParts() { return lib_; }
     const calcu::roms::LookupResult& romLookup() const { return setup_.roms; }
     // The display's glyphs of the ROM set (the preset rules' `expect:`).
-    const calcu::harness::GlyphFont& displayFont() const { return data_.font; }
+    const DisplayFont1403& displayFont() const { return data_.font; }
 
 private:
     calcu::parts::LibraryPartsSetup librarySetup();

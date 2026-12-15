@@ -44,6 +44,10 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     return std::move(built.machine);
 }
 
+// The ROMs of `model` are all there and good (the PC-1360's are a local copy only).
+inline bool romsFor(const char* model) { return buildMachine(roms(), model) != nullptr; }
+inline constexpr const char* kNoPc1360Roms = "the PC-1360's ROMs are not in roms/ (a local copy, not fetched)";
+
 // The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
 inline Board1401 board1401(const char* model) {
     const Model1403& m = *modelOf(model);

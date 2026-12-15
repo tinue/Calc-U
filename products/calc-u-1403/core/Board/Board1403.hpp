@@ -46,6 +46,7 @@ public:
     bool writable(std::uint16_t a) const override;
     bool ram(std::uint16_t a) const override { return a >= 0x8000; }
     int banks() const override { return static_cast<int>(banks_.size()); }
+    std::uint8_t firstBankLatch() const override { return 0x08; }
     std::uint8_t bankLatch() const override { return bank_; }
 
     // Sc61860Bus.

@@ -475,16 +475,15 @@ bool Sc61860::execute(std::uint8_t op, unsigned& d, Ram& m) {
     case 0x33: h_ = m[kA]; return false;                     // STH (unverified: A to H)
     case 0x34: push(m[kA]); return false;                    // PUSH
     case 0x35: {   // DATA: I+1 bytes from BA, the mask ROM included
+        // The CPU counts its own copy of BA and leaves A and B alone: the
+        // PC-1360's ROM reads a word into A and B with P = 02
+        // [ROM:pc1360/B3-1360.rom@4DF4].
         d = m[kI];
+        std::uint16_t a = static_cast<std::uint16_t>((m[kB] << 8) | m[kA]);
         for (unsigned i = 0; i <= d; ++i) {
-            const std::uint16_t a = static_cast<std::uint16_t>((m[kB] << 8) | m[kA]);
             m[p_] = m.data(a);
             p_ = (p_ + 1) & 0x7F;
-            if (i != d) {
-                const std::uint16_t next = static_cast<std::uint16_t>(a + 1);
-                m[kA] = static_cast<std::uint8_t>(next);
-                m[kB] = static_cast<std::uint8_t>(next >> 8);
-            }
+            a = static_cast<std::uint16_t>(a + 1);
         }
         return false;
     }

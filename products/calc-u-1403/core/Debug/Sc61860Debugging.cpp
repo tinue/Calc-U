@@ -28,7 +28,6 @@ constexpr Reg kRegs[] = {
 enum : std::size_t { kP = 10, kQ, kR, kDP, kPC, kC, kZ };
 
 constexpr std::uint16_t kWindowFirst = 0x4000, kWindowEnd = 0x8000;
-constexpr std::uint8_t kFirstLatch = 0x08;
 
 // A bank as the harness writes numbers: the qualifier's values are what
 // peek's bank=, the profile report and the watch log write.
@@ -46,7 +45,7 @@ Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_
     memory.size = 0x10000;
     if (banked_)   // banks by latch value
         memory.banked = {BankWindow{kWindowFirst, Sc61860Board::kBankSize, static_cast<std::uint32_t>(board.banks()), 0,
-                                    kFirstLatch}};
+                                    board.firstBankLatch()}};
     SpaceInfo iram;
     iram.name = "iram";
     iram.size = kIramCells;
@@ -59,7 +58,7 @@ Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_
     info_.offers.history = kHistory;
     if (banked_) {
         QualifierField bank{"bank", {}};
-        for (int b = 0; b < board.banks(); ++b) bank.values.push_back(bankText(kFirstLatch + static_cast<unsigned>(b)));
+        for (int b = 0; b < board.banks(); ++b) bank.values.push_back(bankText(board.firstBankLatch() + static_cast<unsigned>(b)));
         info_.offers.qualifier = {bank};
     }
 }
@@ -228,8 +227,8 @@ CellRead Sc61860Debugging::peek(std::size_t space, std::uint64_t address, BankSe
         return r;
     }
     if (space != kMemory || address > 0xFFFF || bank.vbank ||
-        (bank.bank && (!banked_ || *bank.bank < kFirstLatch ||
-                       *bank.bank >= kFirstLatch + static_cast<unsigned>(board_.banks())))) {
+        (bank.bank && (!banked_ || *bank.bank < board_.firstBankLatch() ||
+                       *bank.bank >= board_.firstBankLatch() + static_cast<unsigned>(board_.banks())))) {
         r.kind = CellRead::Unreadable;
         return r;
     }
@@ -238,7 +237,7 @@ CellRead Sc61860Debugging::peek(std::size_t space, std::uint64_t address, BankSe
         r.value = board_.cpu().rom(a);
     } else {
         std::optional<std::uint8_t> b;
-        if (bank.bank && inWindow(a)) b = static_cast<std::uint8_t>(*bank.bank - kFirstLatch);
+        if (bank.bank && inWindow(a)) b = static_cast<std::uint8_t>(*bank.bank - board_.firstBankLatch());
         r.value = board_.peek(a, b);
     }
     return r;
@@ -267,7 +266,10 @@ calcu::machine::CellKind Sc61860Debugging::cellKind(std::size_t space, std::uint
     return board_.ram(a) ? CellKind::Memory : CellKind::Device;
 }
 
-std::uint8_t Sc61860Debugging::latchNow() const { return static_cast<std::uint8_t>(kFirstLatch | (board_.bankLatch() & 0x03)); }
+std::uint8_t Sc61860Debugging::latchNow() const {
+    const std::uint8_t first = board_.firstBankLatch();
+    return static_cast<std::uint8_t>(first + ((board_.bankLatch() - first) & (board_.banks() - 1)));
+}
 
 std::string Sc61860Debugging::bankNow() const { return bankText(latchNow()); }
 

@@ -15,14 +15,16 @@
 //
 //   registers  A B I J X Y K L M N P Q R DP PC C Z, before the instruction
 //   spaces     memory: 64 K cells as the CPU addresses them, 0000-1FFF the
-//              mask ROM, 4000-7FFF the ROM bank switched in (banks 08-0B,
-//              numbered by their latch value); iram: the 96 cells of internal RAM
+//              mask ROM, 4000-7FFF the ROM bank switched in (numbered by
+//              their latch value: PC-1403 08-0B, PC-1360 00-07); iram: the
+//              96 cells of internal RAM
 //   code space memory
-//   qualifier  bank: 0x08-0x0b, the bank latched at 3C00; a breakpoint with a
+//   qualifier  bank: the bank latched (PC-1403 0x08-0x0b at 3C00, PC-1360
+//              0x00-0x07 at 3400); a breakpoint with a
 //              bank holds only inside 4000-7FFF
 //
 // A peek reads without an effect; with a bank it reads 4000-7FFF of that
-// bank, the latch untouched. A poke is the CPU's write (into 3C00 it
+// bank, the latch untouched. A poke is the CPU's write (into the latch it
 // switches the bank); the ROMs and the open bus refuse it.
 //
 // It decodes in cuasm syntax (Debug/Sc61860Code) and steps over and out.
