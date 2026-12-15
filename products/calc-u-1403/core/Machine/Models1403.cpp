@@ -64,8 +64,8 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // (with images at 8000, A000 and C000); the PC-1401 4 KB at 3800-47FF, the
 // PC-1402 10 KB at 2000-47FF. The PC-1421 is a PC-1401 with its own CPU,
 // ROMs, keys, symbols and clock; its variables sit lower than the PC-1401's,
-// which the INSPECTOR's views do not know yet. The PC-1360 runs on an
-// 8 KB card in slot 1 (E000-FFFF in its window), as the harness's model; any
+// which the INSPECTOR's views do not know yet. The PC-1360 runs on a
+// 32 KB card in slot 1 (8000-FFFF), as the harness's model; any
 // key held at the cold start keeps the cards [ROM:pc1360/B3-1360.rom@4169].
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
@@ -89,7 +89,7 @@ const std::vector<Model1403>& models() {
          &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
          kTraceModelPc1421, false, false},
         {kPc1360, "SC61860A23", B::Pc1360, Board1360::kCyclesPerSecond, &Sc61860Keyboard::pc1360(),
-         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0xE000, 0x10000, nullptr, nullptr, 0x00B5, 0x0116, kTraceModelPc1360,
+         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, nullptr, nullptr, 0x00B5, 0x0116, kTraceModelPc1360,
          false, false, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
     };
     return m;
