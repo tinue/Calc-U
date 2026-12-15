@@ -21,7 +21,8 @@
 
 // A PC-140x behind the machine interface, built from its model's row
 // (Models1403): the PC-1403H and PC-1403 on board B (Board1403), the
-// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), each with its ROMs.
+// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), the PC-1360 on its own
+// (Board1360), each with its ROMs.
 // Reset is the RESET button with C·CE held and keeps the RAM; a cold boot
 // empties it, after which the PC-1403's ROM asks MEMORY ALL CLEAR O.K.? and
 // waits for ENTER. The POWER switch is the machine's own control `power`
@@ -67,8 +68,8 @@ public:
     Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // The machine's own controls: the POWER switch.
-    static std::vector<calcu::machine::ControlDescriptor> controls();
+    // The model's own controls: the POWER switch, where it has one.
+    static std::vector<calcu::machine::ControlDescriptor> controls(const Model1403&);
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,

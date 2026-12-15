@@ -50,8 +50,10 @@ calcu::harness::DisplayText Fixture::display() {
     if (!d || !m) return {};
     const auto* frame = std::get_if<calcu::machine::DotMatrixFrame>(&d->frame);
     if (!frame) return {};
-    calcu::harness::DisplayText t = calcu::harness::readDotMatrix(*frame, window->controller()->app().displayFont(),
-                                                                  d->indicators, m->descriptor().display.indicators);
+    // The GUIs' models are all PC-140x.
+    const calcu::harness::GlyphFont& font = window->controller()->app().displayFont().pc140x;
+    calcu::harness::DisplayText t =
+        calcu::harness::readDotMatrix(*frame, font, d->indicators, m->descriptor().display.indicators);
     t.on = d->on;
     return t;
 }

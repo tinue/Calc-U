@@ -2,7 +2,8 @@
 // after MEMORY ALL CLEAR O.K.? and ENTER (the displays on the way are the
 // golden run boot-1403h's); the trace records of the first instructions.
 // The PC-1401 and PC-1402: the RAM their ROM finds, BASIC, reset, POWER;
-// the PC-1421 the same, with its own variables and symbols.
+// the PC-1421 the same, with its own variables and symbols. The PC-1360
+// with an 8 KB card: its cold start, BASIC in RUN and PRO.
 // Skipped without roms/.
 
 #include <memory>
@@ -23,7 +24,7 @@ namespace {
 
 struct Booted {
     calcu::roms::LookupResult roms = c1403::test::roms();
-    calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
+    c1403::DisplayFont1403 font = c1403::displayFont(roms.set.get());
     std::unique_ptr<Machine> machine;
     const char* model;
 
@@ -38,12 +39,19 @@ struct Booted {
         const auto t = *c1403::readDisplay(machine->readDisplay(), font, machine->descriptor());
         return t.on && !t.rows.empty() ? t.rows[0] : std::string("(display off)");
     }
+    // Every row, one per line.
+    std::string screen() {
+        const auto t = *c1403::readDisplay(machine->readDisplay(), font, machine->descriptor());
+        std::string out;
+        for (const std::string& r : t.rows) out += r + "\n";
+        return t.on ? out : std::string("(display off)");
+    }
     // Runs until the display shows `want`, at most `seconds`.
     bool runUntil(const std::string& want, double seconds) {
         const Ticks step = machine->descriptor().tickRate / 10;
         for (double s = 0; s < seconds; s += 0.1) {
             machine->advance(step);
-            if (text().find(want) != std::string::npos) return true;
+            if (screen().find(want) != std::string::npos) return true;
         }
         return false;
     }
@@ -235,4 +243,29 @@ TEST(pc1421_cold_boot_runs_basic) {
     b.press("basic");
     for (const char* k : {"r", "u", "n", "enter"}) b.press(k);
     CHECK(b.runUntil("42.", 1.0));
+}
+
+// The PC-1360 with an 8 KB card in slot 1: the ROM finds it, asks whether
+// to clear it, Y gives RUN mode with BASIC from E030 (FFD7/FFD8); the
+// export jumper (KS8 to IA7) leaves FFEC b7 clear; 1+1 in RUN, then MODE
+// to PRO.
+TEST(pc1360_cold_boot_and_basic) {
+    Booted b(c1403::kPc1360);
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("RAM CARD S1 CLEAR O.K. ?", 5.0));
+    b.press("y");
+    CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    CHECK_EQ(b.peek(0xFFD7), 0x30);
+    CHECK_EQ(b.peek(0xFFD8), 0xE0);
+    CHECK_EQ(b.peek(0xFFEC) & 0x80, 0);
+    // As a user, each key once the ROM has seen the last one go: it counts
+    // empty scans first and takes a key before that for the last one held.
+    for (const char* k : {"1", "plus", "1", "enter"}) {
+        for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i) b.machine->advance(b.machine->descriptor().tickRate / 100);
+        b.press(k);
+    }
+    CHECK(b.runUntil("2.", 2.0));
+    b.press("mode");
+    CHECK(b.runUntil("PROGRAM MODE", 2.0));
 }
