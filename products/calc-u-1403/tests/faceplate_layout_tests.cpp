@@ -67,7 +67,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(power.artOn);
         CHECK_EQ(std::string(power.overlay), std::string(gr.overlay));
     }
-    const auto controls = c1403::Pc140xMachine::controls();
+    const auto controls = c1403::Pc140xMachine::controls(*c1403::modelOf(c1403::kPc1403H));
     CHECK(controls.size() == 1 && controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
           controls[0].form == calcu::machine::ControlForm::Switch);
 }

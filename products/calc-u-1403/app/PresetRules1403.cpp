@@ -54,7 +54,7 @@ calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m
 
 // Board B's ROM stops at MEMORY ALL CLEAR O.K.? after a cold start; the
 // PC-1401's sets the BASIC pointers and goes on.
-PresetRules1403::PresetRules1403(const calcu::harness::GlyphFont& font) {
+PresetRules1403::PresetRules1403(const DisplayFont1403& font) {
     for (const Model1403& m : models()) rules_.emplace_back(font, m.cyclesPerSecond, m.board != Model1403::Board::B);
 }
 

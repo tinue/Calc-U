@@ -203,7 +203,7 @@ TEST(sc61860_case1_case2_calls_the_match) {
     CHECK_EQ(d.cpu.pc(), 0x9200);
 }
 
-TEST(sc61860_data_reads_the_mask_rom) {
+TEST(sc61860_data_reads_the_mask_rom_and_keeps_ba) {
     Rig r({0x35});   // DATA with BA = 0010, I = 1
     std::vector<std::uint8_t> rom(0x2000, 0);
     rom[0x10] = 0xAB;
@@ -216,6 +216,18 @@ TEST(sc61860_data_reads_the_mask_rom) {
     CHECK_EQ(r.step(), 11 + 4);
     CHECK_EQ(r.cpu.ram(0x20), 0xAB);
     CHECK_EQ(r.cpu.ram(0x21), 0xCD);
+    CHECK_EQ(r.cpu.ram(Sc61860::kA), 0x10);   // BA as it was
+    CHECK_EQ(r.cpu.ram(Sc61860::kB), 0x00);
+    // Into A and B themselves, high byte first, as the PC-1360's ROM reads a word.
+    Rig w({0x35});
+    w.cpu.loadRom(rom);
+    w.cpu.setRam(Sc61860::kB, 0x00);
+    w.cpu.setRam(Sc61860::kA, 0x10);
+    w.cpu.setRam(Sc61860::kI, 0x01);
+    w.cpu.setP(Sc61860::kA);
+    w.step();
+    CHECK_EQ(w.cpu.ram(Sc61860::kA), 0xAB);
+    CHECK_EQ(w.cpu.ram(Sc61860::kB), 0xCD);
     // LDD from the mask ROM gives its high address byte (PEEK on a PC-1403).
     Rig l({0x57});
     l.cpu.setDp(0x1234);

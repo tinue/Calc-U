@@ -3,7 +3,8 @@
 // 00 stops it; the tape, inserted as a cassette, loads by CLOAD, is checked
 // by CLOAD?, keeps two files of which CLOAD takes the one named; CSAVE M and
 // CLOAD M, PRINT# and INPUT#; MERGE; CSAVE without a CE-126P sounds and ends; CLOAD
-// with no tape waits for a medium until BRK.
+// with no tape waits for a medium until BRK. The PC-1360 records and loads
+// through its own ports.
 #include <fstream>
 #include <string>
 
@@ -218,4 +219,50 @@ TEST(cassette_pc1402_pc1421_csave_cload) {
         CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
         CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
     }
+}
+
+// The PC-1360 drives the remote and the tape through its gate array's
+// ports: CSAVE records for about 9 s and stops the motor; a fresh PC-1360
+// loads it with CLOAD.
+TEST(cassette_pc1360_csave_cload) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Tape t;
+    {
+        Run r;
+        if (!c1403::test::coldBooted(r, c1403::kPc1360)) return;
+        CHECK(r.done("wait"));
+        CHECK(r.done("key y"));   // RAM CARD S1 CLEAR O.K. ?
+        CHECK(r.done("wait"));
+        CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+        CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
+        CHECK(r.done("key mode"));   // RUN -> PRO
+        CHECK(r.done("wait"));
+        CHECK(r.done("type 10 PRINT 42"));
+        CHECK(r.done("type 20 END"));
+        CHECK(r.done("wait"));
+        CHECK(r.done("key mode"));
+        CHECK(r.done("wait"));
+        CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
+        const std::string status = r.line("tape status");
+        CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 9."));
+        CHECK(has(status, "motor: off"));
+    }
+    Run r;
+    if (!c1403::test::coldBooted(r, c1403::kPc1360)) return;
+    CHECK(r.done("wait"));
+    CHECK(r.done("key y"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+                                   "audio: { file: tape.wav }\nposition: 0\n";
+    CHECK_EQ(r.line("cassette { file: " + t.cassette() + " }"), std::string("done\n"));
+    CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
+    CHECK(r.done("key mode"));   // PRO: the last line, then the first
+    CHECK(r.done("wait"));
+    CHECK(r.done("key up"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("display-text"), "20:END"));
+    CHECK(r.done("key up"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("display-text"), "10:PRINT 42"));
 }

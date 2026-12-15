@@ -9,10 +9,10 @@
 #include "Board/Port11.hpp"
 #include "CPU/Sc61860.hpp"
 
-// What every PC-140x board has around its SC61860: the display, the key
-// matrix, the buzzer, the board's clock and the devices on the 11-pin port.
-// The address decoding and the port lines are the board's own:
-// Board1403 (PC-1403/1403H), Board1401 (PC-1401/1402).
+// What every board has around its SC61860: the display, the key matrix, the
+// buzzer, the board's clock and the devices on the 11-pin port. The address
+// decoding and the port lines are the board's own: Board1403
+// (PC-1403/1403H), Board1401 (PC-1401/1402/1421), Board1360 (PC-1360).
 
 namespace c1403 {
 
@@ -54,10 +54,12 @@ public:
     // Whether `a` is RAM: a write stores and does nothing else (a writable
     // address that is not RAM is a device's: the display, a latch).
     virtual bool ram(std::uint16_t a) const = 0;
-    // The ROM banks at 4000-7FFF (latch values 08 on), kBankSize each, and
-    // the latched one; 0 banks: none.
+    // The ROM banks at 4000-7FFF, kBankSize each, numbered by their latch
+    // value from firstBankLatch() (PC-1403 08-0B, PC-1360 00-07), and the
+    // latch as written; 0 banks: none.
     static constexpr std::size_t kBankSize = 0x4000;
     virtual int banks() const { return 0; }
+    virtual std::uint8_t firstBankLatch() const { return 0; }
     virtual std::uint8_t bankLatch() const { return 0; }
 
     // The devices on the 11-pin port; each outlives its plugging. They see

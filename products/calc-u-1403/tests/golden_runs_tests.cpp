@@ -40,7 +40,7 @@ using calcu::testing::readText;
 
 struct Run {
     calcu::roms::LookupResult roms = c1403::test::roms();
-    calcu::harness::GlyphFont font = c1403::displayFont(roms.set.get());
+    c1403::DisplayFont1403 font = c1403::displayFont(roms.set.get());
     std::string model;
     std::unique_ptr<Machine> m;
     std::string out, error;
