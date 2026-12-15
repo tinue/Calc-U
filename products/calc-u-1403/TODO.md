@@ -40,8 +40,8 @@ obligations.
 - **ROMs not fetched**: `fetch_roms.sh` lacks them (PC-1403-ROM has no PC-1360 dump); tests skip without them.
 - **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes.
 - **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses; the DAP's attach keys and ROM listings (`AttachKeys1403`, `DapProduct1403`) know only banks 08-0B.
-- **One card**: 8 KB in slot 1; no second card, no other sizes; no CE-140F; the serial port (PORT U b1-b3) is not wired.
-- **No faceplate**.
+- **One card**: 32 KB in slot 1; no second card, no other sizes; the serial port (PORT U b1-b3) is not wired.
+- **Faceplate not in the GUIs**: `build_svg_1360.py` draws it; not yet in `build.sh`, `keys.py` or the GUIs.
 
 ## INSPECTOR
 

@@ -197,6 +197,26 @@ TEST(ce126p_rom_pc1401) {
     }
 }
 
+// The PC-1360 (harness only) selects the printer as the PC-1403 does
+// (B4-1360.rom@46B7): LPRINT typed directly and in a program, LLIST.
+TEST(ce126p_rom_pc1360) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Run r;
+    if (!c1403::test::ready(r, c1403::kPc1360)) return;
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    CHECK(!has(command(r, "LPRINT \"HELLO\""), "ERROR"));
+    mode(r, "PRO", "mode");
+    c1403::test::typeLines(r, {"10 LPRINT 10"});
+    mode(r, "RUN", "mode");
+    CHECK(!has(command(r, "RUN"), "ERROR"));
+    CHECK(!has(command(r, "LLIST"), "ERROR"));
+    r.line("wait 3s");
+    const std::string text = r.line("paper text");
+    CHECK(has(text, "HELLO\n"));
+    CHECK(has(text, "10."));
+    CHECK(has(text, "10:LPRINT 10"));
+}
+
 // A ROM dumper on the PC-1421 (harness only), run from a preset as a test
 // of a real one would: BASIC PEEKs its BASIC ROM from 8000 and LPRINTs it
 // in hex on the CE-126P, 8 bytes a line (in arrays: a fixed string variable

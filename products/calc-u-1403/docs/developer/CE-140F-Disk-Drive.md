@@ -160,8 +160,8 @@ SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140f
      `FloppySideVolume.hpp`), through libsharpdx's `sde_disk_*`. The disk format is in §8; one disk file works in both
      products.
 
-The wire and drive layers are SC61860-family specific (the CE-140F also served the PC-1360/1425/1460) and stay
-in the product until a second product needs them. The media kind, the place and the host-folder name rules
+The wire and drive layers are SC61860-family specific (the CE-140F also served the PC-1360/1425/1460; Calc-U-1403's PC-1360 uses
+them as the PC-1403 does) and stay in the product until a second product needs them. The media kind, the place and the host-folder name rules
 are library parts.
 
 ### 4.3 Places, GUI, presets
