@@ -3,7 +3,7 @@
 ## [0.2.0] - 2026-12-14
 - **PC-1401 and PC-1402:** two more models with their faceplates and presets (`.pc1401`, `.pc1402`), program loading, INSPECTOR and the CE-126P with its cassette.
 - **PC-1421:** in the harness only (`.pc1421`), without its financial keywords in loaded programs.
-- **PC-1360:** in the harness only (`.pc1360`), with an 8 KB card and the CE-126P; programs load by CLOAD; its ROMs are not fetched.
+- **PC-1360:** in the harness only (`.pc1360`), with a 32 KB card, the CE-126P, the CE-140F and the host drive; programs load by CLOAD; its ROMs are not fetched.
 - **Load Program…:** replaces Load BASIC Program… and Load Machine Code…: the file's content decides how it loads, as for a drop; what was loaded and how to start it is in the INSPECTOR instead of a dialog.
 - **Assembly sources:** Load Program…, a drop, a preset's `program:` and the harness assemble a `.asm` file with the built-in Calc-U-Asm, the machines' ROM names (`PC1403.inc`, …) included; a source for another model (`.machine`) is refused.
 - **Presets:** `program:` sets an assembly source's constants (`defines:`) and machine (`machine:`).

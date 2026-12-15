@@ -15,8 +15,8 @@ namespace {
 // A model's descriptor: the buzzer, the key matrix with its POWER switch
 // (the PC-1360 has an OFF key instead), the SC61860 to debug, and the 11-pin
 // port. The printer fits every board's port and comes first, so the bar's
-// pickers keep their places across the models; the drives need board B's
-// IO1 and IO2 (the PC-1360's drives wait).
+// pickers keep their places across the models; the drives need IO1 and IO2,
+// which board B and the PC-1360's have and the PC-1401's lacks.
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
@@ -39,7 +39,7 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     };
     ConnectorDescriptor port{ConnectorId{kPort11}, "11-pin port", {}};
     d.places = {place(kPrinterPlace, kPort11PrinterPinOut)};
-    if (m.board == Model1403::Board::B) {
+    if (m.board != Model1403::Board::Pc1401) {
         port.pinOuts = {pinOut(kPort11PinOut), pinOut(kPort11HostDrivePinOut)};
         d.places.push_back(place(kDiskDrivePlace, kPort11PinOut));
         d.places.push_back(place(calcu::media::kHostDrivePlace, kPort11HostDrivePinOut));

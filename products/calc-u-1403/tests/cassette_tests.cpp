@@ -229,10 +229,7 @@ TEST(cassette_pc1360_csave_cload) {
     Tape t;
     {
         Run r;
-        if (!c1403::test::coldBooted(r, c1403::kPc1360)) return;
-        CHECK(r.done("wait"));
-        CHECK(r.done("key y"));   // RAM CARD S1 CLEAR O.K. ?
-        CHECK(r.done("wait"));
+        if (!c1403::test::ready(r, c1403::kPc1360)) return;
         CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
         CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
         CHECK(r.done("key mode"));   // RUN -> PRO
@@ -248,10 +245,7 @@ TEST(cassette_pc1360_csave_cload) {
         CHECK(has(status, "motor: off"));
     }
     Run r;
-    if (!c1403::test::coldBooted(r, c1403::kPc1360)) return;
-    CHECK(r.done("wait"));
-    CHECK(r.done("key y"));
-    CHECK(r.done("wait"));
+    if (!c1403::test::ready(r, c1403::kPc1360)) return;
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
                                    "audio: { file: tape.wav }\nposition: 0\n";
