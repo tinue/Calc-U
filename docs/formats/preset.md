@@ -57,7 +57,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421` (the harness only) [1403]. Any case. The part after `:` is the **variant** |
+| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1360` (the harness only) [1403]. Any case. The part after `:` is the **variant** |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
@@ -201,7 +201,7 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
 (&08–&0B, the ROM bank by its latch value) and no `me`, `pu`, `pv`.
 `model` names the model to debug on (`PC-1403H`, `PC-1403`, `PC-1401`,
-`PC-1402`, `PC-1421`) for a launch configuration without a preset; in the
+`PC-1402`, `PC-1421`, `PC-1360`) for a launch configuration without a preset; in the
 block the preset's own `model` sets the machine up.
 
 ## 4. Sections

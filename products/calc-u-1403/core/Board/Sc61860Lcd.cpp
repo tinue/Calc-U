@@ -1,5 +1,7 @@
 #include "Board/Sc61860Lcd.hpp"
 
+#include <algorithm>
+
 namespace c1403 {
 
 namespace {
@@ -54,7 +56,35 @@ std::uint8_t pc1401Offset(int p, int c) {
     return static_cast<std::uint8_t>(0x67 - 5 * (p - 9) - c);
 }
 
+// The PC-1360's symbols in driver 4 (3000): 303C b0 SHIFT, b1 DEF, b4 RUN,
+// b5 PRO, b7 SML; 307C b0 DEG, b1 RAD, b2 GRAD (PC-1360-Memory-Map.md,
+// Display RAM). 303C b6, the Japanese models' kana, is left out.
+constexpr std::uint16_t kPc1360Status = 4 * Sc61860Lcd::kRamSize;
+constexpr Symbol kPc1360Symbols[] = {
+    {kPc1360Status + 0x3C, 0, "SHIFT"}, {kPc1360Status + 0x3C, 1, "DEF"}, {kPc1360Status + 0x3C, 4, "RUN"},
+    {kPc1360Status + 0x3C, 5, "PRO"},   {kPc1360Status + 0x3C, 7, "SML"}, {kPc1360Status + 0x7C, 0, "DEG"},
+    {kPc1360Status + 0x7C, 1, "RAD"},   {kPc1360Status + 0x7C, 2, "GRAD"},
+};
+
+// Driver k holds the columns 30k .. 30k+29, a byte per column and text row
+// of 8 dots, bit 0 at the top: rows 1 and 3 at 00 and 1E, rows 2 and 4 at 40
+// and 5E (PC-1360-Memory-Map.md, Display RAM).
+Sc61860Lcd::Dot pc1360Dot(int x, int y) {
+    constexpr std::uint16_t kRowBase[4] = {0x00, 0x40, 0x1E, 0x5E};
+    const int driver = x / 30, column = x % 30;
+    return Sc61860Lcd::Dot{static_cast<std::uint16_t>(driver * Sc61860Lcd::kRamSize + kRowBase[y / 8] + column),
+                           static_cast<std::uint8_t>(y % 8)};
+}
+
 } // namespace
+
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1360() {
+    static const Panel p{0, nullptr, kPc1360Symbols, 150, 32, pc1360Dot, 5, false};
+    return p;
+}
+
+Sc61860Lcd::Sc61860Lcd(const Panel& panel)
+    : panel_(&panel), ram_(panel.ramSize(), 0), litCycles_(panel.ramSize() * 8, 0), settled_(panel.ramSize(), 0) {}
 
 const Sc61860Lcd::Panel& Sc61860Lcd::pc1403() {
     static const Panel p{24, pc1403Offset, kPc1403Symbols};
@@ -79,7 +109,7 @@ constexpr std::uint8_t kBusyBit = 0x01;
 std::uint8_t Sc61860Lcd::litMask(std::size_t offset) const {
     if (off_) return 0;
     if (dis_) return ram_[offset];
-    return offset == kBusyOffset ? kBusyBit : 0;
+    return panel_->busyWhileDark && offset == kBusyOffset ? kBusyBit : 0;
 }
 
 void Sc61860Lcd::settle(std::size_t offset, std::uint64_t now) {
@@ -92,11 +122,11 @@ void Sc61860Lcd::settle(std::size_t offset, std::uint64_t now) {
 }
 
 void Sc61860Lcd::settleAll(std::uint64_t now) {
-    for (std::size_t i = 0; i < kRamSize; ++i) settle(i, now);
+    for (std::size_t i = 0; i < ram_.size(); ++i) settle(i, now);
 }
 
-void Sc61860Lcd::write(std::uint8_t offset, std::uint8_t v, std::uint64_t now) {
-    if (offset >= kRamSize) return;
+void Sc61860Lcd::write(std::uint16_t offset, std::uint8_t v, std::uint64_t now) {
+    if (offset >= ram_.size()) return;
     settle(offset, now);
     ram_[offset] = v;
 }
@@ -120,34 +150,34 @@ calcu::machine::DisplayOutput Sc61860Lcd::output(std::uint64_t now) {
     calcu::machine::DisplayOutput out;
     out.on = !off_;
     calcu::machine::DotMatrixFrame f;
-    f.width = panel_->positions * kColumns;
-    f.height = kRows;
+    f.width = panel_->frameWidth();
+    f.height = panel_->frameHeight();
     const auto n = static_cast<std::size_t>(f.width * f.height);
     f.dots.assign(n, 0);
     f.brightness.assign(n, 0.0f);
-    for (int p = 1; p <= panel_->positions; ++p)
-        for (int c = 0; c < kColumns; ++c) {
-            const std::uint8_t offset = panel_->columnOffset(p, c);
-            const int x = (p - 1) * kColumns + c;
-            for (int r = 0; r < kRows; ++r) {
-                const auto at = static_cast<std::size_t>(r * f.width + x);
-                f.brightness[at] = duty(offset, r);
-                f.dots[at] = litNow(offset, r) ? 1 : 0;
-            }
+    for (int x = 0; x < f.width; ++x)
+        for (int y = 0; y < f.height; ++y) {
+            const Dot d = panel_->dot(x, y);
+            const auto at = static_cast<std::size_t>(y * f.width + x);
+            f.brightness[at] = duty(d.offset, d.bit);
+            f.dots[at] = litNow(d.offset, d.bit) ? 1 : 0;
         }
     out.frame = std::move(f);
     for (const Symbol& s : panel_->symbols) {
         out.indicators.push_back({s.name, litNow(s.offset, s.bit), duty(s.offset, s.bit)});
     }
-    litCycles_.fill(0);
+    std::fill(litCycles_.begin(), litCycles_.end(), 0);
     windowStart_ = now;
     return out;
 }
 
 calcu::machine::DisplayDescriptor Sc61860Lcd::descriptor(const Panel& panel) {
     calcu::machine::DisplayDescriptor d;
-    d.geometry = calcu::machine::DotMatrixGeometry{panel.positions * kColumns, kRows,
-                                                   calcu::machine::CellGrouping{kColumns, kRows, panel.positions, 1}};
+    if (panel.positions)
+        d.geometry = calcu::machine::DotMatrixGeometry{panel.frameWidth(), panel.frameHeight(),
+                                                       calcu::machine::CellGrouping{kColumns, kRows, panel.positions, 1}};
+    else
+        d.geometry = calcu::machine::DotMatrixGeometry{panel.frameWidth(), panel.frameHeight(), std::nullopt};
     for (const Symbol& s : panel.symbols) d.indicators.push_back({s.name, true});
     // The glass's constants, the one place they are set. The time constants
     // fit films of the real PC-1403H (darkening 10-90 % in 230-350 ms,

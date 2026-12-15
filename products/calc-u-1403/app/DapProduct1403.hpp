@@ -3,6 +3,7 @@
 
 #include "dap/DapProduct.hpp"
 #include "debugger/BuildAndLoad.hpp"
+#include "DisplayFont1403.hpp"
 #include "harness/DisplayText.hpp"
 
 // ── Calc-U-1403's DAP server ────────────────────────────────────────────
@@ -29,6 +30,6 @@ calcu::debugger::LoadResult loadProgram1403(calcu::machine::Machine&, const calc
 
 // The product's DAP server, its display read with `font` (the host's ROM
 // set's, which outlives the server).
-calcu::dap::DapProduct dapProduct1403(const calcu::harness::GlyphFont& font);
+calcu::dap::DapProduct dapProduct1403(const DisplayFont1403& font);
 
 } // namespace c1403

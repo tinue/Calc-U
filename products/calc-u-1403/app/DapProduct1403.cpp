@@ -86,7 +86,7 @@ std::vector<calcu::dap::RomPlacement> romPlacements() {
 
 } // namespace
 
-calcu::dap::DapProduct dapProduct1403(const calcu::harness::GlyphFont& font) {
+calcu::dap::DapProduct dapProduct1403(const DisplayFont1403& font) {
     calcu::dap::DapProduct p;
     p.prefix = "c1403";
     p.name = std::string(kProductName);
@@ -98,7 +98,7 @@ calcu::dap::DapProduct dapProduct1403(const calcu::harness::GlyphFont& font) {
     p.romPlacements = romPlacements();
     // {on, rows, indicators: [{name, brightness}], notText}, as the
     // harness's `display-text` replies with --json.
-    const calcu::harness::GlyphFont* glyphs = &font;
+    const DisplayFont1403* glyphs = &font;
     p.displayText = [glyphs](calcu::machine::Machine& m, const calcu::machine::DisplayOutput& d) {
         const calcu::harness::DisplayText text = readDisplay(d, *glyphs, m.descriptor()).value_or(calcu::harness::DisplayText{});
         return calcu::harness::toSessionValue(calcu::harness::displayTextValue(text));

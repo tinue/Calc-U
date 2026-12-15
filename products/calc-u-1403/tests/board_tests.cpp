@@ -1,15 +1,18 @@
 // The boards without ROMs: address decoding, the bank latch, the LCD mapping
-// and the key matrix of board B (PC-1403/1403H) and of the PC-1401/1402's.
+// and the key matrix of board B (PC-1403/1403H), of the PC-1401/1402's and
+// of the PC-1360's.
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
+#include "Board/Board1360.hpp"
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
+using c1403::Board1360;
 using c1403::Board1401;
 using c1403::Board1403;
 using c1403::Sc61860Lcd;
@@ -302,4 +305,72 @@ TEST(board1421_ram_keys_and_symbols) {
     for (const auto& i : out.indicators)
         if (i.on) on.push_back(i.name);
     CHECK((on == std::vector<std::string>{"RUN", "DEF"}));
+}
+
+// BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
+// registers are write-only.
+TEST(board1360_bank_register) {
+    Board1360 b(0x2000, 0);
+    std::vector<std::uint8_t> cpu(0x2000, 0);
+    std::vector<std::uint8_t> banks[8];
+    for (int i = 0; i < 8; ++i) banks[i].assign(Board1360::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    b.loadRoms(cpu, {banks[0], banks[1], banks[2], banks[3], banks[4], banks[5], banks[6], banks[7]});
+    b.write(0x3400, 0x05);
+    CHECK_EQ(b.read(0x4000), 0xA5);
+    CHECK_EQ(b.bankLatch(), 0x05);
+    b.write(0x35FF, 0x0F);   // anywhere in the block, three bits of four
+    CHECK_EQ(b.read(0x7FFF), 0xA7);
+    CHECK_EQ(b.peek(0x4000, 0x02), 0xA2);   // the debugger's banked peek
+    CHECK_EQ(b.read(0x3400), Board1360::kOpenBus);
+}
+
+// With SLOT 04 the selected card fills 8000-FFFF, repeating; port F b2
+// selects slot 2, here empty: the open bus.
+TEST(board1360_card_banked) {
+    Board1360 b(0x2000, 0);
+    b.coldStart();
+    CHECK_EQ(b.slotRegister(), Board1360::kSlotBanked);
+    b.write(0xE123, 0x5A);
+    CHECK_EQ(b.read(0x8123), 0x5A);
+    CHECK_EQ(b.read(0xA123), 0x5A);
+    CHECK(b.ram(0x8000));
+    b.outF(0x04);
+    CHECK(b.cardBankC1());
+    CHECK_EQ(b.read(0xE123), Board1360::kOpenBus);
+    CHECK(!b.ram(0xE123));
+    b.write(0xE123, 0x11);   // nowhere
+    b.outF(0x00);
+    CHECK_EQ(b.read(0xE123), 0x5A);
+}
+
+// With SLOT 08-0B slot 2's card sits at the top in a window of 2 << n KB
+// and slot 1's just below it; 0A: an 8 KB window, E000-FFFF.
+TEST(board1360_cards_stacked) {
+    Board1360 b(0x2000, 0x2000);
+    b.coldStart();
+    b.outF(0x00);
+    b.write(0x8000, 0x01);   // slot 1, banked
+    b.outF(0x04);
+    b.write(0x8000, 0x02);   // slot 2, banked
+    b.write(0x3C00, 0x0A);
+    CHECK_EQ(b.read(0xE000), 0x02);
+    CHECK_EQ(b.read(0xC000), 0x01);
+    CHECK_EQ(b.read(0xBFFF), Board1360::kOpenBus);
+}
+
+// Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes
+// the open bus. Dot (x, y): driver x / 30, rows 1-4 at 00, 40, 1E, 5E.
+TEST(board1360_display_ram) {
+    Board1360 b(0x2000, 0);
+    b.write(0x2A05, 0x3C);
+    CHECK_EQ(b.read(0x2B05), 0x3C);
+    CHECK_EQ(b.read(0x2AC0), Board1360::kOpenBus);
+    const Sc61860Lcd::Panel& p = Sc61860Lcd::pc1360();
+    CHECK_EQ(p.frameWidth(), 150);
+    CHECK_EQ(p.frameHeight(), 32);
+    CHECK_EQ(p.dot(0, 0).offset, 0x00);
+    CHECK_EQ(p.dot(31, 9).offset, 0xC0 + 0x40 + 1);
+    CHECK_EQ(p.dot(31, 9).bit, 1);
+    CHECK_EQ(p.dot(0, 16).offset, 0x1E);
+    CHECK_EQ(p.dot(149, 31).offset, 4 * 0xC0 + 0x5E + 29);
 }

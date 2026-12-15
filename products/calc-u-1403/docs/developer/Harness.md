@@ -5,7 +5,15 @@
 which only the harness runs (`harnessCatalogue()`; presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
-no INSPECTOR, whose views are the PC-1401's. This file holds what is
+no INSPECTOR, whose views are the PC-1401's. The harness also runs the
+PC-1360 (`.pc1360`), on its own board (`core/Board/Board1360`): the
+SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
+`PC1360-BANK0.bin` … `BANK7.bin`, a local copy that `fetch_roms.sh` does
+not fetch), an 8 KB card in slot 1 (E000–FFFF), the 150 x 32 dot display,
+read as 24 x 4 characters of the ROM's font; its keys by their caps
+(`mode`, `cls`, `shift`, `def`, `sml`, `colon`, `semicolon`, …); the
+CE-126P with its cassette; no POWER switch, no INSPECTOR and no program
+files (its two-byte keywords: CLOAD loads programs). This file holds what is
 Calc-U-1403's: program files through `open` and the common program
 commands, the host drive, and the `c1403` commands. The
 common harness is in `docs/formats/harness.md` at the repository root.

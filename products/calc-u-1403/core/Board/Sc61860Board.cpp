@@ -27,7 +27,7 @@ void Sc61860Board::reset() {
 }
 
 void Sc61860Board::coldStart() {
-    for (std::uint8_t i = 0; i < Sc61860Lcd::kRamSize; ++i) lcd_.write(i, 0, clock());
+    for (std::size_t i = 0; i < lcd_.panel().ramSize(); ++i) lcd_.write(static_cast<std::uint16_t>(i), 0, clock());
     for (int a = 0; a < 0x80; ++a) cpu_.setRam(static_cast<std::uint8_t>(a), 0);
 }
 
