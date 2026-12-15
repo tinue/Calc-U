@@ -42,21 +42,24 @@ inline bool coldBooted(Run& r, const std::string& model) {
 }
 
 // `model` cold-booted and ready for a command: board B's MEMORY ALL CLEAR
-// answered, the PC-1401's cold start over (it asks nothing).
+// answered, the PC-1360's RAM CARD S1 CLEAR O.K. ? too, the PC-1401's cold
+// start over (it asks nothing).
 inline bool ready(Run& r, const std::string& model) {
     if (!coldBooted(r, model)) return false;
     CHECK(r.done("wait"));
-    if (modelOf(model)->board == Model1403::Board::B) {
-        CHECK(r.done("key enter"));
+    const Model1403::Board board = modelOf(model)->board;
+    if (board != Model1403::Board::Pc1401) {
+        CHECK(r.done(board == Model1403::Board::Pc1360 ? "key y" : "key enter"));
         CHECK(r.done("wait"));
     }
     return true;
 }
 
-// Pressed until the display shows `m` (CAL, RUN, PRO in turn).
-inline bool mode(Run& r, const char* m) {
+// `key` (BASIC; the PC-1360's MODE) pressed until the display shows `m`
+// (CAL, RUN, PRO in turn).
+inline bool mode(Run& r, const char* m, const char* key = "basic") {
     for (int i = 0; i < 3 && !has(r.line("display-text"), m); ++i) {
-        r.line("key basic");
+        r.line(std::string("key ") + key);
         r.line("wait");
     }
     return has(r.line("display-text"), m);

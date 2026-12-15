@@ -27,7 +27,7 @@ inline constexpr const char* kPc1360 = "PC-1360";
 struct Model1403 {
     // Board B (Board1403): the gate array, ROM banks, and the 11-pin port's
     // IO1 and IO2, which the drives need. Board1401: none of them. Board1360:
-    // its own gate array and banks; its drives wait.
+    // its own gate array and banks, IO1 and IO2 on its PORT L.
     enum class Board { B, Pc1401, Pc1360 };
 
     const char* id;

@@ -309,3 +309,49 @@ TEST(ce140f_rom_floppy_and_host_drive) {
     command(r, "RUN");
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
+
+// The PC-1360 (harness only) on the same wire, its disk commands in bank 5:
+// on the host drive SAVE and LOAD; on the CE-140F's disk SAVE, DSKF less
+// one cluster, FILES and LOAD. Its MODE key goes between RUN and PRO.
+TEST(ce140f_rom_pc1360) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    const auto program1360 = [](Run& r, const char* line) {
+        mode(r, "PRO", "mode");
+        command(r, "NEW");
+        if (line) command(r, line);
+        mode(r, "RUN", "mode");
+    };
+    {
+        TempFolder folder("c1360-host-drive");
+        Run r;
+        if (!c1403::test::ready(r, c1403::kPc1360)) return;
+        CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
+        program1360(r, "10 PRINT 7*6");
+        CHECK(ok(command(r, "SAVE \"X:T\"")));
+        CHECK(fs::exists(folder.path() / "T.BAS"));
+        program1360(r, nullptr);
+        CHECK(ok(command(r, "LOAD \"X:T\"")));
+        command(r, "RUN");
+        CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+    }
+    Run r;
+    if (!c1403::test::ready(r, c1403::kPc1360)) return;
+    CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+    CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
+    CHECK(has(command(r, "DSKF 1"), "62464"));
+    r.line("key cls");
+    program1360(r, "10 PRINT 7*6");
+    CHECK(ok(command(r, "SAVE \"X:T\"")));
+    CHECK(has(command(r, "DSKF 1"), "61952"));
+    r.line("key cls");
+    // FILES's list takes keys: ENTER after it (command's) would leave it.
+    r.line("type FILES");
+    r.line("wait");
+    CHECK(has(r.line("display-text"), "T       .BAS"));
+    r.line("key cls");
+    r.line("wait");
+    program1360(r, nullptr);
+    CHECK(ok(command(r, "LOAD \"X:T\"")));
+    command(r, "RUN");
+    CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+}

@@ -245,8 +245,8 @@ TEST(pc1421_cold_boot_runs_basic) {
     CHECK(b.runUntil("42.", 1.0));
 }
 
-// The PC-1360 with an 8 KB card in slot 1: the ROM finds it, asks whether
-// to clear it, Y gives RUN mode with BASIC from E030 (FFD7/FFD8); the
+// The PC-1360 with a 32 KB card in slot 1: the ROM finds it, asks whether
+// to clear it, Y gives RUN mode with BASIC from 8030 (FFD7/FFD8); the
 // export jumper (KS8 to IA7) leaves FFEC b7 clear; 1+1 in RUN, then MODE
 // to PRO.
 TEST(pc1360_cold_boot_and_basic) {
@@ -257,7 +257,7 @@ TEST(pc1360_cold_boot_and_basic) {
     b.press("y");
     CHECK(b.runUntil("RUN MODE\n>", 3.0));
     CHECK_EQ(b.peek(0xFFD7), 0x30);
-    CHECK_EQ(b.peek(0xFFD8), 0xE0);
+    CHECK_EQ(b.peek(0xFFD8), 0x80);
     CHECK_EQ(b.peek(0xFFEC) & 0x80, 0);
     // As a user, each key once the ROM has seen the last one go: it counts
     // empty scans first and takes a key before that for the last one held.
