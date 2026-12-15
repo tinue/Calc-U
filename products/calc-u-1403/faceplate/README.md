@@ -50,3 +50,16 @@ Options: `--model 1401|1402|1403|1403h|1421`, `--text`, `--cursor`, `--segments`
 The lit LCD's colours (the `LCD_*` constants) are the palette of the table.
 
 The layers of the SVG are listed in the header of `build_svg.py`.
+
+## PC-1360
+
+`pc1360.png` (2592 x 1048), LCD off, written by `build_svg_1360.py` (its own generator: the PC-1360
+shares nothing of the panel above). Its geometry is measured on a flat scan of a PC-1360, its dot grid
+(150 x 32 square dots) and the indicators left of it tied to the glass on photos of lit displays: RUN and
+PRO measured, SML, SHIFT and DEF placed from the operation manual's display figure. The glass shows no
+DEG, RAD or GRAD. Its layout lists both SHIFT wells under the core's key `shift`. Not yet in `build.sh`,
+`keys.py` or the GUIs.
+
+```sh
+uv run faceplate/build_svg_1360.py --text 'RUN MODE|>' --cursor 1,1 --segments RUN -o /tmp/preview.svg
+```
