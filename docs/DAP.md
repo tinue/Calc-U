@@ -364,12 +364,12 @@ VS Code extension adds are in the product's help (below).
 |---|---|
 | Threads | `SC61860`, the only one (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421) |
 | `cpu` | `sc61860` |
-| `model` | one of the catalogue's models (`PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`): the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
+| `model` | one of the catalogue's models (`PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1360`): the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
 | `reset` | `none`, `reset`, `allReset` |
-| Qualifier key | `bank` (listings and symbols, not `program`), a number from &08 to &0B, the PC-1403's ROM bank by its latch value; written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
+| Qualifier key | `bank` (listings and symbols, not `program`), a number from &00 to &0B, the ROM bank by the value that selects it (PC-1403: latch 08 to 0B, PC-1360: register 00 to 07); written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
 | `program` | `bin`, `listing`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`, or in memory `debugInfo`, `debugInfoDir` in place of `bin`, `listing`, `symbols`, `address`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
-| ROM sources | Calc-U-SDK `machines/pc1403/disasm/pc1403h/`: INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b` (PC-1403H and PC-1403); the PC-1401, PC-1402 and PC-1421 have none published (`app/DapProduct1403`) |
-| Documents made on the fly | in 4000–7FFF of a PC-1403 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
+| ROM sources | Calc-U-SDK `machines/*/disasm/` (`app/DapProduct1403`): PC-1403H and PC-1403 (`pc1403/disasm/pc1403h/`) INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b`; PC-1401 and PC-1402 (`pc1401/`), PC-1421 (`pc1421/`) CPU at 0000, BAS at 8000; PC-1360 (`pc1360/`, both ROM versions) CPU at 0000, B0…B7 at 4000 with `bank 0x00`…`0x07` |
+| Documents made on the fly | in 4000–7FFF of a PC-1403 or PC-1360 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Instructions | cuasm's `sc61860` (`lidp 0x3C00`, `ptc 2, 0xE0F0`); a `dtc` right after the `ptc` that counts its table takes the table in (its entries and default: one line, its bytes) |
 | Default load address | for headerless code, the lowest address of a listing line with bytes (comment and constant lines carry none) |
 | Default entry | the listing's `ENTRY` symbol inside the code, else the load address |
@@ -378,5 +378,5 @@ VS Code extension adds are in the product's help (below).
 | Second space | the internal RAM, 96 cells (`#[a]`) |
 | Byte order of `w[a]` | low byte first |
 | Steps | step over counts CALL, CAL and PTC against RTN, so it steps over a far call of the ROM between banks |
-| Pass-through code | on a PC-1403 the ROM's switching between banks (Calc-U-SDK `machines/pc1403/disasm/pc1403h/`): the internal ROM's far calls, far jumps and fixed entry table 1D36–1FCF, the `JP 40jj` they build at FF8C–FF8E, each bank's jump vectors and far-call stubs 4000–40FF (bank 08: 4000–420B). A step into a far call stops in the routine it calls, a step out of that routine right after the far call; *Step Into (Verbose)* stops at the stub. The PC-1401, PC-1402 and PC-1421 have none |
+| Pass-through code | on a PC-1403 the ROM's switching between banks (Calc-U-SDK `machines/pc1403/disasm/pc1403h/`): the internal ROM's far calls, far jumps and fixed entry table 1D36–1FCF, the `JP 40jj` they build at FF8C–FF8E, each bank's jump vectors and far-call stubs 4000–40FF (bank 08: 4000–420B). A step into a far call stops in the routine it calls, a step out of that routine right after the far call; *Step Into (Verbose)* stops at the stub. The PC-1401, PC-1402, PC-1421 and PC-1360 have none |
 | History | the instructions run while the target checks (breakpoints, watches, a step), up to 32; none before the first stop |

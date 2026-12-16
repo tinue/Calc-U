@@ -11,8 +11,8 @@
 //
 // The annotated disassemblies of the ROMs: Calc-U-SDK's
 // `machines/*/disasm/` (what the DAP configuration's `romSources` names;
-// the published *-ROM repositories' `disasm/` are no longer written), made
-// in the ROM-Dev repositories. Each `X.asm` is cuasm source that assembles
+// the published *-ROM repositories' `disasm/` hold the same), made in the
+// ROM-Dev repositories. Each `X.asm` is cuasm source that assembles
 // to its dump, and `X.dbg.json` beside it is cuasm's debug info for it
 // (debugger/CuasmListing). The first lines of the `.asm` name the dump it
 // was made from with its MD5, so the debugger finds the file of a ROM image

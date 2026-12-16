@@ -67,19 +67,27 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
 
 namespace {
 
-// Where each ROM image is seen (PC-1403-ROM `disasm/pc1403h/`: the mask
-// ROM at 0000, the banks at 4000-7FFF by the latch 08-0B; Models1403: the
-// PC-1401's and PC-1421's BASIC ROM at 8000).
+// Where each ROM image is seen (Calc-U-SDK `machines/*/disasm/`): the mask
+// ROMs at 0000; the PC-1403's banks at 4000-7FFF by the latch 08-0B, the
+// PC-1360's by its register 0-7 (both ROM versions: version 2 has its own
+// files only for the banks that differ); Models1403: the PC-1401's and
+// PC-1421's BASIC ROM at 8000.
 std::vector<calcu::dap::RomPlacement> romPlacements() {
     const calcu::machine::DebugTargetId cpu{"SC61860"};
     const calcu::debugger::attach::Key& bank = *calcu::debugger::attach::find(attachKeys1403().listing, "bank");
     std::vector<calcu::dap::RomPlacement> list;
-    for (const char* file : {"PC1403-INTROM.bin", "PC1401-CPU.bin", "PC1421-CPU.bin"}) list.push_back({file, 0, 0, {cpu}, 0x0000, {}});
+    for (const char* file : {"PC1403-INTROM.bin", "PC1401-CPU.bin", "PC1421-CPU.bin", "PC1360-CPU.bin"})
+        list.push_back({file, 0, 0, {cpu}, 0x0000, {}});
     for (const char* file : {"PC1401-BASIC.bin", "PC1421-BASIC.bin"}) list.push_back({file, 0, 0, {cpu}, 0x8000, {}});
     const char* const banks[] = {"PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin", "PC1403-BANK0B.bin"};
     for (std::uint32_t i = 0; i < 4; ++i) {
         const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, 0x08 + i)}};
         list.push_back({banks[i], 0, 0, {cpu}, 0x4000, key});
+    }
+    for (std::uint32_t i = 0; i < 8; ++i) {
+        const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, i)}};
+        list.push_back({"PC1360-BANK" + std::to_string(i) + ".bin", 0, 0, {cpu}, 0x4000, key});
+        if (i != 6) list.push_back({"PC1360V2-BANK" + std::to_string(i) + ".bin", 0, 0, {cpu}, 0x4000, key});
     }
     return list;
 }

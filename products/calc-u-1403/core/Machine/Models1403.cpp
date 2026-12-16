@@ -40,8 +40,8 @@ const std::vector<RomEntry> kPc1421Roms = {
 };
 
 // The ROMs of the PC-1360: the SC61860A23's mask ROM and the eight 16 KB
-// banks of its system ROM, version 5 (PC-1403-ROM-Dev roms/pc1360, the
-// images MAME has; no dump of our own, so they are not fetched: a local copy).
+// banks of its system ROM, version 5 (PC-1403-ROM dumps/pc1360, the images
+// MAME has).
 const std::vector<RomEntry> kPc1360Roms = {
     {"PC1360-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "8caabbf24b0a8c0e12eb3349c8193665"},
     {"PC1360-BANK0.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "4c7099e6aec584d3be6b147fd287e0e7"},
