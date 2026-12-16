@@ -20,6 +20,9 @@ struct Header {
     std::string insertNotice;  // `insert-notice:`, written when not empty
     bool isTemplate = false;   // `template: true` when set
     std::string savedAt;       // `saved:` when not empty (ISO-8601 UTC, isoTime)
+    // `menu-sort:`, a template's place in its picker; only read: only a
+    // product's own bundled files carry it, written by hand.
+    int menuSort = 0;
 };
 
 // A YAML scalar as the writers quote it (docs/formats/README.md: no escape
@@ -50,8 +53,8 @@ struct HeaderRules {
 };
 
 // Checks `format` and `format-version` of a parsed file and reads the name
-// key, `description`, `insert-notice`, `template` and `saved` into `out` (no
-// `comment`).
+// key, `description`, `insert-notice`, `template`, `saved` and `menu-sort`
+// into `out` (no `comment`).
 // False with `problem` set (no full stop) when the file is no mapping, has
 // another format, another or no version, or no name; `out->formatVersion`
 // is then the version the file carries (0: none), so a caller can tell a

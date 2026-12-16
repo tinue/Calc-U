@@ -54,6 +54,7 @@ public:
         r.info.name = def.moduleName;
         r.info.description = def.description;
         r.info.insertNotice = def.insertNotice;
+        r.info.menuSort = def.menuSort;
         if (!def.battery) {   // a module that is not a medium: plugged, never saved
             r.status = ReadOutcome::Status::NotMedium;
             r.problem = "It is not a battery-backed module.";

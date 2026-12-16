@@ -5,6 +5,7 @@
 // Build & run: see tools/run_tests.sh
 
 #include <cstdio>
+#include <set>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -360,6 +361,23 @@ TEST(test_bundled_files_are_templates) {
         CHECK(disk.isTemplate);
     }
     CHECK(disks > 0);
+}
+
+// Every bundled battery-backed module (a medium, in the slots' pickers) has
+// its place there, `menu-sort`, shared with no other.
+TEST(test_bundled_media_modules_have_menu_sort) {
+    const char* dir = "frontends/qt6/resources/cards";
+    std::vector<std::string> problems;
+    const auto cards = scanMemoryCardDirectory(dir, &problems);
+    SKIP_UNLESS(!cards.empty(), (std::string(dir) + " not found").c_str());
+    std::set<int> seen;
+    for (const auto& e : cards) {
+        if (!e.definition.battery) continue;
+        if (e.definition.menuSort == 0) std::fprintf(stderr, "  no menu-sort: %s\n", e.filePath.c_str());
+        CHECK(e.definition.menuSort != 0);
+        CHECK(seen.insert(e.definition.menuSort).second);
+    }
+    CHECK(!seen.empty());
 }
 
 // A saved floppy is an instance: calcu::media::formatFloppyFile("Calc-U-1600", ) never writes `template:`.

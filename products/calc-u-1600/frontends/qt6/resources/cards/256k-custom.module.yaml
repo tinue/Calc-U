@@ -27,6 +27,7 @@ format-version: 1
 module-name: "256K custom"
 description: "256 KB battery-backed RAM, banked, initialised (Slot 2)"
 template: true   # read-only starting point; Name & Save copies it
+menu-sort: 70
 compatible-hosts: [PC-1600-Slot-2]
 definition-terminology: PC-1600-Slot-2
 battery: true

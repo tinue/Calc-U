@@ -67,6 +67,7 @@ public:
         r.info.description = f["description"];
         r.info.insertNotice = f["insert-notice"];
         r.info.isTemplate = f["template"] == "true";
+        if (f.count("menu-sort")) r.info.menuSort = std::stoi(f["menu-sort"]);
         r.info.hasWriteProtect = module_;
         r.info.writeProtected = f["write-protect"] == "true";
         r.info.content = contentFrom(content);
@@ -121,6 +122,7 @@ std::string TestFile::text() const {
     if (!description.empty()) out += "description: " + description + "\n";
     if (!insertNotice.empty()) out += "insert-notice: " + insertNotice + "\n";
     if (isTemplate) out += "template: true\n";
+    if (menuSort) out += "menu-sort: " + std::to_string(*menuSort) + "\n";
     if (writeProtect) out += std::string("write-protect: ") + (*writeProtect ? "true" : "false") + "\n";
     if (!companion.empty()) out += "companion: " + companion + "\n";
     out += "content: " + content + "\n";

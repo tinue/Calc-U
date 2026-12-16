@@ -4,6 +4,7 @@ format-version: 3
 disk-name: "Blank"
 description: "Unformatted; INIT it before use"
 template: true
+menu-sort: 10
 saved: 2026-09-19T10:36:00Z
 sides:
   0:

@@ -23,6 +23,7 @@ format-version: 1
 module-name: "CE-161"
 description: "16 KB battery-backed RAM, write-protect switch"
 template: true   # read-only starting point; Name & Save copies it
+menu-sort: 10
 battery: true
 compatible-hosts: [PC-1500, PC-1500A, PC-1600-Slot-1, PC-1600-Slot-2]
 definition-terminology: PC-1500
