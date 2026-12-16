@@ -137,6 +137,7 @@ calcu::shell::Chrome make() {
     s.barHeight = 40;
     s.barGap = 6;
     s.barPills = true;
+    s.slotPickerEm = 12;   // a fresh card's name ("RAM card 32 KB") and the arrows, whatever it shows
     // The view rule (shell::view), as for Calc-U-1600's landscape faceplate:
     // the panels' row below the wide faceplate, a header, a button bar and
     // some lines high at least; none beside it.
