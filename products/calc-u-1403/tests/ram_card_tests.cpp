@@ -1,5 +1,5 @@
 // The PC-1360's RAM cards: the board's address table for every pair of
-// sizes, a card coming and going, the card as the OFF key leaves it, the
+// sizes, a card coming and going, the card as switching off leaves it, the
 // card file (app/MediaKinds1403), and on the real ROM through the harness a
 // card made, Name & Saved while the program runs, swapped for a fresh one,
 // and loaded by a fresh machine with its program; a change to the named card
@@ -106,7 +106,7 @@ TEST(board1360_card_in_and_out) {
     CHECK(b.cardRevision(0) > r + 1);
 }
 
-// While the CPU runs, the card leaves as the OFF key would leave it: FFF4
+// While the CPU runs, the card leaves as switching off would leave it: FFF4
 // A5 and the system cells FFD6-FFF4 and FFF6-FFFF in the header at the
 // memory's base + 06 and + 26; the card in the slot is not changed.
 TEST(board1360_card_switched_off) {

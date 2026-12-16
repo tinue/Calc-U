@@ -61,7 +61,7 @@ public:
     std::vector<std::uint8_t> takeCard(int slot);
     const std::vector<std::uint8_t>& card(int slot) const { return cards_.at(static_cast<std::size_t>(slot)); }
     std::uint64_t cardRevision(int slot) const { return revisions_.at(static_cast<std::size_t>(slot)); }
-    // The card in `slot` as the OFF key would leave it, for a card that
+    // The card in `slot` as switching off would leave it, for a card that
     // leaves the machine (saved, taken out): while the CPU runs, a copy with
     // the OFF routine's mark, FFF4 := A5 and the system cells FFD6-FFFF
     // copied into the header of the card that holds the BASIC memory

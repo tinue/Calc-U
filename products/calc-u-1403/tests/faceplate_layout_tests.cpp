@@ -1,8 +1,8 @@
 // Each faceplate table (app/Faceplate1403Layout: the PC-1403H's and PC-1403's,
-// the PC-1401's and PC-1402's) speaks the core's vocabulary of its models:
-// its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's indicators (each
-// top-row one with a caption, a mode bar without), its dot grid the LCD's
-// geometry.
+// the PC-1401's and PC-1402's, the PC-1360's) speaks the core's vocabulary of
+// its models: its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's
+// indicators (each top-row one with a caption, a mode bar without), its dot
+// grid the LCD's geometry.
 
 #include <set>
 #include <string>
@@ -25,6 +25,11 @@ struct Group {
     const c1403::Sc61860Lcd::Panel& panel;
     std::size_t keyCount;   // with BRK
     const char* overlay;
+    // The PC-1360 has a SHIFT key on either side, both on the core's `shift`.
+    std::size_t shiftWells = 1;
+    // Indicators the core drives that the glass does not show (the PC-1360's
+    // DEG, RAD and GRAD).
+    std::set<std::string> notOnGlass = {};
 };
 
 std::vector<Group> groups() {
@@ -32,7 +37,9 @@ std::vector<Group> groups() {
     return {Group{faceplate::pc1403Layout(), faceplate::pc1403Lcd(), Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), 77,
                   "pc1403h-power-off.png"},
             Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
-                  "pc1401-power-off.png"}};
+                  "pc1401-power-off.png"},
+            Group{faceplate::pc1360Layout(), faceplate::pc1360Lcd(), Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), 61,
+                  "pc1360-power-off.png", 2, {"DEG", "RAD", "GRAD"}}};
 }
 
 template <class R> bool inside(const R& r, double w, double h) {
@@ -45,11 +52,15 @@ TEST(faceplate1403_keys_are_the_core_keys) {
     for (const Group& gr : groups()) {
         const auto& lay = gr.layout;
         std::set<std::string> rects;
+        std::size_t shifts = 0;
         for (std::size_t i = 0; i < lay.keyCount; ++i) {
             const auto& k = lay.keys[i];
-            CHECK(rects.insert(k.name).second);   // one rect per key
+            if (std::string(k.name) == "shift") ++shifts;
+            else CHECK(rects.insert(k.name).second);   // one rect per key
+            rects.insert(k.name);
             CHECK(inside(k, lay.imageWidth, lay.imageHeight));
         }
+        CHECK_EQ(shifts, gr.shiftWells);
         const std::set<std::string> core = c1403::test::coreKeys(gr.keys);
         CHECK_EQ(core.size(), gr.keyCount);
         for (const std::string& n : core)
@@ -67,7 +78,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(power.artOn);
         CHECK_EQ(std::string(power.overlay), std::string(gr.overlay));
     }
-    const auto controls = c1403::Pc140xMachine::controls(*c1403::modelOf(c1403::kPc1403H));
+    const auto controls = c1403::Pc140xMachine::controls();
     CHECK(controls.size() == 1 && controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
           controls[0].form == calcu::machine::ControlForm::Switch);
 }
@@ -87,7 +98,7 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
         std::set<std::string> core;
         for (const auto& ind : c1403::Sc61860Lcd::descriptor(gr.panel).indicators) core.insert(ind.name);
         for (const std::string& n : core)
-            if (!boxes.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
+            if (!boxes.count(n) && !gr.notOnGlass.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
         for (const std::string& n : boxes)
             if (!core.count(n)) CHECK_EQ(n, std::string("a core indicator name"));
     }
@@ -99,8 +110,19 @@ TEST(faceplate1403_dot_grid_is_the_lcd) {
         const auto descriptor = c1403::Sc61860Lcd::descriptor(gr.panel);
         const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);
         CHECK(g != nullptr);
-        if (!g || !g->cells) continue;
+        if (!g) continue;
         const auto& d = gr.lcd.dots;
+        if (!g->cells) {
+            // One grid of the frame's dots: a single cell.
+            CHECK_EQ(d.cells, 1);
+            CHECK_EQ(d.cellColumns, g->width);
+            CHECK_EQ(d.cellRows, g->height);
+            const double right = d.x0 + (d.cellColumns - 1) * d.pitchX + d.dotW;
+            const double bottom = d.y0 + (d.cellRows - 1) * d.pitchY + d.dotH;
+            CHECK(d.x0 >= lay.lcdRect.x && right <= lay.lcdRect.x + lay.lcdRect.w);
+            CHECK(d.y0 >= lay.lcdRect.y && bottom <= lay.lcdRect.y + lay.lcdRect.h);
+            continue;
+        }
         CHECK_EQ(d.cells, g->cells->columns * g->cells->rows);
         CHECK_EQ(d.cellColumns, g->cells->cellWidth);
         CHECK_EQ(d.cellRows, g->cells->cellHeight);
