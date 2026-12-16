@@ -27,7 +27,6 @@ obligations.
 
 - **No paper in a window of its own** in the full Web app: `frontends/web/build.js` lacks the prop `paperWindow: true`.
 - **No Run Log ▸ menu**: the INSPECTOR shows the log, but only the harness sets its level, so never how a preset is carried out.
-- **`app/manifest.json`**'s description leaves out the PC-1401 and PC-1402.
 
 ## PC-1421
 
@@ -38,10 +37,8 @@ obligations.
 ## PC-1360
 
 - **ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
-- **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes nor makes a machine-code tape of a `.machine pc1360` source (cuasm knows the machine).
 - **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses, none of the PC-1360's.
 - **The serial port** (PORT U b1-b3) is not wired.
-- **Faceplate not in the GUIs**: `build_svg_1360.py` draws it; not yet in `build.sh`, `keys.py` or the GUIs; with it, the module slots' pickers on the bar (`mobileBarMedia`) and their places in `ShellProduct1403`.
 
 ## INSPECTOR
 

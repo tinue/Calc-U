@@ -12,12 +12,11 @@
 // are the board's:
 //   PC-1403/1403H  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
 //   PC-1401/1402/1421  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
-//   PC-1360  KS1-KS8, the gate-array register 3E00; no switch: its OFF key
-//            joins IA7 and IA8; the export model's jumper joins KS8 and IA7
+//   PC-1360  KS1-KS8, the gate-array register 3E00; OFF joins IA7 and IA8;
+//            the export model's jumper joins KS8 and IA7
 // PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrices, emulator model),
 // PC-1350-1360/PC-1360-Memory-Map.md (Key matrix). Key names are those of
-// the faceplate's key wells (app/Faceplate1403Layout); the PC-1360 has no
-// faceplate, its names follow the PC-1403's.
+// the faceplate's key wells (app/Faceplate1403Layout).
 
 namespace c1403 {
 
@@ -31,7 +30,7 @@ public:
         std::uint8_t strobe, sense;
     };
     // Where the POWER switch at OFF shows.
-    enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1, None };
+    enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1 };
     struct Matrix {
         std::span<const Key> keys;
         PowerSwitch power;

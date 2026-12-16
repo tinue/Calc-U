@@ -61,7 +61,7 @@ public:
     std::vector<std::uint8_t> takeCard(int slot);
     const std::vector<std::uint8_t>& card(int slot) const { return cards_.at(static_cast<std::size_t>(slot)); }
     std::uint64_t cardRevision(int slot) const { return revisions_.at(static_cast<std::size_t>(slot)); }
-    // The card in `slot` as the OFF key would leave it, for a card that
+    // The card in `slot` as switching off would leave it, for a card that
     // leaves the machine (saved, taken out): while the CPU runs, a copy with
     // the OFF routine's mark, FFF4 := A5 and the system cells FFD6-FFFF
     // copied into the header of the card that holds the BASIC memory
@@ -80,6 +80,10 @@ public:
     std::uint8_t slotRegister() const { return slot_; }
     std::uint8_t keyStrobe() const { return strobe_; }
     bool cardBankC1() const { return c1_; }
+    // The lowest address the cards fill as the CPU reaches them now, their
+    // repeats left out: a card alone (SLOT 04) at the top, 10000 less its
+    // size; stacked cards from the lower one's start. 10000: no card there.
+    std::uint32_t cardsStart() const;
 
     void reset() override;
     void coldStart() override;

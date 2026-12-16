@@ -6,6 +6,7 @@
 #include "Faceplate1403Layout.hpp"
 #include "LcdLayout1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "Product1403.hpp"
@@ -21,18 +22,24 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.version = std::move(version);
     p.build = std::move(build);
     p.aboutLabel = "About " + p.name + "…";
-    p.aboutLines = {"A Sharp PC-1403H, PC-1403, PC-1401 and PC-1402 pocket-computer emulator.",
+    p.aboutLines = {"A Sharp PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360 pocket-computer emulator.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     // What a preset can name: programs (.bas, .tap, .img, .bin) and disks (.yaml).
     shell::setModels(p, settingsDecl().models, ".bas,.tap,.img,.bin,.yaml");
     p.pasteText = true;
+    // The PC-1360's RAM cards in its two module slots, each with its Name &
+    // Save button after its picker.
+    p.moduleSlotPinOuts = {kRamCardPinOut};
+    p.nameAndSave.slotButtons = true;
     // The CE-140F's drives on the bar, on a phone too, named by their letters.
     p.mobileBarMedia = {calcu::media::kFloppyKind};
     // The CE-126P's cassette goes to More ▸ Peripherals ▸ on a phone.
     p.mediaPlaceLabels = {{kFloppyX, "X:"}, {kFloppyY, "Y:"}, {calcu::media::kCassettePlace, "Cassette:"}};
     p.nameAndSave.prompt = "Disk name:";
-    p.nameAndSave.prompts = {{calcu::media::kCassetteWord, "Cassette name:"}};   // as Calc-U-1600 asks
+    p.nameAndSave.prompts = {{calcu::media::kCassetteWord, "Cassette name:"},   // as Calc-U-1600 asks
+                             {kSlot1, "Card name:"},
+                             {kSlot2, "Card name:"}};
     p.placesOnPaper = {kPrinterPlace};   // the CE-126P's button over its paper
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.
@@ -56,6 +63,7 @@ constexpr Faceplate kFaceplates[] = {
     {kPc1403, "pc1403.png", faceplate::pc1403Layout},
     {kPc1401, "pc1401.png", faceplate::pc1401Layout},
     {kPc1402, "pc1402.png", faceplate::pc1401Layout},
+    {kPc1360, "pc1360.png", faceplate::pc1360Layout},
 };
 
 const Faceplate* faceplateOf(const calcu::machine::ModelId& model) {

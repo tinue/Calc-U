@@ -15,6 +15,7 @@
 namespace qtfixture {
 
 bool romsPresent();
+bool pc1360RomsPresent();   // the PC-1360's too
 bool romsMissingRun();   // CALCU1403_QT_ROMS_MISSING is set
 
 struct Fixture : calcu::qt6::testing::WindowFixture<MainWindow> {

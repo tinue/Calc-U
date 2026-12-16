@@ -140,7 +140,13 @@ std::variant<CodeChoice, std::string> Loader1403::codeChoice(const Value& a) con
 calcu::opening::CodePlanReply Loader1403::planCode(calcu::machine::Machine& m, const ProgramBytes& image,
                                                    const CodeChoice& choice) {
     calcu::opening::CodePlanReply r;
-    r.placeholder = "hex, e.g. &E030";
+    const ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
+    if (!memory) {
+        r.refusal = kNoProgramMemory;
+        return r;
+    }
+    // The example: where BASIC starts on a fresh machine.
+    r.placeholder = "hex, e.g. " + program::hex(memory->ramStart() + memory->systemRam().basicOffset);
     const Placement p = placementOf(image, choice);
     if (!p.file.refusal.empty()) {
         r.refusal = p.file.refusal;
@@ -150,11 +156,6 @@ calcu::opening::CodePlanReply Loader1403::planCode(calcu::machine::Machine& m, c
     if (p.file.kind == program::Kind::TapeCode) r.proposed = program::hex(p.file.startAddress);
     if (!p.address) {
         r.needsAddress = true;
-        return r;
-    }
-    const ProgramMemory* memory = calcu::machine::first<ProgramMemory>(m);
-    if (!memory) {
-        r.refusal = kNoProgramMemory;
         return r;
     }
     r.refusal = program::codeRefusal(*memory, *p.address, p.file.payload.size());

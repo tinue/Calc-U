@@ -157,6 +157,10 @@ TEST(names_any_case_hyphen_required) {
     CHECK(planOf(b) && planOf(b)->variant == machine::VariantId{"V2"});
     CHECK(hasLine({rd.error("format-version: 2\nmodel: testseg\n")}, "There is no model testseg"));
     CHECK(hasLine({rd.error(header() + "printer: testprinter\n")}, "There is no peripheral testprinter."));
+    // `name:` takes the peripheral's name too, a bare reference its ID only.
+    const auto c = rd.read("format-version: 2\nmodel: TEST-SEG\nslot-1: { name: test MODULE }\n");
+    CHECK(planOf(c) && planOf(c)->places[0].request.peripheral == mt::kModule);
+    CHECK(hasLine({rd.error(header() + "slot-1: Test module\n")}, "There is no peripheral Test module."));
 }
 
 TEST(header_key_once_sections_repeat) {

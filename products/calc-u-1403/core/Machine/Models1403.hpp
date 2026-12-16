@@ -37,9 +37,8 @@ struct Model1403 {
     const Sc61860Keyboard::Matrix* keys;
     const Sc61860Lcd::Panel* panel;
     const std::vector<calcu::machine::RomEntry>* roms;   // the CPU ROM first
-    // The RAM, [ramStart, ramEnd), the ROM's system RAM and its BASIC; no
-    // BASIC: the program loaders cannot store it (the PC-1360's two-byte
-    // keywords), and there is no program memory.
+    // The RAM, [ramStart, ramEnd) (the PC-1360's: the most its two cards
+    // can fill), the ROM's system RAM and its BASIC, the program loaders'.
     std::uint16_t ramStart;
     std::uint32_t ramEnd;
     const SystemRam* systemRam;

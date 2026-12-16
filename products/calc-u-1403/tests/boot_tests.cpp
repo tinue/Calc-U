@@ -269,3 +269,35 @@ TEST(pc1360_cold_boot_and_basic) {
     b.press("mode");
     CHECK(b.runUntil("PROGRAM MODE", 2.0));
 }
+
+// The PC-1360's POWER switch at OFF joins IA7 and IA8 as the PC-1403's:
+// its key wait powers the CPU down with the display off; at ON it starts
+// again and the program on the card is kept.
+TEST(pc1360_power_switch_keeps_the_card) {
+    Booted b(c1403::kPc1360);
+    SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("RAM CARD S1 CLEAR O.K. ?", 5.0));
+    b.press("y");
+    CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    const auto type = [&](std::initializer_list<const char*> keys) {
+        for (const char* k : keys) {
+            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
+                b.machine->advance(b.machine->descriptor().tickRate / 100);
+            b.press(k);
+        }
+    };
+    type({"mode"});
+    CHECK(b.runUntil("PROGRAM MODE", 2.0));
+    type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
+    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK(pc.board().cpu().off());
+    CHECK(!b.machine->readDisplay().on);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    CHECK(b.runUntil("RUN MODE", 3.0));
+    type({"mode", "l", "i", "s", "t", "enter"});
+    CHECK(b.runUntil("10:PRINT 7*6", 2.0));
+}
