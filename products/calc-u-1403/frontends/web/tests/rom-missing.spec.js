@@ -41,12 +41,12 @@ test('an empty bundle names the PC-1403H and the PC-1403, their five files and s
 });
 
 test('a bad ROM file is named', async ({ page }) => {
-  // Without the PC-1401's files, so that no model runs; a truncated
+  // Without the PC-1401's and the PC-1360's files, so that no model runs; a truncated
   // response: the file is there but too short.
   await page.route('**/files.json', async (route) => {
     const response = await route.fetch();
     const files = await response.json();
-    files.bundle = files.bundle.filter((f) => !f.startsWith('PC1401-'));
+    files.bundle = files.bundle.filter((f) => !f.startsWith('PC1401-') && !f.startsWith('PC1360-'));
     await route.fulfill({ response, json: files });
   });
   await page.route('**/bundle/PC1403-BANK0A.bin', async (route) => {
