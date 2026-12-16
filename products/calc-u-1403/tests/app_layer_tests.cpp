@@ -343,7 +343,8 @@ TEST(app1403_keyboard_map) {
         calcu::machine::TickRate rate;
     };
     for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
-                           Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond}}) {
+                           Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
+                           Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond}}) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
         const calcu::typing::TypingProfile* profile = typing.profile(model);
@@ -352,8 +353,8 @@ TEST(app1403_keyboard_map) {
         CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.rate));
         const std::set<std::string> core = c1403::test::coreKeys(m.keys);
         for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right,
-                           NamedKey::Backspace, NamedKey::Delete, NamedKey::Tab, NamedKey::End, NamedKey::PageUp,
-                           NamedKey::PageDown, NamedKey::Escape})
+                           NamedKey::Backspace, NamedKey::Delete, NamedKey::Insert, NamedKey::Home, NamedKey::Tab,
+                           NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
             for (bool shift : {false, true}) {
                 calcu::typing::HostKeyEvent e;
                 e.named = k;
@@ -368,6 +369,27 @@ TEST(app1403_keyboard_map) {
     calcu::typing::HostKeyEvent end;
     end.named = NamedKey::End;
     CHECK(!typing.keyboardMap(calcu::machine::ModelId{"PC-1401"})->map(end));
+    // The PC-1403H has no INS, DEL or CLS: Insert and Home type nothing.
+    CHECK_EQ(keys(NamedKey::Insert), std::string());
+    CHECK_EQ(keys(NamedKey::Home), std::string());
+    // The PC-1360's own keys: MODE, INS, DEL, CLS and CA, and its own shifted
+    // characters.
+    map = typing.keyboardMap(calcu::machine::ModelId{"PC-1360"});
+    CHECK(map != nullptr);
+    if (!map) return;
+    CHECK_EQ(keys(NamedKey::Tab), std::string("mode (held)"));
+    CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Home), std::string("cls (held)"));
+    CHECK_EQ(keys(NamedKey::Home, 0, true), std::string("shift cls"));
+    CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
+    CHECK_EQ(keys(NamedKey::Backspace), std::string("left (held)"));
+    CHECK_EQ(keys(NamedKey::None, U':'), std::string("colon (held)"));
+    CHECK_EQ(keys(NamedKey::None, U';'), std::string("semicolon (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift p"));
+    CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
+    CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
 }
 
 TEST(app1403_web_part_requests) {

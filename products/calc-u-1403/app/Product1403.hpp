@@ -90,25 +90,29 @@ private:
 // where the keys match: Return and Enter ENTER, the arrows the cursor keys,
 // Backspace ◀ (the 1403 has no BS key), Forward Delete C·CE (Shift: SHIFT,
 // C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
-// (the PC-1403H and PC-1403; the PC-1401, PC-1402 and PC-1421 have none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
-// BRK. A character goes as the typing profile types it (a letter, a digit,
+// (the PC-1403H, PC-1403 and PC-1360; the PC-1401, PC-1402 and PC-1421 have
+// none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// BRK. The PC-1360 has keys of its own for these: Tab MODE, and with its INS
+// and DEL keys Insert INS, Forward Delete DEL, Home CLS (Shift: SHIFT, CLS:
+// CA). A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
 // a host key is the faceplate's only.
 class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
 public:
-    // `modeKey`: the key that changes the mode (BASIC, the PC-1360's MODE);
-    // `clearKey`: C·CE, the PC-1360's CLS.
-    KeyboardMap1403(const calcu::typing::TypingProfile& profile, bool sml, const char* modeKey = "basic",
-                    const char* clearKey = "cce")
-        : profile_(&profile), sml_(sml), modeKey_(modeKey), clearKey_(clearKey) {}
+    // The model's keys the map presses where models differ.
+    struct Keys {
+        const char* mode = "basic";   // changes the mode: BASIC, the PC-1360's MODE
+        const char* clear = "cce";    // C·CE, the PC-1360's CLS
+        bool sml = true;              // an SML key
+        bool insDel = false;          // INS and DEL keys (the PC-1360)
+    };
+    KeyboardMap1403(const calcu::typing::TypingProfile& profile, Keys keys) : profile_(&profile), keys_(keys) {}
     std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;
 
 private:
     const calcu::typing::TypingProfile* profile_;
-    bool sml_;
-    const char* modeKey_;
-    const char* clearKey_;
+    Keys keys_;
 };
 
 // A profile and a keyboard map per model, at its clock and on its keys
