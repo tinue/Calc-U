@@ -135,11 +135,19 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
         f.payload = std::move(t.bytes);
         return f;
     }
-    if (f.token == "basic-pc1403" || f.token == "ml-sc61860") {
+    if (f.token == "basic-pc1403" || f.token == "basic-pc1360" || f.token == "ml-sc61860") {
         f.kind = f.token == "ml-sc61860" ? Kind::TapeCode : Kind::TapeBasic;
         if (code != (f.kind == Kind::TapeCode)) {
             f.refusal = code ? "This is a BASIC tape image, not machine code."
                              : "This is a machine-code tape image (CSAVE M), not a BASIC program.";
+            return f;
+        }
+        // A BASIC tape names its computer's tokens: the PC-1360's (ID 72,
+        // 73) or the PC-1403's, which the PC-1401 reads too.
+        const bool pc1360Tape = f.token == "basic-pc1360";
+        if (f.kind == Kind::TapeBasic && pc1360Tape != (basic.device == SDE_DEVICE_PC1360)) {
+            f.refusal = std::string("The tape image holds a ") + (pc1360Tape ? "PC-1360" : "PC-1403") +
+                        " program, not one for the " + machine + ".";
             return f;
         }
         SdeTapeImage t{};
@@ -157,7 +165,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
         }
         f.payload = sharpdx::take(out, len);
         f.name = std::string(t.name, strnlen(t.name, sizeof t.name));
-        f.hasPassword = t.tape_id == 0x71;
+        f.hasPassword = t.tape_id == 0x71 || t.tape_id == 0x73;
         f.password = std::string(t.password, strnlen(t.password, sizeof t.password));
         f.startAddress = static_cast<std::uint16_t>(t.start_addr);
         if (f.kind == Kind::TapeBasic) {

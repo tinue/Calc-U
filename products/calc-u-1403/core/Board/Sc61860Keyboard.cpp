@@ -78,15 +78,15 @@ const Sc61860Keyboard::Key kPc1421Keys[] = {
 // (phase 1 IA1-IA6 x the lines above, phase 2 KS1-KS7 x IA1-IA7,
 // [ROM:pc1360/cpu-1360.rom@00B5]) and its key code table
 // [ROM:pc1360/B0-1360.rom@46C0]. Matrix places whose code does nothing on
-// the export model are left out. OFF joins IA7 and IA8, which the ROM reads
-// with IA7 driven and no strobe [ROM:pc1360/cpu-1360.rom@0139]; the scan
-// never strobes IA7, so it sees no key there.
+// the export model are left out. The POWER switch at OFF joins IA7 and IA8,
+// which the ROM reads with IA7 driven and no strobe
+// [ROM:pc1360/cpu-1360.rom@0139]; the scan never strobes IA7, so it sees no
+// key there.
 const Sc61860Keyboard::Key kPc1360Keys[] = {
     IA(0, 6, "u"),     IA(0, 5, "j"),         IA(0, 4, "m"),     IA(0, 3, "mode"),
     IA(1, 6, "i"),     IA(1, 5, "k"),         IA(1, 4, "spc"),   IA(1, 3, "cls"),
     IA(2, 6, "o"),     IA(2, 5, "l"),         IA(2, 4, "enter"),
     IA(3, 6, "p"),     IA(3, 5, "eq"),
-    IA(6, 7, "off"),
     P2(0, 6, "shift"), P2(0, 5, "def"),       P2(0, 4, "sml"),   P2(0, 3, "comma"), P2(0, 2, "semicolon"),
     P2(0, 1, "colon"), P2(0, 0, "rpar"),
     P2(1, 6, "q"),     P2(1, 5, "a"),         P2(1, 4, "z"),     P2(1, 3, "minus"), P2(1, 2, "mul"),
@@ -128,7 +128,7 @@ const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1421() {
 constexpr Sc61860Keyboard::Key kPc1360Jumper{"export jumper", true, 7, 6};
 
 const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1360() {
-    static const Matrix m{kPc1360Keys, PowerSwitch::None, &kPc1360Jumper};
+    static const Matrix m{kPc1360Keys, PowerSwitch::JoinsIa7Ia8, &kPc1360Jumper};
     return m;
 }
 

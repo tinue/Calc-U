@@ -126,9 +126,9 @@ TEST(model_picker_lists_every_model) {
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    CHECK(picker->count() == 4 && picker->itemText(0) == QStringLiteral("1403H") &&
+    CHECK(picker->count() == 5 && picker->itemText(0) == QStringLiteral("1403H") &&
           picker->itemText(1) == QStringLiteral("1403") && picker->itemText(2) == QStringLiteral("1401") &&
-          picker->itemText(3) == QStringLiteral("1402"));
+          picker->itemText(3) == QStringLiteral("1402") && picker->itemText(4) == QStringLiteral("1360"));
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
@@ -189,6 +189,28 @@ TEST(key_clicks_reach_the_machine) {
     pressKey(f, "shift");   // SHIFT stays lit until the next key
     CHECK(f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 5000));
     shot(f, "landscape-indicators");
+}
+
+// After a switch to the PC-1360 a click hits the PC-1360's keys, not those
+// of the model the window opened with: Y answers RAM CARD S1 CLEAR O.K. ?,
+// Q types Q.
+TEST(key_clicks_follow_a_model_switch) {
+    SKIP_UNLESS_WINDOW();
+    SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
+    Fixture f;
+    auto* picker = f.find<QComboBox>(names::kBarModel);
+    CHECK(picker != nullptr);
+    if (!picker) return;
+    emit picker->activated(4);
+    CHECK(f.waitFor([&] { return f.model() == "PC-1360"; }, 5000));
+    CHECK(f.waitFor([&] { return f.displayShows("RAM CARD S1 CLEAR O.K. ?"); }, 10000));
+    CHECK(f.command("wait-idle").done);   // the switch done: keys go in
+    pressKey(f, "y");
+    CHECK(f.waitFor([&] { return f.displayShows("RUN MODE"); }, 10000));
+    CHECK(f.command("wait-idle").done);
+    pressKey(f, "q");
+    CHECK(f.waitFor([&] { return f.displayShows("Q"); }, 5000));   // the cursor after it blinks
+    shot(f, "window-pc1360");
 }
 
 // The POWER switch: a click on it draws its OFF overlay, presses no key, and

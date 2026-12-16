@@ -424,8 +424,8 @@ content:
   at; the card's last byte is its top. Where the PC-1360 sees a card
   depends on the cards in both slots (PC-1403-Ref
   `PC-1350-1360/PC-1360-Memory-Map.md`, RAM cards).
-- A card leaves the machine as the OFF key leaves it: what is written
-  while the machine runs carries the OFF routine's mark and the card's
+- A card leaves the machine as switching off leaves it: what is written
+  while the machine runs carries the power-off routine's mark and the card's
   header as the ROM would write them at OFF, so the card can be put into
   another PC-1360 and its contents are kept. Saving does not change the
   card in the slot.

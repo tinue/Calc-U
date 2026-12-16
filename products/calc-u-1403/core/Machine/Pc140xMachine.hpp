@@ -73,8 +73,8 @@ public:
     Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // The model's own controls: the POWER switch, where it has one.
-    static std::vector<calcu::machine::ControlDescriptor> controls(const Model1403&);
+    // The model's own controls: the POWER switch.
+    static std::vector<calcu::machine::ControlDescriptor> controls();
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
@@ -84,7 +84,7 @@ protected:
 private:
     void powerSwitch(bool on);
     void releaseResetKey();
-    // The PC-1360 switched off with its OFF key and on again: the mark A5 its
+    // The PC-1360 switched off with its POWER switch and on again: the mark A5 its
     // OFF routine leaves in (20-27) [ROM:pc1360/B3-1360.rom@5940], then the
     // power-on code, which checks the cards as they are now: a formatted one
     // is kept, before a fresh one is cleared it asks
@@ -99,11 +99,13 @@ private:
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
-    // The RAM for the program loaders, as the model's row gives it.
+    // The RAM for the program loaders, as the model's row gives it; the
+    // PC-1360's the RAM cards as the CPU reaches them now, from the lowest
+    // card address (FFFF with no card) to FFFF.
     class Memory final : public ProgramMemory {
     public:
         Memory(Sc61860Board& b, const Model1403& m) : board_(b), model_(m) {}
-        std::uint16_t ramStart() const override { return model_.ramStart; }
+        std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
         const BasicDialect& basic() const override { return *model_.basic; }
@@ -180,7 +182,7 @@ private:
     Port11Plugs port11Plugs() const;
 
     // The PC-1360's module slots: the RAM card in each, the module medium of its
-    // slot. Its content is the card as the OFF key leaves it
+    // slot. Its content is the card as switching off leaves it
     // (Board1360::cardSwitchedOff), made again when the card changes.
     struct CardSlot final : calcu::media::ModuleMedium {
         Board1360* board = nullptr;

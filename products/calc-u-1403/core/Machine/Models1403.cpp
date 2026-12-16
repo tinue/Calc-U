@@ -90,8 +90,9 @@ const std::vector<Model1403>& models() {
          &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
          kTraceModelPc1421, false, false},
         {kPc1360, "SC61860A23", B::Pc1360, Board1360::kCyclesPerSecond, &Sc61860Keyboard::pc1360(),
-         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, nullptr, nullptr, 0x00B5, 0x0116, kTraceModelPc1360,
-         false, false, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
+         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, &kPc1360SystemRam, &kPc1360Basic, 0x00B5, 0x0116,
+         kTraceModelPc1360,
+         false, true, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
     };
     return m;
 }

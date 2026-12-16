@@ -11,7 +11,7 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 ## 1. The file
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
-  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402` or `.pc1421` (the harness only). The suffix doesn't choose the
+  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360` or `.pc1421` (the harness only). The suffix doesn't choose the
   model; `model:` does.
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
@@ -57,7 +57,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1360` (the harness only) [1403]. Any case. The part after `:` is the **variant** |
+| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421` (the harness only) [1403]. Any case. The part after `:` is the **variant** |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
@@ -584,7 +584,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1421 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
+| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421 and PC-1360 (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
 | `cut-paper:` | [all] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [all] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 
@@ -776,9 +776,9 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 | `printer` | CE-126P | CE-126P | CE-126P |
 | `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ |
 | `slot-1`, `slot-2` | | | ✓ |
-| `program` | BASIC, code | BASIC, code | |
+| `program` | BASIC, code | BASIC, code | BASIC, code |
 | `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `cut-paper`, `copy-paper` | ✓ | ✓ | ✓ |
-| `switch` | ✓ | ✓ | |
+| `switch` | ✓ | ✓ | ✓ |
 | steps `cassette`, `eject` | ✓ | ✓ | ✓ |
 | `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` | `floppy`, `floppy-y`, `cassette`, `slot-1`, `slot-2` |
 | `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined | undefined |
@@ -892,6 +892,16 @@ ASCII spellings of the printer names with characters outside ASCII:
 - on the PC-1403H and PC-1403 also `sml`;
 - on the PC-1421 its financial keys: `fin-n`, `fin-i`, `pv`, `pmt`, `fv`,
   `pct`, `amrt`, `p1p2`, `acc`, `comp`, `cfi`, `cst`, `sel`, `mar`.
+
+### 8.4 PC-1360
+
+- a single letter or digit;
+- `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma`, `colon`,
+  `semicolon`, `lpar`, `rpar`;
+- `enter`, `spc` (SPACE), `cls` (CLS), `brk` (BRK), `shift`, `def`, `sml`,
+  `mode`, `ins`, `del`, `up`, `down`, `left`, `right`.
+
+OFF is not a key but the POWER switch (`switch: power off`).
 
 ## 9. From version 1
 

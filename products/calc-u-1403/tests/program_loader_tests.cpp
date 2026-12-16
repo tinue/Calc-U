@@ -7,8 +7,10 @@
 // listing written in the preset (text:) loaded as the ROM stores it; the
 // refusals. The PC-1401 and PC-1402: the listings of tests/fixtures/pc1401/
 // as their ROM stored them (from 46E1 to 46E3), a program that runs, its
-// password, code in their RAM, a PC-1403 program refused. Skipped without
-// roms/.
+// password, code in their RAM, a PC-1403 program refused. The PC-1360: the
+// listings of tests/fixtures/pc1360/ on its card (from FFD7 to FFD9), its
+// own tapes (ID 72, 73), code on the card and refused below it, an 8 KB
+// card's RAM, a preset with and without slot-1. Skipped without roms/.
 
 #include <cstdio>
 #include <filesystem>
@@ -677,4 +679,175 @@ TEST(loader_assembly_source_loads_as_its_tap) {
     for (const char* how : {"open ", "load-code "})
         CHECK_EQ(r.line(how + tmp.str() + "/other.asm"),
                  std::string("refused: other.asm is for the PC-1401 and PC-1402; this is a PC-1403H.\n"));
+}
+
+// ── The PC-1360 ─────────────────────────────────────────────────────────
+//
+// Its program area on the RAM card: from the start pointer FFD7 to the end
+// pointer FFD9, both FF markers included, as the ROM stored the lines of
+// tests/fixtures/pc1360/ when they were typed (a 32 KB card in slot 1, BASIC
+// from 8030); the ROM's own tapes (ID 72, 73) load as their program; code
+// goes onto the card; a card of 8 KB moves the RAM to E000-FFFF; a program
+// of the other machine's BASIC is refused.
+
+namespace {
+
+const std::string kFixtures1360 = "tests/fixtures/pc1360/";
+
+bool ready1360(Run& r) {
+    return c1403::test::romsFor(c1403::kPc1360) && c1403::test::ready(r, c1403::kPc1360);
+}
+
+} // namespace
+
+TEST(loader_pc1360_listings_store_what_the_rom_stores) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    for (const char* name : {"keywords", "quirks", "program", "chars"}) {
+        Run r;
+        if (!ready1360(r)) return;
+        CHECK_EQ(r.line("open " + kFixtures1360 + name + ".bas"),
+                 "done 1\nfile-kind " + std::string(name) + ".bas basic-program\n");
+        if (programArea(r, 0xFFD7) != readBytes(kFixtures1360 + name + ".ram.bin")) {
+            std::fprintf(stderr, "  %s: the program area differs from %s.ram.bin\n", name, name);
+            CHECK(false);
+        }
+        CHECK_EQ(peek16(r, 0xFFD7), 0x8030u);
+        CHECK_EQ(peek16(r, 0xFFDB), 0x8030u);   // MERGE: the start, as after typing
+    }
+}
+
+// CSAVE "CAL" of the ROM: the program runs (A=3 gives 9) and LISTs; with
+// "PW" the password is stored as PASS stores it, FFEA b5 set.
+TEST(loader_pc1360_tape_images) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Run r;
+    if (!ready1360(r)) return;
+    CHECK_EQ(r.line("open " + kFixtures1360 + "csave.tap"), std::string("done 1\nfile-kind csave.tap basic-program\n"));
+    const std::vector<std::uint8_t> none = peek(r, 0xFFEA, 1);
+    CHECK(none.size() == 1 && (none[0] & 0x20) == 0);
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect A="), std::string("done\n"));
+    CHECK(r.done("type 3"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect 9."), std::string("done\n"));
+    CHECK(r.done("key brk"));
+    CHECK(r.done("wait"));
+    CHECK(c1403::test::mode(r, "PRO", "mode"));
+    CHECK(r.done("type LIST"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(r.line("expect 10:REM CAL"), std::string("done\n"));
+
+    Run p;
+    if (!ready1360(p)) return;
+    CHECK(p.done("open " + kFixtures1360 + "csave-password.tap"));
+    const std::vector<std::uint8_t> flag = peek(p, 0xFFEA, 1);
+    CHECK(flag.size() == 1 && (flag[0] & 0x20) == 0x20);
+    CHECK(peek(p, 0xFFDF, 8) == (std::vector<std::uint8_t>{0xF5, 'P', 'W', 0, 0, 0, 0, 0}));
+}
+
+// CSAVE M code (the PC-1403's store5a.tap, ID 76: the same on the PC-1360)
+// goes to E030 on the card and runs; below the card it is refused, with the
+// card's range; a card of 8 KB alone moves the RAM to E000-FFFF.
+TEST(loader_pc1360_machine_code_on_the_card) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Run r;
+    if (!ready1360(r)) return;
+    CHECK(r.done("open " + kFixtures + "store5a.tap"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(kFixtures + "store5a.bin"));
+    CHECK(r.done("type CALL &E030"));
+    CHECK(r.done("wait"));
+    CHECK(peek(r, 0xE100, 1) == std::vector<std::uint8_t>{0x5A});
+    const std::string bin = kFixtures + "store5a.bin";
+    CHECK(has(r.line("load-code " + bin + " address=7FFE"),
+              "The code (&7FFE-&8004) does not fit into the RAM (&8000-&FFFF)."));
+    CHECK_EQ(r.line("attach slot-1 RAM-8K"), std::string("done\n"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("key y"));
+    CHECK(r.done("wait"));
+    CHECK_EQ(peek16(r, 0xFFD7), 0xE030u);
+    CHECK(has(r.line("load-code " + bin + " address=8100"),
+              "The code (&8100-&8106) does not fit into the RAM (&E000-&FFFF)."));
+    CHECK(has(r.line("load-code " + bin + " address=E800"), "range: "));
+    // A source of `.machine pc1360` assembles into the same tape and loads.
+    calcu::testing::TempFolder tmp("c1360-asm");
+    writeText(tmp.str() + "/store.asm", ".cpu sc61860\n.machine pc1360\n.org 0xE030\n"
+                                        "        lidp 0xE100\n        lia 0x5A\n        std\n        rtn\n");
+    CHECK_EQ(r.line("open " + tmp.str() + "/store.asm"), std::string("done 1\nfile-kind store.asm assembly-source\n"));
+    CHECK(peek(r, 0xE030, 7) == readBytes(bin));
+    writeText(tmp.str() + "/other.asm", ".cpu sc61860\n.machine pc1403\n.org 0xE030\nrtn\n");
+    CHECK_EQ(r.line("open " + tmp.str() + "/other.asm"),
+             std::string("refused: other.asm is for the PC-1403; this is a PC-1360.\n"));
+}
+
+// A program saved with c1403 save-basic (a PC-1360 tape image and a
+// listing) loads back to the same program area.
+TEST(loader_pc1360_save_basic_round_trip) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    calcu::testing::TempFolder tmp("c1360-loader");
+    Run r;
+    if (!ready1360(r)) return;
+    CHECK(r.done("open " + kFixtures1360 + "program.bas"));
+    const std::vector<std::uint8_t> want = readBytes(kFixtures1360 + "program.ram.bin");
+    CHECK(programArea(r, 0xFFD7) == want);
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/SAVED.tap"));
+    CHECK(r.done("c1403 save-basic " + tmp.str() + "/saved.bas"));
+    const std::vector<std::uint8_t> tap = readBytes(tmp.str() + "/SAVED.tap");
+    CHECK(!tap.empty() && tap[0] == 0x72);   // the PC-1360's CSAVE
+    for (const char* file : {"/SAVED.tap", "/saved.bas"}) {
+        Run back;
+        if (!ready1360(back)) return;
+        CHECK(back.done("open " + tmp.str() + file));
+        CHECK(programArea(back, 0xFFD7) == want);
+    }
+}
+
+// A BASIC tape image names its computer: a PC-1403 one is refused on the
+// PC-1360, a PC-1360 one on the PC-1403H and the PC-1401.
+TEST(loader_pc1360_tapes_of_the_other_machine) {
+    using c1403::program::Wanted;
+    const std::vector<std::uint8_t> pc1403 = readBytes(kFixtures + "tap/TEST64.tap");
+    const std::vector<std::uint8_t> pc1360 = readBytes(kFixtures1360 + "csave.tap");
+    CHECK_EQ(c1403::program::read(pc1403, Wanted::Basic, c1403::kPc1360Basic).refusal,
+             std::string("The tape image holds a PC-1403 program, not one for the PC-1360."));
+    CHECK_EQ(c1403::program::read(pc1360, Wanted::Basic, c1403::kPc1403Basic).refusal,
+             std::string("The tape image holds a PC-1360 program, not one for the PC-1403."));
+    CHECK_EQ(c1403::program::read(pc1360, Wanted::Basic, c1403::kPc1401Basic).refusal,
+             std::string("The tape image holds a PC-1360 program, not one for the PC-1401."));
+    const c1403::program::ProgramFile f = c1403::program::read(pc1360, Wanted::Basic, c1403::kPc1360Basic);
+    CHECK(f.refusal.empty());
+    CHECK(f.kind == c1403::program::Kind::TapeBasic);
+    CHECK_EQ(f.name, std::string("CAL"));
+}
+
+// A preset's program on the PC-1360: without slot-1 on the built-in
+// machine's 32 KB card, by POWER off and on too; with slot-1 a fresh card
+// by the name its picker shows, an 8 KB card, from E030.
+TEST(loader_pc1360_preset_program) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    calcu::testing::TempFolder tmp("c1360-loader");
+    const std::string tap = std::filesystem::absolute(kFixtures1360 + "csave.tap").generic_string();
+    const std::string preset = tmp.str() + "/prog.pc1360";
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1360\nkeys:\n  - key: y\n  - switch: power off\n  - switch: power on\n"
+          << "program:\n  file: " << tap << "\nkeys:\n  - type: RUN\n  - type: 3\n  - expect: 9.\n";
+    }
+    {
+        Run r;
+        CHECK(r.server != nullptr);
+        if (!r.server) return;
+        CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+        CHECK_EQ(peek16(r, 0xFFD7), 0x8030u);
+    }
+    {
+        std::ofstream p(preset);
+        p << "format-version: 2\nmodel: PC-1360\nslot-1: { name: RAM card 8 KB }\nkeys:\n  - key: y\n"
+          << "program:\n  file: " << tap << "\n";
+    }
+    Run r;
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    CHECK(has(r.line("capabilities"), "place slot-1 RAM-8K\n"));
+    CHECK_EQ(peek16(r, 0xFFD7), 0xE030u);
+    CHECK(programArea(r, 0xFFD7).size() > 2);
 }

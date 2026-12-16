@@ -1,6 +1,7 @@
 #include "QtFixture.hpp"
 
 #include "AppPaths.hpp"
+#include "Product1403.hpp"
 #include "media/SourceTreeMedia.hpp"
 
 #include <cstdlib>
@@ -34,6 +35,7 @@ void setupProcess() {
 } // namespace
 
 bool romsPresent() { return fs::exists(kProduct / "roms/PC1403-INTROM.bin"); }
+bool pc1360RomsPresent() { return fs::exists(kProduct / "roms/PC1360-CPU.bin"); }
 bool romsMissingRun() { return std::getenv("CALCU1403_QT_ROMS_MISSING") != nullptr; }
 
 // A command waits for the end of the operation, then 50 ms.
@@ -48,14 +50,9 @@ calcu::harness::DisplayText Fixture::display() {
     const calcu::machine::DisplayOutput* d = window->host().display();
     calcu::machine::Machine* m = window->controller()->session().machineSession().machine();
     if (!d || !m) return {};
-    const auto* frame = std::get_if<calcu::machine::DotMatrixFrame>(&d->frame);
-    if (!frame) return {};
-    // The GUIs' models are all PC-140x.
-    const calcu::harness::GlyphFont& font = window->controller()->app().displayFont().pc140x;
-    calcu::harness::DisplayText t =
-        calcu::harness::readDotMatrix(*frame, font, d->indicators, m->descriptor().display.indicators);
-    t.on = d->on;
-    return t;
+    // With the model's font: the PC-1360's is not the PC-140x's.
+    const auto t = c1403::readDisplay(*d, window->controller()->app().displayFont(), m->descriptor());
+    return t ? *t : calcu::harness::DisplayText{};
 }
 
 bool Fixture::displayShows(const std::string& text) {

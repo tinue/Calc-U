@@ -1,5 +1,7 @@
 #include "Machine/Pc140xMachine.hpp"
 
+#include <algorithm>
+
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
@@ -31,7 +33,7 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> board, const Model1403& model)
     : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(model), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
     if (model.board == Model1403::Board::Pc1360)
         for (int i = 0; i < 2; ++i) {
@@ -47,21 +49,18 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
     }
     board_->coldStart();
     if (model.board == Model1403::Board::Pc1360) switchedOn();   // its cards come with it
-    if (!controls(model).empty())
-        controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
+    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
 
-// The POWER switch; the PC-1360 has none (its OFF is a key).
-std::vector<ControlDescriptor> Pc140xMachine::controls(const Model1403& m) {
-    if (m.keys->power == Sc61860Keyboard::PowerSwitch::None) return {};
+// The POWER switch.
+std::vector<ControlDescriptor> Pc140xMachine::controls() {
     return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     std::vector<CapabilityEntry> out = Sc61860Machine::capabilities();
     out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kControlsId, ComponentOwner{ComponentId{"keyboard"}}});
-    if (model_.basic)
-        out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
+    out.push_back(CapabilityEntry{ProgramMemory::kKind, kProgramMemoryId, ComponentOwner{ComponentId{"cpu"}}});
     if (inspector_)
         out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     for (const auto& c : driveCaps_) out.push_back(c.entry);
@@ -83,7 +82,7 @@ std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
 
 Capability* Pc140xMachine::capability(const CapabilityId& id) {
     if (id == kControlsId) return &controls_;
-    if (id == kProgramMemoryId) return model_.basic ? &memory_ : nullptr;
+    if (id == kProgramMemoryId) return &memory_;
     if (id == kInspectorId) return inspector_.get();
     if (printer_ && id == kPrinterControlsId) return &printer_->controls();
     if (printer_ && id == kPrinterPaperId) return static_cast<calcu::paper::PaperOutput*>(printer_.get());
@@ -102,7 +101,7 @@ Capability* Pc140xMachine::capability(const CapabilityId& id) {
 
 calcu::media::Content Pc140xMachine::CardSlot::content() const {
     if (board->card(slot).empty()) return nullptr;
-    // What leaves the machine is the card as the OFF key leaves it: a card
+    // What leaves the machine is the card as switching off leaves it: a card
     // goes in and out with the power off.
     const bool off = board->cpu().off();
     if (!copy_ || copied_ != revision() || copiedOff_ != off) {
@@ -328,10 +327,18 @@ void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
     rebuildCaps();
 }
 
+std::uint16_t Pc140xMachine::Memory::ramStart() const {
+    if (model_.board != Model1403::Board::Pc1360) return model_.ramStart;
+    const std::uint32_t start = static_cast<const Board1360&>(board_).cardsStart();
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(start, 0xFFFF));
+}
+
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
-    const std::uint16_t start = model_.ramStart;
+    const std::uint16_t start = ramStart();
     const std::uint32_t end = model_.ramEnd;
     if (a < start || a + size > end) return Write{false, a < start ? a : end};
+    for (std::size_t i = 0; i < size; ++i)
+        if (!board_.ram(static_cast<std::uint16_t>(a + i))) return Write{false, static_cast<std::uint32_t>(a + i)};
     for (std::size_t i = 0; i < size; ++i) board_.write(static_cast<std::uint16_t>(a + i), data[i]);
     return Write{true, 0};
 }

@@ -11,5 +11,8 @@
     <file alias="pc1403h-power-off.png">faceplates/pc1403h-power-off.png</file>
     <file alias="pc1401-segments.png">faceplates/pc1401-segments.png</file>
     <file alias="pc1403-segments.png">faceplates/pc1403-segments.png</file>
+    <file alias="pc1360.png">faceplates/pc1360.png</file>
+    <file alias="pc1360-power-off.png">faceplates/pc1360-power-off.png</file>
+    <file alias="pc1360-segments.png">faceplates/pc1360-segments.png</file>
   </qresource>
 </RCC>
