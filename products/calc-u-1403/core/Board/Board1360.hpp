@@ -30,6 +30,8 @@
 // top and slot 1's card just below it; 00-03 (only the ROM's self-test) put
 // slot 1 at the top with that size. How the gate array decodes SLOT is read
 // off the ROM's uses (unverified); below the cards it reads the open bus.
+// A card comes and goes at any time and keeps its bytes (it has a battery
+// of its own): a cold start does not clear it, the ROM does.
 //
 // The 11-pin port (Port11.hpp's lines; 11-Pin-Port.md, PC-1360 column):
 // BUSY PORT U b0, the data lines PORT L b0-b3, read back with the devices'
@@ -46,9 +48,28 @@ public:
     static constexpr std::size_t kBanks = 8;
     static constexpr std::uint8_t kSlotBanked = 0x04;   // SLOT: one card at a time
 
-    // The cards in slot 1 and slot 2: 0 (none) or 2, 4, 8, 16 or 32 KB.
-    // `soundRate`: the buzzer's samples per second, 0 for none.
-    Board1360(std::size_t slot1Bytes, std::size_t slot2Bytes, int soundRate = 0);
+    // Both slots empty. `soundRate`: the buzzer's samples per second, 0 for
+    // none.
+    explicit Board1360(int soundRate = 0);
+
+    // The card in slot 0 (slot 1) or 1 (slot 2): its bytes, 2, 4, 8, 16 or
+    // 32 KB; false (the slot unchanged) for another size. takeCard empties
+    // the slot and gives its bytes back; card() is empty for an empty slot.
+    // The revision moves with each change of the card's bytes and each
+    // change of card.
+    bool setCard(int slot, std::vector<std::uint8_t> bytes);
+    std::vector<std::uint8_t> takeCard(int slot);
+    const std::vector<std::uint8_t>& card(int slot) const { return cards_.at(static_cast<std::size_t>(slot)); }
+    std::uint64_t cardRevision(int slot) const { return revisions_.at(static_cast<std::size_t>(slot)); }
+    // The card in `slot` as the OFF key would leave it, for a card that
+    // leaves the machine (saved, taken out): while the CPU runs, a copy with
+    // the OFF routine's mark, FFF4 := A5 and the system cells FFD6-FFFF
+    // copied into the header of the card that holds the BASIC memory
+    // [ROM:pc1360/B3-1360.rom@5938], [ROM:pc1360/cpu-1360.rom@10EA]; else the
+    // card as it is, which then holds the ROM's own mark. Without the mark
+    // the power-on code finds the card unformatted and asks to clear it
+    // [ROM:pc1360/B3-1360.rom@4B20]. The card in the slot is not changed.
+    std::vector<std::uint8_t> cardSwitchedOff(int slot) const;
 
     // The CPU ROM and the eight banks of the system ROM, 0-7.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, kBanks>& banks);
@@ -64,7 +85,7 @@ public:
     void coldStart() override;
     std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
     bool writable(std::uint16_t a) const override;
-    bool ram(std::uint16_t a) const override { return a >= 0x8000 && cell(a) != nullptr; }
+    bool ram(std::uint16_t a) const override { return a >= 0x8000 && cell(a).byte != nullptr; }
     int banks() const override { return static_cast<int>(kBanks); }
     std::uint8_t bankLatch() const override { return bank_; }
 
@@ -77,11 +98,15 @@ public:
     void outF(std::uint8_t v) override { c1_ = (v & 0x04) != 0; }
 
 private:
-    // The card byte the CPU reaches at `a` (8000-FFFF), nullptr where no card is.
-    const std::uint8_t* cell(std::uint16_t a) const;
-    std::uint8_t* cell(std::uint16_t a) {
-        return const_cast<std::uint8_t*>(static_cast<const Board1360&>(*this).cell(a));
-    }
+    // The card byte the CPU reaches at `a` (8000-FFFF) and its slot (0, 1);
+    // byte nullptr where no card is.
+    struct Cell {
+        const std::uint8_t* byte = nullptr;
+        std::size_t slot = 0;
+    };
+    Cell cell(std::uint16_t a) const { return cellIn(a, c1_); }
+    // The same with RAM bank C1 (true) or C0 selected.
+    Cell cellIn(std::uint16_t a, bool c1) const;
     // The LCD RAM offset of `a` (2800-31FF), or none past a driver's 192 bytes.
     static std::optional<std::uint16_t> lcdOffset(std::uint16_t a);
     // The KS lines KEY drives (bit n: KS n + 1); 09-0E drive none (unverified).
@@ -89,6 +114,7 @@ private:
 
     std::array<std::vector<std::uint8_t>, kBanks> banks_;
     std::array<std::vector<std::uint8_t>, 2> cards_;
+    std::array<std::uint64_t, 2> revisions_{0, 0};
     std::uint8_t bank_ = 0;
     std::uint8_t portU_ = 0, portL_ = 0;
     std::uint8_t slot_ = kSlotBanked;
