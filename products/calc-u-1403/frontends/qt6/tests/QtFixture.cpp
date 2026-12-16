@@ -35,6 +35,7 @@ void setupProcess() {
 } // namespace
 
 bool romsPresent() { return fs::exists(kProduct / "roms/PC1403-INTROM.bin"); }
+bool pc1360RomsPresent() { return fs::exists(kProduct / "roms/PC1360-CPU.bin"); }
 bool romsMissingRun() { return std::getenv("CALCU1403_QT_ROMS_MISSING") != nullptr; }
 
 // A command waits for the end of the operation, then 50 ms.

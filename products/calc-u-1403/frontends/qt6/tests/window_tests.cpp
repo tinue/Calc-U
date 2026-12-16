@@ -196,7 +196,7 @@ TEST(key_clicks_reach_the_machine) {
 // Q types Q.
 TEST(key_clicks_follow_a_model_switch) {
     SKIP_UNLESS_WINDOW();
-    SKIP_UNLESS(QFile::exists(QStringLiteral("roms/PC1360-CPU.bin")), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
+    SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
     Fixture f;
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
