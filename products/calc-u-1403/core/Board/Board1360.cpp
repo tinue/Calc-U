@@ -10,11 +10,27 @@ constexpr std::uint16_t kBankR = 0x3400, kBankD = 0x3600, kPortU = 0x3800, kPort
                         kKey = 0x3E00;
 } // namespace
 
-Board1360::Board1360(std::size_t slot1Bytes, std::size_t slot2Bytes, int soundRate)
+Board1360::Board1360(int soundRate)
     : Sc61860Board(kCyclesPerSecond, Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), soundRate) {
-    cards_[0].assign(slot1Bytes, 0);
-    cards_[1].assign(slot2Bytes, 0);
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
+}
+
+bool Board1360::setCard(int slot, std::vector<std::uint8_t> bytes) {
+    const std::size_t s = static_cast<std::size_t>(slot);
+    const std::size_t n = bytes.size();
+    if (s >= cards_.size() || n < 0x800 || n > 0x8000 || (n & (n - 1)) != 0) return false;
+    cards_[s] = std::move(bytes);
+    ++revisions_[s];
+    return true;
+}
+
+std::vector<std::uint8_t> Board1360::takeCard(int slot) {
+    const std::size_t s = static_cast<std::size_t>(slot);
+    if (s >= cards_.size()) return {};
+    std::vector<std::uint8_t> out = std::move(cards_[s]);
+    cards_[s].clear();
+    ++revisions_[s];
+    return out;
 }
 
 void Board1360::loadRoms(std::span<const std::uint8_t> cpuRom,
@@ -35,7 +51,6 @@ void Board1360::reset() {
 }
 
 void Board1360::coldStart() {
-    for (auto& c : cards_) std::fill(c.begin(), c.end(), 0);
     Sc61860Board::coldStart();
     bank_ = 0;
     portU_ = portL_ = 0;
@@ -52,22 +67,57 @@ std::optional<std::uint16_t> Board1360::lcdOffset(std::uint16_t a) {
     return static_cast<std::uint16_t>(driver * Sc61860Lcd::kRamSize + offset);
 }
 
-const std::uint8_t* Board1360::cell(std::uint16_t a) const {
-    if (a < 0x8000) return nullptr;
-    const auto in = [&](const std::vector<std::uint8_t>& card, std::uint32_t offset) -> const std::uint8_t* {
-        return card.empty() ? nullptr : &card[offset & (card.size() - 1)];
+Board1360::Cell Board1360::cellIn(std::uint16_t a, bool c1) const {
+    if (a < 0x8000) return {};
+    const auto in = [&](std::size_t slot, std::uint32_t offset) -> Cell {
+        const std::vector<std::uint8_t>& card = cards_[slot];
+        return card.empty() ? Cell{} : Cell{&card[offset & (card.size() - 1)], slot};
     };
     const bool stacked = (slot_ & 0x0C) == 0x08 || (slot_ & 0x0C) == 0x00;
-    if (!stacked) return in(cards_[c1_ ? 1 : 0], a - 0x8000u);
+    if (!stacked) return in(c1 ? 1 : 0, a - 0x8000u);
     // Stacked: the top card in a window of the size SLOT names, the other
     // one just below it.
     const std::size_t top = (slot_ & 0x08) ? 1 : 0;
     const std::uint32_t window = 0x800u << (slot_ & 0x03);
     const std::uint32_t topStart = 0x10000u - window;
-    if (a >= topStart) return in(cards_[top], a - topStart);
+    if (a >= topStart) return in(top, a - topStart);
     const std::vector<std::uint8_t>& below = cards_[1 - top];
-    if (below.empty() || a < topStart - below.size()) return nullptr;
-    return &below[a - (topStart - below.size())];
+    if (below.empty() || a < topStart - below.size()) return {};
+    return Cell{&below[a - (topStart - below.size())], 1 - top};
+}
+
+std::vector<std::uint8_t> Board1360::cardSwitchedOff(int slot) const {
+    const std::size_t want = static_cast<std::size_t>(slot);
+    if (want >= cards_.size() || cards_[want].empty() || cpu().off()) return want < cards_.size() ? cards_[want] : std::vector<std::uint8_t>{};
+    std::array<std::vector<std::uint8_t>, 2> cards = cards_;
+    // A byte of the copies at real address `a`, bank C1 or C0 selected.
+    const auto at = [&](std::uint16_t a, bool c1) -> std::uint8_t* {
+        const Cell c = cellIn(a, c1);
+        if (!c.byte) return nullptr;
+        return &cards[c.slot][static_cast<std::size_t>(c.byte - cards_[c.slot].data())];
+    };
+    // The BASIC memory's logical addresses (IYS_CARD,
+    // [ROM:pc1360/cpu-1360.rom@131B]): real ones when it starts at 8000 or
+    // above; else below 8000 bank C0 at 8000 higher, from 8000 bank C1.
+    const std::uint8_t* high = at(0xFFF7, c1_);
+    if (!high) return cards[want];
+    const bool real = (*high & 0x80) != 0;
+    const auto logical = [&](std::uint16_t a) -> std::uint8_t* {
+        if (real) return at(a, c1_);
+        return a >= 0x8000 ? at(a, true) : at(static_cast<std::uint16_t>(a + 0x8000), false);
+    };
+    if (std::uint8_t* mark = at(0xFFF4, c1_)) *mark = 0xA5;   // how it was switched off: OFF key
+    const std::uint16_t base = static_cast<std::uint16_t>(*high << 8);
+    const auto copy = [&](std::uint16_t from, std::uint16_t to, int n) {
+        for (int i = 0; i < n; ++i) {
+            const std::uint8_t* src = at(static_cast<std::uint16_t>(from + i), c1_);
+            std::uint8_t* dst = logical(static_cast<std::uint16_t>(base + to + i));
+            if (src && dst) *dst = *src;
+        }
+    };
+    copy(0xFFD6, 0x06, 31);   // FFD6-FFF4 to base+06..24
+    copy(0xFFF6, 0x26, 10);   // FFF6-FFFF to base+26..2F; FFF5 and base+25 left out
+    return cards[want];
 }
 
 std::uint8_t Board1360::strobeLines() const {
@@ -78,8 +128,8 @@ std::uint8_t Board1360::strobeLines() const {
 
 std::uint8_t Board1360::peek(std::uint16_t a, std::optional<std::uint8_t> bank) const {
     if (a >= 0x8000) {
-        const std::uint8_t* c = cell(a);
-        return c ? *c : kOpenBus;
+        const Cell c = cell(a);
+        return c.byte ? *c.byte : kOpenBus;
     }
     if (a >= 0x4000) return banks_[bank.value_or(bank_) & (kBanks - 1)][a - 0x4000];
     if (const auto o = lcdOffset(a)) return lcd().read(*o);
@@ -87,14 +137,18 @@ std::uint8_t Board1360::peek(std::uint16_t a, std::optional<std::uint8_t> bank) 
 }
 
 bool Board1360::writable(std::uint16_t a) const {
-    if (a >= 0x8000) return cell(a) != nullptr;
+    if (a >= 0x8000) return cell(a).byte != nullptr;
     if (lcdOffset(a)) return true;
     return a >= kBankR && a < 0x4000;
 }
 
 void Board1360::write(std::uint16_t a, std::uint8_t v) {
     if (a >= 0x8000) {
-        if (std::uint8_t* c = cell(a)) *c = v;
+        const Cell c = cell(a);
+        if (c.byte && *c.byte != v) {
+            *const_cast<std::uint8_t*>(c.byte) = v;   // the card's own byte: cell() finds it in cards_
+            ++revisions_[c.slot];
+        }
         return;
     }
     if (const auto o = lcdOffset(a)) {

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "Board/Board1360.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Ce140f/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
@@ -17,6 +18,7 @@
 #include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
+#include "media/MediaPlace.hpp"
 #include "peripherals/Controls.hpp"
 
 // A PC-140x behind the machine interface, built from its model's row
@@ -38,7 +40,9 @@
 // CE-140F's X: disk (its Y: disk stays in, unreached); the CE-126P printer
 // (its FEED key: controls, its paper: paper-output) with its cassette (the
 // media place cassette-recorder, its counter tape-deck). Board1401 has no
-// drive places (no IO1 and IO2 on its port).
+// drive places (no IO1 and IO2 on its port). The PC-1360's RAM cards go into
+// its slots slot-1 and slot-2 (Machine/RamCard), each card the module
+// medium of its slot (`<slot>/module-medium`).
 
 namespace c1403 {
 
@@ -48,7 +52,8 @@ public:
     Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Sc61860Board> board, const Model1403& model);
 
     void reset() override;
-    void powerCycle() override { reset(); }
+    // The PC-1360's is switchedOn(); the others' a reset.
+    void powerCycle() override;
     void coldBoot() override;
     bool isKeyReady() const override;
     // A tone (BEEP, CSAVE) keeps the machine busy until it stops.
@@ -79,6 +84,13 @@ protected:
 private:
     void powerSwitch(bool on);
     void releaseResetKey();
+    // The PC-1360 switched off with its OFF key and on again: the mark A5 its
+    // OFF routine leaves in (20-27) [ROM:pc1360/B3-1360.rom@5940], then the
+    // power-on code, which checks the cards as they are now: a formatted one
+    // is kept, before a fresh one is cleared it asks
+    // [ROM:pc1360/B3-1360.rom@41F1]. Its first start, the start after a card
+    // change and a power cycle; a card goes in with the power off.
+    void switchedOn();
     int runOne() override;
     Registers registers() const override;
     void codeAt(std::uint16_t pc, std::uint8_t out[3]) const override;
@@ -166,6 +178,25 @@ private:
     std::optional<calcu::machine::PlugEntry> printerEntry_;
     calcu::media::DiskPlace::Drive diskDrive(int letter);
     Port11Plugs port11Plugs() const;
+
+    // The PC-1360's module slots: the RAM card in each, the module medium of its
+    // slot. Its content is the card as the OFF key leaves it
+    // (Board1360::cardSwitchedOff), made again when the card changes.
+    struct CardSlot final : calcu::media::ModuleMedium {
+        Board1360* board = nullptr;
+        int slot = 0;
+        std::optional<calcu::machine::PlugEntry> entry;
+        calcu::media::Content content() const override;
+        std::uint64_t revision() const override { return board->cardRevision(slot); }
+
+    private:
+        mutable calcu::media::Content copy_;
+        mutable std::uint64_t copied_ = 0;
+        mutable bool copiedOff_ = false;
+    };
+    std::array<CardSlot, 2> cardSlots_;
+    // The slot (0, 1) of a place of the PC-1360, none for another place or model.
+    std::optional<int> cardSlotAt(const calcu::machine::PlacePath&) const;
 };
 
 } // namespace c1403

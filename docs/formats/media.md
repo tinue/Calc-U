@@ -3,13 +3,15 @@
 A **medium** is a removable item that holds user data and can be named
 and saved. Each kind of medium has a format of its own. The
 battery-backed module, the fourth kind of medium, is a module definition
-([modules.md §1](modules.md#1-module-definition)).
+([modules.md §1](modules.md#1-module-definition)); the PC-1360's RAM card,
+the fifth, has a format of its own (§5).
 
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
 | Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403] |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); Calc-U-1403: the CE-126P's | [1600], [1403] |
+| RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360 | [1403: PC-1360] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
 
@@ -360,3 +362,70 @@ ram:
 | `saved` | no | ISO-8601 UTC time of the last write, written each time. Informational |
 | `cue-card` | no | The cue card fitted when the file was written ([cue-card.md](cue-card.md), a stand-alone cue card). Absent: none fitted |
 | `ram` | yes | `encoding: register-hex` and `bytes`: the constant memory as its 64 raw registers, `R000`–`R063`; the registers H00 to H03 are `R060` to `R063`, and a register above `R063` is an error. A register that is not listed is zero; writers leave out registers that are zero. Byte order: [README.md §1.1](README.md#11-byte-blocks) |
+
+---
+
+## 5. RAM card
+
+A RAM card of the PC-1360: battery-backed static RAM of 2, 4, 8, 16 or
+32 KB and nothing else, no controller and no ID. The file holds the
+card's bytes and its size, nothing about what the ROM keeps in it; which
+Sharp card it was (CE-212M, CE-2H32M …) and its shape are not stored. The
+PC-1360's module slots hold the cards: the templates are the product's fresh
+cards, one per size, all bytes 00, which have no file (`RAM card 8 KB`);
+Name & Save of a card in a slot makes an instance. The reader and writer:
+Calc-U-1403's `app/MediaKinds1403`.
+
+### 5.1 Keys
+
+```yaml
+# Calc-U-1403 RAM card
+format: ram-card
+format-version: 1
+card-name: "Programs"
+saved: 2026-12-16T10:00:00Z
+size-kb: 8
+content:
+  encoding: addressed-hex
+  bytes: |
+    $0000: 20 21 22 23 24 25 10 30  E0 31 E0 30 E0 D0 F9 00
+    $0010: 00...
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `format` | yes | `ram-card` |
+| `format-version` | yes | `1` |
+| `card-name` | yes | The name tag; non-empty. Writers double-quote it, so it must not contain `"` or a newline |
+| `description` | no | One line, the picker's tooltip. Quoted as in §2.1; Name & Save and autosave keep it |
+| `insert-notice` | no | One line, shown when the template is inserted (Templates and instances). Quoted as `description`; Name & Save and autosave keep it |
+| `template` | no | `true`: a template. Written only by a preset's `saveas:` as a template; Name & Save never writes it |
+| `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Informational |
+| `size-kb` | yes | The card's size in KB: `2`, `4`, `8`, `16` or `32` |
+| `content` | yes | Exactly `encoding` and `bytes` |
+| `content.encoding` | yes | `addressed-hex` |
+| `content.bytes` | yes | A `\|` block scalar in `addressed-hex` covering exactly the card's size (`size-kb` × 1024 bytes) |
+
+### 5.2 Bytes
+
+- Offset 0 is the card's first byte, whatever address the slot puts it
+  at; the card's last byte is its top. Where the PC-1360 sees a card
+  depends on the cards in both slots (PC-1403-Ref
+  `PC-1350-1360/PC-1360-Memory-Map.md`, RAM cards).
+- A card leaves the machine as the OFF key leaves it: what is written
+  while the machine runs carries the OFF routine's mark and the card's
+  header as the ROM would write them at OFF, so the card can be put into
+  another PC-1360 and its contents are kept. Saving does not change the
+  card in the slot.
+
+### 5.3 Writing
+
+- Writers emit, in this order: the comment line
+  `# <product> RAM card`, `format`, `format-version`, `card-name`,
+  `description` (when set), `insert-notice` (when set), `template` (when
+  true), `saved`, `size-kb`, `content`. Indent 2 spaces per level;
+  `addressed-hex` in its canonical form ([README.md
+  §1.1](README.md#11-byte-blocks)).
+- `saved` is set on every write; the file is always rewritten whole.
+- An instance in a slot is rewritten after the machine changes the card
+  (autosave, Templates and instances).
