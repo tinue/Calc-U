@@ -124,6 +124,8 @@ void MainWindow::followControlState() {
     if (!model.empty() && model != m_model) {
         m_model = model;
         showModel(calcu::machine::ModelId{model});
+        // The pointer follows the art: the PC-1360's keys are not the PC-140x's.
+        m_shell->setFaceplate(m_faceplate, c1403::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
     m_panelsToShow = !calcu::shell::read::elements(cs, "panels").empty();
     m_paperOwned = calcu::shell::paperOwned(cs);
