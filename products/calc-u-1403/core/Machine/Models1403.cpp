@@ -64,9 +64,10 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // (with images at 8000, A000 and C000); the PC-1401 4 KB at 3800-47FF, the
 // PC-1402 10 KB at 2000-47FF. The PC-1421 is a PC-1401 with its own CPU,
 // ROMs, keys, symbols and clock; its variables sit lower than the PC-1401's,
-// which the INSPECTOR's views do not know yet. The PC-1360 runs on a
-// 32 KB card in slot 1 (8000-FFFF), as the harness's model; any
-// key held at the cold start keeps the cards [ROM:pc1360/B3-1360.rom@4169].
+// which the INSPECTOR's views do not know yet. The PC-1360 has no RAM of its
+// own: its RAM cards (Machine/RamCard) sit at the top of 8000-FFFF, its row's
+// RAM the most two cards can fill; any key held at the cold start keeps the
+// cards [ROM:pc1360/B3-1360.rom@4169].
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
 // (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116).
@@ -104,7 +105,7 @@ const Model1403* modelOf(const std::string& id) {
 std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std::span<const std::uint8_t>> roms,
                                          int soundRate) {
     if (m.board == Model1403::Board::Pc1360) {
-        auto b = std::make_unique<Board1360>(m.ramEnd - m.ramStart, 0, soundRate);
+        auto b = std::make_unique<Board1360>(soundRate);
         b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4], roms[5], roms[6], roms[7], roms[8]});
         return b;
     }

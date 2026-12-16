@@ -38,6 +38,11 @@ inline constexpr const char* kPort11PrinterPinOut = "pc1403-11-pin-printer";
 const calcu::machine::Catalogue& catalogue();
 const calcu::machine::Catalogue& harnessCatalogue();
 
+// What a machine of `model` is built with when nothing else is named: a
+// fresh 32 KB RAM card in the PC-1360's slot 1, which has no RAM of its
+// own; nothing for the other models.
+std::vector<calcu::machine::PeripheralRequest> builtInPeripherals(const std::string& model);
+
 class Builder1403 final : public calcu::machine::MachineBuilder {
 public:
     calcu::machine::BuildResult build(const calcu::machine::BuildRequest&, const calcu::machine::Catalogue&) override;

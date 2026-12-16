@@ -2,6 +2,7 @@
 
 #include "Ce126p/Ce126p.hpp"
 #include "Machine/Pc140xMachine.hpp"
+#include "Machine/RamCard.hpp"
 #include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDriveFolder.hpp"
@@ -16,7 +17,9 @@ namespace {
 // (the PC-1360 has an OFF key instead), the SC61860 to debug, and the 11-pin
 // port. The printer fits every board's port and comes first, so the bar's
 // pickers keep their places across the models; the drives need IO1 and IO2,
-// which board B and the PC-1360's have and the PC-1401's lacks.
+// which board B and the PC-1360's have and the PC-1401's lacks. The
+// PC-1360's two module slots come after the port's places, so those keep
+// their places on every model.
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
@@ -46,6 +49,15 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     }
     port.pinOuts.push_back(pinOut(kPort11PrinterPinOut));
     d.connectors = {std::move(port)};
+    if (m.board == Model1403::Board::Pc1360) {
+        // A card goes in with the power off: the ROM sets the cards up when
+        // the machine starts [ROM:pc1360/B3-1360.rom@41B3].
+        d.connectors.push_back(ConnectorDescriptor{
+            ConnectorId{kModuleSlots}, "module slots",
+            {PinOutDescriptor{PinOutId{kRamCardPinOut}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
+        for (const char* slot : {kSlot1, kSlot2})
+            d.places.push_back(PlaceDescriptor{PlaceName{slot}, ConnectorId{kModuleSlots}, PinOutId{kRamCardPinOut}, 1});
+    }
     return d;
 }
 
@@ -79,7 +91,19 @@ std::vector<PeripheralDescriptor> peripherals() {
     ce126p.mediaPlaces = {MediaPlaceDescriptor{MediaPlaceId{calcu::media::kCassettePlace}, calcu::media::kCassetteKind,
                                                MediaPassage::Holding, {}}};
     ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
-    return {ce140f, hostDrive, ce126p};
+    std::vector<PeripheralDescriptor> out{ce140f, hostDrive, ce126p};
+    // The fresh RAM cards, one per size: all zeros. What a new card's RAM
+    // holds is not known; the ROM asks to clear a card it finds unformatted.
+    for (std::size_t size : kRamCardSizes) {
+        PeripheralDescriptor card;
+        card.id = PeripheralId{ramCardPeripheral(size)};
+        card.name = ramCardName(size);
+        card.fits = {PinOutId{kRamCardPinOut}};
+        card.components = {ComponentDescriptor{ComponentId{"ram"}, card.name, Depth::Functional, std::nullopt}};
+        card.productData = std::make_shared<RamCardContent>(std::vector<std::uint8_t>(size, 0));
+        out.push_back(std::move(card));
+    }
+    return out;
 }
 
 Catalogue catalogueOf(bool guiOnly) {
@@ -99,6 +123,15 @@ const Catalogue& catalogue() {
 const Catalogue& harnessCatalogue() {
     static const Catalogue c = catalogueOf(false);
     return c;
+}
+
+std::vector<PeripheralRequest> builtInPeripherals(const std::string& model) {
+    const Model1403* m = modelOf(model);
+    if (!m || m->board != Model1403::Board::Pc1360) return {};
+    PeripheralRequest card;
+    card.place = PlacePath{{PlaceName{kSlot1}}};
+    card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
+    return {card};
 }
 
 BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {

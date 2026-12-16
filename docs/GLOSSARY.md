@@ -166,7 +166,8 @@ _Avoid_: Set Switch, read-only flag
 
 **Module slot**:
 A connector of a machine with the pin-out for modules: the TI-59's 8-pin slot,
-the PC-1500's memory slot, the PC-1600's Slot 1 and Slot 2.
+the PC-1500's memory slot, the PC-1600's Slot 1 and Slot 2, the PC-1360's
+`slot-1` and `slot-2`, which hold RAM cards.
 _Avoid_: card slot, bay
 
 **Module definition**:
@@ -523,7 +524,8 @@ Power gone long enough for a real device's RAM to lose its contents.
 
 **Medium**:
 A removable item that holds user data and can be named and saved: a
-magnetic card, a floppy disk, a cassette, a battery-backed module.
+magnetic card, a floppy disk, a cassette, a battery-backed module, a RAM
+card.
 Plural: media. A **removable medium** (a magnetic card, a floppy disk,
 a cassette) is changed while the machine runs and is inserted by a
 preset step; a module is installed before the machine starts, by a
@@ -532,7 +534,7 @@ _Avoid_: removable (alone), item, card
 
 **Kind** (of medium):
 What one sort of media place takes: `magnetic-card`, `floppy-disk`,
-`battery-backed-module`, `cassette`. Each kind has its file suffix and
+`battery-backed-module`, `cassette`, `ram-card`. Each kind has its file suffix and
 format. `cassette-recording` is a kind that is only written.
 
 **Magnetic card**:
@@ -593,6 +595,13 @@ A sound file (`.wav`) the harness records from the cassette recorder with
 `tape record <path>`, written each time the motor stops and at
 the eject. It is only written, never read.
 _Avoid_: tape recording
+
+**RAM card**:
+The PC-1360's memory, battery-backed static RAM of 2, 4, 8, 16 or 32 KB
+in a module slot, stored as a `.ramcard.yaml` file. Its one property is
+its size; the templates are the fresh cards, one per size (`RAM card
+8 KB`).
+_Avoid_: memory card, CE-212M (for the medium)
 
 **Name tag**:
 The short name a file carries in its `<kind>-name` key (`card-name`,

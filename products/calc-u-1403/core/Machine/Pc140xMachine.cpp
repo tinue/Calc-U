@@ -6,6 +6,7 @@
 #include "Debug/Inspect/Inspector1401.hpp"
 #include "Debug/Inspect/Inspector1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "files/Files.hpp"
 
 using namespace calcu::machine;
@@ -32,6 +33,11 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
       controls_(controls(model), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
+    if (model.board == Model1403::Board::Pc1360)
+        for (int i = 0; i < 2; ++i) {
+            cardSlots_[static_cast<std::size_t>(i)].board = static_cast<Board1360*>(board_.get());
+            cardSlots_[static_cast<std::size_t>(i)].slot = i;
+        }
     if (model.inspector) {
         auto plugs = [this] { return port11Plugs(); };
         if (model.board == Model1403::Board::B)
@@ -40,6 +46,7 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
             inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
     }
     board_->coldStart();
+    if (model.board == Model1403::Board::Pc1360) switchedOn();   // its cards come with it
     if (!controls(model).empty())
         controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
@@ -58,6 +65,12 @@ std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     if (inspector_)
         out.push_back(CapabilityEntry{calcu::debugger::InspectorViews::kKind, kInspectorId, ComponentOwner{ComponentId{"cpu"}}});
     for (const auto& c : driveCaps_) out.push_back(c.entry);
+    for (const CardSlot& c : cardSlots_)
+        if (c.entry)
+            out.push_back(CapabilityEntry{calcu::media::ModuleMedium::kKind,
+                                          CapabilityId{c.entry->place.steps.front().value + "/" +
+                                                       std::string(calcu::media::ModuleMedium::kKind.value)},
+                                          PeripheralOwner{c.entry->peripheral, c.entry->place}});
     if (printerEntry_) {
         const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
         out.push_back(CapabilityEntry{calcu::peripherals::Controls::kKind, kPrinterControlsId, owner});
@@ -78,7 +91,33 @@ Capability* Pc140xMachine::capability(const CapabilityId& id) {
     if (printer_ && id == kPrinterTapeId) return tape_.get();
     for (const auto& c : driveCaps_)
         if (c.entry.id == id) return c.target;
+    for (CardSlot& c : cardSlots_)
+        if (c.entry && id.value == c.entry->place.steps.front().value + "/" +
+                                       std::string(calcu::media::ModuleMedium::kKind.value))
+            return &c;
     return Sc61860Machine::capability(id);
+}
+
+// ── The PC-1360's module slots ──────────────────────────────────────────
+
+calcu::media::Content Pc140xMachine::CardSlot::content() const {
+    if (board->card(slot).empty()) return nullptr;
+    // What leaves the machine is the card as the OFF key leaves it: a card
+    // goes in and out with the power off.
+    const bool off = board->cpu().off();
+    if (!copy_ || copied_ != revision() || copiedOff_ != off) {
+        copy_ = std::make_shared<RamCardContent>(board->cardSwitchedOff(slot));
+        copied_ = revision();
+        copiedOff_ = off;
+    }
+    return copy_;
+}
+
+std::optional<int> Pc140xMachine::cardSlotAt(const PlacePath& place) const {
+    if (model_.board != Model1403::Board::Pc1360 || place.steps.size() != 1) return std::nullopt;
+    if (place.steps.front().value == kSlot1) return 0;
+    if (place.steps.front().value == kSlot2) return 1;
+    return std::nullopt;
 }
 
 // ── The drives on the 11-pin port ───────────────────────────────────────
@@ -191,6 +230,13 @@ Plugged Pc140xMachine::plugged() const {
     if (host_) add(host_->entry);
     if (printerEntry_) add(*printerEntry_);
     if (!port.empty()) p.byConnector.push_back(ConnectorPlugs{PlacePath{}, ConnectorId{kPort11}, std::move(port)});
+    std::vector<PlugEntry> cards;
+    for (const CardSlot& c : cardSlots_)
+        if (c.entry) {
+            p.byPlace.push_back(*c.entry);
+            cards.push_back(*c.entry);
+        }
+    if (!cards.empty()) p.byConnector.push_back(ConnectorPlugs{PlacePath{}, ConnectorId{kModuleSlots}, std::move(cards)});
     return p;
 }
 
@@ -212,7 +258,17 @@ void Pc140xMachine::rebuildCaps() {
         add(*e, DriveLog::kKind, at(*e) + std::string(DriveLog::kKind.value), &logFace_);
 }
 
-void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor&, TickRate) {
+void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor& d, TickRate) {
+    if (const std::optional<int> slot = cardSlotAt(req.place)) {
+        // The card's bytes: the request's (a saved card), else the fresh card's.
+        const auto* given = dynamic_cast<const RamCardContent*>(req.content.get());
+        const auto* fresh = dynamic_cast<const RamCardContent*>(d.productData.get());
+        const auto* card = given && isRamCardSize(given->bytes.size()) ? given : fresh;
+        CardSlot& c = cardSlots_[static_cast<std::size_t>(*slot)];
+        if (!card || !c.board->setCard(*slot, card->bytes)) return;
+        c.entry = PlugEntry{req.place, req.peripheral, req.variant};
+        return;
+    }
     if (req.peripheral.value == kCe126p) {
         if (printer_) board_->unplugPort11(printer_.get());
         printer_ = std::make_unique<Ce126p>(board_->cyclesPerSecond());
@@ -243,7 +299,14 @@ void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor&, Tic
     rebuildCaps();
 }
 
-void Pc140xMachine::unplug(const PlacePath&, const PeripheralId& id) {
+void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
+    if (const std::optional<int> slot = cardSlotAt(place)) {
+        CardSlot& c = cardSlots_[static_cast<std::size_t>(*slot)];
+        if (!c.entry || c.entry->peripheral != id) return;
+        c.board->takeCard(*slot);
+        c.entry.reset();
+        return;
+    }
     if (printer_ && printerEntry_ && printerEntry_->peripheral == id) {
         board_->unplugPort11(printer_.get());
         tape_.reset();
@@ -292,6 +355,18 @@ void Pc140xMachine::reset() {
     board_->reset();
     board_->keyboard().press(model_.resetKey, true);
     resetKeyHeld_ = true;
+    scanned_ = false;
+}
+
+void Pc140xMachine::powerCycle() {
+    if (model_.board == Model1403::Board::Pc1360) switchedOn();
+    else reset();
+}
+
+void Pc140xMachine::switchedOn() {
+    releaseResetKey();
+    board_->reset();
+    for (std::uint8_t a = 0x20; a < 0x28; ++a) board_->cpu().setRam(a, 0xA5);
     scanned_ = false;
 }
 
