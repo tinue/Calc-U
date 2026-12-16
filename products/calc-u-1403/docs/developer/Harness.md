@@ -5,8 +5,8 @@
 which only the harness runs (`harnessCatalogue()`; presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
-no INSPECTOR, whose views are the PC-1401's. The harness also runs the
-PC-1360 (`.pc1360`), on its own board (`core/Board/Board1360`): the
+no INSPECTOR, whose views are the PC-1401's. The PC-1360 (`.pc1360`)
+runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5), its RAM cards in the module slots `slot-1` and
 `slot-2` (a fresh 32 KB card in `slot-1` unless a preset names others; `attach slot-2 RAM-8K`, the
@@ -14,8 +14,9 @@ SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 read as 24 x 4 characters of the ROM's font; its keys by their caps
 (`mode`, `cls`, `shift`, `def`, `sml`, `colon`, `semicolon`, …); the
 CE-126P with its cassette, the CE-140F and the host drive (its disk
-commands as the PC-1403's; its MODE key goes between RUN and PRO); no POWER switch, no INSPECTOR and no program
-files (its two-byte keywords: CLOAD loads programs). This file holds what is
+commands as the PC-1403's; its MODE key goes between RUN and PRO); its POWER switch (`switch power off`), no
+INSPECTOR; programs go onto its card, from the start pointer FFD7, and code is refused outside the cards as the CPU
+reaches them now. This file holds what is
 Calc-U-1403's: program files through `open` and the common program
 commands, the host drive, and the `c1403` commands. The
 common harness is in `docs/formats/harness.md` at the repository root.
@@ -34,23 +35,24 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
 `PC-140x/PC-140x-System-RAM.md`; the PC-1401's, PC-1402's and PC-1421's
-addresses in brackets):
+addresses in brackets, the PC-1360's after `PC-1350-1360/PC-1360-Memory-Map.md` in braces):
 
-- **BASIC:** at the start pointer FF01 (46E1) the FF start marker, the
-  lines, the FF end marker; FF03 (46E3) points at the end marker, FF05
-  (MERGE; none on the PC-1401) at the start, as after typing. The
-  variables (FF07, 46FC) stay; a program that would reach them is refused
+- **BASIC:** at the start pointer FF01 (46E1) {FFD7} the FF start marker, the
+  lines, the FF end marker; FF03 (46E3) {FFD9} points at the end marker, FF05
+  {FFDB} (MERGE; none on the PC-1401) at the start, as after typing. The
+  variables (FF07, 46FC, {FFDD}) stay; a program that would reach them is refused
   ("The program needs n bytes; the BASIC area has room for m."). The
   PC-1403's ROM writes the pointers' copies at RAM base + 6 itself when it
   powers down.
-- **Password:** an ID 71 image's password as `PASS` stores it, FF09
-  (46C0) = F5, then its characters with 00 after them, FF14 (46D9) bit 5
-  set; every other BASIC load clears both. A tape image holding the
+- **Password:** an ID 71 {73} image's password as `PASS` stores it, FF09
+  (46C0) {FFDF} = F5, then its characters with 00 after them, FF14 (46D9)
+  {FFEA} bit 5 set; every other BASIC load clears both. A tape image holding the
   PC-1403's own keywords is refused on the PC-1401, PC-1402 and PC-1421, as
-  is one holding the PC-1421's financial keywords.
+  is one holding the PC-1421's financial keywords; a PC-1360 tape (ID 72,
+  73) is refused on every other model, and every other tape on the PC-1360.
 - **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
   PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF, PC-1402
-  &2000–&47FF) or
+  &2000–&47FF; the PC-1360 its cards as the CPU reaches them now, up to &FFFF) or
   nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.
@@ -66,7 +68,7 @@ the code: an assembly source's `.usage` lines (`start-usage:`), else the
 guess `CALL` its first byte.
 
 `list-basic` reads the program area from the start to the end pointer
-(FF01 to FF03, 46E1 to 46E3), every block of a merged program in memory
+(FF01 to FF03, 46E1 to 46E3, FFD7 to FFD9), every block of a merged program in memory
 order; with pointers that frame no area it is refused.
 
 ## The host drive
