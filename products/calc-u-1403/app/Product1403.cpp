@@ -1,5 +1,6 @@
 #include "Product1403.hpp"
 
+#include <algorithm>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -10,6 +11,7 @@
 #include "DapProduct1403.hpp"
 #include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "Machine/TraceRecords.hpp"
 #include "debugger/ListingSymbolReaders.hpp"
 #include "roms/FullSet.hpp"
@@ -217,6 +219,14 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.hostFolders = hostFolders;
     s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
                     calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder))};
+    // The RAM cards only where a model of the catalogue takes them (the
+    // harness's PC-1360), so a GUI without one offers none.
+    const auto& models = data.machines.catalogue().models();
+    if (std::any_of(models.begin(), models.end(), [](const MachineDescriptor& m) {
+            return std::any_of(m.places.begin(), m.places.end(),
+                               [](const PlaceDescriptor& p) { return p.pinOut.value == kRamCardPinOut; });
+        }))
+        s.mediaKinds.push_back(ramCardKind(data.ramCardCodec));
     s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
     return s;
 }

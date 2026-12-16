@@ -38,6 +38,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, std::nullopt);
+    req.peripherals = builtInPeripherals(model);
     Builder1403 builder;
     BuildResult built = build(harnessCatalogue(), builder, req);
     if (!built.machine && error) *error = built.refusal;

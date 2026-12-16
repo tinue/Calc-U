@@ -63,11 +63,11 @@ Without a `cue-card:` section, no cue card is fitted.
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
 | `printer` | [all] | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` [1403] (on the 11-pin port, on the PC-1403H and PC-1403 also beside `disk-drive` and `host-drive`). Any case |
 | `interface` | [1600] | `CE-158`. Not together with `printer: CE-1600P` |
-| `slot-1` | [59], [1600] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name` |
-| `slot-2` | [1600: PC-1600] | As `slot-1` |
+| `slot-1` | [59], [1600], [1403: PC-1360] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`. [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`). Absent on the PC-1360: a fresh 32 KB card in `slot-1` |
+| `slot-2` | [1600: PC-1600], [1403: PC-1360] | As `slot-1`. Absent: none |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
-| `disk-drive` | [1403: PC-1403H, PC-1403] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600: PC-1600], [1403: PC-1403H, PC-1403] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
+| `disk-drive` | [1403: PC-1403H, PC-1403, PC-1360] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
+| `host-drive` | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
@@ -518,11 +518,11 @@ one only to leave it to the user, typically as its last step.
 
 | Key | Value |
 |---|---|
-| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); [1403]: `floppy`, `floppy-y` or `cassette` |
+| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); [1403]: `floppy`, `floppy-y`, `cassette`, `slot-1` or `slot-2` [PC-1360] |
 | `card` | [59: TI-59]: the `card-name` of an in-file card (§3.1), defined or fresh. Exactly one of `place` and `card` |
 | `as` | `live`: an instance, saved again after each change. `template`: a template, never written again |
 | `protected` | `true`: save with the module's write-protect switch on, and switch it on in the machine. Only for a module that has the switch (CE-161); not for a floppy disk or a magnetic card |
-| `name` / `file` | Exactly one. `name`: the name tag of the saved copy, which goes into the save folder. `file`: the file to write; its name tag is the file name without the suffix (`.module.yaml`, `.floppy.yaml`, `.cassette.yaml`, `.magnetcard.yaml`), which it must have |
+| `name` / `file` | Exactly one. `name`: the name tag of the saved copy, which goes into the save folder. `file`: the file to write; its name tag is the file name without the suffix (`.module.yaml`, `.floppy.yaml`, `.cassette.yaml`, `.magnetcard.yaml`, `.ramcard.yaml`), which it must have |
 
 - A name is not empty and holds no control character and none of
   `/ \ : * ? " < > |`; blanks at its ends are dropped, several in a row
@@ -770,16 +770,18 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 
 **Calc-U-1403:**
 
-| Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421 |
-|---|---|---|
-| `format-version`, `model`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ |
-| `printer` | CE-126P | CE-126P |
-| `disk-drive`, `host-drive`, step `floppy` | ✓ | |
-| `program` | BASIC, code | BASIC, code |
-| `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `switch`, `cut-paper`, `copy-paper` | ✓ | ✓ |
-| steps `cassette`, `eject` | ✓ | ✓ |
-| `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` |
-| `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined |
+| Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421 | PC-1360 |
+|---|---|---|---|
+| `format-version`, `model`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ | ✓ |
+| `printer` | CE-126P | CE-126P | CE-126P |
+| `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ |
+| `slot-1`, `slot-2` | | | ✓ |
+| `program` | BASIC, code | BASIC, code | |
+| `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `cut-paper`, `copy-paper` | ✓ | ✓ | ✓ |
+| `switch` | ✓ | ✓ | |
+| steps `cassette`, `eject` | ✓ | ✓ | ✓ |
+| `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` | `floppy`, `floppy-y`, `cassette`, `slot-1`, `slot-2` |
+| `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined | undefined |
 
 ## 8. Key IDs
 

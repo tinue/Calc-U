@@ -9,6 +9,7 @@
 #include "DisplayFont1403.hpp"
 #include "DriveLog1403.hpp"
 #include "Loader1403.hpp"
+#include "MediaKinds1403.hpp"
 #include "PresetRules1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "harness/DisplayText.hpp"
@@ -73,7 +74,7 @@ public:
     const calcu::machine::Catalogue& catalogue() const override { return *catalogue_; }
     calcu::machine::MachineBuilder& builder() override;
     calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
-        return calcu::startup::MachinePlan{m, {}, {}, nullptr};
+        return calcu::startup::MachinePlan{m, {}, builtInPeripherals(m.value), nullptr};
     }
     calcu::pacing::PacingProfile pacingProfile(const calcu::machine::ModelId&) const override { return {}; }
     int soundRate(const calcu::machine::ModelId&) const override { return calcu::machine::PiezoSampler::kDefaultSampleRate; }
@@ -145,6 +146,7 @@ struct ProductData1403 {
     calcu::dap::DapProduct dap;  // the DAP server's product part (librarySetup; none on the Web)
     calcu::media::FloppyCodec floppyCodec{std::string(kProductName)};       // the CE-140F's disks
     calcu::media::CassetteCodec cassetteCodec{std::string(kProductName)};   // the CE-126P's tapes
+    RamCardCodec ramCardCodec{std::string(kProductName)};                    // the PC-1360's cards
 };
 
 // The library's parts on the product's data, the host's settings and places

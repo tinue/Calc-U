@@ -310,7 +310,7 @@ TEST(board1421_ram_keys_and_symbols) {
 // BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
 // registers are write-only.
 TEST(board1360_bank_register) {
-    Board1360 b(0x2000, 0);
+    Board1360 b;
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[8];
     for (int i = 0; i < 8; ++i) banks[i].assign(Board1360::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
@@ -327,7 +327,8 @@ TEST(board1360_bank_register) {
 // With SLOT 04 the selected card fills 8000-FFFF, repeating; port F b2
 // selects slot 2, here empty: the open bus.
 TEST(board1360_card_banked) {
-    Board1360 b(0x2000, 0);
+    Board1360 b;
+    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
     CHECK_EQ(b.slotRegister(), Board1360::kSlotBanked);
     b.write(0xE123, 0x5A);
@@ -346,7 +347,9 @@ TEST(board1360_card_banked) {
 // With SLOT 08-0B slot 2's card sits at the top in a window of 2 << n KB
 // and slot 1's just below it; 0A: an 8 KB window, E000-FFFF.
 TEST(board1360_cards_stacked) {
-    Board1360 b(0x2000, 0x2000);
+    Board1360 b;
+    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK(b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
     b.outF(0x00);
     b.write(0x8000, 0x01);   // slot 1, banked
@@ -361,7 +364,7 @@ TEST(board1360_cards_stacked) {
 // Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes
 // the open bus. Dot (x, y): driver x / 30, rows 1-4 at 00, 40, 1E, 5E.
 TEST(board1360_display_ram) {
-    Board1360 b(0x2000, 0);
+    Board1360 b;
     b.write(0x2A05, 0x3C);
     CHECK_EQ(b.read(0x2B05), 0x3C);
     CHECK_EQ(b.read(0x2AC0), Board1360::kOpenBus);
