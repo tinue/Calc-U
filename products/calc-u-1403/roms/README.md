@@ -11,7 +11,8 @@ and checks their md5; it is also the list of the full set.
 | PC1401-CPU.bin | 8 KB | the SC61860A08's mask ROM, 0000–1FFF | `dumps/pc1401/sc61860.a08` |
 | PC1401-BASIC.bin | 32 KB | the SC613256's BASIC ROM, 8000–FFFF | `dumps/pc1401/sc613256.d30` |
 | PC1421-CPU.bin, PC1421-BASIC.bin | 8 KB, 32 KB | the PC-1421's, as the PC-1401's (the harness's PC-1421 only) | `dumps/pc1421/sc61860.a12`, `bas-1421.rom` |
-| PC1360-CPU.bin, PC1360-BANK0.bin … PC1360-BANK7.bin | 8 KB, 16 KB each | the PC-1360's mask ROM and its system ROM's banks 0–7 at 4000–7FFF (the harness's PC-1360 only) | not fetched: a local copy of PC-1403-ROM-Dev's `roms/pc1360/cpu-1360.rom`, `B0-1360.rom` … `B7-1360.rom`; without them the PC-1360 does not run and its tests are skipped |
+| PC1360-CPU.bin, PC1360-BANK0.bin … PC1360-BANK7.bin | 8 KB, 16 KB each | the PC-1360's mask ROM and its system ROM's banks 0–7 at 4000–7FFF, ROM version 5 (the harness's PC-1360 only) | `dumps/pc1360/cpu-1360.rom`, `b0-1360.rom` … `b7-1360.rom` |
+| PC1360V2-BANK0.bin … PC1360V2-BANK5.bin, PC1360V2-BANK7.bin | 16 KB each | the banks of the PC-1360's ROM version 2 that differ from version 5; its mask ROM and bank 6 are version 5's files. No model runs it yet; the debugger knows its banks | `dumps/pc1360v2/b0-1360.rom` … |
 
 The PC-1403H was dumped from our own machine; its images are byte-identical to
 the PC-1403's, so both models use the same files. The PC-1401's images run the

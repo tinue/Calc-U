@@ -125,8 +125,9 @@ Emscripten and handed to the library's parts in `Product1403`'s
 
 - `app/AttachKeys1403`: the attach keys of a launch configuration and of a
   preset's `debug:` block (`PresetRules1403` adds that block to the
-  preset vocabulary); `bank` is a qualifier from &08 to &0B written in hex
-  ("0x0a"), as `qualifierNow()` gives it.
+  preset vocabulary); `bank` is a qualifier from &00 to &0B (the PC-1403's
+  08-0B, the PC-1360's 00-07) written in hex ("0x0a"), as `qualifierNow()`
+  gives it.
 - Listings and symbol readers are the library's: cuasm's debug info
   (`debugger/CuasmListing`) and `.SYMBOLS:` tables
   (`debugger/ListingSymbolReaders`, `DebuggerSetup::symbolReaders`, also
@@ -137,10 +138,11 @@ Emscripten and handed to the library's parts in `Product1403`'s
   the loader's `codeAdvice` (`CALL &<entry>`).
 - `displayText`: `readDisplay` as the harness's `display-text` writes it.
 - `romPlacements`: where each ROM image is seen, for the ROM sources of
-  `romSources` (Calc-U-SDK `machines/pc1403/disasm/pc1403h/`): `PC1403-INTROM`
-  at 0000, `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; the
-  PC-1401's and PC-1421's CPU ROMs at 0000 and BASIC ROMs at 8000 (no
-  published source yet). Where no source covers the PC, the server
+  `romSources` (Calc-U-SDK `machines/*/disasm/`): `PC1403-INTROM` at 0000,
+  `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; the PC-1401's and
+  PC-1421's CPU ROMs at 0000 and BASIC ROMs at 8000; the PC-1360's CPU ROM
+  at 0000 and its banks at 4000 with `bank` 0x00…0x07, those of ROM
+  version 2 too (`PC1360V2-BANKn.bin`). Where no source covers the PC, the server
   disassembles around it with this target's decoder; `bankAt` and
   `qualifierNow()` give such a document in 4000–7FFF its bank.
 
