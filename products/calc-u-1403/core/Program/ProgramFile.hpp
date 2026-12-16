@@ -6,15 +6,17 @@
 #include "Program/ProgramMemory.hpp"
 #include "sharpdx/SharpDx.hpp"
 
-// ── What a PC-1403 or PC-1401 program file holds ───────────────────────
+// ── What a PC-1403, PC-1401 or PC-1360 program file holds ──────────────
 //
 // The one place that asks libsharpdx (vendor/sharpdx) what a file is, for
-// a machine's BASIC (BasicDialect: the PC-1403's, the PC-1401's):
+// a machine's BASIC (BasicDialect: the PC-1403's, the PC-1401's, the
+// PC-1360's):
 //   - a BASIC listing (.bas): tokenized by the ROM's rules into the lines
 //     the machine stores when they are typed;
 //   - a tape image (.tap, the bytes of a CSAVE or CSAVE M file with its
-//     checksums; the PC-1401 writes the PC-1403's): BASIC (ID 70, 71 with a password) or machine code (ID 76,
-//     with its start address);
+//     checksums; the PC-1401 writes the PC-1403's): BASIC (ID 70, 71 with a
+//     password; the PC-1360's 72, 73) or machine code (ID 76, the same on
+//     every model, with its start address);
 //   - headerless bytes: a bare program image (.img) when the loader wants
 //     BASIC, machine code when it wants code (its address given by hand).
 // A headerless file carries no machine: its line format is the one of the
@@ -26,7 +28,7 @@ namespace c1403::program {
 enum class Kind {
     Empty,
     Listing,     // an ASCII BASIC listing
-    TapeBasic,   // a CSAVE tape image (ID 70 / 71)
+    TapeBasic,   // a CSAVE tape image (ID 70 / 71, the PC-1360's 72 / 73)
     TapeCode,    // a CSAVE M tape image (ID 76)
     Headerless,  // anything else binary
     Other,       // text, a PC-1500/PC-1600 file, a WAV, ...
@@ -44,16 +46,16 @@ struct ProgramFile {
     // markers ([line hi][line lo][length][body][0D]…). Wanted::Code: the code.
     std::vector<std::uint8_t> payload;
     std::string name;                 // a tape image's file name; may be empty
-    bool hasPassword = false;         // ID 71
-    std::string password;             // ID 71: up to 7 characters
+    bool hasPassword = false;         // ID 71, 73
+    std::string password;             // ID 71, 73: up to 7 characters
     std::uint16_t startAddress = 0;   // TapeCode: where the code goes
 };
 
 // `bytes` as a loader for `basic`'s machine that wants `wanted` takes them.
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic);
 
-// A CSAVE tape image (ID 70) of `listingText` under `name` (up to 7
-// characters), or empty and *error.
+// A CSAVE tape image (ID 70, the PC-1360's 72) of `listingText` under
+// `name` (up to 7 characters), or empty and *error.
 std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error,
                                     const BasicDialect& basic);
 

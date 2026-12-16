@@ -335,10 +335,12 @@ TEST(board1360_card_banked) {
     CHECK_EQ(b.read(0x8123), 0x5A);
     CHECK_EQ(b.read(0xA123), 0x5A);
     CHECK(b.ram(0x8000));
+    CHECK_EQ(b.cardsStart(), 0xE000u);   // the repeats below it are no card of their own
     b.outF(0x04);
     CHECK(b.cardBankC1());
     CHECK_EQ(b.read(0xE123), Board1360::kOpenBus);
     CHECK(!b.ram(0xE123));
+    CHECK_EQ(b.cardsStart(), 0x10000u);
     b.write(0xE123, 0x11);   // nowhere
     b.outF(0x00);
     CHECK_EQ(b.read(0xE123), 0x5A);
@@ -359,6 +361,7 @@ TEST(board1360_cards_stacked) {
     CHECK_EQ(b.read(0xE000), 0x02);
     CHECK_EQ(b.read(0xC000), 0x01);
     CHECK_EQ(b.read(0xBFFF), Board1360::kOpenBus);
+    CHECK_EQ(b.cardsStart(), 0xC000u);
 }
 
 // Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes

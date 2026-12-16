@@ -31,6 +31,10 @@ struct SystemRam {
 inline constexpr SystemRam kPc1403SystemRam{0xFF01, 0xFF03, 0xFF05, 0xFF07, 0xFF09, 0xFF14, 0x30};
 // The PC-1401, PC-1402 and PC-1421: the system area 46A0-47FF; no MERGE.
 inline constexpr SystemRam kPc1401SystemRam{0x46E1, 0x46E3, 0, 0x46FC, 0x46C0, 0x46D9, 0};
+// The PC-1360: the system cells at the top of the card that holds them
+// (PC-1403-Ref PC-1350-1360/PC-1360-Memory-Map.md), the password flag FFEA
+// b5 [ROM:pc1360/B2-1360.rom@504A]; the card's 48-byte header before BASIC.
+inline constexpr SystemRam kPc1360SystemRam{0xFFD7, 0xFFD9, 0xFFDB, 0xFFDD, 0xFFDF, 0xFFEA, 0x30};
 
 // Whose BASIC: the keywords and characters libsharpdx tokenizes with, the
 // name messages give the machine, and what of the machine's own BASIC
@@ -61,6 +65,8 @@ inline constexpr const char* kPc1421FinancialAbbreviations[] = {
     "ERAS", "FI", "INT", "IR",   "MA", "MD",  "NP",   "PM",    "SE", "SI",  "SIN", "SINT", "SP",  "SPR"};
 inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1401, "PC-1421", kPc1421FinancialKeywords,
                                            kPc1421FinancialAbbreviations};
+// The PC-1360 (the export model): its two-byte keywords (FE xx).
+inline constexpr BasicDialect kPc1360Basic{SDE_DEVICE_PC1360, "PC-1360"};
 
 class ProgramMemory : public calcu::machine::Capability {
 public:
@@ -75,7 +81,8 @@ public:
     };
 
     // The RAM: [ramStart(), ramEnd()). The 8 KB of the PC-1403 also answer
-    // below E000 (images), which a loader does not write to.
+    // below E000 (images), which a loader does not write to; the PC-1360's
+    // are its cards as the CPU reaches them now.
     virtual std::uint16_t ramStart() const = 0;
     virtual std::uint32_t ramEnd() const = 0;
     virtual const SystemRam& systemRam() const = 0;

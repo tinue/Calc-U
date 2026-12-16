@@ -99,11 +99,13 @@ private:
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
-    // The RAM for the program loaders, as the model's row gives it.
+    // The RAM for the program loaders, as the model's row gives it; the
+    // PC-1360's the RAM cards as the CPU reaches them now, from the lowest
+    // card address (FFFF with no card) to FFFF.
     class Memory final : public ProgramMemory {
     public:
         Memory(Sc61860Board& b, const Model1403& m) : board_(b), model_(m) {}
-        std::uint16_t ramStart() const override { return model_.ramStart; }
+        std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
         const BasicDialect& basic() const override { return *model_.basic; }

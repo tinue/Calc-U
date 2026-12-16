@@ -80,6 +80,10 @@ public:
     std::uint8_t slotRegister() const { return slot_; }
     std::uint8_t keyStrobe() const { return strobe_; }
     bool cardBankC1() const { return c1_; }
+    // The lowest address the cards fill as the CPU reaches them now, their
+    // repeats left out: a card alone (SLOT 04) at the top, 10000 less its
+    // size; stacked cards from the lower one's start. 10000: no card there.
+    std::uint32_t cardsStart() const;
 
     void reset() override;
     void coldStart() override;
