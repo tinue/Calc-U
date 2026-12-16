@@ -30,7 +30,8 @@ const std::vector<const char*>& modelChoices() {
 Tables makeTables() {
     using namespace calcu::debugger::attach;
     const std::vector<const char*> cpus{"sc61860"};
-    const Table bank{{"bank", Kind::Number, 0x0B, {}, "bank ", 0x08, true}};
+    // The ROM bank by the value that selects it: the PC-1403's latch 08-0B, the PC-1360's register 00-07.
+    const Table bank{{"bank", Kind::Number, 0x0B, {}, "bank ", 0x00, true}};
     Tables t;
     t.block = joined({{"model", Kind::Choice, 0, modelChoices()}}, commonBlockKeys());
     t.program = commonProgramKeys(cpus);
