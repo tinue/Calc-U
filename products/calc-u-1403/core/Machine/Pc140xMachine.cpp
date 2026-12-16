@@ -31,7 +31,7 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> board, const Model1403& model)
     : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(model), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
     if (model.board == Model1403::Board::Pc1360)
         for (int i = 0; i < 2; ++i) {
@@ -47,13 +47,11 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
     }
     board_->coldStart();
     if (model.board == Model1403::Board::Pc1360) switchedOn();   // its cards come with it
-    if (!controls(model).empty())
-        controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
+    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
 
-// The POWER switch; the PC-1360 has none (its OFF is a key).
-std::vector<ControlDescriptor> Pc140xMachine::controls(const Model1403& m) {
-    if (m.keys->power == Sc61860Keyboard::PowerSwitch::None) return {};
+// The POWER switch.
+std::vector<ControlDescriptor> Pc140xMachine::controls() {
     return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
 }
 
@@ -102,7 +100,7 @@ Capability* Pc140xMachine::capability(const CapabilityId& id) {
 
 calcu::media::Content Pc140xMachine::CardSlot::content() const {
     if (board->card(slot).empty()) return nullptr;
-    // What leaves the machine is the card as the OFF key leaves it: a card
+    // What leaves the machine is the card as switching off leaves it: a card
     // goes in and out with the power off.
     const bool off = board->cpu().off();
     if (!copy_ || copied_ != revision() || copiedOff_ != off) {

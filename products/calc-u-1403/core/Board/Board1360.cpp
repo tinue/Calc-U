@@ -106,7 +106,7 @@ std::vector<std::uint8_t> Board1360::cardSwitchedOff(int slot) const {
         if (real) return at(a, c1_);
         return a >= 0x8000 ? at(a, true) : at(static_cast<std::uint16_t>(a + 0x8000), false);
     };
-    if (std::uint8_t* mark = at(0xFFF4, c1_)) *mark = 0xA5;   // how it was switched off: OFF key
+    if (std::uint8_t* mark = at(0xFFF4, c1_)) *mark = 0xA5;   // how it was switched off: the POWER switch
     const std::uint16_t base = static_cast<std::uint16_t>(*high << 8);
     const auto copy = [&](std::uint16_t from, std::uint16_t to, int n) {
         for (int i = 0; i < n; ++i) {

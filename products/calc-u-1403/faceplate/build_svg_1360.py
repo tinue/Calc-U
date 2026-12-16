@@ -27,12 +27,15 @@ Layers (bottom to top):
   keys          key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg_1360.py [--text 'line 1|line 2|...'] [--cursor ROW,COL] [--segments RUN,SHIFT]
-                         [--power on|off] [--keep-svg] [--no-png] -o out.svg
+                         [--power on|off] [--segments-art] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it and <name>-layout.json (key wells by the core's key ids, both
-SHIFT wells under `shift`; the dot grid; the indicator boxes by the core's indicator names; the power switch;
-the lit-LCD palette). Without --text, --cursor and --segments the LCD is off: the faceplate.
+SHIFT wells under `shift`; the dot grid; the indicator boxes by the core's indicator names; the segments'
+art; the power switch's frame in whole pixels; the lit-LCD palette). Without --text, --cursor and --segments
+the LCD is off: the faceplate. --segments-art: every indicator lit on a clear ground, the LCD rectangle at
+SEGMENTS_ART_SCALE pixels to a unit, in place of the faceplate (build.sh: pc1360-segments.png).
 """
 import argparse
+import math
 import sys
 from pathlib import Path
 
@@ -112,6 +115,7 @@ IND_W = {"RUN": 6.7, "PRO": 6.7, "SML": 6.7, "SHIFT": 8.8, "DEF": 6.2}
 IND_INK, LCD_DOT_OPACITY, LCD_SEGMENT_OPACITY = "#171c2c", 0.93, 0.92
 
 SEG_BOX = {}
+SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1360-segments.png", 3
 
 
 # ---------------------------------------------------------------- defs
@@ -405,10 +409,35 @@ def build(text="", cursor=None, segments=frozenset(), power="on"):
                                  r'data-w="([^"]+)" data-h="([^"]+)"(?: data-name="([^"]+)")?', svg)]
     lcd = dict(x=S(GLASS[0]), y=S(GLASS[1]), w=S(_gw), h=S(_gh), dots_x0=S(DOTS_X), dots_y0=S(DOTS_Y),
                dot_pitch=S(PITCH), dot=S(DOT), columns=COLUMNS, rows=ROWS)
-    x, y, w, h = (S(v) for v in POWER_SWITCH)
+    # The switch's frame in whole pixels, around the drawn one: its overlay (overlay.py) is cut out of a
+    # render, pixel for pixel.
+    x0, y0, x1, y1 = (S(POWER_SWITCH[0]), S(POWER_SWITCH[1]), S(POWER_SWITCH[0] + POWER_SWITCH[2]),
+                      S(POWER_SWITCH[1] + POWER_SWITCH[3]))
+    x, y = math.floor(x0), math.floor(y0)
+    w, h = math.ceil(x1) - x, math.ceil(y1) - y
     return svg, {"size": [W, H], "keys": wells, "lcd": lcd, "segments": dict(SEG_BOX),
+                 "segments_art": dict(file=SEGMENTS_ART_FILE, scale=SEGMENTS_ART_SCALE),
                  "power_switch": dict(x=x, y=y, w=w, h=h, position=power),
                  "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+
+
+def segments_art():
+    """The SVG of the segments' art and the layout: every indicator lit, nothing else, on a clear ground; the
+    glass at SEGMENTS_ART_SCALE pixels to a unit."""
+    _, layout = build(segments=frozenset(INDICATORS))
+    out = svgkit.out
+    first = out.index('<g id="lcd-segments">')
+    depth, last = 0, first
+    for i in range(first, len(out)):
+        depth += out[i].count("<g ") - out[i].count("</g>")
+        if depth == 0:
+            last = i
+            break
+    lcd, k = layout["lcd"], SEGMENTS_ART_SCALE
+    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(lcd["w"] * k)}" height="{round(lcd["h"] * k)}" '
+            f'viewBox="{lcd["x"]} {lcd["y"]} {lcd["w"]} {lcd["h"]}">')
+    return "\n".join([head, "<defs>", f"<style>{svgkit.font_faces(['PCHeros'])}</style>", "</defs>"]
+                     + out[first:last + 1] + ["</svg>"]), layout
 
 
 def main():
@@ -417,12 +446,16 @@ def main():
     ap.add_argument("--cursor", default="", help="ROW,COL of the cursor (default: none)")
     ap.add_argument("--segments", default="", help="lit indicators, e.g. RUN,SHIFT")
     ap.add_argument("--power", choices=("on", "off"), default="on")
+    ap.add_argument("--segments-art", action="store_true", help="the segments' art in place of the faceplate")
     ap.add_argument("--keep-svg", action="store_true")
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
     cursor = tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None
-    svg, layout = build(a.text, cursor, set(a.segments.split(",")) - {""}, a.power)
+    if a.segments_art:
+        svg, layout = segments_art()
+    else:
+        svg, layout = build(a.text, cursor, set(a.segments.split(",")) - {""}, a.power)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 

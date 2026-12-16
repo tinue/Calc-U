@@ -62,9 +62,15 @@ const DotMatrixLayout& pc1401LcdLayout() {
     return l;
 }
 
+const DotMatrixLayout& pc1360LcdLayout() {
+    static const DotMatrixLayout l = make(faceplate::pc1360Layout(), faceplate::pc1360Lcd(), kPc1360Colours);
+    return l;
+}
+
 const DotMatrixLayout* layoutFor(const calcu::machine::ModelId& m) {
     if (m.value == kPc1403H || m.value == kPc1403) return &pc1403LcdLayout();
     if (m.value == kPc1401 || m.value == kPc1402) return &pc1401LcdLayout();
+    if (m.value == kPc1360) return &pc1360LcdLayout();
     return nullptr;
 }
 

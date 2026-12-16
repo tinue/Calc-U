@@ -91,6 +91,7 @@ calcu::shell::ChromeColours light() {
     };
     addLcd(k, lcd::kPc1403Colours, faceplate::pc1403Lcd().palette);
     addLcd(k, lcd::kPc1401Colours, faceplate::pc1401Lcd().palette);
+    addLcd(k, lcd::kPc1360Colours, faceplate::pc1360Lcd().palette);
     return k;
 }
 
@@ -145,10 +146,12 @@ calcu::shell::Chrome make() {
     // apart as Calc-U-1600's are at its own limit (600 points, a key pitch
     // of 247 of 4000 art units: 37.05 points). The PC-1403H's letter keys
     // lie 150.67 of 2576 units apart (Q to R, app/Faceplate1403Layout), so
-    // 2576 * 37.05 / 150.67 = 634 points. A tablet upright (from 744) shows
-    // the faceplate; a phone upright (at most 440) the panels alone where
-    // there are panels to show, else the faceplate as large as it fits.
-    s.faceplateUsableWidth = 634;
+    // 2576 * 37.05 / 150.67 = 634 points; the PC-1360's 141.6 of 2592, so
+    // 2592 * 37.05 / 141.6 = 678 points, the closer of the two. A tablet
+    // upright (from 744) shows the faceplate; a phone upright (at most 440)
+    // the panels alone where there are panels to show, else the faceplate as
+    // large as it fits.
+    s.faceplateUsableWidth = 678;
     // The INSPECTOR beside the paper in that row (shell::panelRow): the
     // window at least this wide, as Calc-U-1600's; narrower, one of them
     // at a time.
@@ -165,7 +168,7 @@ const calcu::shell::Chrome& chrome1403() {
 
 std::vector<std::string_view> chrome1403Names() {
     std::vector<std::string_view> names{colour::kKeyPressed};
-    for (const lcd::Colours& c : {lcd::kPc1403Colours, lcd::kPc1401Colours})
+    for (const lcd::Colours& c : {lcd::kPc1403Colours, lcd::kPc1401Colours, lcd::kPc1360Colours})
         for (std::string_view n : {c.glass, c.ink}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;

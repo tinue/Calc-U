@@ -3,11 +3,13 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools"]
 # ///
-"""Write app/Faceplate1403Layout.cpp from the faceplate generator (build_svg.py).
+"""Write app/Faceplate1403Layout.cpp from the faceplate generators (build_svg.py, build_svg_1360.py).
 
 One table per layout group, the layout of the group's first model as build_svg.build() gives it,
 without rendering; the group's other models differ only in their print, so the one table serves
-them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. A table holds
+them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1360 has
+a table of its own from build_svg_1360.build(): both its SHIFT wells under `shift`, its LCD one
+grid of 150 x 32 dots (one cell). A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
 the indicator boxes (the core's indicator names) with their captions, the segments' art, the POWER switch
 (the core's control `power`; the art shows it ON, the group's overlay at OFF, overlay.py) and the
@@ -25,6 +27,7 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_svg  # noqa: E402
+import build_svg_1360  # noqa: E402
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
@@ -62,9 +65,25 @@ def group(name, model, same, overlay):
     for other in same:
         if build_svg.build(other)[1] != lay:
             sys.exit(f"the PC-{other.upper()}'s layout differs from the PC-{model.upper()}'s: it needs a table of its own")
+    return tables(name, lay, list(lay["keys"].items()), overlay)
+
+
+def pc1360():
+    """The PC-1360's tables: its layout in the shape of the groups'."""
+    _, lay = build_svg_1360.build()
+    lcd = lay["lcd"]
+    lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
+                             dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"], chars=1,
+                             cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
+    keys = [(k["name"], k) for k in lay["keys"]]
+    return tables("pc1360", lay, keys, "pc1360-power-off.png")
+
+
+def tables(name, lay, key_rects, overlay):
+    """The tables of one layout, in a namespace of its name; `key_rects` the wells as (name, rect)."""
     w, h = lay["size"]
     lcd, pal, art = lay["lcd"], lay["palette"], lay["segments_art"]
-    keys = "\n".join(f"    {rect(n, r)}," for n, r in lay["keys"].items())
+    keys = "\n".join(f"    {rect(n, r)}," for n, r in key_rects)
     indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
     power = lay["power_switch"]
     art_on = "true" if power["position"] == "on" else "false"
@@ -107,10 +126,10 @@ constexpr Lcd kLcd{{
 
 
 def table():
-    groups = "".join(group(*g) for g in GROUPS)
+    groups = "".join(group(*g) for g in GROUPS) + pc1360()
     accessors = "".join(f"const FaceplateLayout& {n}Layout() {{ return {n}::kLayout; }}\nconst Lcd& {n}Lcd() {{ return {n}::kLcd; }}\n"
-                        for n, *_ in GROUPS)
-    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py; do not edit
+                        for n in [g[0] for g in GROUPS] + ["pc1360"])
+    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py and build_svg_1360.py; do not edit
 // (the CTest CalcU1403FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"
 
