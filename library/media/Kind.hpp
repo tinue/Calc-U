@@ -28,6 +28,7 @@ struct MediumInfo {                 // all the library knows of a file
     // hand (a choice, an open), never for an instance or by a preset.
     std::string insertNotice;
     bool isTemplate = false;
+    int menuSort = 0;               // `menu-sort`: a template's place in its picker
     int formatVersion = 0;
     bool writeProtected = false;    // the switch is on in the file
     bool hasWriteProtect = false;   // the medium has a switch at all
@@ -118,6 +119,9 @@ struct KindDecl {
     // medium of this kind becomes for a place.
     std::function<bool(const machine::PeripheralDescriptor&)> isMedium;
     std::function<std::optional<machine::PeripheralRequest>(const MediumInfo&, const machine::PlacePath&)> moduleRequest;
+    // HeldBy::ModuleSlot: a catalogue template's place in its picker, as a
+    // file's `menu-sort` (equal keys by name). Empty: 0 for every one.
+    std::function<int(const machine::PeripheralDescriptor&)> templateSort;
     // HeldBy::ModuleSlot: whether the medium fits a slot of that pin-out
     // (the picker lists the modules that fit the slot). Empty: it fits every
     // slot of its kind.

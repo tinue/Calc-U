@@ -16,6 +16,7 @@ using TapeDeck = peripherals::TapeDeck;
 struct CassetteDefinition {
     std::string name, description, insertNotice, audio;
     bool isTemplate = false;
+    int menuSort = 0;
 };
 
 std::optional<CassetteDefinition> cassetteDefinition(const std::string& text, std::string* error) {
@@ -29,6 +30,7 @@ std::optional<CassetteDefinition> cassetteDefinition(const std::string& text, st
     t.description = header.description;
     t.insertNotice = header.insertNotice;
     t.isTemplate = header.isTemplate;
+    t.menuSort = header.menuSort;
     const auto* a = root.find("audio");
     const auto* file = a && a->isMap() ? a->find("file") : nullptr;
     if (!file || !a->requireOnlyKeys({"file"}, error) || !file->asString(&t.audio, error) || t.audio.empty()) {
@@ -113,6 +115,7 @@ ReadOutcome CassetteCodec::read(const std::string& bytes, const Companion& compa
     r.info.description = t->description;
     r.info.insertNotice = t->insertNotice;
     r.info.isTemplate = t->isTemplate;
+    r.info.menuSort = t->menuSort;
     r.info.companions = {t->audio};
     r.info.content = std::make_shared<TapeContent>(std::move(sound));
     return r;

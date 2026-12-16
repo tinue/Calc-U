@@ -176,7 +176,8 @@ TEST(ram_card_file) {
 }
 
 // The PC-1360 starts on a fresh 32 KB card in slot 1 and asks before it
-// clears it; slot 2 is empty. Each slot lists the five fresh cards.
+// clears it; slot 2 is empty. Each slot lists the five fresh cards,
+// smallest first.
 TEST(ram_card_pc1360_slots) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     Run r;
@@ -188,8 +189,14 @@ TEST(ram_card_pc1360_slots) {
     CHECK(r.done("wait"));
     CHECK(has(r.line("display-text"), "RAM CARD S1 CLEAR O.K. ?"));
     const std::string media = r.line("media");
-    for (const char* id : {"RAM-2K", "RAM-4K", "RAM-8K", "RAM-16K", "RAM-32K"})
-        CHECK(has(media, std::string("\"id\":\"module:") + id + "\""));
+    // The size table's order, smallest first.
+    const std::size_t picker = media.find("\"picker\"");
+    std::size_t last = picker;
+    for (const char* id : {"RAM-2K", "RAM-4K", "RAM-8K", "RAM-16K", "RAM-32K"}) {
+        const std::size_t at = media.find(std::string("\"id\":\"module:") + id + "\"", picker);
+        CHECK(at != std::string::npos && at > last);
+        last = at;
+    }
     CHECK_EQ(r.line("attach slot-2 RAM-8K"), std::string("done\n"));
     CHECK(has(r.line("capabilities"), "place slot-2 RAM-8K\n"));
 }

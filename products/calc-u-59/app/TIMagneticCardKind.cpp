@@ -146,6 +146,7 @@ public:
         out.info.description = label->description;
         out.info.insertNotice = label->insertNotice;
         out.info.isTemplate = label->isTemplate;
+        out.info.menuSort = header.menuSort;
         out.info.formatVersion = header.formatVersion;
         out.info.hasWriteProtect = false;   // a bank's protection is the calculator's
         out.info.content = card;
