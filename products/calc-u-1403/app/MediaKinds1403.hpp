@@ -16,6 +16,7 @@ struct RamCardFile {
     std::string cardName, description, insertNotice;
     bool isTemplate = false;
     std::vector<std::uint8_t> bytes;   // 2, 4, 8, 16 or 32 KB
+    int menuSort = 0;                  // `menu-sort`, read only
 };
 
 // The file of a card. `product` names the writer in the comment line;

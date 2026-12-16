@@ -67,6 +67,7 @@ bool parseFloppyFile(const std::string& text, FloppyFile* out, std::string* erro
     out->description = header.description;
     out->insertNotice = header.insertNotice;
     out->isTemplate = header.isTemplate;
+    out->menuSort = header.menuSort;
     const formats::YamlNode* sides = root.find("sides");
     if (!sides || !sides->isMap()) {
         *error = "missing 'sides' mapping";
@@ -115,6 +116,7 @@ ReadOutcome FloppyCodec::read(const std::string& bytes, const Companion&) const 
     r.info.description = disk.description;
     r.info.insertNotice = disk.insertNotice;
     r.info.isTemplate = disk.isTemplate;
+    r.info.menuSort = disk.menuSort;
     r.info.content = std::make_shared<FloppyContent>(std::move(disk.image));
     return r;
 }

@@ -35,6 +35,7 @@ public:
 struct FloppyFile {
     std::string diskName, description, insertNotice;
     bool isTemplate = false;
+    int menuSort = 0;                  // `menu-sort`, read only
     std::vector<std::uint8_t> image;   // kFloppyImageSize bytes
 };
 

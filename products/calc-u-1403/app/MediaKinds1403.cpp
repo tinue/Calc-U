@@ -1,5 +1,7 @@
 #include "MediaKinds1403.hpp"
 
+#include <algorithm>
+#include <iterator>
 #include <memory>
 #include <span>
 
@@ -56,6 +58,7 @@ bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* er
     out->description = header.description;
     out->insertNotice = header.insertNotice;
     out->isTemplate = header.isTemplate;
+    out->menuSort = header.menuSort;
     long kb = 0;
     const calcu::formats::YamlNode* size = root.find("size-kb");
     if (!size || !size->asInt(&kb, error)) {
@@ -101,6 +104,7 @@ media::ReadOutcome RamCardCodec::read(const std::string& bytes, const Companion&
     r.info.description = card.description;
     r.info.insertNotice = card.insertNotice;
     r.info.isTemplate = card.isTemplate;
+    r.info.menuSort = card.menuSort;
     r.info.content = std::make_shared<RamCardContent>(std::move(card.bytes));
     return r;
 }
@@ -125,6 +129,12 @@ media::KindDecl ramCardKind(const RamCardCodec& codec) {
     k.codec = &codec;
     k.heldBy = media::HeldBy::ModuleSlot;
     k.isMedium = [](const calcu::machine::PeripheralDescriptor& d) { return ramCardSizeOf(d.id.value).has_value(); };
+    // The fresh cards in the size table's order, smallest first.
+    k.templateSort = [](const calcu::machine::PeripheralDescriptor& d) {
+        const auto size = ramCardSizeOf(d.id.value);
+        const auto at = std::find(std::begin(kRamCardSizes), std::end(kRamCardSizes), size.value_or(0));
+        return static_cast<int>(at - std::begin(kRamCardSizes));
+    };
     // A card of its size; a new content object per request, by which the
     // media part finds the card's binding.
     k.moduleRequest = [](const media::MediumInfo& info,

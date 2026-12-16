@@ -30,6 +30,23 @@ TEST(header_optional_lines_left_out) {
              std::string("# Calc-U test memory\nformat: test-memory\nformat-version: 1\ndisk-name: \"\"\n"));
 }
 
+// `menu-sort` is read with the header and never written.
+TEST(header_reads_menu_sort) {
+    const auto read = [](const std::string& text, const HeaderRules& rules, Header* h) {
+        calcu::formats::YamlNode root;
+        std::string problem;
+        return calcu::formats::parseYaml(text, &root, &problem) && readHeader(root, rules, h, &problem);
+    };
+    const std::string head = "format: test-card\nformat-version: 1\ncard-name: \"A\"\n";
+    const HeaderRules rules{"test-card", "test card", 1, "card-name", {}};
+    Header h;
+    CHECK(read(head + "menu-sort: 30\n", rules, &h));
+    CHECK_EQ(h.menuSort, 30);
+    CHECK(headerText(h).find("menu-sort") == std::string::npos);
+    CHECK(!read(head + "menu-sort: x\n", rules, &h));
+    CHECK(read(head + "menu-sort: 1\nsides: {}\n", HeaderRules{"test-card", "test card", 1, "card-name", {"sides"}}, &h));
+}
+
 TEST(header_quoted_scalar) {
     CHECK_EQ(quotedScalar("a b"), std::string("\"a b\""));
     CHECK_EQ(quotedScalar("say \"hi\""), std::string("'say \"hi\"'"));

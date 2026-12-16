@@ -1,7 +1,7 @@
 # Changelog
 
 ## [0.3.0] - work in progress
-- **PC-1360:** in the harness only (`.pc1360`), with RAM cards of 2 to 32 KB in its two slots (`slot-1`, `slot-2`; Name & Save keeps a card as a `.ramcard.yaml` file), the CE-126P, the CE-140F and the host drive; programs load by CLOAD; `fetch_roms.sh` fetches its ROMs.
+- **PC-1360:** in the harness only (`.pc1360`), with RAM cards of 2 to 32 KB in its two slots (`slot-1`, `slot-2`; smallest first in the pickers; Name & Save keeps a card as a `.ramcard.yaml` file), the CE-126P, the CE-140F and the host drive; programs load by CLOAD; `fetch_roms.sh` fetches its ROMs.
 
 ## [0.2.0] - 2026-12-14
 - **PC-1401 and PC-1402:** two more models with their faceplates and presets (`.pc1401`, `.pc1402`), program loading, INSPECTOR and the CE-126P with its cassette.
