@@ -21,7 +21,7 @@
 //
 // The board tells each write of 5F (setCode) and the time that passed
 // (advanceTo); the buzzer's sound is the library's PiezoSampler over that
-// line, with no transducer model (no recording of a PC-1403's buzzer yet).
+// line, through one high-pass for the piezo disc (Sc61860Buzzer.cpp).
 // The same line is the 11-pin port's XOUT, the tape out: a tap
 // (setTap) gets it piece by piece, each at one level.
 

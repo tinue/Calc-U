@@ -2,6 +2,7 @@
 
 ## [0.3.0] - work in progress
 - **PC-1360:** a model with its faceplate, POWER switch and presets (`.pc1360`), RAM cards of 2 to 32 KB in its two slots (`slot-1`, `slot-2`; smallest first in the pickers; Name & Save keeps a card as a `.ramcard.yaml` file), INS, DEL, CLS and MODE on the host keyboard, Load Program… onto its card, the CE-126P, the CE-140F and the host drive; `fetch_roms.sh` fetches its ROMs.
+- **Buzzer:** the clicks while the printer or a disk is used are as quiet as on the original, BEEP as before.
 
 ## [0.2.0] - 2026-12-14
 - **PC-1401 and PC-1402:** two more models with their faceplates and presets (`.pc1401`, `.pc1402`), program loading, INSPECTOR and the CE-126P with its cassette.
