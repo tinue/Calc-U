@@ -31,6 +31,8 @@ public:
     calcu::presets::ExpectReading compare(calcu::machine::Machine&, const calcu::machine::DisplayOutput&,
                                           const calcu::presets::ExpectText&) override;
     calcu::presets::Applies applies(std::string_view keyword) const override;
+    // Without `slot-1`, the PC-1360 has the built-in machine's card.
+    void checkHeader(const calcu::presets::LoadPlan&, calcu::presets::ReadContext&) const override;
 
 private:
     const DisplayFont1403* font_;

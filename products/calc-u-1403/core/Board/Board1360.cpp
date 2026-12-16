@@ -86,6 +86,15 @@ Board1360::Cell Board1360::cellIn(std::uint16_t a, bool c1) const {
     return Cell{&below[a - (topStart - below.size())], 1 - top};
 }
 
+std::uint32_t Board1360::cardsStart() const {
+    const bool stacked = (slot_ & 0x0C) == 0x08 || (slot_ & 0x0C) == 0x00;
+    if (!stacked) return 0x10000u - static_cast<std::uint32_t>(cards_[c1_ ? 1 : 0].size());
+    const std::size_t top = (slot_ & 0x08) ? 1 : 0;
+    if (cards_[top].empty()) return 0x10000u;
+    const std::uint32_t topStart = 0x10000u - (0x800u << (slot_ & 0x03));
+    return topStart - static_cast<std::uint32_t>(cards_[1 - top].size());
+}
+
 std::vector<std::uint8_t> Board1360::cardSwitchedOff(int slot) const {
     const std::size_t want = static_cast<std::size_t>(slot);
     if (want >= cards_.size() || cards_[want].empty() || cpu().off()) return want < cards_.size() ? cards_[want] : std::vector<std::uint8_t>{};
