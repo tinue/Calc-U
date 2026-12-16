@@ -202,10 +202,12 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     const auto& keys = c1403::attachKeys1403();
     std::string error;
     using calcu::dap::checkAttach;
-    // A ROM bank's listing: 08-0B, as the target writes it.
+    // A ROM bank's listing: the PC-1403's 08-0B, the PC-1360's 00-07, as the target writes it.
     CHECK(checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value("0x0a")}}), keys.listing, keys, &error));
-    CHECK(!checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(3)}}), keys.listing, keys, &error));
-    CHECK_EQ(error, std::string("Bad \"bank\": a number from &08 to &0B (&, 0x or $ for hex)"));
+    CHECK(checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(3)}}), keys.listing, keys, &error));
+    CHECK_EQ(calcu::dap::qualifierOf(obj({{"bank", Value(3)}}), keys.listing).describe(), std::string("bank 0x03"));
+    CHECK(!checkAttach(obj({{"path", Value("a.dbg.json")}, {"bank", Value(12)}}), keys.listing, keys, &error));
+    CHECK_EQ(error, std::string("Bad \"bank\": a number from &00 to &0B (&, 0x or $ for hex)"));
     const calcu::debugger::Qualifier q = calcu::dap::qualifierOf(obj({{"bank", Value("&0A")}}), keys.listing);
     CHECK_EQ(q.describe(), std::string("bank 0x0a"));
     // A program goes into RAM: no bank; the one CPU.
@@ -475,7 +477,7 @@ TEST(dap1403_step_into_rom_shows_the_sdk_source_from_its_debug_info) {
     CHECK_EQ(t.line, line);
 }
 
-// No published source for the PC-1401: a document made on the fly.
+// Without `romSources`, a PC-1401 ROM stop: a document made on the fly.
 TEST(dap1403_pc1401_rom_stop_has_a_source) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Fixture fx;
@@ -488,6 +490,28 @@ TEST(dap1403_pc1401_rom_stop_has_a_source) {
     CHECK(!c.stoppedBy("stepIn").empty());
     const Top t = c.top();
     CHECK(calcu::sessions::intOf(t.source, "sourceReference", 0) > 0);
+    CHECK(t.line > 0);
+}
+
+// Calc-U-SDK's PC-1401 sources: a stop in its ROM is on a line of one of
+// them, bound from its debug info (skipped without the SDK checkout).
+TEST(dap1403_pc1401_rom_stop_shows_the_sdk_source) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    const fs::path folder = (fs::path(CALCU_SDK_DIR) / "machines/pc1401/disasm").lexically_normal();
+    SKIP_UNLESS(fs::is_directory(folder), "Calc-U-SDK is not at hand");
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"model", Value("PC-1401")}, {"stopOnEntry", Value(true)},
+                             {"romSources", Value(folder.string())}}));
+    c.request("configurationDone");
+    CHECK(!c.stopReason().empty());
+    CHECK(!c.said("is not used"));
+    CHECK(!c.said("is the source of a ROM of this machine"));
+    const Top t = c.top();
+    const std::string path = calcu::sessions::textOf(t.source, "path");
+    CHECK(path.rfind((folder / "pc1401").string(), 0) == 0);
     CHECK(t.line > 0);
 }
 

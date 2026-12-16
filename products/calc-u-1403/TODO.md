@@ -37,9 +37,9 @@ obligations.
 
 ## PC-1360
 
-- **ROMs not fetched**: `fetch_roms.sh` lacks them (PC-1403-ROM has no PC-1360 dump); tests skip without them.
-- **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes.
-- **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses; the DAP's attach keys and ROM listings (`AttachKeys1403`, `DapProduct1403`) know only banks 08-0B.
+- **ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
+- **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes nor makes a machine-code tape of a `.machine pc1360` source (cuasm knows the machine).
+- **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses, none of the PC-1360's.
 - **One card**: 32 KB in slot 1; no second card, no other sizes; the serial port (PORT U b1-b3) is not wired.
 - **Faceplate not in the GUIs**: `build_svg_1360.py` draws it; not yet in `build.sh`, `keys.py` or the GUIs.
 
