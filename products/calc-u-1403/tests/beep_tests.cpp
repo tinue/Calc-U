@@ -136,6 +136,32 @@ TEST(buzzer_without_sound) {
     CHECK(b.sampler() == nullptr);
 }
 
+// The RMS in dB of the first 10 ms of the buzzer's sound from `from`
+// (cycles) on, with `code` set from `from` to `to` and 000 around it.
+static double rms10ms(std::uint8_t code, std::uint64_t from, std::uint64_t to) {
+    Sc61860Buzzer b(kRate, kCycles);
+    b.setCode(code, from);
+    b.setCode(0, to);
+    b.advanceTo(to + kCycles / 10);
+    std::vector<std::int16_t> s(kRate);
+    s.resize(b.take(s.data(), s.size()));
+    const std::size_t first = static_cast<std::size_t>(from * kRate / kCycles);
+    double sum = 0;
+    for (std::size_t i = first; i < first + kRate / 100 && i < s.size(); ++i) sum += double(s[i]) * s[i];
+    return 10.0 * std::log10(sum / (kRate / 100) + 1e-9);
+}
+
+// The 11-pin port's device select holds Xout high for 70-90 ms; a
+// PC-1403H's click from it is 11 to 17 dB below BEEP in RMS over 10 ms
+// (PC-1403-Ref PC-140x/PC-140x-Machine-Overview.md, Buzzer).
+TEST(buzzer_select_click_below_beep) {
+    const std::uint64_t at = kCycles / 20;
+    const double beep = rms10ms(3, at, at + kCycles / 5);
+    const double click = rms10ms(1, at, at + kCycles * 8 / 100);
+    CHECK(click - beep <= -11.0);
+    CHECK(click - beep >= -17.0);
+}
+
 // The board: an OUTC with 30 starts the 4 kHz tone, 00 ends it; the
 // machine is busy with the buzzer meanwhile.
 TEST(buzzer_on_the_board) {
