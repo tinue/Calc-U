@@ -35,11 +35,11 @@ test('Help is disabled with its reason', async ({ page }) => {
 test('the model picker lists every model', async ({ page }) => {
   await h.gotoReady(page);
   const picker = page.locator(c('bar-model'));
-  await expect(picker.locator('option')).toHaveText(['1403H', '1403', '1401', '1402']);
+  await expect(picker.locator('option')).toHaveText(['1403H', '1403', '1401', '1402', '1360']);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
   const models = await page.locator(`${c('item-model')} li[data-calcu]`).allTextContents();
-  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402']);
+  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402', 'PC-1360']);
   await page.keyboard.press('Escape');
   await picker.selectOption({ label: '1403' });
   await expect(page.locator('.calcu-face[data-model="PC-1403"]')).toHaveCount(1);
