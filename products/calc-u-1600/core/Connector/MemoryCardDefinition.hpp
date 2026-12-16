@@ -160,6 +160,9 @@ struct MemoryCardDefinition {
     // `insert-notice:` -- shown when the template is inserted by hand; ""
     // = none. Name & Save keeps the line, as it keeps the description.
     std::string insertNotice;
+    // `menu-sort:` -- a template's place in its picker (equal values by
+    // name); only the bundled templates carry it.
+    int menuSort = 0;
     std::vector<CardHost> compatibleHosts;
     CardHost terminology = CardHost::PC1500;
     std::vector<Region> regions;
@@ -1243,7 +1246,7 @@ inline bool parseMemoryCardDefinition(const std::string& yamlText, MemoryCardDef
     }
     if (!calcu::formats::requireFormatVersion(root, kCardFormatVersion, "module definition", error)) return false;
     if (!root.requireOnlyKeys(
-            {"format", "format-version", "module-name", "description", "insert-notice", "saved", "compatible-hosts",
+            {"format", "format-version", "module-name", "description", "insert-notice", "menu-sort", "saved", "compatible-hosts",
              "definition-terminology", "regions", "notes", "battery", "template"},
             error))
         return false;
@@ -1262,6 +1265,11 @@ inline bool parseMemoryCardDefinition(const std::string& yamlText, MemoryCardDef
     }
     if (const calcu::formats::YamlNode* noticeN = root.find("insert-notice")) {
         if (!noticeN->asString(&out->insertNotice, error)) return false;
+    }
+    if (const calcu::formats::YamlNode* sortN = root.find("menu-sort")) {
+        long v = 0;
+        if (!sortN->asInt(&v, error)) return false;
+        out->menuSort = static_cast<int>(v);
     }
 
     if (const calcu::formats::YamlNode* batteryN = root.find("battery")) {

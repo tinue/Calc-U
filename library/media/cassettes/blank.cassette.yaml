@@ -4,5 +4,6 @@ format-version: 1
 cassette-name: "Blank"
 description: "A blank cassette"
 template: true
+menu-sort: 10
 audio: { file: "blank.wav" }
 position: 0

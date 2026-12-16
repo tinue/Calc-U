@@ -8,6 +8,7 @@
 #include "sessions/LibraryTopics.hpp"
 #include "settings/AtomicFile.hpp"
 #include <algorithm>
+#include <map>
 #include <atomic>
 #include <cctype>
 #include <chrono>
@@ -1307,6 +1308,9 @@ CommandOutcome MediaPart::choose(SessionContext& c, const std::string& word, con
 
 std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) const {
     std::vector<PickerEntry> empty, bundled, user, instances, modules;
+    // The templates' hand-made order (`menu-sort`), by the entry's id; an
+    // entry without one has 0.
+    std::map<std::string, int> menuSort;
     empty.push_back(PickerEntry{PickerEntry::Group::Empty, "", "", std::nullopt, true, std::nullopt});
     static const KindDecl kNone;   // a slot that no kind of medium fits: no shelf entries
     const KindDecl& k = p.kind ? *p.kind : kNone;
@@ -1336,6 +1340,7 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
             x.id = "saved:" + e->fileName;
             break;
         }
+        if (x.group != PickerEntry::Group::Instance) menuSort[x.id] = e->info.menuSort;
         (x.group == PickerEntry::Group::BundledTemplate ? bundled : x.group == PickerEntry::Group::UserTemplate ? user : instances)
             .push_back(std::move(x));
     }
@@ -1352,9 +1357,11 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
                 if (medium) {
                     const std::string name = foldName(d->name.empty() ? d->id.value : d->name);
                     const bool onShelf = std::find(shelfNames.begin(), shelfNames.end(), name) != shelfNames.end();
-                    if (k.isMedium && k.isMedium(*d) && !onShelf)
+                    if (k.isMedium && k.isMedium(*d) && !onShelf) {
                         bundled.push_back(PickerEntry{PickerEntry::Group::BundledTemplate, "module:" + d->id.value,
                                                       d->name.empty() ? d->id.value : d->name, std::nullopt, true, std::nullopt});
+                        menuSort[bundled.back().id] = k.templateSort ? k.templateSort(*d) : 0;
+                    }
                 } else {
                     others.push_back(d);
                 }
@@ -1370,8 +1377,12 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
                                               listing_.tooltip ? listing_.tooltip(*d) : std::nullopt, true, std::nullopt});
         }
     }
-    auto byName = [](std::vector<PickerEntry>& v) {
-        std::stable_sort(v.begin(), v.end(), [](const PickerEntry& a, const PickerEntry& b) {
+    // Templates by their `menu-sort`, then by name; instances by name.
+    auto byName = [&menuSort](std::vector<PickerEntry>& v) {
+        std::stable_sort(v.begin(), v.end(), [&menuSort](const PickerEntry& a, const PickerEntry& b) {
+            const auto sa = menuSort.find(a.id), sb = menuSort.find(b.id);
+            const int ka = sa == menuSort.end() ? 0 : sa->second, kb = sb == menuSort.end() ? 0 : sb->second;
+            if (ka != kb) return ka < kb;
             const std::string fa = foldName(a.label), fb = foldName(b.label);
             return fa != fb ? fa < fb : a.label < b.label;
         });

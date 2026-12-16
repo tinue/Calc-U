@@ -34,6 +34,7 @@ format-version: 1
 module-name: "CE-1601M"
 description: "64 KB battery-backed RAM, two banks (Slot 2)"
 template: true   # read-only starting point; Name & Save copies it
+menu-sort: 50
 compatible-hosts: [PC-1600-Slot-2]
 definition-terminology: PC-1600-Slot-2
 battery: true

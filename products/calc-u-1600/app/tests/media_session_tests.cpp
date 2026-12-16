@@ -122,17 +122,15 @@ TEST(picker_lists_what_fits_the_slot_in_order) {
     const media::PlaceState* p = f.mediaPlace("slot-2");
     CHECK(p != nullptr);
     if (!p) return;
-    // The empty slot; the bundled templates by name; the instances; the
-    // modules that are not media (no battery), each only where it fits.
+    // The empty slot; the bundled templates by their `menu-sort` (the
+    // PC-1500's modules by size, then the PC-1600's, the custom one last);
+    // the instances; the modules that are not media (no battery), each only
+    // where it fits.
     CHECK(!p->picker.empty() && p->picker.front().group == G::Empty);
     std::vector<std::string> bundled = labels(f, "slot-2", G::BundledTemplate);
-    CHECK(has(bundled, "CE-1601M") && has(bundled, "superRAM r4") && has(bundled, "256K custom") && has(bundled, "CE-1600M"));
-    CHECK(std::is_sorted(bundled.begin(), bundled.end(), [](const std::string& a, const std::string& b) {
-        std::string x = a, y = b;
-        for (auto& c : x) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        for (auto& c : y) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return x < y;
-    }));
+    CHECK(bundled == std::vector<std::string>({"CE-161", "CE-1638", "CE-163F", "CE-1600M", "CE-1601M", "superRAM r4",
+                                               "256K custom"}));
+    CHECK(labels(f, "slot-1", G::BundledTemplate) == std::vector<std::string>({"CE-161", "CE-1638", "CE-163F", "CE-1600M"}));
     CHECK(!has(labels(f, "slot-2", G::Module), "CE-151"));   // slot 1 only
     const std::vector<std::string> slot1Modules = labels(f, "slot-1", G::Module);
     CHECK(has(slot1Modules, "CE-151") && has(slot1Modules, "CE-155"));
@@ -203,7 +201,7 @@ TEST(floppy_bay_on_the_app_session) {
     CHECK(f.start("PC-1600"));
     CHECK(f.mediaPlace("floppy") == nullptr);   // no drive: no place
     CHECK(f.toggle("CE-1600P"));
-    CHECK(has(labels(f, "floppy", G::BundledTemplate), "Formatted"));
+    CHECK(labels(f, "floppy", G::BundledTemplate) == std::vector<std::string>({"Blank", "Formatted"}));
     CHECK(tooltip(f, "floppy", "Formatted") == std::optional<std::string>("Formatted, both sides empty"));
     CHECK(f.choose("floppy", "Formatted").done);
     CHECK(!diskImage(f).empty());

@@ -41,7 +41,6 @@ obligations.
 - **No program files**: the loaders cannot store its two-byte keywords; libsharpdx has no PC-1360 device, and `sde` decodes none of its own tapes nor makes a machine-code tape of a `.machine pc1360` source (cuasm knows the machine).
 - **Debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses, none of the PC-1360's.
 - **The serial port** (PORT U b1-b3) is not wired.
-- **The slots' pickers list the fresh cards by name** (16, 2, 32, 4, 8 KB): the library sorts names as text. A natural order (digits by value) would also reorder Calc-U-1600's module picker (CE-161 before CE-1600M): to be decided.
 - **Faceplate not in the GUIs**: `build_svg_1360.py` draws it; not yet in `build.sh`, `keys.py` or the GUIs; with it, the module slots' pickers on the bar (`mobileBarMedia`) and their places in `ShellProduct1403`.
 
 ## INSPECTOR
