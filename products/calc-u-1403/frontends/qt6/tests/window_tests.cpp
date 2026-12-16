@@ -126,9 +126,9 @@ TEST(model_picker_lists_every_model) {
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    CHECK(picker->count() == 4 && picker->itemText(0) == QStringLiteral("1403H") &&
+    CHECK(picker->count() == 5 && picker->itemText(0) == QStringLiteral("1403H") &&
           picker->itemText(1) == QStringLiteral("1403") && picker->itemText(2) == QStringLiteral("1401") &&
-          picker->itemText(3) == QStringLiteral("1402"));
+          picker->itemText(3) == QStringLiteral("1402") && picker->itemText(4) == QStringLiteral("1360"));
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
