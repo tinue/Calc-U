@@ -110,6 +110,23 @@ TEST(ce140f_rom_data_file) {
     command(r, "CLOSE");
 }
 
+// The bytes a real CE-140F wrote for these lines: CLOSE ends each file with
+// 1A, an empty one too; APPEND writes in place of that 1A.
+TEST(ce140f_rom_close_ends_with_1a) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-host-drive-eof");
+    Run r;
+    if (!ready(r, folder)) return;
+    program(r, {"10 DIM A(2):A(1)=1:A(2)=2", "20 OPEN \"X:E0.DAT\" FOR OUTPUT AS #2:CLOSE #2",
+                "30 OPEN \"X:E1.DAT\" FOR OUTPUT AS #2:PRINT #2,\"AB\":CLOSE #2",
+                "40 OPEN \"X:E1.DAT\" FOR APPEND AS #2:PRINT #2,\"CD\":CLOSE #2",
+                "50 OPEN \"X:E2.DAT\" FOR OUTPUT AS #2:PRINT #2,A(*):CLOSE #2"});
+    CHECK(ok(command(r, "RUN")));
+    CHECK_EQ(fileText(folder, "E0.DAT"), std::string("\x1A"));
+    CHECK_EQ(fileText(folder, "E1.DAT"), std::string("AB\r\nCD\r\n\x1A"));
+    CHECK_EQ(fileText(folder, "E2.DAT"), std::string(" 0. \r\n 1. \r\n 2. \r\n\x1A"));
+}
+
 // FILES counts and shows the files; KILL, NAME and SET (P: the owner's
 // write permission) change the folder; a protected file stays.
 TEST(ce140f_rom_files_kill_name_set) {

@@ -131,7 +131,7 @@ TEST(ce140f_frames_swap_writes_open_files) {
     CHECK(r.pc.sendByte(sum(0x00, text, 0, text.size())));
     CHECK(r.pc.recvByte() == std::optional<std::uint8_t>(0x00));
     r.drive.insert(std::make_unique<c1403::HostFolderVolume>(other.path()));
-    CHECK_EQ(calcu::files::readText(r.folder.path() / "OUT.TXT").value_or(""), std::string("HI"));
+    CHECK_EQ(calcu::files::readText(r.folder.path() / "OUT.TXT").value_or(""), std::string("HI\x1A"));
     CHECK(r.pc.frame({0x15, 0x02}) == std::optional<std::uint8_t>(Ce140fDrive::kNotOpen));
     CHECK(!r.log.empty());   // the error, with its meaning
 }
@@ -174,7 +174,7 @@ struct DiskRig {
         drive.insert(Ce140fDrive::kY, std::make_unique<c1403::FloppySideVolume>(disks[1], "Y:"));
     }
     std::optional<std::uint8_t> save(const std::string& name, const std::vector<std::uint8_t>& text) {
-        // OPEN for OUTPUT, PRINT# the text, CLOSE: a file of those bytes.
+        // OPEN for OUTPUT, PRINT# the text, CLOSE: a file of those bytes and 1A.
         if (pc.frame(withName(0x03, name, {0x02, 0x02})) != std::optional<std::uint8_t>(0)) return std::nullopt;
         if (pc.frame({0x15, 0x02}) != std::optional<std::uint8_t>(0)) return std::nullopt;
         std::vector<std::uint8_t> data = text;
@@ -209,7 +209,7 @@ TEST(ce140f_floppy_write_and_free) {
     std::array<SdeDirEntry, SDE_DISK_MAX_ENTRIES> e{};
     std::size_t count = 0;
     CHECK(sde_disk_list(r.disks[0].sideData(), c1403::FloppyDrive::kSideSize, e.data(), e.size(), &count, nullptr) == SDE_OK);
-    CHECK(count == 1 && std::string(e[0].name) == "DATA.TXT" && e[0].size == 4);
+    CHECK(count == 1 && std::string(e[0].name) == "DATA.TXT" && e[0].size == 5);   // CLOSE adds 1A
     // No time stamp: the drive has no clock.
     CHECK(e[0].month == 0 && e[0].day == 0 && e[0].hour == 0);
     // The lamp: X:'s drive worked, Y:'s (empty) not on its own disk.
