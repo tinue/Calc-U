@@ -315,6 +315,9 @@ std::uint8_t Ce140fDrive::closeFile(int n) {
     files_[static_cast<std::size_t>(n)].reset();
     if (f.mode == OpenFile::Mode::Input || !f.dirty || !f.volume) return kOk;
     markUse(f.volume);
+    // The CE-140F ends every file it wrote with 1A, an empty one too; the PC
+    // never sends it.
+    f.bytes.push_back(kEof);
     const VolumeError e = f.volume->write(f.name, f.bytes);
     if (e != VolumeError::None) {
         const std::uint8_t s = volumeStatus(e);
@@ -401,7 +404,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
                 auto bytes = v->read(name, e);
                 if (!bytes) return fail(volumeStatus(e), "OPEN " + shown(name));
                 f.bytes = std::move(*bytes);
-                // Appended after the text, not after a 1A that ends it.
+                // Appended in place of the 1A that ends the text.
                 if (const auto at = std::find(f.bytes.begin(), f.bytes.end(), kEof); at != f.bytes.end())
                     f.bytes.erase(at, f.bytes.end());
             }

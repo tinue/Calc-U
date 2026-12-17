@@ -60,7 +60,7 @@ full", "protected" alike.
 | Open files | #2–#7 | six at once |
 | Sizes on the wire | file size 3 bytes (LOF, 0E, 11), DSKF 3 bytes, LOC 2 bytes of 256-byte records, FILES count 1 byte | file ≤ 16 777 215 bytes, DSKF shows ≤ 16 777 215, at most **255** names per FILES listing |
 | Binary file layout | 16-byte header FF 20 00 00 type(21 SAVE / 10 SAVE M) len(3) start(2) 00 entry(2) 00 00 0F, then the data | this is what a binary file *is*; stored as is |
-| Text layout | ASCII program: lines with CR LF, last frame 1A; data: as PRINT# formats it | stored as is |
+| Text layout | ASCII program: lines with CR LF, last frame 1A; data: as PRINT# formats it | stored as is; the drive ends a data file with 1A (§3) |
 | Errors shown | ERROR 1 / ERROR 8 only | finer errors only in our logs |
 | Disk swap in COPY | status FF → "INSERT DISK INTO d:", ENTER, single byte FF | used by the host drive, and by the CE-140F while Y: is empty (§5) |
 
@@ -89,7 +89,7 @@ full", "protected" alike.
 |---|---|---|
 | Number of files in a listing | FILES shows the first 255 matches, sorted by name | the ROM's count is one byte |
 | Case | names are matched case-insensitively and created in upper case; a host file written again keeps its spelling | lower-case names typed on the PC still find the file |
-| Text files from the computer | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write | lets a plain `.BAS` or `.TXT` written on the computer load directly; files the PC wrote stay byte for byte |
+| Text files from the computer | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write but the 1A that CLOSE adds (§3) | lets a plain `.BAS` or `.TXT` written on the computer load directly; files the PC wrote stay byte for byte |
 | Speed | the drive answers each handshake at once; the remaining time is the ROM's own select delays (≈ 120 ms per frame: 9 + 21 TEST 02 ticks of set-up, 8 bits of 6 ms, the answer) | 1700 bit/s is authentic but pointless |
 | Error detail | statuses 10–1F with a meaning each (§6), shown in the INSPECTOR | the PC shows ERROR 8; the log tells the user why |
 
@@ -100,14 +100,15 @@ access; there the disk file is the only store.
 
 ## 3. Files on the backing store
 
-Every file is stored byte for byte as the PC-1403 sends it:
+Every file is stored byte for byte as the PC-1403 sends it, with the drive's 1A at the end of a data file, as the CE-140F
+writes it (PC-1403-Ref `Shared/11-Pin-Port.md`, CE-140F frames):
 
 | Written by | Content on the host |
 |---|---|
 | `SAVE "X:P"` | 16-byte header (type 21) + tokenized program; `P.BAS` |
 | `SAVE M` | 16-byte header (type 10, start, entry) + memory |
 | `SAVE "X:P",A` | text lines with CR LF, ending with 1A |
-| `PRINT#` | text items as the PC formats them, CR LF line ends; no 1A |
+| `PRINT#` | text items as the PC formats them, CR LF line ends; CLOSE adds 1A, an empty file is the 1A alone; APPEND writes in place of the old 1A |
 
 `LOAD` decides by the first byte: FF = binary, anything else ASCII. So any text file on the host is loadable as a
 program, and a binary `.BAS` can be read by Sharp-Data-Exchange (header + tokens of the PC-1403).
