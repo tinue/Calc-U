@@ -363,10 +363,13 @@ std::optional<std::vector<std::uint8_t>> Ce140fDrive::nextItem(OpenFile& f, bool
         if (b[i] == '"') skipping = true;
         if (!skipping) item.push_back(b[i]);
     }
-    if (i < b.size() && b[i] != kEof) {
-        const std::uint8_t delimiter = b[i++];
-        if (delimiter == kCr && i < b.size() && b[i] == kLf) ++i;
-    }
+    // PRINT# writes a number with a space behind it, then its comma or line
+    // end: the spaces and what follows them are one delimiter, so each number
+    // of a file the PC wrote is one item.
+    if (number)
+        while (i < b.size() && b[i] == ' ') ++i;
+    const bool delimiter = i < b.size() && b[i] != kEof && (!number || b[i] == ',' || b[i] == kCr || b[i] == kLf);
+    if (delimiter && b[i++] == kCr && i < b.size() && b[i] == kLf) ++i;
     if (!number) {   // a string keeps no trailing spaces of its field
         while (!item.empty() && item.back() == ' ') item.pop_back();
     }

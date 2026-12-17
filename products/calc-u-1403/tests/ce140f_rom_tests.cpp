@@ -127,6 +127,25 @@ TEST(ce140f_rom_close_ends_with_1a) {
     CHECK_EQ(fileText(folder, "E2.DAT"), std::string(" 0. \r\n 1. \r\n 2. \r\n\x1A"));
 }
 
+// What PRINT# wrote INPUT# reads back item by item: a number's space before
+// its line end is no item of its own, in an array and between strings.
+TEST(ce140f_rom_print_input_round_trip) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-host-drive-round-trip");
+    Run r;
+    if (!ready(r, folder)) return;
+    program(r, {"10 DIM A(3),B(3):A(1)=1:A(2)=2:A(3)=3",
+                "20 OPEN \"X:A.DAT\" FOR OUTPUT AS #2:PRINT #2,A(*):CLOSE",
+                "30 OPEN \"X:A.DAT\" FOR INPUT AS #2:INPUT #2,B(*):CLOSE",
+                "40 OPEN \"X:R.DAT\" FOR OUTPUT AS #2:PRINT #2,\"R \";7",
+                "45 PRINT #2,49:PRINT #2,\"S\":CLOSE",
+                "50 OPEN \"X:R.DAT\" FOR INPUT AS #2:INPUT #2,A$,N,B$:CLOSE",
+                "60 PRINT B(1)*100+B(2)*10+B(3);A$;N;B$"});
+    const std::string shown = command(r, "RUN");
+    CHECK(ok(shown));
+    CHECK(has(shown, "123.R  7.49.S"));
+}
+
 // FILES counts and shows the files; KILL, NAME and SET (P: the owner's
 // write permission) change the folder; a protected file stays.
 TEST(ce140f_rom_files_kill_name_set) {
