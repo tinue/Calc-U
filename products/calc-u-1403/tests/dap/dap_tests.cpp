@@ -35,6 +35,8 @@
 #include "dap/DapConfig.hpp"
 #include "sessions/Json.hpp"
 #include "testing/Files.hpp"
+#include "testing/TempFolder.hpp"
+#include "Machine/RamCard.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
 #include "dap/tests/DapTestClient.hpp"
@@ -695,6 +697,123 @@ TEST(dap1403_program_for_another_model_is_refused) {
         }
     CHECK_EQ(c.refusal("c1403/load", Value(std::move(p))),
              std::string("Load failed: dapdemo.asm is for the PC-1401 and PC-1402; this is a PC-1403H."));
+}
+
+// ── The RAM cards a source names (.mem1, .mem2) ─────────────────────────
+
+namespace {
+
+// dapdemo in memory (E030, inside a card of 8 KB or more in slot 1), its
+// record with `mem`: {"mem1": ["card8k"]}.
+Value withCards(std::vector<std::pair<const char*, const char*>> cards) {
+    Value::Object p = *inMemory("dapdemo", {{"after", Value("none")}}).members();
+    Value::Object mem;
+    for (const auto& [directive, card] : cards) mem.push_back({directive, Value(Value::Array{Value(card)})});
+    for (auto& [key, v] : p)
+        if (key == "debugInfo") {
+            Value::Object info = *v.members();
+            calcu::sessions::put(info, "mem", Value(std::move(mem)));
+            v = Value(std::move(info));
+        }
+    return Value(std::move(p));
+}
+
+// "RAM-8K RAM-2K": the cards in slot 1 and slot 2 ("-": none).
+std::string cardsIn(Fixture& fx) {
+    std::string out;
+    for (const char* slot : {c1403::kSlot1, c1403::kSlot2}) {
+        std::string card = "-";
+        if (fx.machine())
+            for (const calcu::machine::PlugEntry& a : fx.machine()->plugged().byPlace)
+                if (a.place.steps.front().value == slot) card = a.peripheral.value;
+        out += (out.empty() ? "" : " ") + card;
+    }
+    return out;
+}
+
+struct PresetFile {
+    calcu::testing::TempFolder folder{"c1403-dap-cards"};
+    Value operator()(const std::string& name, const std::string& text) const {
+        const fs::path p = folder.path() / name;
+        calcu::testing::writeText(p.string(), "format-version: 2\n" + text);
+        return Value(p.generic_string());
+    }
+};
+
+} // namespace
+
+// Without a preset in the request: the model's startup preset, the source's
+// card for its 32 KB.
+TEST(dap1403_source_card_over_the_startup_preset) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    const std::string startup = fs::absolute("examples/startup/default-pc1360.pc1360").lexically_normal().generic_string();
+    fx.settings.set("preset", "PC-1360", startup);
+    c.request("attach", obj({{"model", Value("PC-1360")}, {"program", withCards({{"mem1", "card8k"}})}}));
+    CHECK(c.said("Clean start: startup preset " + startup + ", with the source's .mem1 card8k"));
+    CHECK(c.said("Loaded dapdemo.asm at E030-E055"));
+    CHECK_EQ(cardsIn(fx), std::string("RAM-8K -"));
+}
+
+// No startup preset either: the PC-1360 with the source's card alone, which
+// waits at RAM CARD S1 CLEAR O.K. ?; no code goes in before that is answered.
+TEST(dap1403_source_card_without_a_startup_preset) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    const std::string why = c.refusal("attach", obj({{"model", Value("PC-1360")}, {"program", withCards({{"mem1", "card8k"}})}}));
+    CHECK(why.find("does not fit into the RAM") != std::string::npos);
+    CHECK(c.said("Clean start: the built-in PC-1360, with the source's .mem1 card8k"));
+    CHECK_EQ(cardsIn(fx), std::string("RAM-8K -"));
+}
+
+// Over a preset's cards, and in a slot the preset leaves empty.
+TEST(dap1403_source_cards_over_the_presets) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    const PresetFile file;
+    const Value bare = file("bare.pc1360", "model: PC-1360\n");
+    const Value both = file("both.pc1360", "model: PC-1360\nslot-1: { name: RAM card 16 KB }\nslot-2: { name: RAM card 4 KB }\n");
+    c.request("attach", obj({{"preset", both}, {"program", withCards({{"mem1", "card8k"}})}}));
+    CHECK(c.said("with the source's .mem1 card8k"));
+    CHECK_EQ(cardsIn(fx), std::string("RAM-8K RAM-4K"));
+    const auto restarted = [&](const Value& preset, Value program) {
+        c.request("restart", obj({{"arguments", obj({{"preset", preset}, {"program", std::move(program)}})}}));
+        return cardsIn(fx);
+    };
+    CHECK_EQ(restarted(both, withCards({{"mem2", "card2k"}})), std::string("RAM-16K RAM-2K"));
+    CHECK_EQ(restarted(both, withCards({{"mem1", "card32k"}, {"mem2", "card8k"}})), std::string("RAM-32K RAM-8K"));
+    CHECK_EQ(restarted(both, withCards({})), std::string("RAM-16K RAM-4K"));
+    CHECK_EQ(restarted(bare, withCards({{"mem1", "card8k"}})), std::string("RAM-8K -"));
+    CHECK_EQ(restarted(bare, withCards({{"mem1", "card32k"}, {"mem2", "card16k"}})), std::string("RAM-32K RAM-16K"));
+}
+
+TEST(dap1403_source_cards_refused) {
+    SKIP_UNLESS(romsPresent(), kNoRoms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Fixture fx;
+    CHECK(fx.started());
+    Client c(fx);
+    c.begin();
+    const PresetFile file;
+    const Value preset = file("bare.pc1360", "model: PC-1360\n");
+    const auto refused = [&](const Value& p, Value program) {
+        return c.refusal("attach", obj({{"preset", p}, {"program", std::move(program)}}));
+    };
+    CHECK_EQ(refused(preset, withCards({{"mem", "card8k"}})),
+             std::string("Clean start failed: The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
+    CHECK_EQ(refused(preset, withCards({{"mem1", "card64k"}})),
+             std::string("Clean start failed: The source's .mem1 names card64k, a module Calc-U-1403 does not have."));
+    CHECK_EQ(refused(Value(path("dap-pc1403h.pc1403h")), withCards({{"mem1", "card8k"}})),
+             std::string("Clean start failed: The PC-1403H takes no memory module (the source's .mem1)."));
 }
 
 // While stopped: memory written (RAM, and the internal RAM as the second

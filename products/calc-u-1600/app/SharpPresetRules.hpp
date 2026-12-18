@@ -1,7 +1,6 @@
 #pragma once
 #include <string>
 #include <string_view>
-#include <variant>
 #include <vector>
 
 #include "app/SharpPresetKeys.hpp"
@@ -31,8 +30,8 @@ public:
     void checkHeader(const calcu::presets::LoadPlan&, calcu::presets::ReadContext&) const override;
     // A PC-1500's or PC-1500A's `.mem` in slot 1; a PC-1600's `.mem1` in
     // slot 1 and `.mem2` in slot 2.
-    std::variant<std::vector<calcu::machine::PeripheralRequest>, std::string> placesFor(
-        const calcu::presets::SourceModules&, const calcu::machine::Catalogue&) const override;
+    calcu::presets::SourcePlaces placesFor(const calcu::presets::SourceModules&,
+                                           const calcu::machine::Catalogue&) const override;
 
 private:
     bool pc1600() const;

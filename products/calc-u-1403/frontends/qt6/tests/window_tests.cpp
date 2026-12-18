@@ -192,22 +192,21 @@ TEST(key_clicks_reach_the_machine) {
 }
 
 // After a switch to the PC-1360 a click hits the PC-1360's keys, not those
-// of the model the window opened with: Y answers RAM CARD S1 CLEAR O.K. ?,
-// Q types Q.
+// of the model the window opened with: Q types Q. Its bundled startup preset
+// (set here: the tests' settings start without one) has put in a RAM card and
+// answered the ROM's question.
 TEST(key_clicks_follow_a_model_switch) {
     SKIP_UNLESS_WINDOW();
     SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
     Fixture f;
+    AppPaths::folders().file().set("preset", "PC-1360", "examples:startup/default-pc1360.pc1360");
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
     emit picker->activated(4);
     CHECK(f.waitFor([&] { return f.model() == "PC-1360"; }, 5000));
-    CHECK(f.waitFor([&] { return f.displayShows("RAM CARD S1 CLEAR O.K. ?"); }, 10000));
-    CHECK(f.command("wait-idle").done);   // the switch done: keys go in
-    pressKey(f, "y");
     CHECK(f.waitFor([&] { return f.displayShows("RUN MODE"); }, 10000));
-    CHECK(f.command("wait-idle").done);
+    CHECK(f.command("wait-idle").done);   // the switch and its preset done: keys go in
     pressKey(f, "q");
     CHECK(f.waitFor([&] { return f.displayShows("Q"); }, 5000));   // the cursor after it blinks
     shot(f, "window-pc1360");
