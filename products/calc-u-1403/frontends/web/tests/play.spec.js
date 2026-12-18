@@ -21,6 +21,7 @@ test('cold boot, ENTER, a typed line', async ({ page }) => {
   await h.click(page, 'basic');
   await h.waitForScreen(page, />/);
   await expect.poll(() => h.indicators(page)).toContain('RUN');
+  await h.takesKeys(page);   // RUN lights before the mode change ends
   await page.locator('.calcu-client').focus();
   await page.keyboard.type('10 PRINT 1', { delay: 80 });
   await h.waitForScreen(page, /10 PRINT 1/);
@@ -134,6 +135,7 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
   await expect(page.locator(h.c('notice'))).toHaveCount(0);
   await h.click(page, 'basic');   // RUN
   await expect.poll(() => h.indicators(page)).toContain('RUN');
+  await h.takesKeys(page);   // RUN lights before the mode change ends
   await page.locator('.calcu-client').focus();
   await page.keyboard.type('RUN', { delay: 80 });
   await page.keyboard.press('Enter');
