@@ -107,7 +107,7 @@ Every program loader reads files through a vendored Rust static library,
 `vendor/sharpdx/`: Calc-U-1600's (Load Program…, presets, the debugger's Build & Load) and Calc-U-1403's (presets,
 the harness's `open`). It tells what a file is and tokenizes BASIC
 listings and assembles assembly sources. `tools/sharpdx/refresh.sh` builds the committed libraries from
-the Sharp-Data-Exchange release in `vendor/sharpdx/TAG`.
+the Sharp-Data-Exchange commit in `vendor/sharpdx/COMMIT` (its release: `TAG`).
 
 - On **macOS** it is committed: nothing to do.
 - On **Linux and Windows** fetch it before configuring, from a
