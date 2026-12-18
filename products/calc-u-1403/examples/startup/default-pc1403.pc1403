@@ -1,0 +1,11 @@
+# Startup preset for the PC-1403 -- set under Settings > Startup presets
+# (PC-1403) on a fresh install, applied whenever the PC-1403 is selected.
+
+format-version: 2
+preset-name: Ready
+description: PC-1403 with its memory cleared, ready for input
+model: PC-1403
+
+# Y answers MEMORY ALL CLEAR O.K.?, which ends in CAL mode
+keys:
+  - key: y
