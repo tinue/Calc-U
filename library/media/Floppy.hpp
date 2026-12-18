@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "machine/ProductData.hpp"
+#include "media/Header.hpp"
 #include "media/Kind.hpp"
 #include "media/MediaPlace.hpp"
 
@@ -33,9 +34,7 @@ public:
 };
 
 struct FloppyFile {
-    std::string diskName, description, insertNotice;
-    bool isTemplate = false;
-    int menuSort = 0;                  // `menu-sort`, read only
+    Header header;
     std::vector<std::uint8_t> image;   // kFloppyImageSize bytes
 };
 

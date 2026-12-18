@@ -48,7 +48,7 @@ DisplayText readDotMatrix(const machine::DotMatrixFrame& frame, const GlyphFont&
     if (font.cellWidth <= 0 || font.cellHeight <= 0 || font.cellWidth > 8 || font.cellHeight > 8) return t;
     std::map<Cell, const Glyph*> byCell;
     for (const Glyph& g : font.glyphs) byCell.emplace(masked(g.columns, font), &g);
-    const int textRows = frame.height / font.cellHeight, textCols = frame.width / font.cellWidth;
+    const int textRows = frame.height / font.cellHeight, textCols = (frame.width - font.left) / font.cellWidth;
     const Cell empty{};
     for (int tr = 0; tr < textRows; ++tr) {
         std::string line;
@@ -57,7 +57,7 @@ DisplayText readDotMatrix(const machine::DotMatrixFrame& frame, const GlyphFont&
             for (int c = 0; c < font.cellWidth; ++c)
                 for (int r = 0; r < font.cellHeight; ++r) {
                     const std::size_t at = static_cast<std::size_t>(tr * font.cellHeight + r) * static_cast<std::size_t>(frame.width) +
-                                           static_cast<std::size_t>(tc * font.cellWidth + c);
+                                           static_cast<std::size_t>(font.left + tc * font.cellWidth + c);
                     if (at < frame.dots.size() && frame.dots[at]) cell[static_cast<std::size_t>(c)] |= static_cast<std::uint8_t>(1u << r);
                 }
             if (cell == empty) {

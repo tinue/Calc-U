@@ -27,6 +27,7 @@
 #include "machine/Machine.hpp"
 #include "machine/ProgramMachines.hpp"
 #include "presets/PresetsPart.hpp"
+#include "sessions/Args.hpp"
 #include "sessions/MachineSession.hpp"
 #include "settings/Startup.hpp"
 #include "startup/MachineControl.hpp"
@@ -38,6 +39,37 @@ using calcu::debugger::hexDigits;
 using calcu::sessions::OperationContext;
 using calcu::sessions::OperationResult;
 using calcu::sessions::Task;
+using calcu::sessions::textsArg;
+
+namespace {
+
+// What a cuasm record (`debugInfo`) says of its source's memory modules:
+// the first of each list, the one cuasm assembled for.
+calcu::presets::SourceModules sourceModules(const Value& info) {
+    calcu::presets::SourceModules m;
+    if (const Value* mem = info.find("mem"))
+        for (auto [key, into] : {std::pair{"mem", &m.mem}, {"mem1", &m.mem1}, {"mem2", &m.mem2}})
+            if (const auto names = textsArg(*mem, key); !names.empty()) *into = names.front();
+    return m;
+}
+
+// The modules as the source names them: ".mem1 card8k, .mem2 card2k".
+std::string moduleText(const calcu::presets::SourceModules& m) {
+    std::string out;
+    for (const auto& [key, name] : {std::pair{".mem ", &m.mem}, {".mem1 ", &m.mem1}, {".mem2 ", &m.mem2}})
+        if (!name->empty()) out += (out.empty() ? "" : ", ") + (key + *name);
+    return out;
+}
+
+// The file name of a record's first source.
+std::string programName(const Value& info) {
+    if (const Value* sources = info.find("sources"); sources && sources->elements() && !sources->elements()->empty())
+        if (const std::string path = textOf(sources->elements()->front(), "path"); !path.empty())
+            return calcu::files::plainFileName(path);
+    return "The program";
+}
+
+} // namespace
 
 // ── Starting and ending ───────────────────────────────────────────────────
 
@@ -336,12 +368,7 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         }
         calcu::startup::MachineControl& control = *deps_.control;
         calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
-        for (calcu::machine::PeripheralRequest& r : std::get<std::vector<calcu::machine::PeripheralRequest>>(places)) {
-            auto same = std::find_if(plan.peripherals.begin(), plan.peripherals.end(),
-                                     [&](const calcu::machine::PeripheralRequest& p) { return p.place == r.place; });
-            if (same != plan.peripherals.end()) *same = std::move(r);
-            else plan.peripherals.push_back(std::move(r));
-        }
+        calcu::presets::putInPlace(plan.peripherals, std::get<0>(std::move(places)), std::identity{}, std::identity{});
         if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
             *error = refused->reason;
             co_return false;
@@ -370,7 +397,8 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         }
     calcu::debugger::LoadRequest req;
     std::optional<InMemoryProgram> inMemory;
-    if (d.find("debugInfo")) {
+    const Value* info = d.find("debugInfo");
+    if (info) {
         // The program and its listing in the request: no file is read.
         inMemory.emplace();
         if (!programInMemory(d, &req, &*inMemory, error)) co_return false;
@@ -407,19 +435,8 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         }
     }
     const std::string after = textOf(d, "after", "none");   // none by default
-    // The memory modules its source names (`.mem`, `.mem1`, `.mem2`; the
-    // first of each list, the one cuasm assembled for): the clean start plugs
-    // them in.
-    calcu::presets::SourceModules modules;
-    std::string moduleText;
-    if (const Value* info = d.find("debugInfo"))
-        if (const Value* mem = info->find("mem"))
-            for (auto [key, into] : {std::pair{"mem", &modules.mem}, {"mem1", &modules.mem1}, {"mem2", &modules.mem2}})
-                if (const Value* names = mem->find(key); names && names->elements() && !names->elements()->empty())
-                    if (const std::string* name = names->elements()->front().string()) {
-                        *into = *name;
-                        moduleText += std::string(moduleText.empty() ? "" : ", ") + "." + key + " " + *name;
-                    }
+    // The memory modules its source names: the clean start plugs them in.
+    const calcu::presets::SourceModules modules = info ? sourceModules(*info) : calcu::presets::SourceModules{};
     // A clean machine first, unless the load says otherwise.
     if (boolOf(d, "cleanStart", true)) {
         std::string how, why;
@@ -428,7 +445,7 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
             *error = "Clean start failed: " + why;
             co_return false;
         }
-        output("Clean start: " + how + (moduleText.empty() ? "" : ", with the source's " + moduleText));
+        output("Clean start: " + how + (modules.empty() ? "" : ", with the source's " + moduleText(modules)));
     }
     calcu::machine::Machine* m = ctx_.machine();
     const DapTargets t = targets();
@@ -441,20 +458,12 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
         co_return false;
     }
     // The machines the program is for (its source's `.machine`), against the one the clean start gave.
-    if (const Value* info = d.find("debugInfo")) {
-        std::vector<std::string> machines;
-        if (const Value* names = info->find("machines"); names && names->elements())
-            for (const Value& n : *names->elements())
-                if (n.string()) machines.push_back(*n.string());
-        std::string program = "The program";
-        if (const Value* sources = info->find("sources"); sources && sources->elements() && !sources->elements()->empty())
-            if (const std::string path = textOf(sources->elements()->front(), "path"); !path.empty())
-                program = calcu::files::plainFileName(path);
-        if (const std::string why = calcu::machine::wrongMachine(program, machines, m->model()); !why.empty()) {
+    if (info)
+        if (const std::string why = calcu::machine::wrongMachine(programName(*info), textsArg(*info, "machines"), m->model());
+            !why.empty()) {
             *error = "Load failed: " + why;
             co_return false;
         }
-    }
     // The CPU by its name among the targets of the machine the clean start
     // gave (a preset's model comes with it).
     req.thread = threadForCpu(textOf(d, "cpu"));

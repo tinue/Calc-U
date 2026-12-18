@@ -115,47 +115,27 @@ def defs():
     emit("<defs>")
     emit(f"<style>{svgkit.font_faces()}</style>")
     # brushed aluminium: horizontal streak noise mixed into the source graphic
-    emit("""
-<filter id="brushed" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.42" numOctaves="3" seed="7" result="n1"/>
-  <feTurbulence type="fractalNoise" baseFrequency="0.02 0.9" numOctaves="2" seed="3" result="n2"/>
-  <feComposite in="n1" in2="n2" operator="arithmetic" k2="0.6" k3="0.4" result="n"/>
-  <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"/>
-  <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k2="1" k3="0.46" k4="-0.23" result="mix"/>
-  <feComposite in="mix" in2="SourceGraphic" operator="in"/>
-</filter>
-<filter id="soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
-<filter id="soft2" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
-<filter id="lcdshadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
-<linearGradient id="aluLight" x1="0" y1="0" x2="0.35" y2="1">
-  <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
-  <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
-  <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
-</linearGradient>
-<linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{bz[0]}"/>
-  <stop offset="0.2" stop-color="{bz[1]}"/>
-  <stop offset="1" stop-color="{bz[2]}"/>
+    emit(f"""
+{svgkit.PLATE_FILTERS}<filter id="lcdshadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
+{svgkit.ALU_LIGHT}<linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="{M["bezel"][0]}"/>
+  <stop offset="0.2" stop-color="{M["bezel"][1]}"/>
+  <stop offset="1" stop-color="{M["bezel"][2]}"/>
 </linearGradient>
 <linearGradient id="bezelRim" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#e4e8ec"/>
   <stop offset="1" stop-color="#7c8188"/>
 </linearGradient>
 <linearGradient id="lcdGrad" x1="0" y1="0" x2="1" y2="0.3">
-  <stop offset="{lo[0]}" stop-color="{lc[0]}"/>
-  <stop offset="{lo[1]}" stop-color="{lc[1]}"/>
-  <stop offset="{lo[2]}" stop-color="{lc[2]}"/>
+  <stop offset="{LCD_GRAD_OFFSETS[0]:g}" stop-color="{M["lcd"][0]}"/>
+  <stop offset="{LCD_GRAD_OFFSETS[1]:g}" stop-color="{M["lcd"][1]}"/>
+  <stop offset="{LCD_GRAD_OFFSETS[2]:g}" stop-color="{M["lcd"][2]}"/>
 </linearGradient>
 <linearGradient id="glassGrad" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#5c6566"/>
   <stop offset="1" stop-color="#76807f"/>
 </linearGradient>
-<linearGradient id="capShade" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
-  <stop offset="0.75" stop-color="#000000" stop-opacity="0"/>
-  <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
-</linearGradient>
-<linearGradient id="switchGrad" x1="0" y1="0" x2="0" y2="1">
+{svgkit.CAP_SHADE}<linearGradient id="switchGrad" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#3a3a3a"/>
   <stop offset="1" stop-color="#151515"/>
 </linearGradient>
@@ -166,10 +146,7 @@ def defs():
   <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k2="1" k3="0.55" k4="-0.27" result="mix"/>
   <feComposite in="mix" in2="SourceGraphic" operator="in"/>
 </filter>
-""".replace("{bz[0]}", M["bezel"][0]).replace("{bz[1]}", M["bezel"][1]).replace("{bz[2]}", M["bezel"][2])
-       .replace("{lc[0]}", M["lcd"][0]).replace("{lc[1]}", M["lcd"][1]).replace("{lc[2]}", M["lcd"][2])
-       .replace("{lo[0]}", f"{LCD_GRAD_OFFSETS[0]:g}").replace("{lo[1]}", f"{LCD_GRAD_OFFSETS[1]:g}")
-       .replace("{lo[2]}", f"{LCD_GRAD_OFFSETS[2]:g}"))
+""")
     emit("</defs>")
 
 
@@ -844,19 +821,7 @@ def segments_art(model):
     clear ground; the LCD rectangle at SEGMENTS_ART_SCALE pixels to a unit."""
     build(model)   # fills SEG_BOX: the glass's segments
     _, layout = build(model, segments=frozenset(SEG_BOX))
-    out = svgkit.out
-    first = out.index('<g id="lcd-segments">')
-    depth, last = 0, first
-    for i in range(first, len(out)):
-        depth += out[i].count("<g ") - out[i].count("</g>")
-        if depth == 0:
-            last = i
-            break
-    lcd, k = G["lcd"], SEGMENTS_ART_SCALE
-    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(lcd["w"] * k)}" height="{round(lcd["h"] * k)}" '
-            f'viewBox="{lcd["x"]} {lcd["y"]} {lcd["w"]} {lcd["h"]}">')
-    return "\n".join([head, "<defs>", f"<style>{svgkit.font_faces(['PCHeros', 'PCGothicJP'])}</style>", "</defs>"]
-                     + out[first:last + 1] + ["</svg>"]), layout
+    return svgkit.group_art("lcd-segments", G["lcd"], SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"]), layout
 
 
 def power_switch(position):

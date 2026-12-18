@@ -2,10 +2,12 @@
 #include "machine/Attach.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/Ids.hpp"
+#include <algorithm>
 #include <functional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -33,8 +35,6 @@ struct SourceSlot {
 // What a product's model gives to plug a source's modules in. `takes` empty:
 // the model takes no memory module.
 struct SourceSlots {
-    std::string_view productName;   // for the refusals
-    machine::ModelId model;
     std::span<const SourceSlot> takes;
     // The peripheral cuasm's name stands for; nullptr: the product has none.
     std::function<const machine::PeripheralDescriptor*(const machine::Catalogue&, std::string_view)> find;
@@ -42,6 +42,18 @@ struct SourceSlots {
 
 // Refused: a directive the model does not take, a name the product does not
 // know, a module that does not fit its slot.
-SourcePlaces placesOfSource(const SourceModules&, const SourceSlots&, const machine::Catalogue&);
+SourcePlaces placesOfSource(const SourceModules&, std::string_view productName, const machine::ModelId&,
+                            const SourceSlots&, const machine::Catalogue&);
+
+// Puts a source's modules into `list`, each in place of what the list has
+// there. `requestOf` gives an element's request, `make` a new element of one.
+template <class T, class RequestOf, class Make>
+void putInPlace(std::vector<T>& list, std::vector<machine::PeripheralRequest> modules, RequestOf requestOf, Make make) {
+    for (machine::PeripheralRequest& r : modules) {
+        const auto same = std::find_if(list.begin(), list.end(), [&](T& e) { return requestOf(e).place == r.place; });
+        if (same != list.end()) requestOf(*same) = std::move(r);
+        else list.push_back(make(std::move(r)));
+    }
+}
 
 } // namespace calcu::presets

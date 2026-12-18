@@ -35,6 +35,7 @@ test('the INSPECTOR and the CE-126P on the paper', async ({ page }) => {
   await h.takesKeys(page);
   await h.click(page, 'basic');
   await expect.poll(() => h.indicators(page)).toContain('RUN');
+  await h.takesKeys(page);   // RUN lights before the mode change ends
   await page.locator('.calcu-client').focus();
   await page.keyboard.type('LPRINT "AB"', { delay: 300 });
   await page.keyboard.press('Enter');

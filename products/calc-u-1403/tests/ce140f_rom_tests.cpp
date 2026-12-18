@@ -346,7 +346,7 @@ TEST(ce140f_rom_floppy_and_host_drive) {
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
 
-// The PC-1360 (harness only) on the same wire, its disk commands in bank 5:
+// The PC-1360 on the same wire, its disk commands in bank 5:
 // on the host drive SAVE and LOAD; on the CE-140F's disk SAVE, DSKF less
 // one cluster, FILES and LOAD. Its MODE key goes between RUN and PRO.
 TEST(ce140f_rom_pc1360) {

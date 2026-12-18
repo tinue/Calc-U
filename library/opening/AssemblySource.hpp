@@ -1,5 +1,6 @@
 #pragma once
 #include "applog/AppLog.hpp"
+#include "machine/Ids.hpp"
 #include "opening/ProgramLoader.hpp"
 #include <optional>
 #include <string>
@@ -37,10 +38,12 @@ struct AssembledProgram {
 
 // The loadable file of the source `name` (at `path` where the host has it),
 // or the refusal, which names the file: cuasm's diagnostics as it prints
-// them when it does not assemble. Its warnings go into the app log.
+// them when it does not assemble. Its warnings go into the app log. A
+// source for other machines than `running` is refused; nullptr: not asked.
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader&, std::string_view name,
                                                                const std::optional<std::string>& path,
-                                                               const ProgramBytes& source, applog::AppLog&);
+                                                               const ProgramBytes& source,
+                                                               const machine::ModelId* running, applog::AppLog&);
 
 // The same for a source whose files are read by `read` (a preset's
 // source): `sourcePath` the absolute path cuasm sees it at, `read` given

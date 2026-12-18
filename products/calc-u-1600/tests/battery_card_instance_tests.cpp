@@ -357,8 +357,8 @@ TEST(test_bundled_files_are_templates) {
         ++disks;
         calcu::media::FloppyFile disk;
         CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(entry.path()), &disk, &err));
-        if (!disk.isTemplate) std::fprintf(stderr, "  not a template: %s\n", path.c_str());
-        CHECK(disk.isTemplate);
+        if (!disk.header.isTemplate) std::fprintf(stderr, "  not a template: %s\n", path.c_str());
+        CHECK(disk.header.isTemplate);
     }
     CHECK(disks > 0);
 }
@@ -386,7 +386,7 @@ TEST(test_saved_floppy_is_instance) {
     calcu::media::FloppyFile disk;
     std::string err;
     CHECK(calcu::media::parseFloppyFile(calcu::media::formatFloppyFile("Calc-U-1600", "Mine", image, false, "", "2026-01-01T00:00:00Z"), &disk, &err));
-    CHECK(disk.diskName == "Mine" && !disk.isTemplate);
+    CHECK(disk.header.name == "Mine" && !disk.header.isTemplate);
 }
 
 TEST(test_splice_fails_without_module_name) {

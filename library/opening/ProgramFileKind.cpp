@@ -1,6 +1,5 @@
 #include "opening/ProgramFileKind.hpp"
 
-#include "machine/ProgramMachines.hpp"
 #include "opening/AssemblySource.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Args.hpp"
@@ -70,12 +69,11 @@ bool AssemblySourceKind::takes(const OpenedFile& f) const { return f.bytes && is
 
 CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx) {
     const std::string name = fileNameOf(f);
-    auto assembled = assembleForLoading(loader_, name, f.path, *f.bytes, ctx.appLog());   // takes() saw the bytes
+    const std::optional<machine::ModelId> model =
+        ctx.machine() ? std::optional(ctx.machine()->model()) : std::nullopt;
+    auto assembled = assembleForLoading(loader_, name, f.path, *f.bytes, model ? &*model : nullptr, ctx.appLog());   // takes() saw the bytes
     if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
     AssembledProgram& a = std::get<AssembledProgram>(assembled);
-    if (ctx.machine())
-        if (std::string why = machine::wrongMachine(name, a.machines, ctx.machine()->model()); !why.empty())
-            return Refused{why};
     // On as the loadable file would open.
     OpenedFile produced;
     produced.name = a.name;

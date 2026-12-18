@@ -39,12 +39,13 @@ struct Glyph {
 };
 struct GlyphFont {
     int cellWidth = 6, cellHeight = 8;
+    int left = 0;   // the first cell's dot column; what is left of it holds no text
     std::vector<Glyph> glyphs;   // on a duplicate cell the first wins
 };
 
 inline constexpr const char* kNotText = "\xEF\xBF\xBD";   // U+FFFD
 
-// Cells of font.cellWidth × font.cellHeight from the top left; rows of the
+// Cells of font.cellWidth × font.cellHeight from the top, font.left; rows of the
 // matrix below the last whole cell row are not read.
 DisplayText readDotMatrix(const machine::DotMatrixFrame&, const GlyphFont&,
                           std::span<const machine::IndicatorOutput>,

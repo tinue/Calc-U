@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "media/Header.hpp"
 #include "media/Kind.hpp"
 
 // The PC-1360's RAM cards as a kind of medium (docs/formats/media.md §5): a
@@ -13,14 +14,12 @@
 namespace c1403 {
 
 struct RamCardFile {
-    std::string cardName, description, insertNotice;
-    bool isTemplate = false;
+    calcu::media::Header header;
     std::vector<std::uint8_t> bytes;   // 2, 4, 8, 16 or 32 KB
-    int menuSort = 0;                  // `menu-sort`, read only
 };
 
 // The file of a card. `product` names the writer in the comment line;
-// `cardName` is written double-quoted as it is: no '"', no line end.
+// the header's name is written double-quoted as it is: no '"', no line end.
 std::string formatRamCardFile(const std::string& product, const RamCardFile&, const std::string& saved);
 // A file of version 1; false with the reason.
 bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* error);
@@ -38,5 +37,7 @@ private:
 
 // The kind `ram-card`, held by a module slot.
 calcu::media::KindDecl ramCardKind(const RamCardCodec&);
+// The fresh cards in the size table's order, smallest first.
+calcu::media::ModuleListing moduleListing();
 
 } // namespace c1403
