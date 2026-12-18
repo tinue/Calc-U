@@ -1,14 +1,15 @@
 #!/bin/sh
-# Builds libsharpdx (Sharp-Data-Exchange's C ABI) from a Sharp-Data-Exchange
-# release tag and vendors it in vendor/sharpdx/: the macOS static library
+# Builds libsharpdx (Sharp-Data-Exchange's C ABI) from the commit of a
+# Sharp-Data-Exchange release and vendors it in vendor/sharpdx/: the macOS static library
 # (libsharpdx.a), the WebAssembly one (libsharpdx-wasm.a) and the header
 # (sharpdx.h). Every product with a program loader links them (the
 # calcu_sharpdx target, vendor/sharpdx/CMakeLists.txt).
 #
 # Usage (from anywhere):
-#   tools/sharpdx/refresh.sh              # the tag in vendor/sharpdx/TAG, arm64
+#   tools/sharpdx/refresh.sh              # the commit in vendor/sharpdx/COMMIT, arm64
 #   tools/sharpdx/refresh.sh --universal  # arm64 + x86_64, lipo'd fat archive
-#   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG and COMMIT
+#   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG, COMMIT and ASSETS
+#   SHARPDX_FROM=v0.3.7-pre               # with it: the tag that release is under now (default: SHARPDX_TAG)
 #   SHARPDX_COMMIT=<full hash>            # with it: refuse a tag that names another commit
 #   tools/sharpdx/refresh.sh --checkout   # the checkout as it is (developing
 #                                         # sde; not for a commit)
@@ -23,12 +24,12 @@
 #                                         # (tools/run_qt.sh N --local); ReleaseIt's
 #                                         # `release train --local` runs both
 #
-# The tag is built in a temporary worktree of the Sharp-Data-Exchange
+# The commit is built in a temporary worktree of the Sharp-Data-Exchange
 # checkout (SHARPDX_SRC, default the sibling ~/Development/sharp/common/…),
 # so what is vendored is the release's source, whatever branch the checkout
 # is on. Needs rustup's toolchain with the targets aarch64-apple-darwin
 # (x86_64-apple-darwin for --universal) and wasm32-unknown-emscripten, and
-# emcc on the PATH, and gh (the release's archive digests, SHA256SUMS).
+# emcc on the PATH, and gh (the release's archives: their sha256 and IDs, ASSETS).
 # Commit the changed vendor/sharpdx/ files after.
 set -e
 cd "$(dirname "$0")/../.."
@@ -64,13 +65,20 @@ fi
 if [ $CHECKOUT = 1 ]; then
   BUILD="$SRC"
 else
-  # Forced: a -pre tag moves when its pre-release is cut again.
-  git -C "$SRC" fetch -q -f origin "refs/tags/$TAG:refs/tags/$TAG" || echo "refresh.sh: fetching $TAG failed; using the local one" >&2
-  git -C "$SRC" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || {
-    echo "refresh.sh: $SRC has no tag $TAG" >&2; exit 1; }
-  COMMIT=$(git -C "$SRC" rev-parse "refs/tags/$TAG^{commit}")
-  [ "${SHARPDX_COMMIT:-$COMMIT}" = "$COMMIT" ] || {
-    echo "refresh.sh: $TAG is at $COMMIT in $SRC, not at $SHARPDX_COMMIT" >&2; exit 1; }
+  if [ -n "${SHARPDX_TAG:-}" ]; then
+    FROM=${SHARPDX_FROM:-$TAG}
+    # Forced: a -pre tag moves when its pre-release is cut again.
+    git -C "$SRC" fetch -q -f origin "refs/tags/$FROM:refs/tags/$FROM" || echo "refresh.sh: fetching $FROM failed; using the local one" >&2
+    git -C "$SRC" rev-parse -q --verify "refs/tags/$FROM" >/dev/null || {
+      echo "refresh.sh: $SRC has no tag $FROM" >&2; exit 1; }
+    COMMIT=$(git -C "$SRC" rev-parse "refs/tags/$FROM^{commit}")
+    [ "${SHARPDX_COMMIT:-$COMMIT}" = "$COMMIT" ] || {
+      echo "refresh.sh: $FROM is at $COMMIT in $SRC, not at $SHARPDX_COMMIT" >&2; exit 1; }
+  else
+    # The pinned build again. TAG is only its version's name.
+    COMMIT=$(cat "$DST/COMMIT")
+    git -C "$SRC" cat-file -e "$COMMIT^{commit}" 2>/dev/null || git -C "$SRC" fetch -q origin "$COMMIT"
+  fi
   BUILD=$(mktemp -d)/sharpdx-$TAG
   git -C "$SRC" worktree add -q --detach "$BUILD" "$COMMIT"
   trap 'git -C "$SRC" worktree remove --force "$BUILD"' EXIT
@@ -145,16 +153,16 @@ if [ $LOCAL = 1 ]; then
   :
 elif [ $CHECKOUT = 1 ]; then
   echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
-else
+elif [ -n "${SHARPDX_TAG:-}" ]; then
   echo "$TAG" > "$DST/TAG"
   echo "$COMMIT" > "$DST/COMMIT"
-  # The sha256 GitHub records for the release's Linux and Windows archives,
-  # which tools/sharpdx/fetch.sh checks its downloads against.
-  gh release view "$TAG" -R tinue/Sharp-Data-Exchange --json assets \
-    -q '.assets[] | select(.name | test("^sharpdx-(linux|windows)-")) | (.digest | ltrimstr("sha256:")) + "  " + .name' \
-    > "$DST/SHA256SUMS"
-  [ "$(wc -l < "$DST/SHA256SUMS")" -eq 4 ] || {
-    echo "refresh.sh: the release $TAG lacks archive digests (gh release view)" >&2; exit 1; }
+  # The release's Linux and Windows archives, which tools/sharpdx/fetch.sh
+  # downloads: the sha256 GitHub records, name, and asset ID.
+  gh release view "$FROM" -R tinue/Sharp-Data-Exchange --json assets \
+    -q '.assets[] | select(.name | test("^sharpdx-(linux|windows)-")) | (.digest | ltrimstr("sha256:")) + "  " + .name + "  " + (.apiUrl | split("/") | last)' \
+    > "$DST/ASSETS"
+  [ "$(grep -Ec '^[0-9a-f]{64}  [^ ]+  [0-9]+$' "$DST/ASSETS")" -eq 4 ] || {
+    echo "refresh.sh: the release $FROM lacks archives or their digests (gh release view)" >&2; exit 1; }
 fi
 
 echo "refreshed $DST ($TAG):"

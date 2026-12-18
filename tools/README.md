@@ -87,6 +87,8 @@ what the repository does not hold (the ROMs, libsharpdx, the AppImage tools
 in `qt-desktop.yml`): curl retries what a server or CDN refuses for a
 moment, and DEST appears only whole and, given SHA256, checked. A CI step
 cannot be restarted on its own, so a download never gets a single try.
+`download_asset OWNER/REPO ID DEST [SHA256]` is the same for an asset of a
+GitHub release, by its ID; it sends `GITHUB_TOKEN` if set.
 
 ## run_qt.sh: a product's Qt6 app, built and started
 
@@ -113,9 +115,9 @@ Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
 
 ```sh
 tools/sharpdx/fetch.sh               # off macOS: the release's library and header into vendor/sharpdx/
-tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the tag in vendor/sharpdx/TAG
+tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the commit in vendor/sharpdx/COMMIT
 tools/sharpdx/refresh.sh --local <Sharp-Data-Exchange> [--wasm]  # the checkout as it is, into build/sharpdx-local/
-tools/sharpdx/pin.sh <tag> <commit>  # refresh.sh for another release, its archives checked
+tools/sharpdx/pin.sh <tag> <commit> [<from>]  # refresh.sh for another release, its archives checked
 ```
 
 libsharpdx (Sharp-Data-Exchange) gives the program loaders of Calc-U-1600

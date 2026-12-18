@@ -76,9 +76,11 @@ jobs:
           path: |
             vendor/sharpdx/libsharpdx-linux.a
             vendor/sharpdx/.fetched-linux-x86_64
-          key: sharpdx-linux-x86_64-${{ hashFiles('vendor/sharpdx/TAG', 'vendor/sharpdx/SHA256SUMS') }}
+          key: sharpdx-linux-x86_64-${{ hashFiles('vendor/sharpdx/ASSETS') }}
       - name: Fetch sharpdx
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # GitHub's limit without one is per address, shared by its runners
         run: ../../tools/sharpdx/fetch.sh
 
       - name: Restore ccache

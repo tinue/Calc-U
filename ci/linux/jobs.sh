@@ -23,7 +23,7 @@
 set -uo pipefail
 cd /work
 
-sharpdx() {  # the jobs' "Fetch sharpdx"; a skip while the volume has TAG's
+sharpdx() {  # the jobs' "Fetch sharpdx"; a skip while the volume has the pinned one
   tools/sharpdx/fetch.sh
 }
 
