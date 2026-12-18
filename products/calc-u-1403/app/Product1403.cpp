@@ -31,7 +31,10 @@ cs::ProductDecl makeDecl() {
     d.fallbackModel = kPc1403H;
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
-    for (const std::string& m : d.models) d.keys.push_back(cs::family::presetFor(m));
+    // A fresh install starts the PC-1360 with its bundled startup preset: it
+    // has no RAM of its own and does not start without a card.
+    for (const std::string& m : d.models)
+        d.keys.push_back(cs::family::presetFor(m, m == kPc1360 ? "examples:startup/default-pc1360.pc1360" : ""));
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());

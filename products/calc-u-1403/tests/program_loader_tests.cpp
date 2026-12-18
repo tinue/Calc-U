@@ -10,7 +10,7 @@
 // password, code in their RAM, a PC-1403 program refused. The PC-1360: the
 // listings of tests/fixtures/pc1360/ on its card (from FFD7 to FFD9), its
 // own tapes (ID 72, 73), code on the card and refused below it, an 8 KB
-// card's RAM, a preset with and without slot-1. Skipped without roms/.
+// card's RAM, a preset with a card of 32 KB and of 8 KB. Skipped without roms/.
 
 #include <cstdio>
 #include <filesystem>
@@ -820,9 +820,8 @@ TEST(loader_pc1360_tapes_of_the_other_machine) {
     CHECK_EQ(f.name, std::string("CAL"));
 }
 
-// A preset's program on the PC-1360: without slot-1 on the built-in
-// machine's 32 KB card, by POWER off and on too; with slot-1 a fresh card
-// by the name its picker shows, an 8 KB card, from E030.
+// A preset's program on the PC-1360, its card a fresh one by the name its
+// picker shows: 32 KB, by POWER off and on too; 8 KB, from E030.
 TEST(loader_pc1360_preset_program) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     calcu::testing::TempFolder tmp("c1360-loader");
@@ -830,7 +829,7 @@ TEST(loader_pc1360_preset_program) {
     const std::string preset = tmp.str() + "/prog.pc1360";
     {
         std::ofstream p(preset);
-        p << "format-version: 2\nmodel: PC-1360\nkeys:\n  - key: y\n  - switch: power off\n  - switch: power on\n"
+        p << "format-version: 2\nmodel: PC-1360\nslot-1: { name: RAM card 32 KB }\nkeys:\n  - key: y\n  - switch: power off\n  - switch: power on\n"
           << "program:\n  file: " << tap << "\nkeys:\n  - type: RUN\n  - type: 3\n  - expect: 9.\n";
     }
     {
