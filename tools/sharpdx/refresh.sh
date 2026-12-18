@@ -8,7 +8,8 @@
 # Usage (from anywhere):
 #   tools/sharpdx/refresh.sh              # the tag in vendor/sharpdx/TAG, arm64
 #   tools/sharpdx/refresh.sh --universal  # arm64 + x86_64, lipo'd fat archive
-#   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG
+#   SHARPDX_TAG=v0.3.7 tools/sharpdx/refresh.sh   # another release; writes TAG and COMMIT
+#   SHARPDX_COMMIT=<full hash>            # with it: refuse a tag that names another commit
 #   tools/sharpdx/refresh.sh --checkout   # the checkout as it is (developing
 #                                         # sde; not for a commit)
 #   tools/sharpdx/refresh.sh --local PATH [--wasm]
@@ -63,11 +64,15 @@ fi
 if [ $CHECKOUT = 1 ]; then
   BUILD="$SRC"
 else
-  git -C "$SRC" fetch -q --tags origin || echo "refresh.sh: fetching tags failed; using the local ones" >&2
+  # Forced: a -pre tag moves when its pre-release is cut again.
+  git -C "$SRC" fetch -q -f origin "refs/tags/$TAG:refs/tags/$TAG" || echo "refresh.sh: fetching $TAG failed; using the local one" >&2
   git -C "$SRC" rev-parse -q --verify "refs/tags/$TAG" >/dev/null || {
     echo "refresh.sh: $SRC has no tag $TAG" >&2; exit 1; }
+  COMMIT=$(git -C "$SRC" rev-parse "refs/tags/$TAG^{commit}")
+  [ "${SHARPDX_COMMIT:-$COMMIT}" = "$COMMIT" ] || {
+    echo "refresh.sh: $TAG is at $COMMIT in $SRC, not at $SHARPDX_COMMIT" >&2; exit 1; }
   BUILD=$(mktemp -d)/sharpdx-$TAG
-  git -C "$SRC" worktree add -q --detach "$BUILD" "$TAG"
+  git -C "$SRC" worktree add -q --detach "$BUILD" "$COMMIT"
   trap 'git -C "$SRC" worktree remove --force "$BUILD"' EXIT
   # The keyword table is a submodule (Sharp-BASIC-Ref).
   git -C "$BUILD" submodule update -q --init --recursive
@@ -142,6 +147,7 @@ elif [ $CHECKOUT = 1 ]; then
   echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
 else
   echo "$TAG" > "$DST/TAG"
+  echo "$COMMIT" > "$DST/COMMIT"
   # The sha256 GitHub records for the release's Linux and Windows archives,
   # which tools/sharpdx/fetch.sh checks its downloads against.
   gh release view "$TAG" -R tinue/Sharp-Data-Exchange --json assets \
