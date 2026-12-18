@@ -121,6 +121,7 @@ jobs:
         shell: bash
         env:
           CALCU_PLATFORM: linux-${{ matrix.arch }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: ${{ inputs.prepare }}
       - name: Configure (repository root)
         run: >-
@@ -238,6 +239,7 @@ jobs:
         shell: bash
         env:
           CALCU_PLATFORM: macos-aarch64
+          GITHUB_TOKEN: ${{ github.token }}
         run: ${{ inputs.prepare }}
       - name: Configure (repository root)
         run: >-
@@ -355,6 +357,7 @@ jobs:
           # Git's bash on windows-11-arm is an x64 build under emulation
           # (PROCESSOR_ARCHITECTURE=AMD64): the platform from the matrix.
           CALCU_PLATFORM: ${{ matrix.platform }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: ${{ inputs.prepare }}
       - name: Configure (repository root)
         run: >-

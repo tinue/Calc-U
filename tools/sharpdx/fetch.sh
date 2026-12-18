@@ -7,12 +7,14 @@
 # Counterpart to tools/sharpdx/refresh.sh, which builds the committed macOS
 # and WebAssembly libraries from a release's source. The files this writes
 # are NOT meant to be committed (.gitignore): a local/CI-only build
-# artifact, fetched again when vendor/sharpdx/TAG names another release.
+# artifact, fetched again when vendor/sharpdx/ASSETS names another archive.
 #
 # Usage: tools/sharpdx/fetch.sh   (from anywhere)
 # Env vars:
-#   SHARPDX_TAG       release tag to fetch (default: vendor/sharpdx/TAG, the
-#                     release the committed libraries are built from)
+#   SHARPDX_TAG       another release's tag to fetch, unchecked (default: the
+#                     archives in vendor/sharpdx/ASSETS, of the build the
+#                     committed libraries are from)
+#   GITHUB_TOKEN      sent if set (tools/download_common.sh)
 #   SHARPDX_PLATFORM  override auto-detected platform: linux-x86_64,
 #                     linux-aarch64, windows-x86_64, or windows-aarch64
 #                     (the release archive names' spelling); macos-<arch>
@@ -34,8 +36,8 @@
 # The two library filenames are platform-specific on purpose, so a fetch
 # here can never collide with -- or dirty the git status of -- the
 # committed macOS libsharpdx.a. sharpdx.h is the tracked header: the fetched
-# release's header is the same as the committed one when SHARPDX_TAG is the
-# TAG's release; with another tag, don't commit the changed header
+# archive's header is the same as the committed one, unless SHARPDX_TAG names
+# another release; then don't commit the changed header
 # (`git checkout -- vendor/sharpdx/sharpdx.h` reverts it).
 set -eu
 cd "$(dirname "$0")/../.."
@@ -85,26 +87,29 @@ case "$PLATFORM" in
 esac
 
 ARCHIVE="sharpdx-${PLATFORM}.${EXT}"
-URL="https://github.com/tinue/Sharp-Data-Exchange/releases/download/${TAG}/${ARCHIVE}"
+REPO=tinue/Sharp-Data-Exchange
 case "$PLATFORM" in
   windows-*) LIB="$DST/sharpdx.lib" ;;
   linux-*)   LIB="$DST/libsharpdx-linux.a" ;;
 esac
 
-# The stamp names the release the vendored library came from: a library of
-# an earlier TAG (a CI cache, ci/linux's volume) is fetched again.
-STAMP="$DST/.fetched-$PLATFORM"
-if [ -f "$LIB" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$TAG" ]; then
-  echo "fetch.sh: up to date: $PLATFORM sharpdx ($TAG)"
-  exit 0
+# The archive is pinned by its ID and sha256 (refresh.sh writes them). TAG is
+# only its version's name: a pre-release is not under that tag yet. Another
+# SHARPDX_TAG is fetched by tag, unchecked.
+SHA= ID=
+if [ "$TAG" = "$(cat "$DST/TAG")" ]; then
+  SHA=$(awk -v a="$ARCHIVE" '$2 == a {print $1}' "$DST/ASSETS")
+  ID=$(awk -v a="$ARCHIVE" '$2 == a {print $3}' "$DST/ASSETS")
+  [ -n "$SHA" ] && [ -n "$ID" ] || { echo "fetch.sh: no $ARCHIVE in $DST/ASSETS" >&2; exit 1; }
 fi
 
-# The archives' sha256 are pinned for the TAG's release only (refresh.sh
-# writes them); another SHARPDX_TAG is fetched unchecked.
-SHA=
-if [ "$TAG" = "$(cat "$DST/TAG")" ]; then
-  SHA=$(awk -v a="$ARCHIVE" '$2 == a {print $1}' "$DST/SHA256SUMS")
-  [ -n "$SHA" ] || { echo "fetch.sh: no sha256 for $ARCHIVE in $DST/SHA256SUMS" >&2; exit 1; }
+# The stamp names the archive the vendored library came from: the library of
+# another one (a CI cache, ci/linux's volume) is fetched again.
+WANT=${SHA:-$TAG}
+STAMP="$DST/.fetched-$PLATFORM"
+if [ -f "$LIB" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ]; then
+  echo "fetch.sh: up to date: $PLATFORM sharpdx ($TAG)"
+  exit 0
 fi
 
 . "$REPO_ROOT/tools/download_common.sh"
@@ -112,8 +117,12 @@ fi
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-echo "fetch.sh: downloading $URL"
-download "$URL" "$WORK/$ARCHIVE" "$SHA"
+echo "fetch.sh: downloading $ARCHIVE ($TAG${ID:+, asset $ID})"
+if [ -n "$ID" ]; then
+  download_asset "$REPO" "$ID" "$WORK/$ARCHIVE" "$SHA"
+else
+  download "https://github.com/$REPO/releases/download/$TAG/$ARCHIVE" "$WORK/$ARCHIVE"
+fi
 
 cd "$WORK"
 case "$EXT" in
@@ -145,6 +154,6 @@ case "$PLATFORM" in
     ;;
 esac
 
-echo "$TAG" > "$STAMP"
+echo "$WANT" > "$STAMP"
 echo "fetch.sh: vendored $PLATFORM sharpdx ($TAG) into $DST"
 ls -l "$DST"

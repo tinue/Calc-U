@@ -2,7 +2,7 @@
 
 `libsharpdx.a` + `sharpdx.h` are the prebuilt static library and generated C
 header of [`Sharp-Data-Exchange`](https://github.com/tinue/Sharp-Data-Exchange) (crate `sharpdx`),
-built from the release tag in `TAG`, at the commit in `COMMIT`. The program loaders of every product
+built from the commit in `COMMIT`, the one the release `TAG` was built from. The program loaders of every product
 that has one read files through it, and the debuggers decode with it:
 
 - Calc-U-1600: `sde_file_info` tells what a file is (BASIC listing,
@@ -60,15 +60,21 @@ whose objects say otherwise.
 
 ## Refreshing
 
-`tools/sharpdx/refresh.sh` builds the tag in `TAG` (or `SHARPDX_TAG`) in a
+`tools/sharpdx/refresh.sh` builds the commit in `COMMIT` (or `SHARPDX_TAG`'s) in a
 temporary worktree of the sibling Sharp-Data-Exchange checkout, with
 `--release -p sharpdx-ffi --features asm`, for macOS and WebAssembly, and copies
 both libraries and `include/sharpdx.h` here. Commit the result. Linux and
-Windows fetch the same release's prebuilt library instead
-(`tools/sharpdx/fetch.sh`; not committed), checked against `SHA256SUMS`,
-the sha256 GitHub records for the release's archives, which `refresh.sh`
-writes with `TAG`. `fetch.sh` skips the download while the library there
-came from `TAG`'s release (the stamp `.fetched-<platform>`).
+Windows fetch the same build's prebuilt library instead
+(`tools/sharpdx/fetch.sh`; not committed). `ASSETS` names the archives: the
+sha256 GitHub records, the name and the asset's ID, by which it is downloaded.
+`refresh.sh` writes it with `TAG` and `COMMIT`. `fetch.sh` skips the download
+while the library there came from that archive (the stamp
+`.fetched-<platform>`).
+
+`TAG` is a label, the version's final tag from the start, also while
+Sharp-Data-Exchange has only its pre-release (`vX.Y.Z-pre`). Releasing it
+keeps the commit's files, the archives and their IDs, so nothing here changes.
+`COMMIT` is then on Sharp-Data-Exchange's `dev-X.Y.Z` branch, which has to stay.
 
 ## WebAssembly
 
