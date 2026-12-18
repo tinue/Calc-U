@@ -100,6 +100,47 @@ TEST(ce140f_frames_input_array) {
     CHECK(r.pc.frame({0x04, 0xFF}) == std::optional<std::uint8_t>(0x00));
 }
 
+// The files of a probe a real PC-1403H with a CE-140F read: how many items
+// each gives, and how long they are, is what that drive answered.
+TEST(ce140f_frames_input_items) {
+    const std::string digits = "0123456789012345678901234567890123456789";
+    const std::string line = digits + digits + "01234567890123456789";
+    struct Probe {
+        std::string bytes;
+        std::uint8_t command;   // 13 strings, 14 numbers
+        std::vector<std::string> items;
+    };
+    const std::string numbers = " 1. \r\n-2.5  3. \r\n                  4.  5. \r\n\x1A";
+    const std::vector<Probe> probes{
+        {numbers, 0x13, {"1. ", "-2.5  3. ", "4.  5. "}},
+        {numbers, 0x14, {"1.", "-2.5", "3.", "4.", "5."}},
+        {"AB  \r\n  CD\r\n\x1A", 0x13, {"AB  ", "CD"}},
+        {"EF                  GH\r\n\x1A", 0x13, {"EF                  GH"}},
+        {"\"IJ\"KL,MN\r\n\x1A", 0x13, {"IJ", "KL", "MN"}},
+        {"OP\"QR,ST\r\n\x1A", 0x13, {"OP\"QR", "ST"}},
+        {"2*3\r\n\x1A", 0x13, {"2*3"}},
+        {"UV,,WX\r\n\x1A", 0x13, {"UV", "", "WX"}},
+        {"YZ\nAA\rBB\r\n\x1A", 0x13, {"YZ", "AA", "BB"}},
+        {"\x1A", 0x13, {""}},
+        {line + "\r\n\x1A", 0x13, {line.substr(0, 80), line.substr(80)}},
+    };
+    Rig r;
+    for (const Probe& p : probes) {
+        r.folder.write("P.DAT", p.bytes);
+        CHECK(r.pc.frame(withName(0x03, "X:P       .DAT", {0x01, 0x02})) == std::optional<std::uint8_t>(0x00));
+        for (const std::string& item : p.items) {
+            CHECK(r.pc.frame({0x1A, 0x02}) == std::optional<std::uint8_t>(0x00));   // EOF: not yet
+            CHECK(r.pc.frame({p.command, 0x02}) == std::optional<std::uint8_t>(0x00));
+            const auto got = r.pc.recv(item.size() + 3);   // the item, 00, sum, status
+            CHECK_EQ(std::string(got.begin(), got.begin() + static_cast<long>(std::min(got.size(), item.size()))), item);
+            CHECK(got.size() == item.size() + 3 && got[item.size()] == 0x00);
+        }
+        CHECK(r.pc.frame({0x1A, 0x02}) == std::optional<std::uint8_t>(0x01));
+        CHECK(r.pc.frame({p.command, 0x02}) == std::optional<std::uint8_t>(Ce140fDrive::kPastEnd));
+        CHECK(r.pc.frame({0x04, 0xFF}) == std::optional<std::uint8_t>(0x00));
+    }
+}
+
 // FILES lists at most 255 names; names with a space, katakana or a wildcard
 // in them and files not 8.3 are not shown; a name typed in lower case finds
 // the upper-case file.
