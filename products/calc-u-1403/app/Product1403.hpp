@@ -74,7 +74,7 @@ public:
     const calcu::machine::Catalogue& catalogue() const override { return *catalogue_; }
     calcu::machine::MachineBuilder& builder() override;
     calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
-        return calcu::startup::MachinePlan{m, {}, builtInPeripherals(m.value), nullptr};
+        return calcu::startup::MachinePlan{m, {}, {}, nullptr};
     }
     calcu::pacing::PacingProfile pacingProfile(const calcu::machine::ModelId&) const override { return {}; }
     int soundRate(const calcu::machine::ModelId&) const override { return calcu::machine::PiezoSampler::kDefaultSampleRate; }

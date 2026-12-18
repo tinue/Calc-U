@@ -124,15 +124,6 @@ const Catalogue& harnessCatalogue() {
     return c;
 }
 
-std::vector<PeripheralRequest> builtInPeripherals(const std::string& model) {
-    const Model1403* m = modelOf(model);
-    if (!m || m->board != Model1403::Board::Pc1360) return {};
-    PeripheralRequest card;
-    card.place = PlacePath{{PlaceName{kSlot1}}};
-    card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
-    return {card};
-}
-
 BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
     BuildResult r;
     const MachineDescriptor* d = cat.model(req.model);

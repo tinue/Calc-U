@@ -3,7 +3,8 @@
 // card file (app/MediaKinds1403), and on the real ROM through the harness a
 // card made, Name & Saved while the program runs, swapped for a fresh one,
 // and loaded by a fresh machine with its program; a change to the named card
-// saved by itself. Skipped without the PC-1360's ROMs where they are needed.
+// saved by itself; the cards a source's .mem1 and .mem2 name
+// (app/PresetRules1403). Skipped without the PC-1360's ROMs where they are needed.
 
 #include <cstdint>
 #include <filesystem>
@@ -12,6 +13,7 @@
 #include <vector>
 
 #include "../app/MediaKinds1403.hpp"
+#include "../app/PresetRules1403.hpp"
 #include "Board/Board1360.hpp"
 #include "HarnessRun1403.hpp"
 #include "Machine/RamCard.hpp"
@@ -175,9 +177,35 @@ TEST(ram_card_file) {
     CHECK_EQ(problem, std::string("It is not a RAM card."));
 }
 
-// The PC-1360 starts on a fresh 32 KB card in slot 1 and asks before it
-// clears it; slot 2 is empty. Each slot lists the five fresh cards,
-// smallest first.
+// The PC-1360 as the model alone has both slots empty and does not start:
+// no prompt, no RUN mode, and no key is taken.
+TEST(ram_card_pc1360_without_a_card) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Run r;
+    CHECK(r.server != nullptr);
+    if (!r.server) return;
+    CHECK_EQ(r.line("model PC-1360"), std::string("done\n"));
+    const std::string caps = r.line("capabilities");
+    CHECK(has(caps, "place slot-1 empty\n"));
+    CHECK(has(caps, "place slot-2 empty\n"));
+    CHECK(r.done("wait 5s"));
+    const std::string shown = r.line("display-text");
+    CHECK(!has(shown, "CLEAR") && !has(shown, "RUN"));
+}
+
+// Its bundled startup preset: a 32 KB card, cleared, in RUN mode with BASIC
+// from 8030.
+TEST(ram_card_pc1360_startup_preset) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Run r;
+    CHECK(r.done("preset examples/startup/default-pc1360.pc1360"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("capabilities"), "place slot-1 RAM-32K\n"));
+    CHECK(has(r.line("display-text"), "RUN MODE"));
+}
+
+// With a fresh 32 KB card in slot 1 the PC-1360 asks before it clears it;
+// slot 2 is empty. Each slot lists the five fresh cards, smallest first.
 TEST(ram_card_pc1360_slots) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     Run r;
@@ -237,4 +265,51 @@ TEST(ram_card_saved_and_loaded) {
     CHECK(!has(r.line("display-text"), "CLEAR"));
     CHECK(mode(r, "RUN", "mode"));
     CHECK(has(command(r, "RUN"), "48."));
+}
+
+// ── The cards a source names (.mem1, .mem2) ─────────────────────────────
+
+namespace {
+
+using calcu::presets::SourceModules;
+
+// What the rules of `model` answer: "slot-1 RAM-8K, slot-2 RAM-2K", or the refusal.
+std::string sourcePlaces(const char* model, const SourceModules& m) {
+    const c1403::DisplayFont1403 font{};
+    c1403::PresetRules1403 rules(font);
+    const auto places = rules.forModel(calcu::machine::ModelId{model}).placesFor(m, c1403::harnessCatalogue());
+    if (const auto* why = std::get_if<std::string>(&places)) return *why;
+    std::string out;
+    for (const auto& r : std::get<0>(places))
+        out += (out.empty() ? "" : ", ") + r.place.steps.front().value + " " + r.peripheral.value;
+    return out;
+}
+
+} // namespace
+
+TEST(source_cards_every_size_in_each_slot) {
+    const std::pair<const char*, const char*> cards[] = {
+        {"card2k", "RAM-2K"}, {"card4k", "RAM-4K"}, {"card8k", "RAM-8K"}, {"card16k", "RAM-16K"}, {"card32k", "RAM-32K"}};
+    for (const auto& [name, id] : cards) {
+        CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", name, ""}), std::string("slot-1 ") + id);
+        CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "", name}), std::string("slot-2 ") + id);
+    }
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "card2k"}), std::string("slot-1 RAM-8K, slot-2 RAM-2K"));
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {}), std::string());
+}
+
+TEST(source_cards_refused) {
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"card8k", "", ""}),
+             std::string("The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card64k", ""}),
+             std::string("The source's .mem1 names card64k, a module Calc-U-1403 does not have."));
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
+             std::string("The source's .mem2 names ce161, a module Calc-U-1403 does not have."));
+    for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421}) {
+        const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
+        CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");
+        CHECK_EQ(sourcePlaces(model, {"", "card8k", ""}), takes + ".mem1).");
+        CHECK_EQ(sourcePlaces(model, {"", "card8k", "card8k"}), takes + ".mem1 and .mem2).");
+        CHECK_EQ(sourcePlaces(model, {}), std::string());
+    }
 }

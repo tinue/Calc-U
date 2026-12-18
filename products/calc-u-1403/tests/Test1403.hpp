@@ -11,6 +11,7 @@
 #include "Board/Board1401.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "Product1403.hpp"
 #include "roms/Bundle.hpp"
 
@@ -24,7 +25,8 @@ inline bool romsPresent() { return roms().ok(); }
 inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
 
 // The model on the images of `set`, or null with the reason in `error`;
-// with sound at `soundRate` samples per second (0: none).
+// with sound at `soundRate` samples per second (0: none). The PC-1360 gets a
+// fresh 32 KB RAM card in slot 1: it does not start without one.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
                                                              int soundRate = 0) {
@@ -38,7 +40,12 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, std::nullopt);
-    req.peripherals = builtInPeripherals(model);
+    if (model == kPc1360) {
+        PeripheralRequest card;
+        card.place = PlacePath{{PlaceName{kSlot1}}};
+        card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
+        req.peripherals.push_back(std::move(card));
+    }
     Builder1403 builder;
     BuildResult built = build(harnessCatalogue(), builder, req);
     if (!built.machine && error) *error = built.refusal;
