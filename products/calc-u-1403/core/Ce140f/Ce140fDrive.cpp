@@ -17,6 +17,7 @@ namespace {
 
 constexpr std::uint8_t kCr = 0x0D, kLf = 0x0A, kEof = 0x1A;
 constexpr std::size_t kBlock = 256;
+constexpr std::size_t kMaxItem = 80;      // characters of an INPUT# item
 constexpr std::size_t kMaxListed = 255;   // FILES counts in one byte
 constexpr std::uint64_t kMaxSize = 0xFFFFFF;
 
@@ -331,47 +332,59 @@ void Ce140fDrive::closeAll() {
     for (int n = 2; n <= 7; ++n) closeFile(n);
 }
 
-// The rest is only spaces, line ends and the end mark: EOF(n) is true after
-// the last item even with a line end behind it (manual p.20).
-bool Ce140fDrive::atEnd(const OpenFile& f) {
-    for (std::size_t i = f.position; i < f.bytes.size(); ++i) {
-        const std::uint8_t c = f.bytes[i];
-        if (c == kEof) return true;
-        if (c != ' ' && c != kCr && c != kLf) return false;
+// The next character of the text, CR LF as one CR; none at the 1A or at the
+// end of a file without one, which is when EOF(n) becomes true.
+std::optional<std::uint8_t> Ce140fDrive::nextChar(OpenFile& f) {
+    if (f.position >= f.bytes.size() || f.bytes[f.position] == kEof) {
+        f.ended = true;
+        return std::nullopt;
     }
-    return true;
+    const std::uint8_t c = f.bytes[f.position++];
+    if (c == kCr && f.position < f.bytes.size() && f.bytes[f.position] == kLf) ++f.position;
+    return c;
 }
 
-// INPUT# items (manual p.22): leading spaces skipped; a number ends at a
-// comma, a space or a line end, a string at a comma or a line end; a string
-// that starts with '"' runs to the next '"', and what follows up to the end
-// of the item is ignored, as is the rest of an item after a '"' inside it.
+// INPUT# items, as a real CE-140F split the probe files: the rules of the
+// PC-1600's own INPUT#. Leading spaces are skipped. A string ends at a comma
+// or a line end and keeps its trailing spaces; a number ends at a space too.
+// A string that starts with '"' runs to the next '"'; a '"' further in is
+// text. Spaces after a number or a closing '"' and the comma or line end
+// behind them are one delimiter; any other text there is the next item. An
+// item has at most 80 characters, the rest is the next one. The end shows
+// only when it is read: the character after a delimiter is looked at, so
+// EOF(n) is true after the last item, but an empty file gives one empty item.
 std::optional<std::vector<std::uint8_t>> Ce140fDrive::nextItem(OpenFile& f, bool number) {
-    auto& b = f.bytes;
-    std::size_t& i = f.position;
-    while (i < b.size() && (b[i] == ' ' || b[i] == kLf)) ++i;
-    if (atEnd(f)) return std::nullopt;
-    auto ends = [&](std::uint8_t c) { return c == ',' || c == kCr || c == kLf || c == kEof || (number && c == ' '); };
+    if (f.ended) return std::nullopt;
+    auto nextNonBlank = [&] {
+        auto c = nextChar(f);
+        while (c && *c == ' ') c = nextChar(f);
+        return c;
+    };
     std::vector<std::uint8_t> item;
-    bool skipping = false;
-    if (b[i] == '"') {
-        for (++i; i < b.size() && b[i] != '"' && b[i] != kCr && b[i] != kEof; ++i) item.push_back(b[i]);
-        if (i < b.size() && b[i] == '"') ++i;
-        skipping = true;
-    }
-    for (; i < b.size() && !ends(b[i]); ++i) {
-        if (b[i] == '"') skipping = true;
-        if (!skipping) item.push_back(b[i]);
-    }
-    // PRINT# writes a number with a space behind it, then its comma or line
-    // end: the spaces and what follows them are one delimiter, so each number
-    // of a file the PC wrote is one item.
-    if (number)
-        while (i < b.size() && b[i] == ' ') ++i;
-    const bool delimiter = i < b.size() && b[i] != kEof && (!number || b[i] == ',' || b[i] == kCr || b[i] == kLf);
-    if (delimiter && b[i++] == kCr && i < b.size() && b[i] == kLf) ++i;
-    if (!number) {   // a string keeps no trailing spaces of its field
-        while (!item.empty() && item.back() == ' ') item.pop_back();
+    auto c = nextNonBlank();
+    bool quoted = !number && c && *c == '"';
+    if (quoted) c = nextChar(f);
+    auto ends = [&](std::uint8_t b) {
+        return quoted ? b == '"' : b == ',' || b == kCr || b == kLf || (number && b == ' ');
+    };
+    while (c) {
+        if (!ends(*c)) {
+            item.push_back(*c);
+            if (item.size() == kMaxItem) return item;
+            c = nextChar(f);
+        } else if (quoted || *c == ' ') {
+            quoted = false;
+            c = nextNonBlank();
+            if (c && !ends(*c)) {
+                --f.position;
+                return item;
+            }
+        } else {
+            const std::size_t next = f.position;
+            nextChar(f);
+            f.position = next;
+            return item;
+        }
     }
     return item;
 }
@@ -631,7 +644,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
     case 0x1A: {   // EOF (7E05): 01 at the end
         OpenFile* f = openFile(p[0]);
         if (!f) return fail(kNotOpen, "EOF(" + std::to_string(p[0]) + ")");
-        return answer(f->mode == OpenFile::Mode::Input && atEnd(*f) ? kEndOfFile : kOk);
+        return answer(f->mode == OpenFile::Mode::Input && f->ended ? kEndOfFile : kOk);
     }
     case 0x1B: {   // LOF (7E6B): the size in bytes
         OpenFile* f = openFile(p[0]);

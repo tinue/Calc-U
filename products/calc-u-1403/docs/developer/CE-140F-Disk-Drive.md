@@ -26,8 +26,8 @@ descriptor** `"X:NAME.EXT"`.
 | `OPEN` | `OPEN "X:name" FOR INPUT\|OUTPUT\|APPEND AS #n` | opens a data file, n = 2–7 (six files at once; #1 is the serial port) |
 | `CLOSE` | `CLOSE [#n[,#n…]]` | closes files; `END`, `NEW`, `RUN`, a binary `SAVE`/`LOAD`/`MERGE` and auto power off close all |
 | `PRINT#` | `PRINT #n, item[,;]…`, `PRINT #n, A(*)` | writes text: `;` packs, `,` pads to 20-byte fields, no separator ends with CR LF |
-| `INPUT#` | `INPUT #n, var[,var…]`, `INPUT #n, A(*)` | reads items; delimiters comma, CR LF, and for numbers also space (a number's spaces and the comma or CR LF after them are one delimiter); quotes protect commas |
-| `EOF(n)` / `LOF n` / `LOC n` | functions | end of file reached; size in bytes; records (256 bytes) read or written |
+| `INPUT#` | `INPUT #n, var[,var…]`, `INPUT #n, A(*)` | reads items; delimiters comma, CR LF, and for numbers also space; quotes protect commas (the rules: §3.1) |
+| `EOF(n)` / `LOF n` / `LOC n` | functions | end of file reached (§3.1); size in bytes, the 1A counted; records (256 bytes) read or written |
 | `DSKF(1)` | function | free bytes on the disk |
 | `FILES` / `LFILES` | `FILES ["X:pattern"]` | lists names with attributes, one at a time (↓/ENTER next, ↑ back); `LFILES` prints them |
 | `KILL` | `KILL "X:name"` | deletes one file (no wildcards) |
@@ -113,6 +113,25 @@ writes it (PC-1403-Ref `Shared/11-Pin-Port.md`, CE-140F frames):
 `LOAD` decides by the first byte: FF = binary, anything else ASCII. So any text file on the host is loadable as a
 program, and a binary `.BAS` can be read by Sharp-Data-Exchange (header + tokens of the PC-1403).
 
+### 3.1 INPUT# items and EOF
+
+The drive splits the text into items. A real CE-140F answered a set of probe files by these rules, which are those of
+the PC-1600's own `INPUT#` (PC-1403-Ref `Shared/11-Pin-Port.md`, CE-140F frames); `Ce140fDrive::nextItem`:
+
+| Case | Rule |
+|---|---|
+| Leading spaces | skipped |
+| String | ends at a comma or a line end; its trailing spaces stay |
+| Number | ends at a comma, a space or a line end |
+| String starting with `"` | runs to the next `"`, commas included; a `"` further in is text |
+| Spaces after a number or a closing `"` | one delimiter with the comma or line end behind them; any other text there is the next item (`"IJ"KL` is `IJ`, `KL`) |
+| Line end | CR LF, a lone CR or a lone LF |
+| `,,` | an empty item |
+| More than 80 characters | the first 80, the rest is the next item |
+| `EOF(n)` | true once reading has come to the 1A; the character after a delimiter is looked at, so it is true after the last item |
+| Empty file (the 1A alone) | `LOF` 1, `EOF` 0 after OPEN, one empty item, then `EOF` 1 |
+| INPUT# after that | status 1E (ERROR 8) |
+
 ## 4. Implementation in Calc-U-1403
 
 ### 4.1 Signal level, not a ROM trap
@@ -148,7 +167,7 @@ SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140f
      continuation byte, the COPY FF byte). A wrong sum is answered with a status ≥ 10. Select 45 closes all files,
      nothing else;
    - logic: the open-file table (#2–#7, mode, position), the directory cursor of 05/06/07, INPUT# item splitting (the
-     rules of manual p.22), the LOAD/SAVE header handling, DSKF/LOF/LOC, the status codes of §6. It is testable with
+     rules of §3.1), the LOAD/SAVE header handling, DSKF/LOF/LOC, the status codes of §6. It is testable with
      byte frames only.
 4. **Ce140fVolume** (interface): `present`, `formatted`, `list(pattern)`, `find(name)`, `read(name)`,
    `write(name, bytes)`, `remove`, `rename`, `setProtected`, `freeBytes`, `format`, `where`; names in the
@@ -216,7 +235,7 @@ are library parts.
   the rest in blocks of 256 counted from the start of its reply (file offset 16), the first block's sum from the
   status on, the later ones from 0, then a closing status; 12 sends a line up to its CR and no LF after it in the same
   reply (the ROM reads the sum right after CR), the end of the file as 1A; 13/14 and 1F/20 send the item, 00, the
-  sum and a closing status, and the drive splits the items (manual p.22); PRINT#'s data frame ends at its 00,
+  sum and a closing status, and the drive splits the items (§3.1); PRINT#'s data frame ends at its 00,
   `SAVE ,A`'s at LF or the lone 1A of the last frame.
 - Select 45 (cold start, MEM_PACK_OFF, power-off) closes every open file: a file open for OUTPUT is written then.
 - Tests: `tests/ce140f_wire_tests.cpp`, `ce140f_frame_tests.cpp`, `ce140f_rom_tests.cpp` (the real ROM, BASIC typed
