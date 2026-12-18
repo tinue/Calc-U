@@ -86,9 +86,8 @@ public:
                                                          std::optional<machine::ModelId> forModel,
                                                          SourceModules modules = {});
     // The places and peripherals of a source's modules on `model` (its
-    // rules' placesFor), or why they cannot be plugged in.
-    std::variant<std::vector<machine::PeripheralRequest>, std::string> placesFor(const machine::ModelId& model,
-                                                                                const SourceModules& modules) const;
+    // rules' sourceSlots), or why they cannot be plugged in.
+    SourcePlaces placesFor(const machine::ModelId& model, const SourceModules& modules) const;
     void operationEnded(sessions::SessionContext&) override;   // regular speed at the end
     // Called when a preset has built its machine, before anything runs on
     // it (the composition root: the INSPECTOR is emptied).

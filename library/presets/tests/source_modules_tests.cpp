@@ -13,12 +13,12 @@ namespace {
 // On test-seg, whose names "module" and "printer" stand for the test
 // peripherals; the printer does not fit slot-1.
 std::string places(const SourceModules& m, std::span<const SourceSlot> slots) {
-    const SourceSlots s{"Calc-U-Test", mt::kSeg, slots,
+    const SourceSlots s{slots,
                         [](const machine::Catalogue& cat, std::string_view name) -> const machine::PeripheralDescriptor* {
                             if (name == "module") return cat.peripheral(mt::kModule);
                             return name == "printer" ? cat.peripheral(mt::kPrinter) : nullptr;
                         }};
-    const SourcePlaces p = placesOfSource(m, s, mt::testCatalogue());
+    const SourcePlaces p = placesOfSource(m, "Calc-U-Test", mt::kSeg, s, mt::testCatalogue());
     if (const auto* why = std::get_if<std::string>(&p)) return *why;
     std::string out;
     for (const auto& r : std::get<0>(p)) out += r.place.steps.front().value + "=" + r.peripheral.value + ";";

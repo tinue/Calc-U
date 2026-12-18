@@ -1,5 +1,7 @@
 #include "media/Header.hpp"
 
+#include "media/Kind.hpp"
+
 #include <algorithm>
 
 namespace calcu::media {
@@ -25,6 +27,17 @@ std::string headerText(const Header& h) {
     if (h.isTemplate) out += "template: true\n";
     if (!h.savedAt.empty()) out += "saved: " + h.savedAt + "\n";
     return out;
+}
+
+MediumInfo infoOf(const Header& h) {
+    MediumInfo info;
+    info.name = h.name;
+    info.description = h.description;
+    info.insertNotice = h.insertNotice;
+    info.isTemplate = h.isTemplate;
+    info.menuSort = h.menuSort;
+    info.formatVersion = h.formatVersion;
+    return info;
 }
 
 bool readHeader(const formats::YamlNode& root, const HeaderRules& rules, Header* out, std::string* problem) {

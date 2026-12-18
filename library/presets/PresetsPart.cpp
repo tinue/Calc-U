@@ -79,23 +79,19 @@ std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
     if (auto* e = std::get_if<ReadError>(&read)) return e->message;
     LoadPlan plan = std::get<LoadPlan>(std::move(read));
     if (forModel && plan.model != *forModel) return source->name() + " is a preset for the " + plan.model.value;
-    if (!modules.empty() && plan.rules) {
-        auto places = plan.rules->placesFor(modules, *setup_.catalogue);
+    if (!modules.empty()) {   // the source's, not the preset's
+        auto places = placesFor(plan.model, modules);
         if (auto* why = std::get_if<std::string>(&places)) return *why;
-        for (machine::PeripheralRequest& r : std::get<std::vector<machine::PeripheralRequest>>(places)) {
-            auto same = std::find_if(plan.places.begin(), plan.places.end(),
-                                     [&](const PlaceRequest& p) { return p.request.place == r.place; });
-            if (same != plan.places.end()) same->request = std::move(r);   // the source's, not the preset's
-            else plan.places.push_back(PlaceRequest{std::move(r), plan.modelLine});
-        }
+        putInPlace(plan.places, std::get<0>(std::move(places)), [](PlaceRequest& p) -> auto& { return p.request; },
+                   [&](machine::PeripheralRequest r) { return PlaceRequest{std::move(r), plan.modelLine}; });
     }
     return std::make_shared<const LoadPlan>(std::move(plan));
 }
 
-std::variant<std::vector<machine::PeripheralRequest>, std::string> PresetsPart::placesFor(
-    const machine::ModelId& model, const SourceModules& modules) const {
+SourcePlaces PresetsPart::placesFor(const machine::ModelId& model, const SourceModules& modules) const {
     if (modules.empty() || !setup_.rules) return std::vector<machine::PeripheralRequest>{};
-    return setup_.rules->forModel(model).placesFor(modules, *setup_.catalogue);
+    return placesOfSource(modules, setup_.rules->productName(), model, setup_.rules->forModel(model).sourceSlots(),
+                          *setup_.catalogue);
 }
 
 std::optional<std::string> PresetsPart::checkStartup(const std::string& ref, const machine::ModelId& model) const {

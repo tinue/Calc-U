@@ -104,7 +104,8 @@ private:
     // card address (FFFF with no card) to FFFF.
     class Memory final : public ProgramMemory {
     public:
-        Memory(Sc61860Board& b, const Model1403& m) : board_(b), model_(m) {}
+        // `cards`: the board with the RAM cards, nullptr for another.
+        Memory(Sc61860Board& b, const Model1403& m, const Board1360* cards) : board_(b), model_(m), cards_(cards) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -115,14 +116,16 @@ private:
     private:
         Sc61860Board& board_;
         const Model1403& model_;
+        const Board1360* cards_;
     };
 
     std::unique_ptr<Sc61860Board> board_;
     const Model1403& model_;
+    Board1360* cardBoard_;               // board_ where it takes RAM cards (the PC-1360's), else nullptr
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_};
-    Memory memory_{*board_, model_};
+    Memory memory_{*board_, model_, cardBoard_};
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
@@ -188,6 +191,7 @@ private:
         Board1360* board = nullptr;
         int slot = 0;
         std::optional<calcu::machine::PlugEntry> entry;
+        calcu::machine::CapabilityId capabilityId() const;   // of the card in it
         calcu::media::Content content() const override;
         std::uint64_t revision() const override { return board->cardRevision(slot); }
 

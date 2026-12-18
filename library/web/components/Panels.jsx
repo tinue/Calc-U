@@ -165,8 +165,8 @@ function ShellInspector({ shell, buttons }) {
     if (own.length) taken.current.sent = own[own.length - 1];
     if (log.length) taken.current.logged = log[log.length - 1];
     if (!own.length && !log.length) return;
-    const fresh = own.concat(log.map((l) => ({ lines: [l.text], at: shell.arrival(l) })))
-      .map((t) => ({ ...t, at: t.at || shell.arrival(t) }))
+    const fresh = own.map((t) => ({ ...t, at: shell.arrival(t) }))
+      .concat(log.map((l) => ({ lines: [l.text], at: shell.arrival(l) })))
       .sort((a, b) => a.at - b.at);
     // A clear (a preset built a new machine) drops what came before it.
     const last = fresh.map((t) => !!t.clear).lastIndexOf(true);

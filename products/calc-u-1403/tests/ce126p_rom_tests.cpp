@@ -197,7 +197,7 @@ TEST(ce126p_rom_pc1401) {
     }
 }
 
-// The PC-1360 (harness only) selects the printer as the PC-1403 does
+// The PC-1360 selects the printer as the PC-1403 does
 // (B4-1360.rom@46B7): LPRINT typed directly and in a program, LLIST.
 TEST(ce126p_rom_pc1360) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);

@@ -142,12 +142,7 @@ public:
         }
         card->label = label;
         out.status = ReadOutcome::Status::Read;
-        out.info.name = label->name;
-        out.info.description = label->description;
-        out.info.insertNotice = label->insertNotice;
-        out.info.isTemplate = label->isTemplate;
-        out.info.menuSort = header.menuSort;
-        out.info.formatVersion = header.formatVersion;
+        out.info = calcu::media::infoOf(header);
         out.info.hasWriteProtect = false;   // a bank's protection is the calculator's
         out.info.content = card;
         return out;

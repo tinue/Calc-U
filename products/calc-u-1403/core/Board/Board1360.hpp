@@ -74,11 +74,8 @@ public:
     // The CPU ROM and the eight banks of the system ROM, 0-7.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, kBanks>& banks);
 
-    // The write-only registers as last written.
-    std::uint8_t portU() const { return portU_; }
-    std::uint8_t portL() const { return portL_; }
+    // SLOT as last written, and whether port F selects RAM bank C1.
     std::uint8_t slotRegister() const { return slot_; }
-    std::uint8_t keyStrobe() const { return strobe_; }
     bool cardBankC1() const { return c1_; }
     // The lowest address the cards fill as the CPU reaches them now, their
     // repeats left out: a card alone (SLOT 04) at the top, 10000 less its
@@ -111,6 +108,13 @@ private:
     Cell cell(std::uint16_t a) const { return cellIn(a, c1_); }
     // The same with RAM bank C1 (true) or C0 selected.
     Cell cellIn(std::uint16_t a, bool c1) const;
+    // How SLOT stacks the cards: the top one's slot and where its window
+    // starts, the other one just below it; none with one card at a time.
+    struct Stack {
+        std::size_t top;
+        std::uint32_t topStart;
+    };
+    std::optional<Stack> stack() const;
     // The LCD RAM offset of `a` (2800-31FF), or none past a driver's 192 bytes.
     static std::optional<std::uint16_t> lcdOffset(std::uint16_t a);
     // The KS lines KEY drives (bit n: KS n + 1); 09-0E drive none (unverified).

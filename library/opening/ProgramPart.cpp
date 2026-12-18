@@ -2,10 +2,10 @@
 
 #include "debugger/Inspector.hpp"
 #include "files/Files.hpp"
-#include "machine/ProgramMachines.hpp"
 #include "opening/AssemblySource.hpp"
 #include "presets/IdleWatch.hpp"
 #include "sessions/Args.hpp"
+#include "sessions/Json.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "typing/Awaitable.hpp"
 #include <memory>
@@ -97,14 +97,11 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         // An assembly source (the harness's load-code): its loadable file.
         if (isAssemblySource(loader_, bytes, name)) {
             const std::string path = sessions::textArg(a, "path");
+            const machine::ModelId model = ctx.machine()->model();
             auto assembled = assembleForLoading(loader_, files::plainFileName(name),
-                                                path.empty() ? std::optional<std::string>() : path, bytes, ctx.appLog());
+                                                path.empty() ? std::optional<std::string>() : path, bytes, &model,
+                                                ctx.appLog());
             if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
-            if (std::string why = machine::wrongMachine(files::plainFileName(name),
-                                                        std::get<AssembledProgram>(assembled).machines,
-                                                        ctx.machine()->model());
-                !why.empty())
-                return Refused{why};
             bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
             usage = std::move(std::get<AssembledProgram>(assembled).usage);
         }
@@ -122,8 +119,7 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         // `wait` (the default): done once the machine is idle, for a script
         // that goes on from there; the GUIs send `wait: false` and get the
         // machine back as soon as the command is typed, whatever the code does.
-        const Value* waitArg = a.find("wait");
-        const bool wait = !(waitArg && waitArg->boolean() && !*waitArg->boolean());
+        const bool wait = sessions::boolOf(a, "wait", true);
         sessions::PayloadPtr payload = std::move(reply);
         return sessions::StartOperation{[this, payload, command, wait](OperationContext& op) {
             return startOperation(this, op, payload, command, wait);

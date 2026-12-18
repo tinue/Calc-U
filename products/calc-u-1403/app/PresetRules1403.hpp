@@ -31,8 +31,7 @@ public:
     calcu::presets::Applies applies(std::string_view keyword) const override;
     // A PC-1360's `.mem1` in slot 1 and `.mem2` in slot 2, each a fresh card;
     // the other models have no slots.
-    calcu::presets::SourcePlaces placesFor(const calcu::presets::SourceModules&,
-                                           const calcu::machine::Catalogue&) const override;
+    calcu::presets::SourceSlots sourceSlots() const override;
 
 private:
     const DisplayFont1403* font_;

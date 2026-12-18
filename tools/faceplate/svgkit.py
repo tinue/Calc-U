@@ -220,7 +220,52 @@ def icon(kind, cx, cy, s, color):
     emit(f'<path d="{d}" fill="{color}"/>')
 
 
+# ---------------------------------------------------------------- shared defs
+# The brushed aluminium (horizontal streak noise mixed into the source graphic) and the soft shadows.
+PLATE_FILTERS = """\
+<filter id="brushed" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.42" numOctaves="3" seed="7" result="n1"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.02 0.9" numOctaves="2" seed="3" result="n2"/>
+  <feComposite in="n1" in2="n2" operator="arithmetic" k2="0.6" k3="0.4" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"/>
+  <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k2="1" k3="0.46" k4="-0.23" result="mix"/>
+  <feComposite in="mix" in2="SourceGraphic" operator="in"/>
+</filter>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="soft2" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
+"""
+ALU_LIGHT = """\
+<linearGradient id="aluLight" x1="0" y1="0" x2="0.35" y2="1">
+  <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
+  <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+  <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
+</linearGradient>
+"""
+CAP_SHADE = """\
+<linearGradient id="capShade" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+  <stop offset="0.75" stop-color="#000000" stop-opacity="0"/>
+  <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
+</linearGradient>
+"""
+
+
 # ---------------------------------------------------------------- output
+def group_art(group_id, box, scale, fonts):
+    """The SVG of one group of the output buffer alone on a clear ground: the rectangle `box` (x, y, w, h)
+    at `scale` pixels to a unit, with the font families `fonts`."""
+    first = out.index(f'<g id="{group_id}">')
+    depth, last = 0, first
+    for i in range(first, len(out)):
+        depth += out[i].count("<g ") - out[i].count("</g>")
+        if depth == 0:
+            last = i
+            break
+    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(box["w"] * scale)}" height="{round(box["h"] * scale)}" '
+            f'viewBox="{box["x"]} {box["y"]} {box["w"]} {box["h"]}">')
+    return "\n".join([head, "<defs>", f"<style>{font_faces(fonts)}</style>", "</defs>"] + out[first:last + 1] + ["</svg>"])
+
+
 def svg_keys(svg):
     """The key rectangles of a generated SVG, {name: (x, y, w, h)}: every key is a group
     <g id="key-<name>" class="key" data-x=.. data-y=.. data-w=.. data-h=..> in canvas units."""

@@ -17,6 +17,8 @@
 
 namespace calcu::media {
 
+struct Header;   // media/Header.hpp
+
 // The kind's own content: parsed by the product's codec, handed to a media
 // place or carried in a PeripheralRequest, never looked into here.
 using Content = std::shared_ptr<const machine::ProductData>;
@@ -35,6 +37,9 @@ struct MediumInfo {                 // all the library knows of a file
     std::vector<std::string> companions;   // files it names by a relative path (a tape's sound)
     Content content;
 };
+
+// What a file's header says of the medium; the codec adds the rest.
+MediumInfo infoOf(const Header&);
 
 struct ReadOutcome {
     // NotMedium: a file of the kind's suffix that is no medium of it (a
@@ -119,9 +124,6 @@ struct KindDecl {
     // medium of this kind becomes for a place.
     std::function<bool(const machine::PeripheralDescriptor&)> isMedium;
     std::function<std::optional<machine::PeripheralRequest>(const MediumInfo&, const machine::PlacePath&)> moduleRequest;
-    // HeldBy::ModuleSlot: a catalogue template's place in its picker, as a
-    // file's `menu-sort` (equal keys by name). Empty: 0 for every one.
-    std::function<int(const machine::PeripheralDescriptor&)> templateSort;
     // HeldBy::ModuleSlot: whether the medium fits a slot of that pin-out
     // (the picker lists the modules that fit the slot). Empty: it fits every
     // slot of its kind.
@@ -150,13 +152,13 @@ inline bool isPlainModule(const KindDecl& k, const ReadOutcome& r) {
     return k.heldBy == HeldBy::ModuleSlot && r.status == ReadOutcome::Status::NotMedium && r.info.content;
 }
 
-// For the non-media modules of a module slot: label, tooltip and
-// order. Default: the descriptor's name, no tooltip, by name. Calc-U-59: the
+// For the catalogue's modules in a module slot: label and tooltip (those
+// that are not media) and order. Default: the descriptor's name, no tooltip, by name. Calc-U-59: the
 // module's `description`, no tooltip, `menu-sort`.
 struct ModuleListing {
     std::function<std::string(const machine::PeripheralDescriptor&)> label;
     std::function<std::optional<std::string>(const machine::PeripheralDescriptor&)> tooltip;
-    std::function<int(const machine::PeripheralDescriptor&)> sortKey;   // equal keys keep the catalogue's order
+    std::function<int(const machine::PeripheralDescriptor&)> sortKey;   // equal keys keep the catalogue's order; a fresh medium's is its `menu-sort`
     // The places of a model that are module slots although no kind of
     // medium fits them: their picker lists the empty slot and the modules
     // (Calc-U-59's `slot-1`, whose modules are not media).

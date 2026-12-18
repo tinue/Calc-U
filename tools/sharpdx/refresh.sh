@@ -148,21 +148,19 @@ if [ $LOCAL = 1 ]; then
   echo "refresh.sh: built the checkout $SRC as it is ($(git describe --always --dirty)) into $DST" >&2
 else
   put include/sharpdx.h "$DST/sharpdx.h"
-fi
-if [ $LOCAL = 1 ]; then
-  :
-elif [ $CHECKOUT = 1 ]; then
-  echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
-elif [ -n "${SHARPDX_TAG:-}" ]; then
-  echo "$TAG" > "$DST/TAG"
-  echo "$COMMIT" > "$DST/COMMIT"
-  # The release's Linux and Windows archives, which tools/sharpdx/fetch.sh
-  # downloads: the sha256 GitHub records, name, and asset ID.
-  gh release view "$FROM" -R tinue/Sharp-Data-Exchange --json assets \
-    -q '.assets[] | select(.name | test("^sharpdx-(linux|windows)-")) | (.digest | ltrimstr("sha256:")) + "  " + .name + "  " + (.apiUrl | split("/") | last)' \
-    > "$DST/ASSETS"
-  [ "$(grep -Ec '^[0-9a-f]{64}  [^ ]+  [0-9]+$' "$DST/ASSETS")" -eq 4 ] || {
-    echo "refresh.sh: the release $FROM lacks archives or their digests (gh release view)" >&2; exit 1; }
+  if [ $CHECKOUT = 1 ]; then
+    echo "refresh.sh: built the checkout as it is ($(git describe --always --dirty)); don't commit it" >&2
+  elif [ -n "${SHARPDX_TAG:-}" ]; then
+    echo "$TAG" > "$DST/TAG"
+    echo "$COMMIT" > "$DST/COMMIT"
+    # The release's Linux and Windows archives, which tools/sharpdx/fetch.sh
+    # downloads: the sha256 GitHub records, name, and asset ID.
+    gh release view "$FROM" -R tinue/Sharp-Data-Exchange --json assets \
+      -q '.assets[] | select(.name | test("^sharpdx-(linux|windows)-")) | (.digest | ltrimstr("sha256:")) + "  " + .name + "  " + (.apiUrl | split("/") | last)' \
+      > "$DST/ASSETS"
+    [ "$(grep -Ec '^[0-9a-f]{64}  [^ ]+  [0-9]+$' "$DST/ASSETS")" -eq 4 ] || {
+      echo "refresh.sh: the release $FROM lacks archives or their digests (gh release view)" >&2; exit 1; }
+  fi
 fi
 
 echo "refreshed $DST ($TAG):"
