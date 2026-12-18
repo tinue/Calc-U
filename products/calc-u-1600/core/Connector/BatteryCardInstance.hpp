@@ -175,7 +175,8 @@ inline bool setWriteProtectLines(std::vector<std::string>* lines, bool protect) 
 // `# last-saved:` comment. A top-level `template:` line is dropped: the
 // result is an instance -- or, with `asTemplate`, a template (a
 // `template: true` line after `module-name:`; a preset's
-// `saveas: template ...`). `writeProtect`, when set, moves the card's
+// `saveas: template ...`), without its source's `menu-sort:`, which only
+// a bundled template carries. `writeProtect`, when set, moves the card's
 // write-protect switch (its `write-protect:` lines); unset keeps the
 // file's position. Returns
 // false (and fills *error) if `sourceText` doesn't contain a
@@ -238,9 +239,9 @@ inline bool spliceBatteryCardInstance(const std::string& sourceText, const std::
     }
     lines[static_cast<size_t>(moduleNameIdx)] = "module-name: \"" + newModuleName + "\"";
     lines.erase(std::remove_if(lines.begin(), lines.end(),
-                               [](const std::string& l) {
+                               [asTemplate](const std::string& l) {
                                    return startsWith(l, "template:") || startsWith(l, "saved:") ||
-                                          startsWith(l, "format:");
+                                          startsWith(l, "format:") || (asTemplate && startsWith(l, "menu-sort:"));
                                }),
                 lines.end());
     {

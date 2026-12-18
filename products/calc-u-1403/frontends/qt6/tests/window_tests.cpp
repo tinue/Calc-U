@@ -588,6 +588,7 @@ bool intoPro(Fixture& f) {
     f.run(1000);   // the ROM takes the next key once it has finished with ENTER's
     pressKey(f, "basic");
     if (!f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000)) return false;
+    if (!f.command("wait-idle").done) return false;   // the mode change done: RUN lights before it ends
     pressKey(f, "basic");
     return f.waitFor([&] { return indicatorOn(f, "PRO"); }, 5000);
 }
@@ -756,14 +757,7 @@ TEST(lcd_draws_the_duty_while_a_program_prints) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     using calcu::sessions::Value;
-    CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
-    pressKey(f, "enter");
-    CHECK(f.waitFor([&] { return f.displayShows("0."); }, 10000));
-    f.run(1000);   // the ROM takes the next key once it has finished with ENTER's
-    pressKey(f, "basic");   // CAL -> RUN -> PRO
-    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN"); }, 5000));
-    pressKey(f, "basic");
-    CHECK(f.waitFor([&] { return indicatorOn(f, "PRO"); }, 5000));
+    CHECK(intoPro(f));
     for (const char* line : {"5 WAIT 0", "10 FOR I=1 TO 100", "20 PRINT I", "30 NEXT I"}) {
         const auto r = f.command("type", Value::object({{"text", line}}));
         CHECK(r.done);
