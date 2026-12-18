@@ -21,7 +21,7 @@
 #                                         # only with --wasm). The products build
 #                                         # it with CALCU_SHARPDX_DIR
 #                                         # (tools/run_qt.sh N --local); ReleaseIt's
-#                                         # `release train local` runs both
+#                                         # `release train --local` runs both
 #
 # The tag is built in a temporary worktree of the Sharp-Data-Exchange
 # checkout (SHARPDX_SRC, default the sibling ~/Development/sharp/common/…),

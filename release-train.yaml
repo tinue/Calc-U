@@ -1,18 +1,23 @@
 # The projects that pin each other's releases, for ReleaseIt's `release train`:
 #
-#   release train status        what each would do, in order
-#   release train run           re-pin, release candidate and release, one after the other
-#   release train local         build them all from the checkouts as they are, in the same order: no
+#   release train status        how each one stands, in order, and its pins
+#   release train               pre-releases, each pinned to the pre-releases before it
+#   release train --rc          release candidates, the same way
+#   release train --release     the candidates released, each re-pinned to the releases before it
+#   release train --next        the next version of each released one
+#   release train --local       build them all from the checkouts as they are, in the same order: no
 #                               release, no GitHub (each release.yaml's pin `local` and `local_build`;
 #                               overrides only in git-ignored places). --check: every checkout clean
-#                               first; --strict: also pushed, which `run` checks before it starts
+#                               first; --strict: also pushed, which the others check before they start
+#
+# cuasm, Sharp-Data-Exchange and Calc-U-SDK find this file through `train:` in their release.yaml.
 #
 # The order comes from the pins (each release.yaml's `pins:`):
 #   cuasm -> Sharp-Data-Exchange -> Calc-U-1600, Calc-U-1403 -> the site
 #   cuasm -> Calc-U-SDK
 # Calc-U-59 pins nothing of these and is not a member.
 groups:
-  # `release train run --pin-only emulators`: re-pin them to what the train released, release them by hand
+  # `release train --release --pin-only emulators`: re-pin them to what the train released, release them by hand
   emulators: [calc-u-1600, calc-u-1403]
 members:
   - { name: cuasm, path: ../Calc-U-Asm }

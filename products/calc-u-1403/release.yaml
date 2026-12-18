@@ -59,8 +59,8 @@ pins:
       commit_file: ../../vendor/sharpdx/COMMIT
     update: ../../tools/sharpdx/pin.sh {tag} {commit}
     files: [../../vendor/sharpdx/]
-    # `release train local`: libsharpdx from the sde checkout, into the git-ignored build/sharpdx-local
+    # `release train --local`: libsharpdx from the sde checkout, into the git-ignored build/sharpdx-local
     local: ../../tools/sharpdx/refresh.sh --local {path}
 
-# `release train local`: the app against that libsharpdx, in build/local-1403 (git-ignored)
+# `release train --local`: the app against that libsharpdx, in build/local-1403 (git-ignored)
 local_build: [../../tools/run_qt.sh 1403 --local --build]

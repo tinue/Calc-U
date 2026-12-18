@@ -57,15 +57,21 @@ one, for both products. `--rc` and `--release` refuse a pin on a `-pre`
 tag.
 
 `release-train.yaml` names the projects that pin each other (cuasm,
-Sharp-Data-Exchange, Calc-U-SDK, Calc-U-1600, Calc-U-1403 and the site),
-from the repository root:
+Sharp-Data-Exchange, Calc-U-SDK, Calc-U-1600, Calc-U-1403 and the site).
+From this repository, cuasm, Sharp-Data-Exchange or Calc-U-SDK:
 
-- `release train status` shows each one's version, commits since its
-  release and pins;
-- `release train run` re-pins and releases them in the order of their
-  pins; the site it only tells what to re-pin;
-- `release train local` builds them from the checkouts as they are,
-  without a release.
+- `release train status` shows how each one stands, and its pins;
+- `release train` makes pre-releases in the order of the pins, each
+  pinned to the pre-releases before it; `release train --rc` makes
+  release candidates the same way;
+- `release train --release` releases the candidates, each re-pinned to
+  the releases before it; the site it only tells what to re-pin;
+- `release train --next` starts the next versions;
+- `release train --local` builds them from the checkouts as they are,
+  without a release; `release -C products/calc-u-1600 --local` builds
+  one.
+
+With `--dry-run` each shows its plan and changes nothing.
 
 Calc-U-59 pins nothing and is not in the train.
 

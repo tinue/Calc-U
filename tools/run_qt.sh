@@ -19,7 +19,7 @@
 #                                  # with the local libsharpdx of
 #                                  # tools/sharpdx/refresh.sh --local, in
 #                                  # build/local-<n> (ReleaseIt's
-#                                  # `release train local`); not for a release
+#                                  # `release train --local`); not for a release
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
