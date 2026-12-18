@@ -325,3 +325,18 @@ TEST(harness_runs_on_an_app_data_folder) {
     CHECK(lacking->line("model PC-1401").text.starts_with("{\"done\":false"));
     lacking->finish();
 }
+
+// The bundled startup presets answer MEMORY ALL CLEAR O.K.?: the calculator's
+// 0. in CAL, and it takes keys.
+TEST(startup_presets_end_ready) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    for (const char* file : {"startup/default-pc1403h.pc1403h", "startup/default-pc1403.pc1403"}) {
+        c1403::test::Run r;
+        CHECK_EQ(r.line(std::string("preset examples:") + file), std::string("done\n"));
+        r.line("wait");   // the ROM clears the memory
+        const std::string shown = r.line("display-text");
+        CHECK(c1403::test::has(shown, " 0.\n"));
+        CHECK(c1403::test::has(shown, "CAL"));
+        CHECK(c1403::test::has(r.line("idle-state"), "takes keys: yes"));
+    }
+}
