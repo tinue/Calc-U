@@ -28,8 +28,8 @@
 // status, so nothing follows it.
 // Text the computer wrote stays byte for byte; a text file from the
 // computer's side loads with a bare LF as a line end and without the final
-// 1A. INPUT# items are split here (CE-140F manual p.22): the ROM takes
-// each item whole.
+// 1A. INPUT# items are split here (nextItem): the ROM takes each item
+// whole.
 
 namespace c1403 {
 
@@ -90,6 +90,7 @@ private:
         std::string name;                 // 11 characters
         std::vector<std::uint8_t> bytes;  // read whole at OPEN, written whole at CLOSE
         std::size_t position = 0;
+        bool ended = false;               // INPUT# has come to the 1A: EOF(n)
         bool dirty = false;
     };
 
@@ -114,7 +115,7 @@ private:
     void fail(std::uint8_t status, const std::string& what);
     // The next INPUT# item of file n, or none at its end.
     std::optional<std::vector<std::uint8_t>> nextItem(OpenFile& f, bool number);
-    static bool atEnd(const OpenFile& f);
+    static std::optional<std::uint8_t> nextChar(OpenFile& f);
     OpenFile* openFile(std::uint8_t n);
     void closeAll();
     std::uint8_t closeFile(int n);
