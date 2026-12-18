@@ -10,6 +10,12 @@
 #                               overrides only in git-ignored places). --check: every checkout clean
 #                               first; --strict: also pushed, which the others check before they start
 #
+# The train runs up to the product it is started in (or with -C there): it works on that one and what it is
+# built on, and only re-pins the others that pin one of these. Started in sde it works on cuasm and sde, and
+# re-pins the SDK and both emulators; started in products/calc-u-1403 it works on cuasm, sde and that
+# emulator, and re-pins the SDK and the other one. --next and --local re-pin nothing. Outside a product
+# (here) only `status` works; it always shows the full train.
+#
 # cuasm, Sharp-Data-Exchange and Calc-U-SDK find this file through `train:` in their release.yaml.
 #
 # The order comes from the pins (each release.yaml's `pins:`):
@@ -17,7 +23,6 @@
 #   cuasm -> Calc-U-SDK
 # Calc-U-59 pins nothing of these and is not a member.
 groups:
-  # `release train --release --pin-only emulators`: re-pin them to what the train released, release them by hand
   emulators: [calc-u-1600, calc-u-1403]
 members:
   - { name: cuasm, path: ../Calc-U-Asm }
