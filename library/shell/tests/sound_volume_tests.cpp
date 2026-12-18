@@ -116,10 +116,12 @@ TEST(volume_from_the_file_and_changed_live) {
     r.call();
     CHECK_EQ(r.sink.loudestSound(mark), 80);   // 0.1 squared
     CHECK_EQ(r.file.integer("sound", "volume"), 10L);
-    // 0: silence; the sink closes after a second of it.
+    // 0: silence; the sink closes after 30 seconds of it.
     r.setVolume(0);
     mark = r.sink.log.size();
-    for (int i = 0; i < 60; ++i) r.call();
+    for (int i = 0; i < 50 * 29; ++i) r.call();
+    CHECK_EQ(r.sink.count<sessions::SoundStop>(), 0);
+    for (int i = 0; i < 50 * 2; ++i) r.call();
     CHECK_EQ(r.sink.loudestSound(mark), 0);
     CHECK(r.sink.count<sessions::SoundStop>() >= 1);
     CHECK_EQ(r.recorder.loudestSound(0), 8000);
