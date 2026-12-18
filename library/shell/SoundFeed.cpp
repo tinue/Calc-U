@@ -1,26 +1,37 @@
 #include "shell/SoundFeed.hpp"
 
 #include <algorithm>
+#include <cstdlib>
+#include <utility>
 #include <variant>
 
 namespace calcu::shell {
 
-SoundFeed::SoundFeed(AudioSink& sink, Gap gap) : m_sink(sink), m_gap(std::move(gap)) {}
+SoundFeed::SoundFeed(AudioSink& sink, Gap gap, pacing::WallClock clock)
+    : m_sink(sink), m_gap(std::move(gap)), m_clock(std::move(clock)) {}
 
 SoundFeed::~SoundFeed() { stopSink(); }
 
-void SoundFeed::warmUp(int sampleRate) {
-    if (m_open) return;
-    if (m_sink.start(sampleRate, kSinkBufferMs)) m_sink.stop();
+void SoundFeed::reopen() {
+    if (!m_open) return;
+    stopSink();
+    startSink(m_rate);
+}
+
+void SoundFeed::startSink(int rate) {
+    m_rate = rate;
+    m_quiet = 0;
+    const pacing::WallTime before = m_clock();
+    m_open = rate > 0 && m_sink.start(rate, kSinkBufferMs);
+    m_late = m_open ? static_cast<std::size_t>(pacing::ticksIn(m_clock() - before, static_cast<machine::TickRate>(rate))) : 0;
+    m_justStarted = true;
 }
 
 void SoundFeed::deliver(const calcu::sessions::Message& message) {
     using namespace calcu::sessions;
     if (const auto* start = std::get_if<SoundStart>(&message)) {
         stopSink();
-        m_rate = start->sampleRate;
-        m_open = m_rate > 0 && m_sink.start(m_rate, kSinkBufferMs);
-        m_justStarted = true;
+        startSink(start->sampleRate);
     } else if (const auto* s = std::get_if<SoundSamples>(&message)) {
         if (m_open) feed(s->mono.data(), s->mono.size());
     } else if (std::holds_alternative<SoundStop>(message)) {
@@ -33,16 +44,24 @@ void SoundFeed::feed(const std::int16_t* samples, std::size_t n) {
     // device consumes in hardware-period chunks). Once a stall pushes that
     // backlog past the cap, the oldest is dropped back down to the trim
     // level rather than just to the cap: production and consumption run at
-    // the same rate, so a backlog never drains by itself.
-    const std::size_t maxPending = static_cast<std::size_t>(m_rate) * 50 / 1000;
-    const std::size_t trimPending = static_cast<std::size_t>(m_rate) * 15 / 1000;
+    // the same rate, so a backlog drains only in a long silence.
+    const std::size_t onTime = samplesIn(15);
+    const std::size_t maxPending = m_late + samplesIn(50);
+    const std::size_t trimPending = m_late + onTime;
 
     // The sink went idle = it played out everything it had (a sink started
     // just now is idle only because it has no data yet).
     if (!m_justStarted && m_sink.ranDry() && n > 0)
         m_gap("AudioOutput: sink ran dry (emulation behind audio clock) -- audible gap");
     m_justStarted = false;
-    m_pending.insert(m_pending.end(), samples, samples + n);
+    for (std::size_t i = 0; i < n; ++i) {
+        m_quiet = std::abs(int{samples[i]}) <= sessions::kSilence ? m_quiet + 1 : 0;
+        if (m_quiet > samplesIn(kKeptPauseMs)) {
+            if (m_pending.size() > onTime) continue;   // late: this much less silence
+            m_late = 0;
+        }
+        m_pending.push_back(samples[i]);
+    }
     const std::size_t count = std::min(m_sink.room(), m_pending.size());
     if (count > 0) {
         m_sink.write(m_pending.data(), count);

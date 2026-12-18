@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.1.0] - work in progress
+- **Speed:** the desktop app no longer stops for up to half a second when sound starts.
 - **Module and disk pickers:** the bundled modules are listed in a set order (the PC-1500's by size, then the PC-1600's, the 256K custom last), the floppies Blank, then Formatted.
 
 ## [1.0.0] - 2026-12-14

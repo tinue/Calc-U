@@ -121,7 +121,7 @@ nothing is asked.
 | The audio sink (the first listener that offers `audio-sink` and is no recorder) | the sound of regular speed outside an operation only, scaled by the calculator's volume |
 
 The audio sink is opened (sound start, then 40 ms of silence) at the
-first sound that is not silence, and closed (sound stop) after one second
+first sound that is not silence, and closed (sound stop) after 30 seconds
 of silence or when the machine changes. A sample of magnitude 8 or less is
 silence.
 

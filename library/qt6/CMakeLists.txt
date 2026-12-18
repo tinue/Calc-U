@@ -410,7 +410,13 @@ if(CALCU_TESTS)
   if(NOT CALCU_ATTACH)
     list(REMOVE_ITEM CALCU_QT6_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/attach_host_tests.cpp)
   endif()
+  if(NOT TARGET calcu_qt6_audio)
+    list(REMOVE_ITEM CALCU_QT6_TEST_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/tests/audio_output_tests.cpp)
+  endif()
   calcu_qt6_test_program(calcu_qt6_tests ${CALCU_QT6_TEST_SOURCES})
+  if(TARGET calcu_qt6_audio)
+    target_link_libraries(calcu_qt6_tests PRIVATE calcu_qt6_audio)
+  endif()
   calcu_add_test(calcu_qt6_tests frequent COMMAND calcu_qt6_tests
                  PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
   # The shell's GUI scenarios, a program of their own.

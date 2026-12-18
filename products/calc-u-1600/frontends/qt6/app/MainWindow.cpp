@@ -126,7 +126,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     });
 
     // A child of the window, so it outlives m_controller and its session.
-    new calcu::qt6::AudioOutput(host(), sharp::kSoundRate, this);
+    new calcu::qt6::AudioOutput(host(), this);
 
     // The main window's place and normal size as it was closed.
     calcu::qt6::applyWindowPlace(this, calcu::settings::windowPlace(AppSettings::settings().file(), ""));

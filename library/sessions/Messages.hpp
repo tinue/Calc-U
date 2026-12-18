@@ -31,6 +31,7 @@ struct ServiceAsk    { CallId ask = 0; HostService service; Value args; };
 struct SoundStart    { int sampleRate = 0; };
 struct SoundSamples  { std::vector<std::int16_t> mono; };
 struct SoundStop     {};
+inline constexpr int kSilence = 8;   // a sample of this magnitude or less is silence
 using Message = std::variant<StateMessage, StreamMessage, ReplyMessage, ServiceAsk, SoundStart, SoundSamples, SoundStop>;
 
 class MessageSink {
