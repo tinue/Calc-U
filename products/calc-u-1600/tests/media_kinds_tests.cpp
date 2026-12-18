@@ -163,9 +163,13 @@ TEST(card_file_kept_but_content_name_template_mark) {
     const ReadOutcome again = module.codec->read(saved, {});
     const auto* back = dynamic_cast<const sharp::ModuleContent*>(again.info.content.get());
     CHECK(back && SoftwareDefinedCard(back->definition).debugImage() == image);
-    // Saved as a template: the mark is written.
+    // Saved as a template: the mark is written, the bundled template's place
+    // in the picker is not.
+    CHECK(source.find("\nmenu-sort:") != std::string::npos);
     w.asTemplate = true;
-    CHECK(writeOne(module, w).find("template: true") != std::string::npos);
+    const std::string asTemplate = writeOne(module, w);
+    CHECK(asTemplate.find("template: true") != std::string::npos);
+    CHECK(asTemplate.find("menu-sort:") == std::string::npos);
 }
 
 TEST(disk_written_whole_description_kept) {
