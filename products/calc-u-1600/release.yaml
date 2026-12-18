@@ -51,17 +51,21 @@ build:
 certs:
   team_id: 7Q3QN9AV9J
 
-# libsharpdx, vendored beside both Sharp products (vendor/sharpdx/): `release pin sharpdx` once
-# Sharp-Data-Exchange has its release. pin.sh builds it and checks the release's archives.
+# libsharpdx, vendored beside both Sharp products (vendor/sharpdx/): its commit and each archive's ID and
+# sha256, the same for a pre-release and its release, so releasing Sharp-Data-Exchange changes nothing
+# here. pin.sh builds it and checks the archives. The commit is on its dev-X.Y.Z branch: keep those.
 pins:
   - name: sharpdx
     repo: tinue/Sharp-Data-Exchange
+    by: build
     read:
       file: ../../vendor/sharpdx/TAG
       regex: '^(\S+)'
       commit: '^(\S+)'
       commit_file: ../../vendor/sharpdx/COMMIT
-    update: ../../tools/sharpdx/pin.sh {tag} {commit}
+      assets: '(?m)^([0-9a-f]{64})  '
+      assets_file: ../../vendor/sharpdx/ASSETS
+    update: ../../tools/sharpdx/pin.sh {tag} {commit} {from}
     files: [../../vendor/sharpdx/]
     # `release train --local`: libsharpdx from the sde checkout, into the git-ignored build/sharpdx-local
     local: ../../tools/sharpdx/refresh.sh --local {path}
