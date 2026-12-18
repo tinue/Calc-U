@@ -2,8 +2,8 @@
 #include <vector>
 
 #include "DisplayFont1403.hpp"
+#include "Machine/Models1403.hpp"
 #include "harness/DisplayText.hpp"
-#include "machine/EmulatedTime.hpp"
 #include "presets/ProductRules.hpp"
 
 // Calc-U-1403's preset rules: idle is key readiness held for 1/3 s of
@@ -20,10 +20,8 @@ namespace c1403 {
 
 class ModelRules1403 final : public calcu::presets::ModelRules {
 public:
-    // `ticksPerSecond`: the model's clock, which the idle sample counts in;
-    // `waitColdStart`: the first section waits for the cold start's end.
-    ModelRules1403(const DisplayFont1403& font, calcu::machine::TickRate ticksPerSecond, bool waitColdStart)
-        : font_(&font), rate_(ticksPerSecond), waitColdStart_(waitColdStart) {}
+    // `model`: a row of models().
+    ModelRules1403(const DisplayFont1403& font, const Model1403& model) : font_(&font), model_(&model) {}
     calcu::presets::IdleRule idle() const override;
     calcu::sessions::Task<calcu::presets::ItemResult> afterBuild(calcu::presets::RunContext&) override;
     std::optional<std::vector<std::uint8_t>> screenshot(calcu::machine::Machine&,
@@ -31,13 +29,14 @@ public:
     calcu::presets::ExpectReading compare(calcu::machine::Machine&, const calcu::machine::DisplayOutput&,
                                           const calcu::presets::ExpectText&) override;
     calcu::presets::Applies applies(std::string_view keyword) const override;
-    // Without `slot-1`, the PC-1360 has the built-in machine's card.
-    void checkHeader(const calcu::presets::LoadPlan&, calcu::presets::ReadContext&) const override;
+    // A PC-1360's `.mem1` in slot 1 and `.mem2` in slot 2, each a fresh card;
+    // the other models have no slots.
+    calcu::presets::SourcePlaces placesFor(const calcu::presets::SourceModules&,
+                                           const calcu::machine::Catalogue&) const override;
 
 private:
     const DisplayFont1403* font_;
-    calcu::machine::TickRate rate_;
-    bool waitColdStart_;
+    const Model1403* model_;
 };
 
 // `font`: the display font of the run's ROM set; it outlives the rules.

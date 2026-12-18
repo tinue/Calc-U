@@ -1,0 +1,15 @@
+# Startup preset for the PC-1360 -- set under Settings > Startup presets
+# (PC-1360) on a fresh install, applied whenever the PC-1360 is selected: a
+# 32 KB RAM card in slot 1. The PC-1360 has no RAM of its own and does not
+# start without a card.
+
+format-version: 2
+preset-name: RAM card 32 KB
+description: PC-1360 with a 32 KB RAM card in slot 1
+model: PC-1360
+
+slot-1: { name: RAM card 32 KB }
+
+# Y answers RAM CARD S1 CLEAR O.K. ?, which ends in RUN mode
+keys:
+  - key: y

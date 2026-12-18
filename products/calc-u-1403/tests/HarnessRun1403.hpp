@@ -26,11 +26,13 @@ struct Run {
 
 inline bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
 
-// The server on `model`; false (a failed check) when it did not start.
+// The server on `model`, the PC-1360 with a fresh 32 KB RAM card in slot 1
+// (it does not start without one); false (a failed check) when it did not start.
 inline bool started(Run& r, const std::string& model) {
     CHECK(r.server != nullptr);
     if (!r.server) return false;
     CHECK_EQ(r.line("model " + model), std::string("done\n"));
+    if (model == kPc1360) CHECK_EQ(r.line("attach slot-1 RAM-32K"), std::string("done\n"));
     return true;
 }
 

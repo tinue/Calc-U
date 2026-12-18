@@ -4,6 +4,7 @@
 #include "machine/EmulatedTime.hpp"
 #include "machine/Ids.hpp"
 #include "machine/Machine.hpp"
+#include "presets/SourceModules.hpp"
 #include "sessions/Operation.hpp"
 #include "startup/MachinePlan.hpp"
 #include <cstdint>
@@ -25,14 +26,6 @@ class RunContext;
 class ReadContext;
 class Vocabulary;
 struct LoadPlan;
-
-// The memory modules a program's source names (cuasm's `.mem`, `.mem1` and
-// `.mem2`, dashless lower case: "ce163f"); empty: none. The debugger plugs
-// them in on top of the preset it starts from.
-struct SourceModules {
-    std::string mem, mem1, mem2;
-    bool empty() const { return mem.empty() && mem1.empty() && mem2.empty(); }
-};
 
 // The outcome of an item or of the after-build step: !ok stops the preset
 // there. `result`: what a harness command shows (`elapsed-time
@@ -112,8 +105,8 @@ public:
     // The places and peripherals of a source's modules, each replacing what
     // the preset puts in that place; or why they cannot be plugged in (a
     // sentence). A model without memory modules takes none.
-    virtual std::variant<std::vector<machine::PeripheralRequest>, std::string> placesFor(
-        const SourceModules& modules, const machine::Catalogue&) const {
+    // One with them answers with placesOfSource().
+    virtual SourcePlaces placesFor(const SourceModules& modules, const machine::Catalogue&) const {
         if (modules.empty()) return std::vector<machine::PeripheralRequest>{};
         return std::string("This model takes no memory module (the source's .mem)");
     }

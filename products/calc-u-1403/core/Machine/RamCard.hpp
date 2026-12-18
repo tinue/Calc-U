@@ -43,6 +43,9 @@ inline bool isRamCardSize(std::size_t bytes) {
 inline std::string ramCardPeripheral(std::size_t bytes) { return "RAM-" + std::to_string(bytes / 1024) + "K"; }
 inline std::string ramCardName(std::size_t bytes) { return "RAM card " + std::to_string(bytes / 1024) + " KB"; }
 
+// The card by cuasm's name ("card8k", a source's `.mem1` and `.mem2`).
+inline std::string ramCardSourceName(std::size_t bytes) { return "card" + std::to_string(bytes / 1024) + "k"; }
+
 // The size of the peripheral `id`, none for another peripheral.
 inline std::optional<std::size_t> ramCardSizeOf(const std::string& id) {
     for (std::size_t s : kRamCardSizes)
