@@ -1,8 +1,7 @@
 #include "Product1403.hpp"
 
-#include <algorithm>
+#include <span>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <variant>
 
@@ -70,14 +69,27 @@ constexpr std::uint16_t kPc1401Glyphs = 0x807F;
 // (tilde) [ROM:pc1360/B1-1360.rom@44EC].
 constexpr std::uint16_t kPc1360Glyphs = 0x418B, kPc1360Backslash = 0x4500, kPc1360Tilde = 0x44FB;
 
-// `base`: the address of the image's first byte.
+// The glyph of five bytes at `address` of an image whose first byte is at
+// `base`; `mirrored`: byte 0 is the rightmost column.
 calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& image, std::uint16_t base, std::uint16_t address,
-                              std::string text) {
+                              std::string text, bool mirrored = true) {
     calcu::harness::Glyph g;
     g.text = std::move(text);
     const std::size_t at = static_cast<std::size_t>(address - base);
-    for (int c = 0; c < 5; ++c) g.columns[static_cast<std::size_t>(c)] = image[at + static_cast<std::size_t>(4 - c)];
+    for (std::size_t c = 0; c < 5; ++c) g.columns[c] = image[at + (mirrored ? 4 - c : c)];
     return g;
+}
+
+// The glyphs of 21-7E from the table at `glyphs` (code 20 first), the
+// backslash and the tilde from places of their own.
+void addGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& bank, std::uint16_t glyphs,
+               std::uint16_t backslash, std::uint16_t tilde, bool mirrored) {
+    for (int c = 0x21; c < 0x7F; ++c) {
+        const std::uint16_t at = c == 0x5C   ? backslash
+                                 : c == 0x7E ? tilde
+                                             : static_cast<std::uint16_t>(glyphs + 5 * (c - 0x20));
+        f.glyphs.push_back(glyphAt(bank, 0x4000, at, std::string(1, static_cast<char>(c)), mirrored));
+    }
 }
 
 // The machine's trace records into the library's trace file.
@@ -146,35 +158,20 @@ DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     // where only its ROM is there.
     if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
         bank && bank->size() >= 0x4000) {
-        for (int c = 0x21; c < 0x7F; ++c) {
-            const std::string text(1, static_cast<char>(c));
-            if (c == 0x5C) f.glyphs.push_back(glyphAt(*bank, 0x4000, kBackslash, text));
-            else if (c == 0x7E) f.glyphs.push_back(glyphAt(*bank, 0x4000, kTilde, text));
-            else f.glyphs.push_back(glyphAt(*bank, 0x4000, static_cast<std::uint16_t>(kGlyphs + 5 * (c - 0x20)), text));
-        }
+        addGlyphs(f, *bank, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
     } else if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1401-BASIC.bin") : nullptr;
                basic && basic->size() >= 0x8000) {
         for (int c = 0x21; c < 0x60; ++c)
             f.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1401Glyphs + 5 * (c - 0x20)),
                                        c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
     }
-    // The export model's: code 5C is the backslash and 7E the tilde, drawn
-    // from glyphs behind the table [ROM:pc1360/B1-1360.rom@44EC].
+    calcu::harness::GlyphFont& g = fonts.pc1360;
+    g.cellWidth = 6;
+    g.cellHeight = 8;
+    g.left = Sc61860Lcd::kPc1360TextLeft;
     if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1360-BANK1.bin") : nullptr;
-        bank && bank->size() >= 0x4000) {
-        calcu::harness::GlyphFont& g = fonts.pc1360;
-        g.cellWidth = 6;
-        g.cellHeight = 8;
-        for (int c = 0x21; c < 0x7F; ++c) {
-            const std::uint16_t at = c == 0x5C   ? kPc1360Backslash
-                                     : c == 0x7E ? kPc1360Tilde
-                                                 : static_cast<std::uint16_t>(kPc1360Glyphs + 5 * (c - 0x20));
-            calcu::harness::Glyph glyph;
-            glyph.text = std::string(1, static_cast<char>(c));
-            for (std::size_t col = 0; col < 5; ++col) glyph.columns[col] = (*bank)[at - 0x4000 + col];
-            g.glyphs.push_back(glyph);
-        }
-    }
+        bank && bank->size() >= 0x4000)
+        addGlyphs(g, *bank, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
     return fonts;
 }
 
@@ -182,23 +179,8 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
                                                        const MachineDescriptor& d) {
     const auto* f = std::get_if<DotMatrixFrame>(&o.frame);
     if (!f) return std::nullopt;
-    calcu::harness::DisplayText t;
-    if (d.model.value == kPc1360) {
-        // Its text starts at a column of its own; the columns left of it hold no character.
-        DotMatrixFrame text;
-        constexpr int left = Sc61860Lcd::kPc1360TextLeft;
-        text.width = f->width - left;
-        text.height = f->height;
-        for (int y = 0; y < f->height; ++y)
-            for (int x = left; x < f->width; ++x) {
-                const auto at = static_cast<std::size_t>(y * f->width + x);
-                text.dots.push_back(f->dots[at]);
-                text.brightness.push_back(f->brightness[at]);
-            }
-        t = calcu::harness::readDotMatrix(text, font.pc1360, o.indicators, d.display.indicators);
-    } else {
-        t = calcu::harness::readDotMatrix(*f, font.pc140x, o.indicators, d.display.indicators);
-    }
+    calcu::harness::DisplayText t =
+        calcu::harness::readDotMatrix(*f, font.of(d.model), o.indicators, d.display.indicators);
     t.on = o.on;
     return t;
 }
@@ -226,15 +208,9 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
     s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
-                    calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder))};
-    // The RAM cards only where a model of the catalogue takes them (the
-    // harness's PC-1360), so a GUI without one offers none.
-    const auto& models = data.machines.catalogue().models();
-    if (std::any_of(models.begin(), models.end(), [](const MachineDescriptor& m) {
-            return std::any_of(m.places.begin(), m.places.end(),
-                               [](const PlaceDescriptor& p) { return p.pinOut.value == kRamCardPinOut; });
-        }))
-        s.mediaKinds.push_back(ramCardKind(data.ramCardCodec));
+                    calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder)),
+                    ramCardKind(data.ramCardCodec)};
+    s.moduleListing = moduleListing();
     s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
     return s;
 }
@@ -255,24 +231,25 @@ MachineBuilder& Machines1403::builder() {
 // [ROM:pc1360/B0-1360.rom@4708].
 namespace {
 
-// The PC-1360's keys for a character, SHIFT first where it needs it.
-std::optional<std::pair<std::string, bool>> pc1360Key(char32_t c) {
-    switch (c) {
-    case U':': return std::pair{std::string("colon"), false};
-    case U';': return std::pair{std::string("semicolon"), false};
-    case U'@': return std::pair{std::string("p"), true};
-    case U'√': return std::pair{std::string("o"), true};
-    case U'π': return std::pair{std::string("i"), true};
-    case U'^': return std::pair{std::string("minus"), true};
-    case U'<': return std::pair{std::string("lpar"), true};
-    case U'>': return std::pair{std::string("rpar"), true};
-    default: return std::nullopt;
-    }
+// A character a model types on keys of its own, after SHIFT where `shift`;
+// `key` nullptr: it has none for it.
+struct CharKey {
+    char32_t c;
+    const char* key;
+    bool shift;
+};
+constexpr CharKey kPc1360Keys[] = {{U':', "colon", false}, {U';', "semicolon", false}, {U'@', "p", true},
+                                   {U'√', "o", true},      {U'π', "i", true},          {U'^', "minus", true},
+                                   {U'<', "lpar", true},   {U'>', "rpar", true}};
+constexpr CharKey kPc1421Keys[] = {{U'(', "rm", false}, {U')', "mplus", false}, {U'π', nullptr, false}};
+
+std::span<const CharKey> ownKeys(const std::string& model) {
+    if (model == kPc1360) return kPc1360Keys;
+    if (model == kPc1421) return kPc1421Keys;
+    return {};
 }
 
-// `parensOnMemoryKeys`: ( and ) on RM and M+, and no π (the PC-1421);
-// `pc1360`: the PC-1360's keys.
-calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKeys, bool pc1360) {
+calcu::typing::TypingProfile typingProfile(TickRate rate, std::span<const CharKey> own) {
     calcu::typing::TypingProfile p;
     p.minHold = calcu::typing::ticksOf(0.060, rate);
     p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
@@ -282,14 +259,18 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKey
     // runs, outside its key wait: it waits for key readiness only briefly.
     p.doesNotWait = [](const KeyId& k) { return k.value == Sc61860Keyboard::kBrk; };
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
-    p.charKeys = [parensOnMemoryKeys, pc1360](char32_t c, const calcu::typing::TypingSupport*)
+    p.charKeys = [own](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;
+        const auto typed = [](std::string key, bool shift) {
+            if (shift) return std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{std::move(key)}}};
+            return std::vector<Press>{Press{KeyId{std::move(key)}}};
+        };
+        for (const CharKey& k : own)
+            if (k.c == c) return k.key ? std::optional(typed(k.key, k.shift)) : std::nullopt;
         std::string key;
         bool shift = false;
-        const auto own = pc1360 ? pc1360Key(c) : std::nullopt;
-        if (own) std::tie(key, shift) = *own;
-        else if (c >= U'0' && c <= U'9') key = std::string(1, static_cast<char>(c));
+        if (c >= U'0' && c <= U'9') key = std::string(1, static_cast<char>(c));
         else if (c >= U'a' && c <= U'z') key = std::string(1, static_cast<char>(c));
         else if (c >= U'A' && c <= U'Z') key = std::string(1, static_cast<char>(c - U'A' + U'a'));
         else {
@@ -302,15 +283,11 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKey
             case U'=': key = "eq"; break;
             case U'.': key = "dot"; break;
             case U',': key = "comma"; break;
-            case U'(': key = parensOnMemoryKeys ? "rm" : "lpar"; break;
-            case U')': key = parensOnMemoryKeys ? "mplus" : "rpar"; break;
+            case U'(': key = "lpar"; break;
+            case U')': key = "rpar"; break;
             case U'^': key = "pow"; break;
             case U'√': key = "sqrt"; break;
-            case U'π':
-                if (parensOnMemoryKeys) return std::nullopt;
-                key = "exp";
-                shift = true;
-                break;
+            case U'π': key = "exp"; shift = true; break;
             case U'!': key = "q"; shift = true; break;
             case U'"': key = "w"; shift = true; break;
             case U'#': key = "e"; shift = true; break;
@@ -326,8 +303,7 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, bool parensOnMemoryKey
             default: return std::nullopt;
             }
         }
-        if (shift) return std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{key}}};
-        return std::vector<Press>{Press{KeyId{key}}};
+        return typed(std::move(key), shift);
     };
     p.enter = KeyId{"enter"};
     return p;
@@ -342,7 +318,7 @@ bool hasKey(const Model1403& m, const char* key) {
 } // namespace
 
 Typing1403::Entry::Entry(const Model1403& m)
-    : model(m.id), profile(typingProfile(m.cyclesPerSecond, !hasKey(m, "lpar"), hasKey(m, "colon"))),
+    : model(m.id), profile(typingProfile(m.cyclesPerSecond, ownKeys(m.id))),
       map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
                                          hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del")}) {}
 

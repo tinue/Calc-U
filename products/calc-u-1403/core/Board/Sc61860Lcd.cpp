@@ -1,6 +1,7 @@
 #include "Board/Sc61860Lcd.hpp"
 
 #include <algorithm>
+#include <bit>
 
 namespace c1403 {
 
@@ -116,9 +117,8 @@ void Sc61860Lcd::settle(std::size_t offset, std::uint64_t now) {
     const std::uint64_t span = now - settled_[offset];
     settled_[offset] = now;
     if (span == 0) return;
-    const std::uint8_t mask = litMask(offset);
-    for (int b = 0; b < 8; ++b)
-        if ((mask >> b) & 1) litCycles_[offset * 8 + static_cast<std::size_t>(b)] += span;
+    for (unsigned lit = litMask(offset); lit; lit &= lit - 1)
+        litCycles_[offset * 8 + static_cast<std::size_t>(std::countr_zero(lit))] += span;
 }
 
 void Sc61860Lcd::settleAll(std::uint64_t now) {
@@ -132,9 +132,11 @@ void Sc61860Lcd::write(std::uint16_t offset, std::uint8_t v, std::uint64_t now) 
 }
 
 void Sc61860Lcd::setControl(std::uint8_t port, std::uint64_t now) {
+    const bool dis = (port & 0x01) != 0, off = (port & 0x08) != 0;
+    if (dis == dis_ && off == off_) return;   // the port also drives the buzzer and XOUT: often written
     settleAll(now);
-    dis_ = (port & 0x01) != 0;
-    off_ = (port & 0x08) != 0;
+    dis_ = dis;
+    off_ = off;
 }
 
 calcu::machine::DisplayOutput Sc61860Lcd::output(std::uint64_t now) {

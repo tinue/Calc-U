@@ -1,4 +1,5 @@
 #pragma once
+#include "Machine/Models1403.hpp"
 #include "harness/DisplayText.hpp"
 
 namespace c1403 {
@@ -9,6 +10,7 @@ namespace c1403 {
 struct DisplayFont1403 {
     calcu::harness::GlyphFont pc140x;
     calcu::harness::GlyphFont pc1360;
+    const calcu::harness::GlyphFont& of(const calcu::machine::ModelId& m) const { return m.value == kPc1360 ? pc1360 : pc140x; }
 };
 
 } // namespace c1403

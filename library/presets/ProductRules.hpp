@@ -102,14 +102,9 @@ public:
     // of the later key. (A header key puts its requests into the plan through
     // ReadContext::addPeripheral and setContentAt.)
     virtual void checkHeader(const LoadPlan& plan, ReadContext&) const { (void)plan; }
-    // The places and peripherals of a source's modules, each replacing what
-    // the preset puts in that place; or why they cannot be plugged in (a
-    // sentence). A model without memory modules takes none.
-    // One with them answers with placesOfSource().
-    virtual SourcePlaces placesFor(const SourceModules& modules, const machine::Catalogue&) const {
-        if (modules.empty()) return std::vector<machine::PeripheralRequest>{};
-        return std::string("This model takes no memory module (the source's .mem)");
-    }
+    // The slots a source's memory modules go into (placesOfSource). Default:
+    // the model takes none.
+    virtual SourceSlots sourceSlots() const { return {}; }
 };
 
 class ProductRules {

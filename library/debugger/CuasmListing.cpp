@@ -7,6 +7,7 @@
 #include <set>
 
 #include "files/Files.hpp"
+#include "sessions/Args.hpp"
 #include "sessions/Json.hpp"
 
 namespace calcu::debugger {
@@ -185,8 +186,7 @@ bool readRecord(const Value& doc, const std::string& dir, const OutputBytes& byt
         ListingProgram program;
         const Value* entry = sessions::member(doc, "entry");
         program.hasEntry = entry && entry->integer();
-        for (const Value& u : arrayOf(doc, "usage"))
-            if (const std::string* line = u.string()) program.usage.push_back(*line);
+        program.usage = sessions::textsArg(doc, "usage");
         for (const Value& b : arrayOf(doc, "breakpoints")) {
             const std::int64_t v = sessions::intOf(b, "value", -1);
             if (v < 0 || v > 0xFFFF) return fail("a breakpoint that is no address");

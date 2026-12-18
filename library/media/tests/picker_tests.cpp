@@ -69,7 +69,7 @@ TEST(picker_order_empty_templates_instances_modules) {
 }
 
 // Templates by their `menu-sort` (a file's key, a catalogue template's
-// templateSort), then by name; instances by name whatever they carry.
+// listing's sortKey), then by name; instances by name whatever they carry.
 TEST(picker_templates_by_menu_sort) {
     FixtureOptions o = slotFixture();
     const auto prepare = o.prepare;
@@ -85,10 +85,7 @@ TEST(picker_templates_by_menu_sort) {
         s.write("Aaa.testmodule.yaml", keyed("Aaa", 5, true));
         s.write("b.testmodule.yaml", keyed("B", -1, false));
     };
-    o.kinds = [](std::vector<KindDecl>& kinds) {
-        for (KindDecl& k : kinds)
-            if (k.heldBy == HeldBy::ModuleSlot) k.templateSort = [](const machine::PeripheralDescriptor&) { return 15; };
-    };
+    o.listing.sortKey = [](const machine::PeripheralDescriptor&) { return 15; };
     MediaFixture f(o);
     const std::vector<std::string> want = {"empty:",
                                            "bundled-template:Zeta",

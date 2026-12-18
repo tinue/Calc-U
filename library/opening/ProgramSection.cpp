@@ -205,18 +205,18 @@ std::unique_ptr<Item> readProgram(const YamlNode& n, ReadContext& ctx, ProgramLo
                                                  : "program: address: goes with machine code; ";
     const int definesLine = definesNode ? definesNode->lineOr(at) : at;
     AssemblySettings settings;
-    if (definesNode) {
-        auto d = readDefines(*definesNode, ctx, definesLine);
-        if (!d) return nullptr;
-        settings.defines = std::move(*d);
-    }
     // The first assembly field given, for the error when the file is no source.
     const YamlNode* asmNode = nullptr;
     std::string asmField;
     for (const std::string& f : asmFields)
         if (const YamlNode* v = n.find(f)) {
             if (!asmNode) asmNode = v, asmField = f;
-            if (f == "defines") continue;
+            if (f == "defines") {
+                auto d = readDefines(*v, ctx, definesLine);
+                if (!d) return nullptr;
+                settings.defines = std::move(*d);
+                continue;
+            }
             const std::string value = v->isScalar() ? text(*v) : std::string();
             if (value.empty()) {
                 ctx.error(v->lineOr(at), "program: " + f + ": names " +

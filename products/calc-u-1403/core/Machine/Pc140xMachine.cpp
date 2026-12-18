@@ -32,14 +32,14 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 // several times a second).
 Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> board, const Model1403& model)
     : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
+      cardBoard_(model.board == Model1403::Board::Pc1360 ? static_cast<Board1360*>(board_.get()) : nullptr),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
       controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
-    if (model.board == Model1403::Board::Pc1360)
-        for (int i = 0; i < 2; ++i) {
-            cardSlots_[static_cast<std::size_t>(i)].board = static_cast<Board1360*>(board_.get());
-            cardSlots_[static_cast<std::size_t>(i)].slot = i;
-        }
+    for (int i = 0; i < 2; ++i) {
+        cardSlots_[static_cast<std::size_t>(i)].board = cardBoard_;
+        cardSlots_[static_cast<std::size_t>(i)].slot = i;
+    }
     if (model.inspector) {
         auto plugs = [this] { return port11Plugs(); };
         if (model.board == Model1403::Board::B)
@@ -48,7 +48,7 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
             inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
     }
     board_->coldStart();
-    if (model.board == Model1403::Board::Pc1360) switchedOn();   // its cards come with it
+    if (cardBoard_) switchedOn();   // its cards come with it
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
 }
 
@@ -66,9 +66,7 @@ std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
     for (const auto& c : driveCaps_) out.push_back(c.entry);
     for (const CardSlot& c : cardSlots_)
         if (c.entry)
-            out.push_back(CapabilityEntry{calcu::media::ModuleMedium::kKind,
-                                          CapabilityId{c.entry->place.steps.front().value + "/" +
-                                                       std::string(calcu::media::ModuleMedium::kKind.value)},
+            out.push_back(CapabilityEntry{calcu::media::ModuleMedium::kKind, c.capabilityId(),
                                           PeripheralOwner{c.entry->peripheral, c.entry->place}});
     if (printerEntry_) {
         const PeripheralOwner owner{printerEntry_->peripheral, printerEntry_->place};
@@ -91,13 +89,15 @@ Capability* Pc140xMachine::capability(const CapabilityId& id) {
     for (const auto& c : driveCaps_)
         if (c.entry.id == id) return c.target;
     for (CardSlot& c : cardSlots_)
-        if (c.entry && id.value == c.entry->place.steps.front().value + "/" +
-                                       std::string(calcu::media::ModuleMedium::kKind.value))
-            return &c;
+        if (c.entry && id == c.capabilityId()) return &c;
     return Sc61860Machine::capability(id);
 }
 
 // ── The PC-1360's module slots ──────────────────────────────────────────
+
+CapabilityId Pc140xMachine::CardSlot::capabilityId() const {
+    return CapabilityId{placeText(entry->place) + "/" + std::string(kKind.value)};
+}
 
 calcu::media::Content Pc140xMachine::CardSlot::content() const {
     if (board->card(slot).empty()) return nullptr;
@@ -113,7 +113,7 @@ calcu::media::Content Pc140xMachine::CardSlot::content() const {
 }
 
 std::optional<int> Pc140xMachine::cardSlotAt(const PlacePath& place) const {
-    if (model_.board != Model1403::Board::Pc1360 || place.steps.size() != 1) return std::nullopt;
+    if (!cardBoard_ || place.steps.size() != 1) return std::nullopt;
     if (place.steps.front().value == kSlot1) return 0;
     if (place.steps.front().value == kSlot2) return 1;
     return std::nullopt;
@@ -328,9 +328,8 @@ void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
 }
 
 std::uint16_t Pc140xMachine::Memory::ramStart() const {
-    if (model_.board != Model1403::Board::Pc1360) return model_.ramStart;
-    const std::uint32_t start = static_cast<const Board1360&>(board_).cardsStart();
-    return static_cast<std::uint16_t>(std::min<std::uint32_t>(start, 0xFFFF));
+    if (!cards_) return model_.ramStart;
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(cards_->cardsStart(), 0xFFFF));
 }
 
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
@@ -366,7 +365,7 @@ void Pc140xMachine::reset() {
 }
 
 void Pc140xMachine::powerCycle() {
-    if (model_.board == Model1403::Board::Pc1360) switchedOn();
+    if (cardBoard_) switchedOn();
     else reset();
 }
 

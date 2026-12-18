@@ -1,14 +1,10 @@
 #include "MediaKinds1403.hpp"
 
-#include <algorithm>
-#include <iterator>
 #include <memory>
-#include <span>
 
 #include "Machine/RamCard.hpp"
 #include "formats/AddressedHex.hpp"
 #include "formats/Yaml.hpp"
-#include "media/Header.hpp"
 
 namespace c1403 {
 
@@ -35,30 +31,17 @@ media::Header headerOf(const std::string& text) {
 } // namespace
 
 std::string formatRamCardFile(const std::string& product, const RamCardFile& card, const std::string& saved) {
-    std::string out = media::headerText({product + " RAM card", kFormat, kVersion, "card-name", card.cardName,
-                                         card.description, card.insertNotice, card.isTemplate, saved});
+    std::string out = media::headerText({product + " RAM card", kFormat, kVersion, "card-name", card.header.name,
+                                         card.header.description, card.header.insertNotice, card.header.isTemplate, saved});
     out += "size-kb: " + std::to_string(card.bytes.size() / 1024) + "\n";
     out += "content:\n";
-    out += "  encoding: addressed-hex\n";
-    out += "  bytes: |\n";
-    for (const auto& line : calcu::formats::formatAddressedHexLines(std::span<const std::uint8_t>(card.bytes))) {
-        out += "    ";
-        out += line;
-        out += '\n';
-    }
-    return out;
+    return out + calcu::formats::addressedHexBlock(card.bytes, 2);
 }
 
 bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* error) {
     calcu::formats::YamlNode root;
     if (!calcu::formats::parseYaml(text, &root, error)) return false;
-    media::Header header;
-    if (!media::readHeader(root, rules(), &header, error)) return false;
-    out->cardName = header.name;
-    out->description = header.description;
-    out->insertNotice = header.insertNotice;
-    out->isTemplate = header.isTemplate;
-    out->menuSort = header.menuSort;
+    if (!media::readHeader(root, rules(), &out->header, error)) return false;
     long kb = 0;
     const calcu::formats::YamlNode* size = root.find("size-kb");
     if (!size || !size->asInt(&kb, error)) {
@@ -74,23 +57,8 @@ bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* er
         *error = "missing 'content' mapping";
         return false;
     }
-    if (!content->requireOnlyKeys({"encoding", "bytes"}, error)) return false;
-    std::string encoding, bytesText;
-    const calcu::formats::YamlNode* encNode = content->find("encoding");
-    const calcu::formats::YamlNode* bytesNode = content->find("bytes");
-    if (!encNode || !encNode->asString(&encoding, error) || encoding != "addressed-hex") {
-        *error = "content: expected 'encoding: addressed-hex'";
-        return false;
-    }
-    if (!bytesNode || !bytesNode->asString(&bytesText, error)) {
-        *error = "content: missing 'bytes'";
-        return false;
-    }
-    if (!calcu::formats::parseAddressedHex(bytesText, static_cast<std::uint32_t>(kb * 1024), &out->bytes, error)) {
-        *error = "content: " + *error;
-        return false;
-    }
-    return true;
+    return calcu::formats::readAddressedHexBlock(*content, static_cast<std::uint32_t>(kb * 1024), "content: ", &out->bytes,
+                                                 error);
 }
 
 media::ReadOutcome RamCardCodec::read(const std::string& bytes, const Companion&) const {
@@ -99,12 +67,7 @@ media::ReadOutcome RamCardCodec::read(const std::string& bytes, const Companion&
     if (!parseRamCardFile(bytes, &card, &error)) return media::ReadOutcome::unreadableFor(error);
     media::ReadOutcome r;
     r.status = media::ReadOutcome::Status::Read;
-    r.info.formatVersion = static_cast<int>(kVersion);
-    r.info.name = card.cardName;
-    r.info.description = card.description;
-    r.info.insertNotice = card.insertNotice;
-    r.info.isTemplate = card.isTemplate;
-    r.info.menuSort = card.menuSort;
+    r.info = media::infoOf(card.header);
     r.info.content = std::make_shared<RamCardContent>(std::move(card.bytes));
     return r;
 }
@@ -116,8 +79,9 @@ std::vector<media::FileOut> RamCardCodec::write(const Write& w, std::string& pro
         return {};
     }
     if (!media::writableName(w.name, "card", problem)) return {};
-    const media::Header kept = w.source ? headerOf(*w.source) : media::Header{};
-    RamCardFile card{w.name, kept.description, kept.insertNotice, w.asTemplate, content->bytes};
+    RamCardFile card{w.source ? headerOf(*w.source) : media::Header{}, content->bytes};
+    card.header.name = w.name;
+    card.header.isTemplate = w.asTemplate;
     return {media::FileOut{"", formatRamCardFile(product_, card, w.savedAt)}};
 }
 
@@ -129,12 +93,6 @@ media::KindDecl ramCardKind(const RamCardCodec& codec) {
     k.codec = &codec;
     k.heldBy = media::HeldBy::ModuleSlot;
     k.isMedium = [](const calcu::machine::PeripheralDescriptor& d) { return ramCardSizeOf(d.id.value).has_value(); };
-    // The fresh cards in the size table's order, smallest first.
-    k.templateSort = [](const calcu::machine::PeripheralDescriptor& d) {
-        const auto size = ramCardSizeOf(d.id.value);
-        const auto at = std::find(std::begin(kRamCardSizes), std::end(kRamCardSizes), size.value_or(0));
-        return static_cast<int>(at - std::begin(kRamCardSizes));
-    };
     // A card of its size; a new content object per request, by which the
     // media part finds the card's binding.
     k.moduleRequest = [](const media::MediumInfo& info,
@@ -151,6 +109,14 @@ media::KindDecl ramCardKind(const RamCardCodec& codec) {
         return pinOut.value == kRamCardPinOut;
     };
     return k;
+}
+
+media::ModuleListing moduleListing() {
+    media::ModuleListing l;
+    l.sortKey = [](const calcu::machine::PeripheralDescriptor& d) {
+        return static_cast<int>(ramCardSizeOf(d.id.value).value_or(0));
+    };
+    return l;
 }
 
 } // namespace c1403

@@ -123,22 +123,7 @@ def defs():
     emit("<defs>")
     emit(f"<style>{svgkit.font_faces()}</style>")
     emit(f"""
-<filter id="brushed" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.42" numOctaves="3" seed="7" result="n1"/>
-  <feTurbulence type="fractalNoise" baseFrequency="0.02 0.9" numOctaves="2" seed="3" result="n2"/>
-  <feComposite in="n1" in2="n2" operator="arithmetic" k2="0.6" k3="0.4" result="n"/>
-  <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"/>
-  <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k2="1" k3="0.46" k4="-0.23" result="mix"/>
-  <feComposite in="mix" in2="SourceGraphic" operator="in"/>
-</filter>
-<filter id="soft" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
-<filter id="soft2" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
-<linearGradient id="aluLight" x1="0" y1="0" x2="0.35" y2="1">
-  <stop offset="0" stop-color="#ffffff" stop-opacity="0.18"/>
-  <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
-  <stop offset="1" stop-color="#000000" stop-opacity="0.10"/>
-</linearGradient>
-<linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
+{svgkit.PLATE_FILTERS}{svgkit.ALU_LIGHT}<linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="{BEZEL[0]}"/><stop offset="0.2" stop-color="{BEZEL[1]}"/><stop offset="1" stop-color="{BEZEL[2]}"/>
 </linearGradient>
 <linearGradient id="bezelRim" x1="0" y1="0" x2="0" y2="1">
@@ -152,12 +137,7 @@ def defs():
   <stop offset="{LCD_GRAD_OFFSETS[1]}" stop-color="{LCD[1]}"/>
   <stop offset="{LCD_GRAD_OFFSETS[2]}" stop-color="{LCD[2]}"/>
 </linearGradient>
-<linearGradient id="capShade" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
-  <stop offset="0.75" stop-color="#000000" stop-opacity="0"/>
-  <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
-</linearGradient>
-<linearGradient id="switchGrad" x1="0" y1="0" x2="0" y2="1">
+{svgkit.CAP_SHADE}<linearGradient id="switchGrad" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#151515"/>
 </linearGradient>
 """)
@@ -202,13 +182,12 @@ def cap_geom(x, y, w, h):
     return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
 
 
-def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=700, fit=None, name=None):
-    """A key well at the scan's (sx, sy, sw, sh); `name` the core's key id when the svg id differs."""
+def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=700, fit=None):
+    """A key well at the scan's (sx, sy, sw, sh)."""
     x, y, w, h = S(sx), S(sy), S(sw), S(sh)
     face, face_top, skirt, lcol = CAPS[scheme]
     cx, cy, cw, ch = cap_geom(x, y, w, h)
-    data = f' data-name="{name}"' if name else ""
-    emit(f'<g id="key-{ident}" class="key" data-x="{x}" data-y="{y}" data-w="{w}" data-h="{h}"{data}>')
+    emit(f'<g id="key-{ident}" class="key" data-x="{x}" data-y="{y}" data-w="{w}" data-h="{h}">')
     emit(f'<rect x="{x + 4}" y="{y + 6}" width="{w}" height="{h}" rx="9" fill="#000" fill-opacity="0.35" filter="url(#soft)"/>')
     emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="#0d0c0b"/>')
     emit(f'<rect x="{x + 0.8}" y="{y + 0.8}" width="{w - 1.6:.1f}" height="{h - 1.6:.1f}" rx="6.5" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.4"/>')
@@ -262,7 +241,7 @@ def keys():
     for n, r, lab, sch in P:
         kw = dict(C, fit=66) if n in ("mode", "shift-panel") else C
         size = 24 if isinstance(lab, tuple) else 30
-        key(n, PX[n], PY[r], PW, PH, sch, lab, size, name="shift" if n == "shift-panel" else None, **kw)
+        key(n, PX[n], PY[r], PW, PH, sch, lab, size, **kw)
     end()
 
 
@@ -403,10 +382,6 @@ def build(text="", cursor=None, segments=frozenset(), power="on"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    import re
-    wells = [dict(name=m[5] or m[0], x=float(m[1]), y=float(m[2]), w=float(m[3]), h=float(m[4]))
-             for m in re.findall(r'id="key-([^"]+)" class="key" data-x="([^"]+)" data-y="([^"]+)" '
-                                 r'data-w="([^"]+)" data-h="([^"]+)"(?: data-name="([^"]+)")?', svg)]
     lcd = dict(x=S(GLASS[0]), y=S(GLASS[1]), w=S(_gw), h=S(_gh), dots_x0=S(DOTS_X), dots_y0=S(DOTS_Y),
                dot_pitch=S(PITCH), dot=S(DOT), columns=COLUMNS, rows=ROWS)
     # The switch's frame in whole pixels, around the drawn one: its overlay (overlay.py) is cut out of a
@@ -415,7 +390,7 @@ def build(text="", cursor=None, segments=frozenset(), power="on"):
                       S(POWER_SWITCH[1] + POWER_SWITCH[3]))
     x, y = math.floor(x0), math.floor(y0)
     w, h = math.ceil(x1) - x, math.ceil(y1) - y
-    return svg, {"size": [W, H], "keys": wells, "lcd": lcd, "segments": dict(SEG_BOX),
+    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
                  "segments_art": dict(file=SEGMENTS_ART_FILE, scale=SEGMENTS_ART_SCALE),
                  "power_switch": dict(x=x, y=y, w=w, h=h, position=power),
                  "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
@@ -425,19 +400,7 @@ def segments_art():
     """The SVG of the segments' art and the layout: every indicator lit, nothing else, on a clear ground; the
     glass at SEGMENTS_ART_SCALE pixels to a unit."""
     _, layout = build(segments=frozenset(INDICATORS))
-    out = svgkit.out
-    first = out.index('<g id="lcd-segments">')
-    depth, last = 0, first
-    for i in range(first, len(out)):
-        depth += out[i].count("<g ") - out[i].count("</g>")
-        if depth == 0:
-            last = i
-            break
-    lcd, k = layout["lcd"], SEGMENTS_ART_SCALE
-    head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(lcd["w"] * k)}" height="{round(lcd["h"] * k)}" '
-            f'viewBox="{lcd["x"]} {lcd["y"]} {lcd["w"]} {lcd["h"]}">')
-    return "\n".join([head, "<defs>", f"<style>{svgkit.font_faces(['PCHeros'])}</style>", "</defs>"]
-                     + out[first:last + 1] + ["</svg>"]), layout
+    return svgkit.group_art("lcd-segments", layout["lcd"], SEGMENTS_ART_SCALE, ["PCHeros"]), layout
 
 
 def main():

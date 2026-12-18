@@ -42,7 +42,7 @@ TEST(floppy_file_round_trips_both_sides) {
     FloppyFile f;
     std::string err;
     CHECK(parseFloppyFile(text, &f, &err));
-    CHECK(f.diskName == "My Disk");
+    CHECK(f.header.name == "My Disk");
     CHECK(f.image == image);
 }
 
@@ -55,7 +55,7 @@ TEST(floppy_file_reads_version_2) {
     FloppyFile f;
     std::string err;
     CHECK(parseFloppyFile(text, &f, &err));
-    CHECK(f.diskName == "Old" && f.isTemplate && f.image == image);
+    CHECK(f.header.name == "Old" && f.header.isTemplate && f.image == image);
     // Version 3 under the old tag, or 2 under the new one, is no such file.
     std::string mixed = formatFloppyFile("Calc-U-1600", "M", image, false, "", kSaved);
     mixed.replace(mixed.find("format-version: 3"), 17, "format-version: 2");
@@ -68,7 +68,7 @@ TEST(floppy_file_description_round_trips) {
         FloppyFile f;
         std::string err;
         CHECK(parseFloppyFile(formatFloppyFile("Calc-U-1600", "D", blank, false, d, kSaved), &f, &err));
-        CHECK(f.description == d);
+        CHECK(f.header.description == d);
     }
 }
 

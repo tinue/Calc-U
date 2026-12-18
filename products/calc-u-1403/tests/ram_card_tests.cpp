@@ -8,7 +8,6 @@
 
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -19,12 +18,14 @@
 #include "Machine/RamCard.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
+#include "testing/Files.hpp"
 #include "testing/TempFolder.hpp"
 
 namespace {
 
 namespace fs = std::filesystem;
 using c1403::Board1360;
+using calcu::testing::readText;
 using c1403::test::command;
 using c1403::test::has;
 using c1403::test::mode;
@@ -44,11 +45,6 @@ bool reads(const Board1360& b, std::uint32_t from, std::uint32_t to, std::uint8_
             return false;
         }
     return true;
-}
-
-std::string text(const fs::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
 } // namespace
@@ -133,7 +129,7 @@ TEST(board1360_card_switched_off) {
 // encoding checked; Name & Save keeps the file's description.
 TEST(ram_card_file) {
     c1403::RamCardFile f;
-    f.cardName = "Programs";
+    f.header.name = "Programs";
     f.bytes = card(0x2000, 0);
     f.bytes[0x31] = 0x42;
     f.bytes[0x1800] = 0x01;   // a line above 4 KB
@@ -143,7 +139,7 @@ TEST(ram_card_file) {
     c1403::RamCardFile back;
     std::string error;
     CHECK(c1403::parseRamCardFile(written, &back, &error));
-    CHECK_EQ(back.cardName, std::string("Programs"));
+    CHECK_EQ(back.header.name, std::string("Programs"));
     CHECK(back.bytes == f.bytes);
     for (std::size_t size : c1403::kRamCardSizes) {
         f.bytes = card(size, 0x11);
@@ -159,7 +155,7 @@ TEST(ram_card_file) {
     CHECK(!c1403::parseRamCardFile(bad, &back, &error));
 
     const c1403::RamCardCodec codec("Calc-U-1403");
-    f.description = "Kept";
+    f.header.description = "Kept";
     f.bytes = card(0x800, 0);
     const calcu::media::ReadOutcome r = codec.read(c1403::formatRamCardFile("Calc-U-1403", f, ""), {});
     CHECK(r.status == calcu::media::ReadOutcome::Status::Read);
@@ -254,7 +250,7 @@ TEST(ram_card_saved_and_loaded) {
         CHECK(r.done("wait"));
         CHECK(has(r.line("display-text"), "RAM CARD S1 CLEAR O.K. ?"));
     }
-    const std::string file = text(save.path() / "Prog.ramcard.yaml");
+    const std::string file = readText(save.path() / "Prog.ramcard.yaml");
     CHECK(has(file, "card-name: \"Prog\"\nsaved: "));
     CHECK(has(file, "size-kb: 32\n"));
     const fs::path preset = save.path() / "load.pc1360";
@@ -277,7 +273,9 @@ using calcu::presets::SourceModules;
 std::string sourcePlaces(const char* model, const SourceModules& m) {
     const c1403::DisplayFont1403 font{};
     c1403::PresetRules1403 rules(font);
-    const auto places = rules.forModel(calcu::machine::ModelId{model}).placesFor(m, c1403::harnessCatalogue());
+    const calcu::machine::ModelId id{model};
+    const auto places = calcu::presets::placesOfSource(m, rules.productName(), id, rules.forModel(id).sourceSlots(),
+                                                       c1403::harnessCatalogue());
     if (const auto* why = std::get_if<std::string>(&places)) return *why;
     std::string out;
     for (const auto& r : std::get<0>(places))

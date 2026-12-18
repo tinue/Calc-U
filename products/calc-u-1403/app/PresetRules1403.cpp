@@ -70,8 +70,8 @@ std::string_view PresetRules1403::productName() const { return kProductName; }
 
 void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { v.add(calcu::debugger::debugBlockKey(attachKeys1403())); }
 
-calcu::presets::SourcePlaces ModelRules1403::placesFor(const calcu::presets::SourceModules& m,
-                                                       const calcu::machine::Catalogue& c) const {
+calcu::presets::SourceSlots ModelRules1403::sourceSlots() const {
+    if (model_->board != Model1403::Board::Pc1360) return {};
     using calcu::machine::PlaceName;
     using calcu::presets::SourceModules;
     using calcu::presets::SourceSlot;
@@ -82,9 +82,7 @@ calcu::presets::SourcePlaces ModelRules1403::placesFor(const calcu::presets::Sou
             if (name == ramCardSourceName(size)) return cat.peripheral(calcu::machine::PeripheralId{ramCardPeripheral(size)});
         return nullptr;
     };
-    calcu::presets::SourceSlots slots{kProductName, calcu::machine::ModelId{model_->id}, {}, card};
-    if (model_->board == Model1403::Board::Pc1360) slots.takes = kCardSlots;
-    return calcu::presets::placesOfSource(m, slots, c);
+    return {kCardSlots, card};
 }
 
 Applies ModelRules1403::applies(std::string_view k) const {

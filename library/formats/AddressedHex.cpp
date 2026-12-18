@@ -1,5 +1,7 @@
 #include "formats/AddressedHex.hpp"
 
+#include "formats/Yaml.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -188,6 +190,39 @@ bool parseAddressedHex(const std::string& text, std::uint32_t blockLength,
     if (cursor != blockLength) {
         *error = "addressed-hex block covers 0x" + hex(cursor) + " bytes but needs 0x" +
                  hex(blockLength);
+        return false;
+    }
+    return true;
+}
+
+std::string addressedHexBlock(std::span<const std::uint8_t> bytes, int indent) {
+    const std::string in(static_cast<std::size_t>(indent), ' ');
+    std::string out = in + "encoding: addressed-hex\n" + in + "bytes: |\n";
+    for (const std::string& line : formatAddressedHexLines(bytes)) {
+        out += in;
+        out += "  ";
+        out += line;
+        out += '\n';
+    }
+    return out;
+}
+
+bool readAddressedHexBlock(const YamlNode& block, std::uint32_t blockLength, const std::string& where,
+                           std::vector<std::uint8_t>* out, std::string* error) {
+    if (!block.requireOnlyKeys({"encoding", "bytes"}, error)) return false;
+    std::string encoding, text;
+    const YamlNode* encodingNode = block.find("encoding");
+    const YamlNode* bytes = block.find("bytes");
+    if (!encodingNode || !encodingNode->asString(&encoding, error) || encoding != "addressed-hex") {
+        *error = where + "expected 'encoding: addressed-hex'";
+        return false;
+    }
+    if (!bytes || !bytes->asString(&text, error)) {
+        *error = where + "missing 'bytes'";
+        return false;
+    }
+    if (!parseAddressedHex(text, blockLength, out, error)) {
+        *error = where + *error;
         return false;
     }
     return true;

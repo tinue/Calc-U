@@ -8,12 +8,12 @@
 #include "sessions/LibraryTopics.hpp"
 #include "settings/AtomicFile.hpp"
 #include <algorithm>
-#include <map>
 #include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 
 namespace calcu::media {
 
@@ -1360,7 +1360,7 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
                     if (k.isMedium && k.isMedium(*d) && !onShelf) {
                         bundled.push_back(PickerEntry{PickerEntry::Group::BundledTemplate, "module:" + d->id.value,
                                                       d->name.empty() ? d->id.value : d->name, std::nullopt, true, std::nullopt});
-                        menuSort[bundled.back().id] = k.templateSort ? k.templateSort(*d) : 0;
+                        menuSort[bundled.back().id] = listing_.sortKey ? listing_.sortKey(*d) : 0;
                     }
                 } else {
                     others.push_back(d);
@@ -1380,8 +1380,7 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
     // Templates by their `menu-sort`, then by name; instances by name.
     auto byName = [&menuSort](std::vector<PickerEntry>& v) {
         std::stable_sort(v.begin(), v.end(), [&menuSort](const PickerEntry& a, const PickerEntry& b) {
-            const auto sa = menuSort.find(a.id), sb = menuSort.find(b.id);
-            const int ka = sa == menuSort.end() ? 0 : sa->second, kb = sb == menuSort.end() ? 0 : sb->second;
+            const int ka = menuSort[a.id], kb = menuSort[b.id];
             if (ka != kb) return ka < kb;
             const std::string fa = foldName(a.label), fb = foldName(b.label);
             return fa != fb ? fa < fb : a.label < b.label;
