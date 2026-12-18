@@ -143,7 +143,7 @@ TEST(ce140f_rom_print_input_round_trip) {
                 "60 PRINT B(1)*100+B(2)*10+B(3);A$;N;B$"});
     const std::string shown = command(r, "RUN");
     CHECK(ok(shown));
-    CHECK(has(shown, "123.R  7.49.S"));
+    CHECK(has(shown, "123.R  7. 49.S"));   // a string keeps the space that ends its line
 }
 
 // FILES counts and shows the files; KILL, NAME and SET (P: the owner's
