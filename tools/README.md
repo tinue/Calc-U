@@ -125,7 +125,7 @@ their disassembler (`vendor/sharpdx/README.md`).
 `fetch.sh` downloads the Linux or Windows library of the same release,
 which is not committed. `pin.sh` is what `release pin sharpdx` runs (the
 products' `release.yaml`); `refresh.sh --local` with `run_qt.sh --local`
-is the local build, never for a release (`release train local`).
+is the local build, never for a release (`release train --local`).
 
 ## dap_smoke.py: the DAP smoke test
 
