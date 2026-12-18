@@ -14,23 +14,16 @@ namespace {
 using TapeDeck = peripherals::TapeDeck;
 
 struct CassetteDefinition {
-    std::string name, description, insertNotice, audio;
-    bool isTemplate = false;
-    int menuSort = 0;
+    Header header;
+    std::string audio;
 };
 
 std::optional<CassetteDefinition> cassetteDefinition(const std::string& text, std::string* error) {
     formats::YamlNode root;
     if (!formats::parseYaml(text, &root, error)) return std::nullopt;
-    Header header;
-    if (!readHeader(root, {"cassette", "cassette definition", 1, "cassette-name", {"audio", "position"}}, &header, error))
-        return std::nullopt;
     CassetteDefinition t;
-    t.name = header.name;
-    t.description = header.description;
-    t.insertNotice = header.insertNotice;
-    t.isTemplate = header.isTemplate;
-    t.menuSort = header.menuSort;
+    if (!readHeader(root, {"cassette", "cassette definition", 1, "cassette-name", {"audio", "position"}}, &t.header, error))
+        return std::nullopt;
     const auto* a = root.find("audio");
     const auto* file = a && a->isMap() ? a->find("file") : nullptr;
     if (!file || !a->requireOnlyKeys({"file"}, error) || !file->asString(&t.audio, error) || t.audio.empty()) {
@@ -110,12 +103,7 @@ ReadOutcome CassetteCodec::read(const std::string& bytes, const Companion& compa
         return ReadOutcome::unreadableFor("its sound file " + t->audio + ": " + error);
     ReadOutcome r;
     r.status = ReadOutcome::Status::Read;
-    r.info.formatVersion = 1;
-    r.info.name = t->name;
-    r.info.description = t->description;
-    r.info.insertNotice = t->insertNotice;
-    r.info.isTemplate = t->isTemplate;
-    r.info.menuSort = t->menuSort;
+    r.info = infoOf(t->header);
     r.info.companions = {t->audio};
     r.info.content = std::make_shared<TapeContent>(std::move(sound));
     return r;
@@ -134,9 +122,9 @@ std::vector<FileOut> CassetteCodec::write(const Write& w, std::string& problem) 
     if (w.source) {
         std::string error;
         if (const auto t = cassetteDefinition(*w.source, &error)) {
-            description = t->description;
-            insertNotice = t->insertNotice;
-            if (t->name == w.name) audio = t->audio;
+            description = t->header.description;
+            insertNotice = t->header.insertNotice;
+            if (t->header.name == w.name) audio = t->audio;
         }
     }
     std::string text = headerText(

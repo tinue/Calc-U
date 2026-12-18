@@ -67,19 +67,20 @@ std::optional<std::uint16_t> Board1360::lcdOffset(std::uint16_t a) {
     return static_cast<std::uint16_t>(driver * Sc61860Lcd::kRamSize + offset);
 }
 
+std::optional<Board1360::Stack> Board1360::stack() const {
+    if (slot_ & kSlotBanked) return std::nullopt;
+    return Stack{(slot_ & 0x08) ? std::size_t{1} : std::size_t{0}, 0x10000u - (0x800u << (slot_ & 0x03))};
+}
+
 Board1360::Cell Board1360::cellIn(std::uint16_t a, bool c1) const {
     if (a < 0x8000) return {};
     const auto in = [&](std::size_t slot, std::uint32_t offset) -> Cell {
         const std::vector<std::uint8_t>& card = cards_[slot];
         return card.empty() ? Cell{} : Cell{&card[offset & (card.size() - 1)], slot};
     };
-    const bool stacked = (slot_ & 0x0C) == 0x08 || (slot_ & 0x0C) == 0x00;
+    const std::optional<Stack> stacked = stack();
     if (!stacked) return in(c1 ? 1 : 0, a - 0x8000u);
-    // Stacked: the top card in a window of the size SLOT names, the other
-    // one just below it.
-    const std::size_t top = (slot_ & 0x08) ? 1 : 0;
-    const std::uint32_t window = 0x800u << (slot_ & 0x03);
-    const std::uint32_t topStart = 0x10000u - window;
+    const auto [top, topStart] = *stacked;
     if (a >= topStart) return in(top, a - topStart);
     const std::vector<std::uint8_t>& below = cards_[1 - top];
     if (below.empty() || a < topStart - below.size()) return {};
@@ -87,11 +88,10 @@ Board1360::Cell Board1360::cellIn(std::uint16_t a, bool c1) const {
 }
 
 std::uint32_t Board1360::cardsStart() const {
-    const bool stacked = (slot_ & 0x0C) == 0x08 || (slot_ & 0x0C) == 0x00;
+    const std::optional<Stack> stacked = stack();
     if (!stacked) return 0x10000u - static_cast<std::uint32_t>(cards_[c1_ ? 1 : 0].size());
-    const std::size_t top = (slot_ & 0x08) ? 1 : 0;
+    const auto [top, topStart] = *stacked;
     if (cards_[top].empty()) return 0x10000u;
-    const std::uint32_t topStart = 0x10000u - (0x800u << (slot_ & 0x03));
     return topStart - static_cast<std::uint32_t>(cards_[1 - top].size());
 }
 

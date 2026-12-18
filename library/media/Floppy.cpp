@@ -45,13 +45,7 @@ std::string formatFloppyFile(const std::string& product, const std::string& disk
     for (std::size_t side = 0; side < 2; ++side) {
         const std::span<const std::uint8_t> bytes(image.data() + side * kFloppySideSize, kFloppySideSize);
         out += std::string("  ") + kSideKeys[side] + ":\n";
-        out += "    encoding: addressed-hex\n";
-        out += "    bytes: |\n";
-        for (const auto& line : formats::formatAddressedHexLines(bytes)) {
-            out += "      ";
-            out += line;
-            out += '\n';
-        }
+        out += formats::addressedHexBlock(bytes, 4);
     }
     return out;
 }
@@ -59,15 +53,9 @@ std::string formatFloppyFile(const std::string& product, const std::string& disk
 bool parseFloppyFile(const std::string& text, FloppyFile* out, std::string* error) {
     formats::YamlNode root;
     if (!formats::parseYaml(text, &root, error)) return false;
-    Header header;
     const formats::YamlNode* format = root.find("format");
     const bool v2 = format && formats::scalarText(*format) == kFormatV2;
-    if (!readHeader(root, v2 ? rules(kFormatV2, 2) : rules(kFormat, kVersion), &header, error)) return false;
-    out->diskName = header.name;
-    out->description = header.description;
-    out->insertNotice = header.insertNotice;
-    out->isTemplate = header.isTemplate;
-    out->menuSort = header.menuSort;
+    if (!readHeader(root, v2 ? rules(kFormatV2, 2) : rules(kFormat, kVersion), &out->header, error)) return false;
     const formats::YamlNode* sides = root.find("sides");
     if (!sides || !sides->isMap()) {
         *error = "missing 'sides' mapping";
@@ -83,23 +71,9 @@ bool parseFloppyFile(const std::string& text, FloppyFile* out, std::string* erro
             *error = where + "missing";
             return false;
         }
-        if (!side->requireOnlyKeys({"encoding", "bytes"}, error)) return false;
-        std::string encoding, bytesText;
-        const formats::YamlNode* encNode = side->find("encoding");
-        const formats::YamlNode* bytesNode = side->find("bytes");
-        if (!encNode || !encNode->asString(&encoding, error) || encoding != "addressed-hex") {
-            *error = where + "expected 'encoding: addressed-hex'";
-            return false;
-        }
-        if (!bytesNode || !bytesNode->asString(&bytesText, error)) {
-            *error = where + "missing 'bytes'";
-            return false;
-        }
         std::vector<std::uint8_t> bytes;
-        if (!formats::parseAddressedHex(bytesText, static_cast<std::uint32_t>(kFloppySideSize), &bytes, error)) {
-            *error = where + *error;
+        if (!formats::readAddressedHexBlock(*side, static_cast<std::uint32_t>(kFloppySideSize), where, &bytes, error))
             return false;
-        }
         out->image.insert(out->image.end(), bytes.begin(), bytes.end());
     }
     return true;
@@ -111,12 +85,8 @@ ReadOutcome FloppyCodec::read(const std::string& bytes, const Companion&) const 
     if (!parseFloppyFile(bytes, &disk, &error)) return ReadOutcome::unreadableFor(error);
     ReadOutcome r;
     r.status = ReadOutcome::Status::Read;
-    r.info.formatVersion = static_cast<int>(kVersion);
-    r.info.name = disk.diskName;
-    r.info.description = disk.description;
-    r.info.insertNotice = disk.insertNotice;
-    r.info.isTemplate = disk.isTemplate;
-    r.info.menuSort = disk.menuSort;
+    r.info = infoOf(disk.header);
+    r.info.formatVersion = static_cast<int>(kVersion);   // a version 2 file's body is the same
     r.info.content = std::make_shared<FloppyContent>(std::move(disk.image));
     return r;
 }

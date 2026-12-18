@@ -75,7 +75,7 @@ def pc1360():
     lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
                              dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"], chars=1,
                              cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
-    keys = [(k["name"], k) for k in lay["keys"]]
+    keys = [("shift" if n == "shift-panel" else n, r) for n, r in lay["keys"].items()]
     return tables("pc1360", lay, keys, "pc1360-power-off.png")
 
 

@@ -185,17 +185,15 @@ private:
     std::vector<Data> m_data;
     std::vector<BreakpointStatus> m_lastStatus; // source + function, for reresolve() diffs
     int m_nextId = 1;
-    bool m_entryArmed = false;
-    int m_entryThread = 1;
-    uint16_t m_entryAddr = 0;
+    // A stop that stops once, then disappears: the entry's and the program's.
     struct OneShot {
         int id = 0;        // unique, so a test finds its own entry after a change
         int thread = 1;
         uint16_t addr = 0;
         calcu::debugger::Qualifier key;
-        bool armed = true;
+        bool entry = false;
     };
-    std::vector<OneShot> m_oneShots;
+    std::vector<OneShot> m_oneShots;   // the entry's, if any, first
     int m_nextOneShot = 1;
 
     std::map<calcu::debugger::BreakpointId, int> m_dapIdOf;   // the library's ID -> the DAP's

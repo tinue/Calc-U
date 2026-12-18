@@ -24,7 +24,9 @@
 #include "TestHarness.hpp"
 #include "Debug/AttachKeys.hpp"
 #include "dap/DapConfig.hpp"
+#include "sessions/Args.hpp"
 #include "sessions/Json.hpp"
+#include "testing/Files.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapSession.hpp"
 #include "dap/DapWire.hpp"
@@ -374,15 +376,13 @@ TEST(no_entry_loaded_only_usage_told_breakpoint_stops_once) {
 
 // callx's cuasm record as VS Code sends it (debugInfo), with the modules
 // `mem` names ({"mem": ["ce155"]}) and the machines `machines` names.
-Value callxInMemory(Value mem, std::vector<std::string> machines = {"pc1500a"}) {
-    std::ifstream in(fs::absolute("tests/fixtures/cuasm/callx.dbg.json"));
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const std::optional<Value> parsed = calcu::sessions::parseJson(text);
+Value callxInMemory(Value mem, const std::vector<std::string>& machines = {"pc1500a"}) {
+    const std::optional<Value> parsed =
+        calcu::sessions::parseJson(calcu::testing::readText(fs::absolute("tests/fixtures/cuasm/callx.dbg.json")));
     Value::Object record = parsed ? calcu::sessions::membersOf(*parsed) : Value::Object{};
     calcu::sessions::put(record, "mem", std::move(mem));
     // The output's bytes in the record, as cuasm's request answer has them.
-    std::ifstream bin(fs::absolute("tests/fixtures/cuasm/callx.bin"), std::ios::binary);
-    const std::string bytes((std::istreambuf_iterator<char>(bin)), std::istreambuf_iterator<char>());
+    const std::string bytes = calcu::testing::readText(fs::absolute("tests/fixtures/cuasm/callx.bin"));
     if (const Value* outputs = calcu::sessions::member(*parsed, "outputs"); outputs && outputs->elements()) {
         Value::Array withData;
         for (const Value& o : *outputs->elements()) {
@@ -392,9 +392,7 @@ Value callxInMemory(Value mem, std::vector<std::string> machines = {"pc1500a"}) 
         }
         calcu::sessions::put(record, "outputs", Value(std::move(withData)));
     }
-    Value::Array names;
-    for (const std::string& m : machines) names.push_back(Value(m));
-    calcu::sessions::put(record, "machines", Value(std::move(names)));
+    calcu::sessions::put(record, "machines", calcu::sessions::textsValue(machines));
     return obj({{"debugInfo", Value(std::move(record))},
                 {"debugInfoDir", Value(fs::absolute("tests/fixtures/cuasm").string())},
                 {"after", Value("stopOnEntry")}});

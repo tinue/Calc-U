@@ -1,6 +1,7 @@
 #include "opening/AssemblySource.hpp"
 
 #include "files/Files.hpp"
+#include "machine/ProgramMachines.hpp"
 #include "opening/Classify.hpp"
 #include "sessions/Json.hpp"
 #include <filesystem>
@@ -124,7 +125,8 @@ bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, st
 
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::optional<std::string>& path,
-                                                               const ProgramBytes& source, applog::AppLog& log) {
+                                                               const ProgramBytes& source,
+                                                               const machine::ModelId* running, applog::AppLog& log) {
     const std::string sourcePath = sourcePathOf(name, path);
     const bool hasFolder = path && !path->empty();
     bool missed = false;   // a file it names was not found
@@ -140,6 +142,8 @@ std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoad
     if (auto* why = std::get_if<std::string>(&result); why && !hasFolder && missed)
         *why += "\n" + std::string(name) + " was opened without its folder, so the files it includes cannot be read; "
                                             "put them into the source.";
+    if (const auto* p = std::get_if<AssembledProgram>(&result); p && running)
+        if (std::string why = machine::wrongMachine(name, p->machines, *running); !why.empty()) return why;
     return result;
 }
 

@@ -139,16 +139,14 @@ const calcu::machine::PeripheralDescriptor* moduleOfSource(const calcu::machine:
     return nullptr;
 }
 
-calcu::presets::SourcePlaces SharpModelRules::placesFor(const calcu::presets::SourceModules& m,
-                                                        const calcu::machine::Catalogue& c) const {
+calcu::presets::SourceSlots SharpModelRules::sourceSlots() const {
     using calcu::machine::PlaceName;
     using calcu::presets::SourceModules;
     using calcu::presets::SourceSlot;
     static const std::vector<SourceSlot> kPc1600Slots{{&SourceModules::mem1, PlaceName{sharp::kSlot1}},
                                                       {&SourceModules::mem2, PlaceName{sharp::kSlot2}}};
     static const std::vector<SourceSlot> kPc1500Slot{{&SourceModules::mem, PlaceName{sharp::kSlot1}}};
-    return calcu::presets::placesOfSource(
-        m, {"Calc-U-1600", calcu::machine::ModelId{m_model}, pc1600() ? kPc1600Slots : kPc1500Slot, moduleOfSource}, c);
+    return {pc1600() ? kPc1600Slots : kPc1500Slot, moduleOfSource};
 }
 
 calcu::presets::ModelRules& SharpPresetRules::forModel(const calcu::machine::ModelId& m) {
