@@ -23,11 +23,11 @@ namespace {
 
 // The audio rules, in one place: the session opens, primes and closes the
 // sink; the sink writes.
-constexpr int kSilenceThreshold = 8;   // a sample this small is silence
+constexpr int kCloseAfterSeconds = 30;   // of silence; opening a device can take 0.4 s, so not after each BEEP
 constexpr int kPrimeMs = 40;           // silence written first when the sink opens
 
 bool silent(const std::vector<std::int16_t>& s) {
-    return std::all_of(s.begin(), s.end(), [](std::int16_t x) { return std::abs(x) <= kSilenceThreshold; });
+    return std::all_of(s.begin(), s.end(), [](std::int16_t x) { return std::abs(x) <= kSilence; });
 }
 
 // The running operation: its job, and where the slices of the pacer go.
@@ -490,7 +490,7 @@ void AppSession::Impl::syncMachine() {
 
 // A recorder gets every sample; the audio sink gets the
 // sound of regular speed outside an operation, opened on the first sound
-// after silence (primed) and closed after a second of silence.
+// after silence (primed) and closed after kCloseAfterSeconds of silence.
 void AppSession::Impl::sound(bool discard) {
     machine::Machine* m = ms.machine();
     if (!m) return;
@@ -536,7 +536,7 @@ void AppSession::Impl::sound(bool discard) {
     }
     outbox.push_back(Out{sink->id, SoundSamples{drained}});
     silentSamples = quiet ? silentSamples + static_cast<std::int64_t>(drained.size()) : 0;
-    if (silentSamples >= rate) {
+    if (silentSamples >= std::int64_t{rate} * kCloseAfterSeconds) {
         outbox.push_back(Out{sink->id, SoundStop{}});
         sinkOpen = false;
         silentSamples = 0;

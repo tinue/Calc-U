@@ -28,19 +28,22 @@ tone, or Xin passed through. The ROM writes 5F once per tone and the tone
 runs on the board's clock until the next write; `BEEP n` is n tones of
 4 kHz, each about 203 ms, with as long a pause between. The library's
 `machine::PiezoSampler` turns the line into the machine's sound at the
-session's rate (48 000 samples per second, `Product1403::soundRate`), with
-no transducer model; while a tone sounds the machine is busy with "the
+session's rate (48 000 samples per second, `Product1403::soundRate`),
+through one high-pass at 1 kHz; while a tone sounds the machine is busy with "the
 buzzer" (`busyWith`), so presets and `wait` wait for a BEEP. The Qt window
 plays it through the library's `qt6::AudioOutput`, the Web page through
 the library's audio worklet, both at the calculator's volume (`[sound]
 volume`, which the session applies to what the sink gets); the harness
 records it with `audio`, as made.
 
-Leaving CAL, and leaving MEMORY ALL CLEAR O.K.? (which a start shows, so
-it is heard after every start), the PC-1403 makes a short double click; the
-real PC-1403H does too (PC-1403-Ref `PC-140x/PC-140x-Machine-Overview.md`,
-§ Buzzer). With no transducer model the click here is duller than the
-real one's sharp click, which is accepted.
+The 11-pin port's device select runs over the same line, as a level held
+high, so a real PC-1403H ticks faintly when it leaves CAL or MEMORY ALL
+CLEAR O.K.?, prints or uses a disk (PC-1403-Ref
+`PC-140x/PC-140x-Machine-Overview.md`, § Buzzer). Here a held level is not
+heard: these make no sound, and no host opens its audio device for them.
+Heard are the tones (BEEP, a tape being written), Xin passed through (a
+tape being read) and a level that machine code toggles within 3 ms
+(`Sc61860Buzzer::kToneGapMs`). The port gets the whole line.
 
 ## The INSPECTOR
 

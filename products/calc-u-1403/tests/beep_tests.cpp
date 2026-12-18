@@ -5,8 +5,10 @@
 // BEEP_STMT 5AFE, BEEP_DELAY 5B30: about 203 ms), with as long a pause
 // between them. The ROM tests are skipped without roms/.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -136,30 +138,46 @@ TEST(buzzer_without_sound) {
     CHECK(b.sampler() == nullptr);
 }
 
-// The RMS in dB of the first 10 ms of the buzzer's sound from `from`
-// (cycles) on, with `code` set from `from` to `to` and 000 around it.
-static double rms10ms(std::uint8_t code, std::uint64_t from, std::uint64_t to) {
-    Sc61860Buzzer b(kRate, kCycles);
-    b.setCode(code, from);
-    b.setCode(0, to);
-    b.advanceTo(to + kCycles / 10);
-    std::vector<std::int16_t> s(kRate);
-    s.resize(b.take(s.data(), s.size()));
-    const std::size_t first = static_cast<std::size_t>(from * kRate / kCycles);
-    double sum = 0;
-    for (std::size_t i = first; i < first + kRate / 100 && i < s.size(); ++i) sum += double(s[i]) * s[i];
-    return 10.0 * std::log10(sum / (kRate / 100) + 1e-9);
+// The loudest sample of `s`.
+static int loudest(const std::vector<std::int16_t>& s) {
+    int most = 0;
+    for (std::int16_t v : s) most = std::max(most, std::abs(int{v}));
+    return most;
 }
 
-// The 11-pin port's device select holds Xout high for 70-90 ms; a
-// PC-1403H's click from it is 11 to 17 dB below BEEP in RMS over 10 ms
-// (PC-1403-Ref PC-140x/PC-140x-Machine-Overview.md, Buzzer).
-TEST(buzzer_select_click_below_beep) {
-    const std::uint64_t at = kCycles / 20;
-    const double beep = rms10ms(3, at, at + kCycles / 5);
-    const double click = rms10ms(1, at, at + kCycles * 8 / 100);
-    CHECK(click - beep <= -11.0);
-    CHECK(click - beep >= -17.0);
+// The 11-pin port's device select holds Xout high: no sound, while the tap
+// (the port) gets the level.
+TEST(buzzer_select_is_silent) {
+    for (int ms : {5, 80, 101}) {
+        Sc61860Buzzer b(kRate, kCycles);
+        std::uint64_t high = 0;
+        b.setTap([&](bool level, std::uint64_t cycles) { high += level ? cycles : 0; });
+        std::uint64_t at = kCycles / 20;
+        for (int i = 0; i < 4; ++i) {   // 20 ms apart
+            b.setCode(1, at);
+            b.setCode(0, at += std::uint64_t{kCycles} * ms / 1000);
+            at += kCycles / 50;
+        }
+        b.advanceTo(at);
+        std::vector<std::int16_t> s(kRate);
+        s.resize(b.take(s.data(), s.size()));
+        CHECK(!s.empty());
+        CHECK_EQ(loudest(s), 0);
+        CHECK_EQ(high, 4 * (std::uint64_t{kCycles} * ms / 1000));
+    }
+}
+
+// Machine code that toggles the level makes its tone: 1 kHz for 100 ms, all
+// of it but the first edge.
+TEST(buzzer_toggled_level_sounds) {
+    Sc61860Buzzer b(kRate, kCycles);
+    std::uint64_t at = kCycles / 20;
+    for (int i = 0; i < 200; ++i) b.setCode(i % 2 ? 0 : 1, at += kCycles / 2000);
+    b.advanceTo(at + kCycles / 10);
+    CHECK_EQ(b.sampler()->edgeCount(), std::uint64_t{198});
+    std::vector<std::int16_t> s(kRate);
+    s.resize(b.take(s.data(), s.size()));
+    CHECK(loudest(s) > 5000);
 }
 
 // The board: an OUTC with 30 starts the 4 kHz tone, 00 ends it; the
@@ -172,6 +190,33 @@ TEST(buzzer_on_the_board) {
     b.outC(0x00);
     CHECK(!b.buzzer().toneOn());
     CHECK_EQ(b.buzzer().sampler()->edgeCount(), std::uint64_t{800});
+}
+
+// What the ROM does on the 11-pin port is not heard: leaving MEMORY ALL
+// CLEAR O.K.?, printing, and the CE-140F's commands.
+TEST(port_use_is_silent) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    Run r;
+    calcu::testing::TempFolder out("calcu1403-port");
+    const std::string wav = (out.path() / "port.wav").string();
+    if (!c1403::test::coldBooted(r, c1403::kPc1403H)) return;
+    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+    CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+    CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
+    CHECK_EQ(r.line("audio " + wav), std::string("done\n"));
+    r.line("wait");
+    r.line("key enter");
+    r.line("wait");
+    if (!mode(r, "PRO")) return;
+    c1403::test::typeLines(r, {"10 LPRINT \"HI\""});
+    if (!mode(r, "RUN")) return;
+    c1403::test::command(r, "RUN");
+    CHECK(has(r.line("paper text"), "HI"));
+    CHECK(!has(c1403::test::command(r, "SAVE \"X:A\""), "ERROR"));
+    CHECK_EQ(r.line("audio " + (out.path() / "after.wav").string()), std::string("done\n"));
+    const std::vector<std::int16_t> s = readWav(wav);
+    CHECK(s.size() > std::size_t{kRate});
+    CHECK_EQ(loudest(s), 0);
 }
 
 // BEEP 1: one tone of about 203 ms at 4 kHz.
