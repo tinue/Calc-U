@@ -2,7 +2,7 @@
 
 `libsharpdx.a` + `sharpdx.h` are the prebuilt static library and generated C
 header of [`Sharp-Data-Exchange`](https://github.com/tinue/Sharp-Data-Exchange) (crate `sharpdx`),
-built from the release tag in `TAG`. The program loaders of every product
+built from the release tag in `TAG`, at the commit in `COMMIT`. The program loaders of every product
 that has one read files through it, and the debuggers decode with it:
 
 - Calc-U-1600: `sde_file_info` tells what a file is (BASIC listing,

@@ -115,7 +115,7 @@ Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
 tools/sharpdx/fetch.sh               # off macOS: the release's library and header into vendor/sharpdx/
 tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the tag in vendor/sharpdx/TAG
 tools/sharpdx/refresh.sh --local <Sharp-Data-Exchange> [--wasm]  # the checkout as it is, into build/sharpdx-local/
-tools/sharpdx/pin.sh <tag>           # refresh.sh for another release, its archives checked
+tools/sharpdx/pin.sh <tag> <commit>  # refresh.sh for another release, its archives checked
 ```
 
 libsharpdx (Sharp-Data-Exchange) gives the program loaders of Calc-U-1600
