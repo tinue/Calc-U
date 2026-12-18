@@ -45,8 +45,9 @@ is stored:
   without a file (the fresh RAM cards) take their place from the product.
   Only a product's bundled templates carry it, set by hand in steps of
   10; no writer adds it (a Calc-U-1600 module instance keeps its
-  template's line, as it keeps the rest of the file). Instances ignore
-  it and are listed by name.
+  template's line, as it keeps the rest of the file; a template saved by
+  a preset's `saveas:` does not). Instances ignore it and are listed by
+  name.
 - The magnetic card has one template, the **fresh** card (§1). It is
   always there and has no file.
 - A medium is addressed by its name tag or by its file
