@@ -515,8 +515,8 @@ TEST(app1403_web_part_display_text) {
 }
 #endif
 
-// examples/bundle.yaml reads: the PC-1360's startup preset, which a fresh
-// install sets for it alone, and the examples in its order,
+// examples/bundle.yaml reads: the startup presets, which a fresh install sets
+// for their models (none for the PC-1401 and PC-1402), and the examples in its order,
 // each with the files it needs.
 TEST(app1403_bundle_file_reads) {
     const calcu::presets::DirectoryPresetBundle bundle("examples");
@@ -526,14 +526,18 @@ TEST(app1403_bundle_file_reads) {
     if (!entries) return;
     std::vector<std::string> got;
     for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
-    const std::vector<std::string> want = {"startup startup/default-pc1360.pc1360",
+    const std::vector<std::string> want = {"startup startup/default-pc1403h.pc1403h", "startup startup/default-pc1403.pc1403",
+                                           "startup startup/default-pc1360.pc1360",
                                            "Printer printer/calendar.pc1403h", "Printer printer/ce126p-charset.pc1403h",
                                            "Printer printer/calendar.pc1401", "Printer printer/ce126p-charset.pc1401"};
     CHECK(got == want);
     for (const std::string& m : c1403::settingsDecl().models) {
         const calcu::settings::KeyDecl* k = c1403::settingsDecl().find("preset", m);
         CHECK(k != nullptr);
-        if (k) CHECK_EQ(k->firstValue, std::string(m == "PC-1360" ? "examples:startup/default-pc1360.pc1360" : ""));
+        if (k) CHECK_EQ(k->firstValue, std::string(m == "PC-1403H"  ? "examples:startup/default-pc1403h.pc1403h"
+                                                   : m == "PC-1403" ? "examples:startup/default-pc1403.pc1403"
+                                                   : m == "PC-1360" ? "examples:startup/default-pc1360.pc1360"
+                                                                    : ""));
     }
     for (const auto& e : *entries) {
         if (e.preset == "printer/calendar.pc1403h") CHECK(e.files == std::vector<std::string>{"printer/calendar.bas"});

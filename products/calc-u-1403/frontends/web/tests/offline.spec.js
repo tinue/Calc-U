@@ -26,6 +26,6 @@ test('the installed app starts without a connection', async ({ page, context }) 
   await app.goto(appUrl);
   await expect(app.locator('.calcu-client[data-ready=true]')).toHaveCount(1, { timeout: 30000 });
   await expect(app.locator('.calcu-face[data-model="PC-1403H"]')).toHaveCount(1);
-  await h.waitForScreen(app, /MEMORY ALL CLEAR/);
+  await h.waitForScreen(app, /^\s*0\.\s*$/);
   await expect(app.locator(h.c('notice'))).toHaveCount(0);
 });

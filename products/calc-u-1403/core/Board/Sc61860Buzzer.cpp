@@ -6,25 +6,27 @@ namespace c1403 {
 
 namespace {
 // A piezo disc gives off next to nothing below its working range, the 2 and
-// 4 kHz of its tones: a level held for a while, such as the 11-pin port's
-// device select on Xout (PC-1403H: 70-90 ms high to probe the printer), is
-// heard as a short tick, not the thump the bare line would make. A
-// PC-1403H's click is 11 to 17 dB below BEEP in RMS (PC-1403-Ref
-// PC-140x/PC-140x-Machine-Overview.md, Buzzer); this high-pass puts the
-// emulated one there and leaves BEEP within a decibel.
+// 4 kHz of its tones: a single edge, such as the last one of a toggled tone,
+// is a short tick, not the thump the bare line would make. This high-pass
+// leaves BEEP within a decibel.
 constexpr calcu::machine::TransducerStage kPiezoStages[] = {
     {calcu::machine::TransducerStage::Kind::HighPass, 1000.0, 0.7071},
 };
 } // namespace
 
 Sc61860Buzzer::Sc61860Buzzer(int sampleRate, std::uint32_t cyclesPerSecond)
-    : half4kHz_(cyclesPerSecond / 8000), half2kHz_(cyclesPerSecond / 4000) {
+    : half4kHz_(cyclesPerSecond / 8000), half2kHz_(cyclesPerSecond / 4000),
+      toneGap_(std::uint64_t{cyclesPerSecond} * kToneGapMs / 1000) {
     if (sampleRate > 0) sampler_.emplace(static_cast<double>(cyclesPerSecond), calcu::machine::Transducer{kPiezoStages}, sampleRate);
 }
 
 void Sc61860Buzzer::setCode(std::uint8_t code, std::uint64_t clock) {
     advanceTo(clock);
-    code_ = static_cast<std::uint8_t>(code & 0x07);
+    code &= 0x07;
+    if (code == code_) return;
+    levelHeard_ = clock - codeSince_ < toneGap_;
+    codeSince_ = clock;
+    code_ = code;
 }
 
 void Sc61860Buzzer::setXin(bool high, std::uint64_t clock) {
@@ -55,7 +57,8 @@ void Sc61860Buzzer::advanceTo(std::uint64_t clock) {
             std::min({clock, half ? (at_ / half + 1) * half : clock, at_ + std::uint64_t{UINT32_MAX}});
         const bool high = level(at_);
         if (sampler_) {
-            sampler_->setLevel(high);
+            const bool held = code_ == 1 || code_ == 5;
+            sampler_->setLevel(high && (!held || levelHeard_));
             sampler_->advance(static_cast<std::uint32_t>(end - at_));
         }
         if (tap_) tap_(high, end - at_);

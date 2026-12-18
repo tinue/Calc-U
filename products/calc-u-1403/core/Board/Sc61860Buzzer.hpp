@@ -19,6 +19,14 @@
 // second) the tones are taken to be the same 2 and 4 kHz, as its tapes are
 // the PC-1403's; whether its CPU divides them so is not measured.
 //
+// What is heard is not all of the line: the 11-pin port's device select also
+// runs over Xout, as a level held high (the ROM holds it 5 to 101 ms with a
+// CE-126P or CE-140F). The original ticks faintly at each; here a held level
+// stays out of the sound, so printing and disk access make none and no host
+// opens its audio device for them. Heard are the tones, Xin passed through
+// (a tape being read) and a level toggled as a tone by machine code: a change
+// within kToneGapMs of the one before. The tap gets the whole line.
+//
 // The board tells each write of 5F (setCode) and the time that passed
 // (advanceTo); the buzzer's sound is the library's PiezoSampler over that
 // line, through one high-pass for the piezo disc (Sc61860Buzzer.cpp).
@@ -32,6 +40,9 @@ public:
     // On the board's clock, `cyclesPerSecond`. `sampleRate`: the sound's
     // samples per second; 0: no sound is made (the line is still followed).
     explicit Sc61860Buzzer(int sampleRate, std::uint32_t cyclesPerSecond);
+
+    // Levels that change within this are a tone (above some 170 Hz).
+    static constexpr int kToneGapMs = 3;
 
     // BZ1-BZ3 (0-7) as written to 5F at `clock`.
     void setCode(std::uint8_t code, std::uint64_t clock);
@@ -54,8 +65,11 @@ public:
 
 private:
     std::uint64_t half4kHz_, half2kHz_;   // half a period in cycles of the board's clock
+    std::uint64_t toneGap_;               // kToneGapMs in the same
     std::uint8_t code_ = 0;
     bool xin_ = false;
+    std::uint64_t codeSince_ = 0;    // when code_ last changed
+    bool levelHeard_ = false;        // a high level of code_ is part of a toggled tone
     std::uint64_t at_ = 0;   // the line is in the sound up to here
     std::optional<calcu::machine::PiezoSampler> sampler_;
     std::function<void(bool, std::uint64_t)> tap_;

@@ -42,9 +42,9 @@ test('a phone in landscape shows the whole faceplate and the bar', async ({ page
   await expect(menu.locator(c('more-item-load-preset'))).toHaveCount(1);
   await expect(menu.locator(c('more-item-settings'))).toHaveCount(1);
   await expect(menu.locator(c('more-item-cold-boot'))).toHaveCount(1);
-  // Escape closes More; the machine still asks its cold boot question.
+  // Escape closes More and does not reach the machine.
   await page.keyboard.press('Escape');
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
 });
 
 test('an upright phone shows the paper alone, turned the calculator', async ({ page }) => {
@@ -59,10 +59,11 @@ test('an upright phone shows the paper alone, turned the calculator', async ({ p
   await expect(page.locator('.calcu-controlbar')).toBeVisible();
   await expect(page.locator('.calcu-face')).toBeVisible();
   await expectWholeFaceplate(page, { upright: false });
-  // A tap on a key reaches the machine: ENTER answers the cold boot.
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
+  // A tap on a key reaches the machine.
   await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.takesKeys(page);
+  await h.click(page, '7');
+  await h.waitForScreen(page, /^\s*7\.\s*$/);
 });
 
 test('a narrow desktop window shows the whole faceplate and the bar', async ({ page }) => {

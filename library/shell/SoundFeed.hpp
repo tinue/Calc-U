@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "pacing/WallClock.hpp"
 #include "sessions/Messages.hpp"
 
 namespace calcu::shell {
@@ -29,37 +30,48 @@ public:
 //
 // What is heard is the app session's decision: it sends SoundStart on the first sound after silence (then
 // 40 ms of priming silence), SoundSamples at regular speed only, and
-// SoundStop after a second of silence. The sink side keeps the carry-over:
+// SoundStop after 30 seconds of silence. The sink side keeps the carry-over:
 // samples the sink had no room for wait for the next message, up to a
 // small cap, so latency can't build up (the sink's room() cannot be read
 // across a thread boundary, so this stays on the frontend's side).
+//
+// A device that opens slowly cuts nothing off: what the machine made
+// meanwhile is played late, the cap wider by the time the opening took. The
+// next long silence is shortened until the sound is on time again; pauses up
+// to kKeptPauseMs, such as BEEP's between its tones, keep their length.
+// All calls on one thread, the sink's.
 class SoundFeed {
 public:
     // `gap`: each audible gap or cut, said for the app log's debug level (a
     // busy host makes many).
     using Gap = std::function<void(const std::string&)>;
-    SoundFeed(AudioSink& sink, Gap gap);
+    // `clock` measures how long the sink takes to open.
+    SoundFeed(AudioSink& sink, Gap gap, pacing::WallClock clock);
     ~SoundFeed();
 
     // A SoundStart, SoundSamples or SoundStop; other messages are ignored.
     void deliver(const calcu::sessions::Message& message);
-    // Starts and stops the sink once: the first sink start in a process
-    // initializes the platform audio backend, which can block (~0.5 s on
-    // macOS); call this right after startup instead of at the first BEEP.
-    void warmUp(int sampleRate);
+    // The sink's device is another one now: an open sink closes and opens again.
+    void reopen();
     bool open() const { return m_open; }
 
     static constexpr int kSinkBufferMs = 100;
+    static constexpr int kKeptPauseMs = 300;
 
 private:
     void feed(const std::int16_t* samples, std::size_t n);
+    void startSink(int rate);
     void stopSink();
+    std::size_t samplesIn(int ms) const { return static_cast<std::size_t>(m_rate) * static_cast<std::size_t>(ms) / 1000; }
 
     AudioSink& m_sink;
     Gap m_gap;
     bool m_open = false;
     bool m_justStarted = false;
     int m_rate = 0;
+    pacing::WallClock m_clock;
+    std::size_t m_late = 0;    // samples made while the sink opened, until caught up
+    std::size_t m_quiet = 0;   // samples of silence since the last sound
     std::vector<std::int16_t> m_pending;   // given but not yet accepted by the sink
 };
 

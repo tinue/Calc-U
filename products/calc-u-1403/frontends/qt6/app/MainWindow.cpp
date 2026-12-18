@@ -8,7 +8,6 @@
 #include "Machine/Catalogue1403.hpp"
 #include "ShellProduct1403.hpp"
 #include "control/ControlState.hpp"
-#include "machine/PiezoSampler.hpp"
 #include "qt6/AudioOutput.hpp"
 #include "qt6/DapHost.hpp"
 #include "qt6/DotMatrixLcd.hpp"
@@ -66,7 +65,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // Settings ▸ Debugger: the DAP server's status and Disconnect, while the dialog is open.
     m_controller->dapHost().showStatusIn(*m_shell);
     // The buzzer; a child of the window, so it outlives m_controller and its session.
-    new calcu::qt6::AudioOutput(host(), calcu::machine::PiezoSampler::kDefaultSampleRate, this);
+    new calcu::qt6::AudioOutput(host(), this);
 
     // The main window's place and normal size as it was closed.
     calcu::qt6::applyWindowPlace(this, calcu::settings::windowPlace(AppPaths::folders().file(), ""));
