@@ -315,3 +315,54 @@ TEST(ce140f_floppy_change_writes_open_file) {
     CHECK(count == 1 && std::string(e[0].name) == "OUT.TXT");
     CHECK(r.pc.frame({0x15, 0x02}) == std::optional<std::uint8_t>(Ce140fDrive::kNotOpen));
 }
+
+// COPY with wildcards between two drives: every matching file, a '*' of the
+// target keeping the source's name; none matching is an error.
+TEST(ce140f_floppy_copy_wildcards) {
+    DiskRig r("formatted.floppy.yaml", "formatted.floppy.yaml");
+    for (const char* n : {"X:A1      .TXT", "X:A2      .TXT", "X:B1      .DAT"})
+        CHECK(r.save(n, {'x'}) == std::optional<std::uint8_t>(0));
+    const auto copy = [&](const char* from, const char* to) {
+        std::vector<std::uint8_t> f = withName(0x0D, from);
+        const auto t = name(to);
+        f.insert(f.end(), t.begin(), t.end());
+        return r.pc.frame(f);
+    };
+    const auto count = [&](const char* pattern) {
+        CHECK(r.pc.frame(withName(0x05, pattern)) == std::optional<std::uint8_t>(0));
+        return static_cast<int>(r.pc.recv(2).at(0));
+    };
+    CHECK(copy("X:*       .TXT", "Y:*       .BAK") == std::optional<std::uint8_t>(0));
+    CHECK_EQ(count("Y:*       .*  "), 2);
+    CHECK_EQ(count("Y:A?      .BAK"), 2);
+    CHECK(copy("X:*       .*  ", "Y:*       .*  ") == std::optional<std::uint8_t>(0));
+    CHECK_EQ(count("Y:*       .*  "), 5);
+    CHECK(copy("X:Z*      .*  ", "Y:*       .*  ") == std::optional<std::uint8_t>(Ce140fDrive::kNotFound));
+}
+
+// KILL, NAME (the old and the new name) and SET refuse a file that is open,
+// SET of a pattern before it changes any; closed, they work. APPEND wants a
+// file that is there.
+TEST(ce140f_frames_open_file_is_kept) {
+    Rig r;
+    r.folder.write("A.TXT", "a");
+    r.folder.write("B.TXT", "b");
+    const std::optional<std::uint8_t> ok(0x00), open(Ce140fDrive::kFileOpen);
+    const auto rename = [&](const char* from, const char* to) {
+        std::vector<std::uint8_t> f = withName(0x0B, from);
+        const auto t = name(to);
+        f.insert(f.end(), t.begin(), t.end());
+        return r.pc.frame(f);
+    };
+    CHECK(r.pc.frame(withName(0x03, "X:NEW     .TXT", {0x03, 0x02})) == std::optional<std::uint8_t>(Ce140fDrive::kNotFound));
+    CHECK(r.pc.frame(withName(0x03, "X:B       .TXT", {0x01, 0x02})) == ok);
+    CHECK(r.pc.frame(withName(0x03, "X:C       .TXT", {0x02, 0x03})) == ok);
+    CHECK(r.pc.frame(withName(0x0A, "X:B       .TXT")) == open);
+    CHECK(rename("X:B       .TXT", "X:D       .TXT") == open);
+    CHECK(rename("X:A       .TXT", "X:C       .TXT") == open);   // open for OUTPUT, not on the disk yet
+    CHECK(r.pc.frame(withName(0x0C, "X:*       .TXT", {0x00, 0x01})) == open);
+    CHECK(r.pc.frame({0x04, 0xFF}) == ok);
+    CHECK(r.pc.frame(withName(0x0A, "X:A       .TXT")) == ok);   // SET left it unprotected
+    CHECK(rename("X:B       .TXT", "X:D       .TXT") == ok);
+    CHECK(r.pc.frame(withName(0x0A, "X:D       .TXT")) == ok);
+}
