@@ -23,7 +23,7 @@
 // and writes the copy into whatever volume is in when the PC sends FF; on
 // two volumes it copies at once.
 // Statuses: 00 done; 01 end of file for EOF(n); FF only for the disk change;
-// 10-1F an error, each with its meaning (Status), which the PC shows as
+// 10-20 an error, each with its meaning (Status), which the PC shows as
 // ERROR 8 and the drive's log line names. On an error the ROM stops at the
 // status, so nothing follows it.
 // Text the computer wrote stays byte for byte; a text file from the
@@ -56,6 +56,7 @@ public:
         kIoError = 0x1D,
         kPastEnd = 0x1E,     // INPUT# after the last item
         kNotFormatted = 0x1F,
+        kFileOpen = 0x20,    // KILL, NAME, SET of a file that is open
     };
     static constexpr int kX = 0, kY = 1;
     // `log`: one line per thing worth telling (an error, a refused INIT).
@@ -117,6 +118,8 @@ private:
     std::optional<std::vector<std::uint8_t>> nextItem(OpenFile& f, bool number);
     static std::optional<std::uint8_t> nextChar(OpenFile& f);
     OpenFile* openFile(std::uint8_t n);
+    // The file of that name on `v` is open under some number.
+    bool isOpen(const Ce140fVolume* v, const std::string& name) const;
     void closeAll();
     std::uint8_t closeFile(int n);
     static std::uint8_t volumeStatus(VolumeError e);
@@ -164,11 +167,14 @@ private:
     std::vector<std::uint8_t> block_;
     // PRINT# (15 + data frame): the file it goes to.
     int printTo_ = 0;
-    // COPY between letters: the source while the PC asks for the other disk.
-    std::string copyTo_;
+    // COPY between letters: the files while the PC asks for the other disk.
+    struct Copy {
+        std::string to;
+        std::vector<std::uint8_t> bytes;
+    };
+    std::vector<Copy> copies_;
     int copyLetter_ = kX;
     int initLetter_ = kX;
-    std::vector<std::uint8_t> copyBytes_;
     // INPUT# A(*): the file read from.
     int inputFrom_ = 0;
     std::uint8_t inputCommand_ = 0;

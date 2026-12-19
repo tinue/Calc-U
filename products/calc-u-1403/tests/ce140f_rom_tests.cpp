@@ -210,6 +210,46 @@ TEST(ce140f_rom_copy_with_disk_swap) {
     CHECK(!fs::exists(one.path() / "OUT.TXT"));
 }
 
+// COPY "X:*.*" TO "Y:*.*" asks for the other disk once, then writes every
+// file there.
+TEST(ce140f_rom_copy_all_with_disk_swap) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder one("c1403-host-drive-all-one"), two("c1403-host-drive-all-two");
+    one.write("A.TXT", "a\r\n");
+    one.write("B.DAT", "b\r\n");
+    Run r;
+    if (!ready(r, one)) return;
+    CHECK(has(command(r, "COPY \"X:*.*\" TO \"Y:*.*\""), "INSERT DISK"));
+    CHECK_EQ(r.line("host-drive " + two.str()), std::string("done\n"));
+    r.line("key enter");
+    r.line("wait");
+    const std::string shown = r.line("display-text");
+    CHECK(ok(shown) && !has(shown, "INSERT DISK"));
+    CHECK_EQ(fileText(two, "A.TXT"), std::string("a\r\n"));
+    CHECK_EQ(fileText(two, "B.DAT"), std::string("b\r\n"));
+}
+
+// APPEND to a missing file, and KILL, NAME and SET of an open one: ERROR 8,
+// the folder as it was.
+TEST(ce140f_rom_open_and_missing_files) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-host-drive-open");
+    folder.write("A.TXT", "a\r\n");
+    Run r;
+    if (!ready(r, folder)) return;
+    CHECK(has(command(r, "OPEN \"X:NEW.TXT\" FOR APPEND AS #3"), "ERROR 8"));
+    r.line("key cce");
+    CHECK(ok(command(r, "OPEN \"X:A.TXT\" FOR INPUT AS #2")));
+    for (const char* refused : {"KILL \"X:A.TXT\"", "NAME \"X:A.TXT\" AS \"X:B.TXT\"", "SET \"X:A.TXT\",\"P\""}) {
+        CHECK(has(command(r, refused), "ERROR 8"));
+        r.line("key cce");
+    }
+    CHECK(ok(command(r, "CLOSE")));
+    CHECK(!fs::exists(folder.path() / "NEW.TXT"));
+    CHECK(ok(command(r, "KILL \"X:A.TXT\"")));
+    CHECK(!fs::exists(folder.path() / "A.TXT"));
+}
+
 // A cold start and a power-off with the drive plugged in: select 45 is
 // answered, nothing hangs; an open file is written at power-off.
 TEST(ce140f_rom_cold_start_with_drive) {
