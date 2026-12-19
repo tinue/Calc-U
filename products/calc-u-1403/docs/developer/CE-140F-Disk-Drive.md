@@ -1,334 +1,822 @@
-# CE-140F disk drive
+# CE-140F disk drive: specification for an emulator
 
-The Calc-U-1403 disk drive: a peripheral on the 11-pin port that the PC-1403's own ROM drives as a CE-140F pocket
-disk drive. It is not a model of the real drive's mechanics or firmware. It answers the CE-140F **protocol**, so the
-PC-1403 ROM runs unchanged, and keeps the files on a folder of the computer (the host drive, §6) or on the Sharp
-pocket floppy (the CE-140F, §7).
+This is what a program or device must do so that a Sharp pocket computer takes it for a CE-140F, the pocket disk drive
+on the 11-pin port. It is written for a person or an agent who implements one, and it needs no other document.
 
-Sources: the protocol and the BASIC side are ROM-verified in PC-1403-Ref `Shared/11-Pin-Port.md` (§ Protocol 3 and §
-CE-140F frames) and `PC-140x/PC-140x-BASIC.md`; the hardware in `Shared/Peripherals.md`; the user view in the CE-140F
-operation manual (`_text/CE-140F-OPERATION-MANUAL-EN-DE-FR`, pages cited as "manual p.N"). Open points are in
-PC-1403-Ref `Open-Questions.md` (§ CE-140F select code 45, § CE-140F parameter 01 …). The
-disk format (§8) is the CE-1600F's, from PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5 and
-`Storage/PC-1600-Floppy-CE-1600F.md` §2. This page repeats only what the drive needs.
+Calc-U-1403 implements it in software (Annex C). [SharpManager](https://github.com/codaris/SharpManager) does it with
+an Arduino and a PC. Annex B is a checklist for an implementation that already exists.
 
-## 1. What the user sees
+**Must** marks what the computer's ROM or a real drive was seen to require. Where the behaviour of a real drive is not
+known, the text says so and gives a choice that works. Each rule rests on one of these:
 
-The PC-1403 has the disk commands in its ROM (bank 0A); the drive adds no keywords. Every command takes a **file
-descriptor** `"X:NAME.EXT"`.
-
-| Command | Syntax | What it does |
-|---|---|---|
-| `SAVE` | `SAVE "X:name"[,A]`, `SAVE M` | program to disk: binary (tokenized, closes all files) or with `,A` as ASCII text; `SAVE M` writes a memory block |
-| `LOAD` | `LOAD "X:name"[,R]`, `LOAD M` | program from disk (binary or ASCII; ASCII is tokenized by the PC); `,R` runs it. Direct command only |
-| `MERGE` | `MERGE "X:name"` | appends a program to the one in memory |
-| `CHAIN` | `CHAIN "X:name"[,line or "label"]` | loads and runs from a program |
-| `OPEN` | `OPEN "X:name" FOR INPUT\|OUTPUT\|APPEND AS #n` | opens a data file, n = 2–7 (six files at once; #1 is the serial port) |
-| `CLOSE` | `CLOSE [#n[,#n…]]` | closes files; `END`, `NEW`, `RUN`, a binary `SAVE`/`LOAD`/`MERGE` and auto power off close all |
-| `PRINT#` | `PRINT #n, item[,;]…`, `PRINT #n, A(*)` | writes text: `;` packs, `,` pads to 20-byte fields, no separator ends with CR LF |
-| `INPUT#` | `INPUT #n, var[,var…]`, `INPUT #n, A(*)` | reads items; delimiters comma, CR LF, and for numbers also space; quotes protect commas (the rules: §3.1) |
-| `EOF(n)` / `LOF n` / `LOC n` | functions | end of file reached (§3.1); size in bytes, the 1A counted; records (256 bytes) read or written |
-| `DSKF(1)` | function | free bytes on the disk |
-| `FILES` / `LFILES` | `FILES ["X:pattern"]` | lists names with attributes, one at a time (↓/ENTER next, ↑ back); `LFILES` prints them |
-| `KILL` | `KILL "X:name"` | deletes one file (no wildcards) |
-| `NAME` | `NAME "X:old" AS "X:new"` | renames |
-| `SET` | `SET "X:pattern","P"` or `," "` | sets or clears the protection attribute P |
-| `COPY` | `COPY "X:a" TO "[X:\|Y:]b"` | copies a file; X: to Y: asks for a disk swap ("INSERT DISK INTO Y:") |
-| `INIT` | `INIT "X:"` | formats the disk side |
-
-**Names** (ROM, FNAME_PARSE 7EE8): drive `X:` or `Y:` (lower case accepted and upper-cased), up to 8 name characters,
-optionally `.` and up to 3 extension characters; longer parts are cut, not refused. Name characters are 20 (space),
-23–2A, 2D, 30–39, 3F–5A, 5E–7B, 7D and the katakana A1–DF; **lower case is kept** (FNAME_CHAR 7F79). `*` and `?` pass
-the ROM's check; the drive decides where they mean wildcards. `LOAD`/`SAVE` add `.BAS` when no extension is given.
-The drive always receives 14 bytes `X:NNNNNNNN.EEE`, space-padded.
-
-**Errors**: the PC-1403 maps every drive status to three outcomes only: 00 OK, 01–0F handed to the caller (EOF), FF
-ERROR 1, everything else ERROR 8. ERROR 8 also means "no drive". So the user sees ERROR 8 for "file not found", "disk
-full", "protected" alike.
-
-## 2. What is fixed, what is given by the drive, what is free
-
-### 2.1 Fixed by the PC-1403 ROM (cannot change without changing the ROM)
-
-| Item | Value | Consequence for us |
-|---|---|---|
-| Device select | code 41 + command frame, code 45 alone (cold start, MEM_PACK_OFF, power-off) | we must answer both; 45 waits for the ACK fall **without limit**, so a half-implemented drive hangs the cold start |
-| Wire protocol | select phase bit-serial, then bytes as two nibbles on IO1/IO2/DOUT/DIN with BUSY/ACK handshake | emulated at signal level, see §4 |
-| Frames | command, parameters, 8-bit sum; no length field; status reply, data + sum | the drive must know every command's parameter count (Ref § CE-140F frames) |
-| Drives | letters X and Y only | at most two "drives" |
-| Names | 8.3, the character set above, 14 bytes on the wire | no long names, no paths, no subfolders from BASIC (no `CDIR`) |
-| Open files | #2–#7 | six at once |
-| Sizes on the wire | file size 3 bytes (LOF, 0E, 11), DSKF 3 bytes, LOC 2 bytes of 256-byte records, FILES count 1 byte | file ≤ 16 777 215 bytes, DSKF shows ≤ 16 777 215, at most **255** names per FILES listing |
-| Binary file layout | 16-byte header FF 20 00 00 type(21 SAVE / 10 SAVE M) len(3) start(2) 00 entry(2) 00 00 0F, then the data | this is what a binary file *is*; stored as is |
-| Text layout | ASCII program: lines with CR LF, last frame 1A; data: as PRINT# formats it | stored as is; the drive ends a data file with 1A (§3) |
-| Errors shown | ERROR 1 / ERROR 8 only | finer errors only in our logs |
-| Disk swap in COPY | status FF → "INSERT DISK INTO d:", ENTER, single byte FF | used by the host drive, and by the CE-140F while Y: is empty (§5) |
-
-### 2.2 Given by the CE-140F hardware (ours to keep or drop)
-
-| Item | Real CE-140F | Manual / Ref |
-|---|---|---|
-| Medium | 2.5" disk, two sides, one side in use; flip the disk for the other | manual p.24, Peripherals.md |
-| Capacity | 64 KB per side, 62 464 bytes user area (122 × 512) | manual p.37 |
-| Allocation | 512-byte units (a 200-byte file takes 512) | manual p.19, p.29 |
-| Files | 48 per side, programs and data together | manual p.33, p.35 |
-| Drives | one physical drive; `Y:` is the same drive with another disk (COPY swaps) | manual p.18 |
-| Write protection | a tab per side | manual p.9 |
-| Speed | ≈1700 bit/s to the PC-1403 | SM-CE140F p.2 |
-| Case of names | unknown whether the drive folds case | — |
-| On-disk format | GCR, 16 tracks × 8 sectors × 512 bytes; the CE-1600F's layout (§8): disks go from a CE-1600F to a CE-140F and back | Ref § Protocol 3 |
-| Error statuses | which codes 10–FE it sends: unknown (the ROM doesn't care) | — |
-| Item parsing | the drive splits INPUT# items (commands 13/14/1F/20 return one item each) | Ref § frames |
-| Power order | PC on first, then the drive, insert the disk last | manual p.7 |
-
-### 2.3 Free: what the drive does
-
-§5 has the choices that differ between the host drive and the CE-140F. These hold for both:
-
-| Question | The drive | Why |
-|---|---|---|
-| Number of files in a listing | FILES shows the first 255 matches, sorted by name | the ROM's count is one byte |
-| Case | names are matched case-insensitively and created in upper case; a host file written again keeps its spelling | lower-case names typed on the PC still find the file |
-| Text files from the computer | when the drive reads text (ASCII LOAD 12, INPUT# 13/14/1F/20) a bare LF counts as CR LF, a missing 1A is supplied at the end; nothing is converted on write but the 1A that CLOSE adds (§3) | lets a plain `.BAS` or `.TXT` written on the computer load directly; files the PC wrote stay byte for byte |
-| Speed | the drive answers each handshake at once; the remaining time is the ROM's own select delays (≈ 120 ms per frame: 9 + 21 TEST 02 ticks of set-up, 8 bits of 6 ms, the answer) | 1700 bit/s is authentic but pointless |
-| Error detail | statuses 10–1F with a meaning each (§6), shown in the INSPECTOR | the PC shows ERROR 8; the log tells the user why |
-
-**Why a folder on the computer can be the disk.** The ROM never sees sectors; it asks for files by name. Anything that
-can list, read, write, rename and delete files can back the drive. The limits that remain are the ROM's: 8.3 names, no
-subfolders reachable from BASIC, six open files, 255 names per listing, 16 MB per file. The Web frontend has no folder
-access; there the disk file is the only store.
-
-## 3. Files on the backing store
-
-Every file is stored byte for byte as the PC-1403 sends it, with the drive's 1A at the end of a data file, as the CE-140F
-writes it (PC-1403-Ref `Shared/11-Pin-Port.md`, CE-140F frames):
-
-| Written by | Content on the host |
+| Mark | Meaning |
 |---|---|
-| `SAVE "X:P"` | 16-byte header (type 21) + tokenized program; `P.BAS` |
-| `SAVE M` | 16-byte header (type 10, start, entry) + memory |
-| `SAVE "X:P",A` | text lines with CR LF, ending with 1A |
-| `PRINT#` | text items as the PC formats them, CR LF line ends; CLOSE adds 1A, an empty file is the 1A alone; APPEND writes in place of the old 1A |
+| [ROM] | read in the PC-1403's ROM (bank 0A), which is the computer's side of the protocol |
+| [HW] | seen on a real CE-140F (§7) |
+| [Trace] | recorded while the real PC-1403H ROM ran against Calc-U-1403's drive. The computer's bytes are therefore Sharp's, the drive's bytes are ours |
+| [SM], [OM] | Sharp's CE-140F service manual, operation manual |
+| [Choice] | unknown on the real drive; what Calc-U-1403 does |
 
-`LOAD` decides by the first byte: FF = binary, anything else ASCII. So any text file on the host is loadable as a
-program, and a binary `.BAS` can be read by Sharp-Data-Exchange (header + tokens of the PC-1403).
+All byte values are hexadecimal. The low byte of a number comes first. "Computer" is the pocket computer, "drive" the
+emulator, "host" the machine the emulator keeps its files on.
 
-### 3.1 INPUT# items and EOF
+## 1. Who does what
 
-The drive splits the text into items. A real CE-140F answered a set of probe files by these rules, which are those of
-the PC-1600's own `INPUT#` (PC-1403-Ref `Shared/11-Pin-Port.md`, CE-140F frames); `Ce140fDrive::nextItem`:
+The computer never sees sectors. It asks for files by name, so a folder on the host can be the disk.
 
-| Case | Rule |
+| The computer's ROM | The drive |
 |---|---|
-| Leading spaces | skipped |
-| String | ends at a comma or a line end; its trailing spaces stay |
-| Number | ends at a comma, a space or a line end |
-| String starting with `"` | runs to the next `"`, commas included; a `"` further in is text |
-| Spaces after a number or a closing `"` | one delimiter with the comma or line end behind them; any other text there is the next item (`"IJ"KL` is `IJ`, `KL`) |
-| Line end | CR LF, a lone CR or a lone LF |
-| `,,` | an empty item |
-| More than 80 characters | the first 80, the rest is the next item |
-| `EOF(n)` | true once reading has come to the 1A; the character after a delimiter is looked at, so it is true after the last item |
-| Empty file (the 1A alone) | `LOF` 1, `EOF` 0 after OPEN, one empty item, then `EOF` 1 |
-| INPUT# after that | status 1E (ERROR 8) |
+| parses the BASIC commands and the file names | finds, creates, deletes, renames, copies and protects files |
+| formats what `PRINT#` writes: sign, spaces, 20-character fields, CR LF | stores those bytes unchanged, and **adds 1A when the file is closed** (§5.2) |
+| asks for "the next string" or "the next number" | **splits the file into items** (§5.3) and knows when the end is reached |
+| builds and checks the 16-byte header of binary files | stores it unchanged |
+| turns a status into ERROR 1 or ERROR 8 | gives the status |
 
-## 4. Implementation in Calc-U-1403
+The two rules in bold are the ones implementations get wrong. They are not visible in the computer's ROM.
 
-### 4.1 Signal level, not a ROM trap
+### 1.1 Computers
 
-The drive is emulated at the 11-pin port's lines, and the PC-1403 ROM's own bank-0A code does the rest. A trap on
-FDD_SENDBYTE/FDD_RECVBYTE would be smaller, but it would bypass the select phase, the time-outs, BRK during transfers
-and the printer sharing the same lines, and it would not exist for a different ROM version or a program that talks to
-the drive itself. The signal-level drive also gives the trace and debugger real port activity, and the same wire
-layer serves the CE-126P printer and its cassette remote too (CE-126P-Printer.md).
+The drive needs a computer with the lines IO1 and IO2: PC-1360, PC-1403, PC-1403H, PC-1425, PC-1460 [OM p.5]. The
+PC-1401, PC-1402 and PC-1421 do not have them. This specification was checked with the ROMs of the PC-1403H and the
+PC-1360.
 
-### 4.2 Layers
+### 1.2 BASIC commands
+
+| Command | Commands sent (§4.3) | What the user expects |
+|---|---|---|
+| `SAVE "X:P"`, `SAVE M` | 10, 11, data | a binary file; an existing file is replaced, a protected one is an error |
+| `SAVE "X:P",A` | 10, then 16 and data per line | a text file ending in 1A |
+| `LOAD`, `MERGE`, `CHAIN`, `LOAD M` | 0E, 17, then 0F (binary) or 12 (text) | the first byte FF means binary, anything else text |
+| `OPEN … FOR INPUT\|OUTPUT\|APPEND AS #n` | 03 | n is 2 to 7: six files at once. #1 is the serial port and never reaches the drive |
+| `CLOSE`, `RUN`, `END` | 04 | one file or all |
+| `PRINT #n` | 15 and data | |
+| `INPUT #n` | 13, 14; for `A(*)` 1F, 20 | |
+| `EOF(n)`, `LOF n`, `LOC n`, `DSKF 1` | 1A, 1B, 1C, 1D | |
+| `FILES`, `LFILES` | 05, 06, 07 | names one at a time, ↓ or ENTER next, ↑ back |
+| `KILL`, `NAME`, `SET`, `COPY`, `INIT` | 0A, 0B, 0C, 0D, 08 and 09 | |
+
+## 2. Limits that come from the protocol
+
+| Item | Limit |
+|---|---|
+| Drive letters | X and Y. The real CE-140F is one drive; Y: is the same drive with another disk in it [OM p.18] |
+| Names | 14 bytes `X:NNNNNNNN.EEE`, name and extension space-padded; no folders, no long names |
+| Name characters | 20 (space), 23–2A, 2D, 30–39, 3F–5A, 5E–7B, 7D, A1–DF (katakana); lower case arrives as typed [ROM] |
+| File size | 3 bytes: 16 777 215 |
+| `DSKF` | 3 bytes. A real disk side has 62 464 bytes in 122 units of 512 [OM p.37] |
+| `FILES` | the count is one byte: 255 names |
+| Files on a real disk side | 48 [OM p.33] |
+
+## 3. The wire
+
+### 3.1 Lines
+
+Pin 1 is at the top with the computer seen from its left side, display up.
+
+| Pin | Line | Driven by | Use here |
+|---|---|---|---|
+| 2 | GND | — | the **positive** rail (Sharp's naming) |
+| 3 | VGG | — | the negative rail, 0 V for external logic |
+| 4 | BUSY | computer | strobe |
+| 5 | DOUT | both | select bits; nibble bit 2 |
+| 7 | XOUT | computer | high during a device select; also the tape and buzzer output |
+| 8 | DIN | both | nibble bit 3 |
+| 9 | ACK | drive | handshake; wired-OR of all devices on the port |
+| 10 | IO2 | both | nibble bit 1 |
+| 11 | IO1 | both | nibble bit 0 |
+
+High is the level near pin 2. The real drive pulls XOUT and BUSY down to its ground with 220 kΩ and drives its outputs
+high through diodes [SM p.3, p.5]. The drive **must** let go of IO1, IO2, DOUT and DIN whenever it is not sending,
+because the computer drives the same lines.
+
+### 3.2 Device select
+
+Every command frame starts with a select: the code goes bit by bit, least significant bit first, over DOUT.
+
+| Step | Computer [ROM] | Drive |
+|---|---|---|
+| 1 | all lines low for 16–18 ms | ACK low |
+| 2 | XOUT **and** DOUT high for 40–42 ms | raise ACK. XOUT alone is a tone or a tape, not a select for this drive |
+| 3 | looks for ACK high for about 30–36 ms; without it there is no device | |
+| 4 | per bit: puts it on DOUT, waits 6 ms, waits for ACK high, raises BUSY | at BUSY high take DOUT, then ACK low |
+| 5 | waits for ACK low, drops BUSY about 27 µs later | at BUSY low raise ACK for the next bit; **after the eighth bit leave it low** |
+| 6 | DOUT low, checks that DIN is low, then drops XOUT | drive nothing |
+| 7 | 2.0 ms after XOUT fell: ACK must be high within about 5 ms, then low again within about 20 ms | for codes 41 and 45: ACK high from the fall of XOUT, for 8 ms |
+
+- **41**: a command frame follows.
+- **45**: nothing follows. The computer sends it at the end of a cold start and when it powers off. It waits for the
+  fall of ACK **without a time limit**, so a drive that leaves ACK high hangs the computer. What a real drive does
+  with 45 is not known. Write and close all open files [Choice]: it is the last chance before the power goes.
+- **Other codes** belong to other devices (0F and 20 printer, 10 and 00 cassette remote): take the bits, answer
+  nothing. A device that is also the printer answers those by the printer's own rules.
+- **A rise of XOUT always starts a new select.** Whatever was under way is dropped: the user may press BRK at any
+  time.
+
+### 3.3 Bytes
+
+A byte is two nibbles, the low one first, on DIN (bit 3), DOUT (2), IO2 (1), IO1 (0), with XOUT low.
+
+**Computer to drive** [ROM]
+
+| Step | Computer | Drive |
+|---|---|---|
+| 1 | low nibble on the lines; **ACK must already be low**, else ERROR 8 at once | |
+| 2 | BUSY high | take the nibble, ACK high (time limit 9.7–10.2 s) |
+| 3 | BUSY low, high nibble on the lines | ACK low (2.6–3.1 s) |
+| 4 | BUSY high | take the nibble, ACK high (2.6–3.1 s) |
+| 5 | BUSY low, lines released | ACK low (no limit, only BRK ends the wait) |
+
+**Drive to computer** [ROM]
+
+| Step | Drive | Computer |
+|---|---|---|
+| 1 | low nibble on the lines, then ACK high | waits up to 9.7–10.2 s for the first nibble, 2.0–2.6 s for the second |
+| 2 | | reads, BUSY high |
+| 3 | ACK low | BUSY low |
+| 4 | high nibble on the lines, then ACK high | reads, BUSY high |
+| 5 | ACK low; after BUSY low release the lines | BUSY low |
+
+Before the first byte of an answer keep ACK low long enough for the computer to see it: 1 ms works in Calc-U-1403. The
+service manual draws more than 10 ms, which the ROM does not check [SM p.4].
+
+### 3.4 Time
+
+- The computer waits about 10 s for a status. All of the host's file work has to fit in there.
+- A frame has no length field and no end mark. **Know each command's length** (§4.3) and act on the last byte. Ending
+  a frame after a pause also works, but every frame then costs that pause. In the traces the computer's bytes followed
+  each other within 6 ms, and a data frame started within 5 ms of the status before it [Trace].
+- If a wait in the drive times out, it **must** drop ACK, release the four data lines and wait for a select.
+
+## 4. Frames
+
+### 4.1 Form
 
 ```
-SC61860 ports ─▶ Board1403 11-pin port ─▶ Port11 bus ─┬─▶ Ce140fWire ─▶ Ce140fDrive ─▶ Ce140fVolume
- (3A00 b0–b3, IB b4–b7,     (lines, wired-OR ACK)      └─▶ Ce126p (printer)            ├ HostFolderVolume
-  control port XOUT, BUSY, 3C00 b7 ACK)                                                 └ FloppySideVolume
+select 41
+computer:  command  parameters…  sum
+drive:     status
+           status  data…  sum             (commands that return data)
 ```
 
-1. **Board1403 / Port11** (product `core/Board/`). The board takes the port's devices (a drive and the printer) as one
-   11-pin bus: the computer's outputs (XOUT, BUSY, DOUT, IO1, IO2, DIN when driven) and the inputs as the
-   wired-OR of all attached devices (ACK; the data lines when the computer reads). Every device sees every line change
-   with its cycle time. Pin assignment: Ref `Shared/11-Pin-Port.md` and `PC-140x-Machine-Overview.md`.
-2. **Ce140fWire**: a state machine on line changes and **machine time** (Board1403's 256 000 cycles/s), never host time.
-   - select phase: XOUT and DOUT high ≥ 40 ms → raise ACK; per bit ACK high, take DOUT on BUSY high, ACK low, wait for
-     BUSY low; after XOUT drops answer only codes 41 and 45: ACK high after ≥ 2 ms and ≤ 5 ms, low again within 20 ms;
-   - byte phase: receive nibbles (low first) on BUSY edges; send nibbles: put the nibble, ACK high, wait for BUSY high,
-     ACK low, wait for BUSY low;
-   - what the drive does later is due at a cycle count, so the drive is deterministic and replays exactly.
-   It yields bytes up and takes bytes down; it knows nothing of commands.
-3. **Ce140fDrive**: the frames and the drive's logic.
-   - frames: the parameter count per command (Ref § CE-140F frames), the checksums, the status reply, and the follow-on
-     frames without a new select (SAVE data blocks of 256, `SAVE ,A` lines, PRINT# data, the INPUT# `A(*)` FF/00
-     continuation byte, the COPY FF byte). A wrong sum is answered with a status ≥ 10. Select 45 closes all files,
-     nothing else;
-   - logic: the open-file table (#2–#7, mode, position), the directory cursor of 05/06/07, INPUT# item splitting (the
-     rules of §3.1), the LOAD/SAVE header handling, DSKF/LOF/LOC, the status codes of §6. It is testable with
-     byte frames only.
-4. **Ce140fVolume** (interface): `present`, `formatted`, `list(pattern)`, `find(name)`, `read(name)`,
-   `write(name, bytes)`, `remove`, `rename`, `setProtected`, `freeBytes`, `format`, `where`; names in the
-   11-character form `NAMEXXXXEXT`. APPEND reads the file whole at OPEN. Files are read whole on open and written on
-   close (programs are ≤ 32 KB, data files small), so a crash never leaves a host file half written; on a host folder
-   a write goes to a temporary file and is renamed into place (`settings::writeFileAtomically`).
-   - **HostFolderVolume**: the visible-name rule, case folding and attribute mapping of the library's
-     `library/files/HostFolder`, which Calc-U-1600's host drive uses too.
-   - **FloppySideVolume**: the side of a Sharp pocket floppy that faces up in a drive (`FloppyDrive`, in
-     `FloppySideVolume.hpp`), through libsharpdx's `sde_disk_*`. The disk format is in §8; one disk file works in both
-     products.
+- The computer's sum is the 8-bit sum of the command and its parameters. Check it and answer an error status when it
+  is wrong.
+- The drive's sum is the 8-bit sum of the status and the data. The computer checks it: a wrong one is ERROR 8.
+- **A status with no data has no sum.** It is one byte.
+- **After an error status send nothing.** The computer stops reading there. A further byte waits for a BUSY that does
+  not come, and collides with the next select.
+- Some commands are followed by more bytes from the computer **without a new select**: §4.4.
 
-The wire and drive layers are SC61860-family specific (the CE-140F also served the PC-1360/1425/1460; Calc-U-1403's PC-1360 uses
-them as the PC-1403 does) and stay in the product until a second product needs them. The media kind, the place and the host-folder name rules
-are library parts.
+### 4.2 Status
 
-### 4.3 Places, GUI, presets
-
-- Offered on the PC-1403 and PC-1403H only (the PC-1401/1402/1421 have no IO1/IO2 lines).
-- Two drive peripherals for the 11-pin port, each on its own or both: the **host drive** (place `host-drive`, a folder, File ▸
-  Host Drive… / Unmount; preset `host-drive: { folder: … }`) and the **CE-140F** (place `disk-drive`, with the media
-  places `floppy` (X:) and `floppy-y` (Y:), each holding a disk file of kind `floppy-disk`, sides 0 and 1; preset
-  `disk-drive: CE-140F` and `- floppy: { …, place: floppy-y }`). A host folder is not a medium of the floppy places.
-  Both in: X: is the CE-140F's `floppy`, Y: the folder (§5).
-- No disk inserted: commands answer the "no disk" status 15 (ERROR 8), the drive is still present (cold start
-  passes).
-
-### 4.4 Tests
-
-- `tests/ce140f_wire_tests.cpp`: a scripted computer side drives the lines with the ROM's timings.
-- `tests/ce140f_frame_tests.cpp`: byte frames in, byte frames out, on a temporary host folder and on a floppy.
-- `tests/ce140f_rom_tests.cpp`: the real ROM, BASIC typed at the prompt.
-
-## 5. Decisions
-
-| Question | The host drive | The CE-140F |
+| Status | The computer's reaction [ROM] | Use it for |
 |---|---|---|
-| X: and Y: | alone, one drive: X: is the folder, Y: the same drive; `COPY` from X: to Y: asks for the other disk (status FF, "INSERT DISK INTO Y:"), Host Drive… swaps the folder, ENTER (the raw FF) writes the copy into the folder in then. Beside the CE-140F: Y: | two drives, `floppy` (X:) and `floppy-y` (Y:). With the host drive in too, Y: is the folder: `floppy-y` takes no disk ("Y: is the host drive.", the control state's reason and the insert's refusal), the disk in it stays and is Y: again when the host drive goes; `COPY` between X: and Y: runs at once |
-| Capacity | unlimited: DSKF is the folder's free space, capped at FFFFFF; no file limit (FILES shows the first 255) | authentic: 62 464 bytes, 48 files, 512-byte units |
-| Name in the GUI | File ▸ Host Drive… / Unmount (the library's host drive, as on Calc-U-1600) | CE-140F |
-| Katakana and other bytes ≥ 80, a space inside a name | such host files are not shown; a name with them is refused (status 17) | — |
-| Disk file | — | the Sharp pocket floppy of Calc-U-1600's CE-1600F (`sharp-floppy`, version 3, docs/formats/media.md §2): two 64 KB sides with the PC-1600's F2H FAT layout, files through libsharpdx; one file per disk, interchangeable between the products |
-| `INIT` | refused (status 1A, ERROR 8), the folder never touched | formats the side in the drive (`sde_disk_format`) |
-| Write protection | the file's P by the library's host-folder rule | the file's P is attribute bit 0 in its directory entry (§8); the disk's write-protect tab is not modelled (status 14 unused) |
-| Plugging | without a power cycle, as the manual's order (PC on, then the drive) allows: the pin-out's after-change is nothing | the same; the port takes both: two pin-outs of the 11-pin connector, each `Takes::Chain` (the printer has a third); one `Ce140fDrive` answers select 41 while either is in, and what is in decides the volume behind each letter (`Pc140xMachine::assignVolumes`); the log lines name the drive of the volume ("CE-140F", "Host drive") |
+| 00 | goes on | done |
+| 01–0F | handed to the caller; only `EOF` expects it | 01: `EOF(n)` is true |
+| 10–FE | ERROR 8 | **every error** |
+| FF | ERROR 1. For `COPY`: "INSERT DISK INTO d:" | only the disk change of `COPY` |
 
-## 6. The host drive
+ERROR 8 is also what the user sees with no drive at all. Which codes a real drive sends from 10 to FE is not known,
+and the computer does not distinguish them. Calc-U-1403 uses these, and writes their meaning to its log [Choice]:
 
-- `core/Ce140f/`: `Ce140fWire` (§4.2 layer 2), `Ce140fDrive` (layer 3: the frames and the drive's logic),
-  `Ce140fVolume` with `HostFolderVolume` on the library's `files/HostFolder` (the 8.3 visible-name, case and P rules
-  that Calc-U-1600's host drive uses too). The board's 11-pin port: `core/Board/Port11.hpp`; the device runs on
-  the board's clock. Place `host-drive` on the connector `11-pin` of the PC-1403H and the PC-1403; the capabilities
-  `host-drive-folder` (the library's) and `c1403.drive-log` (the lines `app/DriveLog1403` puts into the log, a
-  failure of the computer's files also into the app log).
-- The library's `media/HostDrive` gives File ▸ Host Drive… and Unmount (Qt; the Web hands over no folder), the
-  command `mount-host-drive`, the preset key `host-drive: { folder: … }` and the harness's `host-drive`.
-- Timing: the drive answers each handshake at once; the select answer is ACK high from XOUT's fall for 8 ms (the ROM
-  looks after 2 ms, within 5 ms, and for the fall within 20 ms); the first byte the drive sends after the computer's
-  own waits 1 ms, so the computer sees ACK low first.
-- Statuses: 00; 01 only for `EOF(n)` at the end; FF only for the disk change; 10–1F errors with a meaning each
-  (`Ce140fDrive::Status`; 14 "write-protected" is defined but nothing sends it, 1F "not formatted" comes only
-  from a floppy side, §7). On an error status the ROM stops, so nothing follows it. INPUT# past the last item is
-  status 1E (ERROR 8): a status 01–0F there would make the ROM wait for an item.
-- What the ROM needs that the Ref's table leaves open (from the bank 0A code, PC-1403-ROM-Dev's listing): 0F sends
-  the rest in blocks of 256 counted from the start of its reply (file offset 16), the first block's sum from the
-  status on, the later ones from 0, then a closing status; 12 sends a line up to its CR and no LF after it in the same
-  reply (the ROM reads the sum right after CR), the end of the file as 1A; 13/14 and 1F/20 send the item, 00, the
-  sum and a closing status, and the drive splits the items (§3.1); PRINT#'s data frame ends at its 00,
-  `SAVE ,A`'s at LF or the lone 1A of the last frame.
-- Select 45 (cold start, MEM_PACK_OFF, power-off) closes every open file: a file open for OUTPUT is written then.
-- Tests: `tests/ce140f_wire_tests.cpp`, `ce140f_frame_tests.cpp`, `ce140f_rom_tests.cpp` (the real ROM, BASIC typed
-  at the prompt), `docs/test-groups.md`.
+| | | | |
+|---|---|---|---|
+| 10 file not found | 11 the file exists | 12 the file is protected | 13 disk full |
+| 14 disk write-protected | 15 no disk | 16 file not open | 17 unusable name |
+| 18 wrong sum | 19 unknown command | 1A refused | 1B file number already open |
+| 1C open in the other direction | 1D host file error | 1E read past the end | 1F disk not formatted |
 
-## 7. The CE-140F
+### 4.3 Commands
 
-- **The disk.** The CE-1600F's format (§8), on the library's Sharp pocket floppy (`media/Floppy`), so a disk goes
-  between Calc-U-1403 and Calc-U-1600.
-- **The drives.** Peripheral `CE-140F` at the place `disk-drive`; its media places `floppy` (X:) and `floppy-y` (Y:),
-  each a library `DiskPlace` over a `FloppyDrive` (`core/Ce140f/FloppySideVolume.hpp`); the drive's volumes
-  `FloppySideVolume` (libsharpdx's `sde_disk_*` on the side up, no time stamp: the drive has no clock). Y: with no disk is X:'s disk (the swap prompt
-  of the host drive); with two disks `COPY` copies at once. A side without the FAT answers status 1F ("not
-  formatted", ERROR 8); 48 files or a full side status 13. A disk going out or in first gets the drive's open files
-  (`DiskPlace::Drive::beforeChange`).
-- **The lamp.** The drive counts each frame it works on a disk (`Ce140fDrive::uses`, the place's
-  `MediaPlace::activity`); the library's `media-activity` lists the place while the count moved since the last flush,
-  and the GUIs keep the lamp lit a moment longer (`shell::LampHold`, 250 ms of wall time); the drive answers at once.
-  The count is the letter's, whatever volume it holds: while the host drive's folder is Y:, the Y: control is
-  disabled but its lamp lights for the folder.
-- **GUI.** The place `disk-drive` on the bar (a button: one peripheral fits) and in Machine ▸ Peripherals ▸; plugged
-  in, the shell's disk control for X: and Y: (`mediaPlaceLabels`), on a phone too (`mobileBarMedia`). Presets:
-  `disk-drive: CE-140F`, `- floppy: { name: Formatted }` (X:), `- floppy: { name: Formatted, place: floppy-y }` (Y:).
-- Tests: `tests/ce140f_frame_tests.cpp` (the disk rows), `ce140f_rom_tests.cpp` (the real ROM), the Qt window's
-  `ce140f_on_the_bar`, the Web's `the CE-140F and its disks`.
+*Name* is the 14 bytes of §2. "Bytes" counts the parameters without command and sum. The answer is what follows a
+status 00.
 
-## 8. The diskette format
+| Cmd | Use | Parameters | Bytes | Answer |
+|---|---|---|---|---|
+| 03 | `OPEN` | name, mode (01 INPUT, 02 OUTPUT, 03 APPEND), file 02–07 | 16 | — |
+| 04 | `CLOSE` | file, or FF for all | 1 | — |
+| 05 | `FILES`: start | name with wildcards | 14 | count, sum |
+| 06 | next entry | — | 0 | entry (15 bytes), sum |
+| 07 | previous entry | — | 0 | entry (15 bytes), sum |
+| 08 | `INIT` | drive: 01 X, 02 Y | 1 | — |
+| 09 | `INIT`, second frame | — | 0 | — |
+| 0A | `KILL` | name | 14 | — |
+| 0B | `NAME` | old name, new name | 28 | — |
+| 0C | `SET` | name with wildcards, then 00 01 (set P) or FF FE (clear P) | 16 | — |
+| 0D | `COPY` | source, destination (wildcards possible) | 28 | — ; or status FF, §4.4 |
+| 0E | open a program or memory file | name | 14 | type, size (3), sum |
+| 0F | the rest of a binary file | 00 or 01 | 1 | blocks, §4.4 |
+| 10 | create for `SAVE` | name, 20 | 15 | — |
+| 11 | size for a binary `SAVE` | 00 (`SAVE`) or 01 (`SAVE M`), size (3) | 4 | — ; data follows, §4.4 |
+| 12 | one line of a text program | 01 | 1 | text to CR or 1A, sum, status |
+| 13 / 14 | `INPUT#`: a string / a number | file | 1 | item, 00, sum, status |
+| 15 | `PRINT#` | file | 1 | — ; data follows, §4.4 |
+| 16 | one line of `SAVE ,A` | 01 | 1 | — ; data follows, §4.4 |
+| 17 | one byte of the file opened by 0E | 01 | 1 | byte, sum |
+| 1A | `EOF` | file | 1 | status only: 00 false, 01 true |
+| 1B | `LOF` | file | 1 | size (3), sum |
+| 1C | `LOC` | file | 1 | records of 256 bytes (2), sum |
+| 1D | `DSKF` | drive: 01 X, 02 Y | 1 | free bytes (3), sum |
+| 1F / 20 | `INPUT# A(*)`: strings / numbers | file | 1 | as 13 / 14, then §4.4 |
 
-The CE-140F's disk uses the **CE-1600F's format**: the PC-1600's 64 KB floppy layout, media ID F2H. That format is
-confirmed. It comes from the PC-1600 ROM's geometry table and the Technical Reference Manual, and it was checked on
-disks the CE-1600P ROM wrote in Calc-U-1600 (PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5,
-`Storage/PC-1600-Floppy-CE-1600F.md` §2). We use it for the CE-140F too because the two drives' specifications match
-in every published figure:
+Commands 12, 13, 14, 1F and 20 **close with a second status** (00) after the sum.
 
-| | CE-140F (manual) | CE-1600F, row F2H |
+The rules per command:
+
+- **03 OPEN.** INPUT: the file must exist. OUTPUT: creates it, replacing an existing one. APPEND: writes behind the
+  existing text, in place of its 1A (§5.2); the file must exist [OM p.32]. A protected file is an error for OUTPUT and
+  APPEND, a number already in use too [OM p.32].
+- **04 CLOSE.** Closing a file that is not open is no error [Choice]. The computer sends `04 FF` at `RUN` without
+  having opened anything, and that must succeed [Trace].
+- **05–07 FILES.** 05 takes the matching files in a fixed order and puts a cursor **before the first**. 06 moves the
+  cursor one on and returns that entry, 07 moves it one back and returns that entry: 06, 06, 07 gives entries 1, 2, 1.
+  A `FILES` without a name arrives as `X:*       .*  ` [Trace]. An entry is `X:NNNNNNNN.EEE` and an attribute: bit 0
+  is P (protected), bit 1 makes the computer show "I" (meaning unknown).
+- **08, 09 INIT.** 09 comes only after 08 was answered 00. For a host folder refuse 08 with an error [Choice]; the
+  user would lose a whole folder.
+- **0A KILL**, **0B NAME.** No wildcards. A protected file is an error. `NAME` onto an existing file is an error [OM
+  p.25, p.31].
+- **0C SET.** The P of every matching file. No match is an error.
+- **0D COPY.** Replaces an existing destination. `COPY "X:*.*" TO "Y:*.*"` copies all files [OM p.18]; the computer
+  sends the wildcards as they are [Trace].
+- **0E.** Type is 20, or 21 for a protected file [Choice]. The size is the whole file. For a text file the size is not
+  critical.
+- **17.** The computer reads the first byte this way, and for a binary file the other 15 of the header. 12 and 0F go
+  on from there.
+- **1C LOC.** 256-byte records read or written since `OPEN` [OM p.28].
+
+### 4.4 Commands with more than one exchange
+
+**Binary SAVE (11).** Size is the length of the file, header included. After the status the computer sends the file in
+blocks of 256 bytes, the last one shorter. Each block is followed by its sum, and the drive answers each with one
+status. The sum starts from the status sent before it, which is 00. The file is complete when **size** bytes have
+come.
+
+**Text SAVE (16).** For each line: frame 16, status, then the line with CR LF and a sum, status. The last line is the
+single byte 1A, and it belongs to the file.
+
+**PRINT# (15).** Frame 15, status, then the data, a 00 and a sum, status. The 00 ends the data and is not stored. One
+`PRINT#` is **several such exchanges**: one for each item and one for the line end (`0D 0A 00`). An array `A(*)` is a
+single exchange with CR LF after each element.
+
+**Binary LOAD (0F).** One answer: status, then the rest of the file in blocks of 256 bytes **counted from here**, not
+from the start of the file, each with its sum, then a closing status. The sum of the first block includes the opening
+status, the others start at 0.
+
+**INPUT# A(\*) (1F, 20).** The first element is answered as 13 or 14. Then the computer sends one bare byte, with no
+select and no sum: FF asks for another element, 00 ends it. After FF the drive sends item, 00, sum, status. There is
+**no** status in front, and the sum starts at 0. After 00 it sends nothing.
+
+**COPY from X: to Y: with one disk (0D).** The drive reads the source and answers FF. The computer shows "INSERT DISK
+INTO Y:". After ENTER it sends the bare byte FF. The drive writes the copy to the disk that is in now and answers 00,
+or FF to ask again. A drive with both disks at hand copies at once and answers 00.
+
+### 4.5 Transcripts
+
+Recorded from the PC-1403H's ROM [Trace]. `>` is the computer, `<` the drive. Every `>` line with a command starts
+with select 41; the lines marked `>>` come without one.
+
+```
+OPEN "X:T1.DAT" FOR OUTPUT AS #2
+> 03 58 3A 54 31 20 20 20 20 20 20 2E 44 41 54 02 02 E5
+< 00
+
+PRINT #2,"AB"                                  two exchanges
+> 15 02 17
+< 00
+>> 41 42 00 83
+< 00
+> 15 02 17
+< 00
+>> 0D 0A 00 17
+< 00
+
+PRINT #2,A(*)                                  A(0)=0, A(1)=1
+> 15 02 17
+< 00
+>> 20 30 2E 20 0D 0A 20 31 2E 20 0D 0A 00 6B
+< 00
+
+CLOSE #2
+> 04 02 06
+< 00
+
+INPUT #2,A$                                    file: AB CR LF …
+> 13 02 15
+< 00 41 42 00 83 00
+
+INPUT #2,B(*)                                  file: " 0. " CR LF " 1. " CR LF
+> 20 02 22
+< 00 30 2E 00 5E 00
+>> FF
+< 31 2E 00 5F 00
+>> 00
+
+EOF(2) at the end
+> 1A 02 1C
+< 01
+
+LOF 2                                          54 bytes
+> 1B 02 1D
+< 00 36 00 00 36
+
+SAVE "X:T1"                                    231 bytes
+> 10 58 3A 54 31 20 20 20 20 20 20 2E 42 41 53 20 0B
+< 00
+> 11 00 E7 00 00 F8
+< 00
+>> (231 bytes, FF 20 00 00 21 …) 75
+< 00
+
+LOAD "X:T1"
+> 0E 58 3A 54 31 20 20 20 20 20 20 2E 42 41 53 E9
+< 00 20 E7 00 00 07
+> 17 01 18                                     16 times: the header
+< 00 FF FF
+> 0F 00 0F
+< 00 (215 bytes) 26 00
+
+SAVE "X:T2",A                                  line 90 and the end
+> 16 01 17
+< 00
+>> 39 30 20 43 4C 4F 53 45 0D 0A 16
+< 00
+> 16 01 17
+< 00
+>> 1A 1A
+< 00
+
+LOAD "X:T2"                                    the same two lines
+> 12 01 13
+< 00 39 30 20 43 4C 4F 53 45 0D 0C 00
+> 12 01 13
+< 00 1A 1A 00
+
+FILES                                          two files, the first is L.BAS
+> 05 58 3A 2A 20 20 20 20 20 20 20 2E 2A 20 20 39
+< 00 02 02
+> 06 06
+< 00 58 3A 4C 20 20 20 20 20 20 20 2E 42 41 53 00 C2
+
+SET "X:T3.BAS","P"  and then  SET "X:T3.BAS"," "
+> 0C 58 3A 54 33 20 20 20 20 20 20 2E 42 41 53 00 01 EA
+< 00
+> 0C 58 3A 54 33 20 20 20 20 20 20 2E 42 41 53 FF FE E6
+< 00
+
+COPY "X:*.*" TO "Y:*.*"                        the computer's frame
+> 0D 58 3A 2A 20 20 20 20 20 20 20 2E 2A 20 20 59 3A 2A 20 20 20 20 20 20 20 2E 2A 20 20 76
+```
+
+## 5. What the files contain
+
+Store what the computer sends byte for byte. Then a file made here works on a real disk and the other way round.
+
+### 5.1 Programs and memory
+
+A binary file is a 16-byte header and the data [ROM]:
+
+| Offset | Bytes | Content |
 |---|---|---|
-| Medium | 2.5" disk, two sides, one in use, turned by hand (p.24) | the same (FDU-250, one-sided drive) |
-| Geometry per side | 16 tracks × 8 sectors × 512 bytes, 64 KB | 16 × 8 × 512, 64 KB |
-| User area | 62 464 bytes (p.37) | `DSKF` = (MAXCLS 7B − 1) × 512 = 62 464 |
-| Allocation unit | 512 bytes (p.19, p.29) | one sector per cluster |
-| Files per side | 48 (p.33, p.35) | 48 directory entries |
+| 0 | 1 | FF: binary |
+| 1 | 1 | 20 on the PC-1403, 30 on the PC-1360; each loads only its own |
+| 2 | 2 | 00 00 |
+| 4 | 1 | 21 `SAVE`, 10 `SAVE M` |
+| 5 | 3 | length of the data |
+| 8 | 2 | start address |
+| 10 | 1 | 00 |
+| 11 | 2 | entry address |
+| 13 | 3 | 00 00 0F |
 
-No CE-140F document gives its sector layout, but the format is the same on real hardware: a user reported that disks go
-both ways, from a CE-1600F to a CE-140F and back, so the CE-140F writes this layout itself (PC-1403-Ref `Shared/11-Pin-Port.md`, the end of § Protocol 3).
+`SAVE` leaves offsets 5 to 14 at 00, so **the length is only in command 11**.
 
-### 8.1 A side
+A text program has CR LF after each line and 1A at its end. On `LOAD`, command 12 answers a line up to and including
+CR and **leaves the LF out**: the computer takes the byte after CR for the sum. At the 1A, or at the end of a file
+without one, the answer is the single character 1A. To load files written on the host, take a bare LF as a line end
+too.
 
-Each side is its own volume of 128 logical sectors of 512 bytes (logical sector = track × 8 + sector, from 0; byte
-offset = sector × 512). Sector IDs, gaps and the GCR encoding are not stored.
+### 5.2 Data files end with 1A
+
+**The drive adds one 1A when it closes a file opened for OUTPUT or APPEND.** The computer never sends it [HW] [ROM].
+
+| Written by | Bytes in the file [HW] |
+|---|---|
+| `OPEN … FOR OUTPUT`, `CLOSE` | `1A` |
+| `PRINT #2,"AB"` | `41 42 0D 0A 1A` |
+| then, `FOR APPEND`, `PRINT #2,"CD"` | `41 42 0D 0A 43 44 0D 0A 1A` |
+| `PRINT #2,A(*)`, values 0, 1, 2 | `20 30 2E 20 0D 0A 20 31 2E 20 0D 0A 20 32 2E 20 0D 0A 1A` |
+
+- APPEND writes in place of the old 1A, so a file has exactly one.
+- An empty file is the 1A alone.
+- `LOF` counts the 1A: 1 for an empty file [HW].
+- When reading, the 1A is the end. It is never part of an item. Treat the end of a file without 1A the same way.
+- Every way of closing adds it: `CLOSE #n`, `CLOSE` of all, select 45, the disk taken out.
+
+Numbers arrive formatted by the computer: sign or space, digits, and a **space behind them**. `PRINT #2,1` is `20 31
+2E 20`, then CR LF. With `,` behind it an item is padded to 20 characters, with `;` it is not.
+
+### 5.3 INPUT#: splitting the text into items
+
+The computer asks for one string (13, 1F) or one number (14, 20) and takes the answer whole. The drive decides where
+an item ends. These rules reproduce what a real CE-140F did with ten test files (§7.2):
+
+1. Spaces in front of an item are skipped.
+2. A **string** ends at a comma or a line end. Spaces at its end are **kept**.
+3. A **number** ends at a comma, a line end or a space.
+4. A line end is CR LF, a lone CR or a lone LF.
+5. The spaces after a number, **together with** the comma or line end behind them, are one delimiter. If other text
+   follows the spaces, it is the next item.
+6. A string that starts with `"` runs to the next `"`, commas included; the quotes are not part of it. Spaces and one
+   delimiter after the closing quote are skipped. Other text there is the next item: `"IJ"KL` is `IJ` and `KL`.
+7. A `"` further inside a string is an ordinary character.
+8. Two delimiters in a row give an empty item.
+9. An item has at most 80 characters. The rest is the next item.
+10. After the delimiter of an item the drive looks at the next character. If that is the 1A or the end, `EOF(n)` is
+    true from now on.
+11. Directly after `OPEN`, `EOF(n)` is false, even for an empty file. `INPUT#` then gives one empty item, and `EOF(n)`
+    is true.
+12. `INPUT#` when `EOF(n)` is true is an error: a status from 10 up (Calc-U-1403: 1E). A status 01–0F makes the
+    computer wait for an item.
+
+The operation manual (p.22) says that text after a `"` inside a string is ignored. The real drive does not do that.
+
+As code; `None` means rule 12:
+
+```python
+class OpenFile:
+    def __init__(self, data):
+        self.data, self.pos, self.ended = data, 0, False
+
+    def next_char(self):
+        if self.pos >= len(self.data) or self.data[self.pos] == 0x1A:
+            self.ended = True                      # EOF(n)
+            return None
+        c = self.data[self.pos]
+        self.pos += 1
+        if c == 0x0D and self.data[self.pos:self.pos + 1] == b"\n":
+            self.pos += 1                          # CR LF counts as one CR
+        return c
+
+    def next_non_blank(self):
+        c = self.next_char()
+        while c == 0x20:
+            c = self.next_char()
+        return c
+
+    def next_item(self, number):
+        if self.ended:
+            return None
+        item = bytearray()
+        c = self.next_non_blank()
+        quoted = not number and c == 0x22
+        if quoted:
+            c = self.next_char()
+        line_or_comma = (0x2C, 0x0D, 0x0A)
+        while c is not None:
+            if quoted:
+                ends = c == 0x22
+            else:
+                ends = c in line_or_comma or (number and c == 0x20)
+            if not ends:
+                item.append(c)
+                if len(item) == 80:
+                    return bytes(item)
+                c = self.next_char()
+            elif quoted or c == 0x20:              # closing quote, or a space after a number
+                quoted = False
+                c = self.next_non_blank()
+                if c is not None and c not in line_or_comma:
+                    self.pos -= 1                  # the first character of the next item
+                    return bytes(item)
+            else:                                  # comma or line end
+                at = self.pos
+                self.next_char()                   # look ahead: sets ended
+                self.pos = at
+                return bytes(item)
+        return bytes(item)
+```
+
+## 6. Files on the host
+
+- **Names.** Remove the padding to get the host name: `T1      .DAT` is `T1.DAT`, an extension of spaces is none.
+  Compare without regard to case. Create new files in upper case, and keep the spelling of a file that exists
+  [Choice]. Refuse names the host cannot hold with an error.
+- **Wildcards.** `?` is any character, `*` fills the rest of its field. They arrive in 05, 0C and 0D.
+- **Listing.** Show only files whose names fit 8.3, sorted, at most 255. A shortened long name could not be opened.
+- **Replacing.** Start from an empty file. Writing over the old bytes leaves the tail of a longer old file.
+- **Writing.** Write to a temporary file and rename it when complete, so that a BRK in the middle of a `SAVE` leaves
+  the old file whole [Choice].
+- **Protection.** The host's read-only attribute can be P.
+- **Free space.** The real free space, at most FFFFFF, or 62 464 for an authentic disk.
+- **Errors.** Every failure of the host's file system must become a status. With no answer the computer waits 10 s.
+- **Content.** Never change what is stored: no line end conversion, no character set. Read and write bytes.
+
+Annex A describes the real disk format, for an emulator that keeps disk images.
+
+## 7. Hardware tests
+
+The drive's firmware has never been read out, so these rules come from tests with a real PC-1403H and CE-140F.
+
+### 7.1 Files written by the drive
+
+Seven files were taken from a disk a CE-140F had written: five from a program that opened, printed, appended and
+closed (§5.2 shows four of them), and two with `PRINT #2,A(*)` of six numbers. Each ended with exactly one 1A, and
+each was one byte longer than what the computer had sent.
+
+**Settled:** the drive adds the 1A at `CLOSE`, APPEND replaces it.
+
+### 7.2 Files read by the drive (18 December 2026)
+
+A program wrote ten files, one per case. A second program read them back on the real machine and showed, for every
+file, the number of items and the length of the first three. The same was done on a PC-1600 with a CE-1600F, whose ROM
+splits the items itself and can be read. Each computer read the files of both.
+
+| File | Bytes (without the closing 1A) | Read as | Items of the real drive |
+|---|---|---|---|
+| A | `␠1.␠⏎-2.5␠␠3.␠⏎`, 17 spaces, `4.␠␠5.␠⏎` | strings | 3, lengths 3, 9, 7 |
+| A | the same | numbers | 5, sum 10.5 |
+| B | `AB␠␠⏎␠␠CD⏎` | strings | 2, lengths 4, 2 |
+| C | `EF`, 18 spaces, `GH⏎` | strings | 1, length 22 |
+| D | `"IJ"KL,MN⏎` | strings | 3, lengths 2, 2, 2 |
+| E | `OP"QR,ST⏎` | strings | 2, lengths 5, 2 |
+| F | `2*3⏎` | string; number | 1, length 3; the computer makes 2 of it |
+| G | `UV,,WX⏎` | strings | 3, lengths 2, 0, 2 |
+| H | `YZ`, LF, `AA`, CR, `BB⏎` | strings | 3, lengths 2, 2, 2 |
+| I | nothing | strings | `LOF` 1; 1 item, length 0 |
+| J | 100 digits, `⏎` | strings | 2, lengths 80, 20 |
+
+(`⏎` is CR LF, `␠` a space.)
+
+**Settled:** the rules of §5.3 give exactly these counts and lengths. Files written by the CE-140F and by the CE-1600F
+read alike. The PC-1600 splits all files the same way, with one difference: for an empty file its `EOF` is true at
+once.
+
+**Not shown by the test:**
+
+- The items' characters, only their number and lengths.
+- A comma between quotes (the operation manual, p.22, has that rule), spaces behind a closing quote, and a line of
+  exactly 80 characters.
+
+For these, §5.3 follows the PC-1600's ROM, which gives the same counts and lengths for the ten files.
+
+### 7.3 What this changed in Calc-U-1403
+
+| Case | Wrong | Right |
+|---|---|---|
+| `CLOSE` of a written file | stored as the computer sent it | 1A added |
+| Number, space, CR LF | the line end became an empty item: `A(*)` 0, 1, 2, 3 read back as 0, 0, 1, 0 | one delimiter |
+| Spaces at the end of a string | removed | kept |
+| `"IJ"KL,MN` | `IJ`, `MN` | `IJ`, `KL`, `MN` |
+| `OP"QR,ST` | `OP`, `ST` | `OP"QR`, `ST` |
+| 100 characters | 80, the rest lost | 80, then 20 |
+| Empty file | `EOF` true after `OPEN` | false, one empty item, then true |
+
+With these fixes the reading program shows the same lines in Calc-U-1403 as on the real PC-1403H.
+
+## 8. Checking an implementation
+
+**Without a computer:** the transcripts of §4.5 as byte strings, the file contents of §5.2, and the table of §7.2 for
+the item reader. Add: a wrong sum, a file of 616 bytes through 0F (blocks of 256, 256 and 88), saving a shorter file
+over a longer one, a missing file, and an unknown command.
+
+**With a computer:** load and run these two programs on a PC-1403 or PC-1403H.
+
+```basic
+10 REM WRITE PROBES P3A..P3J
+20 M$="3":Q$=CHR$(34)
+30 DIM L$(0)*50,F$(0)*16
+40 FOR I=1 TO 5:L$(0)=L$(0)+"0123456789":NEXT I
+50 K=1:GOSUB 900:PRINT #2,1:PRINT #2,-2.5;3:PRINT #2,4,5:CLOSE #2
+60 K=2:GOSUB 900:PRINT #2,"AB  ":PRINT #2,"  CD":CLOSE #2
+70 K=3:GOSUB 900:PRINT #2,"EF","GH":CLOSE #2
+80 K=4:GOSUB 900:PRINT #2,Q$+"IJ"+Q$+"KL,MN":CLOSE #2
+90 K=5:GOSUB 900:PRINT #2,"OP"+Q$+"QR,ST":CLOSE #2
+100 K=6:GOSUB 900:PRINT #2,"2*3":CLOSE #2
+110 K=7:GOSUB 900:PRINT #2,"UV,,WX":CLOSE #2
+120 K=8:GOSUB 900:PRINT #2,"YZ"+CHR$(10)+"AA"+CHR$(13)+"BB":CLOSE #2
+130 K=9:GOSUB 900:CLOSE #2
+140 K=10:GOSUB 900:PRINT #2,L$(0);L$(0):CLOSE #2
+150 END
+900 F$(0)="X:P"+M$+CHR$(64+K)+".DAT"
+910 OPEN F$(0) FOR OUTPUT AS #2:RETURN
+```
+
+```basic
+10 REM READ PROBES, SHOW THE CODE
+30 DIM A$(0)*80,F$(0)*16,C$(0)*48,L(3):WAIT
+40 C$(0)="33:"
+50 FOR K=1 TO 10
+60 F$(0)="X:P3"+CHR$(64+K)+".DAT"
+70 OPEN F$(0) FOR INPUT AS #2
+75 IF K<>9 THEN 80
+76 V=LOF(2):GOSUB 800
+80 N=0:L(1)=-1:L(2)=-1:L(3)=-1
+90 IF EOF(2) THEN 120
+100 INPUT #2,A$(0):N=N+1
+105 IF N>3 THEN 90
+110 L(N)=LEN(A$(0)):GOTO 90
+120 CLOSE #2:V=N:GOSUB 800
+125 FOR I=1 TO 3:V=L(I):GOSUB 800:NEXT I
+130 IF K=1 THEN 300
+140 IF K=6 THEN 400
+150 NEXT K
+160 FOR I=1 TO LEN(C$(0)) STEP 16
+170 PRINT MID$(C$(0),I,16):NEXT I
+180 END
+300 OPEN F$(0) FOR INPUT AS #2:N=0:S=0
+310 IF EOF(2) THEN 330
+320 INPUT #2,X:N=N+1:S=S+X:GOTO 310
+330 CLOSE #2:V=N:GOSUB 800:V=2*S:GOSUB 800:GOTO 150
+400 OPEN F$(0) FOR INPUT AS #2:INPUT #2,X:CLOSE #2
+410 V=X:GOSUB 800:GOTO 150
+800 V=INT(V):IF V<0 THEN 840
+810 IF V>35 THEN 850
+820 IF V<10 THEN 860
+830 C$(0)=C$(0)+CHR$(55+V):RETURN
+840 C$(0)=C$(0)+"-":RETURN
+850 C$(0)=C$(0)+"*":RETURN
+860 C$(0)=C$(0)+CHR$(48+V):RETURN
+```
+
+A correct drive shows these three lines, ENTER after each. They are what the real PC-1403H showed:
+
+```
+33:33975L242-1M-
+-3222252-13--232
+023222110--2*K-
+```
+
+After `33:` there are four characters per file, A to J: the number of items and the lengths of the first three. 0–9,
+then A = 10 and so on to Z = 35, `*` is more, `-` is none. Extra characters: after A the count of numbers and twice
+their sum (`5L`), after F the value of `2*3` (`2`), before I its `LOF` (`1`).
+
+Then by hand: `SAVE` and `LOAD` of a program over 256 bytes, binary and with `,A`; the same again after shortening it;
+`FILES` with ↓ and ↑ over three files; `KILL`, `NAME`, `SET`; `INPUT #2,A(*)`; `LOAD` of a missing name followed **at
+once** by a correct command; BRK during a `LOAD`, then a correct command; OFF and ON with a file open for OUTPUT.
+
+## 9. Not known
+
+| Question | Until then |
+|---|---|
+| What a real drive does at select 45 | close all files |
+| Its error codes from 10 to FE | §4.2 |
+| The meaning of the parameters 00 and 01 of 0F, 12, 16, 17 | ignore them |
+| Type 20 or 21 in the answer to 0E; attribute bit 1 ("I") | 20, 21 for a protected file; 0 |
+| A line of exactly 80 characters: whether its line end then gives an empty item | it does, by the code in §5.3 and by the PC-1600's ROM |
+| Whether the drive itself folds the case of names | compare without case |
+| How `COPY` with wildcards runs when the disks must be changed | ask once per change with FF |
+| Whether `SET` and `NAME` see files that are open | the manual calls both an error [OM p.31, p.36] |
+
+---
+
+# Annex A. The disk format
+
+Only for an emulator that keeps disk images. The CE-140F uses the format of the CE-1600F, the drive of the PC-1600:
+both drives' published figures agree, and a user reported that disks go both ways between the two real drives.
+
+A disk has two sides, one in use at a time; the user turns it over. Each side is a volume of its own: 16 tracks × 8
+sectors × 512 bytes, 128 logical sectors (track × 8 + sector).
 
 | Sector | Offset | Content |
 |---|---|---|
-| 0 | `$0000` | boot sector: all zero after `INIT` on an emulated disk, never read |
-| 1 | `$0200` | FAT: byte 0 = media ID `F2`, bytes 1–122 = clusters 1–122 |
-| 2 | `$0400` | FAT copy, kept identical to sector 1 |
-| 3–5 | `$0600`–`$0BFF` | directory, 48 entries of 32 bytes |
-| 6–127 | `$0C00`–`$FFFF` | data: cluster *c* is sector *c* + 5 |
+| 0 | `$0000` | boot sector, not used |
+| 1 | `$0200` | FAT: byte 0 is the media ID `F2`, bytes 1–122 are the clusters 1–122 |
+| 2 | `$0400` | copy of the FAT |
+| 3–5 | `$0600` | directory, 48 entries of 32 bytes |
+| 6–127 | `$0C00` | data: cluster *c* is sector *c* + 5 |
 
-**FAT entries**: `00` free, `01`–`7A` the next cluster of the file, **`F0` the last cluster**. A RAM disk uses `FF`
-for the last cluster, the floppy uses `F0`. Only bytes 0–122 are written; the rest of the FAT sectors is left as it
-is. A side whose FAT byte 0 is not `F2` is not formatted: the drive answers status 1F (ERROR 8) until `INIT`.
+**FAT entries:** `00` free, `01`–`7A` the next cluster, `F0` the last cluster. Only bytes 0–122 are written. A side
+whose byte 0 is not `F2` is not formatted.
 
-### 8.2 Directory entry
+**Directory entry:**
 
 | Offset | Bytes | Field |
 |---|---|---|
-| `00`–`07` | 8 | name, space-padded; `E5` in byte 0 = deleted, `00` = end of the directory |
-| `08`–`0A` | 3 | extension, space-padded |
-| `0B` | 1 | attribute: b0 P (protected, `SET`), b1 I (meaning unknown), b2 hidden, b5 always set; a new file gets `20` |
-| `0C`–`15` | 10 | reserved, `00` |
-| `16`–`17` | 2 | time, MS-DOS packing |
-| `18`–`19` | 2 | date, MS-DOS packing |
-| `1A` | 1 | first cluster (`1B` is `00`) |
-| `1C`–`1F` | 4 | file size in bytes, low byte first |
+| `00` | 8 | name, space-padded; first byte `E5` deleted, `00` end of the directory |
+| `08` | 3 | extension, space-padded |
+| `0B` | 1 | attribute: b0 P, b1 I (meaning unknown), b2 hidden, b5 always set; a new file has `20` |
+| `0C` | 10 | `00` |
+| `16` | 2 | time, MS-DOS packing |
+| `18` | 2 | date, MS-DOS packing |
+| `1A` | 1 | first cluster, then `00` |
+| `1C` | 4 | size in bytes |
 
-A new file takes the first free directory slot (one freed by `KILL` is reused) and the lowest free clusters.
+A new file takes the first free entry and the lowest free clusters. The CE-140F has no clock, so Calc-U-1403 leaves
+time and date at 0. `INIT` writes both FATs with `F2` and clears the rest.
 
-### 8.3 What the CE-140F writes there
+Data files and text programs written on one computer read on the other. A binary program does not load there: the
+PC-1600's header differs (`FF 10 …`).
 
-- **The file bytes** as the PC-1403 sends them (§3): a binary file with its own 16-byte header
-  (`FF 20 00 00 21 …`), text with CR LF and 1A. libsharpdx stores and returns them untouched (`SDE_DISK_PUT_MODE_RAW`,
-  `SDE_DISK_GET_MODE_RAW`). The PC-1403's header is not the PC-1600's (`FF 10 00 00 …`, 3-byte addresses), so a
-  PC-1403 binary on a disk is a file the PC-1600 can list and copy but not load as a program. ASCII files read on
-  both machines.
-- **No time stamp.** The CE-140F has no clock, so the time and date words are `0000` (`SDE_DISK_NO_TIME`). Emulator
-  runs therefore repeat byte for byte. A file the CE-1600F wrote has the PC-1600's clock time and year field 6.
-- **Names**: the PC-1403's 8.3 set in upper case (§1). `FILES` shows them sorted by name.
-- **`INIT`** (`sde_disk_format`): the FAT and its copy with `F2`, an empty directory, everything else zero. This is
-  what a CE-1600P `INIT` leaves, and what the bundled "Formatted" disk holds.
+---
 
-### 8.4 The disk file
+# Annex B. Checklist for an existing implementation
 
-Both sides together are one file of kind `floppy-disk`: `<name>.floppy.yaml`, format `sharp-floppy` version 3
-(version 2, `ce1600f-floppy` of Calc-U-1600 0.9, is still read). It holds `sides.0` and `sides.1`, each exactly
-`0x10000` bytes in `addressed-hex` (Calc-U `docs/formats/media.md` §2). The file knows nothing about files. The
-same file goes into Calc-U-1600's CE-1600F and into Calc-U-1403's CE-140F.
+For [SharpManager](https://github.com/codaris/SharpManager) or any other drive that already works in part. Each line
+is a mistake that is easy to make, because simple programs still run with it. Calc-U-1403 had made some of them itself
+(§7.3).
+
+**The link. Check this first: a fault here also spoils the command after it.**
+
+- An error answer is one byte, from 10 to FE, not FF and not followed by a 00 (§4.1, §4.2).
+- Every time-out drops ACK and releases the four data lines (§3.4).
+- The answer to a select waits for the fall of XOUT (§3.2).
+- Select 45 is answered, ACK falls again, and all open files are closed.
+- A new select ends a transfer the user broke off with BRK; the next bytes are a command, not data.
+- The sum of every frame and data block is checked.
+- Every failure on the host, such as a missing file, gives a status.
+
+**Data files**
+
+- `CLOSE` adds the 1A, APPEND replaces it, and reading stops at it (§5.2).
+- A number's trailing space and its CR LF are one delimiter. If they count as two, every other number reads as 0
+  (§5.3, rule 5).
+- Strings end at commas too, and the rules for quotes, lone CR or LF and 80 characters hold (§5.3).
+- One `PRINT#` is several exchanges (§4.4). A store that keeps one record per exchange gets an empty record for each
+  line end.
+- The file name extension changes nothing: `.DAT` and `.BIN` are stored like any other file.
+- `INPUT# A(*)` gives one element per request and takes the bare FF or 00 after each (§4.4).
+- `EOF` is implemented: the usual reading loop depends on it. `INPUT#` past the end is an error.
+
+**Programs**
+
+- `SAVE` over an existing file starts empty, and is complete when the announced number of bytes has **come**, whatever
+  size the old file had.
+- `SAVE ,A` stores the final 1A, and `LOAD` stops at the first 1A.
+
+**Directory**
+
+- `FILES` uses the pattern. The cursor of 06 and 07 stands on the entry shown last (§4.3).
+- Names that do not fit 8.3 are left out, and the count stays at 255 or less.
+- `KILL`, `NAME`, `SET`, `COPY`, `LOF`, `LOC` are there. `INIT` is refused on a host folder.
+
+**Done when** §8 passes: the byte tests as unit tests, which need no hardware, then the two programs and the list by
+hand on a real computer.
+
+Calc-U is under the GPL 3.0. A project under another licence implements from this text and does not copy Calc-U's
+source.
+
+---
+
+# Annex C. The implementation in Calc-U-1403
+
+For those who work on Calc-U. The hardware facts and their sources are in PC-1403-Ref `Shared/11-Pin-Port.md`
+(protocol 3, CE-140F frames), the disk format in PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5 and
+`Storage/PC-1600-Floppy-CE-1600F.md` §2.
+
+### C.1 Layers
+
+The drive is emulated at the port's lines and the ROM does the rest. A trap in the ROM would be smaller, but would
+bypass the select, the time-outs, BRK and the printer on the same lines.
+
+```
+SC61860 ports ─▶ board's 11-pin port ─▶ Port11 bus ─┬─▶ Ce140fWire ─▶ Ce140fDrive ─▶ Ce140fVolume
+                                                     └─▶ Ce126p (printer)            ├ HostFolderVolume
+                                                                                      └ FloppySideVolume
+```
+
+| Part (`core/`) | Task |
+|---|---|
+| `Board/Port11.hpp`, `Board/Port11Select.hpp` | the bus: every device sees every line change with its cycle, ACK is the wired-OR; the select every device runs |
+| `Ce140f/Ce140fWire` | §3, on the board's clock (256 000 cycles per second), never host time, so a run repeats exactly. It knows no command |
+| `Ce140f/Ce140fDrive` | §4 and §5: frames, open files, the listing, `nextItem`, the statuses |
+| `Ce140f/Ce140fVolume` | the store: list, read, write, remove, rename, protect, free space, format. Files are read whole at `OPEN` and written whole at `CLOSE` |
+| `Ce140f/HostFolderVolume` | a folder, by the name, case and P rules of the library's `files/HostFolder`, written with `settings::writeFileAtomically` |
+| `Ce140f/FloppySideVolume` | a side of a Sharp pocket floppy, through libsharpdx's `sde_disk_*`, without a time stamp |
+
+### C.2 The two drives
+
+They plug into the 11-pin port of the PC-1403H, PC-1403 and PC-1360, alone or both, without a power cycle. One
+`Ce140fDrive` answers select 41 while either is in, and `Pc140xMachine::assignVolumes` puts the volume behind each
+letter.
+
+| | Host drive | CE-140F |
+|---|---|---|
+| Place, preset | `host-drive`, `host-drive: { folder: … }` | `disk-drive: CE-140F`; media places `floppy` (X:) and `floppy-y` (Y:), `- floppy: { name: Formatted, place: floppy-y }` |
+| Letters | alone: X:, and Y: is the same drive, so `COPY` to Y: asks for the other folder. Beside the CE-140F: Y: | X: and Y:, and `COPY` runs at once. An empty Y: is X:'s disk. With the host drive in, `floppy-y` takes no disk ("Y: is the host drive."); the disk in it is Y: again when the host drive goes |
+| Capacity | the folder's free space, at most FFFFFF | 62 464 bytes, 48 files |
+| `INIT` | refused, 1A | formats the side that is up |
+| Names | files with a space inside, katakana or no 8.3 name are not shown; such a name is refused, 17 | the ROM's set |
+| Disk file | — | `sharp-floppy` version 3 (`docs/formats/media.md` §2), the same file as in Calc-U-1600's CE-1600F |
+| GUI | File ▸ Host Drive… and Unmount (the library's `media/HostDrive`; not on the Web) | the place on the bar and in Machine ▸ Peripherals, disk controls for X: and Y: |
+
+- With no disk in, commands answer 15 and the drive is still present, so a cold start passes. An unformatted side is
+  1F. The disk's write-protect tab is not modelled; 14 is never sent.
+- A disk that goes out, or is turned, first gets the drive's open files (`mediumChanging`).
+- The lamp: the drive counts its frames per letter (`uses`, `MediaPlace::activity`), and the GUIs keep it lit for 250
+  ms (`shell::LampHold`). While the folder is Y:, the Y: control is disabled but its lamp lights.
+- Errors are lines in the session's log (`c1403.drive-log`, `app/DriveLog1403`), failures of host files also in the
+  app log.
+
+### C.3 Where it differs from the CE-140F's manual
+
+| Command | Manual | Calc-U-1403 |
+|---|---|---|
+| `OPEN … FOR APPEND` of a missing file | error (p.32) | creates it |
+| `COPY` with wildcards | copies all matching files (p.18) | refused, 17 |
+| `NAME` and `SET` of an open file | error (p.31, p.36) | done |
+
+### C.4 Tests
+
+`tests/ce140f_wire_tests.cpp` (the lines, against a scripted computer with the ROM's timing),
+`tests/ce140f_frame_tests.cpp` (bytes in, bytes out; `ce140f_frames_input_items` is the table of §7.2),
+`tests/ce140f_rom_tests.cpp` (the real ROM, BASIC typed at the prompt; `ce140f_rom_close_ends_with_1a` is the table of
+§5.2).
