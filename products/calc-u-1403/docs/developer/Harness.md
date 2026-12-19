@@ -89,7 +89,7 @@ power cycle, as on the real port; a second folder is a disk swap. The preset key
 the host drive."), and the disk in it is Y: again when the host drive goes. The media steps put
 disks in: `floppy { name: Formatted }` (X:), `floppy { name: Formatted, place: floppy-y }` (Y:); `saveas { place:
 floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The disk files and their filesystem:
-`docs/developer/CE-140F-Disk-Drive.md` §7.
+`docs/developer/CE-140F-Disk-Drive.md`, Annexes A and C.
 
 ## The `c1403` commands
 

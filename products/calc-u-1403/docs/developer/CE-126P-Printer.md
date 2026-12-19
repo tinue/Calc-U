@@ -1,7 +1,7 @@
 # CE-126P printer and cassette interface — what is fixed, what is chosen, how it is built
 
 The CE-126P on the 11-pin port of the PC-1403H, PC-1403, PC-1401 and PC-1402, emulated at the port's lines as the
-CE-140F is (CE-140F-Disk-Drive.md §4.1): the machine's own ROM drives it (the PC-1403's bank 09, the PC-1401's BASIC
+CE-140F is (CE-140F-Disk-Drive.md, Annex C.1): the machine's own ROM drives it (the PC-1403's bank 09, the PC-1401's BASIC
 ROM A7FA–A8F1). Facts: PC-1403-Ref `Shared/CE-126P.md` and
 `Shared/11-Pin-Port.md` (protocol 2, "CE-126P print data"), the tape `Shared/Tape-Format.md`.
 
@@ -51,7 +51,7 @@ ROM A7FA–A8F1). Facts: PC-1403-Ref `Shared/CE-126P.md` and
 - Catalogue: peripheral `CE-126P` at the place `printer`, its own pin-out of the connector `11-pin`; the PC-1401 and
   PC-1402 have that pin-out alone (no IO1, IO2: no drive). The three pin-outs
   are `Takes::Chain` (one device per place); the CE-140F and the host drive, alone or both, are one `Ce140fDrive` on
-  the port (CE-140F-Disk-Drive.md §5). Capabilities `printer/controls`, `printer/paper-output`, `printer/tape-deck` and
+  the port (CE-140F-Disk-Drive.md, Annex C.2). Capabilities `printer/controls`, `printer/paper-output`, `printer/tape-deck` and
   `printer/media-place/cassette-recorder` (`Pc140xMachine`, the library's `media::CassettePlace` on the CE-126P's deck).
 - The tape line: `Sc61860Board` hands each Xout segment of `Sc61860Buzzer` to every device's `Port11Device::tapeOut`, and
   ORs their `xin(after)` into `TEST 80` and CUP/CDN, which ask at the cycle of their poll (1 + 4d), so a leader is
