@@ -68,6 +68,13 @@ std::string shown(const std::string& name) { return calcu::files::hostNameOf(nam
 
 bool wildcard(const std::string& name) { return name.find('?') != std::string::npos; }
 
+// COPY's target for one source file: a '?' in it takes the source's character.
+std::string targetName(const std::string& from, std::string to) {
+    for (std::size_t i = 0; i < to.size(); ++i)
+        if (to[i] == '?') to[i] = from[i];
+    return to;
+}
+
 // A text file written on the computer: CR LF and a bare LF become CR (the
 // ROM drops LF and ends a line at CR); it ends at its first 1A, which is
 // added when missing.
@@ -113,6 +120,7 @@ const char* Ce140fDrive::meaning(std::uint8_t s) {
     case kIoError: return "the computer's file cannot be read or written";
     case kPastEnd: return "read past the end of the file";
     case kNotFormatted: return "the disk is not formatted (INIT it)";
+    case kFileOpen: return "the file is open";
     default: return "an error";
     }
 }
@@ -238,9 +246,11 @@ void Ce140fDrive::received(std::uint8_t b) {
         if (b != 0xFF) return;
         Ce140fVolume* to = ready(copyLetter_, "COPY");
         if (!to) return;
-        const VolumeError e = to->write(copyTo_, copyBytes_);
-        copyBytes_.clear();
-        if (e != VolumeError::None) return fail(volumeStatus(e), "COPY to " + shown(copyTo_));
+        const std::vector<Copy> copies = std::move(copies_);
+        copies_.clear();
+        for (const Copy& c : copies)
+            if (const VolumeError e = to->write(c.to, c.bytes); e != VolumeError::None)
+                return fail(volumeStatus(e), "COPY to " + shown(c.to));
         return answer(kOk);
     }
     case Expect::Continue: {
@@ -308,6 +318,11 @@ Ce140fDrive::OpenFile* Ce140fDrive::openFile(std::uint8_t n) {
     if (n < 2 || n > 7 || !files_[n]) return nullptr;
     markUse(files_[n]->volume);
     return &*files_[n];
+}
+
+bool Ce140fDrive::isOpen(const Ce140fVolume* v, const std::string& name) const {
+    return std::any_of(files_.begin(), files_.end(),
+                       [&](const auto& f) { return f && f->volume == v && f->name == name; });
 }
 
 std::uint8_t Ce140fDrive::closeFile(int n) {
@@ -415,7 +430,8 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         } else {
             if (entry && entry->isProtected) return fail(kProtected, "OPEN " + shown(name));
             f.mode = mode == 0x03 ? OpenFile::Mode::Append : OpenFile::Mode::Output;
-            if (f.mode == OpenFile::Mode::Append && entry) {
+            if (f.mode == OpenFile::Mode::Append) {   // only to a file that is there (manual p.32)
+                if (!entry) return fail(kNotFound, "OPEN " + shown(name));
                 VolumeError e = VolumeError::None;
                 auto bytes = v->read(name, e);
                 if (!bytes) return fail(volumeStatus(e), "OPEN " + shown(name));
@@ -476,6 +492,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         if (wildcard(name)) return fail(kBadName, "KILL " + shown(name));
         Ce140fVolume* v = ready(letterOf(p[0]), "KILL " + shown(name));
         if (!v) return;
+        if (isOpen(v, name)) return fail(kFileOpen, "KILL " + shown(name));
         const VolumeError e = v->remove(name);
         if (e != VolumeError::None) return fail(volumeStatus(e), "KILL " + shown(name));
         return answer(kOk);
@@ -485,6 +502,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         if (wildcard(from) || wildcard(to)) return fail(kBadName, "NAME " + shown(from));
         Ce140fVolume* v = ready(letterOf(p[0]), "NAME " + shown(from));
         if (!v) return;
+        if (isOpen(v, from) || isOpen(v, to)) return fail(kFileOpen, "NAME " + shown(from) + " AS " + shown(to));
         const VolumeError e = v->rename(from, to);
         if (e != VolumeError::None) return fail(volumeStatus(e), "NAME " + shown(from) + " AS " + shown(to));
         return answer(kOk);
@@ -496,31 +514,44 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         if (!v) return;
         const auto found = v->list(pattern);
         if (found.empty()) return fail(kNotFound, "SET " + shown(pattern));
+        for (const VolumeEntry& e : found)   // none is changed when one is open
+            if (isOpen(v, e.name)) return fail(kFileOpen, "SET " + shown(e.name));
         for (const VolumeEntry& e : found)
             if (const VolumeError r = v->setProtected(e.name, protect); r != VolumeError::None)
                 return fail(volumeStatus(r), "SET " + shown(e.name));
         return answer(kOk);
     }
-    case 0x0D: {   // COPY src TO dst (7A05)
+    case 0x0D: {   // COPY src TO dst (7A05), both with wildcards (manual p.18)
         const std::string from = shortName(p, 0), to = shortName(p, 14);
-        if (wildcard(from) || wildcard(to)) return fail(kBadName, "COPY " + shown(from));
         Ce140fVolume* src = ready(letterOf(p[0]), "COPY " + shown(from));
         if (!src) return;
-        VolumeError e = VolumeError::None;
-        auto bytes = src->read(from, e);
-        if (!bytes) return fail(volumeStatus(e), "COPY " + shown(from));
-        Ce140fVolume* dst = volumeFor(letterOf(p[14]));
-        if (p[0] == p[14] || (dst && dst != src)) {   // one letter, or two drives with their disks
-            if (dst != src && !(dst = ready(letterOf(p[14]), "COPY to " + shown(to)))) return;
-            e = dst->write(to, *bytes);
-            if (e != VolumeError::None) return fail(volumeStatus(e), "COPY to " + shown(to));
-            return answer(kOk);
+        std::vector<std::string> names{from};
+        if (wildcard(from)) {
+            names.clear();
+            for (const VolumeEntry& e : src->list(from)) names.push_back(e.name);
+            if (names.empty()) return fail(kNotFound, "COPY " + shown(from));
         }
-        // Another letter on the same disk: the other disk. The PC asks for
-        // it and sends FF when it is in; the copy goes to the volume in then.
+        Ce140fVolume* dst = volumeFor(letterOf(p[14]));
+        // One letter, or two drives with their disks: at once. Another letter
+        // on the same disk: the other disk. The PC asks for it once and sends
+        // FF when it is in; all copies go to the volume in then.
+        const bool atOnce = p[0] == p[14] || (dst && dst != src);
+        if (atOnce && dst != src && !(dst = ready(letterOf(p[14]), "COPY to " + shown(to)))) return;
+        copies_.clear();
+        for (const std::string& name : names) {
+            VolumeError e = VolumeError::None;
+            auto bytes = src->read(name, e);
+            if (!bytes) return fail(volumeStatus(e), "COPY " + shown(name));
+            const std::string target = targetName(name, to);
+            if (!atOnce) {
+                copies_.push_back({target, std::move(*bytes)});
+                continue;
+            }
+            e = dst->write(target, *bytes);
+            if (e != VolumeError::None) return fail(volumeStatus(e), "COPY to " + shown(target));
+        }
+        if (atOnce) return answer(kOk);
         copyLetter_ = letterOf(p[14]);
-        copyTo_ = to;
-        copyBytes_ = std::move(*bytes);
         expect_ = Expect::DiskChange;
         status_ = kChangeDisk;
         wire_.send({kChangeDisk});
