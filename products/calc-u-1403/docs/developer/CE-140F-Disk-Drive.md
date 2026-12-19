@@ -184,6 +184,7 @@ and the computer does not distinguish them. Calc-U-1403 uses these, and writes t
 | 14 disk write-protected | 15 no disk | 16 file not open | 17 unusable name |
 | 18 wrong sum | 19 unknown command | 1A refused | 1B file number already open |
 | 1C open in the other direction | 1D host file error | 1E read past the end | 1F disk not formatted |
+| 20 the file is open | | | |
 
 ### 4.3 Commands
 
@@ -236,8 +237,11 @@ The rules per command:
 - **0A KILL**, **0B NAME.** No wildcards. A protected file is an error. `NAME` onto an existing file is an error [OM
   p.25, p.31].
 - **0C SET.** The P of every matching file. No match is an error.
+- **0A, 0B, 0C on an open file** are errors [OM p.31, p.36]; for `NAME` the new name counts too. The computer does not
+  check this, it sends the frame [Trace].
 - **0D COPY.** Replaces an existing destination. `COPY "X:*.*" TO "Y:*.*"` copies all files [OM p.18]; the computer
-  sends the wildcards as they are [Trace].
+  sends the wildcards as they are [Trace]. A wildcard in the destination stands for the source's characters at that
+  place.
 - **0E.** Type is 20, or 21 for a protected file [Choice]. The size is the whole file. For a text file the size is not
   critical.
 - **17.** The computer reads the first byte this way, and for a binary file the other 15 of the header. 12 and 0F go
@@ -663,8 +667,9 @@ once** by a correct command; BRK during a `LOAD`, then a correct command; OFF an
 | Type 20 or 21 in the answer to 0E; attribute bit 1 ("I") | 20, 21 for a protected file; 0 |
 | A line of exactly 80 characters: whether its line end then gives an empty item | it does, by the code in §5.3 and by the PC-1600's ROM |
 | Whether the drive itself folds the case of names | compare without case |
-| How `COPY` with wildcards runs when the disks must be changed | ask once per change with FF |
-| Whether `SET` and `NAME` see files that are open | the manual calls both an error [OM p.31, p.36] |
+| How `COPY` with wildcards runs when the disks must be changed | read all files, ask once with FF, write all |
+| `KILL` of an open file: the manual's sentence (p.25) is garbled | an error, as on the PC-1600 |
+| `COPY` from or to a file that is open | Calc-U-1403 copies what is on the disk; the PC-1600 refuses an open source |
 
 ---
 
@@ -806,15 +811,7 @@ letter.
 - Errors are lines in the session's log (`c1403.drive-log`, `app/DriveLog1403`), failures of host files also in the
   app log.
 
-### C.3 Where it differs from the CE-140F's manual
-
-| Command | Manual | Calc-U-1403 |
-|---|---|---|
-| `OPEN … FOR APPEND` of a missing file | error (p.32) | creates it |
-| `COPY` with wildcards | copies all matching files (p.18) | refused, 17 |
-| `NAME` and `SET` of an open file | error (p.31, p.36) | done |
-
-### C.4 Tests
+### C.3 Tests
 
 `tests/ce140f_wire_tests.cpp` (the lines, against a scripted computer with the ROM's timing),
 `tests/ce140f_frame_tests.cpp` (bytes in, bytes out; `ce140f_frames_input_items` is the table of §7.2),
