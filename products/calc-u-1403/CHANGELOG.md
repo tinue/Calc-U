@@ -2,6 +2,7 @@
 
 ## [0.4.0] - work in progress
 - **CE-140F and host drive:** `COPY` takes wildcards (`COPY "X:*.*" TO "Y:*.*"`); `KILL`, `NAME` and `SET` of an open file and `OPEN … FOR APPEND` of a missing one are ERROR 8, as on the CE-140F.
+- **Text files on a host drive or CE-140F disk:** `LOAD` takes them as they are; one with LF line ends (macOS, Linux) no longer loads: put it there with `sde convert <file> -d pc1403 host:<folder>:`.
 
 ## [0.3.0] - 2026-12-18
 - **PC-1360:** a model with its faceplate, POWER switch and presets (`.pc1360`), RAM cards of 2 to 32 KB in its two slots (`slot-1`, `slot-2`; smallest first in the pickers; without a card it does not start, its startup preset puts in 32 KB; Name & Save keeps a card as a `.ramcard.yaml` file), INS, DEL, CLS and MODE on the host keyboard, Load Program… onto its card, the CE-126P, the CE-140F and the host drive; `fetch_roms.sh` fetches its ROMs.

@@ -68,8 +68,8 @@ TEST(ce140f_rom_save_and_load_binary) {
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
 
-// SAVE ,A writes text with CR LF and a closing 1A; LOAD tokenizes it. A text
-// file made on the computer with bare LFs and no 1A loads too.
+// SAVE ,A writes text with CR LF and a closing 1A; LOAD tokenizes it, without
+// the 1A too.
 TEST(ce140f_rom_save_and_load_ascii) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     TempFolder folder("c1403-host-drive-ascii");
@@ -83,11 +83,25 @@ TEST(ce140f_rom_save_and_load_ascii) {
     CHECK(ok(command(r, "LOAD \"X:A\"")));
     command(r, "RUN");
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
-    folder.write("MAC.BAS", "10 B=5\n20 PRINT B*9\n");
+    folder.write("HOST.BAS", "10 B=5\r\n20 PRINT B*9\r\n");
     program(r, {});
-    CHECK(ok(command(r, "LOAD \"X:mac\"")));   // lower case finds MAC.BAS
+    CHECK(ok(command(r, "LOAD \"X:host\"")));   // lower case finds HOST.BAS
     command(r, "RUN");
     CHECK_EQ(r.line("expect 45"), std::string("done\n"));
+}
+
+// A text with bare LFs goes to the ROM as it is: it drops them, sees no line
+// end and loads nothing, so the program in memory stays.
+TEST(ce140f_rom_bare_lf_does_not_load) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    TempFolder folder("c1403-host-drive-lf");
+    Run r;
+    if (!ready(r, folder)) return;
+    folder.write("LF.BAS", "10 B=5\n20 PRINT B*9\n");
+    program(r, {"10 PRINT 7*6"});
+    CHECK(ok(command(r, "LOAD \"X:LF\"")));
+    command(r, "RUN");
+    CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
 
 // OPEN, PRINT#, CLOSE, then INPUT#, EOF and LOF on the file read back.

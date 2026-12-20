@@ -26,9 +26,9 @@
 // 10-20 an error, each with its meaning (Status), which the PC shows as
 // ERROR 8 and the drive's log line names. On an error the ROM stops at the
 // status, so nothing follows it.
-// Text the computer wrote stays byte for byte; a text file from the
-// computer's side loads with a bare LF as a line end and without the final
-// 1A. INPUT# items are split here (nextItem): the ROM takes each item
+// Files are stored and loaded byte for byte, nothing is converted: a text
+// with bare LFs as line ends does not load (the ROM drops LF and ends a line
+// at CR). The end of a file without a final 1A reads as 1A. INPUT# items are split here (nextItem): the ROM takes each item
 // whole.
 
 namespace c1403 {
