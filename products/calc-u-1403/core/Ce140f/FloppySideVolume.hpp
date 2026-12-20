@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Port11/Ce140fVolume.hpp"
+#include "Port11/WholeFileVolume.hpp"
 #include "media/Floppy.hpp"
 
 // One CE-140F drive with the disk in it: the Sharp pocket floppy (media/Floppy,
@@ -24,12 +24,12 @@ struct FloppyDrive {
     std::uint8_t* sideData() { return image.data() + static_cast<std::size_t>(side) * kSideSize; }
 };
 
-class FloppySideVolume final : public Ce140fVolume {
+class FloppySideVolume final : public WholeFileVolume {
 public:
     FloppySideVolume(FloppyDrive& drive, std::string where) : drive_(drive), where_(std::move(where)) {}
 
     bool present() const override { return drive_.hasDisk(); }
-    std::vector<VolumeEntry> list(const std::string& pattern) override;
+    std::vector<VolumeEntry> list(const std::string& pattern, VolumeError& why) override;
     std::optional<std::vector<std::uint8_t>> read(const std::string& name, VolumeError& why) override;
     VolumeError write(const std::string& name, const std::vector<std::uint8_t>& bytes) override;
     VolumeError remove(const std::string& name) override;

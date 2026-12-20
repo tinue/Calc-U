@@ -784,9 +784,10 @@ Sharp-Data-Exchange-Hardware builds the same files for a microcontroller. The ot
 | Part | Task |
 |---|---|
 | `port11/Port11/Port11.hpp`, `Port11Select.hpp` | the bus: every device sees every line change with its cycle, ACK is the wired-OR; the select every device runs |
-| `port11/Port11/Ce140fWire` | §3, on its host's clock (the board's: 256 000 cycles per second), never host time, so a run repeats exactly. It knows no command |
+| `port11/Port11/Ce140fWire` | §3, on its host's clock (the board's: 256 000 cycles per second), never host time, so a run repeats exactly. It knows no command. It asks for the next part of a long answer when its queue is empty (`drained`), and says when a nibble is on the lines (`sending`) |
 | `port11/Port11/Ce140fDrive` | §4 and §5: frames, open files, the listing, `nextItem`, the statuses |
-| `port11/Port11/Ce140fVolume` | the store: list, read, write, remove, rename, protect, free space, format. Files are read whole at `OPEN` and written whole at `CLOSE` |
+| `port11/Port11/Ce140fVolume` | the store: list, read, write, remove, rename, protect, free space, format. Files are read (`VolumeReader`) and written (`VolumeWriter`) in pieces of at most 256 bytes; a new file is in place only after `commit` |
+| `port11/Port11/WholeFileVolume` | the pieces for a volume that reads and writes a file whole, as the two below |
 | `core/Ce140f/HostFolderVolume` | a folder, by the name, case and P rules of the library's `files/HostFolder`, written with `settings::writeFileAtomically` |
 | `core/Ce140f/FloppySideVolume` | a side of a Sharp pocket floppy, through libsharpdx's `sde_disk_*`, without a time stamp |
 
@@ -794,7 +795,7 @@ Sharp-Data-Exchange-Hardware builds the same files for a microcontroller. The ot
 
 They plug into the 11-pin port of the PC-1403H, PC-1403 and PC-1360, alone or both, without a power cycle. One
 `Ce140fDrive` answers select 41 while either is in, and `Pc140xMachine::assignVolumes` puts the volume behind each
-letter.
+letter. `countDrives` tells it that there are two drives while Y: has a disk or folder of its own, else one.
 
 | | Host drive | CE-140F |
 |---|---|---|

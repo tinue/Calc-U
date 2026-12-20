@@ -83,3 +83,76 @@ TEST(ce140f_wire_answer_waits_for_ack_low) {
     CHECK(w.ack());
     CHECK(pc.recvByte() == std::optional<std::uint8_t>(0x12));
 }
+
+// A long answer in parts: drained() queues the next one, and the computer
+// sees no pause. sending() is true while a nibble is on the lines, a 0 too.
+TEST(ce140f_wire_long_answer) {
+    struct Parts final : Ce140fWire::Link {
+        Ce140fWire* wire = nullptr;
+        int left = 3, drains = 0;
+        void selected(std::uint8_t) override {}
+        void received(std::uint8_t) override { wire->send({0x00, 0x10}); }
+        void drained() override {
+            ++drains;
+            if (left-- > 0) wire->send({0x00, 0x20});
+        }
+    } link;
+    Ce140fWire w(link);
+    link.wire = &w;
+    Computer pc{w, {}};
+    CHECK(pc.select(0x41));
+    CHECK(pc.sendByte(0x00));
+    CHECK(!w.sending());
+    pc.pass(c1403::test::kMs);
+    for (int part = 0; part < 4; ++part) {
+        CHECK(w.ack() && w.sending() && w.data() == 0);
+        CHECK(pc.recvByte() == std::optional<std::uint8_t>(0x00));
+        CHECK(pc.recvByte() == std::optional<std::uint8_t>(part ? 0x20 : 0x10));
+    }
+    CHECK_EQ(link.drains, 4);
+    CHECK(!w.ack() && !w.sending());
+    // And one that comes late.
+    pc.pass(500 * c1403::test::kMs);
+    w.send({0x00});
+    CHECK(pc.recvByte() == std::optional<std::uint8_t>(0x00));
+    // BRK while a nibble is on the lines lets go of them.
+    w.send({0x55});
+    pc.pass(c1403::test::kMs);
+    CHECK(w.sending());
+    pc.l.xout = true;
+    pc.apply();
+    CHECK(!w.sending() && !w.ack());
+}
+
+// A computer that stops: the lines are let go, and the next select works.
+TEST(ce140f_wire_gives_up) {
+    constexpr std::uint64_t kSecond = 1000 * c1403::test::kMs;
+    Echo link;
+    Ce140fWire w(link);
+    link.wire = &w;
+    Computer pc{w, {}};
+    CHECK(pc.select(0x41));
+    pc.busy(true);   // in a nibble from the computer
+    pc.pass(2 * kSecond);
+    CHECK(w.ack());
+    pc.pass(2 * kSecond);
+    CHECK(!w.ack());
+    for (const bool taken : {false, true}) {   // a nibble for the computer, not taken or half taken
+        CHECK(pc.select(0x41));
+        link.answer = {0x55};
+        CHECK(pc.sendByte(0x00));
+        pc.pass(c1403::test::kMs);
+        CHECK(w.sending());
+        if (taken) pc.busy(true);
+        pc.pass((taken ? 2 : 11) * kSecond);
+        CHECK(w.sending());
+        pc.pass(2 * kSecond);
+        CHECK(!w.sending() && !w.ack());
+    }
+    // Between two bytes it waits as long as it takes (COPY's change of disks).
+    link.answer.clear();
+    CHECK(pc.select(0x41));
+    pc.pass(600 * kSecond);
+    CHECK(pc.sendByte(0x77));
+    CHECK(link.bytes.back() == 0x77);
+}

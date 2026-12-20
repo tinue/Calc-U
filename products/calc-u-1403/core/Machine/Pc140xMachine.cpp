@@ -122,9 +122,10 @@ std::optional<int> Pc140xMachine::cardSlotAt(const PlacePath& place) const {
 // ── The drives on the 11-pin port ───────────────────────────────────────
 
 Pc140xMachine::DriveUnit::DriveUnit()
-    : drive([this](const std::string& line, std::uint8_t status) {
-          lines.push_back(DriveLog::Line{line, status == Ce140fDrive::kIoError});
-      }) {}
+    : drive([this](const std::vector<std::uint8_t>& bytes) { wire.send(bytes); },
+            [this](const std::string& line, std::uint8_t status) {
+                lines.push_back(DriveLog::Line{line, status == Ce140fDrive::kIoError});
+            }) {}
 
 std::vector<DriveLog::Line> Pc140xMachine::LogFace::take() {
     std::vector<Line> out;
@@ -165,6 +166,13 @@ void Pc140xMachine::assignVolumes(bool folderChanged) {
             break;
         }
     }
+    countDrives();
+}
+
+void Pc140xMachine::countDrives() {
+    if (!drive_) return;
+    const Ce140fVolume* y = drive_->drive.volume(Ce140fDrive::kY);
+    drive_->drive.setDrives(y && y->present() ? 2 : 1);
 }
 
 // A CE-140F drive as its media place sees it: a disk in or out (first the
@@ -188,14 +196,16 @@ calcu::media::DiskPlace::Drive Pc140xMachine::diskDrive(int letter) {
         if (reached()) return std::nullopt;
         return std::string(kYIsTheHostDrive);
     };
-    d.load = [disk](const std::uint8_t* p, std::size_t n) {
+    d.load = [this, disk](const std::uint8_t* p, std::size_t n) {
         disk->image.assign(p, p + n);
         ++disk->revision;
+        countDrives();
         return true;
     };
-    d.eject = [disk] {
+    d.eject = [this, disk] {
         disk->image.clear();
         ++disk->revision;
+        countDrives();
     };
     d.image = [disk] { return disk->image; };
     d.revision = [disk] { return disk->revision; };
@@ -281,7 +291,7 @@ void Pc140xMachine::plug(PeripheralRequest req, const PeripheralDescriptor& d, T
     if (!host && req.peripheral.value != kCe140f) return;
     if (!drive_) {
         drive_ = std::make_unique<DriveUnit>();
-        board_->plugPort11(&drive_->drive.wire());
+        board_->plugPort11(&drive_->wire);
     }
     const PlugEntry entry{req.place, req.peripheral, req.variant};
     if (host) {
@@ -320,7 +330,7 @@ void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
     else return;
     assignVolumes();
     if (!ce140f_ && !host_) {
-        board_->unplugPort11(&drive_->drive.wire());
+        board_->unplugPort11(&drive_->wire);
         drive_.reset();
         volumes_ = {Volume::None, Volume::None};
     }

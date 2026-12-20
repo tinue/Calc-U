@@ -139,6 +139,7 @@ private:
     struct DriveUnit {
         DriveUnit();
         Ce140fDrive drive;
+        Ce140fWire wire{drive};
         std::vector<DriveLog::Line> lines;
     };
     struct Ce140fUnit {
@@ -169,6 +170,8 @@ private:
     // The volumes behind X: and Y:: the CE-140F's disks (Y: the folder while
     // the host drive is in too), else the folder on X:.
     void assignVolumes(bool folderChanged = false);
+    // Two drives while Y: has a disk of its own, else one.
+    void countDrives();
     struct Cap {
         calcu::machine::CapabilityEntry entry;
         calcu::machine::Capability* target;
