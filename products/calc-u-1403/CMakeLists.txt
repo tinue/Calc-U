@@ -19,12 +19,15 @@ set(APP_VERSION "0.4.0")
 set(CORE_ROOT   ${CMAKE_CURRENT_SOURCE_DIR}/core)
 set(SHARED_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/app)
 
+# ---- calcu1403_port11: the 11-pin port's devices, also built by other projects
+add_subdirectory(port11)
+
 # ---- calcu1403_core: the CPU, the boards, the machines
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS ${CORE_ROOT}/*.cpp)
 add_library(calcu1403_core STATIC ${CORE_SOURCES})
 target_include_directories(calcu1403_core PUBLIC ${CORE_ROOT})
 target_link_libraries(calcu1403_core PRIVATE calcu_warnings)
-target_link_libraries(calcu1403_core PUBLIC calcu_library)
+target_link_libraries(calcu1403_core PUBLIC calcu_library calcu1403_port11)
 # The program loaders' file formats and tokenizer (vendor/sharpdx).
 target_link_libraries(calcu1403_core PUBLIC calcu_sharpdx)
 calcu_debug_o1(calcu1403_core)

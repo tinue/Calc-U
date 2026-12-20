@@ -3,8 +3,8 @@
 #include <deque>
 #include <vector>
 
-#include "Board/Port11.hpp"
-#include "Board/Port11Select.hpp"
+#include "Port11/Port11.hpp"
+#include "Port11/Port11Select.hpp"
 
 // The CE-140F's side of the 11-pin port: the device select and the nibble
 // transfer (PC-1403-Ref Shared/11-Pin-Port.md, protocols 2 and 3). It turns
@@ -13,13 +13,13 @@
 //
 // Select: the port's (Port11Select). After XOUT drops, a select code the
 // drive answers (41, 45) gets ACK high
-// at once and low kAnswerCycles later: the ROM looks for it 2 ms after XOUT
+// at once and low 8 ms later: the ROM looks for it 2 ms after XOUT
 // drops, within about 5 ms, and for its fall within about 20 ms.
 // Computer to drive: a nibble taken at each BUSY rise (ACK high), ACK low at
 // each BUSY fall; the byte goes to the link once its handshake is done.
 // Drive to computer: the nibble on the data lines and ACK high, ACK low at
 // BUSY high, the next nibble at BUSY low; the lines released after a byte.
-// The first byte after the computer's own waits kLeadInCycles, so the
+// The first byte after the computer's own waits 1 ms, so the
 // computer sees ACK low before it rises again.
 // A rise of XOUT always starts a new select: a frame the computer left (BRK,
 // a time-out, a bad sum) ends there. Everything runs on the board's clock.
@@ -30,8 +30,7 @@ class Ce140fWire final : public Port11Device {
 public:
     static constexpr std::uint8_t kSelectDisk = 0x41;   // a frame follows
     static constexpr std::uint8_t kSelectAlone = 0x45;  // cold start, power-off: nothing follows
-    static constexpr std::uint64_t kAnswerCycles = 2048;   // 8 ms at 256 000 cycles per second
-    static constexpr std::uint64_t kLeadInCycles = 256;    // 1 ms
+    static constexpr std::uint32_t kBoardClock = 256'000;   // the emulated board's cycles per second
 
     class Link {
     public:
@@ -44,7 +43,9 @@ public:
         ~Link() = default;
     };
 
-    explicit Ce140fWire(Link& link) : link_(link) {}
+    // `startTicks`: see Port11Select.
+    explicit Ce140fWire(Link& link, std::uint32_t ticksPerSecond = kBoardClock, std::uint64_t startTicks = 0)
+        : link_(link), answerTicks_(ticksPerSecond / 125), leadInTicks_(ticksPerSecond / 1000), select_(true, startTicks) {}
 
     // Queues bytes for the computer; sent when it reads.
     void send(const std::vector<std::uint8_t>& bytes);
@@ -70,6 +71,8 @@ private:
     void startSend(std::uint64_t at);
 
     Link& link_;
+    std::uint64_t answerTicks_;   // 8 ms
+    std::uint64_t leadInTicks_;   // 1 ms
     State state_ = State::Idle;
     Port11Lines lines_;
     bool ack_ = false;

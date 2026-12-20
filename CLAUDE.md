@@ -72,6 +72,8 @@ tools/  ci/  .github/workflows/
   header: `shell/SessionThread`, `shell/HostAppLog`, `harness/attach/`, the harness's
   `serve` with add-ons (`harness/Run`, `harness/DapServeAddOn`), the pseudo-terminal link of
   `peripherals`, and `qt6`.
+- `products/calc-u-1403/port11/` (`calcu1403_port11`) uses the standard library only, not even `calcu_library`:
+  Sharp-Data-Exchange-Hardware builds its files into the firmware of a device for real Sharps.
 - A product's code that implements a library interface stays in the
   product (`core/`, `app/`), in the product's style.
 - Two logs, never mixed: the session's `log` says what the calculator

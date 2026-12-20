@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <optional>
 
-#include "Board/Port11.hpp"
+#include "Port11/Port11.hpp"
 
 // The device select of the 11-pin port as every device sees it
 // (PC-1403-Ref Shared/11-Pin-Port.md, protocol 2): XOUT high raises ACK, and
@@ -13,17 +13,25 @@
 // the code is complete; what a device answers then is its own. A rise of
 // XOUT always starts a new select. Every device on the port runs one: they
 // raise and drop ACK together, the port's ACK is the wired-OR.
+// On a real port the tape's tones are on XOUT too: with `startTicks` a
+// select starts only once XOUT has been high that long (timed()). The
+// emulated port needs none: 0, at once.
 
 namespace c1403 {
 
 class Port11Select {
 public:
-    explicit Port11Select(bool needsDout = true) : needsDout_(needsDout) {}
+    explicit Port11Select(bool needsDout = true, std::uint64_t startTicks = 0)
+        : needsDout_(needsDout), startTicks_(startTicks) {}
 
     // A change of the computer's lines, `was` to `now`: the code, once XOUT
-    // drops after its eight bits.
-    std::optional<std::uint8_t> step(const Port11Lines& was, const Port11Lines& now) {
-        if (!was.xout && now.xout) reset();
+    // drops after its eight bits. `cycle`: now, needed only with startTicks.
+    std::optional<std::uint8_t> step(const Port11Lines& was, const Port11Lines& now, std::uint64_t cycle = 0) {
+        if (!was.xout && now.xout) {
+            reset();
+            rose_ = cycle;
+        }
+        lines_ = now;
         const bool busyRise = !was.busy && now.busy;
         const bool busyFall = was.busy && !now.busy;
         const bool xoutFall = was.xout && !now.xout;
@@ -60,13 +68,19 @@ public:
             }
             break;
         }
-        if (state_ == State::Idle && !code && now.xout && (!needsDout_ || (now.data & kDout))) {
-            state_ = State::Bit;
-            ack_ = true;
-            bits_ = 0;
-            code_ = 0;
-        }
+        if (!code) timed(cycle);
         return code;
+    }
+
+    // Time has come to `cycle`, the lines unchanged: a select that waited
+    // for startTicks starts.
+    void timed(std::uint64_t cycle) {
+        if (state_ != State::Idle || !lines_.xout || cycle - rose_ < startTicks_) return;
+        if (needsDout_ && !(lines_.data & kDout)) return;
+        state_ = State::Bit;
+        ack_ = true;
+        bits_ = 0;
+        code_ = 0;
     }
 
     void reset() {
@@ -85,6 +99,9 @@ private:
         End,       // eight bits: waiting for XOUT low
     };
     bool needsDout_;
+    std::uint64_t startTicks_;
+    std::uint64_t rose_ = 0;   // XOUT's last rise
+    Port11Lines lines_;
     State state_ = State::Idle;
     bool ack_ = false;
     int bits_ = 0;

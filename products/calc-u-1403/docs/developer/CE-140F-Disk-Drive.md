@@ -778,14 +778,17 @@ SC61860 ports ─▶ board's 11-pin port ─▶ Port11 bus ─┬─▶ Ce140fWi
                                                                                       └ FloppySideVolume
 ```
 
-| Part (`core/`) | Task |
+The parts in `port11/` are a library of their own, `calcu1403_port11`, on the standard library alone:
+Sharp-Data-Exchange-Hardware builds the same files for a microcontroller. The others are in `core/`.
+
+| Part | Task |
 |---|---|
-| `Board/Port11.hpp`, `Board/Port11Select.hpp` | the bus: every device sees every line change with its cycle, ACK is the wired-OR; the select every device runs |
-| `Ce140f/Ce140fWire` | §3, on the board's clock (256 000 cycles per second), never host time, so a run repeats exactly. It knows no command |
-| `Ce140f/Ce140fDrive` | §4 and §5: frames, open files, the listing, `nextItem`, the statuses |
-| `Ce140f/Ce140fVolume` | the store: list, read, write, remove, rename, protect, free space, format. Files are read whole at `OPEN` and written whole at `CLOSE` |
-| `Ce140f/HostFolderVolume` | a folder, by the name, case and P rules of the library's `files/HostFolder`, written with `settings::writeFileAtomically` |
-| `Ce140f/FloppySideVolume` | a side of a Sharp pocket floppy, through libsharpdx's `sde_disk_*`, without a time stamp |
+| `port11/Port11/Port11.hpp`, `Port11Select.hpp` | the bus: every device sees every line change with its cycle, ACK is the wired-OR; the select every device runs |
+| `port11/Port11/Ce140fWire` | §3, on its host's clock (the board's: 256 000 cycles per second), never host time, so a run repeats exactly. It knows no command |
+| `port11/Port11/Ce140fDrive` | §4 and §5: frames, open files, the listing, `nextItem`, the statuses |
+| `port11/Port11/Ce140fVolume` | the store: list, read, write, remove, rename, protect, free space, format. Files are read whole at `OPEN` and written whole at `CLOSE` |
+| `core/Ce140f/HostFolderVolume` | a folder, by the name, case and P rules of the library's `files/HostFolder`, written with `settings::writeFileAtomically` |
+| `core/Ce140f/FloppySideVolume` | a side of a Sharp pocket floppy, through libsharpdx's `sde_disk_*`, without a time stamp |
 
 ### C.2 The two drives
 

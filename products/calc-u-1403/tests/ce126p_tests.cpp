@@ -247,3 +247,57 @@ TEST(ce126p_feeds) {
     CHECK(c.selectPrinter(Ce126p::kSelectPrinter, false));
     CHECK(!c.printByte('D', 500 * kMs));   // still feeding
 }
+
+// On a real port the tape's tones are on XOUT: with a start time a select
+// begins only once XOUT has been high that long, and no tone starts one.
+TEST(port11_select_start_time) {
+    struct Link final : c1403::Ce126pWire::Link {
+        std::vector<std::uint8_t> bytes;
+        std::vector<bool> remotes;
+        void printed(std::uint8_t b) override { bytes.push_back(b); }
+        void remote(bool on) override { remotes.push_back(on); }
+    } link;
+    // A microsecond clock, a start after 1 ms.
+    c1403::Ce126pWire w(link, 1'000'000, 1000);
+    Port11Lines l;
+    std::uint64_t t = 0;
+    const auto to = [&](std::uint64_t after) { t += after; w.update(l, t); };
+    for (int i = 0; i < 40; ++i) {   // 2 kHz, then 4 kHz
+        l.xout = !l.xout;
+        to(i < 20 ? 250 : 125);
+        CHECK(!w.ack());
+    }
+    l.xout = true;
+    to(5000);
+    to(999);
+    CHECK(!w.ack());
+    to(1);   // the lines unchanged: time alone starts it
+    CHECK(w.ack());
+    const auto byte = [&](std::uint8_t value) {
+        for (int bit = 0; bit < 8; ++bit) {
+            l.data = (value >> bit) & 1 ? c1403::kDout : 0;
+            l.busy = true;
+            to(100);
+            l.busy = false;
+            to(100);
+        }
+    };
+    byte(0x20);
+    l.xout = false;
+    to(100);
+    byte(0x41);
+    CHECK(link.bytes == (std::vector<std::uint8_t>{0x41}));
+    CHECK(link.remotes.empty());
+    // The printer test's answer: 8 ms of this clock.
+    l.xout = true;
+    to(0);
+    to(1000);
+    byte(0x0F);
+    l.xout = false;
+    to(100);
+    CHECK(w.ack());
+    to(7999);
+    CHECK(w.ack());
+    to(1);
+    CHECK(!w.ack());
+}
