@@ -1,11 +1,11 @@
-#include "Ce140f/Ce140fWire.hpp"
+#include "Port11/Ce140fWire.hpp"
 
 namespace c1403 {
 
 void Ce140fWire::send(const std::vector<std::uint8_t>& bytes) {
     if (bytes.empty()) return;
     queue_.insert(queue_.end(), bytes.begin(), bytes.end());
-    if (state_ == State::Receive && nibble_ == 0 && !held_) startSend(now_ + kLeadInCycles);
+    if (state_ == State::Receive && nibble_ == 0 && !held_) startSend(now_ + leadInTicks_);
 }
 
 void Ce140fWire::idle() {
@@ -34,11 +34,11 @@ void Ce140fWire::update(const Port11Lines& lines, std::uint64_t cycle) {
     lines_ = lines;
     if (!was.xout && lines.xout) idle();   // a new select, whatever was under way
     if (state_ == State::Idle) {
-        if (const auto code = select_.step(was, lines)) {
+        if (const auto code = select_.step(was, lines, cycle)) {
             if (*code == kSelectDisk || *code == kSelectAlone) {
                 code_ = *code;
                 ack_ = true;
-                answerEnd_ = cycle + kAnswerCycles;
+                answerEnd_ = cycle + answerTicks_;
                 state_ = State::SelectAnswer;
             }   // else another device's code
         }
@@ -49,6 +49,7 @@ void Ce140fWire::update(const Port11Lines& lines, std::uint64_t cycle) {
 }
 
 void Ce140fWire::timed(std::uint64_t cycle) {
+    if (state_ == State::Idle) select_.timed(cycle);
     if (state_ == State::SelectAnswer && cycle >= answerEnd_) {
         ack_ = false;
         state_ = code_ == kSelectDisk ? State::Receive : State::Idle;

@@ -1,9 +1,7 @@
-#include "Ce140f/Ce140fDrive.hpp"
+#include "Port11/Ce140fDrive.hpp"
 
 #include <algorithm>
 #include <cctype>
-
-#include "files/HostFolder.hpp"
 
 // The frames as the PC-1403 ROM sends and reads them (bank 0A; PC-1403-Ref
 // Shared/11-Pin-Port.md, CE-140F frames, with the ROM's routines named at
@@ -64,7 +62,13 @@ std::string shortName(const std::vector<std::uint8_t>& p, std::size_t at) {
     return out;
 }
 
-std::string shown(const std::string& name) { return calcu::files::hostNameOf(name); }
+// "NAME.EXT", without the padding: for the log.
+std::string shown(const std::string& name) {
+    std::string base = name.substr(0, 8), ext = name.substr(8, 3);
+    base.erase(base.find_last_not_of(' ') + 1);
+    ext.erase(ext.find_last_not_of(' ') + 1);
+    return ext.empty() ? base : base + "." + ext;
+}
 
 bool wildcard(const std::string& name) { return name.find('?') != std::string::npos; }
 
@@ -95,8 +99,9 @@ std::vector<std::uint8_t> asText(const std::vector<std::uint8_t>& in) {
 
 } // namespace
 
-Ce140fDrive::Ce140fDrive(std::function<void(const std::string&, std::uint8_t)> log, std::string who)
-    : wire_(*this), log_(std::move(log)), who_{who, who} {}
+Ce140fDrive::Ce140fDrive(std::function<void(const std::string&, std::uint8_t)> log, std::string who,
+                         std::uint32_t ticksPerSecond, std::uint64_t startTicks)
+    : wire_(*this, ticksPerSecond, startTicks), log_(std::move(log)), who_{who, who} {}
 
 const std::string& Ce140fDrive::whoOf(const Ce140fVolume* v) const {
     return v && volumes_[kY].get() == v ? who_[kY] : who_[kX];

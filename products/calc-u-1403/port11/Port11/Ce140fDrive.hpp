@@ -7,8 +7,8 @@
 #include <string>
 #include <vector>
 
-#include "Ce140f/Ce140fVolume.hpp"
-#include "Ce140f/Ce140fWire.hpp"
+#include "Port11/Ce140fVolume.hpp"
+#include "Port11/Ce140fWire.hpp"
 
 // The CE-140F as the PC-1403 ROM drives it (bank 0A; PC-1403-Ref
 // Shared/11-Pin-Port.md, CE-140F frames): the frames after select 41, the
@@ -61,7 +61,9 @@ public:
     static constexpr int kX = 0, kY = 1;
     // `log`: one line per thing worth telling (an error, a refused INIT).
     // `who` names the drive in its log lines ("Host drive", "CE-140F").
-    explicit Ce140fDrive(std::function<void(const std::string&, std::uint8_t status)> log = {}, std::string who = "Host drive");
+    // The clock: see Ce140fWire.
+    explicit Ce140fDrive(std::function<void(const std::string&, std::uint8_t status)> log = {}, std::string who = "Host drive",
+                         std::uint32_t ticksPerSecond = Ce140fWire::kBoardClock, std::uint64_t startTicks = 0);
 
     Ce140fWire& wire() { return wire_; }
     // X:'s volume (the host drive's folder); null: none (every command

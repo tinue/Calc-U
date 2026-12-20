@@ -79,7 +79,7 @@ TEST(ce140f_wire_answer_waits_for_ack_low) {
     pc.l.data = 0x0;
     CHECK(pc.sendByte(0x00) );
     CHECK(!w.ack());
-    pc.pass(Ce140fWire::kLeadInCycles);
+    pc.pass(c1403::test::kMs);
     CHECK(w.ack());
     CHECK(pc.recvByte() == std::optional<std::uint8_t>(0x12));
 }

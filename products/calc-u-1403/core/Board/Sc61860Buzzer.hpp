@@ -4,7 +4,7 @@
 #include <functional>
 #include <optional>
 
-#include "Board/Port11.hpp"
+#include "Port11/Port11.hpp"
 #include "machine/PiezoSampler.hpp"
 
 // Xout, the buzzer's line: the control port's BZ1-BZ3 (5F b4-b6) choose it

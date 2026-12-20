@@ -6,7 +6,7 @@
 #include "Board/Sc61860Buzzer.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
-#include "Board/Port11.hpp"
+#include "Port11/Port11.hpp"
 #include "CPU/Sc61860.hpp"
 
 // What every board has around its SC61860: the display, the key matrix, the
