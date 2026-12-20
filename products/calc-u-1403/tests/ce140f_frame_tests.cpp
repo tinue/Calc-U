@@ -536,7 +536,7 @@ TEST(ce140f_pieces_are_small) {
     }
     CHECK(r.pc.frame({0x1A, 0x02}) == std::optional<std::uint8_t>(0x01));
     CHECK(r.pc.frame({0x1C, 0x02}) == r.ok);
-    CHECK(r.pc.recv(3) == (std::vector<std::uint8_t>{11, 0, 11}));
+    CHECK(r.pc.recv(3) == (std::vector<std::uint8_t>{12, 0, 12}));
     CHECK_EQ(r.x.open, 1);
     CHECK(r.pc.frame({0x04, 0xFF}) == r.ok);
     // COPY, and APPEND behind what is kept.
@@ -560,6 +560,42 @@ TEST(ce140f_pieces_are_small) {
 
 // SAVE in two blocks. BRK after the first: the old file stays, and the next
 // command gives up the new one.
+TEST(ce140f_loc) {
+    // Measured on a real CE-140F (LOCMEAS.BAS, 2026-12-20): LOC before CLOSE, and at the end of INPUT#.
+    struct Size { std::size_t bytes; std::uint8_t written, read; };
+    for (const Size& size : {Size{3, 0, 1}, {80, 0, 1}, {254, 0, 1}, {256, 1, 2}, {258, 1, 2}, {512, 2, 3}, {1000, 3, 4}}) {
+        PieceRig r;
+        const auto loc = [&r] {
+            CHECK(r.pc.frame({0x1C, 0x02}) == r.ok);
+            return static_cast<int>(r.pc.recv(3)[0]);
+        };
+        CHECK(r.pc.frame(withName(0x03, "X:LOCM    .DAT", {0x02, 0x02})) == r.ok);
+        CHECK_EQ(loc(), 0);
+        // Lines of 80 bytes and a shorter one, each with its CR LF.
+        std::size_t items = 0;
+        for (std::size_t left = size.bytes; left; ++items) {
+            const std::size_t n = std::min<std::size_t>(left, 80);
+            std::vector<std::uint8_t> line(n - 2, '1');
+            line.insert(line.end(), {0x0D, 0x0A, 0x00});
+            CHECK(r.pc.frame({0x15, 0x02}) == r.ok);
+            CHECK(r.data(line) == r.ok);
+            left -= n;
+        }
+        CHECK_EQ(loc(), static_cast<int>(size.written));
+        CHECK(r.pc.frame({0x04, 0x02}) == r.ok);
+        CHECK(r.pc.frame(withName(0x03, "X:LOCM    .DAT", {0x01, 0x02})) == r.ok);
+        CHECK_EQ(loc(), 1);
+        for (std::size_t i = 0; i < items; ++i) {
+            CHECK(r.pc.frame({0x13, 0x02}) == r.ok);
+            const std::size_t left = size.bytes - i * 80;
+            r.pc.recv(static_cast<int>(std::min<std::size_t>(left, 80) - 2 + 3));   // the item, 00, sum, status
+            if (i == 0) CHECK_EQ(loc(), 1);
+        }
+        CHECK(r.pc.frame({0x1A, 0x02}) == std::optional<std::uint8_t>(0x01));
+        CHECK_EQ(loc(), static_cast<int>(size.read));
+    }
+}
+
 TEST(ce140f_pieces_save_and_brk) {
     PieceRig r;
     const auto file = PieceRig::text(400);

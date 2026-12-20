@@ -246,7 +246,9 @@ The rules per command:
   critical.
 - **17.** The computer reads the first byte this way, and for a binary file the other 15 of the header. 12 and 0F go
   on from there.
-- **1C LOC.** 256-byte records read or written since `OPEN` [OM p.28].
+- **1C LOC.** The operation manual says: 256-byte records read or written since `OPEN` [OM p.28]. Measured on a real
+  CE-140F with a PC-1403H (2026-12-20): a file being written gives its size / 256, rounded down; a file being read gives
+  the position / 256, rounded down, plus 1, so 1 right after `OPEN` [HW].
 
 ### 4.4 Commands with more than one exchange
 
