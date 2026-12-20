@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <string>
 
-#include "Port11/Ce140fVolume.hpp"
+#include "Port11/WholeFileVolume.hpp"
 #include "files/HostFolder.hpp"
 
 // A folder on the computer as the CE-140F's disk (the host drive): the
@@ -16,11 +16,11 @@
 
 namespace c1403 {
 
-class HostFolderVolume final : public Ce140fVolume {
+class HostFolderVolume final : public WholeFileVolume {
 public:
     explicit HostFolderVolume(std::filesystem::path folder) : folder_(std::move(folder)) {}
 
-    std::vector<VolumeEntry> list(const std::string& pattern) override;
+    std::vector<VolumeEntry> list(const std::string& pattern, VolumeError& why) override;
     std::optional<std::vector<std::uint8_t>> read(const std::string& name, VolumeError& why) override;
     VolumeError write(const std::string& name, const std::vector<std::uint8_t>& bytes) override;
     VolumeError remove(const std::string& name) override;

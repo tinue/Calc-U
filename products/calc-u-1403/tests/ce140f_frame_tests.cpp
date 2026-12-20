@@ -3,7 +3,9 @@
 // reach cheaply (a file of several blocks, INPUT# into an array, a long
 // listing, names the folder hides, a swap while a file is open).
 
+#include <algorithm>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -16,6 +18,7 @@
 #include "testing/TempFolder.hpp"
 
 using c1403::Ce140fDrive;
+using c1403::Ce140fWire;
 using c1403::test::Computer;
 using calcu::testing::TempFolder;
 
@@ -36,8 +39,10 @@ std::vector<std::uint8_t> withName(std::uint8_t command, const std::string& n, s
 struct Rig {
     TempFolder folder{"c1403-ce140f-frames"};
     std::vector<std::string> log;
-    Ce140fDrive drive{[this](const std::string& l, std::uint8_t) { log.push_back(l); }};
-    Computer pc{drive.wire(), {}};
+    Ce140fDrive drive{[this](const std::vector<std::uint8_t>& b) { wire.send(b); },
+                      [this](const std::string& l, std::uint8_t) { log.push_back(l); }};
+    Ce140fWire wire{drive};
+    Computer pc{wire, {}};
     Rig() { drive.insert(std::make_unique<c1403::HostFolderVolume>(folder.path())); }
 };
 
@@ -237,13 +242,16 @@ std::vector<std::uint8_t> bundledDisk(const char* file) {
 struct DiskRig {
     std::array<c1403::FloppyDrive, 2> disks;
     std::vector<std::string> log;
-    Ce140fDrive drive{[this](const std::string& l, std::uint8_t) { log.push_back(l); }, "CE-140F"};
-    Computer pc{drive.wire(), {}};
+    Ce140fDrive drive{[this](const std::vector<std::uint8_t>& b) { wire.send(b); },
+                      [this](const std::string& l, std::uint8_t) { log.push_back(l); }, "CE-140F"};
+    Ce140fWire wire{drive};
+    Computer pc{wire, {}};
     explicit DiskRig(const char* x, const char* y = nullptr) {
         if (x) disks[0].image = bundledDisk(x);
         if (y) disks[1].image = bundledDisk(y);
         drive.insert(Ce140fDrive::kX, std::make_unique<c1403::FloppySideVolume>(disks[0], "X:"));
         drive.insert(Ce140fDrive::kY, std::make_unique<c1403::FloppySideVolume>(disks[1], "Y:"));
+        if (y) drive.setDrives(2);
     }
     std::optional<std::uint8_t> save(const std::string& name, const std::vector<std::uint8_t>& text) {
         // OPEN for OUTPUT, PRINT# the text, CLOSE: a file of those bytes and 1A.
@@ -396,4 +404,265 @@ TEST(ce140f_frames_open_file_is_kept) {
     CHECK(r.pc.frame(withName(0x0A, "X:A       .TXT")) == ok);   // SET left it unprotected
     CHECK(rename("X:B       .TXT", "X:D       .TXT") == ok);
     CHECK(r.pc.frame(withName(0x0A, "X:D       .TXT")) == ok);
+}
+
+// ── Pieces ──────────────────────────────────────────────────────────────
+
+namespace {
+
+// A volume that shows how the drive uses it: the largest piece, the files
+// open at once, and one that fails on request.
+struct PieceVolume final : c1403::Ce140fVolume {
+    using Bytes = std::vector<std::uint8_t>;
+    using Error = c1403::VolumeError;
+    struct State {
+        std::map<std::string, Bytes> files;
+        std::size_t largest = 0;
+        int open = 0, commits = 0;
+        std::uint32_t readsFailFrom = UINT32_MAX, fullAt = UINT32_MAX;
+    };
+    struct Reader final : c1403::VolumeReader {
+        State& s;
+        Bytes bytes;
+        Reader(State& state, Bytes b) : s(state), bytes(std::move(b)) { ++s.open; }
+        ~Reader() override { --s.open; }
+        std::uint32_t size() const override { return static_cast<std::uint32_t>(bytes.size()); }
+        bool isProtected() const override { return false; }
+        Error read(std::uint32_t at, std::uint8_t* to, std::size_t n) override {
+            CHECK(n > 0 && at + n <= bytes.size());
+            s.largest = std::max(s.largest, n);
+            if (at + n > s.readsFailFrom) return Error::Io;
+            std::copy_n(bytes.begin() + static_cast<long>(at), n, to);
+            return Error::None;
+        }
+    };
+    struct Writer final : c1403::VolumeWriter {
+        State& s;
+        std::string name;
+        Bytes bytes;
+        Writer(State& state, std::string n, Bytes b) : s(state), name(std::move(n)), bytes(std::move(b)) { ++s.open; }
+        ~Writer() override { --s.open; }
+        std::uint32_t size() const override { return static_cast<std::uint32_t>(bytes.size()); }
+        Error write(const std::uint8_t* b, std::size_t n) override {
+            s.largest = std::max(s.largest, n);
+            if (bytes.size() + n > s.fullAt) return Error::DiskFull;
+            bytes.insert(bytes.end(), b, b + n);
+            return Error::None;
+        }
+        Error commit() override {
+            ++s.commits;
+            s.files[name] = bytes;
+            return Error::None;
+        }
+    };
+    State& s;
+    explicit PieceVolume(State& state) : s(state) {}
+    std::vector<c1403::VolumeEntry> list(const std::string&, Error& why) override {
+        why = Error::Io;
+        return {};
+    }
+    std::unique_ptr<c1403::VolumeReader> open(const std::string& n, Error& why) override {
+        const auto f = s.files.find(n);
+        if (f != s.files.end()) return std::make_unique<Reader>(s, f->second);
+        why = Error::NotFound;
+        return nullptr;
+    }
+    std::unique_ptr<c1403::VolumeWriter> create(const std::string& n, c1403::NewFile, std::uint32_t keep, Error&) override {
+        Bytes old = keep ? s.files.at(n) : Bytes{};
+        CHECK(keep <= old.size());
+        old.resize(keep);
+        return std::make_unique<Writer>(s, n, std::move(old));
+    }
+    Error remove(const std::string&) override { return Error::Refused; }
+    Error rename(const std::string&, const std::string&) override { return Error::Refused; }
+    Error setProtected(const std::string&, bool) override { return Error::Refused; }
+    std::uint64_t freeBytes() override { return 0; }
+    Error format() override { return Error::Refused; }
+    std::string where() const override { return "pieces"; }
+};
+
+struct PieceRig : Rig {
+    PieceVolume::State x, y;
+    std::optional<std::uint8_t> ok{0x00};
+    PieceRig() { drive.insert(std::make_unique<PieceVolume>(x)); }
+    ~PieceRig() {   // the drive's files go before what they count in
+        drive.selected(Ce140fWire::kSelectAlone);
+        drive.insert(Ce140fDrive::kX, nullptr);
+        drive.insert(Ce140fDrive::kY, nullptr);
+    }
+    static PieceVolume::Bytes text(std::size_t n) {   // lines of 40 bytes
+        PieceVolume::Bytes b(n, 'x');
+        for (std::size_t i = 39; i < n; i += 40) b[i - 1] = 0x0D, b[i] = 0x0A;
+        return b;
+    }
+    std::optional<std::uint8_t> copy(const char* from, const char* to) {
+        std::vector<std::uint8_t> f = withName(0x0D, from);
+        const auto t = name(to);
+        f.insert(f.end(), t.begin(), t.end());
+        return pc.frame(f);
+    }
+    // A block of SAVE or the text of PRINT# and SAVE ,A, its sum, the status.
+    std::optional<std::uint8_t> data(const PieceVolume::Bytes& b) {
+        for (std::uint8_t c : b) CHECK(pc.sendByte(c));
+        CHECK(pc.sendByte(sum(0x00, b, 0, b.size())));
+        return pc.recvByte();
+    }
+};
+
+} // namespace
+
+// Every way through the drive moves a long file in pieces of at most 256
+// bytes, and closes what it opened.
+TEST(ce140f_pieces_are_small) {
+    PieceRig r;
+    const auto file = PieceRig::text(3000);
+    r.x.files["A       TXT"] = file;
+    // LOAD, its lines: pieces and line ends do not meet.
+    CHECK(r.pc.frame(withName(0x0E, "X:A       .TXT")) == r.ok);
+    CHECK(r.pc.recv(5).size() == 5);
+    for (int line = 0; line < 75; ++line) {
+        CHECK(r.pc.frame({0x12, 0x01}) == r.ok);
+        const auto got = r.pc.recv(41);   // 38 and CR, sum, status
+        CHECK(got.size() == 41 && got[37] == 'x' && got[38] == 0x0D && got[40] == 0x00);
+    }
+    CHECK(r.pc.frame({0x12, 0x01}) == r.ok);
+    CHECK(r.pc.recv(3) == (std::vector<std::uint8_t>{0x1A, 0x1A, 0x00}));
+    // INPUT#, its items, LOC behind them.
+    CHECK(r.pc.frame(withName(0x03, "X:A       .TXT", {0x01, 0x02})) == r.ok);
+    for (int line = 0; line < 75; ++line) {
+        CHECK(r.pc.frame({0x1A, 0x02}) == r.ok);
+        CHECK(r.pc.frame({0x13, 0x02}) == r.ok);
+        CHECK_EQ(r.pc.recv(41).size(), std::size_t{41});   // 38, 00, sum, status
+    }
+    CHECK(r.pc.frame({0x1A, 0x02}) == std::optional<std::uint8_t>(0x01));
+    CHECK(r.pc.frame({0x1C, 0x02}) == r.ok);
+    CHECK(r.pc.recv(3) == (std::vector<std::uint8_t>{11, 0, 11}));
+    CHECK_EQ(r.x.open, 1);
+    CHECK(r.pc.frame({0x04, 0xFF}) == r.ok);
+    // COPY, and APPEND behind what is kept.
+    CHECK(r.copy("X:A       .TXT", "X:B       .TXT") == r.ok);
+    CHECK(r.x.files["B       TXT"] == file);
+    r.x.files["B       TXT"].push_back(0x1A);
+    r.x.files["B       TXT"].push_back('?');   // behind the 1A: gone
+    CHECK(r.pc.frame(withName(0x03, "X:B       .TXT", {0x03, 0x02})) == r.ok);
+    CHECK(r.pc.frame({0x15, 0x02}) == r.ok);
+    CHECK(r.data({'E', 0x00}) == r.ok);
+    CHECK(r.pc.frame({0x1B, 0x02}) == r.ok);
+    CHECK(r.pc.recv(4)[0] == (3001 & 0xFF));
+    CHECK(r.pc.frame({0x04, 0x02}) == r.ok);
+    auto appended = file;
+    appended.push_back('E');
+    appended.push_back(0x1A);
+    CHECK(r.x.files["B       TXT"] == appended);
+    CHECK_EQ(r.x.largest, std::size_t{256});
+    CHECK_EQ(r.x.open, 0);
+}
+
+// SAVE in two blocks. BRK after the first: the old file stays, and the next
+// command gives up the new one.
+TEST(ce140f_pieces_save_and_brk) {
+    PieceRig r;
+    const auto file = PieceRig::text(400);
+    const PieceVolume::Bytes first(file.begin(), file.begin() + 256), second(file.begin() + 256, file.end());
+    for (const bool brk : {true, false}) {
+        r.x.files["S       BAS"] = {'o', 'l', 'd'};
+        CHECK(r.pc.frame(withName(0x10, "X:S       .BAS", {0x20})) == r.ok);
+        CHECK(r.pc.frame({0x11, 0x00, 400 & 0xFF, 400 >> 8, 0x00}) == r.ok);
+        CHECK(r.data(first) == r.ok);
+        if (!brk) CHECK(r.data(second) == r.ok);
+        CHECK(r.pc.frame({0x04, 0xFF}) == r.ok);
+        CHECK(r.x.files["S       BAS"] == (brk ? PieceVolume::Bytes{'o', 'l', 'd'} : file));
+        CHECK_EQ(r.x.commits, brk ? 0 : 1);
+        CHECK_EQ(r.x.open, 0);
+    }
+    // Without a file begun: an error, nothing is written.
+    CHECK(r.pc.frame({0x11, 0x00, 0x05, 0x00, 0x00}) == std::optional<std::uint8_t>(Ce140fDrive::kNotOpen));
+    CHECK(r.pc.frame({0x16, 0x01}) == std::optional<std::uint8_t>(Ce140fDrive::kNotOpen));
+}
+
+// A volume that fails between two pieces: each command ends with an error,
+// the LOAD whose status is out with a wrong sum; INPUT# can try again.
+TEST(ce140f_pieces_errors) {
+    PieceRig r;
+    const std::optional<std::uint8_t> io(Ce140fDrive::kIoError), full(Ce140fDrive::kDiskFull);
+    r.x.files["A       TXT"] = PieceRig::text(600);
+    r.x.readsFailFrom = 256;
+    CHECK(r.pc.frame(withName(0x0E, "X:A       .TXT")) == r.ok);
+    CHECK(r.pc.recv(5).size() == 5);
+    CHECK(r.pc.frame({0x0F, 0x00}) == r.ok);
+    const auto good = r.pc.recv(257), bad = r.pc.recv(257);
+    CHECK(good.size() == 257 && good[256] == sum(0, good, 0, 256));
+    CHECK(bad.size() == 257 && bad[256] != sum(0, bad, 0, 256));
+    r.pc.pass(50 * c1403::test::kMs);
+    CHECK(!r.wire.ack() && !r.wire.sending());   // nothing after it
+    CHECK_EQ(r.log.size(), std::size_t{1});
+
+    CHECK(r.pc.frame(withName(0x03, "X:A       .TXT", {0x01, 0x02})) == r.ok);
+    for (int i = 0; i < 6; ++i) {
+        CHECK(r.pc.frame({0x13, 0x02}) == r.ok);
+        CHECK_EQ(r.pc.recv(41).size(), std::size_t{41});
+    }
+    CHECK(r.pc.frame({0x13, 0x02}) == io);   // over the end of the first piece
+    r.x.readsFailFrom = UINT32_MAX;
+    CHECK(r.pc.frame({0x13, 0x02}) == r.ok);
+    CHECK_EQ(r.pc.recv(41).size(), std::size_t{41});
+    CHECK(r.pc.frame({0x04, 0xFF}) == r.ok);
+
+    // A listing that fails is not an empty disk.
+    CHECK(r.pc.frame(withName(0x05, "X:*       .*  ")) == io);
+    CHECK(r.pc.frame(withName(0x0C, "X:*       .*  ", {0x00, 0x01})) == io);
+    CHECK(r.copy("X:*       .*  ", "X:*       .BAK") == io);
+    // A file without line ends is not taken for one line.
+    r.x.files["L       TXT"] = PieceVolume::Bytes(5000, 0x0A);
+    CHECK(r.pc.frame(withName(0x0E, "X:L       .TXT")) == r.ok);
+    CHECK(r.pc.recv(5).size() == 5);
+    CHECK(r.pc.frame({0x12, 0x01}) == io);
+    r.x.files.erase("L       TXT");
+
+    r.x.fullAt = 300;
+    CHECK(r.copy("X:A       .TXT", "X:B       .TXT") == full);
+    CHECK(r.pc.frame(withName(0x03, "X:C       .TXT", {0x02, 0x02})) == r.ok);
+    r.x.fullAt = 1;
+    CHECK(r.pc.frame({0x15, 0x02}) == r.ok);
+    CHECK(r.data({'1', '2', 0x00}) == full);
+    CHECK(r.x.files.size() == 1);
+}
+
+// ── One drive, two drives ───────────────────────────────────────────────
+
+// One: Y: is the disk in X:, whatever Y: holds, and a COPY between the
+// letters asks for the other disk; its sources stay readable.
+TEST(ce140f_one_drive) {
+    PieceRig r;
+    r.drive.insert(Ce140fDrive::kY, std::make_unique<PieceVolume>(r.y));
+    r.x.files["A       TXT"] = PieceRig::text(600);
+    CHECK(r.pc.frame(withName(0x03, "Y:A       .TXT", {0x01, 0x02})) == r.ok);
+    CHECK(r.copy("X:A       .TXT", "Y:B       .TXT") == std::optional<std::uint8_t>(Ce140fDrive::kChangeDisk));
+    PieceVolume::State other;
+    r.drive.insert(std::make_unique<PieceVolume>(other));
+    CHECK(r.pc.sendByte(0xFF));
+    CHECK(r.pc.recvByte() == r.ok);
+    CHECK(other.files["B       TXT"] == r.x.files["A       TXT"]);
+    CHECK(r.y.files.empty() && r.x.files.size() == 1);
+    CHECK_EQ(r.x.open, 0);
+    // BRK at the prompt: the sources are closed.
+    CHECK(r.copy("X:B       .TXT", "Y:C       .TXT") == std::optional<std::uint8_t>(Ce140fDrive::kChangeDisk));
+    CHECK_EQ(other.open, 1);
+    CHECK(r.pc.frame({0x04, 0xFF}) == r.ok);
+    CHECK_EQ(other.open, 0);
+    r.drive.insert(nullptr);
+}
+
+// Two: each letter has its own disk; without one it is "no disk".
+TEST(ce140f_two_drives) {
+    PieceRig r;
+    r.drive.setDrives(2);
+    const std::optional<std::uint8_t> noDisk(Ce140fDrive::kNoDisk);
+    r.x.files["A       TXT"] = PieceRig::text(600);
+    CHECK(r.pc.frame({0x1D, 0x02}) == noDisk);
+    CHECK(r.copy("X:A       .TXT", "Y:B       .TXT") == noDisk);
+    r.drive.insert(Ce140fDrive::kY, std::make_unique<PieceVolume>(r.y));
+    CHECK(r.copy("X:A       .TXT", "Y:B       .TXT") == r.ok);
+    CHECK(r.y.files["B       TXT"] == r.x.files["A       TXT"]);
+    CHECK(r.pc.frame(withName(0x03, "Y:A       .TXT", {0x01, 0x02})) == std::optional<std::uint8_t>(Ce140fDrive::kNotFound));
 }

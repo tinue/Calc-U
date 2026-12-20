@@ -63,7 +63,7 @@ VolumeError FloppySideVolume::changed(int rc) {
 
 bool FloppySideVolume::formatted() { return present() && listSide(drive_.sideData()).rc == SDE_OK; }
 
-std::vector<VolumeEntry> FloppySideVolume::list(const std::string& pattern) {
+std::vector<VolumeEntry> FloppySideVolume::list(const std::string& pattern, VolumeError&) {
     std::vector<VolumeEntry> out;
     if (!present()) return out;
     for (VolumeEntry& e : listSide(drive_.sideData()).entries)

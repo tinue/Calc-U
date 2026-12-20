@@ -22,7 +22,7 @@ bool HostFolderVolume::usable() const {
     return !folder_.empty() && fs::is_directory(folder_, ec);
 }
 
-std::vector<VolumeEntry> HostFolderVolume::list(const std::string& pattern) {
+std::vector<VolumeEntry> HostFolderVolume::list(const std::string& pattern, VolumeError&) {
     std::vector<VolumeEntry> out;
     if (!usable()) return out;
     for (const HostFolderEntry& e : calcu::files::hostFolderListing(folder_, nameChar, false, &pattern))
