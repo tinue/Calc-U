@@ -141,6 +141,37 @@ TEST(ce140f_frames_input_items) {
     }
 }
 
+// LOAD of a text: the file's own size, its first byte (17), then its lines
+// (12). Only the LF behind a CR is left out; the end reads as 1A.
+TEST(ce140f_frames_load_text) {
+    struct Probe {
+        std::string bytes;
+        std::vector<std::string> lines;
+    };
+    const std::vector<Probe> probes{
+        {"1A\r\n2B\r\n\x1A", {"A\r", "2B\r", "\x1A"}},
+        {"1A\r\n2B\r\n", {"A\r", "2B\r", "\x1A"}},
+        {"1A\r2B\r", {"A\r", "2B\r", "\x1A"}},
+        {"1A\n2B\n", {"A\n2B\n\x1A"}},
+        {"1A\r\n\n2B\r\n\x1A", {"A\r", "\n2B\r", "\x1A"}},
+    };
+    Rig r;
+    for (const Probe& p : probes) {
+        r.folder.write("T.BAS", p.bytes);
+        CHECK(r.pc.frame(withName(0x0E, "X:T       .BAS")) == std::optional<std::uint8_t>(0x00));
+        const auto size = static_cast<std::uint8_t>(p.bytes.size());
+        CHECK(r.pc.recv(5) == (std::vector<std::uint8_t>{0x20, size, 0, 0, static_cast<std::uint8_t>(0x20 + size)}));
+        CHECK(r.pc.frame({0x17, 0x01}) == std::optional<std::uint8_t>(0x00));
+        CHECK(r.pc.recv(2) == (std::vector<std::uint8_t>{'1', '1'}));
+        for (const std::string& line : p.lines) {
+            CHECK(r.pc.frame({0x12, 0x01}) == std::optional<std::uint8_t>(0x00));
+            const auto got = r.pc.recv(line.size() + 2);   // the line, sum, status
+            CHECK(got.size() == line.size() + 2);
+            CHECK_EQ(std::string(got.begin(), got.begin() + static_cast<long>(std::min(got.size(), line.size()))), line);
+        }
+    }
+}
+
 // FILES lists at most 255 names; names with a space, katakana or a wildcard
 // in them and files not 8.3 are not shown; a name typed in lower case finds
 // the upper-case file.

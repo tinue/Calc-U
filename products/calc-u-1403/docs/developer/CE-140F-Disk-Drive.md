@@ -395,8 +395,8 @@ A binary file is a 16-byte header and the data [ROM]:
 
 A text program has CR LF after each line and 1A at its end. On `LOAD`, command 12 answers a line up to and including
 CR and **leaves the LF out**: the computer takes the byte after CR for the sum. At the 1A, or at the end of a file
-without one, the answer is the single character 1A. To load files written on the host, take a bare LF as a line end
-too.
+without one, the answer is the single character 1A. An LF without a CR before it is sent like any other character. The
+computer drops it [ROM], so a text whose line ends are bare LFs does not load: convert it before it goes on the disk.
 
 ### 5.2 Data files end with 1A
 

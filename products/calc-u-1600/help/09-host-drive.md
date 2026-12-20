@@ -44,7 +44,10 @@ so MEP programs such as FILEX work on it. The MEP is credited in
 | `LDIR` | Lists the subdirectories of the current directory, in the FILES format |
 
 Nothing is converted on the way. A text file written on the computer needs
-CR LF line ends to read line by line with `INPUT#`.
+CR LF line ends to read line by line with `INPUT#`. Put text files and
+BASIC listings into the folder with
+[sde](https://github.com/tinue/Sharp-Data-Exchange), which writes them as the
+PC-1600 does: `sde convert <file> -d pc1600 host:<folder>:`.
 
 ## Which host files are visible
 

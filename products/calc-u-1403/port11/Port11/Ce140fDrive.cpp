@@ -79,24 +79,6 @@ std::string targetName(const std::string& from, std::string to) {
     return to;
 }
 
-// A text file written on the computer: CR LF and a bare LF become CR (the
-// ROM drops LF and ends a line at CR); it ends at its first 1A, which is
-// added when missing.
-std::vector<std::uint8_t> asText(const std::vector<std::uint8_t>& in) {
-    std::vector<std::uint8_t> out;
-    for (std::size_t i = 0; i < in.size(); ++i) {
-        const std::uint8_t c = in[i];
-        if (c == kEof) break;
-        if (c == kLf) {
-            if (i == 0 || in[i - 1] != kCr) out.push_back(kCr);
-            continue;
-        }
-        out.push_back(c);
-    }
-    out.push_back(kEof);
-    return out;
-}
-
 } // namespace
 
 Ce140fDrive::Ce140fDrive(std::function<void(const std::string&, std::uint8_t)> log, std::string who,
@@ -571,7 +553,7 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
         VolumeError e = VolumeError::None;
         auto bytes = v->read(name, e);
         if (!bytes) return fail(volumeStatus(e), "LOAD " + shown(name));
-        loading_ = !bytes->empty() && (*bytes)[0] == 0xFF ? std::move(*bytes) : asText(*bytes);
+        loading_ = std::move(*bytes);
         loadPos_ = 0;
         loadVolume_ = v;
         std::vector<std::uint8_t> reply{static_cast<std::uint8_t>(entry->isProtected ? 0x21 : 0x20)};
@@ -606,6 +588,10 @@ void Ce140fDrive::frame(std::uint8_t command, const std::vector<std::uint8_t>& p
     case 0x12: {   // one text line, to CR or 1A (6F41)
         markUse(loadVolume_);
         std::vector<std::uint8_t> line;
+        // The LF of a CR LF is left out: the ROM takes the byte after CR for
+        // the sum. Any other LF is sent.
+        if (loadPos_ > 0 && loadPos_ < loading_.size() && loading_[loadPos_ - 1] == kCr && loading_[loadPos_] == kLf)
+            ++loadPos_;
         while (loadPos_ < loading_.size()) {
             const std::uint8_t c = loading_[loadPos_++];
             line.push_back(c);
