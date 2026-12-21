@@ -4,10 +4,13 @@
 // (fixtures/rom-source-debug-info/), and the source map's bindings checked
 // by line that hold them.
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
 
+#include "TempFolder.hpp"
 #include "TestHarness.hpp"
 #include "debugger/RomSource.hpp"
 #include "files/Files.hpp"
@@ -118,6 +121,23 @@ TEST(rom_source_folders_searched_recursively) {
     const std::vector<std::string> found = findRomSources({kDir, kDir + "/no-such-folder"}, &problems);
     CHECK_EQ(found.size(), std::size_t(5));
     CHECK_EQ(problems.size(), std::size_t(1));
+}
+
+TEST(rom_source_in_a_folder_beyond_ascii) {
+    calcu::testing::TempFolder t("rom-source-folder");
+    const auto dir = t.path() / calcu::files::toPath("J\xC3\xBCrgen \xE3\x83\xA1");
+    std::filesystem::create_directories(dir);
+    std::ofstream(dir / "a.asm", std::ios::binary) << "; MD5 404bf6f2df489e09649167078acd9a25\n";
+    std::ofstream(dir / calcu::files::toPath("\xE3\x83\xA1.\xE3\x83\xA2"), std::ios::binary) << "x";
+    std::vector<std::string> problems;
+    const std::vector<std::string> found = findRomSources({calcu::files::fromPath(dir)}, &problems);
+    CHECK(problems.empty());
+    CHECK_EQ(found.size(), std::size_t(1));
+    if (found.empty()) return;
+    CHECK_EQ(found[0], calcu::files::fromPathNative((dir / "a.asm").lexically_normal()));
+    CHECK_EQ(romSourceMd5Of(found[0]), std::string("404bf6f2df489e09649167078acd9a25"));
+    std::vector<std::string> lines;
+    CHECK(diskReader()(found[0], &lines) && lines.size() == 1);
 }
 
 // With the image given and the .dbg.json usable, the listing is cuasm's:

@@ -5,6 +5,7 @@
 #include <fstream>
 
 #include "debugger/CuasmListing.hpp"
+#include "files/Files.hpp"
 
 namespace calcu::debugger {
 
@@ -32,7 +33,7 @@ bool hexField(const std::string& t, uint32_t* value) {
 
 SourceReader diskReader() {
     return [](const std::string& path, std::vector<std::string>* lines) {
-        std::ifstream in(path, std::ios::binary);
+        std::ifstream in(files::toPath(path), std::ios::binary);
         if (!in) return false;
         lines->clear();
         std::string line;
@@ -45,13 +46,13 @@ SourceReader diskReader() {
 }
 
 std::string absolutePath(const std::string& path, const std::string& baseDir) {
-    fs::path p(path);
-    if (p.is_relative()) p = (baseDir.empty() ? fs::current_path() : fs::path(baseDir)) / p;
-    return p.lexically_normal().string();
+    fs::path p = files::toPath(path);
+    if (p.is_relative()) p = (baseDir.empty() ? fs::current_path() : files::toPath(baseDir)) / p;
+    return files::fromPathNative(p.lexically_normal());
 }
 
 std::string directoryOf(const std::string& path) {
-    return fs::path(path).parent_path().string();
+    return files::fromPathNative(files::toPath(path).parent_path());
 }
 
 std::string normalizeSourceText(const std::string& text) {

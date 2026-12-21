@@ -1,6 +1,8 @@
 # Changelog
 
 ## [0.4.0] - work in progress
+- **Host drive on Windows:** a file with a name the system's code page lacks (`メモ.txt`) in the folder no longer ends the app.
+- **VS Code debugger on Windows:** a project or ROM sources in a folder with other than ASCII characters (`C:\Users\Jürgen`) are found.
 - **CE-140F and host drive:** `COPY` takes wildcards (`COPY "X:*.*" TO "Y:*.*"`); `KILL`, `NAME` and `SET` of an open file and `OPEN … FOR APPEND` of a missing one are ERROR 8, as on the CE-140F.
 - **CE-140F and host drive:** `LOC` of a file opened `FOR INPUT` counts from 1, as on the CE-140F.
 - **Text files on a host drive or CE-140F disk:** `LOAD` takes them as they are; one with LF line ends (macOS, Linux) no longer loads: put it there with `sde convert <file> -d pc1403 host:<folder>:`.

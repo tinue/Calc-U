@@ -7,6 +7,7 @@
 #include "../FileIO.hpp"
 #include "../SharpRomReader.hpp"
 #include "Machine/SharpCatalogue.hpp"
+#include "files/Files.hpp"
 
 using namespace calcu::machine;
 
@@ -87,13 +88,13 @@ std::optional<std::vector<std::uint8_t>> readHostDriveRom(const std::vector<std:
         if (folder.empty()) continue;
         std::vector<std::uint8_t> bytes;
         std::error_code ec;
-        const std::filesystem::path p = std::filesystem::path(folder) / file;
+        const std::filesystem::path p = calcu::files::toPath(folder) / calcu::files::toPath(file);
         if (!std::filesystem::is_regular_file(p, ec)) {
-            if (why.empty()) why = p.string() + " is not there" + (ec ? ": " + ec.message() : std::string()) + ".";
+            if (why.empty()) why = calcu::files::fromPathNative(p) + " is not there" + (ec ? ": " + ec.message() : std::string()) + ".";
             continue;
         }
         if (readWholeFile(p, &bytes)) return bytes;
-        why = p.string() + " cannot be read.";
+        why = calcu::files::fromPathNative(p) + " cannot be read.";
     }
     if (problem) *problem = why.empty() ? "no folder to read " + file + " from." : why;
     return std::nullopt;

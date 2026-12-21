@@ -57,6 +57,7 @@ target_link_libraries(calcu_harness_cli PUBLIC calcu_library PRIVATE calcu_warni
 function(calcu_harness_cli_target name)
   add_executable(${name} ${CALCU_HARNESS_CLI_DIR}/Main.cpp ${ARGN})
   target_include_directories(${name} PRIVATE ${CALCU_HARNESS_CLI_DIR})
+  calcu_windows_utf8(${name})
   target_link_libraries(${name} PRIVATE calcu_harness_cli calcu_library calcu_warnings)
 endfunction()
 

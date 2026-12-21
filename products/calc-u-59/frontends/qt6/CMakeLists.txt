@@ -155,6 +155,7 @@ target_link_libraries(CalcU59Qt PRIVATE calcu_warnings)   # MSVC: /utf-8 for app
 
 if(WIN32)
   target_sources(CalcU59Qt PRIVATE resources/windows/calc-u-59.rc)
+  calcu_windows_utf8(CalcU59Qt)
 endif()
 
 # ---- The app's name, its bundled files (the examples of examples/bundle.yaml,

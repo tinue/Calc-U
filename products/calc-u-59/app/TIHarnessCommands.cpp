@@ -116,7 +116,7 @@ void addDebugPanelCommands(harness::CommandRegistry& r) {
             path.erase(0, std::min(path.size(), path.find_first_not_of(" \t")));
             if (path.empty()) return refusedReply("usage: c59 asm load <file>");
             const std::optional<std::string> text = calcu::files::readText(calcu::files::toPath(path));
-            sessions::Value::Object o{{"name", sessions::Value(std::filesystem::path(path).filename().string())}};
+            sessions::Value::Object o{{"name", sessions::Value(calcu::files::fromPath(calcu::files::toPath(path).filename()))}};
             if (text) o.push_back({"text", sessions::Value(*text)});
             const sessions::ReplyMessage m = c.host.command(sessions::Command{commands::kAsmLoad, sessions::Value(std::move(o))});
             if (!m.done) return refusedReply(m.reason);

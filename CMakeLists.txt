@@ -197,6 +197,14 @@ if(CALCU_TESTS)
   find_package(Python3 COMPONENTS Interpreter QUIET)
 endif()
 
+# The program's code page on Windows is UTF-8 (from Windows 10 1903 on): its
+# arguments, and a path that didn't come through files/Files.hpp.
+function(calcu_windows_utf8 target)
+  if(MSVC)
+    target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/library/windows/utf8.manifest)
+  endif()
+endfunction()
+
 add_subdirectory(library)
 
 # libsharpdx, the program loaders' file formats and tokenizer (Calc-U-1600,

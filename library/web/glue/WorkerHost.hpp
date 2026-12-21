@@ -1,5 +1,6 @@
 #pragma once
 #include "applog/AppLog.hpp"
+#include "files/Files.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/Listener.hpp"
 #include "sessions/Messages.hpp"
@@ -59,7 +60,7 @@ struct WebStart {
     // folder's parent (/persist) when the page gives none.
     settings::HostDirs placesDirs() const {
         settings::HostDirs d = dirs;
-        if (d.home.empty()) d.home = std::filesystem::path(d.saveFolder).parent_path().generic_string();
+        if (d.home.empty()) d.home = files::fromPath(files::toPath(d.saveFolder).parent_path());
         return d;
     }
 };

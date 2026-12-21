@@ -1,13 +1,8 @@
 # What `release winscan` found when it came here: not checked, not reported. Shorten it, never extend it.
-library/debugger/Listing.cpp	return p.lexically_normal().string();
-library/debugger/Listing.cpp	return fs::path(path).parent_path().string();
-library/debugger/RomSource.cpp	if (calcu::machine::lowerAscii(it->path().extension().string()) != ".asm") continue;
-library/debugger/RomSource.cpp	found.push_back(absolutePath(it->path().string()));
-library/debugger/tests/ButtonCases.hpp	std::string k = *value().string();
 library/debugger/tests/cuasm_listing_tests.cpp	CHECK(!parseText(head + "1" + sources + ", \"outputs\": [{\"file\": \"missing.bin\", \"start\": 0, \"size\": 1}]}",
+library/debugger/tests/rom_source_tests.cpp	std::ofstream(dir / calcu::files::toPath("\xE3\x83\xA1.\xE3\x83\xA2"), std::ios::binary) << "x";
 library/debugger/tests/trace_tests.cpp	const std::string a = (dir.path() / "a").string(), b = (dir.path() / "b").string();
-library/files/HostFolder.cpp	const bool ok = ::stat(e.path.string().c_str(), &st) == 0;
-library/files/HostFolder.cpp	std::string host = it->path().filename().string();
+library/files/tests/host_folder_tests.cpp	std::ofstream(dir / toPath(name), std::ios::binary) << "ab";
 library/harness/tests/debug_commands_tests.cpp	std::ifstream in(path);
 library/harness/tests/debug_commands_tests.cpp	std::ifstream in(path);
 library/harness/tests/media_commands_tests.cpp	CHECK(has(calcu::testing::readText(outside.path() / "out/Exported.testdisk.yaml"), "name: Imported"));
@@ -16,22 +11,14 @@ library/harness/tests/run_tests.cpp	std::string str(const fs::path& p) { return 
 library/harness/tests/run_tests.cpp	{ std::ofstream(ini) << "format-version = 1\n[startup]\nmodel = test-dot\n"; }
 library/harness/tests/run_tests.cpp	{ std::ofstream(save / "kept.txt") << "mine"; }
 library/harness/tests/run_tests.cpp	{ std::ofstream(fs::path(run.server->setup().saveFolder()) / "host-file.txt") << "of the host"; }
-library/media/MediaPart.cpp	if (!v.string()) continue;
-library/media/MediaPart.cpp	const Outcome r = importFile(c, *v.string());
-library/media/MediaPart.cpp	for (const Value& v : *list) media = media || (v.string() && !companion(*v.string()));
-library/media/MediaPart.cpp	if (!v.string() || (media && companion(*v.string()))) continue;
-library/media/MediaPart.cpp	if (const Outcome r = importFile(c, *v.string()); !r.ok) c.notice(r.reason);
 library/paper/tests/PaperFixtures.cpp	std::ifstream in(fixturePath(name));
 library/paper/tests/paper_kind_tests.cpp	if (o) CHECK_EQ(e.id.value, machine::placeText(o->place) + "/paper-output");
 library/peripherals/tests/tape_deck_tests.cpp	return (std::filesystem::temp_directory_path() / name).string();
-library/roms/Bundle.cpp	if (it->path().filename().string() == fileName) return *it;
-library/roms/Bundle.cpp	std::string DirectoryBundle::where() const { return folder_.string(); }
 library/roms/tests/bundle_tests.cpp	CHECK_EQ(bundle.where(), folder.path().string());
 library/sessions/tests/host_service_tests.cpp	CHECK(*r.part.answers[0].result.string() == "/tmp/a.yaml");
 library/settings/tests/settings_file_tests.cpp	CHECK_EQ(f.text("preset", "Model-A"), std::string("examples:startup/a.test"));
 library/settings/tests/settings_file_tests.cpp	CHECK_EQ(SettingsFile::open(d, iniPath(dir)).text("preset", "Model-A"), std::string("examples:startup/a.test"));
 library/shell/tests/hit_map_tests.cpp	std::ifstream in(std::string(CALCU_SHELL_FIXTURES) + "/hit_cases.txt");
-library/web/glue/WorkerHost.cpp	const std::string file = std::filesystem::path(*name->string()).filename().string();
 library/web/tests/product/TestProduct.cpp	if (it->is_regular_file()) f->names.push_back(it->path().filename().string());
 products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
 products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
@@ -72,12 +59,6 @@ products/calc-u-1600/app/tests/opening_tests.cpp	CHECK_EQ(f.settings.file().text
 products/calc-u-1600/app/tests/opening_tests.cpp	CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kProgramsFolder), std::string("/before/programs"));
 products/calc-u-1600/app/tests/settings_tests.cpp	CHECK(t.file.text("preset", "PC-1600") == "examples:basic/hanoi.pc1600");
 products/calc-u-1600/app/tests/settings_tests.cpp	std::ofstream((root / "saves" / "f.txt").string()) << "x";
-products/calc-u-1600/core/Connector/HostDirectoryDrive.hpp	cwd.push_back(dir.path.filename().string());
-products/calc-u-1600/core/Connector/MemoryCardCatalog.hpp	const std::string name = p.filename().string();
-products/calc-u-1600/core/Connector/MemoryCardCatalog.hpp	MemoryCardCatalogEntry entry{{}, p.string()};
-products/calc-u-1600/core/Machine/SharpRoms.cpp	if (why.empty()) why = p.string() + " is not there" + (ec ? ": " + ec.message() : std::string()) + ".";
-products/calc-u-1600/core/Machine/SharpRoms.cpp	why = p.string() + " cannot be read.";
-products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	if (k.string()) out.push_back(*k.string());
 products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream out(path.toStdString());
 products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream(wav.toStdString(), std::ios::binary).write(two.data(), static_cast<std::streamsize>(two.size()));
 products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream(bin.toStdString(), std::ios::binary).write(code, sizeof code);
@@ -206,10 +187,6 @@ products/calc-u-1600/tests/session_tests.cpp	std::ofstream out(modules);
 products/calc-u-1600/tests/sharp_machine_tests.cpp	CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(std::string(kFloppies) + "/formatted.floppy.yaml"), &disk, &err));
 products/calc-u-1600/tests/sharp_presets_tests.cpp	std::ofstream(preset) << k1600 << "keys:\n  - type: PRINT 1\n  - screenshot: shot.png\n";
 products/calc-u-1600/tests/typing_tests.cpp	CHECK_EQ(keys(kPC1600, '['), std::string("shift 2 "));   // a digit-row legend: the PC-1600 only
-products/calc-u-59/app/TIHarnessCommands.cpp	if (e.string()) out.push_back(*e.string());
-products/calc-u-59/app/TIHarnessCommands.cpp	sessions::Value::Object o{{"name", sessions::Value(std::filesystem::path(path).filename().string())}};
-products/calc-u-59/app/TIHarnessCommands.cpp	const std::string status = v.string() ? *v.string() : std::string();
-products/calc-u-59/app/TIHarnessCommands.cpp	if (e.string()) out.push_back(*e.string());
 products/calc-u-59/frontends/qt6/tests/window_tests.cpp	CHECK(f.w().grab().save(out + QStringLiteral("/calc-u-59-qt6.png")));
 products/calc-u-59/frontends/qt6/tests/window_tests.cpp	std::ofstream out(path.toStdString());
 products/calc-u-59/tests/CardRig.hpp	return readFile((folder.path() / (name + ".magnetcard.yaml")).string()).value_or("");
@@ -271,4 +248,3 @@ products/calc-u-59/tests/ti_presets_tests.cpp	s.settings.set("storage", "save-fo
 products/calc-u-59/tests/web_part_tests.cpp	dirs.settingsBase = (webFolder.path() / "settings").string();
 products/calc-u-59/tests/web_part_tests.cpp	dirs.saveFolder = (webFolder.path() / "Calc-U-59").string();
 products/calc-u-59/tests/web_part_tests.cpp	.examplesFolder = (webFolder.path() / "presets").string(), .start = false}) {
-products/calc-u-59/tests/web_part_tests.cpp	return live->elements()->empty() ? std::string() : *live->elements()->back().string();

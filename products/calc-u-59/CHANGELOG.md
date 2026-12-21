@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.2.0] - work in progress
+- **Harness on Windows:** `calcu` takes file names with other than ASCII characters as arguments, and `paper png` writes to them. <!-- appstore: skip -->
 - **Linux:** the app names a missing system library and the package to install instead of not starting; the file dialogs also list suffixes in capitals. <!-- appstore: skip -->
 - **Harness:** `about` names the product's version, the protocol and preset versions and the ROM files with their MD5s; `idle-state` in JSON names what is `busy`. <!-- appstore: skip -->
 

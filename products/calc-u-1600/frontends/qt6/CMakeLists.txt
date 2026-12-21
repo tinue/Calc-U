@@ -78,6 +78,7 @@ if(WIN32)
   # Separate from QApplication::setWindowIcon() in app/main.cpp, which
   # only covers the running window.
   target_sources(CalcU1600Qt PRIVATE resources/windows/calc-u-1600.rc)
+  calcu_windows_utf8(CalcU1600Qt)
 endif()
 
 target_include_directories(CalcU1600Qt PRIVATE app ${CMAKE_CURRENT_BINARY_DIR}/generated)

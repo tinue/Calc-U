@@ -12,7 +12,7 @@ std::optional<std::filesystem::directory_entry> entryNamed(const std::filesystem
     std::error_code ec;
     std::filesystem::directory_iterator it(folder, ec), end;
     for (; !ec && it != end; it.increment(ec))
-        if (it->path().filename().string() == fileName) return *it;
+        if (files::fromPath(it->path().filename()) == fileName) return *it;
     return std::nullopt;
 }
 
@@ -36,6 +36,6 @@ std::optional<std::vector<std::uint8_t>> DirectoryBundle::read(std::string_view 
     return readEntry(*e, problem);
 }
 
-std::string DirectoryBundle::where() const { return folder_.string(); }
+std::string DirectoryBundle::where() const { return files::fromPathNative(folder_); }
 
 } // namespace calcu::roms

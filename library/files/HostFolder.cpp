@@ -21,6 +21,12 @@ namespace {
 
 char upper(char c) { return static_cast<char>(std::toupper(static_cast<unsigned char>(c))); }
 
+// A file with another name has no short name. Its name is never converted to
+// text: on Windows that can throw.
+bool ascii(const fs::path& name) {
+    return std::all_of(name.native().begin(), name.native().end(), [](auto c) { return c > 0 && c < 0x7F; });
+}
+
 } // namespace
 
 std::string shortName(const std::string& hostName, NameCharRule ok) {
@@ -58,8 +64,13 @@ bool shortNameMatches(const std::string& pattern, const std::string& name) {
 }
 
 void statInto(HostFolderEntry& e, bool directory) {
+#ifdef _WIN32
+    struct _stat64 st{};
+    const bool ok = ::_wstat64(e.path.c_str(), &st) == 0;
+#else
     struct stat st{};
-    const bool ok = ::stat(e.path.string().c_str(), &st) == 0;
+    const bool ok = ::stat(e.path.c_str(), &st) == 0;
+#endif
     e.mtime = ok ? st.st_mtime : std::time(nullptr);
     e.isProtected = false;
     e.hidden = false;
@@ -90,7 +101,9 @@ std::vector<HostFolderEntry> hostFolderListing(const fs::path& dir, NameCharRule
         std::error_code fec;
         const bool wanted = directories ? it->is_directory(fec) && !it->is_symlink(fec) : it->is_regular_file(fec);
         if (!wanted) continue;
-        std::string host = it->path().filename().string();
+        const fs::path file = it->path().filename();
+        if (!ascii(file)) continue;
+        std::string host = fromPath(file);
         std::string name = shortName(host, ok);
         if (name.empty()) continue;
         const bool inexact = host != hostNameOf(name);
