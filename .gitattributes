@@ -1,0 +1,2 @@
+# A checkout on Windows would get CR LF otherwise.
+* text=auto eol=lf
