@@ -1,0 +1,274 @@
+# What `release winscan` found when it came here: not checked, not reported. Shorten it, never extend it.
+library/debugger/Listing.cpp	return p.lexically_normal().string();
+library/debugger/Listing.cpp	return fs::path(path).parent_path().string();
+library/debugger/RomSource.cpp	if (calcu::machine::lowerAscii(it->path().extension().string()) != ".asm") continue;
+library/debugger/RomSource.cpp	found.push_back(absolutePath(it->path().string()));
+library/debugger/tests/ButtonCases.hpp	std::string k = *value().string();
+library/debugger/tests/cuasm_listing_tests.cpp	CHECK(!parseText(head + "1" + sources + ", \"outputs\": [{\"file\": \"missing.bin\", \"start\": 0, \"size\": 1}]}",
+library/debugger/tests/trace_tests.cpp	const std::string a = (dir.path() / "a").string(), b = (dir.path() / "b").string();
+library/files/HostFolder.cpp	const bool ok = ::stat(e.path.string().c_str(), &st) == 0;
+library/files/HostFolder.cpp	std::string host = it->path().filename().string();
+library/harness/tests/debug_commands_tests.cpp	std::ifstream in(path);
+library/harness/tests/debug_commands_tests.cpp	std::ifstream in(path);
+library/harness/tests/media_commands_tests.cpp	CHECK(has(calcu::testing::readText(outside.path() / "out/Exported.testdisk.yaml"), "name: Imported"));
+library/harness/tests/media_commands_tests.cpp	CHECK_EQ(calcu::testing::readText(outside.path() / "out/snd.dat"), std::string("wave"));   // side by side
+library/harness/tests/run_tests.cpp	std::string str(const fs::path& p) { return p.string(); }
+library/harness/tests/run_tests.cpp	{ std::ofstream(ini) << "format-version = 1\n[startup]\nmodel = test-dot\n"; }
+library/harness/tests/run_tests.cpp	{ std::ofstream(save / "kept.txt") << "mine"; }
+library/harness/tests/run_tests.cpp	{ std::ofstream(fs::path(run.server->setup().saveFolder()) / "host-file.txt") << "of the host"; }
+library/media/MediaPart.cpp	if (!v.string()) continue;
+library/media/MediaPart.cpp	const Outcome r = importFile(c, *v.string());
+library/media/MediaPart.cpp	for (const Value& v : *list) media = media || (v.string() && !companion(*v.string()));
+library/media/MediaPart.cpp	if (!v.string() || (media && companion(*v.string()))) continue;
+library/media/MediaPart.cpp	if (const Outcome r = importFile(c, *v.string()); !r.ok) c.notice(r.reason);
+library/paper/tests/PaperFixtures.cpp	std::ifstream in(fixturePath(name));
+library/paper/tests/paper_kind_tests.cpp	if (o) CHECK_EQ(e.id.value, machine::placeText(o->place) + "/paper-output");
+library/peripherals/tests/tape_deck_tests.cpp	return (std::filesystem::temp_directory_path() / name).string();
+library/roms/Bundle.cpp	if (it->path().filename().string() == fileName) return *it;
+library/roms/Bundle.cpp	std::string DirectoryBundle::where() const { return folder_.string(); }
+library/roms/tests/bundle_tests.cpp	CHECK_EQ(bundle.where(), folder.path().string());
+library/sessions/tests/host_service_tests.cpp	CHECK(*r.part.answers[0].result.string() == "/tmp/a.yaml");
+library/settings/tests/settings_file_tests.cpp	CHECK_EQ(f.text("preset", "Model-A"), std::string("examples:startup/a.test"));
+library/settings/tests/settings_file_tests.cpp	CHECK_EQ(SettingsFile::open(d, iniPath(dir)).text("preset", "Model-A"), std::string("examples:startup/a.test"));
+library/shell/tests/hit_map_tests.cpp	std::ifstream in(std::string(CALCU_SHELL_FIXTURES) + "/hit_cases.txt");
+library/web/glue/WorkerHost.cpp	const std::string file = std::filesystem::path(*name->string()).filename().string();
+library/web/tests/product/TestProduct.cpp	if (it->is_regular_file()) f->names.push_back(it->path().filename().string());
+products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+products/calc-u-1403/tests/ce126p_rom_tests.cpp	std::ofstream(preset) << R"(format-version: 2
+products/calc-u-1403/tests/dap/dap_tests.cpp	std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
+products/calc-u-1403/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
+products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
+products/calc-u-1403/tests/dap/dap_tests.cpp	fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
+products/calc-u-1403/tests/dap/dap_tests.cpp	std::ifstream in(bank0b);
+products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
+products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
+products/calc-u-1403/tests/dap/dap_tests.cpp	{"romSources", Value(folder.string())}}));
+products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK(path.rfind((folder / "pc1401").string(), 0) == 0);
+products/calc-u-1403/tests/dap/dap_tests.cpp	std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
+products/calc-u-1403/tests/dap/dap_tests.cpp	more.push_back({"debugInfoDir", Value(fs::absolute(kCuasm).lexically_normal().string())});
+products/calc-u-1403/tests/dap/dap_tests.cpp	calcu::testing::writeText(p.string(), "format-version: 2\n" + text);
+products/calc-u-1403/tests/golden_runs_tests.cpp	if (!error.empty()) { std::fprintf(stderr, "FAIL %s: %s\n", s.filename().string().c_str(), error.c_str()); CHECK(false); continue; }
+products/calc-u-1403/tests/golden_runs_tests.cpp	if (draft) std::ofstream(fs::path(draft) / golden.filename(), std::ios::binary) << got;
+products/calc-u-1403/tests/golden_runs_tests.cpp	if (!fs::exists(golden)) { std::fprintf(stderr, "FAIL %s: no .golden\n", s.filename().string().c_str()); CHECK(false); continue; }
+products/calc-u-1403/tests/golden_runs_tests.cpp	golden.filename().string().c_str(), n, la.c_str(), lb.c_str());
+products/calc-u-1403/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "reset.log");
+products/calc-u-1403/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(path);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1403/tests/ram_card_tests.cpp	std::ofstream(preset) << "format-version: 2\nmodel: PC-1360\nslot-1: { name: Prog }\n";
+products/calc-u-1403/tests/rom_lookup_tests.cpp	const std::string tail = "\nLooked in: " + empty.path().string() +
+products/calc-u-1600/app/tests/app_session_tests.cpp	std::ifstream in(fs::path(f.saveFolder()) / "Rom.module.yaml");
+products/calc-u-1600/app/tests/app_session_tests.cpp	std::ofstream(bundle / "broken.module.yaml") << "format-version: 1\nmodule-name: BROKEN\nbogus-key: 1\n";
+products/calc-u-1600/app/tests/loader_part_tests.cpp	std::ofstream out(preset);
+products/calc-u-1600/app/tests/opening_tests.cpp	CHECK_EQ(f.settings.file().text("folders", openFolderKind(OpenFolder::Samples)), std::string("/before/presets"));
+products/calc-u-1600/app/tests/opening_tests.cpp	CHECK_EQ(f.settings.file().text("folders", calcu::settings::family::kProgramsFolder), std::string("/before/programs"));
+products/calc-u-1600/app/tests/settings_tests.cpp	CHECK(t.file.text("preset", "PC-1600") == "examples:basic/hanoi.pc1600");
+products/calc-u-1600/app/tests/settings_tests.cpp	std::ofstream((root / "saves" / "f.txt").string()) << "x";
+products/calc-u-1600/core/Connector/HostDirectoryDrive.hpp	cwd.push_back(dir.path.filename().string());
+products/calc-u-1600/core/Connector/MemoryCardCatalog.hpp	const std::string name = p.filename().string();
+products/calc-u-1600/core/Connector/MemoryCardCatalog.hpp	MemoryCardCatalogEntry entry{{}, p.string()};
+products/calc-u-1600/core/Machine/SharpRoms.cpp	if (why.empty()) why = p.string() + " is not there" + (ec ? ": " + ec.message() : std::string()) + ".";
+products/calc-u-1600/core/Machine/SharpRoms.cpp	why = p.string() + " cannot be read.";
+products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	if (k.string()) out.push_back(*k.string());
+products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream out(path.toStdString());
+products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream(wav.toStdString(), std::ios::binary).write(two.data(), static_cast<std::streamsize>(two.size()));
+products/calc-u-1600/frontends/qt6/tests/window_tests.cpp	std::ofstream(bin.toStdString(), std::ios::binary).write(code, sizeof code);
+products/calc-u-1600/tests/basic_program_source_tests.cpp	return p.string();
+products/calc-u-1600/tests/battery_card_instance_tests.cpp	const std::string path = entry.path().string();
+products/calc-u-1600/tests/battery_card_instance_tests.cpp	std::ifstream probe(path);
+products/calc-u-1600/tests/dap/dap_tests.cpp	return obj({{"bin", Value(fs::absolute(kMemtestBin).string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	{"listing", Value(fs::absolute(kMemtestListing).string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	std::ofstream f(project);
+products/calc-u-1600/tests/dap/dap_tests.cpp	const Value args = obj({{"project", Value(project.string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(config, "preset"), project.string());   // `project` is the preset
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string* first = folders->elements()->front().string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	CHECK(first && *first == (fx.root / "roms").string());
+products/calc-u-1600/tests/dap/dap_tests.cpp	const Value own = obj({{"project", Value(project.string())}, {"preset", Value("other.pc1500")}});
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string bin = fs::absolute(kMemtestBin).string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"command", Value("PRINT 6*7")}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string rom = fs::absolute("tests/fixtures/cuasm/busrom").string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	std::ofstream f(project);
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"project", Value(project.string())}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string stem = fs::absolute("tests/fixtures/cuasm/callx").string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	{"debugInfoDir", Value(fs::absolute("tests/fixtures/cuasm").string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string preset = fs::absolute("tests/fixtures/dap/modules/plain.pc1500a").string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute("tests/fixtures/dap/modules/plain.pc1600").string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"listings", Value(Value::Array{obj({{"path", Value(fs::absolute(kMemtestListing).string())},
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"program", memtestProgram("call")}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string asmPath = fs::absolute(kMemtestAsm).string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string bin = fs::absolute(kMemtestBin).string(), listing = fs::absolute(kMemtestListing).string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	fx.settings.file().set("preset", "PC-1500A", fs::absolute("tests/fixtures/presets/startup-pc1600.pc1600").string());
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"stopOnEntry", Value(true)}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	const auto attach = c.send("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	c.send("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}}));
+products/calc-u-1600/tests/dap/dap_tests.cpp	more.push_back({"preset", Value(fs::absolute(kPc1500Preset).string())});
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute(kRomSources).lexically_normal().string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute(kRomSources).lexically_normal().string();
+products/calc-u-1600/tests/dap/dap_tests.cpp	const std::string pageB = fs::absolute("tests/fixtures/cuasm/page-b.dbg.json").string();
+products/calc-u-1600/tests/debugger_tests.cpp	std::ofstream(file) << "x";   // a file where the folder should be: it cannot be made
+products/calc-u-1600/tests/example_references_tests.cpp	const std::string ext = e.path().extension().string();
+products/calc-u-1600/tests/example_references_tests.cpp	std::ofstream(folder / (base + ".reference"), std::ios::binary) << text;
+products/calc-u-1600/tests/example_references_tests.cpp	std::ofstream(folder / (base + "." + plotter + ".paper-marks"), std::ios::binary) << t;
+products/calc-u-1600/tests/golden_runs_tests.cpp	if (!error.empty()) { std::fprintf(stderr, "FAIL %s: %s\n", s.filename().string().c_str(), error.c_str()); CHECK(false); continue; }
+products/calc-u-1600/tests/golden_runs_tests.cpp	if (draft) std::ofstream(fs::path(draft) / golden.filename(), std::ios::binary) << got;
+products/calc-u-1600/tests/golden_runs_tests.cpp	if (!fs::exists(golden)) { std::fprintf(stderr, "FAIL %s: no .golden\n", s.filename().string().c_str()); CHECK(false); continue; }
+products/calc-u-1600/tests/golden_runs_tests.cpp	std::fprintf(stderr, "  %s:%zu differs\n    golden: %s\n    run:    %s\n", golden.filename().string().c_str(),
+products/calc-u-1600/tests/harness/harness_entry_tests.cpp	CHECK_EQ(r.line("audio " + (out.path() / "buzz.wav").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/harness_entry_tests.cpp	CHECK_EQ(r.line("tape record " + (out.path() / "tape.wav").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/harness_entry_tests.cpp	{ std::ofstream(dir.path() / "in.txt", std::ios::binary) << "HELLO\r"; }
+products/calc-u-1600/tests/harness/harness_entry_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 feed " + (dir.path() / "in.txt").string() + " hold=2"), std::string("done\n"));
+products/calc-u-1600/tests/harness/harness_entry_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "tx.bin").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/idle_tests.cpp	line("load-basic " + file.string());
+products/calc-u-1600/tests/harness/idle_tests.cpp	s.line("host-drive " + s.folder().string());
+products/calc-u-1600/tests/harness/idle_tests.cpp	return yaml.string();
+products/calc-u-1600/tests/harness/idle_tests.cpp	s.line("c1600 serial ce158 feed " + name.string() + " hold=240");   // 2 s at 1200 baud
+products/calc-u-1600/tests/harness/idle_tests.cpp	s.line("c1600 serial rs232c feed " + name.string() + " hold=1920");   // 2 s at 9600 baud
+products/calc-u-1600/tests/harness/idle_tests.cpp	s.line("c1600 serial rs232c feed " + file.string());
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK(starts(r.line("load-basic " + (dir.path() / "long.bas").string()), "done"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("program-kind " + wav.string()),
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + second.string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + (dir.path() / "a.wav").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + (dir.path() / "b.wav").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("cassette { file: " + (dir.path() / "t.cassette.yaml").string() + " }"), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + (dir.path() / "rec.wav").string()), none);
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("cassette { file: " + (dir.path() / "rec.cassette.yaml").string() + " }"), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + (dir.path() / "x.wav").string()), no);
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("tape record " + wav.string()), std::string("done\n"));   // the command itself is done
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	const std::string line = "c1600 serial ce158 feed " + (dir.path() / "in.bin").string() + (hold ? " hold=10" : "");
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	r.line("c1600 serial ce158 feed " + (dir.path() / "a.bin").string());
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 feed " + (dir.path() / "b.bin").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "a.bin").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "b.bin").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 feed " + (dir.path() / "in.txt").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 feed " + (dir.path() / "in.bin").string()), refused);
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "out.bin").string()), refused);
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK_EQ(r.line("c1600 serial rs232c capture " + (dir.path() / "com1.txt").string()), std::string("done\n"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	const std::string feed = "c1600 serial ce158 feed " + (dir.path() / "in.bin").string();
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	CHECK(starts(r.line("load-basic " + (drive.path() / "p.bas").string()), "done"));
+products/calc-u-1600/tests/harness/product_commands_tests.cpp	const std::string notFolder = (one.path() / "file").string();
+products/calc-u-1600/tests/harness_tests.cpp	const std::string png = (t.path() / "ce150.png").string();
+products/calc-u-1600/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(h.server->host().setup().traceFolder()) / "idle.log");
+products/calc-u-1600/tests/harness_tests.cpp	std::ifstream in(file);
+products/calc-u-1600/tests/harness_tests.cpp	const tracetest::TraceSummary t = tracetest::readTrace((folder / "t.bin").string());
+products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("load-basic tests/fixtures/tape/pc1500_tape.wav 1").text, std::string("done\n"));
+products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("load-basic tests/fixtures/basic/lissajou-1500.bas").text, std::string("done\n"));
+products/calc-u-1600/tests/harness_tests.cpp	CHECK(server->line("load-basic tests/fixtures/tape/pc1500_tape.wav 2").text.rfind("refused: ", 0) == 0);
+products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("open tests/fixtures/basic/lissajou-1500.bas").text,
+products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("open examples/startup/default-pc1500a.pc1500a").text,
+products/calc-u-1600/tests/harness_tests.cpp	const std::string ext = f.path().extension().string();
+products/calc-u-1600/tests/machine_control_tests.cpp	std::ofstream(v1) << "format-version: 1\nmodel: PC-1600\nplotter: CE-1600P\nfloppy: Formatted\nslot-1: CE-1600M\n";
+products/calc-u-1600/tests/machine_control_tests.cpp	std::ofstream(preset) << "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-502B }\nslot-1-rom: { file: build/rom.bin }\n";
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK_EQ(r.line("audio " + wav.string()), std::string("done\n"));
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK_EQ(r.line("audio " + (folder / "closed.wav").string()), std::string("done\n"));   // the WAV above complete
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK_EQ(r.line("state-save " + state.string()), std::string("done\n"));
+products/calc-u-1600/tests/machine_state_tests.cpp	const std::string state = (f.path() / "state.bin").string();
+products/calc-u-1600/tests/machine_state_tests.cpp	const std::string again = (f.path() / "again.bin").string();
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK(starts(r.line("tape record " + (folder / "tape.wav").string()), "done"));
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK(starts(r.line("host-drive " + (folder / "drive").string()), "done"));
+products/calc-u-1600/tests/machine_state_tests.cpp	CHECK(starts(r.line("tape record " + (folder / "tape.wav").string()), "done"));
+products/calc-u-1600/tests/machine_state_tests.cpp	const std::string state = (f.path() / "state.bin").string();
+products/calc-u-1600/tests/machine_state_tests.cpp	const std::string junk = (f.path() / "junk.bin").string();
+products/calc-u-1600/tests/machine_state_tests.cpp	const std::string cut = (f.path() / "cut.bin").string();
+products/calc-u-1600/tests/media_kinds_tests.cpp	std::ofstream(tmp.path() / "sounds" / "games.wav", std::ios::binary).write(reinterpret_cast<const char*>(wav.data()),
+products/calc-u-1600/tests/media_kinds_tests.cpp	std::ofstream(tmp.path() / "Games.cassette.yaml") << def;
+products/calc-u-1600/tests/media_kinds_tests.cpp	std::ofstream(tmp.path() / "Lost.cassette.yaml") << "format: cassette\nformat-version: 1\ncassette-name: \"Lost\"\naudio: { file: none.wav }\n";
+products/calc-u-1600/tests/memory_card_tests.cpp	std::ifstream probe(path);
+products/calc-u-1600/tests/memory_card_tests.cpp	std::ifstream probe(path);
+products/calc-u-1600/tests/memory_card_tests.cpp	std::ifstream probe(path);
+products/calc-u-1600/tests/memory_card_tests.cpp	std::ofstream(cardPath) << placeholder;
+products/calc-u-1600/tests/memory_card_tests.cpp	std::ofstream(dir + "/" + file) << body;
+products/calc-u-1600/tests/paper_session_tests.cpp	std::FILE* out = std::fopen(preset.string().c_str(), "wb");
+products/calc-u-1600/tests/pc1600_basicloader_tests.cpp	return p.string();
+products/calc-u-1600/tests/plotter_paper_tests.cpp	std::ifstream in(path);
+products/calc-u-1600/tests/preset_content_tests.cpp	const std::string ext = e.path().extension().string();
+products/calc-u-1600/tests/preset_content_tests.cpp	if (e.path().string().find("node_modules") != std::string::npos) continue;
+products/calc-u-1600/tests/preset_content_tests.cpp	std::ifstream in(e.path());
+products/calc-u-1600/tests/preset_content_tests.cpp	const bool waits = waiting.count(e.path().filename().string()) > 0;
+products/calc-u-1600/tests/preset_content_tests.cpp	if (v1 != waits) std::fprintf(stderr, "  %s\n", e.path().string().c_str());
+products/calc-u-1600/tests/rom_lookup_tests.cpp	std::ofstream(copy.dir / kCe502bFile, std::ios::trunc) << "format-version: 1\nmodule-name: \"CE-502B\"\n";
+products/calc-u-1600/tests/rom_lookup_tests.cpp	CHECK(text.find(copy.dir.string()) != std::string::npos);
+products/calc-u-1600/tests/session_tests.cpp	std::ofstream out(modules);
+products/calc-u-1600/tests/sharp_machine_tests.cpp	CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(std::string(kFloppies) + "/formatted.floppy.yaml"), &disk, &err));
+products/calc-u-1600/tests/sharp_presets_tests.cpp	std::ofstream(preset) << k1600 << "keys:\n  - type: PRINT 1\n  - screenshot: shot.png\n";
+products/calc-u-1600/tests/typing_tests.cpp	CHECK_EQ(keys(kPC1600, '['), std::string("shift 2 "));   // a digit-row legend: the PC-1600 only
+products/calc-u-59/app/TIHarnessCommands.cpp	if (e.string()) out.push_back(*e.string());
+products/calc-u-59/app/TIHarnessCommands.cpp	sessions::Value::Object o{{"name", sessions::Value(std::filesystem::path(path).filename().string())}};
+products/calc-u-59/app/TIHarnessCommands.cpp	const std::string status = v.string() ? *v.string() : std::string();
+products/calc-u-59/app/TIHarnessCommands.cpp	if (e.string()) out.push_back(*e.string());
+products/calc-u-59/frontends/qt6/tests/window_tests.cpp	CHECK(f.w().grab().save(out + QStringLiteral("/calc-u-59-qt6.png")));
+products/calc-u-59/frontends/qt6/tests/window_tests.cpp	std::ofstream out(path.toStdString());
+products/calc-u-59/tests/CardRig.hpp	return readFile((folder.path() / (name + ".magnetcard.yaml")).string()).value_or("");
+products/calc-u-59/tests/SessionRig.hpp	: !o.traceFolder.empty() ? o.traceFolder.string() : folder.path().string();
+products/calc-u-59/tests/SessionRig.hpp	paths = rigPaths(file, o.saveFolder.empty() ? folder.path().string() : o.saveFolder, traces);
+products/calc-u-59/tests/TIPresetRig.hpp	if (!o.outputFolder) o.outputFolder = folder.path().string();
+products/calc-u-59/tests/TIPresetRig.hpp	return (*this)("preset " + p.string());
+products/calc-u-59/tests/card_flows_tests.cpp	const auto bad = r.load(CardRig::preset("keys:\n  - card: { file: " + (r.folder.path() / "Bad.magnetcard.yaml").string() + " }\n"));
+products/calc-u-59/tests/card_flows_tests.cpp	CHECK(CardRig::sideOf(testroms::readFile((r.folder.path() / "other-1.magnetcard.yaml").string()).value_or(""), 0).has_value());
+products/calc-u-59/tests/debug_panel_tests.cpp	r.settings.set("trace", "folder", a.string());
+products/calc-u-59/tests/debug_panel_tests.cpp	r.settings.set("trace", "folder", b.string());
+products/calc-u-59/tests/debug_panel_tests.cpp	r.settings.set("trace", "folder", dir.string());
+products/calc-u-59/tests/golden_runs_tests.cpp	std::string got = play(testroms::readFile(s.string()).value_or(""), &error);
+products/calc-u-59/tests/golden_runs_tests.cpp	if (draft) std::ofstream(fs::path(draft) / golden.filename(), std::ios::binary) << got;
+products/calc-u-59/tests/golden_runs_tests.cpp	auto want = testroms::readFile(golden.string());
+products/calc-u-59/tests/golden_runs_tests.cpp	const std::string d = compare(golden.filename().string(), *want, got);
+products/calc-u-59/tests/golden_runs_tests.cpp	std::ofstream(fs::path(draft) / "ti59-calculation.trace-md5", std::ios::binary) << now;
+products/calc-u-59/tests/harness_product_commands_tests.cpp	return std::filesystem::absolute(p).string();
+products/calc-u-59/tests/harness_product_commands_tests.cpp	std::ifstream in(file);
+products/calc-u-59/tests/harness_tests.cpp	CHECK_EQ(reply("paper png " + png.string()), std::string("done\n"));
+products/calc-u-59/tests/harness_tests.cpp	const std::string r = c("preset " + (dir.path() / "p.ti59").string());
+products/calc-u-59/tests/harness_tests.cpp	CHECK(c("open " + (dir.path() / "p.ti59").string()).find("preset") != std::string::npos);
+products/calc-u-59/tests/harness_tests.cpp	CHECK(c("open " + (dir.path() / "two.keystrokes.yaml").string()).find("keystroke-program") != std::string::npos);
+products/calc-u-59/tests/harness_tests.cpp	CHECK(c("open " + (dir.path() / "ML.rom.yaml").string()).rfind("refused: ML.rom.yaml was not opened: ", 0) == 0);
+products/calc-u-59/tests/harness_tests.cpp	o.saveFolder = (dir.path() / "save").string();
+products/calc-u-59/tests/harness_tests.cpp	const auto r = cu59::lookUpRoms(calcu::roms::DirectoryBundle((dir.path() / "none").string()));
+products/calc-u-59/tests/harness_tests.cpp	CHECK_EQ(c("c59 keycodes assemble " + (dir.path() / "a.asm59").string()), std::string("done 1\nsteps: 000-002\n"));
+products/calc-u-59/tests/help_tests.cpp	const std::string path = std::filesystem::absolute(std::string("help/downloads/") + files[i]).string();
+products/calc-u-59/tests/machine_state_tests.cpp	return p.string();
+products/calc-u-59/tests/media_tests.cpp	const std::string file = (r.folder.path() / "Named.magnetcard.yaml").string();
+products/calc-u-59/tests/media_tests.cpp	const auto text = testroms::readFile((save.path() / "Kept.magnetcard.yaml").string()).value_or("");
+products/calc-u-59/tests/opening_tests.cpp	const std::string shot = (dir.path() / "shot.png").string(), p = (dir.path() / "p.ti59").string(), q = (dir.path() / "q.ti59").string();
+products/calc-u-59/tests/opening_tests.cpp	const std::string level = (dir.path() / "debug").string(), port = (dir.path() / "59059").string();
+products/calc-u-59/tests/opening_tests.cpp	CHECK(open(r, "p.ti59", kPreset, w, (dir.path() / "p.ti59").string()).done);
+products/calc-u-59/tests/opening_tests.cpp	CHECK(open(r, "c.asm", "Calc-U-59 ASM 2.0\nHEX:\n0A01\n", w, (dir.path() / "c.asm").string()).done);
+products/calc-u-59/tests/pc100c_paper_tests.cpp	std::ifstream in(kFixtures + name);
+products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream ref(refFile);
+products/calc-u-59/tests/preset_content_tests.cpp	const auto ext = e.path().extension().string();
+products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream in(e.path());
+products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream in("examples/historic/trace-quirk.ti59");
+products/calc-u-59/tests/reference_runs_tests.cpp	const std::string presetText = testroms::readFile(file.string()).value_or("");
+products/calc-u-59/tests/reference_runs_tests.cpp	const std::string f = e.path().filename().string();
+products/calc-u-59/tests/reference_runs_tests.cpp	const auto r = kind.codec->read(testroms::readFile(e.path().string()).value_or(""), {});
+products/calc-u-59/tests/reference_runs_tests.cpp	const auto ext = e.path().extension().string();
+products/calc-u-59/tests/reference_runs_tests.cpp	std::ofstream(fs::path(draft) / (base + ".reference"), std::ios::binary) << toReference(rel, r.record);
+products/calc-u-59/tests/reference_runs_tests.cpp	if (!r.paperText.empty()) std::ofstream(fs::path(draft) / (base + ".paper-text"), std::ios::binary) << r.paperText;
+products/calc-u-59/tests/reference_runs_tests.cpp	std::ofstream(fs::path(draft) / (base + ".paper-marks"), std::ios::binary) << r.paperMarks;
+products/calc-u-59/tests/reference_runs_tests.cpp	const auto file = testroms::readFile((refDir / (base + ".reference")).string());
+products/calc-u-59/tests/reference_runs_tests.cpp	const auto text = testroms::readFile((refDir / (base + ".paper-text")).string());
+products/calc-u-59/tests/reference_runs_tests.cpp	const auto marks = testroms::readFile((refDir / (base + ".paper-marks")).string());
+products/calc-u-59/tests/rom_lookup_tests.cpp	static const auto paths = testroms::rigPaths(settings, folder.path().string(), folder.path().string());
+products/calc-u-59/tests/rom_lookup_tests.cpp	CHECK(text.find(dir.path().string()) != std::string::npos);
+products/calc-u-59/tests/runtime_tests.cpp	std::ifstream f("examples/screentest/test_58_glyphs.ti58");
+products/calc-u-59/tests/session_tests.cpp	std::ofstream(r.folder.path() / TIFileAccess::kConstantMemoryFile) << "format: ti58c-constant-memory\nram:\n  encoding: register-hex\n";
+products/calc-u-59/tests/session_tests.cpp	CHECK_EQ(r.part().files().savePath("x"), (r.folder.path() / "x").string());
+products/calc-u-59/tests/settings_tests.cpp	CHECK_EQ(f.text("folders", "asm-overlays"), std::string("/asm"));
+products/calc-u-59/tests/ti_presets_tests.cpp	o.saveFolder = folder.path().string();
+products/calc-u-59/tests/ti_presets_tests.cpp	s.settings.set("storage", "save-folder", later.string());
+products/calc-u-59/tests/web_part_tests.cpp	dirs.settingsBase = (webFolder.path() / "settings").string();
+products/calc-u-59/tests/web_part_tests.cpp	dirs.saveFolder = (webFolder.path() / "Calc-U-59").string();
+products/calc-u-59/tests/web_part_tests.cpp	.examplesFolder = (webFolder.path() / "presets").string(), .start = false}) {
+products/calc-u-59/tests/web_part_tests.cpp	return live->elements()->empty() ? std::string() : *live->elements()->back().string();

@@ -17,6 +17,10 @@ version:
   preset: cmake
   file: CMakeLists.txt
 
+# The whole repository, in under a second. What it already had is in .winscan-baseline.
+checks:
+  - release winscan   # code that is likely to break on Windows (ReleaseIt's README): fix it, or `// windows: ok, <why>`
+
 release:
   latest: false
   # GitHub Releases doesn't preserve Unix file permissions on uploaded
