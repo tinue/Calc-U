@@ -7,6 +7,7 @@
 
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,19 @@ TEST(host_folder_listing_case_and_visibility) {
     CHECK(names(hostFolderListing(t.path(), lettersDigits, true)) == (std::vector<std::string>{"SUB        "}));
     const std::string pattern = "????????TXT";
     CHECK(names(hostFolderListing(t.path(), lettersDigits, false, &pattern)) == (std::vector<std::string>{"B       TXT"}));
+}
+
+// Windows can't turn every name into text of its code page: such a file is
+// passed over like any other without a short name, also in such a folder.
+TEST(host_folder_names_beyond_ascii) {
+    TempFolder t("host-folder-names");
+    const auto dir = t.path() / toPath("J\xC3\xBCrgen \xE3\x83\xA1");
+    std::filesystem::create_directories(dir);
+    for (const char* name : {"\xE3\x83\xA1\xE3\x83\xA2.txt", "\xC3\xBC.bas", "A.BAS"})
+        std::ofstream(dir / toPath(name), std::ios::binary) << "ab";
+    const auto es = hostFolderListing(dir, lettersDigits);
+    CHECK(names(es) == (std::vector<std::string>{"A       BAS"}));
+    CHECK(es.size() == 1 && es[0].size == 2);
 }
 
 TEST(host_folder_protect_and_free_space) {

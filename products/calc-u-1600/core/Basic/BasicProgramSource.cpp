@@ -6,6 +6,7 @@
 #include <iterator>
 
 #include "../ProgramFile.hpp"
+#include "files/Files.hpp"
 
 namespace basic {
 
@@ -55,7 +56,7 @@ BasicProgramSource readBasicProgram(const std::vector<uint8_t>& bytes, TransferM
 
 BasicProgramSource readBasicProgramFile(const std::string& path, TransferModel listingModel) {
     errno = 0;
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(calcu::files::toPath(path), std::ios::binary);
     if (!in) return fail("failed to open program file: " + path + " (" + std::strerror(errno) + ")");
     const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     BasicProgramSource s = readBasicProgram(bytes, listingModel);

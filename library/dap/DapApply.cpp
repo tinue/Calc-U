@@ -31,7 +31,7 @@ bool DapSession::programInMemory(const Value& d, calcu::debugger::LoadRequest* r
     for (const char* key : {"bin", "listing", "symbols", "address"})
         if (d.find(key)) return bad(std::string("it brings the program and its listing; leave out \"") + key + "\"");
     const std::string dir = textOf(d, "debugInfoDir");
-    if (dir.empty() || !std::filesystem::path(dir).is_absolute()) return bad("\"debugInfoDir\" is not an absolute folder");
+    if (dir.empty() || !calcu::files::toPath(dir).is_absolute()) return bad("\"debugInfoDir\" is not an absolute folder");
     const Value* record = d.find("debugInfo");
     std::string why;
     if (!record || !calcu::debugger::readCuasmRecord(*record, dir, &out->program, &why)) return bad(why);
@@ -60,7 +60,7 @@ bool readChanges(const Value* changes, calcu::debugger::LineEdits* out, std::str
     for (const Value& c : *changes->elements()) {
         const std::string path = textOf(c, "path");
         const Value* edits = c.find("edits");
-        if (path.empty() || !std::filesystem::path(path).is_absolute() || !edits || !edits->elements()) return false;
+        if (path.empty() || !calcu::files::toPath(path).is_absolute() || !edits || !edits->elements()) return false;
         std::vector<calcu::debugger::LineEdit>& list = (*out)[calcu::debugger::absolutePath(path)];
         for (const Value& e : *edits->elements()) {
             const calcu::debugger::LineEdit edit{static_cast<int>(intOf(e, "line", 0)), static_cast<int>(intOf(e, "deleted", -1)),

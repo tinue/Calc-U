@@ -142,7 +142,7 @@ std::string romSourceMd5(const std::vector<std::string>& text) {
 }
 
 std::string romSourceMd5Of(const std::string& path) {
-    std::ifstream in(fs::path(path), std::ios::binary);
+    std::ifstream in(calcu::files::toPath(path), std::ios::binary);
     if (!in) return {};
     std::vector<std::string> head;
     std::string line;
@@ -259,7 +259,7 @@ std::vector<std::string> findRomSources(const std::vector<std::string>& folders,
     std::vector<std::string> found;
     for (const std::string& folder : folders) {
         std::error_code ec;
-        const fs::path root(folder);
+        const fs::path root = calcu::files::toPath(folder);
         if (!fs::is_directory(root, ec)) {
             if (problems) problems->push_back(folder + ": not a folder");
             continue;
@@ -276,8 +276,8 @@ std::vector<std::string> findRomSources(const std::vector<std::string>& folders,
             }
             std::error_code fe;
             if (!it->is_regular_file(fe)) continue;
-            if (calcu::machine::lowerAscii(it->path().extension().string()) != ".asm") continue;
-            found.push_back(absolutePath(it->path().string()));
+            if (calcu::machine::lowerAscii(calcu::files::fromPath(it->path().extension())) != ".asm") continue;
+            found.push_back(absolutePath(calcu::files::fromPath(it->path())));
         }
     }
     std::sort(found.begin(), found.end());

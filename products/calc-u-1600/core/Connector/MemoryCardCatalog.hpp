@@ -8,6 +8,7 @@
 
 #include "../FileIO.hpp"
 #include "MemoryCardDefinition.hpp"
+#include "files/Files.hpp"
 
 namespace sharp {
 // core/Machine/SharpRoms.hpp: a file of the ROM full set (the CE-502B's
@@ -45,7 +46,7 @@ inline std::vector<MemoryCardCatalogEntry> scanMemoryCardDirectory(const std::st
         if (problems) problems->push_back(std::move(text));
     };
     std::error_code ec;
-    std::filesystem::directory_iterator it(dir, ec);
+    std::filesystem::directory_iterator it(calcu::files::toPath(dir), ec);
     if (ec) {
         problem("cannot read module directory '" + dir + "': " + ec.message());
         return out;
@@ -58,7 +59,7 @@ inline std::vector<MemoryCardCatalogEntry> scanMemoryCardDirectory(const std::st
         }
         const std::filesystem::path& p = it->path();
         // path::extension() sees only ".yaml" of ".module.yaml": the name's tail.
-        const std::string name = p.filename().string();
+        const std::string name = calcu::files::fromPath(p.filename());
         if (name.size() <= suffix.size() || name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0) continue;
         if (sharp::isFullSetFile(name)) continue;
         std::vector<uint8_t> bytes;
@@ -66,7 +67,7 @@ inline std::vector<MemoryCardCatalogEntry> scanMemoryCardDirectory(const std::st
             problem(name + ": cannot open");
             continue;
         }
-        MemoryCardCatalogEntry entry{{}, p.string()};
+        MemoryCardCatalogEntry entry{{}, calcu::files::fromPathNative(p)};
         std::string error;
         if (!parseMemoryCardDefinition(std::string(bytes.begin(), bytes.end()), &entry.definition, &error)) {
             problem(name + ": " + error);

@@ -1,8 +1,10 @@
 #include "PC1500Memory.hpp"
 
 #include <algorithm>
-#include <cstdio>
 #include <vector>
+
+#include "../FileIO.hpp"
+#include "files/Files.hpp"
 
 PC1500Memory::PC1500Memory(PC1500Variant variant)
     : m_variant(variant),
@@ -35,13 +37,8 @@ bool PC1500Memory::loadROM(const uint8_t* data, size_t size) {
 }
 
 bool PC1500Memory::loadROMFile(const std::string& path) {
-    FILE* f = std::fopen(path.c_str(), "rb");
-    if (!f) return false;
-    std::vector<uint8_t> buf(kRomSize + 1);
-    size_t n = std::fread(buf.data(), 1, buf.size(), f);
-    std::fclose(f);
-    if (n != kRomSize) return false;
-    return loadROM(buf.data(), kRomSize);
+    std::vector<uint8_t> bytes;
+    return readWholeFile(calcu::files::toPath(path), &bytes) && loadROM(bytes.data(), bytes.size());
 }
 
 void PC1500Memory::reset() {

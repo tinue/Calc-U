@@ -38,6 +38,7 @@ if(WIN32)
   # The icon in the .exe itself (Explorer, Start Menu); the running
   # window's is QApplication::setWindowIcon in app/main.cpp.
   target_sources(CalcU1403Qt PRIVATE resources/windows/calc-u-1403.rc)
+  calcu_windows_utf8(CalcU1403Qt)
 endif()
 target_include_directories(CalcU1403Qt PRIVATE app ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # generated/BuildId.h (the build ID, the package) and BuildTime.cpp, at each build.

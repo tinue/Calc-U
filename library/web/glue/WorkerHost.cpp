@@ -246,10 +246,10 @@ void WorkerHost::answerFilePicker(s::CallId ask, val message) {
                 const s::Value* name = f.find("name");
                 const s::Value* bytes = f.find("bytes");
                 if (!name || !name->string() || !bytes || !bytes->bytes()) continue;
-                const std::string file = std::filesystem::path(*name->string()).filename().string();
+                const std::string file = calcu::files::plainFileName(*name->string());
                 const std::string path = start_.uploadsDir + "/" + file;
                 errno = 0;
-                std::ofstream out(path, std::ios::binary | std::ios::trunc);
+                std::ofstream out(calcu::files::toPath(path), std::ios::binary | std::ios::trunc);
                 out.write(reinterpret_cast<const char*>(bytes->bytes()->data()),
                           static_cast<std::streamsize>(bytes->bytes()->size()));
                 if (out) paths.push_back(s::Value(path));

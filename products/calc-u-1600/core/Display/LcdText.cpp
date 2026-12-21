@@ -169,6 +169,7 @@ bool writeLcdTextReport(const LcdText& text, const std::string& path, std::strin
         std::fwrite(report.data(), 1, report.size(), stdout);
         return true;
     }
+    // windows: ok, only tests write it
     std::FILE* fh = std::fopen(path.c_str(), "wb");
     if (!fh || std::fwrite(report.data(), 1, report.size(), fh) != report.size()) {
         *error = std::strerror(errno);

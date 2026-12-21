@@ -9,6 +9,7 @@
 
 #include "ExpansionCard.hpp"
 #include "MemoryCardDefinition.hpp"
+#include "files/Files.hpp"
 
 // ── The one general-purpose expansion card ─────────────────────────────
 //
@@ -447,7 +448,7 @@ inline std::unique_ptr<ExpansionCard> makeSoftwareDefinedCard(const std::string&
                                                               CardHost targetHost,
                                                               std::string* error,
                                                               const std::vector<uint8_t>* romOverride = nullptr) {
-    std::ifstream in(specPath, std::ios::binary);
+    std::ifstream in(calcu::files::toPath(specPath), std::ios::binary);
     if (!in) {
         *error = "cannot open module spec '" + specPath + "'";
         return nullptr;

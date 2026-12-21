@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "files/Files.hpp"
 #include "files/HostFolder.hpp"
 
 // ── Host directory as a PC-1600 file device (S3: / Y:) ────────────────────
@@ -162,7 +163,7 @@ public:
             const std::string name = toFcbName(part);
             Entry dir;
             if (name.empty() || !findIn(listing(pathOf(cwd), true), name, dir)) return fail(r, kErlNotFound);
-            cwd.push_back(dir.path.filename().string());
+            cwd.push_back(calcu::files::fromPath(dir.path.filename()));
         }
         if (!std::filesystem::is_directory(pathOf(cwd), ec)) return fail(r, kErlNotFound);
         m_cwd = std::move(cwd);
@@ -282,11 +283,11 @@ private:
         }
         for (Entry& e : s.entries) {
             std::string below;
-            if constexpr (!Io::kRestoring) below = e.path.lexically_relative(m_dir).generic_string();
+            if constexpr (!Io::kRestoring) below = calcu::files::fromPath(e.path.lexically_relative(m_dir));
             std::int64_t mtime = static_cast<std::int64_t>(e.mtime);
             io(e.fcbName)(below)(e.attr)(e.size)(mtime);
             if constexpr (Io::kRestoring) {
-                e.path = m_dir / std::filesystem::path(below);
+                e.path = m_dir / calcu::files::toPath(below);
                 e.mtime = static_cast<std::time_t>(mtime);
             }
         }

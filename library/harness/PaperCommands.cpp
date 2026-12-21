@@ -5,6 +5,7 @@
 // request of the PaperPart; a product without printers has none of them
 // (no paper topic) and they are refused. The paper topic itself is read
 // with `state paper <owner>`.
+#include "files/Files.hpp"
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Product.hpp"
@@ -55,7 +56,7 @@ Reply writePng(CommandContext& c, const std::string& path, const sessions::Value
     const sessions::Value v = r.result ? r.result->toValue() : sessions::Value();
     const sessions::Value* bytes = v.find("bytes");
     if (!bytes || !bytes->bytes()) return refusedReply("The session gave no picture.");
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    std::ofstream out(files::toPath(path), std::ios::binary | std::ios::trunc);
     if (!out) return refusedReply("Cannot write " + path + ": " + std::strerror(errno) + ".");
     out.write(reinterpret_cast<const char*>(bytes->bytes()->data()), static_cast<std::streamsize>(bytes->bytes()->size()));
     out.close();

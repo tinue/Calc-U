@@ -1,10 +1,12 @@
 #pragma once
 #include <array>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "../../FileIO.hpp"
+#include "files/Files.hpp"
 
 // The LH5803's private 16KB internal ROM at C000-FFFF
 // (PC1600-LH5803-C000-FFFF-new.bin), shared by LH5803Memory and
@@ -24,13 +26,8 @@ public:
 
     /// Returns false (untouched) unless the file is exactly kSize bytes.
     bool loadFile(const std::string& path) {
-        FILE* f = std::fopen(path.c_str(), "rb");
-        if (!f) return false;
-        std::vector<uint8_t> buf(kSize + 1);
-        size_t n = std::fread(buf.data(), 1, buf.size(), f);
-        std::fclose(f);
-        if (n != kSize) return false;
-        return load(buf.data(), kSize);
+        std::vector<uint8_t> bytes;
+        return readWholeFile(calcu::files::toPath(path), &bytes) && load(bytes.data(), bytes.size());
     }
 
     /// `addr` must be >= kBase.
