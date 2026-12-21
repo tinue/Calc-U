@@ -179,9 +179,11 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 
 | The file is | Kind name |
 |---|---|
-| named `….bin`, or a `CSAVE M` tape image (ID 76) named `….bas`, `….tap` or `….img` | `machine-code-program` |
+| machine code with a header, under any name: a `CSAVE M` tape image (ID 76), or a disk file with the CE-140F's header (`….ce140f.bin`) | `machine-code-program` |
+| tokenized BASIC with a header, under any name | `basic-program` |
+| named `….bin` otherwise (any case) | `machine-code-program` |
 | named `….bas`, `….tap` or `….img` otherwise (any case; its loader says why one is no program) | `basic-program` |
-| named anything else | neither: checks 7 and 8 follow |
+| named anything else, a damaged file with a header too | neither: checks 7 and 8 follow |
 
 ### 3.3 Refusal sentences of the file kinds
 
@@ -221,7 +223,7 @@ the source as `cuasm -f load --debug <source>` would, writing nothing:
   cuasm reads it as a path on the current drive.
 - The loadable file is the one the debug info (`.dbg.json`) names for the
   source's one output (`outputs[].loadable.file`, else `outputs[].file`):
-  `.machine pc1401` … `pc1421` a `CSAVE M` tape image `<stem>.tap`,
+  `.machine pc1360` … `pc1421` `<stem>.ce140f.bin`,
   `pc1500`, `pc1500a` (and `pc1600` with `.cpu lh5801` or `lh5803`)
   `<stem>.ce158.bin`, `pc1600` with `.cpu z80` `<stem>.pc1600.bin`. A
   source of several outputs (banks) is refused.

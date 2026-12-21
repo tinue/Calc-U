@@ -38,7 +38,7 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
     std::optional<Listing> listing = calcu::debugger::requestListing(req, &r.warnings);
     std::optional<std::uint16_t> address;
     if (req.hasAddress) address = static_cast<std::uint16_t>(req.address);
-    else if (file.kind != program::Kind::TapeCode && listing) address = calcu::debugger::lowestAddress(*listing);
+    else if (file.kind != program::Kind::Code && listing) address = calcu::debugger::lowestAddress(*listing);
     if (!file.refusal.empty()) {
         r.error = name + ": " + file.refusal;
         return r;
@@ -56,9 +56,9 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
     r.lo = loaded.start;
     r.hi = loaded.end;
 
-    if (!calcu::debugger::resolveEntry(req, listing ? &*listing : nullptr, std::nullopt, &r)) return r;
+    if (!calcu::debugger::resolveEntry(req, listing ? &*listing : nullptr, loaded.entry, &r)) return r;
     // BASIC's CALL runs it (PC-1403-Ref BASIC: CALL <address>, with bank 0B in).
-    r.callCommand = program::codeAdvice(*memory, r.entry, r.hi).callCommand;
+    r.callCommand = "CALL " + program::hex(r.entry);
 
     if (listing) calcu::debugger::bindListing(req, std::move(*listing), map, match, peek, &r);
     r.ok = true;

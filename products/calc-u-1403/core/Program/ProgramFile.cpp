@@ -136,10 +136,16 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
         return f;
     }
     if (f.token == "basic-pc1403" || f.token == "basic-pc1360" || f.token == "ml-sc61860") {
-        f.kind = f.token == "ml-sc61860" ? Kind::TapeCode : Kind::TapeBasic;
-        if (code != (f.kind == Kind::TapeCode)) {
-            f.refusal = code ? "This is a BASIC tape image, not machine code."
-                             : "This is a machine-code tape image (CSAVE M), not a BASIC program.";
+        f.kind = f.token == "ml-sc61860" ? Kind::Code : Kind::TapeBasic;
+        const std::string what = f.kind == Kind::Code ? "file" : "tape image";
+        if ((fi.problems & SDE_PROBLEM_FATAL) != 0) {
+            f.refusal = "The " + what + " is damaged: " + lastError("a checksum or the length does not match") + ".";
+            f.damaged = true;
+            return f;
+        }
+        if (code != (f.kind == Kind::Code)) {
+            f.refusal = code ? "This is a BASIC program, not machine code."
+                             : "This is machine code, not a BASIC program.";
             return f;
         }
         // A BASIC tape names its computer's tokens: the PC-1360's (ID 72,
@@ -150,25 +156,25 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
                         " program, not one for the " + machine + ".";
             return f;
         }
-        SdeTapeImage t{};
-        if ((fi.problems & SDE_PROBLEM_FATAL) != 0 || sde_tape_image_info(bytes.data(), bytes.size(), &t) != SDE_OK) {
-            f.refusal = "The tape image is damaged: " + lastError("a checksum or the length does not match") + ".";
-            f.damaged = true;
-            return f;
-        }
         std::uint8_t* out = nullptr;
         std::size_t len = 0;
         if (sde_payload(bytes.data(), bytes.size(), &out, &len) != SDE_OK) {
-            f.refusal = "The tape image is damaged: " + lastError("its payload cannot be read") + ".";
+            f.refusal = "The " + what + " is damaged: " + lastError("its payload cannot be read") + ".";
             f.damaged = true;
             return f;
         }
         f.payload = sharpdx::take(out, len);
-        f.name = std::string(t.name, strnlen(t.name, sizeof t.name));
-        f.hasPassword = t.tape_id == 0x71 || t.tape_id == 0x73;
-        f.password = std::string(t.password, strnlen(t.password, sizeof t.password));
-        f.startAddress = static_cast<std::uint16_t>(t.start_addr);
-        if (f.kind == Kind::TapeBasic) {
+        f.name = fi.name;
+        if (f.kind == Kind::Code) {
+            f.loadAddress = static_cast<std::uint16_t>(fi.load_addr);
+            if (fi.autorun) f.entry = static_cast<std::uint16_t>(fi.run_addr);
+        } else {
+            // Only the tape knows a password; a disk file has none.
+            SdeTapeImage t{};
+            if (sde_tape_image_info(bytes.data(), bytes.size(), &t) == SDE_OK) {
+                f.hasPassword = t.tape_id == 0x71 || t.tape_id == 0x73;
+                f.password = std::string(t.password, strnlen(t.password, sizeof t.password));
+            }
             auto lines = programLines(f.payload);
             if (lines && !sharpdx::detokenize(basic.device, *lines).ok) {
                 f.refusal = "The tape image holds a program for another machine than the " + machine + ".";
@@ -185,6 +191,12 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
     }
     if (f.token == "raw" || f.token == "raw-lh5801" || f.token == "raw-z80") {
         f.kind = Kind::Headerless;
+        // Not all that its header promises: nothing tells its bytes from code.
+        if ((fi.problems & SDE_PROBLEM_FATAL) != 0) {
+            f.refusal = "The file is damaged: it ends before the length its header gives.";
+            f.damaged = true;
+            return f;
+        }
         if (code) {
             f.payload = bytes;
             return f;

@@ -252,6 +252,13 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     const Value sub = c.request("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"listing", Value(path("dapdemo.dbg.json"))},
                                                    {"entry", Value("SUB")}, {"cleanStart", Value(false)}}));
     CHECK_EQ(calcu::sessions::textOf(sub, "call"), std::string("CALL &E04E"));
+    // A file whose header names a start address stops there.
+    calcu::testing::TempFolder tmp("c1403-dap");
+    const std::string saved = tmp.str() + "/STORE.BIN";
+    calcu::testing::writeBytes(saved, {0xFF, 0x20, 0, 0, 0x10, 2, 0, 0, 0x30, 0xE0, 0, 0x31, 0xE0, 0, 0, 0x0F, 0x37, 0x37});
+    const Value header = c.request("c1403/load", obj({{"bin", Value(saved)}, {"cleanStart", Value(false)}}));
+    CHECK_EQ(calcu::sessions::textOf(header, "start"), std::string("0xE030"));
+    CHECK_EQ(calcu::sessions::textOf(header, "call"), std::string("CALL &E031"));
     // Without a listing the code needs its address.
     const std::string why = c.refusal("c1403/load", obj({{"bin", Value(path("dapdemo.bin"))}, {"cleanStart", Value(false)}}));
     CHECK(why.find("needs the address") != std::string::npos && why.find("listing") != std::string::npos);

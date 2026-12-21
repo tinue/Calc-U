@@ -65,6 +65,23 @@ std::vector<std::uint8_t> programArea(Run& r, unsigned startPointer = 0xFF01) {
     return end >= start ? peek(r, start, end - start + 1) : std::vector<std::uint8_t>{};
 }
 
+// `code` as SAVE M writes it to a CE-140F disk (.ce140f.bin): its 16-byte
+// header (byte 1: 20 the PC-1403's, 30 the PC-1360's), `entry` 0 for none.
+std::vector<std::uint8_t> diskFile(const std::vector<std::uint8_t>& code, unsigned load, unsigned entry, std::uint8_t id = 0x20) {
+    const auto lo = [](std::size_t v) { return static_cast<std::uint8_t>(v & 0xFF); };
+    const auto hi = [](std::size_t v) { return static_cast<std::uint8_t>(v >> 8 & 0xFF); };
+    std::vector<std::uint8_t> f{0xFF, id, 0, 0, 0x10, lo(code.size()), hi(code.size()), 0,
+                                lo(load), hi(load), 0, lo(entry), hi(entry), 0, 0, 0x0F};
+    f.insert(f.end(), code.begin(), code.end());
+    return f;
+}
+
+// RTN, then the code that stores 5A at `target`: only a CALL of its second
+// byte does.
+std::vector<std::uint8_t> storeBehindRtn(unsigned target) {
+    return {0x37, 0x10, static_cast<std::uint8_t>(target >> 8), static_cast<std::uint8_t>(target), 0x02, 0x5A, 0x52, 0x37};
+}
+
 // Into PRO (from RUN after the boot) or back.
 void modeKey(Run& r) {
     CHECK(r.done("key basic"));
@@ -204,6 +221,101 @@ TEST(loader_machine_code_goes_to_its_address_and_runs) {
     CHECK(r.done("type CALL &E030"));
     CHECK(r.done("wait"));
     CHECK(peek(r, 0xE100, 1) == std::vector<std::uint8_t>{0x5A});
+}
+
+// A disk file loads on every model, one without a drive too, under any name;
+// its header's start address is the CALL, and `run` starts it there. Without
+// one only the guess at the first byte is given, and nothing is started.
+TEST(loader_disk_file_names_its_start) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    struct Case {
+        const char* model;
+        unsigned load;
+        std::uint8_t id;
+    };
+    for (const Case& c : {Case{"PC-1403H", 0xE030, 0x20}, Case{"PC-1401", 0x3900, 0x20}, Case{"PC-1421", 0x3900, 0x30},
+                          Case{"PC-1360", 0xE030, 0x30}}) {
+        if (std::string(c.model) == "PC-1360" && !c1403::test::romsFor(c1403::kPc1360)) continue;
+        calcu::testing::TempFolder tmp("c1403-disk-file");
+        Run r;
+        if (!c1403::test::ready(r, c.model)) return;
+        const unsigned target = c.load + 0x100;
+        const std::vector<std::uint8_t> code = storeBehindRtn(target);
+        const std::string file = tmp.str() + "/STORE", load = c1403::program::hex(c.load), entry = c1403::program::hex(c.load + 1);
+        writeBytes(file, diskFile(code, c.load, c.load + 1, c.id));
+        CHECK_EQ(r.line("open " + file), std::string("done 1\nfile-kind STORE machine-code-program\n"));
+        CHECK(peek(r, c.load, 8) == code);
+        const std::string kind = r.line("program-kind " + file);
+        CHECK(has(kind, "kind: code-sc61860\n") && has(kind, "load: " + load + "\n") && has(kind, "start: " + entry + "\n"));
+        CHECK(has(kind, "length: 8\n"));
+
+        CHECK(c1403::test::mode(r, "RUN"));
+        const std::string run = r.line("load-code " + file + " run");
+        CHECK(has(run, "start: CALL " + entry + "\n") && has(run, "auto-run address from the file header"));
+        CHECK(has(run, "started: yes\n"));
+        CHECK(peek(r, target, 1) == std::vector<std::uint8_t>{0x5A});
+
+        writeBytes(file, diskFile(code, c.load, 0, c.id));
+        CHECK(has(r.line("program-kind " + file), "start: none\n"));
+        const std::string none = r.line("load-code " + file + " run");
+        CHECK(has(none, "maybe CALL " + load + " does work.") && has(none, "started: no\n"));
+    }
+}
+
+// `address=` moves the code; the header's start address stays, as on the
+// PC-1600.
+TEST(loader_disk_file_at_another_address) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-disk-file");
+    Run r;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
+    const std::vector<std::uint8_t> code = storeBehindRtn(0xE100);
+    writeBytes(tmp.str() + "/S.BIN", diskFile(code, 0xE030, 0xE031));
+    const std::string reply = r.line("load-code " + tmp.str() + "/S.BIN address=E200");
+    CHECK(has(reply, "range: &E200-&E207\n") && has(reply, "start: CALL &E031\n"));
+    CHECK(peek(r, 0xE200, 8) == code);
+}
+
+// A disk file that ends too early is refused, its header never loaded as
+// code; without a program's name it is no program.
+TEST(loader_cut_disk_file_is_refused) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1403-disk-file");
+    Run r;
+    if (!c1403::test::ready(r, "PC-1403H")) return;
+    std::vector<std::uint8_t> cut = diskFile(storeBehindRtn(0xE100), 0xE030, 0xE031);
+    cut.pop_back();
+    const std::vector<std::uint8_t> before = peek(r, 0xE030, 8);
+    const std::string bin = tmp.str() + "/CUT.BIN";
+    writeBytes(bin, cut);
+    for (const std::string& line : {"open " + bin, "load-code " + bin, "load-code " + bin + " address=E030"})
+        CHECK(has(r.line(line), "The file is damaged: it ends before the length its header gives."));
+    CHECK(has(r.line("program-kind " + bin), "damaged: yes\n"));
+    CHECK(peek(r, 0xE030, 8) == before);
+    writeBytes(tmp.str() + "/CUT", cut);
+    CHECK(!has(r.line("open " + tmp.str() + "/CUT"), "file-kind"));
+}
+
+// A source for the PC-1401 names its start with .entry; a preset's
+// `program:` starts it, once its keys have chosen RUN mode.
+TEST(loader_pc1401_source_with_an_entry) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    calcu::testing::TempFolder tmp("c1401-entry");
+    Run r;
+    if (!c1403::test::ready(r, "PC-1401")) return;
+    const std::string source = std::filesystem::absolute(tmp.str() + "/store.asm").generic_string();
+    writeText(source, ".cpu sc61860\n.machine pc1401\n.entry GO\n.org 0x3900\n        rtn\n"
+                      "GO:     lidp 0x3A00\n        lia 0x5A\n        std\n        rtn\n");
+    const std::string reply = r.line("load-code " + source);
+    CHECK(has(reply, "start: CALL &3901\n") && has(reply, "started: no\n"));
+    CHECK(peek(r, 0x3900, 8) == storeBehindRtn(0x3A00));
+    CHECK(peek(r, 0x3A00, 1) != std::vector<std::uint8_t>{0x5A});
+    const std::string preset = tmp.str() + "/entry.pc1401";
+    writeText(preset, "format-version: 2\nmodel: PC-1401\nkeys:\n  - key: basic\nprogram:\n  file: " +
+                          source + "\n");
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    CHECK(r.done("wait"));   // the preset ends when the CALL is typed
+    CHECK(peek(r, 0x3A00, 1) == std::vector<std::uint8_t>{0x5A});
 }
 
 TEST(loader_refusals) {
@@ -627,13 +739,13 @@ TEST(loader_load_program_routes_by_content) {
     CHECK_EQ(byContent.reason, std::string("six.txt is a preset; use Load Preset… to load it."));
 }
 
-// An assembly source (`.machine pc1403`) assembles into the CSAVE M tape
-// image cuasm writes, byte for byte the fixture's, which then loads as that
-// `.tap` does: by Load Program… as `program-opened` under the tape's name,
+// An assembly source (`.machine pc1403`) assembles into the file with the
+// CE-140F header, which then loads as that file does: by Load Program… as
+// `program-opened` under the file's name,
 // by the harness's `open` and `load-code` at once; its include is read
 // beside it. One that does not assemble, or names no `.machine`, is refused
 // with cuasm's diagnostics; one for other models, by its `.machine`.
-TEST(loader_assembly_source_loads_as_its_tap) {
+TEST(loader_assembly_source_loads_as_its_file) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1403-asm");
     Run r;
@@ -655,8 +767,8 @@ TEST(loader_assembly_source_loads_as_its_tap) {
     CHECK(read && read->items.size() == 1);
     if (read && read->items.size() == 1) {
         const auto* p = ss::payloadAs<op::ProgramOpenedPayload>(read->items[0]);
-        CHECK(p && p->name == "store5a.tap" && p->kind == "machine-code-program");
-        CHECK(p && p->bytes == readBytes(kFixtures + "store5a.tap"));
+        CHECK(p && p->name == "store5a.ce140f.bin" && p->kind == "machine-code-program");
+        CHECK(p && p->bytes == diskFile(readBytes(kFixtures + "store5a.bin"), 0xE030, 0));
     }
 
     CHECK_EQ(r.line("open " + asmPath), std::string("done 1\nfile-kind store5a.asm assembly-source\n"));

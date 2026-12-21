@@ -30,6 +30,7 @@ struct Loaded {
     bool ok = false;
     std::string refusal;   // set when ok == false
     std::uint16_t start = 0, end = 0;   // BASIC: the markers; code: first and last byte
+    std::optional<std::uint16_t> entry;   // code: where the file's header says it starts
 };
 
 // `a` the way messages show an address: "&E030".
@@ -53,21 +54,23 @@ Loaded loadCode(ProgramMemory&, std::uint16_t address, const std::vector<std::ui
 // mode, NEW in PRO mode then sets up the empty program there. On the
 // PC-1403 RAM base + 00..2F holds the ROM's copies of its system
 // variables, which nothing keeps code safe in. Read from the pointers as
-// they are now.
+// they are now. `entry`: where the file's header says the code starts.
 struct CodeAdvice {
     std::string newCommand;    // the POKE, "" when there is none to give
     std::string newNote;
-    std::string callCommand;   // CALL &start
+    std::string callCommand;   // CALL &entry, without one &start
     std::string callNote;
 };
-CodeAdvice codeAdvice(const ProgramMemory&, std::uint16_t start, std::uint16_t end);
+CodeAdvice codeAdvice(const ProgramMemory&, std::uint16_t start, std::uint16_t end,
+                      std::optional<std::uint16_t> entry = std::nullopt);
 
-// Where code goes: the chosen address, else a CSAVE M image's own, else none.
+// Where code goes: the chosen address, else the header's own, else none.
 std::optional<std::uint16_t> codeAddress(const ProgramFile&, std::optional<std::uint16_t> chosen);
 
 // A file as `wanted`: BASIC of any kind ProgramFile reads; code from a
-// CSAVE M image at its start address, or headerless code at `address`
-// (required for it; it also overrides a tape image's own).
+// file with a header at its load address, or headerless code at `address`
+// (required for it; it also overrides a header's own, whose start address
+// stays).
 Loaded loadFile(ProgramMemory&, const std::vector<std::uint8_t>& bytes, Wanted wanted,
                 std::optional<std::uint16_t> address = std::nullopt);
 

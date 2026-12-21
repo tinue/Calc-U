@@ -335,8 +335,8 @@ keycodes: |
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
-| `address: <n>` | Machine code: where it goes. Required for headerless code; over a `CSAVE M` image's start address |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), a CE-140F disk file (`.ce140f.bin`, on every model), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
+| `address: <n>` | Machine code: where it goes. Required for headerless code; over the load address of a file's header, whose start address stays |
 | `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants, as for [1600] |
 | `machine: <names>` | Assembly source: the machines in place of its `.machine`, as for [1600] (`pc1401`) |
 | `mem: <module>`, `mem1:`, `mem2:` | Assembly source: the module in place of that slot's directive, as for [1600] |
@@ -351,11 +351,15 @@ keycodes: |
   program clears the password.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
   &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF,
-  PC-1402 &2000–&47FF); it is not started. The apps' Load Program… of machine code then says
+  PC-1402 &2000–&47FF). Code whose file names its start address (the header
+  of a disk file, an assembly source's `.entry`) is started with `CALL`, as for
+  [1600]; other code is not started. `CALL` needs RUN mode, and the machines
+  start in CAL: a preset presses the mode key in a `keys:` section before the
+  `program:`. The apps' Load Program… of machine code then says
   how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
   PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, with the address after the code,
-  then `NEW` in PRO mode) and that no start is given, with the first
-  byte's `CALL` as a guess.
+  then `NEW` in PRO mode) and gives the `CALL` of the start address, or says
+  that no start is given, with the first byte's `CALL` as a guess.
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
   section before the `program:`. The PC-1401, PC-1402 and PC-1421 ask nothing;

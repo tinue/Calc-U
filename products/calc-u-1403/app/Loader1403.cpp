@@ -30,14 +30,19 @@ bool named(std::string_view lowerName, std::initializer_list<std::string_view> s
                        [&](std::string_view s) { return calcu::opening::endsWith(lowerName, s); });
 }
 
-bool tapeCode(const ProgramBytes& bytes) {
-    return program::read(bytes, program::Wanted::Code, kFileBasic).kind == program::Kind::TapeCode;
-}
-
-// By the name, and a CSAVE M image by its header.
-ProgramKind kindByName(const std::string& lowerName, bool isTapeCode) {
-    if (!named(lowerName, {".bas", ".tap", ".img", ".bin"})) return ProgramKind::None;
-    return calcu::opening::endsWith(lowerName, ".bin") || isTapeCode ? ProgramKind::MachineCode : ProgramKind::Basic;
+// `code` is the file read as code. Its header decides, whatever the name (a
+// file SAVE M wrote onto a host drive may have no extension); a file without
+// one goes by its name.
+ProgramKind kindOfFile(const program::ProgramFile& code, std::string_view name) {
+    const std::string n = calcu::opening::lowerAscii(name);
+    const bool programName = named(n, {".bas", ".tap", ".img", ".bin"});
+    // A damaged one needs a program's name too: its loader then says why.
+    if (!code.damaged || programName) {
+        if (code.kind == program::Kind::Code) return ProgramKind::MachineCode;
+        if (code.kind == program::Kind::TapeBasic) return ProgramKind::Basic;
+    }
+    if (!programName) return ProgramKind::None;
+    return calcu::opening::endsWith(n, ".bin") ? ProgramKind::MachineCode : ProgramKind::Basic;
 }
 
 const char* kindName(program::Kind k) {
@@ -45,14 +50,14 @@ const char* kindName(program::Kind k) {
         case program::Kind::Empty: return "empty";
         case program::Kind::Listing: return "basic-listing";
         case program::Kind::TapeBasic: return "tape-basic";
-        case program::Kind::TapeCode: return "tape-code";
+        case program::Kind::Code: return "code-sc61860";
         case program::Kind::Headerless: return "headerless";
         case program::Kind::Other: return "other";
     }
     return "other";
 }
 
-// Where the code goes: the choice's address, a CSAVE M image's own, or none.
+// Where the code goes: the choice's address, the header's own, or none.
 struct Placement {
     program::ProgramFile file;
     std::optional<std::uint16_t> address;
@@ -71,27 +76,26 @@ Placement placementOf(const ProgramBytes& image, const CodeChoice& c) {
 } // namespace
 
 ProgramKind Loader1403::kindOf(const ProgramBytes& bytes, std::string_view name) const {
-    const std::string n = calcu::opening::lowerAscii(name);
-    // Only a named BASIC file needs reading: is it a CSAVE M image?
-    return kindByName(n, named(n, {".bas", ".tap", ".img"}) && tapeCode(bytes));
+    return kindOfFile(program::read(bytes, program::Wanted::Code, kFileBasic), name);
 }
 
 calcu::opening::ProgramKindReply Loader1403::describe(const ProgramBytes& bytes, std::string_view name) const {
-    // One read as code tells a CSAVE M image; anything else but code is read again as BASIC.
+    // One read as code tells machine code; anything else is read again as BASIC.
     const program::ProgramFile code = program::read(bytes, program::Wanted::Code, kFileBasic);
-    const bool isTapeCode = code.kind == program::Kind::TapeCode;
-    const ProgramKind k = kindByName(calcu::opening::lowerAscii(name), isTapeCode);
+    const bool isCode = code.kind == program::Kind::Code;
+    const ProgramKind k = kindOfFile(code, name);
     const program::ProgramFile f =
-        k == ProgramKind::MachineCode || isTapeCode ? code : program::read(bytes, program::Wanted::Basic, kFileBasic);
+        k == ProgramKind::MachineCode || isCode ? code : program::read(bytes, program::Wanted::Basic, kFileBasic);
     calcu::opening::ProgramKindReply r;
     r.program = std::string(calcu::opening::programKindName(k));
     r.kind = kindName(f.kind);
     if (f.kind == program::Kind::Other) r.words = sharpdx::words(f.token);
     r.damaged = f.damaged;
-    if (f.kind == program::Kind::TapeBasic || f.kind == program::Kind::TapeCode) {
+    if (f.kind == program::Kind::TapeBasic || f.kind == program::Kind::Code) {
         r.hasHeader = true;
         r.headerName = f.name;
-        if (f.kind == program::Kind::TapeCode) r.loadAddress = f.startAddress;
+        if (f.kind == program::Kind::Code) r.loadAddress = f.loadAddress;
+        r.start = f.entry.value_or(0);
         r.length = f.payload.size();
     }
     return r;
@@ -108,7 +112,7 @@ ProgramClass Loader1403::classify(const ProgramBytes& bytes) const {
         case program::Kind::Empty: return {ProgramForm::Empty, {}};
         case program::Kind::Listing: return {ProgramForm::Listing, {}};
         case program::Kind::TapeBasic: return {ProgramForm::Tokenized, {}};
-        case program::Kind::TapeCode: return {ProgramForm::Code, {}};
+        case program::Kind::Code: return {ProgramForm::Code, {}};
         // Program lines (an .img) when they are well formed, else code.
         case program::Kind::Headerless:
             return {basic.refusal.empty() ? ProgramForm::Tokenized : ProgramForm::Code, {}};
@@ -153,7 +157,7 @@ calcu::opening::CodePlanReply Loader1403::planCode(calcu::machine::Machine& m, c
         return r;
     }
     r.length = p.file.payload.size();
-    if (p.file.kind == program::Kind::TapeCode) r.proposed = program::hex(p.file.startAddress);
+    if (p.file.kind == program::Kind::Code) r.proposed = program::hex(p.file.loadAddress);
     if (!p.address) {
         r.needsAddress = true;
         return r;
@@ -174,13 +178,15 @@ std::variant<calcu::opening::CodeLoaded, std::string> Loader1403::loadCode(calcu
     calcu::opening::CodeLoaded out;
     out.reply.range = program::hex(l.start) + "-" + program::hex(l.end);
     out.reply.summary = "Loaded " + std::to_string(l.end - l.start + 1u) + " bytes at " + program::hex(l.start) + "–" + program::hex(l.end);
-    const program::CodeAdvice advice = program::codeAdvice(*memory, l.start, l.end);
+    const program::CodeAdvice advice = program::codeAdvice(*memory, l.start, l.end, l.entry);
     out.reply.newCommand = advice.newCommand;
     out.reply.newNote = advice.newNote;
     out.reply.callCommand = advice.callCommand;
     out.reply.callNote = advice.callNote;
-    // A PC-1403 file never names where to start: no command, only the guess.
-    calcu::opening::noStartGiven(out.reply, program::hex(l.start));
+    // Auto-run: code whose header names where to start is started by its
+    // CALL; other code gets no command, only the guess at its first byte.
+    if (l.entry) out.startCommand = advice.callCommand;
+    else calcu::opening::noStartGiven(out.reply, program::hex(l.start));
     return out;
 }
 

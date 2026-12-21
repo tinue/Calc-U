@@ -92,7 +92,7 @@ Loaded loadCode(ProgramMemory& m, std::uint16_t address, const std::vector<std::
 
 std::optional<std::uint16_t> codeAddress(const ProgramFile& f, std::optional<std::uint16_t> chosen) {
     if (chosen) return chosen;
-    if (f.kind == Kind::TapeCode) return f.startAddress;
+    if (f.kind == Kind::Code) return f.loadAddress;
     return std::nullopt;
 }
 
@@ -102,7 +102,11 @@ Loaded loadFile(ProgramMemory& m, const std::vector<std::uint8_t>& bytes, Wanted
     if (!f.refusal.empty()) return refused(f.refusal);
     if (wanted == Wanted::Basic)
         return loadBasic(m, f.payload, f.hasPassword ? std::optional<std::string>(f.password) : std::nullopt);
-    if (const std::optional<std::uint16_t> at = codeAddress(f, address)) return loadCode(m, *at, f.payload);
+    if (const std::optional<std::uint16_t> at = codeAddress(f, address)) {
+        Loaded l = loadCode(m, *at, f.payload);
+        l.entry = f.entry;
+        return l;
+    }
     return refused("Machine code without a header needs the address it goes to.");
 }
 
@@ -116,10 +120,12 @@ std::vector<std::uint8_t> programArea(const ProgramMemory& m) {
     return area;
 }
 
-CodeAdvice codeAdvice(const ProgramMemory& m, std::uint16_t start, std::uint16_t end) {
+CodeAdvice codeAdvice(const ProgramMemory& m, std::uint16_t start, std::uint16_t end,
+                      std::optional<std::uint16_t> entry) {
     CodeAdvice a;
-    a.callCommand = "CALL " + hex(start);
-    a.callNote = "start of the code -- assumes the entry point is its first byte";
+    a.callCommand = "CALL " + hex(entry.value_or(start));
+    a.callNote = entry ? "auto-run address from the file header"
+                       : "start of the code -- assumes the entry point is its first byte";
     const SystemRam& sys = m.systemRam();
     const std::uint32_t lowest = m.ramStart() + static_cast<std::uint32_t>(sys.basicOffset);   // the default BASIC start
     const std::uint16_t basic = peek16(m, sys.basicStart);
