@@ -10,7 +10,7 @@
 
 // An assembly source opened to be loaded: assembled by the product's
 // assembler (ProgramLoader::assemble) into the loadable file its `.machine`
-// names (cuasm's `-f load`: a PC-1403 `.tap`, a CE-158 or PC-1600 `.bin`
+// names (libsharpdx: a `.ce140f.bin`, `.ce158.bin` or `.pc1600.bin`, each
 // with its header), which then loads as that file would. The files it
 // includes are read beside it, through the host's files; a source without a
 // path (a Web upload) has only itself.
@@ -28,7 +28,7 @@ bool isAssemblySource(const ProgramLoader&, const ProgramBytes&, std::string_vie
 std::string sourcePathOf(std::string_view name, const std::optional<std::string>& path);
 
 struct AssembledProgram {
-    std::string name;   // the loadable file's name ("store.tap")
+    std::string name;   // the loadable file's name ("store.ce140f.bin")
     std::string path;   // where cuasm would write it, beside the source; empty without the source's path
     ProgramBytes bytes;
     std::vector<std::string> usage;   // the source's `.usage` lines

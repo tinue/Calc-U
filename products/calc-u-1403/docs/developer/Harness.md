@@ -29,8 +29,8 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 
 | Kind | Takes | Loads |
 |---|---|---|
-| `basic-program` | `.bas`, `.tap`, `.img` that is not `CSAVE M` code (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's, which its ROM stores alike, and a listing using one of its financial keywords, or an abbreviation its ROM reads as one, is refused: libsharpdx does not know them), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
-| `machine-code-program` | `.bin`, a `CSAVE M` tape image (ID 76) by its header | The code at the image's start address. Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
+| `basic-program` | Tokenized BASIC with a header under any name; else `.bas`, `.tap`, `.img` (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's, which its ROM stores alike, and a listing using one of its financial keywords, or an abbreviation its ROM reads as one, is refused: libsharpdx does not know them), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `machine-code-program` | By its header, under any name: a `CSAVE M` tape image (ID 76) or a disk file (`.ce140f.bin`, `SAVE M`); else `.bin` | The code at the header's load address, on every model where it is RAM (the header's model byte is not checked). Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
 | `assembly-source` | `.asm` | The source assembled (cuasm, in libsharpdx), then loaded as machine code at its own address; refused when it does not assemble or its `.machine` names another model |
 
 What a load writes (the core's `ProgramLoader.hpp`, after PC-1403-Ref
@@ -59,12 +59,15 @@ addresses in brackets, the PC-1360's after `PC-1350-1360/PC-1360-Memory-Map.md` 
 
 The common program commands (`docs/formats/harness.md` §5.4) load the same
 files the same way. `program-kind` gives the kinds `empty`,
-`basic-listing`, `tape-basic`, `tape-code`, `headerless` and `other`; a
-tape image's `name:` and `length:`, and for `tape-code` its `load:` (the
-start address of `CSAVE M`) and `start: none`. `load-code` takes
-`address=` and `run`, no `length=` and no other option; the loader takes
-no start from a file, so `run` starts nothing. The reply says how to start
-the code: an assembly source's `.usage` lines (`start-usage:`), else the
+`basic-listing`, `tape-basic`, `code-sc61860`, `headerless` and `other`; a
+header's `name:` and `length:`, and for `code-sc61860` its `load:` and
+`start:` (a disk file's start address; `none` for a tape image, which has no
+place for one, and for a disk file saved without). `load-code` takes
+`address=` and `run`, no `length=` and no other option; `address=` moves the
+code, the header's start address stays. `run` starts code whose header has a
+start address with its `CALL`, which the machine takes in RUN mode. The
+reply says how to start the code: an assembly source's `.usage` lines
+(`start-usage:`), else the `CALL` of the header's start address, else the
 guess `CALL` its first byte.
 
 `list-basic` reads the program area from the start to the end pointer

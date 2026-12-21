@@ -14,14 +14,16 @@
 // `open`, the session's `program-kind`, `code-plan`, `load-basic`,
 // `load-code`, the preset section `program:`) over the core's
 // loader (core/Program/). What a file opens as, by its name and content:
-//   - `.bin`, and a CSAVE M tape image (by its header) of any of the names
-//     below: machine-code-program;
-//   - `.bas`, `.tap`, `.img`: basic-program;
+//   - machine code with a header (a CSAVE M tape image or a disk file with
+//     the CE-140F's) under any name, and `.bin`: machine-code-program;
+//   - tokenized BASIC with a header (a CSAVE tape image or a disk file)
+//     under any name, and `.bas`, `.tap`, `.img`: basic-program;
 //   - any other name: neither.
 // A `.tap` holds one program. Machine code without a header needs its
-// address, typed as hex (E030, &E030, $E030, 0xE030); a CSAVE M image goes
-// to its own. Loaded code is not started; the reply says how to keep BASIC
-// off it and start it (program::codeAdvice).
+// address, typed as hex (E030, &E030, $E030, 0xE030); code with a
+// header goes to its own. Loaded code is not started; the reply says how to
+// keep BASIC off it and start it (program::codeAdvice), and names the CALL
+// that does when the header has a start address.
 
 namespace c1403 {
 

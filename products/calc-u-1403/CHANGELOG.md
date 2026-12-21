@@ -1,6 +1,8 @@
 # Changelog
 
 ## [0.4.0] - work in progress
+- **Machine code with a start address:** a CE-140F disk file (`SAVE M`, `sde convert`'s `.ce140f.bin`), under any name, and an assembly source with `.entry` load on every model, the PC-1401 too, and show the right `CALL`; `load-code … run`, a preset's `program:` (in RUN mode: press the mode key in `keys:` first) and the VS Code debugger start them there.
+- **Harness:** `program-kind` calls machine code with a header `code-sc61860` (was `tape-code`) and gives its `start:`.
 - **Host drive on Windows:** a file with a name the system's code page lacks (`メモ.txt`) in the folder no longer ends the app.
 - **VS Code debugger on Windows:** a project or ROM sources in a folder with other than ASCII characters (`C:\Users\Jürgen`) are found.
 - **CE-140F and host drive:** `COPY` takes wildcards (`COPY "X:*.*" TO "Y:*.*"`); `KILL`, `NAME` and `SET` of an open file and `OPEN … FOR APPEND` of a missing one are ERROR 8, as on the CE-140F.

@@ -99,7 +99,7 @@ test('Load Program… through More loads', async ({ page }) => {
 });
 
 // An assembly source chosen in Load Program…: assembled in the page's
-// engine into its CSAVE M tape image, which loads as that .tap does.
+// engine into the file with the CE-140F header, which loads as that file does.
 test('Load Program… assembles a source', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await h.gotoReady(page);
@@ -112,7 +112,7 @@ test('Load Program… assembles a source', async ({ page }) => {
   const source = '.cpu sc61860\n.machine pc1403, pc1403h\n.org 0xE030\n        lidp 0xE100\n        lia 0x5A\n        std\n        rtn\n';
   await (await chooser).setFiles({ name: 'store.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
   const loaded = page.locator('.calcu-inspector-output');
-  await expect(loaded).toContainText('store.tap: Loaded');
+  await expect(loaded).toContainText('store.ce140f.bin: Loaded');
   await expect(loaded).toContainText('CALL &E030');
   await expect(page.locator(h.c('notice'))).toHaveCount(0);
 });
