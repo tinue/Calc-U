@@ -32,6 +32,7 @@ struct Model1403 {
     enum class Board { B, Pc1401, Pc1360, Pc1261 };
 
     const char* id;
+    const char* group;   // the models with the same firmware (MachineDescriptor::group)
     const char* cpu;
     Board board;
     std::uint32_t cyclesPerSecond;

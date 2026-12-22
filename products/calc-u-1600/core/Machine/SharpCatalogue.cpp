@@ -69,6 +69,7 @@ MachineDescriptor pc1500Descriptor(bool pc1500a) {
     MachineDescriptor d;
     d.model = ModelId{pc1500a ? kPC1500A : kPC1500};
     d.family = ModelFamilyId{kSharpFamily};
+    d.group = ModelGroupId{kPC1500};
     if (pc1500a) {
         d.variants = {pc1500Variant("A04", "8ebec8b0ef358645df14807c31df7d06")};
     } else {
@@ -106,6 +107,7 @@ MachineDescriptor pc1600Descriptor() {
     MachineDescriptor d;
     d.model = ModelId{kPC1600};
     d.family = ModelFamilyId{kSharpFamily};
+    d.group = ModelGroupId{kPC1600};
     d.variants = {{VariantId{"New"}, pc1600Roms(false)}, {VariantId{"Old"}, pc1600Roms(true)}};
     d.defaultVariant = VariantId{"New"};
     d.tickRate = kPC1600TStateHz;   // one SC7852 T-state; the LH5803 counts in them too

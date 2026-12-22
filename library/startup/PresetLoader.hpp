@@ -19,6 +19,8 @@ struct PresetLoad {
 
 class PresetLoader {
 public:
+    // `variant`: the variant built where the preset names none (the setting
+    // [rom]); nullopt: the model's default.
     // Reads the preset `ref` (a bundled path or the [preset] value). On a read
     // error or a preset for another model than `forModel`
     // (when given), or a build that is refused: CannotLoad, nothing built
@@ -27,7 +29,7 @@ public:
     // runs its steps; a failure from then on is FailedWhileRunning and leaves
     // the machine as far as it got.
     virtual sessions::Task<PresetLoad> load(std::string ref, std::optional<machine::ModelId> forModel,
-                                            MachineControl& control, sessions::OperationContext&) = 0;
+                                            std::optional<machine::VariantId> variant, MachineControl& control, sessions::OperationContext&) = 0;
 
 protected:
     ~PresetLoader() = default;

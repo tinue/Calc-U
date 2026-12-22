@@ -16,6 +16,7 @@
 #include "settings/Paths.hpp"
 #include "settings/PlatformBase.hpp"
 #include "settings/SettingsFile.hpp"
+#include "settings/Startup.hpp"
 #include "TestHarness.hpp"
 
 namespace {
@@ -41,6 +42,9 @@ TEST(settings_declaration_keys_and_defaults) {
     // Every key, in order, with its default; nothing else (no hardware).
     const std::vector<std::pair<std::string, std::string>> expected = {
         {"startup.model", "last"},          {"startup.last-model", ""},
+        {"default-model.PC-1401", ""},      {"default-model.PC-1403", ""},
+        {"default-model.PC-1500", ""},
+        {"rom.PC-1500", ""},                {"rom.PC-1600", ""},
         {"preset.PC-1500", ""},             {"preset.PC-1500A", ""},
         {"preset.PC-1600", ""},             {"preset.PC-1403H", ""},
         {"preset.PC-1403", ""},             {"preset.PC-1401", ""},
@@ -171,7 +175,7 @@ TEST(first_start_defaults_and_writes_file) {
                                     std::pair{"PC-1600", "default-pc1600.pc1600"}, std::pair{"PC-1403H", "default-pc1403h.pc1403h"},
                                     std::pair{"PC-1403", "default-pc1403.pc1403"}, std::pair{"PC-1360", "default-pc1360.pc1360"}}) {
         const std::string empty = std::string(m) + " =\n";
-        const auto at = want.find(empty);
+        const auto at = want.find(empty, want.find("[preset]"));
         CHECK(at != std::string::npos);
         if (at == std::string::npos) continue;
         want.replace(at, empty.size(), std::string(m) + " = examples:startup/" + preset + "\n");
@@ -187,6 +191,21 @@ TEST(first_start_defaults_and_writes_file) {
     cu1600::AppPaths paths(s, dirs, cu1600::BundleDirs{(tmp.path() / "bundle").generic_string(), {}});
     CHECK(paths.places().saveFolder() == (tmp.path() / "home" / "Calc-U-1600").generic_string());
     CHECK(paths.places().settingsFile() == path);
+}
+
+// The groups in ascending order, the most powerful model last; a default model
+// for the groups with a choice, a ROM for the models with one.
+TEST(model_groups_default_model_and_rom) {
+    const cs::ProductDecl& d = cu1600::settingsDecl();
+    CHECK((d.modelGroups == std::vector<std::vector<std::string>>{
+               {"PC-1360"}, {"PC-1401", "PC-1402"}, {"PC-1403", "PC-1403H"}, {"PC-1500", "PC-1500A"}, {"PC-1600"}}));
+    TestSettings t;
+    CHECK_EQ(cs::defaultModel(t.file, "PC-1401"), std::string("PC-1402"));
+    CHECK_EQ(cs::defaultModel(t.file, "PC-1403"), std::string("PC-1403H"));
+    CHECK_EQ(cs::defaultModel(t.file, "PC-1500"), std::string("PC-1500A"));
+    CHECK_EQ(cs::defaultModel(t.file, "PC-1600"), std::string("PC-1600"));
+    CHECK((d.find("rom", "PC-1500")->choices == std::vector<std::string>{"", "A01", "A03", "A04"}));
+    CHECK((d.find("rom", "PC-1600")->choices == std::vector<std::string>{"", "New", "Old"}));
 }
 
 // Qt6 and the Web use the one declaration.

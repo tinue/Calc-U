@@ -25,4 +25,15 @@ std::string startupPreset(const SettingsFile& settings, std::string_view model) 
     return settings.text("preset", model);
 }
 
+std::string defaultModel(const SettingsFile& settings, std::string_view model) {
+    const std::vector<std::string>* group = settings.product().groupOf(model);
+    if (!group) return std::string(model);
+    const std::string set = settings.text("default-model", group->front());
+    return set.empty() ? group->back() : set;
+}
+
+std::string startupRom(const SettingsFile& settings, std::string_view model) {
+    return settings.text("rom", model);
+}
+
 } // namespace calcu::settings

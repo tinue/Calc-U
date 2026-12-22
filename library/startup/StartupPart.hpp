@@ -9,6 +9,7 @@
 #include "startup/MachineControl.hpp"
 #include "startup/PresetLoader.hpp"
 #include "startup/ProductMachines.hpp"
+#include "startup/StartRom.hpp"
 #include <memory>
 #include <string>
 
@@ -45,7 +46,7 @@ inline constexpr const char* kStartedAlready = "The product has started already.
 
 struct StartupSetup {
     MachineControl& control;              // the product's machines, the ROM set and what can run with it
-    settings::SettingsFile& settings;     // [startup] model, last-model; [preset]
+    settings::SettingsFile& settings;     // [startup] model, last-model; [preset]; [rom]
     PresetLoader* loader = nullptr;       // the PresetsPart; none: [preset] is not read
     // The product the text of `roms-missing` names ("Calc-U-1600 cannot
     // start: …"); it names only the models the host draws.
@@ -79,13 +80,14 @@ public:
 
 private:
     enum class Restart { Reset, ColdBoot, PowerCycle };
-    // The start for `model`: its startup preset, else its built-in default.
+    // The start for `model`: its startup preset, else its built-in default,
+    // in the variant of its setting [rom] (StartRom.hpp).
     sessions::Task<sessions::OperationResult> buildFor(sessions::OperationContext&, machine::ModelId model,
                                                        std::string preset, BuildOrigin origin);
     sessions::Task<sessions::OperationResult> switchVariant(sessions::OperationContext&, machine::VariantId);
     sessions::Task<sessions::OperationResult> changePlug(sessions::OperationContext&, PlugChange);
     sessions::Task<sessions::OperationResult> restart(sessions::OperationContext&, Restart);
-    sessions::Task<sessions::OperationResult> builtInDefault(sessions::OperationContext&, machine::ModelId,
+    sessions::Task<sessions::OperationResult> builtInDefault(sessions::OperationContext&, StartRom,
                                                              BuildOrigin);
 
     // The ROM text for this product and the models the host draws.

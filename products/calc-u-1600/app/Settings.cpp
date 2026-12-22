@@ -16,8 +16,21 @@ cs::ProductDecl makeDecl() {
     d.productName = "Calc-U-1600";
     for (const auto& m : sharpModels()) d.models.push_back(m.value);
     d.fallbackModel = "PC-1500A";
+    const calcu::machine::Catalogue& catalogue = familiesCatalogue(Models::Drawn);
+    for (const auto& g : catalogue.groups()) {
+        std::vector<std::string>& group = d.modelGroups.emplace_back();
+        for (const auto& m : g.models) group.push_back(m.value);
+    }
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
+    for (const auto& group : d.modelGroups)
+        if (group.size() > 1) d.keys.push_back(cs::family::defaultModel(group));
+    for (const auto& m : catalogue.models()) {
+        if (m.variants.size() < 2) continue;
+        std::vector<std::string> variants;
+        for (const auto& v : m.variants) variants.push_back(v.id.value);
+        d.keys.push_back(cs::family::rom(m.model.value, variants, m.defaultVariant->value));
+    }
     // A fresh install starts each model with its bundled startup preset (its
     // printer and modules, the PC-1360's RAM card, without which it shows only
     // `*`; the PC-1403s' answers the ROM's question whether to clear the

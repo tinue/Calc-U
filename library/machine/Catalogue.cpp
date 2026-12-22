@@ -1,4 +1,6 @@
 #include "machine/Catalogue.hpp"
+#include <algorithm>
+#include <map>
 
 namespace calcu::machine {
 
@@ -15,6 +17,20 @@ const PeripheralDescriptor* Catalogue::peripheral(const PeripheralId& id) const 
     for (const auto& p : peripherals_)
         if (p.id == id) return &p;
     return nullptr;
+}
+
+std::vector<ModelGroup> Catalogue::groups() const {
+    std::map<ModelGroupId, ModelGroup> byId;
+    for (const auto& m : models_)
+        if (!m.group.value.empty()) byId[m.group].models.push_back(m.model);
+    std::vector<ModelGroup> out;
+    for (auto& [id, g] : byId) {
+        std::sort(g.models.begin(), g.models.end());
+        out.push_back(std::move(g));
+    }
+    std::sort(out.begin(), out.end(),
+              [](const ModelGroup& a, const ModelGroup& b) { return a.models.front() < b.models.front(); });
+    return out;
 }
 
 namespace {

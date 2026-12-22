@@ -24,12 +24,14 @@ public:
         machine::Ticks steps = 1'000;   // what its steps run
     };
 
-    sessions::Task<PresetLoad> load(std::string ref, std::optional<machine::ModelId> forModel, MachineControl& control,
+    sessions::Task<PresetLoad> load(std::string ref, std::optional<machine::ModelId> forModel,
+                                    std::optional<machine::VariantId> variant, MachineControl& control,
                                     sessions::OperationContext& c) override {
         calls.emplace_back(ref, forModel);
         const auto it = presets.find(ref);
         if (it == presets.end()) co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " is gone"};
-        const Preset p = it->second;
+        Preset p = it->second;
+        if (!p.plan.variant) p.plan.variant = variant;
         if (p.script == Script::Unreadable)
             co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " cannot be read"};
         if (forModel && p.plan.model != *forModel)

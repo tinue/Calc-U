@@ -23,6 +23,7 @@ namespace {
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
+    d.group = ModelGroupId{m.group};
     d.tickRate = m.cyclesPerSecond;
     d.display = Sc61860Lcd::descriptor(*m.panel);
     d.hasSound = true;   // the buzzer (Board/Sc61860Buzzer)

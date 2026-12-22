@@ -48,9 +48,14 @@ struct ProductDecl {
     std::vector<std::string> models;   // the glossary's model names
     std::string fallbackModel;         // the startup model when no model was used
     std::vector<KeyDecl> keys;         // the family:: keys the product has, then its own
+    // The models with the same firmware, as machine::Catalogue::groups()
+    // gives them (ascending, the most powerful last); empty: no groups.
+    std::vector<std::vector<std::string>> modelGroups = {};
 
     const KeyDecl* find(std::string_view section, std::string_view key) const;  // ASCII case ignored
     bool isModel(std::string_view name) const;
+    // The group a model is in, or nullptr.
+    const std::vector<std::string>* groupOf(std::string_view model) const;
 };
 
 // The top-level key that states the file's format version.
@@ -63,12 +68,22 @@ inline constexpr int kFormatVersion = 1;
 std::string presetSuffix(const std::string& model);
 std::vector<std::string> presetSuffixes(const std::vector<std::string>& models);
 
+// A group's label: its first model in full, the others without their
+// prefix, "PC-1500 / 1500A".
+std::string groupLabel(const std::vector<std::string>& group);
+
 // The keys both products may have, with their defaults; a product lists
 // those it has.
 namespace family {
 KeyDecl startupModel();                              // [startup] model = last
 KeyDecl startupLastModel();                          // [startup] last-model (app)
 KeyDecl presetFor(const std::string& model, const std::string& firstPreset = {});   // [preset] <model>
+// [default-model] <the group's first model>: a model of the group; empty: the
+// most powerful one. For a group of several models.
+KeyDecl defaultModel(const std::vector<std::string>& group);
+// [rom] <model>: one of the model's variants; empty: `defaultVariant`. For a
+// model with several variants.
+KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, const std::string& defaultVariant);
 KeyDecl saveFolder();                                // [storage] save-folder
 KeyDecl cassetteFolder();                                // [storage] cassette-folder
 KeyDecl traceFolder();                               // [trace] folder
@@ -93,7 +108,7 @@ std::vector<KeyDecl> programFolders();               // [folders] programs (app)
 bool accepts(const ProductDecl& product, const KeyDecl& decl, std::string_view value);
 
 // The problems of a declaration: names that are not kebab-case (the
-// keys of [preset] are model names of the product), a key declared twice,
+// keys of [preset], [default-model] and [rom] are model names of the product), a key declared twice,
 // a default its own key does not accept. Empty when the declaration is sound.
 std::vector<std::string> checkDeclaration(const ProductDecl& product);
 

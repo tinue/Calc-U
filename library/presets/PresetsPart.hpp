@@ -79,12 +79,13 @@ public:
     // The load of `ref` inside another part's operation (Calc-U-1600's DAP:
     // its set-up and clean start), read and carried out as `load-preset {ref,
     // buildOnly}` does; with `forModel`, a preset for another model is not
-    // loaded. `modules` (a program's source's) go in on top of the preset's
+    // loaded; `variant` is built where the preset names none. `modules` (a program's source's) go in on top of the preset's
     // places, each replacing what it puts there. Its failure is the result,
     // no notice.
     sessions::Task<sessions::OperationResult> loadWithin(sessions::OperationContext&, std::string ref, bool buildOnly,
                                                          std::optional<machine::ModelId> forModel,
-                                                         SourceModules modules = {});
+                                                         SourceModules modules = {},
+                                                         std::optional<machine::VariantId> variant = std::nullopt);
     // The places and peripherals of a source's modules on `model` (its
     // rules' sourceSlots), or why they cannot be plugged in.
     SourcePlaces placesFor(const machine::ModelId& model, const SourceModules& modules) const;
@@ -103,16 +104,18 @@ public:
     // than forModel or a refused build: CannotLoad, nothing built; a failure
     // while it is carried out: FailedWhileRunning.
     sessions::Task<startup::PresetLoad> load(std::string ref, std::optional<machine::ModelId> forModel,
-                                             startup::MachineControl&, sessions::OperationContext&) override;
+                                             std::optional<machine::VariantId> variant, startup::MachineControl&, sessions::OperationContext&) override;
 
 private:
     std::unique_ptr<PresetSource> sourceOf(const sessions::Value& args) const;
     // load's and loadWithin's: the plan of `ref`, or why it is not loaded (a
     // read error, or with `forModel` a preset for another model, or modules
-    // the model does not take), with `modules` in its places.
+    // the model does not take), with `modules` in its places and `variant`
+    // where it names none.
     std::variant<std::shared_ptr<const LoadPlan>, std::string> readFor(const std::string& ref,
                                                                       const std::optional<machine::ModelId>& forModel,
-                                                                      const SourceModules& modules = {}) const;
+                                                                      const SourceModules& modules = {},
+                                                                      const std::optional<machine::VariantId>& variant = {}) const;
     sessions::Task<sessions::OperationResult> runLoad(sessions::OperationContext&, std::shared_ptr<const LoadPlan>,
                                                       LoadOptions);
     EngineDeps& deps();   // refreshed for each operation (one runs at a time)

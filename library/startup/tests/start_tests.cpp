@@ -225,3 +225,49 @@ TEST(preset_fails_while_running_machine_stays_notice) {
     const auto n = r.notices();
     CHECK(n.size() == 1 && n[0] == "The startup preset of the test-seg stopped: the tape broke.");
 }
+
+// [rom] <model>: the variant of the start and of a switch to the model, also
+// with a startup preset that names none; one that names its own keeps it.
+TEST(rom_setting_at_start_switch_and_startup_preset) {
+    const std::optional<VariantId> v1 = VariantId{"V1"}, v2 = VariantId{"V2"};
+    RigOptions o;
+    o.settings = "[startup]\nmodel = test-dot\n[rom]\ntest-dot = V2\n";
+    Rig r(o);
+    CHECK(r.machine() && r.machine()->variant() == v2);
+    CHECK(r.notices().empty());
+
+    TestPresetLoader loader;
+    loader.presets["none"].plan = MachinePlan{mt::kDot, std::nullopt, {}, nullptr};
+    loader.presets["own"].plan = MachinePlan{mt::kDot, v1, {}, nullptr};
+    for (const auto& [preset, want] : {std::pair{"none", v2}, std::pair{"own", v1}}) {
+        RigOptions p;
+        p.settings = std::string("[rom]\ntest-dot = V2\n[preset]\ntest-dot = ") + preset + "\n";
+        p.loader = &loader;
+        Rig s(p);
+        CHECK(s.machine() && s.machine()->model() == mt::kSeg);
+        CHECK(s.done(s.send("model", Value::object({{"name", "test-dot"}}))));
+        CHECK(s.machine() && s.machine()->variant() == want);
+        // The setting never touches the running machine.
+        CHECK(s.settings->set("rom", "test-dot", "").ok);
+        s.call();
+        CHECK(s.machine() && s.machine()->variant() == want);
+    }
+}
+
+// A preset the start names is the user's: it does not follow [rom], neither
+// its own model's nor the startup model's.
+TEST(rom_setting_not_for_a_preset_the_start_names) {
+    TestPresetLoader loader;
+    loader.presets["dot"].plan = MachinePlan{mt::kDot, std::nullopt, {}, nullptr};
+    loader.presets["seg"].plan = MachinePlan{mt::kSeg, std::nullopt, {}, nullptr};
+    for (const auto& [preset, model] : {std::pair{"dot", mt::kDot}, std::pair{"seg", mt::kSeg}}) {
+        RigOptions o;
+        o.settings = "[startup]\nmodel = test-dot\n[rom]\ntest-dot = V2\n";
+        o.loader = &loader;
+        o.start = false;
+        Rig r(o);
+        CHECK(r.done(r.send("start", Value::object({{"preset", preset}}))));
+        CHECK(r.notices().empty());
+        CHECK(r.machine() && r.machine()->model() == model && r.machine()->variant() != VariantId{"V2"});
+    }
+}

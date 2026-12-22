@@ -30,6 +30,7 @@
 #include "sessions/Args.hpp"
 #include "sessions/MachineSession.hpp"
 #include "settings/Startup.hpp"
+#include "startup/StartRom.hpp"
 #include "startup/MachineControl.hpp"
 #include "typing/TypingPart.hpp"
 
@@ -226,6 +227,7 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
         bool built = false;
         if (bootDebug) rc.pauseAtStart();
         if (!buildModel(&built, error)) co_return false;
+        if (built) calcu::startup::tellStartRom(ctx_, *deps_.control, startRomOf(ctx_.machine()->model()));
         if (built && !bootDebug) co_await deps_.control->untilKeyReady(op);
     }
     if (!ctx_.machine()) {
@@ -312,6 +314,11 @@ bool DapSession::resetBare(bool coldBoot, std::string* error) {
 
 // ── Build & Load ──────────────────────────────────────────────────────────
 
+calcu::startup::StartRom DapSession::startRomOf(const calcu::machine::ModelId& model) const {
+    if (!deps_.settings) return {model, std::nullopt, {}};
+    return calcu::startup::startRom(*deps_.control, *deps_.settings, model);
+}
+
 bool DapSession::buildModel(bool* built, std::string* error) {
     *built = false;
     const std::string name = textOf(attachConfig_, "model");
@@ -323,7 +330,9 @@ bool DapSession::buildModel(bool* built, std::string* error) {
         *error = "Bad \"model\": " + *why;
         return false;
     }
-    if (const auto refused = control.build(ctx_, control.product().builtInDefault(model), calcu::startup::BuildOrigin::ModelSwitch)) {
+    calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
+    if (const auto rom = startRomOf(model); rom.variant) plan.variant = rom.variant;
+    if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
         *error = "Bad \"model\": " + refused->reason;
         return false;
     }
@@ -349,14 +358,16 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         co_return false;
     }
     const calcu::machine::ModelId model = m->model();
+    const calcu::startup::StartRom rom = startRomOf(model);   // told once, for the machine it ends with
     const std::string startup = deps_.settings ? calcu::settings::startupPreset(*deps_.settings, model.value) : std::string();
     if (!startup.empty()) {
         // The model's startup preset, as the machine control loads it; one
         // for another model is refused.
         *how = "startup preset " + startup;
         const std::optional<calcu::machine::ModelId> forModel = model;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, forModel, modules);
+        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, forModel, modules, rom.variant);
         if (!r.ok) *error = r.message;
+        else calcu::startup::tellStartRom(ctx_, *deps_.control, rom);
         co_return r.ok;
     }
     if (!modules.empty()) {
@@ -369,16 +380,19 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         }
         calcu::startup::MachineControl& control = *deps_.control;
         calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
+        if (rom.variant) plan.variant = rom.variant;
         calcu::presets::putInPlace(plan.peripherals, std::get<0>(std::move(places)), std::identity{}, std::identity{});
         if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
             *error = refused->reason;
             co_return false;
         }
+        calcu::startup::tellStartRom(ctx_, control, rom);
         *how = "the built-in " + model.value;
         co_await control.untilKeyReady(op);
         co_return true;
     }
     // No preset: the machine as Cold boot leaves it, at key readiness.
+    if (built) calcu::startup::tellStartRom(ctx_, *deps_.control, rom);
     *how = "Cold boot (no startup preset for this model)";
     ctx_.machineSession().dropInput();
     m->coldBoot();

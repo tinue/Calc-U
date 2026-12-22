@@ -17,6 +17,7 @@
 #include "presets/ProductRules.hpp"
 #include "sessions/Operation.hpp"
 #include "sessions/SessionPart.hpp"
+#include "startup/StartRom.hpp"
 
 namespace calcu::debugger {
 class DebuggerPart;
@@ -173,6 +174,8 @@ private:
     // The configuration's `model` where no preset sets the machine up: its
     // built-in default machine, where another model runs (*built). False
     // with the reason when it cannot run.
+    // The variant `model` is built in by its setting [rom].
+    calcu::startup::StartRom startRomOf(const calcu::machine::ModelId& model) const;
     bool buildModel(bool* built, std::string* error);
     // Pause cpu, landed between two instructions.
     calcu::sessions::Task<void> pauseNow(calcu::sessions::OperationContext&);

@@ -104,9 +104,12 @@ void StartupPart::operationEnded(SessionContext& c) {
     }
 }
 
-Task<OperationResult> StartupPart::builtInDefault(OperationContext& c, ModelId model, BuildOrigin origin) {
-    if (auto refused = setup_.control.build(c.session(), setup_.control.product().builtInDefault(model), origin))
+Task<OperationResult> StartupPart::builtInDefault(OperationContext& c, StartRom rom, BuildOrigin origin) {
+    MachinePlan plan = setup_.control.product().builtInDefault(rom.model);
+    if (rom.variant) plan.variant = rom.variant;
+    if (auto refused = setup_.control.build(c.session(), std::move(plan), origin))
         co_return OperationResult{false, refused->reason};
+    tellStartRom(c.session(), setup_.control, rom);
     co_await setup_.control.untilKeyReady(c);
     co_return OperationResult{};
 }
@@ -120,15 +123,18 @@ Task<OperationResult> StartupPart::buildFor(OperationContext& c, ModelId model, 
         preset = settings::startupPreset(setup_.settings, model.value);
         forModel = model;
     }
-    if (preset.empty() || !loader) co_return co_await builtInDefault(c, model, origin);
-    const PresetLoad load = co_await loader->load(preset, forModel, setup_.control, c);
+    const StartRom rom = startRom(setup_.control, setup_.settings, model);
+    if (preset.empty() || !loader) co_return co_await builtInDefault(c, rom, origin);
+    // A preset the start names is the user's: it does not follow [rom].
+    const PresetLoad load = co_await loader->load(preset, forModel, forModel ? rom.variant : std::nullopt, setup_.control, c);
+    if (forModel && load.outcome != PresetLoad::Outcome::CannotLoad) tellStartRom(s, setup_.control, rom);
     switch (load.outcome) {
     case PresetLoad::Outcome::CannotLoad:
         s.notice("The startup preset of the " + model.value + " could not be loaded: " + load.reason + ". The " +
                  model.value + " starts as its built-in default machine.");
         s.appLog().warn("The startup preset " + preset + " of the " + model.value + " could not be loaded: " +
                         load.reason + "; the built-in default machine was started.");
-        co_return co_await builtInDefault(c, model, origin);
+        co_return co_await builtInDefault(c, rom, origin);
     case PresetLoad::Outcome::FailedWhileRunning:   // the machine stays as far as it got
         s.notice("The startup preset of the " + model.value + " stopped: " + load.reason + ".");
         s.appLog().warn("The startup preset " + preset + " of the " + model.value + " stopped: " + load.reason +
