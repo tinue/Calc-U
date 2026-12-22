@@ -65,6 +65,16 @@ class Dap:
                 self.responses[msg["request_seq"]] = msg
         return self.responses.pop(seq)
 
+    def _print_display(self):
+        """What the calculator shows, for a test that waits in vain (a program that never started, an ERROR)."""
+        hello = next((e["event"] for e in self.events if e["event"].endswith("/hello")), None)
+        if hello:
+            try:
+                self.sock.settimeout(5)
+                print("       display:", self.request(hello.split("/")[0] + "/display-text"))
+            except Exception as e:
+                print("       display:", e)
+
     def wait_event(self, name, timeout=10.0, match=None):
         deadline = time.time() + timeout
         while True:
@@ -77,6 +87,7 @@ class Dap:
                 if e["event"] == name and (match is None or match(e.get("body", {}))):
                     return self.events.pop(i).get("body", {})
             if time.time() > deadline:
+                self._print_display()
                 raise TimeoutError(f"no '{name}' event within {timeout}s (have: {[e['event'] for e in self.events]})")
             self.sock.settimeout(max(0.1, deadline - time.time()))
             try:
