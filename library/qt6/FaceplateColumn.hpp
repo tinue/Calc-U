@@ -5,8 +5,8 @@
 
 class QWidget;
 
-// The column of a window whose panels go below its faceplate (Calc-U-1600,
-// Calc-U-1403): the faceplate with its LCD, below it the shell's bar,
+// The column of a window whose panels go below its faceplate (Calc-U-1600):
+// the faceplate with its LCD, below it the shell's bar,
 // below that the panel area. The window keeps the view rule's outcome (what
 // it shows of the panels) and its resize filter on the column.
 

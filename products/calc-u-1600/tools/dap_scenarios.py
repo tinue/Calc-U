@@ -16,6 +16,7 @@ from dap_client import check, end, top_frame
 PRODUCT = "c1600"
 # The main run's stack: the current instruction and the history's 20.
 STACK_FRAMES = 21
+MODEL = "PC-1500A"   # the main run's, whatever the app started with
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEMTEST = os.path.join(REPO, "tests/fixtures/cuasm/memtest")

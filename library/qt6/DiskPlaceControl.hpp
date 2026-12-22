@@ -11,7 +11,7 @@ class QPushButton;
 // (MediaLamp: lit while the place is in `media-activity`, a moment longer). The shell's control for the
 // kind floppy-disk: shown while the control state lists the place, disabled
 // with the reason as its tooltip while the place takes no disk (its entry's
-// `insert`, e.g. Calc-U-1403's Y: while the host drive is Y:).
+// `insert`, e.g. the CE-140F's Y: while the host drive is Y:).
 //
 // Object names: media-picker-<place>, media-save-<place> (the library's),
 // media-side-<place>, media-lamp-<place>.

@@ -1,8 +1,9 @@
 # Trace container [all]
 
 Every product's binary trace file has this layout: Calc-U-59's
-([trace.md](trace.md)), Calc-U-1600's ([trace-1600.md](trace-1600.md)) and
-Calc-U-1403's (`products/calc-u-1403/docs/developer/Trace-Format.md`). Each
+([trace.md](trace.md)) and Calc-U-1600's two: the PC-1500, PC-1500A and
+PC-1600's ([trace-1600.md](trace-1600.md)) and the SC61860 models'
+(`products/calc-u-1600/sc61860/docs/developer/Trace-Format.md`). Each
 product's page gives its magic, its version, the model field and its own
 records; this page gives what they share. The library writes the container
 (`library/debugger/TraceFormat`); the products write their records into it.

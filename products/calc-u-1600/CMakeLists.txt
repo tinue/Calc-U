@@ -48,6 +48,14 @@ set(SHARED_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/app)
 
 # libsharpdx: the root project's calcu_sharpdx (vendor/sharpdx/).
 
+# The product's version: APP_VERSION of the Qt build.
+file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/frontends/qt6/CMakeLists.txt
+     CALCU1600_VERSION_LINE REGEX "^set\\(APP_VERSION \"[0-9.]+\"\\)" LIMIT_COUNT 1)
+string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" CALCU1600_VERSION "${CALCU1600_VERSION_LINE}")
+
+# ---- The SC61860 family (PC-1403H and its kin), libraries of its own
+add_subdirectory(sc61860)
+
 # ---- calcu1600_core
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS ${CORE_ROOT}/*.cpp)
 add_library(calcu1600_core STATIC ${CORE_SOURCES})
@@ -91,7 +99,7 @@ if(CALCU_WEB_TEST_AIDS)
 endif()
 target_include_directories(calcu1600_shared PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(calcu1600_shared PRIVATE calcu_warnings)
-target_link_libraries(calcu1600_shared PUBLIC calcu1600_core)
+target_link_libraries(calcu1600_shared PUBLIC calcu1600_core calcu1403_shared)
 
 # -----------------------------------------------------------------------------
 # WebAssembly (emcmake cmake on the repository root): only core/ + app/,
@@ -136,11 +144,6 @@ endif()
 add_library(calcu1600_harness STATIC ${CMAKE_CURRENT_SOURCE_DIR}/app/HarnessProduct.cpp)
 target_link_libraries(calcu1600_harness PUBLIC calcu1600_shared)
 target_link_libraries(calcu1600_harness PRIVATE calcu_warnings)
-# The state-file header's version is the app's one: APP_VERSION of the Qt
-# build.
-file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/frontends/qt6/CMakeLists.txt
-     CALCU1600_VERSION_LINE REGEX "^set\\(APP_VERSION \"[0-9.]+\"\\)" LIMIT_COUNT 1)
-string(REGEX REPLACE ".*\"([0-9.]+)\".*" "\\1" CALCU1600_VERSION "${CALCU1600_VERSION_LINE}")
 target_compile_definitions(calcu1600_harness PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
                                                      "CALCU1600_VERSION=\"${CALCU1600_VERSION}\"")
 calcu_harness_add_product(calcu1600_harness cu1600::makeHarnessProduct)
@@ -231,15 +234,18 @@ if(CALCU_TESTS)
   # No file above the core includes or names a machine class. CI runs it
   # with the core tests.
   calcu_add_test(CalcU1600CoreSeam frequent COMMAND sh tools/check_machine_includes.sh)
+  # The PC-1500/1600 code and the SC61860 family do not include each other.
+  calcu_add_test(CalcU1600FamilySeam frequent COMMAND sh tools/check_family_seam.sh)
+  include(sc61860/tests/tests.cmake)
   # The library's source checks (calcu_product_source_checks): the ROM
   # lookup's allowed files are the host drive's own ROM
   # (core/Machine/SharpRoms.cpp) and the catalogue's ROM entries.
   calcu_product_source_checks(PREFIX CalcU1600 ROM_ALLOW core/Machine/SharpRoms.cpp core/Machine/SharpCatalogue.cpp)
-  # Open With offers the three preset extensions on macOS, Windows and
+  # Open With offers the preset extension of every model on macOS, Windows and
   # Linux; on macOS .bas, .bbin, .bin as Alternate, no .rom.
   calcu_add_test(CalcU1600OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1600
-                         "pc1500 pc1500a pc1600" "bas bbin bin")
+                         "pc1500 pc1500a pc1600 pc1403h pc1403 pc1401 pc1402 pc1360" "bas bbin bin")
   # The frontends take their colours from app/'s chrome (SharpChrome).
   calcu_add_test(CalcU1600ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The harness writes PC-1600 traces, tools/read_trace.py reads them
@@ -267,6 +273,10 @@ if(CALCU_TESTS)
   if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
     calcu_add_test(CalcU1600DapSmoke longer
                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>
+                   PROPERTIES RUN_SERIAL TRUE)
+    # The SC61860 models' (sc61860/tools/dap_scenarios.py), under the alias c1403.
+    calcu_add_test(CalcU1600Sc61860DapSmoke longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32171 --harness $<TARGET_FILE:calcu>
                    PROPERTIES RUN_SERIAL TRUE)
   endif()
 
@@ -341,6 +351,9 @@ if(CALCU_TESTS)
     if(Python3_FOUND)
       calcu_add_test(CalcU1600DapSmokeQt longer
                      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
+                     PROPERTIES RUN_SERIAL TRUE)
+      calcu_add_test(CalcU1600Sc61860DapSmokeQt longer
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32172 --app $<TARGET_FILE:CalcU1600Qt>
                      PROPERTIES RUN_SERIAL TRUE)
     endif()
   endif()

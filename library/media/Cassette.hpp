@@ -75,7 +75,7 @@ private:
 };
 
 // The kind's codec: `.cassette.yaml` version 1 with its WAV beside it.
-// `product` names the writer in the comment line ("Calc-U-1403").
+// `product` names the writer in the comment line ("Calc-U-1600").
 class CassetteCodec final : public MediumCodec {
 public:
     explicit CassetteCodec(std::string product) : product_(std::move(product)) {}

@@ -106,6 +106,7 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
     req("c1600.screen-image", [this](const Value&, SessionContext& c) {
         const calcu::machine::DisplayOutput* d = c.display();
         if (!d) return sessions::replyRefused("No machine is running.");
+        if (!m_app.hasScreenImage()) return sessions::replyRefused(kNoScreenSize);
         const GrayImage image = m_app.screenImage(*d);
         LcdText t;
         return sessions::replyGiven(sessions::valuePayload("c1600.screen-image",
@@ -116,12 +117,17 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
                                                            {"text", m_app.lcdText(*d, &t) ? t.plainText() : std::string()}})));
     });
 #ifdef CALCU_WEB_TEST_AIDS
-    // The display as text, for the Web tests (the harness's `display-text`);
-    // a test aid, as `c1600.upload`.
+    // The display as text, for the Web tests (the harness's `display-text`):
+    // {on, rows, indicators, text}; a test aid, as `c1600.upload`.
     req("c1600.display-text", [this](const Value&, SessionContext& c) {
         const calcu::machine::DisplayOutput* d = c.display();
         LcdText t;
-        return sessions::replyGiven(sessions::valuePayload("c1600.display-text", Value(d && m_app.lcdText(*d, &t) ? t.text() : std::string())));
+        if (!d || !m_app.lcdText(*d, &t)) return sessions::replyRefused("No display to read.");
+        return sessions::replyGiven(sessions::valuePayload("c1600.display-text",
+                                            Value::object({{"on", t.poweredOn},
+                                                           {"rows", strings(t.rows)},
+                                                           {"indicators", strings(t.status)},
+                                                           {"text", t.text()}})));
     });
 #endif
 }

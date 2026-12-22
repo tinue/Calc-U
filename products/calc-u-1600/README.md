@@ -1,7 +1,7 @@
 # Calc-U-1600
 
-Calc-U-1600 is an emulator for the Sharp PC-1500, PC-1500A, and PC-1600
-pocket computers, built as a Qt6 desktop app (macOS / Linux / Windows).
+Calc-U-1600 is an emulator for the Sharp pocket computers PC-1500,
+PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360, built as a Qt6 desktop app (macOS / Linux / Windows).
 The same emulator runs in the browser at
 <https://calc-u.org/1600/play/>.
 
@@ -16,15 +16,15 @@ The same emulator runs in the browser at
    each builds a machine and runs a program on it.
 3. Open **Settings…** (Cmd-, / Ctrl-,), and point the **Presets folder**
    and the **Programs folder** at the downloaded `examples/` folder.
-4. Pick a model (PC-1500, PC-1500A, or PC-1600) from the control bar, and
-   attach a memory module and/or a plotter if you'd like to try those.
+4. Pick a model from the control bar, and attach a memory module and/or a
+   printer if you'd like to try those.
 5. **File ▸ Load Program…**, pick a `.bas` file from `examples/`
    (e.g. `plotter/lissajou-1600.bas` on a PC-1600), and `RUN` it.
    `examples/README.md` lists what else is in there.
 
 ## Status
 
-The emulation is complete: all three models run their real firmware, not
+The emulation is complete: all models run their real firmware, not
 a simulated subset. What changed in each release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Web version
@@ -42,11 +42,10 @@ then runs offline.
   **File ▸ Import Media…** brings files in, **File ▸ Saved
   Media…** downloads or deletes them. Only one tab saves; a second tab
   says so.
-- A link can choose the model (`PC-1500`, `PC-1500A` or `PC-1600`) and a
+- A link can choose the model (`PC-1500` … `PC-1360`) and a
   bundled preset to start with:
   `https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
-- Not in the browser: the debugger, the serial ports, the host drive
-  `S3:`, and Machine ▸ Trace and Run Log ▸.
+- Not in the browser: the debugger, the serial ports, the host drive, and Machine ▸ Trace and Run Log ▸.
 
 ## Documentation
 

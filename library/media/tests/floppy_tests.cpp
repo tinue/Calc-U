@@ -34,8 +34,8 @@ const char* kSaved = "2026-01-01T00:00:00Z";
 
 TEST(floppy_file_round_trips_both_sides) {
     const auto image = patternedImage();
-    const std::string text = formatFloppyFile("Calc-U-1403", "My Disk", image, false, "", kSaved);
-    CHECK(text.rfind("# Calc-U-1403 floppy disk image\n", 0) == 0);
+    const std::string text = formatFloppyFile("Calc-U-1600", "My Disk", image, false, "", kSaved);
+    CHECK(text.rfind("# Calc-U-1600 floppy disk image\n", 0) == 0);
     CHECK(text.find("format: sharp-floppy\n") != std::string::npos);
     CHECK(text.find("format-version: 3\n") != std::string::npos);
     CHECK(text.find("\n  0:\n") != std::string::npos && text.find("\n  1:\n") != std::string::npos);
@@ -100,7 +100,7 @@ TEST(floppy_file_rejects_unknown_version_and_wrong_side_size) {
 // The codec reads a disk and writes it back as version 3 with its product's
 // comment, keeping the source's description.
 TEST(floppy_codec_round_trip) {
-    const FloppyCodec codec("Calc-U-1403");
+    const FloppyCodec codec("Calc-U-1600");
     const KindDecl k = floppyKind(codec, "");
     CHECK_EQ(k.id, std::string("floppy-disk"));
     CHECK_EQ(k.suffix, std::string(".floppy.yaml"));
@@ -114,7 +114,7 @@ TEST(floppy_codec_round_trip) {
     w.savedAt = kSaved;
     std::string problem;
     const auto out = codec.write(w, problem);
-    CHECK(out.size() == 1 && out[0].bytes.rfind("# Calc-U-1403 floppy disk image\n", 0) == 0);
+    CHECK(out.size() == 1 && out[0].bytes.rfind("# Calc-U-1600 floppy disk image\n", 0) == 0);
     CHECK(out.size() == 1 && out[0].bytes.find("description: \"kept\"") != std::string::npos);
     w.name = "Bad \"name\"";
     CHECK(codec.write(w, problem).empty());

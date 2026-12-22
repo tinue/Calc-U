@@ -4,7 +4,7 @@
 // menu bar, the faceplate scaled to the width with the shell's pointer
 // (ShellFaceplate), the
 // shell's control bar with the library's disk control (ShellDiskControl,
-// the CE-1600F's) and cassette control (ShellTapeControl), and the
+// the CE-1600F's and the CE-140F's) and cassette control (ShellTapeControl), and the
 // shell's area for panels with the paper panel, the INSPECTOR and the
 // CE-158's printer panel; the shell's settings, About, notices and
 // "Loading…". The session is the React set's (useShell); everything sent is a
@@ -14,11 +14,17 @@
 // product's program suffixes).
 
 // The art of each model and its width / height, known before the session
-// is (layout and prerender need it): app/KeyLayout's imageWidth /
-// imageHeight. The faceplate map of `c1600.faceplate-map` has app/KeyLayout's
-// key and LCD rectangles in art pixels, 24 px around a key, app/LcdLayout's LCD.
-const FACE_ART = { "PC-1500": "pc1500.png", "PC-1500A": "pc1500A.png", "PC-1600": "pc1600.png" };
-const FACE_ASPECT = { "PC-1500": 4000 / 1760, "PC-1500A": 4000 / 1760, "PC-1600": 4000 / 1777 };
+// is (layout and prerender need it): app/Families' faceplate layouts and
+// art. The faceplate map of `c1600.faceplate-map` has the key and LCD
+// rectangles in art pixels.
+const FACE_ART = { "PC-1500": "pc1500.png", "PC-1500A": "pc1500A.png", "PC-1600": "pc1600.png",
+  "PC-1403H": "pc1403h.png", "PC-1403": "pc1403.png", "PC-1401": "pc1401.png", "PC-1402": "pc1402.png",
+  "PC-1360": "pc1360.png" };
+const FACE_ASPECT = { "PC-1500": 4000 / 1760, "PC-1500A": 4000 / 1760, "PC-1600": 4000 / 1777,
+  "PC-1403H": 2576 / 1150, "PC-1403": 2576 / 1150, "PC-1401": 2576 / 1150, "PC-1402": 2576 / 1150,
+  "PC-1360": 2592 / 1048 };
+// The models with the function keys F1 to F6.
+const FUNCTION_KEY_MODELS = ["PC-1500", "PC-1500A", "PC-1600"];
 
 // A grey image (Copy Screen) as a PNG Blob.
 function grayPng(image) {
@@ -63,8 +69,9 @@ function CalcU1600(props) {
   const client = useShellClient(props, {
     name: "CalcU1600", product: "Calc-U-1600", prefix: "c1600", component: CalcU1600, noProduct: C1600_NO_PRODUCT,
     defaultModel: "PC-1500A", faceArt: FACE_ART, faceAspect: FACE_ASPECT, fallbackSize: { w: 900, h: 600 },
-    // Function keys past F6 and the like stay the browser's.
-    browserKeys: /^F([7-9]|1\d)$/,
+    // The function keys the model does not have stay the browser's.
+    browserKeys: (key, model) => (FUNCTION_KEY_MODELS.includes(model) ? /^F([7-9]|1\d)$/ : /^F\d+$/).test(key),
+    panelsToShow: (cs) => !!(cs && Array.isArray(cs.panels) && cs.panels.length > 0),
     copyScreen: () => copyScreen(),
   });
   const { shell, s } = client;
@@ -87,13 +94,14 @@ function CalcU1600(props) {
   };
 
   // The library's panel row (shell::panelRow): the paper beside the
-  // INSPECTOR where the debugger fits, narrower the paper while a plotter
+  // INSPECTOR where the debugger fits, narrower the paper while a printer
   // owns it, else the INSPECTOR; the CE-158's output while it is listed.
   // A phone upright (mobile, the faceplate too narrow to use) shows the
   // panels alone: the paper, the CE-158's output. The keys are too small
   // to use there, so the calculator is used turned; the bar goes with the
   // faceplate.
   const printerEntry = cs && cs.product ? cs.product["c1600.ce158-printer-panel"] : null;
+  const moduleYaml = cs && cs.product ? cs.product["c1600.module-yaml"] : null;
   const { row, faceHidden, dock, after } =
     useShellPanelRow(client, { product: "Calc-U-1600", otherPanel: !!(printerEntry && printerEntry.shown) });
   return (
@@ -102,7 +110,7 @@ function CalcU1600(props) {
       {row.any && s.started && (
         <div className="calcu-panels">
           <ShellPanelArea shell={s} panels={C1600_PANELS}>
-            {row.inspector && <Inspector shell={shell} />}
+            {row.inspector && <Inspector shell={shell} moduleYaml={moduleYaml} />}
             {row.paper && dock()}
             {row.other && <Ce158Printer shell={shell} />}
           </ShellPanelArea>

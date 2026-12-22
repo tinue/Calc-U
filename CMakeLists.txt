@@ -56,8 +56,6 @@ endif()
 
 option(CALCU_PRODUCT_59 "Build Calc-U-59" ON)
 option(CALCU_PRODUCT_1600 "Build Calc-U-1600" ON)
-# Off by default: Calc-U-1403's core, app layer, Qt and Web frontends and harness entry.
-option(CALCU_PRODUCT_1403 "Build Calc-U-1403" OFF)
 option(CALCU_FRONTEND_QT "Build the Qt6 desktop apps" ON)
 option(CALCU_TESTS "Build the products' test suites" ON)
 option(CALCU_LIBRARY_TESTS "Build the library's own test programs (with CALCU_TESTS)" ON)
@@ -207,10 +205,10 @@ endfunction()
 
 add_subdirectory(library)
 
-# libsharpdx, the program loaders' file formats and tokenizer (Calc-U-1600,
-# Calc-U-1403): only where a product needs it, so a tree without them
-# needs no fetched library.
-if(CALCU_PRODUCT_1600 OR CALCU_PRODUCT_1403)
+# libsharpdx, the program loaders' file formats and tokenizer
+# (Calc-U-1600): only where the product needs it, so a tree without it needs
+# no fetched library.
+if(CALCU_PRODUCT_1600)
   add_subdirectory(vendor/sharpdx)
 endif()
 
@@ -219,7 +217,4 @@ if(CALCU_PRODUCT_59)
 endif()
 if(CALCU_PRODUCT_1600)
   add_subdirectory(products/calc-u-1600)
-endif()
-if(CALCU_PRODUCT_1403)
-  add_subdirectory(products/calc-u-1403)
 endif()

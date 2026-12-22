@@ -23,8 +23,8 @@ namespace cu1600 {
 // program.
 const calcu::settings::ProductDecl& settingsDecl();
 
-// The models in the catalogue's order. Their IDs ("PC-1500", "PC-1500A",
-// "PC-1600") are also the names the settings file writes ([startup] model,
+// The models a GUI offers, in the catalogue's order (app/Families). Their IDs
+// ("PC-1500", "PC-1403H", ...) are also the names the settings file writes ([startup] model,
 // last-model, the keys of [preset]); no enum of its own.
 const std::vector<calcu::machine::ModelId>& sharpModels();
 // The model of that name, or none.
@@ -35,7 +35,7 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name);
 // rule -- a fixed folder, else the one last used -- is the library's,
 // settings/OpenFolders, which the shell's dialogs and SettingsPart use):
 //   Samples   -- "Load Preset…" (and Settings' default-preset pickers): presets
-//   HostDrive -- "Host Drive…" (PC-1600 host drive S3:): host-drive
+//   HostDrive -- "Host Drive…" (the PC-1600's S3:, a CE-140F's folder): host-drive
 // The program folders are the library's (settings family programFolders).
 enum class OpenFolder { Samples, HostDrive };
 const char* openFolderKind(OpenFolder folder);
@@ -63,8 +63,8 @@ public:
     static constexpr int kDefaultWindowHeight = 700;
 
     // [startup] model -- which model to boot into: "last" (the default)
-    // reuses lastUsedModel(), or one of "PC-1500"/"PC-1500A"/"PC-1600"
-    // pins a model regardless of what was last selected. There is
+    // reuses lastUsedModel(), or the name of a model
+    // pins it regardless of what was last selected. There is
     // deliberately no ROM-revision preference: the plain PC-1500 always
     // boots on ROM A04.
     std::string startupModelPreference() const { return m_file.text("startup", "model"); }

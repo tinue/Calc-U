@@ -1,5 +1,6 @@
 #include "app/SharpPresetRules.hpp"
 
+#include "Debug/AttachKeys.hpp"
 #include "Display/DisplayOutputText.hpp"
 #include "Display/LcdScreenshot.hpp"
 #include "Machine/SharpCatalogue.hpp"
@@ -147,6 +148,10 @@ calcu::presets::SourceSlots SharpModelRules::sourceSlots() const {
                                                       {&SourceModules::mem2, PlaceName{sharp::kSlot2}}};
     static const std::vector<SourceSlot> kPc1500Slot{{&SourceModules::mem, PlaceName{sharp::kSlot1}}};
     return {pc1600() ? kPc1600Slots : kPc1500Slot, moduleOfSource};
+}
+
+void SharpPresetRules::addKeywords(calcu::presets::Vocabulary& v) {
+    addSharpKeywords(v, calcu::debugger::attach::forEveryModel(debug::attach::kTables));
 }
 
 calcu::presets::ModelRules& SharpPresetRules::forModel(const calcu::machine::ModelId& m) {

@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "Machine/RamCard.hpp"
 #include "../app/SharpMediaKinds.hpp"
 #include "formats/Wav.hpp"
 #include "../core/Connector/CE1600FCard.hpp"
@@ -66,9 +67,11 @@ std::string writeOne(const media::KindDecl& k, const media::MediumCodec::Write& 
 
 // ── The codecs ───────────────────────────────────────────────────────────
 
-TEST(three_kinds_suffixes_versions_name_keys) {
+TEST(four_kinds_suffixes_versions_name_keys) {
     const Kinds k;
-    CHECK_EQ(k.kinds.size(), std::size_t{3});
+    CHECK_EQ(k.kinds.size(), std::size_t{4});
+    CHECK_EQ(k[c1403::kRamCardKind].suffix, std::string(".ramcard.yaml"));
+    CHECK(k[c1403::kRamCardKind].heldBy == media::HeldBy::ModuleSlot);
     CHECK_EQ(k[cu1600::kModuleKind].suffix, std::string(".module.yaml"));
     CHECK(k[cu1600::kModuleKind].heldBy == media::HeldBy::ModuleSlot);
     CHECK_EQ(k[cu1600::kFloppyKind].suffix, std::string(".floppy.yaml"));

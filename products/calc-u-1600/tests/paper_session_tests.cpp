@@ -43,15 +43,16 @@ void plot(SessionFixture& f, const std::string& line, double seconds) {
 
 // ── The papers topic, and the papers kept ────────────────────────────────
 
-TEST(papers_topic_lists_both_plotters_without_any_plugged) {
+TEST(papers_topic_lists_every_printer_without_any_plugged) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     const auto* list = f.state<calcu::paper::PaperList>(calcu::paper::kPapersTopic);
     CHECK(list != nullptr);
     if (!list) return;
-    CHECK_EQ(list->papers.size(), std::size_t{2});
-    CHECK(list->papers.size() == 2 && list->papers[0].owner == "CE-150" && list->papers[1].owner == "CE-1600P");
+    CHECK_EQ(list->papers.size(), std::size_t{3});
+    CHECK(list->papers.size() == 3 && list->papers[0].owner == "CE-150" && list->papers[1].owner == "CE-1600P" &&
+          list->papers[2].owner == "CE-126P");
     const auto* s = f.state<calcu::control::ControlState>(calcu::control::kControlStateTopic);
     CHECK(s && s->panels.size() == 1 && !s->panels[0].owner);   // the panel shows no name without a plotter
 }

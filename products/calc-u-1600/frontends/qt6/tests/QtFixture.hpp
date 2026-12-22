@@ -2,7 +2,10 @@
 #include <QImage>
 #include <QString>
 
+#include <string>
+
 #include "MainWindow.hpp"
+#include "harness/DisplayText.hpp"
 #include "qt6/tests/WindowFixture.hpp"
 
 // The fixture of CalcU1600QtTests: the real window of
@@ -16,14 +19,31 @@
 namespace qtfixture {
 
 bool romsPresent();
+bool sc61860RomsPresent();   // the PC-1403H's
+bool pc1360RomsPresent();
 bool romsMissingRun();   // CALCU1600_QT_ROMS_MISSING is set
 
 struct Fixture : calcu::qt6::testing::WindowFixture<MainWindow> {
-    explicit Fixture(const char* startupModel = "PC-1500A", bool started = true);
+    explicit Fixture(const char* startupModel = "PC-1500A", bool started = true)
+        : Fixture(startupModel, started, false, QSize(1430, 1000), "10 PRINT 1") {}
 
     // Copy Screen's picture and text.
     QImage clipboardImage;
     QString clipboardText;
+
+protected:
+    Fixture(const char* startupModel, bool started, bool commandWaitsIdle, QSize size, const char* clipboard);
+};
+
+// The window on an SC61860 model: a command waits until no operation runs,
+// and the display is read as the session's `display` topic has it, with the
+// ROM's glyphs.
+struct Sc61860Fixture : Fixture {
+    explicit Sc61860Fixture(const char* startupModel = "PC-1403H")
+        : Fixture(startupModel, true, true, QSize(900, 700), "PRINT 1") {}
+
+    calcu::harness::DisplayText display();        // its rows and the indicators that are on
+    bool displayShows(const std::string& text);   // a row holds `text`
 };
 
 } // namespace qtfixture

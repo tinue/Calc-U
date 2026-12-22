@@ -5,13 +5,13 @@
 # macOS the .app through `open`, else the binary. First it fetches what the
 # build needs and a clone does not hold, each script skipping what is
 # already there: the product's ROMs and, off macOS (which links the
-# committed library), libsharpdx for Calc-U-1600 and Calc-U-1403.
+# committed library), libsharpdx for Calc-U-1600.
 # The local development build; the release packages come from CI
 # (docs/Building.md).
 #
 #   tools/run_qt.sh 59 [args]      # build and start; args go to the app (a preset)
 #   tools/run_qt.sh 1600 --build   # build only
-#   tools/run_qt.sh 1403 --app-dir # print the directory holding the built app
+#   tools/run_qt.sh 1600 --app-dir # print the directory holding the built app
 #   tools/run_qt.sh 59 --clean [--build | args]
 #                                  # rebuild from scratch, to see every
 #                                  # compiler warning again
@@ -26,11 +26,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:-}" in
   59|calc-u-59) N=59 ;;
   1600|calc-u-1600) N=1600 ;;
-  1403|calc-u-1403) N=1403 ;;
-  *) echo "usage: tools/run_qt.sh 59|1600|1403 [--app-dir | [--clean] [--build | <app args>...]]" >&2; exit 2 ;;
+  *) echo "usage: tools/run_qt.sh 59|1600 [--app-dir | [--clean] [--build | <app args>...]]" >&2; exit 2 ;;
 esac
 PRODUCTS=()
-for p in 59 1600 1403; do
+for p in 59 1600; do
   if [[ $p == "$N" ]]; then PRODUCTS+=("-DCALCU_PRODUCT_$p=ON"); else PRODUCTS+=("-DCALCU_PRODUCT_$p=OFF"); fi
 done
 shift

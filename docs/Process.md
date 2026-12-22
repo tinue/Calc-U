@@ -3,9 +3,8 @@
 How a product's next version is developed and released from this
 repository (ReleaseIt with `branching: trunk`; its README, "Several
 products in one repository"). The example is
-Calc-U-59 3.1.0 after 3.0.0; Calc-U-1600 and Calc-U-1403 work the same
-with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
-`calc-u-1600-v…` / `calc-u-1403-v…`.
+Calc-U-59 3.1.0 after 3.0.0; Calc-U-1600 works the same with
+`-C products/calc-u-1600` and its tags `calc-u-1600-v…`.
 
 - `main` is the only long-lived branch. There are no `dev-x.y.z` branches
   and no squash: a release only tags a commit on `main`.
@@ -22,8 +21,7 @@ with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
 1. **Bump the version**, once, on `main` (pushed, clean index):
    `release -C products/calc-u-59 --next`. It cuts no branch: it sets the
    version to 3.1.0 (in the Xcode project; Calc-U-1600's is in its
-   `frontends/qt6/CMakeLists.txt`, Calc-U-1403's in its `CMakeLists.txt`),
-   adds
+   `frontends/qt6/CMakeLists.txt`), adds
    `## [3.1.0] - work in progress` to the product's `CHANGELOG.md` and
    commits "Bump Calc-U-59 version to 3.1.0" on `main`.
 2. **One short branch per change**, not one per release:
@@ -36,7 +34,7 @@ with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
    `release -C products/calc-u-59`. It sets or moves the tag
    `calc-u-59-v3.1.0-pre` to the current `main` and dispatches
    `.github/workflows/calc-u-59.yml` (with `qt-desktop.yml`) for the macOS DMG, Windows, Linux,
-   the web client and the help (Calc-U-1403 has none). The iOS app goes to TestFlight with
+   the web client and the help. The iOS app goes to TestFlight with
    `release ios`; in App Store Connect it is not offered on Macs (the
    Mac app is the Qt6 DMG).
 4. **Release candidate**: `release -C products/calc-u-59 --rc` dates the
@@ -50,14 +48,14 @@ with `-C products/calc-u-1600` / `-C products/calc-u-1403` and their tags
 
 ### Pins and the release train
 
-Calc-U-1600 and Calc-U-1403 are built against a Sharp-Data-Exchange
-release, `vendor/sharpdx/` (`pins:` in their `release.yaml`):
+Calc-U-1600 is built against a Sharp-Data-Exchange release,
+`vendor/sharpdx/` (`pins:` in its `release.yaml`):
 `release -C products/calc-u-1600 pin sharpdx` re-pins it to the newest
-one, for both products. `--rc` and `--release` refuse a pin on a `-pre`
+one. `--rc` and `--release` refuse a pin on a `-pre`
 tag.
 
 `release-train.yaml` names the projects that pin each other (cuasm,
-Sharp-Data-Exchange, Calc-U-SDK, Calc-U-1600, Calc-U-1403 and the site).
+Sharp-Data-Exchange, Calc-U-SDK, Calc-U-1600 and the site).
 From the directory of a product (`status` from anywhere):
 
 - `release train status` shows how each one stands, and its pins;
@@ -77,7 +75,7 @@ The train runs up to the product it is started in. It works on that
 product and on what it is built on; the others that pin one of these are
 only re-pinned. With `release -C products/calc-u-1600 train --rc` it
 works on cuasm, Sharp-Data-Exchange and Calc-U-1600, and re-pins
-Calc-U-SDK and Calc-U-1403. Started in cuasm it works on cuasm alone,
+Calc-U-SDK. Started in cuasm it works on cuasm alone,
 and re-pins Sharp-Data-Exchange and Calc-U-SDK. `--next` and `--local`
 re-pin nothing.
 

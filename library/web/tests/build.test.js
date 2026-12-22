@@ -134,7 +134,7 @@ test("every product has a store and a lock of its own", () => {
     .map((f) => new RegExp(`\\b${key}: "([^"]+)"`).exec(fs.readFileSync(f, "utf8"))[1]);
   for (const key of ["mount", "lock"]) {
     const all = of(key);
-    assert.ok(all.length >= 3);
+    assert.ok(all.length >= 2);
     assert.equal(new Set(all).size, all.length, `${key}: ${all}`);
   }
 });

@@ -1,0 +1,84 @@
+#pragma once
+// What the product's tests share: the ROM set of roms/ for every model,
+// the harness's PC-1421 too (a test that needs it is skipped without it),
+// looked up once; a model built on it; a model's board on no ROMs; the
+// core's key ids.
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+
+#include "Board/Board1401.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
+#include "MediaKinds1403.hpp"
+#include "Product1403.hpp"
+#include "roms/Bundle.hpp"
+
+namespace c1403::test {
+
+inline const calcu::roms::LookupResult& roms() {
+    static const calcu::roms::LookupResult r = lookUpRoms(calcu::roms::DirectoryBundle("roms"), harnessCatalogue());
+    return r;
+}
+inline bool romsPresent() { return roms().ok(); }
+inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
+
+// Every model, with the bundled RAM cards, as the harness has them.
+inline constexpr const char* kCardsDir = "frontends/qt6/resources/cards";
+inline const calcu::machine::Catalogue& cardCatalogue() {
+    static const calcu::machine::Catalogue c = [] {
+        calcu::machine::Catalogue with = harnessCatalogue();
+        addRamCards(with, kCardsDir);
+        return with;
+    }();
+    return c;
+}
+
+// The model on the images of `set`, or null with the reason in `error`;
+// with sound at `soundRate` samples per second (0: none). The PC-1360 gets a
+// fresh 32 KB RAM card in slot 1: it shows only `*` without one.
+inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
+                                                             const std::string& model, std::string* error = nullptr,
+                                                             int soundRate = 0) {
+    using namespace calcu::machine;
+    BuildRequest req;
+    req.model = ModelId{model};
+    req.soundRate = soundRate;
+    const MachineDescriptor* d = cardCatalogue().model(req.model);
+    if (!d || !set.set) {
+        if (error) *error = d ? "no ROM set" : "unknown model " + model;
+        return nullptr;
+    }
+    req.roms = set.set->imagesFor(*d, std::nullopt);
+    if (model == kPc1360) {
+        PeripheralRequest card;
+        card.place = PlacePath{{PlaceName{kSlot1}}};
+        card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
+        req.peripherals.push_back(std::move(card));
+    }
+    Builder1403 builder;
+    BuildResult built = build(cardCatalogue(), builder, req);
+    if (!built.machine && error) *error = built.refusal;
+    return std::move(built.machine);
+}
+
+// The ROMs of `model` are all there and good.
+inline bool romsFor(const char* model) { return buildMachine(roms(), model) != nullptr; }
+inline constexpr const char* kNoPc1360Roms = "the PC-1360's ROMs are not in roms/ (roms/fetch_roms.sh)";
+
+// The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
+inline Board1401 board1401(const char* model) {
+    const Model1403& m = *modelOf(model);
+    return Board1401(m.ramStart, m.cyclesPerSecond, *m.keys, *m.panel);
+}
+
+// The PC-1403H's and PC-1403's key names.
+inline std::set<std::string> coreKeys(const Sc61860Keyboard::Matrix& m = Sc61860Keyboard::pc1403()) {
+    std::set<std::string> keys;
+    for (const std::string& n : Sc61860Keyboard::names(m)) keys.insert(n);
+    return keys;
+}
+
+} // namespace c1403::test

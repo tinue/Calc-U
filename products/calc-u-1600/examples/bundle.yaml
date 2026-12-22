@@ -1,7 +1,9 @@
 # What Calc-U-1600 bundles from examples/ (docs/formats/bundle.md): the
-# startup presets offered under Settings ▸ Startup presets, and the
-# examples of File ▸ Examples, in groups. Each entry lists every file its
-# preset needs; nothing else of this folder is bundled.
+# startup presets offered under Settings ▸ Startup presets (the PC-1403H's and
+# the PC-1403's answer the ROM's question, the PC-1360's also puts in a RAM
+# card, without which it shows only an asterisk), and the examples of File ▸
+# Examples, in groups. Each entry lists every file its preset needs; nothing
+# else of this folder is bundled.
 
 format: example-bundle
 format-version: 1
@@ -9,6 +11,9 @@ startup:
   - preset: { file: startup/default-pc1500.pc1500 }
   - preset: { file: startup/default-pc1500a.pc1500a }
   - preset: { file: startup/default-pc1600.pc1600 }
+  - preset: { file: startup/default-pc1403h.pc1403h }
+  - preset: { file: startup/default-pc1403.pc1403 }
+  - preset: { file: startup/default-pc1360.pc1360 }
 groups:
   - group: BASIC
     examples:
@@ -40,3 +45,13 @@ groups:
       - preset: { file: machine-code/memtest_1500a.pc1500a }
         files:
           - { file: machine-code/memtest.asm }
+  - group: Printer
+    examples:
+      - preset: { file: printer/calendar.pc1403h }
+        files:
+          - { file: printer/calendar.bas }
+      - preset: { file: printer/ce126p-charset.pc1403h }
+      - preset: { file: printer/calendar.pc1401 }
+        files:
+          - { file: printer/calendar-1401.bas }
+      - preset: { file: printer/ce126p-charset.pc1401 }

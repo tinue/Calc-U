@@ -33,8 +33,7 @@ if(CALCU_ATTACH)
 endif()
 # The Web engines' test-only commands: the
 # Playwright tests' ways into a session that the page never sends
-# (Calc-U-1600's `c1600.upload`, `c1600.display-text`, Calc-U-1403's
-# `c1403.display-text`). On by default, as for the test trees; a product's
+# (Calc-U-1600's `c1600.upload`, `c1600.display-text`). On by default, as for the test trees; a product's
 # `frontends/web/build.sh --release` sets it OFF in build/web (only the
 # files that hold them are compiled again), and its release packaging
 # builds with `--release`. Calc-U-59 has none.

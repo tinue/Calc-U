@@ -20,38 +20,38 @@ library/settings/tests/settings_file_tests.cpp	CHECK_EQ(f.text("preset", "Model-
 library/settings/tests/settings_file_tests.cpp	CHECK_EQ(SettingsFile::open(d, iniPath(dir)).text("preset", "Model-A"), std::string("examples:startup/a.test"));
 library/shell/tests/hit_map_tests.cpp	std::ifstream in(std::string(CALCU_SHELL_FIXTURES) + "/hit_cases.txt");
 library/web/tests/product/TestProduct.cpp	if (it->is_regular_file()) f->names.push_back(it->path().filename().string());
-products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
-products/calc-u-1403/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
-products/calc-u-1403/tests/ce126p_rom_tests.cpp	std::ofstream(preset) << R"(format-version: 2
-products/calc-u-1403/tests/dap/dap_tests.cpp	std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
-products/calc-u-1403/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
-products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
-products/calc-u-1403/tests/dap/dap_tests.cpp	fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
-products/calc-u-1403/tests/dap/dap_tests.cpp	std::ifstream in(bank0b);
-products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
-products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
-products/calc-u-1403/tests/dap/dap_tests.cpp	{"romSources", Value(folder.string())}}));
-products/calc-u-1403/tests/dap/dap_tests.cpp	CHECK(path.rfind((folder / "pc1401").string(), 0) == 0);
-products/calc-u-1403/tests/dap/dap_tests.cpp	std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
-products/calc-u-1403/tests/dap/dap_tests.cpp	more.push_back({"debugInfoDir", Value(fs::absolute(kCuasm).lexically_normal().string())});
-products/calc-u-1403/tests/dap/dap_tests.cpp	calcu::testing::writeText(p.string(), "format-version: 2\n" + text);
-products/calc-u-1403/tests/golden_runs_tests.cpp	if (!error.empty()) { std::fprintf(stderr, "FAIL %s: %s\n", s.filename().string().c_str(), error.c_str()); CHECK(false); continue; }
-products/calc-u-1403/tests/golden_runs_tests.cpp	if (draft) std::ofstream(fs::path(draft) / golden.filename(), std::ios::binary) << got;
-products/calc-u-1403/tests/golden_runs_tests.cpp	if (!fs::exists(golden)) { std::fprintf(stderr, "FAIL %s: no .golden\n", s.filename().string().c_str()); CHECK(false); continue; }
-products/calc-u-1403/tests/golden_runs_tests.cpp	golden.filename().string().c_str(), n, la.c_str(), lb.c_str());
-products/calc-u-1403/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "reset.log");
-products/calc-u-1403/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(path);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/program_loader_tests.cpp	std::ofstream p(preset);
-products/calc-u-1403/tests/ram_card_tests.cpp	std::ofstream(preset) << "format-version: 2\nmodel: PC-1360\nslot-1: { name: Prog }\n";
-products/calc-u-1403/tests/rom_lookup_tests.cpp	const std::string tail = "\nLooked in: " + empty.path().string() +
+products/calc-u-1600/sc61860/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+products/calc-u-1600/sc61860/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
+products/calc-u-1600/sc61860/tests/ce126p_rom_tests.cpp	std::ofstream(preset) << R"(format-version: 2
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	std::ifstream in(bank0b);
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	{"romSources", Value(folder.string())}}));
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK(path.rfind((folder / "pc1401").string(), 0) == 0);
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	more.push_back({"debugInfoDir", Value(fs::absolute(kCuasm).lexically_normal().string())});
+products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	calcu::testing::writeText(p.string(), "format-version: 2\n" + text);
+products/calc-u-1600/sc61860/tests/golden_runs_tests.cpp	if (!error.empty()) { std::fprintf(stderr, "FAIL %s: %s\n", s.filename().string().c_str(), error.c_str()); CHECK(false); continue; }
+products/calc-u-1600/sc61860/tests/golden_runs_tests.cpp	if (draft) std::ofstream(fs::path(draft) / golden.filename(), std::ios::binary) << got;
+products/calc-u-1600/sc61860/tests/golden_runs_tests.cpp	if (!fs::exists(golden)) { std::fprintf(stderr, "FAIL %s: no .golden\n", s.filename().string().c_str()); CHECK(false); continue; }
+products/calc-u-1600/sc61860/tests/golden_runs_tests.cpp	golden.filename().string().c_str(), n, la.c_str(), lb.c_str());
+products/calc-u-1600/sc61860/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "reset.log");
+products/calc-u-1600/sc61860/tests/harness_tests.cpp	std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	CHECK(has(r.line("open " + tmp.str() + "/text.bas"), "refused: text.bas: "));
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(path);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/program_loader_tests.cpp	std::ofstream p(preset);
+products/calc-u-1600/sc61860/tests/ram_card_tests.cpp	std::ofstream(preset) << "format-version: 2\nmodel: PC-1360\nslot-1: { name: Prog }\n";
+products/calc-u-1600/sc61860/tests/rom_lookup_tests.cpp	const std::string tail = "\nLooked in: " + empty.path().string() +
 products/calc-u-1600/app/tests/app_session_tests.cpp	std::ifstream in(fs::path(f.saveFolder()) / "Rom.module.yaml");
 products/calc-u-1600/app/tests/app_session_tests.cpp	std::ofstream(bundle / "broken.module.yaml") << "format-version: 1\nmodule-name: BROKEN\nbogus-key: 1\n";
 products/calc-u-1600/app/tests/loader_part_tests.cpp	std::ofstream out(preset);

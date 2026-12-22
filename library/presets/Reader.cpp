@@ -251,7 +251,7 @@ std::optional<PlaceRequest> readPlace(const std::string& key, const YamlNode& v,
         return std::nullopt;
     }
     const machine::PeripheralDescriptor* d = machine::peripheralNamed(ctx.catalogue(), id);
-    if (!d && v.isMap())   // `name:` takes the name the pickers show too (Calc-U-1403's "RAM card 8 KB")
+    if (!d && v.isMap())   // `name:` takes the name the pickers show too ("RAM card 8 KB")
         for (const auto& p : ctx.catalogue().peripherals())
             if (!d && !p.name.empty() && machine::sameIgnoringCase(p.name, id)) d = &p;
     if (!d) {

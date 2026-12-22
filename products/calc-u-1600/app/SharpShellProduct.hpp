@@ -13,10 +13,14 @@
 // Screen), the page gets the same data through the request
 // `c1600.shell-product` and adds its own JS acts. The program items of File
 // are the library's, by the product's program suffixes. The faceplate's hit map
-// and the LCD's layout come from the tables Qt6 draws with (app/KeyLayout,
-// app/LcdLayout; `c1600.faceplate-map`).
+// and the LCD's layout come from the tables Qt6 draws with (app/Families;
+// `c1600.faceplate-map`).
 
 namespace cu1600 {
+
+// Why Copy Screen is disabled on the SC61860 models: its picture has the
+// real display's size.
+inline constexpr const char* kNoScreenSize = "The size of this model's display is not known.";
 
 // The ids of the product's items (object names `item-<id>`).
 // Machine ▸ Trace (the trace file, CALCU1600_TRACE.bin) and Run Log ▸
@@ -53,7 +57,7 @@ inline constexpr const char* kSavedMediaNote =
     "Saved media (modules, disks and cassettes) are kept in this browser's storage for this page.";
 
 // The page's form of the faceplate (the reply of `c1600.faceplate-map`): the
-// library's shell::faceplateValue of the model's KeyLayout and LcdLayout:
+// library's shell::faceplateValue of the model's faceplate and LCD layout:
 // {model, width, height, the hit map's form (distance, display, keys), lcd:
 // the dot-matrix layout's form}. The reply of
 // `c1600.shell-product` is the library's forms of shellProduct() and

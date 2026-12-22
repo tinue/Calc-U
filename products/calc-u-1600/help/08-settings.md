@@ -13,7 +13,7 @@ opens the settings dialog; a change applies at once.
 ## The dialog
 
 - **General ▸ Startup model:** the model to start with: the one used last,
-  PC-1500, PC-1500A or PC-1600 (`[startup] model`).
+  or always the same one (`[startup] model`).
 - **Sound ▸ Volume:** how loud the buzzer plays, 0 (off) to 100; you hear a
   change at once (`[sound] volume`, default 50).
 - **Startup presets:** one per model, see
@@ -42,10 +42,17 @@ browser's storage for the page.
 - `[preset] PC-1500`: the startup preset of the PC-1500; empty: none.
 - `[preset] PC-1500A`: the startup preset of the PC-1500A; empty: none.
 - `[preset] PC-1600`: the startup preset of the PC-1600; empty: none.
+- `[preset] PC-1403H`: the startup preset of the PC-1403H; empty: none.
+- `[preset] PC-1403`: the startup preset of the PC-1403; empty: none.
+- `[preset] PC-1401`: the startup preset of the PC-1401; empty: none.
+- `[preset] PC-1402`: the startup preset of the PC-1402; empty: none.
+- `[preset] PC-1360`: the startup preset of the PC-1360; empty: none.
 
 The first start sets each to the model's bundled startup preset: the
 CE-150 and a CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its
-floppy and a CE-1600M and a CE-1601M (a RAM disk) on the PC-1600.
+floppy and a CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a
+32 KB RAM card on the PC-1360. The PC-1403H and PC-1403 start with their
+memory cleared; the PC-1401 and PC-1402 have none.
 
 A startup preset is applied at each start and each switch to its model
 ([Presets](06-presets.md)).

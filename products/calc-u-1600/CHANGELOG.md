@@ -1,6 +1,15 @@
 # Changelog
 
 ## [1.1.0] - work in progress
+- **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421 runs in the harness.
+- **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into Calc-U-1600's; the debugger's port is 32168 (was 32140).
+- **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
+- **ROM files:** a missing or bad file takes away only the models that need it.
+- **PC-14xx and PC-1360, machine code with a start address:** a CE-140F disk file (`SAVE M`, `sde convert`'s `.ce140f.bin`), under any name, and an assembly source with `.entry` load on every model and show the right `CALL`; `load-code … run`, a preset's `program:` (in RUN mode: press the mode key in `keys:` first) and the VS Code debugger start them there.
+- **PC-14xx and PC-1360, harness:** `program-kind` calls machine code with a header `code-sc61860` (was `tape-code`) and gives its `start:`.
+- **CE-140F and its host drive:** `COPY` takes wildcards (`COPY "X:*.*" TO "Y:*.*"`); `KILL`, `NAME` and `SET` of an open file and `OPEN … FOR APPEND` of a missing one are ERROR 8; `LOC` of a file opened `FOR INPUT` counts from 1.
+- **CE-140F and its host drive, text files:** `LOAD` takes them as they are; one with LF line ends (macOS, Linux) no longer loads: put it there with `sde convert <file> -d pc1403 host:<folder>:`.
+- **PC-1360:** the pickers show a description of each bundled RAM card as its tooltip; a `.ramcard.yaml` file without `content` is an empty card.
 - **Host drive on Windows:** a file with a name the system's code page lacks (`メモ.txt`) in the folder no longer ends the app.
 - **VS Code debugger on Windows:** a project or ROM sources in a folder with other than ASCII characters (`C:\Users\Jürgen`) are found.
 - **Debugger:** a launch configuration's `model` names the model to debug on when it has no preset.

@@ -2,6 +2,7 @@
 
 #include "AppPaths.hpp"
 #include "AppSettings.hpp"
+#include "app/Families.hpp"
 #include "media/SourceTreeMedia.hpp"
 
 #include <cstdlib>
@@ -37,10 +38,14 @@ void setupProcess() {
 } // namespace
 
 bool romsPresent() { return fs::exists(kProduct / "roms/PC1600-P0-B0-new.bin"); }
+bool sc61860RomsPresent() { return fs::exists(kProduct / "roms/PC1403-INTROM.bin"); }
+bool pc1360RomsPresent() { return fs::exists(kProduct / "roms/PC1360-CPU.bin"); }
 bool romsMissingRun() { return std::getenv("CALCU1600_QT_ROMS_MISSING") != nullptr; }
 
-// A command waits for its reply, then 50 ms.
-Fixture::Fixture(const char* startupModel, bool started) : WindowFixture(false, 50) {
+// A command waits for its reply (`commandWaitsIdle`: and until no operation
+// runs), then 50 ms.
+Fixture::Fixture(const char* startupModel, bool started, bool commandWaitsIdle, QSize size, const char* clipboard)
+    : WindowFixture(commandWaitsIdle, 50) {
     setupProcess();
     AppSettings::setStartupModelPreference(QString::fromLatin1(startupModel));
     window = std::make_unique<MainWindow>();
@@ -48,7 +53,20 @@ Fixture::Fixture(const char* startupModel, bool started) : WindowFixture(false, 
         clipboardImage = image;
         clipboardText = text;
     });
-    open(QSize(1430, 1000), started, [] { return QStringLiteral("10 PRINT 1"); });
+    open(size, started, [clipboard] { return QString::fromLatin1(clipboard); });
+}
+
+calcu::harness::DisplayText Sc61860Fixture::display() {
+    const calcu::machine::DisplayOutput* d = window->host().display();
+    calcu::machine::Machine* m = window->controller()->session().machineSession().machine();
+    if (!d || !m) return {};
+    return cu1600::familyDisplayText(*m, *d, window->controller()->app().displayFont());
+}
+
+bool Sc61860Fixture::displayShows(const std::string& text) {
+    for (const auto& row : display().rows)
+        if (row.find(text) != std::string::npos) return true;
+    return false;
 }
 
 } // namespace qtfixture

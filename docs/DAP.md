@@ -4,8 +4,8 @@ The products' debug server for VS Code (and other clients of the Debug
 Adapter Protocol): the hosting, the set-up of a session, the requests and
 events, and the syntax of conditions, hit conditions, log messages and
 expressions; what each product adds is in [Products](#products). `<p>`
-stands for the product's harness name (`c1600`, `c1403`), or an alias of it
-that the product takes ([Prefix](#prefix)). The common harness
+stands for the product's harness name (`c1600`), or an alias of it
+that the product takes (`c1403`, [Prefix](#prefix)). The common harness
 (replies, JSON, options, exit codes, transports):
 [formats/harness.md](formats/harness.md).
 
@@ -237,7 +237,7 @@ space). Anything else is refused "Bad memory reference".
 | Event | Body | When |
 |---|---|---|
 | `initialized` | | after the `initialize` reply |
-| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `1.1`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
+| `<p>/hello` | `product` (`Calc-U-1600`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `1.1`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
 | `stopped` | `reason`, `threadId` (the CPU that caused it), `allThreadsStopped: true`, `hitBreakpointIds` (the client's breakpoints hit) | the machine paused outside the set-up and outside a line step |
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
@@ -323,7 +323,7 @@ symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
 
 | Item | Rule |
 |---|---|
-| ADDR | an expression ([Expressions](#expressions): a symbol, `0x…`, a register), and `$pc`, the thread's PC; from 0 to FFFF. Qualifier words `key=value` may stand before or after it: the product's qualifier keys of a listing (Calc-U-1600: `bank=` on the Z-80, `me=`, `pu=`, `pv=` on the LH580x; Calc-U-1403: `bank=`), as the keys take them (`bank=3a`, `pv=1`). They go on the write (`DebugTarget::writeSelect`: a page bank of the Z-80, `me=1` the LH580x's ME1, `pu=`/`pv=` the PU/PV of the write, the other as the CPU has it now), not into the source; a key the thread's CPU does not have is refused "`<qualifier>` is no qualifier of `<target>`", one that never holds there with the target's reason |
+| ADDR | an expression ([Expressions](#expressions): a symbol, `0x…`, a register), and `$pc`, the thread's PC; from 0 to FFFF. Qualifier words `key=value` may stand before or after it: the product's qualifier keys of a listing (Calc-U-1600: `bank=` on the Z-80 and the SC61860, `me=`, `pu=`, `pv=` on the LH580x), as the keys take them (`bank=3a`, `pv=1`). They go on the write (`DebugTarget::writeSelect`: a page bank of the Z-80, `me=1` the LH580x's ME1, `pu=`/`pv=` the PU/PV of the write, the other as the CPU has it now), not into the source; a key the thread's CPU does not have is refused "`<qualifier>` is no qualifier of `<target>`", one that never holds there with the target's reason |
 | CPU | the frame's thread's (`frameId`): `sc61860`; on Calc-U-1600 `lh5801` (PC-1500), `z80` (the PC-1600's Z-80) and `lh5803` (its LH5803). `cpu=z80u` assembles the Z-80's undocumented instructions; any other CPU's name is refused "cpu=`<name>` is not the CPU of this thread (`<cpu>`)" |
 | Source | in memory, `/repl/asm-N.asm`: `.cpu <cpu>`, every symbol of the session as `NAME = 0xHHHH` (the thread's live listings, ROM sources, symbol tables and earlier blocks' labels, in lookup order, the first of a name; only those without a qualifier, whose qualifier holds at ADDR now, or, with qualifier words, whose qualifier is among them; a name the lines define as a label is left out), `.org ADDR`, the lines. Assembled by cuasm (`cuasm_assemble`, formats `bin`, no debug info); the read serves only that source, so `.include` finds nothing. A name cuasm refuses as a symbol (a register, a reserved word, a name that is no cuasm name) is left out and the source assembled again (at most four times); it is not offered again in the session |
 | Refusals (nothing written) | not stopped: "The machine is running; pause it to assemble into memory." (`asm undo`: "The machine is running; pause it to undo."); a line with `.org`: "asm writes at ADDR: leave out .org."; not assembled: cuasm's diagnostics as `output` (`important`) and "Not assembled; nothing written." (in a block with " The block goes on at HHHH."); more than one output file (`.bank`): "The lines make `<n>` files; …"; past FFFF. Before anything is stored, the target tells for each cell, without writing it, what a write would reach (`DebugTarget::cellKind`): memory (RAM, a memory module) is written; ROM or no memory: "HHHH[ (`<qualifier>`)] can't be written (ROM, or no memory there); nothing written."; I/O (a device's register: the PC-1403's display and latches, the LH580x's ME1 (`me=1`), the Z-80's ports, a 60-pin card in the PC-1500's ME0): "HHHH[ (…)] is I/O (a device's register); asm writes no I/O. Nothing written."; a target that cannot tell: "Whether HHHH[ (…)] can be written is not known without writing it; nothing written.". A memory module that still drops a byte has the bytes written so far put back: "HHHH[ (…)] did not take the byte (ROM?); nothing written." `asm undo` writes back under the same check |
@@ -342,20 +342,24 @@ VS Code extension adds are in the product's help (below).
 
 ## Products
 
-| | Calc-U-1600 | Calc-U-1403 |
-|---|---|---|
-| Harness name `<p>`, product name | `c1600`, Calc-U-1600 | `c1403`, Calc-U-1403 |
-| Default port | 32168 | 32140 |
-| `DapProduct` | `app/SharpDapProduct` | `app/DapProduct1403` |
-| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) | Calc-U-SDK `docs/debugger/manual.md`; the keys below |
-| How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md) | [Debug-Target.md](../products/calc-u-1403/docs/developer/Debug-Target.md) |
-| Listings (both) | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, or from `data` in a record that came in a request ([In memory](#build--load)), the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`); symbol tables: `.SYMBOLS:` tables (`HHHH name` per line, as `cuasm --sym` writes them) (`debugger/ListingSymbolReaders`) | the same |
+| | Calc-U-1600 |
+|---|---|
+| Harness name `<p>` | `c1600`; alias `c1403` |
+| Default port | 32168 |
+| `DapProduct` | `app/SharpDapProduct`, for the SC61860 models over `sc61860/app/DapLoad1403` |
+| Help (VS Code, launch configuration, `debug:` block) | [chapter 7](../products/calc-u-1600/help/07-debugger.md#the-debug-block-and-launch-configurations) |
+| How the code is built | [Debugger-Internals.md](../products/calc-u-1600/docs/developer/Debugger-Internals.md), for the SC61860 models [Debug-Target.md](../products/calc-u-1600/sc61860/docs/developer/Debug-Target.md) |
+| Listings | the debug info `cuasm --debug` writes (`X.dbg.json`, format `calcu-asm-debug` version 1, Calc-U-Asm `docs/syntax.md`): each line with bytes at its file and line, its bytes from the output's plain file (`outputs[].file`) at its load address, or from `data` in a record that came in a request ([In memory](#build--load)), the symbols from 0 to &FFFF; paths relative to the `.dbg.json` (`debugger/CuasmListing`); symbol tables: `.SYMBOLS:` tables (`HHHH name` per line, as `cuasm --sym` writes them) (`debugger/ListingSymbolReaders`) |
 
-### Calc-U-1600
+The keys a program, listing or symbol table takes go by the model
+debugged: the configuration's `model`, else its preset's, else the running
+one.
+
+### PC-1500, PC-1500A, PC-1600
 
 | Item | Rule |
 |---|---|
-| `model` | one of `PC-1500`, `PC-1500A`, `PC-1600`: the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
+| `model` | any model of the product: the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
 | Threads | `LH5801` (PC-1500, PC-1500A); `Z80 (SC7852)` and `LH5803` (PC-1600) |
 | `cpu` | `lh5801`, `z80`, `lh5803`, the targets of that name; one the machine does not have: thread 1 |
 | Qualifier keys | `bank` (Z80, "bank `<b>`": the page bank `0`–`7` at the address, page B's bank 3 as its ROM halves `3a` (P1-B3, port 3DH bit 2 = 1) and `3b` (P1-B3B, bit 2 = 0); a number or text), `me`, `pu`, `pv` (LH580x, "me`<n>`", "pu=`<n>`", "pv=`<n>`") |
@@ -370,17 +374,16 @@ VS Code extension adds are in the product's help (below).
 | Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |
 | Byte order of `w[a]` | LH580x high byte first, Z80 low byte first |
 
-### Calc-U-1403
+### PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421
 
 | Item | Rule |
 |---|---|
-| Threads | `SC61860`, the only one (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421) |
+| Threads | `SC61860`, the only one |
 | `cpu` | `sc61860` |
-| `model` | one of the catalogue's models (`PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1360`): the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
 | `reset` | `none`, `reset`, `allReset` |
 | Qualifier key | `bank` (listings and symbols, not `program`), a number from &00 to &0B, the ROM bank by the value that selects it (PC-1403: latch 08 to 0B, PC-1360: register 00 to 07); written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
 | `program` | `bin`, `listing`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`, or in memory `debugInfo`, `debugInfoDir` in place of `bin`, `listing`, `symbols`, `address`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
-| ROM sources | Calc-U-SDK `machines/*/disasm/` (`app/DapProduct1403`): PC-1403H and PC-1403 (`pc1403/disasm/pc1403h/`) INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b`; PC-1401 and PC-1402 (`pc1401/`), PC-1421 (`pc1421/`) CPU at 0000, BAS at 8000; PC-1360 (`pc1360/`, both ROM versions) CPU at 0000, B0…B7 at 4000 with `bank 0x00`…`0x07` |
+| ROM sources | Calc-U-SDK `machines/*/disasm/` (`app/SharpDapProduct`): PC-1403H and PC-1403 (`pc1403/disasm/pc1403h/`) INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b`; PC-1401 and PC-1402 (`pc1401/`), PC-1421 (`pc1421/`) CPU at 0000, BAS at 8000; PC-1360 (`pc1360/`, both ROM versions) CPU at 0000, B0…B7 at 4000 with `bank 0x00`…`0x07` |
 | Documents made on the fly | in 4000–7FFF of a PC-1403 or PC-1360 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Instructions | cuasm's `sc61860` (`lidp 0x3C00`, `ptc 2, 0xE0F0`); a `dtc` right after the `ptc` that counts its table takes the table in (its entries and default: one line, its bytes) |
 | Default load address | for headerless code, the lowest address of a listing line with bytes (comment and constant lines carry none) |

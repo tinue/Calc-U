@@ -1,7 +1,7 @@
 # Developer documentation
 
 For people who build Calc-U-1600 from source or work on the emulator
-itself. Using the emulator (including writing PC-1500 / PC-1600 programs
+itself. Using the emulator (including writing programs for the calculators
 with its debugger) is covered by the help (below, "The help").
 
 ## Build and test
@@ -10,8 +10,7 @@ with its debugger) is covered by the help (below, "The help").
   prerequisites, `libsharpdx`, getting the ROMs, per-platform builds,
   CLion, running the tests, packaging.
 - [roms/README.md](../../roms/README.md) — where each ROM image comes from
-  and its checksum; `roms/fetch_roms.sh` downloads them: the full set (21
-  dumps and the CE-502B's module definition) that the one ROM lookup checks
+  and its checksum; `roms/fetch_roms.sh` downloads them: the full set that the one ROM lookup checks
   at every start (Building.md, "Get the source and the ROMs").
 - [Cloud-Sessions.md](../../../../docs/Cloud-Sessions.md) (repository
   root) — how the repository is set up for Claude Code cloud sessions;
@@ -29,6 +28,7 @@ with its debugger) is covered by the help (below, "The help").
 |---|---|
 | `core/` | The emulator, free of Qt: CPUs, machines, connectors and cards, loaders, the debugger's targets and views (`core/Debug/`); `tests/` holds the test suite (presets are the library's; the resumable jobs the library's operations). The program loaders are `core/Loaders` (what a file is, BASIC, the one machine-code plan, its write and reply, one sentence per refusal), on the loader memory access kind (`c1600.loader-memory`, `core/Machine/SharpLoaderMemory`); `core/ProgramFile` and `core/MachineCodeFile` hold the classifier and the plan |
 | `app/` | The app logic every frontend shares, free of Qt: the live machine and its operations, the media kinds of the library's media part, pacing, settings, paths, layouts ([App-Layer.md](App-Layer.md)); the program loader `app/SharpProgramLoader` under the library's program part (`program-kind`, `load-basic`, `code-plan`, `load-code`, commands of the harness too); `app/tests/` |
+| `sc61860/` | The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421): `core/`, `app/`, `port11/` (the 11-pin port's devices), `faceplate/`, `tests/`, `tools/` and their documents ([App-Layer.md](../../sc61860/docs/developer/App-Layer.md)); `app/Families` joins them with the others |
 | `frontends/web/` | The web client: WASM bindings, worker, React UI, installable app, Playwright tests ([Web-Client.md](Web-Client.md)) |
 | `frontends/qt6/` | The desktop app (`frontends/qt6/app/`) and its bundled resources: cards, faceplates, platform files (`frontends/qt6/resources/`) |
 | `firmware/` | Our own ROMs, e.g. the host-drive driver ROM (`firmware/pc1600-hostdrive/`) |
@@ -54,6 +54,15 @@ with its debugger) is covered by the help (below, "The help").
   host-drive ROM, its I/O protocol and FILE functions.
 - [Debugger-Internals.md](Debugger-Internals.md) — how the DAP debugger is
   built: transport, run control, where the code is, design rules.
+- The SC61860 models, in `sc61860/docs/developer/`:
+  [App-Layer.md](../../sc61860/docs/developer/App-Layer.md),
+  [Harness.md](../../sc61860/docs/developer/Harness.md),
+  [Debug-Target.md](../../sc61860/docs/developer/Debug-Target.md),
+  [Inspector.md](../../sc61860/docs/developer/Inspector.md),
+  [CE-126P-Printer.md](../../sc61860/docs/developer/CE-126P-Printer.md),
+  [CE-140F-Disk-Drive.md](../../sc61860/docs/developer/CE-140F-Disk-Drive.md),
+  [ROM-Dev-Runs.md](../../sc61860/docs/developer/ROM-Dev-Runs.md),
+  [Trace-Format.md](../../sc61860/docs/developer/Trace-Format.md).
 - [LCD-Text.md](LCD-Text.md) — reading the display as text: the ROM fonts,
   the cursor, the encoding, and where to use it (the harness's `display-text`,
   `expect:`, `c1600/display-text`).

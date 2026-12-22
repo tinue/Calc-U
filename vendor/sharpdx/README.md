@@ -11,14 +11,14 @@ that has one read files through it, and the debuggers decode with it:
   `sde_wav_decode`); `sde_tokenize` turns a `.bas` listing into in-RAM line
   records and `sde_detokenize` turns them back into a listing
   (`core/Basic/BasicProgramSource.cpp`).
-- Calc-U-1403: the same for the PC-1403 (`SDE_DEVICE_PC1403`), and
+- Calc-U-1600's SC61860 models: the same for the PC-1403 (`SDE_DEVICE_PC1403`), and
   `sde_payload` / `sde_tape_image_info` for its tape images (`.tap`)
-  (`core/Program/ProgramFile.cpp`).
+  (`sc61860/core/Program/ProgramFile.cpp`).
 - Both debuggers: `cuasm_decode` writes each instruction they show in cuasm
-  syntax (Calc-U-1600 `core/Debug/Disasm/Disassembly.cpp`, Calc-U-1403
-  `core/Debug/Sc61860Code.cpp`).
+  syntax (`core/Debug/Disasm/Disassembly.cpp`,
+  `sc61860/core/Debug/Sc61860Code.cpp`).
 - Both program loaders: `cuasm_assemble` assembles an assembly source opened
-  to be loaded into its loadable file (`assemble` in `app/Loader1403.cpp`,
+  to be loaded into its loadable file (`assemble` in `sc61860/app/Loader1403.cpp`,
   `app/SharpProgramLoader.cpp`; the library's `opening/AssemblySource`).
 
 Both reach it through its C++ face, `SharpDx.hpp`/`.cpp` here (our code, not
@@ -49,7 +49,7 @@ universal build needs an `x86_64-apple-darwin` slice `lipo`-ed in --
 
 Every CMake build (the Qt6 apps, the tests, the Web engines) links it through
 the `calcu_sharpdx` target (`CMakeLists.txt` here, added by the root
-`CMakeLists.txt` when Calc-U-1600 or Calc-U-1403 is built): a static library
+`CMakeLists.txt` when Calc-U-1600 is built): a static library
 of the C++ face over the vendored one; sources include `"sharpdx/SharpDx.hpp"`.
 
 Our own crate objects are built for macOS 15.8 by `tools/sharpdx/refresh.sh`

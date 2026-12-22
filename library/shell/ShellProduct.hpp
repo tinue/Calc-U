@@ -87,6 +87,8 @@ struct ShellProduct {
     // Edit items the product has: Copy Screen (each frontend draws the
     // screen, so each brings its act) and Paste Text (the shell's).
     bool copyScreen = false;
+    // Model ID → why Copy Screen is disabled on it; a model not listed has it.
+    std::map<std::string, std::string> noCopyScreen;
     bool pasteText = false;
     std::set<std::string> moduleSlotPinOuts;        // the pin-outs of module slots
     std::set<std::string> placesWithoutControl;     // "host-drive"

@@ -6,8 +6,7 @@
 #include "Machine/SharpBuilder.hpp"
 #include "qt6/AudioOutput.hpp"
 #include "Ce158PrinterWidget.hpp"
-#include "app/KeyLayout/Faceplates.hpp"
-#include "app/LcdLayout.hpp"
+#include "app/Families.hpp"
 #include "app/ModuleYamlDump.hpp"
 #include "Version.h"
 #include "app/SharpChrome.hpp"
@@ -59,6 +58,9 @@ calcu::sessions::Value productEntry(const calcu::sessions::Value& controlState, 
     const calcu::sessions::Value* e = p ? p->find(name) : nullptr;
     return e ? *e : calcu::sessions::Value();
 }
+QString moduleYamlTip() {
+    return QObject::tr("The module in each slot, as initial-content: YAML for a module definition");
+}
 } // namespace
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
@@ -95,10 +97,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     // CE-158's printer panel last, while its product entry says so.
     m_inspector = new calcu::qt6::InspectorPanel(cu1600::sharpChrome(), host(), QStringLiteral("debugpanel"), panels);
     // The product's own pill: the modules as module definitions' content.
-    QPushButton* moduleYaml = m_inspector->addPill(
-        tr("Module YAML"), QStringLiteral("debugpanel.module-yaml"),
-        tr("The module in each slot, as initial-content: YAML for a module definition"));
-    connect(moduleYaml, &QPushButton::clicked, this,
+    m_moduleYaml = m_inspector->addPill(tr("Module YAML"), QStringLiteral("debugpanel.module-yaml"), moduleYamlTip());
+    connect(m_moduleYaml, &QPushButton::clicked, this,
             [this] { m_inspector->append(cu1600::moduleYamlDump(m_controller->app())); });
     panels->insertPanel(m_inspector, 0, 2);
     m_ce158Printer = new Ce158PrinterWidget(m_controller.get(), panels);
@@ -171,18 +171,16 @@ void MainWindow::onTopic(const QString& topic) {
     if (topic == QLatin1String("control-state")) followControlState();
 }
 
-// The model's art, its key table and its LCD's layout. The PC-1500 and the
-// PC-1500A share the key table and the LCD; their art differs in the name.
+// The model's art with its key table, its LCD's layout and the overlay of a
+// switch.
 void MainWindow::showModel(const calcu::machine::ModelId& model) {
-    const QString art = model.value == "PC-1600"    ? QStringLiteral(":/faceplates/pc1600.png")
-                        : model.value == "PC-1500" ? QStringLiteral(":/faceplates/pc1500.png")
-                                                   : QStringLiteral(":/faceplates/pc1500A.png");
-    m_faceplate->setFaceplate(KeyLayout::layoutFor(model), art);
-    m_lcd->setPanel(cu1600::lcd::layoutFor(model));
+    const QString folder = QStringLiteral(":/faceplates/");
+    m_faceplate->setFaceplate(cu1600::faceplateLayout(model), folder + QString::fromLatin1(cu1600::faceplateArt(model)));
+    m_lcd->setPanel(cu1600::lcdLayout(model), folder);
 }
 
 // The control state: the faceplate's art and hit map, the CE-158's printer
-// panel and the Unmount item's text from the product entries. The pointer
+// panel and Module YAML from the product entries, the panels. The pointer
 // takes the art's scale and its origin in the widget (the art is
 // letterboxed) and lets the faceplate note every press (which of two keys
 // with one name was touched) before the shell takes it.
@@ -194,20 +192,28 @@ void MainWindow::followControlState() {
         showModel(calcu::machine::ModelId{model});
         m_shell->setFaceplate(m_faceplate, cu1600::faceplateHitMap(calcu::machine::ModelId{model}), m_faceplate->geometry());
     }
+    m_panelsToShow = !calcu::shell::read::elements(cs, "panels").empty();
     m_paperOwned = calcu::shell::paperOwned(cs);
     m_ce158Shown = calcu::shell::read::flag(productEntry(cs, cu1600::kCe158PrinterPanelEntry), "shown");
+    const calcu::sessions::Value yaml = productEntry(cs, cu1600::kModuleYamlEntry);
+    m_moduleYaml->setEnabled(calcu::shell::read::flag(yaml, "enabled"));
+    m_moduleYaml->setToolTip(m_moduleYaml->isEnabled() ? moduleYamlTip()
+                                                       : QString::fromStdString(calcu::shell::read::text(yaml, "reason")));
     applyView();   // the model's faceplate may have other proportions; the panels with it
     // Queued after the shell's own rebuild of the menus (it runs first).
     QTimer::singleShot(0, this, [this] { applyCopyLabel(); });
 }
 
 // Edit ▸ Copy Screen reads "Copy Log Selection" while text of the INSPECTOR
-// is selected.
+// is selected, and is enabled then on every model.
 void MainWindow::applyCopyLabel() {
     if (!m_inspector) return;
     const QString copyName = QString::fromStdString(calcu::shell::names::item(calcu::shell::actions::kCopyScreen));
-    if (QAction* copy = menuBar()->findChild<QAction*>(copyName))
-        copy->setText(m_inspector->selectedOutputText().isEmpty() ? tr("Copy Screen") : tr("Copy Log Selection"));
+    QAction* copy = menuBar()->findChild<QAction*>(copyName);
+    if (!copy) return;
+    const bool selection = !m_inspector->selectedOutputText().isEmpty();
+    copy->setText(selection ? tr("Copy Log Selection") : tr("Copy Screen"));
+    copy->setEnabled(selection || m_controller->app().hasScreenImage());
 }
 
 // The two status lines of Serial ports (not settings), added to the shell's
@@ -321,6 +327,8 @@ void MainWindow::applyView() {
     if (!central || !m_panels || !m_faceplate) return;
     const calcu::shell::ChromeSizes& s = cu1600::sharpChrome().sizes;
     calcu::shell::ViewInputs in = calcu::qt6::faceplateColumnInputs(*central, *m_faceplate, *m_shell, s);
+    in.faceplateUsableWidth = s.faceplateUsableWidth;
+    in.panelsToShow = m_panelsToShow;
     in.debuggerMinWidth = s.debuggerMinWidth;
     in.debuggerMinHeight = s.debuggerMinHeight;
     m_view = calcu::shell::view(in);
@@ -332,7 +340,7 @@ void MainWindow::applyPanels() {
     if (!m_panels || !m_inspector || !m_ce158Printer) return;
     const calcu::shell::PanelRow row =
         calcu::shell::panelRow(m_view, {m_paperOwned, m_shell->panelArea()->paperOwnWindow(), m_ce158Shown});
-    m_panels->setVisible(row.room);
+    m_panels->setVisible(m_panelsToShow && row.room);
     m_panels->setShown("paper", row.paper);
     m_ce158Printer->setVisible(row.other);
     m_inspector->setVisible(row.inspector);

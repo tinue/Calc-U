@@ -1,5 +1,8 @@
 #include "app/Settings.hpp"
 
+#include <map>
+
+#include "app/Families.hpp"
 #include "settings/Startup.hpp"
 
 namespace cu1600 {
@@ -11,15 +14,25 @@ namespace {
 cs::ProductDecl makeDecl() {
     cs::ProductDecl d;
     d.productName = "Calc-U-1600";
-    d.models = {"PC-1500", "PC-1500A", "PC-1600"};
+    for (const auto& m : sharpModels()) d.models.push_back(m.value);
     d.fallbackModel = "PC-1500A";
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
-    // A fresh install starts each model with its bundled startup preset
-    // (its printer and modules).
-    d.keys.push_back(cs::family::presetFor("PC-1500", "examples:startup/default-pc1500.pc1500"));
-    d.keys.push_back(cs::family::presetFor("PC-1500A", "examples:startup/default-pc1500a.pc1500a"));
-    d.keys.push_back(cs::family::presetFor("PC-1600", "examples:startup/default-pc1600.pc1600"));
+    // A fresh install starts each model with its bundled startup preset (its
+    // printer and modules, the PC-1360's RAM card, without which it shows only
+    // `*`; the PC-1403s' answers the ROM's question whether to clear the
+    // memory). The PC-1401 and PC-1402 ask nothing and need none.
+    const std::map<std::string, std::string> startup{
+        {"PC-1500", "examples:startup/default-pc1500.pc1500"},
+        {"PC-1500A", "examples:startup/default-pc1500a.pc1500a"},
+        {"PC-1600", "examples:startup/default-pc1600.pc1600"},
+        {"PC-1403H", "examples:startup/default-pc1403h.pc1403h"},
+        {"PC-1403", "examples:startup/default-pc1403.pc1403"},
+        {"PC-1360", "examples:startup/default-pc1360.pc1360"}};
+    for (const std::string& m : d.models) {
+        const auto it = startup.find(m);
+        d.keys.push_back(cs::family::presetFor(m, it == startup.end() ? std::string() : it->second));
+    }
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::cassetteFolder());
     d.keys.push_back(cs::family::traceFolder());
@@ -48,9 +61,11 @@ const cs::ProductDecl& settingsDecl() {
 }
 
 const std::vector<calcu::machine::ModelId>& sharpModels() {
-    static const std::vector<calcu::machine::ModelId> models{calcu::machine::ModelId{"PC-1500"},
-                                                             calcu::machine::ModelId{"PC-1500A"},
-                                                             calcu::machine::ModelId{"PC-1600"}};
+    static const std::vector<calcu::machine::ModelId> models = [] {
+        std::vector<calcu::machine::ModelId> out;
+        for (const auto& m : familiesCatalogue(Models::Drawn).models()) out.push_back(m.model);
+        return out;
+    }();
     return models;
 }
 

@@ -19,11 +19,7 @@
 //      (`<name>-web`, the version of the product's release.yaml).
 //
 //   buildWebProduct({web, name, target, engine, worker, files, sources,
-//                    component, props, installSentence, swId, cmakeArgs})
-//   cmakeArgs: the product's own -D<NAME>=<value> options for build/web
-//   (Calc-U-1403: -DCALCU_PRODUCT_1403=ON). One build/web serves every
-//   product, so an option is only ever added to its cache, never taken
-//   back: a product that names none builds in the tree as it is.
+//                    component, props, installSentence, swId})
 //   filesIn(dir, pattern)   the files directly in `dir` whose name matches;
 //                           none is an error that names the folder
 
@@ -60,26 +56,7 @@ function releaseBuild(argv) {
   return release;
 }
 
-// "-DNAME=value" or "-DNAME:TYPE=value" -> [NAME, value].
-function cmakeOption(arg) {
-  const m = /^-D([A-Za-z0-9_]+)(?::[A-Z]+)?=(.*)$/.exec(arg);
-  if (!m) fail(`cmakeArgs: ${arg} is not -D<NAME>=<value>`);
-  return [m[1], m[2]];
-}
-
-// Whether build/web's cache holds the option with this value (a BOOL as ON
-// or OFF, whatever spelling either side has).
-const BOOL = /^(ON|OFF|TRUE|FALSE|YES|NO|1|0)$/i;
-const truth = (v) => (/^(ON|TRUE|YES|1)$/i.test(v) ? "ON" : "OFF");
-function cached(lines, [name, value]) {
-  return lines.some((l) => {
-    const m = /^([A-Za-z0-9_]+):[A-Z]+=(.*)$/.exec(l);
-    if (!m || m[1] !== name) return false;
-    return BOOL.test(value) ? truth(m[2]) === truth(value) : m[2] === value;
-  });
-}
-
-function buildEngine(target, aids, cmakeArgs) {
+function buildEngine(target, aids) {
   for (const tool of ["emcmake", "cmake", "ninja"]) {
     try {
       execFileSync("sh", ["-c", `command -v ${tool}`], { stdio: "ignore" });
@@ -87,15 +64,12 @@ function buildEngine(target, aids, cmakeArgs) {
       fail(`${tool} not found on PATH.`);
     }
   }
-  const options = [`-DCALCU_WEB_TEST_AIDS=${aids}`, ...cmakeArgs];
+  const option = `-DCALCU_WEB_TEST_AIDS=${aids}`;
   const cache = path.join(BUILD, "CMakeCache.txt");
   if (!fs.existsSync(cache))
-    execFileSync("emcmake", ["cmake", "-S", ROOT, "-B", BUILD, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", ...options], { stdio: ["ignore", "ignore", "inherit"] });
-  else {
-    const lines = fs.readFileSync(cache, "utf8").split("\n");
-    if (!options.map(cmakeOption).every((o) => cached(lines, o)))
-      execFileSync("emcmake", ["cmake", "-S", ROOT, "-B", BUILD, ...options], { stdio: ["ignore", "ignore", "inherit"] });
-  }
+    execFileSync("emcmake", ["cmake", "-S", ROOT, "-B", BUILD, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", option], { stdio: ["ignore", "ignore", "inherit"] });
+  else if (!fs.readFileSync(cache, "utf8").split("\n").includes(`CALCU_WEB_TEST_AIDS:BOOL=${aids}`))
+    execFileSync("emcmake", ["cmake", "-S", ROOT, "-B", BUILD, option], { stdio: ["ignore", "ignore", "inherit"] });
   execFileSync("cmake", ["--build", BUILD, "--target", target], { stdio: "inherit" });
 }
 
@@ -124,11 +98,11 @@ const LIBRARY_CASSETTES = path.join(ROOT, "library", "media", "cassettes");
 // licence, in fonts/ beside calc.css: served by the client itself.
 const MONO_FONT = path.join(ROOT, "vendor", "jetbrains-mono");
 
-function buildWebProduct({ web, name, target, engine, worker, files, sources, component, props, installSentence, swId, cmakeArgs = [],
+function buildWebProduct({ web, name, target, engine, worker, files, sources, component, props, installSentence, swId,
                            libraryMedia = false }) {
   const product = path.join(web, "..", "..");
   const out = path.resolve(process.env.CALCU_WEB_DIST || path.join(web, "dist"));
-  buildEngine(target, releaseBuild(process.argv.slice(2)) ? "OFF" : "ON", cmakeArgs);
+  buildEngine(target, releaseBuild(process.argv.slice(2)) ? "OFF" : "ON");
 
   fs.rmSync(out, { recursive: true, force: true });
   const engineDir = path.join(BUILD, path.relative(ROOT, product));

@@ -24,7 +24,7 @@ const bundleOf = (page, keep) => page.route('**/files.json', async (route) => {
 
 test('no_model_runs_shows_the_text_and_no_calculator', async ({ page }) => {
   // Only the PC-1500A04's ROM, and that truncated: the file is there but too short.
-  await bundleOf(page, (f) => !/^PC1600-|^PC-1500_A0[13]/.test(f));
+  await bundleOf(page, (f) => !/^PC1600-|^PC-1500_A0[13]|^PC1403-|^PC1401-|^PC1360-/.test(f));
   await page.route('**/bundle/PC-1500_A04.ROM', async (route) => {
     const response = await route.fetch();
     const body = await response.body();
@@ -33,6 +33,7 @@ test('no_model_runs_shows_the_text_and_no_calculator', async ({ page }) => {
   await page.goto('./');
   await expect(fatal(page)).toContainText('PC-1500_A04.ROM  wrong size (16383 bytes, expected 16384 bytes)', { timeout: 30000 });
   await expect(fatal(page)).toContainText('PC1600-P0-B0-new.bin  missing');
+  await expect(fatal(page)).toContainText('The PC-1403H and the PC-1403 need:\n  PC1403-INTROM.bin  missing');
   await expect(fatal(page)).toContainText('Calc-U-1600 cannot start: no model has all its ROM files.');
   expect(await fatal(page).evaluate((e) => getComputedStyle(e).textAlign)).toBe('left');
   await expect(ready(page)).toHaveCount(0);
@@ -51,7 +52,7 @@ test('model_without_its_rom_files_is_left_out', async ({ page }) => {
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
   await expect(fatal(page)).toHaveCount(0);
-  expect(await models(page)).toEqual(['1500', '1500A']);
+  expect(await models(page)).toEqual(['1500', '1500A', '1403H', '1403', '1401', '1402', '1360']);
 });
 
 // tests/rom_missing_build.sh (CTest CalcU1600RomMissingBuild, Longer): a
@@ -60,5 +61,5 @@ test('build_with_rom_files_taken_away_leaves_the_model_out', async ({ page }) =>
   test.skip(!process.env.CALCU1600_ROM_TAKEN_AWAY, 'only from tests/rom_missing_build.sh');
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
-  expect(await models(page)).toEqual(['1500', '1500A']);
+  expect(await models(page)).toEqual(['1500', '1500A', '1403H', '1403', '1401', '1402', '1360']);
 });

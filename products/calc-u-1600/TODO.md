@@ -156,6 +156,42 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
+## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421)
+
+Paths are relative to `sc61860/`.
+
+- **A PC-1403 WAV as a program file** (Load Program…, `program:`) needs a libsharpdx PC-1403 WAV codec; `ProgramFile` classes a WAV as Other.
+- **`c1600 save-basic` of a merged program** writes the blocks' lines as one listing; line numbers may repeat.
+- **CLOAD vs the loader** (reported, not decided): CLOAD of an ID 70 file onto a protected program clears only FF14 b5 and leaves FF09–FF10, the loader zeroes them; CLOAD sets FF13 b2, the loader does not.
+- **Headerless code without `address:`** was refused at run time, not read time (not re-checked).
+- **`tests/program_loader_tests.cpp`, `modeKey`**: the comment says "from RUN after the boot", but the machine is in CAL there.
+- **A file alone** is classified with the PC-1403's BASIC.
+- **`eject: floppy-y`** is refused ("takes floppy or cassette."): the check (`library/media/PresetMedia.cpp`) knows the model's media places only, Y: is the CE-140F's. Accept the peripherals' places too.
+- **`sync-clock:`** is accepted and does nothing, as the machine has no clock, and the log says it was set: refuse it as Calc-U-59 does (`PresetRules1403.cpp`, `applies`), best before a 1.0.
+- **PC-1421: no faceplate in the apps**: `build_svg.py`'s 1421 top row is wrong; the other symbols' bits need the display photo.
+- **PC-1421: no financial keywords**: they need a PC-1421 dialect in sde.
+- **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
+- **PC-1360: ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
+- **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses, none of the PC-1360's.
+- **PC-1360: the serial port** (PORT U b1-b3) is not wired.
+- **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
+- **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).
+- **No machine-state capability**: no state save; the POWER switch position is not kept.
+- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Sc61860Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
+- **The wake after POWER ON** (BRK assumed).
+- **Pasted text at MEMORY ALL CLEAR** waits while BUSY.
+- **Keys right after ENTER** there: a 60 ms press is dropped up to ~190 ms after ENTER's release, while `idle-state` says "takes keys" from ~175 ms (`isKeyReady` counts a key-scan call as ready).
+- **A fast double click on POWER** sends the old position twice.
+- **A preset reading the display** shortens the next frame's duty window.
+- **One raw frame** after state-restore.
+- **The WAIT0 level** depends a little on the frame rate.
+- **One exponent** cannot be both linear above 10 % and cleared within 0.5 s (the user's call).
+- **Faceplates**: the model → layout group mapping is repeated (`build.sh`, `keys.py`, `kFaceplates`, `layoutFor`, the tests); `build_svg.py --segments` still says "segments"; `build_svg_1600.py:60` names a non-existent `kP16BackgroundRgb`.
+- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Sc61860Board::elapse`; `Board1403` steps every device on each ACK poll.
+- **Tests**: `CalcU1600Sc61860TraceReader` overlaps `CalcU1600Sc61860RomDevRun`; one app-session fixture could serve `dap_tests` (`Fixture`) and `app_layer_tests` (`Rig`).
+- **Watches** (unverified): log watches stop the advance per hit; `Sc61860::Reported` may count read marks twice in ADN/SBN/ANMA….
+- **Copy Screen** is disabled: the size of their displays in mm is not known (PC-1403-Ref has none).
+
 ## Expansion connectors
 
 Each plug is numbered by its real contacts: 40-pin cards decode `PinState`,

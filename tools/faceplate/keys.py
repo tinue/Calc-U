@@ -6,7 +6,7 @@ Every key of a faceplate SVG carries its rectangle in the faceplate's pixels
 `{"<key>", x, y, w, h},` entry of a C++ table in place, keeping the table's
 order, comments and key names (the product's key vocabulary). Calc-U-1600's
 faceplate/keys.py calls main() with its tables and the SVG ids that differ
-from its key names; Calc-U-59 and Calc-U-1403 write their tables with keys.py
+from its key names; Calc-U-59 and the SC61860 models write their tables with keys.py
 scripts of their own.
 
 Several entries may share a name (two keys that are one machine key): they

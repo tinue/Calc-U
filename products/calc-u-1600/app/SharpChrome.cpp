@@ -1,5 +1,6 @@
 #include "SharpChrome.hpp"
 
+#include "LcdLayout1403.hpp"
 #include "app/LcdLayout.hpp"
 #include "shell/FaceplateLayout.hpp"
 
@@ -47,7 +48,8 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kLampOff), grey(136)},
         {std::string(colour::kLampOn), Colour::rgb(0x2ecc40)},
         {std::string(colour::kKeyPressed), grey(255, 64)},
-        // The LCD's glass and ink, whatever the appearance (app/LcdLayout).
+        // The LCD's glass and ink, whatever the appearance (app/LcdLayout); the
+        // SC61860 models' below.
         {std::string(lcd::kPC1500Background), Colour{150, 158, 142}},
         {std::string(lcd::kPC1600Background), Colour{156, 168, 149}},
         {std::string(lcd::kInk), Colour::rgb(0x202818)},
@@ -61,6 +63,7 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kPaperText), Colour::rgb(0x1d1d1f)},
         {std::string(colour::kPaperOwnerOff), grey(0, 63)},   // the header text at 45 %
     };
+    for (auto& c : c1403::lcd::chromeColours()) k.more.push_back(std::move(c));
     return k;
 }
 
@@ -138,6 +141,8 @@ std::vector<std::string_view> sharpChromeNames() {
     std::vector<std::string_view> names{kControlPressed, kSeparator, kAccent, kAccentText,
                                         colour::kKeyPressed, lcd::kPC1500Background,
                                         lcd::kPC1600Background, lcd::kInk};
+    for (const auto& c : {c1403::lcd::kPc1403Colours, c1403::lcd::kPc1401Colours, c1403::lcd::kPc1360Colours})
+        for (std::string_view n : {c.glass, c.ink}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;
 }

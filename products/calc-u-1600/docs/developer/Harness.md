@@ -1,7 +1,9 @@
 # The harness with Calc-U-1600
 
-`calcu --product c1600` runs the PC-1500, PC-1500A and PC-1600 without a
-window: the product's app layer (`app/SharpAppPart`, as the frontends host
+`calcu --product c1600` runs every model of Calc-U-1600, and the PC-1421,
+without a window (what is the SC61860 models' own:
+[Harness.md](../../sc61860/docs/developer/Harness.md) there); its alias
+`--product c1403` starts the PC-1403H instead of the startup model: the product's app layer (`app/SharpAppPart`, as the frontends host
 it; `app/HarnessProduct.cpp`) in emulated time only, so two runs give the
 same replies. This file holds what is Calc-U-1600's: where the run finds
 its files, the product's values of the common commands, and the `c1600`
@@ -26,8 +28,8 @@ The run finds, in the source tree:
 
 | Files | Where |
 |---|---|
-| ROMs | `roms/`, through the product's ROM lookup (`sharp::lookUpRoms`) |
-| Module definitions (`*.module.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` |
+| ROMs | `roms/` (else the folder `CALCU1600_ROMS_DIR` names), through the product's ROM lookup (`lookUpRoms`, `app/Families`) |
+| Module definitions (`*.module.yaml`) and RAM cards (`*.ramcard.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` |
 | Host drive ROM | `firmware/pc1600-hostdrive/` |
 | Bundled presets | `examples/` (`examples/bundle.yaml`; `examples:<path>`) |
 
@@ -38,9 +40,11 @@ link`.
 
 ## Product values of the common commands
 
+Those of the PC-1500, PC-1500A and PC-1600, but where a row says otherwise.
+
 | Command | Calc-U-1600's values |
 |---|---|
-| `model <m>` | `PC-1500`, `PC-1500A`, `PC-1600` |
+| `model <m>` | `PC-1500`, `PC-1500A`, `PC-1600`, `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421` |
 | `variant <v>` | PC-1500: `A01`, `A03`, `A04` (default `A04`); PC-1500A: `A04`; PC-1600: `New`, `Old` (default `New`) |
 | `attach <place> <peripheral>[:<variant>]` | places `slot-1` (`slot-2` on the PC-1600), `printer` (`CE-150`, `CE-1600P`), `interface` (`CE-158`), `host-drive` (PC-1600: `host-drive`), `bus-rom` (`bus-rom`, several in plug order); a module by its name (`CE-1600M`, …); `CE-1600P:new`, `CE-1600P:old` |
 | `key <key ID> …`, `key-down`, `key-up` | the key IDs, any case; `break` for `on` |
@@ -50,7 +54,7 @@ link`.
 | `display` | PC-1600: `parts: IC2 on\|off, IC3 on\|off`, each display controller by its own switch (command `&3E` off, `&3F` on, at port `&58` IC2, `&54` IC3, `&50` both; e.g. BASIC `OUT &58,&3E`); `on: false` only with both off. The PC-1500/1500A's display is switched as a whole (no `parts:`) |
 | `audio <file.wav>` | the piezo's sound into a WAV |
 | `expect`, `not-expect` | text in one line of `display-text`, or `/regex/` |
-| `screenshot <name>` | Copy Screen's picture, into `--output-folder` |
+| `screenshot <name>` | Copy Screen's picture, into `--output-folder`; refused on the SC61860 models (`There is no picture of the display.`) |
 | debug targets | PC-1500, PC-1500A: `LH5801`; PC-1600: `SC7852`, `LH5803` |
 | `watch … log`, `watch-log` | a line per hit without cycle (`-`), the SC7852's with the bank of its instruction (`3a`, `0x00`, `0x02/0x05`), the LH5803's without (`-`), the value, and only the first watched access of an instruction (`docs/formats/watch-log.md` §3) |
 | `coverage`, `profile report` | each target's code space; the SC7852's cells by the page's bank of port 31H, page B's bank 3 as `3a` and `3b`, page C's banks 2 and 3 with Slot 2's vertical bank (port 28H): `SC7852 memory 3b 0x4000 …`, `SC7852 0x8000 bank=0x02 vbank=0x05 …`; the LH5803's without bank; no target offers `access-marks`, so `coverage on marks` is refused (`docs/formats/coverage.md` §3) |
@@ -79,6 +83,7 @@ is none. A file argument is a path relative to the working directory.
 | `c1600 serial ce158\|rs232c link` | gives the port a host link |
 | `c1600 serial ce158\|rs232c report` | the port's settings and traffic |
 | `c1600 call <target> <address> [timeout=<duration>]` | runs a routine on a paused machine until it returns |
+| `c1600 save-basic <file>` | the BASIC program of an SC61860 model into a listing, or a tape image (`.tap`) ([its Harness.md](../../sc61860/docs/developer/Harness.md)) |
 
 `calcu --help` lists them.
 

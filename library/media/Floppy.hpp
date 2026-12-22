@@ -39,7 +39,7 @@ struct FloppyFile {
 };
 
 // The file of a disk, version 3. `product` names the writer in the comment
-// line ("Calc-U-1403"). `diskName` is written double-quoted as it is: no '"',
+// line ("Calc-U-1600"). `diskName` is written double-quoted as it is: no '"',
 // no line end.
 std::string formatFloppyFile(const std::string& product, const std::string& diskName,
                              const std::vector<std::uint8_t>& image, bool asTemplate, const std::string& description,

@@ -20,6 +20,7 @@
 #include "Files.hpp"
 #include "TempFolder.hpp"
 #include "../app/tests/TestSettings.hpp"
+#include "Machine/Catalogue1403.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Connector/MemoryCardCatalog.hpp"
 #include "Machine/SharpRoms.hpp"
@@ -83,6 +84,14 @@ const FileProblem* problemOf(const RomsMissing& m, const std::string& name) {
     return nullptr;
 }
 
+// The files of the SC61860 models a GUI has.
+std::vector<std::string> sc61860Files() {
+    std::vector<std::string> out;
+    const calcu::roms::FullSet set = calcu::roms::fullSet(c1403::catalogue());
+    for (const auto& f : set.files) out.push_back(f.entry.fileName);
+    return out;
+}
+
 // A copy of roms/ in a folder of its own (the files of the full set only),
 // for a bundle with one file taken away or changed.
 struct BundleCopy {
@@ -90,6 +99,7 @@ struct BundleCopy {
     fs::path dir = folder.path();
     explicit BundleCopy(const std::string& tag) : folder("calcu1600-roms-" + tag) {
         for (const auto& f : sharp::fullRomSet().files) fs::copy_file(fs::path("roms") / f.entry.fileName, dir / f.entry.fileName);
+        for (const std::string& f : sc61860Files()) fs::copy_file(fs::path("roms") / f, dir / f);
     }
     void remove(const std::string& file) const { folder.remove(file); }
 };
@@ -189,9 +199,14 @@ TEST(fetch_script_has_the_same_names_and_md5) {
     std::vector<std::pair<std::string, std::string>> want;
     for (const Row& r : kAc12) want.emplace_back(r.file, r.md5);
     want.emplace_back(kCe502bFile, kCe502bMd5);
+    // The SC61860 models', the PC-1421's too, as their catalogue names them.
+    const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::harnessCatalogue());
+    for (const auto& f : sc61860.files) want.emplace_back(f.entry.fileName, f.entry.md5);
+    // The PC-1360's ROM version 2 is for the debugger's ROM sources: no model runs it.
+    std::erase_if(fetched, [](const auto& f) { return f.first.starts_with("PC1360V2-"); });
     std::sort(fetched.begin(), fetched.end());
     std::sort(want.begin(), want.end());
-    CHECK_EQ(fetched.size(), std::size_t{22});
+    CHECK_EQ(fetched.size(), std::size_t{40});
     CHECK(fetched == want);
     // No copy into the Qt6 card resources.
     CHECK(script.find("resources/cards") == std::string::npos);
@@ -313,6 +328,7 @@ TEST(no_model_runs_does_not_start) {
     SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
     BundleCopy copy("missing-all");
     for (const Row& r : kAc12) copy.remove(r.file);
+    for (const std::string& f : sc61860Files()) copy.remove(f);
     Session s(copy.dir);
     CHECK(!s.switchModel(calcu::machine::ModelId{"PC-1500A"}));
     CHECK(!s.session.hasLiveMachine());

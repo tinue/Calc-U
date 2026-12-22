@@ -6,7 +6,7 @@
 #include "machine/ProductData.hpp"
 
 // The host drive: a folder on the computer as a disk drive of the machine
-// (Calc-U-1600's S3:, Calc-U-1403's X:). A product that has one puts the
+// (Calc-U-1600's: S3: on the PC-1600, X: on the SC61860 models). A product that has one puts the
 // peripheral kHostDrive at a place kHostDrivePlace of its own (no control on
 // the bar: File ▸ Host Drive… gives the folder) and gives the capability
 // HostDriveFolder; media/HostDrive does the rest (the command, the menu

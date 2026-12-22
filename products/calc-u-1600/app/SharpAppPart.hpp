@@ -15,14 +15,16 @@
 #include "Machine/SharpProductKinds.hpp"
 #include "PC1500/PC1500Variant.hpp"
 #include "TraceTypes.hpp"
+#include "DisplayFont1403.hpp"
+#include "DriveLog1403.hpp"
+#include "Loader1403.hpp"
 #include "app/AppPaths.hpp"
+#include "app/Families.hpp"
 #include "app/PacingProfiles.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "app/SharpFileKinds.hpp"
 #include "app/SharpProgramLoader.hpp"
-#include "app/SharpPresetRules.hpp"
-#include "app/SharpProductMachines.hpp"
 #include "control/ControlPart.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "app/SharpTopics.hpp"
@@ -46,6 +48,7 @@ class ExpansionCard;
 
 namespace calcu::dap {
 class DapPart;
+struct DapProduct;
 }
 
 namespace cu1600 {
@@ -66,6 +69,8 @@ struct SharpAppPartOptions {
     // unless asked for (requestSerialLink).
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
     bool serialLinksOnRequest = false;
+    // The harness: the PC-1421 too, which has no faceplate.
+    Models models = Models::Drawn;
     // The Web: where several files of Load Preset… become one folder;
     // unset: none.
     std::optional<std::string> uploadFolder;
@@ -79,16 +84,17 @@ struct SharpAppPartOptions {
 // the operations, busy, sound and the messages. This part brings the
 // library's parts Calc-U-1600 uses and what only Calc-U-1600 has:
 // - the library's parts (parts::LibraryParts, which builds, wires and
-//   orders them) on Calc-U-1600's data: the typing profiles and maps
-//   (app/SharpTyping), the serial port files, the preset rules
-//   (app/SharpPresetRules) and the bundle file of examples/, the machines
-//   (app/SharpProductMachines), the printers' papers (app/SharpPrinters), the
+//   orders them) on the data of both families of machines, the PC-1500/1600
+//   and the SC61860 models (app/Families: the catalogue, the ROM lookup, the
+//   machines, typing and the preset rules by model), the serial port files,
+//   the bundle file of examples/, the printers' papers (app/SharpPrinters), the
 //   debugger (app/SharpDebuggerSetup), the kinds of medium
 //   (app/SharpMediaKinds), the open part's data (app/SharpFileKinds), the
-//   program loader (app/SharpProgramLoader: the library's program part,
-//   file kinds and preset section `program:` on it), the rules of the
-//   control state (app/SharpControlRules); after them the DAP server
-//   and this part;
+//   program loaders by model (app/SharpProgramLoader, sc61860's Loader1403:
+//   the library's program part, file kinds and preset section `program:` on
+//   them), the rules of the control state (app/SharpControlRules); after
+//   them the DAP server, this part and the CE-140F host drive's log
+//   (sc61860's DriveLog1403);
 // - the product's command that needs its own data, a
 //   MachineControl::change: `c1600.ce1600p-variant` (SharpTopics.hpp);
 // - the product's topic `c1600.serial-links`.
@@ -126,7 +132,7 @@ public:
     // screen-key-down, paste, ...); the debugger's auto-start types its line
     // through the engine directly (not a user key, so not dropped while busy).
     calcu::typing::TypingPart& typingPart() { return m_lib.typing(); }
-    // The papers of the two plotters: kept from the start of the
+    // The papers of the printers: kept from the start of the
     // session to its end, whatever machine runs.
     calcu::paper::PaperPart& paperPart() { return m_lib.paper(); }
     // The library's debugger: the run control, the trace session,
@@ -135,7 +141,7 @@ public:
     // The preset loader (load-preset, check-preset, preset-list).
     calcu::presets::PresetsPart& presetsPart() { return m_lib.presets(); }
     const calcu::presets::PresetBundle& presetBundle() const { return m_bundle; }
-    SharpPresetRules& presetRules() { return m_rules; }
+    FamilyPresetRules& presetRules() { return m_rules; }
     // The DAP server (library/dap/); nullptr in a Web build,
     // which has none. The host hands it its socket (setTransport).
     calcu::dap::DapPart* dapPart() { return m_lib.dap(); }
@@ -144,7 +150,7 @@ public:
     // The library's parts (the harness takes them from the app layer).
     calcu::parts::LibraryParts& libraryParts() { return m_lib; }
     calcu::peripherals::PeripheralsPart& peripheralsPart() { return m_lib.peripherals(); }
-    SharpProductMachines& productMachines() { return m_machines; }
+    FamilyMachines& productMachines() { return m_machines; }
     // With serialLinksOnRequest, the serial port file of
     // `fileName` ("calcu1600-ce158.serial", "calcu1600-rs232c.serial") is made
     // from now on; its path, or empty where the host has no pseudo-terminals.
@@ -172,10 +178,16 @@ public:
     // The one lookup at the start.
     const calcu::roms::LookupResult& romLookup() const { return m_found; }
 
+    // The SC61860 models' display font, of the ROM set.
+    const c1403::DisplayFont1403& displayFont() const { return m_font; }
+
     // The LCD as text and as a screen image, from a display output of the
-    // `display` topic (the machine supplies the font and the cursor RAM).
+    // `display` topic (a PC-1500 or PC-1600 supplies its font and the cursor
+    // RAM). No image where the size of the real display is not known
+    // (hasScreenImage).
     bool lcdText(const calcu::machine::DisplayOutput& output, LcdText* out) const;
     GrayImage screenImage(const calcu::machine::DisplayOutput& output) const;
+    bool hasScreenImage() const { return !isSc61860(model()); }
 
     // ---- Expansion slots ----
     int slotCount() const;
@@ -228,7 +240,7 @@ private:
     calcu::roms::LookupResult m_found;
     std::shared_ptr<const std::vector<std::uint8_t>> m_hostDriveRom;
     // The catalogue with the module definitions (the bundled ones and the
-    // set's CE-502B).
+    // set's CE-502B) and the bundled RAM cards.
     calcu::machine::Catalogue m_catalogue;
 
     calcu::sessions::SessionContext* m_ctx = nullptr;
@@ -237,10 +249,14 @@ private:
     std::uint64_t m_seenGeneration = 0;
 
     // The product's data for the library's parts.
-    SharpProductMachines m_machines;
-    SharpPresetRules m_rules;
+    c1403::DisplayFont1403 m_font;   // before what reads it
+    FamilyMachines m_machines;
+    FamilyPresetRules m_rules{m_font};
     calcu::presets::DirectoryPresetBundle m_bundle;
     SharpProgramLoader m_programLoader;
+    c1403::Loader1403 m_programLoader1403;
+    c1403::DriveLogPart1403 m_driveLog;
+    std::shared_ptr<const calcu::dap::DapProduct> m_dapProduct;   // null on the Web
     SharpControlRules m_controlRules;
     calcu::parts::LibraryParts m_lib;
 

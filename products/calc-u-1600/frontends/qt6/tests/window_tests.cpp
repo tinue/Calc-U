@@ -370,7 +370,7 @@ TEST(settings_sections_and_rows) {
     }
     std::vector<std::string> want{"General: Startup model",
                                   "Sound: Volume",
-                                  "Startup presets: PC-1500 PC-1500A PC-1600",
+                                  "Startup presets: PC-1500 PC-1500A PC-1600 PC-1403H PC-1403 PC-1401 PC-1402 PC-1360",
                                   "Storage: Save folder Cassettes",
                                   "Folders: Presets folder Programs folder Host drive folder",
                                   "Tracing: Trace folder Maximum file size (MB)"};
@@ -484,7 +484,7 @@ TEST(about_shows_name_version_summary_and_links) {
     QStringList texts;
     for (QLabel* l : d->findChildren<QLabel*>()) texts << l->text();
     const QString all = texts.join(QLatin1Char('\n'));
-    CHECK(all.contains(QStringLiteral("pocket-computer emulator")));
+    CHECK(all.contains(QStringLiteral("pocket computers")));
     CHECK(all.contains(QStringLiteral("https://github.com/tinue/Calc-U\"")));
     CHECK(all.contains(QStringLiteral("https://github.com/tinue/Calc-U/issues")));
     CHECK(all.contains(QStringLiteral("Package: ")));   // self-built here, the package jobs set theirs
@@ -825,7 +825,7 @@ TEST(file_items_and_filters) {
     CHECK(f.fileAsks.size() == 1);
     if (f.fileAsks.size() != 1) return;
     CHECK(f.fileAsks[0] == "Load Program" &&
-          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.wav *.bin *.asm)")));
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.tap *.img *.wav *.bin *.asm)")));
     // The start folder of [folders] programs: the one it last used.
     f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
     answerNextModal();

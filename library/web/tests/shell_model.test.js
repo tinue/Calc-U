@@ -263,7 +263,7 @@ test("view_wide_phone_portrait", () => {
   assert.equal(v.panelsAlone, true);
 });
 
-// No panel to show (Calc-U-1403): a phone upright keeps the faceplate, as
+// No panel to show: a phone upright keeps the faceplate, as
 // large as the window allows; the window is never empty.
 test("view_wide_phone_portrait_no_panel", () => {
   const v = m.calcuShellView(Object.assign(wideView(393, 852, true), { panelsToShow: false }));

@@ -206,7 +206,7 @@ TEST(model_without_a_preset) {
     c.begin();
     c.request("attach", obj({{"model", Value("PC-1500")}}));
     CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
-    const Value bad = c.request("attach", obj({{"model", Value("PC-1403")}}));
+    const Value bad = c.request("attach", obj({{"model", Value("PC-1475")}}));
     CHECK(!calcu::sessions::boolOf(bad, "success"));
     CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
 }

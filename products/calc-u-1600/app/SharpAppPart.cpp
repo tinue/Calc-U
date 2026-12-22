@@ -11,6 +11,7 @@
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMachine.hpp"
 #include "Machine/SharpRoms.hpp"
+#include "MediaKinds1403.hpp"
 #include "app/SharpDebuggerSetup.hpp"
 #include "app/SharpMediaKinds.hpp"
 #include "app/SharpPrinters.hpp"
@@ -48,19 +49,19 @@ std::optional<std::string> serialFileFor(const CapabilityEntry& e) {
 }
 
 
-
-// The catalogue with the module definitions: the bundled ones and the ROM
-// modules of the set (the CE-502B).
-calcu::machine::Catalogue catalogueOf(const AppPaths& paths, const calcu::roms::RomSet* roms,
+// The catalogue with the module definitions, the bundled ones and the ROM
+// modules of the set (the CE-502B), and the bundled RAM cards.
+calcu::machine::Catalogue catalogueOf(const AppPaths& paths, Models models, const calcu::roms::RomSet* roms,
                                       std::vector<std::string>& problems) {
-    calcu::machine::Catalogue c = sharp::sharpCatalogue();
+    calcu::machine::Catalogue c = familiesCatalogue(models);
     sharp::addModuleDefinitions(c, paths.bundledModulesDir(), &problems);
     if (roms) sharp::addModuleDefinitions(c, *roms);
+    c1403::addRamCards(c, paths.bundledModulesDir());
     return c;
 }
 
-calcu::roms::LookupResult lookUp(const AppPaths& paths) {
-    return sharp::lookUpRoms(calcu::roms::DirectoryBundle(calcu::files::toPath(paths.bundledRomsDir())));
+calcu::roms::LookupResult lookUp(const AppPaths& paths, Models models) {
+    return lookUpRoms(calcu::roms::DirectoryBundle(calcu::files::toPath(paths.bundledRomsDir())), models);
 }
 
 // `problems` null: a host without the host drive, which bundles no ROM for it.
@@ -79,9 +80,10 @@ SharpAppPart::SharpAppPart(Settings& settings, AppPaths& paths, SharpAppPartOpti
     : m_settings(settings),
       m_paths(paths),
       m_options(options),
-      m_found(lookUp(paths)),
+      m_found(lookUp(paths, options.models)),
       m_hostDriveRom(hostDriveRomOf(paths, options.hostFolders ? &m_startProblems : nullptr)),
-      m_catalogue(catalogueOf(paths, m_found.set.get(), m_startProblems)),
+      m_catalogue(catalogueOf(paths, options.models, m_found.set.get(), m_startProblems)),
+      m_font(c1403::displayFont(m_found.set.get())),
       m_machines(m_catalogue, m_hostDriveRom),
       m_bundle(calcu::files::toPath(paths.bundledExamplesDir())),
       m_controlRules(SharpControlRules::Inputs{[this] { return ce1600pVariant(); }}),
@@ -93,7 +95,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.settings = &m_settings.file();
     s.paths = &m_paths.places();
     s.roms = m_found;
-    s.typing = &typingProduct();
+    s.typing = &familyTyping();
     s.hosting = m_options.hosting;
     s.hostLinks = [this](const CapabilityEntry& e) -> std::optional<std::string> {
         std::optional<std::string> file = serialFileFor(e);
@@ -108,21 +110,25 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.bundle = &m_bundle;
     s.papers = sharpPrinterPapers();
     s.debugger = sharpDebuggerSetup();
-    // The bundled templates beside the module definitions.
+    // The bundled templates beside the module definitions and RAM cards.
     s.mediaKinds = mediaKinds(m_paths.bundledModulesDir(), m_catalogue, m_paths.bundledFloppiesDir(),
                               m_paths.bundledCassettesDir());
     s.moduleListing = moduleListing();
     // The open part's product data.
     s.productName = "Calc-U-1600";
-    s.presetExtensions = presetExtensions();
-    s.programLoader = [this](const ModelId&) -> calcu::opening::ProgramLoader& { return m_programLoader; };
+    s.presetExtensions = presetExtensions(m_catalogue);
+    s.programLoader = [this](const ModelId& m) -> calcu::opening::ProgramLoader& {
+        if (isSc61860(m)) return m_programLoader1403;
+        return m_programLoader;
+    };
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;
     s.hostFolders = m_options.hostFolders;
 #ifndef __EMSCRIPTEN__
-    s.dap = &sharpDapProduct();
+    m_dapProduct = std::make_shared<const calcu::dap::DapProduct>(sharpDapProduct(m_font));
+    s.dap = m_dapProduct.get();
 #endif
     return s;
 }
@@ -135,7 +141,7 @@ std::vector<sessions::SessionPart*> SharpAppPart::sessionParts(std::vector<sessi
     // media part writes what is pending.
     calcu::parts::SessionSlots slots;
     slots.host = std::move(host);
-    slots.product.push_back(this);
+    slots.product = {this, &m_driveLog};
     slots.after = std::move(after);
     return m_lib.sessionParts(slots);
 }
@@ -317,7 +323,7 @@ std::string SharpAppPart::ce158SerialLinkStatus() const {
 
 double SharpAppPart::clockHz() const {
     if (const Machine* m = machine()) return static_cast<double>(m->descriptor().tickRate);
-    return static_cast<double>(sharp::sharpCatalogue().model(model())->tickRate);
+    return static_cast<double>(m_catalogue.model(model())->tickRate);
 }
 
 // ---- Output ----
@@ -325,12 +331,21 @@ double SharpAppPart::clockHz() const {
 bool SharpAppPart::lcdText(const DisplayOutput& output, LcdText* out) const {
     Machine* m = machine();
     if (!m) return false;
-    *out = displayText(*m, output);
+    if (!isSc61860(m->model())) {
+        *out = displayText(*m, output);
+        return true;
+    }
+    const calcu::harness::DisplayText t = familyDisplayText(*m, output, m_font);
+    *out = LcdText{};
+    out->rows = out->plainRows = t.rows;
+    for (const auto& i : t.indicators) out->status.push_back(i.first);
+    out->unparsed = t.notText;
+    out->poweredOn = t.on;
     return true;
 }
 
 GrayImage SharpAppPart::screenImage(const DisplayOutput& output) const {
-    if (!machine()) return GrayImage{};
+    if (!machine() || !hasScreenImage()) return GrayImage{};
     return renderLcdImage(lcdBitmapOf(output), isPC1600() ? kPC1600ScreenMm : kPC1500ScreenMm);
 }
 
@@ -367,9 +382,9 @@ std::string SharpAppPart::slotModuleName(int slot) const {
 // ---- Cassette recorder and CE-1600F ----
 
 bool SharpAppPart::tapeInterfaceAttached() const {
-    // The cassette of a CE-150 or of a CE-1600P.
+    // The cassette of a CE-150, a CE-1600P or a CE-126P.
     const std::string printer = pluggedAt(sharp::kPrinter);
-    return printer == sharp::kCE150 || printer == sharp::kCE1600P;
+    return printer == sharp::kCE150 || printer == sharp::kCE1600P || printer == c1403::kCe126p;
 }
 
 // ---- Peripherals ----

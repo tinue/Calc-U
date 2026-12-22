@@ -47,7 +47,7 @@ struct StartupSetup {
     MachineControl& control;              // the product's machines, the ROM set and what can run with it
     settings::SettingsFile& settings;     // [startup] model, last-model; [preset]
     PresetLoader* loader = nullptr;       // the PresetsPart; none: [preset] is not read
-    // The product the text of `roms-missing` names ("Calc-U-1403 cannot
+    // The product the text of `roms-missing` names ("Calc-U-1600 cannot
     // start: …"); it names only the models the host draws.
     std::string productName;
 };
