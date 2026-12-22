@@ -50,7 +50,7 @@ public:
     bool presetListWanted();
     const sessions::RequestName& presetListRequest() const { return names_.presetList; }
 
-    // {menus, bar, panels, dialog, about} (ValueForms; about with the host
+    // {menus, bar, panels, dialog, settingsWindow, about} (ValueForms; about with the host
     // rows) and nameAndSave: {place: prompt}, the Name & Save dialog's
     // prompt (nameAndSavePrompt) for each place of the topic `media`; null
     // before set().

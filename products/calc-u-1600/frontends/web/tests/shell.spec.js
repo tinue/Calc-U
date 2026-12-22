@@ -184,18 +184,20 @@ test('the web settings', async ({ page }) => {
   await h.menu(page, 'file', 'settings');
   const dialog = page.locator(c('settings-dialog'));
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('.calcu-shell-section-title, legend, h3').first()).toBeVisible();
-  const text = await dialog.innerText();
-  for (const t of ['General', 'Startup model', 'Startup presets', 'PC-1500', 'PC-1500A', 'PC-1600', 'PC-1403H', 'PC-1360', 'Storage'])
-    expect(text).toContain(t);
+  // Two pages: no folders, no serial ports, no debug server.
+  await expect(dialog.locator('nav .calcu-settings-entry-text > span:first-child')).toHaveText(['General', 'Models']);
+  await expect(dialog.locator('legend')).toHaveText(['Start', 'Sound', 'Saved files', 'App log']);
   await expect(dialog.locator(c('setting-storage-saved-media'))).toContainText("kept in this browser's storage");
-  for (const none of ['Trace folder', 'Save folder', 'Serial ports', 'Debugger', 'folder']) expect(text).not.toContain(none);
+  await page.locator(c('settings-page-models')).click();
+  await expect(dialog.locator('.calcu-settings-row .calcu-settings-label'))
+    .toHaveText(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A', 'PC-1600']);
   // A startup preset by its description; the model by its name.
   const row = dialog.locator(c('setting-preset-PC-1500A'));
   await row.selectOption({ label: 'CE-150 + CE-163F' }).catch(async () => {
     const labels = await row.locator('option').allTextContents();
     throw new Error(`options: ${labels.join(' | ')}`);
   });
+  await page.locator(c('settings-page-general')).click();
   await dialog.locator(c('setting-startup-model')).selectOption('PC-1600');
   // Sound ▸ Volume: a slider, 50 until moved.
   const volume = dialog.locator(c('setting-sound-volume'));
@@ -228,7 +230,7 @@ test('the web settings', async ({ page }) => {
   expect(keys.filter((k) => k.startsWith('calcu1600/'))).toEqual([]);
 });
 
-// Settings ▸ Startup presets ▸ Choose…: the preset is checked first; a file
+// Settings ▸ Models ▸ Choose…: the preset is checked first; a file
 // it names may come with it or from an earlier upload (the file cache), the
 // preset itself is kept only once chosen.
 test('a startup preset of my own', async ({ page }) => {
@@ -241,6 +243,7 @@ test('a startup preset of my own', async ({ page }) => {
   };
   const choose = async (files) => {
     await h.menu(page, 'file', 'settings');
+    await page.locator(c('settings-page-models')).click();
     const row = page.locator(c('setting-preset-PC-1600'));
     const chooser = page.waitForEvent('filechooser');
     await row.selectOption({ label: 'Choose…' });
@@ -268,6 +271,7 @@ test('a startup preset of my own', async ({ page }) => {
   await expect(page.locator(c('notice'))).toHaveCount(0);
   const row = page.locator(c('setting-preset-PC-1600'));
   await expect(row.locator('option:checked')).toHaveText('run.pc1600');
+  await page.locator(c('settings-page-general')).click();
   await page.locator(c('setting-startup-model')).selectOption('PC-1600');
   await expect.poll(async () => {
     const rows = ((await h.topic(page, 'settings')) || {}).rows || [];

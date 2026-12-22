@@ -67,12 +67,13 @@ test('?model= and ?preset= start with them', async ({ page }) => {
   }
 });
 
-// Settings > Startup presets (the startup presets of
+// Settings > Models (the startup presets of
 // examples/bundle.yaml), each shown with its name and description; the
 // Examples ▸ menu does not offer them.
 test('a startup preset is picked by its name and description', async ({ page }) => {
   await gotoReady(page);
   await menu(page, 'file', 'settings');
+  await page.locator(c('settings-page-models')).click();
   const row = page.locator(c('setting-preset-PC-1500A'));
   expect(await shown(row)).toBe('None');
   await row.selectOption({ label: 'CE-150 + CE-163F' });

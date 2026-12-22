@@ -41,3 +41,4 @@ family [window] paper-x
 family [window] paper-y
 family [window] paper-width
 family [window] paper-height
+product [window] settings-section

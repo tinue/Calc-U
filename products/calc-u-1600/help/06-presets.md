@@ -218,7 +218,7 @@ Load Preset…**.
 
 ## Startup presets
 
-**Settings ▸ Startup presets** sets one preset per model (the keys
+**Settings ▸ Models** sets one preset per model (the keys
 `[preset] PC-1500`, `[preset] PC-1403H` and so on,
 [Settings](08-settings.md)). Each model's list offers the startup presets
 the product comes with, each by its name; **Choose…**

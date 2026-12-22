@@ -69,6 +69,7 @@ sessions::Value ModelHost::value() const {
                                     {"bar", toValue(bar(inputs_, p, t))},
                                     {"panels", toValue(panels(inputs_, p))},
                                     {"dialog", toValue(dialog(inputs_.settings, inputs_.presetList, setup_->spec))},
+                                    {"settingsWindow", toValue(settingsWindow(inputs_, setup_->spec))},
                                     {"about", toValue(about(p, setup_->host, setup_->display))},
                                     {"nameAndSave", nameAndSavePrompts(p)}});
 }

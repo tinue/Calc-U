@@ -1,6 +1,5 @@
-# Settings ▸ Debugger has
-# the server's status line and Disconnect, which can be used while a client
-# is connected. The app runs with `--dap 32177` (CMakeLists.txt); a client of
+# Settings ▸ Developer has the debug server's status and Disconnect, which
+# can be used while a client is connected; the port cannot be changed then. The app runs with `--dap 32177` (CMakeLists.txt); a client of
 # this process connects and is sent away with Disconnect. A check scenario
 # (CalcU1600Shots.debugger-settings-disconnect, Longer); format:
 # docs/developer/screenshots/README.md.
@@ -11,16 +10,18 @@ shots:
   - name: debugger-settings-disconnect
     steps:
       - action: File > Settings…
+      - select: settings-pages = Developer
       - settle: 300
-      - expect-widget: { name: debug-status, text: "Listening on 127.0.0.1:32177" }
-      - expect-widget: { name: debug-disconnect, enabled: false }
+      - expect-widget: { name: setting-debug-status, text: "Waiting for VS Code on port 32177" }
+      - expect-widget: { name: setting-debug-status-action, enabled: false }
       - dap-client: 32177
       - settle: 300
-      - expect-widget: { name: debug-status, text: "Client connected on 127.0.0.1:32177" }
-      - expect-widget: { name: debug-disconnect, enabled: true }
-      - click: debug-disconnect
+      - expect-widget: { name: setting-debug-status, text: "VS Code connected on port 32177" }
+      - expect-widget: { name: setting-debug-status-action, enabled: true }
+      - expect-widget: { name: setting-debug-dap-port, enabled: false }
+      - click: setting-debug-status-action
       - settle: 300
-      - expect-widget: { name: debug-status, text: "Listening on 127.0.0.1:32177" }
-      - expect-widget: { name: debug-disconnect, enabled: false }
+      - expect-widget: { name: setting-debug-status, text: "Waiting for VS Code on port 32177" }
+      - expect-widget: { name: setting-debug-status-action, enabled: false }
       - dap-client: disconnect
       - close

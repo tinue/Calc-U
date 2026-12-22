@@ -19,8 +19,8 @@
 // client. Single-threaded, on the session's thread.
 //
 // Names:
-//   dap             state topic: {status, port, client}
-//   dap-disconnect  command: ends the DAP session (Settings ▸ Debugger)
+//   dap             state topic: {status, port, listening, client}
+//   dap-disconnect  command: ends the DAP session (Disconnect in the Settings)
 //   dap-port        command: {port} for this run (--dap), no setting changed
 
 namespace calcu::dap {
@@ -34,8 +34,8 @@ inline constexpr const char* kPortRange = "The DAP port must be from 1024 to 655
 // What a second client is told, for the product called `name`.
 inline std::string secondClient(const std::string& name) {
     return name +
-           " already has a debugger attached. Stop that debug session (Shift+F5), or use Settings > Debugger > "
-           "Disconnect in the app.\n";
+           " already has a debugger attached. Stop that debug session (Shift+F5), or use Disconnect in the "
+           "app's Settings.\n";
 }
 
 // The topic's payload.
@@ -43,10 +43,12 @@ struct DapStatus final : calcu::sessions::PayloadOf<DapStatus> {
     static constexpr calcu::sessions::PayloadKind kKind{"dap"};
     std::string status;   // "Off", "Listening on 127.0.0.1:<port>", "Client connected on …", "Port <port> not available: <why>"
     int port = 0;
-    bool client = false;
-    bool same(const DapStatus& o) const { return status == o.status && port == o.port && client == o.client; }
+    bool listening = false, client = false;
+    bool same(const DapStatus& o) const {
+        return status == o.status && port == o.port && listening == o.listening && client == o.client;
+    }
     calcu::sessions::Value toValue() const override {
-        return calcu::sessions::Value::object({{"status", status}, {"port", port}, {"client", client}});
+        return calcu::sessions::Value::object({{"status", status}, {"port", port}, {"listening", listening}, {"client", client}});
     }
 };
 

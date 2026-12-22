@@ -60,6 +60,7 @@ SettingsFile SettingsFile::open(const ProductDecl& product, std::string path, bo
     SettingsFile f;
     f.product_ = &product;
     f.path_ = std::move(path);
+    f.firstValues_ = firstValues;
     f.doc_ = defaultDocument(product);
     std::string why;
     const std::optional<std::string> bytes = readWholeFile(f.path_, &why);
@@ -138,6 +139,15 @@ std::optional<std::string> SettingsFile::raw(std::string_view section, std::stri
     return doc_.get(section, key);
 }
 
+std::string SettingsFile::resetValue(const KeyDecl& d) const {
+    return firstValues_ && !d.firstValue.empty() ? d.firstValue : d.defaultValue;
+}
+
+std::string SettingsFile::notSaved() const {
+    if (outcome_ == Outcome::DefaultsOnly) return {};
+    return writable_ ? writeProblem_ : problem_;
+}
+
 std::vector<std::string> SettingsFile::notAccepted() const {
     std::vector<std::string> out;
     for (const KeyDecl& k : product_->keys) {
@@ -175,9 +185,15 @@ SettingsFile::WriteResult SettingsFile::set(std::string_view section, std::strin
     return writePending();
 }
 
+SettingsFile::WriteResult SettingsFile::writePending() {
+    WriteResult r = mergeAndWrite();
+    writeProblem_ = r.problem;
+    return r;
+}
+
 // Merge on write: the file on disk takes this run's pending changes and keeps
 // everything else, also another instance's keys.
-SettingsFile::WriteResult SettingsFile::writePending() {
+SettingsFile::WriteResult SettingsFile::mergeAndWrite() {
     IniDocument disk = doc_;  // the file is gone: write it whole
     if (const std::optional<std::string> bytes = readWholeFile(path_)) {
         ParseResult parsed = IniDocument::parse(*bytes);

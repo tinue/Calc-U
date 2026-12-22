@@ -88,8 +88,15 @@ inline constexpr std::string_view kControl = "control";              // a picker
 inline constexpr std::string_view kControlHover = "control-hover";   // a button under the pointer
 inline constexpr std::string_view kLampOff = "lamp-off";             // a drive's lamp (a disk's, a tape's)
 inline constexpr std::string_view kLampOn = "lamp-on";
+// Of the Settings window with pages (settingsColourNames()).
+inline constexpr std::string_view kAccent = "accent";                // the page shown, a reset, "Fixed"
+inline constexpr std::string_view kAccentText = "accent-text";
+inline constexpr std::string_view kHint = "hint";                    // a line that explains
+inline constexpr std::string_view kConnected = "connected";          // a connection's state
 } // namespace colour
 std::vector<std::string_view> shellColourNames();
+// What a product with pages in its Settings needs besides.
+std::vector<std::string_view> settingsColourNames();
 
 // The shape of a pill button, in logical pixels. Both products' pills.
 struct PillShape {

@@ -211,10 +211,10 @@ gives the session the paths.
 |---|---|---|
 | `web.start` | state | `{state: "running" \| "failed", failure, detail}`: `detail` (may be empty) goes to the app log only |
 | `web.storage` | state | `{mode, sentence}`: §5 |
-| `web.shell` | state | `{menus, bar, panels, dialog, about, nameAndSave}`: the shell's models for the page's last `shell` message |
+| `web.shell` | state | `{menus, bar, panels, dialog, settingsWindow, about, nameAndSave}`: the shell's models for the page's last `shell` message |
 
 The shell's models are the library's (`library/shell/`: `menus`, `bar`,
-`panels`, the settings `dialog`, `about`) over the session's topics and the
+`panels`, the settings `dialog` or, for a product with pages, the `settingsWindow` (else null), `about`) over the session's topics and the
 `preset-list` reply, in the Value forms of `library/shell/ValueForms.hpp`
 (`about`: `shell::about` with the page's rows, `{title, name, version,
 lines, links, sections: [{heading, rows: [[label, value]]}], text}`, the

@@ -44,6 +44,10 @@ KeyDecl windowOptional(std::string_view key, std::string_view help) {
     return windowKey(std::string(key), ValueKind::Integer, "", std::string(help));
 }
 
+KeyDecl settingsSection() {
+    return windowKey(kSettingsSectionKey, ValueKind::Text, "", "The section the Settings window showed last (written by the app).");
+}
+
 std::vector<KeyDecl> paperWindow() {
     std::vector<KeyDecl> keys{windowFlag(kPaperOwnWindowKey, "The printer's paper in a window of its own: true or false.")};
     for (KeyDecl& k : windowPlace(kPaperWindowPrefix, kPaperWindowWidth, kPaperWindowHeight))

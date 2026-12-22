@@ -63,6 +63,7 @@ cs::ProductDecl makeDecl() {
     for (cs::KeyDecl& k : cs::family::windowPlace("", Settings::kDefaultWindowWidth, Settings::kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::paperWindow()) d.keys.push_back(std::move(k));
+    d.keys.push_back(cs::family::settingsSection());
     return d;
 }
 

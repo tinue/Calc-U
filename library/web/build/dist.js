@@ -49,7 +49,7 @@ const COMPONENT_SOURCES = ["paper.js", "PaperPanel.jsx", "RunControlButtons.jsx"
 const COMPONENT_CSS = ["fonts.css", "paper.css", "media.css", "panels.css"].map((n) => path.join(WEB, "components", n));
 // The shell, its models first.
 COMPONENT_SOURCES.push(...["shellModel.js", "useShell.jsx", "ShellModal.jsx", "ShellMenuBar.jsx", "ShellControlBar.jsx",
-  "ShellSettings.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
+  "ShellSettings.jsx", "ShellSettingsWindow.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
   "useShellFaceplate.jsx", "dotMatrix.js", "ShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx", "ShellModelPicker.jsx",
   "ShellStorageBanner.jsx", "PaperWindow.jsx", "Panels.jsx"].map((n) => path.join(WEB, "components", n)));
 COMPONENT_CSS.push(path.join(WEB, "components", "shell.css"));

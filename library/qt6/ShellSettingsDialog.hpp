@@ -8,7 +8,8 @@
 class QVBoxLayout;
 class QWidget;
 
-// The settings dialog of the Qt6 shell: titled "Settings", a group per
+// The settings dialog of the Qt6 shell for a product without pages
+// (ShellSettingsWindow has those): titled "Settings", a group per
 // section of the dialog model, one widget per row named
 // `setting-<section>-<key>`, Close as its only button. A change is sent as
 // `set-setting` at once; the dialog follows the `settings` topic, in place
@@ -29,7 +30,6 @@ public:
 private:
     void rebuild();
     void update();
-    void send(const shell::DialogRow&, const QString& value, bool null = false);
     QWidget* rowWidget(const shell::ShownRow&, QWidget* parent);
 
     Shell& shell_;

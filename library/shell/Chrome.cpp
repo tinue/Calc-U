@@ -20,6 +20,11 @@ std::vector<std::string_view> shellColourNames() {
             kBannerBorder, kPaper, kPaperText, kPaperOwnerOff, kControl, kControlHover, kLampOff, kLampOn};
 }
 
+std::vector<std::string_view> settingsColourNames() {
+    using namespace colour;
+    return {kAccent, kAccentText, kHint, kConnected};
+}
+
 const Colour* ChromeColours::find(std::string_view name) const {
     for (const auto& [n, c] : more)
         if (n == name) return &c;

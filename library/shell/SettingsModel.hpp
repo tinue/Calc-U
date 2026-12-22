@@ -1,13 +1,16 @@
 #pragma once
 #include "sessions/Value.hpp"
 #include "settings/Declaration.hpp"
+#include "shell/Inputs.hpp"
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
-// The settings dialog's sections and rows: what the frontend shows, in order;
+// The Settings of a product: a dialog of one column of sections (dialog()), or,
+// for a product that declares pages, a window with a list of them
+// (settingsWindow()). Its sections and rows: what the frontend shows, in order;
 // the values come from the `settings` topic (SettingsPart), the startup
 // presets from the `preset-list` reply. The family rows' labels are fixed
 // here; the product labels its own.
@@ -15,25 +18,50 @@
 namespace calcu::shell {
 
 struct DialogRow {
-    enum class Widget { StartupModel, StartupPreset, Folder, Integer, Slider, Choice, Text, Note };
+    enum class Widget {
+        StartupModel, StartupPreset, Folder, Integer, Slider, Choice, Text, Note,
+        // On pages only: a checkbox; where a file dialog starts ([folders]
+        // <kind>); a state the host gives (ShellInputs::settingStates) with a button.
+        Checkbox, StartFolder, Status
+    };
     Widget widget = Widget::Text;
     std::string section, key, label;
     // Choice: the values offered, with their labels, in order; empty:
     // every declared value as written.
     std::vector<std::pair<std::string, std::string>> choices = {};
+    // On pages only.
+    std::string hint = {};          // a line below the control; StartFolder: the menu entry
+    std::string beside = {};        // Checkbox: its words; Integer: its unit, else its range is shown
+    std::string defaultName = {};   // the default in the reset's tooltip; empty: as the row shows it
+    std::string action = {};        // Status: its button's label
+    sessions::CommandName command = {};   // what the button sends; empty: it copies the state's `copy`
 };
 struct DialogSection {
     std::string title;
     std::vector<DialogRow> rows;
+    std::string id = {};   // on pages: the box's object name, settings-box-<id>
+};
+struct DialogPage {
+    std::string id, title;
+    std::string summary;   // below the title in the list of pages
+    std::string hint;      // beside the title on the page
+    std::vector<DialogSection> sections;
 };
 struct DialogSpec {   // the frontend's, in order
     std::vector<DialogSection> sections;
+    std::vector<DialogPage> pages = {};   // any: a window with pages in place of the dialog
 };
 
 // General, Sound, Startup presets, Storage, Folders, Tracing, App log for the family
 // keys the declaration has and this frontend shows ("section.key"; empty:
 // every family key it declares). The product appends its own sections.
 DialogSpec familySections(const settings::ProductDecl&, const std::vector<std::string>& keysShown = {});
+// The row of a declared key, its widget by what the key holds; `label`
+// empty: the declaration's.
+DialogRow settingRow(const settings::ProductDecl&, const std::string& section, const std::string& key,
+                     std::string label = {});
+// The debug server's box on a page; its Status row is "debug.status".
+DialogSection debugServerBox();
 // Debugger: the DAP server's [debug] keys, for a product with one (a
 // desktop frontend's; the Web has no server).
 DialogSection debuggerSection();
@@ -51,13 +79,33 @@ struct ShownRow {   // what a widget shows
     std::string chooseLabel;
     bool resettable = false;   // differs from its default
     std::optional<std::int64_t> min, max;   // as declared; a Slider always has both
+    // On pages only.
+    std::string name;       // for screen readers, with its box: "Volume, Sound"
+    std::string hint;       // the line below the control
+    std::string beside;     // after the control: a checkbox's words, a unit, a range
+    std::string resetTip;   // "Reset to PC-1500A"
+    SettingState state;     // the host's; a row without one: enabled
 };
 struct ShownSection {
     std::string title;
     std::vector<ShownRow> rows;
+    std::string id = {};
+};
+struct ShownPage {
+    std::string id, title, summary, hint;
+    std::vector<ShownSection> sections;
+};
+struct ShownSettings {
+    std::vector<ShownPage> pages;   // empty: the product has the dialog
+    std::string page;               // the one shown last ([window] settings-section), else the first
+    std::string message;            // at the foot of every page
+    std::string problem;            // the message is one: the details
 };
 
 inline constexpr const char* kSettingsTitle = "Settings";
+inline constexpr const char* kChangesApply = "Changes apply at once and are saved.";
+inline constexpr const char* kChangesNotSaved = "Changes last until you quit: they cannot be saved.";
+inline constexpr const char* kResetLegend = "Changed by you. Click to go back to the default.";
 inline constexpr const char* kChooseLabel = "Choose…";
 inline constexpr const char* kAppLogSection = "App log";
 
@@ -65,5 +113,8 @@ inline constexpr const char* kAppLogSection = "App log";
 // but the App log section, which every dialog ends with (behind the
 // sections a product appends); a section without a row is left out.
 std::vector<ShownSection> dialog(const sessions::Value& settings, const sessions::Value& presetList, const DialogSpec&);
+// The window of a product with pages, from the shell's inputs; the pages'
+// sections in the spec's order.
+ShownSettings settingsWindow(const ShellInputs&, const DialogSpec&);
 
 } // namespace calcu::shell

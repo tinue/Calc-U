@@ -40,6 +40,10 @@
   --calcu-control-hover: ButtonFace;
   --calcu-lamp-off: GrayText;
   --calcu-lamp-on: Highlight;
+  --calcu-accent: Highlight;
+  --calcu-accent-text: HighlightText;
+  --calcu-hint: CanvasText;
+  --calcu-connected: CanvasText;
 }
 /* The menu bar is as tall as a page counts it (ShellClient's
    CALCU_CLIENT_MENU_HEIGHT, a page's own). */
@@ -65,6 +69,7 @@
 .calcu-client .calcu-shell-menu-title {
   border: 0;
   background: transparent;
+  color: inherit;
   padding: 3px 8px;
   font: inherit;
   cursor: default;
@@ -393,3 +398,229 @@
   pointer-events: none;
 }
 .calcu-client .calcu-shell-face .calcu-key[aria-pressed="true"] { background: var(--calcu-key-pressed); }
+/* The Settings window of a product with pages (ShellSettingsWindow): the
+   title bar, the list of pages, the page, the foot. It lies below an open
+   menu; in a narrow client it covers the client. */
+.calcu-client .calcu-settings-room {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 15;
+}
+.calcu-client .calcu-settings-over { z-index: 45; }
+.calcu-client .calcu-settings {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: "title title title" 28px "list page page" minmax(0, 1fr) "list foot close" 46px / 188px minmax(0, 1fr) auto;
+  width: min(880px, 100%);
+  height: min(620px, 100%);
+  overflow: hidden;
+  pointer-events: auto;
+  background: var(--calcu-window);
+  color: var(--calcu-text);
+  border: 1px solid var(--calcu-output-border);
+  border-radius: 8px;
+  font: 13px system-ui, sans-serif;
+  text-align: left;
+  outline: none;
+}
+.calcu-client .calcu-settings button { font: inherit; color: inherit; cursor: default; }
+.calcu-client .calcu-settings button:focus-visible,
+.calcu-client .calcu-settings select:focus-visible,
+.calcu-client .calcu-settings input:focus-visible { outline: 2px solid var(--calcu-accent); outline-offset: 1px; }
+.calcu-client .calcu-settings-title {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--calcu-button-bar);
+  border-bottom: 1px solid var(--calcu-output-border);
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.calcu-client .calcu-settings-back { display: none; }
+.calcu-client .calcu-settings-list {
+  grid-area: list;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 10px 8px;
+  overflow-y: auto;
+  background: var(--calcu-button-bar);
+  border-right: 1px solid var(--calcu-output-border);
+}
+.calcu-client .calcu-settings-entry {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+}
+.calcu-client .calcu-settings-entry[aria-current] { background: var(--calcu-window); box-shadow: inset 3px 0 var(--calcu-accent); font-weight: 600; }
+.calcu-client .calcu-settings-initial {
+  flex: none;
+  width: 22px;
+  border-radius: 4px;
+  background: var(--calcu-pill-pressed);
+  font: 700 12px/22px var(--calcu-mono);
+  text-align: center;
+}
+.calcu-client .calcu-settings-entry[aria-current] .calcu-settings-initial { background: var(--calcu-accent); color: var(--calcu-accent-text); }
+.calcu-client .calcu-settings-entry-text { display: flex; flex-direction: column; min-width: 0; }
+.calcu-client .calcu-settings-summary { color: var(--calcu-hint); font-size: 11px; font-weight: 400; }
+.calcu-client .calcu-settings-legend { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 8px 6px; }
+.calcu-client .calcu-settings-hint { color: var(--calcu-hint); font-size: 12px; }
+.calcu-client .calcu-settings-page { grid-area: page; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.calcu-client .calcu-settings-page-title { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; }
+.calcu-client .calcu-settings-page-title h2 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.calcu-client .calcu-settings-content {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 18px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.calcu-client .calcu-settings-box {
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: 4px 12px 10px;
+  border: 1px solid var(--calcu-output-border);
+  border-radius: 6px;
+  background: var(--calcu-control);
+}
+.calcu-client .calcu-settings-box legend {
+  padding: 0 6px;
+  background: var(--calcu-window);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.calcu-client .calcu-settings-row { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+.calcu-client .calcu-settings-label { flex: none; width: 132px; }
+.calcu-client .calcu-settings-control { flex: 0 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.calcu-client .calcu-settings-below { padding: 0 0 6px 142px; }
+.calcu-client .calcu-settings-row select,
+.calcu-client .calcu-settings-row input[type=text],
+.calcu-client .calcu-settings-row input[type=range] { width: 240px; min-width: 0; margin: 0; }
+.calcu-client .calcu-settings-row input[type=number] { width: 96px; }
+.calcu-client .calcu-settings-row select,
+.calcu-client .calcu-settings-row input[type=text],
+.calcu-client .calcu-settings-row input[type=number] {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--calcu-output-border);
+  border-radius: 5px;
+  background: var(--calcu-output);
+  color: var(--calcu-output-text);
+  font: inherit;
+}
+.calcu-client .calcu-settings-row input[type=range],
+.calcu-client .calcu-settings-row input[type=checkbox] { accent-color: var(--calcu-accent); }
+.calcu-client .calcu-settings-check { display: flex; align-items: center; gap: 8px; }
+.calcu-client .calcu-settings-number { width: 40px; font: 12px var(--calcu-mono); text-align: right; }
+.calcu-client .calcu-settings .calcu-settings-reset {
+  flex: none;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--calcu-accent-text);
+  border-radius: 5px;
+  background: var(--calcu-accent);
+  color: var(--calcu-accent-text);
+  line-height: 22px;
+  text-align: center;
+}
+.calcu-client .calcu-settings-foot {
+  grid-area: 3 / 2 / 4 / 4;   /* below Close too */
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 118px 0 18px;
+  border-top: 1px solid var(--calcu-output-border);
+}
+.calcu-client .calcu-settings-message { color: var(--calcu-hint); font-size: 12px; }
+.calcu-client .calcu-settings-problem {
+  padding: 4px 10px;
+  border: 1px solid var(--calcu-banner-border);
+  border-radius: 5px;
+  background: var(--calcu-banner);
+  color: var(--calcu-banner-text);
+}
+.calcu-client .calcu-settings-close {
+  grid-area: close;
+  align-self: center;
+  min-width: 84px;
+  height: 26px;
+  margin-right: 18px;
+  border: 1px solid var(--calcu-output-border);
+  border-radius: 5px;
+  background: var(--calcu-pill);
+}
+.calcu-client .calcu-settings .calcu-settings-close { color: var(--calcu-pill-text); }
+.calcu-client .calcu-settings-close:active { background: var(--calcu-pill-pressed); }
+@media (hover: hover) {
+  .calcu-client .calcu-settings-close:hover { background: var(--calcu-pill-hover); }
+}
+.calcu-client .calcu-settings-low { grid-template-columns: 176px minmax(0, 1fr) auto; }
+.calcu-client .calcu-settings-low .calcu-settings-summary { display: none; }
+/* A narrow client: the list, then the page, each over all of it. */
+.calcu-client .calcu-settings-narrow {
+  grid-template: "title close" 52px "main main" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.calcu-client .calcu-settings-narrow .calcu-settings-title { grid-area: 1 / 1 / 2 / 3; font-size: 16px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-close { margin-right: 8px; z-index: 1; }
+.calcu-client .calcu-settings-narrow .calcu-settings-list,
+.calcu-client .calcu-settings-narrow .calcu-settings-page { grid-area: main; border: 0; }
+.calcu-client .calcu-settings-narrow[data-at=list] .calcu-settings-page,
+.calcu-client .calcu-settings-narrow[data-at=page] .calcu-settings-list { display: none; }
+.calcu-client .calcu-settings-narrow[data-at=page] .calcu-settings-title { font-size: 0; }
+.calcu-client .calcu-settings-narrow[data-at=page] .calcu-settings-back {
+  grid-area: title;
+  display: block;
+  justify-self: start;
+  align-self: center;
+  z-index: 1;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  font-size: 16px;
+}
+.calcu-client .calcu-settings-narrow .calcu-settings-entry { height: 64px; font-size: 16px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-summary { font-size: 13px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-foot { grid-area: foot; min-height: 40px; padding: 0 18px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-label { width: 104px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-control { flex: 1; }
+.calcu-client .calcu-settings-narrow .calcu-settings-row select,
+.calcu-client .calcu-settings-narrow .calcu-settings-row input[type=text],
+.calcu-client .calcu-settings-narrow .calcu-settings-row input[type=range] { flex: 1; width: 0; }
+.calcu-client .calcu-settings-narrow .calcu-settings-below { padding-left: 0; }
+/* A finger's targets, and text iOS does not zoom in on. */
+@media (pointer: coarse) {
+  .calcu-client .calcu-settings-row { min-height: 52px; }
+  .calcu-client .calcu-settings-row select,
+  .calcu-client .calcu-settings-row input[type=text],
+  .calcu-client .calcu-settings-row input[type=number] { height: 44px; font-size: 16px; }
+  .calcu-client .calcu-settings-row input[type=range] { height: 44px; }
+  .calcu-client .calcu-settings-check { min-height: 44px; }
+  .calcu-client .calcu-settings-row .calcu-settings-reset { width: 44px; height: 44px; font-size: 18px; }
+  .calcu-client .calcu-settings-close { height: 44px; }
+}

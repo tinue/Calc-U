@@ -6,6 +6,8 @@
 - **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into Calc-U-1600's; the debugger's port is 32168 (was 32140).
 - **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
 - **Model picker and Machine ▸ Model:** one entry per group of models with the same ROM: a click in the picker starts the group's default model, `›` or resting the pointer shows them all; a model without its ROM files is shown disabled.
+- **Settings:** a window with the pages General, Models, Folders and Developer that stays open while you use the calculator; ↺ marks a setting you changed and resets it; **Copy path** copies the path of an open serial port.
+- **Web, dark mode:** the titles of the menu bar are readable.
 - **Default model:** `[default-model] PC-1401`, `PC-1403` and `PC-1500` in the settings file set the model that stands for its group (empty: the most powerful one).
 - **ROM at the start:** `[rom] PC-1500` (`A01`, `A03`, `A04`) and `[rom] PC-1600` (`New`, `Old`) in the settings file set the ROM these models start with.
 - **ROM files:** a missing or bad file takes away only the models that need it.

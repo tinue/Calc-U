@@ -31,6 +31,11 @@ inline const char* const kMoreConfirmNo = "more-confirm-no";
 inline const char* const kSettingsDialog = "settings-dialog";
 inline std::string setting(const std::string& section, const std::string& key) { return "setting-" + section + "-" + key; }
 inline const char* const kSettingsClose = "settings-close";
+// The Settings window with pages: its list, a page's entry (Web), a box, the line at the foot.
+inline const char* const kSettingsPages = "settings-pages";
+inline std::string settingsPage(const std::string& id) { return "settings-page-" + id; }
+inline std::string settingsBox(const std::string& id) { return "settings-box-" + id; }
+inline const char* const kSettingsMessage = "settings-message";
 inline const char* const kLoading = "loading";
 inline const char* const kNotice = "notice";
 inline const char* const kNoticeOk = "notice-ok";

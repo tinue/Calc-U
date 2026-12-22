@@ -100,7 +100,7 @@ private:
     void showModel(const calcu::machine::ModelId& model);
     void applyCopyLabel();
     void copyScreen();
-    void refreshSerialStatus();
+    void showSerialPorts();
     // The library's view rule (shell::view on app/'s chrome): the panels'
     // row below the faceplate where the room below takes it, else the
     // calculator alone; the INSPECTOR beside the paper where the rule's

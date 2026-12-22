@@ -350,7 +350,7 @@ void DapSession::end() {
 }
 
 void DapSession::toldToGo() {
-    output("Disconnected from the app (Settings > Debugger).", "important");
+    output("Disconnected from the app (Disconnect in its Settings).", "important");
     event("terminated");
 }
 

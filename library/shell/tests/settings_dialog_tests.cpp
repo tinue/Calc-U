@@ -13,6 +13,7 @@
 #include "settings/WindowPlace.hpp"
 #include "shell/SettingsModel.hpp"
 #include "shell/SettingsPart.hpp"
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -333,4 +334,89 @@ TEST(program_folders_labelled_by_the_family) {
             for (const auto& row : s.rows) labels.push_back(row.key + "=" + row.label);
     CHECK_EQ(labels, (std::vector<std::string>{"presets=Presets folder", "listings=Listings folder",
                                                "programs=Programs folder"}));
+}
+
+// ── The window of a product with pages ──────────────────────────────────
+
+namespace {
+
+DialogSpec pagedSpec() {
+    const auto& decl = sett::test::testProduct();
+    DialogRow flag = settingRow(decl, "test", "flag", "Flag");
+    flag.beside = "Let it";
+    DialogRow state{DialogRow::Widget::Status, "test", "state", "State"};
+    state.action = "Copy";
+    DialogSpec spec;
+    spec.pages = {{"general", "General", "Start", "How it starts",
+                   {{"Start", {settingRow(decl, "startup", "model"), settingRow(decl, "preset", "Model-A")}, "start"}}},
+                  {"more", "More", "The rest", "All else",
+                   {{"Values", {flag, settingRow(decl, "test", "port", "Port"), state}, "values"},
+                    {"Dialogs", {{DialogRow::Widget::StartFolder, "folders", "presets", "Presets"}}, "dialogs"}}}};
+    return spec;
+}
+
+ShownSettings paged(const Rig& r, const std::map<std::string, SettingState>& states = {}) {
+    ShellInputs in;
+    in.settings = r.topic();
+    in.presetList = st::presetList();
+    in.settingStates = states;
+    return settingsWindow(in, pagedSpec());
+}
+
+} // namespace
+
+TEST(settings_window_pages_and_rows) {
+    Rig r;
+    CHECK(settingsWindow(ShellInputs{}, familySections(sett::test::testProduct())).pages.empty());   // the dialog's product
+    const auto w = paged(r, {{"test.state", {"Open", "/a/b"}}});
+    CHECK_EQ(w.pages.size(), std::size_t{2});
+    CHECK_EQ(w.page, std::string("general"));
+    CHECK_EQ(w.message, std::string(kChangesApply));
+    CHECK(w.problem.empty());
+    CHECK_EQ(std::string(find(w.pages[0].sections, "startup.model")->name), std::string("Startup model, Start"));
+    const auto flag = find(w.pages[1].sections, "test.flag");
+    CHECK(flag->row.widget == DialogRow::Widget::Checkbox && flag->beside == "Let it" && flag->resetTip == "Reset to off");
+    CHECK_EQ(std::string(find(w.pages[1].sections, "test.port")->beside), std::string("1024 to 65535"));   // the range, without a unit
+    CHECK_EQ(std::string(find(w.pages[1].sections, "test.state")->state.copy), std::string("/a/b"));
+    CHECK_EQ(std::string(find(w.pages[1].sections, "folders.presets")->resetTip), std::string("Reset to the folder used last"));
+}
+
+TEST(settings_window_reset_and_hint) {
+    Rig r;
+    CHECK(!find(paged(r).pages[0].sections, "startup.model")->resettable);
+    CHECK(find(paged(r).pages[0].sections, "startup.model")->hint.find("ran last: now the Model-") != std::string::npos);
+    r.set("startup", "model", "Model-A");
+    const auto model = find(paged(r).pages[0].sections, "startup.model");
+    CHECK(model->resettable);
+    CHECK_EQ(model->resetTip, std::string("Reset to Last used"));
+    CHECK_EQ(model->hint, std::string("Starts the Model-A."));
+}
+
+TEST(settings_window_problem_replaces_the_message) {
+    Rig r(false);
+    const auto w = paged(r);
+    CHECK_EQ(w.message, std::string(kChangesNotSaved));
+    CHECK(!w.problem.empty());
+}
+
+// The page shown last is a [window] key; one the product has not counts as none.
+TEST(settings_window_opens_on_the_last_page) {
+    Rig r;
+    ShellInputs in;
+    in.settings = Value::object({{"window", Value::object({{sett::kSettingsSectionKey, "more"}})}});
+    CHECK_EQ(std::string(settingsWindow(in, pagedSpec()).page), std::string("more"));
+    in.settings = Value::object({{"window", Value::object({{sett::kSettingsSectionKey, "gone"}})}});
+    CHECK_EQ(std::string(settingsWindow(in, pagedSpec()).page), std::string("general"));
+}
+
+// A startup preset's default is its first value where a new file takes it;
+// a key the file lacks was changed by nobody.
+TEST(reset_goes_to_the_first_value) {
+    sett::ProductDecl decl = sett::test::testProduct();
+    for (auto& k : decl.keys)
+        if (k.section == "preset" && k.key == "Model-A") k.firstValue = "examples:startup/a.test";
+    const auto* key = decl.find("preset", "Model-A");
+    const sett::test::TempDir home{"calcu-shell-first"};
+    CHECK_EQ(sett::SettingsFile::open(decl, home.str() + "/a.ini").resetValue(*key), std::string("examples:startup/a.test"));
+    CHECK_EQ(sett::SettingsFile::open(decl, home.str() + "/b.ini", false).resetValue(*key), std::string());
 }

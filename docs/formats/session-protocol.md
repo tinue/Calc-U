@@ -615,7 +615,7 @@ delete).
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `settings` | state | — | `{home, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault}], window: {<key>: text}}` |
+| `settings` | state | — | `{home, notSaved, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault}], window: {<key>: text}}` |
 | `set-setting` | command | `{section, key, value}` (`value` null: the default) | — |
 | `remember-folder` | command | `{kind, folder}` | — |
 | `remember-window` | command | `{values: {<key>: value}}` | — |
@@ -623,7 +623,13 @@ delete).
 - `rows`: every declared key but `[window]` and `[startup] last-model`,
   and the keys a frontend shows besides. `kind` is `text`, `path`,
   `boolean`, `integer`, `choice`, `model-or-last`, `model-name` or
-  `folder` (a `[folders]` key). `value` and `default` are text.
+  `folder` (a `[folders]` key). `value` and `default` are text;
+  `default` is what a reset gives: the key's first value where a new file
+  takes those (a model's bundled startup preset), else its default.
+  `isDefault` is also true for a key the file lacks. `inUse` of
+  `[startup] model` is the model it means now.
+- `notSaved`: why this run's changes are not in the settings file, else
+  empty.
 - `set-setting` is carried out also while an operation runs. A value the
   key does not take is refused with the reason; a file that cannot be
   written gives the notice `The setting holds until you quit; it was not
@@ -634,7 +640,7 @@ delete).
 - `window`: every declared `[window]` key with its text as the file has
   it; `remember-window` writes some of them (the page's paper window: its
   `paper-own-window`, `paper-x`, `paper-y`, `paper-width`,
-  `paper-height`). A key that is not declared, or a value it does not
+  `paper-height`; the page of a Settings window, `settings-section`). A key that is not declared, or a value it does not
   take, refuses the whole command.
 
 **What the shell reads and sends.** The shell's models take these inputs
@@ -643,7 +649,7 @@ as values: `control-state`, `busy`, `run-state`, `roms-missing`,
 `model`, `variant`, `attach`, `detach`, `reset`, `cold-boot`,
 `load-preset`, `resume`, `paste`, `media.import`, `media.choose`,
 `screen-key-down`, `screen-key-up`, `speed`, `set-setting`, `choose-startup-preset`,
-`remember-folder`, `remember-window`. A startup preset row of the
+`remember-folder`, `remember-window`, `dap-disconnect`. A startup preset row of the
 settings dialog ends with `choose` ("Choose…"), an entry with no value:
 it opens the platform's file chooser and sends `choose-startup-preset`.
 

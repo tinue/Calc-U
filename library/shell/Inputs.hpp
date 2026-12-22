@@ -15,6 +15,17 @@
 
 namespace calcu::shell {
 
+// What a row of the Settings window shows beside its setting, given by the
+// host that knows it: a serial port's path, the debug server's state.
+struct SettingState {
+    std::string text;            // a Status row's
+    std::string copy;            // what its button copies, where it sends no command
+    bool connected = false;      // drawn with the dot of a connection
+    bool enabled = true;         // the row's button, or a setting's control
+    std::string reason;          // why it is not enabled
+    bool operator==(const SettingState&) const = default;
+};
+
 struct ShellInputs {
     sessions::Value controlState;   // control's `control-state`
     sessions::Value busy;           // sessions' `busy`: {operationRuns, speed}
@@ -26,6 +37,7 @@ struct ShellInputs {
     // The topics the product's items follow (shell::followProductTopics), by
     // name: an entry for each, so takeState knows which to keep.
     std::map<std::string, sessions::Value> productTopics;
+    std::map<std::string, SettingState> settingStates;   // by "section.key"
     // A control state came. None comes when the product could not start:
     // then no control bar and no Machine menu, only the ROM message.
     bool started() const { return !controlState.isNull(); }
@@ -64,6 +76,7 @@ inline const sessions::CommandName kSetSetting{"set-setting"};
 inline const sessions::CommandName kChooseStartupPreset{"choose-startup-preset"};   // opening's OpenPart
 inline const sessions::CommandName kRememberFolder{"remember-folder"};
 inline const sessions::CommandName kRememberWindow{"remember-window"};
+inline const sessions::CommandName kDapDisconnect{"dap-disconnect"};   // dap's DapPart
 } // namespace commands
 
 // Reading a Value without throwing: a member by key, or what a missing or

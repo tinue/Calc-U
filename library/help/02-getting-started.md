@@ -162,7 +162,9 @@ they came.
 **File ▸ Settings…** (in More too) opens a dialog titled
 "Settings". A change is
 applied and kept at once; the only button is Close (Done on iOS). You can change
-settings while an operation runs. The sections are:
+settings while an operation runs. A product with many settings shows them
+in a window with a list of pages instead ([Settings](08-settings.md)). The
+sections of the dialog are:
 
 | Section | What you set |
 |---|---|

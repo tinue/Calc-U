@@ -6,34 +6,57 @@ page lists what Calc-U-1600 adds: its file's name, the names it gives the
 family's keys, and its own keys.
 
 Calc-U-1600's settings file is `Calc-U-1600.ini`. **File ▸ Settings…**
-opens the settings dialog; a change applies at once.
+opens the Settings window; a change applies at once.
 
-![The Settings dialog](images/09-settings.png)
+![The Settings window](images/09-settings.png)
 
-## The dialog
+## The Settings window
 
-- **General ▸ Startup model:** the model to start with: the one used last,
-  or always the same one (`[startup] model`).
-- **Sound ▸ Volume:** how loud the buzzer plays, 0 (off) to 100; you hear a
-  change at once (`[sound] volume`, default 50).
+The window has a list of pages at the left. It opens on the page you used
+last, and the calculator stays usable while it is open. **Close** or Esc
+closes it.
+
+A setting you changed has a **↺** button at its right. Click it to go back
+to the default; its tooltip says what that is. A number applies on Enter or
+when you leave its field. The line at the foot says so if your changes can't
+be saved.
+
+**General**
+
+- **Startup model:** the model to start with: the one used last, or always
+  the same one (`[startup] model`). The line below says which model that is
+  now.
+- **Volume:** how loud the buzzer plays, 0 (off) to 100; you hear a change at
+  once (`[sound] volume`, default 50).
+
+**Models**
+
 - **Startup presets:** one per model, see
   [Startup presets](#startup-presets) below.
-- **Storage ▸ Save folder** and **Cassettes:** where your saved modules, disks
-  and cassettes go ([Media](04-media.md)).
-- **Folders:** where the file dialogs start, see [Folders](#folders).
-- **Tracing:** the trace folder and the size limit of a trace (the
-  family's keys).
-- **Serial ports ▸ Link folder:** where the serial port files go, with
-  their current paths while the ports are open
-  ([COM ports](09-com-ports.md)). Not on Windows.
-- **Debugger:** the debug server for VS Code, its port, its status, and
-  **Disconnect** ([Debugger](07-debugger.md)).
-- **App log ▸ App log level:** how much the app log keeps
+
+**Folders** (desktop)
+
+- **Save folder** and **Cassettes:** where your saved modules, disks and
+  cassettes go ([Media](04-media.md)).
+- **Traces:** where traces go (`[trace] folder`).
+- **Serial ports:** where the serial port files go (`[serial] link-folder`;
+  not on Windows).
+- **Where file dialogs start:** see [Folders](#folders).
+
+**Developer** (desktop)
+
+- **Serial ports:** the path of each open port, with **Copy path**, or why it
+  is closed ([COM ports](09-com-ports.md)). Not on Windows.
+- **Debug server for VS Code:** **Let VS Code connect**, the port, the
+  status, and **Disconnect** ([Debugger](07-debugger.md)).
+- **Largest trace file:** in MB (`[trace] max-file-size-mb`).
+- **App log keeps:** how much the app log keeps
   ([The app log](../../../library/help/08-settings.md#the-app-log)).
 
-The Web frontend shows the startup model, the startup presets, the
-volume, the app log level and, under Storage, a note that it keeps your modules, disks and cassettes in the
-browser's storage for the page.
+In the browser the window has the pages General and Models. General also has
+the app log level and a note that your modules, disks and cassettes are kept
+in the browser's storage for the page. On a phone held upright you see the
+list first, then the page; **‹ Settings** goes back.
 
 ## Startup presets
 
@@ -83,22 +106,23 @@ starts with its default ROM and a notice says why.
 
 `[folders] <kind>` of the family has three kinds here. Each is where a file
 dialog starts: the folder last used (written by the app), or a fixed folder
-given as `fixed:<folder>`.
+given as `fixed:<folder>`. On the page the first reads **Last used**, the
+second, set with **Choose…**, **Fixed**; ↺ goes back to the folder last used.
 
-| Key | Dialog label | Where it applies |
+| Key | On the Folders page | Where it applies |
 |---|---|---|
-| `[folders] presets` | Presets folder | **File ▸ Load Preset…** |
-| `[folders] programs` | Programs folder | **File ▸ Load Program…** |
-| `[folders] host-drive` | Host drive folder | **File ▸ Host Drive…** (the folder last mounted by default); one key for every model |
+| `[folders] presets` | Presets | **File ▸ Load Preset…** |
+| `[folders] programs` | Programs | **File ▸ Load Program…** |
+| `[folders] host-drive` | Host drive | **File ▸ Host Drive…** (the folder last mounted by default); one key for every model |
 
 ## Debug server
 
 - `[debug] dap-enabled`: the debug server for VS Code (DAP, on 127.0.0.1
-  only): `true` or `false`; `false` by default. In the dialog: **Debugger ▸
-  Debug server (DAP)**.
+  only): `true` or `false`; `false` by default. In the window: **Developer ▸
+  Let VS Code connect**.
 - `[debug] dap-port`: the port of the debug server, 1024 to 65535; any other
-  value counts as missing, and the port is 32168. In the dialog:
-  **Debugger ▸ Port**.
+  value counts as missing, and the port is 32168. In the window:
+  **Developer ▸ Port**, which can't be changed while VS Code is connected.
 
 Starting Calc-U-1600 with `--dap <port>` turns the server on for that run only
 and leaves both keys as they are ([Debugger](07-debugger.md#one-time-installation)).
@@ -111,6 +135,7 @@ app:
 - `[window] x`, `[window] y`: the window's left and top edge.
 - `[window] width`, `[window] height`: the window's size; 900 by 700
   by default.
+- `[window] settings-section`: the page the Settings window opens on.
 
 The windows come back at their last normal size and place, never
 maximised or full screen.

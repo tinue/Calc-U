@@ -5,12 +5,12 @@
 // Opened, it takes the focus unless a child took it (autoFocus): the
 // default button (`calcu-shell-default`), else the dialog itself, so that
 // Escape always reaches it. And ShellDialogs, which shows
-// the settings dialog, About, Name & Save (the library's CalcuNameAndSaveDialog
+// the settings dialog or window, About, Name & Save (the library's CalcuNameAndSaveDialog
 // with the product's prompt for the place, data-calcu="name-and-save"), the
 // notice and "Loading…" of useCalcuShell.
 //
 //   <ShellModal name="settings-dialog" title="Settings" onClose={fn} buttons={…}>…</ShellModal>
-//   <ShellDialogs shell={s} savedMedia={Component?} />
+//   <ShellDialogs shell={s} savedMedia={Component?} room={ShellSettingsWindow's?} />
 //
 // savedMedia: the library's saved media dialog (CalcuSavedMediaDialog), shown for
 // File ▸ Saved Media… with {shell: s.shell, onClose}.
@@ -51,12 +51,13 @@ function ShellNameAndSave({ shell }) {
   );
 }
 
-function ShellDialogs({ shell, savedMedia }) {
+function ShellDialogs({ shell, savedMedia, room }) {
   const s = shell;
   const Saved = savedMedia;
   return (
     <React.Fragment>
       {s.loading && <ShellLoading />}
+      {s.settingsOpen && s.settingsWindow && <ShellSettingsWindow shell={s} room={room} />}
       {s.open === "settings" && <ShellSettings shell={s} />}
       {s.open === "about" && <ShellAbout shell={s} />}
       {s.open === "saved-media" && Saved && <Saved shell={s.shell} onClose={s.close} />}

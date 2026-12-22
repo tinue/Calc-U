@@ -15,8 +15,6 @@ namespace cu1600 {
 namespace chrome {
 inline constexpr std::string_view kControlPressed = "control-pressed";   // a pressed button, a plugged place
 inline constexpr std::string_view kSeparator = "separator";
-inline constexpr std::string_view kAccent = "accent";                    // a checked toggle
-inline constexpr std::string_view kAccentText = "accent-text";
 } // namespace chrome
 
 const calcu::shell::Chrome& sharpChrome();

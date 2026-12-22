@@ -7,7 +7,8 @@ shots:
     preset: ../presets/pc1600-ready.pc1600
     steps:
       - action: File > Settings…
-    capture: { target: settings-serial, file: 07-settings-serial.png }
+      - select: settings-pages = Developer
+    capture: { target: settings-box-serial, file: 07-settings-serial.png }
 
   - name: 09-settings
     window: 900x1000

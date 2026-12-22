@@ -25,6 +25,9 @@ const char* widgetName(DialogRow::Widget w) {
         case W::Slider: return "slider";
         case W::Choice: return "choice";
         case W::Note: return "note";
+        case W::Checkbox: return "checkbox";
+        case W::StartFolder: return "start-folder";
+        case W::Status: return "status";
         case W::Text: break;
     }
     return "text";
@@ -164,10 +167,22 @@ Value toValue(const std::vector<ShownSection>& sections) {
                                           {"choices", pairs(r.choices)}, {"choose", r.chooseLabel},
                                           {"resettable", r.resettable},
                                           {"min", r.min ? Value(*r.min) : Value()},
-                                          {"max", r.max ? Value(*r.max) : Value()}}));
-        out.push_back(Value::object({{"title", s.title}, {"rows", Value(std::move(rows))}}));
+                                          {"max", r.max ? Value(*r.max) : Value()},
+                                          {"name", r.name}, {"hint", r.hint}, {"beside", r.beside},
+                                          {"resetTip", r.resetTip}}));
+        out.push_back(Value::object({{"title", s.title}, {"id", s.id}, {"rows", Value(std::move(rows))}}));
     }
     return Value(std::move(out));
+}
+
+Value toValue(const ShownSettings& s) {
+    if (s.pages.empty()) return {};
+    Value::Array pages;
+    for (const auto& p : s.pages)
+        pages.push_back(Value::object({{"id", p.id}, {"title", p.title}, {"summary", p.summary}, {"hint", p.hint},
+                                       {"sections", toValue(p.sections)}}));
+    return Value::object({{"pages", Value(std::move(pages))}, {"page", s.page}, {"message", s.message},
+                          {"problem", s.problem}, {"legend", kResetLegend}});
 }
 
 Value toValue(const Rect& r) { return Value::object({{"x", r.x}, {"y", r.y}, {"w", r.w}, {"h", r.h}}); }

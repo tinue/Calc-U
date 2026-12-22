@@ -84,7 +84,7 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 - **Host Drive…** plugs the drive in with a power
   cycle, as attaching any peripheral does, because the ROM only finds
   modules at power-on; the memory is kept. The dialog starts in
-  **File ▸ Settings… ▸ Folders ▸ Host drive folder** (`[folders] host-drive`):
+  **File ▸ Settings… ▸ Folders ▸ Host drive** (`[folders] host-drive`):
   the folder last mounted by default, or a fixed folder.
 - **Host Drive… again** while a folder is mounted swaps the folder, as
   another stick would be: the machine goes on, and the drive works in the

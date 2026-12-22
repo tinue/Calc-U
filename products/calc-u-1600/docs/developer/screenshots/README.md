@@ -114,7 +114,7 @@ captures the whole window. More captures can go in `steps:` as
 | `settle: <ms>` | Wait wall-clock time for the UI; the app runs on. |
 | `click: <objectName>` | Click a button. |
 | `open: <objectName>` | Open a combo box's drop-down, or click a button. |
-| `select: <objectName> = <item>` | Pick a combo-box item by its text. |
+| `select: <objectName> = <item>` | Pick a combo-box or list item by its text (`settings-pages = Developer`). |
 | `action: Menu > … > Item` | Trigger a menu item. `&` mnemonics are ignored, and `...` matches `…`. |
 | `menu: Menu > Submenu` | Open a menu and leave it open. See the macOS note below. |
 | `close` | Close the topmost popup, dialog, or native menu. |
@@ -203,7 +203,7 @@ Two macOS details:
 | `debugpanel`, `debugpanel.pointers`, `debugpanel.memory`, `debugpanel.dump`, `debugpanel.module-yaml`, `debugpanel.clear`, `debugpanel.trace` | Inspector panel and its buttons (`open:` on `debugpanel.memory` / `debugpanel.dump` shows the menu) |
 | `panel-area`, `paper-panel`, `paper-copy`, `paper-cut` | the shell's panel area, the paper panel (the library's `PaperPanel`, always there) and its buttons |
 | `ce158printer`, `ce158printer.save`, `ce158printer.clear` | CE-158 printer panel |
-| `settings-dialog`, `setting-<section>-<key>`, `settings-close`, `settings-serial` | the shell's Settings dialog, a row, Close, the Serial ports section |
+| `settings-dialog`, `settings-pages`, `settings-box-<id>`, `setting-<section>-<key>`, `settings-close` | the shell's Settings window, its list of pages, a box (`settings-box-serial`), a row, Close |
 | `about-dialog`, `notice`, `notice-ok`, `loading`, `roms-missing` | the shell's About, a notice, "Loading…", the ROMs-missing text |
 
 ## Check scenarios
