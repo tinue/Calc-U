@@ -429,3 +429,8 @@ def vscode_session(port):
 # In the order they run, each under its own test name.
 SCENARIOS = (program_run, pc1600_run, project_run, bus_rom_run, renum_template_run, rom_run, reset_run,
              lh5803_run, display_text_run, vscode_session)
+
+# Against an app (--app): only what is the app's own, its socket and its
+# session on the real clock. The server is the same code as the harness's,
+# where every scenario runs.
+APP_SCENARIOS = (pc1600_run, vscode_session)

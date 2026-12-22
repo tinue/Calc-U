@@ -331,10 +331,11 @@ if(CALCU_TESTS)
                                   ${CMAKE_CURRENT_SOURCE_DIR}/tests/gui/*.shots.yaml)
     foreach(scenario ${CALCU1600_SCENARIOS})
       get_filename_component(name ${scenario} NAME_WE)
-      # The SHIFT-tap scenario sends host key events to the window:
-      # offscreen, no window shown.
+      # The check scenarios run offscreen: a window on the desktop would take
+      # the focus, and the user's typing would land in the test. The guide's
+      # need the desktop (`method: system`, native menus).
       set(shot_environment)
-      if(name STREQUAL "shift-tap-types-second-legend")
+      if(scenario MATCHES "/tests/gui/")
         set(shot_environment ENVIRONMENT QT_QPA_PLATFORM=offscreen)
       endif()
       # The Debugger section with the server listening.
@@ -351,10 +352,10 @@ if(CALCU_TESTS)
     if(Python3_FOUND)
       calcu_add_test(CalcU1600DapSmokeQt longer
                      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
-                     PROPERTIES RUN_SERIAL TRUE)
+                     PROPERTIES RUN_SERIAL TRUE ENVIRONMENT QT_QPA_PLATFORM=offscreen)
       calcu_add_test(CalcU1600Sc61860DapSmokeQt longer
                      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32172 --app $<TARGET_FILE:CalcU1600Qt>
-                     PROPERTIES RUN_SERIAL TRUE)
+                     PROPERTIES RUN_SERIAL TRUE ENVIRONMENT QT_QPA_PLATFORM=offscreen)
     endif()
   endif()
 
