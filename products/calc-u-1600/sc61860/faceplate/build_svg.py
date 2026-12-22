@@ -40,7 +40,7 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
 from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
-                    emit, end, icon, layer, rich)
+                    emit, end, icon, ink_text, layer, rich)
 from lcdfont import FONT  # noqa: E402
 
 W, H = 2576, 1150
@@ -639,19 +639,6 @@ def badge(b):
     d = " ".join("M" + " L".join(f"{x0 + k * (ox + x):.2f},{y0 + k * (oy + y):.2f}" for x, y in pts) + " Z"
                  for ox, oy, pts in shapes)
     emit(f'<path id="badge-{M["badge"].replace(".", "")}" fill="{b["ink"]}" fill-rule="evenodd" d="{d}"/>')
-
-
-def ink_text(x0, x1, y0, y1, text, fill, weight=700, family=("PCHeros", FONT_SANS), stroke=0.0):
-    """Text whose ink box is stretched to x0..x1, y0..y1 (as measured on the photos)."""
-    file = svgkit.face(family[0], weight)[1]
-    boxes = [(x + b[0], b[1], x + b[2], b[3]) for x, b in svgkit.glyph_runs(text, file, 100) if b]
-    ia, ib = min(b[0] for b in boxes), max(b[2] for b in boxes)
-    ymin, ymax = min(b[1] for b in boxes), max(b[3] for b in boxes)
-    sx, sy = (x1 - x0) / (ib - ia), (y1 - y0) / (ymax - ymin)
-    emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {x0 - ia * sx:.2f} {y0 + ymax * sy:.2f})" '
-         f'font-family="{family[1]}" font-size="100" font-weight="{weight}" fill="{fill}"'
-         + (f' stroke="{fill}" stroke-width="{stroke / min(sx, sy):.2f}" stroke-linejoin="round"' if stroke else "")
-         + f'>{escape(text)}</text>')
 
 
 SEG_LETTER_ASPECT = 0.78   # the segments' letters: width over height of their font's (the words' median)

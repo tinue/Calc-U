@@ -33,6 +33,7 @@
 #include "dap/tests/DapTestClient.hpp"
 #include "debugger/DebuggerPart.hpp"
 #include "debugger/RunControl.hpp"
+#include "shell/Inputs.hpp"
 #include "startup/StartupPart.hpp"
 
 namespace {
@@ -634,7 +635,7 @@ TEST(disconnect_closed_socket_and_dialog_end_the_session) {
         } else if (way == 1) {
             c.gone();   // the socket closed
         } else {
-            const sessions::ReplyMessage r = fx.run(calcu::dap::kDapDisconnectCommand);   // Settings ▸ Debugger ▸ Disconnect
+            const sessions::ReplyMessage r = fx.run(calcu::shell::commands::kDapDisconnect);   // Settings ▸ Debugger ▸ Disconnect
             CHECK(r.done);
             CHECK(c.event("terminated", 0).has_value());
             CHECK(c.said("Disconnected from the app"));
@@ -644,7 +645,7 @@ TEST(disconnect_closed_socket_and_dialog_end_the_session) {
         CHECK(!c.rc().paused());        // the machine runs on
         CHECK(!fx.part().dapPart()->hasClient());
     }
-    CHECK_EQ(fx.run(calcu::dap::kDapDisconnectCommand).reason, std::string(calcu::dap::kNoClient));
+    CHECK_EQ(fx.run(calcu::shell::commands::kDapDisconnect).reason, std::string(calcu::dap::kNoClient));
 }
 
 TEST(request_finished_before_the_end) {

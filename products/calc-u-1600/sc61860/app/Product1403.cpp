@@ -57,6 +57,15 @@ void addGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& ba
     }
 }
 
+// The glyphs from 21 to before `end` in a 32 KB BASIC ROM's table at
+// `glyphs`: 5C is the yen sign, 60 none.
+void addBasicRomGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& basic, std::uint16_t glyphs, int end) {
+    for (int c = 0x21; c < end; ++c)
+        if (c != 0x60)
+            f.glyphs.push_back(glyphAt(basic, 0x8000, static_cast<std::uint16_t>(glyphs + 5 * (c - 0x20)),
+                                       c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
+}
+
 // The machine's trace records into the library's trace file.
 class Recorder1403 final : public calcu::debugger::TraceRecorder {
 public:
@@ -87,38 +96,32 @@ std::unique_ptr<calcu::debugger::TraceRecorder> makeTraceRecorder1403(Machine& m
 }
 
 DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
+    // A ROM image, nullptr where it is missing or too short.
+    const auto rom = [set](const char* name, std::size_t size) -> const std::vector<std::uint8_t>* {
+        const std::vector<std::uint8_t>* image = set ? set->bytes(name) : nullptr;
+        return image && image->size() >= size ? image : nullptr;
+    };
     DisplayFont1403 fonts;
     calcu::harness::GlyphFont& f = fonts.pc140x;
     f.cellWidth = 5;
     f.cellHeight = 7;
     // The PC-1403's font reads the PC-1401's display as well; the PC-1401's
     // where only its ROM is there. The PC-1460's bank 01 has the PC-1403's.
-    const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
-    if (!bank && set) bank = set->bytes("PC1460-BANK01.bin");
-    if (bank && bank->size() >= 0x4000) {
-        addGlyphs(f, *bank, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
-    } else if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1401-BASIC.bin") : nullptr;
-               basic && basic->size() >= 0x8000) {
-        for (int c = 0x21; c < 0x60; ++c)
-            f.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1401Glyphs + 5 * (c - 0x20)),
-                                       c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
-    }
+    const std::vector<std::uint8_t>* bank = rom("PC1403-BANK09.bin", 0x4000);
+    if (!bank) bank = rom("PC1460-BANK01.bin", 0x4000);
+    if (bank) addGlyphs(f, *bank, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
+    else if (const auto* basic = rom("PC1401-BASIC.bin", 0x8000)) addBasicRomGlyphs(f, *basic, kPc1401Glyphs, 0x60);
     calcu::harness::GlyphFont& g = fonts.pc1360;
     g.cellWidth = 6;
     g.cellHeight = 8;
     g.left = Sc61860Lcd::kPc1360TextLeft;
-    if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1360-BANK1.bin") : nullptr;
-        bank && bank->size() >= 0x4000)
-        addGlyphs(g, *bank, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
+    if (const auto* bank1 = rom("PC1360-BANK1.bin", 0x4000))
+        addGlyphs(g, *bank1, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
     calcu::harness::GlyphFont& h = fonts.pc1261;
     h.cellWidth = 5;
     h.cellHeight = 7;
-    if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1261-BASIC.bin") : nullptr;
-        basic && basic->size() >= 0x8000) {
-        for (int c = 0x21; c < 0x7B; ++c)
-            if (c != 0x60)
-                h.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1261Glyphs + 5 * (c - 0x20)),
-                                           c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
+    if (const auto* basic = rom("PC1261-BASIC.bin", 0x8000)) {
+        addBasicRomGlyphs(h, *basic, kPc1261Glyphs, 0x7B);
         for (const auto& [code, text] : {std::pair{0xFB, "π"}, std::pair{0xFC, "√"}})
             h.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1261Signs + 5 * (code - 0xF0)), text));
     }
@@ -175,7 +178,9 @@ std::span<const CharKey> ownKeys(const std::string& model) {
     return {};
 }
 
-calcu::typing::TypingProfile typingProfile(TickRate rate, std::span<const CharKey> own) {
+calcu::typing::TypingProfile typingProfile(const Model1403& m) {
+    const TickRate rate = m.cyclesPerSecond;
+    const std::span<const CharKey> own = ownKeys(m.id);
     calcu::typing::TypingProfile p;
     p.minHold = calcu::typing::ticksOf(0.060, rate);
     p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};
@@ -183,10 +188,10 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, std::span<const CharKe
     p.readinessPoll = calcu::typing::ticksOf(0.005, rate);
     // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
     // runs, outside its key wait: it waits for key readiness only briefly. So
-    // does the PC-1261's slide switch [ROM:pc1261/bas-1261.rom@B2C8].
-    p.doesNotWait = [](const KeyId& k) {
+    // does a slide switch, the PC-1261's [ROM:pc1261/bas-1261.rom@B2C8].
+    p.doesNotWait = [positions = m.keys->positions](const KeyId& k) {
         if (k.value == Sc61860Keyboard::kBrk) return true;
-        for (const Sc61860Keyboard::Position& s : Sc61860Keyboard::pc1261().positions)
+        for (const Sc61860Keyboard::Position& s : positions)
             if (k.value == s.name) return true;
         return false;
     };
@@ -250,7 +255,7 @@ bool hasKey(const Model1403& m, const char* key) {
 } // namespace
 
 Typing1403::Entry::Entry(const Model1403& m)
-    : model(m.id), profile(typingProfile(m.cyclesPerSecond, ownKeys(m.id))),
+    : model(m.id), profile(typingProfile(m)),
       map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
                                          hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"),
                                          !m.keys->positions.empty()}) {}

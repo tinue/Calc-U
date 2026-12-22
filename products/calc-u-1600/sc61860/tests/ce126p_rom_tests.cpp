@@ -206,9 +206,9 @@ TEST(ce126p_rom_pc1360) {
     if (!c1403::test::ready(r, c1403::kPc1360)) return;
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
     CHECK(!has(command(r, "LPRINT \"HELLO\""), "ERROR"));
-    mode(r, "PRO", "mode");
+    mode(r, "PRO");
     c1403::test::typeLines(r, {"10 LPRINT 10"});
-    mode(r, "RUN", "mode");
+    mode(r, "RUN");
     CHECK(!has(command(r, "RUN"), "ERROR"));
     CHECK(!has(command(r, "LLIST"), "ERROR"));
     r.line("wait 3s");
@@ -267,17 +267,14 @@ keys:
 TEST(ce126p_rom_pc1261_pc1460) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
-    struct Case {
-        const char *model, *pro, *run;
-    };
-    for (const Case& c : {Case{c1403::kPc1261, "pro", "run"}, Case{c1403::kPc1460, "basic", "basic"}})
+    for (const char* model : {c1403::kPc1261, c1403::kPc1460})
         for (const bool printer : {true, false}) {
             Run r;
-            if (!c1403::test::ready(r, c.model)) return;
+            if (!c1403::test::ready(r, model)) return;
             if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-            CHECK(mode(r, "PRO", c.pro));
+            CHECK(mode(r, "PRO"));
             c1403::test::typeLines(r, {"10 LPRINT \"HELLO O0\":LPRINT 10", "20 PRINT 7"});
-            CHECK(mode(r, "RUN", c.run));
+            CHECK(mode(r, "RUN"));
             r.line("type RUN");
             r.line("wait 6s");
             if (!printer) {

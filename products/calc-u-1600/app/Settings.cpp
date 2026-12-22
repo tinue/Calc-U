@@ -113,7 +113,7 @@ void Settings::setStartupModelPreference(const std::string& pref) {
 }
 
 calcu::machine::ModelId Settings::startupModel() const {
-    return sharpModel(cs::startupModel(m_file)).value_or(calcu::machine::ModelId{"PC-1500A"});
+    return calcu::machine::ModelId{cs::startupModel(m_file)};
 }
 
 } // namespace cu1600

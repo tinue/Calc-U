@@ -110,10 +110,7 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     shell::DialogPage general{"general", "General", "Start, sound", "How the app starts and sounds", {}};
     shell::DialogRow volume = row("sound", "volume");
     volume.hint = "You hear the new volume as you move the slider.";
-    shell::DialogRow start = row("startup", "model");
-    start.choices = {{"last", "Last used"}};
-    for (const auto& group : decl.modelGroups) start.choices.push_back({group.front(), calcu::settings::groupLabel(group)});
-    general.sections = {{"Start", {start}, "start"}, {"Sound", {volume}, "sound"}};
+    general.sections = {{"Start", {row("startup", "model")}, "start"}, {"Sound", {volume}, "sound"}};
     if (!qt6) {
         general.summary = "Start, sound, files";
         general.sections.push_back({"Saved files", {note("storage", "saved-media", kSavedMediaNote)}, "saved-files"});
@@ -137,7 +134,7 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
         return r;
     };
     spec.pages.push_back({"folders", "Folders", "Files, file dialogs", "Where files go and come from",
-                          {shell::saveFolderBox(decl, "Calc-U folder", "~/Calc-U-1600"),
+                          {shell::saveFolderBox(decl, "Calc-U folder"),
                            {"Where file dialogs start",
                             {starts(openFolderKind(OpenFolder::Samples), "Presets", "File ▸ Load Preset…"),
                              starts(calcu::settings::family::kProgramsFolder, "Programs", "File ▸ Load Program…"),

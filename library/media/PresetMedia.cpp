@@ -5,6 +5,7 @@
 #include "presets/Engine.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "settings/AtomicFile.hpp"
+#include "settings/Startup.hpp"
 #include <algorithm>
 #include <set>
 
@@ -156,7 +157,7 @@ std::optional<Found> resolveByFile(MediaPart& part, const KindDecl& k, const std
     bd.name = nameOf(r.info, file, k);
     bd.description = r.info.description;
     // The file decides; a bundled file is a template.
-    const bool bundled = resolved.rfind("examples:", 0) == 0 ||
+    const bool bundled = settings::isBundled(resolved) ||
                          (!k.bundledFolder.empty() && folderOfPath(resolved) == k.bundledFolder);
     bd.isTemplate = r.info.isTemplate || bundled;
     bd.origin = bundled ? Origin::Bundled : Origin::Opened;

@@ -273,12 +273,12 @@ TEST(ram_card_saved_and_loaded) {
         CHECK(r.done("wait"));
         CHECK(r.done("key y"));
         CHECK(r.done("wait"));
-        CHECK(mode(r, "PRO", "mode"));
+        CHECK(mode(r, "PRO"));
         c1403::test::typeLines(r, {"10 PRINT 6*7"});
         CHECK(r.done("saveas { place: slot-1, as: live, name: Prog }"));
         CHECK(fs::exists(save.path() / "RAM cards" / "Prog.ramcard.yaml"));
         c1403::test::typeLines(r, {"10 PRINT 6*8"});   // autosaved
-        CHECK(mode(r, "RUN", "mode"));
+        CHECK(mode(r, "RUN"));
         CHECK(has(command(r, "RUN"), "48."));
         CHECK_EQ(r.line("attach slot-1 RAM-8K"), std::string("done\n"));
         CHECK(r.done("wait"));
@@ -293,7 +293,7 @@ TEST(ram_card_saved_and_loaded) {
     CHECK(r.done("preset " + preset.generic_string()));
     CHECK(r.done("wait"));
     CHECK(!has(r.line("display-text"), "CLEAR"));
-    CHECK(mode(r, "RUN", "mode"));
+    CHECK(mode(r, "RUN"));
     CHECK(has(command(r, "RUN"), "48."));
 }
 

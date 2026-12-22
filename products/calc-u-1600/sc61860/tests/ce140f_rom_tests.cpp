@@ -406,10 +406,10 @@ TEST(ce140f_rom_floppy_and_host_drive) {
 TEST(ce140f_rom_pc1360) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     const auto program1360 = [](Run& r, const char* line) {
-        mode(r, "PRO", "mode");
+        mode(r, "PRO");
         command(r, "NEW");
         if (line) command(r, line);
-        mode(r, "RUN", "mode");
+        mode(r, "RUN");
     };
     {
         TempFolder folder("c1360-host-drive");

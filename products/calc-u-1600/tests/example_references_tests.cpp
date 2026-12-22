@@ -18,6 +18,7 @@
 // example into that folder (a draft); it never writes into
 // tests/references/. CALCU1600_REFERENCE_ONLY=<text> limits both to the
 // examples whose name holds the text.
+#include "../app/Families.hpp"
 #include "../app/HarnessProduct.hpp"
 #include "TempFolder.hpp"
 #include "TestHarness.hpp"
@@ -81,15 +82,19 @@ std::vector<Example> examplePresets() {
     }
     std::sort(out.begin(), out.end());
     std::vector<Example> runs;
+    static const std::regex family("(^|\n)family: ([^\r\n]+)");
     for (const std::string& p : out) {
         const std::string text = slurp(p);
-        if (text.find("\nfamily: PC-1600\n") != std::string::npos) {
-            runs.push_back({p, "PC-1600"});
+        std::smatch m;
+        if (!std::regex_search(text, m, family)) {
+            runs.push_back({p, ""});
             continue;
         }
-        const bool family = text.find("\nfamily: PC-1500\n") != std::string::npos;
-        runs.push_back({p, family ? "PC-1500" : ""});
-        if (family) runs.push_back({p, "PC-1500A", true});
+        bool later = false;
+        for (const auto& model : cu1600::familiesCatalogue(cu1600::Models::Drawn).familyOf(calcu::machine::ModelId{m[2].str()})) {
+            runs.push_back({p, model.value, later});
+            later = true;
+        }
     }
     return runs;
 }

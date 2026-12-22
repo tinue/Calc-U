@@ -16,12 +16,7 @@ function ShellMoreMenu({ shell, items, label, icon }) {
   const [asking, setAsking] = React.useState(null);
   const [place, setPlace] = React.useState(null);
   const ref = React.useRef(null);
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
+  useShellAway(ref, open, () => setOpen(false));
   // The popup opens below (or above) the button, its right edge at the button's, and
   // stays inside the client (the narrowest portrait is 280 px). Fixed to the viewport, so that neither it nor the question's
   // modal is held by the bar's box.
@@ -43,9 +38,7 @@ function ShellMoreMenu({ shell, items, label, icon }) {
     // Below the button, or above it when the window has no room below (the
     // bar sits at the bottom of the calculator); as high as that room, the
     // rest scrolls (a phone in landscape is low).
-    const roomBelow = window.innerHeight - b.bottom - 4, roomAbove = b.top - 4;
-    const below = p.height <= roomBelow || roomBelow >= roomAbove;
-    const maxHeight = Math.max(0, below ? roomBelow : roomAbove);
+    const { below, maxHeight } = calcuShellPopupSide(b, p.height);
     const top = below ? b.bottom : Math.max(4, b.top - Math.min(p.height, maxHeight));
     setPlace({ left, top, width, maxHeight });
   }, [open]);

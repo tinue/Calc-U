@@ -496,7 +496,6 @@ See docs/developer/App-Layer.md and Web-Client.md.
 
 ## Documentation and checks
 
-- **Settings: Debug server (DAP)** shows `true`/`false` (`debuggerSection()` in `library/shell/SettingsModel.cpp`, a `Choice`, so in every product); show it as on/off.
 - **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field. With `initial-content` it also takes any word: check it against the known classes, best before 1.0.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.

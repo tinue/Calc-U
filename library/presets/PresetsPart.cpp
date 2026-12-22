@@ -76,7 +76,11 @@ std::unique_ptr<PresetSource> PresetsPart::sourceOf(const Value& args) const {
     if (sessions::flagArg(args, "upload"))   // chosen with its files, without a folder of its own
         return uploadSource(files::toPath(sessions::textArg(args, "ref")), setup_.home,
                             setup_.cacheFolder ? std::optional(files::toPath(*setup_.cacheFolder)) : std::nullopt);
-    return sourceFor(sessions::textArg(args, "ref"), setup_.bundle, setup_.home, setup_.cacheFolder);
+    return sourceOfRef(sessions::textArg(args, "ref"));
+}
+
+std::unique_ptr<PresetSource> PresetsPart::sourceOfRef(const std::string& ref) const {
+    return sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder);
 }
 
 Task<OperationResult> PresetsPart::runLoad(OperationContext& op, std::shared_ptr<const LoadPlan> plan, LoadOptions o) {
@@ -86,12 +90,11 @@ Task<OperationResult> PresetsPart::runLoad(OperationContext& op, std::shared_ptr
 }
 
 std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
-    const std::string& ref, const startup::PresetTarget& target, const SourceModules& modules) const {
-    const auto source = sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder);
-    auto read = readPreset(*source, readSetup(), modelIn(target));
+    const PresetSource& source, const startup::PresetTarget& target, const SourceModules& modules) const {
+    auto read = readPreset(source, readSetup(), modelIn(target));
     if (auto* e = std::get_if<ReadError>(&read)) return e->message;
     LoadPlan plan = std::get<LoadPlan>(std::move(read));
-    if (target.startup && plan.model != target.model) return source->name() + " is a preset for the " + plan.model.value;
+    if (target.startup && plan.model != target.model) return source.name() + " is a preset for the " + plan.model.value;
     if (!plan.variant && (target.startup || plan.byFamily)) plan.variant = target.variant;
     if (!modules.empty()) {   // the source's, not the preset's
         auto places = placesFor(plan.model, modules);
@@ -103,8 +106,7 @@ std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
 }
 
 std::vector<machine::ModelId> PresetsPart::modelsOf(const std::string& ref) const {
-    const auto header = readHeader(*sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder), *setup_.rules,
-                                   *setup_.catalogue);
+    const auto header = readHeader(*sourceOfRef(ref), *setup_.rules, *setup_.catalogue);
     const auto* h = std::get_if<PresetHeader>(&header);
     return h ? h->models : std::vector<machine::ModelId>{};
 }
@@ -116,7 +118,7 @@ SourcePlaces PresetsPart::placesFor(const machine::ModelId& model, const SourceM
 }
 
 std::optional<std::string> PresetsPart::checkStartup(const std::string& ref, const machine::ModelId& model) const {
-    auto read = readFor(ref, {model, std::nullopt, true});
+    auto read = readFor(*sourceOfRef(ref), {model, std::nullopt, true});
     if (auto* why = std::get_if<std::string>(&read)) return *why;
     return std::nullopt;
 }
@@ -124,7 +126,7 @@ std::optional<std::string> PresetsPart::checkStartup(const std::string& ref, con
 Task<startup::PresetLoad> PresetsPart::load(std::string ref, startup::PresetTarget target, startup::MachineControl&,
                                             OperationContext& op) {
     using startup::PresetLoad;
-    auto read = readFor(ref, target);
+    auto read = readFor(*sourceOfRef(ref), target);
     if (auto* why = std::get_if<std::string>(&read)) co_return PresetLoad{PresetLoad::Outcome::CannotLoad, *why};
     const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions options{false, true};
@@ -140,7 +142,7 @@ Task<startup::PresetLoad> PresetsPart::load(std::string ref, startup::PresetTarg
 
 Task<OperationResult> PresetsPart::loadWithin(OperationContext& op, std::string ref, bool buildOnly,
                                              startup::PresetTarget target, SourceModules modules) {
-    auto read = readFor(ref, target, modules);
+    auto read = readFor(*sourceOfRef(ref), target, modules);
     if (auto* why = std::get_if<std::string>(&read)) co_return OperationResult{false, *why};
     const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions options{buildOnly, false};
@@ -180,16 +182,13 @@ CommandOutcome PresetsPart::loadPreset(const Value& args, SessionContext& c) {
     readRefusal_ = false;
     if (c.busy()) return Refused{sessions::kAnotherOperationRuns};
     const auto source = sourceOf(args);
-    const startup::PresetTarget running = runningTarget(c);
-    auto read = readPreset(*source, readSetup(), modelIn(running));
-    if (auto* e = std::get_if<ReadError>(&read)) {
+    auto read = readFor(*source, runningTarget(c));
+    if (auto* why = std::get_if<std::string>(&read)) {
         readRefusal_ = true;
-        c.appLog().warn("The preset " + source->name() + " was not loaded: " + e->message);
-        return Refused{e->message};
+        c.appLog().warn("The preset " + source->name() + " was not loaded: " + *why);
+        return Refused{*why};
     }
-    LoadPlan checked = std::get<LoadPlan>(std::move(read));
-    if (checked.byFamily) checked.variant = running.variant;
-    auto plan = std::make_shared<const LoadPlan>(std::move(checked));
+    const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions o{sessions::flagArg(args, "buildOnly")};
     return StartOperation{[this, plan, o](OperationContext& op) { return runLoad(op, plan, o); }};
 }

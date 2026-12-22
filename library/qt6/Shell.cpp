@@ -394,13 +394,15 @@ void Shell::showAppLog() {
     if (!choosers_.openUrl(QUrl::fromLocalFile(path))) shell::hostAppLog().warn("The app log " + path.toStdString() + " could not be shown.");
 }
 
-QString Shell::startFolder(const std::string& kind) const {
+std::string Shell::folderInUse(const std::string& section, const std::string& key) const {
     for (const auto& r : shell::read::elements(inputs_.settings, "rows"))
-        if (shell::read::text(r, "section") == "folders" && shell::read::text(r, "key") == kind) {
-            const std::string inUse = shell::read::text(r, "inUse");
-            if (!inUse.empty()) return q(inUse);
-        }
-    return QDir::homePath();
+        if (shell::read::text(r, "section") == section && shell::read::text(r, "key") == key) return shell::read::text(r, "inUse");
+    return {};
+}
+
+QString Shell::startFolder(const std::string& kind) const {
+    const std::string folder = folderInUse("folders", kind);
+    return folder.empty() ? QDir::homePath() : q(folder);
 }
 
 void Shell::rememberFolder(const std::string& kind, const QString& file) {

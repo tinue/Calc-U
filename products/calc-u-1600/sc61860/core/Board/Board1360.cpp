@@ -35,10 +35,7 @@ std::vector<std::uint8_t> Board1360::takeCard(int slot) {
 void Board1360::loadRoms(std::span<const std::uint8_t> cpuRom,
                          const std::array<std::span<const std::uint8_t>, kBanks>& banks) {
     cpu().loadRom(cpuRom);
-    for (std::size_t i = 0; i < kBanks; ++i) {
-        banks_[i].assign(kBankSize, 0xFF);
-        std::copy_n(banks[i].begin(), std::min(banks[i].size(), kBankSize), banks_[i].begin());
-    }
+    for (std::size_t i = 0; i < kBanks; ++i) banks_[i] = romImage(banks[i], kBankSize);
 }
 
 // The CPU's reset clears its ports, so FO selects bank C0 again and XOUT

@@ -2,11 +2,14 @@
 // The harness on the product, as the tests drive it: a server of its own
 // per test, its replies as text; started with the PC-1403H, as
 // `--product c1403` does, unless the options name a model or settings.
+#include <algorithm>
 #include <initializer_list>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "../../tests/harness/HarnessRun.hpp"
+#include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Models1403.hpp"
 #include "TestHarness.hpp"
 
@@ -56,11 +59,14 @@ inline bool ready(Run& r, const std::string& model) {
     return true;
 }
 
-// `key` (BASIC; the PC-1360's MODE; the PC-1261's `run`, `pro`, `rsv`) pressed until the display shows `m`
+// The model's MODE key, else its BASIC, pressed until the display shows `m`
 // (CAL, RUN, PRO in turn).
-inline bool mode(Run& r, const char* m, const char* key = "basic") {
+inline bool mode(Run& r, const char* m) {
+    const Model1403* model = r.machine() ? modelOf(r.machine()->descriptor().model.value) : nullptr;
+    const auto keys = model ? Sc61860Keyboard::names(*model->keys) : std::vector<std::string>{};
+    const std::string key = std::find(keys.begin(), keys.end(), "mode") != keys.end() ? "key mode" : "key basic";
     for (int i = 0; i < 3 && !has(r.line("display-text"), m); ++i) {
-        r.line(std::string("key ") + key);
+        r.line(key);
         r.line("wait");
     }
     return has(r.line("display-text"), m);

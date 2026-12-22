@@ -77,7 +77,7 @@ QWidget* ShellSettingsDialog::rowWidget(const shell::ShownRow& r, QWidget* paren
         l->addWidget(change);
         l->addWidget(reset);
         connect(change, &QPushButton::clicked, this,
-                [this, row, shown] { chooseSettingFolder(shell_, row, shown->text().toStdString(), this); });
+                [this, row] { chooseSettingFolder(shell_, row, this); });
         connect(reset, &QPushButton::clicked, this, [this, row] { sendSetting(shell_, row, {}); });
         return w;
     }
@@ -112,6 +112,8 @@ QWidget* ShellSettingsDialog::rowWidget(const shell::ShownRow& r, QWidget* paren
     case Widget::Checkbox:
     case Widget::StartFolder:
     case Widget::Status:
+    case Widget::SaveFolder:
+    case Widget::FolderList:
         break;   // on pages only (ShellSettingsWindow)
     }
     return nullptr;
@@ -170,6 +172,8 @@ void ShellSettingsDialog::update() {
             case Widget::Checkbox:
             case Widget::StartFolder:
             case Widget::Status:
+            case Widget::SaveFolder:
+            case Widget::FolderList:
                 break;
             }
         }

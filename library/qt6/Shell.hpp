@@ -135,6 +135,8 @@ public:
     // product's prompt for the place (shell::nameAndSavePrompt). The bar's
     // slot buttons, the place's submenu and a product's media control use it.
     void nameAndSave(const std::string& place);
+    // The folder a setting stands for now; empty: there is no such setting.
+    std::string folderInUse(const std::string& section, const std::string& key) const;
     // The start folder of a file dialog of `kind` (settings section [folders]).
     QString startFolder(const std::string& kind) const;
     void rememberFolder(const std::string& kind, const QString& file);

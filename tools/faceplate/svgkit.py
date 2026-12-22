@@ -321,3 +321,16 @@ def finish(svg_path, svg, layout, keep_svg=False, no_png=False):
     render_png(svg_path)
     if not keep_svg:
         svg_path.unlink()
+
+
+def ink_text(x0, x1, y0, y1, text, fill, weight=700, family=("PCHeros", FONT_SANS), stroke=0.0):
+    """Text whose ink box is stretched to x0..x1, y0..y1 (as measured on the photos)."""
+    file = face(family[0], weight)[1]
+    boxes = [(x + b[0], b[1], x + b[2], b[3]) for x, b in glyph_runs(text, file, 100) if b]
+    ia, ib = min(b[0] for b in boxes), max(b[2] for b in boxes)
+    ymin, ymax = min(b[1] for b in boxes), max(b[3] for b in boxes)
+    sx, sy = (x1 - x0) / (ib - ia), (y1 - y0) / (ymax - ymin)
+    emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {x0 - ia * sx:.2f} {y0 + ymax * sy:.2f})" '
+         f'font-family="{family[1]}" font-size="100" font-weight="{weight}" fill="{fill}"'
+         + (f' stroke="{fill}" stroke-width="{stroke / min(sx, sy):.2f}" stroke-linejoin="round"' if stroke else "")
+         + f'>{escape(text)}</text>')

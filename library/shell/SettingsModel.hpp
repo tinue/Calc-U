@@ -38,6 +38,8 @@ struct DialogRow {
     std::string defaultName = {};   // the default in the reset's tooltip; empty: as the row shows it
     std::string action = {};        // Status: its button's label
     sessions::CommandName command = {};   // what the button sends; empty: it copies the state's `copy`
+
+    std::string id() const { return section + "." + key; }
 };
 struct DialogSection {
     std::string title;
@@ -70,15 +72,12 @@ DialogRow settingRow(const settings::ProductDecl&, const std::string& section, c
                      std::string label = {});
 // The debug server's box on a page; its Status row is "debug.status".
 DialogSection debugServerBox();
-// Debugger: the DAP server's [debug] keys, for a product with one (a
-// desktop frontend's; the Web has no server).
-DialogSection debuggerSection();
 // The startup preset's key of each model of the declaration ("preset.Model-A"),
 // in its order: for `keysShown`.
 std::vector<std::string> presetKeys(const settings::ProductDecl&);
 
 // The SaveFolder row's box: what the product's folders in it hold.
-DialogSection saveFolderBox(const settings::ProductDecl&, std::string title, std::string defaultName);
+DialogSection saveFolderBox(const settings::ProductDecl&, std::string title);
 // What opens a folder in the platform's file manager: "Open in Finder".
 const char* openFolderLabel(settings::HostOs);
 

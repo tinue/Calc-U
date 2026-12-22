@@ -165,33 +165,29 @@ def coverage_line(rec: dict) -> str:
     )
 
 
+# Of each model: the CPU's ROM, the BASIC ROM at 8000, the banks without their number.
+IMAGES = {
+    "PC-1403H": ("PC1403-INTROM", None, "PC1403-BANK"),
+    "PC-1403": ("PC1403-INTROM", None, "PC1403-BANK"),
+    "PC-1401": ("PC1401-CPU", "PC1401-BAS", None),
+    "PC-1402": ("PC1401-CPU", "PC1401-BAS", None),
+    "PC-1421": ("PC1421-CPU", "PC1421-BAS", None),
+    "PC-1261": ("PC1260-CPU", "PC1260-BAS", None),
+    "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK"),
+}
+
+
 def image(model: str, space: str, address: int, bank) -> str:
     """The ROM image as PC-1403-ROM-Dev names it, the space where there is none."""
-    if model in ("PC-1403H", "PC-1403") and space == "memory":
-        if address < 0x2000:
-            return "PC1403-INTROM"
-        if bank is not None and in_window(address):
-            return f"PC1403-BANK{bank:02X}"
-    if model in ("PC-1401", "PC-1402") and space == "memory":
-        if address < 0x2000:
-            return "PC1401-CPU"
-        if address >= 0x8000:
-            return "PC1401-BAS"
-    if model == "PC-1421" and space == "memory":
-        if address < 0x2000:
-            return "PC1421-CPU"
-        if address >= 0x8000:
-            return "PC1421-BAS"
-    if model == "PC-1261" and space == "memory":
-        if address < 0x2000:
-            return "PC1260-CPU"
-        if address >= 0x8000:
-            return "PC1260-BAS"
-    if model == "PC-1460" and space == "memory":
-        if address < 0x2000:
-            return "PC1460-INTROM"
-        if bank is not None and in_window(address):
-            return f"PC1460-BANK{bank:02X}"
+    if space != "memory" or model not in IMAGES:
+        return space
+    cpu, basic, banks = IMAGES[model]
+    if address < 0x2000:
+        return cpu
+    if basic and address >= 0x8000:
+        return basic
+    if banks and bank is not None and in_window(address):
+        return f"{banks}{bank:02X}"
     return space
 
 

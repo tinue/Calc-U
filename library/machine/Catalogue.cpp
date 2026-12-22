@@ -1,11 +1,25 @@
 #include "machine/Catalogue.hpp"
 #include <algorithm>
-#include <map>
 
 namespace calcu::machine {
 
 Catalogue::Catalogue(std::vector<MachineDescriptor> models, std::vector<PeripheralDescriptor> peripherals)
-    : models_(std::move(models)), peripherals_(std::move(peripherals)) {}
+    : models_(std::move(models)), peripherals_(std::move(peripherals)) {
+    std::vector<const MachineDescriptor*> grouped;
+    for (const auto& m : models_)
+        if (!m.group.value.empty()) grouped.push_back(&m);
+    std::sort(grouped.begin(), grouped.end(), [](const auto* a, const auto* b) { return a->model < b->model; });
+    // Ascending models put the groups in the order of their first ones too.
+    std::vector<ModelGroupId> ids;
+    for (const auto* m : grouped) {
+        const auto at = std::find(ids.begin(), ids.end(), m->group) - ids.begin();
+        if (at == static_cast<std::ptrdiff_t>(ids.size())) {
+            ids.push_back(m->group);
+            groups_.emplace_back();
+        }
+        groups_[static_cast<std::size_t>(at)].models.push_back(m->model);
+    }
+}
 
 const MachineDescriptor* Catalogue::model(const ModelId& id) const {
     for (const auto& m : models_)
@@ -19,23 +33,9 @@ const PeripheralDescriptor* Catalogue::peripheral(const PeripheralId& id) const 
     return nullptr;
 }
 
-std::vector<ModelGroup> Catalogue::groups() const {
-    std::map<ModelGroupId, ModelGroup> byId;
-    for (const auto& m : models_)
-        if (!m.group.value.empty()) byId[m.group].models.push_back(m.model);
-    std::vector<ModelGroup> out;
-    for (auto& [id, g] : byId) {
-        std::sort(g.models.begin(), g.models.end());
-        out.push_back(std::move(g));
-    }
-    std::sort(out.begin(), out.end(),
-              [](const ModelGroup& a, const ModelGroup& b) { return a.models.front() < b.models.front(); });
-    return out;
-}
-
 std::vector<ModelId> Catalogue::familyOf(const ModelId& id) const {
-    for (ModelGroup& g : groups())
-        if (std::find(g.models.begin(), g.models.end(), id) != g.models.end()) return std::move(g.models);
+    for (const ModelGroup& g : groups_)
+        if (std::find(g.models.begin(), g.models.end(), id) != g.models.end()) return g.models;
     return {id};
 }
 

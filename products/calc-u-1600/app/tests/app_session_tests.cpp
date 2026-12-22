@@ -146,7 +146,7 @@ TEST(test_tape_status_follows_calls) {
     CHECK(f.reset());
     CHECK(tapes() == calcu::peripherals::TapeDeck::Mode::Empty);
     // Nothing was recorded: no file (the file comes at the first write).
-    CHECK(!fs::exists(fs::path(f.cassetteFolder()) / "side a.cassette.yaml"));
+    CHECK(!fs::exists(f.saved(calcu::settings::Folder::Cassettes, "side a.cassette.yaml")));
 }
 
 std::vector<std::uint8_t> readBytes(const char* path) {
@@ -211,7 +211,7 @@ TEST(test_media_library) {
     CHECK(!media.importBytes(ctx, "Broken.cassette.yaml", def, {}).ok);          // without its WAV
     state = f.media();
     const calcu::media::KindState::Item* tape = findItem(*state, "Side A");
-    CHECK(tape && !tape->inPlace && fs::exists(fs::path(f.cassetteFolder()) / "Side A.wav"));
+    CHECK(tape && !tape->inPlace && fs::exists(f.saved(calcu::settings::Folder::Cassettes, "Side A.wav")));
     CHECK(!media.importBytes(ctx, "Side A.wav", sound, {}).ok);
     CHECK(!media.importBytes(ctx, "notes.txt", "x", {}).ok);
 }
@@ -242,7 +242,7 @@ TEST(write_protect_power_cycle) {
     if (!m) return;
     CHECK(!m->writeBuiltIn(0x0000, &bAA, 1).stored);   // the switch blocks it
     CHECK(m->peek(0x0000) == 0x55);
-    std::ifstream in(fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "Rom.module.yaml");
+    std::ifstream in(f.saved(calcu::settings::Folder::Modules, "Rom.module.yaml"));
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     CHECK(text.find("write-protect: protected") != std::string::npos);
 

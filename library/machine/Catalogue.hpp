@@ -30,7 +30,7 @@ public:
     // The groups of the models that name one, in ascending order of their
     // first models: not the order of models(), which also says what starts
     // when nothing else does.
-    std::vector<ModelGroup> groups() const;
+    const std::vector<ModelGroup>& groups() const { return groups_; }
     // The models with the firmware of a model, itself among them, ascending.
     std::vector<ModelId> familyOf(const ModelId&) const;
     // The connector behind a place of a model and the peripherals that
@@ -44,6 +44,7 @@ public:
 private:
     std::vector<MachineDescriptor> models_;
     std::vector<PeripheralDescriptor> peripherals_;
+    std::vector<ModelGroup> groups_;
 };
 
 } // namespace calcu::machine

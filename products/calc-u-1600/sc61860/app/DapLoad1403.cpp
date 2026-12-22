@@ -79,16 +79,17 @@ std::vector<calcu::dap::RomPlacement> romPlacements1403() {
     for (const char* file : {"PC1401-BASIC.bin", "PC1421-BASIC.bin", "PC1261-BASIC.bin"})
         list.push_back({file, 0, 0, {cpu}, 0x8000, {}});
     const char* const banks[] = {"PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin", "PC1403-BANK0B.bin"};
+    const auto bankRom = [&](std::string file, std::uint32_t latch) {
+        const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, latch)}};
+        list.push_back({std::move(file), 0, 0, {cpu}, 0x4000, key});
+    };
     for (std::uint32_t i = 0; i < 4; ++i) {
-        const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, 0x08 + i)}};
-        list.push_back({banks[i], 0, 0, {cpu}, 0x4000, key});
-        const calcu::debugger::Qualifier key1460{{calcu::debugger::attach::qualifierField(bank, i)}};
-        list.push_back({"PC1460-BANK0" + std::to_string(i) + ".bin", 0, 0, {cpu}, 0x4000, key1460});
+        bankRom(banks[i], 0x08 + i);
+        bankRom("PC1460-BANK0" + std::to_string(i) + ".bin", i);
     }
     for (std::uint32_t i = 0; i < 8; ++i) {
-        const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, i)}};
-        list.push_back({"PC1360-BANK" + std::to_string(i) + ".bin", 0, 0, {cpu}, 0x4000, key});
-        if (i != 6) list.push_back({"PC1360V2-BANK" + std::to_string(i) + ".bin", 0, 0, {cpu}, 0x4000, key});
+        bankRom("PC1360-BANK" + std::to_string(i) + ".bin", i);
+        if (i != 6) bankRom("PC1360V2-BANK" + std::to_string(i) + ".bin", i);
     }
     return list;
 }

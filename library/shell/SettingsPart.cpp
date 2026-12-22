@@ -115,13 +115,12 @@ void SettingsPart::makeFolders(sessions::SessionContext& c) {
 
 // A bundled one is not looked up: the preset list tells it.
 bool SettingsPart::presetMissing(const std::string& ref) const {
-    if (ref.empty() || ref.rfind("examples:", 0) == 0) return false;
+    if (ref.empty() || settings::isBundled(ref)) return false;
     const auto known = presetsMissing_.find(ref);
     if (known != presetsMissing_.end()) return known->second;
     const std::string home = setup_.paths ? setup_.paths->hostDirs().home : std::string();
-    const std::string path = ref.rfind("~/", 0) == 0 ? home + ref.substr(1) : ref;
     std::error_code ec;
-    const bool there = std::filesystem::is_regular_file(files::toPath(path), ec);
+    const bool there = std::filesystem::is_regular_file(files::toPath(settings::expandHome(ref, home)), ec);
     return presetsMissing_[ref] = !there;
 }
 

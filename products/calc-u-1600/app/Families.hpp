@@ -37,8 +37,8 @@ namespace cu1600 {
 // Whether the model is one of sc61860/.
 bool isSc61860(const calcu::machine::ModelId&);
 
-// Drawn: the models with a faceplate, a GUI's. All: the PC-1421,
-// PC-1261 and PC-1460 too, the harness's.
+// Drawn: the models with a faceplate, a GUI's. All: those without one too,
+// the harness's.
 enum class Models { Drawn, All };
 
 // The models of both families, the PC-1500's first, and their peripherals

@@ -11,20 +11,26 @@
 // No setting has it as its value: a file path or bundle path never starts with NUL.
 const CALCU_CHOOSE_VALUE = "\u0000choose";
 
+// A choice, the startup model, a startup preset with its "Choose…".
+function ShellSettingPicker({ s, row }) {
+  const r = row.row;
+  return (
+    <select data-calcu={`setting-${r.section}-${r.key}`} aria-label={row.name || undefined} value={row.value} disabled={!row.enabled}
+      title={(row.enabled ? row.tip : row.reason) || undefined} className={row.problem ? "calcu-settings-missing" : undefined}
+      onChange={(e) => { if (row.choose && e.target.value === CALCU_CHOOSE_VALUE) s.chooseStartupPreset(r.key); else s.setSetting(r.section, r.key, e.target.value); }}>
+      {row.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      {row.choose && <option key={CALCU_CHOOSE_VALUE} value={CALCU_CHOOSE_VALUE}>{row.choose}</option>}
+    </select>
+  );
+}
+
 function ShellSettingRow({ s, row }) {
   const r = row.row;
   const name = `setting-${r.section}-${r.key}`;
   const set = (v) => s.setSetting(r.section, r.key, v);
   let control = null;
   if (r.widget === "startup-model" || r.widget === "choice" || r.widget === "startup-preset") {
-    const chooses = r.widget === "startup-preset" && !!row.choose;
-    const changed = (v) => { if (chooses && v === CALCU_CHOOSE_VALUE) s.chooseStartupPreset(r.key); else set(v); };
-    control = (
-      <select data-calcu={name} value={row.value} onChange={(e) => changed(e.target.value)}>
-        {row.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        {chooses && <option key={CALCU_CHOOSE_VALUE} value={CALCU_CHOOSE_VALUE}>{row.choose}</option>}
-      </select>
-    );
+    control = <ShellSettingPicker s={s} row={row} />;
   } else if (r.widget === "folder") {
     control = (
       <span data-calcu={name} className="calcu-shell-folder">

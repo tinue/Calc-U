@@ -44,12 +44,17 @@ void program(Run& r, std::initializer_list<const char*> lines) {
     mode(r, "RUN");
 }
 
-// The recording out of the cassette, written, and back in as a tape that plays.
-void playBack(Run& r, const Tape& t) {
-    CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
+// The recording in the cassette, as a tape that plays from its start.
+void insertTape(Run& r, const Tape& t) {
     std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
                                    "audio: { file: tape.wav }\nposition: 0\n";
     CHECK_EQ(r.line("cassette { file: " + t.cassette() + " }"), std::string("done\n"));
+}
+
+// The recording out of the cassette, written, and back in as a tape that plays.
+void playBack(Run& r, const Tape& t) {
+    CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
+    insertTape(r, t);
 }
 
 // A direct command typed (`type` ends it with ENTER) and the display it
@@ -247,9 +252,7 @@ TEST(cassette_pc1360_csave_cload) {
     Run r;
     if (!c1403::test::ready(r, c1403::kPc1360)) return;
     CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-    std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
-                                   "audio: { file: tape.wav }\nposition: 0\n";
-    CHECK_EQ(r.line("cassette { file: " + t.cassette() + " }"), std::string("done\n"));
+    insertTape(r, t);
     CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
     CHECK(r.done("key mode"));   // PRO: the last line, then the first
     CHECK(r.done("wait"));
@@ -266,31 +269,26 @@ TEST(cassette_pc1360_csave_cload) {
 TEST(cassette_pc1261_pc1460_csave_cload) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
-    struct Case {
-        const char *model, *pro, *run;
-    };
-    for (const Case& c : {Case{c1403::kPc1261, "pro", "run"}, Case{c1403::kPc1460, "basic", "basic"}}) {
+    for (const char* model : {c1403::kPc1261, c1403::kPc1460}) {
         Tape t;
         {
             Run r;
-            if (!c1403::test::ready(r, c.model)) return;
+            if (!c1403::test::ready(r, model)) return;
             CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
             CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
-            CHECK(mode(r, "PRO", c.pro));
+            CHECK(mode(r, "PRO"));
             c1403::test::typeLines(r, {"10 PRINT 42", "20 END"});
-            CHECK(mode(r, "RUN", c.run));
+            CHECK(mode(r, "RUN"));
             CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
             const std::string status = r.line("tape status");
             CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 10."));
             CHECK(has(status, "motor: off"));
         }
         Run r;
-        if (!c1403::test::ready(r, c.model)) return;
+        if (!c1403::test::ready(r, model)) return;
         CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-        std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
-                                       "audio: { file: tape.wav }\nposition: 0\n";
-        CHECK_EQ(r.line("cassette { file: " + t.cassette() + " }"), std::string("done\n"));
-        CHECK(mode(r, "RUN", c.run));
+        insertTape(r, t);
+        CHECK(mode(r, "RUN"));
         CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
         CHECK(has(typed(r, "RUN"), "42."));
     }

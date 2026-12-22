@@ -2,17 +2,12 @@
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
-#include <QFormLayout>
-#include <QGroupBox>
-#include <QLabel>
 #include <QPointer>
-#include <QPushButton>
 
 #include "dap/DapPart.hpp"
 #include "qt6/DapSocket.hpp"
 #include "qt6/SessionHost.hpp"
 #include "qt6/Shell.hpp"
-#include "qt6/ShellSettingsDialog.hpp"
 #include "shell/HostAppLog.hpp"
 
 namespace calcu::qt6 {
@@ -63,10 +58,7 @@ void DapHost::applyRunPortOption(const QCommandLineParser& parser) {
 
 void DapHost::showStatusIn(Shell& shell) {
     connect(&m_host, &SessionHost::called, this, [this, guarded = QPointer<Shell>(&shell)] {
-        if (!guarded) return;
-        if (!guarded->settingsShown()) return;
-        if (ShellSettingsDialog* d = guarded->settingsDialog()) refreshSettings(*d);
-        else showStates(*guarded);
+        if (guarded && guarded->settingsShown()) showStates(*guarded);
     });
 }
 
@@ -83,41 +75,9 @@ void DapHost::showStates(Shell& shell) {
     shell.setSettingState("debug.dap-port", std::move(port));
 }
 
-QString DapHost::status() const {
-    const auto* s = m_host.state<calcu::dap::DapStatus>(calcu::dap::kDapTopic);
-    return s ? QString::fromStdString(s->status) : tr("Off");
-}
-
 bool DapHost::client() const {
     const auto* s = m_host.state<calcu::dap::DapStatus>(calcu::dap::kDapTopic);
     return s && s->client;
-}
-
-void DapHost::disconnectClient() { m_host.send(calcu::dap::kDapDisconnectCommand); }
-
-void DapHost::refreshSettings(ShellSettingsDialog& dialog) {
-    for (QGroupBox* box : dialog.findChildren<QGroupBox*>()) {
-        auto* form = qobject_cast<QFormLayout*>(box->layout());
-        if (!form || box->title() != QLatin1String("Debugger")) continue;
-        auto* status = box->findChild<QLabel*>(QStringLiteral("debug-status"));
-        if (!status) {
-            status = new QLabel(box);
-            status->setObjectName(QStringLiteral("debug-status"));
-            status->setTextInteractionFlags(Qt::TextSelectableByMouse);
-            form->addRow(tr("Status:"), status);
-        }
-        const QString text = this->status();
-        if (status->text() != text) status->setText(text);
-        auto* disconnect = box->findChild<QPushButton*>(QStringLiteral("debug-disconnect"));
-        if (!disconnect) {
-            disconnect = new QPushButton(tr("Disconnect"), box);
-            disconnect->setObjectName(QStringLiteral("debug-disconnect"));
-            disconnect->setToolTip(tr("Drop the attached debugger; the calculator runs on"));
-            connect(disconnect, &QPushButton::clicked, this, &DapHost::disconnectClient);
-            form->addRow(QString(), disconnect);
-        }
-        disconnect->setEnabled(client());
-    }
 }
 
 } // namespace calcu::qt6

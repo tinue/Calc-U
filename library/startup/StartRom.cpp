@@ -19,6 +19,12 @@ StartRom startRom(const MachineControl& control, const settings::SettingsFile& s
     return out;
 }
 
+MachinePlan builtInPlan(MachineControl& control, const StartRom& rom) {
+    MachinePlan plan = control.product().builtInDefault(rom.model);
+    if (rom.variant) plan.variant = rom.variant;
+    return plan;
+}
+
 void tellStartRom(sessions::SessionContext& c, const MachineControl& control, const StartRom& rom) {
     const auto& built = control.lastBuild();
     if (rom.problem.empty() || !built || built->plan.model != rom.model || built->plan.variant) return;

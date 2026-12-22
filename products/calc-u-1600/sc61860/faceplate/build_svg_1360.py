@@ -43,9 +43,8 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import svgkit  # noqa: E402
-from svgkit import FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS, emit, end, icon, layer, rich  # noqa: E402
+from svgkit import FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer, rich  # noqa: E402
 from lcdfont import FONT  # noqa: E402
-import build_svg  # noqa: E402  (ink_text)
 
 K = 2.4                      # canvas units to a pixel of the scan
 W, H = 2592, 1048
@@ -352,7 +351,7 @@ def indicators(segments):
         SEG_BOX[name] = box
         lit = name in segments
         emit(f'<g id="seg-{name}" class="segment" opacity="{LCD_SEGMENT_OPACITY if lit else 0}">')
-        build_svg.ink_text(box["x"], box["x"] + box["w"], box["y"], box["y"] + box["h"], name, IND_INK, 400)
+        ink_text(box["x"], box["x"] + box["w"], box["y"], box["y"] + box["h"], name, IND_INK, 400)
         emit("</g>")
     emit("</g>")
 

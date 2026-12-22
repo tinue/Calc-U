@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "Board/RamCardSlots.hpp"
@@ -93,6 +94,10 @@ protected:
     // catch up to now.
     void syncPort11();
     void drive(Port11Lines l);
+    // What every IB read has: IB1-IB6 as latched, ACK as IB7, DIN as IB8, now.
+    std::uint8_t portIb();
+    // A ROM of `size` bytes with `image` from its start, FF behind it.
+    static std::vector<std::uint8_t> romImage(std::span<const std::uint8_t> image, std::size_t size);
 
     std::uint8_t ia_ = 0, ib_ = 0;   // the IA and IB latches as last put out
     Port11Lines lines_;

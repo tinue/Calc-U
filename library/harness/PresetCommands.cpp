@@ -9,6 +9,7 @@
 #include "peripherals/PeripheralsPart.hpp"
 #include "presets/PresetsPart.hpp"
 #include "sessions/LibraryTopics.hpp"
+#include "settings/Startup.hpp"
 #include <filesystem>
 
 namespace calcu::harness {
@@ -17,7 +18,7 @@ namespace {
 
 // A path relative to the working directory, or a bundle path as written.
 std::string refOf(const std::string& written) {
-    if (written.rfind("examples:", 0) == 0) return written;
+    if (settings::isBundled(written)) return written;
     std::error_code ec;
     const std::string abs = files::fromPath(std::filesystem::absolute(files::toPath(written), ec));
     return ec ? written : abs;

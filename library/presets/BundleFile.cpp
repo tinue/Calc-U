@@ -1,6 +1,7 @@
 #include "presets/BundleFile.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Yaml.hpp"
+#include "settings/Startup.hpp"
 #include <algorithm>
 #include <set>
 
@@ -186,7 +187,7 @@ std::vector<std::string> checkBundle(const PresetBundle& bundle, const ReadSetup
             break;   // the same error for each model, mostly
         }
         for (const std::string& named : source.named) {
-            const std::string inBundle = named.rfind("examples:", 0) == 0 ? named.substr(9) : named;
+            const std::string inBundle = settings::isBundled(named) ? named.substr(settings::kBundledPrefix.size()) : named;
             // bundle.md §3: or a bundled medium or module of the product.
             if (std::find(b.files.begin(), b.files.end(), inBundle) == b.files.end() &&
                 !setup.vocabulary.isBundledMedium(named))

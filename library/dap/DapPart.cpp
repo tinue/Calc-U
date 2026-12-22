@@ -4,6 +4,7 @@
 
 #include "sessions/Args.hpp"
 #include "settings/SettingsFile.hpp"
+#include "shell/Inputs.hpp"
 
 namespace calcu::dap {
 
@@ -21,7 +22,7 @@ void DapPart::attach(calcu::sessions::SessionSetup& setup) {
 
     // Disconnect in the Settings: the client is told
     // `terminated`, then dropped; the machine runs on.
-    setup.command(kDapDisconnectCommand, [this](const Value&, SessionContext&) -> CommandOutcome {
+    setup.command(calcu::shell::commands::kDapDisconnect, [this](const Value&, SessionContext&) -> CommandOutcome {
         if (!client_ || !session_) return Refused{kNoClient};
         session_->toldToGo();
         if (transport_) transport_->dropClient();

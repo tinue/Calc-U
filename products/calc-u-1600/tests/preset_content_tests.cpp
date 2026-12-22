@@ -15,6 +15,7 @@
 #include "../app/tests/TestSettings.hpp"
 #include "presets/BundleFile.hpp"
 #include "presets/Engine.hpp"
+#include "settings/Declaration.hpp"
 #include "formats/Flow.hpp"
 #include "TestRoms.hpp"
 
@@ -609,10 +610,7 @@ TEST(bundle_lists_todays_entries) {
 TEST(examples_are_in_the_folder_of_their_family) {
     PresetReadRig r;
     auto folderOf = [&](const std::string& model) {   // the family's first model, as a folder: pc1500
-        std::string f = r.catalogue.familyOf(calcu::machine::ModelId{model}).front().value;
-        f.erase(std::remove(f.begin(), f.end(), '-'), f.end());
-        std::transform(f.begin(), f.end(), f.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        return f;
+        return calcu::settings::presetSuffix(r.catalogue.familyOf(calcu::machine::ModelId{model}).front().value).substr(1);
     };
     calcu::presets::DirectoryPresetBundle bundle("examples");
     int found = 0;

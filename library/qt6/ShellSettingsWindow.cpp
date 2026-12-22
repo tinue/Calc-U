@@ -56,6 +56,11 @@ QFont sized(QFont f, int px, bool bold = false, double spacing = 0, bool upper =
     return f;
 }
 
+// Every refresh ends here: a style sheet set again costs, also when it is the same.
+void setSheet(QWidget* w, const QString& css) {
+    if (w->styleSheet() != css) w->setStyleSheet(css);
+}
+
 void setTextColour(QWidget* w, const QColor& c) {
     QPalette p = w->palette();
     p.setColor(QPalette::WindowText, c);
@@ -160,11 +165,12 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent*) override {
-        rows_.push_back(header_);
-        for (QWidget* row : rows_)
+        const auto fit = [this](QWidget* row) {
             for (int i = 0; i + 1 < row->layout()->count(); ++i)
                 row->layout()->itemAt(i)->widget()->setFixedWidth((width() - 2) * shell::kModelColumns[i].percent / 100);
-        rows_.pop_back();
+        };
+        fit(header_);
+        for (QWidget* row : rows_) fit(row);
     }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
@@ -233,7 +239,6 @@ private:
 class PageDelegate final : public QStyledItemDelegate {
 public:
     PageDelegate(const ChromeColours& c, QObject* parent) : QStyledItemDelegate(parent), c_(c) {}
-    static constexpr int kSummary = Qt::UserRole + 1;
 
     QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override { return {kListWidth - 17, kEntryHeight}; }
     void paint(QPainter* p, const QStyleOptionViewItem& o, const QModelIndex& i) const override {
@@ -269,7 +274,7 @@ public:
         p->drawText(text, Qt::AlignLeft | Qt::AlignTop, title);
         p->setPen(colourOf(c_, colour::kHint));
         p->setFont(sized(o.font, 11));
-        p->drawText(text, Qt::AlignLeft | Qt::AlignBottom, i.data(kSummary).toString());
+        p->drawText(text, Qt::AlignLeft | Qt::AlignBottom, i.data(Qt::AccessibleDescriptionRole).toString());
         p->restore();
     }
 
@@ -427,7 +432,6 @@ void ShellSettingsWindow::build() {
     for (const auto& p : shown_.pages) {
         auto* item = new QListWidgetItem(q(p.title), list_);
         item->setData(Qt::UserRole, q(p.id));
-        item->setData(PageDelegate::kSummary, q(p.summary));
         item->setData(Qt::AccessibleDescriptionRole, q(p.summary));
     }
     connect(list_, &QListWidget::currentItemChanged, this, [this](QListWidgetItem* item) {
@@ -566,12 +570,12 @@ QWidget* ShellSettingsWindow::cellWidget(const shell::ShownCell& cell, QWidget* 
     const QString alert = QStringLiteral("QComboBox { color: %1; }").arg(chrome::qcss(colours_.named(colour::kAlert)));
     Show show = [box, alert](const shell::ShownRow& s) {
         showPicker(*box, s);
-        box->setStyleSheet(s.problem ? alert : QString());
+        setSheet(box, s.problem ? alert : QString());
         box->setAccessibleName(q(s.name));
         showState(*box, s);
     };
     line->addWidget(resetButton(cell.row->row, box, w, show));
-    rows_[cell.row->row.section + "." + cell.row->row.key] = std::move(show);
+    rows_[cell.row->row.id()] = std::move(show);
     return w;
 }
 
@@ -754,13 +758,13 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         auto* change = button(startFolder ? tr("Choose…") : tr("Change…"), c, w);
         change->setObjectName(name + QStringLiteral("-change"));
         connect(change, &QPushButton::clicked, this,
-                [this, row, path] { chooseSettingFolder(shell_, row, path->text().toStdString(), this); });
+                [this, row] { chooseSettingFolder(shell_, row, this); });
         show = [path, state, chip = QStringLiteral("QLabel { %1 }").arg(accentCss(c))](const shell::ShownRow& s) {
             path->show(q(s.shown), !state || s.resettable ? PathLabel::Look::Set : PathLabel::Look::Followed, s.problem);
             path->setAccessibleName(q(s.name + ": " + s.shown));
             if (!state) return;
             state->setText(s.resettable ? tr("Fixed") : tr("Last used"));
-            state->setStyleSheet(s.resettable ? chip : QString());
+            setSheet(state, s.resettable ? chip : QString());
         };
         control = change;
         wide = true;
@@ -789,7 +793,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
                 return;
             }
             const auto& states = shell_.inputs().settingStates;
-            const auto it = states.find(row.section + "." + row.key);
+            const auto it = states.find(row.id());
             if (it != states.end()) shell_.choosers().copyText(q(it->second.copy));
         });
         const bool copies = row.command.value.empty();
@@ -841,13 +845,13 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         };
     }
     w->setMinimumHeight(height);
-    rows_[row.section + "." + row.key] = std::move(show);
+    rows_[row.id()] = std::move(show);
     return w;
 }
 
 void ShellSettingsWindow::update() {
     auto show = [this](const shell::ShownRow& r) {
-        if (const auto it = rows_.find(r.row.section + "." + r.row.key); it != rows_.end()) it->second(r);
+        if (const auto it = rows_.find(r.row.id()); it != rows_.end()) it->second(r);
     };
     for (const auto& p : shown_.pages) {
         for (const auto& s : p.sections)
@@ -860,7 +864,7 @@ void ShellSettingsWindow::update() {
     message_->setText(q(shown_.message));
     message_->setToolTip(q(shown_.problem));
     setTextColour(message_, colourOf(colours_, colour::kHint));
-    message_->setStyleSheet(problem ? QStringLiteral("QLabel { background-color: %1; color: %2; border: 1px solid %3;"
+    setSheet(message_, problem ? QStringLiteral("QLabel { background-color: %1; color: %2; border: 1px solid %3;"
                                                      " border-radius: 5px; padding: 4px 10px; }")
                                           .arg(chrome::qcss(colours_.named(colour::kBanner)),
                                                chrome::qcss(colours_.named(colour::kBannerText)),
