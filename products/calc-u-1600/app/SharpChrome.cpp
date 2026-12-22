@@ -13,40 +13,45 @@ namespace {
 
 Colour grey(int v, int a = 255) { return Colour{v, v, v, a}; }
 
+// The palette of the Sharp products, shared with calc-u.org/1600 and
+// Sharp-Data-Exchange: the faceplate's aluminium as the ground, the display
+// band's brown for panel headers, the PC-1600's legend orange (#d4683a) as
+// the accent, the CL key's red for a problem's fill and a plugged lamp, the
+// PC-1403H's "32KB" badge amber for warnings.
 calcu::shell::ChromeColours light() {
     calcu::shell::ChromeColours k;
-    k.window = grey(255);
-    k.text = Colour::rgb(0x1d1d1f);
-    k.textDim = grey(0, 89);
-    k.header = grey(204);
-    k.headerText = grey(0, 140);
-    k.buttonBar = grey(217);
-    k.pill = grey(173);
-    k.pillHover = grey(199);     // the pill 15 % lighter
-    k.pillPressed = grey(133);   // 30 % darker
-    k.pillOff = grey(199);
-    k.pillText = grey(0, 204);
-    k.pillTextOff = grey(0, 204);
-    k.output = grey(247);
-    k.outputText = grey(0, 204);
-    k.outputBorder = grey(153);
-    k.plugged = Colour::rgb(0xff3b30);
-    k.unplugged = grey(128, 102);
+    k.window = Colour::rgb(0xbcc1c6);
+    k.text = Colour::rgb(0x161616);
+    k.textDim = Colour{22, 22, 22, 115};
+    k.header = Colour::rgb(0x443a31);
+    k.headerText = Colour::rgb(0xecebe7);
+    k.buttonBar = Colour::rgb(0xd3d6d9);
+    k.pill = Colour::rgb(0xcfd3d7);
+    k.pillHover = Colour::rgb(0xdcdfe2);
+    k.pillPressed = Colour::rgb(0xa6a8aa);
+    k.pillOff = Colour::rgb(0xd3d6d9);
+    k.pillText = Colour::rgb(0x161616);
+    k.pillTextOff = Colour{22, 22, 22, 115};
+    k.output = Colour::rgb(0xeef0f2);
+    k.outputText = Colour::rgb(0x161616);
+    k.outputBorder = Colour::rgb(0x9a9ea3);
+    k.plugged = Colour::rgb(0xc5353c);
+    k.unplugged = Colour::rgb(0x7f848a);
     k.more = {
-        {std::string(colour::kControl), grey(235)},
-        {std::string(colour::kControlHover), grey(226)},
-        {std::string(chrome::kControlPressed), grey(212)},
-        {std::string(chrome::kSeparator), grey(200)},
-        {std::string(chrome::kAccent), Colour::rgb(0x007bff)},
-        {std::string(chrome::kAccentText), grey(255)},
-        {std::string(colour::kMenu), grey(246, 250)},
-        {std::string(colour::kMenuText), Colour::rgb(0x1d1d1f)},
-        {std::string(colour::kMenuBorder), grey(0, 31)},
-        {std::string(colour::kMenuHover), Colour::rgb(0x007bff)},
-        {std::string(colour::kMenuHoverText), grey(255)},
-        {std::string(colour::kLink), Colour::rgb(0x0058d0)},
-        {std::string(colour::kLampOff), grey(136)},
-        {std::string(colour::kLampOn), Colour::rgb(0x2ecc40)},
+        {std::string(colour::kControl), Colour::rgb(0xdcdfe2)},
+        {std::string(colour::kControlHover), Colour::rgb(0xe4e6e8)},
+        {std::string(chrome::kControlPressed), Colour::rgb(0xc3c7cb)},
+        {std::string(chrome::kSeparator), Colour::rgb(0x9a9ea3)},
+        {std::string(chrome::kAccent), Colour::rgb(0xd4683a)},
+        {std::string(chrome::kAccentText), Colour::rgb(0x151210)},
+        {std::string(colour::kMenu), Colour{230, 231, 233, 250}},
+        {std::string(colour::kMenuText), Colour::rgb(0x161616)},
+        {std::string(colour::kMenuBorder), Colour::rgb(0x7f848a)},
+        {std::string(colour::kMenuHover), Colour::rgb(0xd4683a)},
+        {std::string(colour::kMenuHoverText), Colour::rgb(0x151210)},
+        {std::string(colour::kLink), Colour::rgb(0x7a2418)},
+        {std::string(colour::kLampOff), Colour::rgb(0x7f848a)},
+        {std::string(colour::kLampOn), Colour::rgb(0x7fbf6a)},   // lit, so the same in both appearances
         {std::string(colour::kKeyPressed), grey(255, 64)},
         // The LCD's glass and ink, whatever the appearance (app/LcdLayout); the
         // SC61860 models' below.
@@ -55,10 +60,10 @@ calcu::shell::ChromeColours light() {
         {std::string(lcd::kInk), Colour::rgb(0x202818)},
         {std::string(colour::kScrim), grey(0, 31)},
         {std::string(colour::kShadow), grey(0, 46)},
-        {std::string(colour::kAlert), Colour::rgb(0xb00020)},
-        {std::string(colour::kBanner), Colour::rgb(0xfff4c2)},
-        {std::string(colour::kBannerText), Colour::rgb(0x5c4a00)},
-        {std::string(colour::kBannerBorder), Colour::rgb(0xe6d27a)},
+        {std::string(colour::kAlert), Colour::rgb(0x8f2a22)},
+        {std::string(colour::kBanner), Colour::rgb(0xf6e2c0)},
+        {std::string(colour::kBannerText), Colour::rgb(0x6b4300)},
+        {std::string(colour::kBannerBorder), Colour::rgb(0xee9820)},
         {std::string(colour::kPaper), grey(255)},   // white whatever the appearance: the pens' inks
         {std::string(colour::kPaperText), Colour::rgb(0x1d1d1f)},
         {std::string(colour::kPaperOwnerOff), grey(0, 63)},   // the header text at 45 %
@@ -67,35 +72,38 @@ calcu::shell::ChromeColours light() {
     return k;
 }
 
+// The same palette dark: a brown-black ground; the band, the accent, the
+// amber and the LCD stay as they are.
 calcu::shell::ChromeColours dark() {
     calcu::shell::ChromeColours k = light();
-    k.window = grey(30);
-    k.text = grey(232);
-    k.textDim = grey(255, 89);
-    k.header = grey(60);
-    k.headerText = grey(255, 150);
+    k.window = Colour::rgb(0x1c1916);
+    k.text = Colour::rgb(0xecebe7);
+    k.textDim = Colour{236, 235, 231, 100};
+    k.headerText = Colour::rgb(0xecebe7);
     k.setNamed(colour::kPaperOwnerOff, grey(255, 68));
-    k.buttonBar = grey(48);
-    k.pill = grey(120);
-    k.pillHover = grey(138);
-    k.pillPressed = grey(92);
-    k.pillOff = grey(66);
-    k.pillText = grey(255, 220);
-    k.pillTextOff = grey(255, 220);
-    k.output = grey(32);
-    k.outputText = grey(255, 210);
-    k.outputBorder = grey(90);
-    k.setNamed(colour::kControl, grey(58));
-    k.setNamed(colour::kControlHover, grey(69));
-    k.setNamed(chrome::kControlPressed, grey(80));
-    k.setNamed(chrome::kSeparator, grey(74));
-    k.setNamed(colour::kMenu, Colour{44, 44, 46, 250});
-    k.setNamed(colour::kMenuText, grey(232));
-    k.setNamed(colour::kMenuBorder, grey(255, 31));
-    k.setNamed(colour::kLink, Colour::rgb(0x5aa9ff));
-    k.setNamed(colour::kAlert, Colour::rgb(0xff6b6b));
-    k.setNamed(colour::kBanner, Colour::rgb(0x4a3f10));
-    k.setNamed(colour::kBannerText, Colour::rgb(0xffe9a0));
+    k.buttonBar = Colour::rgb(0x2f2924);
+    k.pill = Colour::rgb(0x4d453e);
+    k.pillHover = Colour::rgb(0x5c5249);
+    k.pillPressed = Colour::rgb(0x36302a);
+    k.pillOff = Colour::rgb(0x2f2924);
+    k.pillText = Colour::rgb(0xecebe7);
+    k.pillTextOff = Colour{236, 235, 231, 100};
+    k.output = Colour::rgb(0x36302a);
+    k.outputText = Colour::rgb(0xecebe7);
+    k.outputBorder = Colour::rgb(0x4f463d);
+    k.unplugged = Colour::rgb(0x5c5249);
+    k.setNamed(colour::kControl, Colour::rgb(0x36302a));
+    k.setNamed(colour::kControlHover, Colour::rgb(0x463e36));
+    k.setNamed(chrome::kControlPressed, Colour::rgb(0x2a2521));
+    k.setNamed(chrome::kSeparator, Colour::rgb(0x4f463d));
+    k.setNamed(colour::kMenu, Colour{38, 34, 31, 250});
+    k.setNamed(colour::kMenuText, Colour::rgb(0xecebe7));
+    k.setNamed(colour::kMenuBorder, Colour::rgb(0x5c5249));
+    k.setNamed(colour::kLink, Colour::rgb(0xf0936a));
+    k.setNamed(colour::kLampOff, Colour::rgb(0x5c5249));
+    k.setNamed(colour::kAlert, Colour::rgb(0xe8846a));
+    k.setNamed(colour::kBanner, Colour::rgb(0x3d2e14));
+    k.setNamed(colour::kBannerText, Colour::rgb(0xf4c070));
     return k;
 }
 
