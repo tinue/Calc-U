@@ -210,15 +210,15 @@ Two macOS details:
 
 `tests/gui/*.shots.yaml` are scenarios that check what the GUI does: the
 paper panel and its plotter name (`paper-panel-kept-through-detach`,
-`plotter-example-paper-panel`), "Paused (debugger)" in the title and
+`example-by-bundle-path`), "Paused (debugger)" in the title and
 Machine ▸ Resume (`paused-title-and-resume`), a tap of the host's Shift
 (`shift-tap-types-second-legend`), a bundled example loaded by its bundle
 path (`example-by-bundle-path`), a saved module template and its picker
-(`picker-lists-instance`, `module-template-saved`), and the DAP status
-line and Disconnect in Settings (`debugger-settings-disconnect`). They run
-as the CTests `CalcU1600Shots.<name>` (Longer) with the guide's scenarios,
-through attach like the guide's, write their pictures into the build tree,
-and use `expect-panel`, `expect-title` and `command`.
+(`picker-lists-instance`), and the DAP status line and Disconnect in
+Settings (`debugger-settings-disconnect`). They run as the CTests
+`CalcU1600Shots.<name>` (Longer), through attach like the guide's scenarios
+but offscreen (no window takes the focus or the keyboard), write their
+pictures into the build tree, and use `expect-panel`, `expect-title` and `command`.
 
 ## Presets
 

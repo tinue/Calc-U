@@ -110,7 +110,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--product", required=True, choices=sorted(PRODUCTS), help="the product's harness name")
     ap.add_argument("--port", type=int, default=32168)
-    ap.add_argument("--app", help="start this app binary with --dap <port> and quit it afterwards")
+    ap.add_argument("--app", help="start this app binary with --dap <port>, run the product's APP_SCENARIOS and quit it afterwards")
     ap.add_argument("--harness", help="start the harness `calcu --product <product> serve --dap <port>` "
                                       "and quit it afterwards")
     args = ap.parse_args()
@@ -136,7 +136,7 @@ def main():
     try:
         main_run(args.port, args.product, product.STACK_FRAMES, product.MODEL)
         named("main", check.failures)
-        for scenario in product.SCENARIOS:
+        for scenario in product.APP_SCENARIOS if args.app else product.SCENARIOS:
             before = check.failures
             scenario(args.port)
             named(scenario.__name__, check.failures - before)

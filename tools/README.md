@@ -136,8 +136,9 @@ uv run tools/dap_smoke.py --product c1600 --app <the app's program>   # or --har
 
 Drives a product's DAP server (`docs/DAP.md`) as VS Code does, then the
 product's scenarios (Calc-U-1600's `tools/dap_scenarios.py` for `c1600`,
-`sc61860/tools/dap_scenarios.py` for its alias `c1403`); `dap_client.py` is their DAP client. Python 3,
-standard library only. CTests `CalcU1600DapSmoke`, `CalcU1600DapSmokeQt`,
+`sc61860/tools/dap_scenarios.py` for its alias `c1403`); `dap_client.py` is their DAP client. With
+`--app` only the scenarios of `APP_SCENARIOS` run: the app's own part, its
+socket and its clock. Python 3, standard library only. CTests `CalcU1600DapSmoke`, `CalcU1600DapSmokeQt`,
 `CalcU1600Sc61860DapSmoke`, `CalcU1600Sc61860DapSmokeQt` (Longer).
 
 ## check_toolchain_versions.sh: one version of each pinned toolchain
