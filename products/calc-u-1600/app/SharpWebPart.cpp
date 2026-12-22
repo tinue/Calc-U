@@ -106,6 +106,7 @@ void SharpWebPart::attach(sessions::SessionSetup& setup) {
     req("c1600.screen-image", [this](const Value&, SessionContext& c) {
         const calcu::machine::DisplayOutput* d = c.display();
         if (!d) return sessions::replyRefused("No machine is running.");
+        if (!m_app.hasScreenImage()) return sessions::replyRefused(kNoScreenSize);
         const GrayImage image = m_app.screenImage(*d);
         LcdText t;
         return sessions::replyGiven(sessions::valuePayload("c1600.screen-image",

@@ -18,6 +18,10 @@
 
 namespace cu1600 {
 
+// Why Copy Screen is disabled on the SC61860 models: its picture has the
+// real display's size.
+inline constexpr const char* kNoScreenSize = "The size of this model's display is not known.";
+
 // The ids of the product's items (object names `item-<id>`).
 // Machine ▸ Trace (the trace file, CALCU1600_TRACE.bin) and Run Log ▸
 // Off, Info, Debug (the session's `log-level`).

@@ -18,6 +18,7 @@
 
 class QKeyEvent;
 class QCloseEvent;
+class QPushButton;
 class QDragEnterEvent;
 class QDragMoveEvent;
 class QDropEvent;
@@ -88,10 +89,10 @@ private:
     calcu::qt6::FaceplateView* m_faceplate = nullptr;
     calcu::qt6::DotMatrixLcd* m_lcd = nullptr;   // the faceplate's child
     calcu::qt6::InspectorPanel* m_inspector = nullptr;
+    QPushButton* m_moduleYaml = nullptr;   // the INSPECTOR's pill
     Ce158PrinterWidget* m_ce158Printer = nullptr;
     std::function<void(const QImage&, const QString&)> m_clipboardSink;
     std::string m_model;   // the control state's running model (the faceplate's art)
-
 
     calcu::shell::ShellProduct product();
     void onTopic(const QString& topic);
@@ -111,6 +112,7 @@ private:
     calcu::qt6::PanelArea* m_panels = nullptr;
     calcu::shell::View m_view;   // the view rule's, as last applied
     // The control state's panels, read as it changes (not per resize).
+    bool m_panelsToShow = true;
     bool m_paperOwned = false;
     bool m_ce158Shown = false;
 

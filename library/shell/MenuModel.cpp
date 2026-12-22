@@ -247,6 +247,10 @@ std::vector<MenuItem> editMenu(const ShellInputs& in, const ShellProduct& p, Tra
     if (p.copyScreen) {
         MenuItem c = action(actions::kCopyScreen, "Copy Screen");
         c.shortcut = t.shortcuts ? MenuItem::Shortcut::Copy : MenuItem::Shortcut::None;
+        if (const auto no = p.noCopyScreen.find(read::text(in.controlState, "model")); no != p.noCopyScreen.end()) {
+            c.enabled = false;
+            c.reason = no->second;
+        }
         items.push_back(std::move(c));
     }
     if (p.pasteText) {

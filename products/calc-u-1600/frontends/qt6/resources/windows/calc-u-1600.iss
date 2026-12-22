@@ -10,7 +10,12 @@
 #include "..\..\..\..\..\..\library\qt6\windows\CalcUApp.iss"
 
 [Registry]
-; Open .pc1500 / .pc1500a / .pc1600 presets with Calc-U-1600.
+; Open the presets of every model with Calc-U-1600.
 Root: HKA; Subkey: "Software\Classes\.pc1500"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1500a"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1600"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1403h"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1403"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1401"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1402"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1360"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue

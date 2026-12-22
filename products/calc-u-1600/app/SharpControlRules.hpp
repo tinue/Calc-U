@@ -19,6 +19,10 @@ namespace cu1600 {
 // The product entries, each a value payload of the same kind.
 inline constexpr const char* kCe158PrinterPanelEntry = "c1600.ce158-printer-panel";   // {shown}
 inline constexpr const char* kCe1600pNextVariantEntry = "c1600.ce1600p-next-variant"; // {variant}, while unplugged
+// The INSPECTOR's Module YAML: {enabled, reason}; disabled on a model without
+// modules (the RAM cards of the PC-1360 are no modules).
+inline constexpr const char* kModuleYamlEntry = "c1600.module-yaml";
+inline constexpr const char* kNoModules = "This model has no memory modules.";
 
 class SharpControlRules final : public calcu::control::ControlRules {
 public:

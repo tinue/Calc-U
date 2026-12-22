@@ -34,6 +34,20 @@ std::string join(const std::vector<std::string>& xs) {
 
 } // namespace
 
+// Copy Screen is disabled with its reason on a model the product names.
+TEST(copy_screen_by_model) {
+    auto p = st::product();
+    p.copyScreen = true;
+    const auto in = st::inputs();
+    const std::string running = read::text(in.controlState, "model");
+    p.noCopyScreen = {{"Another", "Not here."}};
+    CHECK(findItem(menus(in, p, kQt), "copy-screen")->enabled);
+    p.noCopyScreen[running] = "Its size is not known.";
+    const auto ms = menus(in, p, kQt);
+    CHECK(!findItem(ms, "copy-screen")->enabled);
+    CHECK_EQ(findItem(ms, "copy-screen")->reason, std::string("Its size is not known."));
+}
+
 TEST(menus_and_items_in_order) {
     auto p = st::product();
     p.copyScreen = true;

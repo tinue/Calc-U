@@ -111,7 +111,7 @@ target_link_libraries(CalcU1600Qt PRIVATE calcu1600_harness calcu_qt6_serve)
 # read a real filesystem directory, so these must be real files on
 # disk) ----
 set(CARD_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/resources/cards)
-file(GLOB MODULE_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.module.yaml)
+file(GLOB CARD_FILES CONFIGURE_DEPENDS ${CARD_RESOURCES_SRC_DIR}/*.module.yaml ${CARD_RESOURCES_SRC_DIR}/*.ramcard.yaml)
 set(ROM_RESOURCES_SRC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../roms)
 # The ROM full set as roms/fetch_roms.sh fetches it: the dumps and the
 # CE-502B's module definition.
@@ -121,7 +121,7 @@ file(GLOB BUNDLED_ROM_FILES CONFIGURE_DEPENDS ${ROM_RESOURCES_SRC_DIR}/*.ROM ${R
 # (roms/ holds only the gitignored original dumps).
 list(APPEND BUNDLED_ROM_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin)
-set(BUNDLED_RESOURCE_FILES ${MODULE_FILES} ${BUNDLED_ROM_FILES})
+set(BUNDLED_RESOURCE_FILES ${CARD_FILES} ${BUNDLED_ROM_FILES})
 
 # The app's data: inside the .app bundle Contents/Resources, else a
 # "resources" folder next to the executable, so a plain `cmake --build`
@@ -149,7 +149,7 @@ calcu_qt6_app(CalcU1600Qt NAME Calc-U-1600 VERSION ${APP_VERSION})
 # the real ROMs (a bundle folder of the tests' own), offscreen; the
 # repository's one runner with a QApplication
 # (library/qt6/tests/QtTestMain.cpp). Longer: on the real clock it takes
-# about 25 s, too long for the Frequent budget; its ROMs-missing case and
+# about a minute, too long for the Frequent budget; its ROMs-missing case and
 # the attach check are Frequent.
 if(CALCU_TESTS)
   # `--serve` gives the replies of `calcu --json serve` (library/qt6/tests/check_serve.cmake).

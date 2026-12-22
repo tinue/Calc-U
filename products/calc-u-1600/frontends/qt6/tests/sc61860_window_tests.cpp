@@ -1,12 +1,14 @@
-// CalcU1403QtTests: the Qt6 window of Calc-U-1403 put together from the
-// shell, on the real ROMs, offscreen. The display is read through the
-// session's `display` topic with the ROM's glyphs, not from pixels.
+// The window on the SC61860 models, on the real ROMs, offscreen. The display
+// is read through the session's `display` topic with the ROM's glyphs, not
+// from pixels.
 #include "QtFixture.hpp"
 #include "TestHarness.hpp"
 
 #include "AppPaths.hpp"
 #include "Program/ProgramMemory.hpp"
-#include "Chrome1403.hpp"
+#include "app/SharpChrome.hpp"
+#include "app/SharpControlRules.hpp"
+#include "app/SharpShellProduct.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "media/HostDrive.hpp"
 #include "qt6/DotMatrixLcd.hpp"
@@ -52,15 +54,15 @@
 #include <string>
 #include <vector>
 
-using qtfixture::Fixture;
+using Fixture = qtfixture::Sc61860Fixture;
 using qtfixture::romsMissingRun;
-using qtfixture::romsPresent;
+using qtfixture::sc61860RomsPresent;
 namespace names = calcu::shell::names;
 
 namespace {
 
 #define SKIP_UNLESS_WINDOW()                                                        \
-    SKIP_UNLESS(romsPresent(), "no ROMs in roms/ (roms/fetch_roms.sh)");           \
+    SKIP_UNLESS(sc61860RomsPresent(), "no PC-1403H ROMs in roms/ (roms/fetch_roms.sh)"); \
     SKIP_UNLESS(!romsMissingRun(), "the ROMs-missing run has its own case only")
 
 void click(QWidget* w, QPoint at, bool down) {
@@ -95,10 +97,10 @@ std::vector<QRect> barPlaces(Fixture& f) {
     return out;
 }
 
-// Writes the screenshot `name`.png into $CALCU1403_QT_SHOTS (the pictures
+// Writes the screenshot `name`.png into $CALCU1600_QT_SHOTS (the pictures
 // for a review; nothing without it).
 void shot(Fixture& f, const char* name) {
-    const char* dir = std::getenv("CALCU1403_QT_SHOTS");
+    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
     if (!dir) return;
     f.run(100);
     f.w().grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
@@ -108,32 +110,32 @@ void shot(Fixture& f, const char* name) {
 
 // ── The window ──────────────────────────────────────────────────────────
 
-TEST(window_opens_on_the_pc1403h) {
+TEST(sc61860_window_opens_on_the_pc1403h) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     CHECK_EQ(f.model(), std::string("PC-1403H"));
-    CHECK(f.w().faceplate()->isVisible() && f.w().lcd()->isVisible());
+    CHECK(f.w().faceplate()->isVisible() && f.w().faceplate()->lcd()->isVisible());
     CHECK(!f.w().shell().romsMissingView()->isVisible());
     CHECK(f.find<QWidget>(names::kControlBar)->isVisible());
-    CHECK(f.w().windowTitle() == QStringLiteral("Calc-U-1403"));
+    CHECK(f.w().windowTitle() == QStringLiteral("Calc-U-1600"));
     CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"));
 }
 
 // The picker lists every model, each with its faceplate.
-TEST(model_picker_lists_every_model) {
+TEST(sc61860_model_picker_lists_every_model) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    CHECK(picker->count() == 5 && picker->itemText(0) == QStringLiteral("1403H") &&
-          picker->itemText(1) == QStringLiteral("1403") && picker->itemText(2) == QStringLiteral("1401") &&
-          picker->itemText(3) == QStringLiteral("1402") && picker->itemText(4) == QStringLiteral("1360"));
+    QStringList models;
+    for (int i = 0; i < picker->count(); ++i) models << picker->itemText(i);
+    CHECK(models == QStringList({"1500", "1500A", "1600", "1403H", "1403", "1401", "1402", "1360"}));
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
 // notice; switching to the PC-1403H or the PC-1402 changes the art.
-TEST(startup_pc1403_shows_its_faceplate) {
+TEST(sc61860_startup_pc1403_shows_its_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1403");
     CHECK_EQ(f.model(), std::string("PC-1403"));
@@ -143,24 +145,53 @@ TEST(startup_pc1403_shows_its_faceplate) {
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    emit picker->activated(0);   // as a pick in the list
+    emit picker->activated(3);   // as a pick in the list
     CHECK(f.waitFor([&] { return f.model() == "PC-1403H"; }, 5000));
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"); }, 5000));
     // The bar is built anew for the model: its picker too.
     picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    emit picker->activated(3);
+    emit picker->activated(6);
     CHECK(f.waitFor([&] { return f.model() == "PC-1402"; }, 5000));
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1402.png"); }, 5000));
     shot(f, "window-pc1402");
+}
+
+// A switch from one family to the other takes the window with it: the art,
+// the bar's places, Module YAML and Copy Screen (disabled with their reasons
+// on an SC61860 model), and back.
+TEST(sc61860_and_pc1600_in_turn) {
+    SKIP_UNLESS_WINDOW();
+    SKIP_UNLESS(qtfixture::romsPresent() && qtfixture::pc1360RomsPresent(), "no PC-1600 or PC-1360 ROMs in roms/");
+    Fixture f("PC-1600");
+    const auto slot = [&](const char* place) { return f.find<QWidget>(names::barSlot(place)); };
+    const auto yaml = [&] { return f.find<QPushButton>("debugpanel.module-yaml"); };
+    const auto copy = [&] { return f.action(calcu::shell::actions::kCopyScreen); };
+    struct Step { const char* model; const char* art; bool twoSlots, sc61860; };
+    for (const Step& s : {Step{"PC-1600", "pc1600.png", true, false}, Step{"PC-1403H", "pc1403h.png", false, true},
+                          Step{"PC-1360", "pc1360.png", true, true}, Step{"PC-1500A", "pc1500A.png", false, false}}) {
+        if (f.model() != s.model)
+            CHECK(f.command("model", calcu::sessions::Value::object({{"name", s.model}})).done);
+        CHECK_EQ(f.model(), std::string(s.model));
+        CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/") + s.art; }, 5000));
+        f.run(100);
+        CHECK_EQ(slot("slot-2") != nullptr, s.twoSlots);
+        CHECK(yaml() && yaml()->isEnabled() == !s.sc61860);
+        CHECK(copy() && copy()->isEnabled() == !s.sc61860);
+        if (s.sc61860) {
+            CHECK(yaml() && yaml()->toolTip() == QString::fromLatin1(cu1600::kNoModules));
+            CHECK(copy() && copy()->toolTip() == QString::fromLatin1(cu1600::kNoScreenSize));
+        }
+        shot(f, (std::string("family-") + s.model).c_str());
+    }
 }
 
 // ── The keys ────────────────────────────────────────────────────────────
 
 // A cold boot asks MEMORY ALL CLEAR O.K.?; ENTER on the faceplate answers it
 // and the calculator mode shows 0. with CAL.
-TEST(key_clicks_reach_the_machine) {
+TEST(sc61860_key_clicks_reach_the_machine) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.command("cold-boot");
@@ -195,7 +226,7 @@ TEST(key_clicks_reach_the_machine) {
 // of the model the window opened with: Q types Q. Its bundled startup preset
 // (set here: the tests' settings start without one) has put in a RAM card and
 // answered the ROM's question.
-TEST(key_clicks_follow_a_model_switch) {
+TEST(sc61860_key_clicks_follow_a_model_switch) {
     SKIP_UNLESS_WINDOW();
     SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
     Fixture f;
@@ -203,7 +234,7 @@ TEST(key_clicks_follow_a_model_switch) {
     auto* picker = f.find<QComboBox>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
-    emit picker->activated(4);
+    emit picker->activated(7);
     CHECK(f.waitFor([&] { return f.model() == "PC-1360"; }, 5000));
     CHECK(f.waitFor([&] { return f.displayShows("RUN MODE"); }, 10000));
     CHECK(f.command("wait-idle").done);   // the switch and its preset done: keys go in
@@ -215,7 +246,7 @@ TEST(key_clicks_follow_a_model_switch) {
 // The POWER switch: a click on it draws its OFF overlay, presses no key, and
 // the machine, waiting for a key, powers down (the display goes off); a
 // second click sets it ON again: the art as it is, and the machine wakes.
-TEST(power_switch_click) {
+TEST(sc61860_power_switch_click) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.command("cold-boot");
@@ -244,7 +275,7 @@ TEST(power_switch_click) {
 // A host Shift tapped on its own is one press of SHIFT: the SHIFT symbol
 // lights, and the faceplate flashes the key (the press is too short for the
 // held keys). Shift held with a key is only a modifier.
-TEST(shift_tap_latches_shift) {
+TEST(sc61860_shift_tap_latches_shift) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.command("cold-boot");
@@ -284,7 +315,7 @@ TEST(shift_tap_latches_shift) {
 }
 
 // A key held under the pointer is drawn pressed until it comes up.
-TEST(held_key_is_drawn) {
+TEST(sc61860_held_key_is_drawn) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     calcu::qt6::FaceplateView* face = f.w().faceplate();
@@ -300,7 +331,7 @@ TEST(held_key_is_drawn) {
 
 // Landscape, the natural orientation: the whole faceplate, the bar below
 // it; no room left for the panels (the paper) below.
-TEST(view_landscape) {
+TEST(sc61860_view_landscape) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.w().resize(1200, 700);
@@ -315,10 +346,10 @@ TEST(view_landscape) {
 // Upright on a desktop: the faceplate stays, as large as the window
 // allows, narrow (a phone's width, below the chrome's
 // faceplateUsableWidth) and wide (at least that width); the paper below it.
-TEST(view_upright_keeps_the_faceplate) {
+TEST(sc61860_view_upright_keeps_the_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    const double usable = c1403::chrome1403().sizes.faceplateUsableWidth;
+    const double usable = cu1600::sharpChrome().sizes.faceplateUsableWidth;
     calcu::qt6::FaceplateView* face = f.w().faceplate();
     f.w().resize(393, 852);
     f.run(150);
@@ -335,7 +366,7 @@ TEST(view_upright_keeps_the_faceplate) {
 // No control moves because another comes or goes: the bar and its
 // controls stay where they are while an operation runs (the controls
 // disabled) and after it.
-TEST(bar_does_not_move) {
+TEST(sc61860_bar_does_not_move) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.run(100);
@@ -356,38 +387,11 @@ TEST(bar_does_not_move) {
     CHECK(more && bar && more->mapTo(bar, QPoint()).x() + more->width() >= bar->width() - 12);
 }
 
-// ── Settings, Help ──────────────────────────────────────────────────────
-
-TEST(settings_opens) {
-    SKIP_UNLESS_WINDOW();
-    Fixture f;
-    f.action(calcu::shell::actions::kSettings)->trigger();
-    f.run(50);
-    auto* d = f.w().shell().settingsDialog();
-    CHECK(d && d->isVisible());
-    if (!d) return;
-    // Sound ▸ Volume, a slider, after General.
-    std::vector<std::string> titles;
-    for (const auto& s : d->shown()) titles.push_back(s.title);
-    CHECK(titles.size() >= 2 && titles[0] == "General" && titles[1] == "Sound");
-    auto* volume = d->findChild<QSlider*>("setting-sound-volume");
-    CHECK(volume && volume->value() == 50);
-    d->close();
-}
-
-TEST(help_is_disabled_with_its_reason) {
-    SKIP_UNLESS_WINDOW();
-    Fixture f;
-    QAction* help = f.action(calcu::shell::actions::kHelp);
-    CHECK(help != nullptr);
-    if (!help) return;
-    CHECK(!help->isEnabled());
-    CHECK(help->toolTip() == QString::fromLatin1(calcu::shell::kNoHelpYet));
-}
+// ── The peripherals ─────────────────────────────────────────────────────
 
 // File ▸ Host Drive… is there and enabled (a folder can be mounted); Unmount
 // is disabled while no folder is mounted; the host drive has no bar control.
-TEST(host_drive_items) {
+TEST(sc61860_host_drive_items) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     QAction* mount = f.action(calcu::media::kItemHostDrive);
@@ -400,7 +404,7 @@ TEST(host_drive_items) {
 // The CE-140F: on the bar as a place of its own; plugged in, the shell's
 // disk controls for X: and Y: (picker, side, Name & Save, lamp), labelled by
 // their letters.
-TEST(ce140f_on_the_bar) {
+TEST(sc61860_ce140f_on_the_bar) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     CHECK(f.find<QWidget>(calcu::shell::names::barPlace("disk-drive")) != nullptr);
@@ -419,7 +423,7 @@ TEST(ce140f_on_the_bar) {
 
 // The CE-126P brings its cassette onto the bar (picker, Name & Save, the
 // tape counter); unplugged, the cassette goes with it.
-TEST(ce126p_cassette_on_the_bar) {
+TEST(sc61860_ce126p_cassette_on_the_bar) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     CHECK(!f.find<QWidget>("bar-media-cassette-recorder"));
@@ -437,7 +441,7 @@ TEST(ce126p_cassette_on_the_bar) {
 
 // The CE-140F with the host drive: the folder is Y:, so the CE-140F's Y:
 // control is disabled with the reason; X: stays; Unmount frees Y: again.
-TEST(ce140f_y_while_the_host_drive_is_y) {
+TEST(sc61860_ce140f_y_while_the_host_drive_is_y) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     QTemporaryDir folder;
@@ -457,28 +461,28 @@ TEST(ce140f_y_while_the_host_drive_is_y) {
 // The panel row: the INSPECTOR first, the paper beside it, at 2:1. The
 // INSPECTOR's pills come with the machine's views: Pointers, Memory ▾,
 // Dump ▾, then Clear; a view is the session's `inspector-view`.
-TEST(inspector_beside_the_paper) {
+TEST(sc61860_inspector_beside_the_paper) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.w().resize(1200, 1000);
     f.run(100);
     CHECK(f.w().panelsShown());
-    QWidget* inspector = f.find<QWidget>("inspector");
+    QWidget* inspector = f.find<QWidget>("debugpanel");
     QWidget* paper = f.w().shell().panelArea()->panel("paper");
     CHECK(inspector && paper && inspector->isVisible() && paper->isVisible());
     if (!inspector || !paper) return;
     CHECK(inspector->x() < paper->x());
     CHECK(inspector->width() > paper->width());
-    auto* output = f.find<QPlainTextEdit>("inspector-output");
+    auto* output = f.find<QPlainTextEdit>("debugpanel-output");
     CHECK(output && output->toPlainText().isEmpty());
     QPushButton* pointers = nullptr;
-    auto* memory = f.find<QPushButton>("inspector.memory");
-    auto* dump = f.find<QPushButton>("inspector.dump");
-    auto* clear = f.find<QPushButton>("inspector.clear");
+    auto* memory = f.find<QPushButton>("debugpanel.memory");
+    auto* dump = f.find<QPushButton>("debugpanel.dump");
+    auto* clear = f.find<QPushButton>("debugpanel.clear");
     CHECK(memory && dump && clear);
     if (!memory || !dump || !clear) return;
     CHECK(f.waitFor([&] {
-        pointers = f.find<QPushButton>("inspector.pointers");
+        pointers = f.find<QPushButton>("debugpanel.pointers");
         return pointers && pointers->isVisible() && memory->isVisible() && dump->isVisible();
     }, 5000));
     if (!pointers) return;
@@ -500,7 +504,7 @@ TEST(inspector_beside_the_paper) {
 // The CE-126P: its place on the paper panel; plugged in, it owns the paper,
 // FEED a held button on the paper's row, the view control there (a text
 // layer); LPRINT puts its line on the paper, in the text view as typed.
-TEST(ce126p_on_the_paper_panel) {
+TEST(sc61860_ce126p_on_the_paper_panel) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     f.w().resize(1200, 1000);
@@ -554,7 +558,7 @@ TEST(ce126p_on_the_paper_panel) {
 
 // A .pc1403h dropped onto the window loads: its build cold boots, its key
 // answers MEMORY ALL CLEAR O.K.?.
-TEST(drop_preset_onto_the_window) {
+TEST(sc61860_drop_preset_onto_the_window) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     QTemporaryDir dir;
@@ -578,7 +582,7 @@ TEST(drop_preset_onto_the_window) {
 
 namespace {
 
-const std::string kFixtures = std::string(CALCU1403_DIR) + "/tests/fixtures/pc1403/";
+const std::string kFixtures = std::string(CALCU1600_DIR) + "/sc61860/tests/fixtures/pc1403/";
 
 // MEMORY ALL CLEAR answered, then BASIC twice: CAL -> RUN -> PRO.
 bool intoPro(Fixture& f) {
@@ -620,7 +624,7 @@ void onNextModal(std::function<void(QWidget*)> act) {
 
 // A .bas dropped onto the window loads at once; LIST in PRO mode shows its
 // first line, on both models.
-TEST(drop_basic_program_then_list) {
+TEST(sc61860_drop_basic_program_then_list) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1403H", "PC-1403"}) {
         Fixture f(model);
@@ -643,7 +647,7 @@ TEST(drop_basic_program_then_list) {
 
 // File ▸ Load Program… starts in Settings' programs folder, the one it last
 // loaded from; the file goes to the flow its content decides.
-TEST(load_program_starts_in_its_folder) {
+TEST(sc61860_load_program_starts_in_its_folder) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     CHECK(intoPro(f));
@@ -651,7 +655,7 @@ TEST(load_program_starts_in_its_folder) {
     CHECK(f.fileAsks.size() == 1);
     if (f.fileAsks.size() != 1) return;
     CHECK(f.fileAsks[0] == "Load Program" &&
-          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.tap *.img *.bin *.asm)")));
+          f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.tap *.img *.wav *.bin *.asm)")));
     f.fileAnswer = QString::fromStdString(kFixtures + "program.bas");
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(300);
@@ -660,14 +664,14 @@ TEST(load_program_starts_in_its_folder) {
     CHECK_EQ(peekByte(f, 0x8032), 10);
     f.fileAnswer.clear();
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
-    CHECK(f.fileStarts.back().endsWith(QStringLiteral("tests/fixtures/pc1403")));
+    CHECK(f.fileStarts.back().endsWith(QStringLiteral("sc61860/tests/fixtures/pc1403")));
 }
 
 // Load Program… of headerless code asks its address: &8030 is RAM on
 // the PC-1403H and the code loads there, what went where and how to keep
 // and start it then in the INSPECTOR; on the PC-1403 it is not, and the
 // dialog says so and does not load.
-TEST(load_machine_code_asks_the_address) {
+TEST(sc61860_load_machine_code_asks_the_address) {
     SKIP_UNLESS_WINDOW();
     for (const char* model : {"PC-1403H", "PC-1403"}) {
         const bool fits = std::string(model) == "PC-1403H";
@@ -700,7 +704,7 @@ TEST(load_machine_code_asks_the_address) {
         CHECK(asked);
         CHECK_EQ(loadEnabled, fits);
         if (fits) {
-            auto* output = f.find<QPlainTextEdit>("inspector-output");
+            auto* output = f.find<QPlainTextEdit>("debugpanel-output");
             const QString told = output ? output->toPlainText() : QString();
             CHECK(told.contains(QStringLiteral("store5a.bin: Loaded 7 bytes at &8030")) &&
                   told.contains(QStringLiteral("POKE &FF01,&37,&80")) && told.contains(QStringLiteral("CALL &8030")));
@@ -738,12 +742,12 @@ std::pair<float, float> dotLight(const calcu::machine::DisplayOutput& o) {
     return {most, least};
 }
 
-// The window and the LCD alone into $CALCU1403_QT_SHOTS.
+// The window and the LCD alone into $CALCU1600_QT_SHOTS.
 void lcdShot(Fixture& f, const char* name) {
-    const char* dir = std::getenv("CALCU1403_QT_SHOTS");
+    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
     if (!dir) return;
     shot(f, name);
-    f.w().lcd()->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral("-lcd.png")));
+    f.w().faceplate()->lcd()->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral("-lcd.png")));
 }
 
 } // namespace
@@ -753,7 +757,7 @@ void lcdShot(Fixture& f, const char* name) {
 // keeps DIS low but for moments (PC-1403-Ref PC-140x/PC-140x-Display.md,
 // Turning the display on and off), and through the display's glass BUSY is
 // full and the number at a few percent in every frame.
-TEST(lcd_draws_the_duty_while_a_program_prints) {
+TEST(sc61860_lcd_draws_the_duty_while_a_program_prints) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
     using calcu::sessions::Value;
@@ -785,32 +789,3 @@ TEST(lcd_draws_the_duty_while_a_program_prints) {
     lcdShot(f, "lcd-running-wait0");
 }
 
-// ── ROMs missing ────────────────────────────────────────────────────────
-
-// An empty ROM folder: the ROM view in place of the calculator names the
-// PC-1403H and the PC-1403 and their five files; the app runs on.
-TEST(roms_missing_in_window) {
-    SKIP_UNLESS(romsMissingRun(), "run by CalcU1403QtTests.romsMissing");
-    Fixture f("PC-1403H", /*started=*/false);
-    f.run(500);
-    QWidget* missing = f.w().shell().romsMissingView();
-    CHECK(missing && missing->isVisible());
-    CHECK(!f.w().faceplate()->isVisible());
-    CHECK(!f.find<QWidget>(names::kControlBar)->isVisible());
-    auto* label = qobject_cast<QLabel*>(missing);
-    CHECK(label != nullptr);
-    if (!label) return;
-    for (const char* file : {"PC1403-INTROM.bin", "PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin",
-                             "PC1403-BANK0B.bin"})
-        CHECK(label->text().contains(QString::fromLatin1(file)));
-    // The models the window draws, its lines left-aligned.
-    CHECK(label->text().startsWith(QStringLiteral("Calc-U-1403 cannot start: no model has all its ROM files.\n\n"
-                                                  "The PC-1403H and the PC-1403 need:\n  PC1403-INTROM.bin  missing\n")));
-    CHECK(label->alignment() & Qt::AlignLeft);
-    if (const char* dir = std::getenv("CALCU1403_QT_SHOTS")) {
-        QFile out(QDir(QString::fromLocal8Bit(dir)).filePath(QStringLiteral("roms-missing.txt")));
-        if (out.open(QIODevice::WriteOnly)) out.write(label->text().toUtf8());
-    }
-    shot(f, "roms-missing");
-    CHECK(f.w().isVisible());
-}
