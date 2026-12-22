@@ -205,7 +205,11 @@ std::unique_ptr<Server> Server::start(HarnessProduct& product, const RunOptions&
     s->session_ = std::make_unique<sessions::AppSession>(std::move(setup));
     s->host_ = std::make_unique<HarnessHost>(*s->session_, product, *s->setup_);
     // The machine the product starts with, at key readiness.
-    const sessions::ReplyMessage started = s->host_->command(sessions::Command{sessions::kStartCommand, {}});
+    sessions::Value startArgs;
+    if (options.startModel && !options.settingsFile)
+        startArgs = sessions::Value::object({{"model", options.startModel->value}});
+    const sessions::ReplyMessage started =
+        s->host_->command(sessions::Command{sessions::kStartCommand, std::move(startArgs)});
     if (!started.done) {
         *error = "The machine was not built: " + started.reason;
         return nullptr;
@@ -225,9 +229,10 @@ void addServeCommands(CommandRegistry& r, parts::LibraryParts& parts, HarnessPro
     addInspectCommand(r);
     addMediaCommands(r, parts.media());
     addOpenCommand(r);
-    if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loader());
+    if (opening::ProgramPart* program = parts.program()) addProgramCommands(r, program->loaders());
     if (media::hasHostDrive(parts.catalogue())) addHostDriveCommand(r);
     product.addCommands(r);
+    for (const HarnessProduct::Alias& a : product.aliases()) r.addAlias(a.word, std::string(product.shortName()));
 }
 
 Server::~Server() { finish(); }
@@ -378,10 +383,17 @@ int Server::oneShot(const std::vector<std::string>& lines, const std::function<v
     return status;
 }
 
-HarnessProduct* findProduct(const std::vector<std::unique_ptr<HarnessProduct>>& products, std::string_view name) {
+HarnessProduct* findProduct(const std::vector<std::unique_ptr<HarnessProduct>>& products, std::string_view name,
+                            std::optional<machine::ModelId>* startModel) {
     const std::string want = machine::lowerAscii(name);
     for (const auto& p : products)
         if (machine::lowerAscii(p->name()) == want || machine::lowerAscii(p->shortName()) == want) return p.get();
+    for (const auto& p : products)
+        for (const HarnessProduct::Alias& a : p->aliases())
+            if (machine::lowerAscii(a.word) == want) {
+                if (startModel) *startModel = a.startModel;
+                return p.get();
+            }
     return nullptr;
 }
 

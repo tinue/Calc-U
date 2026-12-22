@@ -88,6 +88,13 @@ std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
     return std::make_shared<const LoadPlan>(std::move(plan));
 }
 
+std::optional<machine::ModelId> PresetsPart::modelOf(const std::string& ref) const {
+    const auto header = readHeader(*sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder), *setup_.rules,
+                                   *setup_.catalogue);
+    const auto* h = std::get_if<PresetHeader>(&header);
+    return h ? std::optional(h->model) : std::nullopt;
+}
+
 SourcePlaces PresetsPart::placesFor(const machine::ModelId& model, const SourceModules& modules) const {
     if (modules.empty() || !setup_.rules) return std::vector<machine::PeripheralRequest>{};
     return placesOfSource(modules, setup_.rules->productName(), model, setup_.rules->forModel(model).sourceSlots(),

@@ -86,7 +86,7 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
         if (placeKind(place, p) == PlaceKind::ModuleSlot) ++slotCount;
     std::size_t slot = 0;
     for (const auto& place : read::elements(cs, "places")) {
-        if (p.placesOnPaper.count(read::text(place, "place"))) continue;   // on the paper panel
+        if (p.pinOutsOnPaper.count(read::text(place, "pinOut"))) continue;   // on the paper panel
         const PlaceKind kind = placeKind(place, p);
         const bool isSlot = kind == PlaceKind::ModuleSlot;
         if (isSlot) ++slot;
@@ -155,7 +155,7 @@ std::vector<Panel> panels(const ShellInputs& in, const ShellProduct& product) {
                                                       read::text(c, "label"), read::text(c, "shortLabel")});
         if (p.kind == "paper")
             for (const auto& place : read::elements(in.controlState, "places"))
-                if (product.placesOnPaper.count(read::text(place, "place")))
+                if (product.pinOutsOnPaper.count(read::text(place, "pinOut")))
                     if (auto c = placeControl(place, product, "")) p.places.push_back(std::move(*c));
         out.push_back(std::move(p));
     }

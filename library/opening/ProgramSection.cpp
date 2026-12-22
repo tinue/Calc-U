@@ -329,9 +329,9 @@ std::string programLines(const std::string& block) {
     return out;
 }
 
-void addProgramSection(presets::Vocabulary& v, ProgramLoader& loader, ProgramPart* shows) {
-    v.add(presets::SectionDef{"program", [&loader, shows](const YamlNode& n, ReadContext& ctx) {
-                                  return readProgram(n, ctx, loader, shows);
+void addProgramSection(presets::Vocabulary& v, ProgramLoaderOf loader, ProgramPart* shows) {
+    v.add(presets::SectionDef{"program", [loader = std::move(loader), shows](const YamlNode& n, ReadContext& ctx) {
+                                  return readProgram(n, ctx, loader(ctx.model().model), shows);
                               }});
 }
 

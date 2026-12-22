@@ -408,6 +408,26 @@ TEST(harness_program_commands) {
              std::string("refused: unknown argument length=1\n"));
 }
 
+// A product with a loader per model: each call goes to the running model's.
+TEST(program_calls_go_to_the_running_model_s_loader) {
+    ProgramRig r;
+    if (!r.server) return;
+    TestLoader other;
+    other.caps = {};   // takes no length
+    r.product.otherLoader = {calcu::machine::test::kDot, &other};
+    const std::string a = r.write("a.bas", "10 A=1\n"), raw = r.write("x.bin", "RAW 1");
+    CHECK_EQ(r.line("load-basic " + a), std::string("done\n"));
+    CHECK_EQ(r.loader.basicLoaded.size(), std::size_t{1});
+    CHECK_EQ(r.line("model test-dot"), std::string("done\n"));
+    CHECK_EQ(r.line("load-basic " + a), std::string("done\n"));
+    CHECK_EQ(r.loader.basicLoaded.size(), std::size_t{1});
+    CHECK_EQ(other.basicLoaded.size(), std::size_t{1});
+    CHECK_EQ(r.line("load-code " + raw + " address=&0300 length=1"), std::string("refused: unknown argument length=1\n"));
+    CHECK_EQ(r.line("model test-seg"), std::string("done\n"));
+    CHECK(startsWith(r.line("load-code " + raw + " address=&0300 length=1"), "done"));
+    CHECK(other.codeLoaded.empty());
+}
+
 // `list-basic`: the loader's lines, or its reason.
 TEST(harness_list_basic) {
     ProgramRig r;
@@ -427,7 +447,8 @@ TEST(program_calls_refused_while_an_operation_runs) {
     calcu::typing::test::TestTypingProduct typingProduct;
     calcu::typing::TypingPart typing(typingProduct);
     calcu::presets::test::TestPresetRules rules;
-    ProgramPart part(loader, typing, rules);
+    ProgramPart part([&loader](const calcu::machine::ModelId&) -> ProgramLoader& { return loader; },
+                     [] { return calcu::machine::ModelId{}; }, typing, rules);
     part.setIdleBound(0.05);
     calcu::media::test::FixtureOptions o;
     o.hosting = sessions::Hosting::Paced;

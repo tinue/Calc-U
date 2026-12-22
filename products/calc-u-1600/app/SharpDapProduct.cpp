@@ -59,11 +59,11 @@ calcu::dap::DapProduct make() {
     p.name = "Calc-U-1600";
     p.version = CALCU1600_VERSION;   // APP_VERSION of the Qt build (CMake)
     p.defaultPort = Settings::kDefaultDapPort;
-    p.keys = &debug::attach::kTables;
+    p.keys = calcu::debugger::attach::forEveryModel(debug::attach::kTables);
     p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}}};
     p.loadProgram = debug::loadProgram;
     p.romPlacements = romPlacements();
-    p.refuseProgram = [](const calcu::sessions::Value& program) -> std::optional<std::string> {
+    p.refuseProgram = [](const calcu::machine::ModelId&, const calcu::sessions::Value& program) -> std::optional<std::string> {
         if (!program.find("slot")) return std::nullopt;
         return "Bad \"slot\": not a key of \"program\": the loader places code by the machine's MODE, the program area TITLE "
                "selects, and the address. Set MODE / TITLE on the calculator first.";

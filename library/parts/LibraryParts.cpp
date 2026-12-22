@@ -7,6 +7,7 @@
 #include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramSection.hpp"
+#include "settings/Startup.hpp"
 #include <filesystem>
 
 namespace calcu::parts {
@@ -38,10 +39,9 @@ debugger::DebuggerSetup withTraces(debugger::DebuggerSetup d, const LibraryParts
     // The console's mini-assembler assembles with the program loader's
     // assembler: the plain file, no debug info.
     if (s.programLoader && !d.miniAsm.assemble) {
-        const opening::ProgramLoader* loader = s.programLoader;
-        d.miniAsm.assemble = [loader](const std::string& path,
-                                      const debugger::AsmRead& read) -> std::optional<debugger::AsmAnswer> {
-            const std::optional<opening::Assembly> a = loader->assemble(path, "bin", false, read, {});
+        d.miniAsm.assemble = [loader = s.programLoader](const machine::ModelId& model, const std::string& path,
+                                                        const debugger::AsmRead& read) -> std::optional<debugger::AsmAnswer> {
+            const std::optional<opening::Assembly> a = loader(model).assemble(path, "bin", false, read, {});
             if (!a) return std::nullopt;
             debugger::AsmAnswer out;
             out.ok = a->ok;
@@ -111,8 +111,11 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     media_ = std::make_unique<media::MediaPart>(std::move(m));
     media::addMediaToPresets(presets_->vocabulary(), *media_);
     if (setup_.programLoader) {
-        program_ = std::make_unique<opening::ProgramPart>(*setup_.programLoader, *typing_, *setup_.presetRules);
-        opening::addProgramSection(presets_->vocabulary(), *setup_.programLoader, program_.get());
+        program_ = std::make_unique<opening::ProgramPart>(
+            setup_.programLoader,
+            [file = setup_.settings] { return machine::ModelId{settings::startupModel(*file)}; }, *typing_,
+            *setup_.presetRules);
+        opening::addProgramSection(presets_->vocabulary(), setup_.programLoader, program_.get());
         presets_->onBuilt([program = program_.get()] { program->clearInspector(); });
     }
     opening::OpenSetup open;

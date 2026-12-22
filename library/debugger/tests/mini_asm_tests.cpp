@@ -84,8 +84,8 @@ struct Rig {
     Rig() {
         keys.listing = {{"bank", attach::Kind::Number, 3, {}, "bank "}};
         setup.cpus = {{"test", DebugTargetId{"test-cpu"}}};
-        setup.keys = &keys;
-        setup.assemble = [this](const std::string& p, const AsmRead& r) { return fake(p, r); };
+        setup.keys = attach::forEveryModel(keys);
+        setup.assemble = [this](const calcu::machine::ModelId&, const std::string& p, const AsmRead& r) { return fake(p, r); };
         asmr.emplace(&setup);
     }
     MiniAsmReply run(const std::string& line) {
@@ -260,7 +260,7 @@ TEST(mini_asm_refusal_stores_nothing) {
     FakeAsm fake;
     MiniAsmSetup setup;
     setup.cpus = {{"test", DebugTargetId{"test-cpu"}}};
-    setup.assemble = [&fake](const std::string& p, const AsmRead& r) { return fake(p, r); };
+    setup.assemble = [&fake](const calcu::machine::ModelId&, const std::string& p, const AsmRead& r) { return fake(p, r); };
     MiniAssembler m(&setup);
     MiniAsmContext c;
     c.debugging = &cpu;

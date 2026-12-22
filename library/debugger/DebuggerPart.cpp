@@ -474,6 +474,7 @@ void DebuggerPart::addCommands(sessions::SessionSetup& s) {
         if (!d) return Refused{why};
         MiniAsmContext mc;
         mc.debugging = d;
+        mc.model = c.machine()->model();
         mc.target = d->current();
         mc.anyTarget = true;
         mc.stopped = rc.paused();

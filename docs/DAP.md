@@ -4,7 +4,8 @@ The products' debug server for VS Code (and other clients of the Debug
 Adapter Protocol): the hosting, the set-up of a session, the requests and
 events, and the syntax of conditions, hit conditions, log messages and
 expressions; what each product adds is in [Products](#products). `<p>`
-stands for the product's harness name (`c1600`, `c1403`). The common harness
+stands for the product's harness name (`c1600`, `c1403`), or an alias of it
+that the product takes ([Prefix](#prefix)). The common harness
 (replies, JSON, options, exit codes, transports):
 [formats/harness.md](formats/harness.md).
 
@@ -43,6 +44,13 @@ pauses by a breakpoint repeats exactly; one that pauses by hand does not.
 | `dap` | state topic | `{status, port, client}`; `status` is "Off", "Listening on 127.0.0.1:`<port>`", "Client connected on 127.0.0.1:`<port>`" or "Port `<port>` not available: `<why>`" |
 | `dap-disconnect` | command | ends the DAP session (Settings ▸ Debugger ▸ Disconnect); refused "No debugger is attached." without a client |
 | `dap-port` | command | `{port}`: the port for this run, no setting changed; refused "The DAP port must be from 1024 to 65535." |
+
+### Prefix
+
+A product may take other prefixes besides its harness name
+(`DapProduct::prefixAliases`). Every request `<p>/…` is taken under each of
+them. `<p>/hello` comes with the alias the client gives as `adapterID` in
+`initialize`, else with the harness name.
 
 ### Wire
 
@@ -229,7 +237,7 @@ space). Anything else is refused "Bad memory reference".
 | Event | Body | When |
 |---|---|---|
 | `initialized` | | after the `initialize` reply |
-| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `1.0`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
+| `<p>/hello` | `product` (`Calc-U-1600`, `Calc-U-1403`), `version` (the product's release, `1.0.0`), `dapVersion` ([Protocol version](#protocol-version), `1.1`), `presetFormat` (the preset format it reads, `2`) | right after `initialized`, once per `initialize`; a client tells from it whether the app fits it |
 | `stopped` | `reason`, `threadId` (the CPU that caused it), `allThreadsStopped: true`, `hitBreakpointIds` (the client's breakpoints hit) | the machine paused outside the set-up and outside a line step |
 | `output` | `category` (`console`, `important`), `output` | load reports, warnings, log messages, condition errors, listing mismatches |
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
@@ -254,7 +262,7 @@ There is no `continued` event.
 `dapVersion` in `<p>/hello` is the version of what this document says: the
 requests, the events, the launch configuration and the products' additions
 (`kDapVersion`, `library/dap/DapProduct.hpp`). It is `major.minor`, now
-`1.0`, the same for all products and independent of their releases and of
+`1.1`, the same for all products and independent of their releases and of
 the harness protocol's version.
 
 - An addition raises the minor; a breaking change raises the
@@ -326,7 +334,10 @@ symbols `symbols` loaded. The engine is `library/debugger/MiniAsm`.
 ## Launch configuration
 
 The keys of a launch configuration and of a project preset's `debug:`
-block are the product's (its attach keys); the number rule and the keys the
+block are the product's (its attach keys). They may differ between the models of
+a product, as the `bank` of a listing does; those of the model that the
+configuration is for hold: its `preset`'s, else its `model`, else the running
+machine's. The number rule and the keys the
 VS Code extension adds are in the product's help (below).
 
 ## Products
@@ -344,6 +355,7 @@ VS Code extension adds are in the product's help (below).
 
 | Item | Rule |
 |---|---|
+| `model` | one of `PC-1500`, `PC-1500A`, `PC-1600`: the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
 | Threads | `LH5801` (PC-1500, PC-1500A); `Z80 (SC7852)` and `LH5803` (PC-1600) |
 | `cpu` | `lh5801`, `z80`, `lh5803`, the targets of that name; one the machine does not have: thread 1 |
 | Qualifier keys | `bank` (Z80, "bank `<b>`": the page bank `0`–`7` at the address, page B's bank 3 as its ROM halves `3a` (P1-B3, port 3DH bit 2 = 1) and `3b` (P1-B3B, bit 2 = 0); a number or text), `me`, `pu`, `pv` (LH580x, "me`<n>`", "pu=`<n>`", "pv=`<n>`") |

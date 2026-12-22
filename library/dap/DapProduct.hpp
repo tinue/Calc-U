@@ -27,7 +27,7 @@ namespace calcu::dap {
 
 // The version of the protocol (docs/DAP.md, Protocol version, says when it
 // is raised), in <prefix>/hello.
-inline constexpr const char* kDapVersion = "1.0";
+inline constexpr const char* kDapVersion = "1.1";
 
 // Where a part of a ROM image of the machine runs, for the ROM
 // sources (debugger/RomSource): a source binds where the MD5 its header
@@ -46,17 +46,20 @@ struct DapProduct {
     // <prefix>/reset, <prefix>/display-text, <prefix>/quit; its event
     // <prefix>/hello.
     std::string prefix;                                  // "c1600"
+    // Prefixes a client may use instead: its `adapterID` in `initialize`
+    // names the one <prefix>/hello comes with; requests take any.
+    std::vector<std::string> prefixAliases;
     std::string name;                                    // "Calc-U-1600", in what a client is told
     std::string version;                                 // the product's release, in <prefix>/hello
     int defaultPort = 0;                                 // [debug] dap-port where it has none
-    const calcu::debugger::attach::Tables* keys = nullptr;
+    calcu::debugger::attach::TablesOf keys;              // by model; an empty or unknown one gets some table too
     // A configuration's `cpu` values and the targets they name; any other
     // (or none) is the first target.
     std::vector<std::pair<std::string, calcu::machine::DebugTargetId>> cpus;
     calcu::debugger::ProgramLoad loadProgram;
     // A `program` block refused before anything is done (a key the
     // product's loader does not take); none: it is checked by the keys alone.
-    std::function<std::optional<std::string>(const calcu::sessions::Value& program)> refuseProgram;
+    std::function<std::optional<std::string>(const calcu::machine::ModelId&, const calcu::sessions::Value& program)> refuseProgram;
     // Every ROM image part a published source may cover, whatever the model:
     // those of the files the machine as built uses count.
     std::vector<RomPlacement> romPlacements;

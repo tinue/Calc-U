@@ -88,6 +88,9 @@ public:
     // The places and peripherals of a source's modules on `model` (its
     // rules' sourceSlots), or why they cannot be plugged in.
     SourcePlaces placesFor(const machine::ModelId& model, const SourceModules& modules) const;
+    // The model the preset `ref` is for, from its header alone; nullopt where
+    // that cannot be read (a load says why).
+    std::optional<machine::ModelId> modelOf(const std::string& ref) const;
     void operationEnded(sessions::SessionContext&) override;   // regular speed at the end
     // Called when a preset has built its machine, before anything runs on
     // it (the composition root: the INSPECTOR is emptied).

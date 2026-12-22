@@ -185,7 +185,7 @@ void addSharpKeywords(calcu::presets::Vocabulary& v) {
 
     v.add(calcu::presets::HeaderKeyDef{kBusRomKey, readBusRoms});
 
-    v.add(calcu::debugger::debugBlockKey(debug::attach::kTables));
+    v.add(calcu::debugger::debugBlockKey(calcu::debugger::attach::forEveryModel(debug::attach::kTables)));
 }
 
 void checkSharpHeader(const calcu::presets::LoadPlan& plan, ReadContext& ctx) {

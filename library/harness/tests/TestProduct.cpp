@@ -171,7 +171,10 @@ parts::LibraryPartsSetup TestProduct::partsSetup(settings::SettingsFile& file, c
     s.mediaKinds = mediaKinds();
     s.productName = std::string(name());
     s.presetExtensions = {".test-seg", ".test-dot"};   // the bundled presets'
-    s.programLoader = programLoader;
+    if (programLoader)
+        s.programLoader = [this](const machine::ModelId& m) -> opening::ProgramLoader& {
+            return otherLoader.second && m == otherLoader.first ? *otherLoader.second : *programLoader;
+        };
     return s;
 }
 

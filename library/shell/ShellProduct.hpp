@@ -90,9 +90,10 @@ struct ShellProduct {
     bool pasteText = false;
     std::set<std::string> moduleSlotPinOuts;        // the pin-outs of module slots
     std::set<std::string> placesWithoutControl;     // "host-drive"
-    // Places whose control the paper panel shows, at the left of its
-    // header, instead of the bar: Calc-U-59's PC-100C over its paper.
-    std::set<std::string> placesOnPaper;
+    // The pin-outs of the places whose control the paper panel shows, at the
+    // left of its header, instead of the bar: Calc-U-59's PC-100C over its
+    // paper.
+    std::set<std::string> pinOutsOnPaper;
     // The media kinds a mobile bar keeps ("magnetic-card"); every other
     // medium is chosen through More there.
     std::set<std::string> mobileBarMedia;

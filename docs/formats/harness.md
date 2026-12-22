@@ -53,7 +53,7 @@ calcu attach [--port N] [--json] [--messages]
 | End | A line ends at `\n`; a `\r` before it is dropped |
 | Space | Spaces and tabs at the start and the end are dropped |
 | Empty line | No command; no reply |
-| Command | The first word is a common command, or a product word (`c59`, `c1600`, `c1403`) followed by the product command's name |
+| Command | The first word is a common command, or a product word (`c59`, `c1600`, `c1403`) or an alias of it, followed by the product command's name |
 | Argument text | The rest of the line after the command's name, as written, trimmed |
 | Unknown word | `refused: unknown command <word>` |
 | Product word alone | `refused: unknown command <word> (a product command needs its name)` |
@@ -121,7 +121,7 @@ agree byte for byte between runs. Attach replaces no path.
 
 | Option | Meaning |
 |---|---|
-| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`, `c1403`), in any case. Required |
+| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`, `c1403`), in any case. A product may take aliases of its word (`HarnessProduct::aliases`); a run under one starts with the alias's model where no `--settings` is given. Required |
 | `--json` | Each reply as one JSON object (§3.2) |
 | `--settings <file>` | Use this settings file. Without it the defaults are used, and no settings file is read or written |
 | `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end |

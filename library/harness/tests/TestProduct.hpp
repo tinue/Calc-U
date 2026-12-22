@@ -53,6 +53,7 @@ public:
 
     std::string_view name() const override { return "Calc-U-Test"; }
     std::string_view shortName() const override { return "test"; }
+    std::vector<Alias> aliases() const override { return aliases_; }
     std::string_view version() const override { return version_; }
     // The test catalogue with the test printers TD-20 and TP-4.
     const machine::Catalogue& catalogue() const { return machine::test::paperTestCatalogue(); }
@@ -76,6 +77,8 @@ public:
     // The program loader of the program tests (opening/tests); none by
     // default, so the product has no program kinds.
     opening::ProgramLoader* programLoader = nullptr;
+    // With it, one model's own loader; the others keep `programLoader`.
+    std::pair<machine::ModelId, opening::ProgramLoader*> otherLoader{};
     // The product's ROM policy; RomPolicy::PerModel for the tests of a
     // start with some files missing.
     roms::RomPolicy policy = roms::RomPolicy::AllOrNothing;
@@ -88,6 +91,7 @@ public:
     const roms::test::TempFolder& romFolder() const { return roms_; }
     const roms::test::TempFolder& presetFolder() const { return presetFolder_; }   // the bundle (`examples:`)
     std::optional<machine::ModelId> startModel;
+    std::vector<Alias> aliases_;   // none by default
     std::string version_ = "1.0-test";
     // Every press of the test profiles waits for key readiness (with
     // a machine that is never ready, the `key` command gives up after an hour).

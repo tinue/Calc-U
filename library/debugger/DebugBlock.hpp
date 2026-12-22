@@ -26,9 +26,9 @@ struct DebugBlock final : calcu::presets::ProductValue {
     calcu::formats::YamlNode node;   // the block, every path resolved
 };
 
-// The header key `debug:`, its block checked against `keys` (an error given
+// The header key `debug:`, its block checked against the `keys` of the preset's model (an error given
 // through the read's context) and kept for debugBlockOf.
-calcu::presets::HeaderKeyDef debugBlockKey(const attach::Tables& keys);
+calcu::presets::HeaderKeyDef debugBlockKey(attach::TablesOf keys);
 
 // The `debug:` block of the preset `ref` for the debugger: read by the library's reader with the product's vocabulary. The
 // block (null when the preset has none), or the read error.

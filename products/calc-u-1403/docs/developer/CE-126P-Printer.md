@@ -60,8 +60,8 @@ ROM A7FA–A8F1). Facts: PC-1403-Ref `Shared/CE-126P.md` and
   ORs their `xin(after)` into `TEST 80` and CUP/CDN, which ask at the cycle of their poll (1 + 4d), so a leader is
   timed on a moving tape. `Ce126p` runs its `TapeDeck` on the board's clock; `Pc140xMachine::awaitsMedium` is the wait
   for a medium.
-- App: `librarySetup` declares the paper (`s.papers`) and the library's media kinds floppy and cassette, so the library's paper panel appears; `placesOnPaper =
-  {printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a
+- App: `librarySetup` declares the paper (`s.papers`) and the library's media kinds floppy and cassette, so the library's paper panel appears; `pinOutsOnPaper =
+  {pc1403-11-pin-printer}` puts the printer's button on the paper's header. Presets: `printer: CE-126P` (the builder plugs a
   preset's peripherals in at the build).
 - GUI: the library's panel row below the faceplate (`shell::panelRow`, where the view rule gives it room) holds an
   INSPECTOR (the library's, `Inspector.md`) and the paper at 2:1, as Calc-U-1600's: both where the window is `debuggerMinWidth`

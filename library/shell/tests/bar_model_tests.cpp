@@ -347,7 +347,7 @@ TEST(bar_droppable_controls) {
 // A place on the paper: its control on the paper panel, not on the bar.
 TEST(place_on_paper_is_on_the_paper_panel) {
     ShellProduct p = st::product();
-    p.placesOnPaper = {"printer"};
+    p.pinOutsOnPaper = {"printer-port"};
     const auto b = bar(st::inputs(), p);
     CHECK_EQ(describe(b), std::string("[model][slot-1 slot-2][aux][card][more]"));
     const auto ps = panels(st::inputs(), p);

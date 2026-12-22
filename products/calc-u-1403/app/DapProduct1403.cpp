@@ -100,7 +100,7 @@ calcu::dap::DapProduct dapProduct1403(const DisplayFont1403& font) {
     p.name = std::string(kProductName);
     p.version = CALCU1403_VERSION;   // APP_VERSION (CMake)
     p.defaultPort = kDefaultDapPort;
-    p.keys = &attachKeys1403();
+    p.keys = calcu::debugger::attach::forEveryModel(attachKeys1403());
     p.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
     p.loadProgram = loadProgram1403;
     p.romPlacements = romPlacements();

@@ -40,7 +40,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
     p.nameAndSave.prompts = {{calcu::media::kCassetteWord, "Cassette name:"},   // as Calc-U-1600 asks
                              {kSlot1, "Card name:"},
                              {kSlot2, "Card name:"}};
-    p.placesOnPaper = {kPrinterPlace};   // the CE-126P's button over its paper
+    p.pinOutsOnPaper = {kPort11PrinterPinOut};   // the CE-126P's button over its paper
     // The program loader's files (app/Loader1403): BASIC as a listing, a
     // tape image or bare program lines; machine code bare or as a tape image.
     p.programSuffixes = std::vector<std::string>{".bas", ".tap", ".img", ".bin", ".asm"};

@@ -18,7 +18,7 @@ calcu::debugger::DebuggerSetup sharpDebuggerSetup() {
     using calcu::machine::DebugTargetId;
     d.miniAsm.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}}};
     d.miniAsm.variants = {{"z80u", "z80"}};
-    d.miniAsm.keys = &debug::attach::kTables;
+    d.miniAsm.keys = calcu::debugger::attach::forEveryModel(debug::attach::kTables);
     return d;
 }
 

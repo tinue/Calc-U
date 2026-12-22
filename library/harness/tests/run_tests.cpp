@@ -173,6 +173,26 @@ TEST(run_starts_with_the_startup_model_under_default_settings) {
     CHECK(dot.server && dot.machine().model() == mt::kDot && dot.machine().isKeyReady());
 }
 
+// An alias names the product and the model a run under it starts with; a
+// settings file keeps its own.
+TEST(alias_names_the_product_and_its_start_model) {
+    std::vector<std::unique_ptr<HarnessProduct>> products;
+    auto made = std::make_unique<TestProduct>();
+    TestProduct* product = made.get();
+    product->aliases_ = {{"old", mt::kDot}};
+    products.push_back(std::move(made));
+    RunOptions o;
+    CHECK(findProduct(products, "test", &o.startModel) == product && !o.startModel);
+    CHECK(findProduct(products, "OLD", &o.startModel) == product && o.startModel == mt::kDot);
+    CHECK(findProduct(products, "older") == nullptr);
+    std::string error;
+    const auto server = Server::start(*product, o, &error);
+    CHECK(server != nullptr);
+    if (!server) return;
+    CHECK(server->host().session().machineSession().machine()->model() == mt::kDot);
+    CHECK(server->line("old count").done);
+}
+
 // The product is prepared on the run's
 // settings and folders before the run asks for its ROMs and its parts.
 TEST(prepare_runs_before_session_parts) {

@@ -1,11 +1,13 @@
 #pragma once
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 
 #include "debugger/Qualifier.hpp"
 #include "formats/Number.hpp"
+#include "machine/Ids.hpp"
 
 // ── The debugger's attach keys ───────────────────────────────────────────
 //
@@ -52,6 +54,15 @@ using Table = std::vector<Key>;
 struct Tables {
     Table block, program, listing, symbol;
 };
+
+/// The keys of a model: a product's machines may differ in their qualifier
+/// fields. The tables outlive the function's callers.
+using TablesOf = std::function<const Tables&(const calcu::machine::ModelId&)>;
+
+/// The same `tables` (which outlive the function) for every model.
+inline TablesOf forEveryModel(const Tables& tables) {
+    return [&tables](const calcu::machine::ModelId&) -> const Tables& { return tables; };
+}
 
 // The keys every product has; a product adds its own (a model, its
 // qualifier fields) and names its CPUs.

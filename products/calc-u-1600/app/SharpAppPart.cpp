@@ -115,7 +115,7 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     // The open part's product data.
     s.productName = "Calc-U-1600";
     s.presetExtensions = presetExtensions();
-    s.programLoader = &m_programLoader;
+    s.programLoader = [this](const ModelId&) -> calcu::opening::ProgramLoader& { return m_programLoader; };
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.uploadFolder = m_options.uploadFolder;
     s.cacheFolder = m_options.cacheFolder;

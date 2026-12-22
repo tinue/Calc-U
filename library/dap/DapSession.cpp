@@ -13,6 +13,7 @@
 #include "files/Files.hpp"
 #include "machine/Machine.hpp"
 #include "machine/Names.hpp"
+#include "presets/PresetsPart.hpp"
 #include "presets/Reader.hpp"
 #include "sessions/MachineSession.hpp"
 #include "typing/TypingPart.hpp"
@@ -140,8 +141,8 @@ void DapSession::handle(const Value& request) {
     const Value args = argsPtr && argsPtr->members() ? *argsPtr : Value(Value::Object{});
     Body body;
     std::string error;
-    if (command == "attach" || command == "launch" || command == "restart" || command == productRequest("load") ||
-        command == productRequest("reset")) {
+    if (command == "attach" || command == "launch" || command == "restart" || isProductRequest(command, "load") ||
+        isProductRequest(command, "reset")) {
         if (startOperation(request, &error)) return;   // answered at its end
         respond(request, false, {}, error);
         return;
@@ -170,16 +171,16 @@ void DapSession::handle(const Value& request) {
     else if (command == "writeMemory") writeMemory(args, &body, &error);
     else if (command == "evaluate") evaluate(args, &body, &error);
     else if (command == "source") source(args, &body, &error);
-    else if (command == productRequest("display-text")) displayText(&body, &error);
-    else if (command == productRequest("apply")) apply(args, &body, &error);
-    else if (command == productRequest("quit")) end();
+    else if (isProductRequest(command, "display-text")) displayText(&body, &error);
+    else if (isProductRequest(command, "apply")) apply(args, &body, &error);
+    else if (isProductRequest(command, "quit")) end();
     else error = "Unsupported request '" + command + "'";
     respond(request, error.empty(), std::move(body), error);
 
     if (command == "initialize" && error.empty()) {
         event("initialized");
         // Who answers, so that a client can tell an app too old for it.
-        event(deps_.product->prefix + "/hello",
+        event(prefixOf(args) + "/hello",
               Body{{"product", Value(deps_.product->name)},
                    {"version", Value(deps_.product->version)},
                    {"dapVersion", Value(kDapVersion)},
@@ -191,13 +192,43 @@ void DapSession::handle(const Value& request) {
     }
     // Scripted runs (tools/dap_smoke.py) end the program this way: a normal
     // quit, so macOS does not take it for a crash.
-    if (command == productRequest("quit")) {
+    if (isProductRequest(command, "quit")) {
         closing_ = true;
         if (host_.quitProgram) host_.quitProgram();
     }
 }
 
 calcu::debugger::RunControl& DapSession::runControl() const { return deps_.debugger->runControl(); }
+
+bool DapSession::isProductRequest(const std::string& command, std::string_view name) const {
+    const std::size_t slash = command.find('/');
+    if (slash == std::string::npos || std::string_view(command).substr(slash + 1) != name) return false;
+    const std::string prefix = command.substr(0, slash);
+    const std::vector<std::string>& aliases = deps_.product->prefixAliases;
+    return prefix == deps_.product->prefix || std::find(aliases.begin(), aliases.end(), prefix) != aliases.end();
+}
+
+const std::string& DapSession::prefixOf(const Value& initializeArgs) const {
+    const std::string adapter = textOf(initializeArgs, "adapterID");
+    for (const std::string& alias : deps_.product->prefixAliases)
+        if (alias == adapter) return alias;
+    return deps_.product->prefix;
+}
+
+calcu::machine::ModelId DapSession::runningModel() const {
+    const calcu::machine::Machine* m = ctx_.machine();
+    return m ? m->model() : calcu::machine::ModelId{};
+}
+
+calcu::machine::ModelId DapSession::modelFor(const Value& config) const {
+    if (const std::string preset = textOf(config, "preset"); !preset.empty()) {
+        // One that cannot be read is refused where it is loaded.
+        if (const auto model = deps_.presets->modelOf(preset)) return *model;
+    } else if (const std::string model = textOf(config, "model"); !model.empty()) {
+        return calcu::machine::ModelId{model};
+    }
+    return runningModel();
+}
 
 DapTargets DapSession::targets() const {
     calcu::machine::Machine* m = ctx_.machine();

@@ -232,4 +232,16 @@ protected:
     ~ProgramLoader() = default;
 };
 
+// The product's loader of a model: one for all of them, or one per machine
+// family. Each outlives the parts.
+using ProgramLoaderOf = std::function<ProgramLoader&(const machine::ModelId&)>;
+
+// The loaders as the parts ask them: for a model a preset names, and for
+// the machine that runs.
+struct ProgramLoaders {
+    ProgramLoaderOf forModel;
+    std::function<machine::ModelId()> running;   // the start model before the first machine
+    ProgramLoader& now() const { return forModel(running()); }
+};
+
 } // namespace calcu::opening

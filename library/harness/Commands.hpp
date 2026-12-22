@@ -17,7 +17,7 @@ namespace calcu::media {
 class MediaPart;
 }
 namespace calcu::opening {
-class ProgramLoader;
+struct ProgramLoaders;
 }
 namespace calcu::parts {
 class LibraryParts;
@@ -40,6 +40,10 @@ class CommandRegistry {
 public:
     void add(std::string name, Handler, std::string usage);   // a common command
     void addProduct(std::string productWord, std::string name, Handler, std::string usage);
+    // `alias` stands for the product word `word` in a command line.
+    void addAlias(std::string alias, std::string word) { aliases_[std::move(alias)] = std::move(word); }
+    // The product word `word` stands for: itself, or what it is an alias of.
+    const std::string& productWord(const std::string& word) const;
     const Handler* find(const std::vector<std::string>& path) const;
     bool isProductWord(const std::string& word) const;
     bool isCommand(const std::string& name) const;
@@ -52,6 +56,7 @@ private:
     };
     std::map<std::string, Entry> common_;
     std::map<std::string, std::map<std::string, Entry>> product_;
+    std::map<std::string, std::string> aliases_;
     std::vector<std::string> usage_;
 };
 
@@ -103,9 +108,9 @@ void addOpenCommand(CommandRegistry&);
 // program-kind, load-basic, load-code (ProgramCommands.cpp), each the
 // session request or command of opening::ProgramPart; `load-code` takes the
 // loader's length and code options. And list-basic, the loader's listing of
-// the program in memory; the loader outlives the registry. Only for a
-// product with a loader.
-void addProgramCommands(CommandRegistry&, const opening::ProgramLoader&);
+// the program in memory; the loaders outlive the registry. Only for a
+// product with a loader; the running machine's is asked.
+void addProgramCommands(CommandRegistry&, const opening::ProgramLoaders&);
 // `host-drive <folder>|off` (HostDriveCommand.cpp), the session command
 // media::kMountHostDriveCommand. Only for a product with a host drive.
 void addHostDriveCommand(CommandRegistry&);
