@@ -1,10 +1,10 @@
 #!/bin/sh
-# The CTest CalcU1403RomDevRun: the example ROM-Dev pass
+# The CTest CalcU1600Sc61860RomDevRun: the example ROM-Dev pass
 # (examples/rom-dev/all-reset.sh) runs through the harness, and
-# tools/read_trace.py checks its three outputs (--check) and reads what
+# sc61860/tools/read_trace.py checks its three outputs (--check) and reads what
 # ALL RESET is known to do: code in bank 0A, the BASIC pointers FF01-FF04
 # written (marks), by 41CA, 41FD and 45AA in bank 0A (watch log). Run from
-# products/calc-u-1403 with CALCU set to the harness program.
+# products/calc-u-1600 with CALCU set to the harness program.
 set -eu
 : "${CALCU:?CALCU must name the calcu program}"
 [ -f roms/PC1403-INTROM.bin ] || { echo "the PC-1403H ROMs are not in roms/ (roms/fetch_roms.sh)"; exit 77; }
@@ -12,7 +12,7 @@ out=$(mktemp -d "${TMPDIR:-/tmp}/calcu1403-rom-dev.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 export CALCU
 sh examples/rom-dev/all-reset.sh "$out" >/dev/null
-read_trace() { python3 -I -B tools/read_trace.py "$@"; }
+read_trace() { python3 -I -B sc61860/tools/read_trace.py "$@"; }
 fail() { echo "$1" >&2; exit 1; }
 read_trace --check "$out/all-reset.trace"
 read_trace --coverage --check "$out/all-reset.cov"

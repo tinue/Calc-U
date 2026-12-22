@@ -115,8 +115,8 @@ if(CALCU_TESTS)
   endif()
   # Calc-U-SDK's Python test kit (calcu-testkit) and its guide's examples
   # on this `calcu`, with pytest through uv (fetched once, so Longer). Where
-  # uv and the SDK are and both products it drives are built.
-  if(CALCU_UV AND CALCU_PRODUCT_1600 AND CALCU_PRODUCT_1403 AND EXISTS ${CALCU_SDK_DIR}/python/run_tests.sh)
+  # uv and the SDK are and the product it drives is built.
+  if(CALCU_UV AND CALCU_PRODUCT_1600 AND EXISTS ${CALCU_SDK_DIR}/python/run_tests.sh)
     calcu_add_test(CalcUSdkTestKit longer
                    COMMAND ${CMAKE_COMMAND} -E env --unset=CALCU_APP_1600 --unset=CALCU_APP_1403
                            CALCU=$<TARGET_FILE:calcu> PYTHONDONTWRITEBYTECODE=1

@@ -16,7 +16,7 @@ namespace {
 
 using calcu::debugger::Listing;
 
-const std::string kFixtures = "tests/fixtures/cuasm/";
+const std::string kFixtures = "sc61860/tests/fixtures/cuasm/";
 
 } // namespace
 

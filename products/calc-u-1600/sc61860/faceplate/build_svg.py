@@ -37,7 +37,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
 from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, layer, rich)

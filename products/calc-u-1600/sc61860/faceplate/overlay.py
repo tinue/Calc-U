@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 
 import oxipng  # noqa: E402
 from PIL import Image, ImageChops  # noqa: E402

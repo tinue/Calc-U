@@ -120,7 +120,7 @@ std::string play(const std::string& script, std::string* error) {
 
 TEST(golden_runs_through_the_interface) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    const fs::path dir = "tests/golden-runs";
+    const fs::path dir = "sc61860/tests/golden-runs";
     const char* draft = std::getenv("CALCU1403_GOLDEN_RECORD");
     if (draft) fs::create_directories(draft);
     std::vector<fs::path> scripts;

@@ -34,8 +34,8 @@
 
 namespace {
 
-const std::string kFixtures = "tests/fixtures/pc1403/";
-const std::string kFixtures1401 = "tests/fixtures/pc1401/";
+const std::string kFixtures = "sc61860/tests/fixtures/pc1403/";
+const std::string kFixtures1401 = "sc61860/tests/fixtures/pc1401/";
 
 using c1403::test::has;
 using c1403::test::Run;
@@ -804,7 +804,7 @@ TEST(loader_assembly_source_loads_as_its_file) {
 
 namespace {
 
-const std::string kFixtures1360 = "tests/fixtures/pc1360/";
+const std::string kFixtures1360 = "sc61860/tests/fixtures/pc1360/";
 
 bool ready1360(Run& r) {
     return c1403::test::romsFor(c1403::kPc1360) && c1403::test::ready(r, c1403::kPc1360);

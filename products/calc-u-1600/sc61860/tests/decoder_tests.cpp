@@ -46,7 +46,7 @@ using c1403::Sc61860Cell;
 
 namespace {
 
-const std::string kFixtures = "tests/fixtures/cuasm/";
+const std::string kFixtures = "sc61860/tests/fixtures/cuasm/";
 
 std::string trim(const std::string& s) {
     const auto b = s.find_first_not_of(" \t\r");

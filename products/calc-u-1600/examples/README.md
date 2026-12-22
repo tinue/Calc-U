@@ -1,7 +1,8 @@
 # Examples
 
 Sample presets, BASIC programs and machine-code programs to try in
-Calc-U-1600. A preset (`.pc1500`, `.pc1500a`, `.pc1600`) builds a machine
+Calc-U-1600. A preset (`.pc1500`, `.pc1500a`, `.pc1600`, `.pc1403h`,
+`.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`) builds a machine
 from a cold boot — model, modules, peripherals — and then types or loads a
 program; open one with **File ▸ Load Preset…**. A `.bas` file can also be
 loaded on its own with **File ▸ Load Program…**. See
@@ -30,6 +31,13 @@ test suite checks it).
 | `ce150_demo.pc1500a` | PC-1500A + CE-150 | Four-colour box spiral plus a text caption |
 | `ce150-text-and-frame.pc1600` | PC-1600 + CE-150 | Character sizes and the largest rectangle the plotter can draw |
 | `ce1600p-text-and-frame.pc1600` | PC-1600 + CE-1600P | The same for the CE-1600P |
+
+## printer/ — CE-126P
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1403h`, `calendar.pc1401` | PC-1403H, PC-1401 + CE-126P | A year's calendar |
+| `ce126p-charset.pc1403h`, `ce126p-charset.pc1401` | PC-1403H, PC-1401 + CE-126P | The printer's character set |
 
 ## basic/ — BASIC programs
 

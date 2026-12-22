@@ -54,7 +54,7 @@ using calcu::dap::Value;
 using c1403::test::kNoRoms;
 using c1403::test::romsPresent;
 
-const std::string kDir = "tests/fixtures/cuasm/";
+const std::string kDir = "sc61860/tests/fixtures/cuasm/";
 std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
 
 // The app session as a GUI hosts it, on the test's wall time: each read of
@@ -443,14 +443,14 @@ TEST(dap1403_step_into_rom_shows_its_rom_source) {
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
-    const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
+    const std::string folder = fs::absolute("sc61860/tests/fixtures/rom-sources").string();
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
     CHECK(!c.said("ROM source "));   // a source taken is not told
     // Its .dbg.json is stale (a stand-in): told, and the comments give the lines.
     CHECK(c.said("PC1403-BANK0B.dbg.json is not used (the source changed since it was written (MD5))"));
     const Top t = c.top();
     CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
-             fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
+             fs::absolute("sc61860/tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
     CHECK_EQ(t.line, 22);   // RTN  ; 5D97  37
     // Its labels name the code.
     const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x5D95")}, {"instructionCount", Value(1)}}));
@@ -590,7 +590,7 @@ TEST(dap1403_verbose_step_in_stops_at_the_stub) {
 
 namespace {
 
-const std::string kCuasm = "tests/fixtures/cuasm/";
+const std::string kCuasm = "sc61860/tests/fixtures/cuasm/";
 std::string cuasmPath(const std::string& name) { return fs::absolute(kCuasm + name).lexically_normal().string(); }
 
 // `name`.dbg.json with its output's bytes (`name`.bin) as `data`: what the

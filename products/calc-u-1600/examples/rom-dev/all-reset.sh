@@ -1,5 +1,5 @@
 #!/bin/sh
-# A ROM-Dev pass on the PC-1403H, headless (docs/developer/ROM-Dev-Runs.md):
+# A ROM-Dev pass on the PC-1403H, headless (sc61860/docs/developer/ROM-Dev-Runs.md):
 # cold boot, MEMORY ALL CLEAR O.K.?, ENTER (ALL RESET), the prompt 0.;
 # meanwhile the instruction trace, the coverage with read/write marks and
 # a log watch on the BASIC pointers FF01-FF04 (BAS_START, BAS_END).
@@ -7,8 +7,8 @@
 #   examples/rom-dev/all-reset.sh <output folder>
 #
 # Writes all-reset.trace, all-reset.cov and all-reset.watch there. CALCU
-# names the harness program (default: calcu on the PATH), built with
-# -DCALCU_PRODUCT_1403=ON; it finds the ROMs in the roms/ folder of its build.
+# names the harness program (default: calcu on the PATH); it finds the ROMs in
+# the roms/ folder of its build.
 set -eu
 [ $# -eq 1 ] || { echo "usage: $0 <output folder>" >&2; exit 2; }
 # The model first: a new machine would end the trace and the watch log.

@@ -40,7 +40,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import svgkit  # noqa: E402
 from svgkit import FONT_COND, FONT_GEO, FONT_LOGO, FONT_SANS, emit, end, icon, layer, rich  # noqa: E402

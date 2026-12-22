@@ -53,7 +53,14 @@ this project's GPLv3 source).
 ROM images under `roms/` are third-party copyrighted firmware belonging
 to Sharp Corporation. They are **not** covered by this project's GPLv3
 license -- see the `LICENSE` file (at the repository root, and beside this file in the packages) for Calc-U-1600's own code, and treat
-`roms/` as a separate, unlicensed-by-us inclusion.
+`roms/` as a separate, unlicensed-by-us inclusion. They are not in this repository:
+`roms/fetch_roms.sh` downloads them from the public ROM repositories
+`roms/README.md` names.
+
+The faceplate art of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360
+(`sc61860/faceplate/*.png`) is drawn by the generators beside it with the
+fonts of `tools/faceplate/fonts/` (see the licenses there); the pictures
+contain no font files.
 
 The same applies to ROM content bundled inside memory-module definitions
 fetched into `roms/` with the dumps — currently `CE-502B.module.yaml`

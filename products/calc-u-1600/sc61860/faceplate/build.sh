@@ -16,7 +16,7 @@
 # Needs uv, Google Chrome (render.sh) and the tools/faceplate/ kit.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-PRODUCT=$(dirname "$HERE")
+PRODUCT=$(dirname "$(dirname "$HERE")")
 OUT=$PRODUCT/frontends/qt6/resources/faceplates
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

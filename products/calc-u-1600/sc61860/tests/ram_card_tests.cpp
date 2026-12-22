@@ -185,6 +185,7 @@ TEST(ram_card_bundled_files) {
     std::set<std::string> sorts;
     std::set<std::size_t> sizes;
     for (const auto& f : fs::directory_iterator(c1403::test::kCardsDir)) {
+        if (!f.path().filename().string().ends_with(".ramcard.yaml")) continue;   // the module definitions beside them
         c1403::RamCardFile file;
         std::string error;
         CHECK(c1403::parseRamCardFile(readText(f.path()), &file, &error));
