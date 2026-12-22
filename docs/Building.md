@@ -210,13 +210,12 @@ by hand: `calcu --product c1600 check-preset <file>…`.
 ## The Qt6 desktop apps
 
 ```sh
-tools/run_qt.sh 59 --build      # or 1600, 1403
+tools/run_qt.sh 59 --build      # or 1600
 tools/run_qt.sh 1600            # builds and starts it
 ```
 
-`tools/run_qt.sh <59|1600|1403> --build` configures the root project once
-with the one product (`build/app-59`, `build/app-1600` or `build/app-1403`,
-Release) and
+`tools/run_qt.sh <59|1600> --build` configures the root project once
+with the one product (`build/app-59` or `build/app-1600`, Release) and
 builds the app; `--app-dir` prints the app's directory, and a file
 argument opens it in the started app. The app is in
 `build/app-<n>/products/calc-u-<n>/frontends/qt6/`.
