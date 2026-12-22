@@ -156,7 +156,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
-## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421)
+## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460)
 
 Paths are relative to `sc61860/`.
 
@@ -171,8 +171,12 @@ Paths are relative to `sc61860/`.
 - **PC-1421: no faceplate in the apps**: `build_svg.py`'s 1421 top row is wrong; the other symbols' bits need the display photo.
 - **PC-1421: no financial keywords**: they need a PC-1421 dialect in sde.
 - **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
+- **PC-1261, PC-1460: no BASIC listings**: sde has no dialect for them; one gives `kPc1261Basic` and `kPc1460Basic` (`core/Program/ProgramMemory.hpp`) their `device`.
+- **PC-1261, PC-1460: no `.machine` name** in cuasm: a source for them leaves the directive out.
+- **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
+- **PC-1261, PC-1460: no faceplate in the apps**, no INSPECTOR views.
 - **PC-1360: ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
-- **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) are the PC-1403's ROM addresses, none of the PC-1360's.
+- **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
 - **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
 - **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).

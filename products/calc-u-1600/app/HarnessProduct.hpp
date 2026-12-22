@@ -10,7 +10,7 @@
 // product adds its display text part (app/LcdTextPart: `display-text` with the cursor
 // cell) and the serial ports' scripts (app/SerialScripts), and its
 // commands under `c1600` (app/SharpHarnessCommands). The
-// models are all of the product's, the PC-1421 too. The ROMs are looked up
+// models are all of the product's, the PC-1421, PC-1261 and PC-1460 too. The ROMs are looked up
 // in roms/ or the folder CALCU1600_ROMS_DIR names, the module definitions
 // and RAM cards in frontends/qt6/resources/cards/, the presets in examples/,
 // the host drive's ROM in firmware/pc1600-hostdrive/.

@@ -3,7 +3,7 @@
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600, the Sharp pocket computers in two families: the
 PC-1500/1500A/1600 (`core/`, `app/`) and the SC61860 models
-PC-1403H/1403/1401/1402/1360 (`sc61860/`; the PC-1421 in the harness only).
+PC-1403H/1403/1401/1402/1360 (`sc61860/`; the PC-1421, PC-1261 and PC-1460 in the harness only).
 The two families' code never includes the other's (CTest
 `CalcU1600FamilySeam`); `app/Families` is where they meet. Each product is
 released separately, with its own version and tags; all of them build on

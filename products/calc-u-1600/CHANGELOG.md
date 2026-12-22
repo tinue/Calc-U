@@ -1,7 +1,7 @@
 # Changelog
 
 ## [1.1.0] - work in progress
-- **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421 runs in the harness.
+- **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421, the PC-1261 and the PC-1460 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
 - **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into Calc-U-1600's; the debugger's port is 32168 (was 32140).
 - **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
 - **ROM files:** a missing or bad file takes away only the models that need it.
