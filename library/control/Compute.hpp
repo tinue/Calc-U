@@ -4,8 +4,10 @@
 #include "machine/Catalogue.hpp"
 #include "machine/Ids.hpp"
 #include "machine/Machine.hpp"
+#include "settings/SettingsFile.hpp"
 #include <functional>
 #include <optional>
+#include <string>
 #include <vector>
 
 // The computation of the control state: a pure function of the running
@@ -16,7 +18,11 @@
 // The lists hold only what can run (ControlSetup::runs): a model, a variant
 // of the running model, a peripheral or a variant of a peripheral that
 // cannot run is left out, not shown disabled. What is in force is always
-// listed.
+// listed. The one exception is a model of a group whose ROM files are
+// missing: it is listed, unavailable, so that its group keeps its models.
+//
+// The models of the groups come first, group by group in the order of
+// Catalogue::groups(), then the others in the catalogue's order.
 //
 // Availability, in this order: the first that applies gives the reason.
 //   1. An operation runs: every entry but the models, `reset` and
@@ -38,6 +44,9 @@ namespace calcu::control {
 // everything.
 struct Runnable {
     std::function<bool(const machine::ModelId&)> model;   // in at least one variant (or none)
+    // Why a model that does not run is listed all the same (its ROM files
+    // are missing); std::nullopt: it is left out. Null: every one is.
+    std::function<std::optional<std::string>(const machine::ModelId&)> modelMissing;
     std::function<bool(const machine::ModelId&, const std::optional<machine::VariantId>&)> variant;
     std::function<bool(const machine::PeripheralId&, const std::optional<machine::VariantId>&)> peripheral;
 };
@@ -47,6 +56,7 @@ struct ControlSetup {
     std::vector<machine::PeripheralId> printers;     // who can own the paper panel
     const ControlRules* rules = nullptr;             // the product's; null: none
     Runnable runs;
+    const settings::SettingsFile* settings = nullptr;   // [default-model]; null: each group's most powerful model
 };
 
 // The printer that owned the paper panel last, at its place. With no

@@ -97,6 +97,10 @@ Value ControlState::toValue() const {
     for (const auto& m : models) {
         Value::Object e;
         add(e, "id", m.id.value);
+        if (!m.group.value.empty()) {
+            add(e, "group", m.group.value);
+            add(e, "default", m.groupDefault);
+        }
         addAvailability(e, m.available);
         ms.push_back(Value(std::move(e)));
     }

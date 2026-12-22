@@ -23,7 +23,9 @@
 
 #include <QAction>
 #include <QClipboard>
+#include "qt6/ModelPicker.hpp"
 #include <QComboBox>
+#include <QMenu>
 #include <QCoreApplication>
 #include <QApplication>
 #include <QGuiApplication>
@@ -90,6 +92,18 @@ std::vector<QRect> barPlaces(Fixture& f) {
     return out;
 }
 
+// A pick in the model picker's list, in the second level where it is there.
+void pickModel(Fixture& f, const char* model) {
+    auto* picker = f.find<calcu::qt6::ModelPicker>(names::kBarModel);
+    CHECK(picker != nullptr);
+    if (!picker) return;
+    picker->showPopup();
+    auto* a = picker->list()->findChild<QAction*>(QString("bar-model-") + model);
+    CHECK(a != nullptr);
+    picker->hidePopup();
+    if (a) a->trigger();
+}
+
 // The window as `name`.png, its animations at rest (shoot).
 void shot(Fixture& f, const char* name) {
     if (!std::getenv("CALCU1600_QT_SHOTS")) return;
@@ -112,16 +126,23 @@ TEST(sc61860_window_opens_on_the_pc1403h) {
     CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"));
 }
 
-// The picker lists every model, each with its faceplate.
+// The picker lists every model, each with its faceplate, by group.
 TEST(sc61860_model_picker_lists_every_model) {
     SKIP_UNLESS_WINDOW();
     Fixture f;
-    auto* picker = f.find<QComboBox>(names::kBarModel);
+    auto* picker = f.find<calcu::qt6::ModelPicker>(names::kBarModel);
     CHECK(picker != nullptr);
     if (!picker) return;
+    picker->showPopup();
     QStringList models;
-    for (int i = 0; i < picker->count(); ++i) models << picker->itemText(i);
-    CHECK(models == QStringList({"1500", "1500A", "1600", "1403H", "1403", "1401", "1402", "1360"}));
+    for (QAction* a : picker->list()->actions()) {
+        models << a->text();
+        if (a->menu())
+            for (QAction* m : a->menu()->actions()) models << "  " + m->text();
+    }
+    picker->hidePopup();
+    CHECK(models == QStringList({"PC-1360", "PC-1402", "  PC-1401", "  PC-1402", "PC-1403H", "  PC-1403", "  PC-1403H",
+                                 "PC-1500A", "  PC-1500", "  PC-1500A", "PC-1600"}));
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
@@ -133,17 +154,10 @@ TEST(sc61860_startup_pc1403_shows_its_faceplate) {
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403.png"); }, 5000));
     CHECK(!f.find<QMessageBox>(names::kNotice) || !f.find<QMessageBox>(names::kNotice)->isVisible());
     shot(f, "window-pc1403");
-    auto* picker = f.find<QComboBox>(names::kBarModel);
-    CHECK(picker != nullptr);
-    if (!picker) return;
-    emit picker->activated(3);   // as a pick in the list
+    pickModel(f, "PC-1403H");
     CHECK(f.waitFor([&] { return f.model() == "PC-1403H"; }, 5000));
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"); }, 5000));
-    // The bar is built anew for the model: its picker too.
-    picker = f.find<QComboBox>(names::kBarModel);
-    CHECK(picker != nullptr);
-    if (!picker) return;
-    emit picker->activated(6);
+    pickModel(f, "PC-1402");
     CHECK(f.waitFor([&] { return f.model() == "PC-1402"; }, 5000));
     CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1402.png"); }, 5000));
     shot(f, "window-pc1402");
@@ -222,10 +236,7 @@ TEST(sc61860_key_clicks_follow_a_model_switch) {
     SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
     Fixture f;
     AppPaths::folders().file().set("preset", "PC-1360", "examples:startup/default-pc1360.pc1360");
-    auto* picker = f.find<QComboBox>(names::kBarModel);
-    CHECK(picker != nullptr);
-    if (!picker) return;
-    emit picker->activated(7);
+    pickModel(f, "PC-1360");
     CHECK(f.waitFor([&] { return f.model() == "PC-1360"; }, 5000));
     CHECK(f.waitFor([&] { return f.displayShows("RUN MODE"); }, 10000));
     CHECK(f.command("wait-idle").done);   // the switch and its preset done: keys go in

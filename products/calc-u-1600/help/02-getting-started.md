@@ -19,7 +19,7 @@ The PC-1403H, PC-1403 and PC-1360 ask a question after a Cold boot, and
 the bundled startup presets answer it for you. The PC-14xx then start as a
 calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 
-1. Choose **1403H** in the model picker. The display shows `0.` and the
+1. Choose **PC-1403H** in the model picker. The display shows `0.` and the
    sign `CAL`.
 2. Press **BASIC** on the faceplate, or **Tab** on your keyboard. `CAL`
    goes out and `RUN` lights.
@@ -43,9 +43,23 @@ for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards-pc-1360)
 
 ![The model picker in the control bar](images/02-model-picker.png)
 
-The control bar starts with the model, by its short name (1500, 1500A,
-1600, 1403H, 1403, 1401, 1402, 1360; the menus name it in full). Then come
-the memory slots (one on the PC-1500 and PC-1500A, two on the PC-1600 and
+The control bar starts with the model picker, which shows the running
+model. Models with the same ROM form a group and share one entry in its
+list, named after the group's default model:
+
+- **Click the entry** to start the default model.
+- **Rest the pointer on it** for half a second, or point at its **›**, to
+  see all models of the group; click one to start it. On a touch screen, tap
+  the **›**.
+- With the list open, **↑** and **↓** move, **Enter** starts the default
+  model, **→** opens the group, **←** closes it and **Esc** closes the list.
+
+Which model is the default is a setting
+([Default models and ROMs](08-settings.md#default-models-and-roms)).
+**Machine ▸ Model ▸** has the same groups; there a group with more than one
+model is a submenu, and a click only opens it.
+
+After the model picker come the memory slots (one on the PC-1500 and PC-1500A, two on the PC-1600 and
 the PC-1360, none on the PC-14xx), and the peripherals:
 
 - **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.

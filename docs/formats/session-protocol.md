@@ -209,7 +209,7 @@ Its members, in this order:
 
 | Key | Value |
 |---|---|
-| `models` | `[{id, available, reason?}]`: the models that can run, in catalogue order |
+| `models` | `[{id, group?, default?, available, reason?}]`: the models that can run; first those in a model group (`group`, its name; `default`: whether the model is the group's default model), group by group and in a group by number, then the others in catalogue order |
 | `model` | the running model's ID |
 | `variants` | `[{id, available, reason?}]`: the running model's that can run |
 | `variant` | its variant's ID, or null |
@@ -226,7 +226,8 @@ Its members, in this order:
   the harness: every model), a variant and a peripheral (and a
   peripheral's variant) whose ROM files are good. A peripheral is listed
   when the variant an attach uses can run. What cannot run is left out,
-  not shown unavailable; what is in force (the running model and
+  not shown unavailable, but for a model of a group whose ROM files are
+  missing: it is listed with `available: false`; what is in force (the running model and
   variant, a plugged-in peripheral and its variant) is always listed.
 - `reason` is present only where `available` is false: one English
   sentence, the first that applies.

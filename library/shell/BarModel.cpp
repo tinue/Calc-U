@@ -71,8 +71,10 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
     BarControl picker;
     picker.kind = BarControl::Kind::ModelPicker;
     picker.id = "model";
-    picker.choices = modelItems(cs);
-    for (auto& choice : picker.choices) {   // a choice's label is the model ID
+    picker.twoLevels = modelsInGroups(cs);
+    picker.choices = modelItems(cs, picker.twoLevels);
+    if (picker.twoLevels) picker.shown = read::text(cs, "model");
+    else for (auto& choice : picker.choices) {   // a choice's label is the model ID
         if (const auto it = p.barModelLabels.find(choice.label); it != p.barModelLabels.end()) choice.label = it->second;
         if (choice.checked) picker.shown = choice.label;
     }

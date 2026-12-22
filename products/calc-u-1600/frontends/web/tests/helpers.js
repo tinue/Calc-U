@@ -19,12 +19,19 @@ async function menu(page, menuId, ...items) {
   await page.locator(c(`item-${items[items.length - 1]}`)).click();
 }
 
-// A model from the control bar's model picker; done once the session has it.
+// A click on a model in the control bar's model picker: its own entry, or in
+// the second level of its group.
+async function clickModel(page, model) {
+  const { models } = await topic(page, 'control-state');
+  const { group } = models.find((m) => m.id === model);
+  await page.locator(c('bar-model')).click();
+  if (models.filter((m) => m.group === group).length > 1) await page.locator(c(`bar-model-group-${group}-more`)).click();
+  await page.locator(c(`bar-model-${model}`)).click();
+}
+
+// The same, done once the session has the model.
 async function pickModel(page, model) {
-  const picker = page.locator(c('bar-model'));
-  // The picker shows the model's short name ("1600" for PC-1600).
-  const index = await picker.locator('option').evaluateAll((os, m) => os.findIndex((o) => o.textContent === m.replace(/^PC-/, '')), model);
-  await picker.selectOption(String(index));
+  await clickModel(page, model);
   await expect(page.locator(`.calcu-face[data-model="${model}"]`)).toHaveCount(1, { timeout: 30000 });
   // The model switch is an operation; keys typed while it runs are dropped.
   await expect.poll(async () => ((await topic(page, 'control-state')) || {}).model, { timeout: 30000 }).toBe(model);
@@ -34,4 +41,4 @@ async function pickModel(page, model) {
 // The label of the option a picker shows.
 const shown = (locator) => locator.evaluate((s) => (s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''));
 
-module.exports = { ...h, display, screen, menu, pickModel, shown };
+module.exports = { ...h, display, screen, menu, clickModel, pickModel, shown };

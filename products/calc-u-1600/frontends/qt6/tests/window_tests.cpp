@@ -282,7 +282,7 @@ TEST(bar_pc1500_pc1500a) {
         auto* bar = f.find<QWidget>(names::kControlBar);
         CHECK(bar && bar->isVisible());
         auto* m = f.find<QComboBox>(names::kBarModel);
-        CHECK(m && m->currentText().toStdString() == std::string(model).substr(3));   // the bar's short name
+        CHECK(m && m->currentText().toStdString() == model);   // the running model
         CHECK(f.find<QWidget>(names::barSlot("slot-1")) && !f.find<QWidget>(names::barSlot("slot-2")));
         CHECK(f.find<QWidget>("media-picker-slot-1") && f.find<QWidget>("media-save-slot-1"));
         CHECK_EQ(barPlaceText(f, "printer"), std::string("CE-150"));

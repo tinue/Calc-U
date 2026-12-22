@@ -63,6 +63,7 @@ std::vector<machine::PeripheralId> printersOf(const std::vector<paper::PrinterPa
 control::Runnable runnableOf(const startup::MachineControl& c) {
     control::Runnable r;
     r.model = [&c](const machine::ModelId& m) { return c.runnable(m); };
+    r.modelMissing = [&c](const machine::ModelId& m) { return c.hostDraws(m) ? c.cannotRun(m) : std::nullopt; };
     r.variant = [&c](const machine::ModelId& m, const std::optional<machine::VariantId>& v) { return c.runnable(m, v); };
     r.peripheral = [&c](const machine::PeripheralId& p, const std::optional<machine::VariantId>& v) {
         return c.runnable(p, v);
@@ -142,7 +143,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
         rules = hostDriveRules_.get();
     }
     control_ = std::make_unique<control::ControlPart>(
-        control::ControlSetup{&catalogue, printersOf(setup_.papers), rules, runnableOf(machineControl_)});
+        control::ControlSetup{&catalogue, printersOf(setup_.papers), rules, runnableOf(machineControl_), setup_.settings});
 }
 
 LibraryParts::~LibraryParts() = default;

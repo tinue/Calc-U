@@ -1,0 +1,216 @@
+#include "qt6/ModelPicker.hpp"
+#include "qt6/ChromeStyle.hpp"
+#include "shell/ObjectNames.hpp"
+#include <QCursor>
+#include <QGuiApplication>
+#include <QKeyEvent>
+#include <QMenu>
+#include <QMouseEvent>
+#include <QProxyStyle>
+#include <QScreen>
+#include <QStyleOptionMenuItem>
+#include <QTimer>
+#include <QWheelEvent>
+#include <utility>
+
+namespace calcu::qt6 {
+
+namespace {
+
+using shell::MenuItem;
+
+constexpr int kRestMs = 500;      // the pointer's rest on an entry before its second level opens
+constexpr int kArrowWidth = 26;   // the "›" at an entry's right end
+
+// A QMenu reads its submenus' delay from its style as it is made.
+class ListStyle final : public QProxyStyle {
+public:
+    int styleHint(StyleHint h, const QStyleOption* o, const QWidget* w, QStyleHintReturn* r) const override {
+        return h == SH_Menu_SubMenuPopupDelay ? kRestMs : QProxyStyle::styleHint(h, o, w, r);
+    }
+};
+
+// By Qt's rules a click or Enter on an entry with a submenu only opens it.
+// Here it starts the entry's default, but on the "›" or where the default
+// cannot start.
+class ListMenu final : public QMenu {
+public:
+    using QMenu::QMenu;
+    std::function<void(QAction*)> start;
+
+    static constexpr const char* kCannotStart = "cannotStart";
+
+protected:
+    // Qt never opens the submenu of a disabled action, so the action stays
+    // enabled and is only drawn as disabled.
+    void initStyleOption(QStyleOptionMenuItem* o, const QAction* a) const override {
+        QMenu::initStyleOption(o, a);
+        if (!a || !a->property(kCannotStart).toBool()) return;
+        o->state &= ~QStyle::State_Enabled;
+        o->palette.setCurrentColorGroup(QPalette::Disabled);
+    }
+    void mousePressEvent(QMouseEvent* e) override {
+        pressed_ = e->button() == Qt::LeftButton ? startable(e->position().toPoint()) : nullptr;
+        if (pressed_) e->accept();
+        else QMenu::mousePressEvent(e);
+    }
+    void mouseReleaseEvent(QMouseEvent* e) override {
+        QAction* a = std::exchange(pressed_, nullptr);
+        if (!a) {
+            QMenu::mouseReleaseEvent(e);
+            return;
+        }
+        e->accept();
+        if (startable(e->position().toPoint()) == a) startNow(a);
+    }
+    void mouseMoveEvent(QMouseEvent* e) override {
+        QMenu::mouseMoveEvent(e);
+        // At once by the "›"; not while another second level is open: the
+        // pointer may be on its way there.
+        QAction* a = actionAt(e->position().toPoint());
+        if (!a || !a->menu() || !onArrow(a, e->position().toPoint())) return;
+        for (QAction* other : actions())
+            if (other->menu() && other->menu()->isVisible()) return;
+        setActiveAction(a);
+    }
+    void keyPressEvent(QKeyEvent* e) override {
+        QAction* a = activeAction();
+        if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && a && a->menu() && !a->property(kCannotStart).toBool()) {
+            e->accept();
+            startNow(a);
+            return;
+        }
+        QMenu::keyPressEvent(e);
+    }
+
+private:
+    bool onArrow(QAction* a, QPoint p) const { return p.x() > actionGeometry(a).right() - kArrowWidth; }
+    QAction* startable(QPoint p) const {
+        QAction* a = actionAt(p);
+        return a && a->menu() && !a->property(kCannotStart).toBool() && !onArrow(a, p) ? a : nullptr;
+    }
+    void startNow(QAction* a) {
+        close();
+        if (start) start(a);
+    }
+
+    QAction* pressed_ = nullptr;
+};
+
+QString listSheet(const shell::ChromeColours& c) {
+    using namespace shell::colour;
+    shell::Colour dim = c.named(kMenuText);
+    dim.a = static_cast<decltype(dim.a)>(dim.a * 2 / 5);
+    return QStringLiteral("QMenu { background-color: %1; color: %2; border: 1px solid %3; padding: 4px 0; }"
+                          "QMenu::item { background-color: transparent; padding: 4px 30px 4px 26px; }"
+                          "QMenu::item:selected { background-color: %4; color: %5; }"
+                          "QMenu::item:disabled { background-color: transparent; color: %6; }")
+        .arg(chrome::qcss(c.named(kMenu)), chrome::qcss(c.named(kMenuText)), chrome::qcss(c.named(kMenuBorder)),
+             chrome::qcss(c.named(kMenuHover)), chrome::qcss(c.named(kMenuHoverText)), chrome::qcss(dim));
+}
+
+} // namespace
+
+ModelPicker::ModelPicker(Choose choose, QWidget* parent) : QComboBox(parent), choose_(std::move(choose)) {
+    setFocusPolicy(Qt::NoFocus);   // the window owns typing (shellPicker)
+    setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    setObjectName(shell::names::kBarModel);
+    // Only a style sheet's style is handed on to child widgets, so the
+    // list's style and its colours sit on a parent of its own.
+    styled_ = new QWidget(this);
+    styled_->hide();
+    // The style goes after the widgets that use it: children are deleted in
+    // the order they came.
+    auto* style = new ListStyle;
+    style->setParent(this);
+    styled_->setStyle(style);
+}
+
+ModelPicker::~ModelPicker() { delete list_; }
+
+void ModelPicker::set(const shell::BarControl& c) {
+    choices_ = c.choices;
+    // Every model's name, for the width; the list itself is the menu.
+    QStringList names;
+    for (const auto& i : choices_) {
+        if (i.children.empty()) names << QString::fromStdString(i.label);
+        for (const auto& m : i.children) names << QString::fromStdString(m.label);
+    }
+    const QString shown = QString::fromStdString(c.shown);
+    QStringList now;
+    for (int i = 0; i < count(); ++i) now << itemText(i);
+    if (now != names) {
+        clear();
+        addItems(names);
+    }
+    setCurrentIndex(static_cast<int>(names.indexOf(shown)));
+}
+
+void ModelPicker::fill(QMenu& menu, const std::vector<MenuItem>& items) {
+    menu.setToolTipsVisible(true);   // why a model cannot start
+    for (const auto& item : items) {
+        const QString name = QString::fromStdString(shell::names::barItem(item.id));
+        QAction* a = nullptr;
+        if (item.kind == MenuItem::Kind::Submenu) {
+            auto* sub = new QMenu(QString::fromStdString(item.label), &menu);
+            sub->setObjectName(name + QStringLiteral("-menu"));
+            fill(*sub, item.children);
+            a = menu.addMenu(sub);
+            a->setProperty(ListMenu::kCannotStart, !item.enabled);
+        } else {
+            a = menu.addAction(QString::fromStdString(item.label));
+            a->setEnabled(item.enabled);
+            connect(a, &QAction::triggered, this, [this, item] { chosen(item); });
+        }
+        a->setObjectName(name);
+        a->setCheckable(item.checkable);
+        a->setChecked(item.checked);
+        if (!item.reason.empty()) a->setToolTip(QString::fromStdString(item.reason));
+    }
+}
+
+void ModelPicker::showPopup() {
+    if (justClosed_ || choices_.empty()) return;
+    delete list_;
+    styled_->setStyleSheet(chrome_ ? listSheet(chrome_->colours(chrome::darkAppearance(this)))
+                                   : QStringLiteral("QMenu::item { padding: 4px 30px 4px 26px; }"));
+    auto* menu = new ListMenu(styled_);
+    list_ = menu;
+    menu->setObjectName(shell::names::kBarModelMenu);
+    menu->setMinimumWidth(width());
+    fill(*menu, choices_);
+    menu->start = [this](QAction* a) {
+        for (const auto& i : choices_)
+            if (a->objectName() == QString::fromStdString(shell::names::barItem(i.id))) {
+                chosen(i);
+                return;
+            }
+    };
+    // The press that closes the list by the picker does not open it again.
+    connect(menu, &QMenu::aboutToHide, this, [this] {
+        if (QGuiApplication::mouseButtons() == Qt::NoButton || !rect().contains(mapFromGlobal(QCursor::pos()))) return;
+        justClosed_ = true;
+        QTimer::singleShot(0, this, [this] { justClosed_ = false; });
+    });
+    // Below the picker, or above it where the screen ends.
+    const QPoint below = mapToGlobal(QPoint(0, height()));
+    const int high = menu->sizeHint().height();
+    const QScreen* s = screen();
+    const bool room = !s || below.y() + high <= s->availableGeometry().bottom();
+    menu->popup(room ? below : mapToGlobal(QPoint(0, -high)));
+}
+
+void ModelPicker::hidePopup() {
+    if (list_) list_->close();
+    QComboBox::hidePopup();
+}
+
+void ModelPicker::wheelEvent(QWheelEvent* e) { e->ignore(); }
+
+// Once the list's own event is over: the change it makes builds the bar anew.
+void ModelPicker::chosen(const MenuItem& i) {
+    if (i.command.value.empty() || !i.enabled) return;   // the running model
+    QTimer::singleShot(0, this, [this, i] { choose_(i); });
+}
+
+} // namespace calcu::qt6

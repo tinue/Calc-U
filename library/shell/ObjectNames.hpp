@@ -14,6 +14,9 @@ inline std::string menu(const std::string& id) { return "menu-" + id; }   // men
 inline std::string item(const std::string& id) { return "item-" + id; }
 inline const char* const kControlBar = "control-bar";
 inline const char* const kBarModel = "bar-model";
+// The list of a model picker with two levels and its entries: "bar-model-PC-1500".
+inline const char* const kBarModelMenu = "bar-model-menu";
+inline std::string barItem(const std::string& id) { return "bar-" + id; }
 inline std::string barSlot(const std::string& place) { return "bar-slot-" + place; }
 inline std::string barPlace(const std::string& place) { return "bar-place-" + place; }
 inline std::string barMedia(const std::string& mediaPlace) { return "bar-media-" + mediaPlace; }

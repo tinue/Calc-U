@@ -1,10 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { c } = require('./helpers');
+const { c, topic } = require('./helpers');
 
 // The ROM lookup on the Calc-U-1600 web client: the worker
 // fetches the bundle (dist/files.json) at init and the engine looks the ROMs
 // up there, model by model. A model, variant or peripheral whose files are
-// not all good is left out. When no model runs the page shows the lookup's
+// not all good cannot be used: the model is disabled in the picker, the others are left out. When no model runs the page shows the lookup's
 // text in place of the calculator (the shell's roms-missing: no control bar
 // and no Machine menu, Help and About work, no "stopped" title).
 
@@ -12,7 +12,8 @@ test.describe.configure({ timeout: 45000 });
 
 const fatal = (page) => page.locator('[data-calcu=roms-missing]');
 const ready = (page) => page.locator('.calcu-client[data-ready=true]');
-const models = async (page) => (await page.locator(c('bar-model')).locator('option').allTextContents());
+// The models of the picker's control state that can start.
+const models = async (page) => (await topic(page, 'control-state')).models.filter((m) => m.available).map((m) => m.id);
 
 // The page with the bundle's file list changed by `keep`.
 const bundleOf = (page, keep) => page.route('**/files.json', async (route) => {
@@ -47,19 +48,24 @@ test('no_model_runs_shows_the_text_and_no_calculator', async ({ page }) => {
   await expect(page.locator('[data-calcu=about-dialog]')).toContainText('Calc-U-1600');
 });
 
-test('model_without_its_rom_files_is_left_out', async ({ page }) => {
+test('model_without_its_rom_files_is_disabled', async ({ page }) => {
   await bundleOf(page, (f) => !/^PC1600-P0-B0-/.test(f));
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
   await expect(fatal(page)).toHaveCount(0);
-  expect(await models(page)).toEqual(['1500', '1500A', '1403H', '1403', '1401', '1402', '1360']);
+  expect(await models(page)).toEqual(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
+  await page.locator(c('notice-ok')).click();   // which models cannot run
+  await page.locator(c('bar-model')).click();
+  const entry = page.locator(c('bar-model-PC-1600'));
+  await expect(entry).toHaveAttribute('aria-disabled', 'true');
+  await expect(entry).toHaveAttribute('title', /^The PC-1600 cannot run: /);
 });
 
 // tests/rom_missing_build.sh (CTest CalcU1600RomMissingBuild, Longer): a
 // dist/ built from a ROM folder without the PC-1600's files of P0-B0.
-test('build_with_rom_files_taken_away_leaves_the_model_out', async ({ page }) => {
+test('build_with_rom_files_taken_away_disables_the_model', async ({ page }) => {
   test.skip(!process.env.CALCU1600_ROM_TAKEN_AWAY, 'only from tests/rom_missing_build.sh');
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
-  expect(await models(page)).toEqual(['1500', '1500A', '1403H', '1403', '1401', '1402', '1360']);
+  expect(await models(page)).toEqual(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
 });

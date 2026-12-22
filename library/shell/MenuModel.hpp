@@ -12,7 +12,9 @@
 namespace calcu::shell {
 
 struct MenuItem {
-    enum class Kind { Action, Submenu, Separator, Heading };   // Heading: a menu's name in More
+    // Heading: a menu's name in More. A Submenu has a command only in the
+    // model picker (modelItems with `startsDefault`).
+    enum class Kind { Action, Submenu, Separator, Heading };
     enum class Role { None, Preferences, About, Quit };
     enum class Shortcut { None, LoadPreset, Reset, ColdBoot, Preferences, Quit, Copy, Paste };
 
@@ -90,8 +92,16 @@ std::vector<MenuItem> moreItems(const std::vector<Menu>&);
 inline constexpr const char* kColdBootQuestion = "Cold boot the machine? What it holds in memory is lost.";
 
 // Shared with the bar model: the models as items, the running one
-// checked, each sending `model {name}` but the running one.
-std::vector<MenuItem> modelItems(const sessions::Value& controlState);
+// checked, each sending `model {name}` but the running one. A group with
+// more than one model is a submenu of all its models, `model-group-<group>`,
+// labelled with its default model.
+// `startsDefault`, the model picker's: such an entry also sends its default
+// model's command, has its check mark, and is disabled with its reason where
+// the default cannot start; it opens its submenu all the same.
+std::vector<MenuItem> modelItems(const sessions::Value& controlState, bool startsDefault = false);
+// Whether the control state's models are in groups: the picker is then a
+// menu with two levels, else a plain list.
+bool modelsInGroups(const sessions::Value& controlState);
 // The kind of a place for the shell.
 enum class PlaceKind { ModuleSlot, Button, Picker, NoControl };
 PlaceKind placeKind(const sessions::Value& place, const ShellProduct&);

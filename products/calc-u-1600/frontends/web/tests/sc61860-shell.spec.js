@@ -29,16 +29,21 @@ test('the menus of the PC-1403H', async ({ page }) => {
 test('the model picker lists every model', async ({ page }) => {
   await h.gotoReady(page);
   const picker = page.locator(c('bar-model'));
-  await expect(picker.locator('option')).toHaveText(['1500', '1500A', '1600', '1403H', '1403', '1401', '1402', '1360']);
+  const label = (row) => row.locator('.calcu-shell-label').allTextContents();
+  await picker.click();
+  expect(await label(page.locator(c('bar-model-menu')))).toEqual(['PC-1360', 'PC-1402', 'PC-1403H', 'PC-1500A', 'PC-1600']);
+  await page.keyboard.press('Escape');
+  await expect(page.locator(c('bar-model-menu'))).toHaveCount(0);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
-  const models = await page.locator(`${c('item-model')} li[data-calcu]`).allTextContents();
-  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1500', 'PC-1500A', 'PC-1600', 'PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402', 'PC-1360']);
+  expect(await label(page.locator(c('item-model')).locator(':scope > ul > li > .calcu-shell-row'))).toEqual(
+    ['PC-1360', 'PC-1402', 'PC-1403H', 'PC-1500A', 'PC-1600']);
+  // A group with more models is a submenu: a click only opens it.
+  await page.locator(c('item-model-group-PC-1401')).click();
+  expect(await label(page.locator(`${c('item-model-group-PC-1401')} > ul`))).toEqual(['PC-1401', 'PC-1402']);
   await page.keyboard.press('Escape');
-  await picker.selectOption({ label: '1403' });
-  await expect(page.locator('.calcu-face[data-model="PC-1403"]')).toHaveCount(1);
-  await picker.selectOption({ label: '1401' });
-  await expect(page.locator('.calcu-face[data-model="PC-1401"]')).toHaveCount(1);
+  await h.pickModel(page, 'PC-1403');
+  await h.pickModel(page, 'PC-1401');
 });
 
 // A switch from one family to the other and back: the faceplate, the slots
