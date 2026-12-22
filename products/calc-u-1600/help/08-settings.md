@@ -67,7 +67,7 @@ given as `fixed:<folder>`.
 |---|---|---|
 | `[folders] presets` | Presets folder | **File ▸ Load Preset…** |
 | `[folders] programs` | Programs folder | **File ▸ Load Program…** |
-| `[folders] host-drive` | Host drive folder | **File ▸ Host Drive…** (the folder last mounted by default) |
+| `[folders] host-drive` | Host drive folder | **File ▸ Host Drive…** (the folder last mounted by default); one key for every model |
 
 ## Debug server
 

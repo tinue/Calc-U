@@ -9,7 +9,8 @@ writes it, with a CE-158 or PC-1600 header), or a cassette WAV
 internal form, and writes the program straight into the program memory. It
 behaves like the real `LOAD`: it doesn't reset the machine, change the mode,
 or run `NEW` for you. So prepare the machine the same way you would for
-`LOAD`:
+`LOAD` (on the PC-14xx and the PC-1360, see
+[below](#on-the-pc-14xx-and-the-pc-1360)):
 
 ```mermaid
 flowchart TD
@@ -61,8 +62,26 @@ Good to know:
 - **No export.** Calc-U-1600 doesn't export programs as files. Use the machine's
   own `SAVE` to a memory module or a floppy disk. To get a program onto your
   computer, `CSAVE` it to a [cassette](#the-cassette-cload-and-csave), `SAVE` it
-  to a [folder mounted as a drive](09-host-drive.md) (PC-1600) or over
+  to a [folder mounted as a drive](09-host-drive.md) or over
   `COM1:` ([COM ports](09-com-ports.md)).
+
+### On the PC-14xx and the PC-1360
+
+**File ▸ Load Program…** writes the program into memory in any mode, in
+place of the one that is there; the variables stay. No `NEW` is needed. If
+the computer shows `MEMORY ALL CLEAR O.K.?` or `RAM CARD S1 CLEAR O.K. ?`,
+answer it first, because the answer empties the memory.
+
+| File | What it is |
+|---|---|
+| `.bas` | a listing. The PC-1401 and PC-1402 have fewer keywords than the PC-1403, and no lower case |
+| `.tap` | a tape image, as `CSAVE` writes a tape; one saved with a password brings the password along |
+| `.img` | the bare program lines |
+| a disk file | a program saved with `SAVE` on a CE-140F, under any name |
+
+A tape image of the PC-1360 loads only on the PC-1360, and one of a PC-14xx
+only on a PC-14xx. A program that doesn't fit in front of the variables is
+refused, with the bytes it needs and the bytes there are.
 
 ### Fast-loading a cassette WAV
 
@@ -77,13 +96,16 @@ quiet, noisy, a little fast or slow, or at any sample rate; a file is only
 loaded when all of its checksums match, otherwise the message says what is
 damaged and where on the tape.
 
+A WAV of a CE-126P is not loaded this way: write a cassette definition for
+it ([below](#the-cassette-cload-and-csave)) and read it with `CLOAD`.
+
 This is not the cassette below: that plays the tape to the emulated
 interface in real time, and the ROM's `CLOAD` reads it.
 
 ## The cassette: CLOAD and CSAVE
 
-The CE-150 and the CE-1600P (PC-1600) have the jacks of a cassette
-recorder. On a PC-1600 the CE-150's cassette works in MODE 1, with
+The CE-150, the CE-1600P (PC-1600) and the CE-126P (PC-14xx, PC-1360) have
+the jacks of a cassette recorder. On a PC-1600 the CE-150's cassette works in MODE 1, with
 PC-1500 tapes; in MODE 0 the PC-1600 refuses `CLOAD` and `CSAVE` through
 it (ERROR 110), as the real one does. A cassette is a medium ([Media](04-media.md)): a
 **cassette definition** (`<name>.cassette.yaml`: its name, a description,
@@ -146,6 +168,8 @@ Good to know:
   The calculator's own `CSAVE` writes a long lead-in.
 - **Formats.** The PC-1500 reads and writes PC-1500 tapes. The PC-1600 in
   MODE 0 reads and writes PC-1600 tapes. Not yet supported: the PC-1600
-  reading PC-1500 tapes in MODE 1 (`CLOAD` through the CE-1600P).
+  reading PC-1500 tapes in MODE 1 (`CLOAD` through the CE-1600P). The
+  PC-14xx read each other's tapes, and the PC-1360 reads them too. On a tape
+  of a PC-1500 or PC-1600, their `CLOAD` finds no program.
 - **In a preset** the step `cassette:` puts a cassette in and `eject: cassette` takes it
   out ([Presets](06-presets.md)).

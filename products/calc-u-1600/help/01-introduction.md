@@ -1,11 +1,19 @@
 # Introduction
 
-Calc-U-1600 emulates three Sharp pocket computers: the **PC-1500**, the
-**PC-1500A** and the **PC-1600**. Around them it emulates the memory
-modules, the CE-150 and CE-1600P plotters with their cassette interfaces,
-the CE-1600F floppy drive and the CE-158 interface. It connects the
-computers' serial ports to your computer, and on the PC-1600 a folder on
-your computer can be a drive.
+Calc-U-1600 emulates eight Sharp pocket computers of two families:
+
+- the **PC-1500**, the **PC-1500A** and the **PC-1600**, with their memory
+  modules, the CE-150 and CE-1600P plotters with their cassette
+  interfaces, the CE-1600F floppy drive and the CE-158 interface;
+- the **PC-1403H**, **PC-1403**, **PC-1401**, **PC-1402** and
+  **PC-1360**, all built around the SC61860 processor, with the CE-126P
+  printer and its cassette interface, the CE-140F floppy drive and the
+  PC-1360's RAM cards.
+
+This help calls the PC-1403H, PC-1403, PC-1401 and PC-1402 together the
+**PC-14xx**. A folder on your computer can be a drive of the PC-1600, the
+PC-1403H, the PC-1403 and the PC-1360, and the serial ports of the PC-1600
+and the CE-158 connect to your computer.
 
 Calc-U-1600 runs as a desktop program on macOS, Linux and Windows, and in
 the browser ([The browser version](02-getting-started.md#the-browser-version)).
@@ -18,11 +26,10 @@ The window has three parts:
 - **The faceplate** (the keys and the LCD) at the top.
 - **The control bar** below it: the model, the memory slots and the
   peripherals.
-- **The panels** at the bottom: the INSPECTOR and the plotter's paper,
+- **The panels** at the bottom: the INSPECTOR and the printer's paper,
   plus the CE-158's printer output while a CE-158 is plugged in.
 
-Everything you can plug into the real computers, Calc-U-1600 can plug in
-too:
+What plugs into which computer, first the PC-1500 and PC-1600 family:
 
 ```mermaid
 flowchart LR
@@ -42,13 +49,31 @@ flowchart LR
     COM --> Host
 ```
 
+And the PC-14xx and the PC-1360:
+
+```mermaid
+flowchart LR
+    App["Calc-U-1600"] --> P01["PC-1401 / PC-1402"]
+    App --> P03["PC-1403H / PC-1403"]
+    App --> P60["PC-1360"]
+    P60 --> Cards["Slot 1 / Slot 2<br/>(RAM cards, 2 to 32 KB)"]
+    P01 --> C126["CE-126P printer<br/>with cassette interface"]
+    P03 --> C126
+    P60 --> C126
+    P03 --> C140["CE-140F floppy drive<br/>(X: and Y:)"]
+    P60 --> C140
+    P03 --> HD["Host drive<br/>(a folder on your computer)"]
+    P60 --> HD
+```
+
 ## Where to go next
 
 - [Getting started](02-getting-started.md): the faceplate, the keyboard,
   Copy Screen and Paste Text on these models; the window, the control bar
   and the menus are in the family's
   [Getting started](../../../library/help/02-getting-started.md).
-- [Memory modules and floppy disks](04-media.md),
-  [plotters and the CE-158](05-peripherals.md), [presets](06-presets.md).
+- [Memory modules, RAM cards and floppy disks](04-media.md),
+  [printers, plotters, drives and the CE-158](05-peripherals.md),
+  [presets](06-presets.md).
 - [Product topics](09-product-topics.md): loading BASIC and machine-code
   programs, the COM ports, a folder as a drive, and more.

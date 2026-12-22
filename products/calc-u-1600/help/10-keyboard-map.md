@@ -1,8 +1,9 @@
 # Keyboard map
 
 How the keys of your computer's keyboard reach the machine's keys. The
-map is the same in the Qt6 frontend and in the Web frontend, and for every
-model; where a model lacks a key, the table says what happens instead.
+map is the same on the desktop and in the browser. The first tables are for
+the PC-1500, PC-1500A and PC-1600; the PC-14xx and the PC-1360 have
+[their own](#the-pc-14xx-and-the-pc-1360).
 Typing into the faceplate, Paste Text and a preset's typed text follow
 the same character rules ([Getting started](02-getting-started.md),
 [shared Getting started](../../../library/help/02-getting-started.md)).
@@ -127,6 +128,41 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
   layout, Option-U then U on a US Mac): the product takes part in the system's input
   method and types the composed character.
 
+## The PC-14xx and the PC-1360
+
+| Key | PC-14xx | PC-1360 |
+|---|---|---|
+| Return / Enter | `ENTER` | `ENTER` |
+| ↑ ↓ ← → | `▲` `▼` `◀` `▶` | `▲` `▼` `◀` `▶` |
+| Backspace | `◀` | `◀` |
+| Tab | `BASIC` | `MODE` |
+| Esc | `BRK` | `BRK` |
+| Forward Delete | `C·CE` | `DEL` |
+| Shift+Forward Delete | Shift+`C·CE` | `DEL` |
+| Insert (Windows, Linux) | — | `INS` |
+| Home | — | `CLS` |
+| Shift+Home | — | Shift+`CLS` |
+| End | `SML` (PC-1403H, PC-1403) | `SML` |
+| Page Up | Shift+`◀` | Shift+`◀` |
+| Shift+Page Up | `DEF` | `DEF` |
+| Page Down | Shift+`▶` | Shift+`▶` |
+
+Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
+other characters:
+
+| Typed character | PC-14xx | PC-1360 |
+|---|---|---|
+| `!` `"` `#` `$` `%` `&` `?` | Shift+`Q` `W` `E` `R` `T` `Y` `U` | the same |
+| `@` | Shift+`I` | Shift+`P` |
+| `:` `;` | Shift+`O`, Shift+`P` | `:`, `;` |
+| `<` `>` | Shift+`*`, Shift+`-` | Shift+`(`, Shift+`)` |
+| `^` | `yˣ` | Shift+`-` |
+| `√` | `√` | Shift+`O` |
+| `π` | Shift+`EXP` | Shift+`I` |
+
+A character that isn't listed has no key on these models and is ignored.
+F1 to F6 stay your computer's keys.
+
 ## Modifiers
 
 - **macOS:** anything held with Cmd or Control never reaches the
@@ -141,4 +177,5 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 
 ## Not mapped
 
-`ON` and `OFF` have no key on your keyboard; click them on the faceplate.
+`ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
+PC-14xx and the PC-1360, nor `CAL`; click them on the faceplate.

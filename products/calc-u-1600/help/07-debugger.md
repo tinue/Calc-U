@@ -1,4 +1,4 @@
-# Debugger on the PC-1500 and PC-1600
+# Debugger on the Sharp models
 
 The family's debugger (running and paused, traces) is described in
 [Debugger](../../../library/help/07-debugger.md). The Calc-U-1600 window
@@ -8,7 +8,8 @@ adds: debugging machine code from VS Code, and the INSPECTOR panel.
 
 Calc-U-1600 can debug machine code while it runs, from VS Code:
 - LH5801 code on the PC-1500 and PC-1500A;
-- Z80 (SC7852) and LH5803 code on the PC-1600.
+- Z80 (SC7852) and LH5803 code on the PC-1600;
+- SC61860 code on the PC-14xx and the PC-1360.
 
 You get breakpoints (with conditions, hit counts and log messages), data
 breakpoints on memory, stepping by line or by instruction, registers,
@@ -21,8 +22,10 @@ of working:
 3. [Developing a ROM extension](#3-developing-a-rom-extension)
 4. [Firmware analysis](#4-firmware-analysis)
 
-The [Reference](#reference) lists the views, breakpoints, expressions and
-every key. The [INSPECTOR](#the-inspector) at the end shows what is in the
+The examples are for the PC-1500 and the PC-1600;
+[SC61860 models](#the-pc-14xx-and-the-pc-1360) says what is different on
+the PC-14xx and the PC-1360. The [Reference](#reference) lists the views,
+breakpoints, expressions and every key. The [INSPECTOR](#the-inspector) at the end shows what is in the
 machine right now, without a debugger.
 
 ```mermaid
@@ -508,6 +511,38 @@ to the folder's `launch.json`:
 
 ---
 
+## The PC-14xx and the PC-1360
+
+The same debug server on the same port debugs these models. The steps
+above apply to them too, with these differences:
+
+| | PC-14xx and PC-1360 |
+|---|---|
+| Type of a launch configuration | `c1403`; `c1600` for the other models |
+| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402` or `pc1360` |
+| `cpu` in a `debug:` block | `sc61860` |
+| Thread in the Call Stack | `SC61860` |
+| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1360: `0x00` to `0x07`; both for 4000–7FFF. The PC-1401 and PC-1402 have no banks |
+| `me`, `pu`, `pv`, `bus-rom:`, `slot-1-rom:` | not on these models |
+| Frames of the Call Stack | the instructions run before a stop are recorded only while a breakpoint, a data breakpoint or a step is active |
+
+A small program that debugs on the PC-1403H, at the start of its memory:
+
+```asm
+        .cpu     sc61860
+        .machine pc1403h
+        .org     0x8030
+        .entry   START
+START:  lii      0x12
+        rtn
+```
+
+The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md)
+has a tutorial on the PC-1403H. The annotated ROMs of these models are in
+Calc-U-SDK too (`machines/pc1403/disasm/`, `machines/pc1360/disasm/`).
+
+---
+
 ## Reference
 
 ### What you see in VS Code
@@ -632,7 +667,7 @@ decimal.
 |---|---|
 | `project` | (launch configuration only) a project preset: it sets the machine up, and its `debug:` block gives the rest |
 | `preset` | a preset for the clean start; default: the model's startup preset from the settings, else a Cold boot |
-| `model` | without a preset, the model to debug on: `PC-1500`, `PC-1500A` or `PC-1600`; default: the one that runs |
+| `model` | without a preset, the model to debug on, by its full name (`PC-1600`, `PC-1403H`); default: the one that runs |
 | `program` | the program to load: `bin`, `listing` (the `.dbg.json`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
 | `listings` | listings of code that isn't loaded (ROM): a path, or `{path, cpu, bank, me, pu, pv}` |
 | `symbols` | `.SYMBOLS:` tables: a path, or `{path, cpu, bank, me, pu, pv}` |
@@ -713,16 +748,22 @@ debugger above.
 - **Dump ▾:** hex dumps of the BASIC area, a program module's area (S1, S2),
   a RAM disk (S1:, S2:), and on the PC-1500 the machine-language area
   7C00–7FFF. An entry that doesn't apply right now is greyed out.
+- **PC-14xx:** Memory has **Inventory**, **SC61860 View** (what the
+  processor sees at the moment, with the selected ROM bank) and **BASIC
+  Area**; Dump has the BASIC area, the program, the system RAM, the display
+  RAM and the processor's internal RAM. The PC-1360 has no views yet: there
+  the INSPECTOR shows only what was loaded and the run log.
 - **Module YAML:** the memory module in each slot, as an `initial-content:`
   block for a module definition (see
   [Module definitions](09-module-definitions.md#a-module-with-content-already-on-it)).
+  Disabled on the PC-14xx and the PC-1360, which have no memory modules.
 - **Clear** (bin icon): empties the INSPECTOR.
 
 Two items of the **Machine** menu belong with it (desktop only):
 
 - **Trace:** starts or stops a CPU instruction trace into a file named
   after the model (`CALCU1500_TRACE.bin`, `CALCU1500A_TRACE.bin`,
-  `CALCU1600_TRACE.bin`) in the trace folder (`[trace] folder`); a tick
+  `CALCU1600_TRACE.bin`, `CALCU1403H_TRACE.bin` and so on) in the trace folder (`[trace] folder`); a tick
   shows it runs. Each instruction of the PC-1600's Z80 carries the banks
   it ran in (ports 31H, 3DH and 28H), so a trace tells bank 3a from 3b;
   `tools/read_trace.py` of the source prints each address with its bank
@@ -736,5 +777,7 @@ Two items of the **Machine** menu belong with it (desktop only):
 The harness prints the same views without a window:
 `calcu --product c1600 inspect <view>` with `pointers`, `inventory`,
 `z80`, `lh`, `basic`, `programs`, `disks`, `physical`, `dump-basic`,
-`dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`;
+`dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`, on the
+PC-14xx also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
+`dump-iram`;
 `inspect` alone lists the views of the model.

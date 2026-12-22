@@ -1,20 +1,24 @@
-# Plotters and the CE-158
+# Printers, plotters, drives and the CE-158
 
 Places, attaching and detaching, the paper panel with Copy and Cut are the
 family's; the [shared part of this chapter](../../../library/help/05-peripherals-and-paper.md)
 describes them. This part covers Calc-U-1600's peripherals: the CE-150
-and CE-1600P plotters and the CE-158 interface.
+and CE-1600P plotters, the CE-158 interface, the CE-126P printer and the
+CE-140F floppy drive.
 
 | Peripheral | Models | What it is |
 |---|---|---|
 | CE-150 | PC-1500, PC-1500A, PC-1600 | Four-colour pen plotter with a cassette interface |
 | CE-1600P | PC-1600 | Four-colour pen plotter with a cassette interface and the CE-1600F floppy drive |
 | CE-158 | PC-1500, PC-1500A, PC-1600 | Interface with a serial (RS-232C) and a printer (parallel) port |
+| CE-126P | PC-14xx, PC-1360 | Printer, 24 characters a line, with a cassette interface |
+| CE-140F | PC-1403H, PC-1403, PC-1360 | Floppy drive, with the drives X: and Y: |
 
 On the PC-1600 the CE-150 is a plotter only: its cassette interface is
 not available there.
 
-They are plugged in and out with the control bar (the CE-150 and CE-158
+The [CE-126P](#the-ce-126p) and the [CE-140F](#the-ce-140f) plug in
+without a power cycle; their sections are below. The other three are plugged in and out with the control bar (the CE-150 and CE-158
 buttons on the PC-1500 and PC-1500A; the printer picker and the CE-158
 button on the PC-1600) or in **Machine ▸ Peripherals** (**More ▸
 Peripherals** on mobile, where the bar has none of these controls; a
@@ -74,7 +78,7 @@ one and back, keeping the disk in the drive, the same side up, and the
 cassette. Unplugging the CE-1600P takes the disk out of the CE-1600F.
 
 The CE-1600P has a cassette recorder, and so has the CE-150 on the
-PC-1500 and PC-1500A (not on the PC-1600): while one with a recorder is
+PC-1500 and PC-1500A (not on the PC-1600). While one with a recorder is
 plugged in, the
 control bar shows the cassette picker and the counter
 ([Loading a BASIC program](09-basic-programs.md)); unplugging it takes the
@@ -83,8 +87,8 @@ cassette out.
 ## The CE-158
 
 The **CE-158** button or **Machine ▸ Peripherals ▸ CE-158** plugs in the
-CE-158 interface, with a power cycle like the plotters. It works on all
-three models.
+CE-158 interface, with a power cycle like the plotters. It works on the
+PC-1500, the PC-1500A and the PC-1600.
 
 - **Serial port:** the CE-158's port is a serial port file of your
   computer, `calcu1600-ce158.serial`, in the link folder (desktop only;
@@ -109,3 +113,58 @@ The full command set is in the
 
 Known gap: on the PC-1600, `SETDEV KI` with `INPUT` doesn't work yet;
 `RINKEY$` does.
+
+## The CE-126P
+
+The CE-126P is the printer of the PC-14xx and the PC-1360. Its button
+**CE-126P** is in the header of the paper panel; **Machine ▸ Peripherals**
+has it too. It goes in and out while the computer runs, and it works
+beside the CE-140F and the host drive.
+
+- **Printing:** `LPRINT` and `LLIST` print, and with a CE-140F or a host
+  drive `LFILES`. `PRINT` never does. On the PC-1401 and PC-1402, `LPRINT`
+  works only in a program: typed directly it is ERROR 1.
+- **Without the printer** these commands do nothing, and no error shows.
+- **FEED**, below the paper, moves the paper on by a line.
+- **Marks or text:** a button of the panel switches between the printed
+  dots and the text, which you can select. **Copy** and **Cut** work as for
+  the plotters.
+- **Cassette:** the printer has the jacks of a cassette recorder; the
+  cassette controls appear in the control bar
+  ([The cassette](09-basic-programs.md#the-cassette-cload-and-csave)).
+  Unplugging the printer takes the cassette out.
+
+**File ▸ Examples ▸ Printer** has a year's calendar and the printer's
+character set, each for the PC-1403H and the PC-1401.
+
+## The CE-140F
+
+The CE-140F is the floppy drive of the PC-1403H, the PC-1403 and the
+PC-1360; the PC-1401 and PC-1402 have no lines for it. The button
+**CE-140F** in the control bar plugs it in while the computer runs, and the
+disk controls **X:** and **Y:** appear
+([The floppy disks of the CE-140F](04-media.md#the-floppy-disks-of-the-ce-140f)).
+With a formatted disk in X:, in RUN mode:
+
+```text
+SAVE "X:HELLO"
+FILES "X:"
+LOAD "X:HELLO"
+```
+
+`FILES` shows `HELLO   .BAS`; press ↓ for the next file.
+
+| Command | What it works on |
+|---|---|
+| `SAVE`, `LOAD`, `MERGE`, `CHAIN` | BASIC programs; `SAVE "X:NAME",A` writes a text file |
+| `SAVE M`, `LOAD M` | machine code |
+| `OPEN`, `CLOSE`, `PRINT#`, `INPUT#`, `EOF`, `LOF`, `LOC` | data files, with the numbers 2 to 7 |
+| `FILES`, `LFILES`, `DSKF` | the list of files, and the free space |
+| `COPY`, `KILL`, `NAME`, `SET` | files; `COPY` takes wildcards |
+| `INIT` | formats the side that is up |
+
+The [PC-1403 BASIC reference](https://github.com/tinue/Sharp-BASIC-Ref/blob/main/PC-1403-BASIC-Reference.md)
+describes each command. The computer shows most errors of the drive as
+ERROR 8, whatever went wrong: no disk, an unformatted one, a missing file.
+**Machine ▸ Run Log ▸ Info** writes the reason into the INSPECTOR. A disk's
+write-protect tab is not emulated.
