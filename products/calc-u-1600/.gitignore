@@ -21,6 +21,6 @@ build/
 /dev/**/*.dbg.json
 /dev/**/*.lst
 /dev/**/*.sym
-/examples/machine-code/memtest*.bin
+/examples/pc1500/machine-code/memtest*.bin
 /examples/**/*.ce158.bin
 /dev/**/*.ce158.bin

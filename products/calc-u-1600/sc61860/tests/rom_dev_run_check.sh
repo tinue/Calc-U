@@ -1,6 +1,6 @@
 #!/bin/sh
 # The CTest CalcU1600Sc61860RomDevRun: the example ROM-Dev pass
-# (examples/rom-dev/all-reset.sh) runs through the harness, and
+# (examples/pc1403/rom-dev/all-reset.sh) runs through the harness, and
 # sc61860/tools/read_trace.py checks its three outputs (--check) and reads what
 # ALL RESET is known to do: code in bank 0A, the BASIC pointers FF01-FF04
 # written (marks), by 41CA, 41FD and 45AA in bank 0A (watch log). Run from
@@ -11,7 +11,7 @@ set -eu
 out=$(mktemp -d "${TMPDIR:-/tmp}/calcu1403-rom-dev.XXXXXX")
 trap 'rm -rf "$out"' EXIT
 export CALCU
-sh examples/rom-dev/all-reset.sh "$out" >/dev/null
+sh examples/pc1403/rom-dev/all-reset.sh "$out" >/dev/null
 read_trace() { python3 -I -B sc61860/tools/read_trace.py "$@"; }
 fail() { echo "$1" >&2; exit 1; }
 read_trace --check "$out/all-reset.trace"

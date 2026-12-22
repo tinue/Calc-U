@@ -265,7 +265,12 @@ void PresetsPart::attach(sessions::SessionSetup& s) {
     s.request(kCheckPresetRequest, [this](const Value& args, SessionContext& c) {
         const auto source = sourceOf(args);
         const startup::PresetTarget running = runningTarget(c);
-        auto read = readPreset(*source, readSetup(), modelIn(running));
+        // A preset for another family is read for that family: whether the
+        // file is good does not depend on what runs.
+        const auto header = readHeader(*source, *setup_.rules, *setup_.catalogue);
+        const auto* h = std::get_if<PresetHeader>(&header);
+        const bool other = h && std::find(h->models.begin(), h->models.end(), running.model) == h->models.end();
+        auto read = readPreset(*source, readSetup(), other ? nullptr : modelIn(running));
         if (auto* e = std::get_if<ReadError>(&read)) return sessions::replyRefused(e->message);
         return sessions::replyGiven(sessions::valuePayload("check-preset", Value::object({{"ok", true}})));
     });

@@ -59,7 +59,7 @@ TEST(preset_in_parts_busy_display_and_paper_update) {
     CHECK(f.start("PC-1500A"));
     f.readCost = std::chrono::microseconds(500);   // the host's work inside a call
     f.messages.clear();
-    const sessions::CallId id = f.send(calcu::presets::kLoadPresetCommand, Value::object({{"ref", "examples:plotter/lissajou-1500.pc1500a"}}));
+    const sessions::CallId id = f.send(calcu::presets::kLoadPresetCommand, Value::object({{"ref", "examples:pc1500/plotter/lissajou-1500.pc1500"}}));
     // What the command's own flush sent (the start of the operation, before
     // its first call): the armed machine.
     const int controlsAtSend = countState(f.messages, 0, calcu::control::kControlStateTopic);

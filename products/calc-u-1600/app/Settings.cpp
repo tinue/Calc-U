@@ -36,16 +36,21 @@ cs::ProductDecl makeDecl() {
     // `*`; the PC-1403s' answers the ROM's question whether to clear the
     // memory). The PC-1401 and PC-1402 ask nothing and need none.
     const std::map<std::string, std::string> startup{
-        {"PC-1500", "examples:startup/default-pc1500.pc1500"},
-        {"PC-1600", "examples:startup/default-pc1600.pc1600"},
-        {"PC-1403", "examples:startup/default-pc1403.pc1403"},
-        {"PC-1360", "examples:startup/default-pc1360.pc1360"}};
+        {"PC-1500", "examples:pc1500/startup/default-pc1500.pc1500"},
+        {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"},
+        {"PC-1403", "examples:pc1403/startup/default-pc1403.pc1403"},
+        {"PC-1360", "examples:pc1360/startup/default-pc1360.pc1360"}};
     for (const auto& group : d.modelGroups) {
         const auto it = startup.find(group.front());
         d.keys.push_back(cs::family::presetFor(group, it == startup.end() ? std::string() : it->second));
     }
-    // The settings files of 1.0.0 have a preset of its own for the PC-1500A.
-    d.renamedPresets = {{"examples:startup/default-pc1500a.pc1500a", startup.at("PC-1500")}};
+    // The settings files of 1.0.0 have the startup presets in one folder, and
+    // one of its own for the PC-1500A.
+    d.renamedPresets = {{"examples:startup/default-pc1500.pc1500", startup.at("PC-1500")},
+                        {"examples:startup/default-pc1500a.pc1500a", startup.at("PC-1500")},
+                        {"examples:startup/default-pc1600.pc1600", startup.at("PC-1600")},
+                        {"examples:startup/default-pc1403.pc1403", startup.at("PC-1403")},
+                        {"examples:startup/default-pc1360.pc1360", startup.at("PC-1360")}};
     // Not the serial port files: programs know them by their path in the save folder.
     d.folders = {{cs::Folder::Modules, "Memory modules", "saved module contents"},
                  {cs::Folder::RamCards, "RAM cards", "saved card contents"},

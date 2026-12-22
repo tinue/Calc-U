@@ -91,7 +91,7 @@ recommends those settings:
 ## Headless
 
 The harness drives the port without a window: on a PC-1600 (`model PC-1600`, or a preset
-such as `examples:interfaces/setcom1600.pc1600`),
+such as `examples:pc1600/interfaces/setcom1600.pc1600`),
 
 - `c1600 serial rs232c feed <file> [hold=<n>]` — the file's bytes are what
   the port receives, one in each character time at the speed the program

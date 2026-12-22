@@ -6,7 +6,7 @@
 ; real hardware with every element lit at once.
 ;
 ; ENTRY = 0x7C01, outside the module window -- no BASIC-program-space
-; reservation needed, same convention as examples/machine-code/memtest.asm
+; reservation needed, same convention as examples/pc1500/machine-code/memtest.asm
 ; and adrtest_1500a.asm.
 ;
 ; Display-RAM layout (core/PC1500/PC1500Display.cpp, read directly from

@@ -313,6 +313,9 @@ Its members, in this order:
   user and nothing is busy, for the product's stretch), `wait-finished`
   until its program has ended too, each at most one hour of emulated time;
   on a paused machine: `The machine is paused.`
+- `check-preset` reads and checks the whole file, one with `family:` for
+  the running model, or for a model of its family while another family
+  runs.
 - `idle-state` gives the product's answers now: the machine takes keys,
   it waits, it waits and the program has ended, and what is busy (names,
   empty: nothing).

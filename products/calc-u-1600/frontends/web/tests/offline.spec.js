@@ -31,11 +31,11 @@ test('the installed app starts without a connection and runs every model', async
   }
   // A bundled preset, with its program file, from the cache (File ▸ Examples ▸).
   const entries = (await app.evaluate(() => document.querySelector('.calcu-client').calcuShell.request('preset-list'))).value.entries;
-  const group = entries.find((e) => e.bundlePath === 'examples:basic/hanoi.pc1600').group;
+  const group = entries.find((e) => e.bundlePath === 'examples:pc1600/basic/hanoi.pc1600').group;
   await app.locator('[data-calcu=menu-file]').click();
   await app.locator('[data-calcu=item-examples]').hover();
   if (group) await app.locator(`[data-calcu="item-examples-${group}"]`).hover();
-  await app.locator('[data-calcu="item-example-examples:basic/hanoi.pc1600"]').click();
+  await app.locator('[data-calcu="item-example-examples:pc1600/basic/hanoi.pc1600"]').click();
   await expect(app.locator('.calcu-face[data-model="PC-1600"]')).toHaveCount(1, { timeout: 30000 });
   await expect(app.locator('[data-calcu=notice]')).toHaveCount(0);
 });

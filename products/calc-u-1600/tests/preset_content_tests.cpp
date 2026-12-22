@@ -578,29 +578,59 @@ TEST(bundle_lists_todays_entries) {
     CHECK(entries != nullptr);
     if (!entries) return;
     std::vector<std::string> got;
-    for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
+    for (const auto& e : *entries) got.push_back((e.startup ? std::string("startup ") : e.family + " " + e.group + " ") + e.preset);
     // The bundle's groups and presets in its order.
-    const std::vector<std::string> want = {"startup startup/default-pc1500.pc1500",
-                                           "startup startup/default-pc1600.pc1600",
-                                           "startup startup/default-pc1403.pc1403",
-                                           "startup startup/default-pc1360.pc1360",
-                                           "BASIC basic/hanoi.pc1600",
-                                           "Plotter plotter/lissajou-1500.pc1500a",
-                                           "Plotter plotter/lissajou-1600.pc1600",
-                                           "Plotter plotter/rectangles-1600.pc1600",
-                                           "Plotter plotter/globus.pc1600",
-                                           "Plotter plotter/biorhythmus_1600.pc1600",
-                                           "Plotter plotter/ascii.pc1600",
-                                           "Machine code machine-code/memtest_1500a.pc1500a",
-                                           "Printer printer/calendar.pc1403h",
-                                           "Printer printer/ce126p-charset.pc1403h",
-                                           "Printer printer/calendar.pc1401",
-                                           "Printer printer/ce126p-charset.pc1401"};
+    const std::vector<std::string> want = {"startup pc1500/startup/default-pc1500.pc1500",
+                                           "startup pc1600/startup/default-pc1600.pc1600",
+                                           "startup pc1403/startup/default-pc1403.pc1403",
+                                           "startup pc1360/startup/default-pc1360.pc1360",
+                                           "PC-1500 Plotter pc1500/plotter/lissajou-1500.pc1500",
+                                           "PC-1500 Machine code pc1500/machine-code/memtest_1500a.pc1500a",
+                                           "PC-1600 BASIC pc1600/basic/hanoi.pc1600",
+                                           "PC-1600 Plotter pc1600/plotter/lissajou-1600.pc1600",
+                                           "PC-1600 Plotter pc1600/plotter/rectangles-1600.pc1600",
+                                           "PC-1600 Plotter pc1600/plotter/globus.pc1600",
+                                           "PC-1600 Plotter pc1600/plotter/biorhythmus_1600.pc1600",
+                                           "PC-1600 Plotter pc1600/plotter/ascii.pc1600",
+                                           "PC-1403 Printer pc1403/printer/calendar.pc1403",
+                                           "PC-1403 Printer pc1403/printer/ce126p-charset.pc1403",
+                                           "PC-1401 Printer pc1401/printer/calendar.pc1401",
+                                           "PC-1401 Printer pc1401/printer/ce126p-charset.pc1401"};
     CHECK(got == want);
     for (const auto& e : *entries) {
-        if (e.preset == "basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"basic/hanoi.bas"});
-        if (e.preset == "printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"printer/calendar-1401.bas"});
+        if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
+        if (e.preset == "pc1401/printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"pc1401/printer/calendar-1401.bas"});
     }
+}
+
+// A folder of examples/ is one family of models: every preset in it is for
+// models of that family only, one for all of it names the family, and a group
+// of the bundle is for the family of the folder its examples are in.
+TEST(examples_are_in_the_folder_of_their_family) {
+    PresetReadRig r;
+    auto folderOf = [&](const std::string& model) {   // the family's first model, as a folder: pc1500
+        std::string f = r.catalogue.familyOf(calcu::machine::ModelId{model}).front().value;
+        f.erase(std::remove(f.begin(), f.end(), '-'), f.end());
+        std::transform(f.begin(), f.end(), f.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return f;
+    };
+    calcu::presets::DirectoryPresetBundle bundle("examples");
+    int found = 0;
+    for (const auto& e : fs::recursive_directory_iterator("examples")) {
+        const std::string path = e.path().lexically_relative("examples").generic_string();
+        if (e.path().extension().string().rfind(".pc1", 0) != 0) continue;
+        ++found;
+        const auto header = calcu::presets::readHeader(*calcu::presets::bundleSource(bundle, path), r.rules, r.catalogue);
+        const auto* h = std::get_if<calcu::presets::PresetHeader>(&header);
+        CHECK(h && !h->models.empty());
+        if (!h) continue;
+        for (const auto& m : h->models) CHECK_EQ(folderOf(m.value), path.substr(0, path.find('/')));
+    }
+    CHECK(found > 30);
+    const auto read = calcu::presets::readBundleFile(bundle);
+    if (const auto* entries = std::get_if<std::vector<calcu::presets::BundleEntry>>(&read))
+        for (const auto& e : *entries)
+            if (!e.startup) CHECK_EQ(folderOf(e.family), e.preset.substr(0, e.preset.find('/')));
 }
 
 TEST(names_short_described_once_unique_per_model) {

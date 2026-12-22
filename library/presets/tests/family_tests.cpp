@@ -110,6 +110,18 @@ TEST(family_loaded_keeps_model_and_variant) {
     CHECK(r.machine()->variant() != variant);
 }
 
+// Whether a file is good does not depend on the model that runs.
+TEST(family_preset_checked_while_another_family_runs) {
+    Rig r;   // the test-seg runs, a family of its own
+    CHECK(r.machine() && r.machine()->model() == mt::kSeg);
+    const auto check = [&](const std::string& text) {
+        return r.ask("check-preset", Value::object({{"content", text}}));
+    };
+    CHECK(check(familyHeader("test-dot")).done);
+    CHECK(!check(familyHeader("test-dot") + "no-such-key: 1\n").done);
+    CHECK(!r.done(r.load(familyHeader("test-dot"))));   // loading it is refused
+}
+
 // As the startup preset it builds the model that is started.
 TEST(family_startup_preset_starts_either_model) {
     calcu::testing::TempFolder t("calcu-family");

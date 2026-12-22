@@ -8,8 +8,9 @@ window: 1430x1280
 
 shots:
   - name: example-by-bundle-path
-    preset: examples:plotter/rectangles-1600.pc1600
+    preset: ../../docs/developer/screenshots/presets/pc1600-ready.pc1600   # the example is for the PC-1600 as it runs
     steps:
+      - preset: examples:pc1600/plotter/rectangles-1600.pc1600
       - expect-panel: { name: paper-panel, title: CE-1600P, empty: false }
       - capture: { target: paper-panel, file: example-by-bundle-path-paper.png }
       - capture: { target: plot, file: example-by-bundle-path-copy.png }

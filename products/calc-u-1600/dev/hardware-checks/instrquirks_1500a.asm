@@ -9,7 +9,7 @@
 ; LH5801 core does (core/CPU/LH5801/LH5801.cpp, drlMerge/drrMerge).
 ; The ADR result (D+5) hasn't been read back from hardware yet.
 ;
-; Target: PC-1500A, machine-language area (see examples/machine-code/memtest_1500a.pc1500a
+; Target: PC-1500A, machine-language area (see examples/pc1500/machine-code/memtest_1500a.pc1500a
 ; for why that area needs no NEW/module reservation on this model).
 ;
 ; ============================================================

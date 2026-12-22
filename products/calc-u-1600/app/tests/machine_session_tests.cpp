@@ -180,7 +180,7 @@ TEST(test_rebuild_keeps_plotter) {
 // The setting [rom] with the product's startup presets, and startup presets
 // that cannot run on the model: a notice, and the built-in default machine.
 void test_rom_setting_and_startup_presets() {
-    const std::string bundled = "examples:startup/default-pc1500.pc1500";   // names no ROM
+    const std::string bundled = "examples:pc1500/startup/default-pc1500.pc1500";   // names no ROM
     auto variant = [](SessionFixture& f) {
         const auto* m = f.part().machine();
         return m && m->variant() ? m->variant()->value : std::string();

@@ -490,7 +490,7 @@ TEST(report_ce158_with_printer_port) {
     CHECK(r.ok());
     if (!r.ok()) return;
     // The bundled example: it prints, sends its prompt and waits for a line.
-    CHECK_EQ(r.line("preset examples:interfaces/ce158_demo.pc1500a"), std::string("done\n"));
+    CHECK_EQ(r.line("preset examples:pc1500/interfaces/ce158_demo.pc1500"), std::string("done\n"));
     r.line("wait 2s");
     CHECK_EQ(r.line("c1600 serial ce158 report"),
              std::string("done 9\n"
@@ -512,7 +512,8 @@ TEST(rs232c_on_pc1600) {
     CHECK(r.ok());
     if (!r.ok()) return;
     // The bundled example sets COM1: up; RUN "S" saves the program over it.
-    CHECK_EQ(r.line("preset examples:interfaces/setcom1600.pc1600"), std::string("done\n"));
+    CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
+    CHECK_EQ(r.line("preset examples:pc1600/interfaces/setcom1600.pc1600"), std::string("done\n"));
     CHECK_EQ(r.line("c1600 serial rs232c capture " + (dir.path() / "com1.txt").string()), std::string("done\n"));
     CHECK_EQ(r.line("type RUN \"S\""), std::string("done\n"));
     r.line("wait 5s");

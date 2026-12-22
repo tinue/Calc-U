@@ -237,7 +237,7 @@ TEST(operation_refuses_model_variant_and_place_choices) {
     CHECK(f.start("PC-1600"));
     CHECK(f.attach("CE-1600P"));
     const sessions::CallId id =
-        f.send(calcu::presets::kLoadPresetCommand, Value::object({{"ref", "examples:basic/hanoi.pc1600"}}));
+        f.send(calcu::presets::kLoadPresetCommand, Value::object({{"ref", "examples:pc1600/basic/hanoi.pc1600"}}));
     f.call();
     CHECK(f.busy());
     const control::ControlState* s = stateOf(f);

@@ -161,7 +161,7 @@ TEST(disk_in_drive_again_same_side) {
 TEST(no_startup_preset_loaded) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
-    f.settings.file().set("preset", "PC-1500", "examples:startup/default-pc1500.pc1500");
+    f.settings.file().set("preset", "PC-1500", "examples:pc1500/startup/default-pc1500.pc1500");
     CHECK(f.start("PC-1500"));
     CHECK(plugged(f, "CE-150"));   // the startup preset's
     CHECK(f.detach("CE-150"));

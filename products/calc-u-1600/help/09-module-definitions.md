@@ -16,7 +16,7 @@ why. Every key of the file is in
   ([Worked examples](10-module-definition-format.md#7-worked-examples)
   lists them). `ce155.module.yaml` is a simple one;
   `ce1638.module.yaml` and `ce1601m.module.yaml` are banked. The fictional
-  [pc1500-maxed-out.module.yaml](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/memory/memory-cards/pc1500-maxed-out.module.yaml)
+  [pc1500-maxed-out.module.yaml](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/memory/memory-cards/pc1500-maxed-out.module.yaml)
   shows every PC-1500 expansion pin in use, and its preset plugs it in with
   `slot-1: { file: pc1500-maxed-out.module.yaml }`.
 - **Make it appear in the slot pickers:** put a file with
@@ -31,7 +31,7 @@ why. Every key of the file is in
 ### A module with content already on it
 
 1. Prepare it with a preset (see
-   [examples/setup/](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples/setup)).
+   [examples/pc1500/setup/](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples/pc1500/setup)).
 2. Click **Module YAML** in the INSPECTOR ([Debugger](07-debugger.md#the-inspector)).
 3. Paste the printed block into the module definition.
 
@@ -43,7 +43,7 @@ choose it by name.
 The rest of this page is the content model: *what* a module definition must
 express and *why*. The YAML spelling of it is in
 [The module definition format](10-module-definition-format.md), with worked
-examples among the [examples](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples/memory/memory-cards).
+examples among the [examples](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples/pc1500/memory/memory-cards).
 Every field exists because some documented mechanism of the PC-1500/PC-1600
 expansion connector or bank switching needs it to be expressible; §9
 cross-checks that row by row against the Technical Reference Manual and the
