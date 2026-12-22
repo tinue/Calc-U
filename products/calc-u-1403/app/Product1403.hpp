@@ -67,11 +67,13 @@ std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::Dis
                                                        const calcu::machine::MachineDescriptor&);
 
 // The models of `catalogue`: the GUIs' (catalogue()) or the harness's
-// (harnessCatalogue()).
+// (harnessCatalogue()), in a copy that takes the bundled RAM cards.
 class Machines1403 final : public calcu::startup::ProductMachines {
 public:
-    explicit Machines1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : catalogue_(&catalogue) {}
-    const calcu::machine::Catalogue& catalogue() const override { return *catalogue_; }
+    explicit Machines1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : catalogue_(catalogue) {}
+    const calcu::machine::Catalogue& catalogue() const override { return catalogue_; }
+    // Before anything uses the machines: the cards of `folder` (addRamCards).
+    void takeRamCards(const std::string& folder) { addRamCards(catalogue_, folder); }
     calcu::machine::MachineBuilder& builder() override;
     calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
         return calcu::startup::MachinePlan{m, {}, {}, nullptr};
@@ -83,7 +85,7 @@ public:
     }
 
 private:
-    const calcu::machine::Catalogue* catalogue_;
+    calcu::machine::Catalogue catalogue_;
 };
 
 // The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
@@ -159,10 +161,11 @@ struct ProductData1403 {
 // own, the models it draws and the bundle). `hostFolders`: the host hands over a folder (the host drive);
 // `mediaFolder`: where the library's bundled media lie, the disks Blank and
 // Formatted in floppies/, the tape Blank in cassettes/ (media::bundledFloppies,
-// media::bundledCassettes).
+// media::bundledCassettes); `cardsFolder`: the bundled RAM cards.
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
                                              const calcu::settings::Paths&, calcu::roms::LookupResult roms,
-                                             bool hostFolders, const std::string& mediaFolder);
+                                             bool hostFolders, const std::string& mediaFolder,
+                                             const std::string& cardsFolder);
 
 
 } // namespace c1403

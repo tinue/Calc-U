@@ -14,7 +14,7 @@ using namespace calcu::media;
 TEST(bundled_templates_have_menu_sort) {
     namespace fs = std::filesystem;
     for (const std::string& folder : {sourceTreeFloppies(), sourceTreeCassettes()}) {
-        std::set<long> seen;
+        std::set<std::string> seen;
         int files = 0;
         for (const auto& f : fs::directory_iterator(folder)) {
             if (f.path().extension() != ".yaml") continue;
@@ -23,8 +23,8 @@ TEST(bundled_templates_have_menu_sort) {
             std::string problem;
             CHECK(calcu::formats::parseYaml(calcu::testing::readText(f.path()), &root, &problem));
             const calcu::formats::YamlNode* sort = root.find("menu-sort");
-            long v = 0;
-            CHECK(sort && sort->asInt(&v, &problem));
+            std::string v;
+            CHECK(sort && sort->asString(&v, &problem) && !v.empty());
             CHECK(seen.insert(v).second);   // two templates never share a place
         }
         CHECK(files > 0);

@@ -29,7 +29,8 @@ void setupProcess() {
     AppPaths::useHostDirs(calcu::qt6::testing::ownHostDirs(root));
     AppPaths::useBundleDirs(QString::fromStdString(roms.generic_string()),
                             QString::fromStdString((kProduct / "examples").generic_string()),
-                            QString::fromStdString(calcu::media::sourceTreeMedia()));
+                            QString::fromStdString(calcu::media::sourceTreeMedia()),
+                            QString::fromStdString((kProduct / "frontends/qt6/resources/cards").generic_string()));
 }
 
 } // namespace

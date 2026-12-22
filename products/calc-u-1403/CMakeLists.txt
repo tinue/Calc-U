@@ -88,6 +88,7 @@ add_library(calcu1403_harness STATIC ${SHARED_ROOT}/HarnessProduct.cpp)
 target_link_libraries(calcu1403_harness PUBLIC calcu1403_shared)
 target_link_libraries(calcu1403_harness PRIVATE calcu_warnings)
 target_compile_definitions(calcu1403_harness PRIVATE "CALCU1403_ROM_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/roms\""
+                                                     "CALCU1403_CARDS_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/frontends/qt6/resources/cards\""
                                                      "CALCU1403_EXAMPLES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/examples\""
                                                      "CALCU1403_VERSION=\"${APP_VERSION}\"")
 calcu_harness_add_product(calcu1403_harness c1403::makeHarnessProduct)

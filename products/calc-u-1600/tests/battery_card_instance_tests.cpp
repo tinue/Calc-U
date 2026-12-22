@@ -370,11 +370,11 @@ TEST(test_bundled_media_modules_have_menu_sort) {
     std::vector<std::string> problems;
     const auto cards = scanMemoryCardDirectory(dir, &problems);
     SKIP_UNLESS(!cards.empty(), (std::string(dir) + " not found").c_str());
-    std::set<int> seen;
+    std::set<std::string> seen;
     for (const auto& e : cards) {
         if (!e.definition.battery) continue;
-        if (e.definition.menuSort == 0) std::fprintf(stderr, "  no menu-sort: %s\n", e.filePath.c_str());
-        CHECK(e.definition.menuSort != 0);
+        if (e.definition.menuSort.empty()) std::fprintf(stderr, "  no menu-sort: %s\n", e.filePath.c_str());
+        CHECK(!e.definition.menuSort.empty());
         CHECK(seen.insert(e.definition.menuSort).second);
     }
     CHECK(!seen.empty());

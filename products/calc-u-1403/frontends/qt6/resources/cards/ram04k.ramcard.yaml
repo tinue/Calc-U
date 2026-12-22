@@ -1,0 +1,8 @@
+# 4 KB RAM card of the PC-1360, fresh: without `content` every byte is 00.
+format: ram-card
+format-version: 1
+card-name: "RAM card 4 KB"
+description: "4 KB battery-backed RAM"
+template: true   # read-only starting point; Name & Save copies it
+menu-sort: 20
+size-kb: 4

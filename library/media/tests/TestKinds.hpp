@@ -48,7 +48,7 @@ struct TestFile {
     int version = 2;
     std::string name, description, insertNotice, content;
     bool isTemplate = false;
-    std::optional<int> menuSort;
+    std::string menuSort;
     std::optional<bool> writeProtect;
     std::string companion;
     std::string text() const;

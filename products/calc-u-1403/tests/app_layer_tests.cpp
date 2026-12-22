@@ -76,6 +76,7 @@ struct Rig {
         s.settings = &settings;
         s.paths = paths.get();
         s.examplesFolder = "examples";
+        s.cardsFolder = c1403::test::kCardsDir;
         s.hostFolders = hostFolders;
         calcu::shell::HostSessionSetup host;
         host.clock = [this] { return now += std::chrono::milliseconds(1); };

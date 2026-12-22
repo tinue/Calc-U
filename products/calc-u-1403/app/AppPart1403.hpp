@@ -53,6 +53,8 @@ struct AppSetup1403 {
     // Where the library's bundled media lie: floppies/ (the CE-140F's
     // Blank and Formatted), cassettes/ (the CE-126P's Blank).
     std::string mediaFolder;
+    // The bundled RAM cards of the PC-1360 (`.ramcard.yaml`).
+    std::string cardsFolder;
 };
 
 class AppPart1403 final {

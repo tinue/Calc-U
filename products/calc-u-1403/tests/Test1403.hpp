@@ -24,9 +24,20 @@ inline const calcu::roms::LookupResult& roms() {
 inline bool romsPresent() { return roms().ok(); }
 inline constexpr const char* kNoRoms = "the ROMs are not in roms/ (roms/fetch_roms.sh)";
 
+// Every model, with the bundled RAM cards, as the harness has them.
+inline constexpr const char* kCardsDir = "frontends/qt6/resources/cards";
+inline const calcu::machine::Catalogue& cardCatalogue() {
+    static const calcu::machine::Catalogue c = [] {
+        calcu::machine::Catalogue with = harnessCatalogue();
+        addRamCards(with, kCardsDir);
+        return with;
+    }();
+    return c;
+}
+
 // The model on the images of `set`, or null with the reason in `error`;
 // with sound at `soundRate` samples per second (0: none). The PC-1360 gets a
-// fresh 32 KB RAM card in slot 1: it does not start without one.
+// fresh 32 KB RAM card in slot 1: it shows only `*` without one.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
                                                              int soundRate = 0) {
@@ -34,7 +45,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     BuildRequest req;
     req.model = ModelId{model};
     req.soundRate = soundRate;
-    const MachineDescriptor* d = harnessCatalogue().model(req.model);
+    const MachineDescriptor* d = cardCatalogue().model(req.model);
     if (!d || !set.set) {
         if (error) *error = d ? "no ROM set" : "unknown model " + model;
         return nullptr;
@@ -47,7 +58,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         req.peripherals.push_back(std::move(card));
     }
     Builder1403 builder;
-    BuildResult built = build(harnessCatalogue(), builder, req);
+    BuildResult built = build(cardCatalogue(), builder, req);
     if (!built.machine && error) *error = built.refusal;
     return std::move(built.machine);
 }

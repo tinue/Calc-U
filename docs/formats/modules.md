@@ -99,7 +99,7 @@ four independent dimensions; none can be inferred from another:
 | `regions` | yes | A list of one or more regions (§1.3) |
 | `battery` | no | `true` for battery-backed hardware. A battery-backed template offers Name & Save, which makes it a medium. A file without it (a ROM module, which keeps its bytes anyway) is plugged as the module it defines and never written |
 | `template` | no | `true`: a template, never written. Absent or `false`: an instance, autosaved in place. Name & Save and autosave never write it; a preset's `saveas: { as: template }` writes `template: true` (after `module-name`) |
-| `menu-sort` | no | An integer, a battery-backed template's place in the slot's picker ([media.md, Templates and instances](media.md#templates-and-instances)); default 0. Set by hand in the bundled templates; Name & Save keeps the line, which an instance ignores; `saveas: { as: template }` leaves it out |
+| `menu-sort` | no | Sorts a battery-backed template in the slot's picker instead of its name ([media.md, Templates and instances](media.md#templates-and-instances)). Set by hand in the bundled templates; Name & Save keeps the line, which an instance ignores; `saveas: { as: template }` leaves it out |
 | `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Written into every saved instance (after `module-name`, or its `template`). Informational |
 | `notes` | no | Free text, ignored by the loader |
 

@@ -8,6 +8,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <iterator>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -153,6 +155,9 @@ TEST(ram_card_file) {
     bad = written;
     bad.replace(bad.find("size-kb: 8"), 10, "size-kb: 4");   // the bytes of 8 KB
     CHECK(!c1403::parseRamCardFile(bad, &back, &error));
+    // Without `content` the card is empty.
+    CHECK(c1403::parseRamCardFile(written.substr(0, written.find("content:")), &back, &error));
+    CHECK(back.bytes == card(0x2000, 0));
 
     const c1403::RamCardCodec codec("Calc-U-1403");
     f.header.description = "Kept";
@@ -173,8 +178,32 @@ TEST(ram_card_file) {
     CHECK_EQ(problem, std::string("It is not a RAM card."));
 }
 
-// The PC-1360 as the model alone has both slots empty and does not start:
-// no prompt, no RUN mode, and no key is taken.
+// The bundled cards: a template of every size, empty, each with a place of
+// its own in the picker, and the catalogue's peripheral made from it. Presets
+// name a card by its name (`slot-1: { name: RAM card 32 KB }`).
+TEST(ram_card_bundled_files) {
+    std::set<std::string> sorts;
+    std::set<std::size_t> sizes;
+    for (const auto& f : fs::directory_iterator(c1403::test::kCardsDir)) {
+        c1403::RamCardFile file;
+        std::string error;
+        CHECK(c1403::parseRamCardFile(readText(f.path()), &file, &error));
+        CHECK_EQ(error, std::string());
+        CHECK(file.header.isTemplate && !file.header.description.empty());
+        CHECK(!file.header.menuSort.empty() && sorts.insert(file.header.menuSort).second);
+        CHECK(sizes.insert(file.bytes.size()).second);
+        CHECK(file.bytes == card(file.bytes.size(), 0));
+        CHECK_EQ(file.header.name, "RAM card " + std::to_string(file.bytes.size() / 1024) + " KB");
+        const auto* d = c1403::test::cardCatalogue().peripheral(
+            calcu::machine::PeripheralId{c1403::ramCardPeripheral(file.bytes.size())});
+        CHECK(d != nullptr);
+        if (d) CHECK_EQ(d->name, file.header.name);
+    }
+    CHECK_EQ(sizes.size(), std::size(c1403::kRamCardSizes));
+}
+
+// The PC-1360 as the model alone has both slots empty and shows only an
+// asterisk, as the real machine does: no prompt, no RUN mode.
 TEST(ram_card_pc1360_without_a_card) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     Run r;
@@ -186,6 +215,7 @@ TEST(ram_card_pc1360_without_a_card) {
     CHECK(has(caps, "place slot-2 empty\n"));
     CHECK(r.done("wait 5s"));
     const std::string shown = r.line("display-text");
+    CHECK(has(shown, "*"));
     CHECK(!has(shown, "CLEAR") && !has(shown, "RUN"));
 }
 
@@ -201,7 +231,8 @@ TEST(ram_card_pc1360_startup_preset) {
 }
 
 // With a fresh 32 KB card in slot 1 the PC-1360 asks before it clears it;
-// slot 2 is empty. Each slot lists the five fresh cards, smallest first.
+// slot 2 is empty. Each slot lists the five bundled cards once, smallest
+// first, with their descriptions.
 TEST(ram_card_pc1360_slots) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     Run r;
@@ -213,11 +244,12 @@ TEST(ram_card_pc1360_slots) {
     CHECK(r.done("wait"));
     CHECK(has(r.line("display-text"), "RAM CARD S1 CLEAR O.K. ?"));
     const std::string media = r.line("media");
-    // The size table's order, smallest first.
     const std::size_t picker = media.find("\"picker\"");
     std::size_t last = picker;
-    for (const char* id : {"RAM-2K", "RAM-4K", "RAM-8K", "RAM-16K", "RAM-32K"}) {
-        const std::size_t at = media.find(std::string("\"id\":\"module:") + id + "\"", picker);
+    CHECK(!has(media, "\"id\":\"module:RAM-"));
+    CHECK(has(media, "8 KB battery-backed RAM"));
+    for (const char* file : {"ram02k", "ram04k", "ram08k", "ram16k", "ram32k"}) {
+        const std::size_t at = media.find(std::string("\"id\":\"bundled:") + file + ".ramcard.yaml\"", picker);
         CHECK(at != std::string::npos && at > last);
         last = at;
     }
@@ -275,7 +307,7 @@ std::string sourcePlaces(const char* model, const SourceModules& m) {
     c1403::PresetRules1403 rules(font);
     const calcu::machine::ModelId id{model};
     const auto places = calcu::presets::placesOfSource(m, rules.productName(), id, rules.forModel(id).sourceSlots(),
-                                                       c1403::harnessCatalogue());
+                                                       c1403::test::cardCatalogue());
     if (const auto* why = std::get_if<std::string>(&places)) return *why;
     std::string out;
     for (const auto& r : std::get<0>(places))

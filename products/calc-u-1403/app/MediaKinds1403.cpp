@@ -1,8 +1,13 @@
 #include "MediaKinds1403.hpp"
 
+#include <algorithm>
+#include <filesystem>
 #include <memory>
+#include <system_error>
+#include <utility>
 
 #include "Machine/RamCard.hpp"
+#include "files/Files.hpp"
 #include "formats/AddressedHex.hpp"
 #include "formats/Yaml.hpp"
 
@@ -53,8 +58,12 @@ bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* er
         return false;
     }
     const calcu::formats::YamlNode* content = root.find("content");
-    if (!content || !content->isMap()) {
-        *error = "missing 'content' mapping";
+    if (!content) {
+        out->bytes.assign(static_cast<std::size_t>(kb) * 1024, 0);
+        return true;
+    }
+    if (!content->isMap()) {
+        *error = "'content' is not a mapping";
         return false;
     }
     return calcu::formats::readAddressedHexBlock(*content, static_cast<std::uint32_t>(kb * 1024), "content: ", &out->bytes,
@@ -85,11 +94,12 @@ std::vector<media::FileOut> RamCardCodec::write(const Write& w, std::string& pro
     return {media::FileOut{"", formatRamCardFile(product_, card, w.savedAt)}};
 }
 
-media::KindDecl ramCardKind(const RamCardCodec& codec) {
+media::KindDecl ramCardKind(const RamCardCodec& codec, std::string bundledFolder) {
     media::KindDecl k;
     k.id = kRamCardKind;
     k.label = "RAM card";
     k.suffix = kRamCardSuffix;
+    k.bundledFolder = std::move(bundledFolder);
     k.codec = &codec;
     k.heldBy = media::HeldBy::ModuleSlot;
     k.isMedium = [](const calcu::machine::PeripheralDescriptor& d) { return ramCardSizeOf(d.id.value).has_value(); };
@@ -111,12 +121,28 @@ media::KindDecl ramCardKind(const RamCardCodec& codec) {
     return k;
 }
 
-media::ModuleListing moduleListing() {
-    media::ModuleListing l;
-    l.sortKey = [](const calcu::machine::PeripheralDescriptor& d) {
-        return static_cast<int>(ramCardSizeOf(d.id.value).value_or(0));
-    };
-    return l;
+void addRamCards(calcu::machine::Catalogue& catalogue, const std::string& folder) {
+    using namespace calcu::machine;
+    namespace fs = std::filesystem;
+    std::vector<fs::path> files;
+    std::error_code ec;
+    for (fs::directory_iterator it(calcu::files::toPath(folder), ec), end; !ec && it != end; it.increment(ec))
+        if (calcu::files::fromPath(it->path()).ends_with(kRamCardSuffix)) files.push_back(it->path());
+    std::sort(files.begin(), files.end());   // of two files of one size the first by name counts, on every system
+    for (const fs::path& file : files) {
+        const auto text = calcu::files::readText(file);
+        RamCardFile card;
+        std::string error;
+        if (!text || !parseRamCardFile(*text, &card, &error)) continue;
+        PeripheralDescriptor d;
+        d.id = PeripheralId{ramCardPeripheral(card.bytes.size())};
+        if (catalogue.peripheral(d.id)) continue;
+        d.name = card.header.name;
+        d.fits = {PinOutId{kRamCardPinOut}};
+        d.components = {ComponentDescriptor{ComponentId{"ram"}, d.name, Depth::Functional, std::nullopt}};
+        d.productData = std::make_shared<RamCardContent>(std::move(card.bytes));
+        catalogue.addPeripheral(std::move(d));
+    }
 }
 
 } // namespace c1403
