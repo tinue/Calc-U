@@ -177,10 +177,20 @@ std::vector<MenuItem> fileMenu(const ShellInputs& in, const ShellProduct& p, Tra
         load.shortcut = t.shortcuts ? MenuItem::Shortcut::LoadPreset : MenuItem::Shortcut::None;
         applyAvailability(load, a);
         open.push_back(std::move(load));
-        // One submenu per group of the preset list's examples, in order.
+        // One submenu per group of the preset list's examples, in order: those
+        // for the running model's family, so that none replaces the machine by
+        // one of another family.
+        const std::string running = read::text(in.controlState, "model");
+        bool others = false;   // examples of other families
         std::vector<std::pair<std::string, std::vector<MenuItem>>> groups;
         for (const auto& e : read::elements(in.presetList, "entries")) {
             if (read::text(e, "kind") != "example") continue;
+            const auto& shownFor = read::elements(e, "shownFor");
+            if (!shownFor.empty() && std::none_of(shownFor.begin(), shownFor.end(),
+                                                  [&](const Value& m) { return m.string() && *m.string() == running; })) {
+                others = true;
+                continue;
+            }
             const std::string group = read::text(e, "group");
             const std::string ref = read::text(e, "bundlePath");
             MenuItem i = action("example-" + ref, read::text(e, "name"));
@@ -203,6 +213,10 @@ std::vector<MenuItem> fileMenu(const ShellInputs& in, const ShellProduct& p, Tra
                     sub.push_back(submenu("examples-" + group, group, std::move(list)));
             }
             open.push_back(submenu("examples", "Examples", std::move(sub)));
+        } else if (others) {   // the items below stay where they are
+            MenuItem none = submenu("examples", "Examples", {});
+            applyAvailability(none, {false, "There are no examples for the " + running + "."});
+            open.push_back(std::move(none));
         }
     }
     if (p.programSuffixes && in.started()) open.push_back(action(actions::kLoadProgram, "Load Program…"));

@@ -74,6 +74,33 @@ TEST(menus_and_items_in_order) {
     CHECK(one->args == Value::object({{"ref", "examples:games/one.test"}}));
 }
 
+// Only the examples of the running model's family; without any the item stays,
+// disabled. A group for every model is always there.
+TEST(examples_of_the_running_models_family) {
+    const auto list = [](std::vector<calcu::machine::ModelId> games, std::vector<calcu::machine::ModelId> math) {
+        calcu::presets::PresetListReply r;
+        using K = calcu::presets::PresetListEntry::Kind;
+        r.entries.push_back({"examples:one.test", {}, "One", "", K::Example, "Games", {}, std::move(games)});
+        r.entries.push_back({"examples:sum.test", {}, "Sum", "", K::Example, "Math", {}, std::move(math)});
+        return r.toValue();
+    };
+    using calcu::machine::ModelId;
+    auto in = st::inputs();   // the Model-A runs
+    const auto examples = [&] {
+        const auto ms = menus(in, st::product(), kQt);
+        const MenuItem* ex = findItem(ms, "examples");
+        return ex ? *ex : MenuItem{};
+    };
+    in.presetList = list({ModelId{"Model-A"}, ModelId{"Model-C"}}, {ModelId{"Model-B"}});
+    CHECK_EQ(join(ids(examples().children)), std::string("examples-Games"));
+    in.presetList = list({ModelId{"Model-B"}}, {});
+    CHECK_EQ(join(ids(examples().children)), std::string("examples-Math"));
+    CHECK(examples().enabled);
+    in.presetList = list({ModelId{"Model-B"}}, {ModelId{"Model-B"}});
+    CHECK(examples().kind == MenuItem::Kind::Submenu && examples().children.empty() && !examples().enabled);
+    CHECK_EQ(examples().reason, std::string("There are no examples for the Model-A."));
+}
+
 TEST(item_without_function_and_empty_menu_left_out) {
     auto in = st::inputs();
     in.presetList = Value();   // no examples: no Examples ▸

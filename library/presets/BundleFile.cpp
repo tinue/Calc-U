@@ -26,7 +26,7 @@ std::variant<std::string, ReadError> fileRef(const YamlNode& n, const char* what
 }
 
 std::optional<ReadError> readEntry(const YamlNode& n, bool startup, const std::string& group,
-                                   std::vector<BundleEntry>& out) {
+                                   const std::string& family, std::vector<BundleEntry>& out) {
     if (!n.isMap()) return at(n.line, "An entry is a mapping with preset: and files:.");
     for (const auto& [k, v] : n.map)
         if (k != "preset" && k != "files") return at(v.line ? v.line : n.line, "Unknown key " + k + ".");
@@ -38,6 +38,7 @@ std::optional<ReadError> readEntry(const YamlNode& n, bool startup, const std::s
     e.preset = std::get<std::string>(preset);
     e.startup = startup;
     e.group = group;
+    e.family = family;
     e.line = n.line;
     if (const YamlNode* f = n.find("files")) {
         if (!f->isSeq()) return at(f->line, "files: is a list of { file: <path> }.");
@@ -49,6 +50,15 @@ std::optional<ReadError> readEntry(const YamlNode& n, bool startup, const std::s
     }
     out.push_back(std::move(e));
     return std::nullopt;
+}
+
+// The models of the group's family; empty for a group without one, nullopt
+// where `family:` names no model.
+std::optional<std::vector<machine::ModelId>> familyModels(const BundleEntry& b, const machine::Catalogue& catalogue) {
+    if (b.family.empty()) return std::vector<machine::ModelId>{};
+    const machine::MachineDescriptor* member = machine::modelNamed(catalogue, b.family);
+    if (!member) return std::nullopt;
+    return catalogue.familyOf(member->model);
 }
 
 // A source that keeps every file the preset names (checkBundle).
@@ -95,15 +105,18 @@ std::variant<std::vector<BundleEntry>, ReadError> readBundleFile(const PresetBun
     if (!startup || !startup->isSeq()) return at(startup ? startup->line : 0, "startup: is a list of entries.");
     if (!groups || !groups->isSeq()) return at(groups ? groups->line : 0, "groups: is a list of groups.");
     for (const YamlNode& e : startup->seq)
-        if (auto err = readEntry(e, true, {}, out)) return *err;
+        if (auto err = readEntry(e, true, {}, {}, out)) return *err;
     for (const YamlNode& g : groups->seq) {
-        if (!g.isMap() || !g.find("group") || !g.find("examples") || g.map.size() != 2)
-            return at(g.line, "A group has group: and examples:.");
+        const YamlNode* family = g.isMap() ? g.find("family") : nullptr;
+        if (!g.isMap() || !g.find("group") || !g.find("examples") || g.map.size() != (family ? 3u : 2u))
+            return at(g.line, "A group has group:, examples: and, for one family of models, family:.");
+        if (family && (!family->isScalar() || scalarText(*family).empty()))
+            return at(family->line, "family: names a model of the family.");
         const std::string name = scalarText(*g.find("group"));
         const YamlNode& examples = *g.find("examples");
         if (!examples.isSeq()) return at(examples.line, "examples: is a list of entries.");
         for (const YamlNode& e : examples.seq)
-            if (auto err = readEntry(e, false, name, out)) return *err;
+            if (auto err = readEntry(e, false, name, family ? scalarText(*family) : std::string(), out)) return *err;
     }
     return out;
 }
@@ -118,6 +131,11 @@ std::vector<PresetListEntry> presetList(const PresetBundle& bundle, const Produc
     }
     for (const BundleEntry& b : std::get<std::vector<BundleEntry>>(entries)) {
         const auto source = bundleSource(bundle, b.preset);
+        auto family = familyModels(b, catalogue);
+        if (!family) {
+            if (left) left->push_back("The preset list leaves out " + source->name() + ": there is no model " + b.family + ".");
+            continue;
+        }
         auto h = readHeader(*source, rules, catalogue);
         if (auto* e = std::get_if<ReadError>(&h)) {   // left out, with its sentence
             if (left) left->push_back("The preset list leaves out " + source->name() + ": " + e->message);
@@ -132,6 +150,7 @@ std::vector<PresetListEntry> presetList(const PresetBundle& bundle, const Produc
         x.kind = b.startup ? PresetListEntry::Kind::Startup : PresetListEntry::Kind::Example;
         x.group = b.group;
         x.files = b.files;
+        x.shownFor = std::move(*family);
         out.push_back(std::move(x));
     }
     return out;
@@ -152,6 +171,13 @@ std::vector<std::string> checkBundle(const PresetBundle& bundle, const ReadSetup
         std::vector<machine::ModelId> models;
         const auto header = readHeader(source, setup.rules, setup.catalogue);
         if (const auto* h = std::get_if<PresetHeader>(&header)) models = h->models;
+        if (const auto family = familyModels(b, setup.catalogue); !family)
+            problems.push_back("examples:" + b.preset + " is in a group for the family of " + b.family + ", which is no model.");
+        else if (!family->empty())
+            for (const auto& m : models)
+                if (std::find(family->begin(), family->end(), m) == family->end())
+                    problems.push_back("examples:" + b.preset + " is for the " + m.value + ", which is not of its group's family (" +
+                                       b.family + ").");
         for (std::size_t i = 0; i < std::max<std::size_t>(models.size(), 1); ++i) {
             auto plan = readPreset(source, setup, i < models.size() ? &models[i] : nullptr);
             auto* e = std::get_if<ReadError>(&plan);

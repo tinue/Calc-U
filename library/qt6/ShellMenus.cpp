@@ -83,6 +83,8 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
+            sub->menuAction()->setEnabled(item.enabled);
+            if (!item.reason.empty()) sub->menuAction()->setToolTip(QString::fromStdString(item.reason));
             fill(*sub, item.children);
             menu.addMenu(sub);
             continue;

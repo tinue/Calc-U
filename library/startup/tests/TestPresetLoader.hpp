@@ -22,6 +22,7 @@ public:
         MachinePlan plan;
         Script script = Script::Build;
         machine::Ticks steps = 1'000;   // what its steps run
+        std::vector<machine::ModelId> family = {};   // for these models: builds the target's
     };
 
     sessions::Task<PresetLoad> load(std::string ref, PresetTarget target, MachineControl& control,
@@ -30,6 +31,7 @@ public:
         const auto it = presets.find(ref);
         if (it == presets.end()) co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " is gone"};
         Preset p = it->second;
+        if (!p.family.empty()) p.plan.model = target.model;
         if (!p.plan.variant && target.startup) p.plan.variant = target.variant;
         if (p.script == Script::Unreadable)
             co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " cannot be read"};
@@ -41,6 +43,12 @@ public:
         if (p.script == Script::FailAfterBuild)
             co_return PresetLoad{PresetLoad::Outcome::FailedWhileRunning, "the tape broke"};
         co_return PresetLoad{};
+    }
+
+    std::vector<machine::ModelId> modelsOf(const std::string& ref) const override {
+        const auto it = presets.find(ref);
+        if (it == presets.end()) return {};
+        return it->second.family.empty() ? std::vector{it->second.plan.model} : it->second.family;
     }
 
     std::map<std::string, Preset> presets;

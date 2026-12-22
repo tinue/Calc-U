@@ -209,8 +209,9 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         ModelId model{settings::startupModel(setup_.settings, runNames)};
         std::string notice;
         if (model != wanted) notice = *setup_.control.cannotRun(wanted) + " The " + model.value + " starts.";
-        bool picked = false;   // the start names a model that runs
+        bool picked = false;   // the start names a model that runs, or a preset for one
         const std::string named = sessions::textArg(args, "model");
+        const std::string preset = sessions::textArg(args, "preset");
         if (!named.empty()) {
             if (const auto* m = machine::modelNamed(cat, named)) {
                 if (const auto why = setup_.control.cannotRun(m->model)) {
@@ -228,6 +229,20 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
                 c.notice("There is no model \"" + named + "\"; the startup model is used.");
                 c.appLog().warn("The start names the model \"" + named + "\", which the product does not have; the startup model, the " +
                                 model.value + ", is used.");
+            }
+        } else if (!preset.empty() && setup_.loader) {
+            // A preset for other models than the startup model: the default
+            // model of its family, else another that runs. A preset with
+            // `family:` is refused on any other model.
+            std::vector<ModelId> of = setup_.loader->modelsOf(preset);
+            if (!of.empty() && std::find(of.begin(), of.end(), model) == of.end()) {
+                of.insert(of.begin(), ModelId{settings::defaultModel(setup_.settings, of.front().value)});
+                const auto first = std::find_if(of.begin(), of.end(), [this](const ModelId& m) { return !setup_.control.cannotRun(m); });
+                if (first != of.end()) {
+                    model = *first;
+                    picked = true;
+                    notice.clear();
+                }
             }
         }
         if (!romsMissing.files.empty()) {
@@ -252,7 +267,6 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
             }
         }
         if (!notice.empty()) c.notice(notice);
-        const std::string preset = sessions::textArg(args, "preset");
         started_ = true;
         keepLastModel_ = !picked && model != wanted;
         return StartOperation{[this, model, preset](OperationContext& o) {

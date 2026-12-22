@@ -91,7 +91,7 @@ public:
     SourcePlaces placesFor(const machine::ModelId& model, const SourceModules& modules) const;
     // The models the preset `ref` is for, from its header alone; empty where
     // that cannot be read (a load says why).
-    std::vector<machine::ModelId> modelsOf(const std::string& ref) const;
+    std::vector<machine::ModelId> modelsOf(const std::string& ref) const override;
     void operationEnded(sessions::SessionContext&) override;   // regular speed at the end
     // Called when a preset has built its machine, before anything runs on
     // it (the composition root: the INSPECTOR is emptied).

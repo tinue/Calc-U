@@ -18,7 +18,7 @@ source repository only.
 | `format` | yes | `example-bundle` |
 | `format-version` | yes | `1` |
 | `startup` | yes | The startup presets, one entry each (§2), in the order in which they are offered; `[]` for a product without one |
-| `groups` | yes | The groups of examples, in the order in which they are shown; each has `group` (its name, as shown) and `examples` (its entries, §2, in the order in which they are shown) |
+| `groups` | yes | The groups of examples, in the order in which they are shown; each has `group` (its name, as shown), `examples` (its entries, §2, in the order in which they are shown) and, where they are for one family of models only, `family` (§2.1) |
 
 The bundle file has no name tag and no `description` (README §2): it is
 never shown.
@@ -42,21 +42,31 @@ An entry is a mapping:
 - A bundled preset is reached by its path inside the bundle, its
   **bundle path** (`examples:<path>`, glossary).
 
+### 2.1 `family`
+
+`family: <model>` on a group names a family by any of its models, as in a
+preset (`preset.md` §3.5). File ▸ Examples then has the group only while a
+model of that family runs; a group without `family` is always there. When
+every group is for another family, the menu item is disabled. Groups for
+different families may have the same name.
+
 ```yaml
 format: example-bundle
 format-version: 1
 startup:
-  - preset: { file: startup/default-pc1600.pc1600 }
+  - preset: { file: pc1600/startup/default-pc1600.pc1600 }
 groups:
   - group: BASIC
+    family: PC-1600
     examples:
-      - preset: { file: basic/hanoi.pc1600 }
+      - preset: { file: pc1600/basic/hanoi.pc1600 }
         files:
-          - { file: basic/hanoi.bas }
+          - { file: pc1600/basic/hanoi.bas }
 ```
 
 ## 3. Checks
 
 The test suite fails unless every listed file exists, and every file a
 listed preset names is listed with it (or is a bundled medium or module
-of the product).
+of the product), and every example of a group with `family` is for models
+of that family.
