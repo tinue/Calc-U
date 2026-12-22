@@ -12,6 +12,9 @@
 #   pc1403-segments.png, pc1401-segments.png, pc1360-segments.png (each glass's segments' art)
 #   app/Faceplate1403Layout.cpp                                   (keys.py: keys, LCD, segments, switch, palette;
 #                                                                  the PC-1360's table from build_svg_1360.py)
+#   pc1261.png, pc1261-segments.png, pc1261-mode-pro.png, pc1261-mode-rsv.png, pc1261-power-off.png
+#                                                                 (build_svg_1261.py: the slide switch at RUN, its
+#                                                                  other positions as overlays; no table yet)
 # Run by hand after changing the generator, and commit the outputs: the builds do not render.
 # Needs uv, Google Chrome (render.sh) and the tools/faceplate/ kit.
 set -e
@@ -55,4 +58,14 @@ done
 cp "$TMP/seg1403h.png" "$OUT/pc1403-segments.png"
 cp "$TMP/seg1401.png" "$OUT/pc1401-segments.png"
 cp "$TMP/seg1360.png" "$OUT/pc1360-segments.png"
+# The PC-1261: its faceplate, the slide switch at RUN, its segments' art and the switch's overlays.
+uv run "$HERE/build_svg_1261.py" -o "$TMP/pc1261.svg"
+cp "$TMP/pc1261.png" "$OUT/pc1261.png"
+uv run "$HERE/build_svg_1261.py" --segments-art -o "$TMP/seg1261.svg"
+cp "$TMP/seg1261.png" "$OUT/pc1261-segments.png"
+for position in pro:mode-pro rsv:mode-rsv off:power-off; do
+    uv run "$HERE/build_svg_1261.py" --switch "${position%%:*}" -o "$TMP/pc1261-at.svg"
+    uv run --script "$HERE/overlay.py" "$TMP/pc1261.png" "$TMP/pc1261-at.png" "$TMP/pc1261-layout.json" \
+        "$OUT/pc1261-${position#*:}.png"
+done
 uv run --script "$HERE/keys.py"
