@@ -123,7 +123,7 @@ runs on this target through the product's `app/SharpDapProduct`, built in
 every tree but Emscripten, which asks for an SC61860 model:
 
 - `app/AttachKeys1403`: the attach keys of a launch configuration and of a
-  preset's `debug:` block (`PresetRules1403` adds that block to the
+  preset's `debug:` block (`FamilyPresetRules` adds that block to the
   preset vocabulary); `bank` is a qualifier from &00 to &0B (the PC-1403's
   08-0B, the PC-1360's 00-07) written in hex ("0x0a"), as `qualifierNow()`
   gives it.

@@ -3,7 +3,8 @@
 #include <variant>
 
 #include "Machine/SharpCatalogue.hpp"
-#include "app/Families.hpp"
+#include "Machine/SharpProductKinds.hpp"
+#include "machine/Capability.hpp"
 #include "sessions/Payload.hpp"
 #include "sessions/Value.hpp"
 
@@ -33,7 +34,7 @@ void SharpControlRules::productEntries(const Machine& m, const calcu::control::C
     const bool ce1600p = printer == sharp::kCE1600P;
     out.push_back(entry(kCe158PrinterPanelEntry,
                         sessions::Value::object({{"shown", pluggedAt(m, sharp::kInterface) == sharp::kCE158}})));
-    const bool modules = !isSc61860(m.model());
+    const bool modules = calcu::machine::first<sharp::ModuleImages>(m) != nullptr;
     out.push_back(entry(kModuleYamlEntry, sessions::Value::object({{"enabled", modules},
                                                                    {"reason", std::string(modules ? "" : kNoModules)}})));
     if (pc1600 && !ce1600p)

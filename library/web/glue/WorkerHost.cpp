@@ -5,7 +5,6 @@
 #include <emscripten.h>
 #include <exception>
 #include <filesystem>
-#include <fstream>
 #include <system_error>
 
 using emscripten::val;
@@ -248,16 +247,12 @@ void WorkerHost::answerFilePicker(s::CallId ask, val message) {
                 if (!name || !name->string() || !bytes || !bytes->bytes()) continue;
                 const std::string file = calcu::files::plainFileName(*name->string());
                 const std::string path = start_.uploadsDir + "/" + file;
-                errno = 0;
-                std::ofstream out(calcu::files::toPath(path), std::ios::binary | std::ios::trunc);
-                out.write(reinterpret_cast<const char*>(bytes->bytes()->data()),
-                          static_cast<std::streamsize>(bytes->bytes()->size()));
-                if (out) paths.push_back(s::Value(path));
-                else   // left out of the pick
-                    log_->warn("The picked file " + file + " cannot be written to " + path + ": " +
-                               calcu::files::osReason(errno));
                 std::string why;
-                if (out && !start_.cacheDir.empty() &&
+                const bool written = calcu::files::writeBytes(calcu::files::toPath(path), *bytes->bytes(), &why);
+                if (written) paths.push_back(s::Value(path));
+                else   // left out of the pick
+                    log_->warn("The picked file " + file + " cannot be written to " + path + ": " + why);
+                if (written && !start_.cacheDir.empty() &&
                     !calcu::files::keepInCache(calcu::files::toPath(start_.cacheDir), file, bytes->bytes()->data(),
                                                bytes->bytes()->size(), &why))
                     log_->warn("The file " + file + " was not kept in the file cache: " + why + ".");

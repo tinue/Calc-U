@@ -29,10 +29,7 @@ test('the INSPECTOR and the CE-126P on the paper', async ({ page }) => {
   await expect(paper).toHaveAttribute('data-owner', 'CE-126P', { timeout: 30000 });
   await expect(page.locator(c('paper-control-FEED'))).toBeVisible();
 
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /^\s*0\.\s*$/);
-  await h.takesKeys(page);
+  await h.clearMemory(page);
   await h.click(page, 'basic');
   await expect.poll(() => h.indicators(page)).toContain('RUN');
   await h.takesKeys(page);   // RUN lights before the mode change ends
@@ -82,10 +79,7 @@ test('the CE-126P records CSAVE on its cassette', async ({ page }) => {
   await page.locator(c('media-picker-cassette')).selectOption({ label: 'Blank' });
   await expect(page.locator(c('name-and-save-cassette'))).toBeEnabled({ timeout: 30000 });
 
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /^\s*0\.\s*$/);
-  await h.takesKeys(page);
+  await h.clearMemory(page);
   // A line to save (with no program CSAVE does nothing), typed in PRO mode.
   const toMode = async (m) => {
     for (let i = 0; i < 3 && !(await h.indicators(page)).includes(m); ++i) {

@@ -29,8 +29,6 @@
 #include <QGuiApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QDir>
-#include <QDropEvent>
 #include <QFile>
 #include <QImage>
 #include <QKeyEvent>
@@ -40,11 +38,9 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
-#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTemporaryDir>
-#include <QTimer>
 #include <QToolButton>
 #include <QUrl>
 #include <algorithm>
@@ -55,6 +51,9 @@
 #include <vector>
 
 using Fixture = qtfixture::Sc61860Fixture;
+using calcu::qt6::testing::click;
+using calcu::qt6::testing::dropFile;
+using calcu::qt6::testing::onNextModal;
 using qtfixture::romsMissingRun;
 using qtfixture::sc61860RomsPresent;
 namespace names = calcu::shell::names;
@@ -64,12 +63,6 @@ namespace {
 #define SKIP_UNLESS_WINDOW()                                                        \
     SKIP_UNLESS(sc61860RomsPresent(), "no PC-1403H ROMs in roms/ (roms/fetch_roms.sh)"); \
     SKIP_UNLESS(!romsMissingRun(), "the ROMs-missing run has its own case only")
-
-void click(QWidget* w, QPoint at, bool down) {
-    QMouseEvent e(down ? QEvent::MouseButtonPress : QEvent::MouseButtonRelease, QPointF(at), w->mapToGlobal(QPointF(at)),
-                  Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(w, &e);
-}
 
 // A press of the faceplate's key `name` with the pointer, held `ms`.
 void pressKey(Fixture& f, const char* name, int ms = 120) {
@@ -97,13 +90,11 @@ std::vector<QRect> barPlaces(Fixture& f) {
     return out;
 }
 
-// Writes the screenshot `name`.png into $CALCU1600_QT_SHOTS (the pictures
-// for a review; nothing without it).
+// The window as `name`.png, its animations at rest (shoot).
 void shot(Fixture& f, const char* name) {
-    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
-    if (!dir) return;
+    if (!std::getenv("CALCU1600_QT_SHOTS")) return;
     f.run(100);
-    f.w().grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+    qtfixture::shoot(&f.w(), name);
 }
 
 } // namespace
@@ -568,13 +559,7 @@ TEST(sc61860_drop_preset_onto_the_window) {
     file.write("format-version: 2\nmodel: PC-1403H\npreset-name: Answer\nkeys:\n  - key: enter\n");
     file.close();
     CHECK(f.waitFor([&] { return f.displayShows("MEMORY ALL CLEAR O.K.?"); }, 10000));
-    QMimeData mime;
-    mime.setUrls({QUrl::fromLocalFile(path)});
-    QDragEnterEvent enter(QPoint(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &enter);
-    CHECK(enter.isAccepted());
-    QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &drop);
+    CHECK(dropFile(f.w(), path));
     CHECK(f.waitFor([&] { return !f.displayShows("MEMORY") && indicatorOn(f, "CAL"); }, 20000));
 }
 
@@ -604,22 +589,6 @@ int peekByte(Fixture& f, std::uint16_t address) {
     return memory ? memory->peek(address) : -1;
 }
 
-// Hands the next modal dialog to `act` once it shows (null when none came
-// within 5 s); from the event loop, so that the dialog's exec() returns
-// after `act`.
-void onNextModal(std::function<void(QWidget*)> act) {
-    QTimer::singleShot(50, [act = std::move(act)] {
-        for (int i = 0; i < 500; ++i) {
-            if (QWidget* m = QApplication::activeModalWidget()) {
-                act(m);
-                return;
-            }
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-        }
-        act(nullptr);
-    });
-}
-
 } // namespace
 
 // A .bas dropped onto the window loads at once; LIST in PRO mode shows its
@@ -629,13 +598,7 @@ TEST(sc61860_drop_basic_program_then_list) {
     for (const char* model : {"PC-1403H", "PC-1403"}) {
         Fixture f(model);
         CHECK(intoPro(f));
-        QMimeData mime;
-        mime.setUrls({QUrl::fromLocalFile(QString::fromStdString(kFixtures + "program.bas"))});
-        QDragEnterEvent enter(QPoint(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(&f.w(), &enter);
-        CHECK(enter.isAccepted());
-        QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(&f.w(), &drop);
+        CHECK(dropFile(f.w(), QString::fromStdString(kFixtures + "program.bas")));
         f.run(500);
         const auto r = f.command("type", calcu::sessions::Value::object({{"text", "LIST"}}));
         CHECK(r.done);
@@ -744,10 +707,8 @@ std::pair<float, float> dotLight(const calcu::machine::DisplayOutput& o) {
 
 // The window and the LCD alone into $CALCU1600_QT_SHOTS.
 void lcdShot(Fixture& f, const char* name) {
-    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
-    if (!dir) return;
     shot(f, name);
-    f.w().faceplate()->lcd()->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral("-lcd.png")));
+    qtfixture::shoot(f.w().faceplate()->lcd(), (std::string(name) + "-lcd").c_str());
 }
 
 } // namespace

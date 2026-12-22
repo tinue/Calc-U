@@ -19,7 +19,6 @@
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 
 namespace calcu::presets {
 
@@ -280,13 +279,9 @@ public:
         const auto png = run.rules().screenshot(*m, run.display());
         if (!png) co_return failed("There is no picture of the display.");
         if (const auto folder = run.screenshotFolder()) {   // the folder for screenshots
-            const std::filesystem::path p = files::toPath(*folder) / files::toPath(name_);
-            errno = 0;
-            std::ofstream out(p, std::ios::binary | std::ios::trunc);
-            out.write(reinterpret_cast<const char*>(png->data()), static_cast<std::streamsize>(png->size()));
-            if (!out)
-                co_return failed("The screenshot " + name_ + " cannot be written to " + *folder + ": " +
-                                 files::osReason(errno) + ".");
+            std::string why;
+            if (!files::writeBytes(files::toPath(*folder) / files::toPath(name_), *png, &why))
+                co_return failed("The screenshot " + name_ + " cannot be written to " + *folder + ": " + why + ".");
             co_return ItemResult{};
         }
         sessions::SessionContext& s = run.session();

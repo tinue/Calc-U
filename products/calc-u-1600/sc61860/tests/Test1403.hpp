@@ -15,8 +15,16 @@
 #include "MediaKinds1403.hpp"
 #include "Product1403.hpp"
 #include "roms/Bundle.hpp"
+#include "roms/Lookup.hpp"
 
 namespace c1403::test {
+
+// The ROM set of these models alone, from `bundle`; a model whose files are
+// all good runs.
+inline calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,
+                                            const calcu::machine::Catalogue& models = catalogue()) {
+    return calcu::roms::lookUp(calcu::roms::fullSet(models), bundle, nullptr, calcu::roms::RomPolicy::PerModel);
+}
 
 inline const calcu::roms::LookupResult& roms() {
     static const calcu::roms::LookupResult r = lookUpRoms(calcu::roms::DirectoryBundle("roms"), harnessCatalogue());

@@ -58,8 +58,8 @@ license -- see the `LICENSE` file (at the repository root, and beside this file 
 `roms/README.md` names.
 
 The faceplate art of the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360
-(`sc61860/faceplate/*.png`) is drawn by the generators beside it with the
-fonts of `tools/faceplate/fonts/` (see the licenses there); the pictures
+(`frontends/qt6/resources/faceplates/`) is drawn by the generators in
+`sc61860/faceplate/` with the fonts of `tools/faceplate/fonts/` (see the licenses there); the pictures
 contain no font files.
 
 The same applies to ROM content bundled inside memory-module definitions

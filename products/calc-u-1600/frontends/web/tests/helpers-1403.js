@@ -31,4 +31,21 @@ async function click(page, key) {
   await page.waitForTimeout(150);
 }
 
-module.exports = { ...all, ...h, gotoReady, screen, indicators, click };
+// The cold boot's MEMORY ALL CLEAR O.K.? answered with ENTER: 0 in CAL mode,
+// ready for the next key.
+async function clearMemory(page) {
+  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
+  await click(page, 'enter');
+  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.takesKeys(page);
+}
+
+// File ▸ Load Program… through More: its file chooser.
+async function chooseProgram(page) {
+  await page.locator(h.c('bar-more')).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-program')).click();
+  return chooser;
+}
+
+module.exports = { ...all, ...h, gotoReady, screen, indicators, click, clearMemory, chooseProgram };

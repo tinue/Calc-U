@@ -3,7 +3,6 @@
 #include <string>
 
 #include "Faceplate1403Layout.hpp"
-#include "Machine/Catalogue1403.hpp"
 
 namespace c1403::lcd {
 
@@ -78,13 +77,6 @@ std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     add(kPc1401Colours, faceplate::pc1401Lcd().palette);
     add(kPc1360Colours, faceplate::pc1360Lcd().palette);
     return out;
-}
-
-const DotMatrixLayout* layoutFor(const calcu::machine::ModelId& m) {
-    if (m.value == kPc1403H || m.value == kPc1403) return &pc1403LcdLayout();
-    if (m.value == kPc1401 || m.value == kPc1402) return &pc1401LcdLayout();
-    if (m.value == kPc1360) return &pc1360LcdLayout();
-    return nullptr;
 }
 
 } // namespace c1403::lcd

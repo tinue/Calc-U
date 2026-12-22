@@ -141,7 +141,7 @@ std::vector<std::string_view> sharpChromeNames() {
     std::vector<std::string_view> names{kControlPressed, kSeparator, kAccent, kAccentText,
                                         colour::kKeyPressed, lcd::kPC1500Background,
                                         lcd::kPC1600Background, lcd::kInk};
-    for (const auto& c : {c1403::lcd::kPc1403Colours, c1403::lcd::kPc1401Colours, c1403::lcd::kPc1360Colours})
+    for (const auto& c : c1403::lcd::kPanelColours)
         for (std::string_view n : {c.glass, c.ink}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
     return names;

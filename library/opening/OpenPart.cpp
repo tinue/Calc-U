@@ -10,7 +10,6 @@
 #include "shell/SettingsPart.hpp"
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <system_error>
 #include <utility>
@@ -222,12 +221,9 @@ CommandOutcome OpenPart::openSeveral(const OpenRequest& req, SessionContext& c) 
     if (ec) return refuse(c, "The files could not be put together in " + files::fromPath(folder) + ": " + ec.message());
     for (const OpenedFile& f : req.files) {
         if (!f.bytes) continue;
-        errno = 0;
-        std::ofstream out(folder / files::toPath(plainName(f)), std::ios::binary | std::ios::trunc);
-        out.write(reinterpret_cast<const char*>(f.bytes->data()), static_cast<std::streamsize>(f.bytes->size()));
-        if (!out)
-            return refuse(c, plainName(f) + " could not be written to " + files::fromPath(folder) + ": " +
-                                 files::osReason(errno) + ".");
+        std::string why;
+        if (!files::writeBytes(folder / files::toPath(plainName(f)), *f.bytes, &why))
+            return refuse(c, plainName(f) + " could not be written to " + files::fromPath(folder) + ": " + why + ".");
     }
     const OpenedFile* first = presetAmong(req.files);
     if (!first) return openOne(req.files.front(), req, c);

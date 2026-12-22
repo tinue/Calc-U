@@ -106,20 +106,7 @@ public:
         return displayBytes(o);
     }
     ExpectReading compare(machine::Machine& m, const machine::DisplayOutput& o, const ExpectText& e) override {
-        ExpectReading r;
-        const harness::DisplayText t = testDisplayText(o, m.descriptor());
-        if (!o.on) {
-            r.displayOff = true;
-            r.shows = "nothing (the display is off)";
-            return r;
-        }
-        std::string all;
-        for (const auto& row : t.rows) {
-            all += (all.empty() ? "" : "\n") + row;
-            r.shows += (r.shows.empty() ? "" : " | ") + row;
-        }
-        r.found = foundInLines(all, e);
-        return r;
+        return readingOf(o.on, testDisplayText(o, m.descriptor()).rows, e);
     }
     std::optional<std::string> checkExpect(const ExpectText& e, std::string_view keyword) const override {
         return expectCheck ? expectCheck(e, keyword) : std::nullopt;

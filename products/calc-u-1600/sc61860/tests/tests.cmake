@@ -39,8 +39,7 @@ endif()
 
 # The library's source checks over this family's own tree.
 calcu_add_test(CalcU1600Sc61860NoOwnRomLookup frequent
-               COMMAND sh ${CMAKE_SOURCE_DIR}/library/roms/tests/check_no_own_rom_lookup.sh sc61860
-                       app/Product1403.cpp app/Product1403.hpp core/Machine/Models1403.cpp)
+               COMMAND sh ${CMAKE_SOURCE_DIR}/library/roms/tests/check_no_own_rom_lookup.sh sc61860 core/Machine/Models1403.cpp)
 calcu_add_test(CalcU1600Sc61860NoOwnSession frequent
                COMMAND sh ${CMAKE_SOURCE_DIR}/library/sessions/tests/check_no_own_session.sh sc61860)
 

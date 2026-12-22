@@ -4,6 +4,7 @@
 #include "dap/DapPart.hpp"
 #endif
 
+#include "files/Files.hpp"
 #include "media/HostDrive.hpp"
 #include "media/PresetMedia.hpp"
 #include "opening/ProgramSection.hpp"
@@ -14,8 +15,6 @@ namespace calcu::parts {
 
 namespace {
 
-std::filesystem::path pathOf(const std::string& s) { return std::filesystem::path(std::u8string(s.begin(), s.end())); }
-
 // The folder for screenshots (the places'), made when a step needs it; none
 // where there is none (the Web: a download).
 std::function<std::optional<std::string>()> screenshotFolderOf(const settings::Paths& places) {
@@ -23,7 +22,7 @@ std::function<std::optional<std::string>()> screenshotFolderOf(const settings::P
         std::optional<std::string> folder = places.screenshotFolder();
         if (!folder || folder->empty()) return std::nullopt;
         std::error_code ec;
-        std::filesystem::create_directories(pathOf(*folder), ec);
+        std::filesystem::create_directories(files::toPath(*folder), ec);
         return folder;
     };
 }

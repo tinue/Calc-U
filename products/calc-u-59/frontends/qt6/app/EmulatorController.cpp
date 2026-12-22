@@ -60,7 +60,7 @@ EmulatorController::EmulatorController(QObject* parent, calcu::pacing::WallClock
     setup.settings = &settings.file();
     setup.paths = &settings.paths();
     // The bundled examples beside the program (bundle.yaml).
-    setup.examplesFolder = calcu::qt6::toFsPath(AppPaths::bundledExamplesDir()).string();
+    setup.examplesFolder = AppPaths::bundledExamplesDir().toStdString();
     // The settings dialog reads and writes the product's file through
     // the session; a change is applied at once (the LED style through the
     // `settings` topic). A new save folder is used from the next start

@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-// Paths as UTF-8 text and whole files read at once (the area `files`: the
+// Paths as UTF-8 text and whole files read or written at once (the area `files`: the
 // standard library only, any area may include it).
 //
 // The library and the products keep every path as a UTF-8 std::string (what
@@ -78,6 +78,24 @@ inline std::optional<std::string> readText(const std::filesystem::path& p, std::
 inline std::optional<std::vector<std::uint8_t>> readBytes(const std::filesystem::path& p,
                                                           std::string* problem = nullptr) {
     return readWhole<std::vector<std::uint8_t>>(p, problem);
+}
+
+// The bytes as the whole file, a file that is there replaced; false when it
+// cannot be opened, written or closed (a full disk may show only then), with
+// the system's reason in `problem`. The folder must be there.
+inline bool writeBytes(const std::filesystem::path& p, const std::uint8_t* data, std::size_t size,
+                       std::string* problem = nullptr) {
+    errno = 0;
+    std::ofstream out(p, std::ios::binary | std::ios::trunc);
+    if (out) out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(size));
+    if (out) out.close();
+    if (!out && problem) *problem = osReason(errno);
+    return static_cast<bool>(out);
+}
+
+inline bool writeBytes(const std::filesystem::path& p, const std::vector<std::uint8_t>& bytes,
+                       std::string* problem = nullptr) {
+    return writeBytes(p, bytes.data(), bytes.size(), problem);
 }
 
 } // namespace calcu::files

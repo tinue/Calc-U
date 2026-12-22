@@ -94,7 +94,7 @@ GitHub release, by its ID; it sends `GITHUB_TOKEN` if set.
 ```sh
 tools/run_qt.sh 59 [file.ti59]   # build build/app-59 (only that product on) and start the app
 tools/run_qt.sh 1600 --build     # build only
-tools/run_qt.sh 1403 --app-dir   # print the directory holding the built app
+tools/run_qt.sh 1600 --app-dir   # print the directory holding the built app
 tools/run_qt.sh 59 --clean --build  # rebuild from scratch (every warning again)
 tools/run_qt.sh 1600 --local --build  # with the local libsharpdx (sharpdx/, below), in build/local-1600
 ```

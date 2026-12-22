@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,6 +29,7 @@ struct Colours {
 inline constexpr Colours kPc1403Colours{"lcd-pc1403h", "lcd-pc1403h-ink"};
 inline constexpr Colours kPc1401Colours{"lcd-pc1401", "lcd-pc1401-ink"};
 inline constexpr Colours kPc1360Colours{"lcd-pc1360", "lcd-pc1360-ink"};
+inline constexpr std::array kPanelColours{kPc1403Colours, kPc1401Colours, kPc1360Colours};
 
 // Every panel's two colours by name, for the product's chrome, whatever the
 // appearance: the glass clear, the ink the art's.

@@ -1,6 +1,5 @@
 #include "app/SharpPresetRules.hpp"
 
-#include "Debug/AttachKeys.hpp"
 #include "Display/DisplayOutputText.hpp"
 #include "Display/LcdScreenshot.hpp"
 #include "Machine/SharpCatalogue.hpp"
@@ -20,8 +19,12 @@ namespace cu1600 {
 using calcu::presets::Applies;
 using calcu::presets::ItemResult;
 
-std::vector<std::uint8_t> screenPng(const calcu::machine::DisplayOutput& o, bool pc1600) {
-    const GrayImage image = renderLcdImage(lcdBitmapOf(o), pc1600 ? kPC1600ScreenMm : kPC1500ScreenMm);
+const ScreenSizeMm& sharpScreenSize(const calcu::machine::ModelId& m) {
+    return m.value == sharp::kPC1600 ? kPC1600ScreenMm : kPC1500ScreenMm;
+}
+
+std::vector<std::uint8_t> screenPng(const calcu::machine::DisplayOutput& o, const ScreenSizeMm& size) {
+    const GrayImage image = renderLcdImage(lcdBitmapOf(o), size);
     calcu::formats::PngWriter png(image.width, image.height, image.pixelsPerMeter());
     std::vector<std::uint8_t> row(static_cast<std::size_t>(image.width) * 3);
     for (int y = 0; y < image.height; ++y) {
@@ -78,25 +81,12 @@ calcu::sessions::Task<ItemResult> SharpModelRules::afterBuild(calcu::presets::Ru
 
 std::optional<std::vector<std::uint8_t>> SharpModelRules::screenshot(calcu::machine::Machine&,
                                                                      const calcu::machine::DisplayOutput& o) {
-    return screenPng(o, pc1600());
+    return screenPng(o, sharpScreenSize(calcu::machine::ModelId{m_model}));
 }
 
 calcu::presets::ExpectReading SharpModelRules::compare(calcu::machine::Machine& m, const calcu::machine::DisplayOutput& o,
                                                        const calcu::presets::ExpectText& e) {
-    calcu::presets::ExpectReading r;
-    if (!o.on) {
-        r.displayOff = true;
-        r.shows = "nothing (the display is off)";
-        return r;
-    }
-    const calcu::harness::DisplayText t = displayLines(m, o);
-    std::string all;
-    for (const std::string& row : t.rows) {
-        all += (all.empty() ? "" : "\n") + row;
-        r.shows += (r.shows.empty() ? "" : " | ") + row;
-    }
-    r.found = calcu::presets::foundInLines(all, e);
-    return r;
+    return calcu::presets::readingOf(o.on, o.on ? displayLines(m, o).rows : std::vector<std::string>{}, e);
 }
 
 Applies SharpModelRules::applies(std::string_view k) const {
@@ -148,10 +138,6 @@ calcu::presets::SourceSlots SharpModelRules::sourceSlots() const {
                                                       {&SourceModules::mem2, PlaceName{sharp::kSlot2}}};
     static const std::vector<SourceSlot> kPc1500Slot{{&SourceModules::mem, PlaceName{sharp::kSlot1}}};
     return {pc1600() ? kPc1600Slots : kPc1500Slot, moduleOfSource};
-}
-
-void SharpPresetRules::addKeywords(calcu::presets::Vocabulary& v) {
-    addSharpKeywords(v, calcu::debugger::attach::forEveryModel(debug::attach::kTables));
 }
 
 calcu::presets::ModelRules& SharpPresetRules::forModel(const calcu::machine::ModelId& m) {

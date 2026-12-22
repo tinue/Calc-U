@@ -11,22 +11,16 @@
 #include "debugger/TraceSession.hpp"
 #include "harness/DisplayText.hpp"
 #include "machine/PiezoSampler.hpp"
-#include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
 #include "startup/ProductMachines.hpp"
 #include "typing/KeyboardMap.hpp"
 #include "typing/TypingPart.hpp"
 
 // What the product's app layer asks of the SC61860 models: the machines,
-// typing, their ROM lookup, the display font, the trace recorder. The
+// typing, the display font, the trace recorder. The
 // product joins them with the PC-1500/1600's (the product's app/Families).
 
 namespace c1403 {
-
-// The ROM set of these models alone, from `bundle` (the tests'), by
-// RomPolicy::PerModel: a model whose files are all good runs.
-calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,
-                                     const calcu::machine::Catalogue& catalogue = c1403::catalogue());
 
 // The displays' glyphs: the PC-140x's from the character generator in the
 // PC-1403's bank 09 (PC-1403-Ref PC-140x/PC-140x-Display.md, character

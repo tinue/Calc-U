@@ -32,9 +32,7 @@ test('cold boot, ENTER, a typed line', async ({ page }) => {
 // the art as it is, and the machine wakes.
 test('the POWER switch off and on', async ({ page }) => {
   await h.gotoReady(page);
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /^\s*0\.\s*$/);
+  await h.clearMemory(page);
   const power = page.locator('.calcu-key[data-switch="power"]');
   await expect(power).toHaveAttribute('aria-pressed', 'true');
   const box = await power.boundingBox();
@@ -60,11 +58,8 @@ test('the POWER switch off and on', async ({ page }) => {
 
 test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
   await h.gotoReady(page);
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /0\./);
+  await h.clearMemory(page);
   await expect.poll(() => h.indicators(page)).toEqual(expect.arrayContaining(['CAL', 'DE', 'G']));
-  await h.takesKeys(page);
   // SHIFT lights its indicator; with ·, DRG turns the angle mode to RAD.
   await h.click(page, 'shift');
   await expect.poll(() => h.indicators(page)).toContain('SHIFT');
@@ -79,16 +74,10 @@ test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
 // a BASIC program loads at once and runs.
 test('Load Program… through More loads', async ({ page }) => {
   await h.gotoReady(page);
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /^\s*0\.\s*$/);
-  await h.takesKeys(page);
+  await h.clearMemory(page);
   await h.click(page, 'basic');   // RUN
   await expect.poll(() => h.indicators(page)).toContain('RUN');
-  await page.locator(h.c('bar-more')).click();
-  const chooser = page.waitForEvent('filechooser');
-  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-program')).click();
-  const fc = await chooser;
+  const fc = await h.chooseProgram(page);
   expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.tap,.img,.wav,.bin,.asm');
   await fc.setFiles({ name: 'six.bas', mimeType: 'text/plain', buffer: Buffer.from('10 PRINT 6*7\n') });
   await expect(page.locator(h.c('notice'))).toHaveCount(0);
@@ -103,14 +92,10 @@ test('Load Program… through More loads', async ({ page }) => {
 test('Load Program… assembles a source', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await h.gotoReady(page);
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.waitForScreen(page, /^\s*0\.\s*$/);
-  await page.locator(h.c('bar-more')).click();
-  const chooser = page.waitForEvent('filechooser');
-  await page.locator(h.c('more-menu')).locator(h.c('more-item-load-program')).click();
+  await h.clearMemory(page);
+  const chooser = await h.chooseProgram(page);
   const source = '.cpu sc61860\n.machine pc1403, pc1403h\n.org 0xE030\n        lidp 0xE100\n        lia 0x5A\n        std\n        rtn\n';
-  await (await chooser).setFiles({ name: 'store.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
+  await chooser.setFiles({ name: 'store.asm', mimeType: 'text/plain', buffer: Buffer.from(source) });
   const loaded = page.locator('.calcu-inspector-output');
   await expect(loaded).toContainText('store.ce140f.bin: Loaded');
   await expect(loaded).toContainText('CALL &E030');
@@ -148,9 +133,7 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
 test('BEEP sounds', async ({ page }) => {
   await h.recordMessages(page);
   await h.gotoReady(page);
-  await h.waitForScreen(page, /MEMORY ALL CLEAR/);
-  await h.click(page, 'enter');
-  await h.takesKeys(page);
+  await h.clearMemory(page);
   await h.click(page, 'basic');
   await h.waitForScreen(page, />/);
   await page.locator('.calcu-client').focus();

@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <map>
+#include <tuple>
 
 namespace calcu::media {
 
@@ -1378,16 +1379,22 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
     // Each group in alphabetical order, a template by its `menu-sort` where
     // it has one, everything else by name.
     auto byName = [&menuSort](std::vector<PickerEntry>& v) {
-        const auto key = [&menuSort](const PickerEntry& e) {
-            const auto it = menuSort.find(e.id);
-            return foldName(it != menuSort.end() ? it->second : e.label);
+        // The keys once per entry: the lists are made at every flush.
+        struct Keyed {
+            std::string key, name;
+            PickerEntry entry;
         };
-        std::stable_sort(v.begin(), v.end(), [&key](const PickerEntry& a, const PickerEntry& b) {
-            const std::string ka = key(a), kb = key(b);
-            if (ka != kb) return ka < kb;
-            const std::string fa = foldName(a.label), fb = foldName(b.label);
-            return fa != fb ? fa < fb : a.label < b.label;
+        std::vector<Keyed> keyed;
+        keyed.reserve(v.size());
+        for (PickerEntry& e : v) {
+            const auto it = menuSort.find(e.id);
+            std::string name = foldName(e.label);
+            keyed.push_back({it != menuSort.end() ? foldName(it->second) : name, name, std::move(e)});
+        }
+        std::stable_sort(keyed.begin(), keyed.end(), [](const Keyed& a, const Keyed& b) {
+            return std::tie(a.key, a.name, a.entry.label) < std::tie(b.key, b.name, b.entry.label);
         });
+        for (std::size_t i = 0; i < v.size(); ++i) v[i] = std::move(keyed[i].entry);
     };
     byName(bundled);
     byName(user);
