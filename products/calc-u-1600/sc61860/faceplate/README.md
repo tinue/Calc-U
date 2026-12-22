@@ -1,4 +1,4 @@
-# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360)
+# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1261)
 
 `pc1401.png`, `pc1402.png`, `pc1403.png`, `pc1403h.png`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
@@ -65,4 +65,24 @@ DEG, RAD or GRAD. Its layout lists both SHIFT wells under the core's key `shift`
 
 ```sh
 uv run faceplate/build_svg_1360.py --text 'RUN MODE|>' --cursor 1,1 --segments RUN -o /tmp/preview.svg
+```
+
+## PC-1261
+
+`pc1261.png` (2592 x 1368), LCD off and the slide switch at RUN, `pc1261-segments.png`, and the switch's other
+positions as overlays of its frame (110 x 208 at 2374, 156): `pc1261-mode-pro.png`, `pc1261-mode-rsv.png`,
+`pc1261-power-off.png`; written by `build.sh` from `build_svg_1261.py`, its own generator. No frontend shows them
+and `keys.py` writes no table yet: the layout tables know one line of character cells and switches of two
+positions, the PC-1261 has two lines and a switch of four. The generator's `<name>-layout.json` has the keys by
+the core's key ids, the dot grid, the indicator boxes and the switch's frame.
+
+Its geometry is measured on photos taken from above, rectified on the key wells and scaled to the plate's
+135 x 70 mm: the wells lie on an exact grid. The dots are fitted to a photo of 48 lit characters (a cell every
+6.37 dot pitches, the lines 8.2 apart); SMALL, SHIFT, DEF, カナ and the seven bars are measured on photos at an
+angle, which show the unlit ones, tied to the same cells. Seen from above nothing unlit shows. The mode is not on
+the glass (the core's RSV, PRO and RUN): the switch shows it. The `-` key is on none of the photos: it is placed
+by the grid, its `>` by the ROM's key table.
+
+```sh
+uv run faceplate/build_svg_1261.py --text 'PRINT "HELLO"|>' --segments SHIFT,DEG --switch pro -o /tmp/preview.svg
 ```
