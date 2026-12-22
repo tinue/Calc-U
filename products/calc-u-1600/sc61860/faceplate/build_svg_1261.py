@@ -65,7 +65,7 @@ CAPS = {
     #           face       face-top   skirt      label
     "grey":   ("#b3b0aa", "#c9c7c2", "#827f79", "#161616"),
     "brown":  ("#3b2f1f", "#554732", "#231b11", "#f4f4f2"),
-    "orange": ("#ef960f", "#f8b03e", "#b96f08", "#33200a"),
+    "orange": ("#cf860c", "#e2a336", "#935c05", "#17110a"),
     "red":    ("#9c1b26", "#b8323c", "#6c1019", "#f6eeee"),
 }
 
@@ -256,13 +256,20 @@ def strokes(d, width):
                                   f'stroke-width="{width}"/>')
 
 
+# SHIFT as engraved, its strokes measured on a close-up of the key: no font has its narrow, evenly thin letters.
+SHIFT_LEGEND = ("M-28.6,-9.6 C-28.8,-15 -31,-17.8 -35.6,-17.8 C-40,-17.8 -42.4,-15 -42.4,-10.4 "
+                "C-42.4,-1.5 -27.9,-1.5 -27.9,8.8 C-27.9,14.6 -30.6,17.8 -35.4,17.8 C-40.4,17.8 -43,14.4 -43.1,7.6 "
+                "M-20.7,-19.5 V19.5 M-7.3,-19.5 V19.5 M-20.7,-0.9 H-7.3 M1,-19.5 V19.5 "
+                "M10,19.5 V-17.8 H23.4 M10,0 H23.4 M27,-17.8 H44.8 M35.7,-17.8 V19.5")
+
+
 def keys():
     layer("keys")
     pic = lambda kind, size: lambda x, y, ink: icon(kind, x, y, size, ink)   # noqa: E731
     arrow = lambda sg: lambda x, y, ink: emit(   # noqa: E731  (thin stem, broad head)
         f'<path d="M{x - 3.5:.1f},{y - 20 * sg:.1f} H{x + 3.5:.1f} V{y + 3 * sg:.1f} L{x + 13:.1f},{y - 1 * sg:.1f} '
         f'L{x:.1f},{y + 21 * sg:.1f} L{x - 13:.1f},{y - 1 * sg:.1f} L{x - 3.5:.1f},{y + 3 * sg:.1f} Z" fill="{ink}"/>')
-    func = [("def", "grey", narrow("DEF", 76)), ("shift", "orange", narrow("SHIFT", 87)),
+    func = [("def", "grey", narrow("DEF", 76)), ("shift", "orange", strokes(SHIFT_LEGEND, 3.5)),
             ("down", "grey", arrow(1)), ("up", "grey", arrow(-1)),
             ("left", "grey", pic("left", 37)), ("right", "grey", pic("right", 37)),
             ("brk", "grey", narrow("BRK", 80, stroke=2.6))]
