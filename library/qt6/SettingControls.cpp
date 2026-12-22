@@ -1,11 +1,13 @@
 #include "qt6/SettingControls.hpp"
 #include "qt6/Shell.hpp"
+#include "shell/HostAppLog.hpp"
 #include "shell/Inputs.hpp"
 #include "shell/ObjectNames.hpp"
 #include <QComboBox>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
+#include <QUrl>
 #include <limits>
 #include <utility>
 
@@ -87,6 +89,15 @@ void chooseSettingFolder(Shell& shell, const shell::DialogRow& row, const std::s
     if (start.startsWith(QLatin1Char('~'))) start = q(shell::read::text(shell.inputs().settings, "home")) + start.mid(1);
     const QString folder = shell.choosers().folder(window, q(row.label), start);
     if (!folder.isEmpty()) sendSetting(shell, row, folder.toStdString());
+}
+
+void openSettingFolder(Shell& shell, const shell::DialogRow& row) {
+    for (const auto& r : shell::read::elements(shell.inputs().settings, "rows"))
+        if (shell::read::text(r, "section") == row.section && shell::read::text(r, "key") == row.key) {
+            const std::string folder = shell::read::text(r, "inUse");
+            if (!shell.choosers().openUrl(QUrl::fromLocalFile(q(folder))))
+                shell::hostAppLog().warn("The folder " + folder + " could not be shown.");
+        }
 }
 
 std::string structureOf(const std::vector<shell::ShownSection>& ss) {

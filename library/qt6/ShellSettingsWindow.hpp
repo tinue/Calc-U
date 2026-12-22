@@ -44,7 +44,7 @@ public:
     const shell::ShownSettings& shown() const { return shown_; }
 
 protected:
-    void changeEvent(QEvent*) override;           // light and dark
+    void changeEvent(QEvent*) override;           // light and dark; the focus
     bool eventFilter(QObject*, QEvent*) override;   // a wheel over a control scrolls the page
 
 private:

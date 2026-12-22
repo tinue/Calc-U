@@ -49,11 +49,10 @@ TEST(settings_declaration_keys_and_defaults) {
         {"preset.PC-1403", ""},             {"preset.PC-1500", ""},
         {"preset.PC-1600", ""},
         {"storage.save-folder", ""},
-        {"storage.cassette-folder", ""},        {"trace.folder", ""},
         {"trace.max-file-size-mb", "50"},   {"sound.volume", "50"},
         {"app-log.level", "default"},
         {"debug.dap-enabled", "false"},
-        {"debug.dap-port", "32168"},        {"serial.link-folder", ""},
+        {"debug.dap-port", "32168"},
         {"folders.presets", ""},            {"folders.programs", ""},
         {"folders.host-drive", ""},
         {"window.x", ""},                   {"window.y", ""},
@@ -89,8 +88,7 @@ TEST(settings_declaration_keys_and_defaults) {
     CHECK(s.file().integer("trace", "max-file-size-mb") == 50);
     CHECK(!s.file().boolean("debug", "dap-enabled") && s.file().integer("debug", "dap-port") == 32168);
     CHECK(s.startupModelPreference() == "last");
-    CHECK(s.file().text("storage", "save-folder").empty() && s.file().text("storage", "cassette-folder").empty() && s.file().text("trace", "folder").empty() &&
-          s.file().text("serial", "link-folder").empty());
+    CHECK(s.file().text("storage", "save-folder").empty());
     for (Model m : {calcu::machine::ModelId{"PC-1500"}, calcu::machine::ModelId{"PC-1500A"}, calcu::machine::ModelId{"PC-1600"}}) CHECK(s.file().text("preset", m.value).empty());
     s.file().set("preset", "PC-1600", "examples:basic/hanoi.pc1600");
     CHECK(t.file.text("preset", "PC-1600") == "examples:basic/hanoi.pc1600");
@@ -212,6 +210,18 @@ TEST(model_groups_default_model_and_rom) {
 
 // A settings file of 1.0.0: the same machine starts, the bundled presets
 // follow their new names, the user's own stay.
+TEST(folders_set_apart_in_1_0_0_are_ignored) {
+    TempDir tmp("calcu1600-settings-1.0.0-folders");
+    const std::string path = (tmp.path() / "Calc-U-1600.ini").generic_string();
+    calcu::testing::writeText(path, "format-version = 1\n[storage]\nsave-folder = /mine\ncassette-folder = /tapes\n"
+                                    "[trace]\nfolder = /traces\n[serial]\nlink-folder = /links\n");
+    cs::SettingsFile file = cs::SettingsFile::open(cu1600::settingsDecl(), path);
+    const cs::Paths p(file, testHostDirs((tmp.path() / "home").generic_string()));
+    CHECK(p.saveFolder() == "/mine" && p.cassetteFolder() == "/mine/Cassettes");
+    CHECK(p.traceFolder() == std::optional<std::string>("/mine/Traces"));
+    CHECK(p.serialLinkFolder() == std::optional<std::string>("/mine"));
+}
+
 TEST(settings_of_1_0_0_taken_over) {
     TempDir tmp("calcu1600-settings-1.0.0");
     const std::string path = (tmp.path() / "Calc-U-1600.ini").generic_string();
@@ -252,7 +262,6 @@ TEST(web_keeps_and_ignores_dap_serial_window_folders) {
         if (at != std::string::npos) text.replace(at, from.size(), to);
     };
     put("dap-enabled = false", "dap-enabled = true");
-    put("link-folder =", "link-folder = /links");
     put("save-folder =", "save-folder = /elsewhere");
     put("width = 900", "width = 1200");
     put("host-drive =", "host-drive = fixed:/drive");
@@ -268,7 +277,9 @@ TEST(web_keeps_and_ignores_dap_serial_window_folders) {
     CHECK(file.outcome() == cs::Outcome::Read);
     cu1600::Settings s(file);
     cu1600::AppPaths paths(s, web, cu1600::BundleDirs{(tmp.path() / "bundle").generic_string(), {}});
-    // Ignored: the save folder override, the serial link folder (Qt6 only).
+    // Ignored: the save folder override (Qt6 only). The media lie in the save
+    // folder itself: nobody could sort those of an earlier release there.
+    CHECK(paths.places().folder(cs::Folder::Floppies) == std::optional<std::string>(web.saveFolder));
     CHECK(paths.places().saveFolder() == web.saveFolder);
     CHECK(paths.places().serialLinkFolder() == std::optional<std::string>(web.saveFolder));
     CHECK(!paths.places().traceFolder());  // no trace folder on the Web
@@ -277,7 +288,7 @@ TEST(web_keeps_and_ignores_dap_serial_window_folders) {
     s.setStartupModelPreference("PC-1600");
     s.file().set("preset", "PC-1500", "examples:x.pc1500");
     const std::string after = readText(ini);
-    for (const char* line : {"dap-enabled = true", "link-folder = /links", "save-folder = /elsewhere",
+    for (const char* line : {"dap-enabled = true", "save-folder = /elsewhere",
                              "width = 1200", "host-drive = fixed:/drive", "kept = yes", "model = PC-1600",
                              "PC-1500 = examples:x.pc1500"})
         CHECK(after.find(line) != std::string::npos);
@@ -295,7 +306,11 @@ TEST(test_app_paths) {
     const calcu::settings::Paths& p = paths.places();
     CHECK(p.saveFolder() == home + "/Calc-U-1600");
     CHECK(p.cassetteFolder() == home + "/Calc-U-1600/Cassettes");
-    CHECK(p.traceFolder() == std::optional<std::string>(home + "/Calc-U-1600"));
+    CHECK(p.traceFolder() == std::optional<std::string>(home + "/Calc-U-1600/Traces"));
+    CHECK(p.screenshotFolder() == std::optional<std::string>(home + "/Calc-U-1600/Screenshots"));
+    CHECK(p.folder(cs::Folder::Modules) == std::optional<std::string>(home + "/Calc-U-1600/Memory modules"));
+    CHECK(p.folder(cs::Folder::RamCards) == std::optional<std::string>(home + "/Calc-U-1600/RAM cards"));
+    CHECK(p.folder(cs::Folder::Floppies) == std::optional<std::string>(home + "/Calc-U-1600/Floppies"));
     CHECK(p.serialLinkFolder() == std::optional<std::string>(home + "/Calc-U-1600"));
     CHECK(!fs::exists(home + "/Calc-U-1600"));   // asking makes no folder
     CHECK(paths.displayPath(home + "/Calc-U-1600/x.module.yaml") == "~/Calc-U-1600/x.module.yaml");
@@ -306,12 +321,8 @@ TEST(test_app_paths) {
     t.file.set("storage", "save-folder", (root / "saves").generic_string());
     CHECK(p.saveFolder() == (root / "saves").generic_string());
     CHECK(p.cassetteFolder() == (root / "saves" / "Cassettes").generic_string());
-    t.file.set("storage", "cassette-folder", (root / "tapes").generic_string());
-    CHECK(p.cassetteFolder() == (root / "tapes").generic_string());
-    t.file.set("trace", "folder", (root / "traces").generic_string());
-    CHECK(p.traceFolder() == std::optional<std::string>((root / "traces").generic_string()));
-    t.file.set("serial", "link-folder", (root / "links").generic_string());
-    CHECK(p.serialLinkFolder() == std::optional<std::string>((root / "links").generic_string()));
+    CHECK(p.traceFolder() == std::optional<std::string>((root / "saves" / "Traces").generic_string()));
+    CHECK(p.serialLinkFolder() == std::optional<std::string>((root / "saves").generic_string()));
 
     fs::create_directories(root / "saves");
     std::ofstream((root / "saves" / "f.txt").string()) << "x";

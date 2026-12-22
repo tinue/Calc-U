@@ -131,25 +131,13 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     spec.pages = {general, models};
     if (!qt6) return spec;
 
-    auto folder = [&](const char* section, const char* key, const char* label, const char* defaultName) {
-        shell::DialogRow r = row(section, key, label);
-        r.defaultName = defaultName;
-        return r;
-    };
-    shell::DialogSection files{"Files",
-                               {folder("storage", "save-folder", "Save folder", "~/Calc-U-1600"),
-                                folder("storage", "cassette-folder", "Cassettes", "Cassettes in the save folder"),
-                                folder("trace", "folder", "Traces", "the save folder")},
-                               "files"};
-    if (serialPorts) files.rows.push_back(folder("serial", "link-folder", "Serial ports", "the save folder"));
-    files.rows.push_back(note("storage", "note", "Changing a folder does not move the files that are already in the old one."));
     auto starts = [&](const char* kind, const char* label, const char* entry) {
         shell::DialogRow r{W::StartFolder, "folders", kind, label};
         r.hint = entry;
         return r;
     };
     spec.pages.push_back({"folders", "Folders", "Files, file dialogs", "Where files go and come from",
-                          {files,
+                          {shell::saveFolderBox(decl, "Calc-U folder", "~/Calc-U-1600"),
                            {"Where file dialogs start",
                             {starts(openFolderKind(OpenFolder::Samples), "Presets", "File ▸ Load Preset…"),
                              starts(calcu::settings::family::kProgramsFolder, "Programs", "File ▸ Load Program…"),

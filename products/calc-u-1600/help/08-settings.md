@@ -46,11 +46,16 @@ row shows text; on a phone it leaves it out.
 
 **Folders** (desktop)
 
-- **Save folder** and **Cassettes:** where your saved modules, disks and
-  cassettes go ([Media](04-media.md)).
-- **Traces:** where traces go (`[trace] folder`).
-- **Serial ports:** where the serial port files go (`[serial] link-folder`;
-  not on Windows).
+- **Calc-U folder:** where everything the app writes for you goes
+  (`[storage] save-folder`, by default `~/Calc-U-1600`). **Change…** chooses
+  another folder; the files in the old one stay there. **Open in Finder**
+  (Windows: **Open in Explorer**, Linux: **Open folder**) shows it. If the app
+  cannot write to the folder, the line below the path says so, and nothing is
+  saved until you connect the disk or choose another folder.
+- The app makes one folder in it for each kind of file: `Memory modules`,
+  `RAM cards`, `Floppies`, `Cassettes` ([Media](04-media.md)), `Screenshots`
+  and `Traces`. The serial port files ([COM ports](09-com-ports.md)) lie
+  directly in the Calc-U folder.
 - **Where file dialogs start:** see [Folders](#folders).
 
 **Developer** (desktop)

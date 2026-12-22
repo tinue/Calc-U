@@ -319,7 +319,7 @@ TEST(trace_folder_changed_after_the_start_is_the_next_traces) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     const fs::path a = f.root / "traces-a", b = f.root / "traces-b";
-    f.settings.file().set("trace", "folder", a.generic_string());
+    f.settings.file().set("storage", "save-folder", a.generic_string());
     CHECK(f.start("PC-1500A"));
     auto traceTo = [&f](const char* name) {
         CHECK(f.ok(dbg::kTraceCommand, Value::object({{"file", name}})));
@@ -327,11 +327,11 @@ TEST(trace_folder_changed_after_the_start_is_the_next_traces) {
         CHECK(f.ok(dbg::kTraceCommand, Value::object({{"off", true}})));
     };
     traceTo("one.bin");
-    CHECK(fs::exists(a / "one.bin"));
-    f.settings.file().set("trace", "folder", b.generic_string());
+    CHECK(fs::exists(a / "Traces" / "one.bin"));
+    f.settings.file().set("storage", "save-folder", b.generic_string());
     traceTo("two.bin");
-    CHECK(fs::exists(b / "two.bin"));
-    CHECK(!fs::exists(a / "two.bin"));
+    CHECK(fs::exists(b / "Traces" / "two.bin"));
+    CHECK(!fs::exists(a / "Traces" / "two.bin"));
 }
 
 TEST(trace_refused_with_one_sentence_where_the_folder_cannot_be_written) {
@@ -340,7 +340,7 @@ TEST(trace_refused_with_one_sentence_where_the_folder_cannot_be_written) {
     CHECK(f.start("PC-1500A"));
     const fs::path file = f.root / "a-file";
     std::ofstream(file) << "x";   // a file where the folder should be: it cannot be made
-    f.settings.file().set("trace", "folder", (file / "traces").generic_string());
+    f.settings.file().set("storage", "save-folder", (file / "saves").generic_string());
     const sessions::ReplyMessage r = f.run(dbg::kTraceCommand, Value::object({{"file", "t.bin"}}));
     CHECK(!r.done);
     CHECK(r.reason.rfind("The trace folder cannot be written: cannot create the folder ", 0) == 0);

@@ -114,7 +114,7 @@ struct KindDecl {
     // tape's ".wav"): Import Media… offers them in its file picker and takes
     // them as companions of the media picked with them.
     std::vector<std::string> companionSuffixes;
-    settings::Folder folder = settings::Folder::Save;   // Cassettes for a cassette
+    settings::Folder folder = settings::Folder::Save;   // where its instances go
     std::string bundledFolder;       // as the frontend or harness finds it; empty: none
     const MediumCodec* codec = nullptr;
     std::vector<ImplicitTemplate> implicitTemplates;

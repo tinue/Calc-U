@@ -9,6 +9,7 @@
 #include "settings/Declaration.hpp"
 #include "settings/HostDirs.hpp"
 #include "settings/Paths.hpp"
+#include "settings/PlatformBase.hpp"
 #include "settings/SettingsFile.hpp"
 #include "shell/HostSession.hpp"
 
@@ -25,6 +26,9 @@
 // thread.
 
 namespace calcu::qt6 {
+
+// The platform this build runs on.
+settings::HostOs hostOs();
 
 class HostFolders {
 public:

@@ -220,17 +220,34 @@ TEST(files_at_root_tapes_in_Tapes) {
     CHECK_EQ(p.cassetteFolder(), std::string("/home/u/Test-Product/Cassettes"));
 }
 
-TEST(tape_folder_override) {
-    TempDir dir;
-    const SettingsFile f = withValues(dir / "c/Test-Product.ini", "[storage]\ncassette-folder = /tapes/here\n");
-    CHECK_EQ(Paths(f, qt6("/home/u")).cassetteFolder(), std::string("/tapes/here"));
-    CHECK_EQ(Paths(f, qt6("/home/u")).saveFolder(), std::string("/home/u/Test-Product"));
+// A folder per kind of file, where the product declares it; on the Web none.
+TEST(folders_in_the_save_folder) {
+    ProductDecl decl = testProduct();
+    decl.folders = {{Folder::Modules, "Memory modules", "saved modules"}, {Folder::Floppies, "Floppies", "disk images"},
+                    {Folder::Traces, "Traces", "traces"}, {Folder::Screenshots, "Screenshots", "pictures"}};
+    const SettingsFile f = SettingsFile::defaultsOnly(decl);
+    HostDirs d = qt6("/home/u");
+    auto at = [&](Folder which) { return Paths(f, d).folder(which).value_or("none"); };
+    CHECK_EQ(at(Folder::Modules), std::string("/home/u/Test-Product/Memory modules"));
+    CHECK_EQ(at(Folder::Floppies), std::string("/home/u/Test-Product/Floppies"));
+    CHECK_EQ(at(Folder::Traces), std::string("/home/u/Test-Product/Traces"));
+    CHECK_EQ(at(Folder::Screenshots), std::string("/home/u/Test-Product/Screenshots"));
+    CHECK_EQ(at(Folder::RamCards), std::string("/home/u/Test-Product"));   // not declared
+    CHECK_EQ(at(Folder::SerialLinks), std::string("/home/u/Test-Product"));
+    d.frontend = FrontendKind::Given;
+    d.saveFolder = "/run/saves";
+    d.traceFolder = "/run/out";
+    CHECK_EQ(at(Folder::Floppies), std::string("/run/saves/Floppies"));
+    CHECK_EQ(at(Folder::Traces), std::string("/run/out"));
+    d.frontend = FrontendKind::Web;
+    CHECK_EQ(at(Folder::Floppies), std::string("/run/saves"));
+    CHECK_EQ(at(Folder::Cassettes), std::string("/run/saves/Cassettes"));
 }
 
 TEST(override_save_folder_keeps_Tapes_inside) {
     TempDir dir;
     const SettingsFile f =
-        withValues(dir / "c/Test-Product.ini", "[storage]\nsave-folder = /data/mine\ncassette-folder =\n");
+        withValues(dir / "c/Test-Product.ini", "[storage]\nsave-folder = /data/mine\n");
     CHECK_EQ(Paths(f, qt6("/home/u")).cassetteFolder(), std::string("/data/mine/Cassettes"));
 }
 
@@ -242,10 +259,10 @@ TEST(qt6_traces_screenshots_links_default_to_save_folder) {
     CHECK(p.traceFolder() == std::optional<std::string>("/home/u/Test-Product"));
     CHECK(p.screenshotFolder() == std::optional<std::string>("/home/u/Test-Product"));
     CHECK(p.serialLinkFolder() == std::optional<std::string>("/home/u/Test-Product"));
-    const SettingsFile over = withValues(ini, "[trace]\nfolder = /t\n[serial]\nlink-folder = ~/links\n");
+    const SettingsFile over = withValues(ini, "[trace]\nfolder = /t\n");
     const Paths q(over, qt6("/home/u"));
     CHECK(q.traceFolder() == std::optional<std::string>("/t"));
-    CHECK(q.serialLinkFolder() == std::optional<std::string>("/home/u/links"));
+    CHECK(q.serialLinkFolder() == std::optional<std::string>("/home/u/Test-Product"));
     CHECK(q.screenshotFolder() == std::optional<std::string>("/home/u/Test-Product"));
     // [trace] location is the Swift frontend's: Qt6 ignores it.
     const SettingsFile loc = withValues(ini, "[trace]\nlocation = icloud\n");
@@ -326,7 +343,7 @@ TEST(given_serial_links_in_the_passed_save_folder) {
     g.home = "/run/home";
     g.saveFolder = "/run/saves";
     TempDir dir;
-    const SettingsFile f = withValues(dir / "c/Test-Product.ini", "[serial]\nlink-folder = /links\n");
+    const SettingsFile f = withValues(dir / "c/Test-Product.ini", "");
     CHECK(Paths(f, g).serialLinkFolder() == std::optional<std::string>("/run/saves"));
     g.saveFolder.clear();
     CHECK(!Paths(f, g).serialLinkFolder());

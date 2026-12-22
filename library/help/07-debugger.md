@@ -56,8 +56,9 @@ trace button or with a preset's `trace:` step.
 
 - Only one trace runs at a time: starting a trace ends the one that
   runs.
-- The trace file goes into the trace folder: the save folder, unless
-  `[trace] folder` names another one. A frontend that offers
+- The trace file goes into the trace folder: the save folder or the
+  product's folder for traces in it, unless the product has the setting
+  `[trace] folder` and it names another one. A frontend that offers
   `[trace] location` follows it instead: the product's Application
   Support folder (`app-support`, the default) or the save folder
   (`icloud`) ([Settings](08-settings.md)). A

@@ -126,6 +126,7 @@ std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::ma
     module.id = kModuleKind;
     module.label = "memory module";
     module.suffix = kModuleFileSuffix;
+    module.folder = calcu::settings::Folder::Modules;
     module.bundledFolder = bundledDir;
     module.codec = cardCodecs.back().get();
     module.heldBy = media::HeldBy::ModuleSlot;

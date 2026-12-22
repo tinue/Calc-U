@@ -303,7 +303,7 @@ fetch that fails is a failed start.
 | `/uploads` | files the user picked or dropped; several files of one open as a folder `open-<n>` |
 | `<mount>` | the persistent file system (§5) |
 | `<mount>/settings/<Product>/<Product>.ini` | the settings file |
-| `<mount>/<Product>/` | the save folder |
+| `<mount>/<Product>/` | the save folder; media lie in it directly, cassettes in `Cassettes` |
 | `<mount>/cache/` | the file cache: every file the page uploads or picks but a preset it loads once, by its name, and the startup presets chosen with "Choose…" (`opening.md` §5, §5a); the worker passes it as `dirs.cache` |
 
 `<mount>` is `/persist-calc-u-59` for Calc-U-59 and `/persist` for

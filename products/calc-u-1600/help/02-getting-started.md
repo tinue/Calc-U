@@ -226,7 +226,7 @@ so on) and a bundled preset to start with:
 |---|---|---|
 | Models, modules, RAM cards, printers, plotters, floppy drives | yes | yes |
 | Presets: the examples, your own | **File ▸ Examples**, **File ▸ Load Preset…** | **File ▸ Examples ▸**, **File ▸ Load Preset…** |
-| Saved modules, disks and cassettes | files in the save folder | kept in the browser; **Import Media…** brings files in, **Saved Media…** downloads or deletes them; only one tab saves, a second tab says so |
+| Saved modules, disks and cassettes | files in the Calc-U folder | kept in the browser; **Import Media…** brings files in, **Saved Media…** downloads or deletes them; only one tab saves, a second tab says so |
 | Shortcuts for menu items | yes ([Shortcuts](../../../library/help/02-getting-started.md#shortcuts)) | none: they are the browser's; pasting still types |
 | The debugger (VS Code) | yes | no |
 | The serial ports (CE-158, the PC-1600's RS-232C) | yes | no |

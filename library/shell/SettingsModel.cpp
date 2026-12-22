@@ -103,7 +103,7 @@ namespace {
 // A row as `settings` has it now; nullopt: it has no such key.
 std::optional<ShownRow> shownRow(const Value& settings, const Value& presetList, const DialogRow& row, bool onPage) {
     const std::string home = read::text(settings, "home");
-    const bool noSetting = row.widget == Widget::Note || row.widget == Widget::Status;
+    const bool noSetting = row.widget == Widget::Note || row.widget == Widget::FolderList || row.widget == Widget::Status;
     const Value* r = noSetting ? nullptr : rowOf(settings, row.section, row.key);
     if (!r && !noSetting) return std::nullopt;
     ShownRow s;
@@ -153,6 +153,14 @@ std::optional<ShownRow> shownRow(const Value& settings, const Value& presetList,
         if (!cached) s.tip = path;
         break;
     }
+    case Widget::SaveFolder:
+        s.tip = read::text(*r, "problem");
+        s.problem = !s.tip.empty();
+        s.shown = settings::withTilde(read::text(*r, "inUse"), home);
+        break;
+    case Widget::FolderList:
+        s.choices = row.choices;
+        break;
     case Widget::Folder:
     case Widget::StartFolder:
         s.shown = settings::withTilde(read::text(*r, "inUse"), home);
@@ -216,6 +224,7 @@ void completeForPage(ShownRow& r, std::string name, const ShellInputs& in) {
     r.name = std::move(name);
     r.hint = r.row.hint;
     r.beside = r.row.beside;
+    if (r.row.widget == Widget::SaveFolder) r.hint = r.problem ? kFolderNotUsable : kFolderNotMoved;
     if (r.row.widget == Widget::Integer && r.beside.empty() && r.min && r.max)
         r.beside = std::to_string(*r.min) + " to " + std::to_string(*r.max);
     if (r.row.widget == Widget::StartupModel) {
@@ -267,6 +276,22 @@ ShownGroup shownGroup(const std::vector<std::string>& models, const ShellInputs&
 }
 
 } // namespace
+
+DialogSection saveFolderBox(const settings::ProductDecl& decl, std::string title, std::string defaultName) {
+    DialogRow folder{Widget::SaveFolder, "storage", "save-folder", title};
+    folder.defaultName = std::move(defaultName);
+    DialogRow list{Widget::FolderList, "storage", "folders", "Everything the emulator writes goes in here, one folder for each kind of file:"};
+    for (const auto& f : decl.folders) list.choices.emplace_back(f.name, f.holds);
+    return {std::move(title), {std::move(folder), std::move(list)}, "save-folder"};
+}
+
+const char* openFolderLabel(settings::HostOs os) {
+    switch (os) {
+    case settings::HostOs::MacOS: return "Open in Finder";
+    case settings::HostOs::Windows: return "Open in Explorer";
+    default: return "Open folder";
+    }
+}
 
 ShownSettings settingsWindow(const ShellInputs& in, const DialogSpec& spec) {
     ShownSettings out;

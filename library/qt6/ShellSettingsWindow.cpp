@@ -1,6 +1,7 @@
 #include "qt6/ShellSettingsWindow.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include "qt6/FixedFont.hpp"
+#include "qt6/HostFolders.hpp"
 #include "qt6/SettingControls.hpp"
 #include "qt6/Shell.hpp"
 #include "settings/WindowPlace.hpp"
@@ -9,6 +10,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
+#include <QFrame>
+#include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -192,12 +195,13 @@ public:
 
     PathLabel(const ChromeColours& c, QWidget* parent)
         : QLabel(parent), ground_(chrome::qcolour(c.output)), border_(chrome::qcolour(c.outputBorder)),
-          text_(chrome::qcolour(c.outputText)) {
+          text_(chrome::qcolour(c.outputText)), problemColour_(colourOf(c, colour::kAlert)) {
         setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
         setFixedHeight(26);
     }
-    void show(const QString& path, Look look) {
+    void show(const QString& path, Look look, bool problem = false) {
         look_ = look;
+        problem_ = problem;
         setText(path);
         setToolTip(path);
         QWidget::update();
@@ -209,7 +213,7 @@ protected:
         const int margin = look_ == Look::Plain ? 0 : 8;
         if (look_ != Look::Plain) {
             p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(QPen(border_, 1, look_ == Look::Set ? Qt::SolidLine : Qt::DashLine));
+            p.setPen(QPen(problem_ ? problemColour_ : border_, 1, look_ == Look::Set ? Qt::SolidLine : Qt::DashLine));
             p.setBrush(look_ == Look::Set ? QBrush(ground_) : QBrush(Qt::NoBrush));
             p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
         }
@@ -219,7 +223,8 @@ protected:
     }
 
 private:
-    QColor ground_, border_, text_;
+    QColor ground_, border_, text_, problemColour_;
+    bool problem_ = false;
     Look look_ = Look::Plain;
 };
 
@@ -313,6 +318,7 @@ ShellSettingsWindow::ShellSettingsWindow(Shell& shell, QWidget* parent) : QDialo
 void ShellSettingsWindow::present() {
     refresh();
     if (!isVisible()) {
+        shell_.host().send(shell::commands::kCheckFolders);
         showPage(shown_.page);
         list_->setFocus();
     }
@@ -339,6 +345,8 @@ void ShellSettingsWindow::refresh() {
 
 void ShellSettingsWindow::changeEvent(QEvent* e) {
     QDialog::changeEvent(e);
+    // The user may have connected the disk in the meantime.
+    if (e->type() == QEvent::ActivationChange && isVisible() && isActiveWindow()) shell_.host().send(shell::commands::kCheckFolders);
     if (e->type() != QEvent::PaletteChange || !root_ || chrome::darkAppearance(this) == dark_) return;
     dark_ = !dark_;   // once, though the event comes for each palette
     QTimer::singleShot(0, this, [this] {
@@ -609,6 +617,33 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         return note;
     }
 
+    if (row.widget == Widget::FolderList) {   // two columns, each from top to bottom
+        auto* list = new QWidget(parent);
+        list->setObjectName(name);
+        auto* grid = new QGridLayout(list);
+        grid->setContentsMargins(0, 4, 0, 4);
+        grid->setHorizontalSpacing(14);
+        grid->setVerticalSpacing(3);
+        auto* rule = new QFrame(list);
+        rule->setFixedHeight(1);
+        rule->setStyleSheet(QStringLiteral("background-color: %1;").arg(chrome::qcss(c.outputBorder)));
+        grid->addWidget(rule, 0, 0, 1, 4);
+        auto* intro = new QLabel(q(row.label), list);
+        intro->setContentsMargins(0, 6, 0, 2);
+        grid->addWidget(intro, 1, 0, 1, 4);
+        const int half = (static_cast<int>(r.choices.size()) + 1) / 2;
+        for (int i = 0; i < static_cast<int>(r.choices.size()); ++i) {
+            const auto& [folder, holds] = r.choices[static_cast<std::size_t>(i)];
+            auto* label = new QLabel(q(folder), list);
+            label->setFont(sized(fixedFont(), 12));
+            grid->addWidget(label, 2 + i % half, i / half * 2);
+            grid->addWidget(hintLabel(q(holds), list), 2 + i % half, i / half * 2 + 1);
+        }
+        grid->setColumnStretch(1, 1);
+        grid->setColumnStretch(3, 1);
+        return list;
+    }
+
     auto* w = new QWidget(parent);
     auto* column = new QVBoxLayout(w);
     column->setContentsMargins(0, 0, 0, 0);
@@ -618,6 +653,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
     line->setSpacing(kRowGap);
     column->addLayout(line);
     const bool startFolder = row.widget == Widget::StartFolder;
+    const bool saveFolder = row.widget == Widget::SaveFolder;   // alone in its box, which has its name
     const int height = startFolder ? 40 : kRowHeight;
     if (startFolder) {   // the menu entry below the name
         auto* names = new QVBoxLayout;
@@ -629,7 +665,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         names->addWidget(entry);
         names->addStretch(1);
         line->addLayout(names);
-    } else {
+    } else if (!saveFolder) {
         auto* label = new QLabel(q(row.label), w);
         label->setFixedWidth(kLabelWidth);
         label->setMinimumHeight(height);
@@ -701,6 +737,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         break;
     }
     case Widget::Folder:
+    case Widget::SaveFolder:
     case Widget::StartFolder: {
         QLabel* state = nullptr;
         if (startFolder) {   // "Fixed" in a chip, "Last used" as text
@@ -719,7 +756,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         connect(change, &QPushButton::clicked, this,
                 [this, row, path] { chooseSettingFolder(shell_, row, path->text().toStdString(), this); });
         show = [path, state, chip = QStringLiteral("QLabel { %1 }").arg(accentCss(c))](const shell::ShownRow& s) {
-            path->show(q(s.shown), !state || s.resettable ? PathLabel::Look::Set : PathLabel::Look::Followed);
+            path->show(q(s.shown), !state || s.resettable ? PathLabel::Look::Set : PathLabel::Look::Followed, s.problem);
             path->setAccessibleName(q(s.name + ": " + s.shown));
             if (!state) return;
             state->setText(s.resettable ? tr("Fixed") : tr("Last used"));
@@ -729,6 +766,12 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         wide = true;
         line->addWidget(path, 1);
         line->addWidget(change);
+        if (saveFolder) {
+            auto* open = button(tr(shell::openFolderLabel(hostOs())), c, w);
+            open->setObjectName(name + QStringLiteral("-open"));
+            connect(open, &QPushButton::clicked, this, [this, row] { openSettingFolder(shell_, row); });
+            line->addWidget(open);
+        }
         break;
     }
     case Widget::Status: {
@@ -766,12 +809,13 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         break;
     }
     case Widget::Note:
+    case Widget::FolderList:
         break;
     }
     if (!wide) line->addStretch(1);
     if (control) {
         control->installEventFilter(this);
-        const bool status = row.widget == Widget::Status, folder = row.widget == Widget::Folder || startFolder;
+        const bool status = row.widget == Widget::Status, folder = row.widget == Widget::Folder || startFolder || saveFolder;
         show = [control, status, folder, action = q(row.action), before = std::move(show)](const shell::ShownRow& s) {
             before(s);
             const QString verb = status ? action : folder ? static_cast<QPushButton*>(control)->text() : QString();
@@ -786,12 +830,14 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
         auto* hint = hintLabel(QString(), w);
         hint->setObjectName(name + QStringLiteral("-hint"));
         auto* below = new QHBoxLayout;
-        below->setContentsMargins(kLabelWidth + kRowGap, 0, 0, 6);
+        below->setContentsMargins(saveFolder ? 0 : kLabelWidth + kRowGap, saveFolder ? 4 : 0, 0, 6);
         below->addWidget(hint);
         column->addLayout(below);
-        show = [hint, before = std::move(show)](const shell::ShownRow& s) {
+        show = [hint, hintColour, problem = colourOf(c, colour::kAlert), before = std::move(show)](const shell::ShownRow& s) {
             before(s);
             hint->setText(q(s.hint));
+            hint->setToolTip(s.problem ? q(s.tip) : QString());
+            setTextColour(hint, s.problem ? problem : hintColour);
         };
     }
     w->setMinimumHeight(height);

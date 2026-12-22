@@ -275,7 +275,7 @@ TEST(ram_card_saved_and_loaded) {
         CHECK(mode(r, "PRO", "mode"));
         c1403::test::typeLines(r, {"10 PRINT 6*7"});
         CHECK(r.done("saveas { place: slot-1, as: live, name: Prog }"));
-        CHECK(fs::exists(save.path() / "Prog.ramcard.yaml"));
+        CHECK(fs::exists(save.path() / "RAM cards" / "Prog.ramcard.yaml"));
         c1403::test::typeLines(r, {"10 PRINT 6*8"});   // autosaved
         CHECK(mode(r, "RUN", "mode"));
         CHECK(has(command(r, "RUN"), "48."));
@@ -283,7 +283,7 @@ TEST(ram_card_saved_and_loaded) {
         CHECK(r.done("wait"));
         CHECK(has(r.line("display-text"), "RAM CARD S1 CLEAR O.K. ?"));
     }
-    const std::string file = readText(save.path() / "Prog.ramcard.yaml");
+    const std::string file = readText(save.path() / "RAM cards" / "Prog.ramcard.yaml");
     CHECK(has(file, "card-name: \"Prog\"\nsaved: "));
     CHECK(has(file, "size-kb: 32\n"));
     const fs::path preset = save.path() / "load.pc1360";

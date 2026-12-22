@@ -47,6 +47,9 @@ struct KeyDecl {
     bool slider = false;               // Integer: the row is a slider from min to max
 };
 
+// The places a product writes to (Paths).
+enum class Folder { Save, Modules, RamCards, Floppies, Cassettes, Traces, Screenshots, SerialLinks };
+
 struct ProductDecl {
     std::string productName;           // as written: "Calc-U-59", "Calc-U-1600"
     std::vector<std::string> models;   // the glossary's model names
@@ -60,6 +63,14 @@ struct ProductDecl {
     // Bundled presets under a name an older settings file has, and the
     // present one.
     std::vector<std::pair<std::string, std::string>> renamedPresets = {};
+    // The folders in the save folder, one for a kind of file each; a kind
+    // without one goes into the save folder itself.
+    struct FolderDecl {
+        Folder which = Folder::Save;
+        std::string name;    // "Floppies"
+        std::string holds;   // "disk images": a few words for the Settings window
+    };
+    std::vector<FolderDecl> folders = {};
 
     const KeyDecl* find(std::string_view section, std::string_view key) const;  // ASCII case ignored
     bool isModel(std::string_view name) const;
@@ -97,13 +108,11 @@ KeyDecl defaultModel(const std::vector<std::string>& group);
 // model with several variants.
 KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, const std::string& defaultVariant);
 KeyDecl saveFolder();                                // [storage] save-folder
-KeyDecl cassetteFolder();                                // [storage] cassette-folder
 KeyDecl traceFolder();                               // [trace] folder
 KeyDecl traceMaxFileSizeMb();                        // [trace] max-file-size-mb = 50
 KeyDecl traceLocation();                             // [trace] location = app-support
 KeyDecl appLogLevel();                               // [app-log] level = default
 KeyDecl soundVolume();                               // [sound] volume = 50 (0-100, sessions/SoundVolume)
-KeyDecl serialLinkFolder();                          // [serial] link-folder
 KeyDecl dapEnabled();                                // [debug] dap-enabled = false
 KeyDecl dapPort(int defaultPort);                    // [debug] dap-port (1024-65535)
 // [folders] <kind> (app); `label` its dialog row's, else "<Kind> folder".

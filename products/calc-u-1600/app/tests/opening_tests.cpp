@@ -467,7 +467,7 @@ TEST(disk_used_where_it_lies_written_back) {
     CHECK(replyOf(r) && replyOf(r)->as == opening::OpenedAs::Medium && replyOf(r)->detail == "floppy");
     const calcu::media::Binding* held = f.held("floppy");
     CHECK(held && held->instance() && fs::path(held->path) == fs::absolute(where));
-    CHECK(!fs::exists(fs::path(f.saveFolder()) / "Mine.floppy.yaml"));   // not copied
+    CHECK(!fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Floppies)) / "Mine.floppy.yaml"));   // not copied
     // The drive writes: saved back where it lies.
     calcu::media::MediaPlace* p = placeCap(f, "floppy");
     const auto c = p ? std::dynamic_pointer_cast<const calcu::media::FloppyContent>(p->content()) : nullptr;
@@ -512,7 +512,7 @@ TEST(upload_disk_imported_then_inserted) {
     CHECK(f.held("floppy") != nullptr);
     bool imported = false;
     std::error_code ec;
-    for (const auto& e : fs::directory_iterator(f.saveFolder(), ec))
+    for (const auto& e : fs::directory_iterator(f.folderOf(calcu::settings::Folder::Floppies), ec))
         imported = imported || e.path().generic_string().find(".floppy.yaml") != std::string::npos;
     CHECK(imported);
 }

@@ -98,7 +98,7 @@ TEST(module_bay_on_the_app_session) {
 
     CHECK(!f.nameAndSave("slot-1", "CE-1600M").done);   // a bundled template's name
     CHECK(f.nameAndSave("slot-1", "My RAM").done);
-    CHECK(fs::exists(fs::path(f.saveFolder()) / "My RAM.module.yaml"));
+    CHECK(fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "My RAM.module.yaml"));
     CHECK(f.held("slot-1") && f.held("slot-1")->name == "My RAM" && f.held("slot-1")->instance());
     CHECK(f.mediaPlace("slot-1") && !f.mediaPlace("slot-1")->nameAndSave);   // autosaved now
     CHECK(has(labels(f, "slot-1", G::Instance), "My RAM"));
@@ -208,7 +208,7 @@ TEST(floppy_bay_on_the_app_session) {
     CHECK(f.mediaPlace("floppy") && f.mediaPlace("floppy")->nameAndSave);
 
     CHECK(f.nameAndSave("floppy", "Work").done);
-    const fs::path saved = fs::path(f.saveFolder()) / "Work.floppy.yaml";
+    const fs::path saved = fs::path(f.folderOf(calcu::settings::Folder::Floppies)) / "Work.floppy.yaml";
     CHECK(fs::exists(saved));
     CHECK(f.mediaPlace("floppy") && !f.mediaPlace("floppy")->nameAndSave);
     CHECK(fileText(saved).find("description: \"Formatted, both sides empty\"") != std::string::npos);   // kept
@@ -279,7 +279,7 @@ TEST(name_and_save_for_a_template_disk) {
     driveWrites(f, 7);
     f.call();
     CHECK(f.held("floppy") && f.held("floppy")->unsaved);
-    CHECK(!fs::exists(fs::path(f.saveFolder()) / "Blank.floppy.yaml"));   // a template is never written
+    CHECK(!fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Floppies)) / "Blank.floppy.yaml"));   // a template is never written
     CHECK(f.nameAndSave("floppy", "Mine").done);
     CHECK(f.held("floppy") && f.held("floppy")->instance() && !f.held("floppy")->unsaved);
     CHECK(has(labels(f, "floppy", G::Instance), "Mine"));
@@ -300,9 +300,9 @@ TEST(instance_name_replaced_after_asking) {
     CHECK(!asked.done && asked.reason.rfind("asks:", 0) == 0);
     CHECK(f.nameAndSave("slot-2", "work", false, /*confirmed=*/true).done);
     CHECK(f.held("slot-2") && f.held("slot-2")->name == "work");
-    CHECK(fs::exists(fs::path(f.saveFolder()) / "Work.module.yaml"));   // its file kept
-    CHECK(!fs::exists(fs::path(f.saveFolder()) / "work.module.yaml") || fs::equivalent(fs::path(f.saveFolder()) / "work.module.yaml",
-                                                                             fs::path(f.saveFolder()) / "Work.module.yaml"));
+    CHECK(fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "Work.module.yaml"));   // its file kept
+    CHECK(!fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "work.module.yaml") || fs::equivalent(fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "work.module.yaml",
+                                                                             fs::path(f.folderOf(calcu::settings::Folder::Modules)) / "Work.module.yaml"));
     // An instance in another place now: refused.
     CHECK(f.choose("slot-1", "CE-1600M").done);
     CHECK(!f.nameAndSave("slot-1", "work", false, true).done);

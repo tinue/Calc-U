@@ -17,9 +17,8 @@ flowchart LR
     L2 --> SCR["e.g. screen … 300"]
 ```
 
-Both files are in the link folder (**File ▸ Settings… ▸ Folders ▸ Serial
-ports**, `[serial] link-folder`; the save folder, `~/Calc-U-1600`, by
-default). Each file is there only while its port is: the RS-232C's while a
+Both files are directly in the Calc-U folder (**File ▸ Settings… ▸
+Folders**, by default `~/Calc-U-1600`). Each file is there only while its port is: the RS-232C's while a
 PC-1600 runs, the CE-158's while the CE-158 is plugged in. Switching to
 another model or unplugging the CE-158 removes the file, and a serial
 program that has it open loses the connection; it comes back with the port.
@@ -62,7 +61,7 @@ sde get myprogram.bas --device pc1600emul
 ```
 
 sde finds the serial port file in `~/Calc-U-1600`. If you chose another
-link folder, tell sde once: `sde config set emulator.dir <folder>`. With
+Calc-U folder, tell sde once: `sde config set emulator.dir <folder>`. With
 `--device pc1500emul` it uses the CE-158's serial port file
 ([below](#ce-158-serial-and-printer-port)).
 

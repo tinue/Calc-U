@@ -99,6 +99,7 @@ media::KindDecl ramCardKind(const RamCardCodec& codec, std::string bundledFolder
     k.id = kRamCardKind;
     k.label = "RAM card";
     k.suffix = kRamCardSuffix;
+    k.folder = calcu::settings::Folder::RamCards;
     k.bundledFolder = std::move(bundledFolder);
     k.codec = &codec;
     k.heldBy = media::HeldBy::ModuleSlot;

@@ -24,10 +24,10 @@ namespace fs = std::filesystem;
 using Model = calcu::machine::ModelId;
 
 struct Fixture : sessionfixture::SessionFixture {
-    fs::path links = root / "links";
+    fs::path links = root / "links";   // the save folder: the files stay at its top
     Fixture() : SessionFixture("calcu-serial-links-test") {
         fs::create_directories(links);
-        settings.file().set("serial", "link-folder", links.generic_string());
+        settings.file().set("storage", "save-folder", links.generic_string());
     }
 };
 

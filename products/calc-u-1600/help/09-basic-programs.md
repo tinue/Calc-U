@@ -110,8 +110,7 @@ PC-1500 tapes; in MODE 0 the PC-1600 refuses `CLOAD` and `CSAVE` through
 it (ERROR 110), as the real one does. A cassette is a medium ([Media](04-media.md)): a
 **cassette definition** (`<name>.cassette.yaml`: its name, a description,
 and the sound file it uses) with the sound of its tape, a WAV file beside
-it, in the cassette folder (**File ▸ Settings… ▸ Folders ▸ Cassettes**,
-`Cassettes` in the save folder by default). The cassette controls sit on
+it, in `Cassettes` in the Calc-U folder (**File ▸ Settings… ▸ Folders**). The cassette controls sit on
 the control bar whenever one of them is plugged in. The
 recorder starts empty, and detaching its interface takes the cassette
 out. You put a cassette in, then type the command as on the real

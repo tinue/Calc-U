@@ -17,7 +17,7 @@ is written, in its current version, `format-version: 1`.
 - An unknown key is an error, not ignored: a misspelled key must not load
   silently.
 - The bundled modules are the bundled templates that come with the
-  product ([§7](#7-worked-examples) lists them); your own definitions and saved instances lie in the save folder, where
+  product ([§7](#7-worked-examples) lists them); your own definitions and saved instances lie in `Memory modules` in the Calc-U folder, where
   the module pickers list them with the bundled ones.
 
 ---
@@ -347,7 +347,7 @@ slot-2: { file: cards/prototype.module.yaml }   # relative to the preset
 ```
 
 - `name:` finds the definition whose `module-name` is that name: the
-  bundled modules first, then the save folder, so a preset can name a
+  bundled modules first, then `Memory modules` in the Calc-U folder, so a preset can name a
   module you saved (`slot-2: { name: CE-1601M - Programs }`; the file's
   name is not consulted). A bundled module hides a saved one of the same
   name. No match is an error, and so are two files in one folder that
@@ -379,10 +379,10 @@ bytes, and only those:
 by the file itself, not by where it lies:
 
 - `template: true`: a **template**, never written. Every bundled module is
-  one, and a template of your own in the save folder is listed with the
+  one, and a template of your own in `Memory modules` is listed with the
   bundled modules. A battery-backed template (`battery: true`) offers
   **Name & Save**, which copies it, with the module's memory as
-  `initial-content:`, into an instance in the save folder.
+  `initial-content:`, into an instance in `Memory modules`.
 - No `template` key: an **instance**. Every write to the module is saved
   back into its file, wherever it was loaded from. A preset's
   `saveas: { place: slot-1, as: live, name: … }` saves a copy as an

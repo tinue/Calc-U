@@ -75,6 +75,7 @@ inline const sessions::CommandName kSpeed{"speed"};
 inline const sessions::CommandName kSetSetting{"set-setting"};
 inline const sessions::CommandName kChooseStartupPreset{"choose-startup-preset"};   // opening's OpenPart
 inline const sessions::CommandName kRememberFolder{"remember-folder"};
+inline const sessions::CommandName kCheckFolders{"check-folders"};
 inline const sessions::CommandName kRememberWindow{"remember-window"};
 inline const sessions::CommandName kDapDisconnect{"dap-disconnect"};   // dap's DapPart
 } // namespace commands

@@ -12,19 +12,19 @@
 //   settings file  <settingsBase>/<Product>/<Product>.ini
 //   save folder    Qt6: [storage] save-folder, else <home>/<Product>;
 //                  Swift, Web, Given: the folder passed
-//   cassettes      [storage] cassette-folder, else Cassettes/ in the save folder
-//   traces         Qt6: [trace] folder, else the save folder; Swift: by
+//   modules, RAM cards, floppies
+//                  their folder in the save folder (ProductDecl::folders);
+//                  Web, or none declared: the save folder
+//   cassettes      Cassettes/ in the save folder
+//   traces         Qt6: [trace] folder, else as the modules; Swift: by
 //                  [trace] location; Web: none, a download;
 //                  Given: the folder passed
-//   screenshots    the save folder; Web: none, a download; Given:
+//   screenshots    as the modules; Web: none, a download; Given:
 //                  the folder passed
-//   serial links   Qt6: [serial] link-folder, else the save folder; Swift,
-//                  Web, Given: the save folder
+//   serial links   the save folder
 //   files          at the save folder's root (`ti58c.memory.yaml`)
 
 namespace calcu::settings {
-
-enum class Folder { Save, Cassettes, Traces, Screenshots, SerialLinks };
 
 // A path value with a leading `~` expanded against `home`.
 std::string expandHome(std::string_view value, const std::string& home);
@@ -58,6 +58,7 @@ public:
 private:
     const SettingsFile* settings_;
     HostDirs dirs_;
+    std::string inSaveFolder(Folder which) const;
     std::optional<std::string> folderValue(std::string_view section, std::string_view key) const;
 };
 

@@ -91,7 +91,7 @@ CE-158 interface, with a power cycle like the plotters. It works on the
 PC-1500, the PC-1500A and the PC-1600.
 
 - **Serial port:** the CE-158's port is a serial port file of your
-  computer, `calcu1600-ce158.serial`, in the link folder (desktop only;
+  computer, `calcu1600-ce158.serial`, in the Calc-U folder (desktop only;
   [COM ports](09-com-ports.md) has how to use it and the settings).
 - **Printer port:** whatever a program prints on the parallel port
   (`OPN "LPRT"`, then `LPRINT`) appears in the CE-158 panel. **Save…**

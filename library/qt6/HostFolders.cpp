@@ -9,6 +9,16 @@ namespace calcu::qt6 {
 
 namespace cs = calcu::settings;
 
+cs::HostOs hostOs() {
+#if defined(Q_OS_MACOS)
+    return cs::HostOs::MacOS;
+#elif defined(Q_OS_WIN)
+    return cs::HostOs::Windows;
+#else
+    return cs::HostOs::Linux;
+#endif
+}
+
 HostFolders::HostFolders(const cs::ProductDecl& decl, std::function<std::string()> macSettingsFolder)
     : decl_(decl), macSettingsFolder_(std::move(macSettingsFolder)) {}
 
@@ -22,14 +32,8 @@ cs::HostDirs HostFolders::platformHostDirs() const {
         if (!qEnvironmentVariableIsSet(name)) return std::nullopt;
         return qEnvironmentVariable(name).toStdString();
     };
-#if defined(Q_OS_MACOS)
-    dirs.settingsBase =
-        cs::settingsBaseFor(cs::HostOs::MacOS, env, dirs.home, macSettingsFolder_ ? macSettingsFolder_() : std::string());
-#elif defined(Q_OS_WIN)
-    dirs.settingsBase = cs::settingsBaseFor(cs::HostOs::Windows, env, dirs.home, {});
-#else
-    dirs.settingsBase = cs::settingsBaseFor(cs::HostOs::Linux, env, dirs.home, {});
-#endif
+    const bool mac = hostOs() == cs::HostOs::MacOS;
+    dirs.settingsBase = cs::settingsBaseFor(hostOs(), env, dirs.home, mac && macSettingsFolder_ ? macSettingsFolder_() : std::string());
     return dirs;
 }
 

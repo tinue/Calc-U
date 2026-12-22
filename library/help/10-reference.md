@@ -103,7 +103,7 @@ has finished, unless a `skip-wait:` stands between them.
 | `regular-speed`, `full-speed` | none | the items after it run at that speed |
 | `expect` | a text, to the end of the line | fails the preset unless the display shows it |
 | `not-expect` | a text, to the end of the line | fails the preset if the display shows it |
-| `screenshot` | a file name, without `/` or `\` | saves a picture of the display into the save folder; on the Web, as a download |
+| `screenshot` | a file name, without `/` or `\` | saves a picture of the display into the folder for screenshots; on the Web, as a download |
 | `trace` | a file name, without `/` or `\`, or `off` | starts or ends a trace ([Debugger](07-debugger.md#traces)) |
 | `elapsed-time` | `start` or `report` | notes the emulated time, or writes the time since then (or since the preset started) to the log as `m:ss.mmm` |
 | `cut-paper` | none | copies the paper of the printer that is plugged in to the clipboard, then cuts it (in the browser it only cuts); without one, nothing happens |

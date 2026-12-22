@@ -77,14 +77,12 @@ product itself.
 | `[startup] model` | `last` | The startup model: `last` (the model used last) or a model's name; where models form a group, its first model, for the group's default model. A value that is neither counts as `last` |
 | `[startup] last-model` | empty | The model used last; written by the product. A model built by a preset counts too. If it names no model of the product, the product's fallback model starts |
 | `[preset] <model>` | empty; at the first start the model's bundled startup preset, where the product has one | One key per model, named after the model, or per group of models, named after its first one: its startup preset, a path or a bundled preset. Empty: none, so the model is built as the product's built-in default machine |
-| `[storage] save-folder` | empty | The save folder, where instances, screenshots, traces and serial links go. Empty: a folder named after the product in your home folder (desktop frontends) |
-| `[storage] cassette-folder` | empty | The folder for cassettes. Empty: `Cassettes` in the save folder |
+| `[storage] save-folder` | empty | The save folder, where instances, screenshots, traces and serial port files go; cassettes go into `Cassettes` in it. Empty: a folder named after the product in your home folder (desktop frontends) |
 | `[trace] folder` | empty | The folder for traces. Empty: the save folder |
 | `[trace] max-file-size-mb` | `50` | The largest trace file, in MB (MiB: 1 MB is 1 048 576 bytes); zero or less counts as 50; read when a trace starts ([Debugger](07-debugger.md#traces)) |
 | `[trace] location` | `app-support` | Where traces go in the frontends that offer the choice: `app-support` or `icloud` |
 | `[sound] volume` | `50` | The calculator's own volume, 0 (off) to 100 (as loud as the emulated buzzer is); your computer's or phone's volume applies on top. Applied at once; recordings the harness makes keep the full sound |
 | `[app-log] level` | `default` | How much the app log keeps: `default` (`warn`; `info` in a development build), `error`, `warn`, `info` or `debug`; applied at once ([The app log](#the-app-log)) |
-| `[serial] link-folder` | empty | The folder for the files of serial links. Empty: the save folder |
 | `[folders] <kind>` | empty | One key per kind of file the product opens: the folder its file dialog starts in. Written by the product: the folder last used, or `fixed:<folder>` for a folder set in the Settings, which later picks do not change |
 | `[window] <key>` | the product's | The place and size of the main window and the split between its panels, as plain numbers; written by the product |
 | `[window] paper-own-window` | `false` | The paper in a window of its own, `true` or `false`; written by the product ([The paper in its own window](05-peripherals-and-paper.md#the-paper-in-its-own-window)) |
@@ -129,8 +127,8 @@ and a new one begun. When you report a problem, add the app log.
 
 ## Folders
 
-- A folder that does not exist yet is created when something is first
-  written there.
+- A folder that does not exist yet is created, at the latest when
+  something is first written there.
 - A save folder that cannot be created or written is reported, and
   nothing is written to another folder instead.
 - A path is absolute; a leading `~` stands for your home folder.
