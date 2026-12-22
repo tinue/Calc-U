@@ -21,6 +21,7 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     setup.examplesFolder = calcu::qt6::toFsPath(AppPaths::examplesDir()).string();
     setup.hostFolders = true;   // the host drive
     setup.mediaFolder = calcu::qt6::toFsPath(AppPaths::mediaDir()).string();
+    setup.cardsFolder = AppPaths::cardsDir().toStdString();
     // The settings dialog reads and writes the product's file through the
     // session (the shell's SettingsPart).
     calcu::shell::HostSessionSetup host;

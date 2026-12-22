@@ -21,7 +21,7 @@ buildWebProduct({
   target: "calcu1403_web",
   engine: "calcu1403-core",
   cmakeArgs: ["-DCALCU_PRODUCT_1403=ON"],
-  // File system: /bundle (the ROM files) and /presets (the bundled
+  // File system: /bundle (the ROM files and RAM cards) and /presets (the bundled
   // examples) from files.json, /uploads (files the user opened), and
   // /persist-calc-u-1403, the persistent file system in IndexedDB: the settings file
   // (settings/Calc-U-1403/Calc-U-1403.ini) and the save folder
@@ -31,7 +31,9 @@ buildWebProduct({
             takeFrom: "/persist" },
   files: [
     // The ROM set; the CE-140F's bundled disks are the library's (libraryMedia).
-    ["bundle/", filesIn(ROMS, /\.bin$/i)],
+    ["bundle/", [...filesIn(ROMS, /\.bin$/i),
+      // The PC-1360's fresh RAM cards.
+      ...filesIn(path.join(QT, "cards"), /\.ramcard\.yaml$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     // The Qt app's icon, one source for both (tools/gen_qt_icons.sh).
     ["app/icon.png", path.join(QT, "linux", "calc-u-1403.png")],

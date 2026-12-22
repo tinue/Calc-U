@@ -14,7 +14,7 @@ namespace AppPaths {
 namespace {
 
 struct BundleDirs {
-    QString roms, examples, media;
+    QString roms, examples, media, cards;
 };
 
 std::optional<BundleDirs>& chosenBundleDirs() {
@@ -41,8 +41,8 @@ calcu::qt6::HostFolders& folders() {
 }
 
 void useHostDirs(const calcu::settings::HostDirs& dirs) { folders().useHostDirs(dirs); }
-void useBundleDirs(const QString& roms, const QString& examples, const QString& media) {
-    chosenBundleDirs() = BundleDirs{roms, examples, media};
+void useBundleDirs(const QString& roms, const QString& examples, const QString& media, const QString& cards) {
+    chosenBundleDirs() = BundleDirs{roms, examples, media, cards};
 }
 
 QString romsDir() { return chosenBundleDirs() ? chosenBundleDirs()->roms : bundledData(); }
@@ -50,5 +50,6 @@ QString examplesDir() {
     return chosenBundleDirs() ? chosenBundleDirs()->examples : bundledData() + QStringLiteral("/examples");
 }
 QString mediaDir() { return chosenBundleDirs() ? chosenBundleDirs()->media : bundledData(); }
+QString cardsDir() { return chosenBundleDirs() ? chosenBundleDirs()->cards : bundledData(); }
 
 }  // namespace AppPaths

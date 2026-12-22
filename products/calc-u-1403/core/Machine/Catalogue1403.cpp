@@ -90,19 +90,7 @@ std::vector<PeripheralDescriptor> peripherals() {
     ce126p.mediaPlaces = {MediaPlaceDescriptor{MediaPlaceId{calcu::media::kCassettePlace}, calcu::media::kCassetteKind,
                                                MediaPassage::Holding, {}}};
     ce126p.components = {ComponentDescriptor{ComponentId{"printer"}, "CE-126P printer", Depth::Functional, std::nullopt}};
-    std::vector<PeripheralDescriptor> out{ce140f, hostDrive, ce126p};
-    // The fresh RAM cards, one per size: all zeros. What a new card's RAM
-    // holds is not known; the ROM asks to clear a card it finds unformatted.
-    for (std::size_t size : kRamCardSizes) {
-        PeripheralDescriptor card;
-        card.id = PeripheralId{ramCardPeripheral(size)};
-        card.name = ramCardName(size);
-        card.fits = {PinOutId{kRamCardPinOut}};
-        card.components = {ComponentDescriptor{ComponentId{"ram"}, card.name, Depth::Functional, std::nullopt}};
-        card.productData = std::make_shared<RamCardContent>(std::vector<std::uint8_t>(size, 0));
-        out.push_back(std::move(card));
-    }
-    return out;
+    return {ce140f, hostDrive, ce126p};
 }
 
 Catalogue catalogueOf(bool guiOnly) {

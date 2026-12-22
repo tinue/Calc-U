@@ -32,7 +32,7 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::startupLastModel());
     // A fresh install starts these with their bundled startup presets, which
     // answer the ROM's question whether to clear the memory; the PC-1360's
-    // also puts in a card: it has no RAM of its own and does not start
+    // also puts in a card: it has no RAM of its own and shows only `*`
     // without one. The PC-1401 and PC-1402 ask nothing.
     for (const std::string& m : d.models)
         d.keys.push_back(cs::family::presetFor(m, m == kPc1403H ? "examples:startup/default-pc1403h.pc1403h"
@@ -187,7 +187,9 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
 
 calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
                                              const calcu::settings::Paths& paths, calcu::roms::LookupResult roms,
-                                             bool hostFolders, const std::string& mediaFolder) {
+                                             bool hostFolders, const std::string& mediaFolder,
+                                             const std::string& cardsFolder) {
+    data.machines.takeRamCards(cardsFolder);
     calcu::parts::LibraryPartsSetup s;
     s.machines = &data.machines;
     s.settings = &settings;
@@ -209,8 +211,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
     s.hostFolders = hostFolders;
     s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
                     calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder)),
-                    ramCardKind(data.ramCardCodec)};
-    s.moduleListing = moduleListing();
+                    ramCardKind(data.ramCardCodec, cardsFolder)};
     s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
     return s;
 }

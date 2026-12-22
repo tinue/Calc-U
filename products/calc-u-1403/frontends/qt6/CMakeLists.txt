@@ -54,6 +54,9 @@ target_link_libraries(CalcU1403Qt PRIVATE calcu1403_harness calcu_qt6_serve)
 # model on its own files (RomPolicy::PerModel).
 file(GLOB BUNDLED_ROM_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../roms/*.bin)
 calcu_qt6_bundle_files(CalcU1403Qt data ${BUNDLED_ROM_FILES})
+# The PC-1360's fresh RAM cards, beside them.
+file(GLOB BUNDLED_CARD_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/cards/*.ramcard.yaml)
+calcu_qt6_bundle_files(CalcU1403Qt data ${BUNDLED_CARD_FILES})
 # The CE-140F's bundled disks, Blank and Formatted (the library's, media/Floppy).
 calcu_qt6_bundle_library_media(CalcU1403Qt)
 

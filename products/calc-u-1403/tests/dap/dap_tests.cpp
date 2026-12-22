@@ -74,6 +74,7 @@ struct Fixture {
         paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
         c1403::AppSetup1403 s;
         s.roms = c1403::test::roms();
+        s.cardsFolder = c1403::test::kCardsDir;
         s.settings = &settings;
         s.paths = paths.get();
         calcu::shell::HostSessionSetup host;

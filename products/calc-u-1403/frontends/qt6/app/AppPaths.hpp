@@ -17,9 +17,9 @@ calcu::qt6::HostFolders& folders();
 // Folders of its own for this run instead of the platform's (the tests).
 // Before anything reads a setting or a path.
 void useHostDirs(const calcu::settings::HostDirs& dirs);
-// The tests: a ROM folder, an examples folder and a media folder of their own,
-// before the first use.
-void useBundleDirs(const QString& roms, const QString& examples, const QString& media);
+// The tests: a ROM folder, an examples folder, a media folder and a RAM card
+// folder of their own, before the first use.
+void useBundleDirs(const QString& roms, const QString& examples, const QString& media, const QString& cards);
 
 // The folder of the bundled ROM images (read by DirectoryBundle).
 QString romsDir();
@@ -28,5 +28,7 @@ QString examplesDir();
 // The library's bundled media: the app's data, with floppies/ (the CE-140F's
 // disks) and cassettes/ (the CE-126P's tape).
 QString mediaDir();
+// The bundled RAM cards of the PC-1360: loose in the app's data, as the ROMs.
+QString cardsDir();
 
 }  // namespace AppPaths

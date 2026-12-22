@@ -68,22 +68,23 @@ TEST(picker_order_empty_templates_instances_modules) {
     CHECK(labels(f, "slot-1") == want);
 }
 
-// Templates by their `menu-sort` (a file's key, a catalogue template's
-// listing's sortKey), then by name; instances by name whatever they carry.
+// A template's `menu-sort` stands in for its name in the alphabetical order
+// of its group, beside templates without one; instances go by name whatever
+// they carry, and the listing's sortKey is the modules' only.
 TEST(picker_templates_by_menu_sort) {
     FixtureOptions o = slotFixture();
     const auto prepare = o.prepare;
     o.prepare = [prepare](auto& s, auto& b) {
         prepare(s, b);
-        const auto keyed = [](std::string name, int sort, bool asTemplate) {
+        const auto keyed = [](std::string name, std::string sort, bool asTemplate) {
             TestFile t = moduleFile(std::move(name), "k", asTemplate);
-            t.menuSort = sort;
+            t.menuSort = std::move(sort);
             return t.text();
         };
-        b.write("modules/Zeta.testmodule.yaml", keyed("Zeta", 10, true));
-        b.write("modules/Alpha.testmodule.yaml", keyed("Alpha", 20, true));
-        s.write("Aaa.testmodule.yaml", keyed("Aaa", 5, true));
-        s.write("b.testmodule.yaml", keyed("B", -1, false));
+        b.write("modules/Zeta.testmodule.yaml", keyed("Zeta", "10", true));
+        b.write("modules/Alpha.testmodule.yaml", keyed("Alpha", "u", true));
+        s.write("Aaa.testmodule.yaml", keyed("Aaa", "N", true));
+        s.write("b.testmodule.yaml", keyed("B", "0", false));
     };
     o.listing.sortKey = [](const machine::PeripheralDescriptor&) { return 15; };
     MediaFixture f(o);

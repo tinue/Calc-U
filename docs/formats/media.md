@@ -39,15 +39,17 @@ is stored:
   Save, autosave and a preset's `saveas:` keep it as they keep
   `description`. A preset or a startup preset that inserts a template
   shows nothing either.
-- **`menu-sort`** (every kind, optional): an integer, a template's
-  place in its picker; default 0. A picker lists its templates by
-  `menu-sort`, equal values by name; the templates a product holds
-  without a file (the fresh RAM cards) take their place from the product.
-  Only a product's bundled templates carry it, set by hand in steps of
-  10; no writer adds it (a Calc-U-1600 module instance keeps its
-  template's line, as it keeps the rest of the file; a template saved by
-  a preset's `saveas:` does not). Instances ignore it and are listed by
-  name.
+- **`menu-sort`** (every kind, optional): a text that stands in for a
+  template's name when its picker is sorted; the picker still shows the
+  name. A picker lists the bundled templates, then the user's, then the
+  instances, each group in alphabetical order without regard to case:
+  a template by its `menu-sort`, one without it by its name, equal ones by
+  name. A number is compared as text too (`100` comes before `20`), so
+  numbers have the same count of digits. Only a product's bundled templates
+  carry it, set by hand as `10`, `20`, …; no writer adds it (a
+  Calc-U-1600 module instance keeps its template's line, as it keeps the
+  rest of the file; a template saved by a preset's `saveas:` does not).
+  Instances ignore it and are listed by name.
 - The magnetic card has one template, the **fresh** card (§1). It is
   always there and has no file.
 - A medium is addressed by its name tag or by its file
@@ -114,7 +116,7 @@ sides:
 | `description` | no | One line about the card |
 | `insert-notice` | no | One line, shown when the template is inserted (Templates and instances) |
 | `template` | no | `true`: a template |
-| `menu-sort` | no | A template's place in its picker ([Templates and instances](#templates-and-instances)) |
+| `menu-sort` | no | Sorts a template in its picker instead of its name ([Templates and instances](#templates-and-instances)) |
 | `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Informational |
 | `cue-card` | no | The card's labels ([cue-card.md](cue-card.md)) |
 | `sides` | yes | A mapping with `0`, `1` or both. A side not written yet is left out; an empty `sides` is a fresh card |
@@ -227,7 +229,7 @@ Side 1 of the example is unformatted; side 0 has just been through
 | `description` | no | One line, the picker's tooltip. Written double-quoted, or single-quoted when it holds a `"`. Name & Save and autosave keep it |
 | `insert-notice` | no | One line, shown when the template is inserted (Templates and instances). Quoted as `description`; Name & Save and autosave keep it |
 | `template` | no | `true`: a template. Written only by a preset's `saveas:` as a template; Name & Save never writes it |
-| `menu-sort` | no | A template's place in its picker ([Templates and instances](#templates-and-instances)) |
+| `menu-sort` | no | Sorts a template in its picker instead of its name ([Templates and instances](#templates-and-instances)) |
 | `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Informational |
 | `sides` | yes | Exactly the keys `0` and `1` |
 | `sides.0`, `sides.1` | yes | Exactly `encoding` and `bytes` |
@@ -300,7 +302,7 @@ position: 0
 | `description` | no | One line about the cassette |
 | `insert-notice` | no | One line, shown when the template is inserted (Templates and instances) |
 | `template` | no | `true`: a template. Its sound file is never written either |
-| `menu-sort` | no | A template's place in its picker ([Templates and instances](#templates-and-instances)) |
+| `menu-sort` | no | Sorts a template in its picker instead of its name ([Templates and instances](#templates-and-instances)) |
 | `saved` | no | ISO-8601 UTC time of the last write. Informational |
 | `audio` | yes | The sound file, by `file:` only, relative to the cassette definition |
 | `position` | no | Reserved for future use (where the tape stands, in seconds from the start of the sound). Must be `0`, the default; any other value is an error |
@@ -383,8 +385,9 @@ A RAM card of the PC-1360: battery-backed static RAM of 2, 4, 8, 16 or
 32 KB and nothing else, no controller and no ID. The file holds the
 card's bytes and its size, nothing about what the ROM keeps in it; which
 Sharp card it was (CE-212M, CE-2H32M …) and its shape are not stored. The
-PC-1360's module slots hold the cards: the templates are the product's fresh
-cards, one per size, all bytes 00, which have no file (`RAM card 8 KB`);
+PC-1360's module slots hold the cards: the templates are the product's
+bundled cards, one per size, empty (`RAM card 8 KB`; Calc-U-1403's
+`frontends/qt6/resources/cards/`);
 Name & Save of a card in a slot makes an instance. The reader and writer:
 Calc-U-1403's `app/MediaKinds1403`.
 
@@ -412,12 +415,12 @@ content:
 | `description` | no | One line, the picker's tooltip. Quoted as in §2.1; Name & Save and autosave keep it |
 | `insert-notice` | no | One line, shown when the template is inserted (Templates and instances). Quoted as `description`; Name & Save and autosave keep it |
 | `template` | no | `true`: a template. Written only by a preset's `saveas:` as a template; Name & Save never writes it |
-| `menu-sort` | no | A template's place in its picker ([Templates and instances](#templates-and-instances)) |
+| `menu-sort` | no | Sorts a template in its picker instead of its name ([Templates and instances](#templates-and-instances)) |
 | `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Informational |
 | `size-kb` | yes | The card's size in KB: `2`, `4`, `8`, `16` or `32` |
-| `content` | yes | Exactly `encoding` and `bytes` |
-| `content.encoding` | yes | `addressed-hex` |
-| `content.bytes` | yes | A `\|` block scalar in `addressed-hex` covering exactly the card's size (`size-kb` × 1024 bytes) |
+| `content` | no | Exactly `encoding` and `bytes`. Left out: an empty card, all bytes 00. Writers always write it |
+| `content.encoding` | in `content` | `addressed-hex` |
+| `content.bytes` | in `content` | A `\|` block scalar in `addressed-hex` covering exactly the card's size (`size-kb` × 1024 bytes) |
 
 ### 5.2 Bytes
 

@@ -292,7 +292,7 @@ TEST(harness_about_names_the_roms_of_the_model) {
 }
 
 // One root for the bundled files: the app's data folder as the Qt app
-// carries them (the ROMs at its top, examples/, floppies/, cassettes/)
+// carries them (the ROMs and RAM cards at its top, examples/, floppies/, cassettes/)
 // gives the run of the source tree's folders.
 TEST(harness_runs_on_an_app_data_folder) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
@@ -300,6 +300,7 @@ TEST(harness_runs_on_an_app_data_folder) {
     calcu::testing::TempFolder data("calcu1403-app-data");
     for (const auto& f : fs::directory_iterator("roms"))
         if (f.path().extension() == ".bin") fs::copy_file(f.path(), data.path() / f.path().filename());
+    for (const auto& f : fs::directory_iterator(c1403::test::kCardsDir)) fs::copy_file(f.path(), data.path() / f.path().filename());
     fs::copy("examples", data.path() / "examples", fs::copy_options::recursive);
     CHECK(calcu::media::copySourceTreeMedia(data.path()));
     calcu::harness::RunOptions o;
@@ -312,7 +313,7 @@ TEST(harness_runs_on_an_app_data_folder) {
     auto fromApp = calcu::harness::Server::start(*app, inApp, &error);
     CHECK(fromTree && fromApp);
     if (!fromTree || !fromApp) return;
-    for (const char* line : {"about", "preset-list", "media", "model PC-1401", "about"})
+    for (const char* line : {"about", "preset-list", "media", "model PC-1401", "about", "model PC-1360", "media"})
         CHECK_EQ(fromApp->line(line).text, fromTree->line(line).text);
     fromTree->finish();
     fromApp->finish();

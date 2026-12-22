@@ -174,7 +174,6 @@ media::ModuleListing moduleListing() {
         if (!def || def->description.empty()) return std::nullopt;
         return def->description;
     };
-    l.sortKey = [](const calcu::machine::PeripheralDescriptor&) { return 0; };   // the catalogue's order
     return l;
 }
 

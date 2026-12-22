@@ -1308,9 +1308,9 @@ CommandOutcome MediaPart::choose(SessionContext& c, const std::string& word, con
 
 std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) const {
     std::vector<PickerEntry> empty, bundled, user, instances, modules;
-    // The templates' hand-made order (`menu-sort`), by the entry's id; an
-    // entry without one has 0.
-    std::map<std::string, int> menuSort;
+    // The templates' `menu-sort`, by the entry's id: it stands in for the
+    // name in the order.
+    std::map<std::string, std::string> menuSort;
     empty.push_back(PickerEntry{PickerEntry::Group::Empty, "", "", std::nullopt, true, std::nullopt});
     static const KindDecl kNone;   // a slot that no kind of medium fits: no shelf entries
     const KindDecl& k = p.kind ? *p.kind : kNone;
@@ -1340,7 +1340,7 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
             x.id = "saved:" + e->fileName;
             break;
         }
-        if (x.group != PickerEntry::Group::Instance) menuSort[x.id] = e->info.menuSort;
+        if (x.group != PickerEntry::Group::Instance && !e->info.menuSort.empty()) menuSort[x.id] = e->info.menuSort;
         (x.group == PickerEntry::Group::BundledTemplate ? bundled : x.group == PickerEntry::Group::UserTemplate ? user : instances)
             .push_back(std::move(x));
     }
@@ -1357,11 +1357,9 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
                 if (medium) {
                     const std::string name = foldName(d->name.empty() ? d->id.value : d->name);
                     const bool onShelf = std::find(shelfNames.begin(), shelfNames.end(), name) != shelfNames.end();
-                    if (k.isMedium && k.isMedium(*d) && !onShelf) {
+                    if (k.isMedium && k.isMedium(*d) && !onShelf)
                         bundled.push_back(PickerEntry{PickerEntry::Group::BundledTemplate, "module:" + d->id.value,
                                                       d->name.empty() ? d->id.value : d->name, std::nullopt, true, std::nullopt});
-                        menuSort[bundled.back().id] = listing_.sortKey ? listing_.sortKey(*d) : 0;
-                    }
                 } else {
                     others.push_back(d);
                 }
@@ -1377,10 +1375,15 @@ std::vector<PickerEntry> MediaPart::picker(SessionContext& c, const Place& p) co
                                               listing_.tooltip ? listing_.tooltip(*d) : std::nullopt, true, std::nullopt});
         }
     }
-    // Templates by their `menu-sort`, then by name; instances by name.
+    // Each group in alphabetical order, a template by its `menu-sort` where
+    // it has one, everything else by name.
     auto byName = [&menuSort](std::vector<PickerEntry>& v) {
-        std::stable_sort(v.begin(), v.end(), [&menuSort](const PickerEntry& a, const PickerEntry& b) {
-            const int ka = menuSort[a.id], kb = menuSort[b.id];
+        const auto key = [&menuSort](const PickerEntry& e) {
+            const auto it = menuSort.find(e.id);
+            return foldName(it != menuSort.end() ? it->second : e.label);
+        };
+        std::stable_sort(v.begin(), v.end(), [&key](const PickerEntry& a, const PickerEntry& b) {
+            const std::string ka = key(a), kb = key(b);
             if (ka != kb) return ka < kb;
             const std::string fa = foldName(a.label), fb = foldName(b.label);
             return fa != fb ? fa < fb : a.label < b.label;

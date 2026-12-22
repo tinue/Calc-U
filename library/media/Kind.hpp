@@ -30,7 +30,7 @@ struct MediumInfo {                 // all the library knows of a file
     // hand (a choice, an open), never for an instance or by a preset.
     std::string insertNotice;
     bool isTemplate = false;
-    int menuSort = 0;               // `menu-sort`: a template's place in its picker
+    std::string menuSort;           // `menu-sort`: a template is sorted by it in its picker, not by its name; empty: none
     int formatVersion = 0;
     bool writeProtected = false;    // the switch is on in the file
     bool hasWriteProtect = false;   // the medium has a switch at all
@@ -154,11 +154,11 @@ inline bool isPlainModule(const KindDecl& k, const ReadOutcome& r) {
 
 // For the catalogue's modules in a module slot: label and tooltip (those
 // that are not media) and order. Default: the descriptor's name, no tooltip, by name. Calc-U-59: the
-// module's `description`, no tooltip, `menu-sort`.
+// module's `description`, no tooltip, the module file's `menu-sort` (a number).
 struct ModuleListing {
     std::function<std::string(const machine::PeripheralDescriptor&)> label;
     std::function<std::optional<std::string>(const machine::PeripheralDescriptor&)> tooltip;
-    std::function<int(const machine::PeripheralDescriptor&)> sortKey;   // equal keys keep the catalogue's order; a fresh medium's is its `menu-sort`
+    std::function<int(const machine::PeripheralDescriptor&)> sortKey;   // equal keys keep the catalogue's order
     // The places of a model that are module slots although no kind of
     // medium fits them: their picker lists the empty slot and the modules
     // (Calc-U-59's `slot-1`, whose modules are not media).

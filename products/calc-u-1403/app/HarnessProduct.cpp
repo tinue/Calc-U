@@ -23,6 +23,10 @@
 #ifndef CALCU1403_ROM_DIR
 #define CALCU1403_ROM_DIR "roms"
 #endif
+// The bundled RAM cards, set by CMake.
+#ifndef CALCU1403_CARDS_DIR
+#define CALCU1403_CARDS_DIR "frontends/qt6/resources/cards"
+#endif
 #ifndef CALCU1403_VERSION
 #define CALCU1403_VERSION "0.1"
 #endif
@@ -79,15 +83,16 @@ public:
     roms::LookupResult prepare(harness::RunSetup& r) override {
         parts_.reset();
         // The source tree's folders, or the app's data folder as the Qt app
-        // carries them (frontends/qt6/app/AppPaths): the ROMs at its top,
-        // examples/, floppies/ and cassettes/ below it.
+        // carries them (frontends/qt6/app/AppPaths): the ROMs and the RAM
+        // cards at its top, examples/, floppies/ and cassettes/ below it.
         const std::string& appData = r.options().appData;
         const char* dir = std::getenv("CALCU1403_ROMS_DIR");
         const std::string romDir = dir && *dir ? dir : appData.empty() ? CALCU1403_ROM_DIR : appData;
         roms::LookupResult roms = lookUpRoms(roms::DirectoryBundle(romDir), harnessCatalogue());
         data_.font = displayFont(roms.set.get());
         parts::LibraryPartsSetup s = librarySetup(data_, r.settings(), r.paths(), roms, /*hostFolders=*/true,
-                                                  appData.empty() ? calcu::media::sourceTreeMedia() : appData);
+                                                  appData.empty() ? calcu::media::sourceTreeMedia() : appData,
+                                                  appData.empty() ? CALCU1403_CARDS_DIR : appData);
         s.hosting = sessions::Hosting::VirtualTime;
         examples_ = std::make_unique<presets::DirectoryPresetBundle>(
             files::toPath(appData.empty() ? std::string(CALCU1403_EXAMPLES_DIR) : appData + "/examples"));

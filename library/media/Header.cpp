@@ -71,11 +71,7 @@ bool readHeader(const formats::YamlNode& root, const HeaderRules& rules, Header*
     if (const formats::YamlNode* n = root.find("insert-notice"); n && !n->asString(&out->insertNotice, problem)) return false;
     if (const formats::YamlNode* t = root.find("template"); t && !t->asBool(&out->isTemplate, problem)) return false;
     if (const formats::YamlNode* s = root.find("saved"); s && !s->asString(&out->savedAt, problem)) return false;
-    if (const formats::YamlNode* m = root.find("menu-sort")) {
-        long v = 0;
-        if (!m->asInt(&v, problem)) return false;
-        out->menuSort = static_cast<int>(v);
-    }
+    if (const formats::YamlNode* m = root.find("menu-sort"); m && !m->asString(&out->menuSort, problem)) return false;
     if (rules.keys.empty()) return true;
     static const std::string headerKeys[] = {"format", "format-version", "description", "insert-notice", "template", "saved",
                                               "menu-sort"};

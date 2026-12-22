@@ -8,7 +8,7 @@
 // dist/wasm/.
 //
 // File system (the library's worker writes it before the session is made):
-// /bundle the ROM files (files.json; looked up once, here, model by model:
+// /bundle the ROM files and the RAM cards (files.json; the ROMs looked up once, here, model by model:
 // a model whose files are all good runs), /presets the bundled examples
 // (examples/bundle.yaml), /uploads the files the user opened, and
 // /persist-calc-u-1403, the persistent file system: the settings file
@@ -52,6 +52,7 @@ calcu::web::WebSession makeWebAppSession(const calcu::web::WebStart& start) {
     setup.paths = &parts->settings.paths();
     setup.examplesFolder = start.presetsDir;   // the bundle
     setup.mediaFolder = start.bundleDir;   // the disks and the tape: floppies/, cassettes/
+    setup.cardsFolder = start.bundleDir;   // the PC-1360's RAM cards, beside the ROMs
     setup.uploadFolder = start.uploadsDir;     // several files of the preset picker's upload
     if (!start.cacheDir.empty()) setup.cacheFolder = start.cacheDir;   // the file cache
     parts->app = std::make_unique<c1403::AppPart1403>(std::move(setup));

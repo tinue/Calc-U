@@ -20,9 +20,10 @@ struct Header {
     std::string insertNotice;  // `insert-notice:`, written when not empty
     bool isTemplate = false;   // `template: true` when set
     std::string savedAt;       // `saved:` when not empty (ISO-8601 UTC, isoTime)
-    // `menu-sort:`, a template's place in its picker; only read: only a
-    // product's own bundled files carry it, written by hand.
-    int menuSort = 0;
+    // `menu-sort:`, the text a template is sorted by in its picker instead
+    // of its name; empty: by its name. Only read: only a product's own
+    // bundled files carry it, written by hand.
+    std::string menuSort;
 };
 
 // A YAML scalar as the writers quote it (docs/formats/README.md: no escape

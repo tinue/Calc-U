@@ -41,9 +41,12 @@ TEST(header_reads_menu_sort) {
     const HeaderRules rules{"test-card", "test card", 1, "card-name", {}};
     Header h;
     CHECK(read(head + "menu-sort: 30\n", rules, &h));
-    CHECK_EQ(h.menuSort, 30);
+    CHECK_EQ(h.menuSort, std::string("30"));
     CHECK(headerText(h).find("menu-sort") == std::string::npos);
-    CHECK(!read(head + "menu-sort: x\n", rules, &h));
+    CHECK(read(head + "menu-sort: \"RAM 08\"\n", rules, &h));
+    CHECK_EQ(h.menuSort, std::string("RAM 08"));   // any text
+    CHECK(read(head, rules, &h));
+    CHECK(h.menuSort.empty());
     CHECK(read(head + "menu-sort: 1\nsides: {}\n", HeaderRules{"test-card", "test card", 1, "card-name", {"sides"}}, &h));
 }
 
