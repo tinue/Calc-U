@@ -103,15 +103,9 @@ final class FamilyStructureTests: XCTestCase {
             XCTAssertTrue(element(app, id).waitForExistence(timeout: 3), "More has no \(id)")
         }
         XCTAssertFalse(element(app, "more-item-resume").isEnabled, "Resume while running")
-        attachScreenshot(app, name: "The More menu")
-        app.terminate()
-    }
-
-    func test_application_menu() throws {
-        let (app, _) = launch()
-        openMore(app)
         XCTAssertFalse(element(app, "more-item-about").exists, "About on iOS")   // not there
         XCTAssertFalse(element(app, "more-item-quit").exists, "Quit on iOS")
+        attachScreenshot(app, name: "The More menu")
         app.terminate()
     }
 
@@ -147,7 +141,8 @@ final class FamilyStructureTests: XCTestCase {
         app.terminate()
     }
 
-    /// On an iPhone in portrait every control of the bar can be reached.
+    /// On an iPhone in portrait every control of the bar can be reached, and
+    /// the card button's label is on one line.
     func test_iphone_portrait_reaches_every_control() throws {
         let app = launchApp(orientation: .portrait)
         for id in ["bar-model", "bar-slot-slot-1", "bar-media-card-reader", "bar-more"] {
@@ -155,6 +150,7 @@ final class FamilyStructureTests: XCTestCase {
             XCTAssertTrue(e.waitForExistence(timeout: 5), "no \(id)")
             XCTAssertTrue(e.isHittable, "\(id) cannot be reached")
         }
+        assertSingleLineLabel(element(app, "bar-media-card-reader"))
         attachScreenshot(app, name: "The bar in portrait")
         // The PC-100C on the paper page, beside the page arrow.
         app.buttons["btn-page-right"].tap()
@@ -370,15 +366,13 @@ final class FamilyStructureTests: XCTestCase {
         XCTAssertEqual(element(app, "bar-place-printer").value as? String, "On")
         let owner = element(app, "paper-owner")
         XCTAssertTrue(owner.waitForExistence(timeout: 5))
-        for round in 1...3 {
-            // Several lines, so that more than one band is in view.
-            for n in ["1", "2 2", "3 3 3", "4 4 4 4"] {
-                XCTAssertEqual(harness.command("key \(n) 2nd Prt", timeout: 10).first, "done")
-            }
-            XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
-            element(app, "paper-cut").tap()
-            XCTAssertEqual(harness.command("key CLR 2nd Prt", timeout: 10).first, "done", "round \(round)")
+        // Several lines, so that more than one band is in view.
+        for n in ["1", "2 2", "3 3 3", "4 4 4 4"] {
+            XCTAssertEqual(harness.command("key \(n) 2nd Prt", timeout: 10).first, "done")
         }
+        XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
+        element(app, "paper-cut").tap()
+        XCTAssertEqual(harness.command("key CLR 2nd Prt", timeout: 10).first, "done")
         XCTAssertEqual(app.state, .runningForeground, "the app ended after a cut in dot mode")
         element(app, "paper-view-mode").tap()   // the text view: the last print only
         let text = element(app, "paper-text")

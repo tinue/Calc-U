@@ -1,19 +1,8 @@
 import XCTest
 
-/// Layout and visual regression tests for the card reader bar.
-///
-/// These tests check that toolbar buttons are present and hittable on every
-/// device size (iPhone SE, iPhone 16 Pro, iPad). They also attach labelled
-/// screenshots so visual issues — such as button labels wrapping onto two lines
-/// — can be spotted during result review in Xcode or CI.
-///
-/// To check for label wrapping automatically, each button's height is compared
-/// against a single-line threshold. The threshold is generous (56 pt) to
-/// account for Dynamic Type and padding, but a wrapped two-line label would
-/// push a .large control well past that.
+/// The window without its ROMs, and the landscape layout of a wide window.
+/// The portrait bar is FamilyStructureTests.test_iphone_portrait_reaches_every_control.
 final class LayoutTests: XCTestCase {
-
-    private let singleLineLabelMaxHeight: CGFloat = 56
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -48,42 +37,10 @@ final class LayoutTests: XCTestCase {
         XCTAssertTrue(app.buttons["item-help"].exists, "no help without the ROMs")
     }
 
-    // MARK: - Label wrapping
+    // MARK: - Landscape
 
-    /// The card button's label must not wrap onto two lines.
-    ///
-    /// A SwiftUI button with a single-line label should be at most ~56 pt
-    /// tall. If the label wraps, the button grows taller than that.
-    @MainActor
-    func testCardButtonLabelSingleLine() throws {
-        let app = launchApp(orientation: .portrait)
-        let button = app.buttons["bar-media-card-reader"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "card button not found")
-        let height = button.frame.height
-        XCTAssertLessThanOrEqual(
-            height, singleLineLabelMaxHeight,
-            "card button is \(height) pt tall — label may be wrapping"
-        )
-    }
-
-    /// Landscape: the card button's label must not wrap onto two lines.
-    ///
-    /// On iPad the landscape layout switches to side-by-side mode where the
-    /// card reader bar is always visible — the most likely place for wrapping.
-    @MainActor
-    func testCardButtonLabelSingleLineLandscape() throws {
-        let app = launchApp(orientation: .landscapeLeft)
-        let button = app.buttons["bar-media-card-reader"]
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "card button not found in landscape")
-        let height = button.frame.height
-        XCTAssertLessThanOrEqual(
-            height, singleLineLabelMaxHeight,
-            "card button is \(height) pt tall in landscape — label may be wrapping"
-        )
-    }
-
-    /// Landscape: a wide window shows the debugger beside the calculator
-    /// whatever "Debug Page in Portrait" says — iPad, and iPhone Duo opened
+    /// Landscape: the card button's label is on one line, and a wide window
+    /// shows the debugger beside the calculator whatever "Debug Page in Portrait" says — iPad, and iPhone Duo opened
     /// flat (the library's view rule on TIChrome: the room beside the
     /// faceplate takes the printer and the debugger, 256 + 220 pt, and the
     /// window is 560 pt high). Plain iPhones stay in portrait, so the test
@@ -100,6 +57,8 @@ final class LayoutTests: XCTestCase {
         guard !app.buttons["btn-page-right"].exists else {
             throw XCTSkip("App stays in portrait on this device")
         }
+        assertSingleLineLabel(app.buttons["bar-media-card-reader"])
+        attachScreenshot(app, name: "Landscape — \(deviceDescription)")
         let faceplate = (h - 66) * 2064 / 4075   // the column's bar and insets above and below
         let wide = h >= 560 && w - 18 - faceplate >= 256 + 220
         XCTAssertEqual(app.buttons["btn-tab-calculator"].waitForExistence(timeout: 3), wide,
@@ -111,25 +70,6 @@ final class LayoutTests: XCTestCase {
         XCTAssertTrue(app.buttons["btn-cpu-step"].waitForExistence(timeout: 2), "CPU tab didn't open")
         app.buttons["btn-tab-calculator"].tap()
         XCTAssertTrue(app.buttons["btn-freeze"].waitForExistence(timeout: 2), "CALCULATOR tab didn't open")
-    }
-
-    // MARK: - Screenshots
-
-    /// Portrait screenshot for visual review.
-    @MainActor
-    func testScreenshotPortrait() throws {
-        let app = launchApp(orientation: .portrait)
-        _ = app.descendants(matching: .any)["bar-model"].waitForExistence(timeout: 5)
-        attachScreenshot(app, name: "Portrait — \(deviceDescription)")
-    }
-
-    /// Landscape screenshot — important for iPad where the layout switches to
-    /// side-by-side mode and the card reader bar must fit without wrapping.
-    @MainActor
-    func testScreenshotLandscape() throws {
-        let app = launchApp(orientation: .landscapeLeft)
-        _ = app.buttons["bar-more"].waitForExistence(timeout: 5)
-        attachScreenshot(app, name: "Landscape — \(deviceDescription)")
     }
 
     // MARK: - Helpers

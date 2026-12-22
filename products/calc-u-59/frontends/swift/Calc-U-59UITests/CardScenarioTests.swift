@@ -73,39 +73,17 @@ final class CardScenarioTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 15), .completed, "the card was not given back")
     }
 
-    /// The names Arm Card lists.
-    private func listed(_ app: XCUIApplication, _ name: String) -> Bool {
-        let arm = element(app, "bar-media-card-reader")
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Arm Card' AND isEnabled == true"), object: arm)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Arm Card cannot be used")
-        arm.tap()
-        let cancel = app.buttons["card-cancel"]
-        if !cancel.waitForExistence(timeout: 5) { print("[cards] \(app.debugDescription)") }
-        let found = app.buttons[name].exists || app.staticTexts[name].exists
-        cancel.tap()
-        return found
-    }
-
-    /// A fresh card armed, written by a program,
-    /// listed by Arm Card; its cue card has its name.
-    func test_fresh_card_written_and_listed() throws {
+    /// A fresh card armed, written by a program and listed by Arm Card; then
+    /// armed from the list and read when its corner is pressed.
+    func test_fresh_card_written_listed_and_read() throws {
         let (app, harness) = launch()
         let name = "prog\(Int.random(in: 1000...9999))"
-        try writeFreshCard(app, harness, name: name)
-        XCTAssertTrue(listed(app, name), "Arm Card does not list \(name)")
-        attachScreenshot(app, name: "Fresh card — written and listed")
-        app.terminate()
-    }
-
-    /// A card armed and read when its corner is pressed.
-    func test_card_read_by_its_corner() throws {
-        let (app, harness) = launch()
-        let name = "read\(Int.random(in: 1000...9999))"
         try writeFreshCard(app, harness, name: name)
         try load(harness, Self.fresh, "fresh.ti59")   // a fresh machine: no program, nothing fitted
         element(app, "bar-media-card-reader").tap()
         let card = app.buttons[name]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "\(name) not listed")
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Arm Card does not list \(name)")
+        attachScreenshot(app, name: "Fresh card — written and listed")
         card.tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "the dialog stayed")
         pressCorner(app)   // the ROM reads side 1 into program memory
