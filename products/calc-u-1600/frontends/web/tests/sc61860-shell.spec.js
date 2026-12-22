@@ -1,33 +1,27 @@
 const { test, expect } = require('@playwright/test');
-const h = require('./helpers');
+const h = require('./helpers-1403');
 const { c, items } = h;
 
-// The Calc-U-1403 Web page put together from the React set's shell, found
+// The Web page on an SC61860 model, put together from the React set's shell, found
 // by the shell's names (library/shell/ObjectNames.hpp). Chromium and WebKit
 // (playwright.config.js: shell-chromium, shell-webkit).
 
 test.describe.configure({ timeout: 90000 });
 
-test('the web menus', async ({ page }) => {
+test('the menus of the PC-1403H', async ({ page }) => {
   await h.gotoReady(page);
   const menus = await page.locator(`${c('menu-bar')} > div > button`).allTextContents();
   expect(menus).toEqual(['File', 'Edit', 'Machine', 'Help']);
   expect(await items(page, 'file')).toEqual(['load-preset', 'examples', 'load-program', 'import-media', 'saved-media', 'settings']);
-  expect(await items(page, 'edit')).toEqual(['paste-text']);
+  // No size of the display known: Copy Screen disabled with the reason.
+  const copy = page.locator(c('item-copy-screen'));
+  expect(await items(page, 'edit')).toEqual(['copy-screen', 'paste-text']);
+  await page.locator(c('menu-edit')).click();
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(copy).toHaveAttribute('title', "The size of this model's display is not known.");
+  await page.locator(c('menu-edit')).click();
   expect(await items(page, 'machine')).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
   expect(await items(page, 'help')).toEqual(['help', 'show-app-log', 'about']);
-});
-
-// No help yet: the Help item is shown, disabled, its reason the tooltip.
-test('Help is disabled with its reason', async ({ page }) => {
-  await h.gotoReady(page);
-  await page.locator(c('menu-help')).click();
-  const help = page.locator(c('item-help'));
-  await expect(help).toHaveAttribute('aria-disabled', 'true');
-  await expect(help).toHaveAttribute('title', 'There is no help for this product yet.');
-  // About works.
-  await page.locator(c('item-about')).click();
-  await expect(page.locator(c('about-dialog'))).toContainText('Calc-U-1403');
 });
 
 // The model picker lists every model, each with its faceplate; Machine ▸
@@ -35,11 +29,11 @@ test('Help is disabled with its reason', async ({ page }) => {
 test('the model picker lists every model', async ({ page }) => {
   await h.gotoReady(page);
   const picker = page.locator(c('bar-model'));
-  await expect(picker.locator('option')).toHaveText(['1403H', '1403', '1401', '1402', '1360']);
+  await expect(picker.locator('option')).toHaveText(['1500', '1500A', '1600', '1403H', '1403', '1401', '1402', '1360']);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
   const models = await page.locator(`${c('item-model')} li[data-calcu]`).allTextContents();
-  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402', 'PC-1360']);
+  expect(models.map((m) => m.replace(/[✓▸]/g, '').trim())).toEqual(['PC-1500', 'PC-1500A', 'PC-1600', 'PC-1403H', 'PC-1403', 'PC-1401', 'PC-1402', 'PC-1360']);
   await page.keyboard.press('Escape');
   await picker.selectOption({ label: '1403' });
   await expect(page.locator('.calcu-face[data-model="PC-1403"]')).toHaveCount(1);
@@ -47,35 +41,38 @@ test('the model picker lists every model', async ({ page }) => {
   await expect(page.locator('.calcu-face[data-model="PC-1401"]')).toHaveCount(1);
 });
 
-// The bar: the model picker at the left, More alone at the right edge; it
-// holds every menu item under a heading per menu, Load Preset… and
-// Settings… among them.
-test('the bar and More', async ({ page }) => {
-  await h.gotoReady(page);
-  const bar = page.locator(c('control-bar'));
-  const groups = await bar.locator('> .calcu-shell-bar-group').evaluateAll((gs) => gs.map((g) => g.getAttribute('data-calcu')));
-  expect(groups[0]).toBe('bar-group-AfterModel');
-  expect(groups[groups.length - 1]).toBe('bar-group-End');
-  const more = await page.locator(c('bar-more')).boundingBox();
-  const barBox = await page.locator('.calcu-controlbar').boundingBox();
-  expect(barBox.x + barBox.width - (more.x + more.width)).toBeLessThan(16);
-  const model = await page.locator(c('bar-model')).boundingBox();
-  expect(model.x - barBox.x).toBeLessThan(16);
-
-  await page.locator(c('bar-more')).click();
-  const menu = page.locator(c('more-menu'));
-  await expect(menu).toBeVisible();
-  for (const id of ['more-item-heading-file', 'more-item-load-preset', 'more-item-load-program',
-    'more-item-settings',
-    'more-item-heading-machine', 'more-item-cold-boot', 'more-item-heading-help', 'more-item-help'])
-    await expect(menu.locator(c(id))).toHaveCount(1);
-  await expect(menu.locator(c('more-item-help'))).toHaveAttribute('aria-disabled', 'true');
-  // Settings… opens the shell's dialog.
-  await menu.locator(c('more-item-settings')).click();
-  await expect(page.locator(c('settings-dialog'))).toBeVisible();
-  // Sound ▸ Volume: a slider, 50 until moved.
-  await expect(page.locator(c('setting-sound-volume'))).toHaveAttribute('type', 'range');
-  await expect(page.locator(c('setting-sound-volume'))).toHaveValue('50');
+// A switch from one family to the other and back: the faceplate, the slots
+// with their media, Module YAML, and F1, the machine's key on one and the
+// browser's on the other.
+test('the PC-1600 and the SC61860 models in turn', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await h.gotoReady(page, '', 'PC-1600');
+  const yaml = page.locator('[data-panel=inspector] button', { hasText: 'Module YAML' });
+  const slot2 = page.locator(c('media-picker-slot-2'));
+  const f1Taken = () => page.evaluate(() => {
+    const e = new KeyboardEvent('keydown', { key: 'F1', code: 'F1', bubbles: true, cancelable: true });
+    const root = document.querySelector('.calcu-client');
+    root.dispatchEvent(e);
+    root.dispatchEvent(new KeyboardEvent('keyup', { key: 'F1', code: 'F1', bubbles: true }));
+    return e.defaultPrevented;
+  });
+  for (const [model, slot, medium, sc61860] of [['PC-1600', 1, 'CE-1600M', false], ['PC-1403H', 0, null, true],
+    ['PC-1360', 1, 'RAM card 32 KB', true], ['PC-1500A', 0, null, false]]) {
+    if (model !== 'PC-1600') await h.pickModel(page, model);
+    await expect(slot2).toHaveCount(slot);
+    if (medium) {
+      const media = await slot2.locator('option').allTextContents();
+      expect(media.some((t) => t.startsWith(medium))).toBe(true);
+      expect(media.some((t) => t.startsWith(sc61860 ? 'CE-1600M' : 'RAM card'))).toBe(false);
+    }
+    if (sc61860) {
+      await expect(yaml).toBeDisabled();
+      await expect(yaml).toHaveAttribute('title', 'This model has no memory modules.');
+    } else {
+      await expect(yaml).toBeEnabled();
+    }
+    expect(await f1Taken()).toBe(!sc61860);
+  }
 });
 
 // The CE-140F: its place on the bar; plugged in, the library's disk control

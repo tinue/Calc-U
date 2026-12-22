@@ -19,7 +19,8 @@
 //       defaultModel  the model drawn before the control state names one
 //       faceArt, faceAspect  each model's art and its width / height
 //       fallbackSize  {w, h}: the room before it was measured
-//       browserKeys   the keys that stay the browser's (function keys)
+//       browserKeys   (key, model) → whether the key stays the browser's
+//                     (function keys the model has no use for)
 //       modalOpen     a dialog of the product's own is open
 //       copyScreen, acts  useShellProduct's
 //       (File ▸ Load Program… and the program flows are the library's,
@@ -144,7 +145,7 @@ function useShellClient(props, o) {
     if (e.key === "Shift") { shiftTap.current = performance.now(); return; }
     shiftTap.current = null;
     if (e.key === "Dead" || e.isComposing) return;
-    if (o.browserKeys.test(e.key)) return;
+    if (o.browserKeys(e.key, model)) return;
     e.preventDefault();
     const down = hostKeys.current.down(e);   // through the keyboard map; none while held
     if (down) send("host-key-down", down);

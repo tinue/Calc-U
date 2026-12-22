@@ -30,11 +30,12 @@ buildWebProduct({
   worker: { factory: "createCalcU1600Module", host: "CalcU1600Host", mount: "/persist", lock: "calcu1600-storage" },
   files: [
     // What the engine reads as bundled resources (AppPaths::bundledResourcesDir):
-    // the ROM full set (the dumps and the CE-502B's module definition) and the
-    // bundled card templates, the empty tape's sound too; the disks are the
+    // the ROM full set (the dumps and the CE-502B's module definition; not
+    // the dumps only the harness or the debugger reads) and the bundled
+    // card templates, the empty tape's sound too; the disks are the
     // library's (libraryMedia). The host-drive ROM stays out: the web has
     // no host drive.
-    ["bundle/", [...filesIn(ROMS, /\.(bin|rom)$|\.module\.yaml$/i),
+    ["bundle/", [...filesIn(ROMS, /^(?!PC1421-|PC1360V2-).*(\.(bin|rom)|\.module\.yaml)$/i),
       ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /\.png$/)],
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],

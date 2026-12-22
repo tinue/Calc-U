@@ -6,7 +6,10 @@ const { clientHelpers } = require('../../../../../library/web/tests/client-helpe
 const h = clientHelpers(expect, (page) => screen(page));
 const { c, topic, notBusy } = h;
 
-const screen = async (page) => (await h.ask(page, 'c1600.display-text')).value || '';
+// The display as text (the test aid `c1600.display-text`): its rows, the
+// indicators that are on, and both as one text.
+const display = async (page) => (await h.ask(page, 'c1600.display-text')).value || { rows: [], indicators: [], text: '' };
+const screen = async (page) => (await display(page)).text;
 
 // A menu item by the shell's names: menu(page, 'file', 'load-program')
 // or with submenus between: menu(page, 'machine', 'peripherals', 'peripheral-printer-CE-150').
@@ -31,4 +34,4 @@ async function pickModel(page, model) {
 // The label of the option a picker shows.
 const shown = (locator) => locator.evaluate((s) => (s.selectedOptions[0] ? s.selectedOptions[0].textContent : ''));
 
-module.exports = { ...h, screen, menu, pickModel, shown };
+module.exports = { ...h, display, screen, menu, pickModel, shown };

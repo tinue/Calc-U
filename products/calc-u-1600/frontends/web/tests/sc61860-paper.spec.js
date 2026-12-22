@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const h = require('./helpers');
+const h = require('./helpers-1403');
 const { c } = h;
 
 // The panels' row of a desktop window: the INSPECTOR (Pointers shows the

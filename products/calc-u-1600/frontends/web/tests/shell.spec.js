@@ -186,7 +186,7 @@ test('the web settings', async ({ page }) => {
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('.calcu-shell-section-title, legend, h3').first()).toBeVisible();
   const text = await dialog.innerText();
-  for (const t of ['General', 'Startup model', 'Startup presets', 'PC-1500', 'PC-1500A', 'PC-1600', 'Storage'])
+  for (const t of ['General', 'Startup model', 'Startup presets', 'PC-1500', 'PC-1500A', 'PC-1600', 'PC-1403H', 'PC-1360', 'Storage'])
     expect(text).toContain(t);
   await expect(dialog.locator(c('setting-storage-saved-media'))).toContainText("kept in this browser's storage");
   for (const none of ['Trace folder', 'Save folder', 'Serial ports', 'Debugger', 'folder']) expect(text).not.toContain(none);
@@ -292,7 +292,7 @@ test('help and about', async ({ page }) => {
   await expect(about.locator(c('about-version'))).toContainText(/Version \d+\./);
   expect(await about.locator('a').evaluateAll((as) => as.map((a) => a.href))).toEqual([
     'https://github.com/tinue/Calc-U', 'https://github.com/tinue/Calc-U/issues']);
-  await expect(about).toContainText('A Sharp PC-1500/1500A/1600 pocket-computer emulator.');
+  await expect(about).toContainText('An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402 and PC-1360 pocket computers.');
   await about.locator(c('about-close')).click();
   await expect(about).toHaveCount(0);
 });
@@ -450,7 +450,7 @@ test('the program file items', async ({ page }) => {
   const chooser = page.waitForEvent('filechooser');
   await h.menu(page, 'file', 'load-program');
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.wav,.bin,.asm');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.bas,.bbin,.tap,.img,.wav,.bin,.asm');
 });
 
 // The paper in its own window (the app page on a desktop): a popup with the

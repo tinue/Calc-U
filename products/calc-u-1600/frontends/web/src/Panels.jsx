@@ -6,13 +6,16 @@
 // ShellPaperDock.
 
 // The INSPECTOR: the library's ShellInspector over the machine's views,
-// with the product's Module YAML (`c1600.module-yaml`) before Clear.
-function Inspector({ shell }) {
+// with the product's Module YAML (`c1600.module-yaml`) before Clear, disabled
+// with the reason of the product entry of that name on a model without modules.
+function Inspector({ shell, moduleYaml }) {
+  const off = moduleYaml && !moduleYaml.enabled ? moduleYaml.reason : null;
   const ask = () => (shell ? shell.request("c1600.module-yaml", null) : Promise.resolve({ value: null })).then((r) => r.value);
   return (
     <ShellInspector shell={shell}
       buttons={(add) => (
-        <button type="button" className="calcu-pill" title="The module in each slot, as initial-content: YAML for a module definition"
+        <button type="button" className="calcu-pill" disabled={!!off}
+          title={off || "The module in each slot, as initial-content: YAML for a module definition"}
           onClick={async () => add((await ask()) || [])}>Module YAML</button>
       )} />
   );

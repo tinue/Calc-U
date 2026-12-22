@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const h = require('./helpers');
+const h = require('./helpers-1403');
 const { c } = h;
 
 // The mobile page (?mobile=1: the installed app, a browser asking for the
