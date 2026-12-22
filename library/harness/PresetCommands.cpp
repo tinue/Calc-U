@@ -60,7 +60,9 @@ Reply presetListCmd(CommandContext& c) {
     for (const auto& e : l->entries) {
         const std::string kind =
             e.kind == presets::PresetListEntry::Kind::Startup ? std::string("startup") : "example (" + e.group + ")";
-        lines.push_back(e.bundlePath + " | " + e.model.value + " | " + kind + " | " + e.name +
+        std::string models;
+        for (const auto& m : e.models) models += (models.empty() ? "" : ", ") + m.value;
+        lines.push_back(e.bundlePath + " | " + models + " | " + kind + " | " + e.name +
                         (e.description.empty() ? std::string() : " | " + e.description));
     }
     return doneReply(fromSession(l->toValue()), std::move(lines));

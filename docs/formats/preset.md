@@ -13,7 +13,7 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
   `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1421`,
   `.pc1261` or `.pc1460` (the last three the harness only). The suffix doesn't choose the
-  model; `model:` does.
+  model; `model:` or `family:` does (§3.5).
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
     whole file wherever they stand, and each appears at most once.
@@ -58,7 +58,8 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required. `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460` (the last three the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460` (the last three the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600] |
+| `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
@@ -203,6 +204,35 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
 (the ROM bank by its latch value: &08–&0B on the PC-1403H and PC-1403,
 &00–&07 on the PC-1360) and no `me`, `pu`, `pv`.
+
+### 3.5 `model` and `family` [all]
+
+Models of one family run the same firmware and differ in memory or the
+like, so one preset can serve them all:
+
+| Family | Members |
+|---|---|
+| [59] | `TI-58` and `TI-59`; `TI-58C` |
+| [1600] | `PC-1500` and `PC-1500A`; `PC-1600` |
+| [1403] | `PC-1401` and `PC-1402`; `PC-1403` and `PC-1403H`; `PC-1360`; `PC-1421`; `PC-1261`; `PC-1460` |
+
+| Header | A load builds | As a startup preset |
+|---|---|---|
+| `model` | that model, in the variant named, else the default one | only for that model; without a variant in that of the setting `[rom] <model>` [1600] |
+| `family` | the running model again, in its running variant; refused when a model of another family runs: "The preset is for the PC-1500 and PC-1500A, not for the PC-1600." | the model that is started, in the variant of its setting |
+| both | as `model`; `family` then only has to match | as `model` |
+| neither | an error | an error |
+
+- Two keys that do not match are an error at the later of the two lines:
+  "model: and family: do not match: …".
+- Everything else in the file is checked against the model that is built:
+  a key that model does not have is an error.
+
+```yaml
+format-version: 2
+family: PC-1500        # the PC-1500 and the PC-1500A
+printer: CE-150
+```
 
 ## 4. Sections
 
@@ -761,7 +791,7 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 
 | Keyword | TI-59 | TI-58 | TI-58C | PC-1500 | PC-1500A | PC-1600 |
 |---|---|---|---|---|---|---|
-| `format-version`, `model`, `preset-name`, `description`, `timeout` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `format-version`, `model`, `family`, `preset-name`, `description`, `timeout` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `printer` | PC-100C | PC-100C | PC-100C | CE-150 | CE-150 | CE-150, CE-1600P |
 | `slot-1` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `slot-2`, `host-drive`, step `floppy` | | | | | | ✓ |
@@ -784,7 +814,7 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 
 | Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421, PC-1261 | PC-1360 | PC-1460 |
 |---|---|---|---|---|
-| `format-version`, `model`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ | ✓ | ✓ |
+| `format-version`, `model`, `family`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ | ✓ | ✓ |
 | `printer` | CE-126P | CE-126P | CE-126P | CE-126P |
 | `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ | ✓ |
 | `slot-1`, `slot-2` | | | ✓ | `slot-1` |

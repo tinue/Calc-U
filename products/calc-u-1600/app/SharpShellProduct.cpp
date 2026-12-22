@@ -110,20 +110,22 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     shell::DialogPage general{"general", "General", "Start, sound", "How the app starts and sounds", {}};
     shell::DialogRow volume = row("sound", "volume");
     volume.hint = "You hear the new volume as you move the slider.";
-    general.sections = {{"Start", {row("startup", "model")}, "start"}, {"Sound", {volume}, "sound"}};
+    shell::DialogRow start = row("startup", "model");
+    start.choices = {{"last", "Last used"}};
+    for (const auto& group : decl.modelGroups) start.choices.push_back({group.front(), calcu::settings::groupLabel(group)});
+    general.sections = {{"Start", {start}, "start"}, {"Sound", {volume}, "sound"}};
     if (!qt6) {
         general.summary = "Start, sound, files";
         general.sections.push_back({"Saved files", {note("storage", "saved-media", kSavedMediaNote)}, "saved-files"});
         general.sections.push_back({"App log", {row("app-log", "level", "Keep")}, "app-log"});
     }
 
-    shell::DialogPage models{"models", "Models", "Startup presets", "What each machine starts as", {}};
-    shell::DialogSection presets{"Startup presets",
-                                 {note("preset", "note", "The startup preset sets the machine up at every start and every switch to it.")},
-                                 "presets"};
-    for (const auto& group : decl.modelGroups)
-        for (const std::string& m : group) presets.rows.push_back(row("preset", m.c_str()));
-    models.sections = {presets};
+    shell::DialogPage models{"models", "Models", "Defaults, presets", "What each machine starts as", {}};
+    models.intro = "Models that share a firmware are one row. The model selector shows the default model of each row. "
+                   "The startup preset sets it up at every start and every switch to it.";
+    models.introNarrow = "The model selector shows the default of each group. The preset sets the machine up at every "
+                         "start and switch.";
+    models.modelGroups = decl.modelGroups;
 
     shell::DialogSpec spec;
     spec.pages = {general, models};

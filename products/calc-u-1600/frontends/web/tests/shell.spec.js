@@ -189,10 +189,10 @@ test('the web settings', async ({ page }) => {
   await expect(dialog.locator('legend')).toHaveText(['Start', 'Sound', 'Saved files', 'App log']);
   await expect(dialog.locator(c('setting-storage-saved-media'))).toContainText("kept in this browser's storage");
   await page.locator(c('settings-page-models')).click();
-  await expect(dialog.locator('.calcu-settings-row .calcu-settings-label'))
-    .toHaveText(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A', 'PC-1600']);
+  await expect(dialog.locator('tbody th'))
+    .toHaveText(['PC-1360', 'PC-1401 / 1402', 'PC-1403 / 1403H', 'PC-1500 / 1500A', 'PC-1600']);
   // A startup preset by its description; the model by its name.
-  const row = dialog.locator(c('setting-preset-PC-1500A'));
+  const row = dialog.locator(c('setting-preset-PC-1500'));
   await row.selectOption({ label: 'CE-150 + CE-163F' }).catch(async () => {
     const labels = await row.locator('option').allTextContents();
     throw new Error(`options: ${labels.join(' | ')}`);
@@ -208,8 +208,8 @@ test('the web settings', async ({ page }) => {
   await expect.poll(async () => {
     const rows = ((await h.topic(page, 'settings')) || {}).rows || [];
     const v = (s, k) => (rows.find((r) => r.section === s && r.key === k) || {}).value;
-    return [v('startup', 'model'), v('preset', 'PC-1500A'), v('sound', 'volume')];
-  }).toEqual(['PC-1600', 'examples:startup/default-pc1500a.pc1500a', '30']);
+    return [v('startup', 'model'), v('preset', 'PC-1500'), v('sound', 'volume')];
+  }).toEqual(['PC-1600', 'examples:startup/default-pc1500.pc1500', '30']);
   // Kept in Calc-U-1600.ini over a reload, once the file has reached the
   // browser's storage (IndexedDB "/persist", written a moment later).
   await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
@@ -222,7 +222,7 @@ test('the web settings', async ({ page }) => {
       get.onerror = () => resolve('');
     };
     open.onerror = () => resolve('');
-  })), { timeout: 10000 }).toMatch(/PC-1600[\s\S]*default-pc1500a|default-pc1500a[\s\S]*PC-1600/);
+  })), { timeout: 10000 }).toMatch(/PC-1600[\s\S]*default-pc1500|default-pc1500[\s\S]*PC-1600/);
   await page.reload();
   await expect(page.locator('.calcu-client[data-ready=true]')).toHaveCount(1, { timeout: 30000 });
   await expect(page.locator('.calcu-face[data-model="PC-1600"]')).toHaveCount(1, { timeout: 30000 });

@@ -74,7 +74,9 @@ private:
     }
 
     void models(ControlState& out) const {
-        for (const auto& g : cat_.groups()) {
+        // A product whose settings declare no groups has a plain list.
+        const bool grouped = !setup_.settings || !setup_.settings->product().modelGroups.empty();
+        for (const auto& g : grouped ? cat_.groups() : std::vector<machine::ModelGroup>{}) {
             // The setting names a model of the group, or the group's last stands for it.
             const machine::ModelId set{setup_.settings ? settings::defaultModel(*setup_.settings, g.models.front().value)
                                                        : std::string()};
@@ -91,7 +93,7 @@ private:
             }
         }
         for (const auto& d : cat_.models())
-            if (d.group.value.empty() && modelRuns(d.model))
+            if ((!grouped || d.group.value.empty()) && modelRuns(d.model))
                 out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});
         out.model = m_.model();
     }

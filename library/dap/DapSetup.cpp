@@ -214,8 +214,8 @@ Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* er
     // first instruction.
     if (!preset.empty() && !hasProgram) {
         if (bootDebug) rc.pauseAtStart();
-        const std::optional<calcu::machine::ModelId> anyModel;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, bootDebug, anyModel);
+        const calcu::startup::PresetTarget target = presetTarget(config);
+        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, bootDebug, target);
         if (!r.ok) {
             *error = "Preset failed: " + r.message;
             co_return false;
@@ -345,8 +345,8 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
     const std::string preset = textOf(attachConfig_, "preset");
     if (!preset.empty()) {
         *how = "preset " + preset;
-        const std::optional<calcu::machine::ModelId> anyModel;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, false, anyModel, modules);
+        const calcu::startup::PresetTarget target = presetTarget(attachConfig_);
+        const OperationResult r = co_await deps_.presets->loadWithin(op, preset, false, target, modules);
         if (!r.ok) *error = r.message;
         co_return r.ok;
     }
@@ -364,8 +364,8 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
         // The model's startup preset, as the machine control loads it; one
         // for another model is refused.
         *how = "startup preset " + startup;
-        const std::optional<calcu::machine::ModelId> forModel = model;
-        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, forModel, modules, rom.variant);
+        const calcu::startup::PresetTarget target{model, rom.variant, true};
+        const OperationResult r = co_await deps_.presets->loadWithin(op, startup, false, target, modules);
         if (!r.ok) *error = r.message;
         else calcu::startup::tellStartRom(ctx_, *deps_.control, rom);
         co_return r.ok;

@@ -171,6 +171,12 @@ std::string modelList(const machine::Catalogue& cat) {
     return machine::listText(names);
 }
 
+std::string familyList(const std::vector<machine::ModelId>& models) {
+    std::vector<std::string> names;
+    for (const auto& m : models) names.push_back(m.value);
+    return machine::listText(names);
+}
+
 template <class D> std::string variantList(const D& d) {
     std::string out;
     for (std::size_t i = 0; i < d.variants.size(); ++i) out += (i == 0 ? "" : ", ") + d.variants[i].id.value;
@@ -351,7 +357,8 @@ const char* const kLibraryHeaderKeys[] = {"preset-name", "description", "timeout
 
 } // namespace
 
-std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const ReadSetup& setup) {
+std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const ReadSetup& setup,
+                                             const machine::ModelId* readFor) {
     const std::string name = source.name();
     const std::optional<std::string> text = source.text();
     if (!text) return ReadError{0, source.readError()};   // cannot be read, or not UTF-8
@@ -383,10 +390,30 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
                                              "The file was written by a newer release of " + product +
                                                  " (preset format " + std::to_string(*version) + "); " + reads + ".")};
 
-    // 2. model: nothing else can be checked without it.
+    // 2. model or family: nothing else can be checked without the model.
+    Chunk* fc = find("family");
+    std::vector<machine::ModelId> family;
+    if (fc) {
+        const std::string named = fc->value.isScalar() ? scalarText(fc->value) : std::string();
+        const machine::MachineDescriptor* member = machine::modelNamed(setup.catalogue, named);
+        if (!member)
+            return ReadError{fc->line, errorText(name, fc->line,
+                                                 "family: names a model of the family, without a variant; the models are " +
+                                                     modelList(setup.catalogue) + ".")};
+        family = setup.catalogue.familyOf(member->model);
+    }
+    auto inFamily = [&](const machine::ModelId& m) { return std::find(family.begin(), family.end(), m) != family.end(); };
     Chunk* mc = find("model");
-    if (!mc) return ReadError{0, errorText(name, 0, "model: is required; the models are " + modelList(setup.catalogue) + ".")};
-    const std::string written = mc->value.isScalar() ? scalarText(mc->value) : std::string();
+    if (!mc && !fc)
+        return ReadError{0, errorText(name, 0, "model: or family: is required; the models are " + modelList(setup.catalogue) + ".")};
+    if (!mc && readFor && !inFamily(*readFor))
+        return ReadError{fc->line, errorText(name, fc->line, "The preset is for the " + familyList(family) + ", not for the " +
+                                                                 readFor->value + ".")};
+    const bool byFamily = !mc;
+    if (byFamily) mc = fc;
+    const std::string written = byFamily && readFor    ? readFor->value
+                                : mc->value.isScalar() ? scalarText(mc->value)
+                                                       : std::string();
     const std::size_t colon = written.find(':');
     const std::string modelName = written.substr(0, colon);
     const machine::MachineDescriptor* desc = machine::modelNamed(setup.catalogue, modelName);
@@ -394,7 +421,13 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
         return ReadError{mc->line, errorText(name, mc->line,
                                              "There is no model " + modelName + " in " + product + "; its models are " +
                                                  modelList(setup.catalogue) + ".")};
+    if (fc && !inFamily(desc->model)) {   // so both keys are there
+        const int line = std::max(fc->line, mc->line);
+        return ReadError{line, errorText(name, line, "model: and family: do not match: the " + desc->model.value +
+                                                         " is not of the family of the " + familyList(family) + ".")};
+    }
     LoadPlan plan;
+    plan.byFamily = byFamily;
     plan.name = name;
     plan.model = desc->model;
     plan.modelLine = mc->line;
@@ -419,7 +452,9 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
     });
 
     // 3. The header keys, wherever they stand; each once.
-    std::set<std::string> seen{"format-version", "model"};
+    std::set<std::string> seen{"format-version"};
+    if (!byFamily) seen.insert("model");
+    if (fc) seen.insert("family");
     auto once = [&](const Chunk& c) {
         if (seen.insert(c.key).second) return true;
         ctx.error(c.line, c.key + ": is given twice; a header key appears once.");
@@ -430,10 +465,10 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
             ctx.error(c.syntax->line, c.syntax->message);
             continue;
         }
-        if (&c == fv || &c == mc) continue;
+        if (&c == fv || &c == mc || &c == fc) continue;
         const bool library = std::find(std::begin(kLibraryHeaderKeys), std::end(kLibraryHeaderKeys), c.key) !=
                              std::end(kLibraryHeaderKeys);
-        if (c.key == "format-version" || c.key == "model" || library) {
+        if (c.key == "format-version" || c.key == "model" || c.key == "family" || library) {
             if (!once(c)) continue;
             if (!applies(ctx, c.key, c.line)) continue;
             if (c.key == "preset-name") {
@@ -533,11 +568,15 @@ std::variant<PresetHeader, ReadError> readHeader(const PresetSource& source, con
         } else if (c.key == "model") {
             const std::string w = c.value.isScalar() ? scalarText(c.value) : std::string();
             const std::string m = w.substr(0, w.find(':'));
-            if (const machine::MachineDescriptor* d = machine::modelNamed(catalogue, m)) {
-                h.model = d->model;
-                model = true;
-            }
-            if (!model) return ReadError{c.line, errorText(name, c.line, "There is no model " + m + ".")};
+            const machine::MachineDescriptor* d = machine::modelNamed(catalogue, m);
+            if (!d) return ReadError{c.line, errorText(name, c.line, "There is no model " + m + ".")};
+            h.models = {d->model};
+            model = true;
+        } else if (c.key == "family") {
+            const std::string m = c.value.isScalar() ? scalarText(c.value) : std::string();
+            const machine::MachineDescriptor* d = machine::modelNamed(catalogue, m);
+            if (!d) return ReadError{c.line, errorText(name, c.line, "There is no model " + m + ".")};
+            if (!model) h.models = catalogue.familyOf(d->model);   // `model:` says it more closely
         } else if (c.key == "preset-name" && c.value.isScalar()) {
             h.name = scalarText(c.value);
         } else if (c.key == "description" && c.value.isScalar()) {
@@ -545,7 +584,7 @@ std::variant<PresetHeader, ReadError> readHeader(const PresetSource& source, con
         }
     }
     if (!version) return ReadError{0, errorText(name, 0, "format-version: " + std::to_string(kPresetFormat) + " is missing.")};
-    if (!model) return ReadError{0, errorText(name, 0, "model: is missing.")};
+    if (h.models.empty()) return ReadError{0, errorText(name, 0, "model: or family: is missing.")};
     return h;
 }
 

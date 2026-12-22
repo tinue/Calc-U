@@ -44,6 +44,7 @@
   --calcu-accent-text: HighlightText;
   --calcu-hint: CanvasText;
   --calcu-connected: CanvasText;
+  --calcu-table-row: Canvas;
 }
 /* The menu bar is as tall as a page counts it (ShellClient's
    CALCU_CLIENT_MENU_HEIGHT, a page's own). */
@@ -516,6 +517,7 @@
 .calcu-client .calcu-settings-row input[type=range] { width: 240px; min-width: 0; margin: 0; }
 .calcu-client .calcu-settings-row input[type=number] { width: 96px; }
 .calcu-client .calcu-settings-row select,
+.calcu-client .calcu-settings-cell select,
 .calcu-client .calcu-settings-row input[type=text],
 .calcu-client .calcu-settings-row input[type=number] {
   box-sizing: border-box;
@@ -527,10 +529,34 @@
   color: var(--calcu-output-text);
   font: inherit;
 }
+.calcu-client .calcu-settings select:disabled { color: var(--calcu-pill-text-off); opacity: 1; }
+.calcu-client .calcu-settings select.calcu-settings-missing { border-color: var(--calcu-alert); color: var(--calcu-alert); }
 .calcu-client .calcu-settings-row input[type=range],
 .calcu-client .calcu-settings-row input[type=checkbox] { accent-color: var(--calcu-accent); }
 .calcu-client .calcu-settings-check { display: flex; align-items: center; gap: 8px; }
 .calcu-client .calcu-settings-number { width: 40px; font: 12px var(--calcu-mono); text-align: right; }
+/* The table of models: only its rows scroll. */
+.calcu-client .calcu-settings-intro { flex: none; padding: 0 18px 10px; }
+.calcu-client .calcu-settings-tabled { display: flex; padding-top: 0; overflow: hidden; }
+.calcu-client .calcu-settings-table { box-sizing: border-box; flex: 1; align-self: flex-start; max-height: 100%; overflow-y: auto; border: 1px solid var(--calcu-output-border); background: var(--calcu-output); }
+.calcu-client .calcu-settings-table table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--calcu-output-text); }
+.calcu-client .calcu-settings-table th { padding: 0 8px; text-align: left; font-weight: 600; }
+.calcu-client .calcu-settings-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 26px;
+  background: var(--calcu-header);
+  color: var(--calcu-header-text);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.calcu-client .calcu-settings-table td { height: 36px; padding: 0 6px 0 8px; }
+.calcu-client .calcu-settings-table tbody tr:nth-child(even) { background: var(--calcu-table-row); }
+.calcu-client .calcu-settings-cell { display: flex; align-items: center; gap: 4px; }
+.calcu-client .calcu-settings-cell select { flex: 1; width: 0; min-width: 0; margin: 0; }
+.calcu-client .calcu-settings-fixed { padding-left: 9px; }
 .calcu-client .calcu-settings .calcu-settings-reset {
   flex: none;
   box-sizing: border-box;
@@ -577,6 +603,11 @@
 }
 .calcu-client .calcu-settings-low { grid-template-columns: 176px minmax(0, 1fr) auto; }
 .calcu-client .calcu-settings-low .calcu-settings-summary { display: none; }
+.calcu-client .calcu-settings-low .calcu-settings-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.calcu-client .calcu-settings-low .calcu-settings-groups .calcu-settings-label { width: 60px; }
+.calcu-client .calcu-settings-low .calcu-settings-groups .calcu-settings-control { flex: 1; }
+.calcu-client .calcu-settings-low .calcu-settings-groups select { flex: 1; width: 0; }
+.calcu-client .calcu-settings-groups .calcu-settings-box { margin-top: 10px; margin-bottom: 0; }
 /* A narrow client: the list, then the page, each over all of it. */
 .calcu-client .calcu-settings-narrow {
   grid-template: "title close" 52px "main main" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto;
@@ -606,7 +637,7 @@
 }
 .calcu-client .calcu-settings-narrow .calcu-settings-entry { height: 64px; font-size: 16px; }
 .calcu-client .calcu-settings-narrow .calcu-settings-summary { font-size: 13px; }
-.calcu-client .calcu-settings-narrow .calcu-settings-foot { grid-area: foot; min-height: 40px; padding: 0 18px; }
+.calcu-client .calcu-settings-narrow .calcu-settings-foot { grid-area: foot; min-height: 40px; padding: 5px 18px; }
 .calcu-client .calcu-settings-narrow .calcu-settings-label { width: 104px; }
 .calcu-client .calcu-settings-narrow .calcu-settings-control { flex: 1; }
 .calcu-client .calcu-settings-narrow .calcu-settings-row select,
@@ -617,10 +648,13 @@
 @media (pointer: coarse) {
   .calcu-client .calcu-settings-row { min-height: 52px; }
   .calcu-client .calcu-settings-row select,
+  .calcu-client .calcu-settings-cell select,
   .calcu-client .calcu-settings-row input[type=text],
   .calcu-client .calcu-settings-row input[type=number] { height: 44px; font-size: 16px; }
   .calcu-client .calcu-settings-row input[type=range] { height: 44px; }
   .calcu-client .calcu-settings-check { min-height: 44px; }
+  .calcu-client .calcu-settings-table td { height: 52px; }
+  .calcu-client .calcu-settings-cell .calcu-settings-reset,
   .calcu-client .calcu-settings-row .calcu-settings-reset { width: 44px; height: 44px; font-size: 18px; }
   .calcu-client .calcu-settings-close { height: 44px; }
 }

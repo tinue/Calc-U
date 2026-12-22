@@ -6,9 +6,11 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 class QLabel;
 class QListWidget;
+class QScrollArea;
 class QStackedWidget;
 
 // The Settings window of a product with pages (shell::settingsWindow), not
@@ -22,7 +24,8 @@ class QStackedWidget;
 // Object names (shell/ObjectNames): `settings-dialog`, the list
 // `settings-pages`, a page `settings-page-<id>`, a box `settings-box-<id>`,
 // `settings-message`, `settings-close`; a row's control
-// `setting-<section>-<key>`, its reset `…-reset`, what it shows `…-shown`, a
+// `setting-<section>-<key>` (also in the table of models, `settings-models`
+// with a row `settings-group-<model>`), its reset `…-reset`, what it shows `…-shown`, a
 // folder's button `…-change`, a file dialog's state `…-state`, a status's
 // button `…-action`.
 
@@ -50,6 +53,8 @@ private:
     void build();
     void update();
     QWidget* pageWidget(const shell::ShownPage&);
+    QWidget* modelsWidget(const shell::ShownPage&);
+    QWidget* cellWidget(const shell::ShownCell&, QWidget* parent);
     QWidget* rowWidget(const shell::ShownRow&, QWidget* parent);
     QWidget* resetButton(const shell::DialogRow&, QWidget* control, QWidget* parent, Show& show);
     void choosePage(const std::string& id);   // the user's choice, remembered
@@ -61,6 +66,7 @@ private:
     shell::ChromeColours colours_;
     bool dark_ = false;
     std::map<std::string, Show> rows_;   // by "section.key"
+    std::vector<QScrollArea*> scrolls_;   // of the pages, in their order
     QWidget* root_ = nullptr;
     QListWidget* list_ = nullptr;
     QLabel* title_ = nullptr;

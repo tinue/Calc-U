@@ -26,6 +26,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 namespace calcu::qt6 {
@@ -102,6 +103,86 @@ protected:
 private:
     QString title_;
     QColor window_, ground_, border_, text_;
+};
+
+// The table of models: a header that stays in view, a row per group on
+// alternating grounds, which scroll when the window is too low for them. The
+// columns have their parts of the table's width in the header and in every
+// row; the last one gives way to a scroll bar.
+class ModelsTable final : public QWidget {
+public:
+    static constexpr int kHeaderHeight = 26, kIndent = 8;
+
+    ModelsTable(const ChromeColours& c, QWidget* parent) : QWidget(parent), c_(c) {
+        setObjectName(shell::names::kSettingsModels);
+        auto* column = new QVBoxLayout(this);
+        column->setContentsMargins(1, 1, 1, 1);
+        column->setSpacing(0);
+        header_ = newRow(chrome::qcolour(c.header), kHeaderHeight, this);
+        for (const auto& m : shell::kModelColumns) {
+            auto* l = new QLabel(QString::fromUtf8(m.title), header_);
+            l->setFont(sized(font(), 11, true, 0.05, true));
+            l->setIndent(kIndent);
+            setTextColour(l, chrome::qcolour(c.headerText));
+            addCell(header_, l);
+        }
+        column->addWidget(header_);
+        scroll_ = new QScrollArea(this);
+        scroll_->setFrameShape(QFrame::NoFrame);
+        scroll_->setWidgetResizable(true);
+        scroll_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll_->setFocusPolicy(Qt::NoFocus);
+        content_ = new QWidget;
+        auto* rows = new QVBoxLayout(content_);
+        rows->setContentsMargins(0, 0, 0, 0);
+        rows->setSpacing(0);
+        scroll_->setWidget(content_);
+        column->addWidget(scroll_, 1);
+    }
+    QScrollArea* scroll() const { return scroll_; }
+    // A row, filled with addCell().
+    QWidget* addRow() {
+        QWidget* row = newRow(rows_.size() % 2 ? colourOf(c_, colour::kTableRow) : chrome::qcolour(c_.output), kRowHeight, content_);
+        content_->layout()->addWidget(row);
+        rows_.push_back(row);
+        const int height = kHeaderHeight + 2 + kRowHeight * static_cast<int>(rows_.size());
+        setMaximumHeight(height);
+        content_->setFixedHeight(height - kHeaderHeight - 2);
+        return row;
+    }
+    static void addCell(QWidget* row, QWidget* cell) {
+        auto* line = static_cast<QHBoxLayout*>(row->layout());
+        line->addWidget(cell, line->count() + 1 == static_cast<int>(std::size(shell::kModelColumns)) ? 1 : 0);
+    }
+
+protected:
+    void resizeEvent(QResizeEvent*) override {
+        rows_.push_back(header_);
+        for (QWidget* row : rows_)
+            for (int i = 0; i + 1 < row->layout()->count(); ++i)
+                row->layout()->itemAt(i)->widget()->setFixedWidth((width() - 2) * shell::kModelColumns[i].percent / 100);
+        rows_.pop_back();
+    }
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.setPen(chrome::qcolour(c_.outputBorder));
+        p.drawRect(rect().adjusted(0, 0, -1, -1));
+    }
+
+private:
+    static QWidget* newRow(const QColor& ground, int height, QWidget* parent) {
+        auto* w = new Ground(ground, ground, Qt::TopEdge, parent);
+        w->setFixedHeight(height);
+        auto* line = new QHBoxLayout(w);
+        line->setContentsMargins(0, 0, 0, 0);
+        line->setSpacing(0);
+        return w;
+    }
+    ChromeColours c_;
+    QWidget* header_ = nullptr;
+    QWidget* content_ = nullptr;
+    QScrollArea* scroll_ = nullptr;
+    std::vector<QWidget*> rows_;
 };
 
 // A path in one line, shortened in the middle; the whole one is its tooltip.
@@ -210,6 +291,12 @@ QString accentCss(const ChromeColours& c) {
         .arg(chrome::qcss(c.named(colour::kAccent)), chrome::qcss(c.named(colour::kAccentText)));
 }
 
+// Usable or not, with the reason; a file's whole path.
+void showState(QWidget& control, const shell::ShownRow& r) {
+    control.setEnabled(r.state.enabled);
+    control.setToolTip(q(r.state.enabled ? r.tip : r.state.reason));
+}
+
 const QString kResetSign = QStringLiteral("↺");
 
 } // namespace
@@ -237,7 +324,12 @@ void ShellSettingsWindow::present() {
 void ShellSettingsWindow::refresh() {
     shown_ = shell::settingsWindow(shell_.inputs(), shell_.dialogSpec());
     std::string structure;
-    for (const auto& p : shown_.pages) structure += p.id + ":" + structureOf(p.sections);
+    for (const auto& p : shown_.pages) {
+        structure += p.id + ":" + structureOf(p.sections);
+        for (const auto& g : p.groups)
+            for (const auto& cell : g.cells)
+                structure += cell.row ? structureOf({{g.id, {*cell.row}}}) : g.id + "=" + cell.text + ";";
+    }
     if (structure != structure_) {
         structure_ = structure;
         build();
@@ -289,10 +381,10 @@ void ShellSettingsWindow::build() {
     // What the user was at, for the new widgets.
     const QString focused = root_ && focusWidget() ? focusWidget()->objectName() : QString();
     std::vector<int> scrolled;
-    for (int i = 0; pages_ && i < pages_->count(); ++i)
-        scrolled.push_back(static_cast<QScrollArea*>(pages_->widget(i))->verticalScrollBar()->value());
+    for (const QScrollArea* s : scrolls_) scrolled.push_back(s->verticalScrollBar()->value());
     delete root_;
     rows_.clear();
+    scrolls_.clear();
 
     dark_ = chrome::darkAppearance(this);
     colours_ = shell_.chrome() ? shell_.chrome()->colours(dark_) : ChromeColours{};
@@ -375,7 +467,7 @@ void ShellSettingsWindow::build() {
     message_ = new QLabel(foot);
     message_->setObjectName(shell::names::kSettingsMessage);
     message_->setFont(sized(root_->font(), 12));
-    footRow->addWidget(message_);
+    footRow->addWidget(message_, 0, Qt::AlignVCenter);
     footRow->addStretch(1);
     auto* close = button(tr("Close"), c, foot);
     close->setObjectName(shell::names::kSettingsClose);
@@ -391,13 +483,14 @@ void ShellSettingsWindow::build() {
     if (scrolled.empty()) return;
     // The new pages have their sizes only once they are laid out.
     layout()->activate();
-    for (int i = 0; i < pages_->count() && i < static_cast<int>(scrolled.size()); ++i)
-        static_cast<QScrollArea*>(pages_->widget(i))->verticalScrollBar()->setValue(scrolled[static_cast<std::size_t>(i)]);
+    for (std::size_t i = 0; i < scrolls_.size() && i < scrolled.size(); ++i) scrolls_[i]->verticalScrollBar()->setValue(scrolled[i]);
     if (auto* w = focused.isEmpty() ? nullptr : root_->findChild<QWidget*>(focused)) w->setFocus();
 }
 
 QWidget* ShellSettingsWindow::pageWidget(const shell::ShownPage& page) {
+    if (!page.groups.empty()) return modelsWidget(page);
     auto* scroll = new QScrollArea(pages_);
+    scrolls_.push_back(scroll);
     scroll->setObjectName(q(shell::names::settingsPage(page.id)));
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setWidgetResizable(true);
@@ -419,6 +512,59 @@ QWidget* ShellSettingsWindow::pageWidget(const shell::ShownPage& page) {
     column->addStretch(1);
     scroll->setWidget(content);
     return scroll;
+}
+
+QWidget* ShellSettingsWindow::modelsWidget(const shell::ShownPage& page) {
+    auto* w = new QWidget(pages_);
+    w->setObjectName(q(shell::names::settingsPage(page.id)));
+    auto* column = new QVBoxLayout(w);
+    column->setContentsMargins(18, 0, 18, 18);
+    column->setSpacing(10);
+    auto* intro = new QLabel(q(page.intro), w);
+    intro->setFont(sized(root_->font(), 12));
+    intro->setWordWrap(true);
+    setTextColour(intro, colourOf(colours_, colour::kHint));
+    column->addWidget(intro);
+    auto* table = new ModelsTable(colours_, w);
+    scrolls_.push_back(table->scroll());
+    for (const auto& g : page.groups) {
+        QWidget* row = table->addRow();
+        row->setObjectName(q(shell::names::settingsGroup(g.id)));
+        auto* label = new QLabel(q(g.label), row);
+        label->setFont(sized(root_->font(), 13, true));
+        label->setIndent(ModelsTable::kIndent);
+        ModelsTable::addCell(row, label);
+        for (const auto& c : g.cells) ModelsTable::addCell(row, cellWidget(c, row));
+    }
+    column->addWidget(table, 1);
+    column->addStretch(0);
+    return w;
+}
+
+QWidget* ShellSettingsWindow::cellWidget(const shell::ShownCell& cell, QWidget* parent) {
+    if (!cell.row) {   // text in line with the text of a drop-down
+        auto* text = new QLabel(q(cell.text), parent);
+        text->setIndent(2 * ModelsTable::kIndent);
+        return text;
+    }
+    auto* w = new QWidget(parent);
+    auto* line = new QHBoxLayout(w);
+    line->setContentsMargins(ModelsTable::kIndent, 0, 6, 0);
+    line->setSpacing(4);
+    auto* box = settingPicker(shell_, *cell.row, w, this, [this] { update(); });
+    box->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    box->installEventFilter(this);
+    line->addWidget(box, 1);
+    const QString alert = QStringLiteral("QComboBox { color: %1; }").arg(chrome::qcss(colours_.named(colour::kAlert)));
+    Show show = [box, alert](const shell::ShownRow& s) {
+        showPicker(*box, s);
+        box->setStyleSheet(s.problem ? alert : QString());
+        box->setAccessibleName(q(s.name));
+        showState(*box, s);
+    };
+    line->addWidget(resetButton(cell.row->row, box, w, show));
+    rows_[cell.row->row.section + "." + cell.row->row.key] = std::move(show);
+    return w;
 }
 
 // The reset at a row's right end; back at the default the focus goes to `control`.
@@ -631,8 +777,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
             const QString verb = status ? action : folder ? static_cast<QPushButton*>(control)->text() : QString();
             control->setAccessibleName(verb.isEmpty() ? q(s.name) : verb + QStringLiteral(" ") + q(s.name));
             if (status) return;
-            control->setEnabled(s.state.enabled);
-            control->setToolTip(s.state.enabled ? QString() : q(s.state.reason));
+            showState(*control, s);
         };
         if (status) line->addSpacing(kResetSize + kRowGap);
         else line->addWidget(resetButton(row, control, w, show));
@@ -655,10 +800,16 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
 }
 
 void ShellSettingsWindow::update() {
-    for (const auto& p : shown_.pages)
+    auto show = [this](const shell::ShownRow& r) {
+        if (const auto it = rows_.find(r.row.section + "." + r.row.key); it != rows_.end()) it->second(r);
+    };
+    for (const auto& p : shown_.pages) {
         for (const auto& s : p.sections)
-            for (const auto& r : s.rows)
-                if (const auto it = rows_.find(r.row.section + "." + r.row.key); it != rows_.end()) it->second(r);
+            for (const auto& r : s.rows) show(r);
+        for (const auto& g : p.groups)
+            for (const auto& c : g.cells)
+                if (c.row) show(*c.row);
+    }
     const bool problem = !shown_.problem.empty();
     message_->setText(q(shown_.message));
     message_->setToolTip(q(shown_.problem));

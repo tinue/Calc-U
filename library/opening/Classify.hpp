@@ -30,7 +30,7 @@ struct Classified {
 Classified classify(const OpenedFile&, Way, const OpenSetup&, bool program = false);
 
 // Test 5: UTF-8 without a zero byte,
-// after an optional byte-order mark, with a line that starts with `model:`
+// after an optional byte-order mark, with a line that starts with `model:` or `family:`
 // in the first column.
 bool looksLikePreset(const std::vector<std::uint8_t>& bytes);
 

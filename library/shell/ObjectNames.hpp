@@ -35,6 +35,8 @@ inline const char* const kSettingsClose = "settings-close";
 inline const char* const kSettingsPages = "settings-pages";
 inline std::string settingsPage(const std::string& id) { return "settings-page-" + id; }
 inline std::string settingsBox(const std::string& id) { return "settings-box-" + id; }
+inline const char* const kSettingsModels = "settings-models";   // the table of models
+inline std::string settingsGroup(const std::string& id) { return "settings-group-" + id; }
 inline const char* const kSettingsMessage = "settings-message";
 inline const char* const kLoading = "loading";
 inline const char* const kNotice = "notice";

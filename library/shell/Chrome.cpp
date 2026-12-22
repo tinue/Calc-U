@@ -22,7 +22,7 @@ std::vector<std::string_view> shellColourNames() {
 
 std::vector<std::string_view> settingsColourNames() {
     using namespace colour;
-    return {kAccent, kAccentText, kHint, kConnected};
+    return {kAccent, kAccentText, kHint, kConnected, kTableRow};
 }
 
 const Colour* ChromeColours::find(std::string_view name) const {

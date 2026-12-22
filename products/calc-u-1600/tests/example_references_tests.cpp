@@ -10,7 +10,8 @@
 // gives the same replies each time. Left out: the paper's reach (the
 // strokes are compared). For make_diskworks_media also the files its
 // `saveas:` wrote, against the ones of examples/dwx/, without their time
-// stamps.
+// stamps. A startup preset for a family runs on each of its models, the ones
+// after the first with a reference of their own: <…>.<model>.reference.
 //
 // Longer (`CalcU1600CoreTests --group longer`).
 // CALCU1600_REFERENCE_RECORD=<folder> writes the references of every
@@ -65,22 +66,34 @@ std::vector<std::string> body(const std::string& reply) {
     return l;
 }
 
+// A run: the preset, and the model it is loaded on where it is for a family.
+struct Example {
+    std::string preset, model;
+    bool later = false;   // not the family's first model
+};
+
 // The presets of examples/, by path, sorted.
-std::vector<std::string> examplePresets() {
+std::vector<Example> examplePresets() {
     std::vector<std::string> out;
     for (const auto& e : fs::recursive_directory_iterator("examples")) {
         const std::string ext = e.path().extension().string();
         if (ext == ".pc1500" || ext == ".pc1500a" || ext == ".pc1600") out.push_back(e.path().generic_string());
     }
     std::sort(out.begin(), out.end());
-    return out;
+    std::vector<Example> runs;
+    for (const std::string& p : out) {
+        const bool family = slurp(p).find("\nfamily: PC-1500\n") != std::string::npos;
+        runs.push_back({p, family ? "PC-1500" : ""});
+        if (family) runs.push_back({p, "PC-1500A", true});
+    }
+    return runs;
 }
 
 // examples/plotter/globus.pc1600 -> plotter_globus.pc1600
-std::string baseOf(const std::string& preset) {
-    std::string b = preset.substr(std::string("examples/").size());
+std::string baseOf(const Example& e) {
+    std::string b = e.preset.substr(std::string("examples/").size());
     std::replace(b.begin(), b.end(), '/', '_');
-    return b;
+    return e.later ? b + "." + e.model : b;
 }
 
 bool is1600(const std::string& base) { return base.size() > 7 && base.substr(base.size() - 7) == ".pc1600"; }
@@ -162,13 +175,14 @@ std::vector<std::string> strokes(const std::string& text) {
 }
 
 // A run of the example: the preset, the bare `wait`, then `then` with the server.
-template <class F> std::string run(const std::string& preset, const fs::path& copy, F then) {
+template <class F> std::string run(const Example& example, const fs::path& copy, F then) {
     auto product = cu1600::makeHarnessProduct();
     std::string error;
     auto server = Server::start(*product, {}, &error);
     if (!server) return "cannot start: " + error;
     auto reply = [&](const std::string& l) { return server->line(l).text; };
-    const std::string loaded = reply("preset " + (copy / preset).generic_string());
+    if (!example.model.empty()) reply("model " + example.model);
+    const std::string loaded = reply("preset " + (copy / example.preset).generic_string());
     if (loaded.rfind("done", 0) != 0) return "the preset was refused: " + loaded;
     reply("wait");
     then(reply);
@@ -177,10 +191,10 @@ template <class F> std::string run(const std::string& preset, const fs::path& co
 }
 
 // Writes the references of one example into `folder`.
-std::string record(const std::string& preset, const fs::path& copy, const fs::path& folder) {
+std::string record(const Example& preset, const fs::path& copy, const fs::path& folder) {
     const std::string base = baseOf(preset);
     return run(preset, copy, [&](auto& reply) {
-        std::string text = "preset: " + preset + "\n";
+        std::string text = "preset: " + preset.preset + "\n";
         for (const std::string& c : commandsOf(base)) {
             text += "=== " + c + "\n";
             for (const std::string& l : body(reply(c))) text += rtrim(l) + "\n";
@@ -197,7 +211,7 @@ std::string record(const std::string& preset, const fs::path& copy, const fs::pa
 }
 
 // The differences of one example, one sentence each.
-std::vector<std::string> compare(const std::string& preset, const fs::path& copy, std::size_t* bytes) {
+std::vector<std::string> compare(const Example& preset, const fs::path& copy, std::size_t* bytes) {
     const std::string base = baseOf(preset);
     std::vector<std::string> d;
     if (!fs::exists(kRef / (base + ".reference"))) return {"no reference"};
@@ -289,7 +303,7 @@ TEST_IN(longer, examples_match_their_references) {
     if (draft) fs::create_directories(draft);
     const char* only = std::getenv("CALCU1600_REFERENCE_ONLY");
     int done = 0;
-    for (const std::string& preset : examplePresets()) {
+    for (const Example& preset : examplePresets()) {
         const std::string base = baseOf(preset);
         if (only && base.find(only) == std::string::npos) continue;
         if (draft) {

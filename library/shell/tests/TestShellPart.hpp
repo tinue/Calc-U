@@ -107,12 +107,12 @@ inline void plug(c::ControlState& s, const char* where, const char* peripheral) 
 inline Value presetList() {
     presets::PresetListReply r;
     using K = presets::PresetListEntry::Kind;
-    r.entries.push_back({"examples:startup/a.test", m::ModelId{"Model-A"}, "Start A", "The A start", K::Startup, "", {}});
-    r.entries.push_back({"examples:startup/a2.test", m::ModelId{"Model-A"}, "Start A2", "", K::Startup, "", {}});
-    r.entries.push_back({"examples:startup/b.test", m::ModelId{"Model-B"}, "Start B", "The B start", K::Startup, "", {}});
-    r.entries.push_back({"examples:games/one.test", m::ModelId{"Model-A"}, "Game One", "", K::Example, "Games", {}});
-    r.entries.push_back({"examples:games/two.test", m::ModelId{"Model-A"}, "Game Two", "", K::Example, "Games", {}});
-    r.entries.push_back({"examples:math/sum.test", m::ModelId{"Model-B"}, "Sum", "", K::Example, "Math", {}});
+    r.entries.push_back({"examples:startup/a.test", {m::ModelId{"Model-A"}}, "Start A", "The A start", K::Startup, "", {}});
+    r.entries.push_back({"examples:startup/a2.test", {m::ModelId{"Model-A"}}, "Start A2", "", K::Startup, "", {}});
+    r.entries.push_back({"examples:startup/b.test", {m::ModelId{"Model-B"}}, "Start B", "The B start", K::Startup, "", {}});
+    r.entries.push_back({"examples:games/one.test", {m::ModelId{"Model-A"}}, "Game One", "", K::Example, "Games", {}});
+    r.entries.push_back({"examples:games/two.test", {m::ModelId{"Model-A"}}, "Game Two", "", K::Example, "Games", {}});
+    r.entries.push_back({"examples:math/sum.test", {m::ModelId{"Model-B"}}, "Sum", "", K::Example, "Math", {}});
     return r.toValue();
 }
 

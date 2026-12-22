@@ -26,13 +26,13 @@ using sessions::Value;
 
 namespace {
 
-sett::SettingsFile openFile(const sett::test::TempDir& home, bool writable) {
+sett::SettingsFile openFile(const sett::test::TempDir& home, bool writable, const sett::ProductDecl& decl) {
     const std::string path = home.str() + "/settings/Test-Product.ini";
     if (!writable) {
         std::filesystem::create_directories(home.str() + "/settings");
         sett::test::writeText(path, "[startup]\nmodel = Model-B\n");
     }
-    return sett::SettingsFile::open(sett::test::testProduct(), path);
+    return sett::SettingsFile::open(decl, path);
 }
 
 // A product's settings, its paths, a SettingsPart and a long operation in
@@ -50,7 +50,9 @@ struct Rig {
 
     // Not writable: a file without a format version, which is left untouched
     // for the whole run.
-    explicit Rig(bool writable = true, std::vector<std::string> alsoShown = {}) : file(openFile(home, writable)) {
+    explicit Rig(bool writable = true, std::vector<std::string> alsoShown = {},
+                 const sett::ProductDecl& decl = sett::test::testProduct())
+        : file(openFile(home, writable, decl)) {
         sett::HostDirs dirs;
         dirs.home = home.str();
         dirs.settingsBase = home.str() + "/settings";
@@ -101,6 +103,8 @@ std::optional<ShownRow> find(const std::vector<ShownSection>& ss, const std::str
             if (r.row.section + "." + r.row.key == key) return r;
     return std::nullopt;
 }
+
+bool contains(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
 
 std::string titles(const std::vector<ShownSection>& ss) {
     std::string t;
@@ -419,4 +423,102 @@ TEST(reset_goes_to_the_first_value) {
     const sett::test::TempDir home{"calcu-shell-first"};
     CHECK_EQ(sett::SettingsFile::open(decl, home.str() + "/a.ini").resetValue(*key), std::string("examples:startup/a.test"));
     CHECK_EQ(sett::SettingsFile::open(decl, home.str() + "/b.ini", false).resetValue(*key), std::string());
+}
+
+// ── The table of models ─────────────────────────────────────────────────
+
+namespace {
+
+// A group of two, of which one has ROMs, and a model alone with none.
+const sett::ProductDecl& grouped() {
+    static const sett::ProductDecl decl = [] {
+        sett::ProductDecl d = sett::test::testProduct();
+        d.models = {"Model-A", "Model-B", "Model-C"};
+        d.modelGroups = {{"Model-A", "Model-B"}, {"Model-C"}};
+        std::erase_if(d.keys, [](const sett::KeyDecl& k) { return k.section == "preset"; });
+        d.keys.push_back(sett::family::defaultModel(d.modelGroups[0]));
+        d.keys.push_back(sett::family::rom("Model-A", {"V1", "V2"}, "V2"));
+        for (const auto& g : d.modelGroups) d.keys.push_back(sett::family::presetFor(g, ""));
+        return d;
+    }();
+    return decl;
+}
+
+ShownSettings models(const Rig& r) {
+    DialogRow start = settingRow(grouped(), "startup", "model");
+    start.choices = {{"last", "Last used"}, {"Model-A", "Model-A / B"}, {"Model-C", "Model-C"}};
+    DialogSpec spec;
+    spec.pages = {{"general", "General", "", "", {{"Start", {start}, "start"}}},
+                  {"models", "Models", "", "", {}, "An intro.", "A short one.", grouped().modelGroups}};
+    ShellInputs in;
+    in.settings = r.topic();
+    in.presetList = st::presetList();
+    return settingsWindow(in, spec);
+}
+
+} // namespace
+
+TEST(models_table_cells) {
+    Rig r(true, {}, grouped());
+    auto w = models(r);
+    CHECK_EQ(w.pages[1].groups.size(), std::size_t{2});
+    ShownGroup ab = w.pages[1].groups[0], c = w.pages[1].groups[1];
+    CHECK_EQ(ab.label, std::string("Model-A / B"));
+    // The most powerful model is the default: the empty value under its name.
+    CHECK_EQ(choiceText(*ab.cells[0].row), std::string("Model-A=Model-A;=Model-B;"));
+    CHECK_EQ(ab.cells[0].row->name, std::string("Default model of Model-A / B"));
+    // It has one ROM, the other model a choice: the control stays, disabled.
+    CHECK(ab.cells[1].row && !ab.cells[1].row->state.enabled);
+    CHECK_EQ(ab.cells[1].row->state.reason, std::string("The Model-B has one ROM"));
+    CHECK_EQ(choiceText(*ab.cells[1].row), std::string("=One ROM;"));
+    // Where there is never a choice: text.
+    CHECK(!c.cells[0].row && c.cells[0].text == "Model-C" && !c.cells[1].row && c.cells[1].text == "One ROM");
+    CHECK(c.cells[2].row->chooseLabel == kChooseLabel);
+
+    CHECK(r.fe.reply(r.set("default-model", "Model-A", "Model-A"))->done);
+    ab = models(r).pages[1].groups[0];
+    CHECK(ab.cells[0].row->resettable);
+    CHECK_EQ(ab.cells[0].row->resetTip, std::string("Reset to Model-B"));
+    CHECK_EQ(ab.cells[1].row->name, std::string("ROM of Model-A"));
+    CHECK_EQ(choiceText(*ab.cells[1].row), std::string("V1=V1;=V2;"));
+    CHECK(ab.cells[1].row->state.enabled && !ab.cells[1].row->resettable);
+    // The default written out is the default.
+    CHECK(r.fe.reply(r.set("rom", "Model-A", "V2"))->done);
+    CHECK(!models(r).pages[1].groups[0].cells[1].row->resettable);
+}
+
+TEST(startup_model_names_a_group) {
+    Rig r(true, {}, grouped());
+    CHECK(r.fe.reply(r.set("startup", "model", "Model-A"))->done);
+    CHECK_EQ(std::string(find(models(r).pages[0].sections, "startup.model")->hint), std::string("Starts the Model-B, the default model of its group."));
+    CHECK(r.fe.reply(r.set("startup", "model", "Model-B"))->done);   // any of its models
+    CHECK_EQ(std::string(find(models(r).pages[0].sections, "startup.model")->value), std::string("Model-A"));
+    CHECK(r.fe.reply(r.set("startup", "model", "Model-C"))->done);
+    CHECK_EQ(std::string(find(models(r).pages[0].sections, "startup.model")->hint), std::string("Starts the Model-C."));
+}
+
+// A preset file by its name, with the whole path as the tooltip; one that is
+// gone is told on every page.
+TEST(missing_preset_file_is_told) {
+    Rig r(true, {}, grouped());
+    const std::string there = r.home.str() + "/lab.yaml";
+    sett::test::writeText(there, "x");
+    CHECK(r.fe.reply(r.set("preset", "Model-C", there))->done);
+    auto w = models(r);
+    CHECK(!w.pages[1].groups[1].cells[2].row->problem && w.problem.empty());
+    CHECK(contains(choiceText(*w.pages[1].groups[1].cells[2].row), "=lab.yaml;"));
+    CHECK_EQ(std::string(w.pages[1].groups[1].cells[2].row->tip), std::string("~/lab.yaml"));
+
+    std::filesystem::remove(there);
+    CHECK(r.fe.reply(r.set("test", "flag", "true"))->done);   // any change looks again
+    w = models(r);
+    CHECK(w.pages[1].groups[1].cells[2].row->problem);
+    CHECK(contains(choiceText(*w.pages[1].groups[1].cells[2].row), "=Missing: lab.yaml;"));
+    CHECK_EQ(w.message, std::string("Model-C: preset lab.yaml not found. It starts without a preset."));
+    CHECK(contains(w.problem, "~/lab.yaml"));
+    // A bundled one that is not in the list.
+    CHECK(r.fe.reply(r.set("preset", "Model-C", "examples:startup/gone.test"))->done);
+    CHECK(contains(models(r).message, "preset gone.test not found"));
+    CHECK(r.fe.reply(r.set("preset", "Model-A", "examples:startup/a.test"))->done);
+    CHECK(!models(r).pages[1].groups[0].cells[2].row->problem);
 }

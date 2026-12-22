@@ -31,21 +31,21 @@ cs::ProductDecl makeDecl() {
         for (const auto& v : m.variants) variants.push_back(v.id.value);
         d.keys.push_back(cs::family::rom(m.model.value, variants, m.defaultVariant->value));
     }
-    // A fresh install starts each model with its bundled startup preset (its
+    // A fresh install starts each group with its bundled startup preset (its
     // printer and modules, the PC-1360's RAM card, without which it shows only
     // `*`; the PC-1403s' answers the ROM's question whether to clear the
     // memory). The PC-1401 and PC-1402 ask nothing and need none.
     const std::map<std::string, std::string> startup{
         {"PC-1500", "examples:startup/default-pc1500.pc1500"},
-        {"PC-1500A", "examples:startup/default-pc1500a.pc1500a"},
         {"PC-1600", "examples:startup/default-pc1600.pc1600"},
-        {"PC-1403H", "examples:startup/default-pc1403h.pc1403h"},
         {"PC-1403", "examples:startup/default-pc1403.pc1403"},
         {"PC-1360", "examples:startup/default-pc1360.pc1360"}};
-    for (const std::string& m : d.models) {
-        const auto it = startup.find(m);
-        d.keys.push_back(cs::family::presetFor(m, it == startup.end() ? std::string() : it->second));
+    for (const auto& group : d.modelGroups) {
+        const auto it = startup.find(group.front());
+        d.keys.push_back(cs::family::presetFor(group, it == startup.end() ? std::string() : it->second));
     }
+    // The settings files of 1.0.0 have a preset of its own for the PC-1500A.
+    d.renamedPresets = {{"examples:startup/default-pc1500a.pc1500a", startup.at("PC-1500")}};
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::cassetteFolder());
     d.keys.push_back(cs::family::traceFolder());
@@ -95,6 +95,12 @@ const char* openFolderKind(OpenFolder folder) {
         case OpenFolder::HostDrive: return cs::family::kHostDriveFolder;
     }
     return "presets";
+}
+
+void Settings::setStartupModelPreference(const std::string& pref) {
+    const auto* group = m_file.product().groupOf(pref);
+    if (group && group->size() > 1) m_file.set("default-model", group->front(), pref == group->back() ? "" : pref);
+    m_file.set("startup", "model", group ? group->front() : pref);
 }
 
 calcu::machine::ModelId Settings::startupModel() const {

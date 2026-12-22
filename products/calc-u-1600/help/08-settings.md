@@ -23,16 +23,26 @@ be saved.
 
 **General**
 
-- **Startup model:** the model to start with: the one used last, or always
-  the same one (`[startup] model`). The line below says which model that is
-  now.
+- **Startup model:** the model used last, or always the default model of one
+  group (`[startup] model`). The line below says which model that is now.
 - **Volume:** how loud the buzzer plays, 0 (off) to 100; you hear a change at
   once (`[sound] volume`, default 50).
 
 **Models**
 
-- **Startup presets:** one per model, see
-  [Startup presets](#startup-presets) below.
+Models with the same ROM share a row. Where there is nothing to choose, the
+row shows text; on a phone it leaves it out.
+
+- **Default model:** the model that stands for its row: the one the model
+  picker starts with a click, and the startup model of its group
+  ([Default models](#default-models)).
+- **ROM:** the ROM the default model starts with ([ROMs](#roms)). It is
+  disabled while the default model has only one, as the PC-1500A; the
+  PC-1500's comes back with the PC-1500.
+- **Startup preset:** what the models of the row start with
+  ([Startup presets](#startup-presets)). **Missing: <file>** marks one whose
+  file is gone; the line at the foot says so on every page, and the model
+  starts without a preset.
 
 **Folders** (desktop)
 
@@ -60,47 +70,57 @@ list first, then the page; **‹ Settings** goes back.
 
 ## Startup presets
 
-`[preset] <model>` of the family has one key per model here:
+`[preset] <model>` of the family has one key per group of models here, named
+after its first model:
 
-- `[preset] PC-1500`: the startup preset of the PC-1500; empty: none.
-- `[preset] PC-1500A`: the startup preset of the PC-1500A; empty: none.
-- `[preset] PC-1600`: the startup preset of the PC-1600; empty: none.
-- `[preset] PC-1403H`: the startup preset of the PC-1403H; empty: none.
-- `[preset] PC-1403`: the startup preset of the PC-1403; empty: none.
-- `[preset] PC-1401`: the startup preset of the PC-1401; empty: none.
-- `[preset] PC-1402`: the startup preset of the PC-1402; empty: none.
-- `[preset] PC-1360`: the startup preset of the PC-1360; empty: none.
+- `[preset] PC-1360`: for the PC-1360; empty: none.
+- `[preset] PC-1401`: for the PC-1401 and PC-1402; empty: none.
+- `[preset] PC-1403`: for the PC-1403 and PC-1403H; empty: none.
+- `[preset] PC-1500`: for the PC-1500 and PC-1500A; empty: none.
+- `[preset] PC-1600`: for the PC-1600; empty: none.
 
-The first start sets each to the model's bundled startup preset: the
-CE-150 and a CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its
-floppy and a CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a
-32 KB RAM card on the PC-1360. The PC-1403H and PC-1403 start with their
-memory cleared; the PC-1401 and PC-1402 have none.
+The first start sets each to its bundled startup preset: the CE-150 and a
+CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its floppy and a
+CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a 32 KB RAM card on the
+PC-1360. The PC-1403 and PC-1403H start with their memory cleared; the
+PC-1401 and PC-1402 have none.
 
-A startup preset is applied at each start and each switch to its model
-([Presets](06-presets.md)).
+A startup preset is applied at each start and each switch to one of its
+models ([Presets](06-presets.md)). One with `family:` works for every model of
+its row. One with `model:` works only for that model: **Choose…** takes it
+when it names the default model, and a switch to the other model builds that
+model bare, with a notice.
 
-## Default models and ROMs
+Calc-U-1600 1.0.0 had one startup preset for the PC-1500 and one for the
+PC-1500A. The first start of this release keeps the one of the model you
+started with, else the PC-1500A's. If they were different files of your own,
+the app log names the one that was dropped.
 
-These settings are in the settings file only: quit the app and edit it.
+## Default models
 
-Models with the same ROM form a group. `[default-model]` says which model
-stands for its group; empty is the most powerful one.
+`[default-model]` says which model stands for its group; empty is the last
+one below. In the window: **Models ▸ Default model**.
 
 - `[default-model] PC-1401`: `PC-1401` or `PC-1402`; empty: the PC-1402.
 - `[default-model] PC-1403`: `PC-1403` or `PC-1403H`; empty: the PC-1403H.
 - `[default-model] PC-1500`: `PC-1500` or `PC-1500A`; empty: the PC-1500A.
 
+`[startup] model` names a group by its first model, as `PC-1500` for the
+PC-1500 and PC-1500A; the default model of that group starts.
+
+## ROMs
+
 `[rom]` says with which ROM a model starts, at each start and each switch to
-it:
+it. In the window: **Models ▸ ROM**.
 
 - `[rom] PC-1500`: `A01`, `A03` or `A04`; empty: A04.
 - `[rom] PC-1600`: `New` or `Old`; empty: New.
 
 A startup preset that names a ROM (`model: PC-1500:A03`) keeps its own. A
-preset you load yourself doesn't follow the setting: without a ROM it runs
-with A04 or New. If the files of the ROM you set are missing, the model
-starts with its default ROM and a notice says why.
+preset you load yourself doesn't follow the setting: with `model:` and no ROM
+it runs with A04 or New, with `family:` it keeps the ROM that runs. If the
+files of the ROM you set are missing, the model starts with its default ROM
+and a notice says why.
 
 ## Folders
 

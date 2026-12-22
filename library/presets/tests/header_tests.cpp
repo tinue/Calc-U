@@ -133,6 +133,6 @@ TEST(unknown_model_lists_the_models) {
              std::string("t.test-seg, line 2: There is no model PC-1600 in Calc-U-Test; its models are test-seg and "
                          "test-dot."));
     CHECK_EQ(rd.error("format-version: 2\n"),
-             std::string("t.test-seg: model: is required; the models are test-seg and test-dot."));
+             std::string("t.test-seg: model: or family: is required; the models are test-seg and test-dot."));
     CHECK_EQ(rd.error("format-version: 2\nmodel: test-seg:V2\n"), std::string("t.test-seg, line 2: The test-seg has no variants."));
 }

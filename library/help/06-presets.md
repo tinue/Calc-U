@@ -82,6 +82,9 @@ keys:
 - `format-version: 2` and `model:` are required. The model may carry a
   variant after a colon (`<model>:<variant>`); without it the model's
   default variant is built.
+- `family: <model>` in place of `model:` makes a preset for every model
+  with the same firmware ([A preset for several
+  models](#a-preset-for-several-models)).
 - `preset-name:` is the name shown in menus (at most 18 characters);
   without it, the file name without its extension is shown.
 - `description:` is one line for lists and tooltips.
@@ -91,7 +94,21 @@ keys:
 - `keys:` is a section: a list of **steps**, carried out one after the
   other.
 
-The file extension does not choose the model; `model:` does.
+The file extension does not choose the model; `model:` or `family:` does.
+
+## A preset for several models
+
+Models with the same firmware can share a preset. Write `family:` with any
+one of them, without a variant, in place of `model:`:
+
+- Loaded by hand, the preset builds the model that runs again, in the
+  variant it runs with. If the running model is of another family, the
+  preset is refused; switch the model first.
+- As a startup preset, it builds the model you start or switch to.
+
+With both keys, `model:` decides which model is built, and `family:` has
+to match it. Which models belong together is in
+[the reference of this product](chapter:10).
 
 ## Steps
 
@@ -155,7 +172,8 @@ compared (a line of text, a number) is the product's: see its part.
 
 A **startup preset** is the preset a model is built from when the
 product starts with that model, or when you switch to that model. Set
-one per model in the Settings, under **Startup presets**: "None", the startup
+it in the Settings, per model or per group of models with the same
+firmware: "None", the startup
 presets the product bundles for that model, or any preset file of your
 own with "Choose…". It is kept in the settings file under `[preset]`
 ([Settings](08-settings.md)).

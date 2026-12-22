@@ -17,6 +17,7 @@
 #include "presets/ProductRules.hpp"
 #include "sessions/Operation.hpp"
 #include "sessions/SessionPart.hpp"
+#include "startup/PresetLoader.hpp"
 #include "startup/StartRom.hpp"
 
 namespace calcu::debugger {
@@ -236,6 +237,8 @@ private:
     // machine's.
     calcu::machine::ModelId modelFor(const Value& config) const;
     calcu::machine::ModelId runningModel() const;   // empty without a machine
+    // What the configuration's preset is loaded for: its "model", else the running machine.
+    calcu::startup::PresetTarget presetTarget(const Value& config) const;
 
     DapDeps deps_;
     calcu::sessions::SessionContext& ctx_;

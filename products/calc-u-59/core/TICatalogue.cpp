@@ -47,6 +47,7 @@ MachineDescriptor descriptor(const char* model, TickRate rate, bool ti59, bool t
     MachineDescriptor d;
     d.model = ModelId{model};
     d.family = kTIFamily;
+    if (!ti58c) d.group = ModelGroupId{"ti-58-59"};   // one ROM; the TI-58C has its own
     d.roms = romEntries(ti58c);
     d.tickRate = rate;
     SegmentLayout layout;

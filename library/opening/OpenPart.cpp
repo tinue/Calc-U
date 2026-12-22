@@ -6,6 +6,7 @@
 #include "presets/PresetsPart.hpp"
 #include "sessions/Args.hpp"
 #include "sessions/LibraryTopics.hpp"
+#include "settings/Startup.hpp"
 #include "shell/Inputs.hpp"
 #include "shell/SettingsPart.hpp"
 #include <algorithm>
@@ -268,13 +269,15 @@ void OpenPart::keep(const std::vector<OpenedFile>& files, const OpenedFile* exce
 }
 
 CommandOutcome OpenPart::chooseStartup(const Value& a, SessionContext& c) {
-    const std::string model = sessions::textArg(a, "model");
     settings::SettingsFile& f = *setup_.settings;
-    if (!f.product().find("preset", model)) return Refused{"There is no startup preset for " + model + "."};
+    const std::string named = sessions::textArg(a, "model");
+    const std::string key = f.product().groupKey(named);
+    if (!f.product().find("preset", key)) return Refused{"There is no startup preset for " + named + "."};
+    const std::string model = settings::defaultModel(f, key);   // of a group the one that starts
     // A choice that does not pass: the refusal, its notice and its app log line.
     auto notChosen = [&](std::string sentence) -> CommandOutcome {
         c.notice(sentence);
-        c.appLog().warn("Settings: [preset] " + model + " not chosen: " + sentence);
+        c.appLog().warn("Settings: [preset] " + key + " not chosen: " + sentence);
         return Refused{std::move(sentence)};
     };
     std::string ref = sessions::textArg(a, "ref");
@@ -296,8 +299,8 @@ CommandOutcome OpenPart::chooseStartup(const Value& a, SessionContext& c) {
     if (ref.empty()) return Refused{"choose-startup-preset needs a ref or files."};
     if (auto why = setup_.presets->checkStartup(ref, machine::ModelId{model}))
         return notChosen("The preset " + name + " cannot be the startup preset of the " + model + ": " + *why);
-    const settings::SettingsFile::WriteResult w = f.set("preset", model, ref);
-    if (!w.ok) shell::tellNotSaved(c, "[preset] " + model, w);   // kept for this run, as set-setting keeps a value
+    const settings::SettingsFile::WriteResult w = f.set("preset", key, ref);
+    if (!w.ok) shell::tellNotSaved(c, "[preset] " + key, w);   // kept for this run, as set-setting keeps a value
     return Done{};
 }
 

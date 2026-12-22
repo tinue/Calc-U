@@ -9,7 +9,7 @@ to use them, with examples, is in [Presets](06-presets.md); a preset
 built up step by step is the [Preset tutorial](06-preset-tutorial.md).
 
 A preset is a text file with the extension `.ti59`, `.ti58` or `.ti58c`.
-The extension doesn't choose the model; `model:` does.
+The extension doesn't choose the model; `model:` or `family:` does.
 
 ```yaml
 format-version: 2
@@ -34,7 +34,8 @@ is fitted.
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `TI-59`, `TI-58` or `TI-58C`, any case (required) |
+| `model:` | `TI-59`, `TI-58` or `TI-58C`, any case (required unless `family:` is given) |
+| `family:` | in place of `model:`, for every model with the same firmware: `TI-59` or `TI-58` for both, `TI-58C` for that one |
 | `preset-name:` | the name lists and menus show; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |
 | `timeout:` | the longest wait for the calculator to become idle between two items, in seconds of emulated time; default `3600` |

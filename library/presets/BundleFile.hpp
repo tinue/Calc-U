@@ -29,7 +29,7 @@ std::variant<std::vector<BundleEntry>, ReadError> readBundleFile(const PresetBun
 
 struct PresetListEntry {
     std::string bundlePath;   // examples:<path>
-    machine::ModelId model;
+    std::vector<machine::ModelId> models;   // those it is for (PresetHeader)
     std::string name, description;
     enum class Kind { Startup, Example } kind = Kind::Example;
     std::string group;        // examples only
@@ -45,7 +45,8 @@ std::vector<PresetListEntry> presetList(const PresetBundle&, const ProductRules&
 // bundle.md §3: one line per problem: a listed file that is missing, a
 // preset listed twice or both as startup and example, a path that leaves the
 // bundle, a file a listed preset names that is not listed with it (a file
-// of a step that reads a file; checked by reading the preset).
+// of a step that reads a file; checked by reading the preset, one for a
+// family once for each of its models).
 std::vector<std::string> checkBundle(const PresetBundle&, const ReadSetup&);
 
 } // namespace calcu::presets

@@ -126,7 +126,7 @@ std::vector<PresetListEntry> presetList(const PresetBundle& bundle, const Produc
         const PresetHeader& header = std::get<PresetHeader>(h);
         PresetListEntry x;
         x.bundlePath = source->name();
-        x.model = header.model;
+        x.models = header.models;
         x.name = header.name;
         x.description = header.description;
         x.kind = b.startup ? PresetListEntry::Kind::Startup : PresetListEntry::Kind::Example;
@@ -149,9 +149,15 @@ std::vector<std::string> checkBundle(const PresetBundle& bundle, const ReadSetup
         for (const std::string& f : b.files)
             if (!bundle.read(f)) problems.push_back("The listed file examples:" + f + " is missing.");
         Recording source(bundleSource(bundle, b.preset));
-        auto plan = readPreset(source, setup);
-        if (auto* e = std::get_if<ReadError>(&plan)) {
+        std::vector<machine::ModelId> models;
+        const auto header = readHeader(source, setup.rules, setup.catalogue);
+        if (const auto* h = std::get_if<PresetHeader>(&header)) models = h->models;
+        for (std::size_t i = 0; i < std::max<std::size_t>(models.size(), 1); ++i) {
+            auto plan = readPreset(source, setup, i < models.size() ? &models[i] : nullptr);
+            auto* e = std::get_if<ReadError>(&plan);
+            if (!e) continue;
             if (bundle.read(b.preset)) problems.push_back(e->message);
+            break;   // the same error for each model, mostly
         }
         for (const std::string& named : source.named) {
             const std::string inBundle = named.rfind("examples:", 0) == 0 ? named.substr(9) : named;

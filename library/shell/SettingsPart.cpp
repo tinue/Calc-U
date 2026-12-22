@@ -2,8 +2,10 @@
 #include "settings/OpenFolders.hpp"
 #include "settings/Startup.hpp"
 #include "shell/Inputs.hpp"
+#include "files/Files.hpp"
 #include "sessions/Args.hpp"
 #include <cmath>
+#include <filesystem>
 #include <utility>
 
 namespace calcu::shell {
@@ -91,6 +93,20 @@ void SettingsPart::beforeFlush(sessions::SessionContext&) {
     if (topic_) topic_->set(sessions::valuePayload("settings", state()));
 }
 
+void SettingsPart::operationEnded(sessions::SessionContext&) { presetsMissing_.clear(); }
+
+// A bundled one is not looked up: the preset list tells it.
+bool SettingsPart::presetMissing(const std::string& ref) const {
+    if (ref.empty() || ref.rfind("examples:", 0) == 0) return false;
+    const auto known = presetsMissing_.find(ref);
+    if (known != presetsMissing_.end()) return known->second;
+    const std::string home = setup_.paths ? setup_.paths->hostDirs().home : std::string();
+    const std::string path = ref.rfind("~/", 0) == 0 ? home + ref.substr(1) : ref;
+    std::error_code ec;
+    const bool there = std::filesystem::is_regular_file(files::toPath(path), ec);
+    return presetsMissing_[ref] = !there;
+}
+
 bool SettingsPart::shown(const KeyDecl& d) const {   // every declared key but [window] and the app's last model
     for (const auto& k : setup_.alsoShown)
         if (k == d.section + "." + d.key) return true;
@@ -111,7 +127,8 @@ std::string SettingsPart::inUse(const KeyDecl& d) const {
         if (d.section == "trace" && d.key == "folder") return p.traceFolder().value_or("");
         if (d.section == "serial" && d.key == "link-folder") return p.serialLinkFolder().value_or("");
     }
-    return f.text(d.section, d.key);
+    const std::string value = f.text(d.section, d.key);
+    return value.empty() ? d.emptyMeans : value;
 }
 
 Value SettingsPart::state() const {
@@ -121,7 +138,9 @@ Value SettingsPart::state() const {
     for (const auto& d : decl.keys) {
         if (!shown(d)) continue;
         const bool folder = d.section == "folders";
-        const std::string value = folder ? settings::fixedOpenFolder(f, d.key) : f.text(d.section, d.key);
+        std::string value = folder ? settings::fixedOpenFolder(f, d.key) : f.text(d.section, d.key);
+        if (d.kind == ValueKind::ModelOrLast) value = decl.groupKey(value);   // any of its models names a group
+        if (!d.emptyMeans.empty() && value == d.emptyMeans) value.clear();
         const std::string def = folder ? std::string() : f.resetValue(d);
         Value::Object row;
         row.push_back({"section", Value(d.section)});
@@ -134,7 +153,7 @@ Value SettingsPart::state() const {
         if (d.kind == ValueKind::Boolean) choices = {"true", "false"};
         if (d.kind == ValueKind::ModelOrLast) {
             choices.push_back("last");
-            for (const auto& g : decl.modelGroups) choices.insert(choices.end(), g.begin(), g.end());
+            for (const auto& g : decl.modelGroups) choices.push_back(g.front());
             if (decl.modelGroups.empty()) choices.insert(choices.end(), decl.models.begin(), decl.models.end());
         }
         if (d.kind == ValueKind::ModelName) choices = decl.models;
@@ -142,6 +161,8 @@ Value SettingsPart::state() const {
         if (d.min) row.push_back({"min", Value(static_cast<std::int64_t>(*d.min))});
         if (d.max) row.push_back({"max", Value(static_cast<std::int64_t>(*d.max))});
         row.push_back({"inUse", Value(inUse(d))});
+        if (!d.emptyMeans.empty()) row.push_back({"emptyMeans", Value(d.emptyMeans)});
+        if (d.section == "preset" && presetMissing(value)) row.push_back({"missing", Value(true)});
         // A key an older file lacks was changed by nobody.
         const bool unchanged = value == def || !f.raw(d.section, d.key);
         row.push_back({"isDefault", Value(folder ? !settings::hasFixedOpenFolder(f, d.key) : unchanged)});
@@ -180,6 +201,7 @@ sessions::CommandOutcome SettingsPart::set(const Value& args, sessions::SessionC
         w = f.set(d->section, d->key, text);
     }
     if (!w.ok) tellNotSaved(c, "[" + d->section + "] " + d->key, w);
+    presetsMissing_.clear();
     if (d->section == "sound" && d->key == "volume") applyVolume(c);
     if (setup_.changed) setup_.changed(d->section, d->key);
     topic_->set(sessions::valuePayload("settings", state()));

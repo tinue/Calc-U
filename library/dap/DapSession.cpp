@@ -222,12 +222,23 @@ calcu::machine::ModelId DapSession::runningModel() const {
 
 calcu::machine::ModelId DapSession::modelFor(const Value& config) const {
     if (const std::string preset = textOf(config, "preset"); !preset.empty()) {
-        // One that cannot be read is refused where it is loaded.
-        if (const auto model = deps_.presets->modelOf(preset)) return *model;
-    } else if (const std::string model = textOf(config, "model"); !model.empty()) {
-        return calcu::machine::ModelId{model};
+        // One that cannot be read is refused where it is loaded; one for a
+        // family is for the model it is loaded for.
+        const auto models = deps_.presets->modelsOf(preset);
+        const calcu::machine::ModelId target = presetTarget(config).model;
+        if (!models.empty())
+            return std::find(models.begin(), models.end(), target) != models.end() ? target : models.front();
+        return runningModel();
     }
+    if (const std::string model = textOf(config, "model"); !model.empty()) return calcu::machine::ModelId{model};
     return runningModel();
+}
+
+calcu::startup::PresetTarget DapSession::presetTarget(const Value& config) const {
+    const calcu::startup::PresetTarget running = calcu::presets::runningTarget(ctx_);
+    const calcu::machine::MachineDescriptor* named =
+        calcu::machine::modelNamed(deps_.control->product().catalogue(), textOf(config, "model"));
+    return named && named->model != running.model ? calcu::startup::PresetTarget{named->model} : running;
 }
 
 DapTargets DapSession::targets() const {

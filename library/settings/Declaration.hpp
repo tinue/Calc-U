@@ -2,6 +2,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Each product's settings keys, declared in one place: section, key, kind,
@@ -35,6 +36,9 @@ struct KeyDecl {
     // than the default: a model's startup preset. A run without a file
     // (the harness) and a file that lacks the key take the default.
     std::string firstValue;
+    // What an empty value stands for, where it stands for one of the
+    // others: a group's most powerful model, a model's default ROM.
+    std::string emptyMeans;
     // The settings dialog's row (shell::familySections): its label, and
     // for a Choice the label of each of `choices`, in their order. No
     // label: the key has no row there.
@@ -50,12 +54,19 @@ struct ProductDecl {
     std::vector<KeyDecl> keys;         // the family:: keys the product has, then its own
     // The models with the same firmware, as machine::Catalogue::groups()
     // gives them (ascending, the most powerful last); empty: no groups.
+    // A group has one [preset] key and one [default-model] key, both named by
+    // its first model, and [startup] model names a group by any of its models.
     std::vector<std::vector<std::string>> modelGroups = {};
+    // Bundled presets under a name an older settings file has, and the
+    // present one.
+    std::vector<std::pair<std::string, std::string>> renamedPresets = {};
 
     const KeyDecl* find(std::string_view section, std::string_view key) const;  // ASCII case ignored
     bool isModel(std::string_view name) const;
     // The group a model is in, or nullptr.
     const std::vector<std::string>* groupOf(std::string_view model) const;
+    // The key of a group's settings: its first model; a model in no group is its own.
+    std::string groupKey(std::string_view model) const;
 };
 
 // The top-level key that states the file's format version.
@@ -78,6 +89,7 @@ namespace family {
 KeyDecl startupModel();                              // [startup] model = last
 KeyDecl startupLastModel();                          // [startup] last-model (app)
 KeyDecl presetFor(const std::string& model, const std::string& firstPreset = {});   // [preset] <model>
+KeyDecl presetFor(const std::vector<std::string>& group, const std::string& firstPreset);   // [preset] <the group's first model>
 // [default-model] <the group's first model>: a model of the group; empty: the
 // most powerful one. For a group of several models.
 KeyDecl defaultModel(const std::vector<std::string>& group);

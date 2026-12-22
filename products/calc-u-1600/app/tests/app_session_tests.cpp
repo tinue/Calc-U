@@ -285,15 +285,16 @@ TEST(test_pick_model) {
     CHECK(!f.part().ce150Attached());
 }
 
-// A startup preset by its bundle path; one of another model gives the
+// A startup preset by its bundle path, one for the models of its group; one of
+// another model gives the
 // built-in default and the notice.
 TEST(test_example_ref_default_preset) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
-    f.settings.file().set("preset", "PC-1500A", "examples:startup/default-pc1500a.pc1500a");
-    f.settings.file().set("preset", "PC-1500", "examples:basic/hanoi.pc1600");
+    f.settings.file().set("preset", "PC-1500", "examples:startup/default-pc1500.pc1500");
     CHECK(f.start("PC-1500A"));
-    CHECK(f.part().ce150Attached());
+    CHECK(f.part().model() == calcu::machine::ModelId{"PC-1500A"} && f.part().ce150Attached());
+    f.settings.file().set("preset", "PC-1500", "examples:basic/hanoi.pc1600");
     CHECK(f.model("PC-1500"));
     CHECK(f.part().model() == calcu::machine::ModelId{"PC-1500"} && !f.part().ce150Attached());
     const auto n = f.notices();

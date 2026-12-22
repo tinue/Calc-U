@@ -5,6 +5,7 @@
 #include "QtFixture.hpp"
 #include "TestHarness.hpp"
 
+#include "AppPaths.hpp"
 #include "AppSettings.hpp"
 #include "Ce158PrinterWidget.hpp"
 #include "qt6/DotMatrixLcd.hpp"
@@ -356,17 +357,19 @@ TEST(settings_pages_and_rows) {
     CHECK(d && d->isVisible() && d->windowTitle() == "Settings" && !d->isModal());
     if (!d) return;
     std::vector<std::string> boxes;
-    for (const auto& p : d->shown().pages)
+    for (const auto& p : d->shown().pages) {
+        for (const auto& g : p.groups) boxes.push_back(p.title + ": " + g.label);
         for (const auto& s : p.sections) {
             std::string line = p.title + "/" + s.title + ":";
             for (const auto& r : s.rows)
                 if (r.row.widget != calcu::shell::DialogRow::Widget::Note) line += " " + r.row.label + ",";
             boxes.push_back(line);
         }
+    }
     std::vector<std::string> want{
         "General/Start: Startup model,",
         "General/Sound: Volume,",
-        "Models/Startup presets: PC-1360, PC-1401, PC-1402, PC-1403, PC-1403H, PC-1500, PC-1500A, PC-1600,",
+        "Models: PC-1360", "Models: PC-1401 / 1402", "Models: PC-1403 / 1403H", "Models: PC-1500 / 1500A", "Models: PC-1600",
 #ifdef Q_OS_WIN
         "Folders/Files: Save folder, Cassettes, Traces,",
 #else
@@ -395,6 +398,59 @@ TEST(settings_pages_and_rows) {
     d->close();
 }
 
+// The table of models: a row per group, its header above the rows, the
+// columns in line; the ROM is the default model's.
+TEST(settings_models_table) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* d = openSettings(f);
+    CHECK(d != nullptr);
+    if (!d) return;
+    d->showPage("models");
+    f.run(50);
+    auto picker = [&](const char* name) { return d->findChild<QComboBox*>(QString::fromLatin1(name)); };
+    auto* byDefault = picker("setting-default-model-PC-1500");
+    CHECK(byDefault && byDefault->isVisible() && byDefault->currentText() == "PC-1500A");
+    CHECK(!picker("setting-default-model-PC-1600") && !picker("setting-rom-PC-1403H"));   // never a choice: text
+    auto* off = picker("setting-rom-PC-1500A");
+    CHECK(off && !off->isEnabled() && off->currentText() == "One ROM" && off->toolTip() == "The PC-1500A has one ROM");
+    const int left = off ? off->mapTo(d, QPoint()).x() : 0;
+    CHECK(picker("setting-rom-PC-1600") && picker("setting-rom-PC-1600")->mapTo(d, QPoint()).x() == left);
+
+    byDefault->activated(byDefault->findText("PC-1500"));
+    f.run(100);
+    CHECK(AppPaths::folders().file().text("default-model", "PC-1500") == "PC-1500");
+    CHECK(!picker("setting-rom-PC-1500A"));
+    auto* rom = picker("setting-rom-PC-1500");
+    CHECK(rom && rom->isEnabled() && rom->currentText() == "A04" && rom->mapTo(d, QPoint()).x() == left);
+    rom->activated(rom->findText("A01"));
+    f.run(100);
+    CHECK(AppPaths::folders().file().text("rom", "PC-1500") == "A01");
+    CHECK_EQ(picker("setting-rom-PC-1500")->accessibleName().toStdString(), std::string("ROM of PC-1500"));
+    auto* reset = d->findChild<QPushButton*>("setting-rom-PC-1500-reset");
+    CHECK(reset && reset->isVisible() && reset->toolTip() == "Reset to A04");
+    reset->click();
+    f.run(100);
+    CHECK(AppPaths::folders().file().text("rom", "PC-1500").empty() && picker("setting-rom-PC-1500")->currentText() == "A04");
+
+    // A preset whose file is gone, on every page.
+    AppPaths::folders().file().set("preset", "PC-1600", "/no/such/lab.yaml");
+    f.run(100);
+    CHECK_EQ(picker("setting-preset-PC-1600")->currentText().toStdString(), std::string("Missing: lab.yaml"));
+    CHECK(picker("setting-preset-PC-1600")->toolTip() == "/no/such/lab.yaml");
+    CHECK_EQ(d->findChild<QLabel*>("settings-message")->text().toStdString(),
+             std::string("PC-1600: preset lab.yaml not found. It starts without a preset."));
+    shoot(d, "settings-missing");
+    // In the smallest window only the rows scroll; every row can be reached.
+    d->resize(d->minimumSize());
+    f.run(50);
+    shoot(d, "settings-smallest");
+    CHECK(d->findChild<QWidget*>("settings-models")->isVisible());
+    d->close();
+    AppPaths::folders().file().set("preset", "PC-1600", "");
+    AppPaths::folders().file().set("default-model", "PC-1500", "");
+}
+
 // A change is written at once and marked; the reset takes it back, its
 // place stays and the control has the focus.
 TEST(settings_change_and_reset) {
@@ -418,7 +474,7 @@ TEST(settings_change_and_reset) {
     CHECK(!reset->isVisible());
     CHECK(d->focusWidget() == volume);
     auto* model = d->findChild<QComboBox*>("setting-startup-model");
-    CHECK(model && model->findData(QStringLiteral("PC-1500")) >= 0);   // by the model's name, not its ROM
+    CHECK(model && model->findData(QStringLiteral("PC-1500")) >= 0 && model->findText(QStringLiteral("PC-1500 / 1500A")) >= 0);
     model->activated(model->findData(QStringLiteral("PC-1600")));
     f.run(50);
     CHECK(AppSettings::startupModelPreference() == QStringLiteral("PC-1600"));

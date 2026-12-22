@@ -24,17 +24,16 @@ public:
         machine::Ticks steps = 1'000;   // what its steps run
     };
 
-    sessions::Task<PresetLoad> load(std::string ref, std::optional<machine::ModelId> forModel,
-                                    std::optional<machine::VariantId> variant, MachineControl& control,
+    sessions::Task<PresetLoad> load(std::string ref, PresetTarget target, MachineControl& control,
                                     sessions::OperationContext& c) override {
-        calls.emplace_back(ref, forModel);
+        calls.emplace_back(ref, target);
         const auto it = presets.find(ref);
         if (it == presets.end()) co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " is gone"};
         Preset p = it->second;
-        if (!p.plan.variant) p.plan.variant = variant;
+        if (!p.plan.variant && target.startup) p.plan.variant = target.variant;
         if (p.script == Script::Unreadable)
             co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "the file " + ref + " cannot be read"};
-        if (forModel && p.plan.model != *forModel)
+        if (target.startup && p.plan.model != target.model)
             co_return PresetLoad{PresetLoad::Outcome::CannotLoad, "it is for the " + p.plan.model.value};
         if (auto refused = control.build(c.session(), p.plan, BuildOrigin::StartupPreset))
             co_return PresetLoad{PresetLoad::Outcome::CannotLoad, refused->reason};
@@ -45,7 +44,7 @@ public:
     }
 
     std::map<std::string, Preset> presets;
-    std::vector<std::pair<std::string, std::optional<machine::ModelId>>> calls;
+    std::vector<std::pair<std::string, PresetTarget>> calls;
 };
 
 } // namespace calcu::startup::test

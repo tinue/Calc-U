@@ -134,7 +134,7 @@ The product looks at the file and opens it as what it is:
 
 | The file is | What happens |
 |---|---|
-| a preset (by its ending, or a text with a `model:` line) | it is loaded ([Presets](06-presets.md)) |
+| a preset (by its ending, or a text with a `model:` or `family:` line) | it is loaded ([Presets](06-presets.md)) |
 | a medium (by its ending) | it goes into its place (below) |
 | a program or another kind of file the product knows | the product's handling of that kind ([chapter 9](chapter:9)) |
 | anything else, or too large | refused, with a notice that names the file and says why |

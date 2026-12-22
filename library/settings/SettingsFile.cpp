@@ -1,6 +1,7 @@
 #include "settings/SettingsFile.hpp"
 #include "settings/AtomicFile.hpp"
 #include "settings/OpenFolders.hpp"
+#include "settings/Startup.hpp"
 #include <algorithm>
 #include <charconv>
 #include <system_error>
@@ -103,6 +104,7 @@ SettingsFile SettingsFile::open(const ProductDecl& product, std::string path, bo
     f.doc_ = std::move(*parsed.doc);
     f.writable_ = true;
     f.migrateProgramFolders();
+    f.migrateModelGroups();
     return f;
 }
 
@@ -133,6 +135,58 @@ void SettingsFile::migrateProgramFolders() {
         pending_.push_back({kSection, key});
     }
     writePending();   // a file that cannot be written now is migrated again at the next start
+}
+
+// A file from before the groups has one [preset] key per model and no
+// [default-model]. The startup model it names becomes its group's default, so
+// the same machine starts; of a group's presets the default model's is taken,
+// as the other model's would be refused at every start.
+void SettingsFile::migrateModelGroups() {
+    auto put = [this](const char* section, const std::string& key, const std::string& value) {
+        doc_.set(section, key, value);
+        pending_.push_back({section, lowerAscii(key)});
+    };
+    auto present = [this](std::string value) {
+        for (const auto& [old, now] : product_->renamedPresets)
+            if (value == old) return now;
+        return value;
+    };
+    for (const std::vector<std::string>& group : product_->modelGroups) {
+        const std::string& key = group.front();
+        if (group.size() > 1 && !doc_.get("default-model", key)) {   // written also when empty: done once
+            const std::string startup = text("startup", "model");
+            const bool names = product_->groupOf(startup) == &group;
+            put("default-model", key, names && startup != group.back() ? startup : std::string());
+            if (names && startup != key) put("startup", "model", key);
+        }
+        const std::string byDefault = defaultModel(*this, key);
+        std::optional<std::string> taken;
+        std::vector<std::pair<std::string, std::string>> others;
+        for (const std::string& m : group)
+            if (const auto v = doc_.get("preset", m)) {
+                if (m == byDefault) taken = present(*v);
+                else others.push_back({m, present(*v)});
+            }
+        if (std::any_of(group.begin() + 1, group.end(), [this](const std::string& m) { return doc_.get("preset", m).has_value(); })) {
+            if (!taken) taken = others.front().second;
+            for (const auto& [m, preset] : others)
+                if (!preset.empty() && preset != *taken)
+                    takenOver_.push_back("[preset] " + m + " = " + preset + " is gone: the " + groupLabel(group) +
+                                         " have one startup preset, the one of the " + byDefault);
+            for (const std::string& m : group)
+                if (m != key && doc_.get("preset", m)) {
+                    doc_.remove("preset", m);
+                    pending_.push_back({"preset", lowerAscii(m)});
+                }
+        }
+        if (!taken) {
+            const auto v = doc_.get("preset", key);
+            if (!v) continue;
+            taken = present(*v);
+        }
+        if (doc_.get("preset", key) != taken) put("preset", key, *taken);
+    }
+    if (!pending_.empty()) writePending();   // a file that cannot be written now is migrated again at the next start
 }
 
 std::optional<std::string> SettingsFile::raw(std::string_view section, std::string_view key) const {

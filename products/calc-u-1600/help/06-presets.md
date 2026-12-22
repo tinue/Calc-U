@@ -218,12 +218,13 @@ Load Preset…**.
 
 ## Startup presets
 
-**Settings ▸ Models** sets one preset per model (the keys
-`[preset] PC-1500`, `[preset] PC-1403H` and so on,
-[Settings](08-settings.md)). Each model's list offers the startup presets
+**Settings ▸ Models** sets one preset per group of models with the same ROM
+([Settings](08-settings.md#startup-presets)). Each list offers the startup presets
 the product comes with, each by its name; **Choose…**
 takes a preset file of your own (in the browser, with the files it
-names; [Startup presets](../../../library/help/06-presets.md#startup-presets)). A model switch starts with no modules and no peripherals, so a
+names; [Startup presets](../../../library/help/06-presets.md#startup-presets)).
+Write your own with `family: PC-1500` and it starts both the PC-1500 and the
+PC-1500A; with `model:` it starts only the model it names. A model switch starts with no modules and no peripherals, so a
 startup preset is how a model gets its usual hardware.
 
 The PC-1600's bundled startup preset:
