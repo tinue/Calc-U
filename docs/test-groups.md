@@ -73,8 +73,8 @@ is cleared or the test is re-run.
 
 A test that outgrows its group's budget moves up a group or is split.
 
-The Longer entries' times below add up to about 17 min on an M4 Pro, more
-than the budget; 8 min of them are `CalcU59UIRegression`.
+The Longer entries' times below add up to about 14 min on an M4 Pro, more
+than the budget; 6 min of them are `CalcU59UIRegression`.
 
 ## Sanitizers
 
@@ -186,7 +186,7 @@ Measured on an M4 Pro, RelWithDebInfo.
 | `CalcU59Tests.longer` | `CalcU59Tests --group longer`: `reference_runs_of_the_examples` (`tests/reference_runs_tests.cpp`), each example (every preset of `examples/`) through the harness entry in virtual time (`preset <file>`, then the bare `wait`), compared with its reference run (`tests/references/examples/`) in the display, the partition, the raw RAM (120 registers), the in-file and written magnetic cards and the paper (`paper text`, `paper marks`); ticks and the log are not compared; `historic/life.ti59` is only loaded. A difference is a finding, never a new reference. `CALCU59_REFERENCE_EXAMPLES=<folder>` compares a draft folder of examples; `CALCU59_REFERENCE_RECORD=<folder>` writes the references of every example into that folder, never into the references; 60 references | Longer | 7 s |
 | `CalcU59RomMissingBuild` | `tests/rom_missing_build.sh`: `roms/` without one file (default `TMC0583.txt`); the harness `calcu` on it (`CALCU59_ROMS_DIR`) and a Web `dist/` built from it start without a calculator and name the file; not registered on Windows | Longer | 3 s (the Web build tree already built) |
 | `CalcU59Scripts` | `tests/check_scripts.py`: `tools/coverage.py build boot digit5 add` and `show` give the words of the three scenarios of `tests/references/scripts/coverage.json`; `tools/fastmode_matrix.py label` gives the verdicts of the `label` cases of `fastmode-label.txt` (with Python 3); `--record <folder>` writes them into a draft folder | Longer | 6 s |
-| `CalcU59UIRegression` | XCUITest plan `UIRegressionTests` on the `iphone` simulator, every launch with `--settings-file`: the regression tests, `AttachTests` (harness attach on port 59160: Home and back, full speed by a press on the display), `FamilyStructureTests` (the shell's menus, bar, More and settings; attach on port 59162), `DebugPanelTests`; `PacingTests` and `ScreenshotTests` skipped | Longer | 485 s, 38 tests (iPhone 18 Pro Max, iOS 27.2) |
+| `CalcU59UIRegression` | XCUITest plan `UIRegressionTests` on the `iphone` simulator, every launch with `--settings-file`: the regression tests, `AttachTests` (harness attach on port 59160: Home and back, full speed by a press on the display), `FamilyStructureTests` (the shell's menus, bar, More and settings; attach on port 59162), `DebugPanelTests`; `PacingTests` and `ScreenshotTests` skipped | Longer | 346 s, 26 tests (iPhone 18 Pro Max, iOS 27.3) |
 | `CalcU59SwiftUnitTests` | `xcodebuild test -testPlan UnitTests` on the `iphone` simulator: `Calc-U-59Tests`, hosted by the app with `--settings-file unit-tests.ini`, a second session through the real bridge (`MessageOrderTests`, `HostServicesTests`, `SuspendTests`, `FrameGapTests`, `OpeningTests`, `ShellBridgeTests`) | Longer | 14 s of tests, about 40 s with the build |
 | `CalcU59NoAttachInRelease` | `frontends/swift/check_no_attach.sh`: builds the Release iOS device app and the Debug iOS device app (both unsigned) into `build/xcode-no-attach`; no attach in them, in the Release XCFramework slices and the Debug `ios` slice | Longer | 25 s with the XCFramework trees built, minutes from nothing |
 | `CalcU59Tests.checkpoint` | `CalcU59Tests --group checkpoint`: `pacing_longrun_real_clock_ti` (`tests/pacing_longrun_tests.cpp`, the library's pacer), 200 s per model on the real clock, ten minutes for the TI-59, TI-58 and TI-58C (`CALCU59_PACING_LONGRUN=<seconds>` per model for another time); fails above 1 % difference | Checkpoint | 10 min (by design) |

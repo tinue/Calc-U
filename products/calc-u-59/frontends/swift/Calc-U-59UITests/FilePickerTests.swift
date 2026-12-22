@@ -21,22 +21,8 @@ final class FilePickerTests: XCTestCase {
 
     // MARK: - Tests
 
-    /// More ▸ Load Preset… must open the document picker sheet.
-    @MainActor
-    func testFilePickerOpens() throws {
-        let app = launchApp(orientation: .portrait)
-
-        chooseFromMore(app, "load-preset")
-
-        // The system document picker presents a Cancel button on both iPhone and iPad.
-        XCTAssertTrue(pickerCancelButton(app).waitForExistence(timeout: 5), "File picker did not appear")
-
-        attachScreenshot(app, name: "File picker open")
-
-        cancelPicker(app)
-    }
-
-    /// Load Preset… a second time after a Cancel must reopen the picker.
+    /// More ▸ Load Preset… opens the document picker, and a second time after
+    /// a Cancel opens it again.
     ///
     /// Regression: the iPad popover dismiss path left filePickerMode non-nil while
     /// filePickerPresented was false, so a second tap was a no-op.
@@ -44,7 +30,7 @@ final class FilePickerTests: XCTestCase {
     func testFilePickerReopensAfterCancel() throws {
         let app = launchApp(orientation: .portrait)
 
-        // First open → cancel
+        // First open → cancel. The system picker has a Cancel button on both iPhone and iPad.
         chooseFromMore(app, "load-preset")
         XCTAssertTrue(pickerCancelButton(app).waitForExistence(timeout: 5), "File picker did not appear on first tap")
         cancelPicker(app)

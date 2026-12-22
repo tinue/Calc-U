@@ -190,6 +190,14 @@ extension XCTestCase {
         waitForOperation(harness, timeout: idleTimeout, endsPaused: endsPaused, preset: file)
     }
 
+    /// The button's label does not wrap: a .large control with one line stays
+    /// under 56 pt, Dynamic Type and padding included; two lines go well past.
+    func assertSingleLineLabel(_ button: XCUIElement) {
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "no \(button)")
+        let height = button.frame.height
+        XCTAssertLessThanOrEqual(height, 56, "the button is \(height) pt tall: its label may be wrapping")
+    }
+
     /// Attach a labelled screenshot to the current test result (always kept).
     func attachScreenshot(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
