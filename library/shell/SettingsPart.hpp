@@ -17,7 +17,7 @@
 //
 //   settings        {home, notSaved, rows: [{section, key, kind, value, default,
 //                   choices, min?, max?, inUse, isDefault,
-//                   emptyMeans?, missing?}]} for every
+//                   emptyMeans?, missing?, problem?}]} for every
 //                   declared key but [window] and [startup] last-model,
 //                   and the keys of `alsoShown`; window: {<key>: text}
 //                   every declared [window] key as the file has it;
@@ -25,6 +25,7 @@
 //                   model: the model it means now; `emptyMeans`: the
 //                   choice an empty value stands for, whose `inUse` it is;
 //                   `missing`: a startup preset whose file is not there;
+//                   `problem`: why the save folder cannot be used;
 //                   `notSaved`: why this
 //                   run's changes are not in the file, else empty;
 //                   `kind`: text, path, boolean, integer, choice,
@@ -37,6 +38,8 @@
 //                   A [folders] key sets its fixed folder.
 //   remember-folder {kind, folder}: the folder a file dialog of that kind
 //                   was last used in
+//   check-folders   looks again whether the save folder can be used (a disk
+//                   that came or went), and makes the product's folders in it
 //   remember-window {values: {<key>: value}}: declared [window] keys a page
 //                   writes (the paper's own window); a key not declared or
 //                   a value it does not accept refuses them all
@@ -81,11 +84,14 @@ private:
     std::string inUse(const settings::KeyDecl&) const;
     bool shown(const settings::KeyDecl&) const;
     bool presetMissing(const std::string& ref) const;
+    // Makes the save folder and the product's folders in it, on the desktop.
+    void makeFolders(sessions::SessionContext&);
     // The calculator's volume ([sound] volume) reaches the session at attach
     // and at each change.
     void applyVolume(sessions::SessionContext&) const;
     SettingsPartSetup setup_;
     mutable std::map<std::string, bool> presetsMissing_;   // by ref, as last looked up
+    std::string folderProblem_;   // makeFolders'
     sessions::StateTopic* topic_ = nullptr;
 };
 

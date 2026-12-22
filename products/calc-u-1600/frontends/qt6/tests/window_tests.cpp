@@ -362,7 +362,7 @@ TEST(settings_pages_and_rows) {
         for (const auto& s : p.sections) {
             std::string line = p.title + "/" + s.title + ":";
             for (const auto& r : s.rows)
-                if (r.row.widget != calcu::shell::DialogRow::Widget::Note) line += " " + r.row.label + ",";
+                if (r.row.widget != calcu::shell::DialogRow::Widget::Note && r.row.widget != calcu::shell::DialogRow::Widget::FolderList) line += " " + r.row.label + ",";
             boxes.push_back(line);
         }
     }
@@ -370,11 +370,7 @@ TEST(settings_pages_and_rows) {
         "General/Start: Startup model,",
         "General/Sound: Volume,",
         "Models: PC-1360", "Models: PC-1401 / 1402", "Models: PC-1403 / 1403H", "Models: PC-1500 / 1500A", "Models: PC-1600",
-#ifdef Q_OS_WIN
-        "Folders/Files: Save folder, Cassettes, Traces,",
-#else
-        "Folders/Files: Save folder, Cassettes, Traces, Serial ports,",
-#endif
+        "Folders/Calc-U folder: Calc-U folder,",
         "Folders/Where file dialogs start: Presets, Programs, Host drive,",
 #ifndef Q_OS_WIN
         "Developer/Serial ports: PC-1600 RS-232C, CE-158 port,",
@@ -395,6 +391,51 @@ TEST(settings_pages_and_rows) {
     CHECK_EQ(d->findChild<QLabel*>("setting-serial-ce158")->text().toStdString(), std::string("Closed: CE-158 not attached"));
     CHECK(!d->findChild<QPushButton*>("setting-serial-ce158-action")->isEnabled());
 #endif
+    d->close();
+}
+
+// The Calc-U folder: made with its folders, opened in the file manager; one
+// that cannot be used says so where the line below the path is.
+TEST(settings_calcu_folder) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* d = openSettings(f);
+    CHECK(d != nullptr);
+    if (!d) return;
+    d->showPage("folders");
+    auto& file = AppPaths::folders().file();
+    const std::string before = file.text("storage", "save-folder");
+    auto send = [&](const std::string& folder) {
+        f.window->shell().sendChecked(calcu::shell::commands::kSetSetting,
+                                      Value::object({{"section", "storage"}, {"key", "save-folder"}, {"value", folder}}));
+        f.run(100);
+    };
+    QTemporaryDir dir;
+    const QString good = dir.filePath("Calc-U");
+    send(good.toStdString());
+    for (const char* name : {"Memory modules", "RAM cards", "Floppies", "Cassettes", "Screenshots", "Traces"})
+        CHECK(QDir(good).exists(QString::fromLatin1(name)));
+    auto* line = d->findChild<QLabel*>("setting-storage-save-folder-hint");
+    auto* change = d->findChild<QPushButton*>("setting-storage-save-folder-change");
+    CHECK(line && line->text().startsWith("Changing the folder does not move"));
+    CHECK(d->findChild<QPushButton*>("setting-storage-save-folder-reset")->isVisible());
+    CHECK(d->findChild<QPushButton*>("setting-storage-save-folder-open") != nullptr);
+    shoot(d, "settings-folders");
+    const int at = change->mapTo(d, QPoint()).y(), below = d->findChild<QWidget*>("setting-storage-folders")->mapTo(d, QPoint()).y();
+    { QFile(dir.filePath("a-file")).open(QIODevice::WriteOnly); }
+    send(dir.filePath("a-file/Calc-U").toStdString());
+    CHECK_EQ(line->text().toStdString(), std::string(calcu::shell::kFolderNotUsable));
+    CHECK(line->toolTip().contains("a-file"));
+    CHECK(change->mapTo(d, QPoint()).y() == at && d->findChild<QWidget*>("setting-storage-folders")->mapTo(d, QPoint()).y() == below);
+    shoot(d, "settings-folders-problem");
+    // The folder is usable again when the window is opened the next time.
+    d->close();
+    QFile::remove(dir.filePath("a-file"));
+    d->present();
+    f.run(100);
+    CHECK(line->text().startsWith("Changing the folder"));
+    send(before);
+    CHECK(line->text().startsWith("Changing the folder"));
     d->close();
 }
 

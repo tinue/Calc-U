@@ -763,7 +763,7 @@ Two items of the **Machine** menu belong with it (desktop only):
 
 - **Trace:** starts or stops a CPU instruction trace into a file named
   after the model (`CALCU1500_TRACE.bin`, `CALCU1500A_TRACE.bin`,
-  `CALCU1600_TRACE.bin`, `CALCU1403H_TRACE.bin` and so on) in the trace folder (`[trace] folder`); a tick
+  `CALCU1600_TRACE.bin`, `CALCU1403H_TRACE.bin` and so on) in `Traces` in the Calc-U folder; a tick
   shows it runs. Each instruction of the PC-1600's Z80 carries the banks
   it ran in (ports 31H, 3DH and 28H), so a trace tells bank 3a from 3b;
   `tools/read_trace.py` of the source prints each address with its bank

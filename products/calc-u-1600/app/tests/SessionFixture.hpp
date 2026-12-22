@@ -205,6 +205,7 @@ struct SessionFixture {
     // The save folder and the tape folder of the session.
     std::string saveFolder() const { return paths->places().saveFolder(); }
     std::string cassetteFolder() const { return paths->places().cassetteFolder(); }
+    std::string folderOf(calcu::settings::Folder which) const { return paths->places().folder(which).value_or(""); }
     sessions::ReplyMessage loadPreset(const std::string& ref) {
         return run(calcu::presets::kLoadPresetCommand, sessions::Value::object({{"ref", ref}}));
     }

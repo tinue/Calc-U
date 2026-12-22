@@ -3,12 +3,15 @@
 ## [1.1.0] - work in progress
 - **Look:** the window takes the colours of calc-u.org and Sharp-Data-Exchange: the aluminium ground, brown panel headers, the faceplate's orange for the accent (was blue), amber warnings; light and dark.
 - **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421, the PC-1261 and the PC-1460 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
-- **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into Calc-U-1600's; the debugger's port is 32168 (was 32140).
+- **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into `Floppies`, `Cassettes` and `RAM cards` in the Calc-U folder; the debugger's port is 32168 (was 32140).
 - **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
 - **Model picker and Machine ▸ Model:** one entry per group of models with the same ROM: a click in the picker starts the group's default model, `›` or resting the pointer shows them all; a model without its ROM files is shown disabled.
 - **Settings:** a window with the pages General, Models, Folders and Developer that stays open while you use the calculator; ↺ marks a setting you changed and resets it; **Copy path** copies the path of an open serial port.
 - **Web, dark mode:** the titles of the menu bar are readable.
 - **Settings ▸ Models:** one row per group of models with the same ROM: its default model, the ROM it starts with (PC-1500: A01, A03, A04; PC-1600: New, Old) and its startup preset; a preset whose file is gone is marked.
+- **Calc-U folder (desktop):** everything the app writes goes into one folder, `~/Calc-U-1600` unless you change it in Settings ▸ Folders, with a folder in it for each kind of file.
+- **Saved files, from 1.0.0 (desktop):** nothing is moved: in the Calc-U folder, put your `.module.yaml` files into `Memory modules`, `.floppy.yaml` into `Floppies`; cassettes stay in `Cassettes`. The separate folders for cassettes, traces and serial ports no longer apply: move cassettes from there into `Cassettes`; the serial port files are directly in the Calc-U folder.
+- **Harness:** `--save-folder` has the same folders in it for media.
 - **Startup presets, from 1.0.0:** the PC-1500 and PC-1500A share one now: the first start keeps that of your startup model, else the PC-1500A's, and the app log names a file of your own it dropped. Give a preset `family: PC-1500` in place of `model:` to start both models with it.
 - **Presets:** `family:` in place of `model:` makes one preset for all models with the same ROM; loaded by hand it keeps the running model and ROM.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`.

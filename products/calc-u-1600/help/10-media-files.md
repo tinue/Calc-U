@@ -21,9 +21,9 @@ Common to all four:
 - Name & Save copies a template (or an instance) into a new instance
   under the name you give. A preset's `saveas:` step can save a copy as
   a template instead ([Presets](06-presets.md)).
-- Instances lie in the save folder; cassettes lie in the cassette folder,
-  `Cassettes` in the save folder unless the settings name another one
-  ([Settings](08-settings.md)).
+- Instances lie in the Calc-U folder ([Settings](08-settings.md)), each kind
+  in its folder: `Memory modules`, `RAM cards`, `Floppies`, `Cassettes`. In
+  the browser only cassettes have a folder of their own.
 - A name with a character a file name cannot hold (`/`, `:`) is refused.
 
 ## Battery-backed module
@@ -50,8 +50,8 @@ template it came from:
   made and when.
 
 A preset plugs a saved instance in by its name, `slot-1: { name: … }`,
-like a bundled module: the bundled modules are searched first, then the
-save folder.
+like a bundled module: the bundled modules are searched first, then
+`Memory modules` in the Calc-U folder.
 
 ## RAM card
 

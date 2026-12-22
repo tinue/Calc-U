@@ -615,9 +615,10 @@ delete).
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `settings` | state | — | `{home, notSaved, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault, emptyMeans?, missing?}], window: {<key>: text}}` |
+| `settings` | state | — | `{home, notSaved, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault, emptyMeans?, missing?, problem?}], window: {<key>: text}}` |
 | `set-setting` | command | `{section, key, value}` (`value` null: the default) | — |
 | `remember-folder` | command | `{kind, folder}` | — |
+| `check-folders` | command | — | — |
 | `remember-window` | command | `{values: {<key>: value}}` | — |
 
 - `rows`: every declared key but `[window]` and `[startup] last-model`,
@@ -631,7 +632,9 @@ delete).
   groups its value is a group's first model. `emptyMeans`: what an empty
   value stands for (a group's most powerful model, a model's default ROM),
   where that is a value of its own. `missing`: `true` for a startup preset
-  whose file, or bundled preset, is not there.
+  whose file, or bundled preset, is not there. `problem`: on
+  `[storage] save-folder`, why the folder cannot be used; only for a
+  product with folders in it (`ProductDecl::folders`), on the desktop.
 - `notSaved`: why this run's changes are not in the settings file, else
   empty.
 - `set-setting` is carried out also while an operation runs. A value the
@@ -641,6 +644,10 @@ delete).
   saved: <why>` (warn), and keeps the value for the run.
 - `remember-folder`: the folder a file dialog of that kind was last used
   in.
+- `check-folders`: makes the save folder and the product's folders in it
+  where they are missing, and updates `problem`. The start and a new save
+  folder do it too; the Settings window sends it when it opens or gets the
+  focus, as a disk may have come or gone.
 - `window`: every declared `[window]` key with its text as the file has
   it; `remember-window` writes some of them (the page's paper window: its
   `paper-own-window`, `paper-x`, `paper-y`, `paper-width`,
@@ -653,7 +660,7 @@ as values: `control-state`, `busy`, `run-state`, `roms-missing`,
 `model`, `variant`, `attach`, `detach`, `reset`, `cold-boot`,
 `load-preset`, `resume`, `paste`, `media.import`, `media.choose`,
 `screen-key-down`, `screen-key-up`, `speed`, `set-setting`, `choose-startup-preset`,
-`remember-folder`, `remember-window`, `dap-disconnect`. A startup preset row of the
+`remember-folder`, `check-folders`, `remember-window`, `dap-disconnect`. A startup preset row of the
 settings dialog ends with `choose` ("Choose…"), an entry with no value:
 it opens the platform's file chooser and sends `choose-startup-preset`.
 

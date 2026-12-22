@@ -50,6 +50,7 @@ SettingsPart::SettingsPart(SettingsPartSetup s) : setup_(std::move(s)) {}
 
 void SettingsPart::attach(sessions::SessionSetup& s) {
     topic_ = &s.stateTopic(kSettingsTopic);
+    makeFolders(s.context());
     topic_->set(sessions::valuePayload("settings", state()));
     applyVolume(s.context());
     s.command(commands::kSetSetting, [this](const Value& a, sessions::SessionContext& c) { return set(a, c); });
@@ -61,6 +62,11 @@ void SettingsPart::attach(sessions::SessionSetup& s) {
         const settings::SettingsFile::WriteResult w =
             settings::rememberOpenFolder(*setup_.file, *kind->string(), *folder->string());
         if (!w.ok) c.appLog().warn(settings::notSavedLine("the open folder for " + *kind->string(), w));
+        topic_->set(sessions::valuePayload("settings", state()));
+        return sessions::Done{};
+    });
+    s.command(commands::kCheckFolders, [this](const Value&, sessions::SessionContext& c) -> sessions::CommandOutcome {
+        makeFolders(c);
         topic_->set(sessions::valuePayload("settings", state()));
         return sessions::Done{};
     });
@@ -95,6 +101,18 @@ void SettingsPart::beforeFlush(sessions::SessionContext&) {
 
 void SettingsPart::operationEnded(sessions::SessionContext&) { presetsMissing_.clear(); }
 
+void SettingsPart::makeFolders(sessions::SessionContext& c) {
+    const auto& folders = setup_.file->product().folders;
+    if (!setup_.paths || folders.empty() || setup_.paths->hostDirs().frontend != settings::FrontendKind::Qt6) return;
+    const std::string before = std::exchange(folderProblem_, {});
+    settings::Paths::Ensured e = setup_.paths->ensure(settings::Folder::Save);
+    for (const auto& f : folders)
+        if (e.ok) e = setup_.paths->ensure(f.which);
+    if (e.ok) return;
+    folderProblem_ = e.problem;
+    if (folderProblem_ != before) c.appLog().warn("Settings: [storage] save-folder: " + folderProblem_);
+}
+
 // A bundled one is not looked up: the preset list tells it.
 bool SettingsPart::presetMissing(const std::string& ref) const {
     if (ref.empty() || ref.rfind("examples:", 0) == 0) return false;
@@ -123,9 +141,7 @@ std::string SettingsPart::inUse(const KeyDecl& d) const {
     if (setup_.paths) {
         const auto& p = *setup_.paths;
         if (d.section == "storage" && d.key == "save-folder") return p.saveFolder();
-        if (d.section == "storage" && d.key == "cassette-folder") return p.cassetteFolder();
         if (d.section == "trace" && d.key == "folder") return p.traceFolder().value_or("");
-        if (d.section == "serial" && d.key == "link-folder") return p.serialLinkFolder().value_or("");
     }
     const std::string value = f.text(d.section, d.key);
     return value.empty() ? d.emptyMeans : value;
@@ -163,6 +179,7 @@ Value SettingsPart::state() const {
         row.push_back({"inUse", Value(inUse(d))});
         if (!d.emptyMeans.empty()) row.push_back({"emptyMeans", Value(d.emptyMeans)});
         if (d.section == "preset" && presetMissing(value)) row.push_back({"missing", Value(true)});
+        if (d.section == "storage" && d.key == "save-folder" && !folderProblem_.empty()) row.push_back({"problem", Value(folderProblem_)});
         // A key an older file lacks was changed by nobody.
         const bool unchanged = value == def || !f.raw(d.section, d.key);
         row.push_back({"isDefault", Value(folder ? !settings::hasFixedOpenFolder(f, d.key) : unchanged)});
@@ -202,6 +219,7 @@ sessions::CommandOutcome SettingsPart::set(const Value& args, sessions::SessionC
     }
     if (!w.ok) tellNotSaved(c, "[" + d->section + "] " + d->key, w);
     presetsMissing_.clear();
+    if (d->section == "storage" && d->key == "save-folder") makeFolders(c);
     if (d->section == "sound" && d->key == "volume") applyVolume(c);
     if (setup_.changed) setup_.changed(d->section, d->key);
     topic_->set(sessions::valuePayload("settings", state()));

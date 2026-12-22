@@ -40,11 +40,9 @@ inline const ProductDecl& testProduct() {
             family::presetFor("Model-A"),
             family::presetFor("Model-B"),
             family::saveFolder(),
-            family::cassetteFolder(),
             family::traceFolder(),
             family::traceMaxFileSizeMb(),
             family::traceLocation(),
-            family::serialLinkFolder(),
             family::openFolder("presets"),
             family::openFolder("listings"),
         };

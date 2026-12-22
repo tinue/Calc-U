@@ -34,8 +34,8 @@ and a preset that puts the template in shows nothing.
 ## The save folder
 
 Your instances and user templates live in the **save folder**. You
-choose it in the settings dialog, under Storage
-([Settings](08-settings.md)). In the browser, media are kept in the
+choose it in the settings ([Settings](08-settings.md)). A product may
+keep each kind of medium in a folder of its own inside it. In the browser, media are kept in the
 browser's storage, from one visit to the next.
 
 A medium's file is named after the medium, with the ending of its kind.

@@ -193,12 +193,6 @@ KeyDecl saveFolder() {
     d.label = "Save folder";
     return d;
 }
-KeyDecl cassetteFolder() {
-    KeyDecl d = key("storage", "cassette-folder", ValueKind::Path, "",
-                    "The folder for cassettes; empty: Cassettes in the save folder.");
-    d.label = "Cassettes";
-    return d;
-}
 KeyDecl traceFolder() {
     KeyDecl d = key("trace", "folder", ValueKind::Path, "", "The folder for traces; empty: the save folder.");
     d.label = "Trace folder";
@@ -231,9 +225,6 @@ KeyDecl soundVolume() {
     d.label = "Volume";
     d.slider = true;
     return d;
-}
-KeyDecl serialLinkFolder() {
-    return key("serial", "link-folder", ValueKind::Path, "", "The folder for serial links; empty: the save folder.");
 }
 KeyDecl dapEnabled() {
     return key("debug", "dap-enabled", ValueKind::Boolean, "false",

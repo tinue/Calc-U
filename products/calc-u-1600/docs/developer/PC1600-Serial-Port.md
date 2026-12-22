@@ -12,8 +12,8 @@ about the implementation; for using the port, see the help,
 `ptsname` give a `/dev/ttysNNN` slave that any serial tool can open
 like a real port. A stable `calcu1600-rs232c.serial` symlink is the documented
 target, so the per-run `ttysNNN` name never leaks to the user. The
-symlink's folder is **Settings ▸ Folders ▸ Serial ports**
-(`[serial] link-folder`; by default the save folder).
+symlink lies directly in the save folder (**Settings ▸ Folders**, the
+Calc-U folder), not in a folder of its own: programs know it by its path.
 
 **Lifecycle: always active.** The port exists with the PC-1600 machine —
 there is no enable switch, matching the real hardware's built-in port. The

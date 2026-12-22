@@ -56,8 +56,7 @@ while you hold it, a switch as a button that shows its position.
 
 A peripheral or a model with a serial port can be linked to your
 computer. On macOS and Linux the product then gives the serial port a
-**serial port file** in the folder for serial links (set in the
-settings dialog; by default the save folder). A program on your
+**serial port file** in the save folder ([Settings](08-settings.md)). A program on your
 computer opens that file as a serial port, with any line settings, and
 the bytes pass as they are.
 

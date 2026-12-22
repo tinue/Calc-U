@@ -124,7 +124,7 @@ agree byte for byte between runs. Attach replaces no path.
 | `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`), in any case. A product may take aliases of its word (`HarnessProduct::aliases`; Calc-U-1600: `c1403`, which starts the PC-1403H); a run under one starts with the alias's model where no `--settings` is given. Required |
 | `--json` | Each reply as one JSON object (§3.2) |
 | `--settings <file>` | Use this settings file. Without it the defaults are used, and no settings file is read or written |
-| `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end |
+| `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end. Media lie in it as in the app's: with Calc-U-1600 in `Memory modules`, `RAM cards`, `Floppies` and `Cassettes` |
 | `--output-folder <dir>` | Traces and screenshots go here (made if missing). Without it, to the save folder |
 | `--clock <YYYY-MM-DDThh:mm:ss>` | The local date and time handed to a real-time clock at a build and at `sync-clock`; in between the clock runs in emulated time, so a program that sets it keeps its time. The year is 1970 or later |
 | `--app-log-level <level>` | The app log's level: `error`, `warn` (the default), `info` or `debug`. Each app log line at that level or above goes to standard error as `app-log <level>: <text>`; the replies stay on standard output. The app log is not the session's `log` (`state log`) |

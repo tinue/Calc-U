@@ -35,6 +35,8 @@ QSlider* settingSlider(Shell&, const shell::ShownRow&, QWidget* parent);
 void showSlider(QSlider&, const shell::ShownRow&);
 // Asks for a folder, starting at the row's (`shown`, with ~ for home), and sets it.
 void chooseSettingFolder(Shell&, const shell::DialogRow&, const std::string& shown, QWidget* window);
+// Shows the row's folder in the platform's file manager.
+void openSettingFolder(Shell&, const shell::DialogRow&);
 
 // The rows and their choices, as text: the controls are made anew when it changes.
 std::string structureOf(const std::vector<shell::ShownSection>&);

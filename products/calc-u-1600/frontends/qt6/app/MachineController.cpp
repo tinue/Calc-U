@@ -24,7 +24,7 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     options.appLog = &calcu::shell::hostAppLog();
     options.appLogLevel = calcu::shell::hostAppLogLevelOfRun();
     options.settingsChanged = [this](std::string_view section, std::string_view) {
-        if (section == "serial") app().refreshSerialLinkDirectory();
+        if (section == "storage") app().refreshSerialLinkDirectory();
     };
     sessions::HostServices services;
     services.offered = {sessions::HostService::AudioSink,     sessions::HostService::ClipboardText,

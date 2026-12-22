@@ -650,11 +650,13 @@ _Avoid_: mount, load, attach (for this)
 
 **Save folder**:
 The folder where a product keeps its instances and other user files
-(the setting `[storage] save-folder`).
+(the setting `[storage] save-folder`). Calc-U-1600 calls it the **Calc-U
+folder** and has a folder in it for each kind of file
+(`ProductDecl::folders`).
 _Avoid_: battery-card saves, save directory, storage
 
 **Saved media**:
-The media in the save folder and the cassette folder, and the list of them
+The media in the save folder and its folders, and the list of them
 that a Web frontend shows.
 
 **Open** (a file), **File kind**:

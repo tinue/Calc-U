@@ -20,7 +20,7 @@ why. Every key of the file is in
   shows every PC-1500 expansion pin in use, and its preset plugs it in with
   `slot-1: { file: pc1500-maxed-out.module.yaml }`.
 - **Make it appear in the slot pickers:** put a file with
-  `format-version: 1` and `template: true` in the save folder. Like the
+  `format-version: 1` and `template: true` in `Memory modules` in the Calc-U folder. Like the
   bundled modules it is a template: it is never written to, and Name & Save
   makes your own instance of it ([Media](04-media.md)).
 - **Use it once:** a preset's `slot-1:` (or `slot-2:` on the PC-1600) with

@@ -522,3 +522,46 @@ TEST(missing_preset_file_is_told) {
     CHECK(r.fe.reply(r.set("preset", "Model-A", "examples:startup/a.test"))->done);
     CHECK(!models(r).pages[1].groups[0].cells[2].row->problem);
 }
+
+// ── The save folder's box ───────────────────────────────────────────────
+
+TEST(save_folder_box) {
+    static const sett::ProductDecl decl = [] {
+        sett::ProductDecl d = sett::test::testProduct();
+        d.folders = {{sett::Folder::Floppies, "Floppies", "disk images"}, {sett::Folder::Traces, "Traces", "traces"}};
+        return d;
+    }();
+    Rig r(true, {}, decl);
+    auto box = [&] {
+        DialogSpec spec;
+        spec.pages = {{"folders", "Folders", "", "", {saveFolderBox(decl, "Home", "~/Test")}}};
+        ShellInputs in;
+        in.settings = r.topic();
+        return settingsWindow(in, spec).pages[0].sections[0];
+    };
+    CHECK_EQ(choiceText(box().rows[1]), std::string("Floppies=disk images;Traces=traces;"));
+    const std::string good = r.home.str() + "/saves";
+    CHECK(r.fe.reply(r.set("storage", "save-folder", good))->done);
+    CHECK(std::filesystem::is_directory(good + "/Floppies") && std::filesystem::is_directory(good + "/Traces"));
+    ShownRow row = box().rows[0];
+    CHECK(!row.problem && row.hint == kFolderNotMoved && row.shown == "~/saves");
+    CHECK_EQ(row.resetTip, std::string("Reset to ~/Test"));
+
+    sett::test::writeText(r.home.str() + "/file", "x");
+    CHECK(r.fe.reply(r.set("storage", "save-folder", r.home.str() + "/file/saves"))->done);
+    row = box().rows[0];
+    CHECK(row.problem && row.hint == kFolderNotUsable && contains(row.tip, "file/saves"));
+    // The disk is back.
+    std::filesystem::remove(r.home.str() + "/file");
+    r.session->send(r.id, {commands::kCheckFolders, {}});
+    CHECK(!box().rows[0].problem);
+    CHECK(std::filesystem::is_directory(r.home.str() + "/file/saves/Floppies"));
+    CHECK(r.fe.reply(r.set("storage", "save-folder", good))->done);
+    CHECK(!box().rows[0].problem);
+}
+
+TEST(open_folder_label_by_platform) {
+    CHECK_EQ(std::string(openFolderLabel(sett::HostOs::MacOS)), std::string("Open in Finder"));
+    CHECK_EQ(std::string(openFolderLabel(sett::HostOs::Windows)), std::string("Open in Explorer"));
+    CHECK_EQ(std::string(openFolderLabel(sett::HostOs::Linux)), std::string("Open folder"));
+}

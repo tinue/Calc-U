@@ -112,6 +112,7 @@ KindDecl floppyKind(const FloppyCodec& codec, std::string bundledFolder) {
     k.id = kFloppyKind;
     k.label = "floppy disk";
     k.suffix = kFloppySuffix;
+    k.folder = settings::Folder::Floppies;
     k.bundledFolder = std::move(bundledFolder);
     k.codec = &codec;
     k.words = PresetWords{"floppy", "", "floppy", "", false};

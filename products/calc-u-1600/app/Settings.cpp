@@ -46,9 +46,14 @@ cs::ProductDecl makeDecl() {
     }
     // The settings files of 1.0.0 have a preset of its own for the PC-1500A.
     d.renamedPresets = {{"examples:startup/default-pc1500a.pc1500a", startup.at("PC-1500")}};
+    // Not the serial port files: programs know them by their path in the save folder.
+    d.folders = {{cs::Folder::Modules, "Memory modules", "saved module contents"},
+                 {cs::Folder::RamCards, "RAM cards", "saved card contents"},
+                 {cs::Folder::Floppies, "Floppies", "disk images"},
+                 {cs::Folder::Cassettes, "Cassettes", "recorded tapes"},
+                 {cs::Folder::Screenshots, "Screenshots", "pictures of the machine"},
+                 {cs::Folder::Traces, "Traces", "recorded instructions"}};
     d.keys.push_back(cs::family::saveFolder());
-    d.keys.push_back(cs::family::cassetteFolder());
-    d.keys.push_back(cs::family::traceFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::soundVolume());
     d.keys.push_back(cs::family::appLogLevel());
@@ -56,7 +61,6 @@ cs::ProductDecl makeDecl() {
     d.keys.push_back(cs::family::dapEnabled());
     d.keys.push_back(cs::family::dapPort(Settings::kDefaultDapPort));
 
-    d.keys.push_back(cs::family::serialLinkFolder());
     d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
     d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive)));

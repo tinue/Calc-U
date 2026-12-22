@@ -1,6 +1,7 @@
 #pragma once
 #include "sessions/Value.hpp"
 #include "settings/Declaration.hpp"
+#include "settings/PlatformBase.hpp"
 #include "shell/Inputs.hpp"
 #include <cstdint>
 #include <optional>
@@ -22,12 +23,14 @@ struct DialogRow {
         StartupModel, StartupPreset, Folder, Integer, Slider, Choice, Text, Note,
         // On pages only: a checkbox; where a file dialog starts ([folders]
         // <kind>); a state the host gives (ShellInputs::settingStates) with a button.
-        Checkbox, StartFolder, Status
+        // SaveFolder: its folder, alone in its box, with a button that opens it;
+        // FolderList: a line, then the names of folders with a few words each.
+        Checkbox, StartFolder, Status, SaveFolder, FolderList
     };
     Widget widget = Widget::Text;
     std::string section, key, label;
     // Choice: the values offered, with their labels, in order; empty:
-    // every declared value as written.
+    // every declared value as written. FolderList: the names, with their words.
     std::vector<std::pair<std::string, std::string>> choices = {};
     // On pages only.
     std::string hint = {};          // a line below the control; StartFolder: the menu entry
@@ -74,6 +77,11 @@ DialogSection debuggerSection();
 // in its order: for `keysShown`.
 std::vector<std::string> presetKeys(const settings::ProductDecl&);
 
+// The SaveFolder row's box: what the product's folders in it hold.
+DialogSection saveFolderBox(const settings::ProductDecl&, std::string title, std::string defaultName);
+// What opens a folder in the platform's file manager: "Open in Finder".
+const char* openFolderLabel(settings::HostOs);
+
 struct ShownRow {   // what a widget shows
     DialogRow row;
     std::string value;   // the setting's value
@@ -90,7 +98,7 @@ struct ShownRow {   // what a widget shows
     std::string beside;     // after the control: a checkbox's words, a unit, a range
     std::string resetTip;   // "Reset to PC-1500A"
     std::string tip;        // the control's tooltip: a chosen file's whole path
-    bool problem = false;   // shown in the problem colour: a file that is missing
+    bool problem = false;   // shown in the problem colour: a file that is missing, a folder that cannot be used
     SettingState state;     // the host's; a row without one: enabled
 };
 struct ShownSection {
@@ -133,6 +141,9 @@ inline constexpr const char* kSettingsTitle = "Settings";
 inline constexpr const char* kChangesApply = "Changes apply at once and are saved.";
 inline constexpr const char* kChangesNotSaved = "Changes last until you quit: they cannot be saved.";
 inline constexpr const char* kResetLegend = "Changed by you. Click to go back to the default.";
+inline constexpr const char* kFolderNotMoved = "Changing the folder does not move the files that are already in the old one.";
+inline constexpr const char* kFolderNotUsable =
+    "Cannot write to this folder, so nothing is saved. Connect the disk or choose another folder.";
 inline constexpr const char* kChooseLabel = "Choose…";
 inline constexpr const char* kAppLogSection = "App log";
 
