@@ -15,9 +15,10 @@ Ce126p::Ce126p(std::uint32_t cyclesPerSecond)
           if (id == kFeed && on) feed();
       }),
       lineCycles_(cyclesPerSecond * 5ull / 4),
-      deck_(static_cast<double>(cyclesPerSecond)), wire_(*this, cyclesPerSecond) {}
+      deck_(static_cast<double>(cyclesPerSecond)), wire_(*this, cyclesPerSecond), sel_(*this, cyclesPerSecond) {}
 
 void Ce126p::tapeOut(bool level, std::uint64_t cycles) {
+    sel_.passed(cycles);   // SEL1 starts the motor with no line changing after it
     deck_.setOutputLevel(level);
     deck_.advance(cycles);
 }
@@ -54,8 +55,9 @@ void Ce126p::feed() {
 }
 
 void Ce126p::busyForLine() {
-    busyUntil_ = std::max(busyUntil_, wire_.now()) + lineCycles_;
+    busyUntil_ = std::max(busyUntil_, sel_.now()) + lineCycles_;
     wire_.busyUntil(busyUntil_);
+    sel_.busyUntil(busyUntil_);
 }
 
 void Ce126p::feedTo(calcu::paper::Coord y) {

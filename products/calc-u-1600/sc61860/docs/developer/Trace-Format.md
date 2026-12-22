@@ -18,7 +18,7 @@ payload`, little-endian; a reader skips a type it does not know.
 |---|---|---|
 | 0 | 4 | magic `0x53433631` ('SC61'; the file holds the bytes `31 36 43 53`) |
 | 4 | 2 | version 1, the only version; a reader refuses any other |
-| 6 | 2 | model: 0 PC-1403H, 1 PC-1403, 2 PC-1401, 3 PC-1402, 4 PC-1421, 5 PC-1360 |
+| 6 | 2 | model: 0 PC-1403H, 1 PC-1403, 2 PC-1401, 3 PC-1402, 4 PC-1421, 5 PC-1360, 6 PC-1261, 7 PC-1460 |
 | 8 | 8 | reserved, 0 |
 
 ## Records

@@ -4,9 +4,39 @@
 
 namespace c1403 {
 
-Board1403::Board1403(std::size_t ramBytes, int soundRate)
-    : Sc61860Board(kCyclesPerSecond, Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), soundRate), ram_(ramBytes, 0) {
+Board1403::Board1403(std::size_t ramBytes, int soundRate, std::uint8_t firstBank)
+    : Sc61860Board(kCyclesPerSecond, Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), soundRate), ram_(ramBytes, 0),
+      cardSlot_(ramBytes == 0), firstBank_(firstBank) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
+}
+
+bool Board1403::setCard(int slot, std::vector<std::uint8_t> bytes) {
+    if (!cardSlot_ || slot != 0 || !fits(bytes.size())) return false;
+    ram_ = std::move(bytes);
+    ++cardRevision_;
+    return true;
+}
+
+std::vector<std::uint8_t> Board1403::takeCard(int slot) {
+    if (!cardSlot_ || slot != 0) return {};
+    std::vector<std::uint8_t> out = std::move(ram_);
+    ram_.clear();
+    ++cardRevision_;
+    return out;
+}
+
+const std::vector<std::uint8_t>& Board1403::card(int slot) const {
+    static const std::vector<std::uint8_t> kNone;
+    return cardSlot_ && slot == 0 ? ram_ : kNone;
+}
+
+std::vector<std::uint8_t> Board1403::cardSwitchedOff(int slot) const {
+    std::vector<std::uint8_t> out = card(slot);
+    if (out.empty() || cpu().off()) return out;
+    const auto system = out.end() - 0x100;   // FF00
+    system[0x1E] = 0xA5;                     // how it was switched off: the POWER switch
+    std::copy_n(system, 0x20, out.begin() + 0x06);
+    return out;
 }
 
 void Board1403::loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks) {
@@ -24,15 +54,15 @@ void Board1403::reset() {
 }
 
 void Board1403::coldStart() {
-    std::fill(ram_.begin(), ram_.end(), 0);
+    if (!cardSlot_) std::fill(ram_.begin(), ram_.end(), 0);
     Sc61860Board::coldStart();
-    bank_ = 0x08;
+    bank_ = firstBank_;
     ext_ = 0;
     reset();
 }
 
 std::uint8_t Board1403::peek(std::uint16_t a, std::optional<std::uint8_t> bank) const {
-    if (a >= 0x8000) return ram_[a & (ram_.size() - 1)];
+    if (a >= 0x8000) return ram_.empty() ? kOpenBus : ram_[a & (ram_.size() - 1)];
     if (a >= 0x4000) return banks_[bank.value_or(bank_) & 0x03][a - 0x4000];
     switch (a & 0xFE00) {   // the gate array decodes A9-A15
     case 0x3000: return lcd().read(static_cast<std::uint8_t>(a & 0xFF));
@@ -44,7 +74,7 @@ std::uint8_t Board1403::peek(std::uint16_t a, std::optional<std::uint8_t> bank) 
 }
 
 bool Board1403::writable(std::uint16_t a) const {
-    if (a >= 0x8000) return true;
+    if (a >= 0x8000) return !ram_.empty();
     if (a < 0x2000 || a >= 0x4000) return false;   // the CPU's ROM, a ROM bank
     switch (a & 0xFE00) {
     case 0x3000: case 0x3A00: case 0x3C00: case 0x3E00: return true;
@@ -54,7 +84,10 @@ bool Board1403::writable(std::uint16_t a) const {
 
 void Board1403::write(std::uint16_t a, std::uint8_t v) {
     if (a >= 0x8000) {
-        ram_[a & (ram_.size() - 1)] = v;
+        if (ram_.empty()) return;
+        std::uint8_t& cell = ram_[a & (ram_.size() - 1)];
+        if (cell != v) ++cardRevision_;
+        cell = v;
         return;
     }
     switch (a & 0xFE00) {

@@ -29,6 +29,11 @@ constexpr std::uint16_t kPc1401Glyphs = 0x807F;
 // (tilde) [ROM:pc1360/B1-1360.rom@44EC].
 constexpr std::uint16_t kPc1360Glyphs = 0x418B, kPc1360Backslash = 0x4500, kPc1360Tilde = 0x44FB;
 
+// The PC-1261's, in its BASIC ROM: 20-7A at 8045 + 5(c - 20), F0-FD at 834C
+// + 5(c - F0), byte 0 the rightmost column; 5C is the yen sign, 60 blank, FB
+// pi and FC the root [ROM:pc1261/bas-1261.rom@8045].
+constexpr std::uint16_t kPc1261Glyphs = 0x8045, kPc1261Signs = 0x834C;
+
 // The glyph of five bytes at `address` of an image whose first byte is at
 // `base`; `mirrored`: byte 0 is the rightmost column.
 calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& image, std::uint16_t base, std::uint16_t address,
@@ -87,9 +92,10 @@ DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     f.cellWidth = 5;
     f.cellHeight = 7;
     // The PC-1403's font reads the PC-1401's display as well; the PC-1401's
-    // where only its ROM is there.
-    if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
-        bank && bank->size() >= 0x4000) {
+    // where only its ROM is there. The PC-1460's bank 01 has the PC-1403's.
+    const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1403-BANK09.bin") : nullptr;
+    if (!bank && set) bank = set->bytes("PC1460-BANK01.bin");
+    if (bank && bank->size() >= 0x4000) {
         addGlyphs(f, *bank, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
     } else if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1401-BASIC.bin") : nullptr;
                basic && basic->size() >= 0x8000) {
@@ -104,6 +110,18 @@ DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     if (const std::vector<std::uint8_t>* bank = set ? set->bytes("PC1360-BANK1.bin") : nullptr;
         bank && bank->size() >= 0x4000)
         addGlyphs(g, *bank, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
+    calcu::harness::GlyphFont& h = fonts.pc1261;
+    h.cellWidth = 5;
+    h.cellHeight = 7;
+    if (const std::vector<std::uint8_t>* basic = set ? set->bytes("PC1261-BASIC.bin") : nullptr;
+        basic && basic->size() >= 0x8000) {
+        for (int c = 0x21; c < 0x7B; ++c)
+            if (c != 0x60)
+                h.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1261Glyphs + 5 * (c - 0x20)),
+                                           c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
+        for (const auto& [code, text] : {std::pair{0xFB, "π"}, std::pair{0xFC, "√"}})
+            h.glyphs.push_back(glyphAt(*basic, 0x8000, static_cast<std::uint16_t>(kPc1261Signs + 5 * (code - 0xF0)), text));
+    }
     return fonts;
 }
 
@@ -130,7 +148,9 @@ MachineBuilder& Machines1403::builder() {
 // has ( and ) on RM and M+ and no π [ROM:pc1421/bas-1421.rom@8246]. The
 // PC-1360 has : and ; on keys of their own and its shifted characters
 // elsewhere: @ on P, √ on O, π on I, ^ on -, < on ( and > on )
-// [ROM:pc1360/B0-1360.rom@4708].
+// [ROM:pc1360/B0-1360.rom@4708]. The PC-1261 has no comma, colon, semicolon
+// or bracket keys: they and its other signs are shifted
+// [ROM:pc1261/bas-1261.rom@840C].
 namespace {
 
 // A character a model types on keys of its own, after SHIFT where `shift`;
@@ -144,10 +164,14 @@ constexpr CharKey kPc1360Keys[] = {{U':', "colon", false}, {U';', "semicolon", f
                                    {U'√', "o", true},      {U'π', "i", true},          {U'^', "minus", true},
                                    {U'<', "lpar", true},   {U'>', "rpar", true}};
 constexpr CharKey kPc1421Keys[] = {{U'(', "rm", false}, {U')', "mplus", false}, {U'π', nullptr, false}};
+constexpr CharKey kPc1261Keys[] = {{U'(', "1", true},     {U')', "2", true},   {U',', "o", true},
+                                   {U';', "p", true},     {U':', "i", true},   {U'@', "3", true},
+                                   {U'π', "0", true},     {U'√', "dot", true}, {U'^', "div", true}};
 
 std::span<const CharKey> ownKeys(const std::string& model) {
     if (model == kPc1360) return kPc1360Keys;
     if (model == kPc1421) return kPc1421Keys;
+    if (model == kPc1261) return kPc1261Keys;
     return {};
 }
 
@@ -158,8 +182,14 @@ calcu::typing::TypingProfile typingProfile(TickRate rate, std::span<const CharKe
     p.queuedWaitsForReadiness = true;
     p.readinessPoll = calcu::typing::ticksOf(0.005, rate);
     // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
-    // runs, outside its key wait: it waits for key readiness only briefly.
-    p.doesNotWait = [](const KeyId& k) { return k.value == Sc61860Keyboard::kBrk; };
+    // runs, outside its key wait: it waits for key readiness only briefly. So
+    // does the PC-1261's slide switch [ROM:pc1261/bas-1261.rom@B2C8].
+    p.doesNotWait = [](const KeyId& k) {
+        if (k.value == Sc61860Keyboard::kBrk) return true;
+        for (const Sc61860Keyboard::Position& s : Sc61860Keyboard::pc1261().positions)
+            if (k.value == s.name) return true;
+        return false;
+    };
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
     p.charKeys = [own](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {

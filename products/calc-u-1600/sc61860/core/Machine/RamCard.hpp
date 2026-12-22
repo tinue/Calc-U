@@ -7,10 +7,10 @@
 
 #include "machine/ProductData.hpp"
 
-// A RAM card of the PC-1360: battery-backed static RAM and nothing else, no
+// A RAM card of the PC-1360 and the PC-1460: battery-backed static RAM and nothing else, no
 // controller and no ID (PC-1403-Ref Shared/Peripherals.md, RAM cards). Its
 // one property is its size, 2, 4, 8, 16 or 32 KB; its bytes are whatever
-// the ROM wrote. The PC-1360's module slots hold the cards, each card the
+// the ROM wrote. The module slots hold the cards, each card the
 // medium of its slot: one peripheral per size, made from the bundled
 // template of that size (app/MediaKinds1403, addRamCards), its content the
 // card's bytes.
@@ -21,6 +21,7 @@ inline constexpr const char* kModuleSlots = "module-slots";  // the connector
 inline constexpr const char* kRamCardPinOut = "ram-card";
 inline constexpr const char* kSlot1 = "slot-1";
 inline constexpr const char* kSlot2 = "slot-2";
+inline constexpr const char* kSlots[] = {kSlot1, kSlot2};
 inline constexpr const char* kRamCardKind = "ram-card";
 inline constexpr const char* kRamCardSuffix = ".ramcard.yaml";
 

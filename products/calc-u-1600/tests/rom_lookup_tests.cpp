@@ -199,14 +199,14 @@ TEST(fetch_script_has_the_same_names_and_md5) {
     std::vector<std::pair<std::string, std::string>> want;
     for (const Row& r : kAc12) want.emplace_back(r.file, r.md5);
     want.emplace_back(kCe502bFile, kCe502bMd5);
-    // The SC61860 models', the PC-1421's too, as their catalogue names them.
+    // The SC61860 models', the PC-1421's, PC-1261's and PC-1460's too, as their catalogue names them.
     const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::harnessCatalogue());
     for (const auto& f : sc61860.files) want.emplace_back(f.entry.fileName, f.entry.md5);
     // The PC-1360's ROM version 2 is for the debugger's ROM sources: no model runs it.
     std::erase_if(fetched, [](const auto& f) { return f.first.starts_with("PC1360V2-"); });
     std::sort(fetched.begin(), fetched.end());
     std::sort(want.begin(), want.end());
-    CHECK_EQ(fetched.size(), std::size_t{40});
+    CHECK_EQ(fetched.size(), std::size_t{47});
     CHECK(fetched == want);
     // No copy into the Qt6 card resources.
     CHECK(script.find("resources/cards") == std::string::npos);

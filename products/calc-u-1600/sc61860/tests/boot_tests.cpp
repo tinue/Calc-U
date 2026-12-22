@@ -3,12 +3,17 @@
 // golden run boot-1403h's); the trace records of the first instructions.
 // The PC-1401 and PC-1402: the RAM their ROM finds, BASIC, reset, POWER;
 // the PC-1421 the same, with its own variables and symbols. The PC-1360
-// with an 8 KB card: its cold start, BASIC in RUN and PRO.
+// with an 8 KB card: its cold start, BASIC in RUN and PRO. The PC-1261:
+// every key against its ROM's key table, the slide switch, both lines. The
+// PC-1460: every card size, its power switch; none: an asterisk.
 // Skipped without roms/.
 
+#include <cstdio>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "Machine/Pc140xMachine.hpp"
 #include "Machine/TraceRecords.hpp"
@@ -300,4 +305,161 @@ TEST(pc1360_power_switch_keeps_the_card) {
     CHECK(b.runUntil("RUN MODE", 3.0));
     type({"mode", "l", "i", "s", "t", "enter"});
     CHECK(b.runUntil("10:PRINT 7*6", 2.0));
+}
+
+// The PC-1261 (harness only) asks nothing: RUN mode, BASIC from 4080. Every
+// key gives the byte its ROM's key table has for its place in the scan
+// ([ROM:pc1261/bas-1261.rom@83A0], the last value in 662C).
+TEST(pc1261_every_key_gives_its_code) {
+    Booted b(c1403::kPc1261);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1261Roms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil(">", 2.0));
+    b.machine->advance(b.machine->descriptor().tickRate);   // the cold start goes on behind it
+    CHECK_EQ(b.peek(0x66E1), 0x80);
+    CHECK_EQ(b.peek(0x66E2), 0x40);
+    const auto ready = [&] {
+        for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i) b.machine->advance(b.machine->descriptor().tickRate / 100);
+    };
+    struct Code {
+        const char* key;
+        int value;
+    };
+    std::vector<Code> codes = {{"shift", 0x10}, {"def", 0x12}, {"cce", 0x02},  {"up", 0x04},   {"down", 0x05},
+                               {"right", 0x0E}, {"left", 0x0F}, {"enter", 0x0D}, {"spc", 0x20},  {"plus", 0x2B},
+                               {"minus", 0x2D}, {"mul", 0x2A},  {"div", 0x2F},   {"dot", 0x2E},  {"eq", 0x3D}};
+    static const char kPlain[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+    std::vector<std::string> names;
+    for (const char* p = kPlain; *p; ++p) names.emplace_back(1, *p);
+    for (const std::string& n : names) codes.push_back({n.c_str(), n[0] >= 'a' ? n[0] - 0x20 : n[0]});
+    CHECK_EQ(codes.size() + 4, c1403::Sc61860Keyboard::names(c1403::Sc61860Keyboard::pc1261()).size());
+    for (const Code& c : codes) {
+        ready();
+        b.press(c.key);
+        if (b.peek(0x662C) != c.value) std::fprintf(stderr, "  key %s\n", c.key);
+        CHECK_EQ(b.peek(0x662C), c.value);
+        if (std::string(c.key) == "shift" || std::string(c.key) == "def") {
+            ready();
+            b.press(c.key);   // off again
+        }
+    }
+}
+
+// The PC-1261's slide switch: each position lights its symbol, and OFF
+// turns the CPU off; back on, the program is still there. A line longer than
+// 24 characters goes on in the second line of the display.
+TEST(pc1261_slide_switch_and_two_lines) {
+    Booted b(c1403::kPc1261);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1261Roms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil(">", 2.0));
+    b.machine->advance(b.machine->descriptor().tickRate);   // the cold start goes on behind it
+    const auto lit = [&] {
+        std::string on;
+        for (const auto& i : b.machine->readDisplay().indicators)
+            if (i.on && (i.name == "RUN" || i.name == "PRO" || i.name == "RSV")) on += i.name;
+        return on;
+    };
+    const auto type = [&](std::initializer_list<const char*> keys) {
+        for (const char* k : keys) {
+            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
+                b.machine->advance(b.machine->descriptor().tickRate / 100);
+            b.press(k);
+        }
+    };
+    CHECK_EQ(lit(), std::string("RUN"));
+    const auto slide = [&](const char* position) {
+        type({position});
+        b.machine->advance(b.machine->descriptor().tickRate / 4);
+    };
+    slide("rsv");
+    CHECK_EQ(lit(), std::string("RSV"));
+    slide("pro");
+    CHECK_EQ(lit(), std::string("PRO"));
+    type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
+    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK(pc.board().cpu().off());
+    CHECK(!b.machine->readDisplay().on);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    CHECK(b.runUntil(">", 3.0));
+    CHECK_EQ(lit(), std::string("PRO"));
+    type({"run", "r", "u", "n", "enter"});
+    CHECK(b.runUntil("42.", 1.0));
+    type({"cce"});
+    for (int i = 0; i < 26; ++i) type({i < 24 ? "a" : "b"});
+    CHECK(b.screen().starts_with("AAAAAAAAAAAAAAAAAAAAAAAA\nBB"));
+}
+
+// The PC-1460 (harness only) finds a fresh card of every size, asks before
+// it clears it, and has BASIC from the card's start + 30 [FF01].
+TEST(pc1460_finds_every_card_size) {
+    Booted b(c1403::kPc1460);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1460Roms);
+    auto& board = static_cast<c1403::Pc140xMachine&>(*b.machine).board();
+    for (const std::size_t size : {0x800u, 0x1000u, 0x2000u, 0x4000u, 0x8000u}) {
+        CHECK(board.cardSlots()->setCard(0, std::vector<std::uint8_t>(size, 0)));
+        b.machine->coldBoot();
+        CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
+        b.press("enter");
+        CHECK(b.runUntil("0.", 2.0));
+        CHECK_EQ(b.peek(0xFF01) | b.peek(0xFF02) << 8, static_cast<int>(0x10030 - size));
+    }
+    board.cardSlots()->takeCard(0);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("*", 3.0));
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK(b.text().find("CLEAR") == std::string::npos);
+}
+
+// Its POWER switch off and on keeps the card's program; so does the card as
+// cardSwitchedOff gives it, taken out while the CPU runs.
+TEST(pc1460_card_keeps_its_program) {
+    Booted b(c1403::kPc1460);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1460Roms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
+    b.press("enter");
+    CHECK(b.runUntil("0.", 2.0));
+    const auto type = [&](std::initializer_list<const char*> keys) {
+        for (const char* k : keys) {
+            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
+                b.machine->advance(b.machine->descriptor().tickRate / 100);
+            b.press(k);
+        }
+    };
+    type({"basic", "basic", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    b.machine->advance(b.machine->descriptor().tickRate);
+    auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
+    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK(pc.board().cpu().off());
+    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    CHECK(b.runUntil("0.", 3.0));
+    b.machine->advance(b.machine->descriptor().tickRate);
+    type({"basic", "basic", "l", "i", "s", "t", "enter"});
+    CHECK(b.runUntil("10:PRINT 7*6", 2.0));
+    std::vector<std::uint8_t> card = pc.board().cardSlots()->cardSwitchedOff(0);
+    Booted other(c1403::kPc1460);
+    CHECK(other.build());
+    other.machine->coldBoot();
+    CHECK(other.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
+    other.press("enter");
+    CHECK(other.runUntil("0.", 2.0));
+    auto* power = first<calcu::peripherals::Controls>(*other.machine);
+    power->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    other.machine->advance(other.machine->descriptor().tickRate);
+    CHECK(static_cast<c1403::Pc140xMachine&>(*other.machine).board().cardSlots()->setCard(0, std::move(card)));
+    power->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    CHECK(other.runUntil("0.", 3.0));
+    other.machine->advance(other.machine->descriptor().tickRate);
+    for (const char* k : {"basic", "basic", "l", "i", "s", "t", "enter"}) {
+        for (int i = 0; i < 100 && !other.machine->isKeyReady(); ++i)
+            other.machine->advance(other.machine->descriptor().tickRate / 100);
+        other.press(k);
+    }
+    CHECK(other.runUntil("10:PRINT 7*6", 2.0));
 }

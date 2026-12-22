@@ -258,3 +258,40 @@ keys:
         CHECK(has(text, hex + "\n"));
     }
 }
+
+// The PC-1261 finds the CE-126P with its lines SEL1 and SEL2
+// ([ROM:pc1261/bas-1261.rom@CBDC]): LPRINT and LLIST print, 0 and O as the
+// printer's own codes; without a printer the program goes on, nothing
+// printed. The PC-1460 selects as the PC-1403.
+TEST(ce126p_rom_pc1261_pc1460) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    struct Case {
+        const char *model, *pro, *run;
+    };
+    for (const Case& c : {Case{c1403::kPc1261, "pro", "run"}, Case{c1403::kPc1460, "basic", "basic"}})
+        for (const bool printer : {true, false}) {
+            Run r;
+            if (!c1403::test::ready(r, c.model)) return;
+            if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+            CHECK(mode(r, "PRO", c.pro));
+            c1403::test::typeLines(r, {"10 LPRINT \"HELLO O0\":LPRINT 10", "20 PRINT 7"});
+            CHECK(mode(r, "RUN", c.run));
+            r.line("type RUN");
+            r.line("wait 6s");
+            if (!printer) {
+                CHECK(r.line("paper text").starts_with("refused"));
+                continue;
+            }
+            CHECK(has(r.line("display-text"), "7."));
+            r.line("key cce");
+            r.line("wait");
+            CHECK(!has(command(r, "LLIST"), "ERROR"));
+            r.line("wait 6s");
+            const std::string text = r.line("paper text");
+            CHECK(has(text, "HELLO O0\n"));
+            CHECK(has(text, "10.\n"));
+            CHECK(has(text, "10:LPRINT \"HELLO O0\":"));
+            CHECK(has(text, "20:PRINT 7"));
+        }
+}

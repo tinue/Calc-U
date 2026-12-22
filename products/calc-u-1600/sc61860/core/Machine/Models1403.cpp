@@ -1,5 +1,6 @@
 #include "Machine/Models1403.hpp"
 
+#include "Board/Board1261.hpp"
 #include "Board/Board1360.hpp"
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
@@ -54,6 +55,23 @@ const std::vector<RomEntry> kPc1360Roms = {
     {"PC1360-BANK7.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "f77fc00bad6f519a7337ffadf4e193e7"},
 };
 
+// The ROMs of the PC-1261: the SC61860A11's mask ROM and its 32 KB BASIC ROM
+// at 8000, validated on a real PC-1261 (PC-1403-ROM dumps/pc1261).
+const std::vector<RomEntry> kPc1261Roms = {
+    {"PC1261-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "52d34db633c222fc5cd692c816f0b1c8"},
+    {"PC1261-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "b540f44a543f2f37b1cec909b6ba8f4d"},
+};
+
+// The ROMs of the PC-1460: the SC61860A29's mask ROM and the four 16 KB
+// banks, latch 00-03 (PC-1403-ROM dumps/pc1460).
+const std::vector<RomEntry> kPc1460Roms = {
+    {"PC1460-INTROM.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "820e33cbbd84d2b0d97cdf1b1300ff79"},
+    {"PC1460-BANK00.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "6da8f3efc6c5d30a97aac54839e92c3b"},
+    {"PC1460-BANK01.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "56fe3ee2c96ec0b19038e15e4787cf91"},
+    {"PC1460-BANK02.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "da8602a1f93aaf6b58d4ba0473a2c242"},
+    {"PC1460-BANK03.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2093aa1074b8469526be1f4f61fccdb3"},
+};
+
 constexpr std::uint32_t kPc1401CyclesPerSecond = 192'000;   // 576 kHz / 3
 constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unverified)
 
@@ -68,31 +86,42 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // own: its RAM cards (Machine/RamCard) sit at the top of 8000-FFFF, its row's
 // RAM the most two cards can fill; any key held at the cold start keeps the
 // cards [ROM:pc1360/B3-1360.rom@4169].
+// The PC-1261 has 10 KB at 4000-67FF. The PC-1460 is a PC-1403 with other
+// banks and its RAM on a card, its clock the PC-1403's (unverified).
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
-// (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116).
+// (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116),
+// [ROM:pc1261/cpu-1261.rom@03C1] (RTN 0424), [ROM:pc1460/introm.bin@0E68]
+// (RTN 0EC6).
 const std::vector<Model1403>& models() {
     using B = Model1403::Board;
     static const std::vector<Model1403> m = {
         {kPc1403H, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
          &kPc1403Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403H, true,
-         true},
+         0, true, true},
         {kPc1403, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
          &kPc1403Roms, 0xE000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403, true,
-         true},
+         0, true, true},
         {kPc1401, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
          &kPc1401Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
-         kTraceModelPc1401, true, true},
+         kTraceModelPc1401, false, 0, true, true},
         {kPc1402, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
          &kPc1401Roms, 0x2000, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
-         kTraceModelPc1402, true, true},
+         kTraceModelPc1402, false, 0, true, true},
         {kPc1421, "SC61860A12", B::Pc1401, kPc1421CyclesPerSecond, &Sc61860Keyboard::pc1421(), &Sc61860Lcd::pc1421(),
          &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
-         kTraceModelPc1421, false, false},
+         kTraceModelPc1421, false, 0, false, false},
         {kPc1360, "SC61860A23", B::Pc1360, Board1360::kCyclesPerSecond, &Sc61860Keyboard::pc1360(),
          &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, &kPc1360SystemRam, &kPc1360Basic, 0x00B5, 0x0116,
          kTraceModelPc1360,
-         false, true, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
+         true, 2, false, true, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
+        {kPc1261, "SC61860A11", B::Pc1261, Board1261::kCyclesPerSecond, &Sc61860Keyboard::pc1261(),
+         &Sc61860Lcd::pc1261(), &kPc1261Roms, Board1261::kRamStart, Board1261::kRamEnd, &kPc1261SystemRam,
+         &kPc1261Basic, 0x03C1, 0x0424, kTraceModelPc1261, false, 0, false, false, "cce", 0x662B,
+         0x01},   // [ROM:pc1261/cpu-1261.rom@1195]
+        {kPc1460, "SC61860A29", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
+         &kPc1460Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1460Basic, 0x0E68, 0x0EC6, kTraceModelPc1460, true, 1,
+         false, false},
     };
     return m;
 }
@@ -111,8 +140,15 @@ std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std
         return b;
     }
     if (m.board == Model1403::Board::B) {
-        auto b = std::make_unique<Board1403>(m.ramEnd - m.ramStart, soundRate);
+        // Its first bank's latch value: 08, the PC-1460's 00.
+        auto b = m.cardSlots ? std::make_unique<Board1403>(0, soundRate, 0x00)
+                             : std::make_unique<Board1403>(m.ramEnd - m.ramStart, soundRate);
         b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4]});
+        return b;
+    }
+    if (m.board == Model1403::Board::Pc1261) {
+        auto b = std::make_unique<Board1261>(soundRate);
+        b->loadRoms(roms[0], roms[1]);
         return b;
     }
     auto b = std::make_unique<Board1401>(m.ramStart, m.cyclesPerSecond, *m.keys, *m.panel, soundRate);

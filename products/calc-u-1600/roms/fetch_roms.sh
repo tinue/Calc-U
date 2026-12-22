@@ -44,6 +44,12 @@
 #        BASIC ROMs, the PC-1402's too.
 #   PC1421-CPU.bin, PC1421-BASIC.bin
 #     -- dumps/pc1421/sc61860.a12, bas-1421.rom: the PC-1421's.
+#   PC1261-CPU.bin, PC1261-BASIC.bin
+#     -- dumps/pc1261/cpu-1261.rom, bas-1261.rom: the PC-1261's, validated on
+#        a real one.
+#   PC1460-INTROM.bin, PC1460-BANK00.bin ... PC1460-BANK03.bin
+#     -- dumps/pc1460/introm.bin, extrom00.bin ... extrom03.bin: the PC-1460's
+#        mask ROM and its four banks.
 #   PC1360-CPU.bin, PC1360-BANK0.bin ... PC1360-BANK7.bin
 #     -- dumps/pc1360/cpu-1360.rom, b0-1360.rom ... b7-1360.rom: the PC-1360's
 #        mask ROM and the eight banks of its system ROM, ROM version 5.
@@ -113,7 +119,7 @@ fetch_ce1600p new PC1600-P1-B5-CE1600P-OR-F  a675c6dbdf7dc4c10e8d96891e196f8f
 fetch_ce1600p old PC1600-P1-B4-CE1600P       df41b050acbc29c83214cbaaf29bee91
 fetch_ce1600p old PC1600-P1-B5-CE1600P-OR-F  33f3ef7207eac06587cc4c6d70c6cbd0
 
-# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1360 (tinue/PC-1403-ROM)
+# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261, PC-1460, PC-1360 (tinue/PC-1403-ROM)
 # -- one directory per machine under dumps/. ----
 PC1403_REPO="${PC1403_ROM_BASE:-https://raw.githubusercontent.com/tinue/PC-1403-ROM/main}"
 PC1403_BASE="$PC1403_REPO/dumps/pc1403h"
@@ -129,6 +135,16 @@ fetch_if_needed "$ROMS_DIR/PC1401-BASIC.bin" 2ab81b0c528eac2edcb74ae1265b06e2 "$
 PC1421_BASE="$PC1403_REPO/dumps/pc1421"
 fetch_if_needed "$ROMS_DIR/PC1421-CPU.bin" 7e64deec6ce068a516cb88b6d883b19a "$PC1421_BASE/sc61860.a12"
 fetch_if_needed "$ROMS_DIR/PC1421-BASIC.bin" bc32962825e4fce882eeeefdf3d5bced "$PC1421_BASE/bas-1421.rom"
+PC1261_BASE="$PC1403_REPO/dumps/pc1261"
+fetch_if_needed "$ROMS_DIR/PC1261-CPU.bin" 52d34db633c222fc5cd692c816f0b1c8 "$PC1261_BASE/cpu-1261.rom"
+fetch_if_needed "$ROMS_DIR/PC1261-BASIC.bin" b540f44a543f2f37b1cec909b6ba8f4d "$PC1261_BASE/bas-1261.rom"
+
+PC1460_BASE="$PC1403_REPO/dumps/pc1460"
+fetch_if_needed "$ROMS_DIR/PC1460-INTROM.bin" 820e33cbbd84d2b0d97cdf1b1300ff79 "$PC1460_BASE/introm.bin"
+fetch_if_needed "$ROMS_DIR/PC1460-BANK00.bin" 6da8f3efc6c5d30a97aac54839e92c3b "$PC1460_BASE/extrom00.bin"
+fetch_if_needed "$ROMS_DIR/PC1460-BANK01.bin" 56fe3ee2c96ec0b19038e15e4787cf91 "$PC1460_BASE/extrom01.bin"
+fetch_if_needed "$ROMS_DIR/PC1460-BANK02.bin" da8602a1f93aaf6b58d4ba0473a2c242 "$PC1460_BASE/extrom02.bin"
+fetch_if_needed "$ROMS_DIR/PC1460-BANK03.bin" 2093aa1074b8469526be1f4f61fccdb3 "$PC1460_BASE/extrom03.bin"
 
 PC1360_BASE="$PC1403_REPO/dumps/pc1360"
 fetch_if_needed "$ROMS_DIR/PC1360-CPU.bin"   8caabbf24b0a8c0e12eb3349c8193665 "$PC1360_BASE/cpu-1360.rom"

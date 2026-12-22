@@ -77,7 +77,30 @@ Sc61860Lcd::Dot pc1360Dot(int x, int y) {
                            static_cast<std::uint8_t>(y % 8)};
 }
 
+// The PC-1261's symbols, all in driver 0 (2000): 203C the mode, 203D and
+// 207C (PC-1260-Memory-Map.md, Display RAM). 203C b7 only marks the
+// katakana model for the ROM; the bar is the mark beside ERROR.
+constexpr Symbol kPc1261Symbols[] = {
+    {0x3C, 0, "RSV"},   {0x3C, 1, "PRO"}, {0x3C, 3, "RUN"},   {0x3D, 0, "BUSY"}, {0x3D, 1, "PRINT"},
+    {0x3D, 3, "KANA"},  {0x3D, 4, "SML"}, {0x3D, 5, "SHIFT"}, {0x3D, 6, "DEF"},  {0x7C, 0, "DEG"},
+    {0x7C, 1, "RAD"},   {0x7C, 2, "GRAD"}, {0x7C, 5, "ERROR"}, {0x7C, 6, "BAR"},
+};
+
+// Driver 0 has characters 1-12 of both lines, driver 1 13-24: line 1 at
+// 00-3B, line 2 at 40-7B, a byte per column from the left, bit 0 at the top.
+Sc61860Lcd::Dot pc1261Dot(int x, int y) {
+    constexpr int kHalf = 12 * Sc61860Lcd::kColumns;
+    return Sc61860Lcd::Dot{static_cast<std::uint16_t>((x / kHalf) * static_cast<int>(Sc61860Lcd::kRamSize) +
+                                                      (y / Sc61860Lcd::kRows) * 0x40 + x % kHalf),
+                           static_cast<std::uint8_t>(y % Sc61860Lcd::kRows)};
+}
+
 } // namespace
+
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1261() {
+    static const Panel p{24, nullptr, kPc1261Symbols, 0, 0, pc1261Dot, 2, true, 2};   // BUSY as a PC-140x's (unverified)
+    return p;
+}
 
 const Sc61860Lcd::Panel& Sc61860Lcd::pc1360() {
     static const Panel p{0, nullptr, kPc1360Symbols, 150, 32, pc1360Dot, 5, false};
@@ -177,7 +200,7 @@ calcu::machine::DisplayDescriptor Sc61860Lcd::descriptor(const Panel& panel) {
     calcu::machine::DisplayDescriptor d;
     if (panel.positions)
         d.geometry = calcu::machine::DotMatrixGeometry{panel.frameWidth(), panel.frameHeight(),
-                                                       calcu::machine::CellGrouping{kColumns, kRows, panel.positions, 1}};
+                                                       calcu::machine::CellGrouping{kColumns, kRows, panel.positions, panel.lines}};
     else
         d.geometry = calcu::machine::DotMatrixGeometry{panel.frameWidth(), panel.frameHeight(), std::nullopt};
     for (const Symbol& s : panel.symbols) d.indicators.push_back({s.name, true});

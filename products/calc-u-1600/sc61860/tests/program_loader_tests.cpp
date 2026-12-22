@@ -10,7 +10,9 @@
 // password, code in their RAM, a PC-1403 program refused. The PC-1360: the
 // listings of tests/fixtures/pc1360/ on its card (from FFD7 to FFD9), its
 // own tapes (ID 72, 73), code on the card and refused below it, an 8 KB
-// card's RAM, a preset with a card of 32 KB and of 8 KB. Skipped without roms/.
+// card's RAM, a preset with a card of 32 KB and of 8 KB. The PC-1261 and the
+// PC-1460: every keyword of their ROM typed and stored as its token, tokenized
+// lines and code loaded, listings refused. Skipped without roms/.
 
 #include <cstdio>
 #include <filesystem>
@@ -961,4 +963,153 @@ TEST(loader_pc1360_preset_program) {
     CHECK(has(r.line("capabilities"), "place slot-1 RAM-8K\n"));
     CHECK_EQ(peek16(r, 0xFFD7), 0xE030u);
     CHECK(programArea(r, 0xFFD7).size() > 2);
+}
+
+// ── The PC-1261 and the PC-1460 (harness only): libsharpdx has not their BASIC ──
+
+namespace {
+
+struct Keyword {
+    std::string name;
+    std::vector<std::uint8_t> token;
+};
+
+// A keyword table of a ROM: the name's length in b0-b3 of its first byte,
+// the name, the token, the handler; a byte with b0-b3 clear ends it. `prefix`
+// goes before each token in a program.
+void addKeywords(std::vector<Keyword>& out, const std::vector<std::uint8_t>& rom, std::size_t at,
+                 std::vector<std::uint8_t> prefix = {}) {
+    while (at < rom.size() && (rom[at] & 0x0F)) {
+        const std::size_t n = rom[at] & 0x0F;
+        if (at + n + 4 > rom.size()) return;
+        Keyword k{std::string(rom.begin() + static_cast<std::ptrdiff_t>(at + 1), rom.begin() + static_cast<std::ptrdiff_t>(at + 1 + n)), prefix};
+        k.token.push_back(rom[at + 1 + n]);
+        out.push_back(std::move(k));
+        at += n + 4;
+    }
+}
+
+struct RomOnly {
+    const char* model;
+    const char* proKey;
+    const char* runKey;
+    unsigned startPointer;
+    unsigned codeAt;   // free RAM for a routine
+};
+constexpr RomOnly kRomOnly[] = {{c1403::kPc1261, "pro", "run", 0x66E1, 0x5000},
+                                {c1403::kPc1460, "basic", "basic", 0xFF01, 0xC000}};
+
+} // namespace
+
+// What the BASIC work rests on: the ROM is the only tokenizer here. Each
+// keyword of its own tables (PC-1261 A43B; PC-1460 bank 00 at 44AE, and 48BF
+// with the prefix EF), typed into a line, is stored as its token.
+TEST(loader_rom_stores_every_keyword_as_its_token) {
+    for (const RomOnly& m : kRomOnly) {
+        SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
+        std::vector<Keyword> keywords;
+        if (std::string(m.model) == c1403::kPc1261) {
+            addKeywords(keywords, readBytes("roms/PC1261-BASIC.bin"), 0xA43B - 0x8000);
+            CHECK_EQ(keywords.size(), std::size_t{80});
+        } else {
+            const std::vector<std::uint8_t> bank = readBytes("roms/PC1460-BANK00.bin");
+            addKeywords(keywords, bank, 0x44AE - 0x4000);
+            addKeywords(keywords, bank, 0x48BF - 0x4000, {0xEF});
+            CHECK_EQ(keywords.size(), std::size_t{131});
+        }
+        Run r;
+        if (!c1403::test::ready(r, m.model)) return;
+        CHECK(c1403::test::mode(r, "PRO", m.proKey));
+        std::vector<std::uint8_t> want{0xFF};
+        for (std::size_t i = 0; i < keywords.size(); ++i) {
+            const Keyword& k = keywords[i];
+            CHECK(r.done("type " + std::to_string(i + 1) + " " + k.name));
+            CHECK(r.done("wait 0.4s"));
+            want.insert(want.end(), {0x00, static_cast<std::uint8_t>(i + 1), static_cast<std::uint8_t>(k.token.size() + 1)});
+            want.insert(want.end(), k.token.begin(), k.token.end());
+            want.push_back(0x0D);
+        }
+        want.push_back(0xFF);
+        const std::vector<std::uint8_t> stored = programArea(r, m.startPointer);
+        if (stored != want) {
+            const auto [a, b] = std::mismatch(stored.begin(), stored.end(), want.begin(), want.end());
+            std::fprintf(stderr, "  %s: differs from byte %td\n", m.model, a - stored.begin());
+            CHECK(false);
+        }
+    }
+}
+
+// Every character of the keyboard reaches a string as the ROM's code for it.
+TEST(loader_rom_stores_the_typed_characters) {
+    for (const RomOnly& m : kRomOnly) {
+        SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
+        Run r;
+        if (!c1403::test::ready(r, m.model)) return;
+        CHECK(c1403::test::mode(r, "PRO", m.proKey));
+        c1403::test::typeLines(r, {"10 PRINT \"(,;:)?@#$%&!<>^√π\"", "20 A=B*C/2+1-D"});
+        const std::string chars = "\"(,;:)?@#$%&!<>^\xFC\xFB\"";
+        std::vector<std::uint8_t> want{0xFF, 0x00, 0x0A, static_cast<std::uint8_t>(chars.size() + 2), 0xDE};
+        want.insert(want.end(), chars.begin(), chars.end());
+        const std::string sum = "A=B*C/2+1-D";
+        want.insert(want.end(), {0x0D, 0x00, 0x14, static_cast<std::uint8_t>(sum.size() + 1)});
+        want.insert(want.end(), sum.begin(), sum.end());
+        want.insert(want.end(), {0x0D, 0xFF});
+        CHECK(programArea(r, m.startPointer) == want);
+    }
+}
+
+// Lines the ROM tokenized load into a fresh machine, run and LIST; machine
+// code loads and runs. Listings, both ways, and BASIC tape images are
+// refused by the machine's name, nothing written.
+TEST(loader_rom_only_machines_lines_code_and_refusals) {
+    for (const RomOnly& m : kRomOnly) {
+        SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
+        calcu::testing::TempFolder tmp("c1403-rom-only");
+        std::vector<std::uint8_t> area;
+        {
+            Run r;
+            if (!c1403::test::ready(r, m.model)) return;
+            CHECK(c1403::test::mode(r, "PRO", m.proKey));
+            c1403::test::typeLines(r, {"10 A=6", "20 PRINT A*7"});
+            area = programArea(r, m.startPointer);
+        }
+        CHECK(area.size() > 2);
+        if (area.size() <= 2) return;
+        writeBytes(tmp.str() + "/lines.img", {area.begin() + 1, area.end() - 1});
+        Run r;
+        if (!c1403::test::ready(r, m.model)) return;
+        CHECK_EQ(r.line("open " + tmp.str() + "/lines.img"), std::string("done 1\nfile-kind lines.img basic-program\n"));
+        CHECK(programArea(r, m.startPointer) == area);
+        CHECK(c1403::test::mode(r, "RUN", m.runKey));
+        CHECK(r.done("type RUN"));
+        CHECK(r.done("wait"));
+        CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+        const std::string no = "Calc-U-1600 cannot convert BASIC listings of the " + std::string(m.model) + " yet";
+        writeText(tmp.str() + "/a.bas", "10 PRINT 1\n");
+        CHECK(has(r.line("open " + tmp.str() + "/a.bas"), "refused: a.bas: " + no));
+        CHECK(has(r.line("list-basic"), "refused: " + no));
+        CHECK(has(r.line("c1403 save-basic " + tmp.str() + "/b.bas"), "refused: " + no));
+        CHECK(has(r.line("open " + kFixtures + "tap/TEST64.tap"), "refused: TEST64.tap: " + no));
+        CHECK(programArea(r, m.startPointer) == area);
+        const auto hi = static_cast<std::uint8_t>(m.codeAt >> 8);
+        const std::vector<std::uint8_t> code{0x10, static_cast<std::uint8_t>(hi + 1), 0x00, 0x02, 0x5A, 0x52, 0x37};
+        writeBytes(tmp.str() + "/store.bin", code);
+        char preset[200], call[32];
+        std::snprintf(preset, sizeof preset, "type CALL &%04X", m.codeAt);
+        std::snprintf(call, sizeof call, "0x%04X", m.codeAt);
+        const std::string file = tmp.str() + "/code.pc" + std::string(m.model).substr(3);
+        {
+            std::ofstream p(file);
+            p << "format-version: 2\nmodel: " << m.model << "\n";
+            if (std::string(m.model) == c1403::kPc1460) p << "slot-1: { name: RAM card 32 KB }\nkeys:\n  - key: y\n";
+            p << "program:\n  file: " << tmp.str() << "/store.bin\n  address: " << call << "\n";
+        }
+        const std::string loaded = r.line("preset " + file);
+        CHECK_EQ(loaded, std::string("done\n"));
+        CHECK(peek(r, m.codeAt, 7) == code);
+        CHECK(c1403::test::mode(r, "RUN", m.runKey));
+        CHECK(r.done(preset));
+        CHECK(r.done("wait"));
+        CHECK(peek(r, m.codeAt + 0x100, 1) == std::vector<std::uint8_t>{0x5A});
+    }
 }

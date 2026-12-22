@@ -3,6 +3,7 @@
 #include <optional>
 #include <vector>
 
+#include "Board/RamCardSlots.hpp"
 #include "Board/Sc61860Buzzer.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
@@ -12,7 +13,8 @@
 // What every board has around its SC61860: the display, the key matrix, the
 // buzzer, the board's clock and the devices on the 11-pin port. The address
 // decoding and the port lines are the board's own: Board1403
-// (PC-1403/1403H), Board1401 (PC-1401/1402/1421), Board1360 (PC-1360).
+// (PC-1403/1403H/1460), Board1401 (PC-1401/1402/1421), Board1360 (PC-1360),
+// Board1261 (PC-1261).
 
 namespace c1403 {
 
@@ -55,12 +57,14 @@ public:
     // address that is not RAM is a device's: the display, a latch).
     virtual bool ram(std::uint16_t a) const = 0;
     // The ROM banks at 4000-7FFF, kBankSize each, numbered by their latch
-    // value from firstBankLatch() (PC-1403 08-0B, PC-1360 00-07), and the
+    // value from firstBankLatch() (PC-1403 08-0B, PC-1460 00-03, PC-1360 00-07), and the
     // latch as written; 0 banks: none.
     static constexpr std::size_t kBankSize = 0x4000;
     virtual int banks() const { return 0; }
     virtual std::uint8_t firstBankLatch() const { return 0; }
     virtual std::uint8_t bankLatch() const { return 0; }
+    // The RAM card slots; nullptr: it has none.
+    virtual RamCardSlots* cardSlots() { return nullptr; }
 
     // The devices on the 11-pin port; each outlives its plugging. They see
     // the same lines, the port's ACK and data lines are the wired-OR of theirs.

@@ -17,8 +17,7 @@ Board1360::Board1360(int soundRate)
 
 bool Board1360::setCard(int slot, std::vector<std::uint8_t> bytes) {
     const std::size_t s = static_cast<std::size_t>(slot);
-    const std::size_t n = bytes.size();
-    if (s >= cards_.size() || n < 0x800 || n > 0x8000 || (n & (n - 1)) != 0) return false;
+    if (s >= cards_.size() || !fits(bytes.size())) return false;
     cards_[s] = std::move(bytes);
     ++revisions_[s];
     return true;

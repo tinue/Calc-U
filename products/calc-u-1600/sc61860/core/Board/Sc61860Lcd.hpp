@@ -15,7 +15,8 @@
 // dot addressing, status symbols). The PC-1360 has five SC43537 and a glass
 // of 150 x 32 dots without character cells (PC-1403-Ref
 // PC-1350-1360/PC-1360-Memory-Map.md, Display RAM); the board numbers the
-// RAM of driver d from d x C0.
+// RAM of driver d from d x C0. The PC-1261 has two SC43536 and two lines of
+// 24 characters (PC-1403-Ref PC-125x-126x/PC-1260-Memory-Map.md, Display RAM).
 //
 // What lights (PC-140x-Display.md, Turning the display on and off): a dot or
 // a symbol while control-port bit b0 (DIS) is high and its RAM bit is set;
@@ -50,7 +51,7 @@ public:
     // A model's glass: its characters, where their dots are in the RAM, its
     // symbols; or, with no characters, its dots.
     struct Panel {
-        int positions;   // 0: a glass of dots (width, height, dotAt)
+        int positions;   // a line's; 0: a glass of dots (width, height, dotAt)
         // RAM offset of position p (1-positions), column c (0 = left .. 4 = right).
         std::uint8_t (*columnOffset)(int p, int c);
         std::span<const Symbol> symbols;
@@ -58,12 +59,13 @@ public:
         Dot (*dotAt)(int x, int y) = nullptr;
         std::size_t drivers = 1;
         bool busyWhileDark = true;   // BUSY (3D b0) lights while DIS is low
+        int lines = 1;               // of characters; more than one: dotAt
 
         int frameWidth() const { return positions ? positions * kColumns : width; }
-        int frameHeight() const { return positions ? kRows : height; }
+        int frameHeight() const { return positions ? lines * kRows : height; }
         std::size_t ramSize() const { return drivers * kRamSize; }
         Dot dot(int x, int y) const {
-            if (!positions) return dotAt(x, y);
+            if (dotAt) return dotAt(x, y);
             return Dot{columnOffset(x / kColumns + 1, x % kColumns), static_cast<std::uint8_t>(y)};
         }
     };
@@ -71,6 +73,7 @@ public:
     static const Panel& pc1401();   // PC-1401 and PC-1402
     static const Panel& pc1421();   // the PC-1401's dots, its own symbols
     static const Panel& pc1360();
+    static const Panel& pc1261();
     // The PC-1360's text: 24 characters of 6 x 8 dots a row from column 6,
     // which no character uses [ROM:pc1360/B1-1360.rom@52DF].
     static constexpr int kPc1360TextLeft = 6;
