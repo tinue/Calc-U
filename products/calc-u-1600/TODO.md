@@ -387,6 +387,9 @@ See docs/developer/App-Layer.md and Web-Client.md.
 
 ## Feature ideas
 
+- **More models:** ROMs at hand, not emulated yet: PC-1250/1251/1255;
+  PC-1245; PC-1253; PC-1350; PC-1425; PC-1450; PC-1475; PC-2500.
+
 - **The ROM version of a run in the test driver** (OLD/NEW, A01-A04),
   chosen by version rather than by path, for the external tester's suite.
 
