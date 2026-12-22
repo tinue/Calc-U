@@ -274,6 +274,10 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU1600DapSmoke longer
                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>
                    PROPERTIES RUN_SERIAL TRUE)
+    # The SC61860 models' (sc61860/tools/dap_scenarios.py), under the alias c1403.
+    calcu_add_test(CalcU1600Sc61860DapSmoke longer
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32171 --harness $<TARGET_FILE:calcu>
+                   PROPERTIES RUN_SERIAL TRUE)
   endif()
 
   # The help. CalcU1600HelpTests compares
@@ -347,6 +351,9 @@ if(CALCU_TESTS)
     if(Python3_FOUND)
       calcu_add_test(CalcU1600DapSmokeQt longer
                      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
+                     PROPERTIES RUN_SERIAL TRUE)
+      calcu_add_test(CalcU1600Sc61860DapSmokeQt longer
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32172 --app $<TARGET_FILE:CalcU1600Qt>
                      PROPERTIES RUN_SERIAL TRUE)
     endif()
   endif()

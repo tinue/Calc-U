@@ -1,4 +1,4 @@
-"""Calc-U-1403's DAP scenarios for tools/dap_smoke.py (--product c1403):
+"""The SC61860 models' DAP scenarios for tools/dap_smoke.py (--product c1403):
 Build & Load of a program with its listing (breakpoints, stepping
 over and out of a CALL), a ROM bank's listing bound to its bank, the
 extension's preset, the model without a preset, All Reset, the display
@@ -17,10 +17,11 @@ PRODUCT = "c1403"
 # The SC61860 target keeps a history only of what ran while it checked
 # (breakpoints, watches, a step), and before that stop nothing was checked.
 STACK_FRAMES = 1
+MODEL = "PC-1403H"   # the main run's, whatever the app started with
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Calc-U-SDK, beside this repository (or $CALCU_SDK_DIR): the VS Code extension's presets.
-SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "Calc-U-SDK")
+SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "..", "Calc-U-SDK")
 FIXTURES = os.path.join(REPO, "tests/fixtures/cuasm")
 DAPDEMO_ASM = os.path.join(FIXTURES, "dapdemo.asm")
 PRESET = os.path.join(FIXTURES, "dap-pc1403h.pc1403h")

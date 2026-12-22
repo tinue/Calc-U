@@ -6,7 +6,7 @@ server enabled in Settings) or to the harness, attaches, and drives the
 requests VS Code uses: threads, pause, stackTrace/scopes/variables,
 disassemble, readMemory, evaluate, instruction breakpoints, stepping,
 continue, disconnect; then the product's scenarios
-(products/<product>/tools/dap_scenarios.py).
+(PRODUCTS below).
 
 Stdlib only:  uv run tools/dap_smoke.py --product c1600|c1403 [--port N] [--app PATH | --harness PATH]
 With --app the script starts the app itself (with --dap), with --harness
@@ -25,24 +25,25 @@ import time
 from dap_client import Dap, check, named
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The products with a DAP server: their harness name and their folder.
-PRODUCTS = {"c1600": "calc-u-1600", "c1403": "calc-u-1403"}
+# The harness names with a DAP server: their product's folder and their
+# scenarios in it (c1403: Calc-U-1600 started with the PC-1403H).
+PRODUCTS = {"c1600": ("calc-u-1600", "tools"), "c1403": ("calc-u-1600", "sc61860/tools")}
 
 
 def scenarios_of(product):
-    path = os.path.join(ROOT, "products", PRODUCTS[product], "tools", "dap_scenarios.py")
+    path = os.path.join(ROOT, "products", *PRODUCTS[product], "dap_scenarios.py")
     spec = importlib.util.spec_from_file_location("dap_scenarios", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def main_run(port, product, stack_frames):
+def main_run(port, product, stack_frames, model):
     dap = Dap(port, timeout=20.0)
     caps = dap.request("initialize", adapterID=product, linesStartAt1=True, columnsStartAt1=True)
     check(caps.get("supportsInstructionBreakpoints"), "initialize: capabilities")
     dap.wait_event("initialized")
-    dap.request("attach", stopOnEntry=True)
+    dap.request("attach", stopOnEntry=True, **({"model": model} if model else {}))
     dap.request("configurationDone")
     stop = dap.wait_event("stopped")
     check(stop.get("reason") == "entry", f"stopOnEntry -> stopped ({stop.get('reason')})")
@@ -113,7 +114,7 @@ def main():
                                       "and quit it afterwards")
     args = ap.parse_args()
     product = scenarios_of(args.product)
-    folder = os.path.join(ROOT, "products", PRODUCTS[args.product])
+    folder = os.path.join(ROOT, "products", PRODUCTS[args.product][0])
 
     proc = None
     if args.app:
@@ -127,7 +128,7 @@ def main():
                                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                 cwd=folder)
     try:
-        main_run(args.port, args.product, product.STACK_FRAMES)
+        main_run(args.port, args.product, product.STACK_FRAMES, product.MODEL)
         named("main", check.failures)
         for scenario in product.SCENARIOS:
             before = check.failures

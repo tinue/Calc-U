@@ -2,8 +2,8 @@
 # command lines on standard input give the same replies, byte for byte,
 # from the app on the files it carries and from `calcu --json serve` on the
 # source tree; `about` names the product.
-#   -DAPP=<the app's program> -DCALCU=<calcu> -DPRODUCT=<c1600|c1403>
-#   -DNAME=<Calc-U-1600|Calc-U-1403> -DWORK=<a folder for the run>
+#   -DAPP=<the app's program> -DCALCU=<calcu> -DPRODUCT=<c1600>
+#   -DNAME=<Calc-U-1600> -DWORK=<a folder for the run>
 foreach(v APP CALCU PRODUCT NAME WORK)
   if(NOT DEFINED ${v})
     message(FATAL_ERROR "check_serve.cmake needs -D${v}=…")

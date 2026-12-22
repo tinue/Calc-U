@@ -22,8 +22,7 @@ set -euo pipefail
 
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
-WORKFLOWS=(.github/workflows/calc-u-59.yml .github/workflows/calc-u-1600.yml
-           .github/workflows/calc-u-1403.yml)
+WORKFLOWS=(.github/workflows/calc-u-59.yml .github/workflows/calc-u-1600.yml)
 CONTAINERFILE=ci/linux/Containerfile
 status=0
 
@@ -53,8 +52,7 @@ value() {
 
 # ---- Playwright
 found=()
-for dir in library/web products/calc-u-59/frontends/web products/calc-u-1600/frontends/web \
-           products/calc-u-1403/frontends/web; do
+for dir in library/web products/calc-u-59/frontends/web products/calc-u-1600/frontends/web; do
   lock="$dir/package-lock.json"
   for pkg in @playwright/test playwright playwright-core; do
     # The first "version" after the package's "node_modules/<pkg>" entry.

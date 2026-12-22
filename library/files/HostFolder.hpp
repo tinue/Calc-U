@@ -7,7 +7,7 @@
 #include <vector>
 
 // A folder on the host as the drive of a machine with 8.3 file names (the
-// host drives of Calc-U-1600 and Calc-U-1403). The machine's own drive code
+// host drives of Calc-U-1600). The machine's own drive code
 // (its function calls, its frames, its errors) stays in the product; this is
 // what every such drive does with the host's files:
 //

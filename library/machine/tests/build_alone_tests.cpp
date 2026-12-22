@@ -5,8 +5,7 @@
 // The library builds and its tests pass without any product. The build side
 // is the CMake target calcu_library_tests, which links calcu_library and the
 // test runner only, and the CI job `library` of every product workflow,
-// which configures with CALCU_PRODUCT_59=OFF and CALCU_PRODUCT_1600=OFF
-// (Calc-U-1403 is off by default).
+// which configures with CALCU_PRODUCT_59=OFF and CALCU_PRODUCT_1600=OFF.
 // This case checks that the
 // machines built for the tests have, between them, a segment display, a
 // dot-matrix display, sound, a peripheral and a product kind.

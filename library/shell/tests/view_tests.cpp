@@ -88,7 +88,7 @@ TEST(view_wide_phone_portrait) {
     CHECK(v.panelsAlone);
 }
 
-// No panel to show (Calc-U-1403): a phone upright keeps the faceplate, as
+// No panel to show: a phone upright keeps the faceplate, as
 // large as the window allows; the window is never empty.
 TEST(view_wide_phone_portrait_no_panel) {
     auto in = wide(393, 852, true);

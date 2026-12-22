@@ -14,7 +14,7 @@ class QInputMethodEvent;
 class QKeyEvent;
 class QWidget;
 
-// A main window's host keyboard (every Sharp: Calc-U-1600, Calc-U-1403):
+// A main window's host keyboard (Calc-U-1600):
 // the window takes the keys and the input method's text itself and hands
 // them on as the session's host-key-down, host-key-up and host-text
 // (HostKeys). The window calls these from its own event handlers. Every

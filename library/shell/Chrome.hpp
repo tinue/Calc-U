@@ -8,8 +8,8 @@
 #include <vector>
 
 // The look and the layout values of a product's GUIs, written once in the
-// product's app/ (Calc-U-59's TIChrome, Calc-U-1600's SharpChrome,
-// Calc-U-1403's Chrome1403) and read by every GUI: the Qt6 stylesheets,
+// product's app/ (Calc-U-59's TIChrome, Calc-U-1600's SharpChrome)
+// and read by every GUI: the Qt6 stylesheets,
 // the Swift views through the bridge,
 // the Web page as CSS custom properties on `.calcu-client` (the product's
 // shell-product answer carries toValue()). Panels side by side line up: every

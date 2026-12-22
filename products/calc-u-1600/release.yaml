@@ -55,7 +55,7 @@ build:
 certs:
   team_id: 7Q3QN9AV9J
 
-# libsharpdx, vendored beside both Sharp products (vendor/sharpdx/): its commit and each archive's ID and
+# libsharpdx, vendored (vendor/sharpdx/): its commit and each archive's ID and
 # sha256, the same for a pre-release and its release, so releasing Sharp-Data-Exchange changes nothing
 # here. pin.sh builds it and checks the archives. The commit is on its dev-X.Y.Z branch: keep those.
 pins:

@@ -10,7 +10,7 @@
 #   the file that reads the host drive's ROM, a bundled file Calc-U-1600
 #   reads outside the lookup).
 #   tests/ and documentation are not checked.
-# CTest CalcU59NoOwnRomLookup, CalcU1600NoOwnRomLookup, CalcU1403NoOwnRomLookup.
+# CTest CalcU59NoOwnRomLookup, CalcU1600NoOwnRomLookup, CalcU1600Sc61860NoOwnRomLookup.
 set -eu
 [ $# -ge 1 ] || { echo "usage: $0 <product-dir> [allowed-path ...]" >&2; exit 2; }
 cd "$1"

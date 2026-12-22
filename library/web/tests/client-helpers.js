@@ -1,5 +1,5 @@
-// What the Web tests of a page on the React set's shell share (Calc-U-1600,
-// Calc-U-1403). Elements are found by the shell's names (library/shell/
+// What the Web tests of a page on the React set's shell share
+// (Calc-U-1600). Elements are found by the shell's names (library/shell/
 // ObjectNames.hpp: data-calcu); the session through the test hook, the
 // root element's `calcuShell` (the React set's createShell): its commands,
 // requests and topics. `expect` is the caller's (each product runs its own
