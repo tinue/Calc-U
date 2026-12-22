@@ -42,6 +42,7 @@
 #include <cstdio>
 #ifdef CALCU_QT_TEST
 #include <QTest>
+#include <QWindow>
 #endif
 #include <string>
 #include <vector>
@@ -1103,3 +1104,40 @@ TEST(model_picker_stays_open_while_the_bar_changes) {
     CHECK(r.list == r.picker->list() && r.list->isVisible());
     CHECK(r.picker->currentText() == QStringLiteral("Model-B"));
 }
+
+#ifdef CALCU_QT_TEST
+// A real mouse, through the window system: the picker pressed, the pointer
+// on the entry, by a click of its own or by one drag from the picker.
+TEST(model_picker_real_mouse_starts_the_default) {
+    for (const bool drag : {false, true})
+        for (const int held : {20, 700}) {   // a quick click, and one longer than the rest
+            PickerRig r;
+            QWindow* top = r.w.window.windowHandle();
+            auto onTop = [&](QPoint global) { return top->mapFromGlobal(global); };
+            const QPoint picker = onTop(r.picker->mapToGlobal(r.picker->rect().center()));
+            QTest::mouseMove(top, picker);
+            QTest::mousePress(top, Qt::LeftButton, {}, picker);
+            QTest::qWait(60);
+            r.list = r.picker->list();
+            CHECK(r.list && r.list->isVisible());
+            if (!r.list) return;
+            r.group = r.list->findChild<QAction*>(QStringLiteral("bar-model-group-Model-B"));
+            r.sub = r.group->menu();
+            if (!drag) QTest::mouseRelease(top, Qt::LeftButton, {}, picker);
+            QTest::qWait(60);
+            QWindow* list = r.list->windowHandle();
+            for (int dx : {-6, -3, 0}) {
+                QTest::mouseMove(list, r.at(r.group) + QPoint(dx, 0));
+                QTest::qWait(20);
+            }
+            if (!drag) QTest::mousePress(list, Qt::LeftButton, {}, r.at(r.group));
+            QTest::qWait(held);
+            QTest::mouseRelease(list, Qt::LeftButton, {}, r.at(r.group));
+            QTest::qWait(60);
+            // Dragged there and rested: the second level is open, to choose from.
+            const bool rested = drag && held > 500;
+            CHECK_EQ(r.sent(), std::string(rested ? "<none>" : "Model-C"));
+            CHECK(!rested || (r.list->isVisible() && r.sub->isVisible()));
+        }
+}
+#endif

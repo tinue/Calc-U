@@ -49,21 +49,40 @@ protected:
         o->state &= ~QStyle::State_Enabled;
         o->palette.setCurrentColorGroup(QPalette::Disabled);
     }
-    void mousePressEvent(QMouseEvent* e) override {
-        pressed_ = e->button() == Qt::LeftButton ? startable(e->position().toPoint()) : nullptr;
-        if (pressed_) e->accept();
-        else QMenu::mousePressEvent(e);
+    // While the pointer rests, QMenu::event opens the second level at any
+    // press, before mousePressEvent is asked: a press that starts a default
+    // is taken here, and the rest's timer waits while the button is down.
+    bool event(QEvent* e) override {
+        if (e->type() == QEvent::Timer && pressed_) return true;
+        if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick) {
+            auto* m = static_cast<QMouseEvent*>(e);
+            pressed_ = m->button() == Qt::LeftButton ? startable(m->position().toPoint()) : nullptr;
+            if (pressed_) {
+                e->accept();
+                return true;
+            }
+        }
+        return QMenu::event(e);
     }
     void mouseReleaseEvent(QMouseEvent* e) override {
-        QAction* a = std::exchange(pressed_, nullptr);
-        if (!a) {
+        QAction* pressed = std::exchange(pressed_, nullptr);
+        const bool dragged = std::exchange(dragged_, false);
+        QAction* a = actionAt(e->position().toPoint());
+        const bool starts = a && a == startable(e->position().toPoint());
+        if (pressed || (dragged && starts)) {
+            e->accept();
+            if (starts && (dragged || a == pressed)) startNow(a);
+        } else if (dragged && a && a->isEnabled() && !a->menu()) {
+            e->accept();
+            close();
+            a->trigger();
+        } else {
             QMenu::mouseReleaseEvent(e);
-            return;
         }
-        e->accept();
-        if (startable(e->position().toPoint()) == a) startNow(a);
     }
     void mouseMoveEvent(QMouseEvent* e) override {
+        // The button that opened the list is still down: its release chooses.
+        if ((e->buttons() & Qt::LeftButton) && !pressed_ && rect().contains(e->position().toPoint())) dragged_ = true;
         QMenu::mouseMoveEvent(e);
         // At once by the "›"; not while another second level is open: the
         // pointer may be on its way there.
@@ -95,6 +114,7 @@ private:
     }
 
     QAction* pressed_ = nullptr;
+    bool dragged_ = false;
 };
 
 QString listSheet(const shell::ChromeColours& c) {
