@@ -174,7 +174,7 @@ Paths are relative to `sc61860/`.
 - **PC-1261, PC-1460: no BASIC listings**: sde has no dialect for them; one gives `kPc1261Basic` and `kPc1460Basic` (`core/Program/ProgramMemory.hpp`) their `device`.
 - **PC-1261, PC-1460: no `.machine` name** in cuasm: a source for them leaves the directive out.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
-- **PC-1261: not in the apps**: its faceplate is drawn (`sc61860/faceplate/build_svg_1261.py`); the apps lack a dot grid of two lines of cells (`shell::DotGrid`, `faceplate::DotGrid`), a faceplate switch of four positions (`shell::FaceplateSwitch` has two) and its table in `keys.py`.
+- **PC-1261: not in the apps**: `sc61860/faceplate/build_svg_1261.py` draws its faceplate, its pictures are not generated yet (`build.sh`); the apps lack a dot grid of two lines of cells (`shell::DotGrid`, `faceplate::DotGrid`), a faceplate switch of four positions (`shell::FaceplateSwitch` has two) and its table in `keys.py`.
 - **PC-1460: no faceplate in the apps**.
 - **PC-1261, PC-1460: no INSPECTOR views**.
 - **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.

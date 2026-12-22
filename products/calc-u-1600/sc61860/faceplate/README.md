@@ -69,12 +69,12 @@ uv run faceplate/build_svg_1360.py --text 'RUN MODE|>' --cursor 1,1 --segments R
 
 ## PC-1261
 
-`pc1261.png` (2592 x 1368), LCD off and the slide switch at RUN, `pc1261-segments.png`, and the switch's other
-positions as overlays of its frame (110 x 208 at 2374, 156): `pc1261-mode-pro.png`, `pc1261-mode-rsv.png`,
-`pc1261-power-off.png`; written by `build.sh` from `build_svg_1261.py`, its own generator. No frontend shows them
-and `keys.py` writes no table yet: the layout tables know one line of character cells and switches of two
-positions, the PC-1261 has two lines and a switch of four. The generator's `<name>-layout.json` has the keys by
-the core's key ids, the dot grid, the indicator boxes and the switch's frame.
+`build_svg_1261.py`, its own generator, draws the faceplate (2592 x 1368), the segments' art (`--segments-art`) and
+the slide switch in each position (`--switch run|pro|rsv|off`; `overlay.py` cuts the others out of the frame,
+110 x 208 at 2374, 156). No frontend shows the PC-1261, so `build.sh` does not write its pictures and `keys.py` no
+table: the layout tables know one line of character cells and switches of two positions, the PC-1261 has two
+lines and a switch of four. The generator's `<name>-layout.json` has the keys by the core's key ids, the dot grid,
+the indicator boxes and the switch's frame.
 
 Its geometry is measured on photos taken from above, rectified on the key wells and scaled to the plate's
 135 x 70 mm: the wells lie on an exact grid. The dots are fitted to a photo of 48 lit characters (a cell every

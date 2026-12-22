@@ -34,7 +34,7 @@ Writes the SVG to -o, the PNG next to it and <name>-layout.json (key wells by th
 grid, two rows of character cells; the indicator boxes by the core's indicator names; the segments' art; the
 switch's frame in whole pixels with its position; the lit-LCD palette). Without --text, --cursor and
 --segments the LCD is off: the faceplate. --segments-art: every indicator lit on a clear ground, the LCD
-rectangle at SEGMENTS_ART_SCALE pixels to a unit, in place of the faceplate (build.sh: pc1261-segments.png).
+rectangle at SEGMENTS_ART_SCALE pixels to a unit, in place of the faceplate.
 """
 import argparse
 import sys
