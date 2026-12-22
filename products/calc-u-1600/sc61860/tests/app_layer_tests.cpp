@@ -266,6 +266,7 @@ TEST(app1403_keyboard_map) {
     };
     for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
                            Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
+                           Model{"PC-1261", c1403::Sc61860Keyboard::pc1261(), c1403::modelOf(c1403::kPc1261)->cyclesPerSecond},
                            Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond}}) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
@@ -312,6 +313,13 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift p"));
     CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
+    CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("mode (held)"));
+    // The PC-1261's slide switch: Tab MODE, Shift+Tab SHIFT, MODE.
+    map = typing.keyboardMap(calcu::machine::ModelId{"PC-1261"});
+    CHECK(map != nullptr);
+    if (!map) return;
+    CHECK_EQ(keys(NamedKey::Tab), std::string("mode (held)"));
+    CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("shift mode"));
 }
 
 TEST(app1403_web_part_requests) {

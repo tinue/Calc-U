@@ -252,7 +252,8 @@ bool hasKey(const Model1403& m, const char* key) {
 Typing1403::Entry::Entry(const Model1403& m)
     : model(m.id), profile(typingProfile(m.cyclesPerSecond, ownKeys(m.id))),
       map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
-                                         hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del")}) {}
+                                         hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"),
+                                         !m.keys->positions.empty()}) {}
 
 Typing1403::Typing1403() {
     for (const Model1403& m : models()) entries_.push_back(std::make_unique<Entry>(m));
@@ -306,7 +307,7 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::Home:
         if (!keys_.insDel) return std::nullopt;
         return mods.shift ? shifted(keys_.clear) : held(keys_.clear);
-    case NamedKey::Tab: return held(keys_.mode);
+    case NamedKey::Tab: return mods.shift && keys_.shiftMode ? shifted(keys_.mode) : held(keys_.mode);
     case NamedKey::End:
         if (!keys_.sml) return std::nullopt;
         return held("sml");

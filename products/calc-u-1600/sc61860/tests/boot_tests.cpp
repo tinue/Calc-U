@@ -18,6 +18,7 @@
 #include "Machine/Pc140xMachine.hpp"
 #include "Machine/TraceRecords.hpp"
 #include "peripherals/Controls.hpp"
+#include "HarnessRun1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 #include "debugger/Inspector.hpp"
@@ -332,7 +333,7 @@ TEST(pc1261_every_key_gives_its_code) {
     std::vector<std::string> names;
     for (const char* p = kPlain; *p; ++p) names.emplace_back(1, *p);
     for (const std::string& n : names) codes.push_back({n.c_str(), n[0] >= 'a' ? n[0] - 0x20 : n[0]});
-    CHECK_EQ(codes.size() + 4, c1403::Sc61860Keyboard::names(c1403::Sc61860Keyboard::pc1261()).size());
+    CHECK_EQ(codes.size() + 5, c1403::Sc61860Keyboard::names(c1403::Sc61860Keyboard::pc1261()).size());
     for (const Code& c : codes) {
         ready();
         b.press(c.key);
@@ -462,4 +463,24 @@ TEST(pc1460_card_keeps_its_program) {
         other.press(k);
     }
     CHECK(other.runUntil("10:PRINT 7*6", 2.0));
+}
+
+// The PC-1261's MODE: RUN and PRO in turn, SHIFT and MODE to RSV, from there
+// back to RUN; the ROM clears SHIFT when the slide moved.
+TEST(pc1261_mode_moves_the_slide_switch) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    c1403::test::Run r;
+    if (!c1403::test::ready(r, c1403::kPc1261)) return;
+    const auto after = [&](const char* keys) {
+        CHECK(r.done(keys));
+        CHECK(r.done("wait"));
+        const std::string shown = r.line("display-text");
+        return shown.substr(shown.find("indicators: "), shown.find("\nnot text") - shown.find("indicators: "));
+    };
+    CHECK_EQ(after("key mode"), std::string("indicators: PRO DEG"));
+    CHECK_EQ(after("key mode"), std::string("indicators: RUN DEG"));
+    CHECK_EQ(after("key shift mode"), std::string("indicators: RSV DEG"));
+    CHECK_EQ(after("key mode"), std::string("indicators: RUN DEG"));
+    CHECK_EQ(after("key pro"), std::string("indicators: PRO DEG"));
+    CHECK_EQ(after("key shift mode"), std::string("indicators: RSV DEG"));
 }

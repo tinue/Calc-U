@@ -525,10 +525,22 @@ TEST(board1261_slide_switch_and_strap) {
     CHECK((seen() == std::vector<bool>{true, false, true}));
     k.press("run", true);
     CHECK((seen() == std::vector<bool>{false, false, true}));
+    // MODE: RUN and PRO in turn, shifted RSV, from there RUN.
+    k.modeKey(false);
+    CHECK((seen() == std::vector<bool>{false, true, true}));
+    k.modeKey(false);
+    CHECK((seen() == std::vector<bool>{false, false, true}));
+    k.modeKey(true);
+    CHECK((seen() == std::vector<bool>{true, false, true}));
+    k.modeKey(false);
+    CHECK((seen() == std::vector<bool>{false, false, true}));
     CHECK(!k.anyHeld());
     b.outB(0x08);
     CHECK_EQ(b.inA(), 0x00);
     k.setPowerSwitchOff(true);
     CHECK_EQ(b.inA(), 0x80);
+    CHECK((seen() == std::vector<bool>{false, false, true}));
+    k.modeKey(false);   // nothing at OFF
+    k.setPowerSwitchOff(false);
     CHECK((seen() == std::vector<bool>{false, false, true}));
 }

@@ -154,6 +154,12 @@ void Sc61860Lcd::write(std::uint16_t offset, std::uint8_t v, std::uint64_t now) 
     ram_[offset] = v;
 }
 
+bool Sc61860Lcd::symbolSet(std::string_view name) const {
+    for (const Symbol& s : panel_->symbols)
+        if (s.name == name && (read(s.offset) >> s.bit & 1)) return true;
+    return false;
+}
+
 void Sc61860Lcd::setControl(std::uint8_t port, std::uint64_t now) {
     const bool dis = (port & 0x01) != 0, off = (port & 0x08) != 0;
     if (dis == dis_ && off == off_) return;   // the port also drives the buzzer and XOUT: often written

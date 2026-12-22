@@ -36,6 +36,7 @@ public:
     enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1, JoinsIb4Ia8 };
     // A position of the mode slide switch, set as a key: pressing it leaves
     // the slide there. The IB line (0-based) it joins with IB4, or none.
+    // kMode operates the slide as the MODE key of other machines (modeKey).
     struct Position {
         const char* name;
         std::uint8_t joins;   // a bit mask of IB1-IB3; 0: none
@@ -44,7 +45,9 @@ public:
         std::span<const Key> keys;
         PowerSwitch power;
         const Key* jumper = nullptr;   // a strobe and a sense line always joined
-        std::span<const Position> positions = {};   // of the slide switch, the first a new machine's
+        // Of the slide switch in its order on the machine, from OFF's side:
+        // RUN (a new machine's), PRO, RSV.
+        std::span<const Position> positions = {};
     };
     static const Matrix& pc1403();   // PC-1403 and PC-1403H
     static const Matrix& pc1401();   // PC-1401 and PC-1402
@@ -52,7 +55,9 @@ public:
     static const Matrix& pc1360();
     static const Matrix& pc1261();
     static constexpr const char* kBrk = "brk";
-    // Every key name of `m`, BRK and the slide switch's positions included.
+    static constexpr const char* kMode = "mode";   // see modeKey
+    // Every key name of `m`, BRK, the slide switch's positions and its MODE
+    // included.
     static std::vector<std::string> names(const Matrix& m);
 
     explicit Sc61860Keyboard(const Matrix& m) : matrix_(&m) {}
@@ -63,6 +68,10 @@ public:
     bool anyHeld() const { return !held_.empty(); }
     void setPowerSwitchOff(bool off) { powerOff_ = off; }
     bool powerSwitchOff() const { return powerOff_; }
+    // MODE on a machine with a slide switch, which has no such key: RUN and PRO
+    // in turn, `shifted` (its SHIFT is lit) to RSV, from there back to RUN.
+    // Nothing at OFF.
+    void modeKey(bool shifted);
     // The IB lines the slide switch joins with IB4 where it is now; none at OFF.
     std::uint8_t slideJoins() const {
         return powerOff_ || matrix_->positions.empty() ? 0 : matrix_->positions[position_].joins;

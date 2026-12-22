@@ -63,7 +63,8 @@ private:
 // none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
 // BRK. The PC-1360 has keys of its own for these: Tab MODE, and with its INS
 // and DEL keys Insert INS, Forward Delete DEL, Home CLS (Shift: SHIFT, CLS:
-// CA). A character goes as the typing profile types it (a letter, a digit,
+// CA). On the PC-1261 Tab is MODE too, which moves its slide switch between
+// RUN and PRO, Shift+Tab SHIFT, MODE: RSV. A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
 // a host key is the faceplate's only.
@@ -71,10 +72,11 @@ class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
 public:
     // The model's keys the map presses where models differ.
     struct Keys {
-        const char* mode = "basic";   // changes the mode: BASIC, the PC-1360's MODE
+        const char* mode = "basic";   // changes the mode: BASIC, the PC-1360's and PC-1261's MODE
         const char* clear = "cce";    // C·CE, the PC-1360's CLS
         bool sml = true;              // an SML key
         bool insDel = false;          // INS and DEL keys (the PC-1360)
+        bool shiftMode = false;       // SHIFT MODE goes to RSV (the PC-1261)
     };
     KeyboardMap1403(const calcu::typing::TypingProfile& profile, Keys keys) : profile_(&profile), keys_(keys) {}
     std::optional<calcu::typing::Mapped> map(const calcu::typing::HostKeyEvent&) const override;

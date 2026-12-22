@@ -175,6 +175,7 @@ Paths are relative to `sc61860/`.
 - **PC-1261, PC-1460: no `.machine` name** in cuasm: a source for them leaves the directive out.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
 - **PC-1261, PC-1460: no faceplate in the apps**, no INSPECTOR views.
+- **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
 - **PC-1360: ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
 - **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
