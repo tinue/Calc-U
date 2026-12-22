@@ -409,6 +409,26 @@ TEST(control_state_lists_only_models_and_variants_that_run) {
     CHECK(d.variants.size() == 1 && d.variants[0].id == VariantId{"V2"});
 }
 
+// Models in groups: group by group in ascending order, the default model
+// marked; one whose files are missing stays in its group, unavailable.
+TEST(control_state_model_groups) {
+    std::vector<calcu::machine::MachineDescriptor> models = mt::testCatalogue().models();   // test-seg, test-dot
+    for (auto& m : models) m.group = calcu::machine::ModelGroupId{"test-dot"};
+    const calcu::machine::Catalogue cat(models, mt::testCatalogue().peripherals());
+    const ControlState s = computeControlState(*dot(), testSetup(nullptr, &cat), false);
+    CHECK(s.models.size() == 2 && s.models[0].id == mt::kDot && s.models[1].id == mt::kSeg);
+    CHECK(!s.models[0].groupDefault && s.models[1].groupDefault);   // the last: the most powerful
+    CHECK(contains(toText(s.toValue()), "{\"id\":\"test-seg\",\"group\":\"test-dot\",\"default\":true,\"available\":true}"));
+    Runnable runs;
+    runs.model = [](const ModelId& m) { return m != mt::kSeg; };
+    const ControlState out = computeControlState(*dot(), testSetup(nullptr, &cat, runs), false);
+    CHECK_EQ(out.models.size(), std::size_t(1));   // no reason to list it: left out
+    runs.modelMissing = [](const ModelId&) { return std::optional<std::string>("No ROM."); };
+    const ControlState missing = computeControlState(*dot(), testSetup(nullptr, &cat, runs), true);
+    CHECK(missing.models.size() == 2 && missing.models[0].available.now);
+    CHECK(missing.models.size() == 2 && missing.models[1].available == (Availability{false, "No ROM."}));
+}
+
 TEST(control_state_lists_only_peripherals_and_variants_that_run) {
     Runnable runs;   // the 8k module's file is missing
     runs.peripheral = [](const PeripheralId& p, const std::optional<VariantId>& v) {

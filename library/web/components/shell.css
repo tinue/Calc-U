@@ -352,6 +352,22 @@
   border-bottom: 1px solid var(--calcu-banner-border);
   font: 12px system-ui, sans-serif;
 }
+/* The model picker with two levels: a button in the pickers' look, as wide
+   as the longest model name; its list and second level are fixed to the
+   viewport, in the menus' colours. */
+.calcu-client .calcu-model-button { display: inline-grid; align-items: center; text-align: left; cursor: default; }
+.calcu-client .calcu-model-button > span { grid-area: 1 / 1; }
+.calcu-client .calcu-model-width { visibility: hidden; }
+.calcu-client .calcu-model-width::after { content: attr(data-name); }
+.calcu-client .calcu-model-list { position: fixed; overflow-y: auto; overscroll-behavior: contain; font: 13px system-ui, sans-serif; }
+.calcu-client .calcu-model-list.calcu-shell-menu-items { top: auto; left: auto; min-width: 0; color: var(--calcu-menu-text); }
+.calcu-client .calcu-model-list .calcu-shell-row { padding: 0 0 0 4px; min-height: 24px; }
+.calcu-client .calcu-model-list .calcu-shell-row:hover { background: transparent; color: inherit; }
+.calcu-client .calcu-model-list .calcu-model-lit > .calcu-shell-row { background: var(--calcu-menu-hover); color: var(--calcu-menu-hover-text); }
+.calcu-client .calcu-model-more { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; width: 26px; font-size: 16px; }
+.calcu-client .calcu-model-touch .calcu-shell-row { min-height: 44px; font-size: 16px; }
+.calcu-client .calcu-model-touch .calcu-model-more { width: 44px; font-size: 22px; }
+.calcu-client .calcu-model-back { border-bottom: 1px solid var(--calcu-menu-border); }
 /* A group the bar model pushes (a spread bar: the media group, End). */
 .calcu-client .calcu-shell-bar-group.calcu-shell-pushed { margin-left: auto; }
 /* A compact bar keeps its labels unseen and out of the flow (measurable). */

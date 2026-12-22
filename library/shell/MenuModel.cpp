@@ -355,10 +355,9 @@ const MenuItem* findIn(const std::vector<MenuItem>& items, const std::string& id
 
 } // namespace
 
-std::vector<MenuItem> modelItems(const sessions::Value& cs) {
-    std::vector<MenuItem> out;
+std::vector<MenuItem> modelItems(const sessions::Value& cs, bool startsDefault) {
     const std::string running = read::text(cs, "model");
-    for (const auto& m : read::elements(cs, "models")) {
+    auto itemOf = [&](const Value& m) {
         const std::string id = read::text(m, "id");
         MenuItem i = action("model-" + id, id);
         i.checkable = true;
@@ -368,9 +367,42 @@ std::vector<MenuItem> modelItems(const sessions::Value& cs) {
             i.args = Value::object({{"name", id}});
         }
         applyAvailability(i, availabilityOf(m));
-        out.push_back(std::move(i));
+        return i;
+    };
+    std::vector<MenuItem> out;
+    const auto& models = read::elements(cs, "models");
+    for (std::size_t at = 0; at < models.size();) {   // a group's models are side by side
+        const std::string group = read::text(models[at], "group");
+        std::vector<MenuItem> list{itemOf(models[at])};
+        std::size_t byDefault = read::flag(models[at], "default") ? 0 : std::string::npos;
+        while (++at < models.size() && !group.empty() && read::text(models[at], "group") == group) {
+            if (read::flag(models[at], "default")) byDefault = list.size();
+            list.push_back(itemOf(models[at]));
+        }
+        if (list.size() == 1) {
+            out.push_back(std::move(list.front()));
+            continue;
+        }
+        MenuItem entry = submenu("model-group-" + group, {}, {});
+        const MenuItem& d = list[std::min(byDefault, list.size() - 1)];   // the default left out: the most powerful
+        entry.label = d.label;
+        if (startsDefault) {
+            entry.checkable = true;
+            entry.checked = d.checked;
+            entry.command = d.command;
+            entry.args = d.args;
+            entry.enabled = d.enabled;
+            entry.reason = d.reason;
+        }
+        entry.children = std::move(list);
+        out.push_back(std::move(entry));
     }
     return out;
+}
+
+bool modelsInGroups(const sessions::Value& cs) {
+    const auto& models = read::elements(cs, "models");
+    return std::any_of(models.begin(), models.end(), [](const Value& m) { return !read::text(m, "group").empty(); });
 }
 
 PlaceKind placeKind(const sessions::Value& place, const ShellProduct& p) {

@@ -25,6 +25,10 @@ struct BarControl {
     // for none. A module slot's media picker shows the topic's `short`.
     std::string shown;
     bool shortShown = false;
+    // The model picker of a product with model groups: its choices have a
+    // second level (modelItems with `startsDefault`), their labels are the
+    // full names, `shown` is the running model.
+    bool twoLevels = false;
     bool plugged = false;     // a button: shown as pressed
     // The bar may leave it out where its room is too narrow: a menu (and
     // More) has it too. The model picker and the places' controls.

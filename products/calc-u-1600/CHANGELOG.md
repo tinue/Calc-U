@@ -5,6 +5,8 @@
 - **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421, the PC-1261 and the PC-1460 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
 - **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into Calc-U-1600's; the debugger's port is 32168 (was 32140).
 - **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
+- **Model picker and Machine ▸ Model:** one entry per group of models with the same ROM: a click in the picker starts the group's default model, `›` or resting the pointer shows them all; a model without its ROM files is shown disabled.
+- **Default model:** `[default-model] PC-1401`, `PC-1403` and `PC-1500` in the settings file set the model that stands for its group (empty: the most powerful one).
 - **ROM at the start:** `[rom] PC-1500` (`A01`, `A03`, `A04`) and `[rom] PC-1600` (`New`, `Old`) in the settings file set the ROM these models start with.
 - **ROM files:** a missing or bad file takes away only the models that need it.
 - **PC-14xx and PC-1360, machine code with a start address:** a CE-140F disk file (`SAVE M`, `sde convert`'s `.ce140f.bin`), under any name, and an assembly source with `.entry` load on every model and show the right `CALL`; `load-code … run`, a preset's `program:` (in RUN mode: press the mode key in `keys:` first) and the VS Code debugger start them there.

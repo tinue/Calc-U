@@ -8,6 +8,7 @@
 #include "TempFolder.hpp"
 #include "qt6/HostInfo.hpp"
 #include "qt6/MediaPicker.hpp"
+#include "qt6/ModelPicker.hpp"
 #include "qt6/PanelArea.hpp"
 #include "qt6/PaperPanel.hpp"
 #include "qt6/PaperWindow.hpp"
@@ -21,6 +22,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
+#include <QElapsedTimer>
+#include <QKeyEvent>
 #include <QDialogButtonBox>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -954,4 +957,149 @@ TEST(paper_own_window_not_offered_without_settings) {
     CHECK(button && !button->isVisible());
     area->setPaperOwnWindow(true);
     CHECK(!area->paperOwnWindow());
+}
+
+// ── The model picker with two levels ────────────────────────────────────
+
+namespace {
+
+// Model-A alone in its group; Model-B and Model-C in one, Model-C the default.
+Value groupedState(const std::string& running, bool defaultRuns = true) {
+    auto cs = shell::test::controlState(running);
+    const machine::ModelGroupId a{"Model-A"}, b{"Model-B"};
+    cs.models = {{machine::ModelId{"Model-A"}, {}, a, true}, {machine::ModelId{"Model-B"}, {}, b, false},
+                 {machine::ModelId{"Model-C"}, {}, b, true}};
+    if (!defaultRuns) cs.models[2].available = shell::test::unavailable("The Model-C cannot run: c.bin is missing.");
+    return cs.toValue();
+}
+
+struct PickerRig {
+    explicit PickerRig(const std::string& running = "Model-A", bool defaultRuns = true) {
+        w.part.publish("control-state", groupedState(running, defaultRuns));
+        w.step();
+        w.window.show();
+        w.settle();
+        picker = w.find<qt6::ModelPicker>(names::kBarModel);
+        CHECK(picker != nullptr);
+    }
+    void open() {
+        picker->showPopup();
+        w.settle();
+        list = picker->list();
+        group = list->findChild<QAction*>(QStringLiteral("bar-model-group-Model-B"));
+        sub = group->menu();
+    }
+    QPoint at(QAction* a) const { return QPoint(40, list->actionGeometry(a).center().y()); }
+    QPoint arrow(QAction* a) const { return QPoint(list->actionGeometry(a).right() - 8, list->actionGeometry(a).center().y()); }
+    void move(QPoint p) const {
+        QMouseEvent e(QEvent::MouseMove, QPointF(p), list->mapToGlobal(QPointF(p)), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(list, &e);
+    }
+    void key(QMenu* m, int k) const {
+        QKeyEvent e(QEvent::KeyPress, k, Qt::NoModifier);
+        QApplication::sendEvent(m, &e);
+    }
+    void clickAt(QPoint p) {
+        move(p);
+        click(list, p);
+        release(list, p);
+        w.settle();
+        w.settle();   // the choice is sent once the list's event is over
+    }
+    std::string sent() { return arg(w.part.last("model") ? &w.part.last("model")->args : nullptr, "name"); }
+
+    TestWindow w;
+    qt6::ModelPicker* picker = nullptr;
+    QMenu* list = nullptr;
+    QMenu* sub = nullptr;
+    QAction* group = nullptr;
+};
+
+} // namespace
+
+TEST(model_picker_lists_the_groups) {
+    PickerRig r;
+    CHECK(r.picker->currentText() == QStringLiteral("Model-A") && r.picker->focusPolicy() == Qt::NoFocus);
+    r.open();
+    CHECK(titles(r.list) == (QStringList{"bar-model-Model-A", "bar-model-group-Model-B"}));
+    CHECK(r.group->text() == QStringLiteral("Model-C"));   // the group's default
+    CHECK(titles(r.sub) == (QStringList{"bar-model-Model-B", "bar-model-Model-C"}));
+    CHECK(r.list->actions()[0]->isChecked() && !r.group->isChecked());
+    // A model that is not its group's default: shown closed, marked in the second level alone.
+    PickerRig b("Model-B");
+    CHECK(b.picker->currentText() == QStringLiteral("Model-B"));
+    CHECK_EQ(b.picker->sizeHint().width(), r.picker->sizeHint().width());
+    b.open();
+    CHECK(!b.group->isChecked() && b.sub->actions()[0]->isChecked() && !b.sub->actions()[1]->isChecked());
+}
+
+TEST(model_picker_click_and_enter_start_the_default) {
+    PickerRig r;
+    r.open();
+    r.clickAt(r.at(r.group));
+    CHECK_EQ(r.sent(), std::string("Model-C"));
+    CHECK(!r.list || !r.list->isVisible());
+    PickerRig e;
+    e.open();
+    e.list->setActiveAction(e.list->actions()[0]);
+    e.key(e.list, Qt::Key_Down);
+    CHECK(!e.sub->isVisible());
+    e.key(e.list, Qt::Key_Return);
+    e.w.settle();
+    e.w.settle();
+    CHECK_EQ(e.sent(), std::string("Model-C"));
+}
+
+TEST(model_picker_second_level) {
+    PickerRig r;
+    r.open();
+    // The "›" at once, without starting the default.
+    r.clickAt(r.arrow(r.group));
+    CHECK(r.sub->isVisible() && r.list->isVisible());
+    CHECK_EQ(r.sent(), std::string("<none>"));
+    r.sub->actions()[0]->trigger();
+    r.w.settle();
+    r.w.settle();
+    CHECK_EQ(r.sent(), std::string("Model-B"));
+    // The arrow keys.
+    PickerRig k;
+    k.open();
+    k.list->setActiveAction(k.list->actions()[0]);
+    k.key(k.list, Qt::Key_Down);
+    k.key(k.list, Qt::Key_Right);
+    CHECK(k.sub->isVisible());
+    k.key(k.sub, Qt::Key_Left);
+    CHECK(!k.sub->isVisible() && k.list->isVisible());
+    // The pointer's rest: about half a second, not at once.
+    PickerRig h;
+    h.open();
+    for (int dx : {0, 2, 4}) h.move(h.at(h.list->actions()[0]) + QPoint(dx, 0));
+    QElapsedTimer t;
+    t.start();
+    for (int dx : {0, 2, 4}) h.move(h.at(h.group) + QPoint(dx, 0));
+    while (!h.sub->isVisible() && t.elapsed() < 3000) QApplication::processEvents(QEventLoop::AllEvents, 5);
+    CHECK(h.sub->isVisible());
+    CHECK(t.elapsed() >= 400);
+}
+
+TEST(model_picker_default_that_cannot_start) {
+    PickerRig r("Model-A", false);
+    r.open();
+    CHECK(r.group->toolTip() == QStringLiteral("The Model-C cannot run: c.bin is missing."));
+    r.list->setActiveAction(r.list->actions()[0]);
+    r.clickAt(r.at(r.group));
+    CHECK_EQ(r.sent(), std::string("<none>"));
+    CHECK(r.sub->isVisible());   // the second level opens all the same
+    CHECK(r.sub->actions()[0]->isEnabled() && !r.sub->actions()[1]->isEnabled());
+}
+
+// The open list stays while the bar changes; the picker is the same widget.
+TEST(model_picker_stays_open_while_the_bar_changes) {
+    PickerRig r;
+    r.open();
+    r.w.part.publish("control-state", groupedState("Model-B"));
+    r.w.step();
+    CHECK(r.w.find<qt6::ModelPicker>(names::kBarModel) == r.picker);
+    CHECK(r.list == r.picker->list() && r.list->isVisible());
+    CHECK(r.picker->currentText() == QStringLiteral("Model-B"));
 }

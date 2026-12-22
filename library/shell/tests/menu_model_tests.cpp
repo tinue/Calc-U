@@ -563,3 +563,37 @@ TEST(product_toggle_and_submenu) {
     p.items.back().children.front().command = {};
     CHECK(!checkShellProduct(p, st::inputs().controlState).empty());
 }
+
+// Model groups: a group with one model is a plain entry, one with more a
+// submenu with its default's name; only the picker's entry starts it.
+TEST(model_groups_in_the_menu_and_the_picker) {
+    auto cs = st::controlState("Model-B");
+    using calcu::machine::ModelGroupId;
+    using calcu::machine::ModelId;
+    cs.models = {{ModelId{"Model-A"}, {}, ModelGroupId{"Model-A"}, true},
+                 {ModelId{"Model-B"}, {}, ModelGroupId{"Model-B"}, false},
+                 {ModelId{"Model-C"}, st::unavailable("No ROM."), ModelGroupId{"Model-B"}, true}};
+    const auto in = st::inputs(cs.toValue());
+    const auto ms = menus(in, st::product(), kQt);
+    CHECK_EQ(join(ids(findItem(ms, "model")->children)), std::string("model-Model-A model-group-Model-B"));
+    const MenuItem* group = findItem(ms, "model-group-Model-B");
+    CHECK(group && group->kind == MenuItem::Kind::Submenu && group->label == "Model-C");
+    CHECK(group->command.value.empty() && group->enabled && !group->checkable);
+    CHECK_EQ(join(ids(group->children)), std::string("model-Model-B model-Model-C"));
+    CHECK(group->children[0].checked && !group->children[1].enabled);
+    const auto b = bar(in, st::product());
+    const BarControl& picker = b.front().controls.front();
+    CHECK(picker.twoLevels && picker.shown == "Model-B");
+    CHECK_EQ(picker.choices[0].label, std::string("Model-A"));   // the full name, no bar label
+    const MenuItem& entry = picker.choices[1];
+    CHECK(entry.kind == MenuItem::Kind::Submenu && entry.command.value == "model" && !entry.checked);
+    CHECK(entry.args == Value::object({{"name", "Model-C"}}));
+    CHECK(!entry.enabled && entry.reason == "No ROM.");
+    // The default runs: its entry has the mark too and sends nothing.
+    cs.model = ModelId{"Model-C"};
+    cs.models[2].available = {};
+    const MenuItem runs = modelItems(cs.toValue(), true)[1];
+    CHECK(runs.checked && runs.command.value.empty() && runs.children[1].checked);
+    // Without groups: as before.
+    CHECK(!bar(st::inputs(), st::product()).front().controls.front().twoLevels);
+}

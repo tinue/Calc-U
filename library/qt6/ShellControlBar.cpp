@@ -1,6 +1,7 @@
 #include "qt6/ShellControlBar.hpp"
 #include "qt6/ChromeStyle.hpp"
 #include "qt6/MediaPicker.hpp"
+#include "qt6/ModelPicker.hpp"
 #include "qt6/Shell.hpp"
 #include "qt6/SlotPicker.hpp"
 #include "shell/ObjectNames.hpp"
@@ -341,6 +342,12 @@ void ShellControlBar::chooseMore(const MenuItem& i) {
 QWidget* ShellControlBar::build(const BarControl& c, QWidget* parent) {
     switch (c.kind) {
     case BarControl::Kind::ModelPicker: {
+        if (c.twoLevels) {
+            if (!modelPicker_) modelPicker_ = new ModelPicker(choose(), parent);
+            modelPicker_->setChrome(chrome_);
+            modelPicker_->set(c);
+            return modelPicker_;
+        }
         QComboBox* box = shellPicker(c.choices, choose(), parent);
         box->setObjectName(shell::names::kBarModel);
         return box;
@@ -377,7 +384,7 @@ void ShellControlBar::set(const std::vector<shell::BarGroupModel>& model) {
     shown_ = model;
     for (std::size_t g = 0; g < groups_.size(); ++g) {
         for (auto& [id, w] : shellWidgets_[g]) {
-            if (w == more_) continue;   // kept, see moreButton()
+            if (w == more_ || w == modelPicker_) continue;   // kept, see moreButton()
             w->hide();
             w->setObjectName(QString());   // gone for the scenarios before it is deleted
             w->deleteLater();

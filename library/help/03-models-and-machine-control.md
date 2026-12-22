@@ -14,7 +14,9 @@ its models keeps.
 Choose the model in the model picker at the left of the control bar, or
 under **Machine ▸ Model ▸**, where the running model is marked. Both list
 only the models that can run: a model whose ROM files are missing
-([ROMs](#roms)), or one that has no faceplate, is left out.
+([ROMs](#roms)), or one that has no faceplate, is left out. A product that
+lists its models in groups shows a model with missing ROM files disabled,
+with the reason as its tooltip.
 
 A model switch builds a new machine of that model, as at a start of the
 product:
@@ -115,8 +117,8 @@ Machine menu then; Help and About still work.
 A product may instead start each model on its own files: then it starts
 a model whose files are all there (the startup model when it can run,
 else the first one that can), says in a notice which models cannot run
-and which files they lack, and leaves them out of the model picker and
-the Model menu. Your
+and which files they lack, and they cannot be chosen in the model picker
+and the Model menu. Your
 settings stay as they are, so the startup model comes back once its
 files are there. Only when no model has all its files does it start no
 machine, as above.

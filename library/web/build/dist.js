@@ -50,7 +50,7 @@ const COMPONENT_CSS = ["fonts.css", "paper.css", "media.css", "panels.css"].map(
 // The shell, its models first.
 COMPONENT_SOURCES.push(...["shellModel.js", "useShell.jsx", "ShellModal.jsx", "ShellMenuBar.jsx", "ShellControlBar.jsx",
   "ShellSettings.jsx", "ShellAbout.jsx", "ShellNotice.jsx", "ShellLoading.jsx", "ShellPanelArea.jsx",
-  "useShellFaceplate.jsx", "dotMatrix.js", "ShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx",
+  "useShellFaceplate.jsx", "dotMatrix.js", "ShellFaceplate.jsx", "ShellRomsMissing.jsx", "ShellMoreMenu.jsx", "ShellModelPicker.jsx",
   "ShellStorageBanner.jsx", "PaperWindow.jsx", "Panels.jsx"].map((n) => path.join(WEB, "components", n)));
 COMPONENT_CSS.push(path.join(WEB, "components", "shell.css"));
 // Host keys to `host-key-down` and the keys held down.

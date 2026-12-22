@@ -37,6 +37,8 @@ struct VariantChoice {
 struct ModelEntry {
     machine::ModelId id;
     Availability available;
+    machine::ModelGroupId group = {};   // empty: in no group
+    bool groupDefault = false;          // the model that stands for its group
     bool operator==(const ModelEntry&) const = default;
 };
 

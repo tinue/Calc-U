@@ -2,6 +2,7 @@
 #include "machine/Attach.hpp"
 #include "peripherals/Controls.hpp"
 #include "sessions/LibraryTopics.hpp"
+#include "settings/Startup.hpp"
 #include <algorithm>
 #include <cstddef>
 #include <initializer_list>
@@ -73,8 +74,25 @@ private:
     }
 
     void models(ControlState& out) const {
+        for (const auto& g : cat_.groups()) {
+            // The setting names a model of the group, or the group's last stands for it.
+            const machine::ModelId set{setup_.settings ? settings::defaultModel(*setup_.settings, g.models.front().value)
+                                                       : std::string()};
+            const bool known = std::find(g.models.begin(), g.models.end(), set) != g.models.end();
+            const machine::ModelId& byDefault = known ? set : g.models.back();
+            for (const auto& id : g.models) {
+                std::optional<std::string> missing;
+                if (!modelRuns(id)) {
+                    if (setup_.runs.modelMissing) missing = setup_.runs.modelMissing(id);
+                    if (!missing) continue;
+                }
+                out.models.push_back(ModelEntry{id, missing ? Availability{false, *missing} : ruled(ModelKey{id}, true),
+                                                cat_.model(id)->group, id == byDefault});
+            }
+        }
         for (const auto& d : cat_.models())
-            if (modelRuns(d.model)) out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});
+            if (d.group.value.empty() && modelRuns(d.model))
+                out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});
         out.model = m_.model();
     }
 

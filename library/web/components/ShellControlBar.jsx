@@ -1,6 +1,7 @@
 // ShellControlBar -- the control bar of the React set: the groups of useCalcuShell's bar
 // model left to right; pickers with the empty place named ("No printer"); a button for
-// a place one peripheral fits; the library's module picker and the media owners'
+// a place one peripheral fits; the two-level model picker of a product with
+// model groups (ShellModelPicker); the library's module picker and the media owners'
 // controls as the product hands them in; the product's own controls in the
 // group it names (it reads its own product entries). A group
 // without a control takes no room. Names: control-bar,
@@ -82,6 +83,7 @@ function ShellControlBar({ shell, slotPicker, mediaControls, extra, compact, dro
   const renderControl = (c) => {
     switch (c.kind) {
       case "model":
+        if (c.twoLevels) return <ShellModelPicker key="model" shell={s} control={c} />;
         return <ShellPicker key="model" name="bar-model" choices={c.choices} onChoose={s.choose} />;
       case "slot":
         return (
