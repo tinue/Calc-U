@@ -45,7 +45,7 @@ using calcu::dap::Value;
 const char* kMemtestBin = "tests/fixtures/cuasm/memtest.bin";
 const char* kMemtestListing = "tests/fixtures/cuasm/memtest.dbg.json";
 const char* kMemtestAsm = "tests/fixtures/cuasm/memtest.asm";
-const char* kPc1500Preset = "examples/startup/default-pc1500.pc1500";
+const char* kPc1500Preset = "examples/pc1500/startup/default-pc1500.pc1500";
 
 using calcu::dap::test::obj;
 using calcu::dap::test::TestTransport;

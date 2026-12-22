@@ -180,8 +180,8 @@ More on machine code is in [Machine-code programs](09-machine-code.md).
 
 A preset that prepares a module and a disk and saves both as templates
 next to itself, and the preset that uses them:
-[make_diskworks_media.pc1600](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/dwx/make_diskworks_media.pc1600)
-and [DiskWorks.pc1600](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/dwx/DiskWorks.pc1600).
+[make_diskworks_media.pc1600](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/dwx/make_diskworks_media.pc1600)
+and [DiskWorks.pc1600](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/dwx/DiskWorks.pc1600).
 
 ## Calc-U-1600's steps
 
@@ -205,16 +205,23 @@ have [their own IDs](10-preset-sections.md#key-ids-of-the-pc-14xx-and-the-pc-136
 ## The examples
 
 The presets Calc-U-1600 comes with are under **File ▸ Examples**, by
-name, in four groups: BASIC (Hanoi, the Towers of Hanoi), Plotter
-(Lissajous on the CE-150 of a PC-1500A; on the CE-1600P Lissajous,
-Rectangles in four pens, a globe, a biorhythm chart and a character
-chart), Machine code (a memory test of the PC-1500A) and Printer (a year's
-calendar and the character set of the CE-126P, on the PC-1403H and the
-PC-1401). Every
+name, in groups. The menu has the examples for the models with the same ROM
+as the one that runs:
+
+| Models | Examples |
+|---|---|
+| PC-1500, PC-1500A | Plotter: Lissajous on the CE-150. Machine code: a memory test of the PC-1500A |
+| PC-1600 | BASIC: Hanoi, the Towers of Hanoi. Plotter, on the CE-1600P: Lissajous, Rectangles in four pens, a globe, a biorhythm chart and a character chart |
+| PC-1403H, PC-1403 | Printer: a year's calendar and the character set of the CE-126P |
+| PC-1401, PC-1402 | Printer: the same two |
+| PC-1360 | none; **Examples** is disabled |
+
+An example keeps the model that runs, unless it is for one of them only: on a
+PC-1500 the memory test switches to the PC-1500A. Every
 example, also those not bundled, is in the
 [examples folder](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples)
 of the source repository; download it to open the files with **File ▸
-Load Preset…**.
+Load Preset…**, with a model of its folder (`pc1500`, `pc1600`, …) running.
 
 ## Startup presets
 

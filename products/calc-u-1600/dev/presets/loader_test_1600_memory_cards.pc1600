@@ -1,6 +1,6 @@
 # Loader regression: the fast BASIC loader with memory modules in both
 # slots (CE-1600M, and the CE-1601M formatted and split as a RAM disk). It
-# loads the globe program (examples/plotter/globus.bas) and plots it on the
+# loads the globe program (examples/pc1600/plotter/globus.bas) and plots it on the
 # CE-1600P.
 format-version: 2
 model: PC-1600
@@ -19,7 +19,7 @@ keys:
 # A `.bas` listing is tokenized while it loads -- much faster than typing
 # it in.
 program:
-  file: ../../examples/plotter/globus.bas
+  file: ../../examples/pc1600/plotter/globus.bas
 
 # After loading, switch to RUN mode and start the program. Answer the
 # input parameters and then wait for finish.

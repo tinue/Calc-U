@@ -74,7 +74,7 @@ test("unknown_layout_warns_and_is_ignored", () => {
 // without the prefix `examples:`; the session's start gets the bundle path.
 test("preset_with_or_without_examples_prefix", () => {
   assert.equal(ctx.bundlePathOf("sum.ti59"), "examples:sum.ti59");
-  assert.equal(ctx.bundlePathOf("examples:plotter/globus.pc1600"), "examples:plotter/globus.pc1600");
+  assert.equal(ctx.bundlePathOf("examples:pc1600/plotter/globus.pc1600"), "examples:pc1600/plotter/globus.pc1600");
   assert.equal(ctx.bundlePathOf(""), "");
   assert.equal(ctx.bundlePathOf(undefined), "");
 });

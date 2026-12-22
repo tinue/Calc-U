@@ -38,7 +38,7 @@ struct BundleDirs {
     std::string floppies, cassettes;
 };
 
-// A bundled preset as Settings stores it: "examples:basic/hanoi.pc1600",
+// A bundled preset as Settings stores it: "examples:pc1600/basic/hanoi.pc1600",
 // relative to AppPaths::bundledExamplesDir(), so it survives the app moving.
 constexpr const char* kExamplePresetPrefix = "examples:";
 

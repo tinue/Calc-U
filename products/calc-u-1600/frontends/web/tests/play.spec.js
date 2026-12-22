@@ -60,7 +60,7 @@ test('?model= and ?preset= start with them', async ({ page }) => {
   // started as without it: the last used model
   await expect(page.locator('.calcu-face[data-model="PC-1500"]')).toHaveCount(1, { timeout: 30000 });
   await page.setViewportSize(TALL);
-  for (const preset of ['plotter/rectangles-1600.pc1600', 'examples:plotter/rectangles-1600.pc1600']) {
+  for (const preset of ['pc1600/plotter/rectangles-1600.pc1600', 'examples:pc1600/plotter/rectangles-1600.pc1600']) {
     await gotoReady(page, `?preset=${preset}`);
     await expect(page.locator('[data-panel=paper][data-empty=false]')).toHaveCount(1, { timeout: 45000 });
     await expect(page.locator(c('notice'))).toHaveCount(0);
@@ -71,6 +71,7 @@ test('?model= and ?preset= start with them', async ({ page }) => {
 // examples/bundle.yaml), each shown with its name and description; the
 // Examples ▸ menu does not offer them.
 test('a startup preset is picked by its name and description', async ({ page }) => {
+  await page.setViewportSize(TALL);
   await gotoReady(page);
   await menu(page, 'file', 'settings');
   await page.locator(c('settings-page-models')).click();
@@ -80,9 +81,32 @@ test('a startup preset is picked by its name and description', async ({ page }) 
   await expect.poll(async () => shown(row)).toContain('CE-150 + CE-163F');
   await page.locator(c('settings-close')).click();
   const examples = ((await h.ask(page, 'preset-list')).value.entries || []).filter((e) => e.kind === 'example');
-  expect(examples.some((e) => e.bundlePath.startsWith('examples:startup/'))).toBe(false);
-  await example(page, 'examples:basic/hanoi.pc1600');   // the menu's item for it
-  await expect(page.locator('.calcu-face[data-model="PC-1600"]')).toHaveCount(1, { timeout: 30000 });
+  expect(examples.some((e) => e.bundlePath.includes('/startup/'))).toBe(false);
+  await example(page, 'examples:pc1500/plotter/lissajou-1500.pc1500');   // the menu's item for it
+  await expect(page.locator('[data-panel=paper]')).toHaveAttribute('data-owner', 'CE-150', { timeout: 30000 });
+});
+
+// File ▸ Examples has those for the running model's family; the PC-1360 has none.
+test('the examples are the running family\'s', async ({ page }) => {
+  await gotoReady(page);
+  const shownGroups = async () => {
+    await page.locator(c('menu-file')).click();
+    const ex = page.locator(c('item-examples'));
+    const off = (await ex.getAttribute('aria-disabled')) === 'true';
+    const reason = await ex.getAttribute('title');
+    await ex.hover();
+    const groups = off ? [] : await page.locator('[data-calcu^="item-examples-"] > .calcu-shell-row .calcu-shell-label').allTextContents();
+    await page.keyboard.press('Escape');
+    return off ? reason : groups.join(' ');
+  };
+  expect(await shownGroups()).toBe('Plotter Machine code');
+  for (const [model, groups] of [['PC-1600', 'BASIC Plotter'], ['PC-1403H', 'Printer'], ['PC-1402', 'Printer'],
+    ['PC-1360', 'There are no examples for the PC-1360.']]) {
+    await pickModel(page, model);
+    await expect(page.locator(`.calcu-face[data-model="${model}"]`)).toHaveCount(1, { timeout: 30000 });
+    await notBusy(page);
+    expect(await shownGroups()).toBe(groups);
+  }
 });
 
 test('the panels take only the room a full-width faceplate leaves', async ({ page }) => {
@@ -239,8 +263,8 @@ test('the control bar follows the model: peripherals, floppy, tape', async ({ pa
 // appears under the plotter's name with marks on it.
 test('plotter example shows the paper panel with marks', async ({ page }) => {
   await page.setViewportSize(TALL);
-  await gotoReady(page);
-  await example(page, 'examples:plotter/rectangles-1600.pc1600');
+  await gotoReady(page, '?model=PC-1600');
+  await example(page, 'examples:pc1600/plotter/rectangles-1600.pc1600');
   await expect(page.locator('[data-panel=paper][data-empty=false]')).toHaveCount(1, { timeout: 45000 });
   await expect(page.locator('[data-panel=paper] [data-calcu=paper-owner]')).toHaveText('CE-1600P');
 });
@@ -249,8 +273,8 @@ test('plotter example shows the paper panel with marks', async ({ page }) => {
 // and its result shows.
 test('bundled example loads and its result shows', async ({ page }) => {
   await page.setViewportSize(TALL);
-  await gotoReady(page);
-  await example(page, 'examples:basic/hanoi.pc1600');
+  await gotoReady(page, '?model=PC-1600');
+  await example(page, 'examples:pc1600/basic/hanoi.pc1600');
   await expect(page.locator('.calcu-face[data-model="PC-1600"]')).toHaveCount(1, { timeout: 30000 });
   await waitForScreen(page, /Hanoy Towers|Bricks/, 45000);
   await expect(page.locator(c('notice'))).toHaveCount(0);

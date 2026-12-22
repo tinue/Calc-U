@@ -209,7 +209,7 @@ test('the web settings', async ({ page }) => {
     const rows = ((await h.topic(page, 'settings')) || {}).rows || [];
     const v = (s, k) => (rows.find((r) => r.section === s && r.key === k) || {}).value;
     return [v('startup', 'model'), v('preset', 'PC-1500'), v('sound', 'volume')];
-  }).toEqual(['PC-1600', 'examples:startup/default-pc1500.pc1500', '30']);
+  }).toEqual(['PC-1600', 'examples:pc1500/startup/default-pc1500.pc1500', '30']);
   // Kept in Calc-U-1600.ini over a reload, once the file has reached the
   // browser's storage (IndexedDB "/persist", written a moment later).
   await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
@@ -433,7 +433,7 @@ test('peripheral buttons, disk picker and tape controls disabled while loading',
     };
     setInterval(look, 50);
   });
-  await h.send(page, 'load-preset', { ref: 'examples:plotter/rectangles-1600.pc1600' });
+  await h.send(page, 'load-preset', { ref: 'examples:pc1600/plotter/rectangles-1600.pc1600' });
   await h.notBusy(page);
   const seen = await page.evaluate(() => window.__whileBusy.filter((s) => s.disk !== null && s.tape !== null));
   expect(seen.length).toBeGreaterThan(0);

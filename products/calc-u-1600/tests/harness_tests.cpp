@@ -35,7 +35,8 @@ TEST(preset_wait_expect_screenshot_on_pc1600) {
     CHECK(server != nullptr);
     if (!server) return;
     auto reply = [&](const std::string& l) { return server->line(l).text; };
-    CHECK(reply("preset examples:basic/hanoi.pc1600").rfind("done", 0) == 0);
+    CHECK(reply("model PC-1600").rfind("done", 0) == 0);
+    CHECK(reply("preset examples:pc1600/basic/hanoi.pc1600").rfind("done", 0) == 0);
     // `wait` returns once the program waits for the user: past the title,
     // shown during WAIT 100 delays, at the first question.
     CHECK(reply("wait").rfind("done", 0) == 0);
@@ -602,7 +603,7 @@ TEST(harness_open_preset_bas_and_headered_bin) {
     ce158 += std::string("\x7C\x01\x00\x01\x7C\x01\x9A\x9A", 8);
     const std::string code = scratch("open_code.bin", ce158);
     CHECK_EQ(server->line("open " + code).text, std::string("done 1\nfile-kind open_code.bin machine-code-program\n"));
-    CHECK_EQ(server->line("open examples/startup/default-pc1500.pc1500").text,
+    CHECK_EQ(server->line("open examples/pc1500/startup/default-pc1500.pc1500").text,
              std::string("done 1\npreset default-pc1500.pc1500\n"));
     server->finish();
 }

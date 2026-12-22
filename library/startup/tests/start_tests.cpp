@@ -129,8 +129,35 @@ TEST(one_build_when_preset_named) {
     CHECK(r.done(c));
     CHECK_EQ(r.product.builds(), 1);
     CHECK_EQ(loader.calls.size(), std::size_t{1});
-    if (!loader.calls.empty()) CHECK(!loader.calls[0].second.startup && loader.calls[0].second.model == mt::kSeg);   // a preset for a family builds it
+    if (!loader.calls.empty()) CHECK(!loader.calls[0].second.startup && loader.calls[0].second.model == mt::kDot);   // the preset's
     CHECK(r.machine() && r.machine()->variant() == std::optional<VariantId>(VariantId{"V2"}));
+}
+
+// A preset for a family: the startup model where it is of it, else one of the
+// family; a model the start names stays.
+TEST(preset_of_another_family_starts_a_model_of_it) {
+    TestPresetLoader loader;
+    TestPresetLoader::Preset dot, both;
+    dot.plan.model = mt::kDot;
+    dot.family = {mt::kDot};
+    both.plan.model = mt::kDot;
+    both.family = {mt::kDot, mt::kSeg};
+    loader.presets["dot"] = dot;
+    loader.presets["both"] = both;
+    auto started = [&](Value args) {
+        RigOptions o;
+        o.start = false;
+        o.loader = &loader;
+        loader.calls.clear();
+        Rig r(o);
+        CHECK(r.done(r.send("start", std::move(args))));
+        CHECK(r.notices().empty() && r.product.builds() == 1);
+        CHECK(loader.calls.size() == 1 && r.machine());
+        return r.machine() ? r.machine()->model().value : std::string();
+    };
+    CHECK_EQ(started(Value::object({{"preset", "dot"}})), std::string("test-dot"));
+    CHECK_EQ(started(Value::object({{"preset", "both"}})), std::string("test-seg"));
+    CHECK_EQ(started(Value::object({{"preset", "both"}, {"model", "test-dot"}})), std::string("test-dot"));
 }
 
 TEST(unknown_model_notice_and_startup_model) {

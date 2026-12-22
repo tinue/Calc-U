@@ -289,11 +289,11 @@ TEST(log_lines_on_log_topic) {
     CHECK(f.start("PC-1500A"));
     f.send(calcu::sessions::kLogLevelCommand, calcu::sessions::Value::object({{"level", "info"}}));   // the progress lines
     (void)f.listener.mirror().takeAppended(calcu::sessions::kLogTopic);
-    CHECK(f.loadPreset("examples:startup/default-pc1500.pc1500").done);
+    CHECK(f.loadPreset("examples:pc1500/startup/default-pc1500.pc1500").done);
     std::string all;
     for (const auto& p : f.listener.mirror().takeAppended(calcu::sessions::kLogTopic))
         if (const auto* l = calcu::sessions::payloadAs<calcu::sessions::LogLine>(p)) all += l->text + "\n";
-    CHECK(has(all, "Preset examples:startup/default-pc1500.pc1500: PC-1500A"));
+    CHECK(has(all, "Preset examples:pc1500/startup/default-pc1500.pc1500: PC-1500A"));
     CHECK(has(all, "carried out to its end"));
 }
 

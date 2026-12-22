@@ -6,6 +6,6 @@ keys:
   - key: mode
   - type: NEW0
 program:
-  file: ../../../../examples/basic/hanoi.bas
+  file: ../../../../examples/pc1600/basic/hanoi.bas
 keys:
   - type: LIST

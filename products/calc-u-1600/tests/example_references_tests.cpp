@@ -9,8 +9,8 @@
 // a copy of examples/; the harness runs in emulated time only, so a run
 // gives the same replies each time. Left out: the paper's reach (the
 // strokes are compared). For make_diskworks_media also the files its
-// `saveas:` wrote, against the ones of examples/dwx/, without their time
-// stamps. A startup preset for a family runs on each of its models, the ones
+// `saveas:` wrote, against the ones of examples/pc1600/dwx/, without their time
+// stamps. A preset for a family runs on each of its models, the ones
 // after the first with a reference of their own: <…>.<model>.reference.
 //
 // Longer (`CalcU1600CoreTests --group longer`).
@@ -82,14 +82,19 @@ std::vector<Example> examplePresets() {
     std::sort(out.begin(), out.end());
     std::vector<Example> runs;
     for (const std::string& p : out) {
-        const bool family = slurp(p).find("\nfamily: PC-1500\n") != std::string::npos;
+        const std::string text = slurp(p);
+        if (text.find("\nfamily: PC-1600\n") != std::string::npos) {
+            runs.push_back({p, "PC-1600"});
+            continue;
+        }
+        const bool family = text.find("\nfamily: PC-1500\n") != std::string::npos;
         runs.push_back({p, family ? "PC-1500" : ""});
         if (family) runs.push_back({p, "PC-1500A", true});
     }
     return runs;
 }
 
-// examples/plotter/globus.pc1600 -> plotter_globus.pc1600
+// examples/pc1600/plotter/globus.pc1600 -> pc1600_plotter_globus.pc1600
 std::string baseOf(const Example& e) {
     std::string b = e.preset.substr(std::string("examples/").size());
     std::replace(b.begin(), b.end(), '/', '_');
@@ -260,8 +265,8 @@ std::vector<std::string> compare(const Example& preset, const fs::path& copy, st
     });
     if (!failed.empty()) return {failed};
     // The media make_diskworks_media saves next to itself: the module and
-    // the disk as the ones of examples/dwx/, but their time stamps.
-    if (base == "dwx_make_diskworks_media.pc1600")
+    // the disk as the ones of examples/pc1600/dwx/, but their time stamps.
+    if (base == "pc1600_dwx_make_diskworks_media.pc1600")
         for (const char* file : {"CE-1601M - Progs.module.yaml", "Progs.floppy.yaml"}) {
             // Left out besides the time stamps: the comments (a module file
             // keeps those of the bundled CE-1601M it was spliced into) and the
@@ -270,9 +275,9 @@ std::vector<std::string> compare(const Example& preset, const fs::path& copy, st
                 return l.rfind("saved:", 0) == 0 || l.rfind("#", 0) == 0 || l.rfind("description:", 0) == 0;
             };
             std::vector<std::string> want, got;
-            for (const std::string& l : linesOf(slurp(fs::path("examples/dwx") / file)))
+            for (const std::string& l : linesOf(slurp(fs::path("examples/pc1600/dwx") / file)))
                 if (!stamped(l)) want.push_back(rtrim(l));
-            for (const std::string& l : linesOf(slurp(copy / "examples/dwx" / file)))
+            for (const std::string& l : linesOf(slurp(copy / "examples/pc1600/dwx" / file)))
                 if (!stamped(l)) got.push_back(rtrim(l));
             // The content holds time stamps of its own (the directory entries
             // of the files SAVE wrote, by the harness's clock): rows of bytes
@@ -286,7 +291,7 @@ std::vector<std::string> compare(const Example& preset, const fs::path& copy, st
                     ++rows;
                 }
             std::printf("  %s: saved %s, %d rows of bytes differ (time stamps)\n", base.c_str(), file, rows);
-            if (!same) d.push_back(std::string("saved ") + file + ": differs from examples/dwx beyond rows of bytes");
+            if (!same) d.push_back(std::string("saved ") + file + ": differs from examples/pc1600/dwx beyond rows of bytes");
         }
     return d;
 }

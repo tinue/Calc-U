@@ -215,7 +215,7 @@ if(CALCU_TESTS)
   # its templates filled in.
   set(CALCU1600_PRESET_GLOBS)
   foreach(ext pc1500 pc1500a pc1600)
-    list(APPEND CALCU1600_PRESET_GLOBS examples/*/*.${ext} examples/*/*/*.${ext} tests/fixtures/presets/*.${ext}
+    list(APPEND CALCU1600_PRESET_GLOBS examples/*/*/*.${ext} examples/*/*/*/*.${ext} tests/fixtures/presets/*.${ext}
          dev/hardware-checks/*.${ext} dev/presets/*.${ext} docs/developer/screenshots/presets/*.${ext})
   endforeach()
   calcu_add_preset_check(CalcU1600Presets PRODUCT c1600 FILES ${CALCU1600_PRESET_GLOBS})

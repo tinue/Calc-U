@@ -79,6 +79,41 @@ TEST(entries_with_bundle_path_model_name_description_kind_group) {
     CHECK(v.find("entries") && v.find("entries")->elements()->size() == 5);
 }
 
+// A group's `family:`: the models its examples are shown for.
+TEST(group_for_a_family) {
+    calcu::testing::TempFolder t("calcu-bundle");
+    t.write("a.test-seg", header());
+    t.write("b.test-seg", header());
+    const auto bundle = [&](const std::string& family) {
+        t.write("bundle.yaml", std::string(kHead) + "startup: []\ngroups:\n  - group: G\n" + family +
+                                   "    examples:\n      - preset: { file: a.test-seg }\n"
+                                   "  - group: All\n    examples:\n      - preset: { file: b.test-seg }\n");
+    };
+    const DirectoryPresetBundle b(t.path());
+    Reading rd;
+    RigOptions o;
+    o.bundle = &b;
+    bundle("    family: TEST-SEG\n");
+    CHECK(checkBundle(b, rd.setup()).empty());
+    {
+        Rig r(o);
+        const auto l = listOf(r);
+        CHECK(l.size() == 2 && l[0].shownFor == std::vector{mt::kSeg} && l[1].shownFor.empty());
+        const auto v = r.ask("preset-list").result->toValue();
+        const auto* shown = v.find("entries")->elements()->front().find("shownFor");
+        CHECK(shown && shown->elements() && shown->elements()->size() == 1);
+    }
+    bundle("    family: test-dot\n");
+    CHECK(hasLine(checkBundle(b, rd.setup()),
+                  "examples:a.test-seg is for the test-seg, which is not of its group's family (test-dot)."));
+    bundle("    family: TI-1\n");
+    CHECK(hasLine(checkBundle(b, rd.setup()), "is in a group for the family of TI-1, which is no model."));
+    Rig r(o);
+    CHECK_EQ(listOf(r).size(), std::size_t(1));   // left out, the others stay
+    bundle("    families: test-seg\n");
+    CHECK(hasLine(checkBundle(b, rd.setup()), "A group has group:, examples:"));
+}
+
 TEST(header_only_entry_naming_missing_file_listed) {
     calcu::testing::TempFolder t("calcu-bundle");
     t.write("a.test-seg", header() + "preset-name: Needs a file\ntest-memory: { at: 0, file: gone.bin }\n");

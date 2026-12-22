@@ -220,7 +220,7 @@ or at once with **Reload** in the banner "A new version is ready.".
 
 A link can choose the model by its name (`model=PC-1500`, `PC-1403H` and
 so on) and a bundled preset to start with:
-`https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
+`https://calc-u.org/1600/play/?model=PC-1600&preset=pc1600/plotter/lissajou-1600.pc1600`.
 
 | | Desktop | Browser |
 |---|---|---|

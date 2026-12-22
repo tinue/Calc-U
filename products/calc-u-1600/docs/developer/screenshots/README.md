@@ -225,7 +225,7 @@ pictures into the build tree, and use `expect-panel`, `expect-title` and `comman
 [presets/](presets/) holds the presets written for screenshots, so the
 pictures don't change when an example preset does. They are ordinary
 presets of format 2 (see [Presets](../../../help/06-presets.md)) and may point at
-files elsewhere in the repo, e.g. `../../../../examples/plotter/lissajou-1600.bas`.
+files elsewhere in the repo, e.g. `../../../../examples/pc1600/plotter/lissajou-1600.bas`.
 
 **Leave the calculator in RUN mode.** PRO mode is only right when the shot
 shows a LIST or program entry. A capture taken in PRO mode logs a note. Start

@@ -1,7 +1,7 @@
 // Headless tests for the listings (debugger/Listing, cuasm's debug info)
 // and the source map (debugger/SourceMap) on Calc-U-1600's fixtures:
 //
-//   cuasm/memtest.*             examples/machine-code/memtest.asm (ENTRY 0x40C5),
+//   cuasm/memtest.*             examples/pc1500/machine-code/memtest.asm (ENTRY 0x40C5),
 //                               assembled by cuasm (fixtures/cuasm/README.md)
 //   listings/symbols.sym        a .SYMBOLS: table
 //

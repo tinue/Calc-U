@@ -75,7 +75,7 @@ python3 -I sc61860/tools/read_trace.py --watch-log <watch log>
 
 ## The example
 
-`examples/rom-dev/all-reset.sh <dir>` (CALCU names the harness program):
+`examples/pc1403/rom-dev/all-reset.sh <dir>` (CALCU names the harness program):
 the cold boot to MEMORY ALL CLEAR O.K.?, ENTER (ALL RESET), the prompt
 `0.`; a trace, the coverage with marks and a log watch on the BASIC
 pointers FF01–FF04 (BAS_START, BAS_END; PC-1403-Ref

@@ -55,7 +55,7 @@ test('an example prints on the CE-126P', async ({ page }) => {
   await page.locator(c('menu-file')).click();
   await page.locator(c('item-examples')).hover();
   await page.locator(c('item-examples-Printer')).hover();
-  await page.locator(c('item-example-examples:printer/ce126p-charset.pc1403h')).click();
+  await page.locator(c('item-example-examples:pc1403/printer/ce126p-charset.pc1403')).click();
   await expect(page.locator('[data-panel=paper]')).toHaveAttribute('data-owner', 'CE-126P', { timeout: 30000 });
   await page.locator(c('paper-view')).click();
   await expect(page.locator(c('paper-text'))).toContainText('0123456789ABCDEF', { timeout: 60000 });

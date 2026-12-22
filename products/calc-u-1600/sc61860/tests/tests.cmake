@@ -20,8 +20,8 @@ calcu_debug_o1(CalcU1600Sc61860DapTests)
 calcu_add_test(CalcU1600Sc61860DapTests frequent COMMAND CalcU1600Sc61860DapTests)
 
 calcu_add_preset_check(CalcU1600Sc61860Presets PRODUCT c1403
-                       FILES examples/*/*.pc1403h examples/*/*.pc1403 examples/*/*.pc1401 examples/*/*.pc1402
-                             examples/*/*.pc1360)
+                       FILES examples/*/*/*.pc1403h examples/*/*/*.pc1403 examples/*/*/*.pc1401 examples/*/*/*.pc1402
+                             examples/*/*/*.pc1360)
 if(EXISTS ${CALCU_SDK_DIR}/machines/pc1403)
   set(SC61860_SDK_PRESETS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets)
   calcu_add_preset_check(CalcU1600Sc61860SdkPresets PRODUCT c1403

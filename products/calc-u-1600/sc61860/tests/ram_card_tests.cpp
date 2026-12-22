@@ -225,7 +225,8 @@ TEST(ram_card_pc1360_without_a_card) {
 TEST(ram_card_pc1360_startup_preset) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
     Run r;
-    CHECK(r.done("preset examples/startup/default-pc1360.pc1360"));
+    CHECK(r.done("model PC-1360"));
+    CHECK(r.done("preset examples/pc1360/startup/default-pc1360.pc1360"));
     CHECK(r.done("wait"));
     CHECK(has(r.line("capabilities"), "place slot-1 RAM-32K\n"));
     CHECK(has(r.line("display-text"), "RUN MODE"));

@@ -734,7 +734,7 @@ TEST(dap1403_source_card_over_the_startup_preset) {
     CHECK(fx.started());
     Client c(fx);
     c.begin();
-    const std::string startup = fs::absolute("examples/startup/default-pc1360.pc1360").lexically_normal().generic_string();
+    const std::string startup = fs::absolute("examples/pc1360/startup/default-pc1360.pc1360").lexically_normal().generic_string();
     fx.settings.set("preset", "PC-1360", startup);
     c.request("attach", obj({{"model", Value("PC-1360")}, {"program", withCards({{"mem1", "card8k"}})}}));
     CHECK(c.said("Clean start: startup preset " + startup + ", with the source's .mem1 card8k"));

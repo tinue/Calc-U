@@ -23,7 +23,7 @@
 ;
 ; ============================================================
 ; Calling convention (CALL address,X), the same as
-; examples/machine-code/memtest.asm:
+; examples/pc1500/machine-code/memtest.asm:
 ;
 ;   - X's value on entry is irrelevant -- this test needs no input.
 ;   - This routine always sets carry before RTN, so BASIC always
@@ -47,7 +47,7 @@
 ENTRY       =       0x7C01      ; PC-1500A -- same "outside the module
                                  ; window, no BASIC-program-space
                                  ; reservation needed" convention as
-                                 ; examples/machine-code/memtest.asm.
+                                 ; examples/pc1500/machine-code/memtest.asm.
 
 ; ============================================================
             .cpu    lh5801

@@ -19,7 +19,7 @@ The same emulator runs in the browser at
 4. Pick a model from the control bar, and attach a memory module and/or a
    printer if you'd like to try those.
 5. **File ▸ Load Program…**, pick a `.bas` file from `examples/`
-   (e.g. `plotter/lissajou-1600.bas` on a PC-1600), and `RUN` it.
+   (e.g. `pc1600/plotter/lissajou-1600.bas` on a PC-1600), and `RUN` it.
    `examples/README.md` lists what else is in there.
 
 ## Status
@@ -44,7 +44,7 @@ then runs offline.
   says so.
 - A link can choose the model (`PC-1500` … `PC-1360`) and a
   bundled preset to start with:
-  `https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
+  `https://calc-u.org/1600/play/?model=PC-1600&preset=pc1600/plotter/lissajou-1600.pc1600`.
 - Not in the browser: the debugger, the serial ports, the host drive, and Machine ▸ Trace and Run Log ▸.
 
 ## Documentation

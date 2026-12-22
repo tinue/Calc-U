@@ -171,11 +171,12 @@ TEST(every_function_of_the_table) {
     if (!r.ok()) return;
 
     // Build a machine from a preset and run it.
-    CHECK_EQ(r.line("preset examples:basic/hanoi.pc1600"), std::string("done\n"));
+    CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
+    CHECK_EQ(r.line("preset examples:pc1600/basic/hanoi.pc1600"), std::string("done\n"));
     CHECK(starts(r.line("wait"), "done "));   // settled at the first question (the title shows during WAIT 100)
     CHECK_EQ(r.line("expect Tower Height"), std::string("done\n"));
     // Presets read and checked.
-    CHECK(starts(r.line("check-preset examples/basic/hanoi.pc1600 examples/interfaces/ce158_demo.pc1500a"), "done"));
+    CHECK(starts(r.line("check-preset examples/pc1600/basic/hanoi.pc1600 examples/pc1500/interfaces/ce158_demo.pc1500"), "done"));
     // The variants.
     CHECK_EQ(r.line("variant Old"), std::string("done\n"));
     CHECK_EQ(r.line("attach printer CE-1600P:old"), std::string("done\n"));

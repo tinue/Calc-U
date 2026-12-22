@@ -293,7 +293,7 @@ Its members, in this order:
 | `wait-finished` | command, operation | — | — |
 | `idle-state` | request | — | `{takesKeys, waits, ended, busy: [..]}` |
 | `check-preset` | request | `{ref, upload?}` or `{content, name?}` | `{ok: true}` |
-| `preset-list` | request | — | `{entries: [{bundlePath, models: [..], name, description, kind: "startup" \| "example", group, files: [..]}], cacheFolder}` (`cacheFolder`: the Web's file cache, else empty) |
+| `preset-list` | request | — | `{entries: [{bundlePath, models: [..], name, description, kind: "startup" \| "example", group, files: [..], shownFor: [..]}], cacheFolder}` (`cacheFolder`: the Web's file cache, else empty) |
 
 - `ref` is a path, or `examples:<path>` for a bundled preset. `content` is
   the preset's text; `name` names it in sentences (else `the preset`).
@@ -313,9 +313,14 @@ Its members, in this order:
   user and nothing is busy, for the product's stretch), `wait-finished`
   until its program has ended too, each at most one hour of emulated time;
   on a paused machine: `The machine is paused.`
+- `check-preset` reads and checks the whole file, one with `family:` for
+  the running model, or for a model of its family while another family
+  runs.
 - `idle-state` gives the product's answers now: the machine takes keys,
   it waits, it waits and the program has ended, and what is busy (names,
   empty: nothing).
+- `shownFor`: the models whose File ▸ Examples has the example (its
+  group's `family`, `bundle.md` §2.1); empty: every model.
 - `preset-list` without bundled presets: `This product bundles no presets
   of format 2 yet.`; an entry that cannot be read is left out and its
   sentence goes to the app log (warn).
@@ -685,7 +690,9 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 - `start` is taken once (`The product has started already.`): it builds
   the startup model (or `model`; an unknown one gives the notice `There
   is no model "<name>"; the startup model is used.`) with its startup
-  preset (or `preset`), and runs it to key readiness. A startup preset
+  preset (or `preset`), and runs it to key readiness. With `preset` and no
+  `model`, a preset that is not for the startup model starts the default
+  model of its family. A startup preset
   that cannot be loaded gives the notice `The startup preset of the
   <model> could not be loaded: <reason>. The <model> starts as its
   built-in default machine.`; one that fails while it runs `The startup

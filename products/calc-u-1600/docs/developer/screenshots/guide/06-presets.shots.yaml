@@ -5,5 +5,7 @@ window: 1430x1000
 shots:
   # What the startup preset explained in the guide leaves on the LCD.
   - name: 08-default-pc1600
-    preset: ../../../../examples/startup/default-pc1600.pc1600
+    preset: ../presets/pc1600-ready.pc1600   # the next one is for the PC-1600 as it runs
+    steps:
+      - preset: ../../../../examples/pc1600/startup/default-pc1600.pc1600
     capture: { target: lcd, file: 08-default-pc1600.png }

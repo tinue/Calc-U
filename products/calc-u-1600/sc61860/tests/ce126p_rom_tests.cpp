@@ -112,23 +112,23 @@ TEST(ce126p_rom_preset) {
 // unconverted: the katakana, 年, the slashed zero F0 at the end of row 0);
 // the calendar of the year of the host's clock (the harness's: 2000, a leap
 // year, 1 January a Saturday), then by RUN the one of a year typed (1
-// January 2027 is a Friday); the PC-1401's two.
+// January 2027 is a Friday); the PC-1401's two; each on both models of its family.
 TEST(ce126p_rom_bundled_examples_print) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    {
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
         Run r;
-        if (!c1403::test::started(r, "PC-1403H")) return;
-        CHECK_EQ(r.line("preset examples:printer/ce126p-charset.pc1403h"), std::string("done\n"));
+        if (!c1403::test::started(r, model)) return;
+        CHECK_EQ(r.line("preset examples:pc1403/printer/ce126p-charset.pc1403"), std::string("done\n"));
         const std::string paper = r.line("paper text");
         CHECK(has(paper, "  0123456789ABCDEF"));
         CHECK(has(paper, "0  + O@P`p⁰+ ｰﾀﾐÄ0"));
         CHECK(has(paper, "1 ≠−!1AQaq¹−｡ｱﾁﾑË年"));
         CHECK(has(paper, "F  Ø/?Ø_o▒㏘‾ｯｿﾏﾟß£"));
     }
-    {
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
         Run r;
-        if (!c1403::test::started(r, "PC-1403H")) return;
-        CHECK_EQ(r.line("preset examples:printer/calendar.pc1403h"), std::string("done\n"));
+        if (!c1403::test::started(r, model)) return;
+        CHECK_EQ(r.line("preset examples:pc1403/printer/calendar.pc1403"), std::string("done\n"));
         std::string paper = r.line("paper text");
         CHECK(has(paper, "Calendar 2000"));
         CHECK(has(paper, "February 2000\nMo     7 14 21 28\nTu  1  8 15 22 29\n"));
@@ -145,21 +145,22 @@ TEST(ce126p_rom_bundled_examples_print) {
         CHECK(has(paper, "Calendar 2027"));
         CHECK(has(paper, "Fr  1  8 15 22 29"));
         CHECK(has(paper, "December 2027"));
-    }    // The PC-1401's: the same table through its own routine (A85A, A7FA);
+    }
+    // The PC-1401's: the same table through its own routine (A85A, A7FA);
     // the calendar in upper case, its program loaded once the cold start
     // has set the BASIC pointers.
-    {
+    for (const char* model : {"PC-1401", "PC-1402"}) {
         Run r;
-        if (!c1403::test::started(r, "PC-1401")) return;
-        CHECK_EQ(r.line("preset examples:printer/ce126p-charset.pc1401"), std::string("done\n"));
+        if (!c1403::test::started(r, model)) return;
+        CHECK_EQ(r.line("preset examples:pc1401/printer/ce126p-charset.pc1401"), std::string("done\n"));
         const std::string paper = r.line("paper text");
         CHECK(has(paper, "0  + O@P`p⁰+ ｰﾀﾐÄ0"));
         CHECK(has(paper, "F  Ø/?Ø_o▒㏘‾ｯｿﾏﾟß£"));
     }
-    {
+    for (const char* model : {"PC-1401", "PC-1402"}) {
         Run r;
-        if (!c1403::test::started(r, "PC-1401")) return;
-        CHECK_EQ(r.line("preset examples:printer/calendar.pc1401"), std::string("done\n"));
+        if (!c1403::test::started(r, model)) return;
+        CHECK_EQ(r.line("preset examples:pc1401/printer/calendar.pc1401"), std::string("done\n"));
         const std::string paper = r.line("paper text");
         CHECK(has(paper, "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n"));
         CHECK(has(paper, "DECEMBER 2000"));

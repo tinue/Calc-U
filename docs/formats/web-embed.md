@@ -70,9 +70,9 @@ The shared props, in this order, then the product's own:
 | 1 | `width` | the parent's width | the component's width in CSS pixels |
 | 2 | `keyboard` | `true` | host keys reach the machine while the component has the focus; `false` turns it off |
 | 3 | `layout` | the product's default (§1.2) | the product's layout |
-| 4 | `preset` | none | a bundled preset to start with: its path inside the bundle (`sum.ti59`, `plotter/globus.pc1600`), with or without the prefix `examples:` |
+| 4 | `preset` | none | a bundled preset to start with: its path inside the bundle (`sum.ti59`, `pc1600/plotter/globus.pc1600`), with or without the prefix `examples:` |
 | 5 | `height` | the parent's height (Calc-U-59: from the width) | the component's height in CSS pixels |
-| 6 | `model` | the startup model | the model to start with, by its name as the glossary writes it (`TI-58C`, `PC-1600`) |
+| 6 | `model` | the startup model; with a `preset` for another family, that family's default model | the model to start with, by its name as the glossary writes it (`TI-58C`, `PC-1600`) |
 | 7 | `workerUrl` | `calc-engine-worker.js` beside `calc.js` | the worker's script, for a page that serves it from another path (the installed app: `app/engine-worker.js`) |
 | 8 | `paperWindow` | `false` | the full app's paper in its own window (§6): on a desktop page, never on mobile, the paper panel's button that opens the paper in a window of its own, titled `<product> — Printer` (Calc-U-59: with `layout: "auto"` only) |
 | 9 | the product's own | | Calc-U-59: `settings` (default `true`): whether Settings… is offered |

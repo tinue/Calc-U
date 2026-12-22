@@ -90,8 +90,8 @@ TEST(settings_declaration_keys_and_defaults) {
     CHECK(s.startupModelPreference() == "last");
     CHECK(s.file().text("storage", "save-folder").empty());
     for (Model m : {calcu::machine::ModelId{"PC-1500"}, calcu::machine::ModelId{"PC-1500A"}, calcu::machine::ModelId{"PC-1600"}}) CHECK(s.file().text("preset", m.value).empty());
-    s.file().set("preset", "PC-1600", "examples:basic/hanoi.pc1600");
-    CHECK(t.file.text("preset", "PC-1600") == "examples:basic/hanoi.pc1600");
+    s.file().set("preset", "PC-1600", "examples:pc1600/basic/hanoi.pc1600");
+    CHECK(t.file.text("preset", "PC-1600") == "examples:pc1600/basic/hanoi.pc1600");
     s.file().set("debug", "dap-enabled", "true");
     CHECK(t.file.raw("debug", "dap-enabled") == std::optional<std::string>("true") && s.file().boolean("debug", "dap-enabled"));
     s.file().set("trace", "max-file-size-mb", "7");
@@ -172,13 +172,13 @@ TEST(first_start_defaults_and_writes_file) {
     const std::string text = readText(path);
     // The defaults but each group's startup preset (its first value).
     std::string want = cs::SettingsFile::defaultText(cu1600::settingsDecl());
-    for (const auto& [m, preset] : {std::pair{"PC-1500", "default-pc1500.pc1500"}, std::pair{"PC-1600", "default-pc1600.pc1600"},
-                                    std::pair{"PC-1403", "default-pc1403.pc1403"}, std::pair{"PC-1360", "default-pc1360.pc1360"}}) {
+    for (const auto& [m, preset] : {std::pair{"PC-1500", "pc1500/startup/default-pc1500.pc1500"}, std::pair{"PC-1600", "pc1600/startup/default-pc1600.pc1600"},
+                                    std::pair{"PC-1403", "pc1403/startup/default-pc1403.pc1403"}, std::pair{"PC-1360", "pc1360/startup/default-pc1360.pc1360"}}) {
         const std::string empty = std::string(m) + " =\n";
         const auto at = want.find(empty, want.find("[preset]"));
         CHECK(at != std::string::npos);
         if (at == std::string::npos) continue;
-        want.replace(at, empty.size(), std::string(m) + " = examples:startup/" + preset + "\n");
+        want.replace(at, empty.size(), std::string(m) + " = examples:" + preset + "\n");
     }
     CHECK(text == want);
     CHECK(text.rfind("format-version = 1\n", 0) == 0);
@@ -232,10 +232,19 @@ TEST(settings_of_1_0_0_taken_over) {
     cs::SettingsFile file = cs::SettingsFile::open(cu1600::settingsDecl(), path);
     CHECK_EQ(cs::startupModel(file), std::string("PC-1500"));
     CHECK_EQ(cs::defaultModel(file, "PC-1500A"), std::string("PC-1500"));
-    CHECK_EQ(cs::startupPreset(file, "PC-1500A"), std::string("examples:startup/default-pc1500.pc1500"));
+    CHECK_EQ(cs::startupPreset(file, "PC-1500A"), std::string("examples:pc1500/startup/default-pc1500.pc1500"));
     CHECK_EQ(cs::startupPreset(file, "PC-1600"), std::string("/lab.pc1600"));
     CHECK(file.takenOver().empty() && file.integer("sound", "volume") == 20);
     CHECK(readText(path).find("PC-1500A") == std::string::npos);
+}
+
+// A bundled startup preset under its path in a file of 1.0.0.
+TEST(startup_preset_paths_of_1_0_0) {
+    TempDir tmp("calcu1600-settings-paths");
+    const std::string path = (tmp.path() / "Calc-U-1600.ini").generic_string();
+    calcu::testing::writeText(path, "format-version = 1\n[preset]\nPC-1600 = examples:startup/default-pc1600.pc1600\n");
+    cs::SettingsFile file = cs::SettingsFile::open(cu1600::settingsDecl(), path);
+    CHECK_EQ(cs::startupPreset(file, "PC-1600"), std::string("examples:pc1600/startup/default-pc1600.pc1600"));
 }
 
 // Qt6 and the Web use the one declaration.

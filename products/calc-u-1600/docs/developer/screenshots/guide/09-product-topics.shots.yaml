@@ -54,5 +54,5 @@ shots:
     preset: ../presets/pc1600-ready.pc1600
     steps:
       - action: File > Load Program…
-      - choose-file: ../../../../examples/machine-code/CALCULAT.BIN
+      - choose-file: ../../../../examples/pc1600/machine-code/CALCULAT.BIN
     capture: { target: debugpanel, file: 06-loaded.png }

@@ -15,7 +15,8 @@ listed in [the reference](10-reference.md#the-preset-format).
 - **File ▸ Load Preset…** opens a preset file (Ctrl+O, ⌘O on macOS, in
   the desktop frontends).
 - **File ▸ Examples ▸** lists the examples the product bundles, one
-  submenu per group. In some frontends Examples is a menu of its own.
+  submenu per group; a product whose models differ in their firmware lists
+  those for the running model. In some frontends Examples is a menu of its own.
 - Dropping a preset file on the window, or opening it with the product
   from the computer's file manager, loads it too
   ([Media](04-media.md) describes how a file is opened as what it is).

@@ -570,7 +570,7 @@ TEST(loading_after_500_ms_blocks_nothing) {
     Fixture f("PC-1600");
     // A preset that runs at full speed for long (DiskWorks boots its disk).
     f.w().host().send(calcu::sessions::CommandName{"load-preset"},
-                      Value::object({{"ref", "examples:plotter/lissajou-1600.pc1600"}}));
+                      Value::object({{"ref", "examples:pc1600/plotter/lissajou-1600.pc1600"}}));
     f.run(300);
     const bool busyAt300 = f.busy();
     CHECK(busyAt300 && !f.w().shell().loadingShown());
@@ -593,7 +593,7 @@ TEST(qt_controls_disabled_while_loading) {
     Fixture f("PC-1600");
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-1600P"}}));
     f.w().host().send(calcu::sessions::CommandName{"load-preset"},
-                      Value::object({{"ref", "examples:plotter/lissajou-1600.pc1600"}}));
+                      Value::object({{"ref", "examples:pc1600/plotter/lissajou-1600.pc1600"}}));
     CHECK(f.waitFor([&] { return f.busy(); }, 2000));
     f.run(100);
     CHECK(f.busy());
@@ -900,7 +900,7 @@ TEST(display_hold_full_speed) {
 #ifdef CALCU_ATTACH
 TEST(shot_scenario_through_attach) {
     SKIP_UNLESS_WINDOW();
-    Fixture f;
+    Fixture f("PC-1600");
     auto product = cu1600::makeHarnessProduct();
     CHECK(f.w().host().openAttach(*product, 0,
                                   f.w().controller()->app().libraryParts())
@@ -912,7 +912,7 @@ TEST(shot_scenario_through_attach) {
         out << "out: shots\n"
                "shots:\n"
                "  - name: one\n"
-               "    preset: examples:startup/default-pc1600.pc1600\n"
+               "    preset: examples:pc1600/startup/default-pc1600.pc1600\n"
                "    steps:\n"
                "      - key: cl\n"
                "      - type: PRINT 4711\n"
@@ -978,15 +978,15 @@ TEST(file_items_and_filters) {
     CHECK(f.fileAsks[0] == "Load Program" &&
           f.fileFilters[0].startsWith(QStringLiteral("Programs (*.bas *.bbin *.tap *.img *.wav *.bin *.asm)")));
     // The start folder of [folders] programs: the one it last used.
-    f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.bas");
+    f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/pc1600/basic/hanoi.bas");
     answerNextModal();
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
     f.run(300);
     f.fileAnswer.clear();
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
-    CHECK(f.fileStarts.back().endsWith(QStringLiteral("examples/basic")));
+    CHECK(f.fileStarts.back().endsWith(QStringLiteral("examples/pc1600/basic")));
     // A preset chosen there is refused, as a notice.
-    f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.pc1600");
+    f.fileAnswer = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/pc1600/basic/hanoi.pc1600");
     f.action(calcu::shell::actions::kLoadProgram)->trigger();
     CHECK(f.waitFor([&] { return f.find<QMessageBox>(names::kNotice) != nullptr; }, 5000));
     auto* box = f.find<QMessageBox>(names::kNotice);
@@ -999,7 +999,7 @@ TEST(file_items_and_filters) {
 // ── Opening files: drop, Open With, the Dock, a file name at the start ──
 
 namespace {
-const QString kExample = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/basic/hanoi.pc1600");
+const QString kExample = QString::fromStdString(std::string(CALCU1600_DIR) + "/tests/fixtures/presets/hanoi.pc1600");   // with `model:`
 } // namespace
 
 TEST(drop_onto_window_opens_preset) {
@@ -1027,7 +1027,7 @@ TEST(open_with_and_dock_drop_open_preset) {
 TEST(open_with_bin_runs_the_machine_code_flow) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1600");
-    const std::string bin = std::string(CALCU1600_DIR) + "/examples/machine-code/CALCULAT.BIN";
+    const std::string bin = std::string(CALCU1600_DIR) + "/examples/pc1600/machine-code/CALCULAT.BIN";
     SKIP_UNLESS(std::filesystem::exists(bin), "no machine-code fixture");
     // It has a header: no dialog; what was loaded and how to start it in the INSPECTOR.
     f.w().openFile(QString::fromStdString(bin), calcu::opening::Way::OpenWith);
@@ -1138,7 +1138,7 @@ TEST(drop_disk_file_used_where_it_lies) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1600");
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-1600P"}}));
-    const QString disk = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/dwx/Progs.floppy.yaml");
+    const QString disk = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/pc1600/dwx/Progs.floppy.yaml");
     CHECK(dropFile(f.w(), disk));
     // The disk in the CE-1600F, by the name of the file it lies in.
     CHECK(f.waitFor([&] {

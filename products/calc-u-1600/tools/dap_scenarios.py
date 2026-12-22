@@ -23,7 +23,7 @@ MEMTEST = os.path.join(REPO, "tests/fixtures/cuasm/memtest")
 MEMTEST_ASM = MEMTEST + ".asm"
 MEMTEST_BIN = MEMTEST + ".bin"
 MEMTEST_LISTING = MEMTEST + ".dbg.json"
-DEFAULT_PC1500 = os.path.join(REPO, "examples/startup/default-pc1500.pc1500")
+DEFAULT_PC1500 = os.path.join(REPO, "examples/pc1500/startup/default-pc1500.pc1500")
 # Calc-U-SDK, beside this repository (or $CALCU_SDK_DIR): the VS Code extension's presets.
 SDK = os.environ.get("CALCU_SDK_DIR") or os.path.join(REPO, "..", "..", "..", "Calc-U-SDK")
 DEBUG_PC1600 = os.path.join(SDK, "vscode/calcu-debug/presets/debug-pc1600.pc1600")

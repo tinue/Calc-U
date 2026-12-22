@@ -40,6 +40,9 @@ public:
     // the machine as far as it got.
     virtual sessions::Task<PresetLoad> load(std::string ref, PresetTarget target, MachineControl& control,
                                             sessions::OperationContext&) = 0;
+    // The models the preset `ref` is for: its `model:`, else those of its
+    // `family:`; empty where its header cannot be read.
+    virtual std::vector<machine::ModelId> modelsOf(const std::string& ref) const = 0;
 
 protected:
     ~PresetLoader() = default;

@@ -235,7 +235,7 @@ TEST(sc61860_key_clicks_follow_a_model_switch) {
     SKIP_UNLESS_WINDOW();
     SKIP_UNLESS(qtfixture::pc1360RomsPresent(), "no PC-1360 ROMs in roms/ (roms/fetch_roms.sh)");
     Fixture f;
-    AppPaths::folders().file().set("preset", "PC-1360", "examples:startup/default-pc1360.pc1360");
+    AppPaths::folders().file().set("preset", "PC-1360", "examples:pc1360/startup/default-pc1360.pc1360");
     pickModel(f, "PC-1360");
     CHECK(f.waitFor([&] { return f.model() == "PC-1360"; }, 5000));
     CHECK(f.waitFor([&] { return f.displayShows("RUN MODE"); }, 10000));

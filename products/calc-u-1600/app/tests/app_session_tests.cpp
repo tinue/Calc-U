@@ -276,7 +276,7 @@ TEST(test_pick_model) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
-    f.settings.file().set("preset", "PC-1500", "examples:startup/default-pc1500.pc1500");
+    f.settings.file().set("preset", "PC-1500", "examples:pc1500/startup/default-pc1500.pc1500");
     CHECK(f.model("PC-1500"));
     CHECK(f.part().model() == calcu::machine::ModelId{"PC-1500"});
     CHECK(f.part().ce150Attached());   // the startup preset's plotter
@@ -291,10 +291,10 @@ TEST(test_pick_model) {
 TEST(test_example_ref_default_preset) {
     SKIP_UNLESS(romsPresent(), "no ROMs in roms/");
     SessionFixture f;
-    f.settings.file().set("preset", "PC-1500", "examples:startup/default-pc1500.pc1500");
+    f.settings.file().set("preset", "PC-1500", "examples:pc1500/startup/default-pc1500.pc1500");
     CHECK(f.start("PC-1500A"));
     CHECK(f.part().model() == calcu::machine::ModelId{"PC-1500A"} && f.part().ce150Attached());
-    f.settings.file().set("preset", "PC-1500", "examples:basic/hanoi.pc1600");
+    f.settings.file().set("preset", "PC-1500", "examples:pc1600/basic/hanoi.pc1600");
     CHECK(f.model("PC-1500"));
     CHECK(f.part().model() == calcu::machine::ModelId{"PC-1500"} && !f.part().ce150Attached());
     const auto n = f.notices();

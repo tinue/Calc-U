@@ -13,6 +13,7 @@
 - **Saved files, from 1.0.0 (desktop):** nothing is moved: in the Calc-U folder, put your `.module.yaml` files into `Memory modules`, `.floppy.yaml` into `Floppies`; cassettes stay in `Cassettes`. The separate folders for cassettes, traces and serial ports no longer apply: move cassettes from there into `Cassettes`; the serial port files are directly in the Calc-U folder.
 - **Harness:** `--save-folder` has the same folders in it for media.
 - **Startup presets, from 1.0.0:** the PC-1500 and PC-1500A share one now: the first start keeps that of your startup model, else the PC-1500A's, and the app log names a file of your own it dropped. Give a preset `family: PC-1500` in place of `model:` to start both models with it.
+- **Examples:** File ▸ Examples has the examples for the running model and those with the same ROM; the `examples/` folder and the web page's `?preset=` paths start with the models' folder (`?preset=pc1600/plotter/globus.pc1600`). Most name only `family:`: opened by hand or in the harness, select a model of it first.
 - **Presets:** `family:` in place of `model:` makes one preset for all models with the same ROM; loaded by hand it keeps the running model and ROM.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`.
 - **ROM files:** a missing or bad file takes away only the models that need it.

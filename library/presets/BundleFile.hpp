@@ -21,6 +21,7 @@ struct BundleEntry {
     std::vector<std::string> files;    // bundle.md §2
     bool startup = false;
     std::string group;                 // examples only
+    std::string family;                // the group's `family:` as written; empty: for every model
     int line = 0;
 };
 
@@ -34,6 +35,9 @@ struct PresetListEntry {
     enum class Kind { Startup, Example } kind = Kind::Example;
     std::string group;        // examples only
     std::vector<std::string> files;
+    // The models whose File ▸ Examples has it: those of the group's family;
+    // empty: every model.
+    std::vector<machine::ModelId> shownFor = {};
 };
 
 // The entries with only the header keys of each preset read; an entry
@@ -46,7 +50,8 @@ std::vector<PresetListEntry> presetList(const PresetBundle&, const ProductRules&
 // preset listed twice or both as startup and example, a path that leaves the
 // bundle, a file a listed preset names that is not listed with it (a file
 // of a step that reads a file; checked by reading the preset, one for a
-// family once for each of its models).
+// family once for each of its models), a group whose family is no model, an
+// example for a model outside its group's family.
 std::vector<std::string> checkBundle(const PresetBundle&, const ReadSetup&);
 
 } // namespace calcu::presets
