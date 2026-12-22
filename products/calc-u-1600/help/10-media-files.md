@@ -1,7 +1,7 @@
 # Media files
 
-Calc-U-1600 has three kinds of media: the battery-backed module, the
-floppy disk and the cassette. Each is a file you can keep, copy,
+Calc-U-1600 has four kinds of media: the battery-backed module, the RAM
+card, the floppy disk and the cassette. Each is a file you can keep, copy,
 import and export. How media are used (templates and instances, Name &
 Save, inserting and ejecting) is in the [shared Media chapter](../../../library/help/04-media.md)
 and in [Media](04-media.md); this page gives the files themselves.
@@ -9,10 +9,11 @@ and in [Media](04-media.md); this page gives the files themselves.
 | Medium | File | Version | Its place |
 |---|---|---|---|
 | Battery-backed module | `.module.yaml` | 1 | a module slot |
-| Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600) |
-| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A) or CE-1600P |
+| RAM card | `.ramcard.yaml` | 1 | slot 1 or 2 of the PC-1360 |
+| Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600), or X: or Y: of the CE-140F (PC-1403H, PC-1403, PC-1360) |
+| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-1360) |
 
-Common to all three:
+Common to all four:
 
 - A file with `template: true` is a **template**: the product never
   writes it. The bundled media are templates. A file without that key is
@@ -52,13 +53,50 @@ A preset plugs a saved instance in by its name, `slot-1: { name: … }`,
 like a bundled module: the bundled modules are searched first, then the
 save folder.
 
+## RAM card
+
+A battery-backed RAM card of the PC-1360. The file holds its size and its
+bytes.
+
+```yaml
+# Calc-U-1600 RAM card
+format: ram-card
+format-version: 1
+card-name: "Programs"
+saved: 2026-12-16T10:00:00Z
+size-kb: 8
+content:
+  encoding: addressed-hex
+  bytes: |
+    $0000: 20 21 22 23 24 25 10 30  E0 31 E0 30 E0 D0 F9 00
+    $0010: 00...
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `format` | yes | `ram-card` |
+| `format-version` | yes | `1` |
+| `card-name` | yes | The name tag, shown in the slot's picker; not empty, without `"` or a line break |
+| `description` | no | One line, the picker's tooltip |
+| `insert-notice` | no | One line shown when you put the template in |
+| `template` | no | `true`: a template, never written |
+| `menu-sort` | no | Orders a template in its picker, in place of its name |
+| `saved` | no | The time of the last write (UTC, ISO 8601); for information |
+| `size-kb` | yes | `2`, `4`, `8`, `16` or `32` |
+| `content` | no | Exactly `encoding: addressed-hex` and `bytes`, which covers the whole card ([below](#floppy-disk)). Left out: an empty card |
+
+A saved card keeps its contents in another PC-1360, as a real one does. The
+bundled templates are **RAM card 2 KB**, **4 KB**, **8 KB**, **16 KB** and
+**32 KB**, all empty.
+
 ## Floppy disk
 
-A disk for the PC-1600's CE-1600F drive, with two sides, 0 and 1, used
+A disk for the CE-1600F (PC-1600) or the CE-140F (PC-1403H, PC-1403,
+PC-1360), with two sides, 0 and 1, used
 one at a time. It is the one disk file of every Calc-U product with a
 floppy drive, so a disk goes from one product to another. The file holds the raw bytes of both sides and nothing
 else: the files on a side are kept in the disk's own file system, which
-the CE-1600P's ROM reads and writes as on real hardware.
+the drive reads and writes as on real hardware.
 
 ```yaml
 # Calc-U-1600 floppy disk image
@@ -120,8 +158,8 @@ and **Formatted** (both sides formatted and empty).
 
 ## Cassette definition
 
-A cassette for the cassette recorder of a CE-150 (PC-1500, PC-1500A) or a
-CE-1600P. Its tape
+A cassette for the cassette recorder of a CE-150 (PC-1500, PC-1500A), a
+CE-1600P or a CE-126P (PC-14xx, PC-1360). Its tape
 is sound, in a `.wav` file; the cassette definition gives it a name and
 a description, like any other medium, and names the sound file.
 

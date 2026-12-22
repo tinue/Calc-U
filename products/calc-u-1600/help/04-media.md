@@ -1,17 +1,20 @@
-# Memory modules and floppy disks
+# Memory modules, RAM cards and floppy disks
 
 Templates, instances, Name & Save, inserting and ejecting, the save folder
 and files that cannot be read are the family's; the
 [shared part of this chapter](../../../library/help/04-media.md)
 describes them. This part covers the media of Calc-U-1600: the memory
-modules, the CE-1600F's floppy disks, and which files the product opens.
+modules, the PC-1360's RAM cards, the floppy disks of the CE-1600F and the
+CE-140F, and which files the product opens.
 Cassettes are in [Loading a BASIC program](09-basic-programs.md); a
 folder of your computer as a drive is in [The host drive](09-host-drive.md).
 
 ## The slot pickers
 
 Each memory slot has a picker in the control bar. The PC-1500 and
-PC-1500A have one slot; the PC-1600 has two. A picker lists, from the top:
+PC-1500A have one slot; the PC-1600 and the PC-1360 have two; the PC-14xx
+have none. The PC-1360's slots take [RAM cards](#ram-cards-pc-1360), the
+others the modules below. A picker lists, from the top:
 
 - **(empty)**
 - The **battery-backed modules**: the bundled templates that fit this
@@ -45,6 +48,19 @@ A module without a battery (the CE-151, the CE-155) loses its contents at
 a Cold boot; a battery-backed one keeps them
 ([What differs by model](09-models.md)). Modules of your own design are
 [module definitions](09-module-definitions.md).
+
+## RAM cards (PC-1360)
+
+The PC-1360 keeps programs and variables on RAM cards: it has no memory of
+its own for them and shows only `*` without one. Slot 1 and slot 2 each
+take one battery-backed card. The bundled cards, **RAM card 2 KB**, **4
+KB**, **8 KB**, **16 KB** and **32 KB**, are empty templates; the startup
+preset puts a 32 KB one into slot 1.
+
+After you put in an empty card, the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`.
+Press **Y**: the ROM sets the card up and shows `RUN MODE`. To keep what
+you store on a card, use **Name & Save** ([below](#naming-and-saving)). A
+Cold boot asks the same question, and Y then empties the card.
 
 ## Program modules on the PC-1500
 
@@ -90,7 +106,8 @@ in the
 
 ## The floppy disk (PC-1600)
 
-The CE-1600F floppy drive comes with the CE-1600P: plugging in the
+This drive is the PC-1600's; the PC-1403H, PC-1403 and PC-1360 have the
+[CE-140F](#the-floppy-disks-of-the-ce-140f). The CE-1600F floppy drive comes with the CE-1600P: plugging in the
 plotter plugs in the drive, and unplugging it takes the disk out. Its row
 in the control bar has:
 
@@ -107,17 +124,35 @@ in the control bar has:
 Switching the CE-1600P's ROM keeps the disk in the drive, the same side
 up.
 
+## The floppy disks of the CE-140F
+
+The CE-140F of the PC-1403H, PC-1403 and PC-1360 has two rows of the same
+controls in the control bar, **X:** and **Y:**, one per drive. A command
+names the drive: `SAVE "X:HELLO"`, `FILES "X:"`, `COPY "X:*.*" TO "Y:*.*"`.
+While Y: is empty, `Y:` means the disk in X:.
+
+- Each side of a disk is a disk of its own, with room for 62,464 bytes in
+  at most 48 files.
+- `INIT "X:"` formats the side that is up. A **Blank** disk needs it, a
+  **Formatted** one doesn't.
+- While a folder is mounted as [host drive](09-host-drive.md), the folder
+  is Y:, and the Y: controls are disabled.
+
+The disk files are the CE-1600F's, so you can put a disk of one drive into
+the other. Text and data files can be read on both. A program saved without
+`,A` can't: the PC-1600 stores it differently.
+
 ## Naming and saving
 
-The battery-backed modules and the disks get **Name & Save**; the family's
+The battery-backed modules, the RAM cards and the disks get **Name & Save**; the family's
 rules for it, autosave and the save folder are in the
 [shared part](../../../library/help/04-media.md). For Calc-U-1600:
 
 ![Name & Save](images/05-name-and-save.png)
 
-- **Files.** A module is saved as `<name>.module.yaml`, a disk as
-  `<name>.floppy.yaml`, a cassette as `<name>.cassette.yaml` with `<name>.wav` in
-  the cassette folder. Modules and disks go into the save folder (desktop:
+- **Files.** A module is saved as `<name>.module.yaml`, a RAM card as
+  `<name>.ramcard.yaml`, a disk as `<name>.floppy.yaml`, a cassette as `<name>.cassette.yaml` with `<name>.wav` in
+  the cassette folder. Modules, cards and disks go into the save folder (desktop:
   **Settings ▸ Storage**, default `~/Calc-U-1600`; in the browser they are
   kept by the browser). The file formats are in
   [Media files](10-media-files.md) and the
@@ -152,10 +187,12 @@ file decides:
 
 | The file holds | Opened as if by |
 |---|---|
-| a preset (`.pc1500`, `.pc1500a`, `.pc1600`, or a line starting with `model:`) | **File ▸ Load Preset…** ([Presets](06-presets.md)) |
-| a module (`.module.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while the CE-1600F is there |
+| a preset (`.pc1500`, `.pc1600`, `.pc1403h` and the other models' endings, or a line starting with `model:`) | **File ▸ Load Preset…** ([Presets](06-presets.md)) |
+| a module (`.module.yaml`), a RAM card (`.ramcard.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while a floppy drive is there |
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
+| a program of a PC-14xx or PC-1360: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
+| machine code from a CE-140F disk (`SAVE M`) | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
 | machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
 | an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |
 | a cassette's sound file (`.wav`) of a PC-1500 (CE-150) or PC-1600 (CE-1600P) | by the file on the tape, as above; with several files you choose one |
@@ -169,5 +206,5 @@ saved media first.
 
 On macOS you can also drop a file onto the Dock icon, or open it from the
 Finder with **Open With ▸ Calc-U-1600**. On macOS, Windows and Linux,
-double-clicking a preset (`.pc1500`, `.pc1500a`, `.pc1600`) opens it in
-Calc-U-1600.
+double-clicking a preset (`.pc1500`, `.pc1600`, `.pc1403h` and the other
+models' endings) opens it in Calc-U-1600.

@@ -4,7 +4,8 @@
 below), or a machine-code file on
 a cassette WAV (see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav)),
 and writes it into the calculator's memory. It runs the code only where
-the file's header names where to start. On a
+the file's header names where to start. The PC-14xx and the PC-1360 have
+[their own section](#on-the-pc-14xx-and-the-pc-1360). On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
 where it goes and which CPU it is for; Calc-U-1600 never changes them. What
 happens next depends on the file:
@@ -88,3 +89,38 @@ VS Code can attach to Calc-U-1600 and debug the program. It can build, load
 and start the program; stop at breakpoints in your `.asm` source; step
 through it; and show registers and memory. It also works for ROM code. See
 [Debugger](07-debugger.md).
+
+## On the PC-14xx and the PC-1360
+
+**File ▸ Load Program…** takes these files with SC61860 code:
+
+| File | Load address | Start address |
+|---|---|---|
+| a CE-140F disk file (`SAVE M`, or `sde convert`'s `.ce140f.bin`), under any name | in the file | in the file, if it was saved with one |
+| a tape image of `CSAVE M` (`.tap`) | in the file | none |
+| an assembly source (`.asm`) with `.cpu sc61860` and a `.machine` | its `.org` | its `.entry` |
+| code without a header (`.bin`) | you give it | none |
+
+The code must lie in the model's memory, or nothing is written:
+
+| Model | Memory |
+|---|---|
+| PC-1403H | &8000–&FFFF |
+| PC-1403 | &E000–&FFFF |
+| PC-1401 | &3800–&47FF |
+| PC-1402 | &2000–&47FF |
+| PC-1360 | the RAM cards, up to &FFFF |
+
+After loading, the INSPECTOR says how to keep BASIC off the code and how to
+start it. For three bytes at &8030 on a PC-1403H:
+
+1. In RUN mode, type `POKE &FF01,&33,&80`. BASIC then starts at &8033,
+   right after the code.
+2. In PRO mode, type `NEW`. This erases the BASIC program.
+3. In RUN mode, type `CALL &8030`.
+
+On the PC-1401 and PC-1402 the `POKE` goes to &46E1. Type the two
+statements one by one: joined with `:` they are ERROR 1.
+
+Code with a start address is started for you with its `CALL`. That needs
+RUN mode, so press **BASIC** first on a PC-14xx in CAL mode.

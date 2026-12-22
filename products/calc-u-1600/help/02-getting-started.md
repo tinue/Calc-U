@@ -5,37 +5,68 @@ family's; the [shared part of this chapter](../../../library/help/02-getting-sta
 describes them ([the window](../../../library/help/02-getting-started.md#the-window),
 [the menus](../../../library/help/02-getting-started.md#the-menus),
 [desktop and mobile](../../../library/help/02-getting-started.md#desktop-and-mobile),
-[the control bar](../../../library/help/02-getting-started.md#the-control-bar)). This part shows what they hold on the PC-1500, the
-PC-1500A and the PC-1600, and how the keyboard and the faceplate work on
-these models.
+[the control bar](../../../library/help/02-getting-started.md#the-control-bar)). This part shows what they hold on the models of
+Calc-U-1600, and how the keyboard and the faceplate work on them.
 
 Calc-U-1600 starts straight into BASIC on the model you used last (the
 PC-1500A the first time), with its startup preset if you set one
 ([Presets](06-presets.md#startup-presets)). There is no separate power-on
 step.
 
+## The first steps on a PC-14xx or PC-1360
+
+The PC-1403H, PC-1403 and PC-1360 ask a question after a Cold boot, and
+the bundled startup presets answer it for you. The PC-14xx then start as a
+calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
+
+1. Choose **1403H** in the model picker. The display shows `0.` and the
+   sign `CAL`.
+2. Press **BASIC** on the faceplate, or **Tab** on your keyboard. `CAL`
+   goes out and `RUN` lights.
+3. Type `6*7` and press Enter. The display shows `42.`
+
+**BASIC** switches between RUN and PRO, the mode for entering a program;
+**CAL** goes back to the calculator. The PC-1360 has no calculator mode:
+it starts in RUN, and its **MODE** key switches between RUN and PRO.
+
+If you removed the startup preset, you see the question itself:
+
+| Model | It asks | Your answer |
+|---|---|---|
+| PC-1403H, PC-1403 | `MEMORY ALL CLEAR O.K.?` | Enter or Y |
+| PC-1360 | `RAM CARD S1 CLEAR O.K. ?` | Y |
+
+A PC-1360 without a RAM card shows only `*`: it has no memory of its own
+for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards-pc-1360)).
+
 ## The control bar and the Machine menu
 
 ![The model picker in the control bar](images/02-model-picker.png)
 
 The control bar starts with the model, by its short name (1500, 1500A,
-1600; the menus name it in full). Then come the memory slots (one on the
-PC-1500 and PC-1500A, two on the PC-1600), and the peripherals:
+1600, 1403H, 1403, 1401, 1402, 1360; the menus name it in full). Then come
+the memory slots (one on the PC-1500 and PC-1500A, two on the PC-1600 and
+the PC-1360, none on the PC-14xx), and the peripherals:
 
 - **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.
 - **PC-1600:** a printer picker (No printer, CE-150, CE-1600P) and the
   button **CE-158**.
+- **PC-1403H, PC-1403 and PC-1360:** the button **CE-140F**.
 
-While a plotter with a cassette recorder is plugged in, the bar has the
-cassette controls ([BASIC programs](09-basic-programs.md)); while the
-CE-1600P is plugged in, the disk controls follow them
-([Media](04-media.md#the-floppy-disk-pc-1600)). The **More** button (⋯)
+The button **CE-126P** of the PC-14xx and the PC-1360 is in the header of
+the paper panel.
+
+While a printer or plotter with a cassette recorder is plugged in, the bar
+has the cassette controls ([BASIC programs](09-basic-programs.md)). While
+the CE-1600P or the CE-140F is plugged in, it has the disk controls
+([Media](04-media.md#the-floppy-disk-pc-1600)): **X:**, and with the
+CE-140F also **Y:**. The **More** button (⋯)
 is at the right edge.
 
 Where the window is too narrow for the whole bar, the bar first leaves
 out its labels ("Cassette:", "X:", "More"), then the controls the
-menus also have: the CE-158 button, then the CE-150 button or the printer
-picker, then the model picker. They are still in **Machine ▸ Peripherals
+menus also have: the peripherals' buttons and the printer picker, from the
+right, then the model picker. They are still in **Machine ▸ Peripherals
 ▸** and **Machine ▸ Model ▸**, and come back as the window grows
 ([the control bar](../../../library/help/02-getting-started.md#the-control-bar)).
 
@@ -59,6 +90,8 @@ plugged-in peripherals:
 - **CE-1600P ROM**, while the CE-1600P is plugged in: New (the default) or
   Old ([The plotters](05-peripherals.md#the-plotters)).
 
+The PC-14xx and the PC-1360 have one ROM each and no choice here.
+
 ![The Machine menu](images/02-machine-menu.png)
 
 Reset, Cold boot and the model switch are the family's
@@ -71,10 +104,14 @@ Your computer's keyboard drives the faceplate directly:
 
 - **Letters, digits, `+ - * / ( ) . =`**, **Space**, **Enter/Return**
   (ENTER) and the **arrow keys** type as you'd expect.
-- **Backspace** is BS on the PC-1600 and ← on the PC-1500 and PC-1500A.
-- **F1–F6** are the six function keys.
-- **Tab** is MODE (RUN/PRO).
-- **Delete** is CL; **Shift+Delete** is SHIFT CL.
+- **Backspace** is BS on the PC-1600 and ← on every other model.
+- **F1–F6** are the six function keys of the PC-1500, PC-1500A and
+  PC-1600. The other models have none, and there the keys stay your
+  computer's.
+- **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key.
+- **Delete** is CL, on the PC-14xx C·CE; **Shift+Delete** is SHIFT and
+  that key. On the PC-1360, Delete is DEL, and **Home** is CLS.
+- **Esc** is BRK on the PC-14xx and the PC-1360.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.
 - **Shift tapped on its own** taps the faceplate's SHIFT, for the next
@@ -103,12 +140,18 @@ symbol:
 
 ![The PC-1500A faceplate with SHIFT held](images/02-faceplate-shift.png)
 
+The **POWER switch** of the PC-14xx and the PC-1360 is on the faceplate:
+click it to switch the computer off, and again to switch it on. The memory
+is kept.
+
 ## Copy Screen and Paste Text
 
 Calc-U-1600 has the **Edit** menu, after File: **Copy Screen** and
 **Paste Text**.
 
-**Edit ▸ Copy Screen** puts the LCD's dots on the clipboard as a picture
+**Edit ▸ Copy Screen** works on the PC-1500, PC-1500A and PC-1600. On the
+PC-14xx and the PC-1360 it is disabled, because the real size of their
+displays is not known. It puts the LCD's dots on the clipboard as a picture
 at the real display's size. Here is a PC-1600 LCD, as it gets pasted:
 
 ![The picture Copy Screen puts on the clipboard](images/02-copy-screen.png)
@@ -161,19 +204,19 @@ faceplate, and leaves out what does not fit
 it as an app, which then runs offline. A new release takes over at the next start,
 or at once with **Reload** in the banner "A new version is ready.".
 
-A link can choose the model by its name (`model=PC-1500`, `PC-1500A` or
-`PC-1600`) and a bundled preset to start with:
+A link can choose the model by its name (`model=PC-1500`, `PC-1403H` and
+so on) and a bundled preset to start with:
 `https://calc-u.org/1600/play/?model=PC-1600&preset=plotter/lissajou-1600.pc1600`.
 
 | | Desktop | Browser |
 |---|---|---|
-| Models, modules, plotters, the CE-1600F | yes | yes |
+| Models, modules, RAM cards, printers, plotters, floppy drives | yes | yes |
 | Presets: the examples, your own | **File ▸ Examples**, **File ▸ Load Preset…** | **File ▸ Examples ▸**, **File ▸ Load Preset…** |
 | Saved modules, disks and cassettes | files in the save folder | kept in the browser; **Import Media…** brings files in, **Saved Media…** downloads or deletes them; only one tab saves, a second tab says so |
 | Shortcuts for menu items | yes ([Shortcuts](../../../library/help/02-getting-started.md#shortcuts)) | none: they are the browser's; pasting still types |
 | The debugger (VS Code) | yes | no |
 | The serial ports (CE-158, the PC-1600's RS-232C) | yes | no |
-| The host drive `S3:` (**File ▸ Host Drive…**) | yes | no |
+| The host drive (**File ▸ Host Drive…**) | yes | no |
 | **Machine ▸ Trace** and **Run Log ▸** | yes | no |
 | Quit, the window size, the folder settings | yes | no |
 

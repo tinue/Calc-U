@@ -7,7 +7,8 @@ models and hardware, its programs, its steps, the examples and the
 startup presets. The full list of the product's keys is
 [Preset sections](10-preset-sections.md).
 
-The file name ends with the model: `.pc1500`, `.pc1500a` or `.pc1600`.
+The file name ends with the model: `.pc1500`, `.pc1500a`, `.pc1600`,
+`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402` or `.pc1360`.
 
 ## The smallest preset
 
@@ -56,6 +57,37 @@ slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 A floppy disk and a cassette are steps, since they change while the computer
 runs ([below](#media-steps)).
 
+### The PC-14xx and the PC-1360
+
+```yaml
+format-version: 2
+model: PC-1403H
+printer: CE-126P              # every PC-14xx, PC-1360
+disk-drive: CE-140F           # PC-1403H, PC-1403, PC-1360
+keys:
+  - key: y                    # answers MEMORY ALL CLEAR O.K.?
+  - floppy: { name: Formatted }
+program:
+  text: |
+    10 LPRINT "HELLO"
+    20 END
+keys:
+  - key: basic                # from CAL to RUN mode
+  - type: RUN
+  - type: SAVE "X:HELLO"
+```
+
+- **Answer the question first.** A preset builds a computer whose memory
+  is empty, so the PC-1403H and PC-1403 ask `MEMORY ALL CLEAR O.K.?` and
+  the PC-1360 `RAM CARD S1 CLEAR O.K. ?`. Press Y in a `keys:` section
+  before the `program:`. The PC-1401 and PC-1402 ask nothing.
+- **RAM cards (PC-1360):** `slot-1: { name: RAM card 32 KB }`, and
+  `slot-2:` for a second one. Without a card the PC-1360 can't run
+  anything.
+- **A folder as a drive:** `host-drive: { folder: … }` on the PC-1403H,
+  PC-1403 and PC-1360.
+- **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-1360.
+
 ## Loading a BASIC program
 
 ```yaml
@@ -71,14 +103,17 @@ keys:
   - type: RUN
 ```
 
-- **Before a `program:` section,** leave the computer in PRO mode after
+- **On a PC-14xx or PC-1360** a program loads in any mode and replaces
+  the one in memory; no `NEW` is needed.
+- **Before a `program:` section** on the other models, leave the computer in PRO mode after
   `NEW0`, as above, and switch to RUN mode afterwards. For a PC-1500
   program on the PC-1600, type `MODE1` first; for a program module,
   `INIT"S1:","P"` and `TITLE"S1:"`. The loader follows MODE and `TITLE`,
   as Load Program… does.
 - `file:` works like **File ▸ Load Program…**
   ([Loading a BASIC program](09-basic-programs.md)) and is fast: the file
-  is a `.bas` listing, a tokenized `.bbin`, or a cassette WAV. What the
+  is a `.bas` listing, a tokenized `.bbin`, a cassette WAV, or on a
+  PC-14xx and PC-1360 a tape image (`.tap`). What the
   file holds decides how it is loaded, as when you drop it on the window.
 - `text: |` holds the listing in the preset itself and loads it as
   `file:` loads a `.bas` file. Empty lines and lines that start with `#`
@@ -121,6 +156,8 @@ program:
   address. Switch MODE or `TITLE` in a `keys:` section first.
 - **Auto-run:** if the header has an auto-run address, the preset types
   `CALL` for you and waits until the code returns.
+- **PC-14xx:** `CALL` needs RUN mode, and these models start in CAL. For
+  code that starts itself, press `basic` in a `keys:` section first.
 - **INSPECTOR:** a preset builds a new machine, so it empties the
   INSPECTOR first. Then, as after Load Program…, it shows what was loaded and
   how to start it (again); for an assembly source in the words of its
@@ -132,13 +169,14 @@ More on machine code is in [Machine-code programs](09-machine-code.md).
 
 | Step | What it does |
 |---|---|
-| `- floppy: { name: Formatted }` | Puts a disk into the CE-1600F (PC-1600 with the CE-1600P), by `name:` or `file:`, with `side: 0` or `1` (default 0) |
-| `- cassette: { file: mytape.cassette.yaml }` | Puts a cassette into the cassette recorder of the CE-150 (PC-1500, PC-1500A) or CE-1600P, by `name:` or `file:` |
-| `- eject: floppy` / `- eject: cassette` | Takes the disk or the cassette out |
-| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette; `slot-2` and `floppy` are PC-1600 only |
+| `- floppy: { name: Formatted }` | Puts a disk into the CE-1600F (PC-1600 with the CE-1600P) or drive X: of the CE-140F, by `name:` or `file:`, with `side: 0` or `1` (default 0) |
+| `- floppy: { name: Formatted, place: floppy-y }` | The same for drive Y: of the CE-140F |
+| `- cassette: { file: mytape.cassette.yaml }` | Puts a cassette into the cassette recorder of the CE-150 (PC-1500, PC-1500A), the CE-1600P or the CE-126P, by `name:` or `file:` |
+| `- eject: floppy` / `- eject: cassette` | Takes the disk or the cassette out; `floppy-y` is drive Y: |
+| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1360 `slot-1` and `slot-2` save the RAM card |
 | `- saveas: { place: slot-1, as: template, name: My module }` | The same, saved as a template |
 | `- saveas: { place: slot-1, as: live, protected: true, name: My ROM }` | The same, with the module's write-protect switch on (the CE-161; not a disk) |
-| `- saveas: { place: slot-2, as: template, file: Module.module.yaml }` | Saves to that file, next to the preset (`.module.yaml` for a module, `.floppy.yaml` for `place: floppy`); the name is the file name |
+| `- saveas: { place: slot-2, as: template, file: Module.module.yaml }` | Saves to that file, next to the preset (`.module.yaml` for a module, `.ramcard.yaml` for a RAM card, `.floppy.yaml` for a disk); the name is the file name |
 
 A preset that prepares a module and a disk and saves both as templates
 next to itself, and the preset that uses them:
@@ -152,7 +190,8 @@ Besides the [family's steps](../../../library/help/06-presets.md#steps):
 | Step | What it does |
 |---|---|
 | `- expect: 11834` | Stops the preset with an error unless one line of the display contains that text. A backslash is written `\\`, a character outside ASCII `\xHH` (its code); between slashes (`/ERROR 1\b/`) the text is a regular expression |
-| `- sync-clock:` | Sets the computer's clock from your computer's. Put it last: a preset runs at full speed, so the clock runs ahead |
+| `- sync-clock:` | Sets the computer's clock from your computer's. Put it last: a preset runs at full speed, so the clock runs ahead. For the models with a clock (PC-1500, PC-1500A, PC-1600) |
+| `- switch: power off` / `on` | Moves the POWER switch of a PC-14xx or PC-1360 |
 
 The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 `resume:`, `debug-panel:`) are not available on the Sharp models.
@@ -160,15 +199,18 @@ The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 **Key IDs for `key:`:** a single letter, digit, or `+ - * / = ( ) .`;
 `enter`, `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`,
 `off`, `up`, `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`);
-on the PC-1600 also `ctrl`, `kbii` and `bs`.
+on the PC-1600 also `ctrl`, `kbii` and `bs`. The PC-14xx and the PC-1360
+have [their own IDs](10-preset-sections.md#key-ids-of-the-pc-14xx-and-the-pc-1360).
 
 ## The examples
 
 The presets Calc-U-1600 comes with are under **File ▸ Examples**, by
-name, in three groups: BASIC (Hanoi, the Towers of Hanoi), Plotter
+name, in four groups: BASIC (Hanoi, the Towers of Hanoi), Plotter
 (Lissajous on the CE-150 of a PC-1500A; on the CE-1600P Lissajous,
 Rectangles in four pens, a globe, a biorhythm chart and a character
-chart) and Machine code (a memory test of the PC-1500A). Every
+chart), Machine code (a memory test of the PC-1500A) and Printer (a year's
+calendar and the character set of the CE-126P, on the PC-1403H and the
+PC-1401). Every
 example, also those not bundled, is in the
 [examples folder](https://github.com/tinue/Calc-U/tree/main/products/calc-u-1600/examples)
 of the source repository; download it to open the files with **File ▸
@@ -177,7 +219,7 @@ Load Preset…**.
 ## Startup presets
 
 **Settings ▸ Startup presets** sets one preset per model (the keys
-`[preset] PC-1500`, `[preset] PC-1500A`, `[preset] PC-1600`,
+`[preset] PC-1500`, `[preset] PC-1403H` and so on,
 [Settings](08-settings.md)). Each model's list offers the startup presets
 the product comes with, each by its name; **Choose…**
 takes a preset file of your own (in the browser, with the files it

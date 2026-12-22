@@ -1,10 +1,11 @@
-# A folder as a drive (PC-1600)
+# A folder as a drive
 
-**File ▸ Host Drive…** makes a folder on your computer a PC-1600
-drive, `S3:`. It is also `Y:` when no CE-1600P or CE-1600F is attached.
+**File ▸ Host Drive…** makes a folder on your computer a drive of the
+PC-1600, the PC-1403H, the PC-1403 and the PC-1360. The last three have
+[their own section](#on-the-pc-1403h-pc-1403-and-pc-1360); the rest of this
+page is about the PC-1600, where the drive is `S3:`. It is also `Y:` when no CE-1600P or CE-1600F is attached.
 BASIC uses it like a RAM-disk drive, and the files are ordinary files in the
-folder, stored byte for byte. The menu item is there on the PC-1600 only,
-and not in the Web frontend.
+folder, stored byte for byte. The menu item is not in the browser.
 
 In short:
 - **Commands:** `LOAD`, `SAVE`, `BLOAD`, `BSAVE`, `OPEN`, `FILES`, `KILL`,
@@ -80,7 +81,7 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 
 ## Mounting a folder
 
-- **Host Drive…** (PC-1600 only) plugs the drive in with a power
+- **Host Drive…** plugs the drive in with a power
   cycle, as attaching any peripheral does, because the ROM only finds
   modules at power-on; the memory is kept. The dialog starts in
   **File ▸ Settings… ▸ Folders ▸ Host drive folder** (`[folders] host-drive`):
@@ -111,3 +112,25 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 
 How the drive is built (driver ROM, I/O protocol, FILE functions) is in
 [PC1600-Host-Drive-Internals.md](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/docs/developer/PC1600-Host-Drive-Internals.md).
+
+## On the PC-1403H, PC-1403 and PC-1360
+
+Here the folder is a disk of a CE-140F, the floppy drive of these models,
+and BASIC's disk commands work on it. The drive is `X:`. With a CE-140F
+plugged in as well, the floppy keeps `X:` and the folder is `Y:`, so
+`COPY "X:*.*" TO "Y:*.*"` copies a floppy into the folder.
+
+- **Mounting:** **File ▸ Host Drive…**, at any time and without a power
+  cycle. **File ▸ Unmount "<folder>"** takes the folder away. In a preset
+  the key is `host-drive: { folder: <folder> }`.
+- **Commands:** those of the [CE-140F](05-peripherals.md#the-ce-140f).
+  `INIT` is refused with ERROR 8, so a format can never wipe the folder.
+- **Names:** only names that fit 8.3 are shown, at most 255 of them. New
+  files are written in capitals; a file that exists keeps its spelling.
+  There are no subfolders.
+- **Free space:** `DSKF` gives the space on your computer's disk, at most
+  16,777,215 bytes.
+- **Text files** need CR LF line ends. Let
+  [sde](https://github.com/tinue/Sharp-Data-Exchange) put a listing into
+  the folder: `sde convert <file> -d pc1403 host:<folder>:`. Then
+  `LOAD "X:NAME.BAS"` reads it.
