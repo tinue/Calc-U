@@ -24,6 +24,7 @@ namespace calcu::harness {
 namespace {
 
 using opening::ProgramLoader;
+using opening::ProgramLoaders;
 
 std::string hexAddress(std::uint32_t v) {
     char b[16];
@@ -186,11 +187,11 @@ Reply loadCodeCmd(CommandContext& c, const ProgramLoader::Capabilities& can) {
     return doneReply(std::move(v), std::move(lines));
 }
 
-Reply listBasicCmd(CommandContext& c, const ProgramLoader& loader) {
+Reply listBasicCmd(CommandContext& c, const ProgramLoaders& loaders) {
     if (!c.line.argText.empty()) return refusedReply("usage: list-basic");
     machine::Machine* m = c.host.session().context().machine();
     if (!m) return refusedReply(sessions::kNoMachine);
-    auto listed = loader.listBasic(*m);
+    auto listed = loaders.forModel(m->model()).listBasic(*m);
     if (const auto* why = std::get_if<std::string>(&listed)) return refusedReply(*why);
     auto& lines = std::get<std::vector<std::string>>(listed);
     Value v = Value::array();
@@ -200,13 +201,13 @@ Reply listBasicCmd(CommandContext& c, const ProgramLoader& loader) {
 
 } // namespace
 
-void addProgramCommands(CommandRegistry& r, const ProgramLoader& loader) {
-    const ProgramLoader::Capabilities can = loader.capabilities();
+void addProgramCommands(CommandRegistry& r, const ProgramLoaders& loaders) {
+    const ProgramLoader::Capabilities can = loaders.now().capabilities();
     r.add("program-kind", programKindCmd, "program-kind <file>  what a program file is");
-    r.add("load-basic", [can](CommandContext& c) { return loadBasicCmd(c, can); },
+    r.add("load-basic", [&loaders](CommandContext& c) { return loadBasicCmd(c, loaders.now().capabilities()); },
           usageOf(can, false) + "  load a BASIC program");
-    r.add("load-code", [can](CommandContext& c) { return loadCodeCmd(c, can); }, usageOf(can, true) + "  load machine code");
-    r.add("list-basic", [&loader](CommandContext& c) { return listBasicCmd(c, loader); },
+    r.add("load-code", [&loaders](CommandContext& c) { return loadCodeCmd(c, loaders.now().capabilities()); }, usageOf(can, true) + "  load machine code");
+    r.add("list-basic", [&loaders](CommandContext& c) { return listBasicCmd(c, loaders); },
           "list-basic  the BASIC program as listing lines");
 }
 

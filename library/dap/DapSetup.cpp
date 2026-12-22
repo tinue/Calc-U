@@ -141,7 +141,7 @@ Task<OperationResult> DapSession::runRequest(OperationContext& op, Value request
             if (ok && stopOnEntry_) tellStopAtEnd_ = true;
             else if (ok) resumeAtEnd_ = true;
         }
-    } else if (command == productRequest("load")) {
+    } else if (isProductRequest(command, "load")) {
         // The project may have changed since the attach.
         ok = effectiveConfig(launchArgs_, deps_.presets->readSetup(), deps_.bundle, &attachConfig_, &error);
         const Value* configured = attachConfig_.find("program");
@@ -158,7 +158,7 @@ Task<OperationResult> DapSession::runRequest(OperationContext& op, Value request
             if (ok && stopOnEntry_) tellStopAtEnd_ = true;
             else if (ok) resumeAtEnd_ = true;
         }
-    } else if (command == productRequest("reset")) {
+    } else if (isProductRequest(command, "reset")) {
         const bool all = textOf(args, "kind") == "allReset";
         ok = resetBare(all, &error);
         if (ok && boolOf(args, "stop", true)) tellStopAtEnd_ = true;
@@ -180,7 +180,7 @@ void DapSession::bindStatic(const Value& v, bool isListing) {
     const bool ok = isListing ? calcu::debugger::loadListingWithSymbols(path, {}, &listing, &warnings)
                               : calcu::debugger::loadListingWithSymbols({}, {path}, &listing, &warnings);
     for (const std::string& w : warnings) output(w, ok ? "console" : "important");
-    const calcu::debugger::attach::Tables& keys = *deps_.product->keys;
+    const calcu::debugger::attach::Tables& keys = deps_.product->keys(runningModel());
     if (!ok) return;
     const int thread = threadForCpu(textOf(item, "cpu"));
     const calcu::debugger::Qualifier key = qualifierOf(item, isListing ? keys.listing : keys.symbol);
@@ -195,7 +195,8 @@ void DapSession::bindStatic(const Value& v, bool isListing) {
 }
 
 Task<bool> DapSession::setUp(OperationContext& op, Value config, std::string* error) {
-    if (!checkAttach(config, deps_.product->keys->block, *deps_.product->keys, error)) co_return false;
+    const calcu::debugger::attach::Tables& keys = deps_.product->keys(modelFor(config));
+    if (!checkAttach(config, keys.block, keys, error)) co_return false;
     calcu::debugger::RunControl& rc = runControl();
     const bool bootDebug = config.find("boot") != nullptr;
     const std::string preset = textOf(config, "preset");
@@ -388,10 +389,12 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
 
 Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* startCommand, Body* body,
                                     std::string* error) {
-    if (!checkAttach(d, deps_.product->keys->program, *deps_.product->keys, error)) co_return false;
+    const calcu::machine::ModelId forModel = modelFor(attachConfig_);
+    const calcu::debugger::attach::Tables& keys = deps_.product->keys(forModel);
+    if (!checkAttach(d, keys.program, keys, error)) co_return false;
     forgetAsm();   // a clean start and a load: the console's writes are not taken back
     if (deps_.product->refuseProgram)
-        if (const std::optional<std::string> refused = deps_.product->refuseProgram(d)) {
+        if (const std::optional<std::string> refused = deps_.product->refuseProgram(forModel, d)) {
             *error = *refused;
             co_return false;
         }
@@ -415,7 +418,7 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
                 if (p.string()) req.symbols.push_back(calcu::debugger::absolutePath(*p.string()));
         if (const Value* a = d.find("address")) req.hasAddress = numberOf(*a, 0xFFFF, &req.address);
     }
-    req.key = qualifierOf(d, deps_.product->keys->program);
+    req.key = qualifierOf(d, keys.program);
     // A number is the entry; text is a symbol of the listing or an address,
     // which the loader resolves once the listing is read.
     if (const Value* entry = d.find("entry")) {

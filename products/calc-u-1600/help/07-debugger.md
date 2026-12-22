@@ -632,6 +632,7 @@ decimal.
 |---|---|
 | `project` | (launch configuration only) a project preset: it sets the machine up, and its `debug:` block gives the rest |
 | `preset` | a preset for the clean start; default: the model's startup preset from the settings, else a Cold boot |
+| `model` | without a preset, the model to debug on: `PC-1500`, `PC-1500A` or `PC-1600`; default: the one that runs |
 | `program` | the program to load: `bin`, `listing` (the `.dbg.json`), `symbols`, `cpu` (`lh5801` / `z80` / `lh5803`), `address`, `entry`, `after` (`stopOnEntry` / `call` / `none`; default `none`), `cleanStart` (default `true`), bank qualifiers |
 | `listings` | listings of code that isn't loaded (ROM): a path, or `{path, cpu, bank, me, pu, pv}` |
 | `symbols` | `.SYMBOLS:` tables: a path, or `{path, cpu, bank, me, pu, pv}` |

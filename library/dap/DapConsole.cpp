@@ -56,6 +56,7 @@ void DapSession::console(const Value& args, Body* body, std::string* error) {
 
     calcu::debugger::MiniAsmContext mc;
     mc.debugging = t.debugging();
+    mc.model = ctx_.machine()->model();
     mc.target = t.targetIndex(thread);
     mc.stopped = runControl().paused();
     mc.expressions = [this, frameId](std::size_t) { return frameContext(frameId); };

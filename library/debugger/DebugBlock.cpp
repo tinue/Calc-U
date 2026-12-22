@@ -92,9 +92,9 @@ std::shared_ptr<const DebugBlock> readDebugBlock(const YamlNode& block, int line
 
 } // namespace
 
-calcu::presets::HeaderKeyDef debugBlockKey(const Tables& keys) {
-    return calcu::presets::HeaderKeyDef{kDebugKey, [&keys](const YamlNode& n, int line, ReadContext& ctx) {
-                                            if (auto block = readDebugBlock(n, line, ctx, keys)) ctx.keep(kDebugKey, block);
+calcu::presets::HeaderKeyDef debugBlockKey(TablesOf keys) {
+    return calcu::presets::HeaderKeyDef{kDebugKey, [keys = std::move(keys)](const YamlNode& n, int line, ReadContext& ctx) {
+                                            if (auto block = readDebugBlock(n, line, ctx, keys(ctx.model().model))) ctx.keep(kDebugKey, block);
                                         }};
 }
 

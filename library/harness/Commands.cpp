@@ -37,6 +37,11 @@ const Handler* CommandRegistry::find(const std::vector<std::string>& path) const
     return nullptr;
 }
 
+const std::string& CommandRegistry::productWord(const std::string& word) const {
+    const auto it = aliases_.find(word);
+    return it == aliases_.end() ? word : it->second;
+}
+
 bool CommandRegistry::isProductWord(const std::string& word) const { return product_.count(word) != 0; }
 bool CommandRegistry::isCommand(const std::string& name) const { return common_.count(name) != 0; }
 std::vector<std::string> CommandRegistry::usage() const { return usage_; }
@@ -63,11 +68,11 @@ std::variant<CommandLine, std::string> parseLine(std::string_view line, const Co
     CommandLine out;
     if (t.empty()) return out;
     auto [word, rest] = firstWord(t);
-    if (reg.isProductWord(word)) {
+    if (const std::string& product = reg.productWord(word); reg.isProductWord(product)) {
         auto [name, args] = firstWord(rest);
         if (name.empty()) return std::string("unknown command " + word + " (a product command needs its name)");
-        if (!reg.find({word, name})) return std::string("unknown command " + word + " " + name);
-        out.path = {word, name};
+        if (!reg.find({product, name})) return std::string("unknown command " + word + " " + name);
+        out.path = {product, name};
         out.argText = args;
         return out;
     }

@@ -38,7 +38,8 @@
 namespace calcu::debugger {
 
 // The product's assembler: the source at `path` (absolute), read through
-// `read`, assembled into its plain file ("bin"), without debug info.
+// `read`, assembled for the model into its plain file ("bin"), without
+// debug info.
 struct AsmFile {
     std::string path;
     std::vector<std::uint8_t> bytes;
@@ -56,7 +57,7 @@ struct AsmAnswer {
 };
 using AsmRead = std::function<std::optional<std::vector<std::uint8_t>>(const std::string& path)>;
 // nullopt: the product has no assembler.
-using Assembler = std::function<std::optional<AsmAnswer>(const std::string& path, const AsmRead& read)>;
+using Assembler = std::function<std::optional<AsmAnswer>(const calcu::machine::ModelId&, const std::string& path, const AsmRead& read)>;
 
 // What a product gives the mini-assembler.
 struct MiniAsmSetup {
@@ -67,8 +68,8 @@ struct MiniAsmSetup {
     // {"z80u", "z80"}.
     std::vector<std::pair<std::string, std::string>> variants;
     // The qualifier fields ADDR takes (`bank=`, `me=`, …): the qualifier keys
-    // of a listing (Tables::listing).
-    const attach::Tables* keys = nullptr;
+    // of a listing (Tables::listing), by model; unset: none.
+    attach::TablesOf keys;
     // Set by the library parts from the product's program loader; none: no
     // mini-assembler.
     Assembler assemble;
@@ -77,6 +78,7 @@ struct MiniAsmSetup {
 // Where the mini-assembler runs, given anew for each line.
 struct MiniAsmContext {
     calcu::machine::Debugging* debugging = nullptr;
+    calcu::machine::ModelId model;   // the machine's
     std::size_t target = 0;       // the target of the thread (the DAP: the frame's)
     bool anyTarget = false;       // cpu= may name another target (the harness)
     bool stopped = false;         // writes only while the machine is stopped

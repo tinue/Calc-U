@@ -6,6 +6,7 @@
 #include "sessions/SessionPart.hpp"
 #include "settings/Declaration.hpp"
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -29,6 +30,14 @@ public:
     virtual ~HarnessProduct() = default;
     virtual std::string_view name() const = 0;          // "Calc-U-59"
     virtual std::string_view shortName() const = 0;     // the product word, "c59" (glossary)
+    // Other words for the product, taken wherever the product word is: a
+    // run started under one starts with its model, unless --settings names
+    // a file.
+    struct Alias {
+        std::string word;
+        machine::ModelId startModel;
+    };
+    virtual std::vector<Alias> aliases() const { return {}; }
     virtual std::string_view version() const = 0;       // in the header of a state file
     // The product's settings declaration, for --settings.
     virtual const settings::ProductDecl& settingsDecl() const = 0;

@@ -165,13 +165,15 @@ TEST(mirror_holds_every_callback) {
     // romMissing -> the roms-missing topic; the start is refused.
     {
         SessionFixture f("calcu-session-mirror-missing");
-        fs::remove(fs::path(f.paths->bundledResourcesDir()) / "PC1600-P2-B6-new.bin");
+        // No model has its files.
+        for (const auto& rom : sharp::fullRomSet().files)
+            fs::remove(fs::path(f.paths->bundledResourcesDir()) / rom.entry.fileName);
         f.open();
         const sessions::ReplyMessage r = f.run(c::kStart);
         CHECK(!r.done);
         const auto* m = f.state<calcu::startup::RomsMissingState>(calcu::startup::kRomsMissingTopic);
         CHECK(m && !m->missing.files.empty());
-        // The start builds nothing: its reason names the file.
+        // The start builds nothing: its reason names the files.
         CHECK(r.reason.find("PC1600-P2-B6-new.bin") != std::string::npos);
         CHECK(!f.part().hasLiveMachine());
     }

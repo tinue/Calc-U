@@ -68,7 +68,7 @@ calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::Mode
 
 std::string_view PresetRules1403::productName() const { return kProductName; }
 
-void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { v.add(calcu::debugger::debugBlockKey(attachKeys1403())); }
+void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { v.add(calcu::debugger::debugBlockKey(calcu::debugger::attach::forEveryModel(attachKeys1403()))); }
 
 calcu::presets::SourceSlots ModelRules1403::sourceSlots() const {
     if (model_->board != Model1403::Board::Pc1360) return {};

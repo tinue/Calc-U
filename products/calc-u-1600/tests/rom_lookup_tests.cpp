@@ -1,6 +1,6 @@
 // The ROM lookup of Calc-U-1600:
 // the full set and its fetch list, the binary check, the CE-502B's module
-// definition from the ROM repository, and a start without the full set.
+// definition from the ROM repository, and starts with files missing.
 // Run from products/calc-u-1600 (CalcU1600CoreTests' working directory); SKIP without
 // the fetched ROMs in roms/.
 
@@ -126,7 +126,7 @@ struct Session {
                    }).done;
     }
     // The start (the first machine) or a model switch; false when no machine
-    // was built (the full set is missing).
+    // was built (no model runs).
     bool switchModel(Model m) {
         if (!session.hasLiveMachine()) {
             testSettings.settings.setStartupModelPreference(m.value.c_str());
@@ -207,14 +207,14 @@ TEST(binary_dumps_checked_by_byte_size) {
             .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
     const calcu::roms::LookupResult r = sharp::lookUpRoms(calcu::roms::DirectoryBundle(copy.dir));
-    CHECK(!r.ok());
+    CHECK(r.ok());   // the others run
     CHECK_EQ(r.missing.files.size(), std::size_t{1});
     const FileProblem* p = problemOf(r.missing, "PC-1500_A01.ROM");
     CHECK(p && p->problem == Problem::WrongAmount);
-    CHECK(calcu::roms::describe(r.missing).find("PC-1500_A01.ROM: wrong size (16383 bytes, expected 16384 bytes)") !=
+    CHECK(calcu::roms::describe(r.missing).find("PC-1500_A01.ROM  wrong size (16383 bytes, expected 16384 bytes)") !=
           std::string::npos);
     // The full set as fetched passes.
-    CHECK(sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok());
+    CHECK(sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).missing.files.empty());
 }
 
 TEST(ce1600p_b5_file_once_in_set_and_message) {
@@ -228,7 +228,7 @@ TEST(ce1600p_b5_file_once_in_set_and_message) {
     BundleCopy copy("ce1600p-b5");
     copy.remove("PC1600-P1-B5-CE1600P-OR-F-old.bin");
     const calcu::roms::LookupResult r = sharp::lookUpRoms(calcu::roms::DirectoryBundle(copy.dir));
-    CHECK(!r.ok());
+    CHECK(r.ok());   // the others run
     CHECK_EQ(r.missing.files.size(), std::size_t{1});
     const std::string text = calcu::roms::describe(r.missing);
     std::size_t n = 0;
@@ -260,7 +260,6 @@ TEST(ce502b_definition_from_the_set) {
     BundleCopy copy("ce502b-bad");
     std::ofstream(copy.dir / kCe502bFile, std::ios::trunc) << "format-version: 1\nmodule-name: \"CE-502B\"\n";
     const calcu::roms::LookupResult r = sharp::lookUpRoms(calcu::roms::DirectoryBundle(copy.dir));
-    CHECK(!r.ok());
     CHECK(problemOf(r.missing, kCe502bFile) != nullptr);
     // A session lists it among the bundled ROM modules and adds it to its
     // catalogue from the set.
@@ -279,42 +278,50 @@ TEST(ce502b_not_in_qt6_resources) {
     for (const auto& e : scanMemoryCardDirectory("roms", nullptr)) CHECK(e.definition.moduleName != "CE-502B");
 }
 
-// ---- No machine without the full set, no substitution ----
+// ---- What the good files allow, no substitution ----
 
-TEST(missing_old_set_does_not_start) {
+// A file only the PC-1600's Old ROM needs: every other model and the New
+// variant run; Old does not, and nothing takes its place.
+TEST(missing_old_file_leaves_out_the_variant) {
     SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
     BundleCopy copy("missing-old");
     copy.remove("PC1600-P0-B0-old.bin");
     Session s(copy.dir);
-    // Even a PC-1500A, which never needs the file, does not start.
-    CHECK(!s.switchModel(calcu::machine::ModelId{"PC-1500A"}));
-    CHECK(!s.session.hasLiveMachine());
-    CHECK(s.missing() != nullptr);
-    if (!s.missing()) return;
-    CHECK(problemOf(*s.missing(), "PC1600-P0-B0-old.bin") != nullptr);
-    CHECK(s.noNotices());   // no "Old ROM unavailable", no New in its place
-    CHECK(s.session.romSet() == nullptr);
-    const std::string text = calcu::roms::describe(*s.missing());
-    CHECK(text.find("PC1600-P0-B0-old.bin: missing; needed by PC-1600 (variant Old)") != std::string::npos);
-    CHECK(text.find(copy.dir.string()) != std::string::npos);
+    CHECK(s.switchModel(calcu::machine::ModelId{"PC-1500A"}));
+    CHECK(s.switchModel(calcu::machine::ModelId{"PC-1600"}));
+    CHECK(s.session.machine()->variant() && s.session.machine()->variant()->value == "New");
+    CHECK(!s.run(calcu::startup::kVariantCommand, calcu::sessions::Value::object({{"name", "Old"}})));
+    CHECK(s.session.machine()->variant() && s.session.machine()->variant()->value == "New");
+    const RomsMissing& m = s.session.romLookup().missing;
+    CHECK(m.files.size() == 1 && problemOf(m, "PC1600-P0-B0-old.bin") != nullptr);
 }
 
-TEST(missing_ce1600p_old_file_does_not_start) {
+TEST(missing_ce1600p_old_file_leaves_out_its_variant) {
     SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
     BundleCopy copy("missing-ce1600p");
     copy.remove("PC1600-P1-B4-CE1600P-old.bin");
     Session s(copy.dir);
-    CHECK(!s.switchModel(calcu::machine::ModelId{"PC-1600"}));
+    CHECK(s.switchModel(calcu::machine::ModelId{"PC-1600"}));
+    const calcu::roms::Runnable& runs = s.session.romLookup().runnable;
+    const calcu::machine::PeripheralId plotter{"CE-1600P"};
+    CHECK(!runs.peripheral(plotter, calcu::machine::VariantId{"Old"}));
+    CHECK(runs.peripheral(plotter, calcu::machine::VariantId{"New"}));
+}
+
+// No file of a model at all: no machine starts, and the text names them.
+TEST(no_model_runs_does_not_start) {
+    SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
+    BundleCopy copy("missing-all");
+    for (const Row& r : kAc12) copy.remove(r.file);
+    Session s(copy.dir);
+    CHECK(!s.switchModel(calcu::machine::ModelId{"PC-1500A"}));
     CHECK(!s.session.hasLiveMachine());
-    CHECK(s.missing() && s.missing()->files.size() == 1);
-    CHECK(s.missing() && problemOf(*s.missing(), "PC1600-P1-B4-CE1600P-old.bin") != nullptr);
+    CHECK(s.missing() != nullptr);
+    if (!s.missing()) return;
+    CHECK(problemOf(*s.missing(), "PC1600-P2-B6-new.bin") != nullptr);
+    CHECK(problemOf(*s.missing(), "PC-1500_A04.ROM") != nullptr);
     CHECK(s.noNotices());
-    // A missing file of the New set alike.
-    BundleCopy copy2("missing-new");
-    copy2.remove("PC1600-P2-B6-new.bin");
-    Session s2(copy2.dir);
-    CHECK(!s2.switchModel(calcu::machine::ModelId{"PC-1600"}));
-    CHECK(s2.missing() && problemOf(*s2.missing(), "PC1600-P2-B6-new.bin") != nullptr);
+    CHECK(s.session.romSet() == nullptr);
 }
 
 TEST(no_rom_read_during_session) {

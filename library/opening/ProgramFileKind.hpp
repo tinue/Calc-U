@@ -42,7 +42,7 @@ struct ProgramOpenedPayload final : sessions::PayloadOf<ProgramOpenedPayload> {
 
 class ProgramFileKind final : public FileKind {
 public:
-    ProgramFileKind(ProgramKind which, ProgramLoader& loader) : which_(which), loader_(loader) {}
+    ProgramFileKind(ProgramKind which, const ProgramLoaders& loaders) : which_(which), loaders_(loaders) {}
     std::string_view name() const override { return programKindName(which_); }
     bool takesName(std::string_view) const override { return true; }
     bool takes(const OpenedFile&) const override;
@@ -56,7 +56,7 @@ public:
 
 private:
     ProgramKind which_;
-    ProgramLoader& loader_;
+    const ProgramLoaders& loaders_;   // the running machine's is asked
     sessions::StreamTopic* topic_ = nullptr;
 };
 
@@ -67,15 +67,15 @@ private:
 // cuasm's diagnostics.
 class AssemblySourceKind final : public FileKind {
 public:
-    AssemblySourceKind(ProgramLoader& loader, ProgramFileKind& basic, ProgramFileKind& code)
-        : loader_(loader), basic_(basic), code_(code) {}
+    AssemblySourceKind(const ProgramLoaders& loaders, ProgramFileKind& basic, ProgramFileKind& code)
+        : loaders_(loaders), basic_(basic), code_(code) {}
     std::string_view name() const override { return "assembly-source"; }
     bool takesName(std::string_view lowerName) const override;
     bool takes(const OpenedFile&) const override;
     sessions::CommandOutcome open(const OpenedFile&, Way, sessions::SessionContext&) override;
 
 private:
-    ProgramLoader& loader_;
+    const ProgramLoaders& loaders_;   // the running machine's is asked
     ProgramFileKind& basic_;
     ProgramFileKind& code_;
 };

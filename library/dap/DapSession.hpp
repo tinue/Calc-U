@@ -224,8 +224,15 @@ private:
     // The source map's label of an address on `thread`, by the banks in now.
     std::function<std::string(std::uint16_t)> namer(int thread) const;
     bool memoryArgs(const Value& args, int* thread, std::uint16_t* addr, bool* second, std::string* error) const;
-    // The product's request `<prefix>/<name>`.
-    std::string productRequest(const char* name) const { return deps_.product->prefix + "/" + name; }
+    // Whether `command` is the product's request `<prefix>/<name>`, under
+    // its prefix or an alias of it.
+    bool isProductRequest(const std::string& command, std::string_view name) const;
+    // The prefix the client goes by: its `adapterID` where that is an alias.
+    const std::string& prefixOf(const Value& initializeArgs) const;
+    // The model `config` is for: its preset's, its `model`, else the running
+    // machine's.
+    calcu::machine::ModelId modelFor(const Value& config) const;
+    calcu::machine::ModelId runningModel() const;   // empty without a machine
 
     DapDeps deps_;
     calcu::sessions::SessionContext& ctx_;

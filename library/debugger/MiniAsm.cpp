@@ -185,13 +185,15 @@ MiniAsmReply MiniAssembler::command(const std::string& args, const MiniAsmContex
         if (words.size() == 2 && words[1].first == "all") return undo(true, ctx);
         return refuse(kUsage);
     }
+    static const attach::Table kNoKeys;
+    const attach::Table& keys = setup_->keys ? setup_->keys(ctx.model).listing : kNoKeys;
     std::string addrText, cpu;
     std::vector<std::pair<std::string, std::string>> fields;
     std::size_t sourceAt = args.size();
     for (const auto& [w, at] : words) {
         const std::size_t eq = w.find('=');
         const std::string name = eq == std::string::npos ? std::string() : w.substr(0, eq);
-        const attach::Key* key = setup_->keys && !name.empty() ? attach::find(setup_->keys->listing, name) : nullptr;
+        const attach::Key* key = name.empty() ? nullptr : attach::find(keys, name);
         if (name == "cpu") {
             cpu = w.substr(eq + 1);
             continue;
@@ -247,7 +249,7 @@ MiniAsmReply MiniAssembler::command(const std::string& args, const MiniAsmContex
 
     // The qualifier, onto the write.
     for (const auto& [name, value] : fields) {
-        const attach::Key& key = *attach::find(setup_->keys->listing, name);
+        const attach::Key& key = *attach::find(keys, name);
         std::string why;
         if (!attach::checkScalar(key, value, &why)) return refuse(name + "=" + value + ": " + attach::describe(key) + ".");
         if (key.kind == attach::Kind::Choice) place.key.fields.push_back(attach::qualifierField(key, value));
@@ -320,7 +322,7 @@ MiniAsmReply MiniAssembler::put(const Place& place, const std::vector<std::strin
         text += ".org 0x" + hex4(place.address) + "\n";
         for (const std::string& l : lines) text += l + "\n";
         const std::vector<std::uint8_t> bytes(text.begin(), text.end());
-        answer = setup_->assemble(path, [&](const std::string& p) -> std::optional<std::vector<std::uint8_t>> {
+        answer = setup_->assemble(ctx.model, path, [&](const std::string& p) -> std::optional<std::vector<std::uint8_t>> {
             if (p == path) return bytes;
             return std::nullopt;
         });

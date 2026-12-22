@@ -38,7 +38,7 @@ bool run(sessions::Listener& host, const sessions::CommandName& name, sessions::
 } // namespace
 
 int main() {
-    if (!sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok()) {
+    if (!sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).missing.files.empty()) {
         std::printf("wasm_smoke: SKIP (not the full ROM set in roms/; run roms/fetch_roms.sh, run from the product folder)\n");
         return 2;
     }

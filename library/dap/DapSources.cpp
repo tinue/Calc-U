@@ -221,7 +221,7 @@ bool DapSession::disassembleAround(int thread, std::uint16_t pc, SourceLocation*
         const auto& fields = target.info().offers.qualifier;
         for (std::size_t i = 0; i < fields.size() && i < now.size(); i++) {
             if (now[i].empty()) continue;
-            const calcu::debugger::attach::Key* k = calcu::debugger::attach::find(deps_.product->keys->listing, fields[i].name);
+            const calcu::debugger::attach::Key* k = calcu::debugger::attach::find(deps_.product->keys(runningModel()).listing, fields[i].name);
             key.fields.push_back(k && k->qualifier ? calcu::debugger::attach::qualifierField(*k, now[i])
                                                    : Qualifier::Field{fields[i].name, now[i], fields[i].name + " " + now[i]});
         }

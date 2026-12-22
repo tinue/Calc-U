@@ -13,7 +13,7 @@
 //
 // slotPicker and mediaControls get {shell: s, entry} (the place or media place
 // entry); slotPicker also `short` (the bar model's shortShown), mediaControls
-// `label` (the media place's, "Disk:"). The library's media kinds have their
+// `label` (the media place's, "X:"). The library's media kinds have their
 // controls here (SHELL_MEDIA_CONTROLS: the floppy drive, the cassette); a
 // product's mediaControls add its own kinds. A group the
 // model pushes (a spread bar) takes up the room before it. `dropped`: how

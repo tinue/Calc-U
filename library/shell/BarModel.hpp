@@ -18,7 +18,7 @@ struct BarControl {
     enum class Kind { ModelPicker, SlotPicker, PlaceButton, PlacePicker, Media, More };
     Kind kind = Kind::ModelPicker;
     std::string id;           // "model", a place, a media place
-    std::string label;        // "1:" before a slot when the model has more than one; the peripheral's name on a button; a media place's ("Disk:")
+    std::string label;        // "1:" before a slot when the model has more than one; the peripheral's name on a button; a media place's ("X:")
     std::string icon;         // drawn before the label: More's "⋯"
     // A picker: what it shows closed where the product wants it short
     // (shortShown): the model's bar name, the chosen entry's ID ("ML"), "—"
@@ -51,7 +51,7 @@ struct BarGroupModel {
 // controls with or without a menu bar. Mobile keeps what is used while the
 // machine runs: the model picker, the module slots and the media of the
 // product's mobileBarMedia; the places go to More ▸ Peripherals, the other
-// media to their submenus in More. The product's placesOnPaper are not on
+// media to their submenus in More. The places of the product's pinOutsOnPaper are not on
 // the bar.
 std::vector<BarGroupModel> bar(const ShellInputs&, const ShellProduct&, Traits = {});
 
@@ -98,7 +98,7 @@ struct Panel {
     bool ownerConnected = false;   // the owner is plugged in; out, its paper stays and its name is dimmed
     std::string hint;    // the paper panel without an owner: kNoPrinterAttached
 
-    // The paper panel: the controls of the product's placesOnPaper, as the
+    // The paper panel: the controls of the places of the product's pinOutsOnPaper, as the
     // bar would have them (a place button or picker).
     std::vector<BarControl> places;
     // The paper panel: its owner's controls, in their order.

@@ -40,6 +40,9 @@ struct RunOptions {
     std::optional<std::string> outputFolder;    // traces and screenshots; else the save folder
     ClockMode clock = ClockMode::Fixed;         // 2000-01-01T00:00:00 unless named
     LocalDateTime given;                        // ClockMode::Given
+    // The model to start with (an alias of the product names one) where no
+    // settings file is given; else the settings' startup model.
+    std::optional<machine::ModelId> startModel;
     // The app log (how the run went, not the calculator's `log`): its lines
     // at this level and above go to `appLogOut` ("app-log warn: <text>");
     // without `appLogOut` they are dropped.
@@ -149,6 +152,8 @@ private:
 };
 
 // The products of a build matched by name or product word, any case.
-HarnessProduct* findProduct(const std::vector<std::unique_ptr<HarnessProduct>>&, std::string_view name);
+// With `startModel`, the model of the alias that named it goes there.
+HarnessProduct* findProduct(const std::vector<std::unique_ptr<HarnessProduct>>&, std::string_view name,
+                            std::optional<machine::ModelId>* startModel = nullptr);
 
 } // namespace calcu::harness

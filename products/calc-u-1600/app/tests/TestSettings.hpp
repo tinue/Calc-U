@@ -32,6 +32,6 @@ inline calcu::settings::HostDirs testHostDirs(const std::string& home) {
 // The full ROM set is in roms/ (the product directory): through the one
 // lookup, looked up once; the tests that boot a machine skip without it.
 inline bool fullRomSetPresent() {
-    static const bool ok = sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).ok();
+    static const bool ok = sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).missing.files.empty();
     return ok;
 }

@@ -191,6 +191,7 @@ project, not to the block. Its keys:
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
 | `stopOnEntry` | Stop right after attaching (after a reset: before the first instruction) |
+| `model` | The model to debug on, for a launch configuration without a preset (`PC-1500`, `PC-1500A`, `PC-1600` [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1360` [1403]); in the block the preset's own `model` sets the machine up |
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the
 number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
@@ -200,9 +201,6 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 [1403]: the same keys, with these differences. `cpu` is `sc61860`.
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
 (&08–&0B, the ROM bank by its latch value) and no `me`, `pu`, `pv`.
-`model` names the model to debug on (`PC-1403H`, `PC-1403`, `PC-1401`,
-`PC-1402`, `PC-1421`, `PC-1360`) for a launch configuration without a preset; in the
-block the preset's own `model` sets the machine up.
 
 ## 4. Sections
 

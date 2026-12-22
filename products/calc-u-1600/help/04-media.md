@@ -96,7 +96,7 @@ in the control bar has:
 
 ![The disk picker](images/05-floppy-picker.png)
 
-- **Disk:** (empty), **Blank** (not formatted), **Formatted** (ready to
+- **X:** (empty), **Blank** (not formatted), **Formatted** (ready to
   use), then your own templates and saved disks.
 - **0/1** shows the side that is up and turns the disk over (eject, turn,
   insert).

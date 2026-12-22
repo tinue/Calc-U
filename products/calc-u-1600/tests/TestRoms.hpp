@@ -30,8 +30,10 @@ inline bool readRomImage(const char* path, std::vector<uint8_t>* out) {
 
 // The ROM set of roms/; null when a file of the full set is missing or bad.
 inline const std::shared_ptr<const calcu::roms::RomSet>& testRomSet() {
-    static const std::shared_ptr<const calcu::roms::RomSet> set =
-        sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).set;
+    static const std::shared_ptr<const calcu::roms::RomSet> set = [] {
+        const calcu::roms::LookupResult r = sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
+        return r.missing.files.empty() ? r.set : nullptr;
+    }();
     return set;
 }
 

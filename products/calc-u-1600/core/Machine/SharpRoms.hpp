@@ -14,8 +14,9 @@
 // the bundled resources, /bundle on the Web, roms/ for the tools and tests)
 // and the lookup runs once at its start; on success every machine and
 // every peripheral is built and attached from the RomSet and no ROM file is
-// read again; otherwise no machine starts and describe() of the
-// result is the message.
+// read again. A model, variant or peripheral runs when every file it needs is
+// good (RomPolicy::PerModel); when no model does, no machine starts and
+// describe() of the result is the message.
 //
 // In the core, not in app/: the core's scan of module
 // definition folders (Connector/MemoryCardCatalog.hpp, used by

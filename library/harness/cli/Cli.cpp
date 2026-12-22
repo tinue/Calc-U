@@ -128,7 +128,7 @@ int run(const std::vector<std::string>& args, const Io& io, std::vector<std::uni
         io.err("calcu needs --product.\n" + productList(products));
         return 2;
     }
-    HarnessProduct* product = findProduct(products, *productName);
+    HarnessProduct* product = findProduct(products, *productName, &options.startModel);
     if (!product) {
         io.err("There is no product " + *productName + " in this build.\n" + productList(products));
         return 2;

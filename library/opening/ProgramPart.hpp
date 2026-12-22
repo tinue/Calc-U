@@ -5,6 +5,7 @@
 #include "sessions/Messages.hpp"
 #include "sessions/SessionPart.hpp"
 #include "typing/TypingPart.hpp"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -40,12 +41,16 @@ inline const sessions::CommandName kLoadCodeCommand{"load-code"};
 
 class ProgramPart final : public sessions::SessionPart {
 public:
-    ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, presets::ProductRules& rules);
+    // `startModel`: whose loader answers before the first machine runs.
+    ProgramPart(ProgramLoaderOf loader, std::function<machine::ModelId()> startModel, typing::TypingPart& typing,
+                presets::ProductRules& rules);
+    ProgramPart(const ProgramPart&) = delete;   // its file kinds point at its loaders
+    ProgramPart& operator=(const ProgramPart&) = delete;
 
     // The file kinds, BASIC first, then machine code and assembly sources,
     // for the open part.
     std::vector<FileKind*> fileKinds() { return {&basicKind_, &codeKind_, &asmKind_}; }
-    ProgramLoader& loader() { return loader_; }
+    const ProgramLoaders& loaders() const { return loaders_; }
 
     // How long `load-code … run` waits for the machine to be idle, in
     // emulated seconds; tests set it shorter.
@@ -67,7 +72,8 @@ private:
                                                                     sessions::PayloadPtr loaded, std::string command,
                                                                     bool wait);
 
-    ProgramLoader& loader_;
+    ProgramLoaders loaders_;
+    sessions::SessionContext* ctx_ = nullptr;
     typing::TypingPart& typing_;
     presets::ProductRules& rules_;
     ProgramFileKind basicKind_;

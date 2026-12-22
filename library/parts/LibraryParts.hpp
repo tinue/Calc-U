@@ -100,11 +100,11 @@ struct LibraryPartsSetup {
     std::vector<std::string> presetExtensions;
     std::vector<opening::FileKind*> fileKinds;
     std::map<opening::Way, std::uint64_t> openLimits;
-    // The product's program loader (outlives the parts); null: none. With
-    // one, the library adds the program part (the requests and commands of
+    // The product's program loader, by model (each outlives the parts);
+    // unset: none. With one, the library adds the program part (the requests and commands of
     // opening/ProgramPart), its two file kinds after the product's own, and
     // the preset section `program:`; it needs `presetRules` (the idle rule).
-    opening::ProgramLoader* programLoader = nullptr;
+    opening::ProgramLoaderOf programLoader;
     // Where several files become one folder (the Web hosts'
     // uploads folder); none: several files are opened one by one.
     std::optional<std::string> uploadFolder;

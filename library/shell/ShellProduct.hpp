@@ -69,7 +69,7 @@ struct ShellProduct {
     // beside the faceplate; a model not listed shows its ID. The menus
     // keep the ID.
     std::map<std::string, std::string> barModelLabels;
-    // Media place ID → the label before its control on the bar ("Disk:",
+    // Media place ID → the label before its control on the bar ("X:",
     // "X:"); none: no label.
     std::map<std::string, std::string> mediaPlaceLabels;
     // The bar as the iOS app draws it: the media group in the middle (else
@@ -90,9 +90,10 @@ struct ShellProduct {
     bool pasteText = false;
     std::set<std::string> moduleSlotPinOuts;        // the pin-outs of module slots
     std::set<std::string> placesWithoutControl;     // "host-drive"
-    // Places whose control the paper panel shows, at the left of its
-    // header, instead of the bar: Calc-U-59's PC-100C over its paper.
-    std::set<std::string> placesOnPaper;
+    // The pin-outs of the places whose control the paper panel shows, at the
+    // left of its header, instead of the bar: Calc-U-59's PC-100C over its
+    // paper.
+    std::set<std::string> pinOutsOnPaper;
     // The media kinds a mobile bar keeps ("magnetic-card"); every other
     // medium is chosen through More there.
     std::set<std::string> mobileBarMedia;

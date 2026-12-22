@@ -118,6 +118,16 @@ TEST(product_command_under_product_word) {
     CHECK(std::holds_alternative<std::string>(parseLine("count", r)));
 }
 
+// An alias of the product word: the same commands, under the product's path.
+TEST(product_command_under_an_alias) {
+    TestProduct p;
+    CommandRegistry r = registryOf(p);
+    r.addAlias("old", "test");
+    auto v = parseLine("old count", r);
+    CHECK(lineOf(v) && lineOf(v)->path == (std::vector<std::string>{"test", "count"}));
+    CHECK(std::holds_alternative<std::string>(parseLine("old nothing", r)));
+}
+
 TEST(common_command_at_top_level) {
     TestProduct p;
     const CommandRegistry r = registryOf(p);

@@ -35,15 +35,21 @@ std::variant<ProgramBytes, std::string> imageOf(const ProgramLoader& loader, con
 
 } // namespace
 
-ProgramPart::ProgramPart(ProgramLoader& loader, typing::TypingPart& typing, presets::ProductRules& rules)
-    : loader_(loader),
+ProgramPart::ProgramPart(ProgramLoaderOf loader, std::function<machine::ModelId()> startModel,
+                         typing::TypingPart& typing, presets::ProductRules& rules)
+    : loaders_{std::move(loader),
+               [this, startModel = std::move(startModel)] {
+                   machine::Machine* m = ctx_ ? ctx_->machine() : nullptr;
+                   return m ? m->model() : startModel();
+               }},
       typing_(typing),
       rules_(rules),
-      basicKind_(ProgramKind::Basic, loader),
-      codeKind_(ProgramKind::MachineCode, loader),
-      asmKind_(loader, basicKind_, codeKind_) {}
+      basicKind_(ProgramKind::Basic, loaders_),
+      codeKind_(ProgramKind::MachineCode, loaders_),
+      asmKind_(loaders_, basicKind_, codeKind_) {}
 
 void ProgramPart::attach(sessions::SessionSetup& setup) {
+    ctx_ = &setup.context();
     const char* busy = sessions::kAnotherOperationRuns;
     sessions::StreamTopic* opened = &setup.streamTopic(kProgramOpenedTopic, sessions::History::None);
     basicKind_.setTopic(opened);
@@ -53,16 +59,17 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
     setup.request(kProgramKindRequest, [this, busy](const Value& a, SessionContext& ctx) {
         if (ctx.busy()) return sessions::replyRefused(busy);
         return sessions::replyGiven(
-            std::make_shared<ProgramKindReply>(loader_.describe(bytesOf(a), sessions::textArg(a, "name"))));
+            std::make_shared<ProgramKindReply>(loaders_.now().describe(bytesOf(a), sessions::textArg(a, "name"))));
     });
 
     setup.command(kLoadBasicCommand, [this, busy](const Value& a, SessionContext& ctx) -> CommandOutcome {
         if (ctx.busy()) return Refused{busy};
         const std::string name = sessions::textArg(a, "name");
-        auto img = imageOf(loader_, a);
+        ProgramLoader& loader = loaders_.now();
+        auto img = imageOf(loader, a);
         if (const auto* why = std::get_if<std::string>(&img)) return Refused{programRefusal(name, *why)};
         if (!ctx.machine()) return Refused{sessions::kNoMachine};
-        const std::string refused = loader_.loadBasic(*ctx.machine(), std::get<ProgramBytes>(img), ctx.appLog());
+        const std::string refused = loader.loadBasic(*ctx.machine(), std::get<ProgramBytes>(img), ctx.appLog());
         if (!refused.empty()) return Refused{programRefusal(name, refused)};
         return Done{};
     });
@@ -70,46 +77,48 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
     setup.request(kCodePlanRequest, [this, busy](const Value& a, SessionContext& ctx) {
         if (ctx.busy()) return sessions::replyRefused(busy);
         if (!ctx.machine()) return sessions::replyRefused(sessions::kNoMachine);
-        auto img = imageOf(loader_, a);
+        ProgramLoader& loader = loaders_.now();
+        auto img = imageOf(loader, a);
         if (const auto* why = std::get_if<std::string>(&img)) return sessions::replyRefused(*why);
         const ProgramBytes& image = std::get<ProgramBytes>(img);
-        auto choice = loader_.codeChoice(a);
+        auto choice = loader.codeChoice(a);
         if (const auto* why = std::get_if<std::string>(&choice)) {
             // The text is no address: the plan without one, refused with the hint.
-            auto r = std::make_shared<CodePlanReply>(loader_.planCode(*ctx.machine(), image, {}));
+            auto r = std::make_shared<CodePlanReply>(loader.planCode(*ctx.machine(), image, {}));
             r->refusal = *why;
             r->where.clear();
             r->needsAddress = false;   // an address was given; it is no address
             return sessions::replyGiven(std::move(r));
         }
         return sessions::replyGiven(
-            std::make_shared<CodePlanReply>(loader_.planCode(*ctx.machine(), image, std::get<CodeChoice>(choice))));
+            std::make_shared<CodePlanReply>(loader.planCode(*ctx.machine(), image, std::get<CodeChoice>(choice))));
     });
 
     setup.command(kLoadCodeCommand, [this, busy](const Value& a, SessionContext& ctx) -> CommandOutcome {
         if (ctx.busy()) return Refused{busy};
         const std::string name = sessions::textArg(a, "name");
         if (!ctx.machine()) return Refused{sessions::kNoMachine};
+        ProgramLoader& loader = loaders_.now();
         ProgramBytes bytes = bytesOf(a);
         // How to start it as the program says (`.usage`): given by the
         // frontend that had the source assembled, or the source's own.
         std::vector<std::string> usage = sessions::textsArg(a, "usage");
         // An assembly source (the harness's load-code): its loadable file.
-        if (isAssemblySource(loader_, bytes, name)) {
+        if (isAssemblySource(loader, bytes, name)) {
             const std::string path = sessions::textArg(a, "path");
             const machine::ModelId model = ctx.machine()->model();
-            auto assembled = assembleForLoading(loader_, files::plainFileName(name),
+            auto assembled = assembleForLoading(loader, files::plainFileName(name),
                                                 path.empty() ? std::optional<std::string>() : path, bytes, &model,
                                                 ctx.appLog());
             if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
             bytes = std::move(std::get<AssembledProgram>(assembled).bytes);
             usage = std::move(std::get<AssembledProgram>(assembled).usage);
         }
-        auto img = imageOf(loader_, a, bytes);
+        auto img = imageOf(loader, a, bytes);
         if (const auto* why = std::get_if<std::string>(&img)) return Refused{programRefusal(name, *why)};
-        auto choice = loader_.codeChoice(a);
+        auto choice = loader.codeChoice(a);
         if (const auto* why = std::get_if<std::string>(&choice)) return Refused{programRefusal(name, *why)};
-        auto loaded = loader_.loadCode(*ctx.machine(), std::get<ProgramBytes>(img), std::get<CodeChoice>(choice));
+        auto loaded = loader.loadCode(*ctx.machine(), std::get<ProgramBytes>(img), std::get<CodeChoice>(choice));
         if (const auto* why = std::get_if<std::string>(&loaded)) return Refused{programRefusal(name, *why)};
         CodeLoaded& code = std::get<CodeLoaded>(loaded);
         showLoaded(files::plainFileName(name), code, sessions::flagArg(a, "run"), std::move(usage));

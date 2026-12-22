@@ -197,6 +197,20 @@ TEST(hello_after_initialized) {
     CHECK_EQ(c.count("c1600/hello"), 0);   // once
 }
 
+// `model`: the machine to debug on where no preset sets one up.
+TEST(model_without_a_preset) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"model", Value("PC-1500")}}));
+    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
+    const Value bad = c.request("attach", obj({{"model", Value("PC-1403")}}));
+    CHECK(!calcu::sessions::boolOf(bad, "success"));
+    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
+}
+
 TEST(stop_on_entry_stays_paused_entry) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     SessionFixture fx;

@@ -132,7 +132,7 @@ calcu::debugger::DebuggerSetup debuggerSetup() {
     d.symbolReaders = calcu::debugger::listingSymbolReaders();
     // The console's mini-assembler: cuasm's sc61860, the listing's qualifier keys.
     d.miniAsm.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
-    d.miniAsm.keys = &attachKeys1403();
+    d.miniAsm.keys = calcu::debugger::attach::forEveryModel(attachKeys1403());
     return d;
 }
 
@@ -206,7 +206,7 @@ calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::Settings
 #endif
     s.productName = std::string(kProductName);
     s.presetExtensions = presetExtensions(data.machines.catalogue());
-    s.programLoader = &data.loader;
+    s.programLoader = [&data](const ModelId&) -> calcu::opening::ProgramLoader& { return data.loader; };
     s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
     s.hostFolders = hostFolders;
     s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
