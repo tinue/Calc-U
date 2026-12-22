@@ -43,7 +43,7 @@ const calcu::roms::FullSet& fullRomSet() {
 
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle) {
     static const SharpRomReader reader;
-    return calcu::roms::lookUp(fullRomSet(), bundle, &reader, calcu::roms::RomPolicy::AllOrNothing);
+    return calcu::roms::lookUp(fullRomSet(), bundle, &reader, calcu::roms::RomPolicy::PerModel);
 }
 
 bool isFullSetFile(std::string_view fileName) {

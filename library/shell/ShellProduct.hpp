@@ -69,7 +69,7 @@ struct ShellProduct {
     // beside the faceplate; a model not listed shows its ID. The menus
     // keep the ID.
     std::map<std::string, std::string> barModelLabels;
-    // Media place ID → the label before its control on the bar ("Disk:",
+    // Media place ID → the label before its control on the bar ("X:",
     // "X:"); none: no label.
     std::map<std::string, std::string> mediaPlaceLabels;
     // The bar as the iOS app draws it: the media group in the middle (else

@@ -33,7 +33,7 @@ CE-1600P is plugged in, the disk controls follow them
 is at the right edge.
 
 Where the window is too narrow for the whole bar, the bar first leaves
-out its labels ("Cassette:", "Disk:", "More"), then the controls the
+out its labels ("Cassette:", "X:", "More"), then the controls the
 menus also have: the CE-158 button, then the CE-150 button or the printer
 picker, then the model picker. They are still in **Machine ▸ Peripherals
 ▸** and **Machine ▸ Model ▸**, and come back as the window grows

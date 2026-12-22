@@ -296,8 +296,9 @@ if(CALCU_TESTS)
   # Longer: run locally before merging into main.
   # Against frontends/web/dist/ (frontends/web/build.sh first); the WASM
   # smoke builds in build/web itself (Emscripten).
-  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh)
-  calcu_add_test(CalcU1600WasmSmoke longer COMMAND tools/build_wasm_check.sh)
+  # Both build in the Web client's tree: never at the same time.
+  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh PROPERTIES RESOURCE_LOCK calcu1600-web)
+  calcu_add_test(CalcU1600WasmSmoke longer COMMAND tools/build_wasm_check.sh PROPERTIES RESOURCE_LOCK calcu1600-web)
   # The runners' Longer TESTs (TEST_IN(longer, …)): the examples against
   # their reference runs; full speed with a breakpoint set, printed.
   calcu_add_test(CalcU1600CoreTests.longer longer COMMAND CalcU1600CoreTests --group longer)

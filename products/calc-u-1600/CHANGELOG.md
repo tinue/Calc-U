@@ -4,6 +4,7 @@
 - **Host drive on Windows:** a file with a name the system's code page lacks (`メモ.txt`) in the folder no longer ends the app.
 - **VS Code debugger on Windows:** a project or ROM sources in a folder with other than ASCII characters (`C:\Users\Jürgen`) are found.
 - **Debugger:** a launch configuration's `model` names the model to debug on when it has no preset.
+- **Disk drive:** its label on the bar is `X:`, the drive's name in BASIC.
 - **Speed:** the desktop app no longer stops for up to half a second when sound starts.
 - **Module and disk pickers:** the bundled modules are listed in a set order (the PC-1500's by size, then the PC-1600's, the 256K custom last), the floppies Blank, then Formatted.
 

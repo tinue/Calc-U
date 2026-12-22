@@ -187,7 +187,7 @@ if(CALCU_TESTS)
   calcu_add_test(CalcU1600QtTests longer COMMAND CalcU1600QtTests
                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
                  PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
-  # A ROM folder without one file, in a process of its own (the bundle
+  # An empty ROM folder, in a process of its own (the bundle
   # folder is chosen once per process).
   calcu_add_test(CalcU1600QtTests.romsMissing frequent
                  COMMAND ${CMAKE_COMMAND} -E env CALCU1600_QT_ROMS_MISSING=1 $<TARGET_FILE:CalcU1600QtTests> roms_missing_in_window
