@@ -583,6 +583,9 @@ TEST(bundle_lists_todays_entries) {
     const std::vector<std::string> want = {"startup startup/default-pc1500.pc1500",
                                            "startup startup/default-pc1500a.pc1500a",
                                            "startup startup/default-pc1600.pc1600",
+                                           "startup startup/default-pc1403h.pc1403h",
+                                           "startup startup/default-pc1403.pc1403",
+                                           "startup startup/default-pc1360.pc1360",
                                            "BASIC basic/hanoi.pc1600",
                                            "Plotter plotter/lissajou-1500.pc1500a",
                                            "Plotter plotter/lissajou-1600.pc1600",
@@ -590,10 +593,16 @@ TEST(bundle_lists_todays_entries) {
                                            "Plotter plotter/globus.pc1600",
                                            "Plotter plotter/biorhythmus_1600.pc1600",
                                            "Plotter plotter/ascii.pc1600",
-                                           "Machine code machine-code/memtest_1500a.pc1500a"};
+                                           "Machine code machine-code/memtest_1500a.pc1500a",
+                                           "Printer printer/calendar.pc1403h",
+                                           "Printer printer/ce126p-charset.pc1403h",
+                                           "Printer printer/calendar.pc1401",
+                                           "Printer printer/ce126p-charset.pc1401"};
     CHECK(got == want);
-    for (const auto& e : *entries)
+    for (const auto& e : *entries) {
         if (e.preset == "basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"basic/hanoi.bas"});
+        if (e.preset == "printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"printer/calendar-1401.bas"});
+    }
 }
 
 TEST(names_short_described_once_unique_per_model) {

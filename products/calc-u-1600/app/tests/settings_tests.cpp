@@ -35,13 +35,17 @@ TEST(settings_declaration_keys_and_defaults) {
     CHECK_EQ(d.productName, std::string("Calc-U-1600"));
     CHECK(cs::checkDeclaration(d).empty());
     for (const std::string& p : cs::checkDeclaration(d)) std::fprintf(stderr, "  %s\n", p.c_str());
-    CHECK((d.models == std::vector<std::string>{"PC-1500", "PC-1500A", "PC-1600"}));
+    CHECK((d.models == std::vector<std::string>{"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402",
+                                                "PC-1360"}));
 
     // Every key, in order, with its default; nothing else (no hardware).
     const std::vector<std::pair<std::string, std::string>> expected = {
         {"startup.model", "last"},          {"startup.last-model", ""},
         {"preset.PC-1500", ""},             {"preset.PC-1500A", ""},
-        {"preset.PC-1600", ""},             {"storage.save-folder", ""},
+        {"preset.PC-1600", ""},             {"preset.PC-1403H", ""},
+        {"preset.PC-1403", ""},             {"preset.PC-1401", ""},
+        {"preset.PC-1402", ""},             {"preset.PC-1360", ""},
+        {"storage.save-folder", ""},
         {"storage.cassette-folder", ""},        {"trace.folder", ""},
         {"trace.max-file-size-mb", "50"},   {"sound.volume", "50"},
         {"app-log.level", "default"},
@@ -69,10 +73,10 @@ TEST(settings_declaration_keys_and_defaults) {
                                           "window.paper-x", "window.paper-y", "window.paper-width",
                                           "window.paper-height"}));
 
-    // [startup] model accepts last and the three models.
+    // [startup] model accepts last and the models.
     const cs::KeyDecl* model = d.find("startup", "model");
     CHECK(model != nullptr);
-    for (const char* v : {"last", "PC-1500", "PC-1500A", "PC-1600"}) CHECK(cs::accepts(d, *model, v));
+    for (const char* v : {"last", "PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360"}) CHECK(cs::accepts(d, *model, v));
     CHECK(!cs::accepts(d, *model, "PC1500"));
 
     // The typed calls read those keys.
@@ -163,14 +167,14 @@ TEST(first_start_defaults_and_writes_file) {
     const std::string text = readText(path);
     // The defaults but each model's startup preset (its first value).
     std::string want = cs::SettingsFile::defaultText(cu1600::settingsDecl());
-    for (const char* m : {"PC-1500", "PC-1500A", "PC-1600"}) {
+    for (const auto& [m, preset] : {std::pair{"PC-1500", "default-pc1500.pc1500"}, std::pair{"PC-1500A", "default-pc1500a.pc1500a"},
+                                    std::pair{"PC-1600", "default-pc1600.pc1600"}, std::pair{"PC-1403H", "default-pc1403h.pc1403h"},
+                                    std::pair{"PC-1403", "default-pc1403.pc1403"}, std::pair{"PC-1360", "default-pc1360.pc1360"}}) {
         const std::string empty = std::string(m) + " =\n";
         const auto at = want.find(empty);
         CHECK(at != std::string::npos);
         if (at == std::string::npos) continue;
-        std::string file = std::string(m) == "PC-1500" ? "default-pc1500.pc1500"
-                         : std::string(m) == "PC-1500A" ? "default-pc1500a.pc1500a" : "default-pc1600.pc1600";
-        want.replace(at, empty.size(), std::string(m) + " = examples:startup/" + file + "\n");
+        want.replace(at, empty.size(), std::string(m) + " = examples:startup/" + preset + "\n");
     }
     CHECK(text == want);
     CHECK(text.rfind("format-version = 1\n", 0) == 0);

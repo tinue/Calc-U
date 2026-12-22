@@ -135,8 +135,8 @@ TEST(ram_card_file) {
     f.bytes = card(0x2000, 0);
     f.bytes[0x31] = 0x42;
     f.bytes[0x1800] = 0x01;   // a line above 4 KB
-    const std::string written = c1403::formatRamCardFile("Calc-U-1403", f, "2026-12-16T10:00:00Z");
-    CHECK(has(written, "# Calc-U-1403 RAM card\nformat: ram-card\nformat-version: 1\ncard-name: \"Programs\"\n"));
+    const std::string written = c1403::formatRamCardFile("Calc-U-1600", f, "2026-12-16T10:00:00Z");
+    CHECK(has(written, "# Calc-U-1600 RAM card\nformat: ram-card\nformat-version: 1\ncard-name: \"Programs\"\n"));
     CHECK(has(written, "size-kb: 8\ncontent:\n  encoding: addressed-hex\n  bytes: |\n"));
     c1403::RamCardFile back;
     std::string error;
@@ -145,7 +145,7 @@ TEST(ram_card_file) {
     CHECK(back.bytes == f.bytes);
     for (std::size_t size : c1403::kRamCardSizes) {
         f.bytes = card(size, 0x11);
-        CHECK(c1403::parseRamCardFile(c1403::formatRamCardFile("Calc-U-1403", f, ""), &back, &error));
+        CHECK(c1403::parseRamCardFile(c1403::formatRamCardFile("Calc-U-1600", f, ""), &back, &error));
         CHECK_EQ(back.bytes.size(), size);
     }
     std::string bad = written;
@@ -159,16 +159,16 @@ TEST(ram_card_file) {
     CHECK(c1403::parseRamCardFile(written.substr(0, written.find("content:")), &back, &error));
     CHECK(back.bytes == card(0x2000, 0));
 
-    const c1403::RamCardCodec codec("Calc-U-1403");
+    const c1403::RamCardCodec codec("Calc-U-1600");
     f.header.description = "Kept";
     f.bytes = card(0x800, 0);
-    const calcu::media::ReadOutcome r = codec.read(c1403::formatRamCardFile("Calc-U-1403", f, ""), {});
+    const calcu::media::ReadOutcome r = codec.read(c1403::formatRamCardFile("Calc-U-1600", f, ""), {});
     CHECK(r.status == calcu::media::ReadOutcome::Status::Read);
     CHECK_EQ(r.info.name, std::string("Programs"));
     calcu::media::MediumCodec::Write w;
     w.name = "Copy";
     w.content = r.info.content;
-    w.source = c1403::formatRamCardFile("Calc-U-1403", f, "");
+    w.source = c1403::formatRamCardFile("Calc-U-1600", f, "");
     std::string problem;
     const auto files = codec.write(w, problem);
     CHECK_EQ(files.size(), std::size_t{1});
@@ -333,9 +333,9 @@ TEST(source_cards_refused) {
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"card8k", "", ""}),
              std::string("The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card64k", ""}),
-             std::string("The source's .mem1 names card64k, a module Calc-U-1403 does not have."));
+             std::string("The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
-             std::string("The source's .mem2 names ce161, a module Calc-U-1403 does not have."));
+             std::string("The source's .mem2 names ce161, a module Calc-U-1600 does not have."));
     for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421}) {
         const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
         CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");

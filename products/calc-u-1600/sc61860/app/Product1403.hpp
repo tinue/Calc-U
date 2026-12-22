@@ -7,49 +7,24 @@
 #include <vector>
 
 #include "DisplayFont1403.hpp"
-#include "DriveLog1403.hpp"
-#include "Loader1403.hpp"
-#include "MediaKinds1403.hpp"
-#include "PresetRules1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "debugger/TraceSession.hpp"
 #include "harness/DisplayText.hpp"
 #include "machine/PiezoSampler.hpp"
-#include "media/Cassette.hpp"
-#include "media/Floppy.hpp"
-#include "parts/LibraryParts.hpp"
 #include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
-#include "settings/Declaration.hpp"
-#include "settings/Paths.hpp"
-#include "settings/SettingsFile.hpp"
 #include "startup/ProductMachines.hpp"
 #include "typing/KeyboardMap.hpp"
 #include "typing/TypingPart.hpp"
 
-// Calc-U-1403's app layer, as every host takes it: the product's machines,
-// typing, settings declaration, ROM lookup, trace recorder, the display font
-// and the library's parts on them (librarySetup: the harness's, and the
-// GUI's in app/AppPart1403 on top).
+// What the product's app layer asks of the SC61860 models: the machines,
+// typing, their ROM lookup, the display font, the trace recorder. The
+// product joins them with the PC-1500/1600's (the product's app/Families).
 
 namespace c1403 {
 
-inline constexpr std::string_view kProductName = "Calc-U-1403";
-
-const calcu::settings::ProductDecl& settingsDecl();
-
-// [window] x / y / width / height: the main window's place and its size at
-// first: the faceplate 900 wide (402 high), the bar and the panels' row
-// below it.
-inline constexpr long kDefaultWindowWidth = 900;
-inline constexpr long kDefaultWindowHeight = 700;
-// [folders] presets: the folder Load Preset… starts in.
-inline constexpr const char* kPresetsFolder = "presets";
-// 1 MiB for a drop, Open With and the start argument; none for the dialog
-// and the harness.
-inline constexpr std::uint64_t kMaxOpenBytes = 1u << 20;
-
-// The ROM set from `bundle` for the models of `catalogue` (the GUIs' unless
-// named), by RomPolicy::PerModel: a model whose files are all good runs.
+// The ROM set of these models alone, from `bundle` (the tests'), by
+// RomPolicy::PerModel: a model whose files are all good runs.
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,
                                      const calcu::machine::Catalogue& catalogue = c1403::catalogue());
 
@@ -66,14 +41,12 @@ std::optional<calcu::harness::DisplayText> readDisplay(const calcu::machine::Dis
                                                        const DisplayFont1403& font,
                                                        const calcu::machine::MachineDescriptor&);
 
-// The models of `catalogue`: the GUIs' (catalogue()) or the harness's
-// (harnessCatalogue()), in a copy that takes the bundled RAM cards.
+// The machines. `catalogue` has these models, the bundled RAM cards among its
+// peripherals (addRamCards), and outlives this.
 class Machines1403 final : public calcu::startup::ProductMachines {
 public:
-    explicit Machines1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : catalogue_(catalogue) {}
+    explicit Machines1403(const calcu::machine::Catalogue& catalogue) : catalogue_(catalogue) {}
     const calcu::machine::Catalogue& catalogue() const override { return catalogue_; }
-    // Before anything uses the machines: the cards of `folder` (addRamCards).
-    void takeRamCards(const std::string& folder) { addRamCards(catalogue_, folder); }
     calcu::machine::MachineBuilder& builder() override;
     calcu::startup::MachinePlan builtInDefault(const calcu::machine::ModelId& m) override {
         return calcu::startup::MachinePlan{m, {}, {}, nullptr};
@@ -85,7 +58,7 @@ public:
     }
 
 private:
-    calcu::machine::Catalogue catalogue_;
+    const calcu::machine::Catalogue& catalogue_;
 };
 
 // The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
@@ -139,33 +112,8 @@ private:
     std::vector<std::unique_ptr<Entry>> entries_;   // the map points at its entry's profile
 };
 
-// What the library's parts take of Calc-U-1403 on every host; `font` is
-// the display font of the host's ROM set, which the preset rules read.
-struct ProductData1403 {
-    explicit ProductData1403(const calcu::machine::Catalogue& catalogue = c1403::catalogue()) : machines(catalogue) {}
-    Machines1403 machines;
-    Typing1403 typing;
-    Loader1403 loader;
-    DisplayFont1403 font;
-    PresetRules1403 rules{font};
-    DriveLogPart1403 driveLog;   // a part of the product's own
-    calcu::dap::DapProduct dap;  // the DAP server's product part (librarySetup; none on the Web)
-    calcu::media::FloppyCodec floppyCodec{std::string(kProductName)};       // the CE-140F's disks
-    calcu::media::CassetteCodec cassetteCodec{std::string(kProductName)};   // the CE-126P's tapes
-    RamCardCodec ramCardCodec{std::string(kProductName)};                    // the PC-1360's cards
-};
-
-// The library's parts on the product's data, the host's settings and places
-// and its ROM lookup: what every host has, the program loader and the DAP
-// server (not on the Web) with it (the harness adds its hosting, a GUI its
-// own, the models it draws and the bundle). `hostFolders`: the host hands over a folder (the host drive);
-// `mediaFolder`: where the library's bundled media lie, the disks Blank and
-// Formatted in floppies/, the tape Blank in cassettes/ (media::bundledFloppies,
-// media::bundledCassettes); `cardsFolder`: the bundled RAM cards.
-calcu::parts::LibraryPartsSetup librarySetup(ProductData1403&, calcu::settings::SettingsFile&,
-                                             const calcu::settings::Paths&, calcu::roms::LookupResult roms,
-                                             bool hostFolders, const std::string& mediaFolder,
-                                             const std::string& cardsFolder);
-
+// The machine's trace records into the library's trace file, the button's
+// file named `buttonFile`; nullptr for a machine without them.
+std::unique_ptr<calcu::debugger::TraceRecorder> makeTraceRecorder1403(calcu::machine::Machine&, std::string buttonFile);
 
 } // namespace c1403

@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "Machine/Catalogue1403.hpp"
+#include "roms/FullSet.hpp"
 #include "../app/tests/SessionFixture.hpp"
 #include "Machine/SharpRoms.hpp"
 #include "../core/Connector/PlotterPaperOutput.hpp"
@@ -167,6 +169,9 @@ TEST(mirror_holds_every_callback) {
         SessionFixture f("calcu-session-mirror-missing");
         // No model has its files.
         for (const auto& rom : sharp::fullRomSet().files)
+            fs::remove(fs::path(f.paths->bundledResourcesDir()) / rom.entry.fileName);
+        const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::catalogue());
+        for (const auto& rom : sc61860.files)
             fs::remove(fs::path(f.paths->bundledResourcesDir()) / rom.entry.fileName);
         f.open();
         const sessions::ReplyMessage r = f.run(c::kStart);

@@ -321,7 +321,7 @@ TEST(ce140f_rom_floppy_save_load_and_file) {
     const std::string file = (folder.path() / "Mine.floppy.yaml").generic_string();
     CHECK(has(r.line("saveas { place: floppy, as: live, file: " + file + " }"), "done"));
     const std::string text = fileText(folder, "Mine.floppy.yaml");
-    CHECK(text.rfind("# Calc-U-1403 floppy disk image\nformat: sharp-floppy\nformat-version: 3\n", 0) == 0);
+    CHECK(text.rfind("# Calc-U-1600 floppy disk image\nformat: sharp-floppy\nformat-version: 3\n", 0) == 0);
     calcu::media::FloppyFile disk;
     std::string error;
     CHECK(calcu::media::parseFloppyFile(text, &disk, &error));

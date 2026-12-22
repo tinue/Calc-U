@@ -67,6 +67,19 @@ const DotMatrixLayout& pc1360LcdLayout() {
     return l;
 }
 
+std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
+    using calcu::shell::Colour;
+    std::vector<std::pair<std::string, Colour>> out;
+    const auto add = [&out](const Colours& names, const faceplate::LcdPalette& p) {
+        out.push_back({std::string(names.glass), Colour{0, 0, 0, 0}});
+        out.push_back({std::string(names.ink), Colour{p.dotOn.r, p.dotOn.g, p.dotOn.b, p.dotOn.a}});
+    };
+    add(kPc1403Colours, faceplate::pc1403Lcd().palette);
+    add(kPc1401Colours, faceplate::pc1401Lcd().palette);
+    add(kPc1360Colours, faceplate::pc1360Lcd().palette);
+    return out;
+}
+
 const DotMatrixLayout* layoutFor(const calcu::machine::ModelId& m) {
     if (m.value == kPc1403H || m.value == kPc1403) return &pc1403LcdLayout();
     if (m.value == kPc1401 || m.value == kPc1402) return &pc1401LcdLayout();

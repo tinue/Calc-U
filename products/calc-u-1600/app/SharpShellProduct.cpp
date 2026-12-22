@@ -3,13 +3,15 @@
 #include <utility>
 #include <vector>
 
+#include "Machine/Catalogue1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "Machine/SharpCatalogue.hpp"
-#include "app/KeyLayout/Faceplates.hpp"
-#include "app/LcdLayout.hpp"
+#include "app/Families.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "debugger/RunState.hpp"
 #include "media/Cassette.hpp"
+#include "media/Floppy.hpp"
 #include "media/HostDrive.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "shell/ValueForms.hpp"
@@ -27,31 +29,33 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.build = std::move(build);
     p.helpUrl = kHelpUrl;
     p.aboutLabel = "About Calc-U-1600…";
-    p.aboutLines = {"A Sharp PC-1500/1500A/1600 pocket-computer emulator.",
+    p.aboutLines = {"An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402 and PC-1360 pocket computers.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"}, {sharp::kCE1600P, "CE-1600P ROM"}};
-    // What a preset can name: programs (.bas, .bbin, .bin, a tape's .wav), ROM
-    // files (.bin), module, disk and cassette files (.yaml).
-    shell::setModels(p, settingsDecl().models, ".bas,.bbin,.bin,.wav,.yaml");
+    // What a preset can name: programs (.bas, .bbin, .bin, .tap, .img, a tape's
+    // .wav), ROM files (.bin), module, RAM card, disk and cassette files (.yaml).
+    shell::setModels(p, settingsDecl().models, ".bas,.bbin,.bin,.tap,.img,.wav,.yaml");
     p.copyScreen = true;
     p.pasteText = true;
-    p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut};
+    p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut, c1403::kRamCardPinOut};
     // A bus ROM is plugged in by a preset only.
     p.placesWithoutControl = {sharp::kBusRomPlace};
     // The disk stays on a phone's bar (its own controls, the product's);
     // the cassette is chosen through More there.
-    p.mobileBarMedia = {"floppy-disk"};
-    // The drive by its name in BASIC.
-    p.mediaPlaceLabels = {{"floppy", "X:"}, {calcu::media::kCassettePlace, "Cassette:"}};
-    // Name & Save of a module (a button after each slot's picker), a disk
+    p.mobileBarMedia = {calcu::media::kFloppyKind};
+    // The drives by their names in BASIC (Y: the CE-140F's second).
+    p.mediaPlaceLabels = {{c1403::kFloppyX, "X:"}, {c1403::kFloppyY, "Y:"}, {calcu::media::kCassettePlace, "Cassette:"}};
+    p.pinOutsOnPaper = {c1403::kPort11PrinterPinOut};   // the CE-126P's button over its paper
+    // Name & Save of a module or RAM card (a button after each slot's picker), a disk
     // and a cassette.
     p.nameAndSave.slotButtons = true;
     p.nameAndSave.prompt = "Instance name:";
-    p.nameAndSave.prompts = {{"floppy", "Disk name:"}, {"cassette", "Cassette name:"}};
-    // The program loader's files (app/SharpProgramLoader): BASIC as a
-    // listing or tokenized, machine code, and either on a cassette's WAV.
-    p.programSuffixes = std::vector<std::string>{".bas", ".bbin", ".wav", ".bin", ".asm"};
+    p.nameAndSave.prompts = {{c1403::kFloppyX, "Disk name:"}, {c1403::kFloppyY, "Disk name:"}, {calcu::media::kCassetteWord, "Cassette name:"}};
+    // The program loaders' files (app/SharpProgramLoader, sc61860's
+    // Loader1403): BASIC as a listing or tokenized, machine code, and either
+    // on a cassette's WAV or in a tape image.
+    p.programSuffixes = std::vector<std::string>{".bas", ".bbin", ".tap", ".img", ".wav", ".bin", ".asm"};
     auto item = [](shell::MenuGroup g, const char* id, const char* label, const char* entry = "") {
         shell::ProductItem i;
         i.group = g;
@@ -107,12 +111,11 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
 }
 
 shell::HitMap faceplateHitMap(const calcu::machine::ModelId& model) {
-    return shell::hitMap(KeyLayout::layoutFor(model), kFaceplateHitDistance);
+    return shell::hitMap(faceplateLayout(model), kFaceplateHitDistance);
 }
 
 Value faceplateMapValue(const calcu::machine::ModelId& model) {
-    return shell::faceplateValue(model.value, KeyLayout::layoutFor(model), kFaceplateHitDistance,
-                                 lcd::layoutFor(model));
+    return shell::faceplateValue(model.value, faceplateLayout(model), kFaceplateHitDistance, lcdLayout(model));
 }
 
 } // namespace cu1600

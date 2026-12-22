@@ -2,8 +2,9 @@
 
 #include "Debug/AttachKeys.hpp"
 #include "Debug/ProgramLoader.hpp"
+#include "DapLoad1403.hpp"
+#include "app/Families.hpp"
 #include "app/Settings.hpp"
-#include "app/SharpDisplayLines.hpp"
 #include "harness/DisplayText.hpp"
 #include "harness/SessionValue.hpp"
 
@@ -50,37 +51,39 @@ std::vector<calcu::dap::RomPlacement> romPlacements() {
         list.push_back({"PC1600-P1-B5-CE1600P-OR-F-" + r + ".bin", 0, 0, {z80}, 0x4000, listingKey({{"bank", "5"}})});
         list.push_back({"PC1600-LH5803-C000-FFFF-" + r + ".bin", 0, 0, {lh5803}, 0xC000, {}});
     }
+    for (calcu::dap::RomPlacement& p : c1403::romPlacements1403()) list.push_back(std::move(p));
     return list;
 }
 
-calcu::dap::DapProduct make() {
+} // namespace
+
+calcu::dap::DapProduct sharpDapProduct(const c1403::DisplayFont1403& font) {
     calcu::dap::DapProduct p;
     p.prefix = "c1600";
+    p.prefixAliases = {"c1403"};
     p.name = "Calc-U-1600";
     p.version = CALCU1600_VERSION;   // APP_VERSION of the Qt build (CMake)
     p.defaultPort = Settings::kDefaultDapPort;
-    p.keys = calcu::debugger::attach::forEveryModel(debug::attach::kTables);
-    p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}}};
-    p.loadProgram = debug::loadProgram;
+    p.keys = familyAttachKeys();
+    p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}},
+              {"sc61860", DebugTargetId{"SC61860"}}};
+    p.loadProgram = [](calcu::machine::Machine& m, const calcu::debugger::LoadRequest& r, calcu::debugger::SourceMap& map,
+                       const calcu::debugger::BankMatch& match, const calcu::debugger::CodePeek& peek) {
+        return isSc61860(m.model()) ? c1403::loadProgram1403(m, r, map, match, peek) : debug::loadProgram(m, r, map, match, peek);
+    };
     p.romPlacements = romPlacements();
-    p.refuseProgram = [](const calcu::machine::ModelId&, const calcu::sessions::Value& program) -> std::optional<std::string> {
-        if (!program.find("slot")) return std::nullopt;
+    p.refuseProgram = [](const calcu::machine::ModelId& m, const calcu::sessions::Value& program) -> std::optional<std::string> {
+        if (isSc61860(m) || !program.find("slot")) return std::nullopt;
         return "Bad \"slot\": not a key of \"program\": the loader places code by the machine's MODE, the program area TITLE "
                "selects, and the address. Set MODE / TITLE on the calculator first.";
     };
     // {on, rows, indicators: [{name, brightness}], notText}, as the
     // harness's `display-text` replies with --json.
-    p.displayText = [](calcu::machine::Machine& m, const calcu::machine::DisplayOutput& d) {
-        return calcu::harness::toSessionValue(calcu::harness::displayTextValue(displayTextNow(m, d)));
+    const c1403::DisplayFont1403* glyphs = &font;
+    p.displayText = [glyphs](calcu::machine::Machine& m, const calcu::machine::DisplayOutput& d) {
+        return calcu::harness::toSessionValue(calcu::harness::displayTextValue(familyDisplayText(m, d, *glyphs)));
     };
     return p;
-}
-
-} // namespace
-
-const calcu::dap::DapProduct& sharpDapProduct() {
-    static const calcu::dap::DapProduct kProduct = make();
-    return kProduct;
 }
 
 } // namespace cu1600

@@ -1,23 +1,20 @@
 #include "app/HarnessProduct.hpp"
 
+#include <cstdlib>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "Machine/SharpCatalogue.hpp"
-#include "Machine/SharpRoms.hpp"
+#include "Machine/Models1403.hpp"
+#include "Product1403.hpp"
 #include "app/AppPaths.hpp"
 #include "app/LcdTextPart.hpp"
 #include "app/SerialScripts.hpp"
 #include "app/Settings.hpp"
 #include "app/SharpAppPart.hpp"
-#include "app/SharpControlRules.hpp"
 #include "app/SharpHarnessCommands.hpp"
-#include "app/SharpMediaKinds.hpp"
-#include "app/SharpPresetRules.hpp"
-#include "app/SharpProductMachines.hpp"
 #include "app/SharpTopics.hpp"
 #include "dap/DapPart.hpp"
 #include "harness/DapServeAddOn.hpp"
@@ -47,6 +44,7 @@ public:
 
     std::string_view name() const override { return "Calc-U-1600"; }
     std::string_view shortName() const override { return "c1600"; }
+    std::vector<Alias> aliases() const override { return {{"c1403", machine::ModelId{c1403::kPc1403H}}}; }
     std::string_view version() const override { return CALCU1600_VERSION; }   // APP_VERSION of the Qt build (CMake)
     const settings::ProductDecl& settingsDecl() const override { return cu1600::settingsDecl(); }
 
@@ -71,11 +69,13 @@ public:
             bundle.floppies = calcu::media::sourceTreeFloppies();
             bundle.cassettes = calcu::media::sourceTreeCassettes();
         }
+        if (const char* roms = std::getenv("CALCU1600_ROMS_DIR"); roms && *roms) bundle.roms = roms;
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;
         o.hostFolders = true;
         o.hosting = sessions::Hosting::VirtualTime;
         o.serialLinksOnRequest = true;
+        o.models = Models::All;
         part_ = std::make_unique<SharpAppPart>(*settings_, *paths_, std::move(o));
         SharpAppPart* part = part_.get();
         serial_ = std::make_unique<SerialScriptsPart>([part](const std::string& port) {
@@ -93,6 +93,7 @@ public:
     }
 
     harness::DisplayText readDisplay(const machine::DisplayOutput& o, const machine::MachineDescriptor& d) override {
+        if (isSc61860(d.model)) return c1403::readDisplay(o, part_->displayFont(), d).value_or(harness::DisplayText{});
         return lcd_.read(o, d);
     }
 

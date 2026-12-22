@@ -1,13 +1,12 @@
 #include "PresetRules1403.hpp"
 
-#include "AttachKeys1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "Product1403.hpp"
-#include "debugger/DebugBlock.hpp"
 #include "presets/Expect.hpp"
 #include "presets/IdleWatch.hpp"
 #include "presets/Reader.hpp"
+#include "presets/Engine.hpp"
 
 namespace c1403 {
 
@@ -66,9 +65,7 @@ calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::Mode
     return rules_.front();
 }
 
-std::string_view PresetRules1403::productName() const { return kProductName; }
-
-void PresetRules1403::addKeywords(calcu::presets::Vocabulary& v) { v.add(calcu::debugger::debugBlockKey(calcu::debugger::attach::forEveryModel(attachKeys1403()))); }
+std::string_view PresetRules1403::productName() const { return "Calc-U-1600"; }
 
 calcu::presets::SourceSlots ModelRules1403::sourceSlots() const {
     if (model_->board != Model1403::Board::Pc1360) return {};
@@ -89,6 +86,8 @@ Applies ModelRules1403::applies(std::string_view k) const {
     // As on the other Sharp models: the debugger's steps are undefined, the
     // TI's debug panel is not for this model.
     if (k == "pause" || k == "pause-on-start" || k == "step" || k == "resume") return Applies::Undefined;
+    // The keys of ROMs on the PC-1500's and PC-1600's connectors.
+    if (k == "slot-1-rom" || k == "slot-2-rom" || k == "bus-rom") return Applies::NotForThisModel;
     if (k == "debug-panel") return Applies::NotForThisModel;
     return Applies::Yes;
 }

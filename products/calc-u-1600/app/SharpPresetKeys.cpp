@@ -7,12 +7,12 @@
 #include <optional>
 #include <set>
 #include <sstream>
+#include <utility>
 #include <variant>
 
 #include "Connector/MemoryCardDefinition.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMachine.hpp"
-#include "Debug/AttachKeys.hpp"
 #include "debugger/DebugBlock.hpp"
 #include "files/Files.hpp"
 #include "formats/Flow.hpp"
@@ -163,7 +163,7 @@ void readBusRoms(const YamlNode& n, int line, ReadContext& ctx) {
 
 } // namespace
 
-void addSharpKeywords(calcu::presets::Vocabulary& v) {
+void addSharpKeywords(calcu::presets::Vocabulary& v, calcu::debugger::attach::TablesOf keys) {
     for (const char* slot : {sharp::kSlot1, sharp::kSlot2}) {
         const std::string key = std::string(slot) + "-rom";
         v.add(calcu::presets::HeaderKeyDef{
@@ -185,7 +185,7 @@ void addSharpKeywords(calcu::presets::Vocabulary& v) {
 
     v.add(calcu::presets::HeaderKeyDef{kBusRomKey, readBusRoms});
 
-    v.add(calcu::debugger::debugBlockKey(calcu::debugger::attach::forEveryModel(debug::attach::kTables)));
+    v.add(calcu::debugger::debugBlockKey(std::move(keys)));
 }
 
 void checkSharpHeader(const calcu::presets::LoadPlan& plan, ReadContext& ctx) {

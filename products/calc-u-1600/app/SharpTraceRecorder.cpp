@@ -43,18 +43,13 @@ private:
     std::string fileName_;
 };
 
-// The button's file is named after the model: "PC-1500A" gives CALCU1500A_TRACE.bin.
-std::string buttonFileNameOf(const calcu::machine::ModelId& model) {
-    const std::string& m = model.value;
-    return "CALCU" + (m.rfind("PC-", 0) == 0 ? m.substr(3) : m) + "_TRACE.bin";
-}
-
 } // namespace
 
-std::unique_ptr<calcu::debugger::TraceRecorder> makeSharpTraceRecorder(calcu::machine::Machine& m) {
+std::unique_ptr<calcu::debugger::TraceRecorder> makeSharpTraceRecorder(calcu::machine::Machine& m,
+                                                                       std::string buttonFile) {
     sharp::TraceRecords* records = calcu::machine::first<sharp::TraceRecords>(m);
     if (!records) return nullptr;
-    return std::make_unique<SharpTraceRecorder>(*records, buttonFileNameOf(m.model()));
+    return std::make_unique<SharpTraceRecorder>(*records, std::move(buttonFile));
 }
 
 } // namespace cu1600

@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "../app/SharpTraceRecorder.hpp"
+#include "../app/Families.hpp"
 #include "../app/tests/SessionFixture.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
 #include "../core/PC1600/PC1600Machine.hpp"
@@ -263,7 +263,7 @@ void checkReference(const char* model, int frames, const char* reference) {
     auto m = sharptest::buildSharp(cat, model);
     CHECK(m != nullptr);
     if (!m || want.empty()) return;
-    auto rec = cu1600::makeSharpTraceRecorder(*m);
+    auto rec = cu1600::makeTraceRecorder(*m);
     CHECK(rec != nullptr);
     if (!rec) return;
     std::vector<std::uint8_t> bytes;

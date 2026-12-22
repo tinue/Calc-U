@@ -6,16 +6,17 @@
 #include <vector>
 
 #include "Connector/BatteryCardInstance.hpp"
-#include "media/Floppy.hpp"
 #include "Connector/MemoryCardCatalog.hpp"
 #include "Connector/MemoryCardDefinition.hpp"
 #include "Connector/SoftwareDefinedCard.hpp"
 #include "FileIO.hpp"
+#include "MediaKinds1403.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
 #include "files/Files.hpp"
 #include "formats/Yaml.hpp"
 #include "media/Cassette.hpp"
+#include "media/Floppy.hpp"
 #include "media/Header.hpp"
 
 namespace cu1600 {
@@ -116,6 +117,7 @@ std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::ma
                                         const std::string& floppiesDir, const std::string& cassettesDir) {
     static const media::FloppyCodec floppyCodec("Calc-U-1600");
     static const media::CassetteCodec cassetteCodec("Calc-U-1600");
+    static const c1403::RamCardCodec ramCardCodec("Calc-U-1600");
     // One card codec per bundled folder (a test's own, the product's).
     static std::vector<std::unique_ptr<CardCodec>> cardCodecs;
     cardCodecs.push_back(std::make_unique<CardCodec>(bundledDir));
@@ -159,11 +161,11 @@ std::vector<media::KindDecl> mediaKinds(const std::string& bundledDir, calcu::ma
         return false;
     };
 
-    media::KindDecl floppy = media::floppyKind(floppyCodec, floppiesDir);   // the Sharp pocket floppy
+    media::KindDecl floppy = media::floppyKind(floppyCodec, floppiesDir);   // the Sharp pocket floppy (CE-1600F, CE-140F)
 
-    media::KindDecl cassette = media::cassetteKind(cassetteCodec, cassettesDir);   // the tapes of a CE-150 or CE-1600P
+    media::KindDecl cassette = media::cassetteKind(cassetteCodec, cassettesDir);   // the tapes of a CE-150, CE-1600P or CE-126P
 
-    return {module, floppy, cassette};
+    return {module, floppy, cassette, c1403::ramCardKind(ramCardCodec, bundledDir)};
 }
 
 media::ModuleListing moduleListing() {

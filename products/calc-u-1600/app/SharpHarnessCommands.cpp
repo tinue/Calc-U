@@ -5,14 +5,19 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "Connector/PrintableBytes.hpp"
+#include "Loader1403.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpProductKinds.hpp"
+#include "Program/ProgramFile.hpp"
+#include "Program/ProgramMemory.hpp"
+#include "app/Families.hpp"
 #include "app/SerialScripts.hpp"
 #include "app/SharpAppPart.hpp"
 #include "app/SharpTopics.hpp"
@@ -26,6 +31,7 @@
 #include "media/Kind.hpp"
 #include "media/MediaPart.hpp"
 #include "media/MediaPlace.hpp"
+#include "opening/Classify.hpp"
 #include "sessions/AppSession.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "sessions/MachineSession.hpp"
@@ -222,6 +228,33 @@ Reply callCmd(CommandContext& c) {
     return doneReply(std::move(v), std::move(lines));
 }
 
+// The BASIC program of an SC61860 model into a file: a CSAVE tape image (ID
+// 70) for .tap, else a listing.
+Reply saveBasicCmd(CommandContext& c) {
+    const std::vector<std::string> w = harness::words(c.line.argText);
+    if (w.size() != 1) return refusedReply("usage: c1600 save-basic <file.bas|file.tap>");
+    machine::Machine* m = c.host.session().context().machine();
+    if (!m) return refusedReply(sessions::kNoMachine);
+    if (!isSc61860(m->model()))
+        return refusedReply("save-basic is not for the " + m->model().value + "; list-basic lists its program.");
+    std::string why;
+    auto lines = c1403::listProgram(*m, &why);
+    if (!lines) return refusedReply(why);
+    std::string text;
+    for (const std::string& line : *lines) text += line + "\n";
+    std::vector<std::uint8_t> bytes(text.begin(), text.end());
+    if (opening::lowerAscii(w[0]).ends_with(".tap")) {
+        std::string name = files::toPath(w[0]).stem().string();
+        if (name.size() > 7) name.resize(7);
+        bytes = c1403::program::tapeImage(text, name, &why, machine::first<c1403::ProgramMemory>(*m)->basic());
+        if (bytes.empty()) return refusedReply(why);
+    }
+    std::ofstream out(files::toPath(w[0]), std::ios::binary);
+    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    if (!out) return refusedReply("The file " + w[0] + " cannot be written.");
+    return doneReply();
+}
+
 } // namespace
 
 void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts parts) {
@@ -229,6 +262,8 @@ void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts part
                  "serial ce158|rs232c feed <file> [hold=<n>] | capture <file> | link | report  a serial port's peer");
     r.addProduct("c1600", "call", callCmd,
                  "call <target> <address> [timeout=<duration>]  run a routine until it returns (machine paused)");
+    r.addProduct("c1600", "save-basic", saveBasicCmd,
+                 "save-basic <file>  the BASIC program of a PC-14xx or PC-1360 into a listing, or a tape image (.tap)");
 }
 
 } // namespace cu1600

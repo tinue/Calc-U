@@ -4,10 +4,11 @@
 #include <string>
 #include <variant>
 
+#include "../app/Families.hpp"
 #include "../app/SharpMediaKinds.hpp"
-#include "../app/SharpPresetRules.hpp"
 #include "../app/SharpProgramLoader.hpp"
-#include "../app/SharpTyping.hpp"
+#include "Loader1403.hpp"
+#include "MediaKinds1403.hpp"
 #include "media/SourceTreeMedia.hpp"
 #include "../core/Machine/SharpCatalogue.hpp"
 #include "TempFolder.hpp"
@@ -30,19 +31,26 @@ namespace presettest {
 
 struct PresetReadRig {
     calcu::testing::TempFolder folder{"calcu1600-preset-read"};
-    calcu::machine::Catalogue catalogue = sharp::sharpCatalogue();
-    cu1600::SharpPresetRules rules;
-    cu1600::SharpProgramLoader programs;   // the section `program:`
+    calcu::machine::Catalogue catalogue = cu1600::familiesCatalogue(cu1600::Models::All);
+    c1403::DisplayFont1403 font;   // empty: nothing is read from a display here
+    cu1600::FamilyPresetRules rules{font};
+    cu1600::SharpProgramLoader programs;   // the section `program:`, by model
+    c1403::Loader1403 programs1403;
     calcu::presets::Vocabulary vocabulary;
     std::unique_ptr<calcu::media::MediaPart> media;   // the media steps and the slot keys
 
     // `hostFolders`: the host can hand over a folder (the host drive).
     explicit PresetReadRig(bool hostFolders = true) {
         sharp::addModuleDefinitions(catalogue, "frontends/qt6/resources/cards");
+        c1403::addRamCards(catalogue, "frontends/qt6/resources/cards");
         calcu::presets::addLibraryKeywords(vocabulary);
         rules.addKeywords(vocabulary);
         calcu::opening::addProgramSection(
-            vocabulary, [this](const calcu::machine::ModelId&) -> calcu::opening::ProgramLoader& { return programs; }, nullptr);
+            vocabulary, [this](const calcu::machine::ModelId& m) -> calcu::opening::ProgramLoader& {
+                if (cu1600::isSc61860(m)) return programs1403;
+                return programs;
+            },
+            nullptr);
         calcu::media::addHostDriveKey(vocabulary, hostFolders);
         calcu::media::MediaSetup ms;
         ms.kinds = cu1600::mediaKinds("frontends/qt6/resources/cards", catalogue, calcu::media::sourceTreeFloppies(),
@@ -53,7 +61,7 @@ struct PresetReadRig {
         calcu::media::addMediaToPresets(vocabulary, *media);
     }
     calcu::presets::ReadSetup setup() {
-        return calcu::presets::ReadSetup{vocabulary, rules, catalogue, &cu1600::typingProduct()};
+        return calcu::presets::ReadSetup{vocabulary, rules, catalogue, &cu1600::familyTyping()};
     }
     std::filesystem::path write(const std::string& name, const std::string& bytes) {
         const std::filesystem::path p = folder.path() / name;

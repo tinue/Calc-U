@@ -6,56 +6,16 @@
 #include <variant>
 
 #include "Board/Sc61860Keyboard.hpp"
-#include "AttachKeys1403.hpp"
-#include "DapProduct1403.hpp"
-#include "Ce126p/Ce126pPaper.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "Machine/TraceRecords.hpp"
-#include "debugger/ListingSymbolReaders.hpp"
 #include "roms/FullSet.hpp"
-#include "settings/WindowPlace.hpp"
 
 namespace c1403 {
 
-namespace cs = calcu::settings;
 using namespace calcu::machine;
 
 namespace {
-
-cs::ProductDecl makeDecl() {
-    cs::ProductDecl d;
-    d.productName = std::string(kProductName);
-    for (const MachineDescriptor& m : catalogue().models()) d.models.push_back(m.model.value);
-    d.fallbackModel = kPc1403H;
-    d.keys.push_back(cs::family::startupModel());
-    d.keys.push_back(cs::family::startupLastModel());
-    // A fresh install starts these with their bundled startup presets, which
-    // answer the ROM's question whether to clear the memory; the PC-1360's
-    // also puts in a card: it has no RAM of its own and shows only `*`
-    // without one. The PC-1401 and PC-1402 ask nothing.
-    for (const std::string& m : d.models)
-        d.keys.push_back(cs::family::presetFor(m, m == kPc1403H ? "examples:startup/default-pc1403h.pc1403h"
-                                                  : m == kPc1403 ? "examples:startup/default-pc1403.pc1403"
-                                                  : m == kPc1360 ? "examples:startup/default-pc1360.pc1360"
-                                                                 : ""));
-    d.keys.push_back(cs::family::saveFolder());
-    d.keys.push_back(cs::family::traceFolder());
-    d.keys.push_back(cs::family::traceMaxFileSizeMb());
-    d.keys.push_back(cs::family::traceLocation());
-    d.keys.push_back(cs::family::soundVolume());
-    d.keys.push_back(cs::family::appLogLevel());
-    // The DAP server (VS Code); Settings ▸ Debugger in the Qt app.
-    d.keys.push_back(cs::family::dapEnabled());
-    d.keys.push_back(cs::family::dapPort(kDefaultDapPort));
-    // The GUI's: Load Preset…'s and Host Drive…'s folders, the program loader's, the window's place.
-    d.keys.push_back(cs::family::openFolder(kPresetsFolder));
-    d.keys.push_back(cs::family::openFolder(cs::family::kHostDriveFolder));
-    for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
-    for (cs::KeyDecl& k : cs::family::windowPlace("", kDefaultWindowWidth, kDefaultWindowHeight))
-        d.keys.push_back(std::move(k));
-    return d;
-}
 
 // The character generator: code c at 4100 + 5(c - 20) in bank 09, byte 0 the
 // rightmost column; outside the Japanese mode 5C and 7E show the glyphs at
@@ -95,7 +55,7 @@ void addGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& ba
 // The machine's trace records into the library's trace file.
 class Recorder1403 final : public calcu::debugger::TraceRecorder {
 public:
-    explicit Recorder1403(TraceRecords& r) : records_(&r) {}
+    Recorder1403(TraceRecords& r, std::string buttonFile) : records_(&r), buttonFile_(std::move(buttonFile)) {}
     void begin(std::vector<std::uint8_t>& out) override {
         if (records_) records_->begin(out);
     }
@@ -106,41 +66,19 @@ public:
     void end(std::vector<std::uint8_t>& out) override {
         if (records_) records_->end(out);
     }
-    std::string buttonFileName() const override { return "CALCU1403_TRACE.bin"; }
+    std::string buttonFileName() const override { return buttonFile_; }
     void machineGone() override { records_ = nullptr; }
 
 private:
     TraceRecords* records_;
+    std::string buttonFile_;
 };
-
-// The suffixes of a Calc-U-1403 preset: one per model of `catalogue`.
-std::vector<std::string> presetExtensions(const Catalogue& catalogue) {
-    std::vector<std::string> out;
-    for (const MachineDescriptor& m : catalogue.models()) out.push_back(cs::presetSuffix(m.model.value));
-    return out;
-}
-
-calcu::debugger::DebuggerSetup debuggerSetup() {
-    calcu::debugger::DebuggerSetup d;
-    d.trace.recorder = [](Machine& m) -> std::unique_ptr<calcu::debugger::TraceRecorder> {
-        TraceRecords* r = first<TraceRecords>(m);
-        return r ? std::make_unique<Recorder1403>(*r) : nullptr;
-    };
-    // The preset format leaves pause:, step:, resume: undefined on the Sharp
-    // models; the harness's debugger commands need no steps.
-    d.runControlSteps = [](const ModelId&) { return false; };
-    d.symbolReaders = calcu::debugger::listingSymbolReaders();
-    // The console's mini-assembler: cuasm's sc61860, the listing's qualifier keys.
-    d.miniAsm.cpus = {{"sc61860", calcu::machine::DebugTargetId{"SC61860"}}};
-    d.miniAsm.keys = calcu::debugger::attach::forEveryModel(attachKeys1403());
-    return d;
-}
 
 } // namespace
 
-const cs::ProductDecl& settingsDecl() {
-    static const cs::ProductDecl decl = makeDecl();
-    return decl;
+std::unique_ptr<calcu::debugger::TraceRecorder> makeTraceRecorder1403(Machine& m, std::string buttonFile) {
+    TraceRecords* r = first<TraceRecords>(m);
+    return r ? std::make_unique<Recorder1403>(*r, std::move(buttonFile)) : nullptr;
 }
 
 // Per model: a model starts with its own files, whatever another lacks.
@@ -183,37 +121,6 @@ std::optional<calcu::harness::DisplayText> readDisplay(const DisplayOutput& o, c
         calcu::harness::readDotMatrix(*f, font.of(d.model), o.indicators, d.display.indicators);
     t.on = o.on;
     return t;
-}
-
-calcu::parts::LibraryPartsSetup librarySetup(ProductData1403& data, cs::SettingsFile& settings,
-                                             const calcu::settings::Paths& paths, calcu::roms::LookupResult roms,
-                                             bool hostFolders, const std::string& mediaFolder,
-                                             const std::string& cardsFolder) {
-    data.machines.takeRamCards(cardsFolder);
-    calcu::parts::LibraryPartsSetup s;
-    s.machines = &data.machines;
-    s.settings = &settings;
-    s.paths = &paths;
-    s.roms = std::move(roms);
-    s.typing = &data.typing;
-    s.presetRules = &data.rules;
-    s.debugger = debuggerSetup();
-#ifndef __EMSCRIPTEN__
-    // The DAP server, on every host but the Web; its display read with the
-    // font of the host's ROM set.
-    data.dap = dapProduct1403(data.font);
-    s.dap = &data.dap;
-#endif
-    s.productName = std::string(kProductName);
-    s.presetExtensions = presetExtensions(data.machines.catalogue());
-    s.programLoader = [&data](const ModelId&) -> calcu::opening::ProgramLoader& { return data.loader; };
-    s.openLimits = calcu::opening::outsideLimits(kMaxOpenBytes);
-    s.hostFolders = hostFolders;
-    s.mediaKinds = {calcu::media::floppyKind(data.floppyCodec, calcu::media::bundledFloppies(mediaFolder)),
-                    calcu::media::cassetteKind(data.cassetteCodec, calcu::media::bundledCassettes(mediaFolder)),
-                    ramCardKind(data.ramCardCodec, cardsFolder)};
-    s.papers = {calcu::paper::PrinterPaper{calcu::machine::PeripheralId{kCe126p}, ce126ppaper::description()}};   // the CE-126P owns the paper panel
-    return s;
 }
 
 MachineBuilder& Machines1403::builder() {

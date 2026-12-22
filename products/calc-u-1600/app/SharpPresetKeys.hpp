@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "debugger/AttachKeys.hpp"
 #include "presets/Reader.hpp"
 #include "presets/Vocabulary.hpp"
 #include "startup/MachinePlan.hpp"
@@ -22,7 +23,8 @@
 
 namespace cu1600 {
 
-void addSharpKeywords(calcu::presets::Vocabulary&);
+// `keys`: the debugger's keys by model, for `debug:`.
+void addSharpKeywords(calcu::presets::Vocabulary&, calcu::debugger::attach::TablesOf keys);
 
 // The pairs of header keys that go together (`slot-N-rom:` and its
 // module), at the line of the later key.

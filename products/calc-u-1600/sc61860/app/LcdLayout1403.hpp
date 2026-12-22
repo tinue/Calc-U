@@ -1,7 +1,11 @@
 #pragma once
+#include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "machine/Ids.hpp"
+#include "shell/Chrome.hpp"
 #include "shell/DotMatrixLayout.hpp"
 
 // The LCDs, one panel per layout group (the PC-1403H and the PC-1403, the
@@ -11,7 +15,7 @@
 // own. The glass is the art's (the faceplate is drawn with the LCD off, its
 // unlit dots and indicators included), so the panel's background is clear and
 // only the lit dots and indicators are painted over it: the dots in the
-// group's ink (app/Chrome1403), each indicator cut from the glass's segments'
+// group's ink (chromeColours), each indicator cut from the glass's segments'
 // art, as the art draws it lit.
 
 namespace c1403::lcd {
@@ -24,6 +28,10 @@ struct Colours {
 inline constexpr Colours kPc1403Colours{"lcd-pc1403h", "lcd-pc1403h-ink"};
 inline constexpr Colours kPc1401Colours{"lcd-pc1401", "lcd-pc1401-ink"};
 inline constexpr Colours kPc1360Colours{"lcd-pc1360", "lcd-pc1360-ink"};
+
+// Every panel's two colours by name, for the product's chrome, whatever the
+// appearance: the glass clear, the ink the art's.
+std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours();
 
 // The layout of the model's LCD, or null: the model has no faceplate here.
 const calcu::shell::DotMatrixLayout* layoutFor(const calcu::machine::ModelId&);

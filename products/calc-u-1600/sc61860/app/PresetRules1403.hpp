@@ -6,7 +6,7 @@
 #include "harness/DisplayText.hpp"
 #include "presets/ProductRules.hpp"
 
-// Calc-U-1403's preset rules: idle is key readiness held for 1/3 s of
+// The SC61860 models' preset rules: idle is key readiness held for 1/3 s of
 // emulated time, asked every 1/60 s; nothing is pressed after the build,
 // but on the PC-1401 and PC-1402 the first section waits until the ROM's
 // cold start is over (idle): it sets the BASIC pointers that a `program:`
@@ -45,8 +45,6 @@ public:
     std::string_view productName() const override;
     // The same rules for every model, at its clock (Models1403).
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
-    // The header key `debug:` (a project preset's debugger settings, app/AttachKeys1403).
-    void addKeywords(calcu::presets::Vocabulary&) override;
 
 private:
     std::vector<ModelRules1403> rules_;   // in the order of models()

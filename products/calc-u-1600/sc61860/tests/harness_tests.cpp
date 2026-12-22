@@ -201,7 +201,7 @@ TEST(harness_coverage_of_all_reset_with_marks) {
     std::ifstream in(std::filesystem::path(r.server->host().setup().traceFolder()) / "boot.cov");
     std::vector<std::string> lines;
     for (std::string l; std::getline(in, l);) lines.push_back(l);
-    CHECK(!lines.empty() && lines[0] == "calcu-coverage 1 Calc-U-1403 PC-1403H");
+    CHECK(!lines.empty() && lines[0] == "calcu-coverage 1 Calc-U-1600 PC-1403H");
     bool allReset = false, mask = false, iram = false;
     int pointers = 0;
     for (std::size_t i = 1; i < lines.size(); ++i) {
@@ -275,6 +275,22 @@ TEST(harness_preset_switch_step) {
     CHECK(has(r.line("check-preset " + (t / "half.pc1403h")), "line 4: switch: is a switch's name and on or off."));
 }
 
+// `--product c1403` is Calc-U-1600, started with the PC-1403H; the product
+// word of a command may be either.
+TEST(harness_c1403_is_an_alias) {
+    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
+    const auto product = cu1600::makeHarnessProduct();
+    const auto aliases = product->aliases();
+    CHECK(aliases.size() == 1 && aliases[0].word == "c1403" && aliases[0].startModel.value == c1403::kPc1403H);
+    Run r;
+    CHECK(has(r.line("about"), "\nmodel: PC-1403H\n"));
+    CHECK_EQ(r.line("c1403 save-basic"), std::string("refused: usage: c1600 save-basic <file.bas|file.tap>\n"));
+    CHECK_EQ(r.line("c1600 save-basic"), r.line("c1403 save-basic"));
+    if (!r.done("model PC-1500A")) return;
+    CHECK_EQ(r.line("c1600 save-basic x.bas"),
+             std::string("refused: save-basic is not for the PC-1500A; list-basic lists its program.\n"));
+}
+
 // `about`: the product, its version and the preset format, and the ROM
 // files of the machine as built with the MD5s of their bytes, which are
 // the known dumps' (Models1403's, fetch_roms.sh's).
@@ -283,7 +299,7 @@ TEST(harness_about_names_the_roms_of_the_model) {
     Run r;
     if (!started(r, "PC-1403H")) return;
     const std::string about = r.line("about");
-    CHECK(about.starts_with("done 10\nproduct: Calc-U-1403 (c1403)\nversion: "));
+    CHECK(about.starts_with("done 10\nproduct: Calc-U-1600 (c1600)\nversion: "));
     CHECK(has(about, "\nharness version: 1.0\npreset format: 2\nmodel: PC-1403H\n"));
     CHECK(has(about, "\nrom PC1403-INTROM.bin ebc6b1f075881394720d70aa72043c9b PC-1403H\n"));
     CHECK(has(about, "\nrom PC1403-BANK0B.bin 2cdb5ac63c5acb01b57b750ad4a9bd25 PC-1403H\n"));
@@ -305,9 +321,10 @@ TEST(harness_runs_on_an_app_data_folder) {
     CHECK(calcu::media::copySourceTreeMedia(data.path()));
     calcu::harness::RunOptions o;
     o.json = true;
+    o.startModel = calcu::machine::ModelId{c1403::kPc1403H};
     calcu::harness::RunOptions inApp = o;
     inApp.appData = data.str();
-    auto tree = c1403::makeHarnessProduct(), app = c1403::makeHarnessProduct();
+    auto tree = cu1600::makeHarnessProduct(), app = cu1600::makeHarnessProduct();
     std::string error;
     auto fromTree = calcu::harness::Server::start(*tree, o, &error);
     auto fromApp = calcu::harness::Server::start(*app, inApp, &error);
@@ -319,7 +336,7 @@ TEST(harness_runs_on_an_app_data_folder) {
     fromApp->finish();
     // The ROMs are read from there: without one of the PC-1401's, it cannot run.
     fs::remove(data.path() / "PC1401-BASIC.bin");
-    auto third = c1403::makeHarnessProduct();
+    auto third = cu1600::makeHarnessProduct();
     auto lacking = calcu::harness::Server::start(*third, inApp, &error);
     CHECK(lacking != nullptr);
     if (!lacking) return;

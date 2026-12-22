@@ -1,9 +1,8 @@
-// Calc-U-1403's app layer as a GUI hosts it (app/AppPart1403 on the
-// library's app session): the models it draws (the PC-1403H and the
-// PC-1403, each with its faceplate), the startup setting that names the PC-1403, the
-// shell product and its Help item, the chrome, the faceplate's hit map and
-// LCD layout against the core's keys and indicators, the host keyboard map
-// and the Web part's requests. The session tests are skipped without roms/.
+// The SC61860 models in the app layer as a GUI hosts it (App1403.hpp): the
+// faceplates, their LCD layouts and colours against the generator and the
+// core, the host keyboard map, the start on a model, its CE-140F, POWER
+// switch and buzzer, and the Web part's requests. What the product's models
+// share is tested in app/tests/. The session tests are skipped without roms/.
 
 #include <algorithm>
 #include <chrono>
@@ -15,32 +14,30 @@
 #include <string>
 #include <vector>
 
-#include "AppPart1403.hpp"
+#include "App1403.hpp"
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
-#include "Chrome1403.hpp"
 #include "Faceplate1403Layout.hpp"
+#include "Faceplates1403.hpp"
 #include "LcdLayout1403.hpp"
 #include "Product1403.hpp"
 #include "Pump.hpp"
-#include "ShellProduct1403.hpp"
 #include "Test1403.hpp"
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
-#include "WebPart1403.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "app/Families.hpp"
+#include "app/SharpChrome.hpp"
+#include "app/SharpShellProduct.hpp"
 #include "control/ControlState.hpp"
 #include "media/HostDrive.hpp"
 #include "media/MediaTopics.hpp"
-#include "presets/BundleFile.hpp"
-#include "presets/Source.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "startup/StartupPart.hpp"
 #include "testing/TempFolder.hpp"
 #include "typing/TypingTopics.hpp"
-#include "shell/MenuModel.hpp"
 #include "shell/ValueForms.hpp"
 
 namespace {
@@ -53,46 +50,29 @@ using c1403::test::kNoRoms;
 using c1403::test::romsPresent;
 
 // The app session as a GUI hosts it, on the test's own wall time; the
-// settings set before the start (`model`: [startup] model), the Web part
-// among the host's parts; `hostFolders`: the host hands over folders;
+// settings set before the start (`model`: [startup] model), no startup
+// preset, the Web part among the host's parts; `hostFolders`: the host hands over folders;
 // `audioSink`: the host offers one.
 struct Rig {
-    calcu::settings::SettingsFile settings = calcu::settings::SettingsFile::defaultsOnly(c1403::settingsDecl());
-    std::unique_ptr<calcu::settings::Paths> paths;
     calcu::pacing::WallTime now{std::chrono::hours(1)};
     sessions::test::TestFrontend fe;
-    c1403::WebPart1403 web;
-    sessions::ProductSession<c1403::AppPart1403> app;
+    c1403::test::App1403 host;
     sessions::ListenerId me = 0;
 
-    explicit Rig(const std::string& model = "", bool hostFolders = false, bool audioSink = false) {
-        if (!model.empty()) settings.set("startup", "model", model);
-        calcu::settings::HostDirs dirs;
-        dirs.frontend = calcu::settings::FrontendKind::Given;
-        paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
-        c1403::AppSetup1403 s;
-        // As the GUIs: over their models, without the harness's (whose ROMs may be missing).
-        s.roms = c1403::lookUpRoms(calcu::roms::DirectoryBundle("roms"));
-        s.settings = &settings;
-        s.paths = paths.get();
-        s.examplesFolder = "examples";
-        s.cardsFolder = c1403::test::kCardsDir;
-        s.hostFolders = hostFolders;
-        calcu::shell::HostSessionSetup host;
-        host.clock = [this] { return now += std::chrono::milliseconds(1); };
-        host.jitterSeed = 1403u;
-        host.after = {&web};
-        app = c1403::make1403Session(std::move(s), std::move(host));
-        web.bind(*app.part);
+    explicit Rig(const std::string& model = c1403::kPc1403H, bool hostFolders = false, bool audioSink = false)
+        : host(model, hostFolders, /*startupPresets=*/false, hostSetup()) {
         sessions::HostServices services;
         if (audioSink) services.offered.insert(sessions::HostService::AudioSink);
         me = session().listen(fe, services);
         send(sessions::kStartCommand);
     }
-    ~Rig() {
-        if (app.session) session().close();
+    calcu::shell::HostSessionSetup hostSetup() {
+        calcu::shell::HostSessionSetup h;
+        h.clock = [this] { return now += std::chrono::milliseconds(1); };
+        h.jitterSeed = 1403u;
+        return h;
     }
-    sessions::AppSession& session() { return *app.session; }
+    sessions::AppSession& session() { return *host.app.session; }
     calcu::machine::Machine* machine() { return session().machineSession().machine(); }
     template <class F> bool until(F cond, std::chrono::milliseconds limit = std::chrono::seconds(60)) {
         return calcu::testing::pumpUntil(session(), now, cond, limit);
@@ -120,19 +100,12 @@ std::string text(const Value* v) { return v && v->string() ? *v->string() : std:
 
 } // namespace
 
-// A GUI lists, starts and switches to every model: each has its faceplate.
+// A GUI switches to every model of the family and back to the PC-1500A.
 TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    const auto* cs = r.controlState();
-    CHECK(cs != nullptr);
-    if (cs) {
-        std::vector<std::string> ids;
-        for (const auto& m : cs->models) ids.push_back(m.id.value);
-        CHECK((ids == std::vector<std::string>{"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360"}));
-    }
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360"}) {
+    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1500A", "PC-1403H"}) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
         CHECK_EQ(r.model(), std::string(model));
     }
@@ -146,64 +119,8 @@ TEST(app1403_startup_pc1403_starts_the_pc1403) {
     CHECK(r.fe.noticeSentences().empty());
 }
 
-TEST(app1403_shell_product) {
-    SKIP_UNLESS(romsPresent(), kNoRoms);
-    const shell::ShellProduct p = c1403::shellProduct("0.1.0", "test");
-    Rig r;
-    const auto* cs = r.controlState();
-    CHECK(cs != nullptr);
-    if (!cs) return;
-    const auto problems = shell::checkShellProduct(p, cs->toValue());
-    for (const auto& s : problems) std::fprintf(stderr, "  %s\n", s.c_str());
-    CHECK(problems.empty());
-    std::vector<std::string> items;   // the host drive's, there where the host hands over a folder
-    for (const auto& i : p.items) items.push_back(i.label);
-    CHECK(items == (std::vector<std::string>{"Host Drive…", "Unmount"}));
-    CHECK(p.mobileBarMedia == std::set<std::string>{"floppy-disk"});   // the CE-140F's drives stay on a phone's bar
-    CHECK(p.mediaPlaceLabels.at("floppy") == "X:" && p.mediaPlaceLabels.at("floppy-y") == "Y:");
-    CHECK(p.helpUrl.empty());
-    CHECK_EQ(p.presetFilter, std::string("Presets (*.pc1403h *.pc1403 *.pc1401 *.pc1402 *.pc1360)"));
-    // The PC-1360's RAM cards: module slots with their Name & Save buttons.
-    CHECK(p.moduleSlotPinOuts == std::set<std::string>{"ram-card"});
-    CHECK(p.nameAndSave.slotButtons);
-    CHECK_EQ(shell::nameAndSavePrompt(p, "slot-2"), std::string("Card name:"));
-    // No help: Help is there, disabled, with its reason.
-    shell::ShellInputs in;
-    in.controlState = cs->toValue();
-    const auto ms = shell::menus(in, p, shell::Traits{});
-    const shell::MenuItem* help = shell::findItem(ms, shell::actions::kHelp);
-    CHECK(help != nullptr && !help->enabled && help->reason == shell::kNoHelpYet);
-    const shell::AboutModel a = shell::about(p);
-    CHECK_EQ(a.name, std::string("Calc-U-1403"));
-    CHECK_EQ(a.version, std::string("Version 0.1.0 (test)"));
-    // The Web shows its keys only, Qt every family key.
-    CHECK(c1403::settingsSpec(true).sections.size() > c1403::settingsSpec(false).sections.size());
-    // The program loader's files: File has Load Program… (More too), the
-    // presets' uploads take the files a preset names.
-    CHECK(p.programSuffixes.has_value());
-    if (p.programSuffixes) {
-        CHECK(*p.programSuffixes == (std::vector<std::string>{".bas", ".tap", ".img", ".bin", ".asm"}));
-    }
-    CHECK_EQ(p.presetUploads, std::string(".pc1403h,.pc1403,.pc1401,.pc1402,.pc1360,.bas,.tap,.img,.bin,.yaml"));
-    const shell::MenuItem* item = shell::findItem(ms, shell::actions::kLoadProgram);
-    CHECK(item != nullptr && item->enabled);
-}
-
-// The settings declare the folders File ▸ Load Program… and Host Drive…
-// start in, beside Load Preset…'s.
-TEST(app1403_program_folders) {
-    std::set<std::string> folders;
-    for (const calcu::settings::KeyDecl& k : c1403::settingsDecl().keys)
-        if (k.section == "folders") folders.insert(k.key);
-    CHECK((folders == std::set<std::string>{"presets", "host-drive", "programs"}));
-}
-
 TEST(app1403_chrome) {
-    const shell::Chrome& c = c1403::chrome1403();
-    const auto problems = shell::checkChrome(c, c1403::chrome1403Names());
-    for (const auto& p : problems) std::fprintf(stderr, "  %s\n", p.c_str());
-    CHECK(problems.empty());
-    CHECK(c.dark.has_value());
+    const shell::Chrome& c = cu1600::sharpChrome();
     // Each glass's LCD colours are the generator's palette of it; the glass is clear.
     const auto of = [](c1403::faceplate::Rgba a) { return shell::Colour{a.r, a.g, a.b, a.a}; };
     for (const auto& [names, lcd] : {std::pair{c1403::lcd::kPc1403Colours, &c1403::faceplate::pc1403Lcd()},
@@ -212,7 +129,7 @@ TEST(app1403_chrome) {
         CHECK(c.light.named(names.ink) == of(lcd->palette.dotOn));
         CHECK_EQ(c.light.named(names.glass).a, 0);
     }
-    // The usable width: the letter-key pitch of Calc-U-1600's limit (37.05)
+    // The usable width: the letter-key pitch of the PC-1600's limit (37.05)
     // on the faceplate whose letter keys lie closest, the PC-1360's.
     double usable = 0;
     for (const auto* lay : {&c1403::faceplate::pc1403Layout(), &c1403::faceplate::pc1401Layout(),
@@ -230,11 +147,11 @@ TEST(app1403_chrome) {
 // The hit map of the faceplate (its keys are the layout's, which are the
 // core's: faceplate1403_keys_are_the_core_keys): the display is the LCD.
 TEST(app1403_hit_map_of_the_faceplate) {
-    const shell::HitMap m = c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
+    const shell::HitMap m = cu1600::faceplateHitMap(calcu::machine::ModelId{"PC-1403H"});
     CHECK(m.display.has_value());
-    CHECK(m.distance == c1403::kFaceplateHitDistance);
+    CHECK(m.distance == cu1600::kFaceplateHitDistance);
     // The PC-1403 shares the PC-1403H's table, the PC-1402 the PC-1401's,
-    // each with its own art; another product's model has none.
+    // each with its own art; the other family's model has none here.
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::faceplate::pc1401Layout());
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == &c1403::faceplate::pc1401Layout());
@@ -242,7 +159,11 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.png"));
     CHECK(c1403::faceplateArt(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
-    CHECK(c1403::faceplateHitMap(calcu::machine::ModelId{"PC-1500"}).keys.empty());
+    // The product's: by model, over both families.
+    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == &c1403::faceplate::pc1360Layout());
+    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1360"})), std::string("pc1360.png"));
+    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.png"));
+    CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::lcd::pc1401LcdLayout());
 }
 
 // The LCD layout of each layout group: one indicator per core indicator, in
@@ -396,23 +317,41 @@ TEST(app1403_keyboard_map) {
 TEST(app1403_web_part_requests) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
-    const sessions::ReplyMessage p = r.ask("c1403.shell-product");
-    CHECK(p.done && p.result);
-    if (p.done && p.result) {
-        const Value v = p.result->toValue();
-        CHECK_EQ(text(v.find("product") ? v.find("product")->find("name") : nullptr), std::string("Calc-U-1403"));
-        CHECK(v.find("chrome") != nullptr);
-    }
-    const sessions::ReplyMessage f = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403H"}}));
+    const sessions::ReplyMessage f = r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1403H"}}));
     CHECK(f.done && f.result);
     if (f.done && f.result) {
         const Value v = f.result->toValue();
         CHECK_EQ(text(v.find("model")), std::string("PC-1403H"));
         CHECK(v.find("lcd") != nullptr && v.find("keys") != nullptr);
     }
-    const sessions::ReplyMessage small = r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1403"}}));
+    const sessions::ReplyMessage small = r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1403"}}));
     CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
-    CHECK(!r.ask("c1403.faceplate-map", Value::object({{"model", "PC-1500"}})).done);
+    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1421"}})).done);
+}
+
+// Both families have module slots: a picker lists the media of its own model
+// only, the PC-1360's RAM cards or the PC-1600's modules.
+TEST(app1403_slot_pickers_list_their_models_media) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    Rig r(c1403::kPc1360);
+    const auto labels = [&r](const std::string& place) {
+        std::set<std::string> out;
+        const auto media = r.host.part->mediaPart().state(r.session().context());   // held while it is read
+        for (const auto& p : media->places)
+            if (p.place == place)
+                for (const auto& e : p.picker) out.insert(e.label);
+        return out;
+    };
+    for (const char* slot : {"slot-1", "slot-2"}) {
+        const auto cards = labels(slot);
+        CHECK(cards.count("RAM card 32 KB") == 1);
+        CHECK(cards.count("CE-1600M") == 0 && cards.count("CE-161") == 0);
+    }
+    CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", "PC-1600"}})).done);
+    if (r.model() != "PC-1600") return;
+    const auto modules = labels("slot-1");
+    CHECK(modules.count("CE-1600M") == 1);
+    CHECK(modules.count("RAM card 32 KB") == 0);
 }
 
 // The CE-140F and the host drive together: the CE-140F's Y: takes no disk
@@ -421,7 +360,7 @@ TEST(app1403_web_part_requests) {
 TEST(app1403_y_is_the_host_drive) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     calcu::testing::TempFolder folder("c1403-app-y-host");
-    Rig r("", true);
+    Rig r(c1403::kPc1403H, true);
     const auto y = [&r]() -> std::optional<calcu::control::Availability> {
         if (const auto* cs = r.controlState())
             for (const auto& e : cs->mediaPlaces)
@@ -496,61 +435,28 @@ TEST(app1403_power_switch_set_control) {
 }
 
 #ifdef CALCU_WEB_TEST_AIDS
-// The Web tests' `c1403.display-text`: the display read with the ROM
-// set's font, the indicators on.
+// The Web tests' `c1600.display-text`: the display read with the ROM
+// set's font.
 TEST(app1403_web_part_display_text) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     std::string rows;
     const bool asked = r.until([&] {
-        const sessions::ReplyMessage d = r.ask("c1403.display-text");
+        const sessions::ReplyMessage d = r.ask("c1600.display-text");
         if (!d.done || !d.result) return false;
         const Value v = d.result->toValue();
-        const Value* list = v.find("rows");
-        rows.clear();
-        if (list && list->elements())
-            for (const Value& row : *list->elements()) rows += text(&row);
+        rows = text(&v);
         return rows.find("MEMORY ALL CLEAR O.K.?") != std::string::npos;
     });
     CHECK(asked);
 }
 #endif
 
-// examples/bundle.yaml reads: the startup presets, which a fresh install sets
-// for their models (none for the PC-1401 and PC-1402), and the examples in its order,
-// each with the files it needs.
-TEST(app1403_bundle_file_reads) {
-    const calcu::presets::DirectoryPresetBundle bundle("examples");
-    const auto read = calcu::presets::readBundleFile(bundle);
-    const auto* entries = std::get_if<std::vector<calcu::presets::BundleEntry>>(&read);
-    CHECK(entries != nullptr);
-    if (!entries) return;
-    std::vector<std::string> got;
-    for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
-    const std::vector<std::string> want = {"startup startup/default-pc1403h.pc1403h", "startup startup/default-pc1403.pc1403",
-                                           "startup startup/default-pc1360.pc1360",
-                                           "Printer printer/calendar.pc1403h", "Printer printer/ce126p-charset.pc1403h",
-                                           "Printer printer/calendar.pc1401", "Printer printer/ce126p-charset.pc1401"};
-    CHECK(got == want);
-    for (const std::string& m : c1403::settingsDecl().models) {
-        const calcu::settings::KeyDecl* k = c1403::settingsDecl().find("preset", m);
-        CHECK(k != nullptr);
-        if (k) CHECK_EQ(k->firstValue, std::string(m == "PC-1403H"  ? "examples:startup/default-pc1403h.pc1403h"
-                                                   : m == "PC-1403" ? "examples:startup/default-pc1403.pc1403"
-                                                   : m == "PC-1360" ? "examples:startup/default-pc1360.pc1360"
-                                                                    : ""));
-    }
-    for (const auto& e : *entries) {
-        if (e.preset == "printer/calendar.pc1403h") CHECK(e.files == std::vector<std::string>{"printer/calendar.bas"});
-        if (e.preset == "printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"printer/calendar-1401.bas"});
-    }
-}
-
 // BEEP through the audio sink at regular speed, at 48 000 samples per
 // second; at full speed nothing is heard.
 TEST(app1403_buzzer_heard_at_regular_speed_only) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
-    Rig r("", false, true);
+    Rig r(c1403::kPc1403H, false, true);
     CHECK(r.machine() != nullptr);
     auto key = [&](const char* k) {
         r.send(sessions::kKeyDownCommand, Value::object({{"key", k}}));

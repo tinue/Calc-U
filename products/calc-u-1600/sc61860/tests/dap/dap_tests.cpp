@@ -1,13 +1,15 @@
-// The DAP server (library/dap/) on Calc-U-1403 (app/DapProduct1403): the
+// The DAP server (library/dap/) on the SC61860 models (the product's
+// app/SharpDapProduct, sc61860/app/DapLoad1403), its client naming itself
+// `c1403`: the
 // part (its port, a second client) and the session (the attach keys,
 // Build & Load of a program with its listing, line breakpoints,
 // stepping over and out of a CALL, a ROM bank's listing bound to its bank,
 // the display, the model) -- driven through a test transport (bytes in and
 // out, on the test's thread) in the app session as a GUI hosts it
-// (app/AppPart1403), one host call at a time on the test's wall time. The
-// scenarios of tools/dap_smoke.py --product c1403 run against the harness
-// and the Qt app (CalcU1403DapSmoke, …SmokeQt). A program of its own
-// (CalcU1403DapTests), so that CalcU1403Tests' budget stays as it is.
+// (App1403.hpp), one host call at a time on the test's wall time. The
+// scenarios of tools/dap_smoke.py run against the harness
+// and the Qt app (CalcU1600DapSmoke, …SmokeQt). A program of its own
+// (CalcU1600Sc61860DapTests), so that CalcU1600Sc61860Tests' budget stays as it is.
 // The programs are those of tests/fixtures/cuasm/ (README.md there).
 
 #include <algorithm>
@@ -23,12 +25,10 @@
 #include <utility>
 #include <vector>
 
-#include "../Test1403.hpp"
-#include "AppPart1403.hpp"
-#include "HarnessProduct.hpp"
+#include "../App1403.hpp"
 #include "AttachKeys1403.hpp"
-#include "DapProduct1403.hpp"
 #include "Product1403.hpp"
+#include "app/HarnessProduct.hpp"
 #include "Pump.hpp"
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
@@ -61,33 +61,21 @@ std::string path(const std::string& name) { return fs::absolute(kDir + name).str
 // the clock takes 100 us (the host's work inside a call), so an operation
 // at full speed sees its allowance pass.
 struct Fixture {
-    calcu::settings::SettingsFile settings = calcu::settings::SettingsFile::defaultsOnly(c1403::settingsDecl());
-    std::unique_ptr<calcu::settings::Paths> paths;
     calcu::pacing::WallTime now{std::chrono::hours(1)};
     sessions::test::TestFrontend fe;
-    sessions::ProductSession<c1403::AppPart1403> app;
+    c1403::test::App1403 host{c1403::kPc1403H, true, /*startupPresets=*/false, hostSetup()};
+    calcu::settings::SettingsFile& settings = host.settings;
     sessions::ListenerId me = 0;
 
-    Fixture() {
-        calcu::settings::HostDirs dirs;
-        dirs.frontend = calcu::settings::FrontendKind::Given;
-        paths = std::make_unique<calcu::settings::Paths>(settings, dirs);
-        c1403::AppSetup1403 s;
-        s.roms = c1403::test::roms();
-        s.cardsFolder = c1403::test::kCardsDir;
-        s.settings = &settings;
-        s.paths = paths.get();
-        calcu::shell::HostSessionSetup host;
-        host.clock = [this] { return now += std::chrono::microseconds(100); };
-        host.jitterSeed = 1403u;
-        app = c1403::make1403Session(std::move(s), std::move(host));
-        me = session().listen(fe, sessions::HostServices{});
+    Fixture() { me = session().listen(fe, sessions::HostServices{}); }
+    calcu::shell::HostSessionSetup hostSetup() {
+        calcu::shell::HostSessionSetup h;
+        h.clock = [this] { return now += std::chrono::microseconds(100); };
+        h.jitterSeed = 1403u;
+        return h;
     }
-    ~Fixture() {
-        if (app.session) session().close();
-    }
-    sessions::AppSession& session() { return *app.session; }
-    calcu::parts::LibraryParts& lib() { return app.part->libraryParts(); }
+    sessions::AppSession& session() { return *host.app.session; }
+    calcu::parts::LibraryParts& lib() { return host.part->libraryParts(); }
     calcu::machine::Machine* machine() { return session().machineSession().machine(); }
     void call() { calcu::testing::pumpFrame(session(), now); }
     void runFor(double seconds) {
@@ -114,7 +102,7 @@ using calcu::dap::test::lineOf;
 // A DAP client over the test transport, with the fixture's DAP and debugger parts.
 struct Client : calcu::dap::test::Client<Fixture> {
     explicit Client(Fixture& f)
-        : calcu::dap::test::Client<Fixture>(f, *f.lib().dap(), f.lib().debugger().runControl(), c1403::kDefaultDapPort,
+        : calcu::dap::test::Client<Fixture>(f, *f.lib().dap(), f.lib().debugger().runControl(), cu1600::Settings::kDefaultDapPort,
                                             "c1403") {}
     Value breakpoints(const std::string& source, std::vector<int> lines) {
         Value::Array list;
@@ -161,8 +149,8 @@ TEST(dap1403_listens_on_its_own_port_by_setting) {
     CHECK(!t.listening);   // dap-enabled is off by default
     fx.settings.set("debug", "dap-enabled", "true");
     fx.call();
-    CHECK(t.listening && *t.listening == c1403::kDefaultDapPort);   // 32140, beside Calc-U-1600's 32168
-    CHECK_EQ(part->status().status, std::string("Listening on 127.0.0.1:32140"));
+    CHECK(t.listening && *t.listening == cu1600::Settings::kDefaultDapPort);
+    CHECK_EQ(part->status().status, std::string("Listening on 127.0.0.1:32168"));
     part->setTransport(nullptr);
 }
 
@@ -172,7 +160,7 @@ TEST(dap1403_second_client_told_and_closed) {
     calcu::dap::DapReader r;
     r.feed(c.t.busy);
     const auto body = r.next();
-    CHECK(body && body->find("Calc-U-1403 already has a debugger attached") != std::string::npos);
+    CHECK(body && body->find("Calc-U-1600 already has a debugger attached") != std::string::npos);
 }
 
 // After `initialized`, <p>/hello tells who answers: the product, its
@@ -192,8 +180,8 @@ TEST(dap1403_hello_after_initialized) {
     const std::optional<Value> hello = c.event("c1403/hello");
     CHECK(hello.has_value());
     if (!hello) return;
-    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1403"));
-    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(c1403::makeHarnessProduct()->version()));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1600"));
+    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
     CHECK_EQ(calcu::sessions::textOf(*hello, "dapVersion"), std::string(calcu::dap::kDapVersion));
     CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
     CHECK_EQ(c.count("c1403/hello"), 0);   // once
@@ -819,7 +807,7 @@ TEST(dap1403_source_cards_refused) {
     CHECK_EQ(refused(preset, withCards({{"mem", "card8k"}})),
              std::string("Clean start failed: The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
     CHECK_EQ(refused(preset, withCards({{"mem1", "card64k"}})),
-             std::string("Clean start failed: The source's .mem1 names card64k, a module Calc-U-1403 does not have."));
+             std::string("Clean start failed: The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
     CHECK_EQ(refused(Value(path("dap-pc1403h.pc1403h")), withCards({{"mem1", "card8k"}})),
              std::string("Clean start failed: The PC-1403H takes no memory module (the source's .mem1)."));
 }

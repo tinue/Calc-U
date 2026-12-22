@@ -1,4 +1,4 @@
-// cuasm's debug info as Calc-U-1403 reads it (tests/fixtures/cuasm/,
+// cuasm's debug info as Calc-U-1600 reads it (tests/fixtures/cuasm/,
 // README.md there): every fixture read as a listing, the bytes of
 // a listing against its binary, and the harness debugger's symbol readers.
 

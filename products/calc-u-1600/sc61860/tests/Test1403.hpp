@@ -12,6 +12,7 @@
 #include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
+#include "MediaKinds1403.hpp"
 #include "Product1403.hpp"
 #include "roms/Bundle.hpp"
 
