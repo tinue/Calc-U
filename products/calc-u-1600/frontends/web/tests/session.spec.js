@@ -110,7 +110,7 @@ test('buzzer samples at regular speed, none at full speed or in an operation', a
 
 // A preset's log lines are in the engine's log stream, at the log level info.
 test('preset log in the log stream', async ({ page }) => {
-  await gotoReady(page);
+  await gotoReady(page, '?model=PC-1600');
   await send(page, 'log-level', { level: 'info' });
   await send(page, 'load-preset', { ref: 'examples:pc1600/basic/hanoi.pc1600' });
   await expect.poll(async () => (await log(page)).join('\n'), { timeout: 45000 })
