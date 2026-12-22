@@ -84,20 +84,15 @@ void showSlider(QSlider& slider, const shell::ShownRow& r) {
     slider.setValue(q(r.value).toInt());
 }
 
-void chooseSettingFolder(Shell& shell, const shell::DialogRow& row, const std::string& shown, QWidget* window) {
-    QString start = q(shown);
-    if (start.startsWith(QLatin1Char('~'))) start = q(shell::read::text(shell.inputs().settings, "home")) + start.mid(1);
-    const QString folder = shell.choosers().folder(window, q(row.label), start);
+void chooseSettingFolder(Shell& shell, const shell::DialogRow& row, QWidget* window) {
+    const QString folder = shell.choosers().folder(window, q(row.label), q(shell.folderInUse(row.section, row.key)));
     if (!folder.isEmpty()) sendSetting(shell, row, folder.toStdString());
 }
 
 void openSettingFolder(Shell& shell, const shell::DialogRow& row) {
-    for (const auto& r : shell::read::elements(shell.inputs().settings, "rows"))
-        if (shell::read::text(r, "section") == row.section && shell::read::text(r, "key") == row.key) {
-            const std::string folder = shell::read::text(r, "inUse");
-            if (!shell.choosers().openUrl(QUrl::fromLocalFile(q(folder))))
-                shell::hostAppLog().warn("The folder " + folder + " could not be shown.");
-        }
+    const std::string folder = shell.folderInUse(row.section, row.key);
+    if (!shell.choosers().openUrl(QUrl::fromLocalFile(q(folder))))
+        shell::hostAppLog().warn("The folder " + folder + " could not be shown.");
 }
 
 std::string structureOf(const std::vector<shell::ShownSection>& ss) {
@@ -105,7 +100,7 @@ std::string structureOf(const std::vector<shell::ShownSection>& ss) {
     for (const auto& sec : ss) {
         s += sec.title + "{";
         for (const auto& r : sec.rows) {
-            s += r.row.section + "." + r.row.key + std::to_string(static_cast<int>(r.row.widget)) + "(";
+            s += r.row.id() + std::to_string(static_cast<int>(r.row.widget)) + "(";
             for (const auto& [v, l] : r.choices) s += v + "=" + l + ",";
             s += ")";
         }

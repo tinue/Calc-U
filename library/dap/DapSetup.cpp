@@ -330,9 +330,8 @@ bool DapSession::buildModel(bool* built, std::string* error) {
         *error = "Bad \"model\": " + *why;
         return false;
     }
-    calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
-    if (const auto rom = startRomOf(model); rom.variant) plan.variant = rom.variant;
-    if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
+    if (const auto refused = control.build(ctx_, calcu::startup::builtInPlan(control, startRomOf(model)),
+                                           calcu::startup::BuildOrigin::ModelSwitch)) {
         *error = "Bad \"model\": " + refused->reason;
         return false;
     }
@@ -379,8 +378,7 @@ Task<bool> DapSession::cleanStart(OperationContext& op, std::string* how, std::s
             co_return false;
         }
         calcu::startup::MachineControl& control = *deps_.control;
-        calcu::startup::MachinePlan plan = control.product().builtInDefault(model);
-        if (rom.variant) plan.variant = rom.variant;
+        calcu::startup::MachinePlan plan = calcu::startup::builtInPlan(control, rom);
         calcu::presets::putInPlace(plan.peripherals, std::get<0>(std::move(places)), std::identity{}, std::identity{});
         if (const auto refused = control.build(ctx_, std::move(plan), calcu::startup::BuildOrigin::ModelSwitch)) {
             *error = refused->reason;

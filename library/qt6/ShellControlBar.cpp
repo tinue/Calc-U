@@ -3,6 +3,7 @@
 #include "qt6/MediaPicker.hpp"
 #include "qt6/ModelPicker.hpp"
 #include "qt6/Shell.hpp"
+#include "qt6/ShellMenus.hpp"
 #include "qt6/SlotPicker.hpp"
 #include "shell/ObjectNames.hpp"
 #include <QComboBox>
@@ -53,8 +54,7 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
-            sub->menuAction()->setEnabled(item.enabled);
-            if (!item.reason.empty()) sub->menuAction()->setToolTip(QString::fromStdString(item.reason));
+            showItemState(*sub->menuAction(), item);
             fillMore(*sub, item.children, choose);
             menu.addMenu(sub);
             continue;
@@ -62,10 +62,7 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
         QAction* a = menu.addAction(QString::fromStdString(item.label));
         a->setObjectName(name);
         a->setMenuRole(QAction::NoRole);   // the menu bar's items carry the roles
-        a->setCheckable(item.checkable);
-        a->setChecked(item.checked);
-        a->setEnabled(item.enabled);
-        if (!item.reason.empty()) a->setToolTip(QString::fromStdString(item.reason));
+        showItemState(*a, item);
         QObject::connect(a, &QAction::triggered, &menu, [choose, item] { choose(item); });
     }
 }

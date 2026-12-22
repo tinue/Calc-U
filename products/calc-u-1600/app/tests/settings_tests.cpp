@@ -208,8 +208,7 @@ TEST(model_groups_default_model_and_rom) {
     CHECK((d.find("rom", "PC-1600")->choices == std::vector<std::string>{"", "New", "Old"}));
 }
 
-// A settings file of 1.0.0: the same machine starts, the bundled presets
-// follow their new names, the user's own stay.
+// The folders 1.0.0 could set apart no longer apply.
 TEST(folders_set_apart_in_1_0_0_are_ignored) {
     TempDir tmp("calcu1600-settings-1.0.0-folders");
     const std::string path = (tmp.path() / "Calc-U-1600.ini").generic_string();
@@ -222,6 +221,8 @@ TEST(folders_set_apart_in_1_0_0_are_ignored) {
     CHECK(p.serialLinkFolder() == std::optional<std::string>("/mine"));
 }
 
+// A settings file of 1.0.0: the same machine starts, the bundled presets
+// follow their new names, the user's own stay.
 TEST(settings_of_1_0_0_taken_over) {
     TempDir tmp("calcu1600-settings-1.0.0");
     const std::string path = (tmp.path() / "Calc-U-1600.ini").generic_string();

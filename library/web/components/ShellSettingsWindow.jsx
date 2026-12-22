@@ -39,19 +39,6 @@ function ShellNumberField({ name, row, set }) {
   );
 }
 
-// A choice, the startup model, a startup preset with its "Choose…".
-function ShellSettingPicker({ s, row }) {
-  const r = row.row;
-  return (
-    <select data-calcu={`setting-${r.section}-${r.key}`} aria-label={row.name} value={row.value} disabled={!row.enabled}
-      title={(row.enabled ? row.tip : row.reason) || undefined} className={row.problem ? "calcu-settings-missing" : undefined}
-      onChange={(e) => { if (row.choose && e.target.value === CALCU_CHOOSE_VALUE) s.chooseStartupPreset(r.key); else s.setSetting(r.section, r.key, e.target.value); }}>
-      {row.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      {row.choose && <option key={CALCU_CHOOSE_VALUE} value={CALCU_CHOOSE_VALUE}>{row.choose}</option>}
-    </select>
-  );
-}
-
 // Back to the default; the focus goes to the setting's control.
 function ShellSettingReset({ s, row }) {
   const r = row.row;

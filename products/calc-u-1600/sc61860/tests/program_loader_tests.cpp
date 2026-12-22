@@ -847,7 +847,7 @@ TEST(loader_pc1360_tape_images) {
     CHECK_EQ(r.line("expect 9."), std::string("done\n"));
     CHECK(r.done("key brk"));
     CHECK(r.done("wait"));
-    CHECK(c1403::test::mode(r, "PRO", "mode"));
+    CHECK(c1403::test::mode(r, "PRO"));
     CHECK(r.done("type LIST"));
     CHECK(r.done("wait"));
     CHECK_EQ(r.line("expect 10:REM CAL"), std::string("done\n"));
@@ -991,13 +991,11 @@ void addKeywords(std::vector<Keyword>& out, const std::vector<std::uint8_t>& rom
 
 struct RomOnly {
     const char* model;
-    const char* proKey;
-    const char* runKey;
     unsigned startPointer;
     unsigned codeAt;   // free RAM for a routine
 };
-constexpr RomOnly kRomOnly[] = {{c1403::kPc1261, "pro", "run", 0x66E1, 0x5000},
-                                {c1403::kPc1460, "basic", "basic", 0xFF01, 0xC000}};
+constexpr RomOnly kRomOnly[] = {{c1403::kPc1261, 0x66E1, 0x5000},
+                                {c1403::kPc1460, 0xFF01, 0xC000}};
 
 } // namespace
 
@@ -1019,7 +1017,7 @@ TEST(loader_rom_stores_every_keyword_as_its_token) {
         }
         Run r;
         if (!c1403::test::ready(r, m.model)) return;
-        CHECK(c1403::test::mode(r, "PRO", m.proKey));
+        CHECK(c1403::test::mode(r, "PRO"));
         std::vector<std::uint8_t> want{0xFF};
         for (std::size_t i = 0; i < keywords.size(); ++i) {
             const Keyword& k = keywords[i];
@@ -1045,7 +1043,7 @@ TEST(loader_rom_stores_the_typed_characters) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
         Run r;
         if (!c1403::test::ready(r, m.model)) return;
-        CHECK(c1403::test::mode(r, "PRO", m.proKey));
+        CHECK(c1403::test::mode(r, "PRO"));
         c1403::test::typeLines(r, {"10 PRINT \"(,;:)?@#$%&!<>^√π\"", "20 A=B*C/2+1-D"});
         const std::string chars = "\"(,;:)?@#$%&!<>^\xFC\xFB\"";
         std::vector<std::uint8_t> want{0xFF, 0x00, 0x0A, static_cast<std::uint8_t>(chars.size() + 2), 0xDE};
@@ -1069,7 +1067,7 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         {
             Run r;
             if (!c1403::test::ready(r, m.model)) return;
-            CHECK(c1403::test::mode(r, "PRO", m.proKey));
+            CHECK(c1403::test::mode(r, "PRO"));
             c1403::test::typeLines(r, {"10 A=6", "20 PRINT A*7"});
             area = programArea(r, m.startPointer);
         }
@@ -1080,7 +1078,7 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         if (!c1403::test::ready(r, m.model)) return;
         CHECK_EQ(r.line("open " + tmp.str() + "/lines.img"), std::string("done 1\nfile-kind lines.img basic-program\n"));
         CHECK(programArea(r, m.startPointer) == area);
-        CHECK(c1403::test::mode(r, "RUN", m.runKey));
+        CHECK(c1403::test::mode(r, "RUN"));
         CHECK(r.done("type RUN"));
         CHECK(r.done("wait"));
         CHECK_EQ(r.line("expect 42"), std::string("done\n"));
@@ -1107,7 +1105,7 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         const std::string loaded = r.line("preset " + file);
         CHECK_EQ(loaded, std::string("done\n"));
         CHECK(peek(r, m.codeAt, 7) == code);
-        CHECK(c1403::test::mode(r, "RUN", m.runKey));
+        CHECK(c1403::test::mode(r, "RUN"));
         CHECK(r.done(preset));
         CHECK(r.done("wait"));
         CHECK(peek(r, m.codeAt + 0x100, 1) == std::vector<std::uint8_t>{0x5A});

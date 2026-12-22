@@ -230,7 +230,9 @@ static TIDialogWidget widgetFrom(shell::DialogRow::Widget w) {
     case W::Note: return TIDialogWidgetNote;
     case W::Checkbox:
     case W::StartFolder:
-    case W::Status: break;   // on the pages of a Settings window, which this app has not
+    case W::Status:
+    case W::SaveFolder:
+    case W::FolderList: break;   // on the pages of a Settings window, which this app has not
     }
     return TIDialogWidgetText;
 }

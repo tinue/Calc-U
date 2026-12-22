@@ -21,6 +21,9 @@ namespace calcu::qt6 {
 
 class Shell;
 
+// An item's check mark, whether it can be chosen, and why not as its tooltip.
+void showItemState(QAction&, const shell::MenuItem&);
+
 class ShellMenus : public QObject {
     Q_OBJECT
 public:

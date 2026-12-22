@@ -105,9 +105,7 @@ void StartupPart::operationEnded(SessionContext& c) {
 }
 
 Task<OperationResult> StartupPart::builtInDefault(OperationContext& c, StartRom rom, BuildOrigin origin) {
-    MachinePlan plan = setup_.control.product().builtInDefault(rom.model);
-    if (rom.variant) plan.variant = rom.variant;
-    if (auto refused = setup_.control.build(c.session(), std::move(plan), origin))
+    if (auto refused = setup_.control.build(c.session(), builtInPlan(setup_.control, rom), origin))
         co_return OperationResult{false, refused->reason};
     tellStartRom(c.session(), setup_.control, rom);
     co_await setup_.control.untilKeyReady(c);

@@ -41,10 +41,7 @@ std::vector<std::uint8_t> Board1403::cardSwitchedOff(int slot) const {
 
 void Board1403::loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks) {
     cpu().loadRom(cpuRom);
-    for (std::size_t i = 0; i < banks_.size(); ++i) {
-        banks_[i].assign(kBankSize, 0xFF);
-        std::copy_n(banks[i].begin(), std::min(banks[i].size(), kBankSize), banks_[i].begin());
-    }
+    for (std::size_t i = 0; i < banks_.size(); ++i) banks_[i] = romImage(banks[i], kBankSize);
 }
 
 void Board1403::reset() {

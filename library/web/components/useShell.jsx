@@ -58,6 +58,24 @@ function calcuShellNow() {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+// While `open`: a pointer down outside `ref`'s element calls `close`.
+function useShellAway(ref, open, close) {
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) close(); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+}
+
+// Where a popup of `height` opens at a button (its client rectangle): below
+// it, or above where the window ends; as high as the room there.
+function calcuShellPopupSide(button, height) {
+  const roomBelow = window.innerHeight - button.bottom - 4, roomAbove = button.top - 4;
+  const below = height <= roomBelow || roomBelow >= roomAbove;
+  return { below, maxHeight: Math.max(0, below ? roomBelow : roomAbove) };
+}
+
 function useCalcuShell(shell, product, traits, shellArgs) {
   const t = Object.assign({}, CALCU_SHELL_WEB_TRAITS, traits || {});
   const host = useShellHostRows();

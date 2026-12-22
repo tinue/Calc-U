@@ -258,7 +258,7 @@ bool parseStep(const calcu::formats::YamlNode& node, const QDir& baseDir, const 
         }
         if (!hasTitle) out->text2 = QStringLiteral("\x01");   // no title asked for
     } else if (verb == QLatin1String("expect-widget")) {
-        // `expect-widget: { name: debug-status, text: "Listening on …", enabled: true }`
+        // `expect-widget: { name: setting-debug-status, text: "Listening on …", enabled: true }`
         //: a label's or a button's text, and whether it can be used.
         out->kind = K::ExpectWidget;
         out->number = -1;

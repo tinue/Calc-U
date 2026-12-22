@@ -16,8 +16,7 @@ Board1261::Board1261(int soundRate)
 
 void Board1261::loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom) {
     cpu().loadRom(cpuRom);
-    basic_.assign(kBasicSize, 0xFF);
-    std::copy_n(basicRom.begin(), std::min(basicRom.size(), kBasicSize), basic_.begin());
+    basic_ = romImage(basicRom, kBasicSize);
 }
 
 void Board1261::reset() {
@@ -65,11 +64,8 @@ void Board1261::outF(std::uint8_t v) {
 // IB1-IB6 read as latched; IB4 also high where the slide switch or the
 // export model's strap joins it with a driven line; IB7 is ACK, IB8 DIN.
 std::uint8_t Board1261::inB() {
-    syncPort11();
-    std::uint8_t v = static_cast<std::uint8_t>(ib_ & 0x3F);
+    std::uint8_t v = portIb();
     if (ib_ & (kStrapIb3 | keyboard().slideJoins())) v |= kIb4;
-    if (ack_) v |= 0x40;
-    if (pins_ & kDin) v |= 0x80;
     return v;
 }
 

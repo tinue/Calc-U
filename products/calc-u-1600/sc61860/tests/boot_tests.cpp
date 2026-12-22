@@ -52,6 +52,20 @@ struct Booted {
         for (const std::string& r : t.rows) out += r + "\n";
         return t.on ? out : std::string("(display off)");
     }
+    // As a user, each key once the ROM has seen the last one go: it counts
+    // empty scans first and takes a key before that for the last one held.
+    void waitReady() {
+        for (int i = 0; i < 100 && !machine->isKeyReady(); ++i) machine->advance(machine->descriptor().tickRate / 100);
+    }
+    void type(std::initializer_list<const char*> keys) {
+        for (const char* k : keys) {
+            waitReady();
+            press(k);
+        }
+    }
+    void power(bool on) {
+        first<calcu::peripherals::Controls>(*machine)->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, on);
+    }
     // Runs until the display shows `want`, at most `seconds`.
     bool runUntil(const std::string& want, double seconds) {
         const Ticks step = machine->descriptor().tickRate / 10;
@@ -202,12 +216,11 @@ TEST(pc1401_runs_basic_and_keeps_it_through_reset_and_power) {
     for (const char* k : {"r", "u", "n", "enter"}) b.press(k);
     CHECK(b.runUntil("42.", 1.0));
     auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
-    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.power(false);
     b.machine->advance(b.machine->descriptor().tickRate);
     CHECK(pc.board().cpu().off());
     CHECK(!b.machine->readDisplay().on);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    b.power(true);
     CHECK(b.runUntil("0.", 1.0));
     b.machine->reset();
     CHECK(b.runUntil("0.", 2.0));
@@ -265,12 +278,7 @@ TEST(pc1360_cold_boot_and_basic) {
     CHECK_EQ(b.peek(0xFFD7), 0x30);
     CHECK_EQ(b.peek(0xFFD8), 0x80);
     CHECK_EQ(b.peek(0xFFEC) & 0x80, 0);
-    // As a user, each key once the ROM has seen the last one go: it counts
-    // empty scans first and takes a key before that for the last one held.
-    for (const char* k : {"1", "plus", "1", "enter"}) {
-        for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i) b.machine->advance(b.machine->descriptor().tickRate / 100);
-        b.press(k);
-    }
+    b.type({"1", "plus", "1", "enter"});
     CHECK(b.runUntil("2.", 2.0));
     b.press("mode");
     CHECK(b.runUntil("PROGRAM MODE", 2.0));
@@ -286,25 +294,17 @@ TEST(pc1360_power_switch_keeps_the_card) {
     CHECK(b.runUntil("RAM CARD S1 CLEAR O.K. ?", 5.0));
     b.press("y");
     CHECK(b.runUntil("RUN MODE\n>", 3.0));
-    const auto type = [&](std::initializer_list<const char*> keys) {
-        for (const char* k : keys) {
-            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
-                b.machine->advance(b.machine->descriptor().tickRate / 100);
-            b.press(k);
-        }
-    };
-    type({"mode"});
+    b.type({"mode"});
     CHECK(b.runUntil("PROGRAM MODE", 2.0));
-    type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    b.type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
     auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
-    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.power(false);
     b.machine->advance(b.machine->descriptor().tickRate);
     CHECK(pc.board().cpu().off());
     CHECK(!b.machine->readDisplay().on);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    b.power(true);
     CHECK(b.runUntil("RUN MODE", 3.0));
-    type({"mode", "l", "i", "s", "t", "enter"});
+    b.type({"mode", "l", "i", "s", "t", "enter"});
     CHECK(b.runUntil("10:PRINT 7*6", 2.0));
 }
 
@@ -319,9 +319,6 @@ TEST(pc1261_every_key_gives_its_code) {
     b.machine->advance(b.machine->descriptor().tickRate);   // the cold start goes on behind it
     CHECK_EQ(b.peek(0x66E1), 0x80);
     CHECK_EQ(b.peek(0x66E2), 0x40);
-    const auto ready = [&] {
-        for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i) b.machine->advance(b.machine->descriptor().tickRate / 100);
-    };
     struct Code {
         const char* key;
         int value;
@@ -335,13 +332,11 @@ TEST(pc1261_every_key_gives_its_code) {
     for (const std::string& n : names) codes.push_back({n.c_str(), n[0] >= 'a' ? n[0] - 0x20 : n[0]});
     CHECK_EQ(codes.size() + 5, c1403::Sc61860Keyboard::names(c1403::Sc61860Keyboard::pc1261()).size());
     for (const Code& c : codes) {
-        ready();
-        b.press(c.key);
+        b.type({c.key});
         if (b.peek(0x662C) != c.value) std::fprintf(stderr, "  key %s\n", c.key);
         CHECK_EQ(b.peek(0x662C), c.value);
         if (std::string(c.key) == "shift" || std::string(c.key) == "def") {
-            ready();
-            b.press(c.key);   // off again
+            b.type({c.key});   // off again
         }
     }
 }
@@ -361,36 +356,28 @@ TEST(pc1261_slide_switch_and_two_lines) {
             if (i.on && (i.name == "RUN" || i.name == "PRO" || i.name == "RSV")) on += i.name;
         return on;
     };
-    const auto type = [&](std::initializer_list<const char*> keys) {
-        for (const char* k : keys) {
-            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
-                b.machine->advance(b.machine->descriptor().tickRate / 100);
-            b.press(k);
-        }
-    };
     CHECK_EQ(lit(), std::string("RUN"));
     const auto slide = [&](const char* position) {
-        type({position});
+        b.type({position});
         b.machine->advance(b.machine->descriptor().tickRate / 4);
     };
     slide("rsv");
     CHECK_EQ(lit(), std::string("RSV"));
     slide("pro");
     CHECK_EQ(lit(), std::string("PRO"));
-    type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    b.type({"1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
     auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
-    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.power(false);
     b.machine->advance(b.machine->descriptor().tickRate);
     CHECK(pc.board().cpu().off());
     CHECK(!b.machine->readDisplay().on);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    b.power(true);
     CHECK(b.runUntil(">", 3.0));
     CHECK_EQ(lit(), std::string("PRO"));
-    type({"run", "r", "u", "n", "enter"});
+    b.type({"run", "r", "u", "n", "enter"});
     CHECK(b.runUntil("42.", 1.0));
-    type({"cce"});
-    for (int i = 0; i < 26; ++i) type({i < 24 ? "a" : "b"});
+    b.type({"cce"});
+    for (int i = 0; i < 26; ++i) b.type({i < 24 ? "a" : "b"});
     CHECK(b.screen().starts_with("AAAAAAAAAAAAAAAAAAAAAAAA\nBB"));
 }
 
@@ -424,24 +411,16 @@ TEST(pc1460_card_keeps_its_program) {
     CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
     b.press("enter");
     CHECK(b.runUntil("0.", 2.0));
-    const auto type = [&](std::initializer_list<const char*> keys) {
-        for (const char* k : keys) {
-            for (int i = 0; i < 100 && !b.machine->isKeyReady(); ++i)
-                b.machine->advance(b.machine->descriptor().tickRate / 100);
-            b.press(k);
-        }
-    };
-    type({"basic", "basic", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+    b.type({"basic", "basic", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
     b.machine->advance(b.machine->descriptor().tickRate);
     auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
-    auto* controls = first<calcu::peripherals::Controls>(*b.machine);
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    b.power(false);
     b.machine->advance(b.machine->descriptor().tickRate);
     CHECK(pc.board().cpu().off());
-    controls->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    b.power(true);
     CHECK(b.runUntil("0.", 3.0));
     b.machine->advance(b.machine->descriptor().tickRate);
-    type({"basic", "basic", "l", "i", "s", "t", "enter"});
+    b.type({"basic", "basic", "l", "i", "s", "t", "enter"});
     CHECK(b.runUntil("10:PRINT 7*6", 2.0));
     std::vector<std::uint8_t> card = pc.board().cardSlots()->cardSwitchedOff(0);
     Booted other(c1403::kPc1460);
@@ -450,18 +429,13 @@ TEST(pc1460_card_keeps_its_program) {
     CHECK(other.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
     other.press("enter");
     CHECK(other.runUntil("0.", 2.0));
-    auto* power = first<calcu::peripherals::Controls>(*other.machine);
-    power->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, false);
+    other.power(false);
     other.machine->advance(other.machine->descriptor().tickRate);
     CHECK(static_cast<c1403::Pc140xMachine&>(*other.machine).board().cardSlots()->setCard(0, std::move(card)));
-    power->set(ControlId{c1403::Pc140xMachine::kPowerSwitch}, true);
+    other.power(true);
     CHECK(other.runUntil("0.", 3.0));
     other.machine->advance(other.machine->descriptor().tickRate);
-    for (const char* k : {"basic", "basic", "l", "i", "s", "t", "enter"}) {
-        for (int i = 0; i < 100 && !other.machine->isKeyReady(); ++i)
-            other.machine->advance(other.machine->descriptor().tickRate / 100);
-        other.press(k);
-    }
+    other.type({"basic", "basic", "l", "i", "s", "t", "enter"});
     CHECK(other.runUntil("10:PRINT 7*6", 2.0));
 }
 

@@ -69,7 +69,7 @@ struct SharpAppPartOptions {
     // unless asked for (requestSerialLink).
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
     bool serialLinksOnRequest = false;
-    // The harness: the PC-1421, PC-1261 and PC-1460 too, which have no faceplate.
+    // The harness: Models::All.
     Models models = Models::Drawn;
     // The Web: where several files of Load Preset… become one folder;
     // unset: none.

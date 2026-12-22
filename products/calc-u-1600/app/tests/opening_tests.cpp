@@ -467,7 +467,7 @@ TEST(disk_used_where_it_lies_written_back) {
     CHECK(replyOf(r) && replyOf(r)->as == opening::OpenedAs::Medium && replyOf(r)->detail == "floppy");
     const calcu::media::Binding* held = f.held("floppy");
     CHECK(held && held->instance() && fs::path(held->path) == fs::absolute(where));
-    CHECK(!fs::exists(fs::path(f.folderOf(calcu::settings::Folder::Floppies)) / "Mine.floppy.yaml"));   // not copied
+    CHECK(!fs::exists(f.saved(calcu::settings::Folder::Floppies, "Mine.floppy.yaml")));   // not copied
     // The drive writes: saved back where it lies.
     calcu::media::MediaPlace* p = placeCap(f, "floppy");
     const auto c = p ? std::dynamic_pointer_cast<const calcu::media::FloppyContent>(p->content()) : nullptr;

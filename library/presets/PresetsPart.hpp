@@ -108,10 +108,11 @@ public:
 
 private:
     std::unique_ptr<PresetSource> sourceOf(const sessions::Value& args) const;
-    // load's and loadWithin's: the plan of `ref`, or why it is not loaded (a
+    std::unique_ptr<PresetSource> sourceOfRef(const std::string& ref) const;
+    // Every load's: the plan of `source`, or why it is not loaded (a
     // read error, a preset that is not for the target's model, or modules
     // the model does not take), with `modules` in its places.
-    std::variant<std::shared_ptr<const LoadPlan>, std::string> readFor(const std::string& ref,
+    std::variant<std::shared_ptr<const LoadPlan>, std::string> readFor(const PresetSource& source,
                                                                       const startup::PresetTarget& target,
                                                                       const SourceModules& modules = {}) const;
     sessions::Task<sessions::OperationResult> runLoad(sessions::OperationContext&, std::shared_ptr<const LoadPlan>,

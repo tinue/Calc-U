@@ -28,6 +28,8 @@ const char* widgetName(DialogRow::Widget w) {
         case W::Checkbox: return "checkbox";
         case W::StartFolder: return "start-folder";
         case W::Status: return "status";
+        case W::SaveFolder: return "save-folder";
+        case W::FolderList: return "folder-list";
         case W::Text: break;
     }
     return "text";

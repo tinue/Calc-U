@@ -172,11 +172,11 @@ private:
     // Reset or Cold boot without the run to key readiness, standing at
     // the reset vector.
     bool resetBare(bool coldBoot, std::string* error);
+    // The variant `model` is built in by its setting [rom].
+    calcu::startup::StartRom startRomOf(const calcu::machine::ModelId& model) const;
     // The configuration's `model` where no preset sets the machine up: its
     // built-in default machine, where another model runs (*built). False
     // with the reason when it cannot run.
-    // The variant `model` is built in by its setting [rom].
-    calcu::startup::StartRom startRomOf(const calcu::machine::ModelId& model) const;
     bool buildModel(bool* built, std::string* error);
     // Pause cpu, landed between two instructions.
     calcu::sessions::Task<void> pauseNow(calcu::sessions::OperationContext&);

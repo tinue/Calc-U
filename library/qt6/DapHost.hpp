@@ -1,6 +1,5 @@
 #pragma once
 #include <QObject>
-#include <QString>
 
 #include <memory>
 #include <optional>
@@ -17,14 +16,12 @@ namespace calcu::qt6 {
 class DapSocket;
 class SessionHost;
 class Shell;
-class ShellSettingsDialog;
 
 // A Qt app's side of the DAP server (library/dap/): its socket
 // (DapSocket), the run's port (--dap), and the server's state with Disconnect
 // in the Settings, over the topic `dap` and its commands: rows of the
-// Settings window (shell::debugServerBox), or lines added to the section
-// Debugger of a product's dialog without pages. A product without a server
-// (no part) gets none of it.
+// Settings window (shell::debugServerBox). A product without a server (no
+// part) gets none of it.
 class DapHost final : public QObject {
     Q_OBJECT
 public:
@@ -46,12 +43,7 @@ public:
     // the app log (which shows on standard error too) and in a notice, and
     // the server is off.
     void applyRunPortOption(const QCommandLineParser& parser);
-    QString status() const;
     bool client() const;
-    void disconnectClient();   // Disconnect in the Settings
-    // The status line and Disconnect, added to the Debugger section of the
-    // shell's dialog while it is open.
-    void refreshSettings(ShellSettingsDialog& dialog);
     // Keeps the state current in `shell`'s Settings: refreshed on each
     // host call while they are open.
     void showStatusIn(Shell& shell);

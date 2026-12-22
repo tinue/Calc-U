@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 
+#include "qt6/HostFolders.hpp"
 #include "qt6/HostInfo.hpp"
 #include "settings/PlatformBase.hpp"
 #include "shell/HostAppLog.hpp"
@@ -69,13 +70,7 @@ std::string platformPath(const std::string& productName) {
         return qEnvironmentVariable(name).toStdString();
     };
     const std::string home = QDir::homePath().toStdString();
-#if defined(Q_OS_MACOS)
-    return cs::appLogFilePathFor(cs::HostOs::MacOS, env, home, productName);
-#elif defined(Q_OS_WIN)
-    return cs::appLogFilePathFor(cs::HostOs::Windows, env, home, productName);
-#else
-    return cs::appLogFilePathFor(cs::HostOs::Linux, env, home, productName);
-#endif
+    return cs::appLogFilePathFor(hostOs(), env, home, productName);
 }
 
 } // namespace

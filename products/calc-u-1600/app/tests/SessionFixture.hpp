@@ -202,10 +202,11 @@ struct SessionFixture {
     }
     // What the media part holds in `place` (nullptr: empty).
     const calcu::media::Binding* held(const std::string& place) { return part().mediaPart().bindingOf(place); }
-    // The save folder and the tape folder of the session.
-    std::string saveFolder() const { return paths->places().saveFolder(); }
-    std::string cassetteFolder() const { return paths->places().cassetteFolder(); }
+    // The session's folders, and a file saved in one.
     std::string folderOf(calcu::settings::Folder which) const { return paths->places().folder(which).value_or(""); }
+    std::filesystem::path saved(calcu::settings::Folder which, const std::string& file) const {
+        return std::filesystem::path(folderOf(which)) / file;
+    }
     sessions::ReplyMessage loadPreset(const std::string& ref) {
         return run(calcu::presets::kLoadPresetCommand, sessions::Value::object({{"ref", ref}}));
     }

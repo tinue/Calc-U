@@ -39,6 +39,13 @@ QKeySequence keySequence(MenuItem::Shortcut s) {
 
 } // namespace
 
+void showItemState(QAction& a, const MenuItem& item) {
+    a.setCheckable(item.checkable);
+    a.setChecked(item.checked);
+    a.setEnabled(item.enabled);
+    if (!item.reason.empty()) a.setToolTip(QString::fromStdString(item.reason));
+}
+
 ShellMenus::ShellMenus(QMenuBar& bar, Shell& shell) : QObject(&bar), bar_(bar), shell_(shell) {
     bar_.setObjectName(shell::names::kMenuBar);
 }
@@ -83,8 +90,7 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
-            sub->menuAction()->setEnabled(item.enabled);
-            if (!item.reason.empty()) sub->menuAction()->setToolTip(QString::fromStdString(item.reason));
+            showItemState(*sub->menuAction(), item);
             fill(*sub, item.children);
             menu.addMenu(sub);
             continue;
@@ -92,10 +98,7 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
         QAction* a = menu.addAction(QString::fromStdString(item.label));
         a->setObjectName(name);
         a->setMenuRole(role(item.role));
-        a->setCheckable(item.checkable);
-        a->setChecked(item.checked);
-        a->setEnabled(item.enabled);
-        if (!item.reason.empty()) a->setToolTip(QString::fromStdString(item.reason));
+        showItemState(*a, item);
         if (item.shortcut != MenuItem::Shortcut::None) {
             a->setShortcut(keySequence(item.shortcut));
             a->setShortcutContext(Qt::WindowShortcut);   // before the focused widget's keyPressEvent

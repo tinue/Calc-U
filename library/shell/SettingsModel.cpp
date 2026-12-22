@@ -1,6 +1,7 @@
 #include "shell/SettingsModel.hpp"
 #include "files/FileCache.hpp"
 #include "settings/Paths.hpp"
+#include "settings/Startup.hpp"
 #include "settings/WindowPlace.hpp"
 #include "shell/Inputs.hpp"
 #include <algorithm>
@@ -55,11 +56,6 @@ std::vector<std::string> presetKeys(const settings::ProductDecl& decl) {
     return out;
 }
 
-DialogSection debuggerSection() {
-    using W = DialogRow::Widget;
-    return {"Debugger", {{W::Choice, "debug", "dap-enabled", "Debug server (DAP)"}, {W::Integer, "debug", "dap-port", "Port"}}};
-}
-
 DialogRow settingRow(const settings::ProductDecl& decl, const std::string& section, const std::string& key,
                      std::string label) {
     DialogRow row{Widget::Text, section, key, std::move(label)};
@@ -69,6 +65,10 @@ DialogRow settingRow(const settings::ProductDecl& decl, const std::string& secti
     if (row.label.empty()) row.label = d->label;
     for (std::size_t c = 0; c < d->choiceLabels.size() && c < d->choices.size(); ++c)
         row.choices.push_back({d->choices[c], d->choiceLabels[c]});
+    if (d->kind == settings::ValueKind::ModelOrLast && !decl.modelGroups.empty()) {   // a group by its first model
+        row.choices = {{"last", "Last used"}};
+        for (const auto& g : decl.modelGroups) row.choices.emplace_back(g.front(), settings::groupLabel(g));
+    }
     return row;
 }
 
@@ -148,7 +148,7 @@ std::optional<ShownRow> shownRow(const Value& settings, const Value& presetList,
             break;
         }
         // A bundled one that is not in the list (once that is here) is gone.
-        s.problem = read::flag(*r, "missing", false) || (!entries.empty() && s.value.rfind("examples:", 0) == 0);
+        s.problem = read::flag(*r, "missing", false) || (!entries.empty() && settings::isBundled(s.value));
         s.choices.emplace_back(s.value, (s.problem ? "Missing: " : "") + files::plainFileName(s.value));
         if (!cached) s.tip = path;
         break;
@@ -236,7 +236,7 @@ void completeForPage(ShownRow& r, std::string name, const ShellInputs& in) {
                                                                 : "Starts the " + model + ".";
     }
     r.resetTip = "Reset to " + defaultNameOf(r, in.settings);
-    const auto state = in.settingStates.find(r.row.section + "." + r.row.key);
+    const auto state = in.settingStates.find(r.row.id());
     if (state != in.settingStates.end()) r.state = state->second;
 }
 
@@ -277,9 +277,9 @@ ShownGroup shownGroup(const std::vector<std::string>& models, const ShellInputs&
 
 } // namespace
 
-DialogSection saveFolderBox(const settings::ProductDecl& decl, std::string title, std::string defaultName) {
+DialogSection saveFolderBox(const settings::ProductDecl& decl, std::string title) {
     DialogRow folder{Widget::SaveFolder, "storage", "save-folder", title};
-    folder.defaultName = std::move(defaultName);
+    folder.defaultName = "~/" + decl.productName;   // Paths::saveFolder()
     DialogRow list{Widget::FolderList, "storage", "folders", "Everything the emulator writes goes in here, one folder for each kind of file:"};
     for (const auto& f : decl.folders) list.choices.emplace_back(f.name, f.holds);
     return {std::move(title), {std::move(folder), std::move(list)}, "save-folder"};

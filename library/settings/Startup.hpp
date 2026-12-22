@@ -8,6 +8,10 @@
 
 namespace calcu::settings {
 
+// A preset or file of the product's bundle, as a setting and a preset name it: "examples:<path>".
+inline constexpr std::string_view kBundledPrefix = "examples:";
+inline bool isBundled(std::string_view ref) { return ref.substr(0, kBundledPrefix.size()) == kBundledPrefix; }
+
 // The default model of the group [startup] model names (a model in no group:
 // that model); with `last` (also
 // for a value that is neither) [startup] last-model; when that is

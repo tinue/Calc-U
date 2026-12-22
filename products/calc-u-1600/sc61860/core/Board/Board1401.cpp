@@ -15,8 +15,7 @@ Board1401::Board1401(std::uint16_t ramStart, std::uint32_t cyclesPerSecond, cons
 
 void Board1401::loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const std::uint8_t> basicRom) {
     cpu().loadRom(cpuRom);
-    basic_.assign(kBasicSize, 0xFF);
-    std::copy_n(basicRom.begin(), std::min(basicRom.size(), kBasicSize), basic_.begin());
+    basic_ = romImage(basicRom, kBasicSize);
 }
 
 void Board1401::coldStart() {
@@ -45,11 +44,8 @@ void Board1401::write(std::uint16_t a, std::uint8_t v) {
 // (the ROM reads it with every strobe off, cpu-1401.rom 05CA); IB7 is ACK,
 // IB8 DIN.
 std::uint8_t Board1401::inB() {
-    syncPort11();
-    std::uint8_t v = static_cast<std::uint8_t>(ib_ & 0x3F);
+    std::uint8_t v = portIb();
     if (keyboard().powerSwitchOff()) v |= 0x01;
-    if (ack_) v |= 0x40;
-    if (pins_ & kDin) v |= 0x80;
     return v;
 }
 

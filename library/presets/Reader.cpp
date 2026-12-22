@@ -165,16 +165,16 @@ std::size_t codePoints(std::string_view s) {
     return n;
 }
 
-std::string modelList(const machine::Catalogue& cat) {
-    std::vector<std::string> names;
-    for (const auto& m : cat.models()) names.push_back(m.model.value);
-    return machine::listText(names);
-}
-
-std::string familyList(const std::vector<machine::ModelId>& models) {
+std::string modelList(const std::vector<machine::ModelId>& models) {
     std::vector<std::string> names;
     for (const auto& m : models) names.push_back(m.value);
     return machine::listText(names);
+}
+
+std::string modelList(const machine::Catalogue& cat) {
+    std::vector<machine::ModelId> models;
+    for (const auto& m : cat.models()) models.push_back(m.model);
+    return modelList(models);
 }
 
 template <class D> std::string variantList(const D& d) {
@@ -407,7 +407,7 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
     if (!mc && !fc)
         return ReadError{0, errorText(name, 0, "model: or family: is required; the models are " + modelList(setup.catalogue) + ".")};
     if (!mc && readFor && !inFamily(*readFor))
-        return ReadError{fc->line, errorText(name, fc->line, "The preset is for the " + familyList(family) + ", not for the " +
+        return ReadError{fc->line, errorText(name, fc->line, "The preset is for the " + modelList(family) + ", not for the " +
                                                                  readFor->value + ".")};
     const bool byFamily = !mc;
     if (byFamily) mc = fc;
@@ -424,7 +424,7 @@ std::variant<LoadPlan, ReadError> readPreset(const PresetSource& source, const R
     if (fc && !inFamily(desc->model)) {   // so both keys are there
         const int line = std::max(fc->line, mc->line);
         return ReadError{line, errorText(name, line, "model: and family: do not match: the " + desc->model.value +
-                                                         " is not of the family of the " + familyList(family) + ".")};
+                                                         " is not of the family of the " + modelList(family) + ".")};
     }
     LoadPlan plan;
     plan.byFamily = byFamily;

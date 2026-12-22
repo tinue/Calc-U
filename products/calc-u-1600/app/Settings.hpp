@@ -47,7 +47,7 @@ public:
     calcu::settings::SettingsFile& file() { return m_file; }
     const calcu::settings::SettingsFile& file() const { return m_file; }
 
-    // The family's keys ([storage], [trace], [serial], [preset], [folders])
+    // The family's keys ([storage], [trace], [preset], [folders])
     // and [debug] are read where they are used, through the settings file
     // (the library's Paths, the start, the trace, the DAP part).
 
@@ -63,7 +63,7 @@ public:
     static constexpr int kDefaultWindowHeight = 700;
 
     // [startup] model -- which model to boot into: "last" (the default)
-    // reuses lastUsedModel(), or a group by its first model, whose default
+    // reuses [startup] last-model, or a group by its first model, whose default
     // model ([default-model]) boots. The ROM it boots on is its own setting,
     // [rom] <model>. Set to a model, that one boots: its group with it as the
     // default.

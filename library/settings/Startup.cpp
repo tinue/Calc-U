@@ -30,7 +30,7 @@ std::string defaultModel(const SettingsFile& settings, std::string_view model) {
     const std::vector<std::string>* group = settings.product().groupOf(model);
     if (!group) return std::string(model);
     const std::string set = settings.text("default-model", settings.product().groupKey(model));
-    return set.empty() ? group->back() : set;
+    return std::find(group->begin(), group->end(), set) != group->end() ? set : group->back();
 }
 
 std::string startupRom(const SettingsFile& settings, std::string_view model) {

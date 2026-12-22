@@ -20,13 +20,12 @@
 //
 // Names:
 //   dap             state topic: {status, port, listening, client}
-//   dap-disconnect  command: ends the DAP session (Disconnect in the Settings)
+//   dap-disconnect  command: ends the DAP session (shell::commands::kDapDisconnect, in the Settings)
 //   dap-port        command: {port} for this run (--dap), no setting changed
 
 namespace calcu::dap {
 
 inline const calcu::sessions::TopicName kDapTopic{"dap"};
-inline const calcu::sessions::CommandName kDapDisconnectCommand{"dap-disconnect"};
 inline const calcu::sessions::CommandName kDapPortCommand{"dap-port"};
 
 inline constexpr const char* kNoClient = "No debugger is attached.";

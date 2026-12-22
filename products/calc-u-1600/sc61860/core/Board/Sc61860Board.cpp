@@ -63,4 +63,15 @@ void Sc61860Board::drive(Port11Lines l) {
     syncPort11();
 }
 
+std::uint8_t Sc61860Board::portIb() {
+    syncPort11();
+    return static_cast<std::uint8_t>((ib_ & 0x3F) | (ack_ ? 0x40 : 0x00) | ((pins_ & kDin) ? 0x80 : 0x00));
+}
+
+std::vector<std::uint8_t> Sc61860Board::romImage(std::span<const std::uint8_t> image, std::size_t size) {
+    std::vector<std::uint8_t> out(size, 0xFF);
+    std::copy_n(image.begin(), std::min(image.size(), size), out.begin());
+    return out;
+}
+
 } // namespace c1403

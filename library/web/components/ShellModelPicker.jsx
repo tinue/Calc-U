@@ -40,12 +40,7 @@ function ShellModelPicker({ shell, control }) {
   };
 
   React.useEffect(() => stop, []);
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) close(); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
+  useShellAway(ref, open, close);
 
   // While the list is open the keys are its own, none reaches the machine.
   const onKey = React.useRef(null);
@@ -79,12 +74,11 @@ function ShellModelPicker({ shell, control }) {
   React.useLayoutEffect(() => {
     if (!open || !ref.current || !list.current) { setPlace(null); return; }
     const b = ref.current.getBoundingClientRect(), p = list.current.getBoundingClientRect();
-    const roomBelow = window.innerHeight - b.bottom - 4, roomAbove = b.top - 4;
-    const below = p.height <= roomBelow || roomBelow >= roomAbove;
+    const { below, maxHeight } = calcuShellPopupSide(b, p.height);
     const width = Math.max(p.width, b.width);
     const left = Math.max(4, Math.min(b.left, window.innerWidth - width - 4));
-    setPlace(below ? { left, width, top: b.bottom, maxHeight: roomBelow }
-      : { left, width, bottom: window.innerHeight - b.top, maxHeight: roomAbove });
+    setPlace(below ? { left, width, top: b.bottom, maxHeight }
+      : { left, width, bottom: window.innerHeight - b.top, maxHeight });
   }, [open]);
   // The second level beside its entry: right, or left where the window ends.
   React.useLayoutEffect(() => {

@@ -21,6 +21,9 @@ struct StartRom {
 
 StartRom startRom(const MachineControl&, const settings::SettingsFile&, const machine::ModelId&);
 
+// The product's built-in default machine of rom.model in that variant.
+MachinePlan builtInPlan(MachineControl&, const StartRom& rom);
+
 // After a build that succeeded: the notice and the app log line of a problem,
 // where the machine took the default variant for it (a startup preset that
 // names its own did not).

@@ -76,22 +76,21 @@ private:
     void models(ControlState& out) const {
         // A product whose settings declare no groups has a plain list.
         const bool grouped = !setup_.settings || !setup_.settings->product().modelGroups.empty();
-        for (const auto& g : grouped ? cat_.groups() : std::vector<machine::ModelGroup>{}) {
-            // The setting names a model of the group, or the group's last stands for it.
-            const machine::ModelId set{setup_.settings ? settings::defaultModel(*setup_.settings, g.models.front().value)
-                                                       : std::string()};
-            const bool known = std::find(g.models.begin(), g.models.end(), set) != g.models.end();
-            const machine::ModelId& byDefault = known ? set : g.models.back();
-            for (const auto& id : g.models) {
-                std::optional<std::string> missing;
-                if (!modelRuns(id)) {
-                    if (setup_.runs.modelMissing) missing = setup_.runs.modelMissing(id);
-                    if (!missing) continue;
+        if (grouped)
+            for (const auto& g : cat_.groups()) {
+                const machine::ModelId byDefault =
+                    setup_.settings ? machine::ModelId{settings::defaultModel(*setup_.settings, g.models.front().value)}
+                                    : g.models.back();
+                for (const auto& id : g.models) {
+                    std::optional<std::string> missing;
+                    if (!modelRuns(id)) {
+                        if (setup_.runs.modelMissing) missing = setup_.runs.modelMissing(id);
+                        if (!missing) continue;
+                    }
+                    out.models.push_back(ModelEntry{id, missing ? Availability{false, *missing} : ruled(ModelKey{id}, true),
+                                                    cat_.model(id)->group, id == byDefault});
                 }
-                out.models.push_back(ModelEntry{id, missing ? Availability{false, *missing} : ruled(ModelKey{id}, true),
-                                                cat_.model(id)->group, id == byDefault});
             }
-        }
         for (const auto& d : cat_.models())
             if ((!grouped || d.group.value.empty()) && modelRuns(d.model))
                 out.models.push_back(ModelEntry{d.model, ruled(ModelKey{d.model}, true)});

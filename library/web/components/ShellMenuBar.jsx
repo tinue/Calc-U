@@ -68,12 +68,7 @@ function ShellMenuBar({ shell }) {
   const s = shell;
   const [open, setOpen] = React.useState(null);
   const ref = React.useRef(null);
-  React.useEffect(() => {
-    if (!open) return undefined;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(null); };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
+  useShellAway(ref, open, () => setOpen(null));
   return (
     <nav className="calcu-shell-menubar" data-calcu="menu-bar" ref={ref} role="menubar">
       {s.menus.map((m) => (

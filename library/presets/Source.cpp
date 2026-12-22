@@ -1,6 +1,7 @@
 #include "presets/Source.hpp"
 #include "files/FileCache.hpp"
 #include "files/Files.hpp"
+#include "settings/Startup.hpp"
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -200,9 +201,8 @@ std::unique_ptr<PresetSource> bundleSource(const PresetBundle& b, std::string pa
 namespace {
 
 std::optional<std::string> parseBundlePath(std::string_view ref) {
-    constexpr std::string_view kPrefix = "examples:";
-    if (ref.substr(0, kPrefix.size()) != kPrefix) return std::nullopt;
-    return normalBundlePath(ref.substr(kPrefix.size()));
+    if (!settings::isBundled(ref)) return std::nullopt;
+    return normalBundlePath(ref.substr(settings::kBundledPrefix.size()));
 }
 
 } // namespace
@@ -233,12 +233,12 @@ std::optional<std::string> normalBundlePath(std::string_view path) {
 
 std::unique_ptr<PresetSource> sourceFor(std::string_view ref, const PresetBundle* bundle, std::string home,
                                         const std::optional<std::string>& cache) {
-    if (ref.substr(0, 9) == "examples:") {
+    if (settings::isBundled(ref)) {
         const auto p = parseBundlePath(ref);
         if (bundle && p) return bundleSource(*bundle, *p);
         // No bundle, or a path that leaves it: a source that cannot be read.
         static const DirectoryPresetBundle none{fs::path()};
-        return bundleSource(bundle ? *bundle : none, p ? *p : std::string(ref.substr(9)));
+        return bundleSource(bundle ? *bundle : none, p ? *p : std::string(ref.substr(settings::kBundledPrefix.size())));
     }
     if (cache && files::liesIn(ref, *cache)) return uploadSource(files::toPath(ref), std::move(home));
     if (auto h = homePath(ref, home)) return folderSource(*h, std::move(home));

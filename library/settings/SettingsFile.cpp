@@ -167,23 +167,17 @@ void SettingsFile::migrateModelGroups() {
                 if (m == byDefault) taken = present(*v);
                 else others.push_back({m, present(*v)});
             }
-        if (std::any_of(group.begin() + 1, group.end(), [this](const std::string& m) { return doc_.get("preset", m).has_value(); })) {
-            if (!taken) taken = others.front().second;
-            for (const auto& [m, preset] : others)
-                if (!preset.empty() && preset != *taken)
-                    takenOver_.push_back("[preset] " + m + " = " + preset + " is gone: the " + groupLabel(group) +
-                                         " have one startup preset, the one of the " + byDefault);
-            for (const std::string& m : group)
-                if (m != key && doc_.get("preset", m)) {
-                    doc_.remove("preset", m);
-                    pending_.push_back({"preset", lowerAscii(m)});
-                }
-        }
-        if (!taken) {
-            const auto v = doc_.get("preset", key);
-            if (!v) continue;
-            taken = present(*v);
-        }
+        if (!taken && others.empty()) continue;
+        if (!taken) taken = others.front().second;
+        for (const auto& [m, preset] : others)
+            if (!preset.empty() && preset != *taken)
+                takenOver_.push_back("[preset] " + m + " = " + preset + " is gone: the " + groupLabel(group) +
+                                     " have one startup preset, the one of the " + byDefault);
+        for (const std::string& m : group)
+            if (m != key && doc_.get("preset", m)) {
+                doc_.remove("preset", m);
+                pending_.push_back({"preset", lowerAscii(m)});
+            }
         if (doc_.get("preset", key) != taken) put("preset", key, *taken);
     }
     if (!pending_.empty()) writePending();   // a file that cannot be written now is migrated again at the next start

@@ -445,10 +445,8 @@ const sett::ProductDecl& grouped() {
 }
 
 ShownSettings models(const Rig& r) {
-    DialogRow start = settingRow(grouped(), "startup", "model");
-    start.choices = {{"last", "Last used"}, {"Model-A", "Model-A / B"}, {"Model-C", "Model-C"}};
     DialogSpec spec;
-    spec.pages = {{"general", "General", "", "", {{"Start", {start}, "start"}}},
+    spec.pages = {{"general", "General", "", "", {{"Start", {settingRow(grouped(), "startup", "model")}, "start"}}},
                   {"models", "Models", "", "", {}, "An intro.", "A short one.", grouped().modelGroups}};
     ShellInputs in;
     in.settings = r.topic();
@@ -534,7 +532,7 @@ TEST(save_folder_box) {
     Rig r(true, {}, decl);
     auto box = [&] {
         DialogSpec spec;
-        spec.pages = {{"folders", "Folders", "", "", {saveFolderBox(decl, "Home", "~/Test")}}};
+        spec.pages = {{"folders", "Folders", "", "", {saveFolderBox(decl, "Home")}}};
         ShellInputs in;
         in.settings = r.topic();
         return settingsWindow(in, spec).pages[0].sections[0];
@@ -545,7 +543,7 @@ TEST(save_folder_box) {
     CHECK(std::filesystem::is_directory(good + "/Floppies") && std::filesystem::is_directory(good + "/Traces"));
     ShownRow row = box().rows[0];
     CHECK(!row.problem && row.hint == kFolderNotMoved && row.shown == "~/saves");
-    CHECK_EQ(row.resetTip, std::string("Reset to ~/Test"));
+    CHECK_EQ(row.resetTip, "Reset to ~/" + decl.productName);
 
     sett::test::writeText(r.home.str() + "/file", "x");
     CHECK(r.fe.reply(r.set("storage", "save-folder", r.home.str() + "/file/saves"))->done);
