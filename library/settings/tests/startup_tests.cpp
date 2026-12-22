@@ -106,3 +106,28 @@ TEST(preset_suffix_of_a_model) {
     CHECK_EQ(presetSuffix("PC-1403H"), std::string(".pc1403h"));
     CHECK(presetSuffixes(testProduct().models) == (std::vector<std::string>{".modela", ".modelb"}));
 }
+
+// The default model of a group and the ROM of a model.
+TEST(default_model_and_rom) {
+    CHECK_EQ(groupLabel({"PC-1500", "PC-1500A"}), std::string("PC-1500 / 1500A"));
+    CHECK_EQ(groupLabel({"PC-1600"}), std::string("PC-1600"));
+    ProductDecl d = testProduct();
+    d.modelGroups = {{"Model-A", "Model-B"}};
+    d.keys = {family::defaultModel(d.modelGroups[0]), family::rom("Model-A", {"V1", "V2"}, "V2")};
+    CHECK(checkDeclaration(d).empty());
+    SettingsFile f = SettingsFile::defaultsOnly(d);
+    // Empty: the most powerful model, the last; asked with any of the group.
+    CHECK_EQ(defaultModel(f, "Model-A"), std::string("Model-B"));
+    CHECK(f.set("default-model", "Model-A", "Model-A").ok);
+    CHECK_EQ(defaultModel(f, "Model-B"), std::string("Model-A"));
+    // A model of no group, or of another one, counts as missing.
+    CHECK(f.set("default-model", "Model-A", "Model-C").ok);
+    CHECK_EQ(defaultModel(f, "Model-A"), std::string("Model-B"));
+    CHECK_EQ(defaultModel(SettingsFile::defaultsOnly(testProduct()), "Model-A"), std::string("Model-A"));
+
+    CHECK(startupRom(f, "Model-A").empty() && startupRom(f, "Model-B").empty());
+    CHECK(f.set("rom", "Model-A", "V1").ok);
+    CHECK_EQ(startupRom(f, "Model-A"), std::string("V1"));
+    CHECK(f.set("rom", "Model-A", "V3").ok);
+    CHECK(startupRom(f, "Model-A").empty());
+}

@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <string>
 
+#include "Files.hpp"
 #include "SessionFixture.hpp"
 #include "control/ControlState.hpp"
 #include "TestHarness.hpp"
@@ -176,8 +177,45 @@ TEST(test_rebuild_keeps_plotter) {
     CHECK(f.part().ce1600pAttached());
 }
 
+// The setting [rom] with the product's startup presets, and startup presets
+// that cannot run on the model: a notice, and the built-in default machine.
+void test_rom_setting_and_startup_presets() {
+    const std::string bundled = "examples:startup/default-pc1500.pc1500";   // names no ROM
+    auto variant = [](SessionFixture& f) {
+        const auto* m = f.part().machine();
+        return m && m->variant() ? m->variant()->value : std::string();
+    };
+    {
+        SessionFixture f;
+        f.settings.file().set("preset", "PC-1500", bundled);
+        CHECK(f.start("PC-1500"));
+        CHECK_EQ(variant(f), std::string("A04"));
+        CHECK(f.model("PC-1600"));
+        f.settings.file().set("rom", "PC-1500", "A01");
+        CHECK(f.model("PC-1500"));
+        CHECK_EQ(variant(f), std::string("A01"));
+        CHECK(f.part().ce150Attached());   // the startup preset's
+        // A preset the user loads runs in the default ROM.
+        CHECK(f.loadPreset(bundled).done);
+        CHECK_EQ(variant(f), std::string("A04"));
+    }
+    for (const auto& [model, why] : {std::pair{"PC-1500A:A01", "has no variant A01"}, std::pair{"PC-1500:A01", "is a preset for the PC-1500"}}) {
+        SessionFixture f;
+        const auto file = f.root / "mine.pc1500a";
+        calcu::testing::writeText(file.generic_string(), std::string("format-version: 2\nmodel: ") + model + "\n");
+        f.settings.file().set("preset", "PC-1500A", file.generic_string());
+        CHECK(f.start("PC-1500A"));
+        CHECK(f.part().model() == Model{"PC-1500A"});
+        bool told = false;
+        for (const std::string& n : f.notices())
+            told = told || (n.starts_with("The startup preset of the PC-1500A could not be loaded: ") && n.find(why) != std::string::npos);
+        CHECK(told);
+    }
+}
+
 } // namespace
 
+TEST(rom_setting_and_startup_presets) { SKIP_UNLESS(romsPresent(), "no ROMs in roms/"); test_rom_setting_and_startup_presets(); }
 TEST(test_switch_and_paste_pc1500a) { SKIP_UNLESS(romsPresent(), "no ROMs in roms/"); test_switch_and_paste(calcu::machine::ModelId{"PC-1500A"}); }
 TEST(test_switch_and_paste_pc1600) { SKIP_UNLESS(romsPresent(), "no ROMs in roms/"); test_switch_and_paste(calcu::machine::ModelId{"PC-1600"}); }
 TEST(test_minimum_key_hold_pc1500a) { SKIP_UNLESS(romsPresent(), "no ROMs in roms/"); test_minimum_key_hold(calcu::machine::ModelId{"PC-1500A"}); }

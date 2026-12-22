@@ -195,6 +195,19 @@ TEST(model_without_a_preset) {
     CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
 }
 
+// The machine the debugger builds follows the setting [rom], as a model switch does.
+TEST(model_without_a_preset_in_its_rom) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
+    SessionFixture fx;
+    CHECK(started(fx));
+    fx.settings.file().set("rom", "PC-1500", "A01");
+    Client c(fx);
+    c.begin();
+    c.request("attach", obj({{"model", Value("PC-1500")}}));
+    const auto* m = fx.part().machine();
+    CHECK(m && m->model().value == "PC-1500" && m->variant() && m->variant()->value == "A01");
+}
+
 TEST(stop_on_entry_stays_paused_entry) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     SessionFixture fx;

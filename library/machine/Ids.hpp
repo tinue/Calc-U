@@ -16,6 +16,7 @@ template <class Tag> struct Id {
 
 using ModelId       = Id<struct ModelTag>;        // "TI-59", "PC-1500A"
 using ModelFamilyId = Id<struct FamilyTag>;
+using ModelGroupId  = Id<struct ModelGroupTag>;
 using VariantId     = Id<struct VariantTag>;      // "A04", "New"
 using KeyId         = Id<struct KeyTag>;          // "2nd", "enter"
 using PlaceName     = Id<struct PlaceTag>;        // "slot-1", "printer"

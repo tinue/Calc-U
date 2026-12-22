@@ -169,3 +169,21 @@ TEST(no_variant_and_single_variant) {
     auto r = build(single, builder, requestFor(single, one.model));
     CHECK(r.machine && r.machine->variant() == VariantId{"V1"});
 }
+
+// The groups are in ascending order whatever the catalogue's; a model that
+// names none is in no group.
+TEST(model_groups_ascending) {
+    auto m = [](const char* id, const char* group) {
+        MachineDescriptor d;
+        d.model = ModelId{id};
+        d.group = ModelGroupId{group};
+        return d;
+    };
+    const Catalogue cat({m("M-2000", "b"), m("M-1500A", "a"), m("M-1500", "a"), m("M-1403H", "c"), m("M-1403", "c"), m("M-9", "")}, {});
+    std::vector<std::vector<ModelId>> got;
+    for (const auto& g : cat.groups()) got.push_back(g.models);
+    CHECK((got == std::vector<std::vector<ModelId>>{{ModelId{"M-1403"}, ModelId{"M-1403H"}},
+                                                    {ModelId{"M-1500"}, ModelId{"M-1500A"}},
+                                                    {ModelId{"M-2000"}}}));
+    CHECK(testCatalogue().groups().empty());
+}

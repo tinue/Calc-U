@@ -57,6 +57,28 @@ memory cleared; the PC-1401 and PC-1402 have none.
 A startup preset is applied at each start and each switch to its model
 ([Presets](06-presets.md)).
 
+## Default models and ROMs
+
+These settings are in the settings file only: quit the app and edit it.
+
+Models with the same ROM form a group. `[default-model]` says which model
+stands for its group; empty is the most powerful one.
+
+- `[default-model] PC-1401`: `PC-1401` or `PC-1402`; empty: the PC-1402.
+- `[default-model] PC-1403`: `PC-1403` or `PC-1403H`; empty: the PC-1403H.
+- `[default-model] PC-1500`: `PC-1500` or `PC-1500A`; empty: the PC-1500A.
+
+`[rom]` says with which ROM a model starts, at each start and each switch to
+it:
+
+- `[rom] PC-1500`: `A01`, `A03` or `A04`; empty: A04.
+- `[rom] PC-1600`: `New` or `Old`; empty: New.
+
+A startup preset that names a ROM (`model: PC-1500:A03`) keeps its own. A
+preset you load yourself doesn't follow the setting: without a ROM it runs
+with A04 or New. If the files of the ROM you set are missing, the model
+starts with its default ROM and a notice says why.
+
 ## Folders
 
 `[folders] <kind>` of the family has three kinds here. Each is where a file

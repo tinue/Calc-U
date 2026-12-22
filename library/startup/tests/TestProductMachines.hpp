@@ -93,7 +93,8 @@ inline const settings::ProductDecl& testDecl() {
         x.models = {"test-seg", "test-dot"};
         x.fallbackModel = "test-seg";
         x.keys = {settings::family::startupModel(), settings::family::startupLastModel(),
-                  settings::family::presetFor("test-seg"), settings::family::presetFor("test-dot")};
+                  settings::family::presetFor("test-seg"), settings::family::presetFor("test-dot"),
+                  settings::family::rom("test-dot", {"V1", "V2"}, "V1")};
         return x;
     }();
     return d;

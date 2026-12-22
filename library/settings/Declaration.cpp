@@ -52,6 +52,21 @@ bool ProductDecl::isModel(std::string_view name) const {
     return std::find(models.begin(), models.end(), name) != models.end();
 }
 
+const std::vector<std::string>* ProductDecl::groupOf(std::string_view model) const {
+    for (const auto& g : modelGroups)
+        if (std::find(g.begin(), g.end(), model) != g.end()) return &g;
+    return nullptr;
+}
+
+std::string groupLabel(const std::vector<std::string>& group) {
+    std::string out;
+    for (const std::string& m : group) {
+        const std::size_t dash = m.find('-');
+        out += out.empty() ? m : " / " + (dash == std::string::npos ? m : m.substr(dash + 1));
+    }
+    return out;
+}
+
 namespace {
 
 bool isAbsolutePath(std::string_view v) {
@@ -106,8 +121,9 @@ std::vector<std::string> checkDeclaration(const ProductDecl& product) {
     for (const KeyDecl& d : product.keys) {
         const std::string where = "[" + d.section + "] " + d.key;
         if (!isKebabCase(d.section)) problems.push_back(where + ": the section is not kebab-case");
-        if (d.section == "preset") {
-            if (!product.isModel(d.key)) problems.push_back(where + ": a [preset] key is a model of the product");
+        if (d.section == "preset" || d.section == "default-model" || d.section == "rom") {
+            if (!product.isModel(d.key))
+                problems.push_back(where + ": a [" + d.section + "] key is a model of the product");
         } else if (!isKebabCase(d.key)) {
             problems.push_back(where + ": the key is not kebab-case");
         }
@@ -140,6 +156,22 @@ KeyDecl presetFor(const std::string& model, const std::string& firstPreset) {
     KeyDecl d = key("preset", model, ValueKind::Text, "", "The startup preset of the " + model + "; empty: none.");
     d.firstValue = firstPreset;
     d.label = model;
+    return d;
+}
+KeyDecl defaultModel(const std::vector<std::string>& group) {
+    KeyDecl d = key("default-model", group.front(), ValueKind::Choice, "",
+                    "The default model of " + groupLabel(group) + "; empty: the most powerful one, the " + group.back() + ".");
+    d.choices = group;
+    d.choices.insert(d.choices.begin(), "");
+    return d;
+}
+KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, const std::string& defaultVariant) {
+    std::string names;
+    for (const std::string& v : variants) names += v + ", ";
+    KeyDecl d = key("rom", model, ValueKind::Choice, "",
+                    "The ROM the " + model + " starts with: " + names + "or empty: " + defaultVariant + ".");
+    d.choices = variants;
+    d.choices.insert(d.choices.begin(), "");
     return d;
 }
 KeyDecl saveFolder() {

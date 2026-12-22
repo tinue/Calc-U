@@ -28,6 +28,9 @@ run.
 | PC-1600 | ROM New (the default) or Old | **ROM Version** |
 | PC-14xx, PC-1360 | one ROM, no choice | — |
 
+Which ROM a model starts with is a setting
+([Default models and ROMs](08-settings.md#default-models-and-roms)).
+
 The CE-1600P has its own ROM, New (the default) or Old: **Machine ▸
 CE-1600P ROM** while the CE-1600P is plugged in
 ([The plotters](05-peripherals.md#the-plotters)).

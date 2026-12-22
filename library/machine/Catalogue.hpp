@@ -16,6 +16,10 @@ struct PlaceInfo {
     std::vector<PeripheralId> fitting;   // by the pin-out rule
 };
 
+// The models with the same firmware, in ascending order of their IDs (all
+// numbers have the same length); the last is the most powerful one.
+struct ModelGroup { std::vector<ModelId> models; };
+
 class Catalogue {
 public:
     Catalogue(std::vector<MachineDescriptor> models, std::vector<PeripheralDescriptor> peripherals);
@@ -23,6 +27,10 @@ public:
     const std::vector<PeripheralDescriptor>& peripherals() const { return peripherals_; }
     const MachineDescriptor* model(const ModelId&) const;
     const PeripheralDescriptor* peripheral(const PeripheralId&) const;
+    // The groups of the models that name one, in ascending order of their
+    // first models: not the order of models(), which also says what starts
+    // when nothing else does.
+    std::vector<ModelGroup> groups() const;
     // The connector behind a place of a model and the peripherals that
     // fit it, including those added later.
     std::optional<PlaceInfo> place(const ModelId&, const PlaceName&) const;

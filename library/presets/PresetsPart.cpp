@@ -73,12 +73,14 @@ Task<OperationResult> PresetsPart::runLoad(OperationContext& op, std::shared_ptr
 }
 
 std::variant<std::shared_ptr<const LoadPlan>, std::string> PresetsPart::readFor(
-    const std::string& ref, const std::optional<machine::ModelId>& forModel, const SourceModules& modules) const {
+    const std::string& ref, const std::optional<machine::ModelId>& forModel, const SourceModules& modules,
+    const std::optional<machine::VariantId>& variant) const {
     const auto source = sourceFor(ref, setup_.bundle, setup_.home, setup_.cacheFolder);
     auto read = readPreset(*source, readSetup());
     if (auto* e = std::get_if<ReadError>(&read)) return e->message;
     LoadPlan plan = std::get<LoadPlan>(std::move(read));
     if (forModel && plan.model != *forModel) return source->name() + " is a preset for the " + plan.model.value;
+    if (!plan.variant) plan.variant = variant;
     if (!modules.empty()) {   // the source's, not the preset's
         auto places = placesFor(plan.model, modules);
         if (auto* why = std::get_if<std::string>(&places)) return *why;
@@ -108,9 +110,9 @@ std::optional<std::string> PresetsPart::checkStartup(const std::string& ref, con
 }
 
 Task<startup::PresetLoad> PresetsPart::load(std::string ref, std::optional<machine::ModelId> forModel,
-                                            startup::MachineControl&, OperationContext& op) {
+                                            std::optional<machine::VariantId> variant, startup::MachineControl&, OperationContext& op) {
     using startup::PresetLoad;
-    auto read = readFor(ref, forModel);
+    auto read = readFor(ref, forModel, {}, variant);
     if (auto* why = std::get_if<std::string>(&read)) co_return PresetLoad{PresetLoad::Outcome::CannotLoad, *why};
     const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions options{false, true};
@@ -125,8 +127,9 @@ Task<startup::PresetLoad> PresetsPart::load(std::string ref, std::optional<machi
 }
 
 Task<OperationResult> PresetsPart::loadWithin(OperationContext& op, std::string ref, bool buildOnly,
-                                             std::optional<machine::ModelId> forModel, SourceModules modules) {
-    auto read = readFor(ref, forModel, modules);
+                                             std::optional<machine::ModelId> forModel, SourceModules modules,
+                                             std::optional<machine::VariantId> variant) {
+    auto read = readFor(ref, forModel, modules, variant);
     if (auto* why = std::get_if<std::string>(&read)) co_return OperationResult{false, *why};
     const std::shared_ptr<const LoadPlan> plan = std::get<std::shared_ptr<const LoadPlan>>(std::move(read));
     const LoadOptions options{buildOnly, false};

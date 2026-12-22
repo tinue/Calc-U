@@ -27,6 +27,17 @@ in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, the
 PC-1403H/1403/1401/1402/1360 and the harness's PC-1421/1261/1460, named
 after their CPU.
 
+**Model group**:
+The models of a product with the same firmware, which differ in memory or
+the like: PC-1500/1500A, PC-1401/1402, PC-1403/1403H. It has no name; its
+label is built from its models ("PC-1500 / 1500A"). ROM variants do not
+split it.
+_Avoid_: model family (for this)
+
+**Default model**:
+The model that stands for its model group: a setting, else the group's
+most powerful model. Not the **startup model**.
+
 **Variant**:
 A user-selectable revision of a model or device that changes behaviour,
 mostly a ROM version: PC-1500 ROM A01/A03/A04, PC-1600 ROM New/Old,
@@ -875,7 +886,7 @@ _Avoid_: preferences, defaults, config
 
 **Startup model**:
 The model a product starts with: a fixed model or the last used one.
-_Avoid_: default model
+_Avoid_: default model (that of a model group)
 
 ## Help and website
 

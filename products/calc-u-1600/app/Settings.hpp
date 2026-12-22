@@ -64,9 +64,8 @@ public:
 
     // [startup] model -- which model to boot into: "last" (the default)
     // reuses lastUsedModel(), or the name of a model
-    // pins it regardless of what was last selected. There is
-    // deliberately no ROM-revision preference: the plain PC-1500 always
-    // boots on ROM A04.
+    // pins it regardless of what was last selected. The ROM it
+    // boots on is its own setting, [rom] <model>.
     std::string startupModelPreference() const { return m_file.text("startup", "model"); }
     void setStartupModelPreference(const std::string& pref) { m_file.set("startup", "model", pref); }
 

@@ -4,6 +4,11 @@
 # help/08-settings.md. Written by CalcU1600HelpTests with CALCU1600_HELP_KEYS=1.
 family [startup] model
 family [startup] last-model
+product [default-model] PC-1401
+product [default-model] PC-1403
+product [default-model] PC-1500
+product [rom] PC-1500
+product [rom] PC-1600
 family [preset] <model>
 product [preset] PC-1500
 product [preset] PC-1500A

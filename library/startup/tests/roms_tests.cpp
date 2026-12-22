@@ -150,6 +150,26 @@ TEST(startup_preset_naming_a_variant_that_cannot_run_cannot_load) {
     CHECK(r.startup->control().lastBuild() && r.startup->control().lastBuild()->origin == BuildOrigin::Start);
 }
 
+// A variant set in [rom] without its files: the default one, and a notice,
+// but not where the startup preset names its own.
+TEST(rom_setting_that_cannot_run_takes_the_default_with_a_notice) {
+    TestPresetLoader loader;
+    loader.presets["none"].plan = MachinePlan{mt::kDot, std::nullopt, {}, nullptr};
+    loader.presets["own"].plan = MachinePlan{mt::kDot, VariantId{"V1"}, {}, nullptr};
+    const std::string said = "test-dot-v2.rom is missing. It starts in its default variant, V1.";
+    for (const char* preset : {"", "none", "own"}) {
+        RigOptions o;
+        o.settings = std::string("[startup]\nmodel = test-dot\n[rom]\ntest-dot = V2\n[preset]\ntest-dot = ") + preset + "\n";
+        o.loader = &loader;
+        o.roms = partialRoms({"test-dot-v2.rom"});
+        Rig r(o);
+        CHECK(r.done(r.startCall));
+        CHECK(r.machine() && r.machine()->variant() == VariantId{"V1"});
+        CHECK_EQ(anyHas(r.notices(), said), std::string(preset) != "own");
+        CHECK_EQ(r.appLog.has(AppLogLevel::Warn, said), std::string(preset) != "own");
+    }
+}
+
 // ── What the host draws ─────────────────────────────────────────────────
 
 TEST(host_without_the_startup_models_faceplate_starts_the_first_it_draws) {
