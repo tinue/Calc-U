@@ -16,7 +16,7 @@
 #include "control/ControlState.hpp"
 #include "qt6/PanelArea.hpp"
 #include "qt6/Shell.hpp"
-#include "qt6/ShellSettingsDialog.hpp"
+#include "qt6/ShellSettingsWindow.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include "shell/Inputs.hpp"
 #include "shell/ObjectNames.hpp"
@@ -29,11 +29,12 @@
 #include <QDialog>
 #include <QDir>
 #include <QFileOpenEvent>
-#include <QGroupBox>
 #include <QAbstractItemView>
 #include <QLabel>
 #include <QSlider>
+#include <QSpinBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QToolButton>
@@ -44,6 +45,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTemporaryDir>
+#include <QTest>
 #include <QToolButton>
 #include <QUrl>
 #include <cstdio>
@@ -340,57 +342,128 @@ TEST(bar_pc1600) {
 
 // ── The settings ────────────────────────────────────────────────────────
 
-TEST(settings_sections_and_rows) {
-    SKIP_UNLESS_WINDOW();
-    Fixture f;
+// The Settings window, opened as a user does.
+calcu::qt6::ShellSettingsWindow* openSettings(Fixture& f) {
     f.action("settings")->trigger();
     f.run(100);
-    auto* d = f.w().shell().settingsDialog();
-    CHECK(d && d->isVisible() && d->windowTitle() == "Settings");
+    return f.w().shell().settingsWindow();
+}
+
+TEST(settings_pages_and_rows) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* d = openSettings(f);
+    CHECK(d && d->isVisible() && d->windowTitle() == "Settings" && !d->isModal());
     if (!d) return;
-    std::vector<std::string> sections;
-    for (const auto& s : d->shown()) {
-        std::string line = s.title + ":";
-        for (const auto& r : s.rows) line += " " + r.row.label;
-        sections.push_back(line);
-    }
-    std::vector<std::string> want{"General: Startup model",
-                                  "Sound: Volume",
-                                  "Startup presets: PC-1500 PC-1500A PC-1600 PC-1403H PC-1403 PC-1401 PC-1402 PC-1360",
-                                  "Storage: Save folder Cassettes",
-                                  "Folders: Presets folder Programs folder Host drive folder",
-                                  "Tracing: Trace folder Maximum file size (MB)"};
-#ifndef Q_OS_WIN
-    want.push_back("Serial ports: Link folder");
+    std::vector<std::string> boxes;
+    for (const auto& p : d->shown().pages)
+        for (const auto& s : p.sections) {
+            std::string line = p.title + "/" + s.title + ":";
+            for (const auto& r : s.rows)
+                if (r.row.widget != calcu::shell::DialogRow::Widget::Note) line += " " + r.row.label + ",";
+            boxes.push_back(line);
+        }
+    std::vector<std::string> want{
+        "General/Start: Startup model,",
+        "General/Sound: Volume,",
+        "Models/Startup presets: PC-1360, PC-1401, PC-1402, PC-1403, PC-1403H, PC-1500, PC-1500A, PC-1600,",
+#ifdef Q_OS_WIN
+        "Folders/Files: Save folder, Cassettes, Traces,",
+#else
+        "Folders/Files: Save folder, Cassettes, Traces, Serial ports,",
 #endif
-    want.push_back("Debugger: Debug server (DAP) Port");
-    want.push_back("App log: App log level");
-    CHECK(checkList("sections", sections, want));
-    // The two status lines of Serial ports and the debug server's status.
+        "Folders/Where file dialogs start: Presets, Programs, Host drive,",
+#ifndef Q_OS_WIN
+        "Developer/Serial ports: PC-1600 RS-232C, CE-158 port,",
+#endif
+        "Developer/Debug server for VS Code: Debug server, Port, Status,",
+        "Developer/Logs: Largest trace file, App log keeps,"};
+    CHECK(checkList("boxes", boxes, want));
+    // A first start: nothing is marked as changed (the fixture sets the startup model).
+    for (const auto& p : d->shown().pages)
+        for (const auto& s : p.sections)
+            for (const auto& r : s.rows)
+                if (r.resettable && r.row.key != "model") CHECK_EQ(r.row.section + "." + r.row.key, std::string());
+    // The host's states.
     f.run(100);
+    CHECK_EQ(d->findChild<QLabel*>("setting-debug-status")->text().toStdString(), std::string("Off"));
+    CHECK(!d->findChild<QPushButton*>("setting-debug-status-action")->isEnabled());
 #ifndef Q_OS_WIN
-    CHECK(d->findChild<QLabel*>("serial-status-rs232c") && d->findChild<QLabel*>("serial-status-ce158"));
+    CHECK_EQ(d->findChild<QLabel*>("setting-serial-ce158")->text().toStdString(), std::string("Closed: CE-158 not attached"));
+    CHECK(!d->findChild<QPushButton*>("setting-serial-ce158-action")->isEnabled());
 #endif
-    CHECK(d->findChild<QLabel*>("debug-status") != nullptr);
-    // The volume's slider: moved, the file has the value and the number beside it shows it.
-    auto* volume = d->findChild<QSlider*>("setting-sound-volume");
-    CHECK(volume && volume->value() == 50);
-    if (volume) {
-        volume->setValue(30);
-        f.run(100);
-        auto* shown = d->findChild<QLabel*>("setting-sound-volume-shown");
-        CHECK(shown && shown->text() == QStringLiteral("30"));
-    }
-    // A change is written at once: the startup model by its name.
-    auto* model = d->findChild<QComboBox*>(QString::fromStdString(names::setting("startup", "model")));
-    CHECK(model != nullptr);
-    if (model) {
-        CHECK(model->findData(QStringLiteral("PC-1500")) >= 0);   // by the model's name, not its ROM
-        model->activated(model->findData(QStringLiteral("PC-1600")));
-        f.run(50);
-        CHECK(AppSettings::startupModelPreference() == QStringLiteral("PC-1600"));
-    }
     d->close();
+}
+
+// A change is written at once and marked; the reset takes it back, its
+// place stays and the control has the focus.
+TEST(settings_change_and_reset) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* d = openSettings(f);
+    CHECK(d != nullptr);
+    if (!d) return;
+    auto* volume = d->findChild<QSlider*>("setting-sound-volume");
+    auto* reset = d->findChild<QPushButton*>("setting-sound-volume-reset");
+    CHECK(volume && volume->value() == 50 && reset && !reset->isVisible());
+    const int left = volume->mapTo(d, QPoint()).x();
+    volume->setValue(30);
+    f.run(100);
+    CHECK(d->findChild<QLabel*>("setting-sound-volume-shown")->text() == QStringLiteral("30"));
+    CHECK(reset->isVisible() && reset->toolTip() == QStringLiteral("Reset to 50"));
+    CHECK_EQ(volume->mapTo(d, QPoint()).x(), left);
+    reset->click();
+    f.run(100);
+    CHECK_EQ(volume->value(), 50);
+    CHECK(!reset->isVisible());
+    CHECK(d->focusWidget() == volume);
+    auto* model = d->findChild<QComboBox*>("setting-startup-model");
+    CHECK(model && model->findData(QStringLiteral("PC-1500")) >= 0);   // by the model's name, not its ROM
+    model->activated(model->findData(QStringLiteral("PC-1600")));
+    f.run(50);
+    CHECK(AppSettings::startupModelPreference() == QStringLiteral("PC-1600"));
+    CHECK(d->findChild<QLabel*>("setting-startup-model-hint")->text() == QStringLiteral("Starts the PC-1600."));
+    // A number typed waits for Enter or the field left, whatever comes meanwhile.
+    d->showPage("developer");
+    auto* size = d->findChild<QSpinBox*>("setting-trace-max-file-size-mb");
+    size->setFocus();
+    size->selectAll();
+    QTest::keyClicks(size, "70");
+    f.run(100);
+    CHECK_EQ(size->text().toStdString(), std::string("70"));
+    CHECK_EQ(AppSettings::settings().file().integer("trace", "max-file-size-mb"), 50L);
+    QTest::keyClick(size, Qt::Key_Return);
+    f.run(50);
+    CHECK_EQ(AppSettings::settings().file().integer("trace", "max-file-size-mb"), 70L);
+    CHECK(d->isVisible());   // Enter is the field's
+    d->close();
+}
+
+// The list of pages by the keyboard; the page is there again at the next open.
+TEST(settings_page_remembered) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    auto* d = openSettings(f);
+    CHECK(d != nullptr);
+    if (!d) return;
+    CHECK_EQ(d->page(), std::string("general"));
+    auto* list = d->findChild<QListWidget*>("settings-pages");
+    CHECK(d->focusWidget() == list);
+    QTest::keyClick(list, Qt::Key_Down);
+    QTest::keyClick(list, Qt::Key_Down);
+    f.run(50);
+    CHECK_EQ(d->page(), std::string("folders"));
+    CHECK_EQ(AppSettings::settings().file().text("window", "settings-section"), std::string("folders"));
+    QTest::keyClick(d, Qt::Key_Escape);
+    f.run(50);
+    CHECK(!d->isVisible());
+    openSettings(f);
+    CHECK(d->isVisible());
+    CHECK_EQ(d->page(), std::string("folders"));
+    // It goes with the main window.
+    f.w().close();
+    f.run(50);
+    CHECK(!d->isVisible());
 }
 
 // ── "Loading…" and notices ──────────────────────────────────────────────

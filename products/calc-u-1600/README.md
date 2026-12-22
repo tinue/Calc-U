@@ -14,7 +14,7 @@ The same emulator runs in the browser at
    of the source repository.
 2. Launch the app and pick one of the presets under **File ▸ Examples**:
    each builds a machine and runs a program on it.
-3. Open **Settings…** (Cmd-, / Ctrl-,), and point the **Presets folder**
+3. Open **Settings…** (Cmd-, / Ctrl-,), and on **Folders** point **Presets**
    and the **Programs folder** at the downloaded `examples/` folder.
 4. Pick a model from the control bar, and attach a memory module and/or a
    printer if you'd like to try those.

@@ -243,6 +243,7 @@ TEST(sc61860_key_clicks_follow_a_model_switch) {
     pressKey(f, "q");
     CHECK(f.waitFor([&] { return f.displayShows("Q"); }, 5000));   // the cursor after it blinks
     shot(f, "window-pc1360");
+    AppPaths::folders().file().set("preset", "PC-1360", "");   // the settings are every test's
 }
 
 // The POWER switch: a click on it draws its OFF overlay, presses no key, and

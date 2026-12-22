@@ -13,6 +13,7 @@
 #include "qt6/ShellMenus.hpp"
 #include "qt6/ShellNotices.hpp"
 #include "qt6/ShellSettingsDialog.hpp"
+#include "qt6/ShellSettingsWindow.hpp"
 #include "settings/WindowPlace.hpp"
 #include "sessions/LibraryTopics.hpp"
 #include <QClipboard>
@@ -59,6 +60,7 @@ ShellChoosers defaultChoosers() {
     };
     c.openUrl = [](const QUrl& url) { return QDesktopServices::openUrl(url); };
     c.clipboardText = [] { return QGuiApplication::clipboard()->text(); };
+    c.copyText = [](const QString& text) { QGuiApplication::clipboard()->setText(text); };
     return c;
 }
 
@@ -134,6 +136,7 @@ bool Shell::eventFilter(QObject* o, QEvent* e) {
             QTimer::singleShot(0, this, [this] { restorePaperWindow(); });
         } else if (e->type() == QEvent::Close) {
             panels_->closePaperWindow();
+            if (settingsWindow_) settingsWindow_->close();
         }
     }
     return QObject::eventFilter(o, e);
@@ -196,6 +199,7 @@ void Shell::setChoosers(ShellChoosers c) {
     if (!c.folder) c.folder = d.folder;
     if (!c.openUrl) c.openUrl = d.openUrl;
     if (!c.clipboardText) c.clipboardText = d.clipboardText;
+    if (!c.copyText) c.copyText = d.copyText;
     choosers_ = std::move(c);
 }
 
@@ -272,6 +276,18 @@ void Shell::refresh(const QString&) {
     romsMissing_->setVisible(missing);
     if (faceplate_) faceplate_->setVisible(!missing);
     if (settings_ && settings_->isVisible()) settings_->refresh();
+    if (settingsWindow_ && settingsWindow_->isVisible()) settingsWindow_->refresh();
+}
+
+bool Shell::settingsShown() const {
+    return (settings_ && settings_->isVisible()) || (settingsWindow_ && settingsWindow_->isVisible());
+}
+
+void Shell::setSettingState(const std::string& row, shell::SettingState state) {
+    shell::SettingState& now = inputs_.settingStates[row];
+    if (now == state) return;
+    now = std::move(state);
+    if (settingsWindow_ && settingsWindow_->isVisible()) settingsWindow_->refresh();
 }
 
 void Shell::sendChecked(const sessions::CommandName& name, sessions::Value args) {
@@ -327,6 +343,12 @@ void Shell::choose(const shell::MenuItem& item) {
 }
 
 void Shell::openSettings() {
+    if (!spec_.pages.empty()) {
+        if (!settingsWindow_) settingsWindow_ = new ShellSettingsWindow(*this, &window_);
+        askPresetList();
+        settingsWindow_->present();
+        return;
+    }
     if (!settings_) settings_ = new ShellSettingsDialog(*this, &window_);
     askPresetList();   // the startup presets as the preset list has them now
     settings_->refresh();

@@ -10,8 +10,6 @@
      system colours for the product's own names (the common ones are the
      library's, shell.css). */
   --calcu-control-pressed: ButtonFace;
-  --calcu-accent: Highlight;
-  --calcu-accent-text: HighlightText;
 
   position: relative;
   display: flex;

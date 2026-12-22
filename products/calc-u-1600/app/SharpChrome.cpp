@@ -42,8 +42,10 @@ calcu::shell::ChromeColours light() {
         {std::string(colour::kControlHover), Colour::rgb(0xe4e6e8)},
         {std::string(chrome::kControlPressed), Colour::rgb(0xc3c7cb)},
         {std::string(chrome::kSeparator), Colour::rgb(0x9a9ea3)},
-        {std::string(chrome::kAccent), Colour::rgb(0xd4683a)},
-        {std::string(chrome::kAccentText), Colour::rgb(0x151210)},
+        {std::string(colour::kAccent), Colour::rgb(0xd4683a)},
+        {std::string(colour::kAccentText), Colour::rgb(0x151210)},
+        {std::string(colour::kHint), Colour::rgb(0x33373b)},
+        {std::string(colour::kConnected), Colour::rgb(0x2f5e24)},
         {std::string(colour::kMenu), Colour{230, 231, 233, 250}},
         {std::string(colour::kMenuText), Colour::rgb(0x161616)},
         {std::string(colour::kMenuBorder), Colour::rgb(0x7f848a)},
@@ -96,6 +98,8 @@ calcu::shell::ChromeColours dark() {
     k.setNamed(colour::kControlHover, Colour::rgb(0x463e36));
     k.setNamed(chrome::kControlPressed, Colour::rgb(0x2a2521));
     k.setNamed(chrome::kSeparator, Colour::rgb(0x4f463d));
+    k.setNamed(colour::kHint, Colour::rgb(0xc9c3ba));
+    k.setNamed(colour::kConnected, Colour::rgb(0x9cc78a));
     k.setNamed(colour::kMenu, Colour{38, 34, 31, 250});
     k.setNamed(colour::kMenuText, Colour::rgb(0xecebe7));
     k.setNamed(colour::kMenuBorder, Colour::rgb(0x5c5249));
@@ -146,12 +150,13 @@ const calcu::shell::Chrome& sharpChrome() {
 
 std::vector<std::string_view> sharpChromeNames() {
     using namespace chrome;
-    std::vector<std::string_view> names{kControlPressed, kSeparator, kAccent, kAccentText,
+    std::vector<std::string_view> names{kControlPressed, kSeparator,
                                         colour::kKeyPressed, lcd::kPC1500Background,
                                         lcd::kPC1600Background, lcd::kInk};
     for (const auto& c : c1403::lcd::kPanelColours)
         for (std::string_view n : {c.glass, c.ink}) names.push_back(n);
     for (std::string_view n : calcu::shell::shellColourNames()) names.push_back(n);
+    for (std::string_view n : calcu::shell::settingsColourNames()) names.push_back(n);
     return names;
 }
 

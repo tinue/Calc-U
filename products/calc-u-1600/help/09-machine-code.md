@@ -84,7 +84,7 @@ To load code into a program module, select it first (`TITLE"S1:"`); to load
 several files in one go, use a preset: its `program:` section takes
 machine code and assembly sources too ([Preset sections](10-preset-sections.md)).
 
-**Debugging.** With the debug server on (**File ▸ Settings… ▸ Debugger**),
+**Debugging.** With the debug server on (**File ▸ Settings… ▸ Developer**),
 VS Code can attach to Calc-U-1600 and debug the program. It can build, load
 and start the program; stop at breakpoints in your `.asm` source; step
 through it; and show registers and memory. It also works for ROM code. See

@@ -28,7 +28,7 @@ time.
 | The port cannot be opened | Status "Port `<port>` not available: `<why>`"; the harness ends with that text and exit status 2 |
 | `--dap` in a harness build without attach (`CALCU_ATTACH`: built only in the macOS and Linux trees with the tests) | "The DAP server is not in this build.", exit status 2 |
 | `--dap` without `serve` | "--dap is an option of serve.", exit status 2 |
-| A second client | gets one `output` event (category `important`): "`<product name>` already has a debugger attached. Stop that debug session (Shift+F5), or use Settings > Debugger > Disconnect in the app." and is closed |
+| A second client | gets one `output` event (category `important`): "`<product name>` already has a debugger attached. Stop that debug session (Shift+F5), or use Disconnect in the app's Settings." and is closed |
 | A rebind (settings or run port changed) | drops the connected client; its session ends |
 
 Under the harness, emulated time passes, unpaced, in pieces of 1/60 s
@@ -41,8 +41,8 @@ pauses by a breakpoint repeats exactly; one that pauses by hand does not.
 
 | Name | Kind | Content |
 |---|---|---|
-| `dap` | state topic | `{status, port, client}`; `status` is "Off", "Listening on 127.0.0.1:`<port>`", "Client connected on 127.0.0.1:`<port>`" or "Port `<port>` not available: `<why>`" |
-| `dap-disconnect` | command | ends the DAP session (Settings ▸ Debugger ▸ Disconnect); refused "No debugger is attached." without a client |
+| `dap` | state topic | `{status, port, listening, client}`; `status` is "Off", "Listening on 127.0.0.1:`<port>`", "Client connected on 127.0.0.1:`<port>`" or "Port `<port>` not available: `<why>`" |
+| `dap-disconnect` | command | ends the DAP session (Disconnect in the Settings); refused "No debugger is attached." without a client |
 | `dap-port` | command | `{port}`: the port for this run, no setting changed; refused "The DAP port must be from 1024 to 65535." |
 
 ### Prefix
@@ -243,7 +243,7 @@ space). Anything else is refused "Bad memory reference".
 | `breakpoint` | `reason: changed`, `breakpoint` | a breakpoint resolved anew (a listing bound or rebound) |
 | `invalidated` | `areas: ["all"]` | the machine was rebuilt (a model switch, a preset): with the `output` "The machine was rebuilt; breakpoints re-applied." |
 | `memory` | `memoryReference`, `offset`, `count` | after `writeMemory`, and after each write and undo of `asm` |
-| `terminated` | | after Disconnect in Settings ▸ Debugger, with the `output` (`important`) "Disconnected from the app (Settings > Debugger)." |
+| `terminated` | | after Disconnect in the Settings, with the `output` (`important`) "Disconnected from the app (Disconnect in its Settings)." |
 
 There is no `continued` event.
 

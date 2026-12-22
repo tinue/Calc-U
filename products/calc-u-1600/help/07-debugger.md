@@ -52,8 +52,8 @@ flowchart LR
 
 ## One-time installation
 
-**1. Turn the debug server on.** In **File ▸ Settings… ▸ Debugger**, set
-**Debug server (DAP)** on (`[debug] dap-enabled`, see
+**1. Turn the debug server on.** In **File ▸ Settings… ▸ Developer**, tick
+**Let VS Code connect** (`[debug] dap-enabled`, see
 [Settings](08-settings.md)). The **Port** is 32168 by default (1024 to
 65535), and the **Status** line says whether the server is listening and
 whether a debugger is attached. Alternatively, start Calc-U-1600 with
@@ -697,7 +697,7 @@ with the other sections in [Preset sections](10-preset-sections.md).
 - ME1 can't be written from the debugger; on both machines it is I/O.
 - No stepping backwards.
 - One debugger at a time: a second session is refused while one is attached.
-  **File ▸ Settings… ▸ Debugger ▸ Disconnect** drops the attached one; the
+  **File ▸ Settings… ▸ Developer ▸ Disconnect** drops the attached one; the
   calculator runs on.
 - The Web frontend has no debug server.
 

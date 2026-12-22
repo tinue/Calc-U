@@ -1,5 +1,6 @@
 #include "shell/SettingsPart.hpp"
 #include "settings/OpenFolders.hpp"
+#include "settings/Startup.hpp"
 #include "shell/Inputs.hpp"
 #include "sessions/Args.hpp"
 #include <cmath>
@@ -102,6 +103,7 @@ std::string SettingsPart::inUse(const KeyDecl& d) const {
     const auto& f = *setup_.file;
     const std::string home = setup_.paths ? setup_.paths->hostDirs().home : std::string();
     if (d.section == "folders") return settings::openStartFolder(f, d.key, home);
+    if (d.kind == ValueKind::ModelOrLast) return settings::startupModel(f);
     if (setup_.paths) {
         const auto& p = *setup_.paths;
         if (d.section == "storage" && d.key == "save-folder") return p.saveFolder();
@@ -120,7 +122,7 @@ Value SettingsPart::state() const {
         if (!shown(d)) continue;
         const bool folder = d.section == "folders";
         const std::string value = folder ? settings::fixedOpenFolder(f, d.key) : f.text(d.section, d.key);
-        const std::string def = folder ? std::string() : d.defaultValue;
+        const std::string def = folder ? std::string() : f.resetValue(d);
         Value::Object row;
         row.push_back({"section", Value(d.section)});
         row.push_back({"key", Value(d.key)});
@@ -132,14 +134,17 @@ Value SettingsPart::state() const {
         if (d.kind == ValueKind::Boolean) choices = {"true", "false"};
         if (d.kind == ValueKind::ModelOrLast) {
             choices.push_back("last");
-            for (const auto& m : decl.models) choices.push_back(m);
+            for (const auto& g : decl.modelGroups) choices.insert(choices.end(), g.begin(), g.end());
+            if (decl.modelGroups.empty()) choices.insert(choices.end(), decl.models.begin(), decl.models.end());
         }
         if (d.kind == ValueKind::ModelName) choices = decl.models;
         row.push_back({"choices", sessions::textsValue(choices)});
         if (d.min) row.push_back({"min", Value(static_cast<std::int64_t>(*d.min))});
         if (d.max) row.push_back({"max", Value(static_cast<std::int64_t>(*d.max))});
         row.push_back({"inUse", Value(inUse(d))});
-        row.push_back({"isDefault", Value(folder ? !settings::hasFixedOpenFolder(f, d.key) : value == def)});
+        // A key an older file lacks was changed by nobody.
+        const bool unchanged = value == def || !f.raw(d.section, d.key);
+        row.push_back({"isDefault", Value(folder ? !settings::hasFixedOpenFolder(f, d.key) : unchanged)});
         rows.push_back(Value(std::move(row)));
     }
     // The [window] keys as the file has them, for a page's own windows.
@@ -147,7 +152,7 @@ Value SettingsPart::state() const {
     for (const auto& d : decl.keys)
         if (d.section == "window") window.push_back({d.key, Value(f.text(d.section, d.key))});
     const std::string home = setup_.paths ? setup_.paths->hostDirs().home : std::string();
-    return Value::object({{"home", home}, {"rows", Value(std::move(rows))}, {"window", Value(std::move(window))}});
+    return Value::object({{"home", home}, {"notSaved", f.notSaved()}, {"rows", Value(std::move(rows))}, {"window", Value(std::move(window))}});
 }
 
 sessions::CommandOutcome SettingsPart::set(const Value& args, sessions::SessionContext& c) {
@@ -164,7 +169,7 @@ sessions::CommandOutcome SettingsPart::set(const Value& args, sessions::SessionC
         if (!t) return sessions::Refused{"The value for [" + d->section + "] " + d->key + " must be text."};
         text = *t;
     } else if (d->section != "folders") {
-        text = d->defaultValue;   // null: the default
+        text = f.resetValue(*d);
     }
     settings::SettingsFile::WriteResult w;
     if (d->section == "folders") {

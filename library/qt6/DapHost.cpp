@@ -64,8 +64,23 @@ void DapHost::applyRunPortOption(const QCommandLineParser& parser) {
 void DapHost::showStatusIn(Shell& shell) {
     connect(&m_host, &SessionHost::called, this, [this, guarded = QPointer<Shell>(&shell)] {
         if (!guarded) return;
-        if (ShellSettingsDialog* d = guarded->settingsDialog(); d && d->isVisible()) refreshSettings(*d);
+        if (!guarded->settingsShown()) return;
+        if (ShellSettingsDialog* d = guarded->settingsDialog()) refreshSettings(*d);
+        else showStates(*guarded);
     });
+}
+
+void DapHost::showStates(Shell& shell) {
+    const auto* s = m_host.state<calcu::dap::DapStatus>(calcu::dap::kDapTopic);
+    shell::SettingState state, port;
+    const std::string at = s ? " on port " + std::to_string(s->port) : std::string();
+    state.text = !s ? "Off" : s->client ? "VS Code connected" + at : s->listening ? "Waiting for VS Code" + at : s->status;
+    state.connected = state.enabled = client();
+    if (!state.enabled) state.reason = "VS Code is not connected";
+    port.enabled = !client();
+    if (!port.enabled) port.reason = "Disconnect first to change the port";
+    shell.setSettingState("debug.status", std::move(state));
+    shell.setSettingState("debug.dap-port", std::move(port));
 }
 
 QString DapHost::status() const {

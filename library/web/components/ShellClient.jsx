@@ -114,8 +114,8 @@ function useShellClient(props, o) {
     const el = rootRef.current;
     if (!keyboard || !ready || modalOpen || !el) return;
     const active = document.activeElement;
-    if (!active || active === document.body) el.focus({ preventScroll: true });
-  }, [keyboard, ready, modalOpen]);
+    if (!active || active === document.body) (el.querySelector(".calcu-settings") || el).focus({ preventScroll: true });
+  }, [keyboard, ready, modalOpen, s.settingsOpen]);
 
   // After a tap or click anywhere but a text field or picker, the keyboard
   // goes back to the calculator. A control-bar button that kept it would be
@@ -128,6 +128,7 @@ function useShellClient(props, o) {
       if (el.querySelector(".calcu-shell-modal")) return;
       const active = document.activeElement;
       if (active && active !== document.body && !el.contains(active)) return;
+      if (active && active.closest(".calcu-settings")) return;   // opened by this very click
       if (active && active !== el && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
       el.focus({ preventScroll: true });
     }, 0);
@@ -175,14 +176,21 @@ function useShellClient(props, o) {
       if (hostKeys.current.focusLost() && shell) send("focus-lost");   // every held key comes up
       shiftTap.current = null;
     },
-    onPointerDown: () => { shiftTap.current = null; if (shell) shell.unlockAudio(); },
+    onPointerDown: (e) => {
+      shiftTap.current = null;
+      if (shell) shell.unlockAudio();
+      // Beside the Settings window: the keys are the calculator's again.
+      const active = document.activeElement;
+      if (keyboard && active && active.closest(".calcu-settings") && !e.target.closest(".calcu-settings"))
+        rootRef.current.focus({ preventScroll: true });
+    },
     onPointerUp: reclaimFocus,
     // A button in the client never keeps the focus: every key, Tab included,
     // goes to the calculator. iOS moves the focus there on its own (a tapped
     // button after the tap, a menu title on its first letter typed on a
     // hardware keyboard).
     onFocusCapture: (e) => {
-      if (e.target.tagName === "BUTTON" && !e.target.closest(".calcu-shell-modal")) reclaimFocus();
+      if (e.target.tagName === "BUTTON" && !e.target.closest(".calcu-shell-modal, .calcu-settings")) reclaimFocus();
     },
     onChange: (e) => {
       if (e.target.tagName === "SELECT" && !e.target.closest(".calcu-shell-modal")) { e.target.blur(); reclaimFocus(); }
@@ -228,7 +236,7 @@ function useShellClient(props, o) {
 
   return {
     embedded, shell, s, rootRef, rootHandlers, send, sendChecked, notify, openFiles, start, failure,
-    chrome, chromeStyle, chromeColours, controlState: cs, model, map: maps[model] || null, ready, mobile, W, H,
+    chrome, chromeStyle, chromeColours, controlState: cs, model, map: maps[model] || null, ready, mobile, W, H, menuHeight,
     view, faceWidth, faceArt: o.faceArt[model] || o.faceArt[o.defaultModel], faceAspect, barRef, barFit, shiftFlash,
     romsMissing: !!s.romsMissing && !s.started, failed: start === "failed", programDialogs: programs.element,
   };
@@ -255,7 +263,7 @@ function ShellClient({ client: c, faceHidden, barProps, savedMedia, after, child
         <ShellControlBar shell={s} compact={!c.barFit.labels} dropped={c.barFit.dropped} {...barProps} />
       </div>
       {children}
-      <ShellDialogs shell={s} savedMedia={savedMedia} />
+      <ShellDialogs shell={s} savedMedia={savedMedia} room={{ width: c.W, height: c.H, top: c.menuHeight }} />
       {c.programDialogs}
       {after}
     </div>

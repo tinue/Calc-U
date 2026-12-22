@@ -884,6 +884,10 @@ what ties a listing or a table of symbols to a debug target.
 A user's preferences for a product, kept in its **settings file**.
 _Avoid_: preferences, defaults, config
 
+**Settings window**:
+The Settings of a product with pages: a list of **pages**, each with **boxes** of rows; not modal.
+_Avoid_: settings dialog (the one-column dialog of a product without pages)
+
 **Startup model**:
 The model a product starts with: a fixed model or the last used one.
 _Avoid_: default model (that of a model group)

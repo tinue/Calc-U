@@ -153,7 +153,7 @@ rules for it, autosave and the save folder are in the
 - **Files.** A module is saved as `<name>.module.yaml`, a RAM card as
   `<name>.ramcard.yaml`, a disk as `<name>.floppy.yaml`, a cassette as `<name>.cassette.yaml` with `<name>.wav` in
   the cassette folder. Modules, cards and disks go into the save folder (desktop:
-  **Settings ▸ Storage**, default `~/Calc-U-1600`; in the browser they are
+  **Settings ▸ Folders**, default `~/Calc-U-1600`; in the browser they are
   kept by the browser). The file formats are in
   [Media files](10-media-files.md) and the
   [module definition format](10-module-definition-format.md).

@@ -23,7 +23,6 @@
 #include "qt6/MacClipboard.h"
 #include "qt6/PanelArea.hpp"
 #include "qt6/PaperPanel.hpp"
-#include "qt6/ShellSettingsDialog.hpp"
 #include "qt6/WindowPlacing.hpp"
 #include "shell/Inputs.hpp"
 #include "shell/ObjectNames.hpp"
@@ -38,12 +37,9 @@
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
-#include <QFormLayout>
-#include <QGroupBox>
 #include <QGuiApplication>
 #include <QInputMethodEvent>
 #include <QKeyEvent>
-#include <QLabel>
 #include <QMenuBar>
 #include <QMimeData>
 #include <QPushButton>
@@ -115,9 +111,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     connect(&host(), &calcu::qt6::SessionHost::topicChanged, this, &MainWindow::onTopic);
     connect(&host(), &calcu::qt6::SessionHost::called, this, [this] {
         if (m_ce158Printer->isVisible()) m_ce158Printer->onFrameTick();
-        if (auto* d = m_shell->settingsDialog(); d && d->isVisible()) refreshSerialStatus();
+        if (m_shell->settingsShown()) showSerialPorts();
     });
-    // Settings ▸ Debugger: the DAP server's status and Disconnect, while the dialog is open.
+    // The DAP server's state and Disconnect, while the Settings are open.
     m_controller->dapHost().showStatusIn(*m_shell);
     connect(m_inspector, &calcu::qt6::InspectorPanel::outputSelectionChanged, this, [this] { applyCopyLabel(); });
     // A paused machine shows in the title bar, whoever paused it.
@@ -216,34 +212,18 @@ void MainWindow::applyCopyLabel() {
     copy->setEnabled(selection || m_controller->app().hasScreenImage());
 }
 
-// The two status lines of Serial ports (not settings), added to the shell's
-// dialog while it is open.
-void MainWindow::refreshSerialStatus() {
-    calcu::qt6::ShellSettingsDialog* d = m_shell->settingsDialog();
-    if (!d) return;
-    for (QGroupBox* box : d->findChildren<QGroupBox*>()) {
-        auto* form = qobject_cast<QFormLayout*>(box->layout());
-        if (!form) continue;
-        auto line = [&](const char* name, const QString& label) {
-            auto* l = box->findChild<QLabel*>(QString::fromLatin1(name));
-            if (!l) {
-                l = new QLabel(box);
-                l->setObjectName(QString::fromLatin1(name));
-                l->setTextInteractionFlags(Qt::TextSelectableByMouse);
-                form->addRow(label, l);
-            }
-            return l;
-        };
-        if (box->title() == QLatin1String("Serial ports")) {
-            box->setObjectName(QStringLiteral("settings-serial"));   // the scenarios' capture
-            const QString rs = m_controller->serialLinkStatus();
-            const QString ce = m_controller->ce158SerialLinkStatus();
-            const QString rsText = rs.isEmpty() ? tr("(PC-1600 not active)") : AppPaths::displayPath(rs);
-            const QString ceText = ce.isEmpty() ? tr("(CE-158 not attached)") : AppPaths::displayPath(ce);
-            if (QLabel* l = line("serial-status-rs232c", tr("PC-1600 RS-232C:")); l->text() != rsText) l->setText(rsText);
-            if (QLabel* l = line("serial-status-ce158", tr("CE-158 port:")); l->text() != ceText) l->setText(ceText);
-        }
-    }
+// The state of the serial ports, for the Settings window.
+void MainWindow::showSerialPorts() {
+    auto show = [this](const char* port, const QString& path, const char* closed) {
+        calcu::shell::SettingState s;
+        s.enabled = !path.isEmpty();
+        s.copy = path.toStdString();
+        s.text = s.enabled ? AppPaths::displayPath(path).toStdString() : closed;
+        if (!s.enabled) s.reason = s.text;
+        m_shell->setSettingState(std::string("serial.") + port, std::move(s));
+    };
+    show(cu1600::kSerialRs232c, m_controller->serialLinkStatus(), "Closed: PC-1600 not active");
+    show(cu1600::kSerialCe158, m_controller->ce158SerialLinkStatus(), "Closed: CE-158 not attached");
 }
 
 // The picture of the display at its physical size, plus the screen as

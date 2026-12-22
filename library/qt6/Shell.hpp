@@ -46,6 +46,7 @@ class ShellLoading;
 class ShellMenus;
 class ShellNotices;
 class ShellSettingsDialog;
+class ShellSettingsWindow;
 
 struct ShellOptions {
     shell::Traits traits{true, true, false};
@@ -64,6 +65,7 @@ struct ShellChoosers {
     std::function<QString(QWidget* parent, const QString& title, const QString& start)> folder;   // "Change…"
     std::function<bool(const QUrl&)> openUrl;   // Help; its result is ignored
     std::function<QString()> clipboardText;     // Paste Text
+    std::function<void(const QString&)> copyText;   // Settings' "Copy path"
 };
 
 class Shell : public QObject {
@@ -109,7 +111,13 @@ public:
     const shell::DialogSpec& dialogSpec() const { return spec_; }
     bool loadingShown() const;
     shell::NoticeQueue& notices() { return noticeQueue_; }
-    ShellSettingsDialog* settingsDialog() const { return settings_; }
+    ShellSettingsDialog* settingsDialog() const { return settings_; }   // of a product without pages
+    ShellSettingsWindow* settingsWindow() const { return settingsWindow_; }   // of one with pages
+    // Whether the Settings are open, for the host that gives their states.
+    bool settingsShown() const;
+    // What the row "section.key" of the Settings window shows besides its
+    // setting: a Status row's, or why a setting cannot be changed now.
+    void setSettingState(const std::string& row, shell::SettingState);
     SessionHost& host() { return host_; }
     QMainWindow& window() { return window_; }
 
@@ -167,6 +175,7 @@ private:
     ShellLoading* loadingView_ = nullptr;
     ShellNotices* noticeView_;
     ShellSettingsDialog* settings_ = nullptr;
+    ShellSettingsWindow* settingsWindow_ = nullptr;
     ShellAbout* about_ = nullptr;
     ProgramLoading* programs_ = nullptr;   // a product with a program loader
     QWidget* faceplate_ = nullptr;

@@ -145,7 +145,7 @@ every tree but Emscripten, which asks for an SC61860 model:
   disassembles around it with this target's decoder; `bankAt` and
   `qualifierNow()` give such a document in 4000–7FFF its bank.
 
-Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
+Hosts: the Qt app's `--dap <port>` and Settings ▸ Developer (`[debug]`),
 the harness's `serve --dap`. Tests:
 `CalcU1600Sc61860DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/cuasm/`
 and the excerpt of a ROM source in `tests/fixtures/rom-sources/`),

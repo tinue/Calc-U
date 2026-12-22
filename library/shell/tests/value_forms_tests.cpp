@@ -101,6 +101,28 @@ TEST(dialog_value_form) {
     CHECK(row.find("max")->isNull());
 }
 
+// The Settings window: null for a product without pages.
+TEST(settings_window_value_form) {
+    CHECK(shell::toValue(shell::ShownSettings{}).isNull());
+    shell::ShownRow r;
+    r.row = {shell::DialogRow::Widget::Checkbox, "test", "flag", "Flag"};
+    r.name = "Flag, Values";
+    r.resetTip = "Reset to off";
+    shell::ShownSettings w;
+    w.pages = {{"general", "General", "Start", "How it starts", {{"Values", {r}, "values"}}}};
+    w.page = "general";
+    w.message = "Fine.";
+    const Value v = shell::toValue(w);
+    const Value& box = (*(*v.find("pages")->elements())[0].find("sections")->elements())[0];
+    const Value& row = (*box.find("rows")->elements())[0];
+    CHECK_EQ(*box.find("id")->string(), std::string("values"));
+    CHECK_EQ(*row.find("row")->find("widget")->string(), std::string("checkbox"));
+    CHECK_EQ(*row.find("name")->string(), std::string("Flag, Values"));
+    CHECK_EQ(*row.find("resetTip")->string(), std::string("Reset to off"));
+    CHECK_EQ(*v.find("page")->string(), std::string("general"));
+    CHECK_EQ(*v.find("message")->string(), std::string("Fine."));
+}
+
 TEST(hit_map_value_form) {
     shell::HitMap m;
     m.keys.push_back({machine::KeyId{"a"}, shell::Rect{1, 2, 3, 4}});

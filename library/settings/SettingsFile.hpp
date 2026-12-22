@@ -48,6 +48,11 @@ public:
     std::string text(std::string_view section, std::string_view key) const;
     bool boolean(std::string_view section, std::string_view key) const;
     long integer(std::string_view section, std::string_view key) const;
+    // What a reset gives the key: its first value where a new file takes
+    // those, else its default.
+    std::string resetValue(const KeyDecl&) const;
+    // Why this run's changes are not in the file; empty: they are.
+    std::string notSaved() const;
     // The text as it is in the file, accepted or not.
     std::optional<std::string> raw(std::string_view section, std::string_view key) const;
     // Every declared key whose value in the file is not accepted, as
@@ -74,11 +79,14 @@ private:
     Outcome outcome_ = Outcome::DefaultsOnly;
     std::string problem_;
     bool writable_ = false;
+    bool firstValues_ = true;
     IniDocument doc_;
     // The keys changed in this run that have not reached the file yet.
     std::vector<std::pair<std::string, std::string>> pending_;
+    std::string writeProblem_;   // of the last write; empty: it went well
 
     WriteResult writePending();
+    WriteResult mergeAndWrite();
     void migrateProgramFolders();
 };
 

@@ -97,7 +97,7 @@ public:
     // The session's breakpoints and watches go, a paused machine
     // resumes. Once.
     void end();
-    // Settings ▸ Debugger ▸ Disconnect: the client is told first.
+    // Disconnect in the Settings: the client is told first.
     void toldToGo();
     void output(const std::string& text, const std::string& category = "console");
     // Its client is gone and another came: nothing more is sent.

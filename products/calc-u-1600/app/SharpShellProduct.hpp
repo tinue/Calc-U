@@ -48,13 +48,15 @@ calcu::shell::ShellProduct shellProduct(std::string version, std::string build, 
 // is the art's shown width over its width), the display area the LCD.
 calcu::shell::HitMap faceplateHitMap(const calcu::machine::ModelId&);
 
-// The settings dialog of Calc-U-1600: the family sections
-// with the product's own Folders labels; in Qt6 also Serial ports (the link
-// folder; not on Windows) and Debugger. The Web page shows General, Startup
-// presets and Storage with the sentence on where saved media are kept.
+// The Settings window of Calc-U-1600, in pages: General and Models; in Qt6
+// also Folders and Developer (its Serial ports not on Windows). The Web page
+// has the app log and the sentence on where saved media are kept in General.
 calcu::shell::DialogSpec settingsSpec(bool qt6, bool serialPorts);
 inline constexpr const char* kSavedMediaNote =
     "Saved media (modules, disks and cassettes) are kept in this browser's storage for this page.";
+// The Status rows of Serial ports, "serial.<key>" (ShellInputs::settingStates).
+inline constexpr const char* kSerialRs232c = "rs232c";
+inline constexpr const char* kSerialCe158 = "ce158";
 
 // The page's form of the faceplate (the reply of `c1600.faceplate-map`): the
 // library's shell::faceplateValue of the model's faceplate and LCD layout:

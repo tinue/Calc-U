@@ -14,14 +14,17 @@
 // reads and writes the product's settings file through the session (the
 // Web's file lives in the worker).
 //
-//   settings        {home, rows: [{section, key, kind, value, default,
+//   settings        {home, notSaved, rows: [{section, key, kind, value, default,
 //                   choices, min?, max?, inUse, isDefault}]} for every
 //                   declared key but [window] and [startup] last-model,
 //                   and the keys of `alsoShown`; window: {<key>: text}
 //                   every declared [window] key as the file has it;
+//                   `default`: what a reset gives; `inUse` of [startup]
+//                   model: the model it means now; `notSaved`: why this
+//                   run's changes are not in the file, else empty;
 //                   `kind`: text, path, boolean, integer, choice,
 //                   model-or-last, model-name, folder ([folders] keys)
-//   set-setting     {section, key, value | null}: null is the default; a
+//   set-setting     {section, key, value | null}: null is the row's `default`; a
 //                   value the key does not accept is refused with the
 //                   reason; a file that cannot be written gives a notice
 //                   with the settings file's problem and keeps the value

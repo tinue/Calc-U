@@ -45,7 +45,9 @@ target_sources(calcu_qt6 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/MediaPlaceControl.cpp    # one media place on the bar
   ${CMAKE_CURRENT_SOURCE_DIR}/MediaLamp.cpp            # a media place's lamp, held a moment
   ${CMAKE_CURRENT_SOURCE_DIR}/SlotPicker.cpp           # a module slot's picker on the bar
+  ${CMAKE_CURRENT_SOURCE_DIR}/SettingControls.cpp      # the settings' rows: their controls
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellSettingsDialog.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/ShellSettingsWindow.cpp  # the Settings of a product with pages
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellLoading.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellNotices.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ShellAbout.cpp

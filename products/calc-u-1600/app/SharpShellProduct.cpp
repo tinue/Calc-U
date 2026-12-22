@@ -99,16 +99,79 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
 
 shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
     using W = shell::DialogRow::Widget;
-    std::vector<std::string> webKeys{"startup.model"};
-    for (const std::string& k : shell::presetKeys(settingsDecl())) webKeys.push_back(k);
-    webKeys.insert(webKeys.end(), {"sound.volume", "app-log.level"});
-    shell::DialogSpec spec = shell::familySections(settingsDecl(), qt6 ? std::vector<std::string>{} : webKeys);
+    const calcu::settings::ProductDecl& decl = settingsDecl();
+    auto row = [&](const char* section, const char* key, const char* label = "") {
+        return shell::settingRow(decl, section, key, label);
+    };
+    auto note = [](const char* section, const char* key, const char* text) {
+        return shell::DialogRow{W::Note, section, key, text};
+    };
+
+    shell::DialogPage general{"general", "General", "Start, sound", "How the app starts and sounds", {}};
+    shell::DialogRow volume = row("sound", "volume");
+    volume.hint = "You hear the new volume as you move the slider.";
+    general.sections = {{"Start", {row("startup", "model")}, "start"}, {"Sound", {volume}, "sound"}};
     if (!qt6) {
-        spec.sections.push_back({"Storage", {{W::Note, "storage", "saved-media", kSavedMediaNote}}});
-        return spec;
+        general.summary = "Start, sound, files";
+        general.sections.push_back({"Saved files", {note("storage", "saved-media", kSavedMediaNote)}, "saved-files"});
+        general.sections.push_back({"App log", {row("app-log", "level", "Keep")}, "app-log"});
     }
-    if (serialPorts) spec.sections.push_back({"Serial ports", {{W::Folder, "serial", "link-folder", "Link folder"}}});
-    spec.sections.push_back(shell::debuggerSection());
+
+    shell::DialogPage models{"models", "Models", "Startup presets", "What each machine starts as", {}};
+    shell::DialogSection presets{"Startup presets",
+                                 {note("preset", "note", "The startup preset sets the machine up at every start and every switch to it.")},
+                                 "presets"};
+    for (const auto& group : decl.modelGroups)
+        for (const std::string& m : group) presets.rows.push_back(row("preset", m.c_str()));
+    models.sections = {presets};
+
+    shell::DialogSpec spec;
+    spec.pages = {general, models};
+    if (!qt6) return spec;
+
+    auto folder = [&](const char* section, const char* key, const char* label, const char* defaultName) {
+        shell::DialogRow r = row(section, key, label);
+        r.defaultName = defaultName;
+        return r;
+    };
+    shell::DialogSection files{"Files",
+                               {folder("storage", "save-folder", "Save folder", "~/Calc-U-1600"),
+                                folder("storage", "cassette-folder", "Cassettes", "Cassettes in the save folder"),
+                                folder("trace", "folder", "Traces", "the save folder")},
+                               "files"};
+    if (serialPorts) files.rows.push_back(folder("serial", "link-folder", "Serial ports", "the save folder"));
+    files.rows.push_back(note("storage", "note", "Changing a folder does not move the files that are already in the old one."));
+    auto starts = [&](const char* kind, const char* label, const char* entry) {
+        shell::DialogRow r{W::StartFolder, "folders", kind, label};
+        r.hint = entry;
+        return r;
+    };
+    spec.pages.push_back({"folders", "Folders", "Files, file dialogs", "Where files go and come from",
+                          {files,
+                           {"Where file dialogs start",
+                            {starts(openFolderKind(OpenFolder::Samples), "Presets", "File ▸ Load Preset…"),
+                             starts(calcu::settings::family::kProgramsFolder, "Programs", "File ▸ Load Program…"),
+                             starts(openFolderKind(OpenFolder::HostDrive), "Host drive", "File ▸ Host Drive…")},
+                            "file-dialogs"}}});
+
+    shell::DialogPage developer{"developer", "Developer", serialPorts ? "Serial, VS Code, logs" : "VS Code, logs",
+                                "Connections and logs", {}};
+    if (serialPorts) {
+        auto port = [](const char* key, const char* label) {
+            shell::DialogRow r{W::Status, "serial", key, label};
+            r.action = "Copy path";
+            return r;
+        };
+        developer.sections.push_back({"Serial ports",
+                                      {port(kSerialRs232c, "PC-1600 RS-232C"), port(kSerialCe158, "CE-158 port"),
+                                       note("serial", "note", "Paste the path of an open port into a terminal program.")},
+                                      "serial"});
+    }
+    developer.sections.push_back(shell::debugServerBox());
+    shell::DialogRow trace = row("trace", "max-file-size-mb", "Largest trace file");
+    trace.beside = "MB";
+    developer.sections.push_back({"Logs", {trace, row("app-log", "level", "App log keeps")}, "logs"});
+    spec.pages.push_back(std::move(developer));
     return spec;
 }
 

@@ -28,6 +28,8 @@ KeyDecl windowOptional(std::string_view key, std::string_view help);
 // [window] paper-own-window and the paper window's place (prefix "paper-"),
 // written by every desktop window that gives the paper a window of its own.
 std::vector<KeyDecl> paperWindow();
+// [window] settings-section (app): the page a Settings window with pages opens on.
+KeyDecl settingsSection();
 } // namespace family
 
 // The place as declared: a size that is not set has its default.
@@ -43,5 +45,6 @@ SettingsFile::WriteResult setWindowNumber(SettingsFile&, std::string_view key, s
 inline constexpr std::string_view kPaperOwnWindowKey = "paper-own-window";
 inline constexpr std::string_view kPaperWindowPrefix = "paper-";
 inline constexpr long kPaperWindowWidth = 400, kPaperWindowHeight = 640;
+inline constexpr const char* kSettingsSectionKey = "settings-section";
 
 } // namespace calcu::settings

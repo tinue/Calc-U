@@ -48,7 +48,7 @@ TEST(entry_runs_sharp_app_part) {
     // ... the control state with the product's rules (the paper panel of
     // the plotters among the places' peripherals) and the media.
     const std::string control = r.line("state control-state");
-    CHECK(starts(control, "done 1\n{\"models\":[{\"id\":\"PC-1500\""));
+    CHECK(starts(control, "done 1\n{\"models\":[{\"id\":\"PC-1261\""));
     CHECK(has(control, "\"model\":\"PC-1500A\""));
     CHECK(starts(r.line("state media"), "done 1\n{\"kinds\":[{\"kind\":\"battery-backed-module\""));
     // SharpAppPart's commands: the host drive with its folder.

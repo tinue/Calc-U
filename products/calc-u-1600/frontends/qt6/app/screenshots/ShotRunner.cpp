@@ -23,6 +23,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -346,9 +347,19 @@ bool ShotRunner::runStep(const ShotStep& step, int* delayMs, std::function<void(
     case K::Select: {
         QWidget* w = findWidget(step.text, error);
         if (!w) return false;
+        if (auto* list = qobject_cast<QListWidget*>(w)) {
+            const auto items = list->findItems(step.text2, Qt::MatchExactly);
+            if (items.isEmpty()) {
+                *error = QStringLiteral("'%1' has no item '%2'").arg(step.text, step.text2);
+                return false;
+            }
+            *deferred = [list, item = items.first()] { list->setCurrentItem(item); };
+            *delayMs = settle;
+            return true;
+        }
         auto* combo = qobject_cast<QComboBox*>(w);
         if (!combo) {
-            *error = QStringLiteral("'%1' is not a combo box").arg(step.text);
+            *error = QStringLiteral("'%1' is not a combo box or list").arg(step.text);
             return false;
         }
         const int index = combo->findText(step.text2);

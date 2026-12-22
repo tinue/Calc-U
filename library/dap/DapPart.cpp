@@ -19,7 +19,7 @@ void DapPart::attach(calcu::sessions::SessionSetup& setup) {
     topic_ = &setup.stateTopic(kDapTopic);
     publish();
 
-    // Settings ▸ Debugger ▸ Disconnect: the client is told
+    // Disconnect in the Settings: the client is told
     // `terminated`, then dropped; the machine runs on.
     setup.command(kDapDisconnectCommand, [this](const Value&, SessionContext&) -> CommandOutcome {
         if (!client_ || !session_) return Refused{kNoClient};
@@ -112,6 +112,7 @@ void DapPart::publish() {
     const bool wanted = lastWanted_ && lastWanted_->first;
     DapStatus s;
     s.port = port_;
+    s.listening = wanted && listening_;
     s.client = client_;
     if (!wanted) s.status = "Off";
     else if (!listening_) s.status = "Port " + std::to_string(port_) + " not available: " + listenError_;

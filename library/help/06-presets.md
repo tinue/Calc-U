@@ -155,7 +155,7 @@ compared (a line of text, a number) is the product's: see its part.
 
 A **startup preset** is the preset a model is built from when the
 product starts with that model, or when you switch to that model. Set
-one per model in **Settings ▸ Startup presets**: "None", the startup
+one per model in the Settings, under **Startup presets**: "None", the startup
 presets the product bundles for that model, or any preset file of your
 own with "Choose…". It is kept in the settings file under `[preset]`
 ([Settings](08-settings.md)).

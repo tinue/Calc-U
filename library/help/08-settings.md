@@ -7,6 +7,10 @@ which modules, peripherals or media a machine has; a preset does that
 
 ## The Settings dialog
 
+A product with many settings shows them in a window with pages instead,
+described in its own part ([Settings of this product](chapter:8)); what
+follows on the settings and the file holds for both.
+
 **File ▸ Settings…** opens the dialog (More ▸ Settings… on every bar, the only way on mobile; on macOS it is in the
 application menu). A change applies at once and is kept; where the
 settings file cannot be written, a notice says so and the change holds
@@ -81,7 +85,7 @@ product itself.
 | `[sound] volume` | `50` | The calculator's own volume, 0 (off) to 100 (as loud as the emulated buzzer is); your computer's or phone's volume applies on top. Applied at once; recordings the harness makes keep the full sound |
 | `[app-log] level` | `default` | How much the app log keeps: `default` (`warn`; `info` in a development build), `error`, `warn`, `info` or `debug`; applied at once ([The app log](#the-app-log)) |
 | `[serial] link-folder` | empty | The folder for the files of serial links. Empty: the save folder |
-| `[folders] <kind>` | empty | One key per kind of file the product opens: the folder its file dialog starts in. Written by the product: the folder last used, or `fixed:<folder>` for a folder set in the Settings dialog, which later picks do not change |
+| `[folders] <kind>` | empty | One key per kind of file the product opens: the folder its file dialog starts in. Written by the product: the folder last used, or `fixed:<folder>` for a folder set in the Settings, which later picks do not change |
 | `[window] <key>` | the product's | The place and size of the main window and the split between its panels, as plain numbers; written by the product |
 | `[window] paper-own-window` | `false` | The paper in a window of its own, `true` or `false`; written by the product ([The paper in its own window](05-peripherals-and-paper.md#the-paper-in-its-own-window)) |
 | `[window] paper-x`, `[window] paper-y`, `[window] paper-width`, `[window] paper-height` | empty, empty, `400`, `640` | That window's left and top edge and its size, as plain numbers; written by the product |
@@ -105,7 +109,7 @@ the date and time and one of the levels:
 | `debug` | also the product's own detail |
 
 A level keeps its lines and those above it in the table. The setting
-`[app-log] level` (the Settings dialog's "App log level") chooses it;
+`[app-log] level` (in the Settings, "App log level" or "App log keeps") chooses it;
 `default` is `warn`. On a desktop frontend, `--app-log-level <level>` on
 the command line sets the level for one run; on the Web,
 `?app-log-level=<level>` at the end of the page's address does.

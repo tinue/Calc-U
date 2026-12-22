@@ -62,6 +62,7 @@ TEST(settings_declaration_keys_and_defaults) {
         {"window.paper-own-window", "false"},
         {"window.paper-x", ""},             {"window.paper-y", ""},
         {"window.paper-width", "400"},      {"window.paper-height", "640"},
+        {"window.settings-section", ""},
     };
     std::vector<std::pair<std::string, std::string>> actual;
     for (const cs::KeyDecl& k : d.keys) actual.emplace_back(k.section + "." + k.key, k.defaultValue);
@@ -75,7 +76,7 @@ TEST(settings_declaration_keys_and_defaults) {
                                           "folders.host-drive", "window.x", "window.y",
                                           "window.width", "window.height", "window.paper-own-window",
                                           "window.paper-x", "window.paper-y", "window.paper-width",
-                                          "window.paper-height"}));
+                                          "window.paper-height", "window.settings-section"}));
 
     // [startup] model accepts last and the models.
     const cs::KeyDecl* model = d.find("startup", "model");

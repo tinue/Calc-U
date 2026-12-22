@@ -1,6 +1,7 @@
 #include "qt6/ShellNotices.hpp"
 #include "shell/ObjectNames.hpp"
 #include <QAbstractButton>
+#include <QApplication>
 #include <QMessageBox>
 #include <QPushButton>
 
@@ -9,7 +10,10 @@ namespace calcu::qt6 {
 ShellNotices::ShellNotices(QWidget* window) : QObject(window), window_(window) {}
 
 void ShellNotices::show(const shell::NoticeQueue::Shown& shown, std::function<void(bool)> done) {
-    auto* box = new QMessageBox(window_);
+    // Over the window in use: the Settings window lies above the main one.
+    QWidget* active = QApplication::activeWindow();
+    const bool own = active && active->parentWidget() == window_ && !active->isModal();
+    auto* box = new QMessageBox(own ? active : window_);
     box->setObjectName(shell::names::kNotice);
     box->setWindowTitle(QString());   // a notice is a whole sentence: no title
     box->setText(QString::fromStdString(shown.text));
