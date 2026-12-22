@@ -36,8 +36,9 @@ An entry is a mapping:
   it.
 - A preset is listed once, as a startup preset or as an example, never
   both.
-- The name, the description and the model of an entry come from its
-  preset (`preset-name`, else the file stem; `description`; `model`).
+- The name, the description and the models of an entry come from its
+  preset (`preset-name`, else the file stem; `description`; `model`, else
+  every model of its `family`).
 - A bundled preset is reached by its path inside the bundle, its
   **bundle path** (`examples:<path>`, glossary).
 

@@ -158,18 +158,22 @@ Value toValue(const std::vector<Panel>& panels) {
     return Value(std::move(out));
 }
 
+Value toValue(const ShownRow& r) {
+    return Value::object({{"row", dialogRow(r.row)}, {"value", r.value}, {"shown", r.shown},
+                          {"choices", pairs(r.choices)}, {"choose", r.chooseLabel},
+                          {"resettable", r.resettable},
+                          {"min", r.min ? Value(*r.min) : Value()},
+                          {"max", r.max ? Value(*r.max) : Value()},
+                          {"name", r.name}, {"hint", r.hint}, {"beside", r.beside},
+                          {"resetTip", r.resetTip}, {"tip", r.tip}, {"problem", r.problem},
+                          {"enabled", r.state.enabled}, {"reason", r.state.reason}});
+}
+
 Value toValue(const std::vector<ShownSection>& sections) {
     Value::Array out;
     for (const auto& s : sections) {
         Value::Array rows;
-        for (const auto& r : s.rows)
-            rows.push_back(Value::object({{"row", dialogRow(r.row)}, {"value", r.value}, {"shown", r.shown},
-                                          {"choices", pairs(r.choices)}, {"choose", r.chooseLabel},
-                                          {"resettable", r.resettable},
-                                          {"min", r.min ? Value(*r.min) : Value()},
-                                          {"max", r.max ? Value(*r.max) : Value()},
-                                          {"name", r.name}, {"hint", r.hint}, {"beside", r.beside},
-                                          {"resetTip", r.resetTip}}));
+        for (const auto& r : s.rows) rows.push_back(toValue(r));
         out.push_back(Value::object({{"title", s.title}, {"id", s.id}, {"rows", Value(std::move(rows))}}));
     }
     return Value(std::move(out));
@@ -177,11 +181,22 @@ Value toValue(const std::vector<ShownSection>& sections) {
 
 Value toValue(const ShownSettings& s) {
     if (s.pages.empty()) return {};
-    Value::Array pages;
-    for (const auto& p : s.pages)
+    Value::Array pages, columns;
+    for (const auto& p : s.pages) {
+        Value::Array groups;
+        for (const auto& g : p.groups) {
+            Value::Array cells;
+            for (const auto& c : g.cells)
+                cells.push_back(Value::object({{"text", c.text}, {"row", c.row ? toValue(*c.row) : Value()}}));
+            groups.push_back(Value::object({{"id", g.id}, {"label", g.label}, {"cells", Value(std::move(cells))}}));
+        }
         pages.push_back(Value::object({{"id", p.id}, {"title", p.title}, {"summary", p.summary}, {"hint", p.hint},
-                                       {"sections", toValue(p.sections)}}));
-    return Value::object({{"pages", Value(std::move(pages))}, {"page", s.page}, {"message", s.message},
+                                       {"intro", p.intro}, {"introNarrow", p.introNarrow}, {"sections", toValue(p.sections)},
+                                       {"groups", Value(std::move(groups))}}));
+    }
+    for (const auto& c : kModelColumns)
+        columns.push_back(Value::object({{"title", c.title}, {"short", c.shortLabel}, {"percent", std::int64_t{c.percent}}}));
+    return Value::object({{"pages", Value(std::move(pages))}, {"columns", Value(std::move(columns))}, {"page", s.page}, {"message", s.message},
                           {"problem", s.problem}, {"legend", kResetLegend}});
 }
 

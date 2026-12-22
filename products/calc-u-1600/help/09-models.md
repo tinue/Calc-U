@@ -29,7 +29,7 @@ run.
 | PC-14xx, PC-1360 | one ROM, no choice | — |
 
 Which ROM a model starts with is a setting
-([Default models and ROMs](08-settings.md#default-models-and-roms)).
+([Default models](08-settings.md#default-models)).
 
 The CE-1600P has its own ROM, New (the default) or Old: **Machine ▸
 CE-1600P ROM** while the CE-1600P is plugged in
@@ -85,7 +85,7 @@ plugging a program module in or out moves BASIC's program area
 ## A model switch
 
 A model switch gives you a fresh machine with no modules and no
-peripherals, cold booted. A startup preset for that model
+peripherals, cold booted. The startup preset of its group
 ([Settings](08-settings.md#startup-presets)) is applied straight after the
 switch. Reset, Cold boot and a model switch stop whatever runs (a preset, a
 load).

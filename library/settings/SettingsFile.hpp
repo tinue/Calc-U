@@ -58,6 +58,8 @@ public:
     // Every declared key whose value in the file is not accepted, as
     // `[section] key = "value"`: text() gives its default instead.
     std::vector<std::string> notAccepted() const;
+    // What of an older file has no place in the present one, for the app log.
+    const std::vector<std::string>& takenOver() const { return takenOver_; }
 
     struct WriteResult {
         bool ok = true;
@@ -83,11 +85,13 @@ private:
     IniDocument doc_;
     // The keys changed in this run that have not reached the file yet.
     std::vector<std::pair<std::string, std::string>> pending_;
+    std::vector<std::string> takenOver_;
     std::string writeProblem_;   // of the last write; empty: it went well
 
     WriteResult writePending();
     WriteResult mergeAndWrite();
     void migrateProgramFolders();
+    void migrateModelGroups();
 };
 
 // The app log's line for a change that did not reach the file:

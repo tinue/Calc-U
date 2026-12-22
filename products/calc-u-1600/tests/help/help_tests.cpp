@@ -82,7 +82,7 @@ TEST(every_declared_key_is_in_the_keys_file) {
     }
     CHECK(text.find("product [debug] dap-port\n") != std::string::npos);
     CHECK(text.find("family [startup] model\n") != std::string::npos);
-    CHECK(text.find("family [preset] <model>\nproduct [preset] PC-1500\n") != std::string::npos);
+    CHECK(text.find("family [preset] <model>\nproduct [preset] PC-1360\n") != std::string::npos);
 }
 
 TEST(help_names_cover_the_catalogue) {

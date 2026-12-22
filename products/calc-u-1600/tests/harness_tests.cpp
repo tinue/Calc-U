@@ -602,8 +602,8 @@ TEST(harness_open_preset_bas_and_headered_bin) {
     ce158 += std::string("\x7C\x01\x00\x01\x7C\x01\x9A\x9A", 8);
     const std::string code = scratch("open_code.bin", ce158);
     CHECK_EQ(server->line("open " + code).text, std::string("done 1\nfile-kind open_code.bin machine-code-program\n"));
-    CHECK_EQ(server->line("open examples/startup/default-pc1500a.pc1500a").text,
-             std::string("done 1\npreset default-pc1500a.pc1500a\n"));
+    CHECK_EQ(server->line("open examples/startup/default-pc1500.pc1500").text,
+             std::string("done 1\npreset default-pc1500.pc1500\n"));
     server->finish();
 }
 

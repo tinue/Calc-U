@@ -74,9 +74,9 @@ product itself.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `[startup] model` | `last` | The startup model: `last` (the model used last) or a model's name. A value that is neither counts as `last` |
+| `[startup] model` | `last` | The startup model: `last` (the model used last) or a model's name; where models form a group, its first model, for the group's default model. A value that is neither counts as `last` |
 | `[startup] last-model` | empty | The model used last; written by the product. A model built by a preset counts too. If it names no model of the product, the product's fallback model starts |
-| `[preset] <model>` | empty; at the first start the model's bundled startup preset, where the product has one | One key per model, named after the model: the startup preset of that model, a path or a bundled preset. Empty: none, so the model is built as the product's built-in default machine |
+| `[preset] <model>` | empty; at the first start the model's bundled startup preset, where the product has one | One key per model, named after the model, or per group of models, named after its first one: its startup preset, a path or a bundled preset. Empty: none, so the model is built as the product's built-in default machine |
 | `[storage] save-folder` | empty | The save folder, where instances, screenshots, traces and serial links go. Empty: a folder named after the product in your home folder (desktop frontends) |
 | `[storage] cassette-folder` | empty | The folder for cassettes. Empty: `Cassettes` in the save folder |
 | `[trace] folder` | empty | The folder for traces. Empty: the save folder |

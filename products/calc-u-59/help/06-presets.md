@@ -10,7 +10,7 @@ The [preset tutorial](06-preset-tutorial.md) builds one up step by step,
 with a file to download at each step.
 
 A preset is a plain UTF-8 text file ending in `.ti59`, `.ti58` or `.ti58c`;
-the ending does not choose the model, `model:` does. Load one with
+the ending does not choose the model, `model:` or `family:` does. Load one with
 **File ▸ Load Preset…** (**More ▸ Load Preset…** on every bar, the only
 way on the iPhone, the iPad and on mobile in the browser), drop it on the
 window, or choose an example under **Examples ▸**.
@@ -51,7 +51,8 @@ keys:
 
 ![The cue card of the example](images/cuecard-single-label.png)
 
-- `model:` is `TI-59`, `TI-58` or `TI-58C`.
+- `model:` is `TI-59`, `TI-58` or `TI-58C`. `family: TI-59` in its place
+  makes the preset for the TI-58 and the TI-59: it builds the one that runs.
 - `slot-1:` is the Solid State ROM module, by its ID: `{ name: ML }` for
   the Master Library ([Solid State ROM modules](09-modules.md)). Without
   it the slot is empty.

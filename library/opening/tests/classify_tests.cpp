@@ -109,6 +109,7 @@ TEST(unreadable_file_refused_notice_names_it) {
 TEST(preset_by_model_line_in_first_column) {
     CHECK(looksLikePreset(bytesOf("# Hanoi\nmodel: PC-1600\nkeys:\n  - key: mode\n")));
     CHECK(looksLikePreset(bytesOf("model: PC-1500:A04\n")));
+    CHECK(looksLikePreset(bytesOf("format-version: 2\nfamily: PC-1500\n")));
     CHECK(looksLikePreset(bytesOf("# \xE2\x80\x93" "empty\xE2\x80\x93\r\nmodel: PC-1600\r\n")));   // '–', CRLF
     CHECK(!looksLikePreset(bytesOf("")));
     CHECK(!looksLikePreset(bytesOf("models: x\nmodel")));

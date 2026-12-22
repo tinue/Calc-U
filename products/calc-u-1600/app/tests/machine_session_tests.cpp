@@ -195,15 +195,20 @@ void test_rom_setting_and_startup_presets() {
         CHECK(f.model("PC-1500"));
         CHECK_EQ(variant(f), std::string("A01"));
         CHECK(f.part().ce150Attached());   // the startup preset's
-        // A preset the user loads runs in the default ROM.
+        // A preset for the family that the user loads keeps the running ROM; one
+        // for the model runs in the default ROM.
         CHECK(f.loadPreset(bundled).done);
+        CHECK_EQ(variant(f), std::string("A01"));
+        const auto mine = f.root / "mine.pc1500";
+        calcu::testing::writeText(mine.generic_string(), "format-version: 2\nmodel: PC-1500\n");
+        CHECK(f.loadPreset(mine.generic_string()).done);
         CHECK_EQ(variant(f), std::string("A04"));
     }
     for (const auto& [model, why] : {std::pair{"PC-1500A:A01", "has no variant A01"}, std::pair{"PC-1500:A01", "is a preset for the PC-1500"}}) {
         SessionFixture f;
         const auto file = f.root / "mine.pc1500a";
         calcu::testing::writeText(file.generic_string(), std::string("format-version: 2\nmodel: ") + model + "\n");
-        f.settings.file().set("preset", "PC-1500A", file.generic_string());
+        f.settings.file().set("preset", "PC-1500", file.generic_string());
         CHECK(f.start("PC-1500A"));
         CHECK(f.part().model() == Model{"PC-1500A"});
         bool told = false;

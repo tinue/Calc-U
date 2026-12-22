@@ -68,9 +68,9 @@ TEST(entries_with_bundle_path_model_name_description_kind_group) {
     CHECK_EQ(l.size(), std::size_t(5));
     if (l.size() != 5) return;
     CHECK_EQ(l[0].bundlePath, std::string("examples:startup/seg.test-seg"));
-    CHECK(l[0].model == mt::kSeg && l[0].name == "Seg default" && l[0].description == "test-seg with the printer");
+    CHECK(l[0].models == std::vector{mt::kSeg} && l[0].name == "Seg default" && l[0].description == "test-seg with the printer");
     CHECK(l[0].kind == PresetListEntry::Kind::Startup && l[0].group.empty());
-    CHECK(l[1].model == mt::kDot && l[1].name == "dot");   // the file stem without preset-name
+    CHECK(l[1].models == std::vector{mt::kDot} && l[1].name == "dot");   // the file stem without preset-name
     CHECK(l[2].kind == PresetListEntry::Kind::Example && l[2].group == "Basic" && l[2].name == "Count");
     CHECK(l[2].files == std::vector<std::string>{"basic/count.bin"});
     CHECK(l[4].group == "Letters" && l[4].name == "ABC" && l[4].description == "Types abc");

@@ -93,6 +93,7 @@ inline constexpr std::string_view kAccent = "accent";                // the page
 inline constexpr std::string_view kAccentText = "accent-text";
 inline constexpr std::string_view kHint = "hint";                    // a line that explains
 inline constexpr std::string_view kConnected = "connected";          // a connection's state
+inline constexpr std::string_view kTableRow = "table-row";           // every second row of a table on `output`
 } // namespace colour
 std::vector<std::string_view> shellColourNames();
 // What a product with pages in its Settings needs besides.

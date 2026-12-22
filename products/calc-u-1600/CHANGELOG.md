@@ -8,8 +8,10 @@
 - **Model picker and Machine ▸ Model:** one entry per group of models with the same ROM: a click in the picker starts the group's default model, `›` or resting the pointer shows them all; a model without its ROM files is shown disabled.
 - **Settings:** a window with the pages General, Models, Folders and Developer that stays open while you use the calculator; ↺ marks a setting you changed and resets it; **Copy path** copies the path of an open serial port.
 - **Web, dark mode:** the titles of the menu bar are readable.
-- **Default model:** `[default-model] PC-1401`, `PC-1403` and `PC-1500` in the settings file set the model that stands for its group (empty: the most powerful one).
-- **ROM at the start:** `[rom] PC-1500` (`A01`, `A03`, `A04`) and `[rom] PC-1600` (`New`, `Old`) in the settings file set the ROM these models start with.
+- **Settings ▸ Models:** one row per group of models with the same ROM: its default model, the ROM it starts with (PC-1500: A01, A03, A04; PC-1600: New, Old) and its startup preset; a preset whose file is gone is marked.
+- **Startup presets, from 1.0.0:** the PC-1500 and PC-1500A share one now: the first start keeps that of your startup model, else the PC-1500A's, and the app log names a file of your own it dropped. Give a preset `family: PC-1500` in place of `model:` to start both models with it.
+- **Presets:** `family:` in place of `model:` makes one preset for all models with the same ROM; loaded by hand it keeps the running model and ROM.
+- **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`.
 - **ROM files:** a missing or bad file takes away only the models that need it.
 - **PC-14xx and PC-1360, machine code with a start address:** a CE-140F disk file (`SAVE M`, `sde convert`'s `.ce140f.bin`), under any name, and an assembly source with `.entry` load on every model and show the right `CALL`; `load-code … run`, a preset's `program:` (in RUN mode: press the mode key in `keys:` first) and the VS Code debugger start them there.
 - **PC-14xx and PC-1360, harness:** `program-kind` calls machine code with a header `code-sc61860` (was `tape-code`) and gives its `start:`.

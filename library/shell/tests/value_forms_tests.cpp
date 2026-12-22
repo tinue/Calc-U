@@ -110,6 +110,10 @@ TEST(settings_window_value_form) {
     r.resetTip = "Reset to off";
     shell::ShownSettings w;
     w.pages = {{"general", "General", "Start", "How it starts", {{"Values", {r}, "values"}}}};
+    shell::ShownRow rom;
+    rom.row = {shell::DialogRow::Widget::Choice, "rom", "B", "ROM"};
+    rom.state = {.enabled = false, .reason = "One ROM"};
+    w.pages.push_back({"models", "Models", "", "", {}, "Intro.", "Short.", {{"A", "A / B", {{"B", {}}, {"", rom}}}}});
     w.page = "general";
     w.message = "Fine.";
     const Value v = shell::toValue(w);
@@ -120,6 +124,12 @@ TEST(settings_window_value_form) {
     CHECK_EQ(*row.find("name")->string(), std::string("Flag, Values"));
     CHECK_EQ(*row.find("resetTip")->string(), std::string("Reset to off"));
     CHECK_EQ(*v.find("page")->string(), std::string("general"));
+    CHECK_EQ(v.find("columns")->elements()->size(), std::size_t{4});
+    const Value& group = (*(*v.find("pages")->elements())[1].find("groups")->elements())[0];
+    CHECK_EQ(*group.find("label")->string(), std::string("A / B"));
+    const Value::Array& cells = *group.find("cells")->elements();
+    CHECK(*cells[0].find("text")->string() == "B" && cells[0].find("row")->isNull());
+    CHECK(!*cells[1].find("row")->find("enabled")->boolean() && *cells[1].find("row")->find("reason")->string() == "One ROM");
     CHECK_EQ(*v.find("message")->string(), std::string("Fine."));
 }
 

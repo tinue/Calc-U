@@ -38,7 +38,7 @@ TEST(model_switch_from_startup_preset) {
     const CallId c = r.send("model", named("test-dot"));
     CHECK(r.done(c));
     CHECK(r.machine() && r.machine()->variant() == std::optional<VariantId>(VariantId{"V2"}));
-    CHECK(loader.calls.size() == 1 && loader.calls[0].second == std::optional<ModelId>(mt::kDot));
+    CHECK(loader.calls.size() == 1 && loader.calls[0].second.model == mt::kDot);
     CHECK(r.startup->control().lastBuild() && r.startup->control().lastBuild()->origin == BuildOrigin::StartupPreset);
 }
 

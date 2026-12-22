@@ -74,7 +74,7 @@ test('a startup preset is picked by its name and description', async ({ page }) 
   await gotoReady(page);
   await menu(page, 'file', 'settings');
   await page.locator(c('settings-page-models')).click();
-  const row = page.locator(c('setting-preset-PC-1500A'));
+  const row = page.locator(c('setting-preset-PC-1500'));
   expect(await shown(row)).toBe('None');
   await row.selectOption({ label: 'CE-150 + CE-163F' });
   await expect.poll(async () => shown(row)).toContain('CE-150 + CE-163F');

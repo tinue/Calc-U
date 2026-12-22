@@ -1,4 +1,4 @@
-preset: examples/startup/default-pc1500a.pc1500a
+preset: examples/startup/default-pc1500.pc1500
 === display-text
 >
 indicators: DE G RUN I

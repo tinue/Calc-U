@@ -317,7 +317,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
 |---|---|---|
 | `preset <path>` or `preset examples:<path>` | — | — |
 | `check-preset <file> …` | `ok <file>` or `FAIL <reason>` per file | `[{file, ok, error}]`; `error` is `null` when ok |
-| `preset-list` | `<bundle path> \| <model> \| startup\|example (<group>) \| <name>[ \| <description>]` per bundled preset | the `preset-list` value |
+| `preset-list` | `<bundle path> \| <model>[, <model>…] \| startup\|example (<group>) \| <name>[ \| <description>]` per bundled preset | the `preset-list` value |
 | `full-speed`, `regular-speed` | — | — |
 | `log-level off\|info\|debug` | — | — |
 | `set-control <peripheral> <control> on\|off` | — | — |

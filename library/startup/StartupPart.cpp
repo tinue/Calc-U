@@ -118,16 +118,14 @@ Task<OperationResult> StartupPart::buildFor(OperationContext& c, ModelId model, 
                                             BuildOrigin origin) {
     SessionContext& s = c.session();
     PresetLoader* loader = setup_.loader;
-    std::optional<ModelId> forModel;
-    if (preset.empty() && loader) {   // without a loader [preset] is not read
-        preset = settings::startupPreset(setup_.settings, model.value);
-        forModel = model;
-    }
+    const bool ofSettings = preset.empty();
+    if (ofSettings && loader) preset = settings::startupPreset(setup_.settings, model.value);   // without a loader [preset] is not read
     const StartRom rom = startRom(setup_.control, setup_.settings, model);
     if (preset.empty() || !loader) co_return co_await builtInDefault(c, rom, origin);
-    // A preset the start names is the user's: it does not follow [rom].
-    const PresetLoad load = co_await loader->load(preset, forModel, forModel ? rom.variant : std::nullopt, setup_.control, c);
-    if (forModel && load.outcome != PresetLoad::Outcome::CannotLoad) tellStartRom(s, setup_.control, rom);
+    // A preset the start names is the user's: with `model:` it does not follow [rom].
+    PresetTarget target{model, rom.variant, ofSettings};
+    const PresetLoad load = co_await loader->load(preset, std::move(target), setup_.control, c);
+    if (ofSettings && load.outcome != PresetLoad::Outcome::CannotLoad) tellStartRom(s, setup_.control, rom);
     switch (load.outcome) {
     case PresetLoad::Outcome::CannotLoad:
         s.notice("The startup preset of the " + model.value + " could not be loaded: " + load.reason + ". The " +

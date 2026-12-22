@@ -4,6 +4,7 @@
 #include "settings/Paths.hpp"
 #include "settings/SettingsFile.hpp"
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,12 +16,16 @@
 // Web's file lives in the worker).
 //
 //   settings        {home, notSaved, rows: [{section, key, kind, value, default,
-//                   choices, min?, max?, inUse, isDefault}]} for every
+//                   choices, min?, max?, inUse, isDefault,
+//                   emptyMeans?, missing?}]} for every
 //                   declared key but [window] and [startup] last-model,
 //                   and the keys of `alsoShown`; window: {<key>: text}
 //                   every declared [window] key as the file has it;
 //                   `default`: what a reset gives; `inUse` of [startup]
-//                   model: the model it means now; `notSaved`: why this
+//                   model: the model it means now; `emptyMeans`: the
+//                   choice an empty value stands for, whose `inUse` it is;
+//                   `missing`: a startup preset whose file is not there;
+//                   `notSaved`: why this
 //                   run's changes are not in the file, else empty;
 //                   `kind`: text, path, boolean, integer, choice,
 //                   model-or-last, model-name, folder ([folders] keys)
@@ -65,6 +70,9 @@ public:
     void attach(sessions::SessionSetup&) override;
     // A change from elsewhere (the product writes `last-model`) shows.
     void beforeFlush(sessions::SessionContext&) override;
+    // Whether a startup preset's file is there is looked up again: not at
+    // every flush, as a folder on a network can be slow.
+    void operationEnded(sessions::SessionContext&) override;
 
     sessions::Value state() const;   // the topic's Value now
 
@@ -72,10 +80,12 @@ private:
     sessions::CommandOutcome set(const sessions::Value& args, sessions::SessionContext&);
     std::string inUse(const settings::KeyDecl&) const;
     bool shown(const settings::KeyDecl&) const;
+    bool presetMissing(const std::string& ref) const;
     // The calculator's volume ([sound] volume) reaches the session at attach
     // and at each change.
     void applyVolume(sessions::SessionContext&) const;
     SettingsPartSetup setup_;
+    mutable std::map<std::string, bool> presetsMissing_;   // by ref, as last looked up
     sessions::StateTopic* topic_ = nullptr;
 };
 

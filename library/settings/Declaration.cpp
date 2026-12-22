@@ -58,6 +58,11 @@ const std::vector<std::string>* ProductDecl::groupOf(std::string_view model) con
     return nullptr;
 }
 
+std::string ProductDecl::groupKey(std::string_view model) const {
+    const std::vector<std::string>* group = groupOf(model);
+    return group ? group->front() : std::string(model);
+}
+
 std::string groupLabel(const std::vector<std::string>& group) {
     std::string out;
     for (const std::string& m : group) {
@@ -158,11 +163,18 @@ KeyDecl presetFor(const std::string& model, const std::string& firstPreset) {
     d.label = model;
     return d;
 }
+KeyDecl presetFor(const std::vector<std::string>& group, const std::string& firstPreset) {
+    KeyDecl d = presetFor(group.front(), firstPreset);
+    d.label = groupLabel(group);
+    d.help = "The startup preset of the " + d.label + "; empty: none.";
+    return d;
+}
 KeyDecl defaultModel(const std::vector<std::string>& group) {
     KeyDecl d = key("default-model", group.front(), ValueKind::Choice, "",
                     "The default model of " + groupLabel(group) + "; empty: the most powerful one, the " + group.back() + ".");
     d.choices = group;
     d.choices.insert(d.choices.begin(), "");
+    d.emptyMeans = group.back();
     return d;
 }
 KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, const std::string& defaultVariant) {
@@ -172,6 +184,7 @@ KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, 
                     "The ROM the " + model + " starts with: " + names + "or empty: " + defaultVariant + ".");
     d.choices = variants;
     d.choices.insert(d.choices.begin(), "");
+    d.emptyMeans = defaultVariant;
     return d;
 }
 KeyDecl saveFolder() {

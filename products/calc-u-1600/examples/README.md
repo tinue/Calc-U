@@ -84,8 +84,9 @@ test suite checks it).
 
 ## startup/ — startup presets
 
-One startup preset per model, offered under **Settings ▸ Startup presets**
-(bundle.yaml's `startup`), applied whenever that model is selected.
+One startup preset per group of models with the same ROM (`family:`), offered
+under **Settings ▸ Models** (bundle.yaml's `startup`), applied whenever one of
+them is selected.
 
 ## setup/ — preparation scripts
 

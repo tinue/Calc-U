@@ -90,11 +90,13 @@ bool looksLikePreset(const std::vector<std::uint8_t>& bytes) {
         p += 3;
         n -= 3;
     }
-    static const char kKey[] = "model:";
-    const std::size_t keyLen = sizeof(kKey) - 1;
+    auto starts = [&](std::size_t line, const char* key) {
+        const std::size_t len = std::strlen(key);
+        return n - line >= len && std::memcmp(p + line, key, len) == 0;
+    };
     for (std::size_t line = 0; line < n;) {
         // The line search first: a binary rarely has one, so it ends early.
-        if (n - line >= keyLen && std::memcmp(p + line, kKey, keyLen) == 0)
+        if (starts(line, "model:") || starts(line, "family:"))
             return std::memchr(p, 0, n) == nullptr && validUtf8(p, n);
         const void* nl = std::memchr(p + line, '\n', n - line);
         if (nl == nullptr) break;

@@ -33,6 +33,12 @@ std::vector<ModelGroup> Catalogue::groups() const {
     return out;
 }
 
+std::vector<ModelId> Catalogue::familyOf(const ModelId& id) const {
+    for (ModelGroup& g : groups())
+        if (std::find(g.models.begin(), g.models.end(), id) != g.models.end()) return std::move(g.models);
+    return {id};
+}
+
 namespace {
 template <class D>
 std::optional<PlaceInfo> placeOf(const D* d, const PlaceName& name, const std::vector<PeripheralDescriptor>& all) {

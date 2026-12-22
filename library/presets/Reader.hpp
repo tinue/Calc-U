@@ -49,7 +49,8 @@ struct LoadPlan {
     std::string name;   // the source's, for messages
     machine::ModelId model;
     std::optional<machine::VariantId> variant;
-    int modelLine = 0;
+    bool byFamily = false;   // `family:` without `model:`: the model it was read for
+    int modelLine = 0;       // of `model:`, else of `family:`
     std::vector<PlaceRequest> places;   // the place keys
     HeaderInfo header;
     std::map<std::string, std::shared_ptr<const ProductValue>> productHeader;   // a product's header keys
@@ -125,12 +126,15 @@ private:
 // harness's `about` and the DAP server's hello tell it.
 inline constexpr int kPresetFormat = 2;
 
-std::variant<LoadPlan, ReadError> readPreset(const PresetSource&, const ReadSetup&);
+// `readFor`: the model a preset with `family:` alone is read for, the running
+// one or the one being started; nullptr: the model its `family:` names.
+std::variant<LoadPlan, ReadError> readPreset(const PresetSource&, const ReadSetup&,
+                                             const machine::ModelId* readFor = nullptr);
 
-// Only the header keys `format-version`, `model`, `preset-name` and
+// Only the header keys `format-version`, `model`, `family`, `preset-name` and
 // `description`; no file the preset names is read.
 struct PresetHeader {
-    machine::ModelId model;
+    std::vector<machine::ModelId> models;   // the one of `model:`, else those of the family; never empty
     std::string name, description;
 };
 std::variant<PresetHeader, ReadError> readHeader(const PresetSource&, const ProductRules&, const machine::Catalogue&);

@@ -43,15 +43,18 @@ sessions::Value toValue(const Rect&);
 // "button" | "picker" | "media" | "more", id, label, icon, shown, shortShown,
 // plugged, droppable, choices, entry, mediumKind}; a panel {kind, owner, ownerPlace, hint,
 // places}; a dialog section {title, id, rows: [{row, value, shown, choices:
-// [[value, label]], resettable, min, max, name, hint, beside, resetTip}]}
-// (min, max null when unset; the last four on pages only).
+// [[value, label]], resettable, min, max, name, hint, beside, resetTip, tip, problem, enabled,
+// reason}]}
+// (min, max null when unset; from `name` on pages only).
 sessions::Value toValue(const MenuItem&);
 sessions::Value toValue(const std::vector<Menu>&);
 sessions::Value toValue(const std::vector<BarGroupModel>&);
 sessions::Value toValue(const std::vector<Panel>&);
 sessions::Value toValue(const std::vector<ShownSection>&);
 // The Settings window of a product with pages: {pages: [{id, title, summary,
-// hint, sections}], page, message, problem, legend}; null for one without.
+// hint, sections, intro, introNarrow, groups: [{id, label, cells: [{text,
+// row}]}]}], page, message, problem, legend, columns: [{title, short,
+// percent}]}; null for one without.
 // Without the host's states of the rows: a page has none.
 sessions::Value toValue(const ShownSettings&);
 

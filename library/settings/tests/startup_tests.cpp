@@ -2,6 +2,7 @@
 #include "settings/tests/TestProduct.hpp"
 #include "settings/OpenFolders.hpp"
 #include "settings/Startup.hpp"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,7 @@ using namespace calcu::settings;
 using namespace calcu::settings::test;
 
 namespace {
+std::string iniPath(const TempDir& dir) { return dir / "Test-Product/Test-Product.ini"; }
 SettingsFile withValues(const TempDir& dir, const std::string& body) {
     const std::string ini = dir / "Test-Product/Test-Product.ini";
     writeText(ini, "format-version = 1\n" + body);
@@ -130,4 +132,80 @@ TEST(default_model_and_rom) {
     CHECK_EQ(startupRom(f, "Model-A"), std::string("V1"));
     CHECK(f.set("rom", "Model-A", "V3").ok);
     CHECK(startupRom(f, "Model-A").empty());
+}
+
+// ── Model groups: a file from before them ────────────────────────────────
+
+namespace {
+
+const ProductDecl& grouped() {
+    static const ProductDecl decl = [] {
+        ProductDecl d = testProduct();
+        d.models = {"Model-A", "Model-B", "Model-C"};
+        d.modelGroups = {{"Model-A", "Model-B"}, {"Model-C"}};
+        d.keys = {family::startupModel(), family::startupLastModel(), family::defaultModel(d.modelGroups[0]),
+                  family::presetFor(d.modelGroups[0], "examples:ab"), family::presetFor(d.modelGroups[1], "")};
+        d.renamedPresets = {{"examples:b", "examples:ab"}};
+        return d;
+    }();
+    return decl;
+}
+
+struct Opened {
+    explicit Opened(const std::string& text) {
+        writeText(iniPath(dir), "format-version = 1\n" + text);
+        file.emplace(SettingsFile::open(grouped(), iniPath(dir)));
+        // A second run changes nothing more.
+        const std::string once = readText(iniPath(dir));
+        CHECK_EQ(SettingsFile::open(grouped(), iniPath(dir)).takenOver().size(), std::size_t{0});
+        CHECK_EQ(readText(iniPath(dir)), once);
+    }
+    std::string text(const char* section, const char* key) const { return file->text(section, key); }
+    TempDir dir;
+    std::optional<SettingsFile> file;
+};
+
+} // namespace
+
+// The startup model becomes its group's default, and the app starts the same machine.
+TEST(old_startup_model_becomes_the_groups_default) {
+    const Opened a("[startup]\nmodel = Model-A\n");
+    CHECK_EQ(a.text("default-model", "Model-A"), std::string("Model-A"));
+    CHECK_EQ(startupModel(*a.file), std::string("Model-A"));
+    const Opened b("[startup]\nmodel = Model-B\n");   // the default anyway; a group is named by its first model
+    CHECK_EQ(b.text("default-model", "Model-A"), std::string());
+    CHECK_EQ(b.text("startup", "model"), std::string("Model-A"));
+    CHECK_EQ(startupModel(*b.file), std::string("Model-B"));
+    const Opened c("[startup]\nmodel = Model-C\n");
+    CHECK_EQ(startupModel(*c.file), std::string("Model-C"));
+    CHECK_EQ(defaultModel(*c.file, "Model-A"), std::string("Model-B"));
+}
+
+// Once only: a group chosen later does not change its default.
+TEST(startup_group_chosen_later_keeps_the_default_model) {
+    Opened o("[startup]\nmodel = last\n");
+    CHECK(o.file->set("startup", "model", "Model-A").ok);
+    const SettingsFile again = SettingsFile::open(grouped(), iniPath(o.dir));
+    CHECK_EQ(startupModel(again), std::string("Model-B"));
+}
+
+TEST(old_presets_per_model_become_the_groups) {
+    // The default model's preset is taken; a dropped one is named.
+    const Opened both("[startup]\nmodel = last\n[preset]\nModel-A = /mine-a\nModel-B = /mine-b\nModel-C = /c\n");
+    CHECK_EQ(both.text("preset", "Model-A"), std::string("/mine-b"));
+    CHECK(!both.file->raw("preset", "Model-B"));
+    CHECK_EQ(both.text("preset", "Model-C"), std::string("/c"));
+    CHECK(both.file->takenOver().size() == 1 && both.file->takenOver()[0].find("Model-A = /mine-a") != std::string::npos);
+    CHECK_EQ(startupPreset(*both.file, "Model-B"), std::string("/mine-b"));   // asked with any model of the group
+    const Opened first("[startup]\nmodel = Model-A\n[preset]\nModel-A = /mine-a\nModel-B = examples:b\n");
+    CHECK_EQ(first.text("preset", "Model-A"), std::string("/mine-a"));
+    // Bundled ones of 1.0.0 under their present name; nothing is lost.
+    const Opened bundled("[preset]\nModel-A = examples:ab\nModel-B = examples:b\n");
+    CHECK_EQ(bundled.text("preset", "Model-A"), std::string("examples:ab"));
+    CHECK(bundled.file->takenOver().empty());
+    // "None" stays none; with one preset alone that one is taken.
+    const Opened none("[preset]\nModel-A = examples:ab\nModel-B =\n");
+    CHECK_EQ(none.text("preset", "Model-A"), std::string());
+    const Opened alone("[preset]\nModel-A = /mine-a\n");
+    CHECK_EQ(alone.text("preset", "Model-A"), std::string("/mine-a"));
 }

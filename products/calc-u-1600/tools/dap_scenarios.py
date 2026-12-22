@@ -421,7 +421,7 @@ def vscode_session(port):
     """VS Code debugs a program: the requests in the order VS Code sends
     them for a launch configuration of the extension, here a launch."""
     dap_client.vscode_session(port, PRODUCT, "launch", "Debug memtest",
-                              {"preset": DEFAULT_PC1500,
+                              {"model": "PC-1500", "preset": DEFAULT_PC1500,
                                "program": {"bin": MEMTEST_BIN, "listing": MEMTEST_LISTING, "address": "0x40C5", "after": "call"}},
                               source=MEMTEST_ASM, line=88, stop_line=89, next_line=90, register=("P", ""))
 

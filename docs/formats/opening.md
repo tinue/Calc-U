@@ -99,8 +99,8 @@ of them, else `<n> bytes` (`sizeText`).
 True when all of these hold, after an optional UTF-8 byte-order mark
 (`EF BB BF`):
 
-- some line starts with `model:` in its first column (the first line, or
-  a line after a `\n`);
+- some line starts with `model:` or `family:` in its first column (the
+  first line, or a line after a `\n`);
 - the content holds no zero byte;
 - the content is well-formed UTF-8: no overlong form, no surrogate,
   nothing above U+10FFFF.
@@ -300,14 +300,14 @@ why at warn.
 `choose-startup-preset {model, ref}` or, on the Web, `{model, files:
 [{name, bytes}]}` is the settings row's "Choose…". The command needs the
 settings file and the presets (`OpenSetup::settings`); `model` must have a
-`[preset]` key.
+`[preset]` key, or its model group has one (named after its first model).
 
 1. With `files` (only where there is a file cache), every file is written
    into the cache, the preset as well, chosen among them as in §5 step 2;
    `ref` is the preset's path in the cache.
 2. The preset is read as the startup load reads it (`PresetsPart::checkStartup`):
-   the files it names, and its model is `model`.
-3. Only when it passes is `[preset] <model>` set to `ref`; the settings topic
+   the files it names, and it is for `model` (for a group: its default model).
+3. Only when it passes is the `[preset]` key set to `ref`; the settings topic
    shows it. A file that cannot be written keeps the value for the run, with
    the notice of `set-setting`.
 

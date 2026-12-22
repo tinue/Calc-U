@@ -65,7 +65,7 @@ TEST(startup_preset_loaded) {
     CHECK_EQ(loader.calls.size(), std::size_t{1});
     if (!loader.calls.empty()) {
         CHECK_EQ(loader.calls[0].first, std::string("seg.preset.yaml"));
-        CHECK(loader.calls[0].second == std::optional<ModelId>(mt::kSeg));
+        CHECK(loader.calls[0].second.startup && loader.calls[0].second.model == mt::kSeg);
     }
     CHECK(r.machine() && holds(*r.machine(), "aux", mt::kUart) && !holds(*r.machine(), "printer", mt::kPrinter));
     CHECK_EQ(r.product.defaultsAsked, 0);
@@ -129,7 +129,7 @@ TEST(one_build_when_preset_named) {
     CHECK(r.done(c));
     CHECK_EQ(r.product.builds(), 1);
     CHECK_EQ(loader.calls.size(), std::size_t{1});
-    if (!loader.calls.empty()) CHECK(!loader.calls[0].second);   // for any model
+    if (!loader.calls.empty()) CHECK(!loader.calls[0].second.startup && loader.calls[0].second.model == mt::kSeg);   // a preset for a family builds it
     CHECK(r.machine() && r.machine()->variant() == std::optional<VariantId>(VariantId{"V2"}));
 }
 

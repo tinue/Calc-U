@@ -46,6 +46,11 @@ struct DialogPage {
     std::string summary;   // below the title in the list of pages
     std::string hint;      // beside the title on the page
     std::vector<DialogSection> sections;
+    // In place of sections a table: a row per model group
+    // (settings::ProductDecl::modelGroups), a paragraph above it; another
+    // one where a narrow window shows boxes.
+    std::string intro = {}, introNarrow = {};
+    std::vector<std::vector<std::string>> modelGroups = {};
 };
 struct DialogSpec {   // the frontend's, in order
     std::vector<DialogSection> sections;
@@ -84,6 +89,8 @@ struct ShownRow {   // what a widget shows
     std::string hint;       // the line below the control
     std::string beside;     // after the control: a checkbox's words, a unit, a range
     std::string resetTip;   // "Reset to PC-1500A"
+    std::string tip;        // the control's tooltip: a chosen file's whole path
+    bool problem = false;   // shown in the problem colour: a file that is missing
     SettingState state;     // the host's; a row without one: enabled
 };
 struct ShownSection {
@@ -91,10 +98,30 @@ struct ShownSection {
     std::vector<ShownRow> rows;
     std::string id = {};
 };
+// A cell of the table of models: a control, or text where there is never a choice.
+struct ShownCell {
+    std::string text;
+    std::optional<ShownRow> row;
+};
+struct ShownGroup {
+    std::string id, label;            // its first model; "PC-1500 / 1500A"
+    std::vector<ShownCell> cells;     // of the columns after the first
+};
 struct ShownPage {
     std::string id, title, summary, hint;
     std::vector<ShownSection> sections;
+    std::string intro = {}, introNarrow = {};
+    std::vector<ShownGroup> groups = {};   // any: the table of models in place of sections
 };
+// The table's columns. In a narrow window each group is a box, its cells the
+// rows, with these short labels; one without a control is left out there.
+struct ModelColumn {
+    const char* title;
+    const char* shortLabel;
+    int percent;   // of the table's width
+};
+inline constexpr ModelColumn kModelColumns[] = {
+    {"Models", "", 25}, {"Default model", "Default", 23}, {"ROM", "ROM", 21}, {"Startup preset", "Preset", 31}};
 struct ShownSettings {
     std::vector<ShownPage> pages;   // empty: the product has the dialog
     std::string page;               // the one shown last ([window] settings-section), else the first

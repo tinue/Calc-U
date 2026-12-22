@@ -55,7 +55,7 @@ list, named after the group's default model:
   model, **→** opens the group, **←** closes it and **Esc** closes the list.
 
 Which model is the default is a setting
-([Default models and ROMs](08-settings.md#default-models-and-roms)).
+([Default models](08-settings.md#default-models)).
 **Machine ▸ Model ▸** has the same groups; there a group with more than one
 model is a submenu, and a click only opens it.
 

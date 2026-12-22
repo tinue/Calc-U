@@ -29,7 +29,7 @@ struct App1403 {
 
     // `model`: [startup] model; `startupPresets`: the bundled ones run at the start.
     App1403(const std::string& model, bool hostFolders, bool startupPresets, calcu::shell::HostSessionSetup host) {
-        settings.set("startup", "model", model);
+        typed.setStartupModelPreference(model);
         if (!startupPresets)
             for (const std::string& m : cu1600::settingsDecl().models) settings.set("preset", m, "");
         calcu::settings::HostDirs dirs;

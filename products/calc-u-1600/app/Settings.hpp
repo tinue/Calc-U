@@ -63,11 +63,12 @@ public:
     static constexpr int kDefaultWindowHeight = 700;
 
     // [startup] model -- which model to boot into: "last" (the default)
-    // reuses lastUsedModel(), or the name of a model
-    // pins it regardless of what was last selected. The ROM it
-    // boots on is its own setting, [rom] <model>.
+    // reuses lastUsedModel(), or a group by its first model, whose default
+    // model ([default-model]) boots. The ROM it boots on is its own setting,
+    // [rom] <model>. Set to a model, that one boots: its group with it as the
+    // default.
     std::string startupModelPreference() const { return m_file.text("startup", "model"); }
-    void setStartupModelPreference(const std::string& pref) { m_file.set("startup", "model", pref); }
+    void setStartupModelPreference(const std::string& pref);
 
     // The model to boot into: the pinned preference if it names a model,
     // else [startup] last-model (the model last switched to), else the

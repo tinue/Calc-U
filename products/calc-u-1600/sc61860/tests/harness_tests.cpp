@@ -348,9 +348,11 @@ TEST(harness_runs_on_an_app_data_folder) {
 // 0. in CAL, and it takes keys.
 TEST(startup_presets_end_ready) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    for (const char* file : {"startup/default-pc1403h.pc1403h", "startup/default-pc1403.pc1403"}) {
+    for (const char* model : {"PC-1403H", "PC-1403"}) {
         c1403::test::Run r;
-        CHECK_EQ(r.line(std::string("preset examples:") + file), std::string("done\n"));
+        r.line(std::string("model ") + model);
+        CHECK_EQ(r.line("preset examples:startup/default-pc1403.pc1403"), std::string("done\n"));
+        CHECK(c1403::test::has(r.line("about"), model));
         r.line("wait");   // the ROM clears the memory
         const std::string shown = r.line("display-text");
         CHECK(c1403::test::has(shown, " 0.\n"));

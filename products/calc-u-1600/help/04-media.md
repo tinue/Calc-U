@@ -187,7 +187,7 @@ file decides:
 
 | The file holds | Opened as if by |
 |---|---|
-| a preset (`.pc1500`, `.pc1600`, `.pc1403h` and the other models' endings, or a line starting with `model:`) | **File ▸ Load Preset…** ([Presets](06-presets.md)) |
+| a preset (`.pc1500`, `.pc1600`, `.pc1403h` and the other models' endings, or a line starting with `model:` or `family:`) | **File ▸ Load Preset…** ([Presets](06-presets.md)) |
 | a module (`.module.yaml`), a RAM card (`.ramcard.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while a floppy drive is there |
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |

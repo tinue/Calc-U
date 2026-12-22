@@ -148,7 +148,7 @@ products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("load-basic t
 products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("load-basic tests/fixtures/basic/lissajou-1500.bas").text, std::string("done\n"));
 products/calc-u-1600/tests/harness_tests.cpp	CHECK(server->line("load-basic tests/fixtures/tape/pc1500_tape.wav 2").text.rfind("refused: ", 0) == 0);
 products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("open tests/fixtures/basic/lissajou-1500.bas").text,
-products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("open examples/startup/default-pc1500a.pc1500a").text,
+products/calc-u-1600/tests/harness_tests.cpp	CHECK_EQ(server->line("open examples/startup/default-pc1500.pc1500").text,
 products/calc-u-1600/tests/harness_tests.cpp	const std::string ext = f.path().extension().string();
 products/calc-u-1600/tests/machine_control_tests.cpp	std::ofstream(v1) << "format-version: 1\nmodel: PC-1600\nplotter: CE-1600P\nfloppy: Formatted\nslot-1: CE-1600M\n";
 products/calc-u-1600/tests/machine_control_tests.cpp	std::ofstream(preset) << "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-502B }\nslot-1-rom: { file: build/rom.bin }\n";

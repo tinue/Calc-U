@@ -31,6 +31,8 @@ public:
     // first models: not the order of models(), which also says what starts
     // when nothing else does.
     std::vector<ModelGroup> groups() const;
+    // The models with the firmware of a model, itself among them, ascending.
+    std::vector<ModelId> familyOf(const ModelId&) const;
     // The connector behind a place of a model and the peripherals that
     // fit it, including those added later.
     std::optional<PlaceInfo> place(const ModelId&, const PlaceName&) const;

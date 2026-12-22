@@ -293,7 +293,7 @@ Its members, in this order:
 | `wait-finished` | command, operation | — | — |
 | `idle-state` | request | — | `{takesKeys, waits, ended, busy: [..]}` |
 | `check-preset` | request | `{ref, upload?}` or `{content, name?}` | `{ok: true}` |
-| `preset-list` | request | — | `{entries: [{bundlePath, model, name, description, kind: "startup" \| "example", group, files: [..]}], cacheFolder}` (`cacheFolder`: the Web's file cache, else empty) |
+| `preset-list` | request | — | `{entries: [{bundlePath, models: [..], name, description, kind: "startup" \| "example", group, files: [..]}], cacheFolder}` (`cacheFolder`: the Web's file cache, else empty) |
 
 - `ref` is a path, or `examples:<path>` for a bundled preset. `content` is
   the preset's text; `name` names it in sentences (else `the preset`).
@@ -615,7 +615,7 @@ delete).
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `settings` | state | — | `{home, notSaved, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault}], window: {<key>: text}}` |
+| `settings` | state | — | `{home, notSaved, rows: [{section, key, kind, value, default, choices: [..], min?, max?, inUse, isDefault, emptyMeans?, missing?}], window: {<key>: text}}` |
 | `set-setting` | command | `{section, key, value}` (`value` null: the default) | — |
 | `remember-folder` | command | `{kind, folder}` | — |
 | `remember-window` | command | `{values: {<key>: value}}` | — |
@@ -627,7 +627,11 @@ delete).
   `default` is what a reset gives: the key's first value where a new file
   takes those (a model's bundled startup preset), else its default.
   `isDefault` is also true for a key the file lacks. `inUse` of
-  `[startup] model` is the model it means now.
+  `[startup] model` is the model it means now; for a product with model
+  groups its value is a group's first model. `emptyMeans`: what an empty
+  value stands for (a group's most powerful model, a model's default ROM),
+  where that is a value of its own. `missing`: `true` for a startup preset
+  whose file, or bundled preset, is not there.
 - `notSaved`: why this run's changes are not in the settings file, else
   empty.
 - `set-setting` is carried out also while an operation runs. A value the

@@ -46,7 +46,6 @@ const char* kMemtestBin = "tests/fixtures/cuasm/memtest.bin";
 const char* kMemtestListing = "tests/fixtures/cuasm/memtest.dbg.json";
 const char* kMemtestAsm = "tests/fixtures/cuasm/memtest.asm";
 const char* kPc1500Preset = "examples/startup/default-pc1500.pc1500";
-const char* kPc1500aPreset = "examples/startup/default-pc1500a.pc1500a";
 
 using calcu::dap::test::obj;
 using calcu::dap::test::TestTransport;
@@ -310,7 +309,7 @@ TEST(preset_loaded_then_paused_command_typed_when_running) {
     Client c(fx);
     c.begin();
     c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())}, {"command", Value("PRINT 6*7")}}));
-    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");   // the preset's machine
+    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500A");   // the preset is for the family
     CHECK(c.rc().paused());
     fx.runFor(0.5);
     CHECK(fx.screen().find("42") == std::string::npos);   // not typed while paused
@@ -354,7 +353,7 @@ TEST(no_entry_loaded_only_usage_told_breakpoint_stops_once) {
     Client c(fx);
     c.begin();
     const std::string stem = fs::absolute("tests/fixtures/cuasm/callx").string();
-    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())},
                              {"program", obj({{"bin", Value(stem + ".bin")},
                                               {"listing", Value(stem + ".dbg.json")},
                                               {"after", Value("stopOnEntry")}})}}));
@@ -433,7 +432,7 @@ TEST(source_mem_replaces_the_presets_module) {
     Client c(fx);
     c.begin();
     // The bundled startup preset puts a CE-163F into slot 1.
-    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500aPreset).string())},
+    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())},
                              {"program", callxInMemory(memList("mem", "ce161"))}}));
     CHECK(c.said("Loaded callx"));
     CHECK_EQ(fx.part().slotModuleName(1), std::string("CE-161"));
@@ -561,7 +560,7 @@ TEST(startup_preset_for_another_model_refused) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     SessionFixture fx;
     CHECK(started(fx));
-    fx.settings.file().set("preset", "PC-1500A", fs::absolute("tests/fixtures/presets/startup-pc1600.pc1600").string());
+    fx.settings.file().set("preset", "PC-1500", fs::absolute("tests/fixtures/presets/startup-pc1600.pc1600").string());
     Client c(fx);
     c.begin();
     c.request("attach");
@@ -659,7 +658,7 @@ TEST(request_finished_before_the_end) {
     c.gone();   // while the set-up runs
     CHECK(c.rc().paused() || fx.busy());
     for (int i = 0; i < 3000 && fx.busy(); ++i) fx.call();
-    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");   // finished
+    CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500A");   // finished
     fx.call();
     CHECK(!c.rc().paused());   // then the session ended
 }

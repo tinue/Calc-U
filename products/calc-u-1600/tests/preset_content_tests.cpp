@@ -581,9 +581,7 @@ TEST(bundle_lists_todays_entries) {
     for (const auto& e : *entries) got.push_back((e.startup ? "startup " : e.group + " ") + e.preset);
     // The bundle's groups and presets in its order.
     const std::vector<std::string> want = {"startup startup/default-pc1500.pc1500",
-                                           "startup startup/default-pc1500a.pc1500a",
                                            "startup startup/default-pc1600.pc1600",
-                                           "startup startup/default-pc1403h.pc1403h",
                                            "startup startup/default-pc1403.pc1403",
                                            "startup startup/default-pc1360.pc1360",
                                            "BASIC basic/hanoi.pc1600",
@@ -619,6 +617,6 @@ TEST(names_short_described_once_unique_per_model) {
     for (const auto& e : list) {
         CHECK(!e.name.empty() && e.name.size() <= 18);
         CHECK(!e.description.empty());
-        CHECK(seen.insert(e.model.value + "/" + e.name).second);
+        for (const auto& m : e.models) CHECK(seen.insert(m.value + "/" + e.name).second);
     }
 }

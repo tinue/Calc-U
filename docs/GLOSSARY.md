@@ -32,6 +32,7 @@ The models of a product with the same firmware, which differ in memory or
 the like: PC-1500/1500A, PC-1401/1402, PC-1403/1403H. It has no name; its
 label is built from its models ("PC-1500 / 1500A"). ROM variants do not
 split it.
+In a preset `family: <any member>` names it.
 _Avoid_: model family (for this)
 
 **Default model**:
@@ -417,7 +418,7 @@ A mapping that addresses a resource by exactly one of `file:`, `name:`,
 
 **Startup preset**:
 The preset a machine is built from when the product starts or the model is
-switched: a bundled one, or a file of the user's own chosen with
+switched, set per model, in a product with model groups per group: a bundled one, or a file of the user's own chosen with
 "Choose…", checked before it is set.
 _Avoid_: default preset
 

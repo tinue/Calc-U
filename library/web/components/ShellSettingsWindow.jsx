@@ -12,7 +12,9 @@
 //
 // Names: settings-dialog, settings-pages, settings-page-<id> (its entry in
 // the list), settings-box-<id>, settings-back, settings-message,
-// settings-close, setting-<section>-<key> with …-reset, …-shown and …-hint.
+// settings-close, setting-<section>-<key> with …-reset, …-shown and …-hint;
+// the table of models settings-models, its rows (narrow: boxes)
+// settings-group-<model>.
 
 const CALCU_SETTINGS_NARROW = 700;
 const CALCU_SETTINGS_LOW = 500;   // a phone in landscape: a slimmer list
@@ -37,22 +39,85 @@ function ShellNumberField({ name, row, set }) {
   );
 }
 
+// A choice, the startup model, a startup preset with its "Choose…".
+function ShellSettingPicker({ s, row }) {
+  const r = row.row;
+  return (
+    <select data-calcu={`setting-${r.section}-${r.key}`} aria-label={row.name} value={row.value} disabled={!row.enabled}
+      title={(row.enabled ? row.tip : row.reason) || undefined} className={row.problem ? "calcu-settings-missing" : undefined}
+      onChange={(e) => { if (row.choose && e.target.value === CALCU_CHOOSE_VALUE) s.chooseStartupPreset(r.key); else s.setSetting(r.section, r.key, e.target.value); }}>
+      {row.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      {row.choose && <option key={CALCU_CHOOSE_VALUE} value={CALCU_CHOOSE_VALUE}>{row.choose}</option>}
+    </select>
+  );
+}
+
+// Back to the default; the focus goes to the setting's control.
+function ShellSettingReset({ s, row }) {
+  const r = row.row;
+  const name = `setting-${r.section}-${r.key}`;
+  const reset = (e) => {
+    const page = e.currentTarget.closest(".calcu-settings-page");
+    s.setSetting(r.section, r.key, null);
+    const el = page && page.querySelector(`[data-calcu="${name}"]`);
+    if (el) el.focus();
+  };
+  return (
+    <button type="button" className="calcu-settings-reset" data-calcu={`${name}-reset`} title={row.resetTip}
+      aria-label={`${row.resetTip}: ${row.name}`} style={row.resettable ? undefined : { visibility: "hidden" }} onClick={reset}>↺</button>
+  );
+}
+
+// The models, a row per group; the header stays in view.
+function ShellModelsTable({ s, columns, groups }) {
+  return (
+    <div className="calcu-settings-table">
+      <table data-calcu="settings-models">
+        <colgroup>{columns.map((c) => <col key={c.title} style={{ width: `${c.percent}%` }} />)}</colgroup>
+        <thead><tr>{columns.map((c) => <th key={c.title} scope="col">{c.title}</th>)}</tr></thead>
+        <tbody>
+          {groups.map((g) => (
+            <tr key={g.id} data-calcu={`settings-group-${g.id}`}>
+              <th scope="row">{g.label}</th>
+              {g.cells.map((c, i) => (
+                <td key={i}>
+                  {c.row
+                    ? <div className="calcu-settings-cell"><ShellSettingPicker s={s} row={c.row} /><ShellSettingReset s={s} row={c.row} /></div>
+                    : <span className="calcu-settings-fixed">{c.text}</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// The same in a narrow window: a box per group, without what is no choice.
+function ShellModelBoxes({ s, columns, groups }) {
+  return <div className="calcu-settings-groups">{groups.map((g) => (
+    <fieldset key={g.id} className="calcu-settings-box" data-calcu={`settings-group-${g.id}`}>
+      <legend>{g.label}</legend>
+      {g.cells.map((c, i) => c.row && (
+        <div key={i} className="calcu-settings-row">
+          <span className="calcu-settings-label">{columns[i + 1].short}</span>
+          <span className="calcu-settings-control"><ShellSettingPicker s={s} row={c.row} /></span>
+          <ShellSettingReset s={s} row={c.row} />
+        </div>
+      ))}
+    </fieldset>
+  ))}</div>;
+}
+
 function ShellPageRow({ s, row }) {
   const r = row.row;
-  const line = React.useRef(null);
   const name = `setting-${r.section}-${r.key}`;
   const set = (v) => s.setSetting(r.section, r.key, v);
   if (r.widget === "note") return <div className="calcu-settings-hint" data-calcu={name}>{r.label}</div>;
   let control = null;
   if (r.widget === "startup-model" || r.widget === "choice" || r.widget === "startup-preset") {
-    const chooses = r.widget === "startup-preset" && !!row.choose;
-    control = (
-      <select data-calcu={name} aria-label={row.name} value={row.value}
-        onChange={(e) => { if (chooses && e.target.value === CALCU_CHOOSE_VALUE) s.chooseStartupPreset(r.key); else set(e.target.value); }}>
-        {row.choices.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        {chooses && <option key={CALCU_CHOOSE_VALUE} value={CALCU_CHOOSE_VALUE}>{row.choose}</option>}
-      </select>
-    );
+    control = <ShellSettingPicker s={s} row={row} />;
   } else if (r.widget === "integer") {
     control = <ShellNumberField name={name} row={row} set={set} />;
   } else if (r.widget === "slider") {
@@ -76,21 +141,15 @@ function ShellPageRow({ s, row }) {
   } else {
     return null;   // folders and a host's states: a page has neither
   }
-  const reset = () => {
-    set(null);
-    const el = line.current && line.current.querySelector(`[data-calcu="${name}"]`);
-    if (el) el.focus();
-  };
   return (
     <React.Fragment>
-      <div className="calcu-settings-row" ref={line}>
+      <div className="calcu-settings-row">
         <span className="calcu-settings-label">{r.label}</span>
         <span className="calcu-settings-control">
           {control}
           {r.widget === "integer" && row.beside && <span className="calcu-settings-hint">{row.beside}</span>}
         </span>
-        <button type="button" className="calcu-settings-reset" data-calcu={`${name}-reset`} title={row.resetTip}
-          aria-label={`${row.resetTip}: ${row.name}`} style={row.resettable ? undefined : { visibility: "hidden" }} onClick={reset}>↺</button>
+        <ShellSettingReset s={s} row={row} />
       </div>
       {row.hint && <div className="calcu-settings-hint calcu-settings-below" data-calcu={`${name}-hint`}>{row.hint}</div>}
     </React.Fragment>
@@ -103,6 +162,7 @@ function ShellSettingsWindow({ shell, room }) {
   const width = (room && room.width) || window.innerWidth, height = (room && room.height) || window.innerHeight;
   const top = (room && room.top) || 0;
   const narrow = width < CALCU_SETTINGS_NARROW;
+  const boxes = narrow || height < CALCU_SETTINGS_LOW;   // no room for the table of models: a phone
   const [pageId, setPageId] = React.useState(w.page);
   const [atPage, setAtPage] = React.useState(false);   // narrow: the page, else the list
   const [moved, setMoved] = React.useState({ x: 0, y: 0 });
@@ -173,7 +233,12 @@ function ShellSettingsWindow({ shell, room }) {
             <h2>{page.title}</h2>
             <span className="calcu-settings-hint">{page.hint}</span>
           </div>
-          <div className="calcu-settings-content" key={page.id}>
+          {page.intro && !boxes && <div className="calcu-settings-hint calcu-settings-intro">{page.intro}</div>}
+          <div className={page.groups.length && !boxes ? "calcu-settings-content calcu-settings-tabled" : "calcu-settings-content"} key={page.id}>
+            {page.introNarrow && boxes && <div className="calcu-settings-hint">{page.introNarrow}</div>}
+            {page.groups.length > 0 && (boxes
+              ? <ShellModelBoxes s={s} columns={w.columns} groups={page.groups} />
+              : <ShellModelsTable s={s} columns={w.columns} groups={page.groups} />)}
             {page.sections.map((b) => (
               <fieldset key={b.id} className="calcu-settings-box" data-calcu={`settings-box-${b.id}`}>
                 <legend>{b.title}</legend>

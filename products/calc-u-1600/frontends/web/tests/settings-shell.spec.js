@@ -54,7 +54,7 @@ test('a change is marked, the reset takes it back and nothing moves', async ({ p
   await expect(page.locator(c('settings-message'))).toHaveText('Changes apply at once and are saved.');
   await expect(page.locator(c('setting-startup-model-hint'))).toContainText('ran last');
   await page.locator(c('setting-startup-model')).selectOption('PC-1403');
-  await expect(page.locator(c('setting-startup-model-hint'))).toHaveText('Starts the PC-1403.');
+  await expect(page.locator(c('setting-startup-model-hint'))).toHaveText('Starts the PC-1403H, the default model of its group.');
 });
 
 test('the page shown last comes back, the title bar moves the window', async ({ page }) => {
@@ -77,6 +77,31 @@ test('the page shown last comes back, the title bar moves the window', async ({ 
   await open(page);
   await expect(dialog(page).locator('h2')).toHaveText('Models');
   await expect(page.locator(c('setting-preset-PC-1600'))).toBeVisible();
+});
+
+test('the table of models', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await h.gotoReady(page);
+  await open(page);
+  await page.locator(c('settings-page-models')).click();
+  await expect(dialog(page).locator('thead th')).toHaveText(['Models', 'Default model', 'ROM', 'Startup preset']);
+  // The PC-1500A has one ROM, the PC-1500 three: the control stays where it is.
+  const off = page.locator(c('setting-rom-PC-1500A'));
+  await expect(off).toBeDisabled();
+  await expect(off).toHaveAttribute('title', 'The PC-1500A has one ROM');
+  const at = await box(page, 'setting-rom-PC-1500A');
+  await expect(page.locator(c('settings-group-PC-1360'))).toContainText('One ROM');
+  await expect(page.locator(c('setting-default-model-PC-1600'))).toHaveCount(0);
+  await page.locator(c('setting-default-model-PC-1500')).selectOption({ label: 'PC-1500' });
+  const rom = page.locator(c('setting-rom-PC-1500'));
+  await expect(rom).toBeEnabled();
+  expect(await box(page, 'setting-rom-PC-1500')).toEqual(at);
+  await rom.selectOption('A01');
+  await expect.poll(() => value(page, 'rom', 'PC-1500')).toBe('A01');
+  await expect(page.locator(c('setting-rom-PC-1500-reset'))).toHaveAttribute('title', 'Reset to A04');
+  await page.locator(c('setting-default-model-PC-1500-reset')).click();
+  await expect(off).toBeDisabled();
+  await expect(page.locator(c('setting-default-model-PC-1500'))).toBeFocused();
 });
 
 test('the menu titles are readable in the dark', async ({ page }) => {
@@ -125,6 +150,21 @@ test.describe('a phone', () => {
     expect(reset.x + reset.width).toBeLessThanOrEqual(390);   // nothing beside the screen
     await page.locator(c('settings-back')).tap();
     await expect(page.locator(c('settings-pages'))).toBeVisible();
+    // The models in boxes, without what is never a choice.
+    await page.locator(c('settings-page-models')).tap();
+    await expect(dialog(page).locator('table')).toHaveCount(0);
+    await expect(page.locator(c('settings-group-PC-1360')).locator('.calcu-settings-label')).toHaveText(['Preset']);
+    await expect(page.locator(c('settings-group-PC-1500')).locator('.calcu-settings-label')).toHaveText(['Default', 'ROM', 'Preset']);
+    await expect(page.locator(c('settings-group-PC-1600')).locator('.calcu-settings-label')).toHaveText(['ROM', 'Preset']);
+    const last = await box(page, 'setting-preset-PC-1600-reset');
+    expect(last.x + last.width).toBeLessThanOrEqual(390);
+    await page.setViewportSize({ width: 844, height: 390 });   // two columns
+    await expect.poll(async () => {
+      const [a, b] = [await box(page, 'settings-group-PC-1360'), await box(page, 'settings-group-PC-1401')];
+      return a.y === b.y && b.x > a.x + a.width;
+    }).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(c('settings-back')).tap();
     await page.locator(c('settings-close')).tap();
     await expect(dialog(page)).toHaveCount(0);
   });
