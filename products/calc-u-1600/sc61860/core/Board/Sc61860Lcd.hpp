@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "machine/Descriptor.hpp"
@@ -82,6 +83,8 @@ public:
     const Panel& panel() const { return *panel_; }
 
     std::uint8_t read(std::uint16_t offset) const { return offset < ram_.size() ? ram_[offset] : 0xFF; }
+    // Whether the ROM has the symbol `name` set, lit or the display off.
+    bool symbolSet(std::string_view name) const;
     // `now`: the board's clock in CPU cycles, never going back.
     void write(std::uint16_t offset, std::uint8_t v, std::uint64_t now);
     // The control port's value: b0 DIS, b3 OFF.

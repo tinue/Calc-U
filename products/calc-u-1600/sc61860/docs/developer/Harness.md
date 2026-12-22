@@ -41,7 +41,7 @@ its ROM tokenized (`.img`, checked for their structure only); it comes out by
 | Card | none | `slot-1`, the PC-1360's cards; without one it shows only `*` |
 | Cold boot | asks nothing | MEMORY ALL CLEAR O.K.? on a fresh card; ENTER |
 | Display | 2 x 24 characters | as the PC-1403's |
-| Modes | the slide switch: `key run`, `key pro`, `key rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
+| Modes | the slide switch: `key mode` (RUN and PRO in turn), `key shift mode` (RSV), or a position by name: `key run`, `key pro`, `key rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
 | Program area | pointers 66E1 (start), 66E3 (end); from 4080 | pointers FF01, FF03; from the card's start + 30 |
 | Peripherals | CE-126P with its cassette | CE-126P with its cassette, CE-140F, host drive |
 

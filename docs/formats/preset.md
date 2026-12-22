@@ -919,6 +919,9 @@ ASCII spellings of the printer names with characters outside ASCII:
 - `plus`, `minus`, `mul`, `div`, `eq`, `dot`;
 - `enter`, `spc` (SPACE), `cce` (C·CE), `brk` (BRK), `shift`, `def`, `up`,
   `down`, `left`, `right`;
+- `mode` moves the slide switch as the MODE key of other models does: RUN and
+  PRO in turn, `shift mode` to RSV, from there back to RUN. The machine has no
+  such key;
 - `run`, `pro`, `rsv`: the positions of the slide switch. Pressing one leaves
   the slide there; a new machine is at `run`. OFF is `switch: power off`.
 

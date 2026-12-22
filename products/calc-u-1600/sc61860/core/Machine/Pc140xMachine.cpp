@@ -453,6 +453,12 @@ void Pc140xMachine::codeAt(std::uint16_t pc, std::uint8_t out[3]) const {
 }
 
 bool Pc140xMachine::boardKey(const std::string& name, bool down) {
+    // SHIFT holds for the next key: the ROM keeps it in the display's
+    // symbol, and clears it once it has seen the slide move.
+    if (name == Sc61860Keyboard::kMode && !model_.keys->positions.empty()) {
+        if (down) board_->keyboard().modeKey(board_->lcd().symbolSet("SHIFT"));
+        return true;
+    }
     return board_->keyboard().press(name, down);
 }
 

@@ -164,7 +164,14 @@ std::vector<std::string> Sc61860Keyboard::names(const Matrix& m) {
     for (const Key& k : m.keys) out.emplace_back(k.name);
     out.emplace_back(kBrk);
     for (const Position& p : m.positions) out.emplace_back(p.name);
+    if (!m.positions.empty()) out.emplace_back(kMode);
     return out;
+}
+
+void Sc61860Keyboard::modeKey(bool shifted) {
+    constexpr std::size_t kRun = 0, kPro = 1, kRsv = 2;
+    if (powerOff_ || matrix_->positions.empty()) return;
+    position_ = shifted ? kRsv : position_ == kRun ? kPro : kRun;
 }
 
 bool Sc61860Keyboard::press(std::string_view name, bool down) {
