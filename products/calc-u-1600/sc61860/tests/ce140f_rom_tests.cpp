@@ -445,3 +445,27 @@ TEST(ce140f_rom_pc1360) {
     command(r, "RUN");
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
+
+// The PC-1460 (harness only), a PC-1403 to the drive: SAVE and LOAD on the
+// host drive and on the CE-140F's disk.
+TEST(ce140f_rom_pc1460) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    TempFolder folder("c1460-host-drive");
+    for (const bool host : {true, false}) {
+        Run r;
+        if (!c1403::test::ready(r, c1403::kPc1460)) return;
+        if (host) {
+            CHECK_EQ(r.line("host-drive " + folder.str()), std::string("done\n"));
+        } else {
+            CHECK_EQ(r.line("attach disk-drive CE-140F"), std::string("done\n"));
+            CHECK_EQ(r.line("floppy { name: Formatted }"), std::string("done\n"));
+        }
+        program(r, {"10 PRINT 7*6"});
+        CHECK(ok(command(r, "SAVE \"X:T\"")));
+        if (host) CHECK(fs::exists(folder.path() / "T.BAS"));
+        program(r, {});
+        CHECK(ok(command(r, "LOAD \"X:T\"")));
+        command(r, "RUN");
+        CHECK_EQ(r.line("expect 42"), std::string("done\n"));
+    }
+}

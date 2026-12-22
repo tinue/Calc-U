@@ -23,12 +23,13 @@ inline constexpr const char* kPc1401 = "PC-1401";
 inline constexpr const char* kPc1402 = "PC-1402";
 inline constexpr const char* kPc1421 = "PC-1421";
 inline constexpr const char* kPc1360 = "PC-1360";
+inline constexpr const char* kPc1261 = "PC-1261";
+inline constexpr const char* kPc1460 = "PC-1460";
 
 struct Model1403 {
-    // Board B (Board1403): the gate array, ROM banks, and the 11-pin port's
-    // IO1 and IO2, which the drives need. Board1401: none of them. Board1360:
-    // its own gate array and banks, IO1 and IO2 on its PORT L.
-    enum class Board { B, Pc1401, Pc1360 };
+    // Board B (Board1403): the gate array and ROM banks. Board1401 and
+    // Board1261: none of them. Board1360: its own gate array and banks.
+    enum class Board { B, Pc1401, Pc1360, Pc1261 };
 
     const char* id;
     const char* cpu;
@@ -37,8 +38,8 @@ struct Model1403 {
     const Sc61860Keyboard::Matrix* keys;
     const Sc61860Lcd::Panel* panel;
     const std::vector<calcu::machine::RomEntry>* roms;   // the CPU ROM first
-    // The RAM, [ramStart, ramEnd) (the PC-1360's: the most its two cards
-    // can fill), the ROM's system RAM and its BASIC, the program loaders'.
+    // The RAM, [ramStart, ramEnd) (with card slots: the most the cards can
+    // fill), the ROM's system RAM and its BASIC, the program loaders'.
     std::uint16_t ramStart;
     std::uint32_t ramEnd;
     const SystemRam* systemRam;
@@ -47,6 +48,8 @@ struct Model1403 {
     // watches; the trace header's model.
     std::uint16_t keyScan, keyScanReturn;
     std::uint16_t traceModel;
+    bool drives;      // its 11-pin port drives IO1 and IO2, which the CE-140F needs
+    int cardSlots;    // the RAM card slots, slot-1 on
     bool inspector;   // the INSPECTOR's views know its system RAM
     bool gui;         // in the GUIs' catalogue: it has a faceplate
     // The key held with the RESET button so that the ROM keeps the RAM.

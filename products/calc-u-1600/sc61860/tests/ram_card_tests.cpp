@@ -327,6 +327,7 @@ TEST(source_cards_every_size_in_each_slot) {
     }
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "card2k"}), std::string("slot-1 RAM-8K, slot-2 RAM-2K"));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {}), std::string());
+    CHECK_EQ(sourcePlaces(c1403::kPc1460, {"", "card8k", ""}), std::string("slot-1 RAM-8K"));   // its one slot
 }
 
 TEST(source_cards_refused) {
@@ -336,7 +337,8 @@ TEST(source_cards_refused) {
              std::string("The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
              std::string("The source's .mem2 names ce161, a module Calc-U-1600 does not have."));
-    for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421}) {
+    for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421,
+                              c1403::kPc1261}) {
         const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
         CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");
         CHECK_EQ(sourcePlaces(model, {"", "card8k", ""}), takes + ".mem1).");

@@ -17,9 +17,9 @@ namespace {
 // the SC61860 to debug, and the 11-pin
 // port. The printer fits every board's port and comes first, so the bar's
 // pickers keep their places across the models; the drives need IO1 and IO2,
-// which board B and the PC-1360's have and the PC-1401's lacks. The
-// PC-1360's two module slots come after the port's places, so those keep
-// their places on every model.
+// (Model1403::drives). The module slots of the PC-1360 (two) and the
+// PC-1460 (one) come after the port's places, so those keep their places on
+// every model.
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
@@ -41,21 +41,22 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     };
     ConnectorDescriptor port{ConnectorId{kPort11}, "11-pin port", {}};
     d.places = {place(kPrinterPlace, kPort11PrinterPinOut)};
-    if (m.board != Model1403::Board::Pc1401) {
+    if (m.drives) {
         port.pinOuts = {pinOut(kPort11PinOut), pinOut(kPort11HostDrivePinOut)};
         d.places.push_back(place(kDiskDrivePlace, kPort11PinOut));
         d.places.push_back(place(calcu::media::kHostDrivePlace, kPort11HostDrivePinOut));
     }
     port.pinOuts.push_back(pinOut(kPort11PrinterPinOut));
     d.connectors = {std::move(port)};
-    if (m.board == Model1403::Board::Pc1360) {
+    if (m.cardSlots > 0) {
         // A card goes in with the power off: the ROM sets the cards up when
-        // the machine starts [ROM:pc1360/B3-1360.rom@41B3].
+        // the machine starts [ROM:pc1360/B3-1360.rom@41B3],
+        // [ROM:pc1460/extrom02.bin@4159].
         d.connectors.push_back(ConnectorDescriptor{
             ConnectorId{kModuleSlots}, "module slots",
             {PinOutDescriptor{PinOutId{kRamCardPinOut}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
-        for (const char* slot : {kSlot1, kSlot2})
-            d.places.push_back(PlaceDescriptor{PlaceName{slot}, ConnectorId{kModuleSlots}, PinOutId{kRamCardPinOut}, 1});
+        for (int s = 0; s < m.cardSlots; ++s)
+            d.places.push_back(PlaceDescriptor{PlaceName{kSlots[s]}, ConnectorId{kModuleSlots}, PinOutId{kRamCardPinOut}, 1});
     }
     return d;
 }

@@ -18,14 +18,14 @@ _Avoid_: suite
 **Model**:
 A real device a product reproduces and the user picks: TI-59, TI-58,
 TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360. The PC-1421 is a model of the harness only.
+PC-1360. The PC-1421, PC-1261 and PC-1460 are models of the harness only.
 _Avoid_: machine variant, variant (for this)
 
 **Model family**:
 Models that share their hardware and code: the TI-58/58C/59 in Calc-U-59;
 in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, the
-PC-1403H/1403/1401/1402/1360 and the harness's PC-1421, named after their
-CPU.
+PC-1403H/1403/1401/1402/1360 and the harness's PC-1421/1261/1460, named
+after their CPU.
 
 **Variant**:
 A user-selectable revision of a model or device that changes behaviour,

@@ -301,3 +301,109 @@ TEST(port11_select_start_time) {
     to(1);
     CHECK(!w.ack());
 }
+
+// ── The older computers' select (SelWire), as a PC-1261's ROM drives it ──
+
+namespace {
+
+struct Pc1261Port {
+    static constexpr std::uint8_t kSel1 = c1403::kIo1, kSel2 = c1403::kIo2, kBoth = kSel1 | kSel2;
+    Ce126p p{Board1403::kCyclesPerSecond};
+    Port11Lines l;
+    std::uint64_t t = 0;
+    std::uint8_t sel = 0;
+
+    void run(std::uint64_t cycles) {
+        p.update(l, t);
+        t += cycles;
+        p.update(l, t);
+    }
+    void set(std::uint8_t s, std::uint64_t cycles) {
+        sel = l.data = s;
+        run(cycles);
+    }
+    // The ROM's search for a printer: one BUSY pulse between two ACL.
+    bool found() {
+        set(kBoth, 260);
+        set(kSel2, 230);
+        CHECK(!p.ack());
+        l.busy = true;
+        run(5);
+        const bool there = p.ack();
+        l.busy = false;
+        run(1000);
+        set(kBoth, 260);
+        set(kSel2, 230);
+        set(0, 230);
+        return there;
+    }
+    void byte(std::uint8_t v, int bits = 8) {
+        for (int i = 0; i < bits; ++i) {
+            l.data = static_cast<std::uint8_t>(sel | (v >> i & 1 ? c1403::kDout : 0));
+            run(15);
+            CHECK(!p.ack());
+            l.busy = true;
+            run(5);
+            CHECK(p.ack());
+            l.busy = false;
+            run(25);
+        }
+    }
+};
+
+} // namespace
+
+// The search finds the printer and prints nothing; bytes print, 30 as the
+// digit 0 and 4F as the letter O; a byte broken off is dropped; after 0D ACK
+// stays high for the line, but not during a search.
+TEST(ce126p_sel_prints_and_waits) {
+    Pc1261Port c;
+    CHECK(c.found());
+    CHECK(c.p.line().empty());
+    c.set(c.kSel2, 230);
+    c.byte('A');
+    c.byte(0x30);
+    c.byte(0x4F);
+    c.byte(0xFF, 3);
+    c.set(0, 230);
+    c.set(c.kSel2, 230);
+    c.byte('B');
+    CHECK((c.p.line() == std::vector<std::uint8_t>{'A', 0xF0, 0x30, 'B'}));
+    c.byte(0x0D);
+    CHECK(c.p.ack());
+    c.set(0, 230);
+    CHECK(c.found());
+    c.set(c.kSel2, 1300 * kMs);
+    CHECK(!c.p.ack());
+}
+
+// SEL1 alone runs the motor, by time alone: no line changes after it.
+TEST(ce126p_sel1_is_the_remote) {
+    Pc1261Port c;
+    c.l.data = c.kSel1;
+    c.p.update(c.l, 0);
+    c.p.tapeOut(false, 100);
+    CHECK(!c.p.deck().status().motor);
+    c.p.tapeOut(false, 100);
+    CHECK(c.p.deck().status().motor);
+    c.t = 200;
+    c.set(0, 5);
+    CHECK(!c.p.deck().status().motor);
+}
+
+// The nibbles a PC-1403 sends the drive are no SEL: BUSY rises within 0.5 ms.
+TEST(ce126p_sel_ignores_the_drives_nibbles) {
+    Pc1261Port c;
+    for (int v = 0; v < 16; ++v) {
+        c.set(static_cast<std::uint8_t>(v), 115);
+        CHECK(!c.p.ack());
+        c.l.busy = true;
+        c.run(500);
+        CHECK(!c.p.ack());
+        CHECK(!c.p.deck().status().motor);
+        c.l.busy = false;
+        c.run(5);
+        c.set(0, 5);
+    }
+    CHECK(c.p.line().empty());
+}

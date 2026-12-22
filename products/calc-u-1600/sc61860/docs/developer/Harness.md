@@ -6,7 +6,8 @@ PC-1360 as it runs the PC-1600 (`model PC-1403H`, a preset);
 startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
-no INSPECTOR, whose views are the PC-1401's. The PC-1360 (`.pc1360`)
+no INSPECTOR, whose views are the PC-1401's. So do the PC-1261
+(`.pc1261`) and the PC-1460 (`.pc1460`), below. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5), its RAM cards in the module slots `slot-1` and
@@ -23,6 +24,31 @@ commands, the host drive, the CE-140F and `c1600 save-basic`. The product's
 other values and commands are in its
 [Harness.md](../../../docs/developer/Harness.md), the common harness in
 `docs/formats/harness.md` at the repository root.
+
+## PC-1261 and PC-1460
+
+Harness only, no INSPECTOR. Their ROM is the only tokenizer: libsharpdx
+does not know their BASIC, so listings (`open`, `list-basic`, `c1600
+save-basic`) and `CSAVE` tape images are refused. A program goes in by
+`type`, by `CLOAD` from the cassette, on the PC-1460 by `LOAD`, or as lines
+its ROM tokenized (`.img`, checked for their structure only); it comes out by
+`peek` of the program area, `CSAVE`, `LLIST` or `SAVE`.
+
+| | PC-1261 | PC-1460 |
+|---|---|---|
+| Board | `Board1261`: SC61860A11, 10 KB at 4000–67FF, no banks | `Board1403` with the SC61860A29, banks 00–03 at 4000 |
+| ROMs | `PC1261-CPU.bin`, `PC1261-BASIC.bin` | `PC1460-INTROM.bin`, `PC1460-BANK00.bin` … `BANK03.bin` |
+| Card | none | `slot-1`, the PC-1360's cards; without one it shows only `*` |
+| Cold boot | asks nothing | MEMORY ALL CLEAR O.K.? on a fresh card; ENTER |
+| Display | 2 x 24 characters | as the PC-1403's |
+| Modes | the slide switch: `key run`, `key pro`, `key rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
+| Program area | pointers 66E1 (start), 66E3 (end); from 4080 | pointers FF01, FF03; from the card's start + 30 |
+| Peripherals | CE-126P with its cassette | CE-126P with its cassette, CE-140F, host drive |
+
+The PC-1261 selects the CE-126P with two lines, SEL1 (the cassette) and SEL2
+(the printer), not with a code on XOUT (`port11/Port11/SelWire`), and sends
+30 for the digit 0 and 4F for the letter O. The PC-1460's 15-pin serial port
+has no peer.
 
 ## Program files
 

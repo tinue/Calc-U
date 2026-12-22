@@ -196,6 +196,11 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         if (error) *error = "This machine has no BASIC program.";
         return std::nullopt;
     }
+    const BasicDialect& basic = memory->basic();
+    if (!basic.device) {
+        if (error) *error = noDialect(basic) + ".";
+        return std::nullopt;
+    }
     const std::vector<std::uint8_t> area = program::programArea(*memory);
     if (area.empty()) {
         if (error) *error = "The BASIC pointers frame no program area.";
@@ -209,7 +214,7 @@ std::optional<std::vector<std::string>> listProgram(calcu::machine::Machine& m, 
         if (to <= from) return true;
         using Diff = std::ptrdiff_t;
         sharpdx::Lines l = sharpdx::detokenize(
-            memory->basic().device, std::vector<std::uint8_t>(area.begin() + static_cast<Diff>(from), area.begin() + static_cast<Diff>(to)));
+            *basic.device, std::vector<std::uint8_t>(area.begin() + static_cast<Diff>(from), area.begin() + static_cast<Diff>(to)));
         if (!l.ok && error) *error = l.error;
         out.insert(out.end(), l.lines.begin(), l.lines.end());
         return l.ok;

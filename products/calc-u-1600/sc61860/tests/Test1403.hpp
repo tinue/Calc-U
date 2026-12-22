@@ -45,8 +45,8 @@ inline const calcu::machine::Catalogue& cardCatalogue() {
 }
 
 // The model on the images of `set`, or null with the reason in `error`;
-// with sound at `soundRate` samples per second (0: none). The PC-1360 gets a
-// fresh 32 KB RAM card in slot 1: it shows only `*` without one.
+// with sound at `soundRate` samples per second (0: none). A model with card
+// slots gets a fresh 32 KB RAM card in slot 1: it shows only `*` without one.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
                                                              int soundRate = 0) {
@@ -60,7 +60,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, std::nullopt);
-    if (model == kPc1360) {
+    if (modelOf(model)->cardSlots) {
         PeripheralRequest card;
         card.place = PlacePath{{PlaceName{kSlot1}}};
         card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
@@ -75,6 +75,8 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
 // The ROMs of `model` are all there and good.
 inline bool romsFor(const char* model) { return buildMachine(roms(), model) != nullptr; }
 inline constexpr const char* kNoPc1360Roms = "the PC-1360's ROMs are not in roms/ (roms/fetch_roms.sh)";
+inline constexpr const char* kNoPc1261Roms = "the PC-1261's ROMs are not in roms/ (roms/fetch_roms.sh)";
+inline constexpr const char* kNoPc1460Roms = "the PC-1460's ROMs are not in roms/ (roms/fetch_roms.sh)";
 
 // The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
 inline Board1401 board1401(const char* model) {

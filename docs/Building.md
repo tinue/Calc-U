@@ -82,8 +82,8 @@ and checks every file against its md5:
 - Calc-U-1600: the dumps of the PC-1500, PC-1500A and PC-1600 and their
   peripherals, the CE-502B's module definition (`CE-502B.module.yaml`,
   which holds the module's ROM), and the dumps of the PC-1403H and PC-1403
-  (one set), the PC-1401 and PC-1402 (one set), the PC-1360 and the
-  PC-1421.
+  (one set), the PC-1401 and PC-1402 (one set), the PC-1360, the
+  PC-1421, the PC-1261 and the PC-1460.
 
 The builds bundle the set with the apps (the Qt6 app's resources, the
 Web `dist/`). Skipping this step doesn't fail the build, but the built

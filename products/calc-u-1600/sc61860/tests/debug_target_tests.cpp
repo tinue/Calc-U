@@ -423,6 +423,33 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
     CHECK_EQ(field(after, "R"), field(before, "R"));
 }
 
+// The far-call code between banks, passed through by a step: the PC-1403's
+// and the PC-1460's at the same addresses, the first bank's stubs up to 420B;
+// none on the PC-1360 and the models without banks.
+TEST(sc61860_pass_through_is_the_four_bank_roms) {
+    const std::pair<const char*, std::uint8_t> cases[] = {
+        {c1403::kPc1403H, 0x08}, {c1403::kPc1460, 0x00}, {c1403::kPc1360, 0xFF}, {c1403::kPc1261, 0xFF}};
+    for (const auto& [model, first] : cases) {
+        SKIP_UNLESS(c1403::test::romsFor(model), c1403::test::kNoRoms);
+        const auto machine = c1403::test::buildMachine(c1403::test::roms(), model);
+        const DebugTarget& t = machine->debugging()->target(0);
+        auto& board = static_cast<c1403::Pc140xMachine&>(*machine).board();
+        const bool has = first != 0xFF;
+        CHECK_EQ(t.passThrough(0x1D58), has);
+        CHECK_EQ(t.passThrough(0xFF8C), has);
+        CHECK(!t.passThrough(0x1FD0));
+        if (!has) {
+            CHECK(!t.passThrough(0x4000));
+            continue;
+        }
+        board.write(0x3C00, first);
+        CHECK(t.passThrough(0x420B));
+        board.write(0x3C00, static_cast<std::uint8_t>(first + 1));
+        CHECK(t.passThrough(0x40FF));
+        CHECK(!t.passThrough(0x4100));
+    }
+}
+
 // The harness's `asm`, the Debug Console's mini-assembler on the bus owner
 // (docs/DAP.md, Debug Console commands): only while paused; a line written
 // at once and printed; a block, a line per `asm <line>` up to `asm .`, its

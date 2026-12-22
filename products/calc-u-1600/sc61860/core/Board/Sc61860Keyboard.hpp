@@ -14,6 +14,9 @@
 //   PC-1401/1402/1421  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
 //   PC-1360  KS1-KS8, the gate-array register 3E00; OFF joins IA7 and IA8;
 //            the export model's jumper joins KS8 and IA7
+//   PC-1261  IB1-IB3; the slide switch RSV/PRO/RUN/OFF joins IB4 with IB1,
+//            IB2, nothing or IA8 [ROM:pc1261/cpu-1261.rom@18DA], a strap of
+//            the export model IB4 with IB3 [ROM:pc1261/cpu-1261.rom@191A]
 // PC-1403-Ref PC-140x/PC-140x-Keyboard.md (matrices, emulator model),
 // PC-1350-1360/PC-1360-Memory-Map.md (Key matrix). Key names are those of
 // the faceplate's key wells (app/Faceplate1403Layout).
@@ -30,18 +33,26 @@ public:
         std::uint8_t strobe, sense;
     };
     // Where the POWER switch at OFF shows.
-    enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1 };
+    enum class PowerSwitch { JoinsIa7Ia8, RaisesIb1, JoinsIb4Ia8 };
+    // A position of the mode slide switch, set as a key: pressing it leaves
+    // the slide there. The IB line (0-based) it joins with IB4, or none.
+    struct Position {
+        const char* name;
+        std::uint8_t joins;   // a bit mask of IB1-IB3; 0: none
+    };
     struct Matrix {
         std::span<const Key> keys;
         PowerSwitch power;
         const Key* jumper = nullptr;   // a strobe and a sense line always joined
+        std::span<const Position> positions = {};   // of the slide switch, the first a new machine's
     };
     static const Matrix& pc1403();   // PC-1403 and PC-1403H
     static const Matrix& pc1401();   // PC-1401 and PC-1402
     static const Matrix& pc1421();
     static const Matrix& pc1360();
+    static const Matrix& pc1261();
     static constexpr const char* kBrk = "brk";
-    // Every key name of `m`, BRK included.
+    // Every key name of `m`, BRK and the slide switch's positions included.
     static std::vector<std::string> names(const Matrix& m);
 
     explicit Sc61860Keyboard(const Matrix& m) : matrix_(&m) {}
@@ -52,6 +63,10 @@ public:
     bool anyHeld() const { return !held_.empty(); }
     void setPowerSwitchOff(bool off) { powerOff_ = off; }
     bool powerSwitchOff() const { return powerOff_; }
+    // The IB lines the slide switch joins with IB4 where it is now; none at OFF.
+    std::uint8_t slideJoins() const {
+        return powerOff_ || matrix_->positions.empty() ? 0 : matrix_->positions[position_].joins;
+    }
 
     // The IA pins as INA reads them: the lines the CPU drives (the IA latch
     // as last put out), plus every line a closed key joins to a driven one.
@@ -61,6 +76,7 @@ public:
 private:
     const Matrix* matrix_;
     std::set<std::size_t> held_;   // indexes into the matrix's keys
+    std::size_t position_ = 0;     // of the slide switch, into the matrix's positions
     bool brk_ = false;
     bool powerOff_ = false;
 };

@@ -30,8 +30,6 @@
 // top and slot 1's card just below it; 00-03 (only the ROM's self-test) put
 // slot 1 at the top with that size. How the gate array decodes SLOT is read
 // off the ROM's uses (unverified); below the cards it reads the open bus.
-// A card comes and goes at any time and keeps its bytes (it has a battery
-// of its own): a cold start does not clear it, the ROM does.
 //
 // The 11-pin port (Port11.hpp's lines; 11-Pin-Port.md, PC-1360 column):
 // BUSY PORT U b0, the data lines PORT L b0-b3, read back with the devices'
@@ -41,7 +39,7 @@
 
 namespace c1403 {
 
-class Board1360 final : public Sc61860Board {
+class Board1360 final : public Sc61860Board, public RamCardSlots {
 public:
     static constexpr std::uint32_t kCyclesPerSecond = 256'000;   // 768 kHz / 3
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
@@ -52,24 +50,18 @@ public:
     // none.
     explicit Board1360(int soundRate = 0);
 
-    // The card in slot 0 (slot 1) or 1 (slot 2): its bytes, 2, 4, 8, 16 or
-    // 32 KB; false (the slot unchanged) for another size. takeCard empties
-    // the slot and gives its bytes back; card() is empty for an empty slot.
-    // The revision moves with each change of the card's bytes and each
-    // change of card.
-    bool setCard(int slot, std::vector<std::uint8_t> bytes);
-    std::vector<std::uint8_t> takeCard(int slot);
-    const std::vector<std::uint8_t>& card(int slot) const { return cards_.at(static_cast<std::size_t>(slot)); }
-    std::uint64_t cardRevision(int slot) const { return revisions_.at(static_cast<std::size_t>(slot)); }
-    // The card in `slot` as switching off would leave it, for a card that
-    // leaves the machine (saved, taken out): while the CPU runs, a copy with
-    // the OFF routine's mark, FFF4 := A5 and the system cells FFD6-FFFF
+    // RamCardSlots.
+    RamCardSlots* cardSlots() override { return this; }
+    bool setCard(int slot, std::vector<std::uint8_t> bytes) override;
+    std::vector<std::uint8_t> takeCard(int slot) override;
+    const std::vector<std::uint8_t>& card(int slot) const override { return cards_.at(static_cast<std::size_t>(slot)); }
+    std::uint64_t cardRevision(int slot) const override { return revisions_.at(static_cast<std::size_t>(slot)); }
+    // The OFF routine's mark: FFF4 := A5 and the system cells FFD6-FFFF
     // copied into the header of the card that holds the BASIC memory
-    // [ROM:pc1360/B3-1360.rom@5938], [ROM:pc1360/cpu-1360.rom@10EA]; else the
-    // card as it is, which then holds the ROM's own mark. Without the mark
-    // the power-on code finds the card unformatted and asks to clear it
-    // [ROM:pc1360/B3-1360.rom@4B20]. The card in the slot is not changed.
-    std::vector<std::uint8_t> cardSwitchedOff(int slot) const;
+    // [ROM:pc1360/B3-1360.rom@5938], [ROM:pc1360/cpu-1360.rom@10EA]. Without
+    // it the power-on code finds the card unformatted and asks to clear it
+    // [ROM:pc1360/B3-1360.rom@4B20].
+    std::vector<std::uint8_t> cardSwitchedOff(int slot) const override;
 
     // The CPU ROM and the eight banks of the system ROM, 0-7.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, kBanks>& banks);
@@ -77,10 +69,9 @@ public:
     // SLOT as last written, and whether port F selects RAM bank C1.
     std::uint8_t slotRegister() const { return slot_; }
     bool cardBankC1() const { return c1_; }
-    // The lowest address the cards fill as the CPU reaches them now, their
-    // repeats left out: a card alone (SLOT 04) at the top, 10000 less its
-    // size; stacked cards from the lower one's start. 10000: no card there.
-    std::uint32_t cardsStart() const;
+    // A card alone (SLOT 04) at the top, 10000 less its size; stacked cards
+    // from the lower one's start.
+    std::uint32_t cardsStart() const override;
 
     void reset() override;
     void coldStart() override;

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1360.hpp"
+#include "Board/RamCardSlots.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Port11/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
@@ -22,9 +22,9 @@
 #include "peripherals/Controls.hpp"
 
 // A PC-140x behind the machine interface, built from its model's row
-// (Models1403): the PC-1403H and PC-1403 on board B (Board1403), the
-// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), the PC-1360 on its own
-// (Board1360), each with its ROMs.
+// (Models1403): the PC-1403H, PC-1403 and PC-1460 on board B (Board1403), the
+// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), the PC-1360 (Board1360)
+// and the PC-1261 (Board1261) on their own, each with its ROMs.
 // Reset is the RESET button with C·CE held and keeps the RAM; a cold boot
 // empties it, after which the PC-1403's ROM asks MEMORY ALL CLEAR O.K.? and
 // waits for ENTER. The POWER switch is the machine's own control `power`
@@ -39,10 +39,10 @@
 // the host drive's folder is X:; with the CE-140F it is Y:, beside the
 // CE-140F's X: disk (its Y: disk stays in, unreached); the CE-126P printer
 // (its FEED key: controls, its paper: paper-output) with its cassette (the
-// media place cassette-recorder, its counter tape-deck). Board1401 has no
-// drive places (no IO1 and IO2 on its port). The PC-1360's RAM cards go into
-// its slots slot-1 and slot-2 (Machine/RamCard), each card the module
-// medium of its slot (`<slot>/module-medium`).
+// media place cassette-recorder, its counter tape-deck). A model without
+// drives (Model1403) has no drive places. RAM cards go into the slots, the
+// PC-1360's slot-1 and slot-2, the PC-1460's slot-1 (Machine/RamCard), each
+// card the module medium of its slot (`<slot>/module-medium`).
 
 namespace c1403 {
 
@@ -52,7 +52,7 @@ public:
     Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Sc61860Board> board, const Model1403& model);
 
     void reset() override;
-    // The PC-1360's is switchedOn(); the others' a reset.
+    // With card slots switchedOn(); the others' a reset.
     void powerCycle() override;
     void coldBoot() override;
     bool isKeyReady() const override;
@@ -84,11 +84,12 @@ protected:
 private:
     void powerSwitch(bool on);
     void releaseResetKey();
-    // The PC-1360 switched off with its POWER switch and on again: the mark A5 its
-    // OFF routine leaves in (20-27) [ROM:pc1360/B3-1360.rom@5940], then the
+    // A machine with card slots switched off with its POWER switch and on
+    // again: the mark A5 its OFF routine leaves in (20-27)
+    // [ROM:pc1360/B3-1360.rom@5940] [ROM:pc1460/introm.bin@04D6], then the
     // power-on code, which checks the cards as they are now: a formatted one
     // is kept, before a fresh one is cleared it asks
-    // [ROM:pc1360/B3-1360.rom@41F1]. Its first start, the start after a card
+    // [ROM:pc1360/B3-1360.rom@41F1] [ROM:pc1460/extrom02.bin@417C]. Its first start, the start after a card
     // change and a power cycle; a card goes in with the power off.
     void switchedOn();
     int runOne() override;
@@ -99,13 +100,13 @@ private:
     Sc61860Debugging* debugger() override { return &debug_; }
     bool boardKey(const std::string& name, bool down) override;
 
-    // The RAM for the program loaders, as the model's row gives it; the
-    // PC-1360's the RAM cards as the CPU reaches them now, from the lowest
+    // The RAM for the program loaders, as the model's row gives it; with
+    // card slots the RAM cards as the CPU reaches them now, from the lowest
     // card address (FFFF with no card) to FFFF.
     class Memory final : public ProgramMemory {
     public:
-        // `cards`: the board with the RAM cards, nullptr for another.
-        Memory(Sc61860Board& b, const Model1403& m, const Board1360* cards) : board_(b), model_(m), cards_(cards) {}
+        // `cards`: the board's card slots, nullptr for a board without.
+        Memory(Sc61860Board& b, const Model1403& m, const RamCardSlots* cards) : board_(b), model_(m), cards_(cards) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -116,16 +117,16 @@ private:
     private:
         Sc61860Board& board_;
         const Model1403& model_;
-        const Board1360* cards_;
+        const RamCardSlots* cards_;
     };
 
     std::unique_ptr<Sc61860Board> board_;
     const Model1403& model_;
-    Board1360* cardBoard_;               // board_ where it takes RAM cards (the PC-1360's), else nullptr
+    RamCardSlots* cards_;                // board_'s card slots, nullptr without
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_};
-    Memory memory_{*board_, model_, cardBoard_};
+    Memory memory_{*board_, model_, cards_};
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
@@ -187,16 +188,17 @@ private:
     calcu::media::DiskPlace::Drive diskDrive(int letter);
     Port11Plugs port11Plugs() const;
 
-    // The PC-1360's module slots: the RAM card in each, the module medium of its
+    // The module slots: the RAM card in each, the module medium of its
     // slot. Its content is the card as switching off leaves it
-    // (Board1360::cardSwitchedOff), made again when the card changes.
+    // (RamCardSlots::cardSwitchedOff), made again when the card changes.
     struct CardSlot final : calcu::media::ModuleMedium {
-        Board1360* board = nullptr;
+        const Sc61860Board* board = nullptr;
+        RamCardSlots* cards = nullptr;
         int slot = 0;
         std::optional<calcu::machine::PlugEntry> entry;
         calcu::machine::CapabilityId capabilityId() const;   // of the card in it
         calcu::media::Content content() const override;
-        std::uint64_t revision() const override { return board->cardRevision(slot); }
+        std::uint64_t revision() const override { return cards->cardRevision(slot); }
 
     private:
         mutable calcu::media::Content copy_;
@@ -204,7 +206,7 @@ private:
         mutable bool copiedOff_ = false;
     };
     std::array<CardSlot, 2> cardSlots_;
-    // The slot (0, 1) of a place of the PC-1360, none for another place or model.
+    // The slot (0, 1) of a card place of the model, none for another place.
     std::optional<int> cardSlotAt(const calcu::machine::PlacePath&) const;
 };
 

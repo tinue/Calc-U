@@ -102,6 +102,28 @@ const Sc61860Keyboard::Key kPc1360Keys[] = {
     P2(6, 6, "y"),     P2(6, 5, "h"),         P2(6, 4, "n"),     P2(6, 3, "del"),   P2(6, 2, "ins"),
 };
 
+// The PC-1261 (the export model): the codes of its ROM's key scan (phase 1
+// IA1-IA7 x the lines above, phase 2 IB1-IB3 x IA1-IA8,
+// [ROM:pc1261/cpu-1261.rom@03C1]) and its key table
+// [ROM:pc1261/bas-1261.rom@83A0]. IA4 x IA5 (code 15) has no key.
+const Sc61860Keyboard::Key kPc1261Keys[] = {
+    IA(0, 7, "v"),     IA(0, 6, "f"),     IA(0, 5, "r"),     IA(0, 4, "up"),    IA(0, 3, "4"),     IA(0, 2, "1"),
+    IA(0, 1, "7"),
+    IA(1, 7, "b"),     IA(1, 6, "g"),     IA(1, 5, "t"),     IA(1, 4, "left"),  IA(1, 3, "p"),     IA(1, 2, "eq"),
+    IA(2, 7, "n"),     IA(2, 6, "h"),     IA(2, 5, "y"),     IA(2, 4, "right"), IA(2, 3, "o"),
+    IA(3, 7, "m"),     IA(3, 6, "j"),     IA(3, 5, "u"),
+    IA(4, 7, "spc"),   IA(4, 6, "k"),     IA(4, 5, "i"),
+    IA(5, 7, "enter"), IA(5, 6, "l"),
+    IA(6, 7, "0"),
+    P2(0, 7, "c"),     P2(0, 6, "d"),     P2(0, 5, "e"),     P2(0, 4, "down"),  P2(0, 3, "div"),   P2(0, 2, "mul"),
+    P2(0, 1, "cce"),   P2(0, 0, "minus"),
+    P2(1, 7, "x"),     P2(1, 6, "s"),     P2(1, 5, "w"),     P2(1, 4, "shift"), P2(1, 3, "6"),     P2(1, 2, "3"),
+    P2(1, 1, "9"),     P2(1, 0, "plus"),
+    P2(2, 7, "z"),     P2(2, 6, "a"),     P2(2, 5, "q"),     P2(2, 4, "def"),   P2(2, 3, "5"),     P2(2, 2, "2"),
+    P2(2, 1, "8"),     P2(2, 0, "dot"),
+};
+constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro", 0x02}, {"rsv", 0x01}};
+
 #undef PC1401_COMMON
 #undef P2
 #undef IA
@@ -132,10 +154,16 @@ const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1360() {
     return m;
 }
 
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1261() {
+    static const Matrix m{kPc1261Keys, PowerSwitch::JoinsIb4Ia8, nullptr, kPc1261Positions};
+    return m;
+}
+
 std::vector<std::string> Sc61860Keyboard::names(const Matrix& m) {
     std::vector<std::string> out;
     for (const Key& k : m.keys) out.emplace_back(k.name);
     out.emplace_back(kBrk);
+    for (const Position& p : m.positions) out.emplace_back(p.name);
     return out;
 }
 
@@ -149,6 +177,11 @@ bool Sc61860Keyboard::press(std::string_view name, bool down) {
         if (name == keys[i].name) {
             if (down) held_.insert(i);
             else held_.erase(i);
+            return true;
+        }
+    for (std::size_t i = 0; i < matrix_->positions.size(); ++i)
+        if (name == matrix_->positions[i].name) {
+            if (down) position_ = i;
             return true;
         }
     return false;
@@ -169,6 +202,7 @@ std::uint8_t Sc61860Keyboard::senseIa(std::uint8_t iaDriven, std::uint8_t phase2
         }
     }
     if (powerOff_ && matrix_->power == PowerSwitch::JoinsIa7Ia8) join(6, 7);
+    if (powerOff_ && matrix_->power == PowerSwitch::JoinsIb4Ia8 && (phase2Driven & 0x08)) v |= 0x80;
     if (const Key* j = matrix_->jumper; j && (phase2Driven & (1u << j->strobe)))
         v = static_cast<std::uint8_t>(v | (1u << j->sense));
     return v;

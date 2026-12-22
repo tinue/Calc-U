@@ -8,6 +8,7 @@
 #include "peripherals/Controls.hpp"
 #include "peripherals/TapeDeck.hpp"
 #include "Port11/Ce126pWire.hpp"
+#include "Port11/SelWire.hpp"
 
 // The CE-126P printer on the 11-pin port (PC-1403-Ref Shared/CE-126P.md and
 // Shared/11-Pin-Port.md, protocol 2 and "CE-126P print data"), in the place
@@ -18,6 +19,9 @@
 // before a CSAVE and a CLOAD search and off after them and on BRK
 // (PC-1403-Ref Shared/11-Pin-Port.md); a CE-126P clicks its relay at
 // CSAVE's start and again at its end (observed on a PC-1403H).
+//
+// The PC-1261 selects with two lines, SEL1 and SEL2 (SelWire); while it does,
+// Ce126pWire sees a port at rest. SEL1 is the remote then.
 //
 // The cassette: the recorder on the CE-126P's jacks (the library's
 // TapeDeck). XOUT is its MIC: the tape records the line while the motor
@@ -39,7 +43,7 @@
 
 namespace c1403 {
 
-class Ce126p final : public Port11Device, public calcu::paper::PaperOutputBase, private Ce126pWire::Link {
+class Ce126p final : public Port11Device, public calcu::paper::PaperOutputBase, private Ce126pWire::Link, private SelWire::Link {
 public:
     static constexpr std::uint8_t kSelectTest = Ce126pWire::kSelectTest;
     static constexpr std::uint8_t kSelectPrinter = Ce126pWire::kSelectPrinter;
@@ -53,8 +57,11 @@ public:
     Ce126p& operator=(const Ce126p&) = delete;
 
     // Port11Device
-    void update(const Port11Lines& lines, std::uint64_t cycle) override { wire_.update(lines, cycle); }
-    bool ack() const override { return wire_.ack(); }
+    void update(const Port11Lines& lines, std::uint64_t cycle) override {
+        sel_.update(lines, cycle);
+        wire_.update(sel_.active() ? Port11Lines{} : lines, cycle);
+    }
+    bool ack() const override { return wire_.ack() || sel_.ack(); }
     std::uint8_t data() const override { return 0; }
     void tapeOut(bool level, std::uint64_t cycles) override;
     bool xin(std::uint64_t after) const override { return deck_.inputLevelAfter(after); }
@@ -74,6 +81,10 @@ private:
     // Ce126pWire::Link
     void printed(std::uint8_t byte) override;
     void remote(bool on) override { deck_.setMotor(on); }
+    // SelWire::Link
+    void selected(SelWire::Mode mode) override { deck_.setMotor(mode == SelWire::Mode::Cassette); }
+    void selPrinted(std::uint8_t byte) override { printed(SelWire::laterCode(byte)); }
+    void selLost(std::uint8_t) override {}
 
     void printLine();
     void feed();
@@ -87,6 +98,7 @@ private:
     calcu::paper::Coord standing_ = 0;
     calcu::peripherals::TapeDeck deck_;
     Ce126pWire wire_;
+    SelWire sel_;
 };
 
 } // namespace c1403
