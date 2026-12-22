@@ -1,9 +1,7 @@
 #pragma once
 #include <algorithm>
-#include <cerrno>
 #include <cmath>
 #include <cstdint>
-#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,16 +27,7 @@ inline bool readWavFile(const std::string& path, formats::WavData& out, std::str
 // `error` when it is not written.
 inline bool writeWavFile(const std::string& path, const std::vector<std::int16_t>& samples, int sampleRate,
                          std::string* error = nullptr) {
-    const std::vector<std::uint8_t> bytes = formats::wavMono16Bytes(samples, sampleRate);
-    errno = 0;
-    std::ofstream out(files::toPath(path), std::ios::binary | std::ios::trunc);
-    if (out) out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    if (out) out.close();
-    if (!out) {   // errno of the step that failed: the open, the write or the close
-        if (error) *error = files::osReason(errno);
-        return false;
-    }
-    return true;
+    return files::writeBytes(files::toPath(path), formats::wavMono16Bytes(samples, sampleRate), error);
 }
 
 // ── Cassette recorder (CE-152 class) backed by a WAV file ────────────────

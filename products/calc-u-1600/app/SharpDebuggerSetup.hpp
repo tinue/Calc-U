@@ -1,8 +1,12 @@
 #pragma once
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "app/AppPaths.hpp"
 #include "app/Settings.hpp"
 #include "debugger/DebuggerPart.hpp"
+#include "machine/DebugTarget.hpp"
 
 // Calc-U-1600's debugger set-up: the
 // library's DebuggerPart with
@@ -19,5 +23,8 @@
 namespace cu1600 {
 
 calcu::debugger::DebuggerSetup sharpDebuggerSetup();
+
+// cuasm's `.cpu` names and the debug target of each, of both families.
+const std::vector<std::pair<std::string, calcu::machine::DebugTargetId>>& cpuNames();
 
 } // namespace cu1600

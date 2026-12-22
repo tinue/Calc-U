@@ -23,6 +23,10 @@ bool sc61860RomsPresent();   // the PC-1403H's
 bool pc1360RomsPresent();
 bool romsMissingRun();   // CALCU1600_QT_ROMS_MISSING is set
 
+// The widget's picture as `name`.png in $CALCU1600_QT_SHOTS (the pictures
+// for a review); nothing without it, a widget or a name.
+void shoot(QWidget* w, const char* name);
+
 struct Fixture : calcu::qt6::testing::WindowFixture<MainWindow> {
     explicit Fixture(const char* startupModel = "PC-1500A", bool started = true)
         : Fixture(startupModel, started, false, QSize(1430, 1000), "10 PRINT 1") {}

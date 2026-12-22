@@ -345,8 +345,9 @@ bool SharpAppPart::lcdText(const DisplayOutput& output, LcdText* out) const {
 }
 
 GrayImage SharpAppPart::screenImage(const DisplayOutput& output) const {
-    if (!machine() || !hasScreenImage()) return GrayImage{};
-    return renderLcdImage(lcdBitmapOf(output), isPC1600() ? kPC1600ScreenMm : kPC1500ScreenMm);
+    const std::optional<ScreenSizeMm> size = screenSize(model());
+    if (!machine() || !size) return GrayImage{};
+    return renderLcdImage(lcdBitmapOf(output), *size);
 }
 
 // ---- Module YAML ----
@@ -371,20 +372,8 @@ int SharpAppPart::slotCount() const {
 std::string SharpAppPart::slotModuleName(int slot) const {
     // What the slot shows now (plugged(): a module still waiting for the off
     // point too); the PC-1500 has one slot.
-    const Machine* m = machine();
-    if (!m || slot < 1 || slot > slotCount()) return {};
-    const std::string place = slot == 2 ? sharp::kSlot2 : sharp::kSlot1;
-    for (const auto& e : m->plugged().byPlace)
-        if (e.place.steps.size() == 1 && e.place.steps[0].value == place) return e.peripheral.value;
-    return {};
-}
-
-// ---- Cassette recorder and CE-1600F ----
-
-bool SharpAppPart::tapeInterfaceAttached() const {
-    // The cassette of a CE-150, a CE-1600P or a CE-126P.
-    const std::string printer = pluggedAt(sharp::kPrinter);
-    return printer == sharp::kCE150 || printer == sharp::kCE1600P || printer == c1403::kCe126p;
+    if (slot < 1 || slot > slotCount()) return {};
+    return pluggedAt(slot == 2 ? sharp::kSlot2 : sharp::kSlot1);
 }
 
 // ---- Peripherals ----
@@ -396,7 +385,6 @@ std::string SharpAppPart::pluggedAt(const char* place) const {
         if (e.place.steps.size() == 1 && e.place.steps[0].value == place) return e.peripheral.value;
     return {};
 }
-
 
 bool SharpAppPart::ce150Attached() const { return pluggedAt(sharp::kPrinter) == sharp::kCE150; }
 

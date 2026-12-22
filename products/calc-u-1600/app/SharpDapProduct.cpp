@@ -5,6 +5,7 @@
 #include "DapLoad1403.hpp"
 #include "app/Families.hpp"
 #include "app/Settings.hpp"
+#include "app/SharpDebuggerSetup.hpp"
 #include "harness/DisplayText.hpp"
 #include "harness/SessionValue.hpp"
 
@@ -65,8 +66,7 @@ calcu::dap::DapProduct sharpDapProduct(const c1403::DisplayFont1403& font) {
     p.version = CALCU1600_VERSION;   // APP_VERSION of the Qt build (CMake)
     p.defaultPort = Settings::kDefaultDapPort;
     p.keys = familyAttachKeys();
-    p.cpus = {{"lh5801", DebugTargetId{"LH5801"}}, {"z80", DebugTargetId{"SC7852"}}, {"lh5803", DebugTargetId{"LH5803"}},
-              {"sc61860", DebugTargetId{"SC61860"}}};
+    p.cpus = cpuNames();
     p.loadProgram = [](calcu::machine::Machine& m, const calcu::debugger::LoadRequest& r, calcu::debugger::SourceMap& map,
                        const calcu::debugger::BankMatch& match, const calcu::debugger::CodePeek& peek) {
         return isSc61860(m.model()) ? c1403::loadProgram1403(m, r, map, match, peek) : debug::loadProgram(m, r, map, match, peek);

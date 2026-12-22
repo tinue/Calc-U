@@ -12,7 +12,6 @@
 #include "typing/KeyNames.hpp"
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <iterator>
 #include <variant>
 
@@ -195,9 +194,8 @@ Reply stateSaveCmd(CommandContext& c) {
     if (!r.done) return refusedReply(r.reason);
     const auto* b = payloadAs<StateBytes>(r.result);
     if (!b) return refusedReply("The session gave no state.");
-    std::ofstream out(files::toPath(c.line.argText), std::ios::binary | std::ios::trunc);
-    out.write(reinterpret_cast<const char*>(b->bytes.data()), static_cast<std::streamsize>(b->bytes.size()));
-    if (!out) return refusedReply("Cannot write the file " + c.line.argText + ".");
+    if (!files::writeBytes(files::toPath(c.line.argText), b->bytes))
+        return refusedReply("Cannot write the file " + c.line.argText + ".");
     return doneReply();
 }
 

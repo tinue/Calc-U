@@ -1,9 +1,7 @@
 #pragma once
 #include "files/Files.hpp"
-#include <cerrno>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -35,13 +33,7 @@ inline std::optional<std::filesystem::path> keepInCache(const std::filesystem::p
         return std::nullopt;
     }
     const std::filesystem::path p = folder / toPath(plain);
-    errno = 0;
-    std::ofstream out(p, std::ios::binary | std::ios::trunc);
-    out.write(reinterpret_cast<const char*>(data), static_cast<std::streamsize>(size));
-    if (!out) {
-        if (problem) *problem = osReason(errno);
-        return std::nullopt;
-    }
+    if (!writeBytes(p, data, size, problem)) return std::nullopt;
     return p;
 }
 

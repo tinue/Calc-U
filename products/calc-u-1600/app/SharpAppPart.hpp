@@ -149,8 +149,6 @@ public:
     calcu::startup::MachineControl& machineControl() { return m_lib.control(); }
     // The library's parts (the harness takes them from the app layer).
     calcu::parts::LibraryParts& libraryParts() { return m_lib; }
-    calcu::peripherals::PeripheralsPart& peripheralsPart() { return m_lib.peripherals(); }
-    FamilyMachines& productMachines() { return m_machines; }
     // With serialLinksOnRequest, the serial port file of
     // `fileName` ("calcu1600-ce158.serial", "calcu1600-rs232c.serial") is made
     // from now on; its path, or empty where the host has no pseudo-terminals.
@@ -187,7 +185,7 @@ public:
     // (hasScreenImage).
     bool lcdText(const calcu::machine::DisplayOutput& output, LcdText* out) const;
     GrayImage screenImage(const calcu::machine::DisplayOutput& output) const;
-    bool hasScreenImage() const { return !isSc61860(model()); }
+    bool hasScreenImage() const { return screenSize(model()).has_value(); }
 
     // ---- Expansion slots ----
     int slotCount() const;
@@ -207,9 +205,6 @@ public:
     bool ce1600pAttached() const;
     bool ce158Attached() const;
     std::vector<std::uint8_t> drainCE158PrinterOutput();
-
-    // ---- Cassette recorder and CE-1600F (the media: mediaPart()) ----
-    bool tapeInterfaceAttached() const;
 
 private:
     using CommandOutcome = calcu::sessions::CommandOutcome;

@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-#include "Product1403.hpp"
+#include "HarnessRun1403.hpp"
 #include "TempFolder.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
@@ -22,12 +22,12 @@ const char* const kPc1401Files[] = {"PC1401-CPU.bin", "PC1401-BASIC.bin"};
 const char* const kPc1360Files[] = {"PC1360-CPU.bin",   "PC1360-BANK0.bin", "PC1360-BANK1.bin",
                                     "PC1360-BANK2.bin", "PC1360-BANK3.bin", "PC1360-BANK4.bin",
                                     "PC1360-BANK5.bin", "PC1360-BANK6.bin", "PC1360-BANK7.bin"};
-bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
+using c1403::test::has;
 } // namespace
 
 TEST(rom_lookup_empty_folder_runs_no_model) {
     calcu::testing::TempFolder empty("calcu1403-no-roms");
-    const calcu::roms::LookupResult r = c1403::lookUpRoms(calcu::roms::DirectoryBundle(empty.path()));
+    const calcu::roms::LookupResult r = c1403::test::lookUpRoms(calcu::roms::DirectoryBundle(empty.path()));
     CHECK(!r.ok());
     CHECK(r.set == nullptr);
     CHECK(r.missing.runs.empty());
@@ -65,7 +65,7 @@ TEST(rom_lookup_without_the_pc1401_files_runs_the_pc1403) {
     SKIP_UNLESS(std::filesystem::exists(std::filesystem::path("roms") / kFiles[0]), c1403::test::kNoRoms);
     calcu::testing::TempFolder folder("calcu1403-only-1403-roms");
     for (const char* f : kFiles) std::filesystem::copy_file(std::filesystem::path("roms") / f, folder.path() / f);
-    const calcu::roms::LookupResult r = c1403::lookUpRoms(calcu::roms::DirectoryBundle(folder.path()));
+    const calcu::roms::LookupResult r = c1403::test::lookUpRoms(calcu::roms::DirectoryBundle(folder.path()));
     CHECK(r.ok());
     const std::string text = calcu::roms::describe(r.missing, {"Calc-U-1600", {}});
     CHECK(has(text, "PC-1401 and the PC-1402"));

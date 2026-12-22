@@ -1,6 +1,7 @@
 #include "Faceplates1403.hpp"
 
 #include "Faceplate1403Layout.hpp"
+#include "LcdLayout1403.hpp"
 #include "Machine/Models1403.hpp"
 
 namespace c1403 {
@@ -9,19 +10,20 @@ namespace shell = calcu::shell;
 
 namespace {
 
-// Each model's art and the table of its layout group.
+// Each model's art, and the table and the LCD of its layout group.
 struct Faceplate {
     const char* model;
     const char* art;
     const shell::FaceplateLayout& (*layout)();
+    const shell::DotMatrixLayout& (*lcd)();
 };
 
 constexpr Faceplate kFaceplates[] = {
-    {kPc1403H, "pc1403h.png", faceplate::pc1403Layout},
-    {kPc1403, "pc1403.png", faceplate::pc1403Layout},
-    {kPc1401, "pc1401.png", faceplate::pc1401Layout},
-    {kPc1402, "pc1402.png", faceplate::pc1401Layout},
-    {kPc1360, "pc1360.png", faceplate::pc1360Layout},
+    {kPc1403H, "pc1403h.png", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
+    {kPc1403, "pc1403.png", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
+    {kPc1401, "pc1401.png", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
+    {kPc1402, "pc1402.png", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
+    {kPc1360, "pc1360.png", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
 };
 
 const Faceplate* faceplateOf(const calcu::machine::ModelId& model) {
@@ -40,6 +42,11 @@ const shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId& mod
 const char* faceplateArt(const calcu::machine::ModelId& model) {
     const Faceplate* f = faceplateOf(model);
     return f ? f->art : nullptr;
+}
+
+const shell::DotMatrixLayout* lcd::layoutFor(const calcu::machine::ModelId& model) {
+    const Faceplate* f = faceplateOf(model);
+    return f ? &f->lcd() : nullptr;
 }
 
 } // namespace c1403

@@ -28,7 +28,6 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
-#include <QDropEvent>
 #include <QFileOpenEvent>
 #include <QGroupBox>
 #include <QAbstractItemView>
@@ -42,12 +41,9 @@
 #include <QKeyEvent>
 #include <algorithm>
 #include <cmath>
-#include <QMimeData>
-#include <QMouseEvent>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTemporaryDir>
-#include <QTimer>
 #include <QToolButton>
 #include <QUrl>
 #include <cstdio>
@@ -62,9 +58,13 @@
 #include "screenshots/ShotScenario.hpp"
 #endif
 
+using calcu::qt6::testing::click;
+using calcu::qt6::testing::dropFile;
+using calcu::qt6::testing::onNextModal;
 using qtfixture::Fixture;
 using qtfixture::romsMissingRun;
 using qtfixture::romsPresent;
+using qtfixture::shoot;
 namespace names = calcu::shell::names;
 using calcu::sessions::Value;
 
@@ -120,30 +120,16 @@ std::vector<std::string> machineSubmenus(Fixture& f) {
     return out;
 }
 
-// CALCU1600_QT_SHOTS: a folder for the pictures of the loaders' dialogs.
-void shoot(QWidget* w, const char* name) {
-    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
-    if (!dir || !w || !*name) return;
-    QCoreApplication::processEvents();
-    w->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
-}
-
 // Answers the next modal dialog (a QMessageBox: its first button; a
 // QDialog: accept) once it shows; `shot`: its picture's name.
 void answerNextModal(const char* shot = "") {
-    QTimer::singleShot(50, [shot] {
-        for (int i = 0; i < 200; ++i) {
-            if (QWidget* m = QApplication::activeModalWidget()) {
-                shoot(m, shot);
-                if (auto* box = qobject_cast<QMessageBox*>(m)) {
-                    if (!box->buttons().isEmpty()) box->buttons().first()->click();
-                    else box->accept();
-                } else if (auto* d = qobject_cast<QDialog*>(m)) {
-                    d->accept();
-                }
-                return;
-            }
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    onNextModal([shot](QWidget* m) {
+        shoot(m, shot);
+        if (auto* box = qobject_cast<QMessageBox*>(m)) {
+            if (!box->buttons().isEmpty()) box->buttons().first()->click();
+            else box->accept();
+        } else if (auto* d = qobject_cast<QDialog*>(m)) {
+            d->accept();
         }
     });
 }
@@ -656,11 +642,6 @@ TEST(copy_screen_picture_and_text) {
 // ── The faceplate's input ───────────────────────────────────────────────
 
 namespace {
-void click(QWidget* w, QPoint at, bool down) {
-    QMouseEvent e(down ? QEvent::MouseButtonPress : QEvent::MouseButtonRelease, QPointF(at), w->mapToGlobal(QPointF(at)),
-                  Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(w, &e);
-}
 std::vector<std::string> held(Fixture& f) {
     std::vector<std::string> out;
     const Value v = f.w().host().value(calcu::typing::kHeldKeysTopic);
@@ -854,13 +835,7 @@ const QString kExample = QString::fromStdString(std::string(CALCU1600_DIR) + "/e
 TEST(drop_onto_window_opens_preset) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1500A");
-    QMimeData mime;
-    mime.setUrls({QUrl::fromLocalFile(kExample)});
-    QDragEnterEvent enter(QPoint(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &enter);
-    CHECK(enter.isAccepted());
-    QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &drop);
+    CHECK(dropFile(f.w(), kExample));
     CHECK(f.waitFor([&] { return f.model() == "PC-1600"; }, 10000));
     f.waitIdle();
 }
@@ -912,17 +887,10 @@ namespace {
 // Inspects the next modal dialog once it shows, then rejects it; `shot`:
 // its picture's name.
 void inspectNextModal(std::function<void(QWidget*)> inspect, const char* shot = "") {
-    QTimer::singleShot(50, [inspect = std::move(inspect), shot] {
-        for (int i = 0; i < 300; ++i) {
-            if (QWidget* m = QApplication::activeModalWidget()) {
-                shoot(m, shot);
-                inspect(m);
-                if (auto* d = qobject_cast<QDialog*>(m)) d->reject();
-                return;
-            }
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-        }
-        inspect(nullptr);
+    onNextModal([inspect = std::move(inspect), shot](QWidget* m) {
+        shoot(m, shot);
+        inspect(m);
+        if (auto* d = qobject_cast<QDialog*>(m)) d->reject();
     });
 }
 
@@ -1001,13 +969,7 @@ TEST(drop_disk_file_used_where_it_lies) {
     Fixture f("PC-1600");
     f.command("attach", Value::object({{"place", "printer"}, {"peripheral", "CE-1600P"}}));
     const QString disk = QString::fromStdString(std::string(CALCU1600_DIR) + "/examples/dwx/Progs.floppy.yaml");
-    QMimeData mime;
-    mime.setUrls({QUrl::fromLocalFile(disk)});
-    QDragEnterEvent enter(QPoint(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &enter);
-    CHECK(enter.isAccepted());
-    QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(&f.w(), &drop);
+    CHECK(dropFile(f.w(), disk));
     // The disk in the CE-1600F, by the name of the file it lies in.
     CHECK(f.waitFor([&] {
         auto* picker = f.find<QComboBox>("media-picker-floppy");

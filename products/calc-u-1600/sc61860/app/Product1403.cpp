@@ -81,12 +81,6 @@ std::unique_ptr<calcu::debugger::TraceRecorder> makeTraceRecorder1403(Machine& m
     return r ? std::make_unique<Recorder1403>(*r, std::move(buttonFile)) : nullptr;
 }
 
-// Per model: a model starts with its own files, whatever another lacks.
-calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle, const Catalogue& catalogue) {
-    const calcu::roms::FullSet set = calcu::roms::fullSet(catalogue);
-    return calcu::roms::lookUp(set, bundle, nullptr, calcu::roms::RomPolicy::PerModel);
-}
-
 DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     DisplayFont1403 fonts;
     calcu::harness::GlyphFont& f = fonts.pc140x;

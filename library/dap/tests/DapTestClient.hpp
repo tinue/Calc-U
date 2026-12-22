@@ -3,6 +3,7 @@
 // their app session through it, one host call (`Fixture::call()`) at a time.
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <initializer_list>
@@ -12,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "TestHarness.hpp"
+#include "presets/ProductRules.hpp"
 #include "sessions/Json.hpp"
 #include "dap/DapPart.hpp"
 #include "dap/DapWire.hpp"
@@ -185,5 +188,27 @@ struct Client {
         return tp;
     }
 };
+
+// After `initialized`, <prefix>/hello tells who answers: the product, its
+// version and the preset format, the facts of the harness's `about`
+// (docs/DAP.md, Events), so that a client can tell an app too old for it.
+template <class Fixture>
+void checkHello(Client<Fixture>& c, const std::string& prefix, const std::string& product, const std::string& version) {
+    const std::string name = prefix + "/hello";
+    c.begin();
+    c.pump();
+    std::vector<std::string> names;
+    for (const Value& e : c.events) names.push_back(textOf(e, "event"));
+    const auto at = std::find(names.begin(), names.end(), "initialized");
+    CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == name);
+    const std::optional<Value> hello = c.event(name);
+    CHECK(hello.has_value());
+    if (!hello) return;
+    CHECK_EQ(textOf(*hello, "product"), product);
+    CHECK_EQ(textOf(*hello, "version"), version);
+    CHECK_EQ(textOf(*hello, "dapVersion"), std::string(kDapVersion));
+    CHECK_EQ(intOf(*hello, "presetFormat", -1), std::int64_t{presets::kPresetFormat});
+    CHECK_EQ(c.count(name), 0);   // once
+}
 
 } // namespace calcu::dap::test

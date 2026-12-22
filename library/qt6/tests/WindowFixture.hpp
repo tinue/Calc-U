@@ -9,14 +9,21 @@
 #include "shell/ObjectNames.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QCoreApplication>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QElapsedTimer>
 #include <QMenuBar>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QSize>
 #include <QString>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 #include <QUrl>
+#include <QWidget>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -50,6 +57,40 @@ inline settings::HostDirs ownHostDirs(const std::filesystem::path& root) {
     dirs.settingsBase = (root / "settings").generic_string();
     std::filesystem::create_directories(dirs.home);
     return dirs;
+}
+
+// The left button pressed or released at `at` of the widget.
+inline void click(QWidget* w, QPoint at, bool down) {
+    QMouseEvent e(down ? QEvent::MouseButtonPress : QEvent::MouseButtonRelease, QPointF(at), w->mapToGlobal(QPointF(at)),
+                  Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(w, &e);
+}
+
+// The file dragged onto the window and dropped; whether the drag was accepted.
+inline bool dropFile(QWidget& window, const QString& path) {
+    QMimeData mime;
+    mime.setUrls({QUrl::fromLocalFile(path)});
+    QDragEnterEvent enter(QPoint(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &enter);
+    QDropEvent drop(QPointF(100, 100), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &drop);
+    return enter.isAccepted();
+}
+
+// Hands the next modal dialog to `act` once it shows (null when none came
+// within 5 s); from the event loop, so that the dialog's exec() returns
+// after `act`.
+inline void onNextModal(std::function<void(QWidget*)> act) {
+    QTimer::singleShot(50, [act = std::move(act)] {
+        for (int i = 0; i < 500; ++i) {
+            if (QWidget* m = QApplication::activeModalWidget()) {
+                act(m);
+                return;
+            }
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+        }
+        act(nullptr);
+    });
 }
 
 template <class Window> struct WindowFixture {

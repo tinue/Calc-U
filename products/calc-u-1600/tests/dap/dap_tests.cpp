@@ -173,28 +173,12 @@ TEST(initialize_pauses_configuration_done_resumes) {
     CHECK_EQ(c.count("stopped"), 0);   // neither pause is told
 }
 
-// After `initialized`, <p>/hello tells who answers: the product, its
-// version and the preset format, the facts of the harness's `about`
-// (docs/DAP.md, Events), so that a client can tell an app too old for it.
 TEST(hello_after_initialized) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     SessionFixture fx;
     CHECK(started(fx));
     Client c(fx);
-    c.begin();
-    c.pump();
-    std::vector<std::string> names;
-    for (const Value& e : c.events) names.push_back(calcu::sessions::textOf(e, "event"));
-    const auto at = std::find(names.begin(), names.end(), "initialized");
-    CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1600/hello");
-    const std::optional<Value> hello = c.event("c1600/hello");
-    CHECK(hello.has_value());
-    if (!hello) return;
-    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1600"));
-    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
-    CHECK_EQ(calcu::sessions::textOf(*hello, "dapVersion"), std::string(calcu::dap::kDapVersion));
-    CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
-    CHECK_EQ(c.count("c1600/hello"), 0);   // once
+    calcu::dap::test::checkHello(c, "c1600", "Calc-U-1600", std::string(cu1600::makeHarnessProduct()->version()));
 }
 
 // `model`: the machine to debug on where no preset sets one up.

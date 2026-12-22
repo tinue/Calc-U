@@ -26,13 +26,16 @@
 #include <vector>
 
 #include "../App1403.hpp"
+#include "../HarnessRun1403.hpp"
 #include "AttachKeys1403.hpp"
 #include "Product1403.hpp"
+#include "app/Families.hpp"
 #include "app/HarnessProduct.hpp"
 #include "Pump.hpp"
 #include "TestFrontend.hpp"
 #include "TestHarness.hpp"
 #include "dap/DapConfig.hpp"
+#include "files/Files.hpp"
 #include "sessions/Json.hpp"
 #include "testing/Files.hpp"
 #include "testing/TempFolder.hpp"
@@ -163,28 +166,12 @@ TEST(dap1403_second_client_told_and_closed) {
     CHECK(body && body->find("Calc-U-1600 already has a debugger attached") != std::string::npos);
 }
 
-// After `initialized`, <p>/hello tells who answers: the product, its
-// version and the preset format, the facts of the harness's `about`
-// (docs/DAP.md, Events), so that a client can tell an app too old for it.
 TEST(dap1403_hello_after_initialized) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
-    c.begin();
-    c.pump();
-    std::vector<std::string> names;
-    for (const Value& e : c.events) names.push_back(calcu::sessions::textOf(e, "event"));
-    const auto at = std::find(names.begin(), names.end(), "initialized");
-    CHECK(at != names.end() && at + 1 != names.end() && *(at + 1) == "c1403/hello");
-    const std::optional<Value> hello = c.event("c1403/hello");
-    CHECK(hello.has_value());
-    if (!hello) return;
-    CHECK_EQ(calcu::sessions::textOf(*hello, "product"), std::string("Calc-U-1600"));
-    CHECK_EQ(calcu::sessions::textOf(*hello, "version"), std::string(cu1600::makeHarnessProduct()->version()));
-    CHECK_EQ(calcu::sessions::textOf(*hello, "dapVersion"), std::string(calcu::dap::kDapVersion));
-    CHECK_EQ(calcu::sessions::intOf(*hello, "presetFormat", -1), std::int64_t{calcu::presets::kPresetFormat});
-    CHECK_EQ(c.count("c1403/hello"), 0);   // once
+    calcu::dap::test::checkHello(c, "c1403", "Calc-U-1600", std::string(cu1600::makeHarnessProduct()->version()));
 }
 
 // ── The attach keys ──────────────────────────────────────────────────────
@@ -205,10 +192,11 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     CHECK(calcu::debugger::attach::find(keys.program, "bank") == nullptr);
     CHECK(checkAttach(obj({{"bin", Value("a.bin")}, {"cpu", Value("sc61860")}}), keys.program, keys, &error));
     CHECK(!checkAttach(obj({{"bin", Value("a.bin")}, {"cpu", Value("lh5801")}}), keys.program, keys, &error));
-    // The models of the catalogue.
-    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421"})
-        CHECK(checkAttach(obj({{"model", Value(model)}}), keys.block, keys, &error));
-    CHECK(!checkAttach(obj({{"model", Value("PC-1500")}}), keys.block, keys, &error));
+    // The models are every one of the product.
+    const auto& product = cu1600::familyAttachKeys()(calcu::machine::ModelId{c1403::kPc1403H});
+    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1600"})
+        CHECK(checkAttach(obj({{"model", Value(model)}}), product.block, product, &error));
+    CHECK(!checkAttach(obj({{"model", Value("PC-1475")}}), product.block, product, &error));
 }
 
 // ── Build & Load, breakpoints, stepping ──────────────────────────────────
@@ -431,14 +419,14 @@ TEST(dap1403_step_into_rom_shows_its_rom_source) {
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
-    const std::string folder = fs::absolute("sc61860/tests/fixtures/rom-sources").string();
+    const std::string folder = calcu::files::fromPath(fs::absolute("sc61860/tests/fixtures/rom-sources"));
     CHECK(intoRom(c, obj({{"romSources", Value(folder)}})));
     CHECK(!c.said("ROM source "));   // a source taken is not told
     // Its .dbg.json is stale (a stand-in): told, and the comments give the lines.
     CHECK(c.said("PC1403-BANK0B.dbg.json is not used (the source changed since it was written (MD5))"));
     const Top t = c.top();
     CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
-             fs::absolute("sc61860/tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
+             calcu::files::fromPath(fs::absolute("sc61860/tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal()));
     CHECK_EQ(t.line, 22);   // RTN  ; 5D97  37
     // Its labels name the code.
     const Value dis = c.request("disassemble", obj({{"memoryReference", Value("0x5D95")}, {"instructionCount", Value(1)}}));
@@ -857,7 +845,7 @@ std::string replRefusal(Client& c, const std::string& line) {
 std::string byteAt(Client& c, const std::string& addr) {
     return calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("[" + addr + "]")}, {"context", Value("watch")}})), "result");
 }
-bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+using c1403::test::has;
 
 } // namespace
 

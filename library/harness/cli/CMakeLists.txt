@@ -118,7 +118,7 @@ if(CALCU_TESTS)
   # uv and the SDK are and the product it drives is built.
   if(CALCU_UV AND CALCU_PRODUCT_1600 AND EXISTS ${CALCU_SDK_DIR}/python/run_tests.sh)
     calcu_add_test(CalcUSdkTestKit longer
-                   COMMAND ${CMAKE_COMMAND} -E env --unset=CALCU_APP_1600 --unset=CALCU_APP_1403
+                   COMMAND ${CMAKE_COMMAND} -E env --unset=CALCU_APP_1600
                            CALCU=$<TARGET_FILE:calcu> PYTHONDONTWRITEBYTECODE=1
                            sh ${CALCU_SDK_DIR}/python/run_tests.sh -q
                    WORKING_DIRECTORY ${CALCU_SDK_DIR}/python)

@@ -5,14 +5,14 @@
 #include "shell/FaceplateLayout.hpp"
 
 // The faceplates as data, one table per layout group: the PC-1403H and the
-// PC-1403 (faceplate/pc1403h.png and pc1403.png), the PC-1401 and the
+// PC-1403 (pc1403h.png and pc1403.png), the PC-1401 and the
 // PC-1402 (pc1401.png and pc1402.png); a group's faceplates differ only in
 // their print. The PC-1360 (pc1360.png) has its own, both SHIFT wells under
 // `shift`, its LCD one cell of 150 x 32 dots. In the art's own units
 // (2576 x 1150, the PC-1360's 2592 x 1048): the image size, the LCD
 // rectangle, the key wells by the core's key ids (Sc61860Keyboard) and the
 // POWER switch (the machine's control `power`, drawn ON; the group's
-// overlay, faceplate/pc1403h-power-off.png, pc1401-power-off.png or
+// overlay, pc1403h-power-off.png, pc1401-power-off.png or
 // pc1360-power-off.png, at OFF)
 // as the library's faceplate layout; the LCD as the generator draws it: the dot
 // grid, the indicators by the core's indicator names (Sc61860Lcd) with their

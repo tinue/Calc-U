@@ -38,7 +38,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     shell::setModels(p, settingsDecl().models, ".bas,.bbin,.bin,.tap,.img,.wav,.yaml");
     p.copyScreen = true;
     for (const std::string& m : settingsDecl().models)
-        if (isSc61860(calcu::machine::ModelId{m})) p.noCopyScreen[m] = kNoScreenSize;
+        if (!screenSize(calcu::machine::ModelId{m})) p.noCopyScreen[m] = kNoScreenSize;
     p.pasteText = true;
     p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut, c1403::kRamCardPinOut};
     // A bus ROM is plugged in by a preset only.

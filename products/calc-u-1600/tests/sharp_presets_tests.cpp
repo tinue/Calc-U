@@ -228,7 +228,7 @@ TEST(screenshot_is_copy_screen_picture) {
         if (!m) continue;
         // Copy Screen's picture: the dot matrix at the real display's size,
         // the indicators left out (SharpAppPart::screenImage, the same render).
-        const std::vector<std::uint8_t> want = cu1600::screenPng(m->readDisplay(), pc1600);
+        const std::vector<std::uint8_t> want = cu1600::screenPng(m->readDisplay(), cu1600::sharpScreenSize(m->model()));
         CHECK(fileBytes(h.folder.path() / "shot.png") == want);
     }
 }

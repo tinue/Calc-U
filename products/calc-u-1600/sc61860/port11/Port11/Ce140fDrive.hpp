@@ -110,11 +110,10 @@ private:
         std::uint32_t pieceAt_ = 0;
     };
     struct OpenFile {
-        enum class Mode { Input, Output, Append } mode = Mode::Input;
         Ce140fVolume* volume = nullptr;   // where it was opened, where CLOSE writes it
         std::string name;                 // 11 characters
-        Reading in;                       // Input
-        std::unique_ptr<VolumeWriter> out;   // Output, Append
+        Reading in;                       // INPUT
+        std::unique_ptr<VolumeWriter> out;   // OUTPUT, APPEND; null: INPUT
         bool ended = false;               // INPUT# has come to the 1A: EOF(n)
     };
 
@@ -174,6 +173,7 @@ private:
     std::array<std::optional<OpenFile>, 8> files_;   // #2-#7 used
 
     Expect expect_ = Expect::Nothing;
+    // The last frame's, which the data after it belongs to.
     std::uint8_t command_ = 0;
     std::vector<std::uint8_t> params_;
     std::size_t paramCount_ = 0;
@@ -197,19 +197,13 @@ private:
     std::size_t saveSize_ = 0;      // binary: header + data, from 11
     std::size_t saved_ = 0;         // binary: what has come of it
     std::vector<std::uint8_t> block_;
-    // PRINT# (15 + data frame): the file it goes to.
-    int printTo_ = 0;
     // COPY between letters: the files while the PC asks for the other disk.
     struct Copy {
         std::string to;
         std::unique_ptr<VolumeReader> from;
     };
     std::vector<Copy> copies_;
-    int copyLetter_ = kX;
     int initLetter_ = kX;
-    // INPUT# A(*): the file read from.
-    int inputFrom_ = 0;
-    std::uint8_t inputCommand_ = 0;
 };
 
 } // namespace c1403

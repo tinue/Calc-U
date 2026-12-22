@@ -24,9 +24,7 @@ products/calc-u-1600/sc61860/tests/cassette_tests.cpp	std::ofstream(t.cassette()
 products/calc-u-1600/sc61860/tests/cassette_tests.cpp	std::ofstream(t.cassette()) << "format: cassette\nformat-version: 1\ncassette-name: \"Tape\"\n"
 products/calc-u-1600/sc61860/tests/ce126p_rom_tests.cpp	std::ofstream(preset) << R"(format-version: 2
 products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	std::string path(const std::string& name) { return fs::absolute(kDir + name).string(); }
-products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	const std::string folder = fs::absolute("tests/fixtures/rom-sources").string();
 products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"),
-products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	fs::absolute("tests/fixtures/rom-sources/PC1403-BANK0B.asm").lexically_normal().string());
 products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	std::ifstream in(bank0b);
 products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK(intoRom(c, obj({{"romSources", Value(folder.string())}})));
 products/calc-u-1600/sc61860/tests/dap/dap_tests.cpp	CHECK_EQ(calcu::sessions::textOf(t.source, "path"), bank0b.string());
@@ -182,7 +180,6 @@ products/calc-u-1600/tests/preset_content_tests.cpp	std::ifstream in(e.path());
 products/calc-u-1600/tests/preset_content_tests.cpp	const bool waits = waiting.count(e.path().filename().string()) > 0;
 products/calc-u-1600/tests/preset_content_tests.cpp	if (v1 != waits) std::fprintf(stderr, "  %s\n", e.path().string().c_str());
 products/calc-u-1600/tests/rom_lookup_tests.cpp	std::ofstream(copy.dir / kCe502bFile, std::ios::trunc) << "format-version: 1\nmodule-name: \"CE-502B\"\n";
-products/calc-u-1600/tests/rom_lookup_tests.cpp	CHECK(text.find(copy.dir.string()) != std::string::npos);
 products/calc-u-1600/tests/session_tests.cpp	std::ofstream out(modules);
 products/calc-u-1600/tests/sharp_machine_tests.cpp	CHECK(calcu::media::parseFloppyFile(calcu::testing::readText(std::string(kFloppies) + "/formatted.floppy.yaml"), &disk, &err));
 products/calc-u-1600/tests/sharp_presets_tests.cpp	std::ofstream(preset) << k1600 << "keys:\n  - type: PRINT 1\n  - screenshot: shot.png\n";

@@ -3,32 +3,27 @@
 // per test, its replies as text; started with the PC-1403H, as
 // `--product c1403` does, unless the options name a model or settings.
 #include <initializer_list>
-#include <memory>
 #include <string>
+#include <utility>
 
+#include "../../tests/harness/HarnessRun.hpp"
 #include "Machine/Models1403.hpp"
 #include "TestHarness.hpp"
-#include "app/HarnessProduct.hpp"
-#include "harness/Run.hpp"
 
 namespace c1403::test {
 
-struct Run {
-    std::unique_ptr<calcu::harness::HarnessProduct> product = cu1600::makeHarnessProduct();
-    std::unique_ptr<calcu::harness::Server> server;
-    std::string error;
-    explicit Run(calcu::harness::RunOptions o = {}) {
-        if (!o.startModel) o.startModel = calcu::machine::ModelId{kPc1403H};
-        server = calcu::harness::Server::start(*product, o, &error);
-    }
-    ~Run() {
-        if (server) server->finish();
-    }
-    std::string line(const std::string& l) { return server->line(l).text; }
+struct Run : harnesstest::Run {
+    explicit Run(calcu::harness::RunOptions o = {}) : harnesstest::Run(onPc1403H(std::move(o))) {}
     bool done(const std::string& l) { return line(l).starts_with("done"); }
+
+private:
+    static calcu::harness::RunOptions onPc1403H(calcu::harness::RunOptions o) {
+        if (!o.startModel) o.startModel = calcu::machine::ModelId{kPc1403H};
+        return o;
+    }
 };
 
-inline bool has(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
+using harnesstest::has;
 
 // The server on `model`, the PC-1360 with a fresh 32 KB RAM card in slot 1
 // (it shows only `*` without one); false (a failed check) when it did not start.

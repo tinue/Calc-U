@@ -11,9 +11,6 @@
 #include "harness/Product.hpp"
 #include "paper/PaperTopics.hpp"
 #include "sessions/Args.hpp"
-#include <cerrno>
-#include <cstring>
-#include <fstream>
 #include <sstream>
 
 namespace calcu::harness {
@@ -56,11 +53,9 @@ Reply writePng(CommandContext& c, const std::string& path, const sessions::Value
     const sessions::Value v = r.result ? r.result->toValue() : sessions::Value();
     const sessions::Value* bytes = v.find("bytes");
     if (!bytes || !bytes->bytes()) return refusedReply("The session gave no picture.");
-    std::ofstream out(files::toPath(path), std::ios::binary | std::ios::trunc);
-    if (!out) return refusedReply("Cannot write " + path + ": " + std::strerror(errno) + ".");
-    out.write(reinterpret_cast<const char*>(bytes->bytes()->data()), static_cast<std::streamsize>(bytes->bytes()->size()));
-    out.close();
-    if (!out) return refusedReply("Cannot write " + path + ".");
+    std::string why;
+    if (!files::writeBytes(files::toPath(path), *bytes->bytes(), &why))
+        return refusedReply("Cannot write " + path + ": " + why + ".");
     Value result = Value::object();
     result.set("path", path);
     if (const sessions::Value* wv = v.find("width"); wv && wv->integer()) result.set("width", static_cast<long long>(*wv->integer()));

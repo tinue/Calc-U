@@ -121,6 +121,11 @@ const calcu::shell::DotMatrixLayout& lcdLayout(const ModelId& model) {
     return lcd::layoutFor(model);
 }
 
+std::optional<ScreenSizeMm> screenSize(const ModelId& model) {
+    if (isSc61860(model)) return std::nullopt;
+    return sharpScreenSize(model);
+}
+
 // ── The machines ────────────────────────────────────────────────────────
 
 FamilyMachines::FamilyMachines(const Catalogue& catalogue, std::shared_ptr<const std::vector<std::uint8_t>> hostDriveRom)

@@ -257,7 +257,6 @@ TEST(mirror_holds_every_callback) {
     CHECK(!f.choose("slot-1", "No such module").done);
 
     // tapesChanged -> the topic `media`; the tape status -> tape-counter.
-    CHECK(f.part().tapeInterfaceAttached());
     CHECK(f.run(calcu::media::kStartNewCommand, Value::object({{"place", "cassette"}, {"template", f.entry("cassette", "Blank")}, {"name", "mirror"}})).done);
     f.call();
     CHECK(f.state<calcu::media::TapeCounterPayload>(calcu::media::kTapeCounterTopic)->tape.mode == calcu::peripherals::TapeDeck::Mode::Record);

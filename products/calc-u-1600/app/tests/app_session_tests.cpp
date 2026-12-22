@@ -122,7 +122,6 @@ TEST(test_cassette_for_ce150_on_pc1600) {
     SessionFixture f;
     CHECK(f.start("PC-1600"));
     CHECK(f.attach("CE-150"));
-    CHECK(f.part().tapeInterfaceAttached());
     CHECK(f.mediaPlace("cassette") != nullptr);
 }
 
@@ -134,7 +133,7 @@ TEST(test_tape_status_follows_calls) {
     SessionFixture f;
     CHECK(f.start("PC-1500A"));
     CHECK(f.toggle("CE-150"));
-    CHECK(f.part().tapeInterfaceAttached());
+    CHECK(f.mediaPlace("cassette") != nullptr);
     auto tapes = [&] { return f.state<calcu::media::TapeCounterPayload>(calcu::media::kTapeCounterTopic)->tape.mode; };
     CHECK(tapes() == calcu::peripherals::TapeDeck::Mode::Empty);
     const sessions::CallId id = f.send(calcu::media::kStartNewCommand,

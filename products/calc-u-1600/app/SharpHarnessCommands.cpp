@@ -1,11 +1,9 @@
 #include "app/SharpHarnessCommands.hpp"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -28,6 +26,7 @@
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
 #include "machine/Machine.hpp"
+#include "machine/Names.hpp"
 #include "media/Kind.hpp"
 #include "media/MediaPart.hpp"
 #include "media/MediaPlace.hpp"
@@ -190,12 +189,8 @@ Reply callCmd(CommandContext& c) {
     if (!c.host.session().machineSession().paused()) return refusedReply("The machine is not paused (pause first).");
     // The target as the debugger names it, any case.
     std::string target;
-    for (const machine::DebugTargetId& t : m->debugTargets()) {
-        std::string a = t.value, b = w[0];
-        std::transform(a.begin(), a.end(), a.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-        std::transform(b.begin(), b.end(), b.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-        if (a == b) target = t.value;
-    }
+    for (const machine::DebugTargetId& t : m->debugTargets())
+        if (machine::sameIgnoringCase(t.value, w[0])) target = t.value;
     sharp::RoutineCall* call = calcu::machine::first<sharp::RoutineCall>(*m);
     if (target.empty() || !call || !call->call(target, static_cast<std::uint16_t>(*address)))
         return refusedReply("The machine has no debug target " + w[0] + ".");
@@ -233,8 +228,8 @@ Reply callCmd(CommandContext& c) {
 Reply saveBasicCmd(CommandContext& c) {
     const std::vector<std::string> w = harness::words(c.line.argText);
     if (w.size() != 1) return refusedReply("usage: c1600 save-basic <file.bas|file.tap>");
-    machine::Machine* m = c.host.session().context().machine();
-    if (!m) return refusedReply(sessions::kNoMachine);
+    machine::Machine* m = machineOf(c);
+    if (!m) return noMachine();
     if (!isSc61860(m->model()))
         return refusedReply("save-basic is not for the " + m->model().value + "; list-basic lists its program.");
     std::string why;
@@ -244,14 +239,12 @@ Reply saveBasicCmd(CommandContext& c) {
     for (const std::string& line : *lines) text += line + "\n";
     std::vector<std::uint8_t> bytes(text.begin(), text.end());
     if (opening::lowerAscii(w[0]).ends_with(".tap")) {
-        std::string name = files::toPath(w[0]).stem().string();
+        std::string name = files::fromPath(files::toPath(w[0]).stem());
         if (name.size() > 7) name.resize(7);
         bytes = c1403::program::tapeImage(text, name, &why, machine::first<c1403::ProgramMemory>(*m)->basic());
         if (bytes.empty()) return refusedReply(why);
     }
-    std::ofstream out(files::toPath(w[0]), std::ios::binary);
-    out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    if (!out) return refusedReply("The file " + w[0] + " cannot be written.");
+    if (!files::writeBytes(files::toPath(w[0]), bytes)) return refusedReply("The file " + w[0] + " cannot be written.");
     return doneReply();
 }
 

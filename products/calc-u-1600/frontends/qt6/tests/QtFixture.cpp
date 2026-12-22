@@ -5,6 +5,10 @@
 #include "app/Families.hpp"
 #include "media/SourceTreeMedia.hpp"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QPixmap>
+#include <QWidget>
 #include <cstdlib>
 #include <filesystem>
 
@@ -41,6 +45,13 @@ bool romsPresent() { return fs::exists(kProduct / "roms/PC1600-P0-B0-new.bin"); 
 bool sc61860RomsPresent() { return fs::exists(kProduct / "roms/PC1403-INTROM.bin"); }
 bool pc1360RomsPresent() { return fs::exists(kProduct / "roms/PC1360-CPU.bin"); }
 bool romsMissingRun() { return std::getenv("CALCU1600_QT_ROMS_MISSING") != nullptr; }
+
+void shoot(QWidget* w, const char* name) {
+    const char* dir = std::getenv("CALCU1600_QT_SHOTS");
+    if (!dir || !w || !*name) return;
+    QCoreApplication::processEvents();
+    w->grab().save(QDir(QString::fromLocal8Bit(dir)).filePath(QString::fromLatin1(name) + QStringLiteral(".png")));
+}
 
 // A command waits for its reply (`commandWaitsIdle`: and until no operation
 // runs), then 50 ms.

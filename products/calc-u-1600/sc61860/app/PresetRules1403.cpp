@@ -39,20 +39,8 @@ std::optional<std::vector<std::uint8_t>> ModelRules1403::screenshot(calcu::machi
 
 calcu::presets::ExpectReading ModelRules1403::compare(calcu::machine::Machine& m, const calcu::machine::DisplayOutput& o,
                                                       const calcu::presets::ExpectText& e) {
-    calcu::presets::ExpectReading r;
-    const std::optional<calcu::harness::DisplayText> t = readDisplay(o, *font_, m.descriptor());
-    if (!t || !t->on) {
-        r.displayOff = true;
-        r.shows = "nothing (the display is off)";
-        return r;
-    }
-    std::string all;
-    for (const std::string& row : t->rows) {
-        all += (all.empty() ? "" : "\n") + row;
-        r.shows += (r.shows.empty() ? "" : " | ") + row;
-    }
-    r.found = calcu::presets::foundInLines(all, e);
-    return r;
+    const auto t = readDisplay(o, *font_, m.descriptor()).value_or(calcu::harness::DisplayText{});
+    return calcu::presets::readingOf(t.on, t.rows, e);
 }
 
 PresetRules1403::PresetRules1403(const DisplayFont1403& font) {

@@ -32,4 +32,20 @@ bool foundInLines(std::string_view text, const ExpectText& e) {
     return false;
 }
 
+ExpectReading readingOf(bool on, const std::vector<std::string>& rows, const ExpectText& e) {
+    ExpectReading r;
+    if (!on) {
+        r.displayOff = true;
+        r.shows = "nothing (the display is off)";
+        return r;
+    }
+    std::string all;
+    for (const std::string& row : rows) {
+        all += (all.empty() ? "" : "\n") + row;
+        r.shows += (r.shows.empty() ? "" : " | ") + row;
+    }
+    r.found = foundInLines(all, e);
+    return r;
+}
+
 } // namespace calcu::presets

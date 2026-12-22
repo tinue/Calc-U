@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -69,6 +70,10 @@ calcu::harness::DisplayText familyDisplayText(calcu::machine::Machine&, const ca
 const calcu::shell::FaceplateLayout& faceplateLayout(const calcu::machine::ModelId&);
 const char* faceplateArt(const calcu::machine::ModelId&);
 const calcu::shell::DotMatrixLayout& lcdLayout(const calcu::machine::ModelId&);
+
+// The real display's size, for a picture at its scale; none where it is not
+// known: the model has no Copy Screen.
+std::optional<ScreenSizeMm> screenSize(const calcu::machine::ModelId&);
 
 class FamilyMachines final : public calcu::startup::ProductMachines {
 public:
