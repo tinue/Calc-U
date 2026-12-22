@@ -3,7 +3,7 @@
 This is what a program or device must do so that a Sharp pocket computer takes it for a CE-140F, the pocket disk drive
 on the 11-pin port. It is written for a person or an agent who implements one, and it needs no other document.
 
-Calc-U-1403 implements it in software (Annex C). [SharpManager](https://github.com/codaris/SharpManager) does it with
+Calc-U-1600 implements it in software (Annex C). [SharpManager](https://github.com/codaris/SharpManager) does it with
 an Arduino and a PC. Annex B is a checklist for an implementation that already exists.
 
 **Must** marks what the computer's ROM or a real drive was seen to require. Where the behaviour of a real drive is not
@@ -13,9 +13,9 @@ known, the text says so and gives a choice that works. Each rule rests on one of
 |---|---|
 | [ROM] | read in the PC-1403's ROM (bank 0A), which is the computer's side of the protocol |
 | [HW] | seen on a real CE-140F (§7) |
-| [Trace] | recorded while the real PC-1403H ROM ran against Calc-U-1403's drive. The computer's bytes are therefore Sharp's, the drive's bytes are ours |
+| [Trace] | recorded while the real PC-1403H ROM ran against Calc-U-1600's drive. The computer's bytes are therefore Sharp's, the drive's bytes are ours |
 | [SM], [OM] | Sharp's CE-140F service manual, operation manual |
-| [Choice] | unknown on the real drive; what Calc-U-1403 does |
+| [Choice] | unknown on the real drive; what Calc-U-1600 does |
 
 All byte values are hexadecimal. The low byte of a number comes first. "Computer" is the pocket computer, "drive" the
 emulator, "host" the machine the emulator keeps its files on.
@@ -136,7 +136,7 @@ A byte is two nibbles, the low one first, on DIN (bit 3), DOUT (2), IO2 (1), IO1
 | 4 | high nibble on the lines, then ACK high | reads, BUSY high |
 | 5 | ACK low; after BUSY low release the lines | BUSY low |
 
-Before the first byte of an answer keep ACK low long enough for the computer to see it: 1 ms works in Calc-U-1403. The
+Before the first byte of an answer keep ACK low long enough for the computer to see it: 1 ms works in Calc-U-1600. The
 service manual draws more than 10 ms, which the ROM does not check [SM p.4].
 
 ### 3.4 Time
@@ -176,7 +176,7 @@ drive:     status
 | FF | ERROR 1. For `COPY`: "INSERT DISK INTO d:" | only the disk change of `COPY` |
 
 ERROR 8 is also what the user sees with no drive at all. Which codes a real drive sends from 10 to FE is not known,
-and the computer does not distinguish them. Calc-U-1403 uses these, and writes their meaning to its log [Choice]:
+and the computer does not distinguish them. Calc-U-1600 uses these, and writes their meaning to its log [Choice]:
 
 | | | | |
 |---|---|---|---|
@@ -440,7 +440,7 @@ an item ends. These rules reproduce what a real CE-140F did with ten test files 
     true from now on.
 11. Directly after `OPEN`, `EOF(n)` is false, even for an empty file. `INPUT#` then gives one empty item, and `EOF(n)`
     is true.
-12. `INPUT#` when `EOF(n)` is true is an error: a status from 10 up (Calc-U-1403: 1E). A status 01–0F makes the
+12. `INPUT#` when `EOF(n)` is true is an error: a status from 10 up (Calc-U-1600: 1E). A status 01–0F makes the
     computer wait for an item.
 
 The operation manual (p.22) says that text after a `"` inside a string is ignored. The real drive does not do that.
@@ -564,7 +564,7 @@ once.
 
 For these, §5.3 follows the PC-1600's ROM, which gives the same counts and lengths for the ten files.
 
-### 7.3 What this changed in Calc-U-1403
+### 7.3 What this changed in Calc-U-1600
 
 | Case | Wrong | Right |
 |---|---|---|
@@ -576,7 +576,7 @@ For these, §5.3 follows the PC-1600's ROM, which gives the same counts and leng
 | 100 characters | 80, the rest lost | 80, then 20 |
 | Empty file | `EOF` true after `OPEN` | false, one empty item, then true |
 
-With these fixes the reading program shows the same lines in Calc-U-1403 as on the real PC-1403H.
+With these fixes the reading program shows the same lines in Calc-U-1600 as on the real PC-1403H.
 
 ## 8. Checking an implementation
 
@@ -671,7 +671,7 @@ once** by a correct command; BRK during a `LOAD`, then a correct command; OFF an
 | Whether the drive itself folds the case of names | compare without case |
 | How `COPY` with wildcards runs when the disks must be changed | read all files, ask once with FF, write all |
 | `KILL` of an open file: the manual's sentence (p.25) is garbled | an error, as on the PC-1600 |
-| `COPY` from or to a file that is open | Calc-U-1403 copies what is on the disk; the PC-1600 refuses an open source |
+| `COPY` from or to a file that is open | Calc-U-1600 copies what is on the disk; the PC-1600 refuses an open source |
 
 ---
 
@@ -707,7 +707,7 @@ whose byte 0 is not `F2` is not formatted.
 | `1A` | 1 | first cluster, then `00` |
 | `1C` | 4 | size in bytes |
 
-A new file takes the first free entry and the lowest free clusters. The CE-140F has no clock, so Calc-U-1403 leaves
+A new file takes the first free entry and the lowest free clusters. The CE-140F has no clock, so Calc-U-1600 leaves
 time and date at 0. `INIT` writes both FATs with `F2` and clears the rest.
 
 Data files and text programs written on one computer read on the other. A binary program does not load there: the
@@ -718,7 +718,7 @@ PC-1600's header differs (`FF 10 …`).
 # Annex B. Checklist for an existing implementation
 
 For [SharpManager](https://github.com/codaris/SharpManager) or any other drive that already works in part. Each line
-is a mistake that is easy to make, because simple programs still run with it. Calc-U-1403 had made some of them itself
+is a mistake that is easy to make, because simple programs still run with it. Calc-U-1600 had made some of them itself
 (§7.3).
 
 **The link. Check this first: a fault here also spoils the command after it.**
@@ -763,7 +763,7 @@ source.
 
 ---
 
-# Annex C. The implementation in Calc-U-1403
+# Annex C. The implementation in Calc-U-1600
 
 For those who work on Calc-U. The hardware facts and their sources are in PC-1403-Ref `Shared/11-Pin-Port.md`
 (protocol 3, CE-140F frames), the disk format in PC-1600-Ref `Storage/PC-1600-Filesystem.md` §5 and
@@ -806,7 +806,7 @@ letter. `countDrives` tells it that there are two drives while Y: has a disk or 
 | Capacity | the folder's free space, at most FFFFFF | 62 464 bytes, 48 files |
 | `INIT` | refused, 1A | formats the side that is up |
 | Names | files with a space inside, katakana or no 8.3 name are not shown; such a name is refused, 17 | the ROM's set |
-| Disk file | — | `sharp-floppy` version 3 (`docs/formats/media.md` §2), the same file as in Calc-U-1600's CE-1600F |
+| Disk file | — | `sharp-floppy` version 3 (`docs/formats/media.md` §2), the same file as for the CE-1600F |
 | GUI | File ▸ Host Drive… and Unmount (the library's `media/HostDrive`; not on the Web) | the place on the bar and in Machine ▸ Peripherals, disk controls for X: and Y: |
 
 - With no disk in, commands answer 15 and the drive is still present, so a cold start passes. An unformatted side is

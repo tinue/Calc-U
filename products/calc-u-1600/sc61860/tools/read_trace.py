@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reads the outputs of a Calc-U-1403 run: the trace (docs/developer/Trace-Format.md),
+"""Reads the outputs of an SC61860 model's run: the trace (docs/developer/Trace-Format.md),
 the coverage file (docs/formats/coverage.md) and the watch log (docs/formats/watch-log.md).
 
   tools/read_trace.py <trace>                     one line per instruction
@@ -53,10 +53,10 @@ def where(address: int, bank, digits: int = 4) -> str:
 
 def records(data: bytes):
     if len(data) < HEADER_BYTES:
-        raise TraceError("not a Calc-U-1403 trace (no header)")
+        raise TraceError("not an SC61860 trace (no header)")
     magic, version, model = struct.unpack_from("<IHH", data, 0)
     if magic != MAGIC:
-        raise TraceError("not a Calc-U-1403 trace (no SC61 header)")
+        raise TraceError("not an SC61860 trace (no SC61 header)")
     if version != VERSION:
         raise TraceError(f"version {version}, this reader knows {VERSION}")
     yield {"record": "header", "version": version, "model": MODELS.get(model, model)}

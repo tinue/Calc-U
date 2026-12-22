@@ -3,10 +3,10 @@
 The common protocol of the harness: the program `calcu`, its one-shot
 form, `calcu serve`, and harness attach to a running app. It says what a
 line holds, what a reply looks like and what each common command takes
-and gives. The product commands (`c59 …`, `c1600 …`, `c1403 …`) are not
+and gives. The product commands (`c59 …`, `c1600 …`) are not
 here: they are in `products/calc-u-59/docs/developer/Harness.md`,
-`products/calc-u-1600/docs/developer/Harness.md` and
-`products/calc-u-1403/docs/developer/Harness.md`.
+`products/calc-u-1600/docs/developer/Harness.md`, for its SC61860 models
+`products/calc-u-1600/sc61860/docs/developer/Harness.md`.
 
 Terms follow `docs/GLOSSARY.md`. The code is in `library/harness/`:
 `Protocol.hpp` (lines), `Reply.hpp` (replies), `Commands.hpp` (the
@@ -53,7 +53,7 @@ calcu attach [--port N] [--json] [--messages]
 | End | A line ends at `\n`; a `\r` before it is dropped |
 | Space | Spaces and tabs at the start and the end are dropped |
 | Empty line | No command; no reply |
-| Command | The first word is a common command, or a product word (`c59`, `c1600`, `c1403`) or an alias of it, followed by the product command's name |
+| Command | The first word is a common command, or a product word (`c59`, `c1600`) or an alias of it (`c1403`, Calc-U-1600's), followed by the product command's name |
 | Argument text | The rest of the line after the command's name, as written, trimmed |
 | Unknown word | `refused: unknown command <word>` |
 | Product word alone | `refused: unknown command <word> (a product command needs its name)` |
@@ -121,7 +121,7 @@ agree byte for byte between runs. Attach replaces no path.
 
 | Option | Meaning |
 |---|---|
-| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`, `c1403`), in any case. A product may take aliases of its word (`HarnessProduct::aliases`); a run under one starts with the alias's model where no `--settings` is given. Required |
+| `--product <name>` | The product, by its name (`Calc-U-59`) or product word (`c59`, `c1600`), in any case. A product may take aliases of its word (`HarnessProduct::aliases`; Calc-U-1600: `c1403`, which starts the PC-1403H); a run under one starts with the alias's model where no `--settings` is given. Required |
 | `--json` | Each reply as one JSON object (§3.2) |
 | `--settings <file>` | Use this settings file. Without it the defaults are used, and no settings file is read or written |
 | `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end |
@@ -130,7 +130,7 @@ agree byte for byte between runs. Attach replaces no path.
 | `--app-log-level <level>` | The app log's level: `error`, `warn` (the default), `info` or `debug`. Each app log line at that level or above goes to standard error as `app-log <level>: <text>`; the replies stay on standard output. The app log is not the session's `log` (`state log`) |
 | `--clock host` | The host's date and time, handed as the apps do: at a build, after each operation, at a `resume` and at `sync-clock`; a run is then not repeatable |
 | `--help`, `-h` | The usage, every command's usage line, the products' `serve` options and the products of the build |
-| `--dap <port>` | After `serve`, Calc-U-1600 and Calc-U-1403: §8 |
+| `--dap <port>` | After `serve`, Calc-U-1600: §8 |
 
 - Without `--clock` the instant is `2000-01-01T00:00:00`, a local date
   and time in no time zone, the same in every run.
@@ -142,7 +142,7 @@ agree byte for byte between runs. Attach replaces no path.
   are found under one root: `calcu` takes the source tree's folders
   (`roms/`, `examples/`, the library's `media/`, …), an app's `--serve`
   its own data folder (§9). A product whose ROM policy is per model
-  (Calc-U-1403) starts with some files missing when a model can run:
+  (Calc-U-1600) starts with some files missing when a model can run:
   the run starts that model and the app log has the warning
   `ROM files missing or bad: …` (standard error, `app-log warn:`).
 
@@ -340,8 +340,8 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   media steps of the product's kinds (`card`, `floppy`, `cassette`,
   `arm`), `eject`, `saveas`, and the product's own (`printer-trace`). The value of `expect`, `not-expect` and the
   other steps whose value is raw is the rest of the line as written.
-  `screenshot` writes into the output folder; a product without a picture
-  of the display (Calc-U-1403) refuses it: `There is no picture of the
+  `screenshot` writes into the output folder; a model without a picture
+  of the display (Calc-U-1600's SC61860 models) refuses it: `There is no picture of the
   display.`
 - Steps that are no command of their own name: `key`, `type`, `wait`,
   `full-speed`, `regular-speed`, `cut-paper` and `copy-paper` have the
@@ -575,8 +575,8 @@ only the INSPECTOR's views (below).
   through the session's requests `inspector-menu` and `inspector-view`
   (session-protocol.md), as the panel does; every product has the
   command, the views are the product's (Calc-U-1600: its
-  `docs/developer/Harness.md`; Calc-U-1403: its
-  `docs/developer/Inspector.md`). Without a view: the machine's views in the
+  `docs/developer/Harness.md`; its SC61860 models:
+  `sc61860/docs/developer/Inspector.md`). Without a view: the machine's views in the
   panel's order, each with where the panel has it (a pill of its own, or
   `Memory ▸` / `Dump ▸` and the entry) and ` (not now)` for one that does
   not apply now (no RAM disk, no module there). Refusals: `usage: inspect
@@ -651,9 +651,9 @@ The pytest test kit is Calc-U-SDK's `calcu-testkit` (`python/`, guide
 `calcu serve` or an app's `--serve`, and the run report. Its tests run here
 as `CalcUSdkTestKit` (`docs/test-groups.md`).
 
-## 8. `serve --dap <port>` (Calc-U-1600, Calc-U-1403)
+## 8. `serve --dap <port>` (Calc-U-1600)
 
-A product's option of `serve`. The `--dap <port>` of Calc-U-1600 and Calc-U-1403 accepts a
+A product's option of `serve`. The `--dap <port>` of Calc-U-1600 accepts a
 debugger (DAP) on `127.0.0.1:<port>` beside the command lines of standard
 input; both are taken in the order they come. While the debugger has the
 machine running and no line waits, emulated time passes unpaced in pieces
@@ -662,11 +662,10 @@ breakpoint repeats exactly; one that pauses by hand does not. A port the
 server cannot take ends the run with exit status 2 and the reason on
 standard error.
 
-## 9. An app's `--serve` (Calc-U-1600, Calc-U-1403)
+## 9. An app's `--serve` (Calc-U-1600)
 
 ```
 Calc-U-1600 --serve [options]
-Calc-U-1403 --serve [options]
 ```
 
 The Qt app runs `serve` without a window, on the files it carries: the

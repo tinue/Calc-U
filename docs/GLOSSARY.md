@@ -8,7 +8,7 @@ skill, comment and visible label in the project.
 
 **Product**:
 One separately released emulator of the family, with its own version,
-releases and help site: Calc-U-59, Calc-U-1600, Calc-U-1403.
+releases and help site: Calc-U-59, Calc-U-1600.
 _Avoid_: app, emulator (for the released whole)
 
 **Family**:
@@ -17,14 +17,15 @@ _Avoid_: suite
 
 **Model**:
 A real device a product reproduces and the user picks: TI-59, TI-58,
-TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402.
-The PC-1421 is a model of the harness only.
+TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402,
+PC-1360. The PC-1421 is a model of the harness only.
 _Avoid_: machine variant, variant (for this)
 
 **Model family**:
-The models one product emulates together: the TI-58/58C/59 for Calc-U-59,
-the PC-1500/1500A/1600 for Calc-U-1600, the PC-1401/1402/1403/1403H/1421
-for Calc-U-1403.
+Models that share their hardware and code: the TI-58/58C/59 in Calc-U-59;
+in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, the
+PC-1403H/1403/1401/1402/1360 and the harness's PC-1421, named after their
+CPU.
 
 **Variant**:
 A user-selectable revision of a model or device that changes behaviour,
@@ -791,7 +792,7 @@ then typed, length-prefixed records (`docs/formats/trace-container.md`).
 What the calculator ran, as lines of the session's topic `log` at the
 **log level** off, info or debug: how a preset was carried out, the
 elapsed time, Calc-U-59's register writes. Shown in Calc-U-59's RUN LOG tab and in the INSPECTOR of Calc-U-1600 (its
-level under Machine ▸ Run Log ▸) and Calc-U-1403.
+level under Machine ▸ Run Log ▸).
 _Avoid_: app log (for this)
 
 **App log**:
@@ -836,7 +837,7 @@ area beyond the real ROM and runs there.
 The view of a machine's state inside a frontend. The library's debug
 panel is labelled INSPECTOR (Qt6 `InspectorPanel`, the Web's
 `ShellInspector`); its texts are **views**, which the product's machine
-offers (capability `inspector`). Calc-U-1600's and Calc-U-1403's
+offers (capability `inspector`). Calc-U-1600's
 machines have views, Calc-U-59's debug panel is its own.
 _Avoid_: inspector, debug view (as general terms)
 

@@ -11,7 +11,7 @@
 #include "Program/ProgramMemory.hpp"
 #include "machine/Descriptor.hpp"
 
-// Calc-U-1403's models, one row each: all that sets a model apart. The
+// The SC61860 models, one row each: all that sets a model apart. The
 // catalogues, the builder, the machine and the app layer read it; none of
 // them names a model.
 

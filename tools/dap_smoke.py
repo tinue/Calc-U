@@ -20,6 +20,7 @@ import importlib.util
 import os
 import subprocess
 import sys
+import tempfile
 import time
 
 from dap_client import Dap, check, named
@@ -43,7 +44,7 @@ def main_run(port, product, stack_frames, model):
     caps = dap.request("initialize", adapterID=product, linesStartAt1=True, columnsStartAt1=True)
     check(caps.get("supportsInstructionBreakpoints"), "initialize: capabilities")
     dap.wait_event("initialized")
-    dap.request("attach", stopOnEntry=True, **({"model": model} if model else {}))
+    dap.request("attach", stopOnEntry=True, model=model)
     dap.request("configurationDone")
     stop = dap.wait_event("stopped")
     check(stop.get("reason") == "entry", f"stopOnEntry -> stopped ({stop.get('reason')})")
@@ -117,9 +118,14 @@ def main():
     folder = os.path.join(ROOT, "products", PRODUCTS[args.product][0])
 
     proc = None
+    # The app's own home folder for this run: its settings are the defaults,
+    # and the user's stay as they are.
+    home = tempfile.TemporaryDirectory(prefix="calcu-dap-smoke-", ignore_cleanup_errors=True)
     if args.app:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
+        env["HOME"] = env["CFFIXED_USER_HOME"] = home.name
         # -ApplePersistenceIgnoreState: no macOS window restoration for this run.
-        proc = subprocess.Popen([args.app, "--dap", str(args.port), "-ApplePersistenceIgnoreState", "YES"],
+        proc = subprocess.Popen([args.app, "--dap", str(args.port), "-ApplePersistenceIgnoreState", "YES"], env=env,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif args.harness:
         # No window: emulated time passes while the session has the machine
@@ -144,6 +150,8 @@ def main():
                 proc.wait(timeout=10)
             except Exception:
                 proc.kill()
+                proc.wait()
+        home.cleanup()
     return 1 if check.failures else 0
 
 

@@ -445,7 +445,7 @@ TEST(app1403_web_part_display_text) {
         const sessions::ReplyMessage d = r.ask("c1600.display-text");
         if (!d.done || !d.result) return false;
         const Value v = d.result->toValue();
-        rows = text(&v);
+        rows = text(v.find("text"));
         return rows.find("MEMORY ALL CLEAR O.K.?") != std::string::npos;
     });
     CHECK(asked);

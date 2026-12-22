@@ -1,4 +1,4 @@
-# Calc-U-1403 trace format, version 1
+# The SC61860 models' trace format, version 1
 
 A trace records every instruction the SC61860 executes while it runs: the
 harness's `trace <file>` … `trace off`, or the library's trace steps. The
@@ -8,7 +8,7 @@ trace session writes them into the file and keeps its size limit, and
 this page, and raises the version.
 
 The file is in the trace container of every Calc-U trace
-([docs/formats/trace-container.md](../../../../docs/formats/trace-container.md)):
+([docs/formats/trace-container.md](../../../../../docs/formats/trace-container.md)):
 the 16-byte file header, then records of `type u8, payload_length u16,
 payload`, little-endian; a reader skips a type it does not know.
 
@@ -52,4 +52,4 @@ A halted CPU (control-port bit b2) and a machine that is switched off record
 nothing; the next record's tick count shows the gap.
 
 The machine writes each instruction's record as it runs it, so none is
-lost: a Calc-U-1403 trace has no gap record.
+lost: a trace of these models has no gap record.

@@ -1,8 +1,9 @@
-# The harness with Calc-U-1403
+# The harness with the SC61860 models
 
-`calcu --product c1403` runs every Calc-U-1403 model without a window
-(`app/HarnessProduct.cpp`), in emulated time only, and the PC-1421 as well,
-which only the harness runs (`harnessCatalogue()`; presets `.pc1421`): the
+`calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402 and
+PC-1360 as it runs the PC-1600 (`model PC-1403H`, a preset);
+`--product c1403` is its alias that starts the PC-1403H instead of the
+startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
 no INSPECTOR, whose views are the PC-1401's. The PC-1360 (`.pc1360`)
@@ -17,9 +18,11 @@ CE-126P with its cassette, the CE-140F and the host drive (its disk
 commands as the PC-1403's; its MODE key goes between RUN and PRO); its POWER switch (`switch power off`), no
 INSPECTOR; programs go onto its card, from the start pointer FFD7, and code is refused outside the cards as the CPU
 reaches them now. This file holds what is
-Calc-U-1403's: program files through `open` and the common program
-commands, the host drive, and the `c1403` commands. The
-common harness is in `docs/formats/harness.md` at the repository root.
+these models': program files through `open` and the common program
+commands, the host drive, the CE-140F and `c1600 save-basic`. The product's
+other values and commands are in its
+[Harness.md](../../../docs/developer/Harness.md), the common harness in
+`docs/formats/harness.md` at the repository root.
 
 ## Program files
 
@@ -83,7 +86,7 @@ beside the CE-140F (below). The ROM's own disk commands (`SAVE "X:…"`,
 `COPY`, `DSKF`) work on it; `INIT` is refused. It comes and goes without a
 power cycle, as on the real port; a second folder is a disk swap. The preset key is `host-drive: { folder: … }`. The drive's errors
 (the PC shows ERROR 8) are in the session's log with their meaning
-(`docs/developer/CE-140F-Disk-Drive.md`).
+([CE-140F-Disk-Drive.md](CE-140F-Disk-Drive.md)).
 
 ## The CE-140F
 
@@ -92,15 +95,16 @@ power cycle, as on the real port; a second folder is a disk swap. The preset key
 the host drive."), and the disk in it is Y: again when the host drive goes. The media steps put
 disks in: `floppy { name: Formatted }` (X:), `floppy { name: Formatted, place: floppy-y }` (Y:); `saveas { place:
 floppy, as: live, file: <path> }` keeps a disk; `media` shows the drives. The disk files and their filesystem:
-`docs/developer/CE-140F-Disk-Drive.md`, Annexes A and C.
+[CE-140F-Disk-Drive.md](CE-140F-Disk-Drive.md), Annexes A and C.
 
-## The `c1403` commands
+## The command `c1600 save-basic`
 
 | Command | Plain result | `result` |
 |---|---|---|
-| `c1403 save-basic <file>` | — | — |
+| `c1600 save-basic <file>` | — | — |
 
-- `save-basic` reads the program as `list-basic` does and writes it as a `CSAVE` tape image (ID 70, the
+- Only on these models: on a PC-1500, PC-1500A or PC-1600 it is refused.
+- It reads the program as `list-basic` does and writes it as a `CSAVE` tape image (ID 70, the
   file's stem as its name, up to 7 characters) when the name ends in
   `.tap`, else as a listing (LF line ends). A password is not saved.
   Machine code cannot be saved as a `CSAVE M` image: libsharpdx's C ABI

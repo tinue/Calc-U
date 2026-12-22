@@ -1,23 +1,19 @@
 # Calc-U
 
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
-Calc-U-1600 (PC-1500/1500A/1600), and Calc-U-1403
-(PC-1401/1402/1403H/1421/1360, SC61860), which so far has its faceplates, its core
-for the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360 (its own board, RAM cards in two slots) with BEEP and a
-program loader (and the PC-1421, in the harness only: no faceplate yet, its financial keywords not tokenized), its
-app layer for a GUI (those five, each with its faceplate), its host drive (a CE-140F on the 11-pin port, its disk a folder) and CE-140F
-floppy drive, alone or together (X: the floppy, Y: the folder), its CE-126P printer with its cassette (the library's
-paper, beside the library's INSPECTOR with the PC-1403's and the PC-1401's views), its examples (two printer programs for the PC-1403H and the PC-1401, a ROM-Dev run),
-its Qt and Web frontends (both load programs), its harness entry, its DAP server (for Calc-U-SDK's VS Code extension;
-not on the Web) and its release workflow (`calc-u-1403.yml`); it has
-no help yet (Help is disabled with its reason) and is built only with `CALCU_PRODUCT_1403` (off by default). Each product is released separately, with its own version and tags; all of them
-build on one shared library.
+Calc-U-1600, the Sharp pocket computers in two families: the
+PC-1500/1500A/1600 (`core/`, `app/`) and the SC61860 models
+PC-1403H/1403/1401/1402/1360 (`sc61860/`; the PC-1421 in the harness only).
+The two families' code never includes the other's (CTest
+`CalcU1600FamilySeam`); `app/Families` is where they meet. Each product is
+released separately, with its own version and tags; all of them build on
+one shared library.
 
 calc-u.org is built from tinue/Calc-U-Site (`../Calc-U-Site`), by that
 repository's own rules; it takes each release's help and Web assets.
 
 Calc-U-SDK (tinue/Calc-U-SDK, `../Calc-U-SDK`) holds what programmers use with the apps: the VS Code extension
-(debug types `c1403`, `c1600`), its presets and templates, the commented ROMs, the includes, the Python test kit and
+(debug types `c1600` and its alias `c1403`), its presets and templates, the commented ROMs, the includes, the Python test kit and
 `install.sh`, which builds cuasm. Its tests here (`CALCU_SDK_DIR`, default `../Calc-U-SDK`) are left out without it. The
 extension's protocol is `docs/DAP.md`: a change there lands here first, then in the SDK.
 
@@ -72,7 +68,7 @@ tools/  ci/  .github/workflows/
   header: `shell/SessionThread`, `shell/HostAppLog`, `harness/attach/`, the harness's
   `serve` with add-ons (`harness/Run`, `harness/DapServeAddOn`), the pseudo-terminal link of
   `peripherals`, and `qt6`.
-- `products/calc-u-1403/port11/` (`calcu1403_port11`) uses the standard library only, not even `calcu_library`:
+- `products/calc-u-1600/sc61860/port11/` (`calcu1403_port11`) uses the standard library only, not even `calcu_library`:
   Sharp-Data-Exchange-Hardware builds its files into the firmware of a device for real Sharps.
 - A product's code that implements a library interface stays in the
   product (`core/`, `app/`), in the product's style.
@@ -104,8 +100,9 @@ tools/  ci/  .github/workflows/
   go at the end of their row, or after the controls that never change.
 - What is only unavailable for now is shown disabled, with the reason
   as its tooltip.
-- The one exception: the PC-1500/1500A and the PC-1600 differ too much
-  for one layout; switching between them may reorder controls.
+- The one exception: the PC-1500/1500A, the PC-1600 and the SC61860 models
+  differ too much for one layout; switching between these groups may
+  reorder controls.
 
 ## Desktop, mobile and bars
 
@@ -140,10 +137,10 @@ pointer, About's page and display rows).
   from the right, then the model picker), by `shell::barFit`.
 - A place picker's empty entry names its place ("No printer").
 - Every calculator has its natural orientation, its faceplate's
-  (Calc-U-59 portrait, Calc-U-1600 and Calc-U-1403 landscape). A window in it always shows
+  (Calc-U-59 portrait, Calc-U-1600 landscape). A window in it always shows
   the whole faceplate; no other rule takes it away. The panels get only the
   room left over. The other orientation has its own rule per product:
-  Calc-U-1600 and Calc-U-1403 upright keep the faceplate where it is wide
+  Calc-U-1600 upright keeps the faceplate where it is wide
   enough to use (the chrome's `faceplateUsableWidth`, a tablet), else the
   panels alone (a phone); with no panel to show the faceplate stays, as
   large as the window allows, never an empty window; Calc-U-59
@@ -153,15 +150,14 @@ pointer, About's page and display rows).
   room left beside or below it picks the view (panels next to it or
   underneath) when it takes the panels' minimum (the chrome's
   `panelsMinWidth`/`panelsMinHeight`), else the product's fallback
-  (Calc-U-59: its pages; Calc-U-1600 and Calc-U-1403: the calculator alone, or the panels
+  (Calc-U-59: its pages; Calc-U-1600: the calculator alone, or the panels
   alone by the rule of the other orientation, without the bar: the bar
   goes with the faceplate; never the panels alone when there is no panel
   to show, `ViewInputs::panelsToShow`). Desktop follows its window's
   size, mobile its rotation; where an app can lock its orientation it is
-  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 and
-  Calc-U-1403 are not.
+  locked to the faceplate's (Calc-U-59: portrait), Calc-U-1600 is not.
 - Look and layout values live in the product's chrome (`app/TIChrome`,
-  `app/SharpChrome`, `app/Chrome1403`, the library's `shell/Chrome`), read by every GUI: Qt
+  `app/SharpChrome`, the library's `shell/Chrome`), read by every GUI: Qt
   builds its stylesheets of it, Swift reads it through the bridge, the Web
   gets it with the shell-product answer as CSS custom properties. Panels
   side by side share the header height, the button-bar height and the
@@ -199,7 +195,7 @@ pointer, About's page and display rows).
 - The formal specifications are binding: the file formats in
   `docs/formats/`, and the product references next to the code
   (`products/calc-u-59/docs/developer/`, `products/calc-u-1600/docs/developer/`,
-  `products/calc-u-1403/docs/developer/`).
+  `products/calc-u-1600/sc61860/docs/developer/`).
   A change to a format, protocol or interface updates its specification
   in the same branch.
 - Hardware and firmware facts come from the research skills (`sharp` for

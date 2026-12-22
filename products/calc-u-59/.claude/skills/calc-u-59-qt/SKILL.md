@@ -141,7 +141,7 @@ Everything that isn't drawing: `docs/developer/App-Layer.md`.
 cmake -S ../.. -B ../../build/all -G Ninja && cmake --build ../../build/all   # root project: Calc-U-59 and Calc-U-1600, tests + Qt apps
 ```
 
-All C++ builds go through the repository's root `CMakeLists.txt` (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_PRODUCT_1403` (off by default), `CALCU_FRONTEND_QT`); the
+All C++ builds go through the repository's root `CMakeLists.txt` (options `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_FRONTEND_QT`); the
 product directory and `frontends/qt6/` do not configure on their own. The
 packaging jobs in CI (the repository's `.github/workflows/qt-desktop.yml`,
 the `desktop` job of `calc-u-59.yml`) configure the root into `build/release`

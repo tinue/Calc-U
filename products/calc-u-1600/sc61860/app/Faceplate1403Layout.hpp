@@ -18,7 +18,7 @@
 // grid, the indicators by the core's indicator names (Sc61860Lcd) with their
 // captions and font, and the lit-LCD palette.
 // Faceplate1403Layout.cpp is written by faceplate/keys.py from the
-// generators; the CTest CalcU1403FaceplateKeys keeps the two equal.
+// generators; the CTest CalcU1600Sc61860FaceplateKeys keeps the two equal.
 // app/LcdLayout1403 makes the library's dot-matrix layout of it.
 
 namespace c1403::faceplate {

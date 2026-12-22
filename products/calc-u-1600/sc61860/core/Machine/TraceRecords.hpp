@@ -5,7 +5,7 @@
 #include "debugger/TraceFormat.hpp"
 #include "machine/Capability.hpp"
 
-// Calc-U-1403's trace records, as the machine offers them to the app's
+// The SC61860 models' trace records, as the machine offers them to the app's
 // recorder. The format (docs/developer/Trace-Format.md) is in the library's
 // trace container (debugger/TraceFormat): the header with `SC61`, version 1
 // and the model, then

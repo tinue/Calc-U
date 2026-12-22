@@ -60,8 +60,8 @@ calcu-watch-log 1
 
 | Product | cycle | bank | value | hits per instruction |
 |---|---|---|---|---|
-| Calc-U-1403 | the machine's ticks | 0x08–0x0b inside 4000–7FFF | yes | every watched cell, one per kind |
-| Calc-U-1600 | `-` | the SC7852's as in the coverage file (coverage.md §3); the LH5803: `-` | yes | the first watched access |
+| Calc-U-1600, SC61860 models | the machine's ticks | the ROM bank inside 4000–7FFF, as in the coverage file | yes | every watched cell, one per kind |
+| Calc-U-1600, the others | `-` | the SC7852's as in the coverage file (coverage.md §3); the LH5803: `-` | yes | the first watched access |
 | Calc-U-59 | — | — | — | its target offers no watches |
 
 ## 4. Where it goes

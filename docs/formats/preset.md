@@ -200,7 +200,8 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 
 [1403]: the same keys, with these differences. `cpu` is `sc61860`.
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
-(&08–&0B, the ROM bank by its latch value) and no `me`, `pu`, `pv`.
+(the ROM bank by its latch value: &08–&0B on the PC-1403H and PC-1403,
+&00–&07 on the PC-1360) and no `me`, `pu`, `pv`.
 
 ## 4. Sections
 
@@ -715,7 +716,7 @@ ended, now) and the busy list. Which state of the ROM gives each signal,
 and the stretch and the sample, are the product's (Calc-U-59
 `docs/developer/Idle.md`: 100 ms of emulated time, asked every 1 ms;
 Calc-U-1600 `docs/developer/Idle.md`: 20 frames, asked every frame;
-Calc-U-1403 `app/PresetRules1403`: key readiness for 1/3 s of emulated
+its SC61860 models `sc61860/app/PresetRules1403`: key readiness for 1/3 s of emulated
 time, asked every 1/60 s).
 
 So a key that starts a program finishes when the program stops:
@@ -770,7 +771,7 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 | `printer-trace`, `debug-panel` | ✓ | ✓ | ✓ | | | |
 | `pause`, `pause-on-start`, `step`, `resume` | ✓ | ✓ | ✓ | undefined | undefined | undefined |
 
-**Calc-U-1403:**
+**Calc-U-1600, SC61860 models:**
 
 | Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421 | PC-1360 |
 |---|---|---|---|

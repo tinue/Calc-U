@@ -2,7 +2,7 @@
 // run that differs is a finding, not a new reference.
 //
 // Each tests/golden-runs/<name>.run is a script; <name>.golden is what the
-// machine did. CALCU1403_GOLDEN_RECORD=<folder> writes the recording of
+// machine did. CALCU1600_SC61860_GOLDEN_RECORD=<folder> writes the recording of
 // every script into that folder (a draft beside the references; it never
 // writes into tests/golden-runs/).
 //
@@ -121,7 +121,7 @@ std::string play(const std::string& script, std::string* error) {
 TEST(golden_runs_through_the_interface) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     const fs::path dir = "sc61860/tests/golden-runs";
-    const char* draft = std::getenv("CALCU1403_GOLDEN_RECORD");
+    const char* draft = std::getenv("CALCU1600_SC61860_GOLDEN_RECORD");
     if (draft) fs::create_directories(draft);
     std::vector<fs::path> scripts;
     for (const auto& e : fs::directory_iterator(dir))

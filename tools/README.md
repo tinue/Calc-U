@@ -16,7 +16,7 @@ tools/help build 59 --version 3.0.0 --out /tmp/help
 ```
 
 The product is named by its name or short form, any case (`Calc-U-1600`,
-`1600`, `Calc-U-59`, `59`); Calc-U-1403 has no help yet. Each product's CTest entries
+`1600`, `Calc-U-59`, `59`). Each product's CTest entries
 `<Product>HelpCheck` and `<Product>HelpBuild` run them in Frequent. The help's sources:
 
 - `library/help/`: the shared parts, one file per chapter that has one;
@@ -68,8 +68,7 @@ tools/run_tests.sh calc-u-59 --group longer   # the runner programs' Longer TEST
 Builds the product's runner programs (and `calcu`) in the repository's
 `build/tests` tree, configured the first time as Debug without the Qt apps
 (the cores and the test programs at `-O1`), and runs them from the product
-directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`,
-`calc-u-1403` or `1403` (the tree is configured with Calc-U-1403 on).
+directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`.
 
 ## fetch_roms_common.sh: the ROM download the products share
 
@@ -107,8 +106,8 @@ arguments after the product go to the app. `--clean` (right after the
 product) cleans the tree first, so every source of the app compiles again
 and shows its warnings. Before building it fetches what a clone does not
 hold, skipping what is already there: the product's ROMs
-(`roms/fetch_roms.sh`) and, off macOS, libsharpdx for Calc-U-1600 and
-Calc-U-1403 (`tools/sharpdx/fetch.sh`). Calc-U-1600's
+(`roms/fetch_roms.sh`) and, off macOS, libsharpdx for Calc-U-1600
+(`tools/sharpdx/fetch.sh`). Calc-U-1600's
 `tools/make_screenshots.sh` builds through it.
 
 ## sharpdx/: libsharpdx, vendored
@@ -121,12 +120,12 @@ tools/sharpdx/pin.sh <tag> <commit> [<from>]  # refresh.sh for another release, 
 ```
 
 libsharpdx (Sharp-Data-Exchange) gives the program loaders of Calc-U-1600
-and Calc-U-1403 their file formats, tokenizer and assembler, the debuggers
+their file formats, tokenizer and assembler, the debuggers
 their disassembler (`vendor/sharpdx/README.md`).
 `refresh.sh` builds the macOS and WebAssembly libraries that are committed;
 `fetch.sh` downloads the Linux or Windows library of the same release,
-which is not committed. `pin.sh` is what `release pin sharpdx` runs (the
-products' `release.yaml`); `refresh.sh --local` with `run_qt.sh --local`
+which is not committed. `pin.sh` is what `release pin sharpdx` runs (its
+`release.yaml`); `refresh.sh --local` with `run_qt.sh --local`
 is the local build, never for a release (`release train --local`).
 
 ## dap_smoke.py: the DAP smoke test
@@ -136,10 +135,10 @@ uv run tools/dap_smoke.py --product c1600 --app <the app's program>   # or --har
 ```
 
 Drives a product's DAP server (`docs/DAP.md`) as VS Code does, then the
-product's scenarios (`products/<product>/tools/dap_scenarios.py`), for
-`c1600` and `c1403`; `dap_client.py` is their DAP client. Python 3,
+product's scenarios (Calc-U-1600's `tools/dap_scenarios.py` for `c1600`,
+`sc61860/tools/dap_scenarios.py` for its alias `c1403`); `dap_client.py` is their DAP client. Python 3,
 standard library only. CTests `CalcU1600DapSmoke`, `CalcU1600DapSmokeQt`,
-`CalcU1403DapSmoke`, `CalcU1403DapSmokeQt` (Longer).
+`CalcU1600Sc61860DapSmoke`, `CalcU1600Sc61860DapSmokeQt` (Longer).
 
 ## check_toolchain_versions.sh: one version of each pinned toolchain
 
@@ -148,8 +147,8 @@ tools/check_toolchain_versions.sh   # exit 1 and the list of places when they di
 ```
 
 Checks that the pinned toolchains have one version everywhere:
-Playwright in every `package-lock.json` (the Web frontends of Calc-U-59,
-Calc-U-1600 and Calc-U-1403, `library/web/`), the Playwright container of
+Playwright in every `package-lock.json` (the Web frontends of Calc-U-59
+and Calc-U-1600, `library/web/`), the Playwright container of
 every product workflow's `web` job and the local CI's web image
 (`ci/linux/Containerfile`), since the container's browsers belong to one
 Playwright release; Emscripten in every `web` job's setup-emsdk, the local
@@ -165,11 +164,11 @@ tools/check_chrome_colours.sh <product folder | library folder>
 ```
 
 The chrome's colours live in the product's `app/` (`TIChrome`,
-`SharpChrome`, `Chrome1403`) and the library's `shell/Chrome`, and every GUI reads them:
+`SharpChrome`) and the library's `shell/Chrome`, and every GUI reads them:
 the script fails on a colour literal in a frontend's code or the library's
 component sets, but where the folder's allow-list says why. CTests
-`LibraryChromeColours`, `CalcU59ChromeColours`, `CalcU1600ChromeColours`,
-`CalcU1403ChromeColours` (Frequent).
+`LibraryChromeColours`, `CalcU59ChromeColours`, `CalcU1600ChromeColours`
+(Frequent).
 
 ## build-id.cmake: the build ID, the package and the build time
 

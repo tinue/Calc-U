@@ -1,4 +1,4 @@
-; Calc-U-1403's DAP test program (tests/dap/): a CALL to step over and
+; The SC61860 models' DAP test program (tests/dap/): a CALL to step over and
 ; out of, and two calls of 5D97, an RTN in ROM banks 0A and 0B alike: a
 ; breakpoint there bound to bank 0A stops only on the second one.
 ; Assembled with: cuasm --raw --debug dapdemo.asm

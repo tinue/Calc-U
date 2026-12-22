@@ -3,7 +3,7 @@
 From Sharp-Data-Exchange `crates/sharpdx/tests/fixtures/pc1360/` (commit
 c676468, before its first release with the PC-1360), unchanged: `NAME.bas` and
 `NAME.ram.bin`, the program area the real PC-1360 ROM (version 5) stored in
-Calc-U-1403 when the lines of `NAME.bas` were typed in PRO mode, from the
+Calc-U-1600 when the lines of `NAME.bas` were typed in PRO mode, from the
 start pointer FFD7 to the end pointer FFD9 with both FF markers, a 32 KB card
 in slot 1 (sde's `make_fixtures.py`).
 

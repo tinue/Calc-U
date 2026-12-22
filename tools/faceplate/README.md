@@ -15,7 +15,7 @@ Every key of a generated SVG is a group `<g id="key-<name>" class="key"
 data-x=.. data-y=.. data-w=.. data-h=..>` in the faceplate's pixels; a
 product's `faceplate/keys.py` writes its C++ key table from them: Calc-U-1600's
 through `keys.py` (the table's types are the library's `shell::KeyRect` and
-`shell::FaceplateLayout`), Calc-U-59 and Calc-U-1403 with scripts of their own.
+`shell::FaceplateLayout`), Calc-U-59 and the SC61860 models (`sc61860/faceplate/`) with scripts of their own.
 
 A product's `faceplate/build.sh` renders its faceplates, copies the PNGs to
 the frontends' resources and rewrites the key table. It is run by hand after

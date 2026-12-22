@@ -1,6 +1,6 @@
 # Calc-U file formats
 
-The formal specifications of Calc-U-59, Calc-U-1600 and Calc-U-1403: the
+The formal specifications of Calc-U-59 and Calc-U-1600: the
 preset and media formats, and the interfaces between the products and the
 tools, frontends and pages that use them. They say **what** each file
 holds and means, including the runtime behaviour that is part of that
@@ -33,18 +33,18 @@ Terms follow `docs/GLOSSARY.md`.
 The product commands of the harness and the DAP server are specified next
 to their code: `products/calc-u-59/docs/developer/Harness.md`,
 `products/calc-u-1600/docs/developer/Harness.md`,
-`products/calc-u-1403/docs/developer/Harness.md`; the DAP server in
-`docs/DAP.md`. So is Calc-U-1403's trace file:
-`products/calc-u-1403/docs/developer/Trace-Format.md`.
+`products/calc-u-1600/sc61860/docs/developer/Harness.md` (its SC61860
+models); the DAP server in `docs/DAP.md`. So is the SC61860 models' trace
+file: `products/calc-u-1600/sc61860/docs/developer/Trace-Format.md`.
 
 ## Formats at a glance
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1421` (the harness only) | — | 2 | `preset-name` | all |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1360` `.pc1421` (the harness only) | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
-| Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600), Calc-U-1403 (PC-1403H, PC-1403) |
-| Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600, Calc-U-1403 |
+| Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600, PC-1403H, PC-1403, PC-1360) |
+| Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |
 | Constant memory | — | `ti58c.memory.yaml` | `ti58c-constant-memory` | 1 | `memory-name` | Calc-U-59 (TI-58C) |
 | Module definition | module (memory module) | `.module.yaml` | `memory-module` (optional on read) | 1 | `module-name` | Calc-U-1600 |
 | Keystroke program | — | `.keystrokes.yaml` | `ti-keystroke-program` | 1 | `program-name` | Calc-U-59 |
@@ -197,9 +197,11 @@ these keys, plus the options its owner allows (`side:` and so on):
 Every keyword says where it applies:
 
 - **[all]**: defined for every product.
-- **[59]**, **[1600]**, **[1403]**: Calc-U-59, Calc-U-1600, Calc-U-1403
-  only; several markers, those products. A model after a colon narrows
-  it further: **[59: TI-59]**, **[1600: PC-1600]**.
+- **[59]**, **[1600]**, **[1403]**: one model family only (the glossary's
+  **Model family**): Calc-U-59's models; Calc-U-1600's PC-1500, PC-1500A
+  and PC-1600; Calc-U-1600's SC61860 models, the PC-1403H, PC-1403,
+  PC-1401, PC-1402, PC-1360 and PC-1421. Several markers: those families.
+  A model after a colon narrows it further: **[59: TI-59]**, **[1600: PC-1600]**.
 - **[undefined]**: the meaning is clear, but the syntax would be specific
   to one platform and is not defined yet. A file that uses it is
   rejected until a later version of the format defines it.

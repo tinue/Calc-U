@@ -3,7 +3,7 @@
 #include "Machine/Models1403.hpp"
 #include "machine/Catalogue.hpp"
 
-// Calc-U-1403's catalogues and builder, from the models' rows (Models1403):
+// The SC61860 models' catalogues and builder, from the models' rows (Models1403):
 // the GUIs' has the models with a faceplate, the harness's every model.
 
 namespace c1403 {

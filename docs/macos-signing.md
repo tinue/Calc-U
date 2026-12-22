@@ -12,7 +12,6 @@ repository secrets below:
 |---|---|---|---|
 | Calc-U-59 | `products/calc-u-59/frontends/qt6/` | [`.github/workflows/calc-u-59.yml`](../.github/workflows/calc-u-59.yml) | `ch.erzberger.CalcU59Qt` |
 | Calc-U-1600 | `products/calc-u-1600/frontends/qt6/` | [`.github/workflows/calc-u-1600.yml`](../.github/workflows/calc-u-1600.yml) | `ch.erzberger.CalcU1600Qt` |
-| Calc-U-1403 | `products/calc-u-1403/frontends/qt6/` | [`.github/workflows/calc-u-1403.yml`](../.github/workflows/calc-u-1403.yml) | `ch.erzberger.CalcU1403Qt` |
 
 The bundle identifiers are `ch.erzberger.<CMake target>`, set by the library's `calcu_qt6_app` (`library/qt6/CMakeLists.txt`).
 Calc-U-59's iOS app (`products/calc-u-59/frontends/swift/`) goes to the App

@@ -1,4 +1,4 @@
-# Calc-U-1403 faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360)
+# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360)
 
 `pc1401.png`, `pc1402.png`, `pc1403.png`, `pc1403h.png`, `pc1421.png`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
@@ -9,11 +9,11 @@ listed in `MODELS`.
 |---|---|
 | `pc1401.png` … `pc1421.png` | the faceplates, POWER at ON, next to the generator |
 | `pc1403h-power-off.png`, `pc1401-power-off.png` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `frontends/qt6/resources/faceplates/` | the faceplates of the PC-1401, PC-1402, PC-1403, PC-1403H and PC-1360, the three overlays and each glass's segments' art (`pc1403-segments.png`, `pc1401-segments.png`, `pc1360-segments.png`: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit, `--segments-art`), which the frontends (Qt and Web) take; a GUI cuts a lit indicator's box out of it |
+| the product's `frontends/qt6/resources/faceplates/` | the faceplates of the PC-1401, PC-1402, PC-1403, PC-1403H and PC-1360, the three overlays and each glass's segments' art (`pc1403-segments.png`, `pc1401-segments.png`, `pc1360-segments.png`: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit, `--segments-art`), which the frontends (Qt and Web) take; a GUI cuts a lit indicator's box out of it |
 | `app/Faceplate1403Layout.cpp` | one layout table per group and one for the PC-1360 (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 `build.sh` writes all of them; run it after changing the generator and commit
-the outputs. `keys.py --check` (the CTest `CalcU1403FaceplateKeys`) compares
+the outputs. `keys.py --check` (the CTest `CalcU1600Sc61860FaceplateKeys`) compares
 the table with the generator without rendering.
 
 ## Geometry

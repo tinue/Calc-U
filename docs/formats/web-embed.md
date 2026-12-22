@@ -25,7 +25,7 @@ service, Save folder, Bundle file).
 | A product's whole build: the engine in `build/web`, `dist/`, `--release` | `library/web/build/product.js` |
 | The test servers and the Playwright configuration | `library/web/tools/playwright.sh`, `playwright-config.js` |
 | The installed app | `library/web/app/` |
-| A product's component | `products/calc-u-59/frontends/web/src/CalcU59.jsx`, `products/calc-u-1600/frontends/web/src/CalcU1600.jsx`, `products/calc-u-1403/frontends/web/src/CalcU1403.jsx` |
+| A product's component | `products/calc-u-59/frontends/web/src/CalcU59.jsx`, `products/calc-u-1600/frontends/web/src/CalcU1600.jsx` |
 | A product's build: its values (engine, worker configuration, files) | `products/<product>/frontends/web/build.js` |
 
 ---
@@ -50,7 +50,6 @@ as a classic `<script src>` (not inlined, bundled or a module),
 |---|---|---|
 | Calc-U-59 | `CalcU59` | `CalcU59.portraitWidth(height)`: the portrait client's width for a height |
 | Calc-U-1600 | `CalcU1600` | |
-| Calc-U-1403 | `CalcU1403` | |
 
 `calc.js` is one closure and adds no other global. It finds the rest of
 `dist/` from its own URL (`CALC_BASE`, captured from
@@ -79,7 +78,7 @@ The shared props, in this order, then the product's own:
 | 9 | the product's own | | Calc-U-59: `settings` (default `true`): whether Settings… is offered |
 
 - Without both `width` and `height` as numbers the component fills its
-  parent (Calc-U-1600, Calc-U-1403) or sizes itself from the width (Calc-U-59); a
+  parent (Calc-U-1600) or sizes itself from the width (Calc-U-59); a
   faceplate of fixed shape keeps that shape inside.
 - `preset`, `model` and `workerUrl` are read once, at mount.
 - The component passes `preset` to the session as `examples:<path>`. A
@@ -92,7 +91,7 @@ The shared props, in this order, then the product's own:
 | Product | Values | Default |
 |---|---|---|
 | Calc-U-59 | `portrait`, `wide`, `auto` | `portrait` |
-| Calc-U-1600, Calc-U-1403 | `auto` | `auto` |
+| Calc-U-1600 | `auto` | `auto` |
 
 Another value draws the default, and the app log gets, once per
 component and value, the warning (values in JSON quotes):
@@ -149,7 +148,7 @@ and `MANIFEST.json`. Every other name may change with any build.
 
 | Key | Meaning |
 |---|---|
-| `name` | `Calc-U-59-web`, `Calc-U-1600-web`, `Calc-U-1403-web` |
+| `name` | `Calc-U-59-web`, `Calc-U-1600-web` |
 | `version` | the product's version, read from the file and preset `release.yaml` names |
 | `commit` | `git rev-parse HEAD` of the build, with `-dirty` when the working tree had changes; `unknown` without git |
 | `files` | every file of `dist/` but `MANIFEST.json` and dotfiles, by its `/`-separated path, sorted: the sha256 of its bytes in lower-case hex |
@@ -261,19 +260,18 @@ configuration of its `build.js`) sets `self.CALCU_PRODUCT` and loads the
 library's worker:
 
 ```js
-self.CALCU_PRODUCT = { name, wasm, factory, host, mount, lock, takeFrom };
+self.CALCU_PRODUCT = { name, wasm, factory, host, mount, lock };
 importScripts(`${self.CALC_ROOT || ""}library-worker.js`);
 ```
 
-| Key | Meaning | Calc-U-59 | Calc-U-1600 | Calc-U-1403 |
-|---|---|---|---|---|
-| `name` | the product's name | `Calc-U-59` | `Calc-U-1600` | `Calc-U-1403` |
-| `wasm` | the engine's file stem in `wasm/` | `calcu59-core` | `calcu1600-core` | `calcu1403-core` |
-| `factory` | the engine's module factory | `createCalcU59Module` | `createCalcU1600Module` | `createCalcU1403Module` |
-| `host` | the class `CALCU_WEB_PRODUCT` registers | `CalcU59Host` | `CalcU1600Host` | `CalcU1403Host` |
-| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` | `/persist-calc-u-1403` |
-| `lock` | the Web Lock of the one writer | `calcu59-storage` | `calcu1600-storage` | `calcu1403-storage` |
-| `takeFrom` | optional: another product's mount point where this product's files were kept (§4.2) | — | — | `/persist` |
+| Key | Meaning | Calc-U-59 | Calc-U-1600 |
+|---|---|---|---|
+| `name` | the product's name | `Calc-U-59` | `Calc-U-1600` |
+| `wasm` | the engine's file stem in `wasm/` | `calcu59-core` | `calcu1600-core` |
+| `factory` | the engine's module factory | `createCalcU59Module` | `createCalcU1600Module` |
+| `host` | the class `CALCU_WEB_PRODUCT` registers | `CalcU59Host` | `CalcU1600Host` |
+| `mount` | the persistent file system's mount point | `/persist-calc-u-59` | `/persist` |
+| `lock` | the Web Lock of the one writer | `calcu59-storage` | `calcu1600-storage` |
 
 `CALC_ROOT` is the folder of `dist/` relative to the worker; the
 installed app's `app/engine-worker.js` sets it to `../`. The worker
@@ -308,15 +306,10 @@ fetch that fails is a failed start.
 | `<mount>/<Product>/` | the save folder |
 | `<mount>/cache/` | the file cache: every file the page uploads or picks but a preset it loads once, by its name, and the startup presets chosen with "Choose…" (`opening.md` §5, §5a); the worker passes it as `dirs.cache` |
 
-`<mount>` is `/persist-calc-u-59` for Calc-U-59, `/persist` for
-Calc-U-1600 and `/persist-calc-u-1403` for Calc-U-1403. Each product has its own: IDBFS names its IndexedDB
-database after the mount point, so two products on one origin never
+`<mount>` is `/persist-calc-u-59` for Calc-U-59 and `/persist` for
+Calc-U-1600. Each product has its own: IDBFS names its IndexedDB database
+after the mount point, so two products on one origin never
 share a store.
-
-With `takeFrom`, a copy that keeps its files (mode `kept`, §5) and finds
-`<mount>` empty copies `settings/<Product>/`, `<Product>/` and `cache/`
-from there, the paths in the settings file changed to `<mount>`. The
-other store is only read.
 
 ## 5. Persistent storage
 
@@ -350,7 +343,7 @@ The Web has three kinds of page, each drawn by the same component:
 Its service worker (`app/sw.js`, scope `app/`)
 precaches the app page, `calc.js`, `calc.css`, the workers, the engine,
 the images and every file of `files.json`. Its cache is named
-`<id>-app <scope> <hash>` (`<id>`: `calcu59`, `calc-u-1600`, `calc-u-1403`); a new
+`<id>-app <scope> <hash>` (`<id>`: `calcu59`, `calc-u-1600`); a new
 release waits until no window of the app is open, or until a page posts it
 `{type: "skip-waiting"}`, then takes over (claiming the open pages, which
 reload) and removes the older caches of the same prefix. The page offers

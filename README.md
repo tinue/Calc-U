@@ -6,15 +6,15 @@ with a debugger, presets, and the media and peripherals of the real
 hardware. All products are built from this repository on one shared
 library, and each is released on its own.
 
-| | **Calc-U-59** | **Calc-U-1600** | **Calc-U-1403** |
-|---|---|---|---|
-| Machines | Texas Instruments TI-59, TI-58, TI-58C | Sharp PC-1500, PC-1500A, PC-1600 | Sharp PC-1403H, PC-1403, PC-1401, PC-1402 (PC-1421 in the harness only) |
-| Peripherals and media | PC-100C printer, magnetic cards, Solid State ROM modules, the TI-58C's constant memory | CE-150 and CE-1600P printer/plotters, CE-158 serial interface, memory modules, CE-1600F floppy disks, cassettes, a host-folder drive | CE-126P printer with its cassette, CE-140F floppy drive, a host-folder drive |
-| Platforms | macOS, Windows and Linux (Qt6), iPhone and iPad (Swift), the browser (WebAssembly) | macOS, Windows and Linux (Qt6), the browser (WebAssembly) | macOS, Windows and Linux (Qt6), the browser (WebAssembly) |
-| Debugger | Calculator and CPU level, traces, ASM overlays | CPU level for the LH5801/LH5803 and Z-80, DAP for VS Code | CPU level for the SC61860, DAP for VS Code |
-| User guide | <https://calc-u.org/59/> | <https://calc-u.org/1600/> | none yet |
-| Source | [`products/calc-u-59/`](products/calc-u-59/) | [`products/calc-u-1600/`](products/calc-u-1600/) | [`products/calc-u-1403/`](products/calc-u-1403/) |
-| Releases | tags `calc-u-59-v…` | tags `calc-u-1600-v…` | tags `calc-u-1403-v…` |
+| | **Calc-U-59** | **Calc-U-1600** |
+|---|---|---|
+| Machines | Texas Instruments TI-59, TI-58, TI-58C | Sharp PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 (PC-1421 in the harness only) |
+| Peripherals and media | PC-100C printer, magnetic cards, Solid State ROM modules, the TI-58C's constant memory | CE-150 and CE-1600P printer/plotters, CE-126P printer, CE-158 serial interface, CE-140F floppy drive, memory modules, RAM cards, floppy disks, cassettes, a host-folder drive |
+| Platforms | macOS, Windows and Linux (Qt6), iPhone and iPad (Swift), the browser (WebAssembly) | macOS, Windows and Linux (Qt6), the browser (WebAssembly) |
+| Debugger | Calculator and CPU level, traces, ASM overlays | CPU level for the LH5801/LH5803, Z-80 and SC61860, DAP for VS Code |
+| User guide | <https://calc-u.org/59/> | <https://calc-u.org/1600/> |
+| Source | [`products/calc-u-59/`](products/calc-u-59/) | [`products/calc-u-1600/`](products/calc-u-1600/) |
+| Releases | tags `calc-u-59-v…` | tags `calc-u-1600-v…` |
 
 The VS Code extension for the DAP debuggers, the commented ROMs and the
 Python test kit are in [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK).
@@ -24,8 +24,8 @@ Python test kit are in [Calc-U-SDK](https://github.com/tinue/Calc-U-SDK).
 Releases are on this repository's
 [Releases page](https://github.com/tinue/Calc-U/releases): the macOS DMG,
 Windows installers (x64, ARM64), Linux AppImages (x86_64, aarch64), the
-Web frontend as a zip, and the user guide as a help zip (not for
-Calc-U-1403). Calc-U-59 for iPhone and iPad is on the App Store.
+Web frontend as a zip, and the user guide as a help zip.
+Calc-U-59 for iPhone and iPad is on the App Store.
 
 The ROM images are not part of this repository. Each product fetches
 them from their own repositories with `roms/fetch_roms.sh`.
@@ -38,7 +38,7 @@ library/<area>/        the shared library, calcu_library (sessions, presets,
 library/help/          the user-guide chapters the products share
 products/calc-u-59/    Calc-U-59: core/ app/ frontends/ help/ examples/ tests/ docs/
 products/calc-u-1600/  Calc-U-1600: core/ app/ frontends/ help/ examples/ tests/ docs/
-products/calc-u-1403/  Calc-U-1403: core/ app/ frontends/ examples/ tests/ docs/
+                       sc61860/ (the PC-1403H, PC-1401, PC-1360, …)
 vendor/                libsharpdx (program formats, the assembler), JetBrains Mono
 docs/                  formal specifications and project documents (below)
 tools/  ci/            the help tool, the local Linux CI
@@ -53,8 +53,7 @@ frontends, Xcode for the Swift app):
 ```sh
 products/calc-u-59/roms/fetch_roms.sh
 products/calc-u-1600/roms/fetch_roms.sh
-products/calc-u-1403/roms/fetch_roms.sh
-cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF -DCALCU_PRODUCT_1403=ON
+cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF
 cmake --build build/tests
 ctest --test-dir build/tests -j8
 ```
@@ -63,8 +62,7 @@ ctest --test-dir build/tests -j8
 (or the `TEST`s whose name contains the filter) in the same tree; it
 configures the tree as Debug only when it is missing.
 
-Options: `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_PRODUCT_1403`
-(off by default), `CALCU_FRONTEND_QT`, `CALCU_TESTS`, `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT`.
+Options: `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_FRONTEND_QT`, `CALCU_TESTS`, `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT`.
 [`docs/Building.md`](docs/Building.md) says how to build each product's
 apps and web client.
 
@@ -79,9 +77,9 @@ apps and web client.
 - **Product references:** [Calc-U-59](products/calc-u-59/docs/developer/)
   (architecture, debug API, harness commands, Web client),
   [Calc-U-1600](products/calc-u-1600/docs/developer/README.md)
-  (app layer, debugger, harness commands, core limitations),
-  [Calc-U-1403](products/calc-u-1403/docs/developer/) (app layer,
-  harness commands, INSPECTOR, debug target). The DAP server:
+  (app layer, debugger, harness commands, core limitations), its
+  [SC61860 models](products/calc-u-1600/sc61860/docs/developer/) (app
+  layer, harness commands, INSPECTOR, debug target). The DAP server:
   [`docs/DAP.md`](docs/DAP.md).
 - **Terms:** [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
 - **Tests:** [`docs/test-groups.md`](docs/test-groups.md) — the Frequent,

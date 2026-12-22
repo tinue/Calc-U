@@ -1,5 +1,5 @@
 // Written by faceplate/keys.py from faceplate/build_svg.py and build_svg_1360.py; do not edit
-// (the CTest CalcU1403FaceplateKeys compares it with the generator).
+// (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"
 
 #include <iterator>

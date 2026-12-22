@@ -8,7 +8,7 @@
 #include "machine/Machine.hpp"
 #include "opening/ProgramLoader.hpp"
 
-// ── Calc-U-1403's program loader ────────────────────────────────────────
+// ── The SC61860 models' program loader ──────────────────────────────────────
 //
 // The library's program loading (opening/ProgramLoader: the file kinds of
 // `open`, the session's `program-kind`, `code-plan`, `load-basic`,

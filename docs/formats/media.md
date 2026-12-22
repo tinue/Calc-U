@@ -9,8 +9,8 @@ the fifth, has a format of its own (§5).
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); Calc-U-1403: the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403] |
-| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); Calc-U-1403: the CE-126P's | [1600], [1403] |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] |
+| Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); the CE-126P's | [1600], [1403] |
 | RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360 | [1403: PC-1360] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
@@ -274,8 +274,8 @@ not follow this section. Converting version 1 (Calc-U-1600 0.8.x) is
 
 ## 3. Cassette
 
-A cassette for the cassette recorder of a CE-150 or CE-1600P, or of
-Calc-U-1403's CE-126P (the media place `cassette-recorder`, the place word
+A cassette for the cassette recorder of a CE-150, CE-1600P or
+CE-126P (the media place `cassette-recorder`, the place word
 `cassette`). What the cassette holds, its tape, is sound,
 in a `.wav` file. The **cassette definition** (`.cassette.yaml`) gives
 it a name and a description, like any other medium, and refers to the
@@ -311,7 +311,7 @@ position: 0
   PCM of 8, 16, 24 or 32 bits or 32-bit float, any rate, the channels
   mixed down when read; a recording
   is written as mono 16-bit PCM at 48 000 samples per second.
-- A cassette is the same file in every product; what is on its tape is
+- A cassette is the same file for every model; what is on its tape is
   the machine's own format, so a PC-1403's CLOAD finds nothing on a
   PC-1500's tape.
 - The library bundles one template, **Blank** (`library/media/cassettes/`):
@@ -321,7 +321,7 @@ position: 0
   side. A definition written by hand around an existing WAV may name it
   by any relative path.
 - Writers emit, in this order: the comment line `# <product> cassette`
-  (`# Calc-U-1600 cassette`, `# Calc-U-1403 cassette`),
+  (`# Calc-U-1600 cassette`),
   `format`, `format-version`, `cassette-name`, `description` (when set),
   `insert-notice` (when set), `template` (when true), `saved`, `audio`,
   `position`.
@@ -386,15 +386,15 @@ A RAM card of the PC-1360: battery-backed static RAM of 2, 4, 8, 16 or
 card's bytes and its size, nothing about what the ROM keeps in it; which
 Sharp card it was (CE-212M, CE-2H32M …) and its shape are not stored. The
 PC-1360's module slots hold the cards: the templates are the product's
-bundled cards, one per size, empty (`RAM card 8 KB`; Calc-U-1403's
+bundled cards, one per size, empty (`RAM card 8 KB`; Calc-U-1600's
 `frontends/qt6/resources/cards/`);
 Name & Save of a card in a slot makes an instance. The reader and writer:
-Calc-U-1403's `app/MediaKinds1403`.
+Calc-U-1600's `sc61860/app/MediaKinds1403`.
 
 ### 5.1 Keys
 
 ```yaml
-# Calc-U-1403 RAM card
+# Calc-U-1600 RAM card
 format: ram-card
 format-version: 1
 card-name: "Programs"

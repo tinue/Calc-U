@@ -1,4 +1,4 @@
-# Calc-U-1403 ROM-Dev runs
+# ROM-Dev runs of the SC61860 models
 
 A ROM-Dev pass (PC-1403-ROM-Dev, its open-paths ledger in PC-1403-Ref
 `PC-140x/PC-140x-ROM-Disassembly.md`) runs a scenario on the PC-1403H
@@ -12,7 +12,7 @@ with the debugger's commands (§5.5) on the debug target `SC61860`
 ([Debug-Target.md](Debug-Target.md)):
 
 ```
-calcu --product c1403 --output-folder <dir> \
+calcu --product c1600 --output-folder <dir> \
     model PC-1403H then trace <t> then coverage on marks \
     then watch-log <w> then watch SC61860 memory <address> <count> read|write|both log \
     then cold-boot then wait then expect '<text>' then key <key> … then wait \
@@ -31,8 +31,8 @@ calcu --product c1403 --output-folder <dir> \
 - Emulated time passes only by commands, unpaced: two runs with the same
   commands give the same files, but for the trace's start time.
 - The ROMs are those of `roms/` (`roms/fetch_roms.sh`); the build names
-  that folder to the harness. The example and `tools/read_trace.py` are
-  run from `products/calc-u-1403`.
+  that folder to the harness. The example and `sc61860/tools/read_trace.py`
+  are run from `products/calc-u-1600`.
 
 ## The outputs
 
@@ -49,15 +49,15 @@ banks, `PC1403-INTROM` the mask ROM at 0000–1FFF.
 
 ## Reading them
 
-`tools/read_trace.py` reads all three, each with plain lines, `--json`
+`sc61860/tools/read_trace.py` reads all three, each with plain lines, `--json`
 (one record per line) and `--check` (parse only: exit 1 on a wrong header
 or version or a malformed line, 77 when the file is missing):
 
 ```
-python3 -I tools/read_trace.py <trace>
-python3 -I tools/read_trace.py --coverage <coverage>
-python3 -I tools/read_trace.py --coverage --summary <coverage>
-python3 -I tools/read_trace.py --watch-log <watch log>
+python3 -I sc61860/tools/read_trace.py <trace>
+python3 -I sc61860/tools/read_trace.py --coverage <coverage>
+python3 -I sc61860/tools/read_trace.py --coverage --summary <coverage>
+python3 -I sc61860/tools/read_trace.py --watch-log <watch log>
 ```
 
 - Plain lines write an address in 4000–7FFF as `BB:PPPP` (bank 0A,
@@ -80,7 +80,7 @@ the cold boot to MEMORY ALL CLEAR O.K.?, ENTER (ALL RESET), the prompt
 `0.`; a trace, the coverage with marks and a log watch on the BASIC
 pointers FF01–FF04 (BAS_START, BAS_END; PC-1403-Ref
 `PC-140x/PC-140x-System-RAM.md`). It writes `all-reset.trace`,
-`all-reset.cov` and `all-reset.watch`. The CTest `CalcU1403RomDevRun`
+`all-reset.cov` and `all-reset.watch`. The CTest `CalcU1600Sc61860RomDevRun`
 runs it and reads the files back.
 
 ```

@@ -13,8 +13,7 @@ defines its names in the file the tables name.
 
 Product topics, commands and requests carry the product's prefix and are
 not listed here: `c59.*` in `products/calc-u-59/docs/developer/Debug-API.md`,
-`c1600.*` in `products/calc-u-1600/docs/developer/App-Layer.md`,
-`c1403.*` in `products/calc-u-1403/docs/developer/App-Layer.md`. Neither
+`c1600.*` in `products/calc-u-1600/docs/developer/App-Layer.md`. Neither
 are those of the DAP server (`dap`, `dap-disconnect`, `dap-port`:
 [DAP.md](../DAP.md#hosting)) and of the Web worker (`web.start`,
 `web.storage`, `web.shell`: [web-embed.md](web-embed.md)).
@@ -736,7 +735,7 @@ Looked in: <where>
 The full set of ROM files is needed; no machine starts without it. In a local build, run the product's roms/fetch_roms.sh to fetch them, then build again.
 ```
 
-**Per model** (Calc-U-1403): a model, variant or peripheral runs when
+**Per model** (Calc-U-1600): a model, variant or peripheral runs when
 every file it needs is good. The text groups who needs which files: the
 models the host draws that cannot run (each variant on its own), then
 the peripherals short of files; those that need the same files are one

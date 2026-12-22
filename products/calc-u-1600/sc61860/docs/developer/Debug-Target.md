@@ -1,6 +1,6 @@
-# Calc-U-1403 debug target
+# The SC61860 debug target
 
-Every model offers one debug target, `SC61860`
+Every SC61860 model offers one debug target, `SC61860`
 (`core/Debug/Sc61860Debugging`), to the library's debugger: the harness's
 `break`, `watch`, `watch-log`, `peek`, `poke`, `registers`, `set-register`, `pause`,
 `step`, `resume`, `profile` and `coverage` (`docs/formats/harness.md` §5.5).
@@ -118,10 +118,9 @@ nothing is kept.
 
 ## The DAP server's product part
 
-The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../docs/DAP.md#calc-u-1403))
-runs on this target through `app/DapProduct1403`, built in every tree but
-Emscripten and handed to the library's parts in `Product1403`'s
-`librarySetup`:
+The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../../docs/DAP.md#pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421))
+runs on this target through the product's `app/SharpDapProduct`, built in
+every tree but Emscripten, which asks for an SC61860 model:
 
 - `app/AttachKeys1403`: the attach keys of a launch configuration and of a
   preset's `debug:` block (`PresetRules1403` adds that block to the
@@ -132,12 +131,12 @@ Emscripten and handed to the library's parts in `Product1403`'s
   (`debugger/CuasmListing`) and `.SYMBOLS:` tables
   (`debugger/ListingSymbolReaders`, `DebuggerSetup::symbolReaders`, also
   the harness's `symbols`).
-- `loadProgram1403`: Build & Load through the program loader
+- `loadProgram1403` (`app/DapLoad1403`): Build & Load through the program loader
   (`program::read` as machine code, `program::loadFile`); the default
   address is the listing's lowest line with bytes, the starting command
   the loader's `codeAdvice` (`CALL &<entry>`).
-- `displayText`: `readDisplay` as the harness's `display-text` writes it.
-- `romPlacements`: where each ROM image is seen, for the ROM sources of
+- The display text: `readDisplay` as the harness's `display-text` writes it.
+- `romPlacements1403` (`app/DapLoad1403`): where each ROM image is seen, for the ROM sources of
   `romSources` (Calc-U-SDK `machines/*/disasm/`): `PC1403-INTROM` at 0000,
   `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; the PC-1401's and
   PC-1421's CPU ROMs at 0000 and BASIC ROMs at 8000; the PC-1360's CPU ROM
@@ -147,7 +146,7 @@ Emscripten and handed to the library's parts in `Product1403`'s
   `qualifierNow()` give such a document in 4000–7FFF its bank.
 
 Hosts: the Qt app's `--dap <port>` and Settings ▸ Debugger (`[debug]`),
-the harness's `serve --dap` (`HarnessProduct`'s add-on). Tests:
-`CalcU1403DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/cuasm/`
+the harness's `serve --dap`. Tests:
+`CalcU1600Sc61860DapTests` (`tests/dap/`, the fixtures of `tests/fixtures/cuasm/`
 and the excerpt of a ROM source in `tests/fixtures/rom-sources/`),
-`CalcU1403DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).
+`CalcU1600Sc61860DapSmoke` and `…SmokeQt` (`tools/dap_scenarios.py`).

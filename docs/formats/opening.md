@@ -22,9 +22,8 @@ Notice).
 | The frontends' program flows (§8) | `library/qt6/ProgramLoading.cpp`, `library/web/components/useProgramLoading.jsx` |
 | The start file | `library/opening/StartFile.cpp` |
 | Calc-U-59's file kinds | `products/calc-u-59/app/TIFileKinds.cpp` |
-| The size limits (`kMaxOpenBytes`) | `products/calc-u-1600/app/SharpFileKinds.hpp`, `products/calc-u-1403/app/Product1403.hpp`, over `opening::outsideLimits` (`library/opening/OpenPart.hpp`) |
-| Calc-U-1600's program loader | `products/calc-u-1600/app/SharpProgramLoader.cpp` |
-| Calc-U-1403's program loader | `products/calc-u-1403/app/Loader1403.cpp` |
+| The size limits (`kMaxOpenBytes`) | `products/calc-u-1600/app/SharpFileKinds.hpp`, over `opening::outsideLimits` (`library/opening/OpenPart.hpp`) |
+| Calc-U-1600's program loaders, by the model that runs | `products/calc-u-1600/app/SharpProgramLoader.cpp`; its SC61860 models: `products/calc-u-1600/sc61860/app/Loader1403.cpp` |
 
 ---
 
@@ -81,7 +80,7 @@ decides.
 | 7 | presets are opened, and `looksLikePreset(bytes)` | a preset |
 | 8 | none | refused: "`<product>` cannot open `<name>`." |
 
-`<product>` is `Calc-U-59`, `Calc-U-1600` or `Calc-U-1403`. Presets are opened when the
+`<product>` is `Calc-U-59` or `Calc-U-1600`. Presets are opened when the
 open part is given the presets part. A preset that does not load is
 refused with the preset loader's sentence.
 
@@ -90,7 +89,7 @@ refused with the preset loader's sentence.
 | Product | `drop` | `open-with` | `start` | `dialog` | `harness` |
 |---|---|---|---|---|---|
 | Calc-U-59 | none | none | none | none | none |
-| Calc-U-1600, Calc-U-1403 | 1 MiB | 1 MiB | 1 MiB | none | none |
+| Calc-U-1600 | 1 MiB | 1 MiB | 1 MiB | none | none |
 
 `<limit>` is written as `<n> MiB` or `<n> KiB` when it is a whole number
 of them, else `<n> bytes` (`sizeText`).
@@ -111,8 +110,7 @@ True when all of these hold, after an optional UTF-8 byte-order mark
 | Product | Preset extensions | Media suffixes |
 |---|---|---|
 | Calc-U-59 | `.ti59` `.ti58` `.ti58c` | `.magnetcard.yaml` |
-| Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` | `.module.yaml` `.floppy.yaml` `.cassette.yaml` |
-| Calc-U-1403 | `.pc1403h` `.pc1403` `.pc1401` `.pc1402`, in the harness also `.pc1421` | `.floppy.yaml` `.cassette.yaml` |
+| Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1360`, in the harness also `.pc1421` | `.module.yaml` `.ramcard.yaml` `.floppy.yaml` `.cassette.yaml` |
 
 ## 3. File kinds
 
@@ -174,8 +172,9 @@ Calc-U-1600 (over `programfile::classify` in
 | a cassette WAV without a readable file | `basic-program` (its loader says why) |
 | empty, or anything else | neither: checks 7 and 8 follow |
 
-Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
-`core/Program/ProgramFile.hpp`):
+Calc-U-1600 with an SC61860 model
+(`products/calc-u-1600/sc61860/app/Loader1403`, over
+`sc61860/core/Program/ProgramFile.hpp`):
 
 | The file is | Kind name |
 |---|---|
@@ -204,8 +203,8 @@ Calc-U-1403 (`products/calc-u-1403/app/Loader1403`, over the core's
 
 ### 3.4 Assembling a source
 
-The product's assembler (`ProgramLoader::assemble`; Calc-U-1600 and
-Calc-U-1403: libsharpdx's `cuasm_assemble`, Calc-U-Asm's request) assembles
+The product's assembler (`ProgramLoader::assemble`; Calc-U-1600:
+libsharpdx's `cuasm_assemble`, Calc-U-Asm's request) assembles
 the source as `cuasm -f load --debug <source>` would, writing nothing:
 
 - The source's path is its `path`, made absolute; without one (a Web
