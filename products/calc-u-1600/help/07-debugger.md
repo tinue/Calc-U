@@ -518,7 +518,7 @@ above apply to them too, with these differences:
 
 | | PC-14xx and PC-1360 |
 |---|---|
-| Type of a launch configuration | `c1403`; `c1600` for the other models |
+| Type of a launch configuration | `c1600`, as for the other models |
 | The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402` or `pc1360` |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
