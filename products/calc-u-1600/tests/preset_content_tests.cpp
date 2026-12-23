@@ -616,6 +616,7 @@ TEST(examples_are_in_the_folder_of_their_family) {
     int found = 0;
     for (const auto& e : fs::recursive_directory_iterator("examples")) {
         const std::string path = e.path().lexically_relative("examples").generic_string();
+        // windows: ok, an extension in ASCII
         if (e.path().extension().string().rfind(".pc1", 0) != 0) continue;
         ++found;
         const auto header = calcu::presets::readHeader(*calcu::presets::bundleSource(bundle, path), r.rules, r.catalogue);

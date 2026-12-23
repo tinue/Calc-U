@@ -32,6 +32,7 @@ const char* kindName(const KeyDecl& d) {
 
 // A value as the file writes it: a page's numbers and flags as text.
 std::optional<std::string> valueText(const Value& v) {
+    // windows: ok, a Value's string, not a path
     if (const auto* s = v.string()) return *s;
     if (const auto* i = v.integer()) return std::to_string(*i);
     if (const auto* b = v.boolean()) return std::string(*b ? "true" : "false");

@@ -192,12 +192,15 @@ TEST(startup_group_chosen_later_keeps_the_default_model) {
 TEST(old_presets_per_model_become_the_groups) {
     // The default model's preset is taken; a dropped one is named.
     const Opened both("[startup]\nmodel = last\n[preset]\nModel-A = /mine-a\nModel-B = /mine-b\nModel-C = /c\n");
+    // windows: ok, the setting's text as the file has it
     CHECK_EQ(both.text("preset", "Model-A"), std::string("/mine-b"));
     CHECK(!both.file->raw("preset", "Model-B"));
+    // windows: ok, the setting's text as the file has it
     CHECK_EQ(both.text("preset", "Model-C"), std::string("/c"));
     CHECK(both.file->takenOver().size() == 1 && both.file->takenOver()[0].find("Model-A = /mine-a") != std::string::npos);
     CHECK_EQ(startupPreset(*both.file, "Model-B"), std::string("/mine-b"));   // asked with any model of the group
     const Opened first("[startup]\nmodel = Model-A\n[preset]\nModel-A = /mine-a\nModel-B = examples:b\n");
+    // windows: ok, the setting's text as the file has it
     CHECK_EQ(first.text("preset", "Model-A"), std::string("/mine-a"));
     // Bundled ones of 1.0.0 under their present name; nothing is lost.
     const Opened bundled("[preset]\nModel-A = examples:ab\nModel-B = examples:b\n");
@@ -207,5 +210,6 @@ TEST(old_presets_per_model_become_the_groups) {
     const Opened none("[preset]\nModel-A = examples:ab\nModel-B =\n");
     CHECK_EQ(none.text("preset", "Model-A"), std::string());
     const Opened alone("[preset]\nModel-A = /mine-a\n");
+    // windows: ok, the setting's text as the file has it
     CHECK_EQ(alone.text("preset", "Model-A"), std::string("/mine-a"));
 }

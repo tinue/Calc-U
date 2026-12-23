@@ -238,6 +238,7 @@ TEST(folders_in_the_save_folder) {
     d.saveFolder = "/run/saves";
     d.traceFolder = "/run/out";
     CHECK_EQ(at(Folder::Floppies), std::string("/run/saves/Floppies"));
+    // windows: ok, the given folder comes back as it is
     CHECK_EQ(at(Folder::Traces), std::string("/run/out"));
     d.frontend = FrontendKind::Web;
     CHECK_EQ(at(Folder::Floppies), std::string("/run/saves"));

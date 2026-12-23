@@ -242,7 +242,7 @@ TEST(write_protect_power_cycle) {
     if (!m) return;
     CHECK(!m->writeBuiltIn(0x0000, &bAA, 1).stored);   // the switch blocks it
     CHECK(m->peek(0x0000) == 0x55);
-    std::ifstream in(f.saved(calcu::settings::Folder::Modules, "Rom.module.yaml"));
+    std::ifstream in(f.saved(calcu::settings::Folder::Modules, "Rom.module.yaml"), std::ios::binary);
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     CHECK(text.find("write-protect: protected") != std::string::npos);
 

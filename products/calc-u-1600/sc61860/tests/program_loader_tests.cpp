@@ -1097,7 +1097,7 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         std::snprintf(call, sizeof call, "0x%04X", m.codeAt);
         const std::string file = tmp.str() + "/code.pc" + std::string(m.model).substr(3);
         {
-            std::ofstream p(file);
+            std::ofstream p(file, std::ios::binary);
             p << "format-version: 2\nmodel: " << m.model << "\n";
             if (std::string(m.model) == c1403::kPc1460) p << "slot-1: { name: RAM card 32 KB }\nkeys:\n  - key: y\n";
             p << "program:\n  file: " << tmp.str() << "/store.bin\n  address: " << call << "\n";

@@ -24,6 +24,7 @@
 #include "TestHarness.hpp"
 #include "Debug/AttachKeys.hpp"
 #include "dap/DapConfig.hpp"
+#include "files/Files.hpp"
 #include "sessions/Args.hpp"
 #include "sessions/Json.hpp"
 #include "testing/Files.hpp"
@@ -354,7 +355,7 @@ TEST(no_entry_loaded_only_usage_told_breakpoint_stops_once) {
     Client c(fx);
     c.begin();
     const std::string stem = fs::absolute("tests/fixtures/cuasm/callx").string();
-    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())},
+    c.request("attach", obj({{"preset", Value(calcu::files::fromPath(fs::absolute(kPc1500Preset)))},
                              {"program", obj({{"bin", Value(stem + ".bin")},
                                               {"listing", Value(stem + ".dbg.json")},
                                               {"after", Value("stopOnEntry")}})}}));
@@ -433,7 +434,7 @@ TEST(source_mem_replaces_the_presets_module) {
     Client c(fx);
     c.begin();
     // The bundled startup preset puts a CE-163F into slot 1.
-    c.request("attach", obj({{"preset", Value(fs::absolute(kPc1500Preset).string())},
+    c.request("attach", obj({{"preset", Value(calcu::files::fromPath(fs::absolute(kPc1500Preset)))},
                              {"program", callxInMemory(memList("mem", "ce161"))}}));
     CHECK(c.said("Loaded callx"));
     CHECK_EQ(fx.part().slotModuleName(1), std::string("CE-161"));
@@ -561,7 +562,7 @@ TEST(startup_preset_for_another_model_refused) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROM set");
     SessionFixture fx;
     CHECK(started(fx));
-    fx.settings.file().set("preset", "PC-1500", fs::absolute("tests/fixtures/presets/startup-pc1600.pc1600").string());
+    fx.settings.file().set("preset", "PC-1500", calcu::files::fromPath(fs::absolute("tests/fixtures/presets/startup-pc1600.pc1600")));
     Client c(fx);
     c.begin();
     c.request("attach");
