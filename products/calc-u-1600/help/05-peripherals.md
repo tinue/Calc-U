@@ -117,9 +117,12 @@ Known gap: on the PC-1600, `SETDEV KI` with `INPUT` doesn't work yet;
 ## The CE-126P
 
 The CE-126P is the printer of the PC-14xx and the PC-1360. Its button
-**CE-126P** is in the header of the paper panel; **Machine ▸ Peripherals**
-has it too. It goes in and out while the computer runs, and it works
+is at the left of the paper panel's header, on most systems a printer icon
+with a dot that is red while the printer is plugged in; **Machine ▸
+Peripherals ▸ CE-126P** plugs it in and out too. It goes in and out while the computer runs, and it works
 beside the CE-140F and the host drive.
+
+![The paper panel with the CE-126P plugged in and a printed calendar](images/05-ce126p-paper.png)
 
 - **Printing:** `LPRINT` and `LLIST` print, and with a CE-140F or a host
   drive `LFILES`. `PRINT` never does. On the PC-1401 and PC-1402, `LPRINT`

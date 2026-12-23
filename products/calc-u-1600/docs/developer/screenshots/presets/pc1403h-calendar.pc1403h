@@ -1,0 +1,15 @@
+# User-guide screenshots: a PC-1403H whose CE-126P has just printed a year's
+# calendar (examples/pc1403/printer/calendar.bas), always the same year.
+format-version: 2
+model: PC-1403H
+printer: CE-126P
+keys:
+  - key: enter   # MEMORY ALL CLEAR O.K.?
+program:
+  file: ../../../../examples/pc1403/printer/calendar.bas
+keys:
+  - key: basic
+  - type: RUN
+  - key: enter
+  - type: 2026
+  - let-it-finish:

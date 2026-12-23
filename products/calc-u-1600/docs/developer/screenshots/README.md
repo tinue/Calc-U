@@ -113,7 +113,7 @@ captures the whole window. More captures can go in `steps:` as
 | `wait-idle` | Until the machine is idle: attach's bare `wait` (at most an hour). Use it before a capture. |
 | `settle: <ms>` | Wait wall-clock time for the UI; the app runs on. |
 | `click: <objectName>` | Click a button. |
-| `open: <objectName>` | Open a combo box's drop-down, or click a button. |
+| `open: <objectName>` | Open a combo box's drop-down, or click a button. In the open model picker, a group's second level: `bar-model-group-PC-1403-menu`. |
 | `select: <objectName> = <item>` | Pick a combo-box or list item by its text (`settings-pages = Developer`). |
 | `action: Menu > … > Item` | Trigger a menu item. `&` mnemonics are ignored, and `...` matches `…`. |
 | `menu: Menu > Submenu` | Open a menu and leave it open. See the macOS note below. |
@@ -177,9 +177,9 @@ Privacy & Security**:
 - **Accessibility** and **Automation ▸ System Events**, to open the menu.
 
 A missing permission fails the shot with that message, never a silently
-wrong picture. The guide uses `system` for only two shots: the title-bar
-window in `01-introduction` and the Machine menu in `02-getting-started`.
-Everything else is Qt-rendered.
+wrong picture. The guide uses `system` for the windows with their title bar
+(`01-introduction`) and for the native menus (`02-getting-started`,
+`05-peripherals`). Everything else is Qt-rendered.
 
 Two macOS details:
 - The app adds items of its own to any menu titled "Edit" (writing tools,

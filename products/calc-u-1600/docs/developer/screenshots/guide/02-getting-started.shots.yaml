@@ -7,6 +7,7 @@ shots:
     preset: ../presets/pc1500a-ready.pc1500a
     steps:
       - open: bar-model
+      - open: bar-model-group-PC-1403-menu   # the second level of one group
     capture: { target: control-bar, file: 02-model-picker.png, padding: 4 }
 
   - name: 02-rom-menu-pc1500
@@ -17,9 +18,14 @@ shots:
     capture: { method: system, target: screen-region, file: 02-rom-menu-pc1500.png, padding: 8 }
 
   - name: 02-control-bar-pc1600
-    window: 1430x1000
-    preset: ../presets/pc1600-ready.pc1600
+    window: 1760x1000   # with the plotter's cassette and disk controls
+    preset: ../presets/pc1600-modules.pc1600
     capture: { target: control-bar, file: 02-control-bar-pc1600.png }
+
+  - name: 02-control-bar-pc1403h
+    window: 1430x1000
+    preset: ../presets/pc1403h-disk.pc1403h
+    capture: { target: control-bar, file: 02-control-bar-pc1403h.png }
 
   # Native menu bar menus (Screen Recording + Accessibility + Automation).
   - name: 02-machine-menu

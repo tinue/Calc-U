@@ -23,3 +23,8 @@ shots:
     window: 900x1000
     preset: ../presets/pc1500a-ce158.pc1500a
     capture: { target: ce158printer, file: 07-ce158-printer.png }
+
+  # The CE-126P's paper, with its button in the panel's header.
+  - name: 05-ce126p-paper
+    preset: ../presets/pc1403h-calendar.pc1403h
+    capture: { target: paper-panel, file: 05-ce126p-paper.png }

@@ -69,7 +69,7 @@ Calc-U folder, tell sde once: `sde config set emulator.dir <folder>`. With
 
 The **CE-158** button on the control bar attaches the CE-158 interface, with
 a power cycle like every peripheral ([Peripherals](05-peripherals.md)). It
-works on all three models. The CE-158 and the CE-1600P cannot be used
+works on the PC-1500, PC-1500A and PC-1600. The CE-158 and the CE-1600P cannot be used
 together: attaching one while the other is attached is refused.
 
 - **Serial port:** `calcu1600-ce158.serial` runs at 300 baud by default, for

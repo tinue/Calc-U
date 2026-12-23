@@ -15,4 +15,18 @@ shots:
     preset: ../presets/pc1500a-ready.pc1500a
     steps:
       - action: File > Settings…
+      - select: settings-pages = General
     capture: { target: dialog, file: 09-settings.png }
+
+  - name: 08-settings-models
+    window: 900x1000
+    preset: ../presets/pc1500a-ready.pc1500a
+    steps:
+      - action: File > Settings…
+      - select: settings-pages = Models
+      # A run starts without presets; these are what the first start sets.
+      - select: setting-preset-PC-1360 = RAM card 32 KB
+      - select: setting-preset-PC-1403 = Ready
+      - select: setting-preset-PC-1500 = CE-150 + CE-163F
+      - select: setting-preset-PC-1600 = CE-1600P + modules
+    capture: { target: dialog, file: 08-settings-models.png }

@@ -7,3 +7,10 @@ shots:
   - name: 01-app-overview
     preset: ../presets/pc1600-rectangles.pc1600
     capture: { method: system, target: window, file: 01-app-overview.png }
+
+  # The other family: a PC-1403H with its printer.
+  - name: 01-app-overview-pc1403h
+    preset: ../presets/pc1403h-calendar.pc1403h
+    steps:
+      - settle: 500   # BUSY fades from the LCD
+    capture: { method: system, target: window, file: 01-app-overview-pc1403h.png }

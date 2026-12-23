@@ -23,3 +23,10 @@ shots:
       - click: media-save-slot-1
       - enter-text: My programs
     capture: { target: dialog, file: 05-name-and-save.png }
+
+  # The PC-1360's RAM cards.
+  - name: 04-ram-card-picker
+    preset: ../presets/pc1360-ready.pc1360
+    steps:
+      - open: media-picker-slot-1
+    capture: { target: control-bar, file: 04-ram-card-picker.png, padding: 4 }
