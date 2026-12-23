@@ -21,7 +21,8 @@ program:
   file: biorhythmus_1600.bas
 
 # After loading, switch to RUN mode and start the program. Answer the
-# input parameters and then wait for finish.
+# input parameters and then wait for finish: Albert Einstein, born on
+# 14 March 1879, in November 1915, the month he completed general relativity.
 keys:
   - key: mode
   - type: RUN
