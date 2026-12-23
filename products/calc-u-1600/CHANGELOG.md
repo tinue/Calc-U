@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.2.0] - work in progress
+
 ## [1.1.0] - 2026-12-23
 - **Look:** the window takes the colours of calc-u.org and Sharp-Data-Exchange: the aluminium ground, brown panel headers, the faceplate's orange for the accent (was blue), amber warnings; light and dark.
 - **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421, the PC-1261 and the PC-1460 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
