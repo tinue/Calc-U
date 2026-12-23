@@ -1,0 +1,28 @@
+# A year's calendar on the CE-126P: every month as a block with the days
+# across, Mo-Su, for any year from 1752 (Gregorian leap years: 1900 is none,
+# 2000 is one). By Martin Erzberger.
+#
+# The preset prints this year's calendar at full speed, the year taken from
+# the computer's clock. RUN prints another: the program asks "Year=?": type
+# the year and ENTER.
+
+format-version: 2
+preset-name: Calendar
+description: A year's calendar on the CE-126P
+family: PC-1360
+printer: CE-126P
+slot-1: { name: RAM card 32 KB }
+
+# Y answers RAM CARD S1 CLEAR O.K. ?, which ends in RUN mode, before the
+# program goes in.
+keys:
+  - key: y
+
+program:
+  file: calendar-1360.bas
+
+# RUN goes on to "Year=?".
+keys:
+  - type: RUN
+  - type: {{ year }}
+  - let-it-finish:
