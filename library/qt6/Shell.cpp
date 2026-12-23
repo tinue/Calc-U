@@ -75,7 +75,8 @@ std::optional<QRect> displayRect(const shell::HitMap& map, double scale) {
 
 Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product, shell::DialogSpec spec, ShellOptions options)
     : QObject(&window), window_(window), host_(host), product_(std::move(product)), spec_(std::move(spec)),
-      options_(std::move(options)), choosers_(defaultChoosers()), loadingTimer_(new QTimer(this)) {
+      options_(std::move(options)), choosers_(defaultChoosers()), loadingTimer_(new QTimer(this)),
+      refreshTimer_(new QTimer(this)) {
     // File ▸ Host Drive… (media/HostDrive) asks for the folder here.
     for (auto& item : product_.items)
         if (item.id == media::kItemHostDrive) item.act = [this] { chooseHostDriveFolder(*this, &window_); };
@@ -104,13 +105,10 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
     connect(loadingTimer_, &QTimer::timeout, this, &Shell::refreshLoading);
     connect(&host_, &SessionHost::called, this, &Shell::refreshLoading);
     host_.addMessageHandler([this](const sessions::Message& m) { message(m); });
-    // Rebuilt after the event loop's turn: a widget whose signal sent the
-    // command that changed a topic is not deleted inside its own signal.
-    auto* pending = new QTimer(this);
-    pending->setSingleShot(true);
-    pending->setInterval(0);
-    connect(pending, &QTimer::timeout, this, [this] { refresh(QString()); });
-    connect(&host_, &SessionHost::topicChanged, this, [pending](const QString&) { pending->start(); });
+    refreshTimer_->setSingleShot(true);
+    refreshTimer_->setInterval(0);
+    connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(QString()); });
+    connect(&host_, &SessionHost::topicChanged, this, &Shell::refreshLater);
     askPresetList();
     refresh(QString());
     if (product_.programSuffixes) programs_ = new ProgramLoading(*this);
@@ -176,7 +174,7 @@ void Shell::setFaceplate(QWidget* faceplate, shell::HitMap map, FaceplateGeometr
                                 : nullptr;
     delete loadingView_;   // the overlay goes onto the faceplate, below its display
     loadingView_ = new ShellLoading(faceplate ? faceplate : &window_);
-    refresh(QString());
+    refreshLater();   // a model chosen in a menu comes here inside the menu's signal
 }
 
 void Shell::addBarControl(shell::BarGroup group, QWidget* w) {
@@ -215,7 +213,7 @@ bool Shell::loadingShown() const { return loadingView_ && !loadingView_->isHidde
 void Shell::askPresetList() {
     host_.ask(options_.names.presetList, {}, [this](const sessions::ReplyMessage& r) {
         inputs_.presetList = r.done && r.result ? r.result->toValue() : sessions::Value();
-        refresh(QString());
+        refreshLater();   // Settings… asks inside its menu's signal
     });
 }
 
@@ -252,6 +250,8 @@ void Shell::refreshLoading() {
         loadingTimer_->start(static_cast<int>(std::max<long long>(0, static_cast<long long>(wait)) + 1));
     }
 }
+
+void Shell::refreshLater() { refreshTimer_->start(); }
 
 void Shell::refresh(const QString&) {
     const auto& n = options_.names;

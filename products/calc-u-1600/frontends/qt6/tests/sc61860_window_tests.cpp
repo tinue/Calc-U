@@ -41,6 +41,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QTemporaryDir>
 #include <QToolButton>
@@ -225,6 +226,30 @@ TEST(sc61860_key_clicks_reach_the_machine) {
     pressKey(f, "shift");   // SHIFT stays lit until the next key
     CHECK(f.waitFor([&] { return indicatorOn(f, "SHIFT"); }, 5000));
     shot(f, "landscape-indicators");
+}
+
+// A model chosen in More's Model submenu and in the menu bar's. The submenu
+// is still in its own event when the entry's signal returns, and Qt 6.4 reads
+// it then: the rebuild of the menus must not have deleted it.
+TEST(sc61860_model_switch_by_the_menus_keeps_the_open_menu) {
+    SKIP_UNLESS_WINDOW();
+    SKIP_UNLESS(qtfixture::romsPresent() && qtfixture::pc1360RomsPresent(), "no PC-1600 or PC-1360 ROMs in roms/");
+    qtfixture::Fixture f("PC-1600");
+    const auto choose = [&](QAction* choice, const char* model) {
+        CHECK(choice != nullptr);
+        if (!choice) return;
+        const QPointer<QObject> submenu = choice->parent();
+        choice->trigger();
+        CHECK(submenu);
+        CHECK(f.waitFor([&] { return f.model() == model && !f.busy(); }, 30000));
+        f.run(50);
+    };
+    auto* more = f.find<QMenu>(names::kMoreMenu);
+    CHECK(more != nullptr);
+    if (!more) return;
+    choose(more->findChild<QAction*>(QString::fromStdString(names::moreItem("model-PC-1360"))), "PC-1360");
+    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1360.png"));
+    choose(f.action("model-PC-1600"), "PC-1600");
 }
 
 // After a switch to the PC-1360 a click hits the PC-1360's keys, not those
