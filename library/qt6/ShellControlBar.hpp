@@ -68,6 +68,7 @@ QComboBox* shellPicker(const std::vector<shell::MenuItem>& choices, Choose choos
 // several do. Object name bar-place-<place>.
 QWidget* placeControl(const shell::BarControl&, Choose choose, QWidget* parent);
 
+class ModelList;
 class ModelPicker;
 
 class ShellControlBar : public QWidget {
@@ -128,6 +129,7 @@ private:
     QToolButton* more_ = nullptr;
     QMenu* moreMenu_ = nullptr;
     ModelPicker* modelPicker_ = nullptr;   // one for the bar's life: its list may be open while the bar changes
+    ModelList* moreModels_ = nullptr;      // More ▸ Model of a product with model groups
     std::vector<shell::MenuItem> moreItems_;
     std::optional<std::vector<shell::MenuItem>> moreShown_;   // the items the menu was filled with
     std::string moreIcon_, moreLabel_;

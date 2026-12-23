@@ -37,6 +37,7 @@ class ListMenu final : public QMenu {
 public:
     using QMenu::QMenu;
     std::function<void(QAction*)> start;
+    QPointer<QMenu> above;   // the menu this one is a submenu of
 
     static constexpr const char* kCannotStart = "cannotStart";
 
@@ -84,7 +85,7 @@ protected:
             if (starts && (dragged || a == pressed)) startNow(a);
         } else if (dragged && a && a->isEnabled() && !a->menu()) {
             e->accept();
-            close();
+            closeAll();
             a->trigger();
         } else {
             QMenu::mouseReleaseEvent(e);
@@ -118,8 +119,12 @@ private:
         QAction* a = actionAt(p);
         return a && a->menu() && !a->property(kCannotStart).toBool() && !onArrow(a, p) ? a : nullptr;
     }
-    void startNow(QAction* a) {
+    void closeAll() {
         close();
+        if (above) above->close();
+    }
+    void startNow(QAction* a) {
+        closeAll();
         if (start) start(a);
     }
 
@@ -157,22 +162,45 @@ QString listSheet(const shell::ChromeColours& c) {
 
 } // namespace
 
-ModelPicker::ModelPicker(Choose choose, QWidget* parent) : QComboBox(parent), choose_(std::move(choose)) {
+ModelList::ModelList(Choose choose, Name name, QWidget* parent) : QWidget(parent), choose_(std::move(choose)), name_(name) {
+    hide();
+    // The style goes after the menu that uses it: the destructor deletes the
+    // menu, the children go later.
+    auto* style = new ListStyle;
+    style->setParent(this);
+    setStyle(style);
+}
+
+ModelList::~ModelList() { delete menu_; }
+
+void ModelList::restyle() {
+    setStyleSheet(chrome_ ? listSheet(chrome_->colours(chrome::darkAppearance(parentWidget())))
+                          : QStringLiteral("QMenu::item { padding: 4px 30px 4px 26px; }"));
+}
+
+QMenu* ModelList::make(const std::vector<MenuItem>& items, QMenu* above) {
+    delete menu_;
+    restyle();
+    auto* menu = new ListMenu(this);
+    menu_ = menu;
+    menu->above = above;
+    fill(*menu, items);
+    menu->start = [this, items](QAction* a) {
+        for (const auto& i : items)
+            if (a->objectName() == QString::fromStdString(name_(i.id))) {
+                chosen(i);
+                return;
+            }
+    };
+    return menu;
+}
+
+ModelPicker::ModelPicker(Choose choose, QWidget* parent) : QComboBox(parent) {
     setFocusPolicy(Qt::NoFocus);   // the window owns typing (shellPicker)
     setSizeAdjustPolicy(QComboBox::AdjustToContents);
     setObjectName(shell::names::kBarModel);
-    // Only a style sheet's style is handed on to child widgets, so the
-    // list's style and its colours sit on a parent of its own.
-    styled_ = new QWidget(this);
-    styled_->hide();
-    // The style goes after the widgets that use it: children are deleted in
-    // the order they came.
-    auto* style = new ListStyle;
-    style->setParent(this);
-    styled_->setStyle(style);
+    list_ = new ModelList(std::move(choose), shell::names::barItem, this);
 }
-
-ModelPicker::~ModelPicker() { delete list_; }
 
 void ModelPicker::set(const shell::BarControl& c) {
     choices_ = c.choices;
@@ -192,13 +220,13 @@ void ModelPicker::set(const shell::BarControl& c) {
     setCurrentIndex(static_cast<int>(names.indexOf(shown)));
 }
 
-void ModelPicker::fill(QMenu& menu, const std::vector<MenuItem>& items) {
+void ModelList::fill(QMenu& menu, const std::vector<MenuItem>& items) {
     menu.setToolTipsVisible(true);   // why a model cannot start
     for (const auto& item : items) {
-        const QString name = QString::fromStdString(shell::names::barItem(item.id));
+        const QString name = QString::fromStdString(name_(item.id));
         QAction* a = nullptr;
         if (item.kind == MenuItem::Kind::Submenu) {
-            auto* sub = new SecondMenu(QString::fromStdString(item.label), static_cast<ListMenu*>(list_.data()));
+            auto* sub = new SecondMenu(QString::fromStdString(item.label), static_cast<ListMenu*>(menu_.data()));
             sub->setObjectName(name + QStringLiteral("-menu"));
             fill(*sub, item.children);
             a = menu.addMenu(sub);
@@ -217,21 +245,9 @@ void ModelPicker::fill(QMenu& menu, const std::vector<MenuItem>& items) {
 
 void ModelPicker::showPopup() {
     if (justClosed_ || choices_.empty()) return;
-    delete list_;
-    styled_->setStyleSheet(chrome_ ? listSheet(chrome_->colours(chrome::darkAppearance(this)))
-                                   : QStringLiteral("QMenu::item { padding: 4px 30px 4px 26px; }"));
-    auto* menu = new ListMenu(styled_);
-    list_ = menu;
+    QMenu* menu = list_->make(choices_);
     menu->setObjectName(shell::names::kBarModelMenu);
     menu->setMinimumWidth(width());
-    fill(*menu, choices_);
-    menu->start = [this](QAction* a) {
-        for (const auto& i : choices_)
-            if (a->objectName() == QString::fromStdString(shell::names::barItem(i.id))) {
-                chosen(i);
-                return;
-            }
-    };
     // The press that closes the list by the picker does not open it again.
     connect(menu, &QMenu::aboutToHide, this, [this] {
         if (QGuiApplication::mouseButtons() == Qt::NoButton || !rect().contains(mapFromGlobal(QCursor::pos()))) return;
@@ -247,14 +263,14 @@ void ModelPicker::showPopup() {
 }
 
 void ModelPicker::hidePopup() {
-    if (list_) list_->close();
+    if (QMenu* m = list()) m->close();
     QComboBox::hidePopup();
 }
 
 void ModelPicker::wheelEvent(QWheelEvent* e) { e->ignore(); }
 
 // Once the list's own event is over: the change it makes builds the bar anew.
-void ModelPicker::chosen(const MenuItem& i) {
+void ModelList::chosen(const MenuItem& i) {
     if (i.command.value.empty() || !i.enabled) return;   // the running model
     QTimer::singleShot(0, this, [this, i] { choose_(i); });
 }

@@ -1170,4 +1170,48 @@ TEST(model_picker_click_while_a_second_level_is_open) {
         CHECK(!r.list || !r.list->isVisible());
     }
 }
+
+// More ▸ Model is the picker's list: its look, and a still click on a group
+// starts the default model, its second level open or not.
+TEST(more_model_is_the_pickers_list) {
+    for (const bool opened : {false, true}) {
+        PickerRig r;
+        r.open();
+        const QImage picker = r.list->grab().toImage();
+        const int wide = r.list->width();
+        r.list->close();
+        auto* more = r.w.find<QToolButton>(names::kBarMore)->menu();
+        more->popup(QPoint(0, 0));
+        QMenu* list = nullptr;
+        for (QAction* a : more->actions())
+            if (a->menu() && a->menu()->objectName() == QStringLiteral("more-item-model")) list = a->menu();
+        CHECK(list != nullptr);
+        if (!list) return;
+        more->setActiveAction(list->menuAction());
+        for (int i = 0; i < 100 && !list->isVisible(); ++i) QTest::qWait(10);
+        CHECK(list->isVisible());
+        if (!list->isVisible()) return;
+        r.list = list;
+        r.group = list->findChild<QAction*>(QStringLiteral("more-item-model-group-Model-B"));
+        list->setActiveAction(nullptr);
+        list->setFixedWidth(wide);
+        r.w.settle();
+        CHECK(list->grab().toImage() == picker);
+        QWindow* on = list->windowHandle();
+        auto clickStill = [&](QPoint p) {
+            QTest::mouseMove(on, p);
+            QTest::mousePress(on, Qt::LeftButton, {}, p);
+            QTest::mouseRelease(on, Qt::LeftButton, {}, p);
+            r.w.settle();
+            r.w.settle();
+        };
+        if (opened) {
+            clickStill(r.arrow(r.group));
+            CHECK(r.group->menu()->isVisible());
+        }
+        clickStill(r.at(r.group));
+        CHECK_EQ(r.sent(), std::string("Model-C"));
+        CHECK(!more->isVisible());   // the choice closes More too
+    }
+}
 #endif

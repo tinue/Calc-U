@@ -95,7 +95,7 @@ inline constexpr const char* kColdBootQuestion = "Cold boot the machine? What it
 // checked, each sending `model {name}` but the running one. A group with
 // more than one model is a submenu of all its models, `model-group-<group>`,
 // labelled with its default model.
-// `startsDefault`, the model picker's: such an entry also sends its default
+// `startsDefault`, the model picker's and More ▸ Model's: such an entry also sends its default
 // model's command, has its check mark, and is disabled with its reason where
 // the default cannot start; it opens its submenu all the same.
 std::vector<MenuItem> modelItems(const sessions::Value& controlState, bool startsDefault = false);
