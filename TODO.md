@@ -18,7 +18,7 @@ in `products/<product>/TODO.md`.
 
 ## Presets and file formats
 
-Stricter checks, best before 1.0 is released: later they would break existing files.
+Stricter checks: they break existing files that rely on the lax reading, so they need a word in the changelog.
 
 - **A key given twice in a flow mapping** (`{ side: 0, side: 1 }`) is accepted, the last one wins (`library/formats/Yaml.hpp`, `parseFlow`); in a block mapping it is an error.
 
@@ -36,7 +36,6 @@ Stricter checks, best before 1.0 is released: later they would break existing fi
 
 - **A trace ended by a new machine**: Calc-U-59 writes a SESSION_END, against `docs/formats/trace-container.md` §3; Calc-U-1600 doesn't. Leave it out there too (`products/calc-u-59/app/TITraceRecorder.cpp`, `end` after `machineGone`).
 - **`--dap <not a number>`** is logged as `--dap -1` (`library/qt6/DapHost.cpp`): log the text as given.
-- **Calc-U-SDK's extension**, type `c1403` (`vscode/calcu-debug/package.json`): offers `program.bank`, which the app does not know, and lacks `program.cpu`.
 - **`romSources` merged by name** in `DapConfig::effectiveConfig` (`DapConfig.cpp:70`), not by key kind; needs the key table passed in.
 - **The DAP variables scheme `1000 * 4 + 1`** is spelled out in the 1600's two `dap_tests.cpp` and `sc61860/tools/dap_scenarios.py`; name it.
 - **The Qt Settings ▸ Debugger rows** are found by the group box's title in the tests.
@@ -61,4 +60,4 @@ Stricter checks, best before 1.0 is released: later they would break existing fi
 - **web-1600 Playwright `sc61860-paper.spec.js`** "the INSPECTOR and the CE-126P" fails now and then when the whole suite runs (LPRINT prints nothing within 30 s; 1 run in 7 on 2026-12-14), never alone.
 - **`tools/run_tests.sh … --group longer`** needs the full product name (`calc-u-1600`).
 - **Flaky under load**: the CalcU1600QtTests SHIFT test (`sc61860_window_tests.cpp`, fixed waits `run(1000/500/150)`; ~1 in 3 under `-j8`); `library/shell/tests/session_thread_tests.cpp` `ordered` (once under `-j8`); `CalcU59RomMissingBuild`; the Qt DAP smokes (lose the window focus while typing).
-- **Calc-U-Site** still names the old Load BASIC Program… / Load Machine Code… items; it changes with the next Calc-U-1600 release.
+- **Calc-U-Site** still names the old Load BASIC Program… / Load Machine Code… items; it changes when Calc-U-1600 1.1.0 goes onto the site.

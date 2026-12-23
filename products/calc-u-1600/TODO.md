@@ -160,7 +160,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
 
 Paths are relative to `sc61860/`.
 
-- **A PC-1403 WAV as a program file** (Load Program…, `program:`) needs a libsharpdx PC-1403 WAV codec; `ProgramFile` classes a WAV as Other.
+- **A PC-1403 WAV as a program file** (Load Program…, `program:`): libsharpdx decodes PC-1403 tapes now (`sde_wav_decode` gives the `.tap`); `ProgramFile` still classes a WAV as Other.
 - **`c1600 save-basic` of a merged program** writes the blocks' lines as one listing; line numbers may repeat.
 - **CLOAD vs the loader** (reported, not decided): CLOAD of an ID 70 file onto a protected program clears only FF14 b5 and leaves FF09–FF10, the loader zeroes them; CLOAD sets FF13 b2, the loader does not.
 - **Headerless code without `address:`** was refused at run time, not read time (not re-checked).
@@ -169,10 +169,10 @@ Paths are relative to `sc61860/`.
 - **`eject: floppy-y`** is refused ("takes floppy or cassette."): the check (`library/media/PresetMedia.cpp`) knows the model's media places only, Y: is the CE-140F's. Accept the peripherals' places too.
 - **`sync-clock:`** is accepted and does nothing, as the machine has no clock, and the log says it was set: refuse it as Calc-U-59 does (`PresetRules1403.cpp`, `applies`), best before a 1.0.
 - **PC-1421: no faceplate in the apps**: `build_svg.py`'s 1421 top row is wrong; the other symbols' bits need the display photo.
-- **PC-1421: no financial keywords**: they need a PC-1421 dialect in sde.
+- **PC-1421: no financial keywords**: libsharpdx has the dialect since 1.3.0 (`SDE_DEVICE_PC1421`); `kPc1421Basic` (`core/Program/ProgramMemory.hpp`) still uses the PC-1401's and refuses them.
 - **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
-- **PC-1261, PC-1460: no BASIC listings**: sde has no dialect for them; one gives `kPc1261Basic` and `kPc1460Basic` (`core/Program/ProgramMemory.hpp`) their `device`.
-- **PC-1261, PC-1460: no `.machine` name** in cuasm: a source for them leaves the directive out.
+- **PC-1261, PC-1460: no BASIC listings**: libsharpdx has their dialects since 1.3.0 (`SDE_DEVICE_PC1261`, `SDE_DEVICE_PC1460`); give `kPc1261Basic` and `kPc1460Basic` (`core/Program/ProgramMemory.hpp`) their `device`.
+- **PC-1261, PC-1460: `.machine`**: cuasm 1.2.0 has the names (`pc1261`, `pc1460`); check that a source with them loads here, and say so in the documents.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
 - **PC-1261: not in the apps**: `sc61860/faceplate/build_svg_1261.py` draws its faceplate, its pictures are not generated yet (`build.sh`); the apps lack a dot grid of two lines of cells (`shell::DotGrid`, `faceplate::DotGrid`), a faceplate switch of four positions (`shell::FaceplateSwitch` has two) and its table in `keys.py`.
 - **PC-1460: no faceplate in the apps**.
@@ -345,24 +345,21 @@ per machine; on the PC-1600 both CPUs drive it (`PC1600BusDrive`).
 - **Real-hardware cross-check:** `CLOAD` an emulator `CSAVE` WAV on the
   real units (PC-1500 + CE-150, PC-1600 + CE-1600P).
 
-## 1.0 announcement
+## Announcement
 
 Calc-U-1600 barely shows up when people (or AI assistants) search for a
 PC-1500 or PC-1600 emulator: search engines rank by inbound links, and
-almost nothing links here yet. The 1.0.0 release is the moment to change
-that. Groundwork that needs indexing time can start before 1.0.
+almost nothing links here yet. 1.0.0 came out on 2026-12-08, and its page
+is https://calc-u.org/1600/.
 
-**Before 1.0 (groundwork)**
+**Groundwork** (needs indexing time)
 
-- [ ] GitHub Pages landing page (`tinue.github.io/Calc-U-1600`): title and
-  H1 spell out "Sharp PC-1500 / PC-1500A / PC-1600 emulator" (the project
-  name lacks "1500"), screenshots, download links. Set it as the repo's
-  homepage field.
+- [ ] Set the site as the homepage field of the repository `tinue/Calc-U`.
 - [ ] Register the site with Google Search Console and Bing Webmaster Tools
   (Bing feeds several AI assistants).
 - [ ] Social preview image (repo Settings ▸ Social preview).
 
-**At 1.0**
+**Then**
 
 - [ ] Announcement post with screenshots: HP Museum forum ("Not HP
   calculators"), VCFed forums, r/retrocomputing, r/emulation,
@@ -434,9 +431,10 @@ See docs/developer/App-Layer.md and Web-Client.md.
   already show where a RAM disk sits, its boot sector and its raw bytes;
   what is missing is the directory and the files. For memory modules this
   means the disk part (the RAM-disk filesystem), not the RAM-extension
-  part. For a floppy side, the vendored libsharpdx already has
+  part. For a floppy side, the vendored libsharpdx has
   `sde_disk_list` / `sde_disk_get`, which decode the directory and files
-  (BASIC as a listing) from the in-memory image; nothing calls them yet.
+  (BASIC as a listing) from the in-memory image; only the CE-140F uses them
+  (`FloppySideVolume`), the INSPECTOR doesn't.
   libsharpdx has no RAM-disk API, so modules need a decoder of their own.
 - **Debugger: manual checks in VS Code** (the automated side passes:
   CalcU1600CoreTests, `tools/run_tests.sh calc-u-1600` at the repository root, `tools/dap_smoke.py`). With a current
