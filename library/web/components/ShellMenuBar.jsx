@@ -38,14 +38,15 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
         const open = isSub && (sizer || sub === item.id);
         const starts = isSub && !!item.checkable;
         const toggle = () => setSub(inline && sub === item.id ? null : item.id);
+        const more = starts && !sizer ? {
+          "data-calcu": `${prefix}${item.id}-more`, "aria-label": `All models with ${item.label}`,
+          onClick: (e) => { e.stopPropagation(); toggle(); },
+        } : {};
         const row = (
           <div className="calcu-shell-row">
             <span className="calcu-shell-check">{item.checkable && item.checked ? "✓" : ""}</span>
             <span className={"calcu-shell-label" + (starts && disabled ? " calcu-shell-disabled" : "")}>{item.label}</span>
-            {isSub && <span className={"calcu-shell-arrow" + (starts ? " calcu-shell-arrow-button" : "")}
-              data-calcu={starts && !sizer ? `${prefix}${item.id}-more` : undefined}
-              aria-label={starts && !sizer ? `All models with ${item.label}` : undefined}
-              onClick={starts && !sizer ? (e) => { e.stopPropagation(); toggle(); } : undefined}>{inline && open ? "▾" : "▸"}</span>}
+            {isSub && <span className={"calcu-shell-arrow" + (starts ? " calcu-shell-arrow-button" : "")} {...more}>{inline && open ? "▾" : "▸"}</span>}
           </div>
         );
         if (sizer) return <li key={item.id} className="calcu-shell-item">{row}{open && <ShellMenuItems s={s} items={item.children} inline sizer />}</li>;
@@ -58,10 +59,9 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
             onMouseEnter={inline ? undefined : () => setSub(isSub ? item.id : null)}
             onClick={(e) => {
               e.stopPropagation();
-              if (starts && disabled) { toggle(); return; }
-              if (disabled) return;
+              if (disabled && !starts) return;
               // Inline a click opens or closes it; beside, it opens it (a hover may have already).
-              if (isSub && !starts) { toggle(); return; }
+              if (isSub && (disabled || !starts)) { toggle(); return; }
               onDone();
               (onChoose || s.choose)(item);
             }}>

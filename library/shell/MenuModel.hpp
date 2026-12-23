@@ -33,6 +33,11 @@ struct MenuItem {
     std::string confirm;
     bool destructive = false;
 
+    // A submenu that is itself chosen too: a click carries it out, its "›"
+    // opens it (modelItems with `startsDefault`; the Web: `starts` in
+    // ShellMenuBar.jsx).
+    bool startsItself() const { return kind == Kind::Submenu && checkable; }
+
     bool operator==(const MenuItem&) const = default;
 };
 

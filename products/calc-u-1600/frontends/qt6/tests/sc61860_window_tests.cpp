@@ -244,10 +244,7 @@ TEST(sc61860_model_switch_by_the_menus_keeps_the_open_menu) {
         CHECK(f.waitFor([&] { return f.model() == model && !f.busy(); }, 30000));
         f.run(50);
     };
-    auto* more = f.find<QMenu>(names::kMoreMenu);
-    CHECK(more != nullptr);
-    if (!more) return;
-    choose(more->findChild<QAction*>(QString::fromStdString(names::moreItem("model-PC-1360"))), "PC-1360");
+    choose(f.find<QAction>(names::moreItem("model-PC-1360")), "PC-1360");
     CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1360.png"));
     choose(f.action("model-PC-1600"), "PC-1600");
 }

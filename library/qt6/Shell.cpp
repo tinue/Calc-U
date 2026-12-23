@@ -107,10 +107,10 @@ Shell::Shell(QMainWindow& window, SessionHost& host, shell::ShellProduct product
     host_.addMessageHandler([this](const sessions::Message& m) { message(m); });
     refreshTimer_->setSingleShot(true);
     refreshTimer_->setInterval(0);
-    connect(refreshTimer_, &QTimer::timeout, this, [this] { refresh(QString()); });
+    connect(refreshTimer_, &QTimer::timeout, this, &Shell::refresh);
     connect(&host_, &SessionHost::topicChanged, this, &Shell::refreshLater);
     askPresetList();
-    refresh(QString());
+    refresh();
     if (product_.programSuffixes) programs_ = new ProgramLoading(*this);
     if (options_.windowSettings && !options_.traits.mobile) {
         panels_->offerPaperOwnWindow(options_.windowSettings, q(product_.name) + QStringLiteral(" — Printer"));
@@ -183,7 +183,7 @@ void Shell::addBarControl(shell::BarGroup group, QWidget* w) {
 
 void Shell::registerMediaControls(std::string kind, Factory f) {
     bar_->setMediaFactory(std::move(kind), std::move(f));
-    refresh(QString());
+    refresh();
 }
 
 void Shell::registerPanel(std::string kind, std::function<QWidget*(QWidget*)> f) {
@@ -205,7 +205,7 @@ void Shell::setChrome(const shell::Chrome& c) {
     chrome_ = &c;
     bar_->setChrome(&c);
     panels_->setChrome(&c);
-    refresh(QString());
+    refresh();
 }
 
 bool Shell::loadingShown() const { return loadingView_ && !loadingView_->isHidden(); }
@@ -253,7 +253,7 @@ void Shell::refreshLoading() {
 
 void Shell::refreshLater() { refreshTimer_->start(); }
 
-void Shell::refresh(const QString&) {
+void Shell::refresh() {
     const auto& n = options_.names;
     sessions::Value cs = host_.value(n.controlState);
     const std::string model = shell::read::text(cs, "model");

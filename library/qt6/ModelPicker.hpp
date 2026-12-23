@@ -51,7 +51,7 @@ private:
 class ModelPicker final : public QComboBox {
     Q_OBJECT
 public:
-    using Choose = std::function<void(const shell::MenuItem&)>;
+    using Choose = ModelList::Choose;
 
     ModelPicker(Choose choose, QWidget* parent);
     // The control as the bar model has it now. An open list stays as it was

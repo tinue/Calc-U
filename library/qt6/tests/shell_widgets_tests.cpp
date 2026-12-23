@@ -1007,6 +1007,17 @@ struct PickerRig {
         w.settle();
         w.settle();   // the choice is sent once the list's event is over
     }
+#ifdef CALCU_QT_TEST
+    // With the mouse held still, by the window: Qt finds the menu that gets it.
+    void clickStill(QPoint p) {
+        QWindow* on = list->windowHandle();
+        QTest::mouseMove(on, p);
+        QTest::mousePress(on, Qt::LeftButton, {}, p);
+        QTest::mouseRelease(on, Qt::LeftButton, {}, p);
+        w.settle();
+        w.settle();
+    }
+#endif
     std::string sent() { return arg(w.part.last("model") ? &w.part.last("model")->args : nullptr, "name"); }
 
     TestWindow w;
@@ -1154,18 +1165,10 @@ TEST(model_picker_click_while_a_second_level_is_open) {
         r.w.part.publish("control-state", cs.toValue());
         r.w.step();
         r.open();
-        QWindow* list = r.list->windowHandle();
-        auto clickStill = [&](QPoint p) {
-            QTest::mouseMove(list, p);
-            QTest::mousePress(list, Qt::LeftButton, {}, p);
-            QTest::mouseRelease(list, Qt::LeftButton, {}, p);
-            r.w.settle();
-            r.w.settle();
-        };
-        clickStill(r.arrow(r.group));
+        r.clickStill(r.arrow(r.group));
         CHECK(r.sub->isVisible());
         CHECK_EQ(r.sent(), std::string("<none>"));
-        clickStill(r.at(r.list->findChild<QAction*>(QStringLiteral("bar-model-group-") + QLatin1String(clicked))));
+        r.clickStill(r.at(r.list->findChild<QAction*>(QStringLiteral("bar-model-group-") + QLatin1String(clicked))));
         CHECK_EQ(r.sent(), std::string(clicked));
         CHECK(!r.list || !r.list->isVisible());
     }
@@ -1197,19 +1200,11 @@ TEST(more_model_is_the_pickers_list) {
         list->setFixedWidth(wide);
         r.w.settle();
         CHECK(list->grab().toImage() == picker);
-        QWindow* on = list->windowHandle();
-        auto clickStill = [&](QPoint p) {
-            QTest::mouseMove(on, p);
-            QTest::mousePress(on, Qt::LeftButton, {}, p);
-            QTest::mouseRelease(on, Qt::LeftButton, {}, p);
-            r.w.settle();
-            r.w.settle();
-        };
         if (opened) {
-            clickStill(r.arrow(r.group));
+            r.clickStill(r.arrow(r.group));
             CHECK(r.group->menu()->isVisible());
         }
-        clickStill(r.at(r.group));
+        r.clickStill(r.at(r.group));
         CHECK_EQ(r.sent(), std::string("Model-C"));
         CHECK(!more->isVisible());   // the choice closes More too
     }

@@ -114,8 +114,10 @@
 .calcu-client .calcu-shell-disabled > .calcu-shell-row:hover { background: transparent; color: inherit; }
 .calcu-client .calcu-shell-check { width: 14px; text-align: center; }
 .calcu-client .calcu-shell-label { flex: 1 1 auto; }
-/* The "▸" of a submenu whose item itself starts something: a target of its own. */
-.calcu-client .calcu-shell-arrow-button { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; width: 26px; margin: -3px -12px -3px 0; }
+/* The "▸" of a submenu whose item itself starts something, in More and in
+   the model picker: a target of its own. */
+.calcu-client .calcu-shell-arrow-button, .calcu-client .calcu-model-more { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; width: 26px; }
+.calcu-client .calcu-shell-arrow-button { margin: -3px -12px -3px 0; }
 @media (hover: none) { .calcu-client .calcu-shell-arrow-button { width: 44px; } }
 /* A menu's name in More: small and dimmed, above its items. */
 .calcu-client .calcu-shell-heading { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.6; cursor: default; }
@@ -373,7 +375,7 @@
 .calcu-client .calcu-model-list .calcu-shell-row { padding: 0 0 0 4px; min-height: 24px; }
 .calcu-client .calcu-model-list .calcu-shell-row:hover { background: transparent; color: inherit; }
 .calcu-client .calcu-model-list .calcu-model-lit > .calcu-shell-row { background: var(--calcu-menu-hover); color: var(--calcu-menu-hover-text); }
-.calcu-client .calcu-model-more { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; width: 26px; font-size: 16px; }
+.calcu-client .calcu-model-more { font-size: 16px; }
 .calcu-client .calcu-model-touch .calcu-shell-row { min-height: 44px; font-size: 16px; }
 .calcu-client .calcu-model-touch .calcu-model-more { width: 44px; font-size: 22px; }
 .calcu-client .calcu-model-back { border-bottom: 1px solid var(--calcu-menu-border); }

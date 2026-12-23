@@ -9,7 +9,6 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
 #include <memory>
 #include <string>
 #include <vector>
@@ -23,6 +22,7 @@
 #include <variant>
 #include "TestHarness.hpp"
 #include "presets/PresetsPart.hpp"
+#include "testing/Files.hpp"
 
 namespace {
 
@@ -32,6 +32,8 @@ namespace c = cu1600::commands;
 using sessionfixture::SessionFixture;
 using sessionfixture::romsPresent;
 using sessions::Value;
+using calcu::testing::readBytes;
+using calcu::testing::readText;
 using Model = calcu::machine::ModelId;
 
 // The module in slot 1 has its write-protect switch on (the controls of
@@ -149,11 +151,6 @@ TEST(test_tape_status_follows_calls) {
     CHECK(!fs::exists(f.saved(calcu::settings::Folder::Cassettes, "side a.cassette.yaml")));
 }
 
-std::vector<std::uint8_t> readBytes(const char* path) {
-    std::ifstream in(path, std::ios::binary);
-    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
 const calcu::media::KindState::Item* findItem(const calcu::media::MediaState& s, const std::string& name) {
     for (const auto& k : s.kinds)
         for (const auto* list : {&k.templates, &k.instances})
@@ -242,8 +239,7 @@ TEST(write_protect_power_cycle) {
     if (!m) return;
     CHECK(!m->writeBuiltIn(0x0000, &bAA, 1).stored);   // the switch blocks it
     CHECK(m->peek(0x0000) == 0x55);
-    std::ifstream in(f.saved(calcu::settings::Folder::Modules, "Rom.module.yaml"), std::ios::binary);
-    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const std::string text = readText(f.saved(calcu::settings::Folder::Modules, "Rom.module.yaml"));
     CHECK(text.find("write-protect: protected") != std::string::npos);
 
     CHECK(f.choose("slot-1", "").done);
