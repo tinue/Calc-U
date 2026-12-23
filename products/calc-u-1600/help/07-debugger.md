@@ -513,12 +513,12 @@ to the folder's `launch.json`:
 
 ## The PC-14xx and the PC-1360
 
-The same debug server on the same port debugs these models. The steps
-above apply to them too, with these differences:
+The same debug server on the same port debugs these models, with the same
+configuration type `c1600`. The steps above apply to them too, with these
+differences:
 
 | | PC-14xx and PC-1360 |
 |---|---|
-| Type of a launch configuration | `c1600`, as for the other models |
 | The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402` or `pc1360` |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |

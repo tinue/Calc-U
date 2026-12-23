@@ -1,5 +1,6 @@
 #include "qt6/ModelPicker.hpp"
 #include "qt6/ChromeStyle.hpp"
+#include "qt6/ShellMenus.hpp"
 #include "shell/ObjectNames.hpp"
 #include <QCursor>
 #include <QGuiApplication>
@@ -174,8 +175,9 @@ ModelList::ModelList(Choose choose, Name name, QWidget* parent) : QWidget(parent
 ModelList::~ModelList() { delete menu_; }
 
 void ModelList::restyle() {
-    setStyleSheet(chrome_ ? listSheet(chrome_->colours(chrome::darkAppearance(parentWidget())))
-                          : QStringLiteral("QMenu::item { padding: 4px 30px 4px 26px; }"));
+    const QString sheet = chrome_ ? listSheet(chrome_->colours(chrome::darkAppearance(parentWidget())))
+                                  : QStringLiteral("QMenu::item { padding: 4px 30px 4px 26px; }");
+    if (sheet != styleSheet()) setStyleSheet(sheet);   // Qt styles every menu anew even for the same sheet
 }
 
 QMenu* ModelList::make(const std::vector<MenuItem>& items, QMenu* above) {
@@ -185,13 +187,8 @@ QMenu* ModelList::make(const std::vector<MenuItem>& items, QMenu* above) {
     menu_ = menu;
     menu->above = above;
     fill(*menu, items);
-    menu->start = [this, items](QAction* a) {
-        for (const auto& i : items)
-            if (a->objectName() == QString::fromStdString(name_(i.id))) {
-                chosen(i);
-                return;
-            }
-    };
+    // One action per item, in the items' order (fill).
+    menu->start = [this, menu, items](QAction* a) { chosen(items[static_cast<std::size_t>(menu->actions().indexOf(a))]); };
     return menu;
 }
 
@@ -230,16 +227,16 @@ void ModelList::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             sub->setObjectName(name + QStringLiteral("-menu"));
             fill(*sub, item.children);
             a = menu.addMenu(sub);
-            a->setProperty(ListMenu::kCannotStart, !item.enabled);
         } else {
             a = menu.addAction(QString::fromStdString(item.label));
-            a->setEnabled(item.enabled);
             connect(a, &QAction::triggered, this, [this, item] { chosen(item); });
         }
         a->setObjectName(name);
-        a->setCheckable(item.checkable);
-        a->setChecked(item.checked);
-        if (!item.reason.empty()) a->setToolTip(QString::fromStdString(item.reason));
+        showItemState(*a, item);
+        if (a->menu()) {   // opens all the same (ListMenu::initStyleOption)
+            a->setProperty(ListMenu::kCannotStart, !item.enabled);
+            a->setEnabled(true);
+        }
     }
 }
 

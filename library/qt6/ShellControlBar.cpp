@@ -51,8 +51,8 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
             continue;
         }
         if (item.kind == MenuItem::Kind::Submenu) {
-            const bool groups = item.id == "model" && std::any_of(item.children.begin(), item.children.end(),
-                                                                  [](const MenuItem& i) { return !i.children.empty(); });
+            const bool groups = std::any_of(item.children.begin(), item.children.end(),
+                                            [](const MenuItem& i) { return i.startsItself(); });
             QMenu* sub = groups ? models.make(item.children, &menu) : new QMenu(&menu);
             sub->setTitle(QString::fromStdString(item.label));
             sub->setObjectName(name);

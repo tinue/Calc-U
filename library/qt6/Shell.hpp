@@ -153,7 +153,7 @@ protected:
     bool eventFilter(QObject*, QEvent*) override;
 
 private:
-    void refresh(const QString& topic);
+    void refresh();
     // After the event loop's turn: a widget whose signal led here (a menu, a
     // control of the bar) is not deleted inside its own signal.
     void refreshLater();

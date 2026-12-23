@@ -85,7 +85,6 @@ test('More ▸ Model starts the default model by a click, its ▸ opens the grou
     await page.locator(c('bar-more')).click();
     await page.locator(c('more-item-model')).click();
   };
-  await h.pickModel(page, 'PC-1600');
   await open();
   await page.locator(c('more-item-model-group-PC-1403-more')).click();
   await expect(group.locator(c('more-item-model-PC-1403'))).toBeVisible();

@@ -120,9 +120,10 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
     more.label = "More";
     more.icon = "\u22EF";
     more.choices = moreItems(menus(in, p, t));
-    if (modelsInGroups(cs))   // Model ▸ is the model picker's list, there too a click starts a default
+    // Model ▸ is the model picker's list, there too a click starts a default.
+    if (const BarControl& models = model.controls.front(); models.twoLevels)
         for (auto& i : more.choices)
-            if (i.id == "model") i.children = modelItems(cs, true);
+            if (i.id == "model") i.children = models.choices;
     end.controls.push_back(std::move(more));
     out.push_back(std::move(model));
     out.push_back(std::move(slots));
