@@ -40,6 +40,15 @@ public:
 
     static constexpr const char* kCannotStart = "cannotStart";
 
+    // The release of a press the list took, wherever the pointer is.
+    bool takeRelease(const QMouseEvent* e) {
+        if (!pressed_) return false;
+        const QPointF p = mapFromGlobal(e->globalPosition());
+        QMouseEvent mine(e->type(), p, p, e->globalPosition(), e->button(), e->buttons(), e->modifiers(), e->pointingDevice());
+        mouseReleaseEvent(&mine);
+        return true;
+    }
+
 protected:
     // Qt never opens the submenu of a disabled action, so the action stays
     // enabled and is only drawn as disabled.
@@ -57,6 +66,7 @@ protected:
         if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick) {
             auto* m = static_cast<QMouseEvent*>(e);
             pressed_ = m->button() == Qt::LeftButton ? startable(m->position().toPoint()) : nullptr;
+            dragged_ = false;
             if (pressed_) {
                 e->accept();
                 return true;
@@ -117,6 +127,22 @@ private:
     bool dragged_ = false;
 };
 
+// While a second level is open Qt gives it the mouse first, and it passes a
+// release on to the list only after a press that QMenu itself has handled.
+class SecondMenu final : public QMenu {
+public:
+    SecondMenu(const QString& title, ListMenu* list) : QMenu(title, list), list_(list) {}
+
+protected:
+    void mouseReleaseEvent(QMouseEvent* e) override {
+        if (list_->takeRelease(e)) e->accept();
+        else QMenu::mouseReleaseEvent(e);
+    }
+
+private:
+    ListMenu* list_;
+};
+
 QString listSheet(const shell::ChromeColours& c) {
     using namespace shell::colour;
     shell::Colour dim = c.named(kMenuText);
@@ -172,7 +198,7 @@ void ModelPicker::fill(QMenu& menu, const std::vector<MenuItem>& items) {
         const QString name = QString::fromStdString(shell::names::barItem(item.id));
         QAction* a = nullptr;
         if (item.kind == MenuItem::Kind::Submenu) {
-            auto* sub = new QMenu(QString::fromStdString(item.label), &menu);
+            auto* sub = new SecondMenu(QString::fromStdString(item.label), static_cast<ListMenu*>(list_.data()));
             sub->setObjectName(name + QStringLiteral("-menu"));
             fill(*sub, item.children);
             a = menu.addMenu(sub);

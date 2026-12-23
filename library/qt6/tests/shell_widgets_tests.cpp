@@ -1140,4 +1140,34 @@ TEST(model_picker_real_mouse_starts_the_default) {
             CHECK(!rested || (r.list->isVisible() && r.sub->isVisible()));
         }
 }
+
+// A click with the mouse held still, while a second level is open: its own
+// entry's and another's. Qt gives the open second level the mouse first.
+TEST(model_picker_click_while_a_second_level_is_open) {
+    for (const char* clicked : {"Model-B", "Model-D"}) {
+        PickerRig r;
+        auto cs = shell::test::controlState("Model-A");
+        const machine::ModelGroupId a{"Model-A"}, b{"Model-B"}, d{"Model-D"};
+        cs.models = {{machine::ModelId{"Model-A"}, {}, a, true}, {machine::ModelId{"Model-B"}, {}, b, true},
+                     {machine::ModelId{"Model-C"}, {}, b, false}, {machine::ModelId{"Model-D"}, {}, d, true},
+                     {machine::ModelId{"Model-E"}, {}, d, false}};
+        r.w.part.publish("control-state", cs.toValue());
+        r.w.step();
+        r.open();
+        QWindow* list = r.list->windowHandle();
+        auto clickStill = [&](QPoint p) {
+            QTest::mouseMove(list, p);
+            QTest::mousePress(list, Qt::LeftButton, {}, p);
+            QTest::mouseRelease(list, Qt::LeftButton, {}, p);
+            r.w.settle();
+            r.w.settle();
+        };
+        clickStill(r.arrow(r.group));
+        CHECK(r.sub->isVisible());
+        CHECK_EQ(r.sent(), std::string("<none>"));
+        clickStill(r.at(r.list->findChild<QAction*>(QStringLiteral("bar-model-group-") + QLatin1String(clicked))));
+        CHECK_EQ(r.sent(), std::string(clicked));
+        CHECK(!r.list || !r.list->isVisible());
+    }
+}
 #endif

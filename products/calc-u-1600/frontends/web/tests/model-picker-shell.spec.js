@@ -58,6 +58,26 @@ test('the second level opens after half a second and survives the way to it', as
   await expect(second(page)).toHaveCount(0);
 });
 
+test('an entry the pointer has left opens nothing and closes nothing', async ({ page }) => {
+  await h.gotoReady(page);
+  await page.locator(c('bar-model')).click();
+  const other = page.locator(c('bar-model-group-PC-1500'));
+  await page.locator(c('bar-model-group-PC-1403-more')).hover();
+  await expect(second(page)).toBeVisible();
+  // Across another entry onto the second level's rim, beside its models.
+  await other.locator('.calcu-shell-label').hover();
+  const box = await second(page).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 2);
+  await page.waitForTimeout(1000);
+  await expect(second(page)).toBeVisible();
+  // Across it and out of the list.
+  await other.locator('.calcu-shell-label').hover();
+  const all = await list(page).boundingBox();
+  await page.mouse.move(all.x + all.width / 2, all.y - 60);
+  await page.waitForTimeout(1000);
+  await expect(page.locator(c('bar-model-group-PC-1500-menu'))).toHaveCount(0);
+});
+
 test('the keys move in the list and do not reach the machine', async ({ page }) => {
   await h.gotoReady(page);
   const before = await h.screen(page);
