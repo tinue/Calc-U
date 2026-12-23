@@ -596,11 +596,13 @@ TEST(bundle_lists_todays_entries) {
                                            "PC-1403 Printer pc1403/printer/calendar.pc1403",
                                            "PC-1403 Printer pc1403/printer/ce126p-charset.pc1403",
                                            "PC-1401 Printer pc1401/printer/calendar.pc1401",
-                                           "PC-1401 Printer pc1401/printer/ce126p-charset.pc1401"};
+                                           "PC-1401 Printer pc1401/printer/ce126p-charset.pc1401",
+                                           "PC-1360 Printer pc1360/printer/calendar.pc1360"};
     CHECK(got == want);
     for (const auto& e : *entries) {
         if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
         if (e.preset == "pc1401/printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"pc1401/printer/calendar-1401.bas"});
+        if (e.preset == "pc1360/printer/calendar.pc1360") CHECK(e.files == std::vector<std::string>{"pc1360/printer/calendar-1360.bas"});
     }
 }
 

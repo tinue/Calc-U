@@ -86,22 +86,20 @@ test('a startup preset is picked by its name and description', async ({ page }) 
   await expect(page.locator('[data-panel=paper]')).toHaveAttribute('data-owner', 'CE-150', { timeout: 30000 });
 });
 
-// File ▸ Examples has those for the running model's family; the PC-1360 has none.
+// File ▸ Examples has those for the running model's family.
 test('the examples are the running family\'s', async ({ page }) => {
   await gotoReady(page);
   const shownGroups = async () => {
     await page.locator(c('menu-file')).click();
     const ex = page.locator(c('item-examples'));
-    const off = (await ex.getAttribute('aria-disabled')) === 'true';
-    const reason = await ex.getAttribute('title');
     await ex.hover();
-    const groups = off ? [] : await page.locator('[data-calcu^="item-examples-"] > .calcu-shell-row .calcu-shell-label').allTextContents();
+    const groups = await page.locator('[data-calcu^="item-examples-"] > .calcu-shell-row .calcu-shell-label').allTextContents();
     await page.keyboard.press('Escape');
-    return off ? reason : groups.join(' ');
+    return groups.join(' ');
   };
   expect(await shownGroups()).toBe('Plotter Machine code');
   for (const [model, groups] of [['PC-1600', 'BASIC Plotter'], ['PC-1403H', 'Printer'], ['PC-1402', 'Printer'],
-    ['PC-1360', 'There are no examples for the PC-1360.']]) {
+    ['PC-1360', 'Printer']]) {
     await pickModel(page, model);
     await expect(page.locator(`.calcu-face[data-model="${model}"]`)).toHaveCount(1, { timeout: 30000 });
     await notBusy(page);

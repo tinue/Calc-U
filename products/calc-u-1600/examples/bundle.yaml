@@ -64,3 +64,9 @@ groups:
         files:
           - { file: pc1401/printer/calendar-1401.bas }
       - preset: { file: pc1401/printer/ce126p-charset.pc1401 }
+  - group: Printer
+    family: PC-1360
+    examples:
+      - preset: { file: pc1360/printer/calendar.pc1360 }
+        files:
+          - { file: pc1360/printer/calendar-1360.bas }

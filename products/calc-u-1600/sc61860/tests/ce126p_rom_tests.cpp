@@ -112,7 +112,8 @@ TEST(ce126p_rom_preset) {
 // unconverted: the katakana, 年, the slashed zero F0 at the end of row 0);
 // the calendar of the year of the host's clock (the harness's: 2000, a leap
 // year, 1 January a Saturday), then by RUN the one of a year typed (1
-// January 2027 is a Friday); the PC-1401's two; each on both models of its family.
+// January 2027 is a Friday); the PC-1401's two; each on both models of its family;
+// the PC-1360's calendar.
 TEST(ce126p_rom_bundled_examples_print) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     for (const char* model : {"PC-1403H", "PC-1403"}) {
@@ -164,6 +165,17 @@ TEST(ce126p_rom_bundled_examples_print) {
         const std::string paper = r.line("paper text");
         CHECK(has(paper, "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n"));
         CHECK(has(paper, "DECEMBER 2000"));
+    }
+    // The PC-1360's: the days of a week across.
+    {
+        Run r;
+        if (!c1403::test::started(r, "PC-1360")) return;
+        CHECK_EQ(r.line("preset examples:pc1360/printer/calendar.pc1360"), std::string("done\n"));
+        const std::string paper = r.line("paper text");
+        CHECK(has(paper, "    Calendar 2000\n"));
+        CHECK(has(paper, "    February 2000\n Mo Tu We Th Fr Sa Su\n     1  2  3  4  5  6\n"));
+        CHECK(has(paper, " 21 22 23 24 25 26 27\n 28 29\n"));
+        CHECK(has(paper, "    December 2000\n"));
     }
 }
 

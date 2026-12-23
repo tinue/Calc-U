@@ -144,4 +144,8 @@ for other presets to use. See [setup/README.md](pc1500/setup/README.md).
 
 ## pc1360/ — PC-1360
 
-Only its startup preset.
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1360` | PC-1360 + CE-126P | A year's calendar, the days of a week across |
