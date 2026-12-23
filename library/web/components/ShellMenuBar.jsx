@@ -12,6 +12,10 @@
 // pushes the items after it down, so it opens and closes by a click or a
 // tap only: opened by hovering, the items would move under the pointer.
 // The menu bar's submenus fly out beside their item and open on hover.
+// A submenu with a check mark of its own starts something itself (More ▸
+// Model: a group's default model, as in ShellModelPicker): a click does
+// that, its "▸" (<name>-more) opens and closes it, and so does a click
+// where the default cannot start.
 // `sizer`: every submenu open, no names, no handlers; the More popup
 // measures its width with it.
 function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline = false, sizer = false }) {
@@ -32,16 +36,21 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
         const disabled = item.enabled === false;
         const isSub = item.kind === "submenu";
         const open = isSub && (sizer || sub === item.id);
+        const starts = isSub && !!item.checkable;
+        const toggle = () => setSub(inline && sub === item.id ? null : item.id);
         const row = (
           <div className="calcu-shell-row">
             <span className="calcu-shell-check">{item.checkable && item.checked ? "✓" : ""}</span>
-            <span className="calcu-shell-label">{item.label}</span>
-            {isSub && <span className="calcu-shell-arrow">{inline && open ? "▾" : "▸"}</span>}
+            <span className={"calcu-shell-label" + (starts && disabled ? " calcu-shell-disabled" : "")}>{item.label}</span>
+            {isSub && <span className={"calcu-shell-arrow" + (starts ? " calcu-shell-arrow-button" : "")}
+              data-calcu={starts && !sizer ? `${prefix}${item.id}-more` : undefined}
+              aria-label={starts && !sizer ? `All models with ${item.label}` : undefined}
+              onClick={starts && !sizer ? (e) => { e.stopPropagation(); toggle(); } : undefined}>{inline && open ? "▾" : "▸"}</span>}
           </div>
         );
         if (sizer) return <li key={item.id} className="calcu-shell-item">{row}{open && <ShellMenuItems s={s} items={item.children} inline sizer />}</li>;
         return (
-          <li key={item.id} className={"calcu-shell-item" + (disabled ? " calcu-shell-disabled" : "") + (open ? " calcu-shell-sub-open" : "")}
+          <li key={item.id} className={"calcu-shell-item" + (disabled && !starts ? " calcu-shell-disabled" : "") + (open ? " calcu-shell-sub-open" : "")}
             role="menuitem" data-calcu={`${prefix}${item.id}`} aria-disabled={disabled ? "true" : undefined}
             aria-haspopup={isSub ? "true" : undefined} aria-expanded={isSub ? open : undefined}
             aria-checked={item.checkable ? String(!!item.checked) : undefined}
@@ -49,9 +58,10 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
             onMouseEnter={inline ? undefined : () => setSub(isSub ? item.id : null)}
             onClick={(e) => {
               e.stopPropagation();
+              if (starts && disabled) { toggle(); return; }
               if (disabled) return;
               // Inline a click opens or closes it; beside, it opens it (a hover may have already).
-              if (isSub) { setSub(inline && sub === item.id ? null : item.id); return; }
+              if (isSub && !starts) { toggle(); return; }
               onDone();
               (onChoose || s.choose)(item);
             }}>

@@ -78,6 +78,31 @@ test('an entry the pointer has left opens nothing and closes nothing', async ({ 
   await expect(page.locator(c('bar-model-group-PC-1500-menu'))).toHaveCount(0);
 });
 
+test('More ▸ Model starts the default model by a click, its ▸ opens the group', async ({ page }) => {
+  await h.gotoReady(page);
+  const group = page.locator(c('more-item-model-group-PC-1403'));
+  const open = async () => {
+    await page.locator(c('bar-more')).click();
+    await page.locator(c('more-item-model')).click();
+  };
+  await h.pickModel(page, 'PC-1600');
+  await open();
+  await page.locator(c('more-item-model-group-PC-1403-more')).click();
+  await expect(group.locator(c('more-item-model-PC-1403'))).toBeVisible();
+  await group.locator('.calcu-shell-label').first().click();   // with the group open
+  await expect(face(page, 'PC-1403H')).toHaveCount(1, { timeout: 30000 });
+  await expect(page.locator(c('more-menu'))).toHaveCount(0);
+  await h.notBusy(page);
+  await open();
+  await page.locator(c('more-item-model-group-PC-1403-more')).click();
+  await group.locator(c('more-item-model-PC-1403')).click();
+  await expect(face(page, 'PC-1403')).toHaveCount(1, { timeout: 30000 });
+  await h.notBusy(page);
+  await open();
+  await group.locator('.calcu-shell-label').first().click();   // with the group closed
+  await expect(face(page, 'PC-1403H')).toHaveCount(1, { timeout: 30000 });
+});
+
 test('the keys move in the list and do not reach the machine', async ({ page }) => {
   await h.gotoReady(page);
   const before = await h.screen(page);

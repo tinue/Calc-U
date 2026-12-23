@@ -616,6 +616,10 @@ TEST(model_groups_in_the_menu_and_the_picker) {
     CHECK(entry.kind == MenuItem::Kind::Submenu && entry.command.value == "model" && !entry.checked);
     CHECK(entry.args == Value::object({{"name", "Model-C"}}));
     CHECK(!entry.enabled && entry.reason == "No ROM.");
+    // More ▸ Model has the picker's entries; the menu bar's stay submenus.
+    const auto& more = b.back().controls.back().choices;
+    const auto model = std::find_if(more.begin(), more.end(), [](const MenuItem& i) { return i.id == "model"; });
+    CHECK(model != more.end() && model->children == picker.choices);
     // The default runs: its entry has the mark too and sends nothing.
     cs.model = ModelId{"Model-C"};
     cs.models[2].available = {};

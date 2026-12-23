@@ -56,8 +56,9 @@ list, named after the group's default model:
 
 Which model is the default is a setting
 ([Default models](08-settings.md#default-models)).
-**Machine ▸ Model ▸** has the same groups; there a group with more than one
-model is a submenu, and a click only opens it.
+**More ▸ Model ▸** is the same list; in the web app and on a touch screen,
+the **▸** opens and closes a group there. **Machine ▸ Model ▸** in the menu bar
+has the same groups as submenus, and a click on a group only opens it.
 
 After the model picker come the memory slots (one on the PC-1500 and PC-1500A, two on the PC-1600 and
 the PC-1360, none on the PC-14xx), and the peripherals:

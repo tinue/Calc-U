@@ -30,8 +30,9 @@ using shell::BarControl;
 using shell::MenuItem;
 
 // The More menu's items, as the menu bar has them but without shortcuts
-// (the menu bar's own); a disabled item's reason as its tooltip.
-void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& choose) {
+// (the menu bar's own); a disabled item's reason as its tooltip. Models in
+// groups are listed as in the model picker, by `models`.
+void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& choose, ModelList& models) {
     menu.setToolTipsVisible(true);
     for (const auto& item : items) {
         const QString name = QString::fromStdString(shell::names::moreItem(item.id));
@@ -50,12 +51,15 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
             continue;
         }
         if (item.kind == MenuItem::Kind::Submenu) {
-            auto* sub = new QMenu(QString::fromStdString(item.label), &menu);
+            const bool groups = item.id == "model" && std::any_of(item.children.begin(), item.children.end(),
+                                                                  [](const MenuItem& i) { return !i.children.empty(); });
+            QMenu* sub = groups ? models.make(item.children, &menu) : new QMenu(&menu);
+            sub->setTitle(QString::fromStdString(item.label));
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
             showItemState(*sub->menuAction(), item);
-            fillMore(*sub, item.children, choose);
+            if (!groups) fillMore(*sub, item.children, choose, models);
             menu.addMenu(sub);
             continue;
         }
@@ -149,11 +153,14 @@ QWidget* ShellControlBar::moreButton(const BarControl& c, QWidget* parent) {
         moreMenu_ = new QMenu(more_);
         moreMenu_->setObjectName(shell::names::kMoreMenu);
         more_->setMenu(moreMenu_);
+        moreModels_ = new ModelList([this](const MenuItem& i) { chooseMore(i); }, shell::names::moreItem, this);
+        connect(moreMenu_, &QMenu::aboutToShow, moreModels_, &ModelList::restyle);
         connect(moreMenu_, &QMenu::aboutToHide, this, [this] {
             QTimer::singleShot(0, this, [this] { fillMoreMenu(); });   // after the chosen item's signal
         });
     }
     more_->setParent(parent);
+    moreModels_->setChrome(chrome_);
     moreIcon_ = c.icon;
     moreLabel_ = c.label;
     more_->setText(moreText(labels_));
@@ -311,7 +318,7 @@ void ShellControlBar::fillMoreMenu() {
     moreShown_ = moreItems_;
     for (QMenu* sub : moreMenu_->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly)) delete sub;
     moreMenu_->clear();
-    fillMore(*moreMenu_, moreItems_, [this](const MenuItem& i) { chooseMore(i); });
+    fillMore(*moreMenu_, moreItems_, [this](const MenuItem& i) { chooseMore(i); }, *moreModels_);
 }
 
 void ShellControlBar::chooseMore(const MenuItem& i) {
