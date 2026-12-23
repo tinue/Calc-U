@@ -114,7 +114,7 @@ function ShellModelPicker({ shell, control }) {
           if (sub && sub !== c.id && e.clientX > lastX.current) rest(c);
           lastX.current = e.clientX;
         }}
-        onPointerLeave={touch || inSub || sub ? undefined : stop}
+        onPointerLeave={touch || inSub ? undefined : stop}
         onClick={() => (inSub ? start(c) : chooseEntry(c))}>
         <div className="calcu-shell-row">
           <span className="calcu-shell-check">{c.checked ? "✓" : ""}</span>
