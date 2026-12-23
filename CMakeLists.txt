@@ -199,7 +199,7 @@ endif()
 # arguments, and a path that didn't come through files/Files.hpp.
 function(calcu_windows_utf8 target)
   if(MSVC)
-    target_sources(${target} PRIVATE ${PROJECT_SOURCE_DIR}/library/windows/utf8.manifest)
+    target_sources(${target} PRIVATE ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/library/windows/utf8.manifest)
   endif()
 endfunction()
 
