@@ -154,6 +154,9 @@ protected:
 
 private:
     void refresh(const QString& topic);
+    // After the event loop's turn: a widget whose signal led here (a menu, a
+    // control of the bar) is not deleted inside its own signal.
+    void refreshLater();
     void refreshLoading();
     void showNotice();
     void message(const sessions::Message&);
@@ -186,6 +189,7 @@ private:
     std::function<double()> scale_;
     std::function<QPointF()> origin_;
     QTimer* loadingTimer_;
+    QTimer* refreshTimer_;
     std::string runningModel_;
     bool shownOnce_ = false;
     const shell::Chrome* chrome_ = nullptr;
