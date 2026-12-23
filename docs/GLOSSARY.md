@@ -904,7 +904,7 @@ part, or both. The help asset is the file `<Product>-help.zip` a
 release carries; the help tool builds and checks it.
 
 **Site folder**, **Pin** (of the site), **Preview**:
-A product's site folder is its part of calc-u.org: `/59/`, `/1600/` or `/1403/`.
+A product's site folder is its part of calc-u.org: `/59/` or `/1600/`.
 A pin is the site's record of one release file by its address, version
 and sha256, or, for the examples, of the release's tag. A preview is a
 build of a coming release shown next to the released one.

@@ -57,6 +57,8 @@ take one battery-backed card. The bundled cards, **RAM card 2 KB**, **4
 KB**, **8 KB**, **16 KB** and **32 KB**, are empty templates; the startup
 preset puts a 32 KB one into slot 1.
 
+![The PC-1360 Slot 1 picker with the bundled RAM cards](images/04-ram-card-picker.png)
+
 After you put in an empty card, the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`.
 Press **Y**: the ROM sets the card up and shows `RUN MODE`. To keep what
 you store on a card, use **Name & Save** ([below](#naming-and-saving)). A

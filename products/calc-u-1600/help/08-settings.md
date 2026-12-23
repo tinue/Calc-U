@@ -33,6 +33,8 @@ be saved.
 Models with the same ROM share a row. Where there is nothing to choose, the
 row shows text; on a phone it leaves it out.
 
+![The Models page of the Settings window](images/08-settings-models.png)
+
 - **Default model:** the model that stands for its row: the one the model
   picker starts with a click, and the startup model of its group
   ([Default models](#default-models)).

@@ -328,6 +328,18 @@ bool ShotRunner::runStep(const ShotStep& step, int* delayMs, std::function<void(
     case K::Open: {
         QWidget* w = findWidget(step.text, error);
         if (!w) return false;
+        // A second level of an open list (the model picker's groups): opened
+        // by its entry, as the pointer's rest on it does.
+        if (auto* sub = qobject_cast<QMenu*>(w); sub && step.kind == K::Open) {
+            auto* list = qobject_cast<QMenu*>(sub->parentWidget());
+            if (!list || !list->isVisible()) {
+                *error = QStringLiteral("the list '%1' belongs to is not open").arg(step.text);
+                return false;
+            }
+            *deferred = [list, sub] { list->setActiveAction(sub->menuAction()); };
+            *delayMs = settle;
+            return true;
+        }
         if (!w->isVisible() || !w->isEnabled()) {
             *error = QStringLiteral("'%1' is hidden or disabled").arg(step.text);
             return false;

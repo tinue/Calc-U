@@ -41,7 +41,7 @@ for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards-pc-1360)
 
 ## The control bar and the Machine menu
 
-![The model picker in the control bar](images/02-model-picker.png)
+![The open model picker, with the models of the PC-1403H's group](images/02-model-picker.png)
 
 The control bar starts with the model picker, which shows the running
 model. Models with the same ROM form a group and share one entry in its
@@ -67,8 +67,8 @@ the PC-1360, none on the PC-14xx), and the peripherals:
   button **CE-158**.
 - **PC-1403H, PC-1403 and PC-1360:** the button **CE-140F**.
 
-The button **CE-126P** of the PC-14xx and the PC-1360 is in the header of
-the paper panel.
+The button of the CE-126P on the PC-14xx and the PC-1360 is not in the bar
+but at the left of the paper panel's header ([The CE-126P](05-peripherals.md#the-ce-126p)).
 
 While a printer or plotter with a cassette recorder is plugged in, the bar
 has the cassette controls ([BASIC programs](09-basic-programs.md)). While
@@ -90,7 +90,13 @@ the disk controls. The peripherals are in **More ▸ Peripherals ▸**, and
 the cassette in **More ▸ Cassette ▸**: its cassettes to choose, then
 **Name & Save…**.
 
-![The PC-1600 control bar: model, two slots, printer and disk](images/02-control-bar-pc1600.png)
+The bar of a PC-1600 with the CE-1600P, a module in slot 1 and a disk:
+
+![The PC-1600 control bar: model, two slots, printer, cassette and disk](images/02-control-bar-pc1600.png)
+
+And of a PC-1403H with the CE-140F, a disk in X: and none in Y::
+
+![The PC-1403H control bar: model, CE-140F and its drives X: and Y:](images/02-control-bar-pc1403h.png)
 
 The **Machine** menu holds the ROM choices of the running model and of the
 plugged-in peripherals:

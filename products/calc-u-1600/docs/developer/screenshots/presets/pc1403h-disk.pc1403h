@@ -1,0 +1,9 @@
+# User-guide screenshots: a PC-1403H with the CE-140F, a formatted disk in X:
+# and none in Y:.
+format-version: 2
+model: PC-1403H
+disk-drive: CE-140F
+keys:
+  - key: enter   # MEMORY ALL CLEAR O.K.?
+  - key: basic
+  - floppy: { name: Formatted }

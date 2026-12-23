@@ -19,7 +19,11 @@ Calc-U-1600 runs as a desktop program on macOS, Linux and Windows, and in
 the browser ([The browser version](02-getting-started.md#the-browser-version)).
 This help describes both; where the browser differs, it says so.
 
-![A PC-1600 with the CE-1600P plotter, after plotting a Lissajous figure](images/01-app-overview.png)
+![A PC-1600 with the CE-1600P plotter, after plotting four rectangles](images/01-app-overview.png)
+
+And a PC-1403H with the CE-126P printer, after printing a calendar:
+
+![A PC-1403H with the CE-126P printer, after printing a calendar](images/01-app-overview-pc1403h.png)
 
 The window has three parts:
 

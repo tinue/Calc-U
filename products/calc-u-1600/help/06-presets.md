@@ -39,7 +39,7 @@ program reading it gets the same on every computer.
 ```yaml
 format-version: 2
 model: PC-1600:new            # PC-1500[:A01|A03|A04] | PC-1500A | PC-1600[:new|old]
-printer: CE-1600P:new         # CE-150 (all models) | CE-1600P[:new|old] (PC-1600)
+printer: CE-1600P:new         # CE-150 | CE-1600P[:new|old] (PC-1600)
 slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 ```
 

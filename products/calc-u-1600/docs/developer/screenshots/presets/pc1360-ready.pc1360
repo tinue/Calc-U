@@ -1,0 +1,7 @@
+# User-guide screenshots: a PC-1360 with a 32 KB RAM card in slot 1, set up by
+# its ROM.
+format-version: 2
+model: PC-1360
+slot-1: { name: RAM card 32 KB }
+keys:
+  - key: y   # RAM CARD S1 CLEAR O.K. ?
