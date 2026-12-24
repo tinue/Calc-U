@@ -1,4 +1,4 @@
-# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1350 / PC-1261)
+# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1350 / PC-1261 / PC-1475)
 
 `pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
@@ -102,4 +102,23 @@ by the grid, its `>` by the ROM's key table.
 
 ```sh
 uv run faceplate/build_svg_1261.py --text 'PRINT "HELLO"|>' --segments SHIFT,DEG --switch pro -o /tmp/preview.svg
+```
+
+## PC-1475
+
+`build_svg_1475.py`, its own generator, draws the faceplate (2592 x 1048), the POWER switch at OFF (`--power off`) and
+the segments' art (`--segments-art`). No core emulates the PC-1475 and no frontend shows it, so `build.sh` does not
+write its pictures and `keys.py` no table: the layout tables know one line of character cells, the PC-1475 has two.
+The generator's `<name>-layout.json` has the keys, the dot grid, the indicator boxes and the switch's frame. The key
+ids are the PC-1403's core's, with `del`, `bs`, `ins`, `updown` (the double arrow) and `shift-right` for the keys
+that one does not have.
+
+Its geometry is measured on a photo taken from above, rectified on the plate's edges and printed frames and scaled
+to the plate's 182 x 72 mm: the wells lie on exact grids. The dots (a cell every 6 pitches, the lines 67.3 units
+apart) and the 16 indicators above them are measured on a photo with every dot and indicator on, the seven bars
+below on one taken nearly from above. How high the dots sit in the window is an estimate: every photo of the lit
+display shows it with some parallax.
+
+```sh
+uv run faceplate/build_svg_1475.py --text 'PRINT "HELLO"|>' --cursor 1,1 --segments SHIFT,DE,G,RUN -o /tmp/preview.svg
 ```

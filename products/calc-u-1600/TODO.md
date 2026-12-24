@@ -179,6 +179,7 @@ Paths are relative to `sc61860/`.
 - **PC-1261, PC-1460: no INSPECTOR views**.
 - **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
 - **PC-1350: not in the apps**: its faceplates are drawn (`pc1350.webp`, `pc1350jp.webp`); missing are its table in `keys.py`, the switch overlay and segments' art, INSPECTOR views, and how the apps choose the Japanese model (`Pc140xMachine::kExportLink`, a switch of the harness).
+- **PC-1475: not emulated**: `sc61860/faceplate/build_svg_1475.py` draws its faceplate, its pictures are not generated yet (`build.sh`); missing are the machine in the core, and in the apps a dot grid of two lines of cells (as for the PC-1261) and its table in `keys.py`.
 - **PC-1350: ROM version 0**: `fetch_roms.sh` fetches its BASIC ROM (`PC1350V0-BASIC.bin`) and the debugger places it, but no model runs it (as the PC-1360's version 2).
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
 - **PC-1360: ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
