@@ -282,7 +282,7 @@ TEST(ram_card_pc1350_slot) {
     CHECK(has(r.line("capabilities"), "place slot-1 RAM-16K\n"));
     TempFolder tmp("c1350-ram-card");
     const std::string preset = tmp.str() + "/big.pc1350";
-    std::ofstream(preset) << "format-version: 2\nmodel: PC-1350\nslot-1: { name: RAM card 32 KB }\n";
+    std::ofstream(preset, std::ios::binary) << "format-version: 2\nmodel: PC-1350\nslot-1: { name: RAM card 32 KB }\n";
     CHECK(r.line("preset " + preset).starts_with("refused"));
 }
 
@@ -291,7 +291,7 @@ TEST(export_link_switch_is_the_pc1350s) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
     TempFolder tmp("c1350-link");
     const std::string preset = tmp.str() + "/kana.pc1350";
-    std::ofstream(preset) << "format-version: 2\nmodel: PC-1350\nkeys:\n  - switch: export-link off\n"
+    std::ofstream(preset, std::ios::binary) << "format-version: 2\nmodel: PC-1350\nkeys:\n  - switch: export-link off\n"
                              "  - switch: power off\n  - wait: 1s\n  - switch: power on\n  - wait: 1s\n  - key: sml\n";
     Run r;
     CHECK_EQ(r.line("preset " + preset), std::string("done\n"));

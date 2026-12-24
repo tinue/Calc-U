@@ -1166,19 +1166,20 @@ TEST(loader_pc1350_machine_code) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
     calcu::testing::TempFolder tmp("c1350-code");
     const std::vector<std::uint8_t> code{0x10, 0x69, 0x80, 0x02, 0x5A, 0x52, 0x37};
-    writeBytes(tmp.str() + "/store.bin", code);
+    const std::string file = tmp.str() + "/store.bin";
+    writeBytes(file, code);
     Run r;
     CHECK(r.done("model PC-1350"));
     CHECK(r.done("wait"));
-    CHECK(r.done("load-code " + tmp.str() + "/store.bin address=6900"));
+    CHECK(r.done("load-code " + file + " address=6900"));
     CHECK(peek(r, 0x6900, 7) == code);
     CHECK(r.done("type CALL &6900"));
     CHECK(r.done("wait"));
     CHECK(peek(r, 0x6980, 1) == std::vector<std::uint8_t>{0x5A});
-    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=4000").starts_with("refused"));
+    CHECK(r.line("load-code " + file + " address=4000").starts_with("refused"));
     CHECK(r.done("attach slot-1 RAM-8K"));
     CHECK(r.done("wait"));
-    CHECK(r.done("load-code " + tmp.str() + "/store.bin address=4000"));
-    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=2000").starts_with("refused"));
-    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=6FFE").starts_with("refused"));
+    CHECK(r.done("load-code " + file + " address=4000"));
+    CHECK(r.line("load-code " + file + " address=2000").starts_with("refused"));
+    CHECK(r.line("load-code " + file + " address=6FFE").starts_with("refused"));
 }
