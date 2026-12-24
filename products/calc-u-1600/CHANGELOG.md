@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.2.0] - work in progress
+- **PC-1350:** runs in the harness, with 8 and 16 KB RAM cards, CE-126P, cassette, BASIC listings and machine code; `switch export-link off` makes it the Japanese model (katakana).
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
 ## [1.1.0] - 2026-12-23

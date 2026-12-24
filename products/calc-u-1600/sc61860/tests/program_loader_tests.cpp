@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -996,19 +997,25 @@ struct RomOnly {
 };
 constexpr RomOnly kRomOnly[] = {{c1403::kPc1261, 0x66E1, 0x5000},
                                 {c1403::kPc1460, 0xFF01, 0xC000}};
+// With the PC-1350, whose BASIC libsharpdx has.
+constexpr RomOnly kOwnTables[] = {kRomOnly[0], kRomOnly[1], {c1403::kPc1350, 0x6F01, 0x6800}};
 
 } // namespace
 
-// What the BASIC work rests on: the ROM is the only tokenizer here. Each
-// keyword of its own tables (PC-1261 A43B; PC-1460 bank 00 at 44AE, and 48BF
-// with the prefix EF), typed into a line, is stored as its token.
+// What the BASIC work rests on: each keyword of the ROM's own tables
+// (PC-1261 A43B; PC-1460 bank 00 at 44AE, and 48BF with the prefix EF;
+// PC-1350 A638), typed into a line, is stored as its token. The same lines
+// as a listing give the same bytes on the PC-1350.
 TEST(loader_rom_stores_every_keyword_as_its_token) {
-    for (const RomOnly& m : kRomOnly) {
+    for (const RomOnly& m : kOwnTables) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
         std::vector<Keyword> keywords;
         if (std::string(m.model) == c1403::kPc1261) {
             addKeywords(keywords, readBytes("roms/PC1261-BASIC.bin"), 0xA43B - 0x8000);
             CHECK_EQ(keywords.size(), std::size_t{80});
+        } else if (std::string(m.model) == c1403::kPc1350) {
+            addKeywords(keywords, readBytes("roms/PC1350-BASIC.bin"), 0xA638 - 0x8000);
+            CHECK_EQ(keywords.size(), std::size_t{92});
         } else {
             const std::vector<std::uint8_t> bank = readBytes("roms/PC1460-BANK00.bin");
             addKeywords(keywords, bank, 0x44AE - 0x4000);
@@ -1034,12 +1041,19 @@ TEST(loader_rom_stores_every_keyword_as_its_token) {
             std::fprintf(stderr, "  %s: differs from byte %td\n", m.model, a - stored.begin());
             CHECK(false);
         }
+        if (std::string(m.model) != c1403::kPc1350) continue;
+        calcu::testing::TempFolder tmp("c1350-keywords");
+        std::string listing;
+        for (std::size_t i = 0; i < keywords.size(); ++i) listing += std::to_string(i + 1) + " " + keywords[i].name + "\n";
+        writeText(tmp.str() + "/all.bas", listing);
+        CHECK_EQ(r.line("open " + tmp.str() + "/all.bas"), std::string("done 1\nfile-kind all.bas basic-program\n"));
+        CHECK(programArea(r, m.startPointer) == want);
     }
 }
 
 // Every character of the keyboard reaches a string as the ROM's code for it.
 TEST(loader_rom_stores_the_typed_characters) {
-    for (const RomOnly& m : kRomOnly) {
+    for (const RomOnly& m : kOwnTables) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
         Run r;
         if (!c1403::test::ready(r, m.model)) return;
@@ -1110,4 +1124,61 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         CHECK(r.done("wait"));
         CHECK(peek(r, m.codeAt + 0x100, 1) == std::vector<std::uint8_t>{0x5A});
     }
+}
+
+// ── The PC-1350 (harness only) ──
+
+// A listing in a preset, with a card and without one: it goes to the start
+// of the RAM, runs and comes back as it was; graphics reach the glass.
+TEST(loader_pc1350_preset_with_and_without_a_card) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    calcu::testing::TempFolder tmp("c1350-preset");
+    const std::string listing = "10 CLS:WAIT 0\n20 A$=\"π√@^<>\":PRINT A$\n30 LINE (0,31)-(149,31)\n40 GOTO 40\n";
+    struct Case {
+        const char* slot;
+        unsigned start;
+    };
+    for (const Case& c : {Case{"", 0x6030}, Case{"slot-1: { name: RAM card 8 KB }\n", 0x4030},
+                          Case{"slot-1: { name: RAM card 16 KB }\n", 0x2030}}) {
+        const std::string file = tmp.str() + "/a.pc1350";
+        std::string text = "format-version: 2\nmodel: PC-1350\n" + std::string(c.slot) + "program:\n  text: |\n";
+        std::istringstream lines(listing);
+        for (std::string l; std::getline(lines, l);) text += "    " + l + "\n";
+        writeText(file, text);
+        Run r;
+        CHECK_EQ(r.line("preset " + file), std::string("done\n"));
+        CHECK_EQ(peek16(r, 0x6F01), c.start);
+        CHECK_EQ(r.line("list-basic"), "done 4\n" + listing);
+        CHECK(r.done("type RUN"));
+        CHECK(r.done("wait 2s"));
+        CHECK_EQ(r.line("expect π√@^<>"), std::string("done\n"));
+        const auto out = r.machine()->readDisplay();
+        const auto& f = std::get<calcu::machine::DotMatrixFrame>(out.frame);
+        int lit = 0;
+        for (int x = 0; x < f.width; ++x) lit += f.dots[static_cast<std::size_t>(31 * f.width + x)];
+        CHECK_EQ(lit, 150);
+    }
+}
+
+// Machine code goes into the machine's own RAM and onto its card, runs by
+// CALL, and is refused below them with the range.
+TEST(loader_pc1350_machine_code) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    calcu::testing::TempFolder tmp("c1350-code");
+    const std::vector<std::uint8_t> code{0x10, 0x69, 0x80, 0x02, 0x5A, 0x52, 0x37};
+    writeBytes(tmp.str() + "/store.bin", code);
+    Run r;
+    CHECK(r.done("model PC-1350"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("load-code " + tmp.str() + "/store.bin address=6900"));
+    CHECK(peek(r, 0x6900, 7) == code);
+    CHECK(r.done("type CALL &6900"));
+    CHECK(r.done("wait"));
+    CHECK(peek(r, 0x6980, 1) == std::vector<std::uint8_t>{0x5A});
+    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=4000").starts_with("refused"));
+    CHECK(r.done("attach slot-1 RAM-8K"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("load-code " + tmp.str() + "/store.bin address=4000"));
+    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=2000").starts_with("refused"));
+    CHECK(r.line("load-code " + tmp.str() + "/store.bin address=6FFE").starts_with("refused"));
 }

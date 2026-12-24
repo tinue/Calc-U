@@ -44,9 +44,15 @@ inline const calcu::machine::Catalogue& cardCatalogue() {
     return c;
 }
 
+// The largest RAM card `model` takes.
+inline std::string largestCard(const std::string& model) {
+    return ramCardPeripheral(ramCardFits(0x8000, modelOf(model)->cardPinOut) ? 0x8000 : 0x4000);
+}
+
 // The model on the images of `set`, or null with the reason in `error`;
 // with sound at `soundRate` samples per second (0: none). A model with card
-// slots gets a fresh 32 KB RAM card in slot 1: it shows only `*` without one.
+// slots gets a fresh RAM card in slot 1, the largest it takes (32 KB, the
+// PC-1350 16 KB): all but the PC-1350 show only `*` without one.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
                                                              int soundRate = 0) {
@@ -63,7 +69,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
     if (modelOf(model)->cardSlots) {
         PeripheralRequest card;
         card.place = PlacePath{{PlaceName{kSlot1}}};
-        card.peripheral = PeripheralId{ramCardPeripheral(0x8000)};
+        card.peripheral = PeripheralId{largestCard(model)};
         req.peripherals.push_back(std::move(card));
     }
     Builder1403 builder;
@@ -77,6 +83,7 @@ inline bool romsFor(const char* model) { return buildMachine(roms(), model) != n
 inline constexpr const char* kNoPc1360Roms = "the PC-1360's ROMs are not in roms/ (roms/fetch_roms.sh)";
 inline constexpr const char* kNoPc1261Roms = "the PC-1261's ROMs are not in roms/ (roms/fetch_roms.sh)";
 inline constexpr const char* kNoPc1460Roms = "the PC-1460's ROMs are not in roms/ (roms/fetch_roms.sh)";
+inline constexpr const char* kNoPc1350Roms = "the PC-1350's ROMs are not in roms/ (roms/fetch_roms.sh)";
 
 // The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
 inline Board1401 board1401(const char* model) {

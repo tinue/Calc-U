@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include "Test1403.hpp"
 #include "../../tests/harness/HarnessRun.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Models1403.hpp"
@@ -28,13 +29,13 @@ private:
 
 using harnesstest::has;
 
-// The server on `model`, one with card slots with a fresh 32 KB RAM card in slot 1
-// (it shows only `*` without one); false (a failed check) when it did not start.
+// The server on `model`, one with card slots with a fresh RAM card in slot 1
+// (largestCard); false (a failed check) when it did not start.
 inline bool started(Run& r, const std::string& model) {
     CHECK(r.server != nullptr);
     if (!r.server) return false;
     CHECK_EQ(r.line("model " + model), std::string("done\n"));
-    if (modelOf(model)->cardSlots) CHECK_EQ(r.line("attach slot-1 RAM-32K"), std::string("done\n"));
+    if (modelOf(model)->cardSlots) CHECK_EQ(r.line("attach slot-1 " + largestCard(model)), std::string("done\n"));
     return true;
 }
 
@@ -46,13 +47,13 @@ inline bool coldBooted(Run& r, const std::string& model) {
 }
 
 // `model` cold-booted and ready for a command: board B's MEMORY ALL CLEAR
-// answered, the PC-1360's RAM CARD S1 CLEAR O.K. ? too, the PC-1401's and
-// PC-1261's cold start over (they ask nothing).
+// answered, the PC-1360's RAM CARD S1 CLEAR O.K. ? too, the PC-1401's,
+// PC-1261's and PC-1350's cold start over (they ask nothing).
 inline bool ready(Run& r, const std::string& model) {
     if (!coldBooted(r, model)) return false;
     CHECK(r.done("wait"));
     const Model1403::Board board = modelOf(model)->board;
-    if (board != Model1403::Board::Pc1401 && board != Model1403::Board::Pc1261) {
+    if (board != Model1403::Board::Pc1401 && board != Model1403::Board::Pc1261 && board != Model1403::Board::Pc1350) {
         CHECK(r.done(board == Model1403::Board::Pc1360 ? "key y" : "key enter"));
         CHECK(r.done("wait"));
     }

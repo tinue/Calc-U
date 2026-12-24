@@ -13,8 +13,8 @@
 // PC-140x has one SC43536 (PC-1403 3000-30BF, PC-1401 6000-60BF) and
 // characters of 5 x 7 dots, PC-1403/1403H 24 of them, PC-1401/1402 16, with
 // the symbols at the offsets 3C/3D/7C (PC-1403-Ref PC-140x/PC-140x-Display.md,
-// dot addressing, status symbols). The PC-1360 has five SC43537 and a glass
-// of 150 x 32 dots without character cells (PC-1403-Ref
+// dot addressing, status symbols). The PC-1360 and the PC-1350 have five
+// SC43537 and a glass of 150 x 32 dots without character cells (PC-1403-Ref
 // PC-1350-1360/PC-1360-Memory-Map.md, Display RAM); the board numbers the
 // RAM of driver d from d x C0. The PC-1261 has two SC43536 and two lines of
 // 24 characters (PC-1403-Ref PC-125x-126x/PC-1260-Memory-Map.md, Display RAM).
@@ -73,11 +73,12 @@ public:
     static const Panel& pc1403();   // PC-1403 and PC-1403H
     static const Panel& pc1401();   // PC-1401 and PC-1402
     static const Panel& pc1421();   // the PC-1401's dots, its own symbols
+    static const Panel& pc1350();   // the PC-1360's dots, its own symbols
     static const Panel& pc1360();
     static const Panel& pc1261();
-    // The PC-1360's text: 24 characters of 6 x 8 dots a row from column 6,
-    // which no character uses [ROM:pc1360/B1-1360.rom@52DF].
-    static constexpr int kPc1360TextLeft = 6;
+    // The text on a glass of dots: 24 characters of 6 x 8 dots a row from
+    // column 6, the columns before it left blank [ROM:pc1360/B1-1360.rom@52DF].
+    static constexpr int kDotGlassTextLeft = 6;
 
     explicit Sc61860Lcd(const Panel& panel);
     const Panel& panel() const { return *panel_; }

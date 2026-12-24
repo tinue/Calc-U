@@ -428,7 +428,8 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
 // none on the PC-1360 and the models without banks.
 TEST(sc61860_pass_through_is_the_four_bank_roms) {
     const std::pair<const char*, std::uint8_t> cases[] = {
-        {c1403::kPc1403H, 0x08}, {c1403::kPc1460, 0x00}, {c1403::kPc1360, 0xFF}, {c1403::kPc1261, 0xFF}};
+        {c1403::kPc1403H, 0x08}, {c1403::kPc1460, 0x00}, {c1403::kPc1360, 0xFF}, {c1403::kPc1261, 0xFF},
+        {c1403::kPc1350, 0xFF}};
     for (const auto& [model, first] : cases) {
         SKIP_UNLESS(c1403::test::romsFor(model), c1403::test::kNoRoms);
         const auto machine = c1403::test::buildMachine(c1403::test::roms(), model);

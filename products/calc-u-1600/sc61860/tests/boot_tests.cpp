@@ -5,7 +5,9 @@
 // the PC-1421 the same, with its own variables and symbols. The PC-1360
 // with an 8 KB card: its cold start, BASIC in RUN and PRO. The PC-1261:
 // every key against its ROM's key table, the slide switch, both lines. The
-// PC-1460: every card size, its power switch; none: an asterisk.
+// PC-1460: every card size, its power switch; none: an asterisk. The PC-1350: its
+// memory without and with a card, every key, the program kept, the export
+// link.
 // Skipped without roms/.
 
 #include <cstdio>
@@ -74,6 +76,15 @@ struct Booted {
             if (screen().find(want) != std::string::npos) return true;
         }
         return false;
+    }
+    void exportLink(bool on) {
+        first<calcu::peripherals::Controls>(*machine)->set(ControlId{c1403::Pc140xMachine::kExportLink}, on);
+    }
+    std::string lit() {
+        std::string on;
+        for (const auto& i : machine->readDisplay().indicators)
+            if (i.on) on += (on.empty() ? "" : " ") + i.name;
+        return on;
     }
     std::uint8_t peek(std::uint16_t a) { return static_cast<c1403::Pc140xMachine&>(*machine).board().peek(a); }
     void press(const char* key) {
@@ -457,4 +468,167 @@ TEST(pc1261_mode_moves_the_slide_switch) {
     CHECK_EQ(after("key mode"), std::string("indicators: RUN DEG"));
     CHECK_EQ(after("key pro"), std::string("indicators: PRO DEG"));
     CHECK_EQ(after("key shift mode"), std::string("indicators: RSV DEG"));
+}
+
+// The PC-1350 (harness only) asks nothing: RUN mode, BASIC from the start of
+// the RAM + 30 [6F01]. MEM is what Sharp's manual gives for 4, 12 and 20 KB.
+TEST(pc1350_finds_its_memory) {
+    Booted b(c1403::kPc1350);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+    auto& board = static_cast<c1403::Pc140xMachine&>(*b.machine).board();
+    struct Memory {
+        std::size_t card;
+        int basic;
+        const char* mem;
+    };
+    for (const Memory& m : {Memory{0, 0x6030, " 3070."}, Memory{0x2000, 0x4030, " 11262."}, Memory{0x4000, 0x2030, " 19454."}}) {
+        if (m.card) CHECK(board.cardSlots()->setCard(0, std::vector<std::uint8_t>(m.card, 0)));
+        else board.cardSlots()->takeCard(0);
+        b.machine->coldBoot();
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        CHECK_EQ(b.lit(), std::string("RUN"));
+        CHECK_EQ(b.peek(0x6F01) | b.peek(0x6F02) << 8, m.basic);
+        CHECK_EQ(b.peek(0x6F16) & 0x80, 0);   // the export model
+        b.type({"m", "e", "m", "enter"});
+        CHECK(b.runUntil(m.mem, 2.0));
+    }
+}
+
+// DEGREE from the first start on, with and without a card and after a cold
+// boot; the unit chosen stays through the POWER switch.
+TEST(pc1350_starts_in_degrees) {
+    for (const bool card : {true, false}) {
+        Booted b(c1403::kPc1350);
+        SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+        if (!card) static_cast<c1403::Pc140xMachine&>(*b.machine).board().cardSlots()->takeCard(0);
+        const auto sine = [&] { b.type({"cls", "s", "i", "n", "3", "0", "enter"}); };
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        sine();
+        CHECK(b.runUntil(" 0.5", 2.0));
+        b.machine->coldBoot();
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        sine();
+        CHECK(b.runUntil(" 0.5", 2.0));
+        b.type({"cls", "r", "a", "d", "i", "a", "n", "enter"});
+        b.machine->advance(b.machine->descriptor().tickRate);
+        b.power(false);
+        b.machine->advance(b.machine->descriptor().tickRate);
+        b.power(true);
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        sine();
+        CHECK(b.runUntil("-9.880316241E-01", 2.0));
+    }
+}
+
+// Every key gives the byte its ROM's key table has for the code of its scan
+// ([ROM:pc1350/cpu-1350.rom@0436], A at its RTN; [ROM:pc1350/bas-1350.rom@8403]).
+TEST(pc1350_every_key_gives_its_code) {
+    Booted b(c1403::kPc1350);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+    b.machine->coldBoot();
+    CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    struct Code {
+        const char* key;
+        int value;
+    };
+    std::vector<Code> codes = {{"shift", 0x10}, {"def", 0x12},  {"sml", 0x15},  {"cls", 0x02},  {"mode", 0x08},
+                               {"up", 0x04},    {"down", 0x05}, {"right", 0x0E}, {"left", 0x0F}, {"enter", 0x0D},
+                               {"ins", 0x0B},   {"del", 0x0C},  {"brk", 0x07},  {"spc", ' '},   {"plus", '+'},
+                               {"minus", '-'},  {"mul", '*'},   {"div", '/'},   {"dot", '.'},   {"eq", '='},
+                               {"comma", ','},  {"semicolon", ';'}, {"colon", ':'}, {"lpar", '('}, {"rpar", ')'}};
+    static const char kPlain[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+    std::vector<std::string> names;
+    for (const char* p = kPlain; *p; ++p) names.emplace_back(1, *p);
+    for (const std::string& n : names) codes.push_back({n.c_str(), n[0] >= 'a' ? n[0] - 0x20 : n[0]});
+    CHECK_EQ(codes.size(), c1403::Sc61860Keyboard::names(c1403::Sc61860Keyboard::pc1350()).size());
+    const auto& cpu = static_cast<c1403::Pc140xMachine&>(*b.machine).board().cpu();
+    const auto step = [&] { b.machine->advance(1); };
+    for (const Code& c : codes) {
+        b.waitReady();
+        b.machine->keyDown(KeyId{c.key});
+        for (int i = 0; i < 100000 && cpu.pc() != 0x0436; ++i) step();
+        for (int i = 0; i < 100000 && cpu.pc() != 0x0498; ++i) step();
+        const int code = cpu.ram(c1403::Sc61860::kA);
+        const int value = code <= 0x40 ? b.peek(static_cast<std::uint16_t>(0x8403 + code)) : -1;
+        if (value != c.value) std::fprintf(stderr, "  key %s\n", c.key);
+        CHECK_EQ(value, c.value);
+        b.machine->advance(b.machine->descriptor().tickRate / 20);
+        b.machine->keyUp(KeyId{c.key});
+        b.machine->advance(b.machine->descriptor().tickRate / 10);
+    }
+}
+
+// The program stays through Reset, through the POWER switch with and without
+// a card, and goes with its card into another machine.
+TEST(pc1350_keeps_its_program) {
+    for (const bool card : {true, false}) {
+        Booted b(c1403::kPc1350);
+        SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+        auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
+        if (!card) pc.board().cardSlots()->takeCard(0);
+        const auto lists = [](Booted& m) {
+            m.type({"mode", "l", "i", "s", "t", "enter"});
+            return m.runUntil("10:PRINT 7*6", 2.0);
+        };
+        b.machine->coldBoot();
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        b.type({"mode", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "mul", "6", "enter"});
+        b.machine->advance(b.machine->descriptor().tickRate);
+        b.machine->reset();
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        CHECK(lists(b));
+        b.power(false);
+        b.machine->advance(b.machine->descriptor().tickRate);
+        CHECK(pc.board().cpu().off());
+        CHECK(!b.machine->readDisplay().on);
+        b.power(true);
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+        CHECK(lists(b));
+        if (!card) continue;
+        std::vector<std::uint8_t> taken = pc.board().cardSlots()->cardSwitchedOff(0);
+        Booted other(c1403::kPc1350);
+        CHECK(other.build());
+        CHECK(static_cast<c1403::Pc140xMachine&>(*other.machine).board().cardSlots()->setCard(0, std::move(taken)));
+        other.machine->powerCycle();
+        CHECK(other.runUntil("RUN MODE\n>", 3.0));
+        CHECK(lists(other));
+    }
+}
+
+// The export link open: from the next start on the same ROM is the Japanese
+// machine's: SML lights KANA, the letters give katakana, SHIFT * the yen
+// sign. The program stays through the POWER switch, the link where it is
+// through a cold boot. Closed again: small letters.
+TEST(pc1350_export_link) {
+    Booted b(c1403::kPc1350);
+    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+    const auto powerCycled = [&] {
+        b.power(false);
+        b.machine->advance(b.machine->descriptor().tickRate);
+        b.power(true);
+        CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    };
+    b.machine->coldBoot();
+    CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    b.type({"mode", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "enter"});
+    b.machine->advance(b.machine->descriptor().tickRate);
+    b.exportLink(false);
+    b.machine->advance(b.machine->descriptor().tickRate);
+    CHECK_EQ(b.peek(0x6F16) & 0x80, 0);   // read at the start only
+    powerCycled();
+    CHECK_EQ(b.peek(0x6F16) & 0x80, 0x80);
+    b.type({"sml", "a", "shift", "mul"});
+    CHECK(b.runUntil("ﾀ¥", 1.0));
+    CHECK_EQ(b.lit(), std::string("RUN KANA"));
+    b.type({"cls", "sml", "mode", "l", "i", "s", "t", "enter"});
+    CHECK(b.runUntil("10:PRINT 7", 2.0));
+    b.machine->coldBoot();
+    CHECK(b.runUntil("RUN MODE\n>", 3.0));
+    CHECK_EQ(b.peek(0x6F16) & 0x80, 0x80);
+    b.exportLink(true);
+    powerCycled();
+    CHECK_EQ(b.peek(0x6F16) & 0x80, 0);
+    b.type({"sml", "a"});
+    CHECK(b.runUntil("a", 1.0));
+    CHECK_EQ(b.lit(), std::string("RUN SML"));
 }

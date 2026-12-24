@@ -7,7 +7,7 @@ startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
 no INSPECTOR, whose views are the PC-1401's. So do the PC-1261
-(`.pc1261`) and the PC-1460 (`.pc1460`), below. The PC-1360 (`.pc1360`)
+(`.pc1261`), the PC-1460 (`.pc1460`) and the PC-1350 (`.pc1350`), below. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5), its RAM cards in the module slots `slot-1` and
@@ -49,6 +49,24 @@ The PC-1261 selects the CE-126P with two lines, SEL1 (the cassette) and SEL2
 (the printer), not with a code on XOUT (`port11/Port11/SelWire`), and sends
 30 for the digit 0 and 4F for the letter O. The PC-1460's 15-pin serial port
 has no peer.
+
+## PC-1350
+
+Harness only, no INSPECTOR. `Board1350`: the SC61860A13, `PC1350-CPU.bin` and
+`PC1350-BASIC.bin` (ROM version 1), no banks, 4 KB of its own at 6000–6FFF, the
+PC-1360's display (read as 24 x 4 characters) and key names. Its BASIC is
+libsharpdx's: listings, tape images and `c1600 save-basic` work.
+
+- **Card:** `slot-1`, 8 KB (from 4000) or 16 KB (from 2000); it runs without one.
+  The program area starts at the RAM's start + 30: pointers 6F01 (start), 6F03 (end).
+- **Cold boot:** asks nothing, RUN mode; `key mode` goes between RUN and PRO.
+- **Export link:** `switch export-link off` makes it the Japanese model, from the ROM's next
+  start on: then `switch power off`, `wait 1s`, `switch power on` (the memory stays) or
+  `cold-boot`. `key sml` then lights KANA; the display text shows katakana in their
+  halfwidth forms (`ﾀ`).
+- **Peripherals:** the CE-126P with its cassette; no CE-140F and no host drive, which need the
+  lines IO1 and IO2. The 15-pin serial port has no peer; a program module at 8000 is not
+  modelled.
 
 ## Program files
 

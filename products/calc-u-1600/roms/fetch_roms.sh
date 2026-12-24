@@ -12,7 +12,7 @@
 #
 # Usage: products/calc-u-1600/roms/fetch_roms.sh
 #
-# Writes (47 files, into this directory):
+# Writes (50 files, into this directory):
 #   PC-1500_A01.ROM, PC-1500_A03.ROM, PC-1500_A04.ROM
 #     -- from tinue/PC-1500-ROM (dumps/a01/PC-1500-A01.BIN, ...; originally
 #        Jeff-Birt/Sharp_PC-1500_ROM_Disassembly, Original_ROMs/)
@@ -57,6 +57,11 @@
 #     -- dumps/pc1360v2/b0-1360.rom ...: the banks of ROM version 2 that differ
 #        from version 5 (its mask ROM and bank 6 are version 5's images, so
 #        they are fetched once).
+#   PC1350-CPU.bin, PC1350-BASIC.bin
+#     -- dumps/pc1350/cpu-1350.rom, bas-1350.rom: the PC-1350's, ROM version 1.
+#   PC1350V0-BASIC.bin
+#     -- dumps/pc1350v0/bas-1350.rom: the BASIC ROM of version 0 (its mask ROM
+#        is version 1's).
 #   PC1403_ROM_BASE=<url> overrides that repository's base URL (its root,
 #   e.g. a file:// URL to a local checkout).
 set -eu
@@ -119,7 +124,7 @@ fetch_ce1600p new PC1600-P1-B5-CE1600P-OR-F  a675c6dbdf7dc4c10e8d96891e196f8f
 fetch_ce1600p old PC1600-P1-B4-CE1600P       df41b050acbc29c83214cbaaf29bee91
 fetch_ce1600p old PC1600-P1-B5-CE1600P-OR-F  33f3ef7207eac06587cc4c6d70c6cbd0
 
-# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261, PC-1460, PC-1360 (tinue/PC-1403-ROM)
+# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261, PC-1460, PC-1360, PC-1350 (tinue/PC-1403-ROM)
 # -- one directory per machine under dumps/. ----
 PC1403_REPO="${PC1403_ROM_BASE:-https://raw.githubusercontent.com/tinue/PC-1403-ROM/main}"
 PC1403_BASE="$PC1403_REPO/dumps/pc1403h"
@@ -164,5 +169,10 @@ fetch_if_needed "$ROMS_DIR/PC1360V2-BANK3.bin" 4d0db274e775cd51119184f911c0f1bc 
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK4.bin" 2d8367f3af511abf57f8185fbf566f9b "$PC1360V2_BASE/b4-1360.rom"
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK5.bin" 08391c2ebaa8b397b5920e11d9622e2e "$PC1360V2_BASE/b5-1360.rom"
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK7.bin" 31c9dd3b5f2bebd75aab95659f2f329f "$PC1360V2_BASE/b7-1360.rom"
+
+PC1350_BASE="$PC1403_REPO/dumps/pc1350"
+fetch_if_needed "$ROMS_DIR/PC1350-CPU.bin"   720d02aaf0c39aa36688b8b776a3f009 "$PC1350_BASE/cpu-1350.rom"
+fetch_if_needed "$ROMS_DIR/PC1350-BASIC.bin" e437932e0c21245acc7d388dd2cbcf1e "$PC1350_BASE/bas-1350.rom"
+fetch_if_needed "$ROMS_DIR/PC1350V0-BASIC.bin" f2a908225a327ca7619eb91c04d1fe7a "$PC1403_REPO/dumps/pc1350v0/bas-1350.rom"
 
 fetch_summary

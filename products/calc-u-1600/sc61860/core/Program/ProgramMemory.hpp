@@ -43,6 +43,11 @@ inline constexpr SystemRam kPc1360SystemRam{0xFFD7, 0xFFD9, 0xFFDB, 0xFFDD, 0xFF
 // programs before BASIC. 6619: the start of the program MERGE left editable.
 inline constexpr SystemRam kPc1261SystemRam{0x66E1, 0x66E3, 0x6619, 0x66FC, 0x6640, 0x66D9, 0x80};
 
+// The PC-1350: the system cells in its own RAM (PC-1403-Ref
+// PC-1350-1360/PC-1350-Memory-Map.md), copied to the 48-byte header before
+// BASIC, at the start of the card or of its own RAM.
+inline constexpr SystemRam kPc1350SystemRam{0x6F01, 0x6F03, 0x6F05, 0x6F07, 0x6F09, 0x6F14, 0x30};
+
 // Whose BASIC: the keywords and characters libsharpdx tokenizes with, the
 // name messages give the machine, and what of the machine's own BASIC
 // libsharpdx does not know: its keywords, and the abbreviations (the
@@ -76,6 +81,7 @@ inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1401, "PC-1421", kPc1421
                                            kPc1421FinancialAbbreviations};
 // The PC-1360 (the export model): its two-byte keywords (FE xx).
 inline constexpr BasicDialect kPc1360Basic{SDE_DEVICE_PC1360, "PC-1360"};
+inline constexpr BasicDialect kPc1350Basic{SDE_DEVICE_PC1350, "PC-1350"};
 // Their keywords are neither the PC-1401's nor the PC-1403's.
 inline constexpr BasicDialect kPc1261Basic{std::nullopt, "PC-1261"};
 inline constexpr BasicDialect kPc1460Basic{std::nullopt, "PC-1460"};
@@ -98,7 +104,8 @@ public:
 
     // The RAM: [ramStart(), ramEnd()). The 8 KB of the PC-1403 also answer
     // below E000 (images), which a loader does not write to; the PC-1360's
-    // and the PC-1460's are the cards as the CPU reaches them now.
+    // and the PC-1460's are the cards as the CPU reaches them now, the PC-1350's
+    // its card and its own above it.
     virtual std::uint16_t ramStart() const = 0;
     virtual std::uint32_t ramEnd() const = 0;
     virtual const SystemRam& systemRam() const = 0;

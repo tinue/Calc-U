@@ -17,8 +17,8 @@ namespace {
 // the SC61860 to debug, and the 11-pin
 // port. The printer fits every board's port and comes first, so the bar's
 // pickers keep their places across the models; the drives need IO1 and IO2,
-// (Model1403::drives). The module slots of the PC-1360 (two) and the
-// PC-1460 (one) come after the port's places, so those keep their places on
+// (Model1403::drives). The module slots of the PC-1360 (two), the PC-1460
+// and the PC-1350 (one) come after the port's places, so those keep their places on
 // every model.
 MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
@@ -28,7 +28,7 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     d.display = Sc61860Lcd::descriptor(*m.panel);
     d.hasSound = true;   // the buzzer (Board/Sc61860Buzzer)
     for (const std::string& name : Sc61860Keyboard::names(*m.keys)) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
-    d.controls = Pc140xMachine::controls();
+    d.controls = Pc140xMachine::controls(m);
     d.components = {ComponentDescriptor{ComponentId{"cpu"}, m.cpu, Depth::Separate, std::nullopt},
                     ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
                                         std::nullopt}};
@@ -52,12 +52,12 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     if (m.cardSlots > 0) {
         // A card goes in with the power off: the ROM sets the cards up when
         // the machine starts [ROM:pc1360/B3-1360.rom@41B3],
-        // [ROM:pc1460/extrom02.bin@4159].
+        // [ROM:pc1460/extrom02.bin@4159], [ROM:pc1350/bas-1350.rom@861E].
         d.connectors.push_back(ConnectorDescriptor{
             ConnectorId{kModuleSlots}, "module slots",
-            {PinOutDescriptor{PinOutId{kRamCardPinOut}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
+            {PinOutDescriptor{PinOutId{m.cardPinOut}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
         for (int s = 0; s < m.cardSlots; ++s)
-            d.places.push_back(PlaceDescriptor{PlaceName{kSlots[s]}, ConnectorId{kModuleSlots}, PinOutId{kRamCardPinOut}, 1});
+            d.places.push_back(PlaceDescriptor{PlaceName{kSlots[s]}, ConnectorId{kModuleSlots}, PinOutId{m.cardPinOut}, 1});
     }
     return d;
 }

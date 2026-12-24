@@ -1,5 +1,5 @@
 # The SC61860 family of Calc-U-1600 (PC-1403H, PC-1403, PC-1401, PC-1402,
-# PC-1360, PC-1421, PC-1261, PC-1460): port11/ (the 11-pin port's devices),
+# PC-1360, PC-1421, PC-1261, PC-1460, PC-1350): port11/ (the 11-pin port's devices),
 # core/ (the CPU, the boards, the machines) and app/ (what the product's app layer asks of these
 # models). Nothing here includes the PC-1500/1600 code, nor the reverse; only
 # the product's app/ knows both (CalcU1600FamilySeam).

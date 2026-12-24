@@ -8,6 +8,7 @@
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
 #include "Board/Sc61860Board.hpp"
+#include "Machine/RamCard.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "machine/Descriptor.hpp"
 
@@ -22,6 +23,7 @@ inline constexpr const char* kPc1403 = "PC-1403";
 inline constexpr const char* kPc1401 = "PC-1401";
 inline constexpr const char* kPc1402 = "PC-1402";
 inline constexpr const char* kPc1421 = "PC-1421";
+inline constexpr const char* kPc1350 = "PC-1350";
 inline constexpr const char* kPc1360 = "PC-1360";
 inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
@@ -29,7 +31,8 @@ inline constexpr const char* kPc1460 = "PC-1460";
 struct Model1403 {
     // Board B (Board1403): the gate array and ROM banks. Board1401 and
     // Board1261: none of them. Board1360: its own gate array and banks.
-    enum class Board { B, Pc1401, Pc1360, Pc1261 };
+    // Board1350: a gate array, no banks.
+    enum class Board { B, Pc1401, Pc1360, Pc1261, Pc1350 };
 
     const char* id;
     const char* group;   // the models with the same firmware (MachineDescriptor::group)
@@ -59,6 +62,11 @@ struct Model1403 {
     // a key pressed before it clears is taken for the last one still held.
     std::uint16_t keyHeldAddress = 0;
     std::uint8_t keyHeldMask = 0;
+    // With card slots: the ROM's mark in (20) of an orderly OFF with the POWER
+    // switch, A5 in (21-27) beside it.
+    std::uint8_t powerOffMark = 0xA5;
+    const char* cardPinOut = kRamCardPinOut;   // the card slots'
+    bool exportLinkSwitch = false;   // the matrix's jumper is a control (Pc140xMachine::kExportLink)
 };
 
 // The models, the PC-1403H first (the fallback).

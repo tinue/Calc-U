@@ -78,9 +78,16 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(power.artOn);
         CHECK_EQ(std::string(power.overlay), std::string(gr.overlay));
     }
-    const auto controls = c1403::Pc140xMachine::controls();
-    CHECK(controls.size() == 1 && controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
-          controls[0].form == calcu::machine::ControlForm::Switch);
+    // The POWER switch everywhere, the export link on the PC-1350 alone.
+    for (const c1403::Model1403& m : c1403::models()) {
+        const auto controls = c1403::Pc140xMachine::controls(m);
+        const bool link = std::string(m.id) == c1403::kPc1350;
+        CHECK_EQ(controls.size(), link ? std::size_t{2} : std::size_t{1});
+        CHECK(controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
+              controls[0].form == calcu::machine::ControlForm::Switch);
+        if (link) CHECK(controls.back().id.value == c1403::Pc140xMachine::kExportLink &&
+                        controls.back().form == calcu::machine::ControlForm::Switch);
+    }
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {

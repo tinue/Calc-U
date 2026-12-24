@@ -3,11 +3,12 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "machine/ProductData.hpp"
 
-// A RAM card of the PC-1360 and the PC-1460: battery-backed static RAM and nothing else, no
+// A RAM card of the PC-1360, the PC-1460 and the PC-1350: battery-backed static RAM and nothing else, no
 // controller and no ID (PC-1403-Ref Shared/Peripherals.md, RAM cards). Its
 // one property is its size, 2, 4, 8, 16 or 32 KB; its bytes are whatever
 // the ROM wrote. The module slots hold the cards, each card the
@@ -19,6 +20,8 @@ namespace c1403 {
 
 inline constexpr const char* kModuleSlots = "module-slots";  // the connector
 inline constexpr const char* kRamCardPinOut = "ram-card";
+// The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
+inline constexpr const char* kRamCard1350PinOut = "ram-card-pc1350";
 inline constexpr const char* kSlot1 = "slot-1";
 inline constexpr const char* kSlot2 = "slot-2";
 inline constexpr const char* kSlots[] = {kSlot1, kSlot2};
@@ -38,6 +41,12 @@ inline bool isRamCardSize(std::size_t bytes) {
     for (std::size_t s : kRamCardSizes)
         if (s == bytes) return true;
     return false;
+}
+
+// Whether a card of `bytes` goes into a slot with `pinOut`.
+inline bool ramCardFits(std::size_t bytes, std::string_view pinOut) {
+    if (pinOut == kRamCardPinOut) return isRamCardSize(bytes);
+    return pinOut == kRamCard1350PinOut && (bytes == 0x2000 || bytes == 0x4000);
 }
 
 // The peripheral of a card of `bytes` ("RAM-8K").

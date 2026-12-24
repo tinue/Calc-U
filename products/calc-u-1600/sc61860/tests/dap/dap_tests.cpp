@@ -194,7 +194,7 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     CHECK(!checkAttach(obj({{"bin", Value("a.bin")}, {"cpu", Value("lh5801")}}), keys.program, keys, &error));
     // The models are every one of the product.
     const auto& product = cu1600::familyAttachKeys()(calcu::machine::ModelId{c1403::kPc1403H});
-    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1261", "PC-1460", "PC-1600"})
+    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1261", "PC-1460", "PC-1350", "PC-1600"})
         CHECK(checkAttach(obj({{"model", Value(model)}}), product.block, product, &error));
     CHECK(!checkAttach(obj({{"model", Value("PC-1475")}}), product.block, product, &error));
 }
