@@ -8,7 +8,7 @@ library, and each is released on its own.
 
 | | **Calc-U-59** | **Calc-U-1600** |
 |---|---|---|
-| Machines | Texas Instruments TI-59, TI-58, TI-58C | Sharp PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 (PC-1421, PC-1261 and PC-1460 in the harness only) |
+| Machines | Texas Instruments TI-59, TI-58, TI-58C | Sharp PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360 (PC-1421, PC-1261, PC-1460 and PC-1350 in the harness only) |
 | Peripherals and media | PC-100C printer, magnetic cards, Solid State ROM modules, the TI-58C's constant memory | CE-150 and CE-1600P printer/plotters, CE-126P printer, CE-158 serial interface, CE-140F floppy drive, memory modules, RAM cards, floppy disks, cassettes, a host-folder drive |
 | Platforms | macOS, Windows and Linux (Qt6), iPhone and iPad (Swift), the browser (WebAssembly) | macOS, Windows and Linux (Qt6), the browser (WebAssembly) |
 | Debugger | Calculator and CPU level, traces, ASM overlays | CPU level for the LH5801/LH5803, Z-80 and SC61860, DAP for VS Code |

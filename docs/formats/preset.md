@@ -12,7 +12,7 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
   `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1421`,
-  `.pc1261` or `.pc1460` (the last three the harness only). The suffix doesn't choose the
+  `.pc1261`, `.pc1460` or `.pc1350` (the last four the harness only). The suffix doesn't choose the
   model; `model:` or `family:` does (§3.5).
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
@@ -58,14 +58,14 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460` (the last three the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350` (the last four the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
 | `printer` | [all] | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` [1403] (on the 11-pin port, on the PC-1403H and PC-1403 also beside `disk-drive` and `host-drive`). Any case |
 | `interface` | [1600] | `CE-158`. Not together with `printer: CE-1600P` |
-| `slot-1` | [59], [1600], [1403: PC-1360, PC-1460] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`. [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`). Absent: none (the PC-1360 has no RAM of its own and does not start without a card) |
+| `slot-1` | [59], [1600], [1403: PC-1360, PC-1460, PC-1350] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`. [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`; the PC-1350 takes 8 and 16 KB). Absent: none (the PC-1360 and the PC-1460 have no RAM of their own and do not start without a card; the PC-1350 has 4 KB) |
 | `slot-2` | [1600: PC-1600], [1403: PC-1360] | As `slot-1`. Absent: none |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
 | `disk-drive` | [1403: PC-1403H, PC-1403, PC-1360] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
@@ -193,7 +193,7 @@ project, not to the block. Its keys:
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
 | `stopOnEntry` | Stop right after attaching (after a reset: before the first instruction) |
-| `model` | The model to debug on, for a launch configuration without a preset (`PC-1500`, `PC-1500A`, `PC-1600` [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1360` [1403]); in the block the preset's own `model` sets the machine up |
+| `model` | The model to debug on, for a launch configuration without a preset (`PC-1500`, `PC-1500A`, `PC-1600` [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350`, `PC-1360` [1403]); in the block the preset's own `model` sets the machine up |
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the
 number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
@@ -214,7 +214,7 @@ like, so one preset can serve them all:
 |---|---|
 | [59] | `TI-58` and `TI-59`; `TI-58C` |
 | [1600] | `PC-1500` and `PC-1500A`; `PC-1600` |
-| [1403] | `PC-1401` and `PC-1402`; `PC-1403` and `PC-1403H`; `PC-1360`; `PC-1421`; `PC-1261`; `PC-1460` |
+| [1403] | `PC-1401` and `PC-1402`; `PC-1403` and `PC-1403H`; `PC-1360`; `PC-1421`; `PC-1261`; `PC-1460`; `PC-1350` |
 
 | Header | A load builds | As a startup preset |
 |---|---|---|
@@ -387,20 +387,20 @@ keycodes: |
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
   &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF,
   PC-1402 &2000–&47FF, PC-1261 &4000–&67FF, PC-1360 and PC-1460 their RAM
-  cards). cuasm has no `.machine` name for the PC-1261 and the PC-1460: a
+  cards, PC-1350 &6000–&6FFF and its card below, from &4000 or &2000). cuasm has no `.machine` name for the PC-1261 and the PC-1460: a
   source for them leaves it out. Code whose file names its start address (the header
   of a disk file, an assembly source's `.entry`) is started with `CALL`, as for
   [1600]; other code is not started. `CALL` needs RUN mode, and the machines
   start in CAL: a preset presses the mode key in a `keys:` section before the
   `program:`. The apps' Load Program… of machine code then says
   how to keep BASIC off it (in RUN mode `POKE &FF01,<low>,<high>`, on the
-  PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, with the address after the code,
+  PC-1401, PC-1402 and PC-1421 `POKE &46E1,…`, on the PC-1350 `POKE &6F01,…`, with the address after the code,
   then `NEW` in PRO mode) and gives the `CALL` of the start address, or says
   that no start is given, with the first byte's `CALL` as a guess.
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?, the
   PC-1460 too with a fresh card;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
-  section before the `program:`. The PC-1401, PC-1402, PC-1421 and PC-1261 ask nothing;
+  section before the `program:`. The PC-1401, PC-1402, PC-1421, PC-1261 and PC-1350 ask nothing;
   their first section waits until the ROM's cold start is over, which
   sets the BASIC pointers a `program:` needs.
 
@@ -560,7 +560,7 @@ one only to leave it to the user, typically as its last step.
 
 | Key | Value |
 |---|---|
-| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); [1403]: `floppy`, `floppy-y`, `cassette`, `slot-1` [PC-1360, PC-1460] or `slot-2` [PC-1360] |
+| `place` | [1600]: the place word of the place whose medium or module is saved: `slot-1`, `slot-2` [PC-1600], `floppy` [PC-1600] or `cassette` (the place `cassette-recorder`); [1403]: `floppy`, `floppy-y`, `cassette`, `slot-1` [PC-1360, PC-1460, PC-1350] or `slot-2` [PC-1360] |
 | `card` | [59: TI-59]: the `card-name` of an in-file card (§3.1), defined or fresh. Exactly one of `place` and `card` |
 | `as` | `live`: an instance, saved again after each change. `template`: a template, never written again |
 | `protected` | `true`: save with the module's write-protect switch on, and switch it on in the machine. Only for a module that has the switch (CE-161); not for a floppy disk or a magnetic card |
@@ -626,7 +626,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460 and PC-1360, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. A switch the model does not have is an error. Without the step, POWER is ON after the build |
+| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1350 and PC-1360, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. `export-link` [PC-1350] is the link inside that makes it the export model; `off` is the Japanese one (katakana on the SML key, ¥), with the same ROM. The ROM looks at it when it starts: after the step switch POWER off and on, which keeps the memory. A switch the model does not have is an error. Without the step, POWER and the export link are ON after the build |
 | `cut-paper:` | [all] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [all] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 
@@ -812,18 +812,18 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 
 **Calc-U-1600, SC61860 models:**
 
-| Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421, PC-1261 | PC-1360 | PC-1460 |
-|---|---|---|---|---|
-| `format-version`, `model`, `family`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ | ✓ | ✓ |
-| `printer` | CE-126P | CE-126P | CE-126P | CE-126P |
-| `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ | ✓ |
-| `slot-1`, `slot-2` | | | ✓ | `slot-1` |
-| `program` | BASIC, code | BASIC, code; PC-1261: code, tokenized lines | BASIC, code | code, tokenized lines |
-| `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `cut-paper`, `copy-paper` | ✓ | ✓ | ✓ | ✓ |
-| `switch` | ✓ | ✓ | ✓ | ✓ |
-| steps `cassette`, `eject` | ✓ | ✓ | ✓ | ✓ |
-| `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` | `floppy`, `floppy-y`, `cassette`, `slot-1`, `slot-2` | `floppy`, `floppy-y`, `cassette`, `slot-1` |
-| `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined | undefined | undefined |
+| Keyword | PC-1403H, PC-1403 | PC-1401, PC-1402, PC-1421, PC-1261 | PC-1360 | PC-1460 | PC-1350 |
+|---|---|---|---|---|---|
+| `format-version`, `model`, `family`, `preset-name`, `description`, `timeout`, `debug` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `printer` | CE-126P | CE-126P | CE-126P | CE-126P | CE-126P |
+| `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ | ✓ | |
+| `slot-1`, `slot-2` | | | ✓ | `slot-1` | `slot-1` |
+| `program` | BASIC, code | BASIC, code; PC-1261: code, tokenized lines | BASIC, code | code, tokenized lines | BASIC, code |
+| `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `cut-paper`, `copy-paper` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `switch` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| steps `cassette`, `eject` | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `saveas` | `floppy`, `floppy-y`, `cassette` | `cassette` | `floppy`, `floppy-y`, `cassette`, `slot-1`, `slot-2` | `floppy`, `floppy-y`, `cassette`, `slot-1` | `cassette`, `slot-1` |
+| `data`, `pause`, `pause-on-start`, `step`, `resume` | undefined | undefined | undefined | undefined | undefined |
 
 ## 8. Key IDs
 
@@ -935,7 +935,7 @@ ASCII spellings of the printer names with characters outside ASCII:
 - on the PC-1421 its financial keys: `fin-n`, `fin-i`, `pv`, `pmt`, `fv`,
   `pct`, `amrt`, `p1p2`, `acc`, `comp`, `cfi`, `cst`, `sel`, `mar`.
 
-### 8.4 PC-1360
+### 8.4 PC-1360/1350
 
 - a single letter or digit;
 - `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma`, `colon`,

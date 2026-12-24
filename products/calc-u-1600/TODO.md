@@ -156,7 +156,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
-## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460)
+## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350)
 
 Paths are relative to `sc61860/`.
 
@@ -178,6 +178,9 @@ Paths are relative to `sc61860/`.
 - **PC-1460: no faceplate in the apps**.
 - **PC-1261, PC-1460: no INSPECTOR views**.
 - **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
+- **PC-1350: no faceplate in the apps**, no INSPECTOR views; how the apps show the export link (`Pc140xMachine::kExportLink`, a switch of the harness) is decided with the faceplate.
+- **PC-1350: ROM version 0**: `fetch_roms.sh` fetches its BASIC ROM (`PC1350V0-BASIC.bin`) and the debugger places it, but no model runs it (as the PC-1360's version 2).
+- **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
 - **PC-1360: ROM version 2**: `fetch_roms.sh` fetches its banks (`PC1360V2-BANKn.bin`) and the debugger places them, but no model runs it: a ROM version choice (preset, Machine menu) is missing.
 - **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
