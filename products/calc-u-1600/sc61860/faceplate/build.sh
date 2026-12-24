@@ -4,6 +4,8 @@
 #   frontends/qt6/resources/faceplates/ (used by Qt and Web):
 #   pc1401.webp, pc1402.webp, pc1403.webp, pc1403h.webp               (build_svg.py)
 #   pc1360.webp                                                    (build_svg_1360.py, the PC-1360's own generator)
+#   pc1350.webp, pc1350jp.webp                                     (build_svg_1360.py: the PC-1350 and the Japanese one;
+#                                                                  no frontend shows them yet)
 #   pc1403h-power-off.webp, pc1401-power-off.webp, pc1360-power-off.webp
 #                                                                 (overlay.py: the POWER switch at OFF, its frame only,
 #                                                                  of the PC-1403H, the PC-1401 and the PC-1360; the
@@ -49,6 +51,10 @@ uv run --script "$HERE/overlay.py" "$TMP/pc1360.png" "$TMP/pc1360-off.png" "$TMP
     "$TMP/pc1360-power-off.png"
 "$WEBP" --lossless "$TMP/pc1360-power-off.png" "$OUT/pc1360-power-off.webp"
 "$WEBP" "$TMP/pc1360.png" "$OUT/pc1360.webp"
+for model in 1350 1350jp; do
+    uv run "$HERE/build_svg_1360.py" --model "$model" -o "$TMP/pc$model.svg"
+    "$WEBP" "$TMP/pc$model.png" "$OUT/pc$model.webp"
+done
 uv run "$HERE/build_svg_1360.py" --segments-art -o "$TMP/seg1360.svg"
 # Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
 for model in 1403h 1401; do
