@@ -1,4 +1,4 @@
-# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1261)
+# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1350 / PC-1261)
 
 `pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
@@ -66,6 +66,22 @@ DEG, RAD or GRAD. Its layout lists both SHIFT wells under the core's key `shift`
 
 ```sh
 uv run faceplate/build_svg_1360.py --text 'RUN MODE|>' --cursor 1,1 --segments RUN -o /tmp/preview.svg
+```
+
+## PC-1350
+
+`pc1350.webp` and `pc1350jp.webp` (the Japanese model), written by `build.sh` from the PC-1360's generator
+(`--model 1350|1350jp`): both have its key wells and its glass, checked on photos rectified on the key wells
+(a scan of the export model, a photo of the Japanese one) and on a photo of a lit display. `MODELS` holds what
+is their own: the colours, the bezel with its silver ends, the tinted area and its white rules, the Japanese
+print. The core's KANA is on the Japanese glass; its place between PRO and SML follows from the gap in the
+manual's display figure, no photo shows it. RSV and PRINT are on neither glass.
+
+No frontend shows the PC-1350 yet (the Web's `build.js` leaves its pictures out): its layout table, its switch
+overlay and its segments' art are not written. `--power off` and `--segments-art` draw the latter two.
+
+```sh
+uv run faceplate/build_svg_1360.py --model 1350jp --text 'RUN MODE|>' --segments RUN,KANA -o /tmp/preview.svg
 ```
 
 ## PC-1261
