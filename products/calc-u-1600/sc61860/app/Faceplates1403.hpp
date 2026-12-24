@@ -7,8 +7,8 @@
 
 namespace c1403 {
 
-// The faceplate of the model, or null: it has none (the PC-1421, PC-1261
-// and PC-1460).
+// The faceplate of the model, or null: it has none (the PC-1421, PC-1261,
+// PC-1460 and PC-1350).
 const calcu::shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId&);
 
 // The file name of the model's faceplate art (faceplate/build.sh; Qt's

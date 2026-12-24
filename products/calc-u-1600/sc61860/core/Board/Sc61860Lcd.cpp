@@ -67,6 +67,16 @@ constexpr Symbol kPc1360Symbols[] = {
     {kPc1360Status + 0x7C, 1, "RAD"},   {kPc1360Status + 0x7C, 2, "GRAD"},
 };
 
+// The PC-1350's in the same driver (7800): 783C b0 SHIFT, b1 DEF, b2 results
+// to the printer, b3 RESERVE, b4 RUN, b5 PRO, b6 the Japanese models' kana,
+// b7 SML (PC-1350-Memory-Map.md, Display RAM). The angle unit in 787C is not
+// on the glass.
+constexpr Symbol kPc1350Symbols[] = {
+    {kPc1360Status + 0x3C, 0, "SHIFT"}, {kPc1360Status + 0x3C, 1, "DEF"},  {kPc1360Status + 0x3C, 2, "PRINT"},
+    {kPc1360Status + 0x3C, 3, "RSV"},   {kPc1360Status + 0x3C, 4, "RUN"},  {kPc1360Status + 0x3C, 5, "PRO"},
+    {kPc1360Status + 0x3C, 6, "KANA"},  {kPc1360Status + 0x3C, 7, "SML"},
+};
+
 // Driver k holds the columns 30k .. 30k+29, a byte per column and text row
 // of 8 dots, bit 0 at the top: rows 1 and 3 at 00 and 1E, rows 2 and 4 at 40
 // and 5E (PC-1360-Memory-Map.md, Display RAM).
@@ -99,6 +109,11 @@ Sc61860Lcd::Dot pc1261Dot(int x, int y) {
 
 const Sc61860Lcd::Panel& Sc61860Lcd::pc1261() {
     static const Panel p{24, nullptr, kPc1261Symbols, 0, 0, pc1261Dot, 2, true, 2};   // BUSY as a PC-140x's (unverified)
+    return p;
+}
+
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1350() {
+    static const Panel p{0, nullptr, kPc1350Symbols, 150, 32, pc1360Dot, 5, false};
     return p;
 }
 

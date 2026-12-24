@@ -74,6 +74,33 @@ const Sc61860Keyboard::Key kPc1421Keys[] = {
     P2(5, 1, "cfi"),   P2(5, 2, "acc"),   P2(5, 3, "p1p2"),  P2(5, 4, "amrt"),  P2(5, 5, "comp"),
 };
 
+// What the PC-1350 and the PC-1360 share: the keys of their strobes 1-6.
+#define PC1350_COMMON \
+    P2(0, 6, "shift"), P2(0, 5, "def"),       P2(0, 4, "sml"),   P2(0, 3, "comma"), P2(0, 2, "semicolon"),  \
+    P2(0, 1, "colon"), P2(0, 0, "rpar"),                                                                    \
+    P2(1, 6, "q"),     P2(1, 5, "a"),         P2(1, 4, "z"),     P2(1, 3, "minus"), P2(1, 2, "mul"),        \
+    P2(1, 1, "div"),   P2(1, 0, "lpar"),                                                                    \
+    P2(2, 6, "w"),     P2(2, 5, "s"),         P2(2, 4, "x"),     P2(2, 3, "plus"),  P2(2, 2, "3"),          \
+    P2(2, 1, "6"),     P2(2, 0, "9"),                                                                       \
+    P2(3, 6, "e"),     P2(3, 5, "d"),         P2(3, 4, "c"),     P2(3, 3, "dot"),   P2(3, 2, "2"),          \
+    P2(3, 1, "5"),     P2(3, 0, "8"),                                                                       \
+    P2(4, 6, "r"),     P2(4, 5, "f"),         P2(4, 4, "v"),     P2(4, 3, "0"),     P2(4, 2, "1"),          \
+    P2(4, 1, "4"),     P2(4, 0, "7"),                                                                       \
+    P2(5, 6, "t"),     P2(5, 5, "g"),         P2(5, 4, "b"),     P2(5, 3, "right"), P2(5, 2, "left"),       \
+    P2(5, 1, "down"),  P2(5, 0, "up")
+
+// The PC-1350: the codes of its ROM's key scan (phase 1 IA1-IA6 x the lines
+// above, phase 2 KO1-KO6 x IA1-IA7, [ROM:pc1350/cpu-1350.rom@0436]) and its
+// key table [ROM:pc1350/bas-1350.rom@8403].
+const Sc61860Keyboard::Key kPc1350Keys[] = {
+    IA(0, 6, "y"),     IA(0, 5, "h"),         IA(0, 4, "n"),     IA(0, 3, "del"),   IA(0, 2, "ins"),
+    IA(1, 6, "u"),     IA(1, 5, "j"),         IA(1, 4, "m"),     IA(1, 3, "mode"),
+    IA(2, 6, "i"),     IA(2, 5, "k"),         IA(2, 4, "spc"),   IA(2, 3, "cls"),
+    IA(3, 6, "o"),     IA(3, 5, "l"),         IA(3, 4, "enter"),
+    IA(4, 6, "p"),     IA(4, 5, "eq"),
+    PC1350_COMMON,
+};
+
 // The PC-1360 (the export model): read off the codes of its ROM's key scan
 // (phase 1 IA1-IA6 x the lines above, phase 2 KS1-KS7 x IA1-IA7,
 // [ROM:pc1360/cpu-1360.rom@00B5]) and its key code table
@@ -87,18 +114,7 @@ const Sc61860Keyboard::Key kPc1360Keys[] = {
     IA(1, 6, "i"),     IA(1, 5, "k"),         IA(1, 4, "spc"),   IA(1, 3, "cls"),
     IA(2, 6, "o"),     IA(2, 5, "l"),         IA(2, 4, "enter"),
     IA(3, 6, "p"),     IA(3, 5, "eq"),
-    P2(0, 6, "shift"), P2(0, 5, "def"),       P2(0, 4, "sml"),   P2(0, 3, "comma"), P2(0, 2, "semicolon"),
-    P2(0, 1, "colon"), P2(0, 0, "rpar"),
-    P2(1, 6, "q"),     P2(1, 5, "a"),         P2(1, 4, "z"),     P2(1, 3, "minus"), P2(1, 2, "mul"),
-    P2(1, 1, "div"),   P2(1, 0, "lpar"),
-    P2(2, 6, "w"),     P2(2, 5, "s"),         P2(2, 4, "x"),     P2(2, 3, "plus"),  P2(2, 2, "3"),
-    P2(2, 1, "6"),     P2(2, 0, "9"),
-    P2(3, 6, "e"),     P2(3, 5, "d"),         P2(3, 4, "c"),     P2(3, 3, "dot"),   P2(3, 2, "2"),
-    P2(3, 1, "5"),     P2(3, 0, "8"),
-    P2(4, 6, "r"),     P2(4, 5, "f"),         P2(4, 4, "v"),     P2(4, 3, "0"),     P2(4, 2, "1"),
-    P2(4, 1, "4"),     P2(4, 0, "7"),
-    P2(5, 6, "t"),     P2(5, 5, "g"),         P2(5, 4, "b"),     P2(5, 3, "right"), P2(5, 2, "left"),
-    P2(5, 1, "down"),  P2(5, 0, "up"),
+    PC1350_COMMON,
     P2(6, 6, "y"),     P2(6, 5, "h"),         P2(6, 4, "n"),     P2(6, 3, "del"),   P2(6, 2, "ins"),
 };
 
@@ -125,6 +141,7 @@ const Sc61860Keyboard::Key kPc1261Keys[] = {
 constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro", 0x02}, {"rsv", 0x01}};
 
 #undef PC1401_COMMON
+#undef PC1350_COMMON
 #undef P2
 #undef IA
 
@@ -142,6 +159,16 @@ const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1401() {
 
 const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1421() {
     static const Matrix m{kPc1421Keys, PowerSwitch::RaisesIb1};
+    return m;
+}
+
+// KO7 to IA8: the link of the export model. The ROM reads it at each start;
+// without it the machine is the Japanese one, with the same ROM
+// [ROM:pc1350/cpu-1350.rom@04F2].
+constexpr Sc61860Keyboard::Key kPc1350Link{"export link", true, 6, 7};
+
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1350() {
+    static const Matrix m{kPc1350Keys, PowerSwitch::JoinsIa7Ia8, &kPc1350Link};
     return m;
 }
 
@@ -210,7 +237,7 @@ std::uint8_t Sc61860Keyboard::senseIa(std::uint8_t iaDriven, std::uint8_t phase2
     }
     if (powerOff_ && matrix_->power == PowerSwitch::JoinsIa7Ia8) join(6, 7);
     if (powerOff_ && matrix_->power == PowerSwitch::JoinsIb4Ia8 && (phase2Driven & 0x08)) v |= 0x80;
-    if (const Key* j = matrix_->jumper; j && (phase2Driven & (1u << j->strobe)))
+    if (const Key* j = matrix_->jumper; j && jumper_ && (phase2Driven & (1u << j->strobe)))
         v = static_cast<std::uint8_t>(v | (1u << j->sense));
     return v;
 }

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Board/Board1261.hpp"
+#include "Board/Board1350.hpp"
 #include "Board/Board1360.hpp"
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
@@ -14,6 +15,7 @@
 #include "TestHarness.hpp"
 
 using c1403::Board1261;
+using c1403::Board1350;
 using c1403::Board1360;
 using c1403::Board1401;
 using c1403::Board1403;
@@ -444,6 +446,111 @@ TEST(board1460_banks_and_card) {
     CHECK(b.card(0).empty());
     Board1403 fixed(0x8000);
     CHECK(fixed.cardSlots() == nullptr);
+}
+
+// The PC-1350: its own 4 KB at 6000; a card of 16 KB from 2000, one of 8 KB
+// at 4000 with its image below; no other size. A cold start leaves the card.
+TEST(board1350_addresses_and_card) {
+    Board1350 b;
+    std::vector<std::uint8_t> cpu(0x2000, 0), basic(0x8000, 0);
+    basic.front() = 0x11;
+    basic.back() = 0x22;
+    b.loadRoms(cpu, basic);
+    CHECK_EQ(b.read(0x8000), 0x11);
+    CHECK_EQ(b.read(0xFFFF), 0x22);
+    CHECK(!b.writable(0x8000));
+    b.write(0x8000, 0x33);
+    CHECK_EQ(b.read(0x8000), 0x11);
+    CHECK_EQ(b.banks(), 0);
+    CHECK(b.cardSlots() == &b);
+    // Without a card.
+    CHECK_EQ(b.cardsStart(), 0x6000u);
+    CHECK(b.ram(0x6000) && b.ram(0x6FFF) && !b.ram(0x5FFF) && !b.ram(0x2000) && !b.ram(0x7000));
+    b.write(0x5FFF, 0x44);
+    CHECK_EQ(b.read(0x5FFF), Board1350::kOpenBus);
+    b.write(0x6000, 0x55);
+    CHECK_EQ(b.read(0x6000), 0x55);
+    for (const std::size_t size : {0x800u, 0x1000u, 0x8000u}) CHECK(!b.setCard(0, std::vector<std::uint8_t>(size, 0)));
+    CHECK(!b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
+    // 8 KB, twice.
+    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK_EQ(b.cardsStart(), 0x4000u);
+    b.write(0x4001, 0x66);
+    CHECK_EQ(b.read(0x2001), 0x66);
+    // 16 KB, once.
+    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x4000, 0)));
+    CHECK_EQ(b.cardsStart(), 0x2000u);
+    const std::uint64_t before = b.cardRevision(0);
+    b.write(0x2001, 0x77);
+    CHECK(b.cardRevision(0) != before);
+    CHECK_EQ(b.read(0x4001), 0x00);
+    b.coldStart();
+    CHECK_EQ(b.read(0x2001), 0x77);
+    CHECK_EQ(b.read(0x6000), 0x00);
+    const std::vector<std::uint8_t> out = b.takeCard(0);
+    CHECK_EQ(out[1], 0x77);
+    CHECK(b.card(0).empty());
+}
+
+// Its display: the PC-1360's dots from the five drivers at 7000, 7200 ...
+// 7800, each again 100 higher; its own symbols in 783C.
+TEST(board1350_display) {
+    Board1350 b;
+    b.outC(0x01);
+    struct At {
+        std::uint16_t address;
+        int x, y;
+    };
+    for (const At& c : {At{0x7000, 0, 0}, At{0x7040, 0, 8}, At{0x701E, 0, 16}, At{0x705E, 0, 24}, At{0x7200, 30, 0},
+                        At{0x787B, 149, 24}}) {
+        b.write(c.address, 0x01);
+        CHECK_EQ(b.read(static_cast<std::uint16_t>(c.address + 0x100)), 0x01);
+        const auto out = b.readDisplay();
+        const auto& f = std::get<calcu::machine::DotMatrixFrame>(out.frame);
+        CHECK_EQ(f.width, 150);
+        CHECK_EQ(f.height, 32);
+        CHECK_EQ(f.dots[static_cast<std::size_t>(c.y * f.width + c.x)], 1);
+        b.write(c.address, 0x00);
+    }
+    CHECK_EQ(b.read(0x70C0), Board1350::kOpenBus);
+    CHECK_EQ(b.read(0x7A00), Board1350::kOpenBus);
+    const char* const names[] = {"SHIFT", "DEF", "PRINT", "RSV", "RUN", "PRO", "KANA", "SML"};
+    for (int bit = 0; bit < 8; ++bit) {
+        b.write(0x783C, static_cast<std::uint8_t>(1 << bit));
+        std::string lit;
+        const auto out = b.readDisplay();
+        for (const auto& i : out.indicators)
+            if (i.on) lit += i.name;
+        CHECK_EQ(lit, std::string(names[bit]));
+    }
+}
+
+// Its keys: a strobe is a bit of 7E00; the export link joins KO7 and IA8
+// while it is closed; the POWER switch at OFF joins IA7 and IA8.
+TEST(board1350_key_matrix_link_and_power_switch) {
+    Board1350 b;
+    auto& k = b.keyboard();
+    CHECK(k.press("q", true));   // KO2 x IA7
+    b.outA(0x00);
+    b.write(0x7E00, 0x02);
+    CHECK_EQ(b.inA(), 0x40);
+    b.write(0x7E00, 0x04);
+    CHECK_EQ(b.inA(), 0x00);
+    k.press("q", false);
+    CHECK(k.press("y", true));   // IA1 x IA7
+    b.outA(0x01);
+    CHECK_EQ(b.inA(), 0x41);
+    k.press("y", false);
+    b.outA(0x00);
+    b.write(0x7E00, 0x40);       // KO7
+    CHECK_EQ(b.inA(), 0x80);
+    k.setJumper(false);
+    CHECK_EQ(b.inA(), 0x00);
+    b.write(0x7E00, 0x00);
+    b.outA(0x40);
+    CHECK_EQ(b.inA(), 0x40);
+    k.setPowerSwitchOff(true);
+    CHECK_EQ(b.inA(), 0xC0);
 }
 
 // The PC-1261: RAM at 4000-67FF, the two display controllers at 2000 and

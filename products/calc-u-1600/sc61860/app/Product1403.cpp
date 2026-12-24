@@ -29,6 +29,13 @@ constexpr std::uint16_t kPc1401Glyphs = 0x807F;
 // (tilde) [ROM:pc1360/B1-1360.rom@44EC].
 constexpr std::uint16_t kPc1360Glyphs = 0x418B, kPc1360Backslash = 0x4500, kPc1360Tilde = 0x44FB;
 
+// The PC-1350's, in its BASIC ROM: 20-7F at 808A + 5(c - 20), A0-DF behind
+// them, then F0-FC, byte 0 the rightmost column; the export model draws 5C
+// from 83F0 (backslash) and 7E from 83EB (tilde), the Japanese one the
+// table's yen sign and overline, A0-DF (the katakana) and F0-F4
+// [ROM:pc1350/bas-1350.rom@8EEF].
+constexpr std::uint16_t kPc1350Glyphs = 0x808A, kPc1350Backslash = 0x83F0, kPc1350Tilde = 0x83EB;
+
 // The PC-1261's, in its BASIC ROM: 20-7A at 8045 + 5(c - 20), F0-FD at 834C
 // + 5(c - F0), byte 0 the rightmost column; 5C is the yen sign, 60 blank, FB
 // pi and FC the root [ROM:pc1261/bas-1261.rom@8045].
@@ -46,14 +53,14 @@ calcu::harness::Glyph glyphAt(const std::vector<std::uint8_t>& image, std::uint1
 }
 
 // The glyphs of 21-7E from the table at `glyphs` (code 20 first), the
-// backslash and the tilde from places of their own.
-void addGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& bank, std::uint16_t glyphs,
+// backslash and the tilde from places of their own; `base` as glyphAt's.
+void addGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& image, std::uint16_t base, std::uint16_t glyphs,
                std::uint16_t backslash, std::uint16_t tilde, bool mirrored) {
     for (int c = 0x21; c < 0x7F; ++c) {
         const std::uint16_t at = c == 0x5C   ? backslash
                                  : c == 0x7E ? tilde
                                              : static_cast<std::uint16_t>(glyphs + 5 * (c - 0x20));
-        f.glyphs.push_back(glyphAt(bank, 0x4000, at, std::string(1, static_cast<char>(c)), mirrored));
+        f.glyphs.push_back(glyphAt(image, base, at, std::string(1, static_cast<char>(c)), mirrored));
     }
 }
 
@@ -64,6 +71,24 @@ void addBasicRomGlyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint
         if (c != 0x60)
             f.glyphs.push_back(glyphAt(basic, 0x8000, static_cast<std::uint16_t>(glyphs + 5 * (c - 0x20)),
                                        c == 0x5C ? std::string("¥") : std::string(1, static_cast<char>(c))));
+}
+
+// The PC-1350's: the export model's, then what only the Japanese one shows
+// and the signs from F5 on.
+void addPc1350Glyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_t>& basic) {
+    addGlyphs(f, basic, 0x8000, kPc1350Glyphs, kPc1350Backslash, kPc1350Tilde, /*mirrored=*/true);
+    const auto add = [&](int slot, std::string text) {
+        f.glyphs.push_back(glyphAt(basic, 0x8000, static_cast<std::uint16_t>(kPc1350Glyphs + 5 * slot), std::move(text)));
+    };
+    add(0x5C - 0x20, "¥");
+    add(0x7E - 0x20, "‾");
+    for (int c = 0xA1; c <= 0xDF; ++c) {
+        const int u = 0xFF61 + (c - 0xA1);   // the halfwidth katakana
+        add(c - 0x40, {static_cast<char>(0xE0 | (u >> 12)), static_cast<char>(0x80 | ((u >> 6) & 0x3F)),
+                       static_cast<char>(0x80 | (u & 0x3F))});
+    }
+    int slot = 0xA0;   // F0, which looks like the digit 0
+    for (const char* text : {"0", "年", "月", "日", "円", "♠", "♥", "♦", "♣", "█", "□", "π", "√"}) add(slot++, text);
 }
 
 // The machine's trace records into the library's trace file.
@@ -109,14 +134,19 @@ DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     // where only its ROM is there. The PC-1460's bank 01 has the PC-1403's.
     const std::vector<std::uint8_t>* bank = rom("PC1403-BANK09.bin", 0x4000);
     if (!bank) bank = rom("PC1460-BANK01.bin", 0x4000);
-    if (bank) addGlyphs(f, *bank, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
+    if (bank) addGlyphs(f, *bank, 0x4000, kGlyphs, kBackslash, kTilde, /*mirrored=*/true);
     else if (const auto* basic = rom("PC1401-BASIC.bin", 0x8000)) addBasicRomGlyphs(f, *basic, kPc1401Glyphs, 0x60);
     calcu::harness::GlyphFont& g = fonts.pc1360;
     g.cellWidth = 6;
     g.cellHeight = 8;
-    g.left = Sc61860Lcd::kPc1360TextLeft;
+    g.left = Sc61860Lcd::kDotGlassTextLeft;
     if (const auto* bank1 = rom("PC1360-BANK1.bin", 0x4000))
-        addGlyphs(g, *bank1, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
+        addGlyphs(g, *bank1, 0x4000, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
+    calcu::harness::GlyphFont& k = fonts.pc1350;
+    k.cellWidth = 6;
+    k.cellHeight = 8;
+    k.left = Sc61860Lcd::kDotGlassTextLeft;
+    if (const auto* basic = rom("PC1350-BASIC.bin", 0x8000)) addPc1350Glyphs(k, *basic);
     calcu::harness::GlyphFont& h = fonts.pc1261;
     h.cellWidth = 5;
     h.cellHeight = 7;
@@ -149,9 +179,9 @@ MachineBuilder& Machines1403::builder() {
 // bank 08 42EC, PC-1401 826E: the same keys) as SHIFT then the key, π as
 // SHIFT EXP; SHIFT holds for the next key, as on the machine. The PC-1421
 // has ( and ) on RM and M+ and no π [ROM:pc1421/bas-1421.rom@8246]. The
-// PC-1360 has : and ; on keys of their own and its shifted characters
+// PC-1360 and the PC-1350 have : and ; on keys of their own and their shifted characters
 // elsewhere: @ on P, √ on O, π on I, ^ on -, < on ( and > on )
-// [ROM:pc1360/B0-1360.rom@4708]. The PC-1261 has no comma, colon, semicolon
+// [ROM:pc1360/B0-1360.rom@4708] [ROM:pc1350/bas-1350.rom@8485]. The PC-1261 has no comma, colon, semicolon
 // or bracket keys: they and its other signs are shifted
 // [ROM:pc1261/bas-1261.rom@840C].
 namespace {
@@ -172,7 +202,7 @@ constexpr CharKey kPc1261Keys[] = {{U'(', "1", true},     {U')', "2", true},   {
                                    {U'π', "0", true},     {U'√', "dot", true}, {U'^', "div", true}};
 
 std::span<const CharKey> ownKeys(const std::string& model) {
-    if (model == kPc1360) return kPc1360Keys;
+    if (model == kPc1360 || model == kPc1350) return kPc1360Keys;
     if (model == kPc1421) return kPc1421Keys;
     if (model == kPc1261) return kPc1261Keys;
     return {};

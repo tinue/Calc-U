@@ -12,6 +12,8 @@
 // are the board's:
 //   PC-1403/1403H  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
 //   PC-1401/1402/1421  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
+//   PC-1350  KO1-KO7, the gate-array register 7E00; OFF joins IA7 and IA8;
+//            the export model's link joins KO7 and IA8
 //   PC-1360  KS1-KS8, the gate-array register 3E00; OFF joins IA7 and IA8;
 //            the export model's jumper joins KS8 and IA7
 //   PC-1261  IB1-IB3; the slide switch RSV/PRO/RUN/OFF joins IB4 with IB1,
@@ -44,7 +46,7 @@ public:
     struct Matrix {
         std::span<const Key> keys;
         PowerSwitch power;
-        const Key* jumper = nullptr;   // a strobe and a sense line always joined
+        const Key* jumper = nullptr;   // a strobe and a sense line joined (setJumper)
         // Of the slide switch in its order on the machine, from OFF's side:
         // RUN (a new machine's), PRO, RSV.
         std::span<const Position> positions = {};
@@ -52,6 +54,7 @@ public:
     static const Matrix& pc1403();   // PC-1403 and PC-1403H
     static const Matrix& pc1401();   // PC-1401 and PC-1402
     static const Matrix& pc1421();
+    static const Matrix& pc1350();
     static const Matrix& pc1360();
     static const Matrix& pc1261();
     static constexpr const char* kBrk = "brk";
@@ -68,6 +71,8 @@ public:
     bool anyHeld() const { return !held_.empty(); }
     void setPowerSwitchOff(bool off) { powerOff_ = off; }
     bool powerSwitchOff() const { return powerOff_; }
+    // The matrix's jumper, closed unless told otherwise: the export model.
+    void setJumper(bool closed) { jumper_ = closed; }
     // MODE on a machine with a slide switch, which has no such key: RUN and PRO
     // in turn, `shifted` (its SHIFT is lit) to RSV, from there back to RUN.
     // Nothing at OFF.
@@ -88,6 +93,7 @@ private:
     std::size_t position_ = 0;     // of the slide switch, into the matrix's positions
     bool brk_ = false;
     bool powerOff_ = false;
+    bool jumper_ = true;
 };
 
 } // namespace c1403

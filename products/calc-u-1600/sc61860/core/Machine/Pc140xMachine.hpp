@@ -41,7 +41,7 @@
 // (its FEED key: controls, its paper: paper-output) with its cassette (the
 // media place cassette-recorder, its counter tape-deck). A model without
 // drives (Model1403) has no drive places. RAM cards go into the slots, the
-// PC-1360's slot-1 and slot-2, the PC-1460's slot-1 (Machine/RamCard), each
+// PC-1360's slot-1 and slot-2, the PC-1460's and PC-1350's slot-1 (Machine/RamCard), each
 // card the module medium of its slot (`<slot>/module-medium`).
 
 namespace c1403 {
@@ -73,8 +73,12 @@ public:
     Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // The model's own controls: the POWER switch.
-    static std::vector<calcu::machine::ControlDescriptor> controls();
+    // On (the start): the export model's link closed; off: the Japanese model.
+    // The ROM looks at it when it starts (reset, POWER, cold boot).
+    static constexpr const char* kExportLink = "export-link";
+    // The model's own controls: the POWER switch, and the export link where
+    // it is one (Model1403::exportLinkSwitch).
+    static std::vector<calcu::machine::ControlDescriptor> controls(const Model1403&);
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
@@ -85,8 +89,9 @@ private:
     void powerSwitch(bool on);
     void releaseResetKey();
     // A machine with card slots switched off with its POWER switch and on
-    // again: the mark A5 its OFF routine leaves in (20-27)
-    // [ROM:pc1360/B3-1360.rom@5940] [ROM:pc1460/introm.bin@04D6], then the
+    // again: the mark its OFF routine leaves in (20-27), Model1403::powerOffMark
+    // [ROM:pc1360/B3-1360.rom@5940] [ROM:pc1460/introm.bin@04D6]
+    // [ROM:pc1350/cpu-1350.rom@04BF], then the
     // power-on code, which checks the cards as they are now: a formatted one
     // is kept, before a fresh one is cleared it asks
     // [ROM:pc1360/B3-1360.rom@41F1] [ROM:pc1460/extrom02.bin@417C]. Its first start, the start after a card
@@ -101,8 +106,8 @@ private:
     bool boardKey(const std::string& name, bool down) override;
 
     // The RAM for the program loaders, as the model's row gives it; with
-    // card slots the RAM cards as the CPU reaches them now, from the lowest
-    // card address (FFFF with no card) to FFFF.
+    // card slots from the lowest address of the cards as the CPU reaches them
+    // now (FFFF with no card, the PC-1350's own RAM) to the row's end.
     class Memory final : public ProgramMemory {
     public:
         // `cards`: the board's card slots, nullptr for a board without.

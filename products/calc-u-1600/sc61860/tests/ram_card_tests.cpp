@@ -259,6 +259,48 @@ TEST(ram_card_pc1360_slots) {
     CHECK(has(r.line("capabilities"), "place slot-2 RAM-8K\n"));
 }
 
+// The PC-1350 runs without a card and takes the 8 and the 16 KB one, which
+// its picker lists; the others are refused, by a command and by a preset.
+TEST(ram_card_pc1350_slot) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    Run r;
+    CHECK(r.done("model PC-1350"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("capabilities"), "place slot-1 empty\n"));
+    CHECK(!has(r.line("capabilities"), "place slot-2"));
+    CHECK(has(r.line("display-text"), "RUN MODE"));
+    const std::string media = r.line("media");
+    const std::size_t picker = media.find("\"picker\"");
+    for (const char* file : {"ram02k", "ram04k", "ram08k", "ram16k", "ram32k"}) {
+        const bool fits = std::string(file) == "ram08k" || std::string(file) == "ram16k";
+        CHECK_EQ(media.find(std::string("\"id\":\"bundled:") + file + ".ramcard.yaml\"", picker) != std::string::npos, fits);
+    }
+    for (const char* card : {"2", "4", "32"})
+        CHECK_EQ(r.line("attach slot-1 RAM-" + std::string(card) + "K"),
+                 "refused: The RAM card " + std::string(card) + " KB does not fit slot-1.\n");
+    CHECK(r.done("attach slot-1 RAM-16K"));
+    CHECK(has(r.line("capabilities"), "place slot-1 RAM-16K\n"));
+    TempFolder tmp("c1350-ram-card");
+    const std::string preset = tmp.str() + "/big.pc1350";
+    std::ofstream(preset) << "format-version: 2\nmodel: PC-1350\nslot-1: { name: RAM card 32 KB }\n";
+    CHECK(r.line("preset " + preset).starts_with("refused"));
+}
+
+// Its export link in a preset and as a command; no other model has one.
+TEST(export_link_switch_is_the_pc1350s) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    TempFolder tmp("c1350-link");
+    const std::string preset = tmp.str() + "/kana.pc1350";
+    std::ofstream(preset) << "format-version: 2\nmodel: PC-1350\nkeys:\n  - switch: export-link off\n"
+                             "  - switch: power off\n  - wait: 1s\n  - switch: power on\n  - wait: 1s\n  - key: sml\n";
+    Run r;
+    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("display-text"), "KANA"));
+    CHECK(r.done("model PC-1360"));
+    CHECK(r.line("switch export-link off").starts_with("refused"));
+}
+
 // A card Name & Saved while its program runs, swapped for a fresh one
 // (which the ROM asks to clear), then loaded by a fresh machine: the
 // program is there, and a change made after Name & Save is in it too.
@@ -329,6 +371,7 @@ TEST(source_cards_every_size_in_each_slot) {
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "card2k"}), std::string("slot-1 RAM-8K, slot-2 RAM-2K"));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {}), std::string());
     CHECK_EQ(sourcePlaces(c1403::kPc1460, {"", "card8k", ""}), std::string("slot-1 RAM-8K"));   // its one slot
+    CHECK_EQ(sourcePlaces(c1403::kPc1350, {"", "card16k", ""}), std::string("slot-1 RAM-16K"));
 }
 
 TEST(source_cards_refused) {

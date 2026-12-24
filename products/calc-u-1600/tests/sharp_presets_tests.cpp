@@ -59,7 +59,7 @@ TEST(extensions_models_variants_any_case) {
                               "pc-1600:NEW"})
         CHECK(r.ok(std::string("format-version: 2\nmodel: ") + model + "\n"));
     CHECK(has(r.error("format-version: 2\nmodel: PC-1500:A05\n"), "has no variant A05"));
-    CHECK(has(r.error("format-version: 2\nmodel: PC-1350\n"), "There is no model PC-1350"));
+    CHECK(has(r.error("format-version: 2\nmodel: PC-1450\n"), "There is no model PC-1450"));
     // The suffix does not choose the model (preset.md §1).
     CHECK(r.ok(k1600, "t.pc1500"));
 }

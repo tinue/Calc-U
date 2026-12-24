@@ -34,7 +34,10 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
     : Sc61860Machine(std::move(d), std::nullopt, model.traceModel), board_(std::move(board)), model_(model),
       cards_(board_->cardSlots()),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(model), [this](const ControlId& id, bool on) {
+          if (id.value == kExportLink) board_->keyboard().setJumper(on);
+          else powerSwitch(on);
+      }) {
     folderFace_.m = logFace_.m = this;
     for (int i = 0; i < 2; ++i) {
         CardSlot& c = cardSlots_[static_cast<std::size_t>(i)];
@@ -51,12 +54,16 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::unique_ptr<Sc61860Board> 
     }
     board_->coldStart();
     if (cards_) switchedOn();   // its cards come with it
-    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});   // a new machine is switched on
+    // A new machine is switched on, and the export model.
+    std::vector<SwitchPosition> start;
+    for (const ControlDescriptor& c : controls(model)) start.push_back(SwitchPosition{c.id, true});
+    controls_.restore(start);
 }
 
-// The POWER switch.
-std::vector<ControlDescriptor> Pc140xMachine::controls() {
-    return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+std::vector<ControlDescriptor> Pc140xMachine::controls(const Model1403& m) {
+    std::vector<ControlDescriptor> out{ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+    if (m.exportLinkSwitch) out.push_back(ControlDescriptor{ControlId{kExportLink}, ControlForm::Switch, "Export link"});
+    return out;
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
@@ -384,7 +391,8 @@ void Pc140xMachine::powerCycle() {
 void Pc140xMachine::switchedOn() {
     releaseResetKey();
     board_->reset();
-    for (std::uint8_t a = 0x20; a < 0x28; ++a) board_->cpu().setRam(a, 0xA5);
+    board_->cpu().setRam(0x20, model_.powerOffMark);
+    for (std::uint8_t a = 0x21; a < 0x28; ++a) board_->cpu().setRam(a, 0xA5);
     scanned_ = false;
 }
 

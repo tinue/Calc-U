@@ -1,6 +1,7 @@
 #include "Machine/Models1403.hpp"
 
 #include "Board/Board1261.hpp"
+#include "Board/Board1350.hpp"
 #include "Board/Board1360.hpp"
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
@@ -72,6 +73,13 @@ const std::vector<RomEntry> kPc1460Roms = {
     {"PC1460-BANK03.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2093aa1074b8469526be1f4f61fccdb3"},
 };
 
+// The ROMs of the PC-1350, version 1: the SC61860A13's mask ROM and its 32 KB
+// BASIC ROM at 8000 (PC-1403-ROM dumps/pc1350, the images MAME has).
+const std::vector<RomEntry> kPc1350Roms = {
+    {"PC1350-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "720d02aaf0c39aa36688b8b776a3f009"},
+    {"PC1350-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "e437932e0c21245acc7d388dd2cbcf1e"},
+};
+
 constexpr std::uint32_t kPc1401CyclesPerSecond = 192'000;   // 576 kHz / 3
 constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unverified)
 
@@ -87,12 +95,15 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // RAM the most two cards can fill; any key held at the cold start keeps the
 // cards [ROM:pc1360/B3-1360.rom@4169].
 // The PC-1261 has 10 KB at 4000-67FF. The PC-1460 is a PC-1403 with other
-// banks and its RAM on a card, its clock the PC-1403's (unverified).
+// banks and its RAM on a card, its clock the PC-1403's (unverified). The
+// PC-1350 has 4 KB of its own at 6000-6FFF and a card below them: its row's
+// RAM is that with the largest card. The POWER switch leaves 5A in (20), A5
+// is its automatic power-off [ROM:pc1350/cpu-1350.rom@04BF].
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
 // (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116),
 // [ROM:pc1261/cpu-1261.rom@03C1] (RTN 0424), [ROM:pc1460/introm.bin@0E68]
-// (RTN 0EC6).
+// (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498).
 const std::vector<Model1403>& models() {
     using B = Model1403::Board;
     static const std::vector<Model1403> m = {
@@ -122,6 +133,10 @@ const std::vector<Model1403>& models() {
         {kPc1460, kPc1460, "SC61860A29", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
          &kPc1460Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1460Basic, 0x0E68, 0x0EC6, kTraceModelPc1460, true, 1,
          false, false},
+        {kPc1350, kPc1350, "SC61860A13", B::Pc1350, Board1350::kCyclesPerSecond, &Sc61860Keyboard::pc1350(),
+         &Sc61860Lcd::pc1350(), &kPc1350Roms, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
+         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350, false, 1, false, false, "cls", 0x6F11, 0x01, 0x5A,
+         kRamCard1350PinOut, true},
     };
     return m;
 }
@@ -144,6 +159,11 @@ std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std
         auto b = m.cardSlots ? std::make_unique<Board1403>(0, soundRate, 0x00)
                              : std::make_unique<Board1403>(m.ramEnd - m.ramStart, soundRate);
         b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4]});
+        return b;
+    }
+    if (m.board == Model1403::Board::Pc1350) {
+        auto b = std::make_unique<Board1350>(soundRate);
+        b->loadRoms(roms[0], roms[1]);
         return b;
     }
     if (m.board == Model1403::Board::Pc1261) {

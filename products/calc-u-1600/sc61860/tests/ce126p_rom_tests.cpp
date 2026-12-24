@@ -275,11 +275,12 @@ keys:
 // The PC-1261 finds the CE-126P with its lines SEL1 and SEL2
 // ([ROM:pc1261/bas-1261.rom@CBDC]): LPRINT and LLIST print, 0 and O as the
 // printer's own codes; without a printer the program goes on, nothing
-// printed. The PC-1460 selects as the PC-1403.
-TEST(ce126p_rom_pc1261_pc1460) {
+// printed. The PC-1460 and the PC-1350 select as the PC-1403.
+TEST(ce126p_rom_harness_only_models) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
-    for (const char* model : {c1403::kPc1261, c1403::kPc1460})
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    for (const char* model : {c1403::kPc1261, c1403::kPc1460, c1403::kPc1350})
         for (const bool printer : {true, false}) {
             Run r;
             if (!c1403::test::ready(r, model)) return;
@@ -294,7 +295,7 @@ TEST(ce126p_rom_pc1261_pc1460) {
                 continue;
             }
             CHECK(has(r.line("display-text"), "7."));
-            r.line("key cce");
+            r.line(std::string("key ") + c1403::modelOf(model)->resetKey);
             r.line("wait");
             CHECK(!has(command(r, "LLIST"), "ERROR"));
             r.line("wait 6s");

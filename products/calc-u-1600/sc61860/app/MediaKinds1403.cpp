@@ -116,8 +116,9 @@ media::KindDecl ramCardKind(const RamCardCodec& codec, std::string bundledFolder
         r.content = std::make_shared<RamCardContent>(content->bytes);
         return r;
     };
-    k.fitsPinOut = [](const media::MediumInfo&, const calcu::machine::PinOutId& pinOut) {
-        return pinOut.value == kRamCardPinOut;
+    k.fitsPinOut = [](const media::MediumInfo& info, const calcu::machine::PinOutId& pinOut) {
+        const auto* content = dynamic_cast<const RamCardContent*>(info.content.get());
+        return content && ramCardFits(content->bytes.size(), pinOut.value);
     };
     return k;
 }
@@ -139,7 +140,8 @@ void addRamCards(calcu::machine::Catalogue& catalogue, const std::string& folder
         d.id = PeripheralId{ramCardPeripheral(card.bytes.size())};
         if (catalogue.peripheral(d.id)) continue;
         d.name = card.header.name;
-        d.fits = {PinOutId{kRamCardPinOut}};
+        for (const char* pinOut : {kRamCardPinOut, kRamCard1350PinOut})
+            if (ramCardFits(card.bytes.size(), pinOut)) d.fits.push_back(PinOutId{pinOut});
         d.components = {ComponentDescriptor{ComponentId{"ram"}, d.name, Depth::Functional, std::nullopt}};
         d.productData = std::make_shared<RamCardContent>(std::move(card.bytes));
         catalogue.addPeripheral(std::move(d));

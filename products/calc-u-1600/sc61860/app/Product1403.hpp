@@ -25,7 +25,8 @@ namespace c1403 {
 // The displays' glyphs: the PC-140x's from the character generator in the
 // PC-1403's bank 09 (PC-1403-Ref PC-140x/PC-140x-Display.md, character
 // generator), else the PC-1401's BASIC ROM; the PC-1360's from its bank 1
-// [ROM:pc1360/B1-1360.rom@418B].
+// [ROM:pc1360/B1-1360.rom@418B], the PC-1350's from its BASIC ROM
+// [ROM:pc1350/bas-1350.rom@808A].
 DisplayFont1403 displayFont(const calcu::roms::RomSet*);
 
 // The display as text, read with the model's font of `font` (the
@@ -61,7 +62,7 @@ private:
 // C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
 // (the PC-1403H, PC-1403 and PC-1360; the PC-1401, PC-1402 and PC-1421 have
 // none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
-// BRK. The PC-1360 has keys of its own for these: Tab MODE, and with its INS
+// BRK. The PC-1360 and the PC-1350 have keys of their own for these: Tab MODE, and with their INS
 // and DEL keys Insert INS, Forward Delete DEL, Home CLS (Shift: SHIFT, CLS:
 // CA). On the PC-1261 Tab is MODE too, which moves its slide switch between
 // RUN and PRO, Shift+Tab SHIFT, MODE: RSV. A character goes as the typing profile types it (a letter, a digit,
@@ -72,10 +73,10 @@ class KeyboardMap1403 final : public calcu::typing::KeyboardMap {
 public:
     // The model's keys the map presses where models differ.
     struct Keys {
-        const char* mode = "basic";   // changes the mode: BASIC, the PC-1360's and PC-1261's MODE
-        const char* clear = "cce";    // C·CE, the PC-1360's CLS
+        const char* mode = "basic";   // changes the mode: BASIC, the PC-1360's, PC-1350's and PC-1261's MODE
+        const char* clear = "cce";    // C·CE, the PC-1360's and PC-1350's CLS
         bool sml = true;              // an SML key
-        bool insDel = false;          // INS and DEL keys (the PC-1360)
+        bool insDel = false;          // INS and DEL keys (the PC-1360, the PC-1350)
         bool shiftMode = false;       // SHIFT MODE goes to RSV (the PC-1261)
     };
     KeyboardMap1403(const calcu::typing::TypingProfile& profile, Keys keys) : profile_(&profile), keys_(keys) {}
