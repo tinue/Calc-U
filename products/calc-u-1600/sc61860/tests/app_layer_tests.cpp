@@ -155,14 +155,14 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::faceplate::pc1401Layout());
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == &c1403::faceplate::pc1401Layout());
-    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1402"})), std::string("pc1402.png"));
-    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.png"));
+    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1402"})), std::string("pc1402.webp"));
+    CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.webp"));
     CHECK(c1403::faceplateArt(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     // The product's: by model, over both families.
     CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == &c1403::faceplate::pc1360Layout());
-    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1360"})), std::string("pc1360.png"));
-    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.png"));
+    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1360"})), std::string("pc1360.webp"));
+    CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.webp"));
     CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::lcd::pc1401LcdLayout());
 }
 

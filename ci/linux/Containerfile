@@ -18,7 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential cmake ninja-build zlib1g-dev python3 patchelf \
       qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev qt6-wayland libgl1-mesa-dev \
-      qt6-gtk-platformtheme qt6ct \
+      qt6-gtk-platformtheme qt6ct qt6-image-formats-plugins \
       ccache rsync curl ca-certificates git zip xz-utils lsof \
     && rm -rf /var/lib/apt/lists/*
 # ccache through CMake's launcher variables; the cache is a volume (run.sh).

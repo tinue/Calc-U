@@ -35,11 +35,11 @@ struct Group {
 std::vector<Group> groups() {
     using namespace c1403;
     return {Group{faceplate::pc1403Layout(), faceplate::pc1403Lcd(), Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), 77,
-                  "pc1403h-power-off.png"},
+                  "pc1403h-power-off.webp"},
             Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
-                  "pc1401-power-off.png"},
+                  "pc1401-power-off.webp"},
             Group{faceplate::pc1360Layout(), faceplate::pc1360Lcd(), Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), 61,
-                  "pc1360-power-off.png", 2, {"DEG", "RAD", "GRAD"}}};
+                  "pc1360-power-off.webp", 2, {"DEG", "RAD", "GRAD"}}};
 }
 
 template <class R> bool inside(const R& r, double w, double h) {

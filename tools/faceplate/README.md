@@ -9,6 +9,7 @@ share:
 | `keys.py` | the key tables from the SVGs: `rewrite` sets the x, y, w, h of every `{"<key>", x, y, w, h},` entry of a C++ table in place (entries of one name by occurrence, top to bottom), `main` is Calc-U-1600's `faceplate/keys.py DIR [--check]` with its tables and the SVG ids that differ from its key names |
 | `lcdfont.py` | the 5 x 7 LCD font of the Sharp faceplates' previews |
 | `render.sh` | `render.sh in.svg out.png [scale]`: renders an SVG with headless Chrome (`CHROME` names another browser) |
+| `webp.sh` | `webp.sh [--lossless] in.png out.webp`: a render as the WebP file Calc-U-1600's frontends show; needs `cwebp` (`brew install webp`) |
 | `fonts/` | TeX Gyre Heros, Heros Cn, Adventor, Termes (GUST Font License); Noto Sans JP (SIL Open Font License), cut to the Japanese characters of the faceplates (`svgkit.JAPANESE`) |
 
 Every key of a generated SVG is a group `<g id="key-<name>" class="key"

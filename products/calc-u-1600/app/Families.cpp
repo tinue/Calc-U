@@ -113,7 +113,7 @@ const calcu::shell::FaceplateLayout& faceplateLayout(const ModelId& model) {
 
 const char* faceplateArt(const ModelId& model) {
     if (const char* art = c1403::faceplateArt(model)) return art;
-    return model.value == sharp::kPC1500 ? "pc1500.png" : model.value == sharp::kPC1600 ? "pc1600.png" : "pc1500A.png";
+    return model.value == sharp::kPC1500 ? "pc1500.webp" : model.value == sharp::kPC1600 ? "pc1600.webp" : "pc1500A.webp";
 }
 
 const calcu::shell::DotMatrixLayout& lcdLayout(const ModelId& model) {

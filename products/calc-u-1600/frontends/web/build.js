@@ -37,7 +37,7 @@ buildWebProduct({
     // no host drive.
     ["bundle/", [...filesIn(ROMS, /^(?!PC1421-|PC1261-|PC1460-|PC1360V2-).*(\.(bin|rom)|\.module\.yaml)$/i),
       ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/)]],
-    ["img/", filesIn(path.join(QT, "faceplates"), /^(?!pc1600K\.).*\.png$/)],
+    ["img/", filesIn(path.join(QT, "faceplates"), /^(?!pc1600K\.).*\.webp$/)],
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],
   ],
   // In load order; one closure, so nothing but CalcU1600 reaches the page.

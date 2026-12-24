@@ -5,9 +5,9 @@
 
 | Output | |
 |---|---|
-| `frontends/qt6/resources/faceplates/pc1500.png`, `pc1500A.png` | the PC-1500 and PC-1500A faceplates (4000 x 1760), LCD off |
-| `frontends/qt6/resources/faceplates/pc1600.png` | the PC-1600 faceplate (4000 x 1777), LCD off |
-| `frontends/qt6/resources/faceplates/pc1600K.png` | the PC-1600K faceplate (4000 x 1777), LCD off |
+| `frontends/qt6/resources/faceplates/pc1500.webp`, `pc1500A.webp` | the PC-1500 and PC-1500A faceplates (4000 x 1760), LCD off |
+| `frontends/qt6/resources/faceplates/pc1600.webp` | the PC-1600 faceplate (4000 x 1777), LCD off |
+| `frontends/qt6/resources/faceplates/pc1600K.webp` | the PC-1600K faceplate (4000 x 1777), LCD off |
 | `app/KeyLayout/PC1500KeyLayout.cpp`, `PC1600KeyLayout.cpp` | the key rectangles (`keys.py`; the PC-1500A shares the PC-1500's, the PC-1600K the PC-1600's) |
 
 The Qt and Web frontends both take the images from `frontends/qt6/resources/faceplates/`.
@@ -20,8 +20,8 @@ The Qt and Web frontends both take the images from `frontends/qt6/resources/face
 
 Colours, key caps and printed details follow 600 dpi scans of a PC-1500, a
 PC-1500A and a PC-1600 (not included); the PC-1600K's Japanese print follows
-three photos of one (not included). The brushed aluminium keeps the PNGs
-large (~2.7 MB).
+three photos of one (not included). The brushed aluminium takes about 3 MB as
+PNG, so `tools/faceplate/webp.sh` writes the faceplates as lossy WebP (~0.35 MB).
 
 A preview with a lit LCD:
 

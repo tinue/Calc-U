@@ -3,8 +3,8 @@
 ## Qt6
 
 Calc-U-1600's Qt6 desktop app (`frontends/qt6/`) is built on [Qt6](https://www.qt.io/), (c)
-The Qt Company Ltd and other contributors. It uses the Qt Widgets, Qt Multimedia
-and Qt Network modules and their transitive dependencies (QtCore, QtGui,
+The Qt Company Ltd and other contributors. It uses the Qt Widgets, Qt Multimedia,
+Qt Network and Qt Image Formats modules and their transitive dependencies (QtCore, QtGui,
 QtDBus, and related platform-integration modules).
 
 Qt6 is used here under the **GNU Lesser General Public License, version 3**
@@ -23,6 +23,13 @@ The macOS/Linux/Windows builds published by this project's CI record the
 exact Qt version installed for that build in the GitHub Actions run log
 (`.github/workflows/calc-u-1600.yml` and its desktop jobs, `qt-desktop.yml`, at
 the repository root).
+
+Qt Image Formats reads the faceplate art with
+[libwebp](https://chromium.googlesource.com/webm/libwebp), (c) Google Inc.,
+BSD 3-clause license. The packages carry it as Qt or the system's packages
+supply it, together with the libraries of the module's other formats, among
+them [libtiff](https://libtiff.gitlab.io/libtiff/) ((c) Sam Leffler and
+Silicon Graphics, Inc., libtiff license).
 
 ## Web client (`frontends/web/`)
 

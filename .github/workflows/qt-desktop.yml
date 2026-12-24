@@ -159,6 +159,7 @@ jobs:
         env:
           APP: ${{ inputs.app }}
           ARCH: ${{ matrix.arch }}
+          NEEDS_WEBP: ${{ contains(inputs.qt-modules, 'qtimageformats') }}
           # linuxdeploy-plugin-qt looks for qmake; Ubuntu names it qmake6.
           QMAKE: /usr/lib/qt6/bin/qmake6
           # The runners lack FUSE, which the AppImages (linuxdeploy's own
@@ -198,6 +199,10 @@ jobs:
               echo "::warning::$dir plugins not found in $QT_PLUGINS_DIR"
             fi
           done
+          # Without the WebP plugin the app starts without its art.
+          if [ "$NEEDS_WEBP" = true ]; then
+            ls AppDir/usr/plugins/imageformats/libqwebp.so AppDir/usr/lib/libwebp.so.* AppDir/usr/lib/libwebpdemux.so.*
+          fi
           # The launch: linuxdeploy writes AppRun again on every run, sourcing
           # each file of apprun-hooks/ (sorted by name), so the launch is ours
           # only as a hook: the check for the system libraries the AppImage
@@ -260,6 +265,13 @@ jobs:
         # rpaths; only then does it run on a Mac without that Qt.
         run: >-
           "$(brew --prefix qtbase)/bin/macdeployqt" "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}.app"
+      - name: Check the WebP plugin
+        # Without it the app starts without its art.
+        if: contains(inputs.qt-modules, 'qtimageformats')
+        run: |
+          cd "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}.app/Contents"
+          ls PlugIns/imageformats/libqwebp.dylib
+          for lib in webp webpdemux webpmux sharpyuv; do ls Frameworks/lib$lib.*.dylib; done
       - name: Sign, notarize and package the DMG
         # Backstop above notarize.sh's own limits (two notarizations, each at
         # most two tries of 35 minutes): a hang fails the job, not after hours.
@@ -374,6 +386,11 @@ jobs:
         # MSVC runtime's installer (windeployqt --compiler-runtime, run by
         # the install); the .iss packages that folder.
         run: cmake --install ${{ env.RELEASE_BUILD }} --prefix ${{ env.RELEASE_BUILD }}/install
+      - name: Check the WebP plugin
+        # Without it the app starts without its art.
+        if: contains(inputs.qt-modules, 'qtimageformats')
+        shell: bash
+        run: ls "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}/imageformats/qwebp.dll"
       # The images carry Inno Setup; choco (retried) only where one does not.
       - name: Install Inno Setup
         shell: pwsh

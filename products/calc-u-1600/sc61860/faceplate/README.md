@@ -1,6 +1,6 @@
 # The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1261)
 
-`pc1401.png`, `pc1402.png`, `pc1403.png`, `pc1403h.png`: the faceplates
+`pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
 in `tools/faceplate/` into the product's `frontends/qt6/resources/faceplates/`,
 which the frontends (Qt and Web) take. The generator also draws the PC-1421
@@ -9,12 +9,13 @@ listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.png` … `pc1403h.png`, `pc1360.png` | the faceplates, POWER at ON |
-| `pc1403h-power-off.png`, `pc1401-power-off.png` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.png`, `pc1401-segments.png`, `pc1360-segments.png` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `pc1401.webp` … `pc1403h.webp`, `pc1360.webp` | the faceplates, POWER at ON |
+| `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
+| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1360-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
 | `app/Faceplate1403Layout.cpp` | one layout table per group and one for the PC-1360 (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
-`build.sh` writes all of them; run it after changing the generator and commit
+The faceplates are lossy WebP, the overlays and the segments' art lossless
+(`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1600Sc61860FaceplateKeys`) compares
 the table with the generator without rendering.
 
@@ -55,7 +56,7 @@ The layers of the SVG are listed in the header of `build_svg.py`.
 
 ## PC-1360
 
-`pc1360.png` (2592 x 1048), LCD off, and `pc1360-power-off.png`, written by `build.sh` from
+`pc1360.webp` (2592 x 1048), LCD off, and `pc1360-power-off.webp`, written by `build.sh` from
 `build_svg_1360.py` (its own generator: the PC-1360 shares nothing of the panel above); `keys.py` writes its
 table beside the groups'. Its geometry is measured on a flat scan of a PC-1360, its dot grid
 (150 x 32 square dots) and the indicators left of it tied to the glass on photos of lit displays: RUN and

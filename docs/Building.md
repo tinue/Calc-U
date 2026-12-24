@@ -276,13 +276,14 @@ packaging: [macos-signing.md](macos-signing.md).
 sudo apt-get install -y \
   build-essential cmake ninja-build patchelf zlib1g-dev \
   qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev qt6-wayland libgl1-mesa-dev \
-  qt6-gtk-platformtheme qt6ct
+  qt6-gtk-platformtheme qt6ct qt6-image-formats-plugins
 tools/sharpdx/fetch.sh
 tools/run_qt.sh 1600 --build
 ```
 
-(Calc-U-59 needs neither `qt6-multimedia-dev`, `zlib1g-dev` nor
-sharpdx.) This produces a plain executable plus a `resources/` folder
+(Calc-U-59 needs neither `qt6-multimedia-dev`, `qt6-image-formats-plugins`,
+`zlib1g-dev` nor sharpdx. Without `qt6-image-formats-plugins` Calc-U-1600
+shows no faceplate: Qt reads WebP with that plugin.) This produces a plain executable plus a `resources/` folder
 (and `licenses/`) that must stay next to it, or an install of it
 (Installing, above). That's enough to run on the machine that built it.
 The standalone `.AppImage` is built by the `linux` jobs of
@@ -295,7 +296,7 @@ copy their steps.
 
 ```powershell
 # Qt 6.8.x (MSVC, win64_msvc2022_64; for Calc-U-1600 with
-# the qtmultimedia module) and Ninja by whatever means you prefer (CI uses the
+# the qtmultimedia and qtimageformats modules) and Ninja by whatever means you prefer (CI uses the
 # aqtinstall-based jurplel/install-qt-action).
 cmake -S . -B build\app-1600 -G Ninja -DCMAKE_BUILD_TYPE=Release -DCALCU_PRODUCT_59=OFF -DCALCU_TESTS=OFF
 cmake --build build\app-1600

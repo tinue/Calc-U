@@ -800,7 +800,7 @@ def dots(text, cursor, segments):
 
 def segments_art_file():
     """The file name of the glass's segments' art."""
-    return f"pc{M['lcd_glass']}-segments.png"
+    return f"pc{M['lcd_glass']}-segments.webp"
 
 
 def segments_art(model):
