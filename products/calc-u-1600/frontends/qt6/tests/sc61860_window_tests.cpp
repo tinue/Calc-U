@@ -6,6 +6,7 @@
 
 #include "AppPaths.hpp"
 #include "Program/ProgramMemory.hpp"
+#include "app/Families.hpp"
 #include "app/SharpChrome.hpp"
 #include "app/SharpControlRules.hpp"
 #include "app/SharpShellProduct.hpp"
@@ -124,7 +125,29 @@ TEST(sc61860_window_opens_on_the_pc1403h) {
     CHECK(!f.w().shell().romsMissingView()->isVisible());
     CHECK(f.find<QWidget>(names::kControlBar)->isVisible());
     CHECK(f.w().windowTitle() == QStringLiteral("Calc-U-1600"));
-    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"));
+    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.webp"));
+}
+
+// Every model's art, its switches' overlays and its glass's segments load:
+// WebP is read by a plugin of Qt's Image Formats module, and without it the
+// app would start without a faceplate. Needs no ROMs.
+TEST(faceplate_art_loads) {
+    const QString folder = QStringLiteral(":/faceplates/");
+    for (const char* name : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360"}) {
+        const calcu::machine::ModelId model{name};
+        const auto& layout = cu1600::faceplateLayout(model);
+        const QImage art(folder + QString::fromLatin1(cu1600::faceplateArt(model)));
+        CHECK_EQ(art.width(), int(layout.imageWidth));
+        CHECK_EQ(art.height(), int(layout.imageHeight));
+        for (int i = 0; i < int(layout.switchCount); ++i) {
+            const auto& s = layout.switches[i];
+            const QImage overlay(folder + QString::fromUtf8(s.overlay));
+            CHECK_EQ(overlay.width(), int(s.w));
+            CHECK_EQ(overlay.height(), int(s.h));
+        }
+        const std::string& segments = cu1600::lcdLayout(model).art;
+        CHECK(segments.empty() || !QImage(folder + QString::fromStdString(segments)).isNull());
+    }
 }
 
 // The picker lists every model, each with its faceplate, by group.
@@ -152,15 +175,15 @@ TEST(sc61860_startup_pc1403_shows_its_faceplate) {
     SKIP_UNLESS_WINDOW();
     Fixture f("PC-1403");
     CHECK_EQ(f.model(), std::string("PC-1403"));
-    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403.png"); }, 5000));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403.webp"); }, 5000));
     CHECK(!f.find<QMessageBox>(names::kNotice) || !f.find<QMessageBox>(names::kNotice)->isVisible());
     shot(f, "window-pc1403");
     pickModel(f, "PC-1403H");
     CHECK(f.waitFor([&] { return f.model() == "PC-1403H"; }, 5000));
-    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.png"); }, 5000));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1403h.webp"); }, 5000));
     pickModel(f, "PC-1402");
     CHECK(f.waitFor([&] { return f.model() == "PC-1402"; }, 5000));
-    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1402.png"); }, 5000));
+    CHECK(f.waitFor([&] { return f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1402.webp"); }, 5000));
     shot(f, "window-pc1402");
 }
 
@@ -175,8 +198,8 @@ TEST(sc61860_and_pc1600_in_turn) {
     const auto yaml = [&] { return f.find<QPushButton>("debugpanel.module-yaml"); };
     const auto copy = [&] { return f.action(calcu::shell::actions::kCopyScreen); };
     struct Step { const char* model; const char* art; bool twoSlots, sc61860; };
-    for (const Step& s : {Step{"PC-1600", "pc1600.png", true, false}, Step{"PC-1403H", "pc1403h.png", false, true},
-                          Step{"PC-1360", "pc1360.png", true, true}, Step{"PC-1500A", "pc1500A.png", false, false}}) {
+    for (const Step& s : {Step{"PC-1600", "pc1600.webp", true, false}, Step{"PC-1403H", "pc1403h.webp", false, true},
+                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
         if (f.model() != s.model)
             CHECK(f.command("model", calcu::sessions::Value::object({{"name", s.model}})).done);
         CHECK_EQ(f.model(), std::string(s.model));
@@ -245,7 +268,7 @@ TEST(sc61860_model_switch_by_the_menus_keeps_the_open_menu) {
         f.run(50);
     };
     choose(f.find<QAction>(names::moreItem("model-PC-1360")), "PC-1360");
-    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1360.png"));
+    CHECK(f.w().faceplate()->art() == QStringLiteral(":/faceplates/pc1360.webp"));
     choose(f.action("model-PC-1600"), "PC-1600");
 }
 

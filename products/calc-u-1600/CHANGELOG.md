@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.2.0] - work in progress
+- **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
 ## [1.1.0] - 2026-12-23
 - **Look:** the window takes the colours of calc-u.org and Sharp-Data-Exchange: the aluminium ground, brown panel headers, the faceplate's orange for the accent (was blue), amber warnings; light and dark.

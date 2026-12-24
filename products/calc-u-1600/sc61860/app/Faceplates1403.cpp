@@ -19,11 +19,11 @@ struct Faceplate {
 };
 
 constexpr Faceplate kFaceplates[] = {
-    {kPc1403H, "pc1403h.png", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
-    {kPc1403, "pc1403.png", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
-    {kPc1401, "pc1401.png", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
-    {kPc1402, "pc1402.png", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
-    {kPc1360, "pc1360.png", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
+    {kPc1403H, "pc1403h.webp", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
+    {kPc1403, "pc1403.webp", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
+    {kPc1401, "pc1401.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
+    {kPc1402, "pc1402.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
+    {kPc1360, "pc1360.webp", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
 };
 
 const Faceplate* faceplateOf(const calcu::machine::ModelId& model) {

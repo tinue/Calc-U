@@ -22,7 +22,7 @@ Paste this into the environment's **Setup script** field. It runs as root.
 apt-get update
 apt-get install -y \
   qt6-base-dev qt6-base-dev-tools qt6-multimedia-dev libgl1-mesa-dev \
-  zlib1g-dev python3
+  qt6-image-formats-plugins zlib1g-dev python3
 ```
 
 Python 3 runs the help checks and the products' scripts among the tests

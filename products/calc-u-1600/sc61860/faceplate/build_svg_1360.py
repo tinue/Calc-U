@@ -32,7 +32,7 @@ Writes the SVG to -o, the PNG next to it and <name>-layout.json (key wells by th
 SHIFT wells under `shift`; the dot grid; the indicator boxes by the core's indicator names; the segments'
 art; the power switch's frame in whole pixels; the lit-LCD palette). Without --text, --cursor and --segments
 the LCD is off: the faceplate. --segments-art: every indicator lit on a clear ground, the LCD rectangle at
-SEGMENTS_ART_SCALE pixels to a unit, in place of the faceplate (build.sh: pc1360-segments.png).
+SEGMENTS_ART_SCALE pixels to a unit, in place of the faceplate (build.sh: pc1360-segments.webp).
 """
 import argparse
 import math
@@ -114,7 +114,7 @@ IND_W = {"RUN": 6.7, "PRO": 6.7, "SML": 6.7, "SHIFT": 8.8, "DEF": 6.2}
 IND_INK, LCD_DOT_OPACITY, LCD_SEGMENT_OPACITY = "#171c2c", 0.93, 0.92
 
 SEG_BOX = {}
-SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1360-segments.png", 3
+SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1360-segments.webp", 3
 
 
 # ---------------------------------------------------------------- defs

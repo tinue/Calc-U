@@ -32,8 +32,8 @@ import build_svg_1360  # noqa: E402
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
 # next to the faceplates, every model of the group takes it)
-GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.png"),
-          ("pc1401", "1401", ("1402",), "pc1401-power-off.png"))
+GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.webp"),
+          ("pc1401", "1401", ("1402",), "pc1401-power-off.webp"))
 
 
 def num(v):
@@ -76,7 +76,7 @@ def pc1360():
                              dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"], chars=1,
                              cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
     keys = [("shift" if n == "shift-panel" else n, r) for n, r in lay["keys"].items()]
-    return tables("pc1360", lay, keys, "pc1360-power-off.png")
+    return tables("pc1360", lay, keys, "pc1360-power-off.webp")
 
 
 def tables(name, lay, key_rects, overlay):

@@ -107,7 +107,7 @@ ERROR_BOX, ERROR_TEXT = (1305, 426, 1438, 463), (1315, 1429)
 GUARD_TEXT = (1565, 435, 2138, 454)
 
 SEG_BOX = {}
-SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1261-segments.png", 3
+SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1261-segments.webp", 3
 
 # The slide switch: its frame in whole pixels (all of the switch lies in it), the slider's centre by position.
 MODE_SWITCH = dict(x=2374, y=156, w=110, h=208)

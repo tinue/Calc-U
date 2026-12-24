@@ -95,7 +95,7 @@ constexpr KeyRect kKeys[] = {
 };
 
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 113, 246, 88, 96, true, "pc1403h-power-off.png"},
+    {"power", 113, 246, 88, 96, true, "pc1403h-power-off.webp"},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -137,7 +137,7 @@ constexpr Lcd kLcd{
     DotGrid{498.5, 260.2, 6.166, 10.297, 5.55, 9.47, 24, 5, 7, 5.78},
     kIndicators,
     std::size(kIndicators),
-    SegmentsArt{"pc1403-segments.png", 3},
+    SegmentsArt{"pc1403-segments.webp", 3},
     LcdPalette{{0x17, 0x1c, 0x2c, 237}},
 };
 
@@ -225,7 +225,7 @@ constexpr KeyRect kKeys[] = {
 };
 
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 113, 246, 88, 96, true, "pc1401-power-off.png"},
+    {"power", 113, 246, 88, 96, true, "pc1401-power-off.webp"},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -261,7 +261,7 @@ constexpr Lcd kLcd{
     DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35},
     kIndicators,
     std::size(kIndicators),
-    SegmentsArt{"pc1401-segments.png", 3},
+    SegmentsArt{"pc1401-segments.webp", 3},
     LcdPalette{{0x17, 0x1c, 0x2c, 237}},
 };
 
@@ -335,7 +335,7 @@ constexpr KeyRect kKeys[] = {
 };
 
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 2416, 141, 73, 78, true, "pc1360-power-off.png"},
+    {"power", 2416, 141, 73, 78, true, "pc1360-power-off.webp"},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -360,7 +360,7 @@ constexpr Lcd kLcd{
     DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150},
     kIndicators,
     std::size(kIndicators),
-    SegmentsArt{"pc1360-segments.png", 3},
+    SegmentsArt{"pc1360-segments.webp", 3},
     LcdPalette{{0x17, 0x1c, 0x2c, 237}},
 };
 

@@ -11,7 +11,7 @@ const VENDOR = path.join(__dirname, '..', 'vendor');
 
 const TYPES = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.wasm': 'application/wasm', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain',
+  '.wasm': 'application/wasm', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain',
 };
 
 // A server of one dist/ below `prefix`, no-store (with setOffline() the HTTP

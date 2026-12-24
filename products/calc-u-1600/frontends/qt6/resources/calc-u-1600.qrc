@@ -3,19 +3,19 @@
     <file alias="icon.png">linux/calc-u-1600.png</file>
   </qresource>
   <qresource prefix="/faceplates">
-    <file alias="pc1500.png">faceplates/pc1500.png</file>
-    <file alias="pc1500A.png">faceplates/pc1500A.png</file>
-    <file alias="pc1600.png">faceplates/pc1600.png</file>
-    <file alias="pc1360-power-off.png">faceplates/pc1360-power-off.png</file>
-    <file alias="pc1360-segments.png">faceplates/pc1360-segments.png</file>
-    <file alias="pc1360.png">faceplates/pc1360.png</file>
-    <file alias="pc1401-power-off.png">faceplates/pc1401-power-off.png</file>
-    <file alias="pc1401-segments.png">faceplates/pc1401-segments.png</file>
-    <file alias="pc1401.png">faceplates/pc1401.png</file>
-    <file alias="pc1402.png">faceplates/pc1402.png</file>
-    <file alias="pc1403-segments.png">faceplates/pc1403-segments.png</file>
-    <file alias="pc1403.png">faceplates/pc1403.png</file>
-    <file alias="pc1403h-power-off.png">faceplates/pc1403h-power-off.png</file>
-    <file alias="pc1403h.png">faceplates/pc1403h.png</file>
+    <file alias="pc1500.webp">faceplates/pc1500.webp</file>
+    <file alias="pc1500A.webp">faceplates/pc1500A.webp</file>
+    <file alias="pc1600.webp">faceplates/pc1600.webp</file>
+    <file alias="pc1360-power-off.webp">faceplates/pc1360-power-off.webp</file>
+    <file alias="pc1360-segments.webp">faceplates/pc1360-segments.webp</file>
+    <file alias="pc1360.webp">faceplates/pc1360.webp</file>
+    <file alias="pc1401-power-off.webp">faceplates/pc1401-power-off.webp</file>
+    <file alias="pc1401-segments.webp">faceplates/pc1401-segments.webp</file>
+    <file alias="pc1401.webp">faceplates/pc1401.webp</file>
+    <file alias="pc1402.webp">faceplates/pc1402.webp</file>
+    <file alias="pc1403-segments.webp">faceplates/pc1403-segments.webp</file>
+    <file alias="pc1403.webp">faceplates/pc1403.webp</file>
+    <file alias="pc1403h-power-off.webp">faceplates/pc1403h-power-off.webp</file>
+    <file alias="pc1403h.webp">faceplates/pc1403h.webp</file>
   </qresource>
 </RCC>
