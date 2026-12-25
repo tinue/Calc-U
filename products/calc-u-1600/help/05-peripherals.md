@@ -11,8 +11,8 @@ CE-140F floppy drive.
 | CE-150 | PC-1500, PC-1500A, PC-1600 | Four-colour pen plotter with a cassette interface |
 | CE-1600P | PC-1600 | Four-colour pen plotter with a cassette interface and the CE-1600F floppy drive |
 | CE-158 | PC-1500, PC-1500A, PC-1600 | Interface with a serial (RS-232C) and a printer (parallel) port |
-| CE-126P | PC-14xx, PC-13xx, PC-1261 | Printer, 24 characters a line, with a cassette interface |
-| CE-140F | PC-1403H, PC-1403, PC-1460, PC-1360 | Floppy drive, with the drives X: and Y: |
+| CE-126P | every SC61860 model | Printer, 24 characters a line, with a cassette interface |
+| CE-140F | [SC61860 models with a disk drive port](09-models.md#the-sc61860-models) | Floppy drive, with the drives X: and Y: |
 
 On the PC-1600 the CE-150 is a plotter only: its cassette interface is
 not available there.
@@ -116,7 +116,7 @@ Known gap: on the PC-1600, `SETDEV KI` with `INPUT` doesn't work yet;
 
 ## The CE-126P
 
-The CE-126P is the printer of the PC-14xx, the PC-13xx and the PC-1261. Its button
+The CE-126P is the printer of the SC61860 models. Its button
 is at the left of the paper panel's header, on most systems a printer icon
 with a dot that is red while the printer is plugged in; **Machine ▸
 Peripherals ▸ CE-126P** plugs it in and out too. It goes in and out while the computer runs, and it works
@@ -142,8 +142,9 @@ PC-1403, PC-1401 and PC-1402, the printer's character set.
 
 ## The CE-140F
 
-The CE-140F is the floppy drive of the PC-1403H, the PC-1403, the PC-1460 and the
-PC-1360; the PC-1401, PC-1402, PC-1421, PC-1350, PC-1350J and PC-1261 have no lines for it. The button
+The CE-140F is the floppy drive of the
+[SC61860 models with a disk drive port](09-models.md#the-sc61860-models); the others
+have no lines for it. The button
 **CE-140F** in the control bar plugs it in while the computer runs, and the
 disk controls **X:** and **Y:** appear
 ([The floppy disks of the CE-140F](04-media.md#the-floppy-disks-of-the-ce-140f)).

@@ -4,18 +4,17 @@ Templates, instances, Name & Save, inserting and ejecting, the save folder
 and files that cannot be read are the family's; the
 [shared part of this chapter](../../../library/help/04-media.md)
 describes them. This part covers the media of Calc-U-1600: the memory
-modules, the RAM cards of the PC-1360, PC-1460 and PC-1350, the floppy disks of the CE-1600F and the
+modules, the RAM cards of the SC61860 models, the floppy disks of the CE-1600F and the
 CE-140F, and which files the product opens.
 Cassettes are in [Loading a BASIC program](09-basic-programs.md); a
 folder of your computer as a drive is in [The host drive](09-host-drive.md).
 
 ## The slot pickers
 
-Each memory slot has a picker in the control bar. The PC-1500,
-PC-1500A, PC-1460, PC-1350 and PC-1350J have one slot; the PC-1600 and the
-PC-1360 have two; the other models have none. The slots of the PC-1460 and the
-PC-13xx take [RAM cards](#ram-cards), the
-others the modules below. A picker lists, from the top:
+Each memory slot has a picker in the control bar. The PC-1500
+and PC-1500A have one slot, the PC-1600 has two. Some SC61860 models have one
+or two slots ([which ones](09-models.md#the-sc61860-models)); theirs take
+[RAM cards](#ram-cards), the others the modules below. A picker lists, from the top:
 
 - **(empty)**
 - The **battery-backed modules**: the bundled templates that fit this
@@ -119,7 +118,7 @@ in the
 
 ## The floppy disk (PC-1600)
 
-This drive is the PC-1600's; the PC-1403H, PC-1403, PC-1460 and PC-1360 have the
+This drive is the PC-1600's; the SC61860 models with a disk drive port have the
 [CE-140F](#the-floppy-disks-of-the-ce-140f). The CE-1600F floppy drive comes with the CE-1600P: plugging in the
 plotter plugs in the drive, and unplugging it takes the disk out. Its row
 in the control bar has:
@@ -139,7 +138,7 @@ up.
 
 ## The floppy disks of the CE-140F
 
-The CE-140F of the PC-1403H, PC-1403, PC-1460 and PC-1360 has two rows of the same
+The CE-140F of the SC61860 models has two rows of the same
 controls in the control bar, **X:** and **Y:**, one per drive. A command
 names the drive: `SAVE "X:HELLO"`, `FILES "X:"`, `COPY "X:*.*" TO "Y:*.*"`.
 While Y: is empty, `Y:` means the disk in X:.
@@ -205,7 +204,7 @@ file decides:
 | a module (`.module.yaml`), a RAM card (`.ramcard.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while a floppy drive is there |
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
-| a program of a PC-14xx, PC-13xx or PC-1261: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
+| a program of an SC61860 model: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code from a CE-140F disk (`SAVE M`) | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
 | machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
 | an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |

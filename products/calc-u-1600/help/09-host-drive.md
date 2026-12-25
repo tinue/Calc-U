@@ -1,8 +1,8 @@
 # A folder as a drive
 
 **File ▸ Host Drive…** makes a folder on your computer a drive of the
-PC-1600, the PC-1403H, the PC-1403, the PC-1460 and the PC-1360. The last four have
-[their own section](#on-the-pc-1403h-pc-1403-pc-1460-and-pc-1360); the rest of this
+PC-1600 and of the [SC61860 models with a disk drive port](09-models.md#the-sc61860-models).
+The SC61860 models have [their own section](#on-the-sc61860-models); the rest of this
 page is about the PC-1600, where the drive is `S3:`. It is also `Y:` when no CE-1600P or CE-1600F is attached.
 BASIC uses it like a RAM-disk drive, and the files are ordinary files in the
 folder, stored byte for byte. The menu item is not in the browser.
@@ -113,7 +113,7 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 How the drive is built (driver ROM, I/O protocol, FILE functions) is in
 [PC1600-Host-Drive-Internals.md](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/docs/developer/PC1600-Host-Drive-Internals.md).
 
-## On the PC-1403H, PC-1403, PC-1460 and PC-1360
+## On the SC61860 models
 
 Here the folder is a disk of a CE-140F, the floppy drive of these models,
 and BASIC's disk commands work on it. The drive is `X:`. With a CE-140F

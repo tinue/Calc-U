@@ -12,7 +12,8 @@ What only Calc-U-1600 has:
 - [COM ports](09-com-ports.md): the PC-1600's RS-232C port and the CE-158 as
   serial port files on your computer.
 - [A folder as a drive](09-host-drive.md): a folder on your computer as the
-  drive `S3:` of the PC-1600, or `X:` of the PC-1403H, PC-1403, PC-1460 and PC-1360.
+  drive `S3:` of the PC-1600, or `X:` of the SC61860 models
+  with a disk drive port.
 - [PC-1500 keyword modules](09-keyword-modules.md): how a ROM adds BASIC
   commands to the PC-1500.
 - [Module definitions](09-module-definitions.md): describing a memory module

@@ -11,6 +11,7 @@ written whole; in the others only the lines between `generated: models` and `end
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 PRODUCT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,52 @@ def trace_models():
     return ["MODELS = {"] + each('    {trace}: "{id}",', sorted(SC61860, key=lambda m: m["trace"])) + ["}"]
 
 
+# ── The help ──
+
+def ordered(models):
+    return sorted(models, key=lambda m: m["id"])
+
+
+def paragraph(items):
+    """`items` as a sentence's list, wrapped, between the blank lines the marks need around them."""
+    text = ", ".join(items[:-1]) + " and " + items[-1] + "."
+    return [""] + textwrap.wrap(text, 80, break_on_hyphens=False) + [""]
+
+
+def display(m):
+    if "characters" not in m:
+        return "{} × {} dots".format(*m["dots"])
+    columns, lines = m["characters"]
+    return f"{columns} characters" if lines == 1 else f"{lines} lines of {columns} characters"
+
+
+def cards(m):
+    if not m["cardSlots"]:
+        return "—"
+    sizes = [str(s) for s in m["cardSizes"]]
+    return f"{('one slot', 'two slots')[m['cardSlots'] - 1]}, {', '.join(sizes[:-1])} or {sizes[-1]} KB"
+
+
+def help_table():
+    rows = ["", "| Model | Memory of its own | RAM cards | Display | ROM versions | Disk drive port | Asks |",
+            "|---|---|---|---|---|---|---|"]
+    for m in ordered(SC61860):
+        rows.append("| " + " | ".join((
+            m["id"], f"{m['ownRam'] // 1024} KB" if m["ownRam"] else "none", cards(m), display(m),
+            ", ".join(m["romVersions"]) or "one", "yes" if m["diskDrive"] else "—",
+            "yes" if m["asksAtColdStart"] else "—")) + " |")
+    return rows + [""]
+
+
+def help_names(old):
+    """The manifest's `names:` line with these models, the other names as they are."""
+    names = re.search(r"^names: \[(.*)\]$", old, re.M)[1].split(", ")
+    models = [m["id"] for m in MODELS]
+    first = next(i for i, n in enumerate(names) if n in models)
+    others = [n for n in names if not re.fullmatch(r"PC-\d+[A-Z]*", n)]
+    return ["names: [" + ", ".join(others[:first] + models + others[first:]) + "]"]
+
+
 WHOLE = {"models.cmake": cmake, "frontends/web/src/models.js": web}
 REGIONS = {
     f"{QT}/calc-u-1600.qrc": qrc,
@@ -62,6 +109,10 @@ REGIONS = {
         f'Root: HKA; Subkey: "Software\\Classes\\.{m["extension"]}"; ValueType: string; '
         'ValueData: "{#AppProgId}"; Flags: uninsdeletevalue' for m in MODELS],
     "sc61860/tools/read_trace.py": trace_models,
+    "help/01-introduction.md": lambda: paragraph(each("**{id}**", ordered(SC61860))),
+    "help/06-presets.md": lambda: paragraph(each("`.{extension}`", ordered(MODELS))),
+    "help/09-models.md": help_table,
+    "help/help.yaml": help_names,
 }
 REGION = re.compile(r"(^[^\n]*generated: models[^\n]*\n)(.*?)(^[^\n]*end generated[^\n]*$)", re.S | re.M)
 
@@ -81,7 +132,11 @@ def main():
     for name in [*WHOLE, *REGIONS]:
         path = PRODUCT / name
         old = path.read_bytes().decode("utf-8") if path.exists() else ""
-        new = WHOLE[name]() if name in WHOLE else region(old, REGIONS[name](), name)
+        if name in WHOLE:
+            new = WHOLE[name]()
+        else:
+            write = REGIONS[name]
+            new = region(old, write(old) if write is help_names else write(), name)
         if new == old:
             continue
         stale.append(name)

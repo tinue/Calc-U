@@ -63,6 +63,7 @@ struct Model1403 {
     std::uint16_t ramStart = 0;
     std::uint32_t ramEnd = 0;
     int cardSlots = 0;   // the RAM card slots, slot-1 on
+    std::uint32_t ownRam = 0;   // with card slots: the bytes of RAM beside the cards
     const char* cardPinOut = kRamCardPinOut;   // the card slots'
     bool drives = false;   // its 11-pin port drives IO1 and IO2, which the CE-140F needs
 

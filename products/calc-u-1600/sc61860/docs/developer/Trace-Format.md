@@ -39,7 +39,7 @@ An instruction record's payload:
 |---|---|---|
 | 0 | 8 | the machine's tick count (CPU cycles) before the instruction |
 | 8 | 2 | PC |
-| 10 | 1 | the ROM bank latch (08–0B on the PC-1403, 00–03 on the PC-1460), so that a PC in 4000–7FFF names its bank; 0 on the PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J, which have no banks |
+| 10 | 1 | the ROM bank latch (08–0B on the PC-1403, 00–03 on the PC-1460), so that a PC in 4000–7FFF names its bank; 0 on the models without banks |
 | 11 | 3 | the opcode and the two bytes after it, as the CPU fetches them |
 | 14 | 4 | A, B, I, J after the instruction |
 | 18 | 2 | X after the instruction |

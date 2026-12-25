@@ -12,17 +12,17 @@ in [Presets](06-presets.md).
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1460`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1), `PC-1261`; any case (required unless `family:` is given) |
-| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1421`, `PC-1460`, `PC-1360`, `PC-1350` (also the PC-1350J), `PC-1261` |
+| `model:` | a model of [What differs by model](09-models.md), and after a colon one of its ROMs: `PC-1600`, `PC-1600:old`, `PC-1360:2`; without one its default ROM; any case (required unless `family:` is given) |
+| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1403` is also for the PC-1403H. The models of one row in **Settings ▸ Models** are such a group |
 | `preset-name:` | the short name a list shows once the preset is chosen; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |
 | `timeout:` | the longest wait for the computer to become idle between two items, in seconds of emulated time; default `3600` |
-| `printer:` | `CE-150`, `CE-1600P[:new\|old]` (default new; PC-1600); `CE-126P` (PC-14xx, PC-13xx, PC-1261) |
-| `disk-drive:` | `CE-140F` (PC-1403H, PC-1403, PC-1460, PC-1360) |
+| `printer:` | `CE-150`, `CE-1600P[:new\|old]` (default new; PC-1600); `CE-126P` (SC61860 models) |
+| `disk-drive:` | `CE-140F` (SC61860 models with a disk drive port) |
 | `interface:` | `CE-158` (PC-1500, PC-1500A, PC-1600) |
-| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` on the PC-1600 and PC-1360 only. On the PC-1460 and the PC-13xx a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
+| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` only on a model with two slots. On the SC61860 models a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
 | `slot-1-rom:`, `slot-2-rom:` | `{ file: … }`: a ROM file whose bytes replace the ROM of the module in that slot ([below](#slot-n-rom)); PC-1500, PC-1500A, PC-1600 |
-| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), or `X:` or `Y:` (PC-1403H, PC-1403, PC-1460, PC-1360; [The host drive](09-host-drive.md)) |
+| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), or `X:` or `Y:` (SC61860 models with a disk drive port; [The host drive](09-host-drive.md)) |
 | `bus-rom:` | ROM files on the 60-pin connector ([below](#bus-rom)); PC-1500, PC-1500A, PC-1600 |
 | `debug:` | the debugger's set-up of a project preset ([below](#debug)) |
 
@@ -54,14 +54,14 @@ debugger steps `pause:`, `pause-on-start:`, `step:`, `resume:` and
 | `saveas:` | `place:` (`slot-1`, `slot-2`, `floppy`, `floppy-y`, `cassette`), `as:` (`live` or `template`), `protected: true` (CE-161 only), and `name:` or `file:` |
 | `expect:`, `not-expect:` | text in one line of the display; `\\` for a backslash, `\xHH` for a character outside ASCII; `/…/` a regular expression |
 | `sync-clock:` | sets the computer's clock from your computer's (PC-1500, PC-1500A, PC-1600) |
-| `switch:` | `power on` or `power off`: the POWER switch of the PC-14xx and the PC-13xx, on the PC-1261 the slide switch's OFF and back; `slide off`, `slide run`, `slide pro` or `slide rsv`: the slide switch of the PC-1261 |
+| `switch:` | `power on` or `power off`: the POWER switch of the SC61860 models, on the PC-1261 the slide switch's OFF and back; `slide off`, `slide run`, `slide pro` or `slide rsv`: the slide switch of the PC-1261 |
 
 **Key IDs** of the PC-1500, PC-1500A and PC-1600: a single letter, digit, or `+ - * / = ( ) .`; `enter`,
 `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`, `off`, `up`,
 `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`); on the PC-1600
 also `ctrl`, `kbii` and `bs`.
 
-### Key IDs of the PC-14xx, the PC-13xx and the PC-1261
+### Key IDs of the SC61860 models
 
 | Keys | PC-14xx | PC-13xx | PC-1261 |
 |---|---|---|---|
@@ -150,9 +150,9 @@ debug:
 | `reset` | `none` (default), `reset` or `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
 | `stopOnEntry` | Stop right after the debugger attaches (after a reset: before the first instruction) |
 
-On the PC-14xx, the PC-13xx and the PC-1261, `listings` and `symbols` take `bank` only,
+On the SC61860 models, `listings` and `symbols` take `bank` only,
 and `program` takes no bank qualifier
-([Debugger](07-debugger.md#the-pc-14xx-the-pc-13xx-and-the-pc-1261)).
+([Debugger](07-debugger.md#the-sc61860-models)).
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the number
 rule (`&`, `0x` or `$` for hex); an `entry` may also be a symbol.

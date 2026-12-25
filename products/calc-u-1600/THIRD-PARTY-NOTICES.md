@@ -64,7 +64,7 @@ license -- see the `LICENSE` file (at the repository root, and beside this file 
 `roms/fetch_roms.sh` downloads them from the public ROM repositories
 `roms/README.md` names.
 
-The faceplate art of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J and PC-1261
+The faceplate art of the SC61860 models
 (`frontends/qt6/resources/faceplates/`) is drawn by the generators in
 `sc61860/faceplate/` with the fonts of `tools/faceplate/fonts/` (see the licenses there); the pictures
 contain no font files.

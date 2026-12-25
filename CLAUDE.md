@@ -3,7 +3,8 @@
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600, the Sharp pocket computers in two families: the
 PC-1500/1500A/1600 (`core/`, `app/`) and the SC61860 models
-PC-1403H/1403/1401/1402/1421/1460/1360/1350/1350J/1261 (`sc61860/`).
+(`sc61860/`; `products/calc-u-1600/models.json` lists them all,
+`docs/Adding-a-Model.md` says how one is added).
 The two families' code never includes the other's (CTest
 `CalcU1600FamilySeam`); `app/Families` is where they meet. Each product is
 released separately, with its own version and tags; all of them build on
@@ -30,7 +31,8 @@ vendor/sharpdx/         libsharpdx (Sharp-Data-Exchange), the program loaders'
 vendor/jetbrains-mono/  JetBrains Mono NL, the fixed-width font bundled with
                         every Qt app and Web client
 docs/                   formats/, GLOSSARY.md, Process.md, test-groups.md,
-                        Building.md, Cloud-Sessions.md, macos-signing.md,
+                        Building.md, Adding-a-Model.md,
+                        Cloud-Sessions.md, macos-signing.md,
                         DAP.md
 tools/  ci/  .github/workflows/
 ```

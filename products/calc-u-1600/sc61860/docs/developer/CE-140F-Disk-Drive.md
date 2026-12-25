@@ -37,7 +37,7 @@ The two rules in bold are the ones implementations get wrong. They are not visib
 ### 1.1 Computers
 
 The drive needs a computer with the lines IO1 and IO2: PC-1360, PC-1403, PC-1403H, PC-1425, PC-1460 [OM p.5]. The
-PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J do not have them for a drive. This specification was checked with the ROMs of the PC-1403H and the
+other models do not have them for a drive (`drives` in `core/Machine/Models1403.cpp`). This specification was checked with the ROMs of the PC-1403H and the
 PC-1360.
 
 ### 1.2 BASIC commands

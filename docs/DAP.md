@@ -374,7 +374,7 @@ one.
 | Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |
 | Byte order of `w[a]` | LH580x high byte first, Z80 low byte first |
 
-### PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350, PC-1350J
+### The SC61860 models
 
 | Item | Rule |
 |---|---|

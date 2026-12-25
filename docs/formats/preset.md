@@ -11,8 +11,8 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 ## 1. The file
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
-  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1460`, `.pc1350`,
-  `.pc1350j`, `.pc1421` or `.pc1261`. The suffix doesn't choose the
+  or that of an SC61860 model, as `.pc1403h` (`extension` in
+  `products/calc-u-1600/models.json`). The suffix doesn't choose the
   model; `model:` or `family:` does (§3.5).
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1350[:1\|0]` and `PC-1350J[:1\|0]` (ROM version, default `1`), `PC-1460`, `PC-1421`, `PC-1261` [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; an SC61860 model, with its ROM version where it has several (`PC-1360[:5\|2]`, default the first of `romVersions` in `products/calc-u-1600/models.json`) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
@@ -193,7 +193,7 @@ project, not to the block. Its keys:
 | `boot` | `debug`: run the power-on under the debugger (the preset's hardware only; no `program` or `command`) |
 | `reset` | `none` (default) / `reset` / `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
 | `stopOnEntry` | Stop right after attaching (after a reset: before the first instruction) |
-| `model` | The model to debug on, for a launch configuration without a preset (`PC-1500`, `PC-1500A`, `PC-1600` [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350`, `PC-1350J`, `PC-1360` [1403]); in the block the preset's own `model` sets the machine up |
+| `model` | The model to debug on, for a launch configuration without a preset (`PC-1500`, `PC-1500A`, `PC-1600` [1600]; an SC61860 model [1403]); in the block the preset's own `model` sets the machine up |
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the
 number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
@@ -214,7 +214,7 @@ like, so one preset can serve them all:
 |---|---|
 | [59] | `TI-58` and `TI-59`; `TI-58C` |
 | [1600] | `PC-1500` and `PC-1500A`; `PC-1600` |
-| [1403] | `PC-1401` and `PC-1402`; `PC-1403` and `PC-1403H`; `PC-1360`; `PC-1421`; `PC-1261`; `PC-1460`; `PC-1350` and `PC-1350J` |
+| [1403] | the models with the same `group` in `products/calc-u-1600/models.json`, as `PC-1403` and `PC-1403H` |
 
 | Header | A load builds | As a startup preset |
 |---|---|---|
@@ -394,7 +394,7 @@ keycodes: |
 - After a cold boot the PC-1403H and PC-1403 ask MEMORY ALL CLEAR O.K.?, the
   PC-1460 too with a fresh card;
   ENTER there clears the RAM again, so a preset answers it in a `keys:`
-  section before the `program:`. The PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J ask nothing;
+  section before the `program:`. The models without `asksAtColdStart` in `products/calc-u-1600/models.json` ask nothing;
   their first section waits until the ROM's cold start is over, which
   sets the BASIC pointers a `program:` needs.
 
@@ -620,7 +620,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off`, `switch: slide off` / `run` / `pro` / `rsv` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1360, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. `slide` is the slide switch of the PC-1261, moved to the position named. |
+| `switch: <switch> on` / `off`, `switch: slide off` / `run` / `pro` / `rsv` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. `slide` is the slide switch of the PC-1261, moved to the position named. |
 | `cut-paper:` | [all] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [all] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 

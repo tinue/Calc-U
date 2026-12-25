@@ -124,7 +124,7 @@ fetch_ce1600p new PC1600-P1-B5-CE1600P-OR-F  a675c6dbdf7dc4c10e8d96891e196f8f
 fetch_ce1600p old PC1600-P1-B4-CE1600P       df41b050acbc29c83214cbaaf29bee91
 fetch_ce1600p old PC1600-P1-B5-CE1600P-OR-F  33f3ef7207eac06587cc4c6d70c6cbd0
 
-# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261, PC-1460, PC-1360, PC-1350 (tinue/PC-1403-ROM)
+# ---- the SC61860 models (tinue/PC-1403-ROM)
 # -- one directory per machine under dumps/. ----
 PC1403_REPO="${PC1403_ROM_BASE:-https://raw.githubusercontent.com/tinue/PC-1403-ROM/main}"
 PC1403_BASE="$PC1403_REPO/dumps/pc1403h"

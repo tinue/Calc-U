@@ -36,7 +36,7 @@ PC-1600 hardware with a purpose-built ROM-dumper cartridge tool (see
 [tinue/PC-1600-ROM](https://github.com/tinue/PC-1600-ROM) for the dumper
 source and full provenance writeup).
 
-## PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350
+## The SC61860 models
 
 From the public ROM repository
 [tinue/PC-1403-ROM](https://github.com/tinue/PC-1403-ROM).
