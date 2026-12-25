@@ -57,7 +57,7 @@ public:
     static constexpr std::size_t kIramCells = 96;
 
     // `passes`: the ROM code that steps pass through (Model1403::passThrough).
-    explicit Sc61860Debugging(Sc61860Board&, std::span<const CodeRange> passes = {});
+    Sc61860Debugging(Sc61860Board&, std::span<const CodeRange> passes);
     ~Sc61860Debugging();
     Sc61860Debugging(const Sc61860Debugging&) = delete;
     Sc61860Debugging& operator=(const Sc61860Debugging&) = delete;

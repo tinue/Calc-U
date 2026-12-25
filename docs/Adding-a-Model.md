@@ -15,10 +15,12 @@ that is missing there is asked for, not guessed.
 |---|---|
 | The ROM files: name, source and MD5 | `roms/fetch_roms.sh`, `roms/README.md` |
 | The model's row | `sc61860/core/Machine/Models1403.cpp`, its id in `Models1403.hpp` |
-| The key matrix and the LCD panel | `sc61860/core/Machine/ModelTables.cpp`; a model that shares them points to the existing ones |
+| The key matrix and the LCD panel | `sc61860/core/Board/Sc61860Keyboard.cpp`, `Sc61860Lcd.cpp`; a model that shares them points to the existing ones |
+| The font, characters on other keys, and the ROM code the debugger's steps pass through | `sc61860/core/Machine/ModelTables.cpp`; shared the same way |
 | The board: the row names one of the wirings; address map, key strobes, port lines and card slots of a new one | `sc61860/core/Board/BoardSpecs.cpp`; a new kind of card slot is a layout of `RamCards` |
 | The BASIC dialect | `sc61860/core/Program/ProgramMemory.hpp`; the device itself is libsharpdx's |
 | The trace number: the next free one, never one used before | the row, `sc61860/docs/developer/Trace-Format.md` |
+| The names of its ROM images in PC-1403-ROM-Dev, for the coverage summary | `IMAGES` in `sc61860/tools/read_trace.py` |
 | The faceplate: its entry, and a generator if none draws the model (`tools/genfaceplate list`) | `sc61860/faceplate/faceplates.json` ([README](../products/calc-u-1600/sc61860/faceplate/README.md)) |
 | The cross-check list: one line by hand | `tests/EveryModel.hpp` |
 | A golden run | `sc61860/tests/golden-runs/basic-<model>.run`, recorded once the model runs right |

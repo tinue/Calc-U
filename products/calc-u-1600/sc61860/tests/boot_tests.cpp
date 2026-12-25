@@ -83,10 +83,7 @@ struct Booted {
     std::uint8_t peek(std::uint16_t a) { return static_cast<c1403::Pc140xMachine&>(*machine).board().peek(a); }
     void press(const char* key) {
         const Ticks t = machine->descriptor().tickRate / 10;
-        machine->keyDown(KeyId{key});
-        machine->advance(t);
-        machine->keyUp(KeyId{key});
-        machine->advance(t);
+        c1403::test::press(*machine, KeyId{key}, t, t);
     }
 };
 

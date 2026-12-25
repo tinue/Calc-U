@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-#include "Board/RamCardSlots.hpp"
+#include "Board/RamCards.hpp"
 #include "Board/Sc61860Buzzer.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
@@ -59,11 +59,11 @@ public:
     // value from firstBankLatch() (PC-1403 08-0B, PC-1460 00-03, PC-1360 00-07), and the
     // latch as written; 0 banks: none.
     static constexpr std::size_t kBankSize = 0x4000;
-    virtual int banks() const { return 0; }
-    virtual std::uint8_t firstBankLatch() const { return 0; }
-    virtual std::uint8_t bankLatch() const { return 0; }
+    virtual int banks() const = 0;
+    virtual std::uint8_t firstBankLatch() const = 0;
+    virtual std::uint8_t bankLatch() const = 0;
     // The RAM card slots; nullptr: it has none.
-    virtual RamCardSlots* cardSlots() { return nullptr; }
+    virtual RamCards* cardSlots() = 0;
 
     // The devices on the 11-pin port; each outlives its plugging. They see
     // the same lines, the port's ACK and data lines are the wired-OR of theirs.
@@ -92,8 +92,6 @@ protected:
     // catch up to now.
     void syncPort11();
     void drive(Port11Lines l);
-    // What every IB read has: IB1-IB6 as latched, ACK as IB7, DIN as IB8, now.
-    std::uint8_t portIb();
     // A ROM of `size` bytes with `image` from its start, FF behind it.
     static std::vector<std::uint8_t> romImage(std::span<const std::uint8_t> image, std::size_t size);
 

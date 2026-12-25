@@ -186,7 +186,7 @@ Paths are relative to `sc61860/`.
 - **One raw frame** after state-restore.
 - **The WAIT0 level** depends a little on the frame rate.
 - **One exponent** cannot be both linear above 10 % and cleared within 0.5 s (the user's call).
-- **Faceplates**: the model → layout group mapping is repeated (`build.sh`, `keys.py`, `kFaceplates`, `layoutFor`, the tests); `build_svg_1600.py:60` names a non-existent `kP16BackgroundRgb`.
+- **Faceplates**: `build_svg_1600.py:61` names a non-existent `kP16BackgroundRgb`.
 - **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Sc61860Board::elapse`; `Board` steps every device on each ACK poll.
 - **Tests**: `CalcU1600Sc61860TraceReader` overlaps `CalcU1600Sc61860RomDevRun`; one app-session fixture could serve `dap_tests` (`Fixture`) and `app_layer_tests` (`Rig`).
 - **Watches** (unverified): log watches stop the advance per hit; `Sc61860::Reported` may count read marks twice in ADN/SBN/ANMA….

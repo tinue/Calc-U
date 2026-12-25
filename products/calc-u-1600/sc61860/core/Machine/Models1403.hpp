@@ -57,9 +57,7 @@ struct Model1403 {
     // The RAM, [ramStart, ramEnd); with card slots: the most the cards can fill.
     std::uint16_t ramStart = 0;
     std::uint32_t ramEnd = 0;
-    int cardSlots = 0;   // the RAM card slots, slot-1 on
-    std::uint32_t ownRam = 0;   // with card slots: the bytes of RAM beside the cards
-    const char* cardPinOut = kRamCardPinOut;   // the card slots'
+    std::uint32_t ramBesideCards = 0;   // with card slots: the bytes of RAM of its own
     bool drives = false;   // its 11-pin port drives IO1 and IO2, which the CE-140F needs
 
     // ── The ROM ──
@@ -91,6 +89,14 @@ struct Model1403 {
     std::span<const CodeRange> passThrough;   // the ROM code the debugger's steps pass through
     MakeInspector inspector = nullptr;        // null: no views
     bool financial = false;   // financial functions: their work cells lie before the system RAM
+
+    // The RAM card slots, slot-1 on, and their pin-out, by the board's wiring.
+    int cardSlots() const { return RamCards::slotCount(board->cards); }
+    const char* cardPinOut() const {
+        return board->cards == RamCards::Layout::BelowRam ? kRamCard1350PinOut : kRamCardPinOut;
+    }
+    // The bytes of RAM of its own, up to ramEnd.
+    std::uint32_t ownRam() const { return cardSlots() ? ramBesideCards : ramEnd - ramStart; }
 };
 
 // The models, the PC-1403H first (the fallback).

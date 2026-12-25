@@ -1,6 +1,7 @@
 // The product's models as the Web tests name them, from models.json (the
 // catalogue's): every one in the picker's order, and the groups with their
-// models, the default model and the settings' label.
+// models, the default model and the settings' label; and the presets' suffixes in
+// the catalogue's order.
 const { models } = require('../../../models.json');
 
 const byGroup = {};
@@ -15,4 +16,4 @@ const groups = Object.values(byGroup).map((group) => {
   };
 }).sort((a, b) => (a.ids[0] < b.ids[0] ? -1 : 1));
 
-module.exports = { groups, ids: groups.flatMap((g) => g.ids) };
+module.exports = { groups, ids: groups.flatMap((g) => g.ids), extensions: models.map((m) => `.${m.extension}`) };

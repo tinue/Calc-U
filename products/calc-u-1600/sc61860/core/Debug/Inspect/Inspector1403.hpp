@@ -16,12 +16,11 @@
 
 namespace c1403 {
 
+struct Model1403;
+
 class Inspector1403 final : public Sc61860Inspector {
 public:
-    // `cpu`: the processor's name; `ramStart`: 8000 (PC-1403H) or E000
-    // (PC-1403), the PC-1460's largest card; `sys`: their system RAM.
-    Inspector1403(const Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
-                  std::function<Port11Plugs()> plugs);
+    Inspector1403(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
     const Board& board1403_;

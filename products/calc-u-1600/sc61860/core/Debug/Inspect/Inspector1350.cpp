@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "Machine/Models1403.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -36,8 +37,8 @@ std::string decodeMode(std::uint8_t v) { return v & 0x80 ? "Japanese model" : "e
 
 } // namespace
 
-Inspector1350::Inspector1350(const Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, kRam, sys,
+Inspector1350::Inspector1350(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, kRam, *m.systemRam,
                        Layout{kFixed, kSystem, 0x6FFF, 0x7000, "System RAM",
                               "buffers, FOR stack, system RAM, RESERVE keys", 5, "RAM Header", "RAM header"},
                        std::move(plugs)),

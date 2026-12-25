@@ -1,6 +1,5 @@
 #pragma once
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -80,16 +79,6 @@ public:
     // The text on a glass of dots: 24 characters of 6 x 8 dots a row from
     // column 6, the columns before it left blank [ROM:pc1360/B1-1360.rom@52DF].
     static constexpr int kDotGlassTextLeft = 6;
-
-    // The RAM offset of the address `a` on a board with five drivers from
-    // `first` up, 0200 apart, each one's image 256 bytes higher; none past a
-    // driver's bytes.
-    static std::optional<std::uint16_t> fiveDriverOffset(std::uint16_t a, std::uint16_t first) {
-        if (a < first || a >= first + 5 * 0x200) return std::nullopt;
-        const unsigned offset = (a - first) & 0xFF;
-        if (offset >= kRamSize) return std::nullopt;
-        return static_cast<std::uint16_t>(((a - first) >> 9) * kRamSize + offset);
-    }
 
     explicit Sc61860Lcd(const Panel& panel);
     const Panel& panel() const { return *panel_; }

@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "Machine/Models1403.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -33,15 +34,14 @@ std::string decodePrinter(std::uint8_t v) {
 
 } // namespace
 
-Inspector1401::Inspector1401(const Sc61860Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
-                             bool financial, std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, ramStart, sys,
-                       financial ? Layout{.fixed = kFixed1421, .system = kSystem, .ramEnd = kRamEnd, .displayRam = 0x6000,
-                                          .systemTitle = "System RAM", .systemHolds = "system RAM, buffers, FOR stack",
-                                          .work = kFinancial, .workHolds = "financial work cells and flags"}
-                                 : Layout{kFixed, kSystem, kRamEnd, 0x6000, "System RAM", "system RAM, buffers, FOR stack"},
+Inspector1401::Inspector1401(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, m.ramStart, *m.systemRam,
+                       m.financial ? Layout{.fixed = kFixed1421, .system = kSystem, .ramEnd = kRamEnd, .displayRam = 0x6000,
+                                            .systemTitle = "System RAM", .systemHolds = "system RAM, buffers, FOR stack",
+                                            .work = kFinancial, .workHolds = "financial work cells and flags"}
+                                   : Layout{kFixed, kSystem, kRamEnd, 0x6000, "System RAM", "system RAM, buffers, FOR stack"},
                        std::move(plugs)),
-      cpu_(cpu) {}
+      cpu_(m.cpu) {}
 
 // ── Pointers ─────────────────────────────────────────────────────────────
 

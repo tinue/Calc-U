@@ -366,7 +366,7 @@ TEST(source_cards_refused) {
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
              std::string("The source's .mem2 names ce161, a module Calc-U-1600 does not have."));
     for (const c1403::Model1403& m : c1403::models()) {
-        if (m.cardSlots) continue;
+        if (m.cardSlots()) continue;
         const char* const model = m.id;
         const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
         CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");

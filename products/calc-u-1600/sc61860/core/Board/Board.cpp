@@ -26,7 +26,6 @@ void Board::initRegisters() {
     registers_.fill(0);
     regRef(Register::Bank) = spec_.firstBank;
     regRef(Register::Slot) = RamCards::kSlotBanked;
-    cards_.setSlotRegister(RamCards::kSlotBanked);
 }
 
 void Board::loadRoms(std::span<const std::span<const std::uint8_t>> roms) {
@@ -47,6 +46,7 @@ void Board::remap(Region::Kind kind) {
 }
 
 void Board::remap(const Region& r) {
+    const std::vector<std::uint8_t>& rom = roms_[bankLatch() & (roms_.size() - 1)];   // without banks the one there is
     for (std::uint32_t a = r.from; a < r.to; a += 0x100) {
         const std::size_t page = a >> 8;
         const std::uint16_t at = static_cast<std::uint16_t>(a);
@@ -57,13 +57,25 @@ void Board::remap(const Region& r) {
             writable_[page] = o && !RamCards::watches(spec_.cards, static_cast<std::uint16_t>(page)) ? &ram_[*o] : nullptr;
             break;
         }
-        case Kind::Rom: readable_[page] = &roms_[0][a - r.from]; break;
-        case Kind::Bank: readable_[page] = &roms_[bankLatch() & (roms_.size() - 1)][a - r.from]; break;
-        case Kind::Cards: readable_[page] = cards_.at(at); break;
+        case Kind::Rom:
+        case Kind::Bank: readable_[page] = &rom[a - r.from]; break;
+        case Kind::Cards:
+            for (const bool c1 : {false, true}) cardPages_[c1][page] = cards_.at(at, c1);
+            readable_[page] = cardPages_[cards_.c1()][page];
+            break;
         case Kind::Lcd:
         case Kind::Register: break;
         }
     }
+}
+
+// Port F's card bank.
+void Board::selectCards(bool c1) {
+    if (c1 == cards_.c1()) return;
+    cards_.selectC1(c1);
+    for (const Region& r : spec_.regions)
+        if (r.kind == Kind::Cards)
+            std::copy(&cardPages_[c1][r.from >> 8], cardPages_[c1].data() + (r.to >> 8), &readable_[r.from >> 8]);
 }
 
 std::optional<std::size_t> Board::ramOffset(const Region& r, std::uint16_t a) const {
@@ -146,10 +158,7 @@ void Board::writeRegister(const Region& r, std::uint8_t v) {
     case Register::DataLines: drive(Port11Lines{lines_.busy, lines_.xout, static_cast<std::uint8_t>(v & 0x0F)}); break;
     case Register::Busy: drive(Port11Lines{(v & 0x01) != 0, lines_.xout, lines_.data}); break;
     case Register::Bank: remap(Kind::Bank); break;
-    case Register::Slot:
-        cards_.setSlotRegister(v);
-        remap(Kind::Cards);
-        break;
+    case Register::Slot: remap(Kind::Cards); break;
     case Register::Strobe:
     case Register::Unused: break;
     }
@@ -162,10 +171,7 @@ void Board::writeRegister(const Region& r, std::uint8_t v) {
 void Board::reset() {
     Sc61860Board::reset();
     if (spec_.resetClearsStrobes) regRef(Register::Strobe) = 0;
-    if (cards_.c1()) {
-        cards_.selectC1(false);
-        remap(Kind::Cards);
-    }
+    selectCards(false);
     drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
                       static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});
 }
@@ -219,10 +225,7 @@ void Board::outF(std::uint8_t v) {
     if (f.busy) l.busy = (v & f.busy) != 0;
     if (f.dout) l.data = static_cast<std::uint8_t>((l.data & ~kDout) | ((v & f.dout) ? kDout : 0));
     drive(l);
-    if (const bool c1 = (v & f.cardBank) != 0; c1 != cards_.c1()) {
-        cards_.selectC1(c1);
-        remap(Kind::Cards);
-    }
+    selectCards((v & f.cardBank) != 0);
 }
 
 } // namespace c1403

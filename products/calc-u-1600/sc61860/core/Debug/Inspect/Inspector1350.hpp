@@ -14,10 +14,11 @@
 
 namespace c1403 {
 
+struct Model1403;
+
 class Inspector1350 final : public Sc61860Inspector {
 public:
-    // `sys`: the PC-1350's system RAM.
-    Inspector1350(const Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs);
+    Inspector1350(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
     const RamCards& cards_;

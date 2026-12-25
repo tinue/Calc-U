@@ -38,8 +38,9 @@ void RamCards::write(std::uint16_t a, std::uint8_t v) {
 }
 
 std::optional<RamCards::Stack> RamCards::stack() const {
-    if (slot_ & kSlotBanked) return std::nullopt;
-    return Stack{(slot_ & 0x08) ? std::size_t{1} : std::size_t{0}, 0x10000u - (0x800u << (slot_ & 0x03))};
+    const std::uint8_t slot = board_.reg(BoardSpec::Register::Slot);
+    if (slot & kSlotBanked) return std::nullopt;
+    return Stack{(slot & 0x08) ? std::size_t{1} : std::size_t{0}, 0x10000u - (0x800u << (slot & 0x03))};
 }
 
 std::optional<RamCards::Cell> RamCards::cell(std::uint16_t a, bool c1) const {

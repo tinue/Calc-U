@@ -24,7 +24,7 @@ calcu::presets::IdleRule ModelRules1403::idle() const {
 calcu::sessions::Task<calcu::presets::ItemResult> ModelRules1403::afterBuild(calcu::presets::RunContext& run) {
     // A ROM that asks after every cold start stops there; the others (with
     // card slots: on a card they know) set the BASIC pointers and go on.
-    if (model_->coldStartAnswer && !model_->cardSlots) co_return calcu::presets::ItemResult{};
+    if (model_->coldStartAnswer && !model_->cardSlots()) co_return calcu::presets::ItemResult{};
     calcu::presets::IdleWatch watch(idle());
     const std::optional<calcu::machine::Ticks> limit = static_cast<calcu::machine::Ticks>(model_->cyclesPerSecond) * 12;
     const calcu::presets::IdleOutcome w = co_await watch.wait(run.op(), limit);
@@ -56,7 +56,7 @@ calcu::presets::ModelRules& PresetRules1403::forModel(const calcu::machine::Mode
 std::string_view PresetRules1403::productName() const { return "Calc-U-1600"; }
 
 calcu::presets::SourceSlots ModelRules1403::sourceSlots() const {
-    if (!model_->cardSlots) return {};
+    if (!model_->cardSlots()) return {};
     using calcu::machine::PlaceName;
     using calcu::presets::SourceModules;
     using calcu::presets::SourceSlot;
@@ -67,7 +67,7 @@ calcu::presets::SourceSlots ModelRules1403::sourceSlots() const {
             if (name == ramCardSourceName(size)) return cat.peripheral(calcu::machine::PeripheralId{ramCardPeripheral(size)});
         return nullptr;
     };
-    return {std::span(kCardSlots).first(static_cast<std::size_t>(model_->cardSlots)), card};
+    return {std::span(kCardSlots).first(static_cast<std::size_t>(model_->cardSlots())), card};
 }
 
 Applies ModelRules1403::applies(std::string_view k) const {

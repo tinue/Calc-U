@@ -17,6 +17,7 @@
 #include "Machine/Models1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "TestHarness.hpp"
+#include "machine/Names.hpp"
 #include "settings/Declaration.hpp"
 #include "testing/Files.hpp"
 
@@ -29,9 +30,9 @@ constexpr const char* kFile = "models.json";
 std::string quoted(const std::string& s) { return "\"" + s + "\""; }   // names and file names: nothing to escape
 
 std::string list(const std::vector<std::string>& items) {
-    std::string out = "[";
-    for (const std::string& i : items) out += (out.size() > 1 ? ", " : "") + quoted(i);
-    return out + "]";
+    std::vector<std::string> out;
+    for (const std::string& i : items) out.push_back(quoted(i));
+    return "[" + commaList(out) + "]";
 }
 
 std::string modelsJson() {
@@ -62,13 +63,13 @@ std::string modelsJson() {
         out << ", \"romVersions\": " << list(versions);
         if (sc)
         {
-            const std::uint32_t ownRam = sc->cardSlots ? sc->ownRam : sc->ramEnd - sc->ramStart;
-            std::string cards;   // the sizes the slots take, in KB
+            std::vector<std::string> cards;   // the sizes the slots take, in KB
             for (std::size_t size : c1403::kRamCardSizes)
-                if (sc->cardSlots && c1403::ramCardFits(size, sc->cardPinOut))
-                    cards += (cards.empty() ? "" : ", ") + std::to_string(size / 1024);
-            out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu) << ", \"ownRam\": " << ownRam
-                << ", \"cardSlots\": " << sc->cardSlots << ", \"cardSizes\": [" << cards << "]"
+                if (sc->cardSlots() && c1403::ramCardFits(size, sc->cardPinOut()))
+                    cards.push_back(std::to_string(size / 1024));
+            out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu)
+                << ", \"banks\": " << sc->board->banks << ", \"ownRam\": " << sc->ownRam()
+                << ", \"cardSlots\": " << sc->cardSlots() << ", \"cardSizes\": [" << commaList(cards) << "]"
                 << ", \"diskDrive\": " << (sc->drives ? "true" : "false")
                 << ", \"asksAtColdStart\": " << (sc->coldStartAnswer ? "true" : "false");
         }
