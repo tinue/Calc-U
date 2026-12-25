@@ -166,9 +166,8 @@ void Board::reset() {
         cards_.selectC1(false);
         remap(Kind::Cards);
     }
-    if (spec_.resetClearsLines)
-        drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
-                          static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});
+    drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
+                      static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});
 }
 
 void Board::coldStart() {

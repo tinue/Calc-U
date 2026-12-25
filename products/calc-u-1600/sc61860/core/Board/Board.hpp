@@ -83,9 +83,6 @@ struct BoardSpec {
     int banks = 0;                 // ROM banks of 16 KB, a power of two
     std::uint8_t firstBank = 0;    // the latch value of the first
     RamCards::Layout cards = RamCards::Layout::None;
-    // A reset clears the CPU's ports, and with them the 11-pin lines; false:
-    // the lines stay as they were (unverified).
-    bool resetClearsLines = true;
     bool resetClearsStrobes = false;   // the register's
     // A display RAM cell a cold start sets, by its address; 0: none.
     std::uint16_t coldCell = 0;

@@ -134,7 +134,6 @@ constinit const BoardSpec kPc1401Board{
     .strobe = {Strobe::PortIb, 0x3F},
     .portIb = portIb(pc1401Power),
     .portF = {.busy = 0x01, .dout = 0x02, .cardBank = 0},
-    .resetClearsLines = false,
 };
 
 // The keyboard's phase-2 strobes are IB1-IB3; IB4 and the slide switch:
