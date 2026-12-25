@@ -26,18 +26,18 @@
 namespace sharp {
 
 /// The full set: every ROM entry of sharpCatalogue() but the host
-/// drive's, and the CE-502B's module definition.
+/// drive's, and the module definitions of the CE-502B and the CE-157.
 const calcu::roms::FullSet& fullRomSet();
 
 /// The lookup over `bundle`, with SharpRomReader.
 calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle);
 
 /// True for a file of the full set. Only the lookup reads such a file: the
-/// scans of module definition folders pass over it (the CE-502B's), so
+/// scans of module definition folders pass over it (the CE-502B's, the CE-157's), so
 /// that its definition comes from the RomSet alone.
 bool isFullSetFile(std::string_view fileName);
 
-/// The module definitions among the files of the set (the CE-502B's).
+/// The module definitions among the files of the set (the CE-502B's, the CE-157's).
 struct RomSetModule {
     std::string fileName;
     std::string text;                 // the file as bundled

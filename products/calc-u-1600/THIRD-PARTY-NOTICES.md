@@ -70,9 +70,11 @@ The faceplate art of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1350 a
 contain no font files.
 
 The same applies to ROM content bundled inside memory-module definitions
-fetched into `roms/` with the dumps — currently `CE-502B.module.yaml`
+fetched into `roms/` with the dumps — `CE-502B.module.yaml`
 (from tinue/PC-1500-ROM, `modules/`), Sharp's CE-502B Statistics module,
-from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules).
+from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules),
+and `CE-157.module.yaml` (same place), Sharp's CE-157 kana module, from a
+third-party dump of unknown origin.
 
 `examples/pc1600/dwx/S3/dwx.bin` is the PC-1600 DiskWorks v3 program by
 Christian Becker (KiKiSoft, 1993-2026) -- see

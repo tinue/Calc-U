@@ -99,8 +99,8 @@ file in `app/`, `frontends/`, `tools/` or `dev/` includes or names one.
 - **Building.** `calcu::machine::build(catalogue, builder, request)`, the builder `FamilyMachines`' (the model's family: `SharpMachineBuilder` or `sc61860/`'s),
   with a copy of `familiesCatalogue()` (the models and peripherals of both
   families; the host drive is one peripheral that fits both) to which the module definitions are added
-  (`sharp::addModuleDefinitions`, `moduleDescriptor`; the CE-502B's from
-  the ROM set; a definition that does not read is left out, and a warn line
+  (`sharp::addModuleDefinitions`, `moduleDescriptor`; the CE-502B's and the
+  CE-157's from the ROM set; a definition that does not read is left out, and a warn line
   of the app log names it and why, as one does a host drive ROM that does
   not read where the host offers the drive). The ROM images come from the session's ROM set: one
   lookup when `SharpAppPart` is made (`lookUpRoms` of `app/Families`) over the bundled resources folder,

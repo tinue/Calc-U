@@ -183,8 +183,8 @@ TEST(peripheral_descriptors) {
     for (const char* m : {"CE-151", "CE-155", "CE-161", "CE-1638", "CE-163F", "CE-1600M", "CE-1601M", "256K custom", "superRAM r4"})
         CHECK(p(m) != nullptr);
     const bool ce502b = testRomSet() != nullptr;   // from the ROM set
-    if (ce502b) CHECK(p("CE-502B") != nullptr);
-    CHECK_EQ(c.peripherals().size(), std::size_t(ce502b ? 15 : 14));   // 4, the bus ROM + the ten modules
+    if (ce502b) CHECK(p("CE-502B") != nullptr && p("CE-157") != nullptr);
+    CHECK_EQ(c.peripherals().size(), std::size_t(ce502b ? 16 : 14));   // 4, the bus ROM + the eleven modules
 
     const PeripheralDescriptor* ce150 = p("CE-150");
     CHECK(ce150 && ce150->roms.at(0).fileName == "CE-150.ROM");
@@ -221,11 +221,12 @@ TEST(peripheral_descriptors) {
 }
 
 TEST(module_fit_table) {
-    SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/ (the CE-502B is fetched)");
+    SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/ (the CE-502B and the CE-157 are fetched)");
     const Catalogue c = catalogueWithModules();
     struct Row { const char* module; bool p15, s1, s2; };
     const Row rows[] = {{"CE-151", true, true, false},   {"CE-155", true, true, false},  {"CE-161", true, true, true},
                         {"CE-1638", true, true, true},   {"CE-163F", true, true, true},  {"CE-502B", true, false, false},
+                        {"CE-157", true, false, false},
                         {"CE-1600M", false, true, true}, {"CE-1601M", false, false, true}, {"256K custom", false, false, true}, {"superRAM r4", false, false, true}};
     auto fits = [&](const char* model, const char* place, const char* module) {
         const auto info = c.place(ModelId{model}, PlaceName{place});
@@ -264,6 +265,8 @@ TEST(machines_conform) {
     plugs.push_back({"PC-1500", {moduleRequest("CE-163F", "slot-1")}});
     plugs.push_back({"PC-1500", {moduleRequest("CE-1638", "slot-1")}});
     if (c.peripheral(PeripheralId{"CE-502B"})) plugs.push_back({"PC-1500A", {moduleRequest("CE-502B", "slot-1")}});
+    if (c.peripheral(PeripheralId{"CE-157"}))
+        plugs.push_back({"PC-1500", {request(c, "CE-150", "printer"), request(c, "CE-158", "interface"), moduleRequest("CE-157", "slot-1")}});
     plugs.push_back({"PC-1600", {request(c, "CE-1600P", "printer", VariantId{"Old"}), request(c, "host-drive", "host-drive"),
                                  moduleRequest("CE-1600M", "slot-1"), moduleRequest("CE-1601M", "slot-2")}});
     plugs.push_back({"PC-1600", {request(c, "CE-150", "printer"), request(c, "CE-158", "interface"),

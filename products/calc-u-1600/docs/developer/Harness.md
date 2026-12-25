@@ -29,7 +29,7 @@ The run finds, in the source tree:
 | Files | Where |
 |---|---|
 | ROMs | `roms/` (else the folder `CALCU1600_ROMS_DIR` names), through the product's ROM lookup (`lookUpRoms`, `app/Families`) |
-| Module definitions (`*.module.yaml`) and RAM cards (`*.ramcard.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` |
+| Module definitions (`*.module.yaml`) and RAM cards (`*.ramcard.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` and `CE-157.module.yaml` |
 | Host drive ROM | `firmware/pc1600-hostdrive/` |
 | Bundled presets | `examples/` (`examples/bundle.yaml`; `examples:<path>`) |
 

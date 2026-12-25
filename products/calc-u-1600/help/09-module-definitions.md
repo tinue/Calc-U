@@ -4,7 +4,7 @@ Every memory module of Calc-U-1600 is described by a **module definition**,
 a `.module.yaml` file: which connector pins enable it, what memory sits behind
 them, and optionally what it starts with. The bundled modules (CE-151,
 CE-155, CE-161, CE-1638, CE-163F, CE-1600M, CE-1601M, 256K custom, superRAM r4, and the
-CE-502B of the ROM set) are module definitions, and you can write your own.
+CE-502B and CE-157 of the ROM set) are module definitions, and you can write your own.
 This page first shows how, then explains what a definition must express and
 why. Every key of the file is in
 [The module definition format](10-module-definition-format.md).
@@ -575,7 +575,7 @@ through them:
 |---|---|---|---|---|---|
 | CE-151 | S1 OR S2 — two bare mainboard strobes, one per 2 KB chip, no on-module decode and no Y0 path (Service Manual schematic 5-3) | Regular | Unbanked | — | PC-1500, PC-1500A (pins 16, 17 keep the same role on both), PC-1600 Slot 1 (B000–BFFF, Port 3CH = 1AH) — expressed as the bundled `ce151.module.yaml` |
 | CE-155 | (Y0 AND `AD11–AD13 = 111`) OR S1 OR S2 OR S3 — the three S groups are bare mainboard strobes, one per dedicated 2KB chip, no on-module decode | Regular | Unbanked | — | PC-1500, PC-1500A (pins 4, 16, 17, 18 keep the same role on both — §1), PC-1600 Slot 1 — expressed as the bundled `ce155.module.yaml` |
-| CE-157 | RAM: same shape as CE-151/155 area. ROM: likely Y2 sub-range, PV-selected | RAM: Regular. ROM: ROM | RAM: Unbanked. ROM: unconfirmed — possibly banked if PV is a live line | ROM: unconfirmed — flagged in the source doc itself; this spec's job is only to be *capable* of expressing it once confirmed | PC-1500, PC-1500A |
+| CE-157 | RAM: S1 OR S2, as the CE-151. ROM: Y2 AND `AD12–AD13 = 00` AND NOT PV (&8000–&8FFF at PV = 0; the CE-158's ROM is there at PV = 1) | Two regions: Regular (4 KB) and ROM (4 KB) | Unbanked | — | PC-1500, PC-1500A — expressed as `CE-157.module.yaml`, which comes with the ROMs |
 | CE-159 | Same as CE-155 | Regular, write-protect switch | Unbanked | — | PC-1500, PC-1500A |
 | CE-160 | Same territory class as CE-159 (read-only) | ROM | Unbanked | — | PC-1500, PC-1500A |
 | CE-161 | Y0 alone, full 16KB | Regular | Unbanked | — | PC-1500, PC-1500A, PC-1600 Slot 1, PC-1600 Slot 2 — expressed as the bundled `ce161.module.yaml` |
@@ -621,6 +621,6 @@ Three structural points this table confirms rather than just illustrates:
 
 ---
 
-Which further modules ship as bundled definitions is open; CE-157's ROM half
-and CE-160's exact 7.8 KB reserved layout are unconfirmed in the research,
-and this model is written so that they are expressible once confirmed.
+Which further modules ship as bundled definitions is open; CE-160's
+exact 7.8 KB reserved layout is unconfirmed in the research, and this model
+is written so that it is expressible once confirmed.

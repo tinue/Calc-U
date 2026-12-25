@@ -80,8 +80,9 @@ and checks every file against its md5:
 - Calc-U-59: the TI-59/TI-58 and TI-58C calculator ROMs and the Solid
   State ROM modules (24 files).
 - Calc-U-1600: the dumps of the PC-1500, PC-1500A and PC-1600 and their
-  peripherals, the CE-502B's module definition (`CE-502B.module.yaml`,
-  which holds the module's ROM), and the dumps of the PC-1403H and PC-1403
+  peripherals, the module definitions of the CE-502B and the CE-157
+  (`CE-502B.module.yaml`, `CE-157.module.yaml`, which hold the modules'
+  ROMs), and the dumps of the PC-1403H and PC-1403
   (one set), the PC-1401 and PC-1402 (one set), the PC-1360, the
   PC-1350 and PC-1350J (one set), the PC-1421, the PC-1261 and the PC-1460.
 
