@@ -494,6 +494,13 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
+- **The SDK's model facts from one source**, before the next batch of models. Calc-U-SDK keeps them by hand in the test kit (`python/calcu_testkit/pc1403/machine.py`, `_MODELS`), `vscode/calcu-debug/models.json` and, several times, `vscode/calcu-debug/package.json`.
+  1. Calc-U-1600's `models.json` stays the only source of facts about the machines and gets two more fields: starts in CAL mode, and the CPUs by the debugger's names (`sc61860`, `z80`, …).
+  2. The SDK keeps a checked-in copy, so that it builds and installs without Calc-U beside it. A script refreshes the copy and generates the test kit's table and `package.json`'s lists.
+  3. The SDK's own table keeps only what is the SDK's: folder, project templates, default card, and the order if it stays different.
+  4. The SDK's `tools/check` fails on a stale generated part and on a model of the copy that the SDK lacks; with Calc-U beside it, it reports a copy that is out of date.
+
+  The copy matches the Calc-U-1600 release the SDK is made for, not `main`: otherwise the SDK offers models the user's app does not have. Include file, ROM listing, template and debug preset of a model stay handwork.
 - **`c1600/apply` (edit and continue)** has no test in this repository; cuasm assembles LH5801/Z80 now, so it can be tested.
 - **`harness_page_b_banks_3a_3b`** (`tests/harness_tests.cpp:282`) samples the idle PC and checks 3b only if it happens to stop there; a deterministic one needs ROM code at 4000 of known behaviour.
 - **F055H/F05BH**: PC-1600-Ref `Storage/PC-1600-Filesystem.md:406` calls them the RAM-disk size; the INSPECTOR reads them as the RAM outside the disk, and FORMAT caps the disk at 8 × the first bank; unverified in the ROM.
