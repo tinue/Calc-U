@@ -178,6 +178,24 @@ TEST(board1403_port11_lines) {
     CHECK_EQ(b.inB() & 0xF0, 0);
 }
 
+// A reset clears port F, and with it the lines it drives: BUSY and DOUT of the
+// models without a gate array.
+TEST(board1401_reset_clears_the_port11_lines) {
+    for (const char* model : {c1403::kPc1401, c1403::kPc1402, c1403::kPc1421, c1403::kPc1261}) {
+        Board b = c1403::test::boardOf(model);
+        ScriptedDevice d;
+        b.plugPort11(&d);
+        b.outC(0x10);
+        b.outF(0x03);
+        CHECK(d.seen.busy && d.seen.xout);
+        CHECK_EQ(d.seen.data, c1403::kDout);
+        b.reset();
+        CHECK(!d.seen.busy && !d.seen.xout);
+        CHECK_EQ(d.seen.data, 0);
+        b.unplugPort11(&d);
+    }
+}
+
 // OUT5 (3E00 b7) reads back on IA8, as the ROM's start-up test (0F3B)
 // expects of every PC-1403; the strobes KO1-KO7 do not.
 TEST(board1403_out5_reaches_ia8) {
