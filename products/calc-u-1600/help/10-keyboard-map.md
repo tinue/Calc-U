@@ -137,18 +137,17 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Backspace | `◀` | `◀` | `◀` |
 | Tab | `BASIC` | `MODE` | the slide switch, RUN and PRO in turn; with Shift RSV |
 | Esc | `BRK` | `BRK` | `BRK` |
-| Forward Delete | `C·CE` | `DEL` | `CL` |
-| Shift+Forward Delete | Shift+`C·CE` | `DEL` | Shift+`CL` (`CA`) |
+| Forward Delete | `C·CE` | `CLS` | `CL` |
+| Shift+Forward Delete | Shift+`C·CE` (`CA`) | Shift+`CLS` (`CA`) | Shift+`CL` (`CA`) |
 | Insert (Windows, Linux) | — | `INS` | — |
 | Home | — | `CLS` | — |
 | Shift+Home | — | Shift+`CLS` | — |
 | End | `SML` (PC-1403H, PC-1403, PC-1460, PC-1475) | `SML` | — |
-| Page Up | Shift+`◀` | Shift+`◀` | Shift+`◀` (`DEL`) |
+| Page Up | Shift+`◀` (`DEL`); PC-1475 `DEL` | `DEL` | Shift+`◀` (`DEL`) |
 | Shift+Page Up | `DEF` | `DEF` | `DEF` |
-| Page Down | Shift+`▶` | Shift+`▶` | Shift+`▶` (`INS`) |
+| Page Down | Shift+`▶` (`INS`); PC-1475 `INS` | `INS` | Shift+`▶` (`INS`) |
 
-The PC-1475 has editing keys of its own: Backspace is `BS`, Forward Delete
-`DEL`, Insert `INS` and Home `C·CE`.
+On the PC-1475 Backspace is `BS` and Insert `INS`.
 
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:
