@@ -56,7 +56,7 @@ struct ProductDecl {
     std::string fallbackModel;         // the startup model when no model was used
     std::vector<KeyDecl> keys;         // the family:: keys the product has, then its own
     // The models with the same firmware, as machine::Catalogue::groups()
-    // gives them (ascending, the most powerful last); empty: no groups.
+    // gives them (ascending); empty: no groups.
     // A group has one [preset] key and one [default-model] key, both named by
     // its first model, and [startup] model names a group by any of its models.
     std::vector<std::vector<std::string>> modelGroups = {};
@@ -78,6 +78,9 @@ struct ProductDecl {
     const std::vector<std::string>* groupOf(std::string_view model) const;
     // The key of a group's settings: its first model; a model in no group is its own.
     std::string groupKey(std::string_view model) const;
+    // The model that stands for a group while no setting says otherwise: its
+    // [default-model] key's (family::defaultModel), else the last.
+    std::string defaultOf(const std::vector<std::string>& group) const;
 };
 
 // The top-level key that states the file's format version.
@@ -101,9 +104,10 @@ KeyDecl startupModel();                              // [startup] model = last
 KeyDecl startupLastModel();                          // [startup] last-model (app)
 KeyDecl presetFor(const std::string& model, const std::string& firstPreset = {});   // [preset] <model>
 KeyDecl presetFor(const std::vector<std::string>& group, const std::string& firstPreset);   // [preset] <the group's first model>
-// [default-model] <the group's first model>: a model of the group; empty: the
-// most powerful one. For a group of several models.
-KeyDecl defaultModel(const std::vector<std::string>& group);
+// [default-model] <the group's first model>: a model of the group; empty:
+// `byDefault` (machine::ModelGroup), or if that is empty the last. For a group
+// of several models.
+KeyDecl defaultModel(const std::vector<std::string>& group, const std::string& byDefault = {});
 // [rom] <model>: one of the model's variants; empty: `defaultVariant`. For a
 // model with several variants.
 KeyDecl rom(const std::string& model, const std::vector<std::string>& variants, const std::string& defaultVariant);

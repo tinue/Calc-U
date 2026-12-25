@@ -100,6 +100,10 @@ struct MachineDescriptor {
     ModelId model;
     ModelFamilyId family;
     ModelGroupId group;                         // the models with the same firmware; empty: in no group
+    // The model of its group this one is a regional version of (a Japanese
+    // model's export model); empty: of none. Programs for that model are for
+    // this one too, and this one is not its group's default.
+    ModelId regionalOf;
     std::vector<VariantDescriptor> variants;    // empty: no variant
     std::optional<VariantId> defaultVariant;    // the only one when there is one
     std::vector<RomEntry> roms;                 // used when `variants` is empty

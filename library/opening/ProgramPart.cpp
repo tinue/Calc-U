@@ -106,9 +106,9 @@ void ProgramPart::attach(sessions::SessionSetup& setup) {
         // An assembly source (the harness's load-code): its loadable file.
         if (isAssemblySource(loader, bytes, name)) {
             const std::string path = sessions::textArg(a, "path");
-            const machine::ModelId model = ctx.machine()->model();
             auto assembled = assembleForLoading(loader, files::plainFileName(name),
-                                                path.empty() ? std::optional<std::string>() : path, bytes, &model,
+                                                path.empty() ? std::optional<std::string>() : path, bytes,
+                                                &ctx.machine()->descriptor(),
                                                 ctx.appLog());
             if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
             bytes = std::move(std::get<AssembledProgram>(assembled).bytes);

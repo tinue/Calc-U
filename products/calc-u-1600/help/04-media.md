@@ -4,16 +4,16 @@ Templates, instances, Name & Save, inserting and ejecting, the save folder
 and files that cannot be read are the family's; the
 [shared part of this chapter](../../../library/help/04-media.md)
 describes them. This part covers the media of Calc-U-1600: the memory
-modules, the PC-1360's RAM cards, the floppy disks of the CE-1600F and the
+modules, the RAM cards of the PC-1360 and PC-1350, the floppy disks of the CE-1600F and the
 CE-140F, and which files the product opens.
 Cassettes are in [Loading a BASIC program](09-basic-programs.md); a
 folder of your computer as a drive is in [The host drive](09-host-drive.md).
 
 ## The slot pickers
 
-Each memory slot has a picker in the control bar. The PC-1500 and
-PC-1500A have one slot; the PC-1600 and the PC-1360 have two; the PC-14xx
-have none. The PC-1360's slots take [RAM cards](#ram-cards-pc-1360), the
+Each memory slot has a picker in the control bar. The PC-1500,
+PC-1500A, PC-1350 and PC-1350J have one slot; the PC-1600 and the PC-1360 have two; the PC-14xx
+have none. The slots of the PC-13xx take [RAM cards](#ram-cards), the
 others the modules below. A picker lists, from the top:
 
 - **(empty)**
@@ -49,7 +49,7 @@ a Cold boot; a battery-backed one keeps them
 ([What differs by model](09-models.md)). Modules of your own design are
 [module definitions](09-module-definitions.md).
 
-## RAM cards (PC-1360)
+## RAM cards
 
 The PC-1360 keeps programs and variables on RAM cards: it has no memory of
 its own for them and shows only `*` without one. Slot 1 and slot 2 each
@@ -63,6 +63,13 @@ After you put in an empty card, the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`.
 Press **Y**: the ROM sets the card up and shows `RUN MODE`. To keep what
 you store on a card, use **Name & Save** ([below](#naming-and-saving)). A
 Cold boot asks the same question, and Y then empties the card.
+
+The **PC-1350** and the **PC-1350J** run without a card, with 3070 bytes for
+programs and variables. Their one slot takes the **8 KB** card (then 11,262
+bytes) or the **16 KB** card (19,454 bytes); they ask nothing. BASIC then uses
+the card and the built-in memory as one. `MEM "C"` keeps program and variables
+on the card alone, so that you can take them along with it; `MEM "B"` joins the
+two again.
 
 ## Program modules on the PC-1500
 
@@ -194,7 +201,7 @@ file decides:
 | a module (`.module.yaml`), a RAM card (`.ramcard.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while a floppy drive is there |
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
-| a program of a PC-14xx or PC-1360: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
+| a program of a PC-14xx or PC-13xx: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code from a CE-140F disk (`SAVE M`) | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
 | machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
 | an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |

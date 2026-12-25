@@ -207,7 +207,7 @@ constexpr CharKey kPc1261Keys[] = {{U'(', "1", true},     {U')', "2", true},   {
                                    {U'π', "0", true},     {U'√', "dot", true}, {U'^', "div", true}};
 
 std::span<const CharKey> ownKeys(const std::string& model) {
-    if (model == kPc1360 || model == kPc1350) return kPc1360Keys;
+    if (model == kPc1360 || model == kPc1350 || model == kPc1350J) return kPc1360Keys;
     if (model == kPc1421) return kPc1421Keys;
     if (model == kPc1261) return kPc1261Keys;
     return {};

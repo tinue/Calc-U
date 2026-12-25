@@ -336,7 +336,7 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   command of the same name, sent as the session command `run-step
   {verb, value}`: `elapsed-time`, `expect`, `not-expect`, `screenshot`,
   `sync-clock`, `switch` (one of the machine's own switches: `switch
-  power off`, `switch power on`, on the PC-1350 also `switch export-link off`), the
+  power off`, `switch power on`), the
   media steps of the product's kinds (`card`, `floppy`, `cassette`,
   `arm`), `eject`, `saveas`, and the product's own (`printer-trace`). The value of `expect`, `not-expect` and the
   other steps whose value is raw is the rest of the line as written.

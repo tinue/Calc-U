@@ -256,7 +256,7 @@ void addSharpHarnessCommands(harness::CommandRegistry& r, SharpHarnessParts part
     r.addProduct("c1600", "call", callCmd,
                  "call <target> <address> [timeout=<duration>]  run a routine until it returns (machine paused)");
     r.addProduct("c1600", "save-basic", saveBasicCmd,
-                 "save-basic <file>  the BASIC program of a PC-14xx or PC-1360 into a listing, or a tape image (.tap)");
+                 "save-basic <file>  the BASIC program of an SC61860 model into a listing, or a tape image (.tap)");
 }
 
 } // namespace cu1600

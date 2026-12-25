@@ -90,7 +90,7 @@ test('the table of models', async ({ page }) => {
   await expect(off).toBeDisabled();
   await expect(off).toHaveAttribute('title', 'The PC-1500A has one ROM');
   const at = await box(page, 'setting-rom-PC-1500A');
-  await expect(page.locator(c('settings-group-PC-1360'))).toContainText('One ROM');
+  await expect(page.locator(c('settings-group-PC-1401'))).toContainText('One ROM');
   await expect(page.locator(c('setting-default-model-PC-1600'))).toHaveCount(0);
   await page.locator(c('setting-default-model-PC-1500')).selectOption({ label: 'PC-1500' });
   const rom = page.locator(c('setting-rom-PC-1500'));
@@ -153,14 +153,14 @@ test.describe('a phone', () => {
     // The models in boxes, without what is never a choice.
     await page.locator(c('settings-page-models')).tap();
     await expect(dialog(page).locator('table')).toHaveCount(0);
-    await expect(page.locator(c('settings-group-PC-1360')).locator('.calcu-settings-label')).toHaveText(['Preset']);
+    await expect(page.locator(c('settings-group-PC-1360')).locator('.calcu-settings-label')).toHaveText(['ROM', 'Preset']);
     await expect(page.locator(c('settings-group-PC-1500')).locator('.calcu-settings-label')).toHaveText(['Default', 'ROM', 'Preset']);
     await expect(page.locator(c('settings-group-PC-1600')).locator('.calcu-settings-label')).toHaveText(['ROM', 'Preset']);
     const last = await box(page, 'setting-preset-PC-1600-reset');
     expect(last.x + last.width).toBeLessThanOrEqual(390);
     await page.setViewportSize({ width: 844, height: 390 });   // two columns
     await expect.poll(async () => {
-      const [a, b] = [await box(page, 'settings-group-PC-1360'), await box(page, 'settings-group-PC-1401')];
+      const [a, b] = [await box(page, 'settings-group-PC-1350'), await box(page, 'settings-group-PC-1360')];
       return a.y === b.y && b.x > a.x + a.width;
     }).toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });

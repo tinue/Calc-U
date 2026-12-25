@@ -7,13 +7,13 @@
 // The faceplates as data, one table per layout group: the PC-1403H and the
 // PC-1403 (pc1403h.webp and pc1403.webp), the PC-1401 and the
 // PC-1402 (pc1401.webp and pc1402.webp); a group's faceplates differ only in
-// their print. The PC-1360 (pc1360.webp) has its own, both SHIFT wells under
-// `shift`, its LCD one cell of 150 x 32 dots. In the art's own units
-// (2576 x 1150, the PC-1360's 2592 x 1048): the image size, the LCD
+// their print. The PC-1360 (pc1360.webp), the PC-1350 (pc1350.webp) and the
+// PC-1350J (pc1350jp.webp) have their own, both SHIFT wells under `shift`, the
+// LCD one cell of 150 x 32 dots. In the art's own units
+// (2576 x 1150, those three's 2592 x 1048): the image size, the LCD
 // rectangle, the key wells by the core's key ids (Sc61860Keyboard) and the
-// POWER switch (the machine's control `power`, drawn ON; the group's
-// overlay, pc1403h-power-off.webp, pc1401-power-off.webp or
-// pc1360-power-off.webp, at OFF)
+// POWER switch (the machine's control `power`, drawn ON; the table's
+// overlay, `…-power-off.webp`, at OFF)
 // as the library's faceplate layout; the LCD as the generator draws it: the dot
 // grid, the indicators by the core's indicator names (Sc61860Lcd) with their
 // captions and font, and the lit-LCD palette.
@@ -77,5 +77,10 @@ const Lcd& pc1401Lcd();
 // The PC-1360's.
 const calcu::shell::FaceplateLayout& pc1360Layout();
 const Lcd& pc1360Lcd();
+// The PC-1350's; the PC-1350J's, whose glass has KANA too.
+const calcu::shell::FaceplateLayout& pc1350Layout();
+const Lcd& pc1350Lcd();
+const calcu::shell::FaceplateLayout& pc1350jLayout();
+const Lcd& pc1350jLcd();
 
 } // namespace c1403::faceplate

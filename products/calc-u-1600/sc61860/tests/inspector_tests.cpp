@@ -249,3 +249,69 @@ TEST(inspector_pc1402_halted_program) {
     c1403::test::typeLines(r, {"MEM"});
     CHECK(has(r.line("display-text"), "9607."));
 }
+
+// The PC-1350 and the PC-1350J: BASIC starts in the machine's own RAM or on
+// the card, MEM is the manual's (3070, 11262, 19454), and the ROM's angle,
+// WAIT and model cells are named.
+TEST(inspector_pc1350_after_cold_boot) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    struct Case {
+        const char* model;
+        const char* card;
+        const char* start;
+        const char* mem;
+        const char* space;
+    };
+    for (const Case& c : {Case{"PC-1350", "", "6030", "3070", "│ 2000–5FFF │ open bus "},
+                          Case{"PC-1350", "RAM-8K", "4030", "11262", "│ 2000–3FFF │ image of the RAM card "},
+                          Case{"PC-1350J", "RAM-16K", "2030", "19454", "│ 2000–5FFF │ RAM card (16K) "}}) {
+        Run r;
+        CHECK(r.done(std::string("model ") + c.model));
+        if (*c.card) CHECK(r.done(std::string("attach slot-1 ") + c.card));
+        CHECK(r.done("wait"));
+        const std::string menu = r.line("inspect");
+        CHECK(has(menu, "dump-small-system: Dump ▸ RAM Header\n"));
+        CHECK(!has(menu, "(not now)"));
+        const std::string p = r.line("inspect pointers");
+        CHECK(has(p, std::string("│ 6F01 │ ") + c.start));
+        CHECK(has(p, std::string("│      │ ") + c.mem + " "));
+        CHECK(has(p, "│ 6F07 │ 6C30 "));
+        CHECK(has(p, *c.card ? ", MEM \"B\"" : "RAM from 6000, MEM \"B\""));
+        CHECK(has(p, std::string(c.model) == "PC-1350J" ? "Japanese model" : "export model"));
+        CHECK(has(p, "DEGREE"));
+        CHECK(has(r.line("inspect sc61860"), c.space));
+        CHECK(has(r.line("inspect inventory"), *c.card ? "│ RAM card " : "│ (empty) "));
+        const std::string d = r.line("inspect dump-display");
+        CHECK(has(d, "── Display RAM 7000–70BF ──\n") && has(d, "── Display RAM 7800–78BF ──\n"));
+    }
+}
+
+// Halted by STOP two GOSUBs deep in two FOR loops, with program and
+// variables on the card (MEM "C"): the levels, the return addresses, and the
+// RAM between card and fixed variables, which BASIC then leaves alone.
+TEST(inspector_pc1350_halted_program) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    Run r;
+    CHECK(r.done("model PC-1350"));
+    CHECK(r.done("attach slot-1 RAM-8K"));
+    CHECK(r.done("wait"));
+    c1403::test::typeLines(r, {"MEM \"C\""});
+    CHECK(r.done("key mode"));
+    c1403::test::typeLines(r, {"10 WAIT 77:DIM Q(3):FOR I=1 TO 9:GOSUB 100", "20 NEXT I:END",
+                               "100 FOR J=1 TO 3:GOSUB 200", "200 STOP"});
+    // A new line sets MEM "B" again [ROM:pc1350/bas-1350.rom@BB42].
+    CHECK(r.done("key mode"));
+    c1403::test::typeLines(r, {"MEM \"C\"", "RUN"});
+    CHECK(has(r.line("display-text"), "BREAK IN 200"));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "2 open FOR loops of 5"));
+    CHECK(has(p, "2 GOSUB levels of 10"));
+    CHECK(has(p, "│ 70B3 │ 004D "));
+    CHECK(has(p, "MEM \"C\""));
+    const std::string v = r.line("inspect sc61860");
+    CHECK(has(v, "│ 1     │ 7090 │ 404C "));
+    CHECK(has(v, "GOSUB stack depth 2 of 10 (6F2C = 94)."));
+    const std::string b = r.line("inspect basic");
+    CHECK(has(b, "│ 5FD9–5FFF │"));
+    CHECK(has(b, "│ 6000–6C2F │"));
+}

@@ -17,7 +17,9 @@ Catalogue::Catalogue(std::vector<MachineDescriptor> models, std::vector<Peripher
             ids.push_back(m->group);
             groups_.emplace_back();
         }
-        groups_[static_cast<std::size_t>(at)].models.push_back(m->model);
+        ModelGroup& group = groups_[static_cast<std::size_t>(at)];
+        group.models.push_back(m->model);
+        if (m->regionalOf.value.empty()) group.byDefault = m->model;
     }
 }
 

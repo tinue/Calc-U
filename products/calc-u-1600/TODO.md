@@ -156,7 +156,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
-## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350)
+## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350, PC-1350J)
 
 Paths are relative to `sc61860/`.
 
@@ -175,7 +175,6 @@ Paths are relative to `sc61860/`.
 - **PC-1460: no faceplate in the apps**.
 - **PC-1261, PC-1460: no INSPECTOR views**.
 - **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
-- **PC-1350: not in the apps**: its faceplates are drawn (`pc1350.webp`, `pc1350jp.webp`); missing are its table in `keys.py`, the switch overlay and segments' art, INSPECTOR views, and how the apps choose the Japanese model (`Pc140xMachine::kExportLink`, a switch of the harness).
 - **PC-1475: not emulated**: `sc61860/faceplate/build_svg_1475.py` draws its faceplate, its pictures are not generated yet (`build.sh`); missing are the machine in the core, and in the apps a dot grid of two lines of cells (as for the PC-1261) and its table in `keys.py`.
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
 - **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.

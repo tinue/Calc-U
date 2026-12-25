@@ -37,15 +37,17 @@ TEST(settings_declaration_keys_and_defaults) {
     CHECK(cs::checkDeclaration(d).empty());
     for (const std::string& p : cs::checkDeclaration(d)) std::fprintf(stderr, "  %s\n", p.c_str());
     CHECK((d.models == std::vector<std::string>{"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402",
-                                                "PC-1360"}));
+                                                "PC-1360", "PC-1350", "PC-1350J"}));
 
     // Every key, in order, with its default; nothing else (no hardware).
     const std::vector<std::pair<std::string, std::string>> expected = {
         {"startup.model", "last"},          {"startup.last-model", ""},
-        {"default-model.PC-1401", ""},      {"default-model.PC-1403", ""},
-        {"default-model.PC-1500", ""},
+        {"default-model.PC-1350", ""},      {"default-model.PC-1401", ""},
+        {"default-model.PC-1403", ""},      {"default-model.PC-1500", ""},
         {"rom.PC-1500", ""},                {"rom.PC-1600", ""},
-        {"rom.PC-1360", ""},
+        {"rom.PC-1360", ""},                {"rom.PC-1350", ""},
+        {"rom.PC-1350J", ""},
+        {"preset.PC-1350", ""},
         {"preset.PC-1360", ""},             {"preset.PC-1401", ""},
         {"preset.PC-1403", ""},             {"preset.PC-1500", ""},
         {"preset.PC-1600", ""},
@@ -80,7 +82,7 @@ TEST(settings_declaration_keys_and_defaults) {
     // [startup] model accepts last and the models.
     const cs::KeyDecl* model = d.find("startup", "model");
     CHECK(model != nullptr);
-    for (const char* v : {"last", "PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360"}) CHECK(cs::accepts(d, *model, v));
+    for (const char* v : {"last", "PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1350", "PC-1350J"}) CHECK(cs::accepts(d, *model, v));
     CHECK(!cs::accepts(d, *model, "PC1500"));
 
     // The typed calls read those keys.
@@ -199,9 +201,10 @@ TEST(first_start_defaults_and_writes_file) {
 TEST(model_groups_default_model_and_rom) {
     const cs::ProductDecl& d = cu1600::settingsDecl();
     CHECK((d.modelGroups == std::vector<std::vector<std::string>>{
-               {"PC-1360"}, {"PC-1401", "PC-1402"}, {"PC-1403", "PC-1403H"}, {"PC-1500", "PC-1500A"}, {"PC-1600"}}));
+               {"PC-1350", "PC-1350J"}, {"PC-1360"}, {"PC-1401", "PC-1402"}, {"PC-1403", "PC-1403H"}, {"PC-1500", "PC-1500A"}, {"PC-1600"}}));
     TestSettings t;
     CHECK_EQ(cs::defaultModel(t.file, "PC-1401"), std::string("PC-1402"));
+    CHECK_EQ(cs::defaultModel(t.file, "PC-1350J"), std::string("PC-1350"));   // the export model, not the last
     CHECK_EQ(cs::defaultModel(t.file, "PC-1403"), std::string("PC-1403H"));
     CHECK_EQ(cs::defaultModel(t.file, "PC-1500"), std::string("PC-1500A"));
     CHECK_EQ(cs::defaultModel(t.file, "PC-1600"), std::string("PC-1600"));

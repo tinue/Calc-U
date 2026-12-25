@@ -25,7 +25,7 @@ const bundleOf = (page, keep) => page.route('**/files.json', async (route) => {
 
 test('no_model_runs_shows_the_text_and_no_calculator', async ({ page }) => {
   // Only the PC-1500A04's ROM, and that truncated: the file is there but too short.
-  await bundleOf(page, (f) => !/^PC1600-|^PC-1500_A0[13]|^PC1403-|^PC1401-|^PC1360-/.test(f));
+  await bundleOf(page, (f) => !/^PC1600-|^PC-1500_A0[13]|^PC1403-|^PC1401-|^PC1360-|^PC1350-/.test(f));
   await page.route('**/bundle/PC-1500_A04.ROM', async (route) => {
     const response = await route.fetch();
     const body = await response.body();
@@ -53,7 +53,7 @@ test('model_without_its_rom_files_is_disabled', async ({ page }) => {
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
   await expect(fatal(page)).toHaveCount(0);
-  expect(await models(page)).toEqual(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
+  expect(await models(page)).toEqual(['PC-1350', 'PC-1350J', 'PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
   await page.locator(c('notice-ok')).click();   // which models cannot run
   await page.locator(c('bar-model')).click();
   const entry = page.locator(c('bar-model-PC-1600'));
@@ -67,5 +67,5 @@ test('build_with_rom_files_taken_away_disables_the_model', async ({ page }) => {
   test.skip(!process.env.CALCU1600_ROM_TAKEN_AWAY, 'only from tests/rom_missing_build.sh');
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
-  expect(await models(page)).toEqual(['PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
+  expect(await models(page)).toEqual(['PC-1350', 'PC-1350J', 'PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1500', 'PC-1500A']);
 });

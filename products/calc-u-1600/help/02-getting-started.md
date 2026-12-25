@@ -13,10 +13,10 @@ PC-1500A the first time), with its startup preset if you set one
 ([Presets](06-presets.md#startup-presets)). There is no separate power-on
 step.
 
-## The first steps on a PC-14xx or PC-1360
+## The first steps on a PC-14xx or PC-13xx
 
 The PC-1403H, PC-1403 and PC-1360 ask a question after a Cold boot, and
-the bundled startup presets answer it for you. The PC-14xx then start as a
+the bundled startup presets answer it for you; the other models ask nothing. The PC-14xx then start as a
 calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 
 1. Choose **PC-1403H** in the model picker. The display shows `0.` and the
@@ -26,8 +26,8 @@ calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 3. Type `6*7` and press Enter. The display shows `42.`
 
 **BASIC** switches between RUN and PRO, the mode for entering a program;
-**CAL** goes back to the calculator. The PC-1360 has no calculator mode:
-it starts in RUN, and its **MODE** key switches between RUN and PRO.
+**CAL** goes back to the calculator. The PC-13xx have no calculator mode:
+they start in RUN, and their **MODE** key switches between RUN and PRO.
 
 If you removed the startup preset, you see the question itself:
 
@@ -37,7 +37,7 @@ If you removed the startup preset, you see the question itself:
 | PC-1360 | `RAM CARD S1 CLEAR O.K. ?` | Y |
 
 A PC-1360 without a RAM card shows only `*`: it has no memory of its own
-for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards-pc-1360)).
+for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
 
 ## The control bar and the Machine menu
 
@@ -60,7 +60,7 @@ Which model is the default is a setting
 the **▸** opens and closes a group there. **Machine ▸ Model ▸** in the menu bar
 has the same groups as submenus, and a click on a group only opens it.
 
-After the model picker come the memory slots (one on the PC-1500 and PC-1500A, two on the PC-1600 and
+After the model picker come the memory slots (one on the PC-1500, PC-1500A, PC-1350 and PC-1350J, two on the PC-1600 and
 the PC-1360, none on the PC-14xx), and the peripherals:
 
 - **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.
@@ -68,7 +68,7 @@ the PC-1360, none on the PC-14xx), and the peripherals:
   button **CE-158**.
 - **PC-1403H, PC-1403 and PC-1360:** the button **CE-140F**.
 
-The button of the CE-126P on the PC-14xx and the PC-1360 is not in the bar
+The button of the CE-126P on the PC-14xx and the PC-13xx is not in the bar
 but at the left of the paper panel's header ([The CE-126P](05-peripherals.md#the-ce-126p)).
 
 While a printer or plotter with a cassette recorder is plugged in, the bar
@@ -109,6 +109,7 @@ plugged-in peripherals:
 
 - **PC-1600:** **ROM Version** New (the default) or Old: the BASIC ROM.
 - **PC-1360:** **ROM Version** 5 (the default) or 2.
+- **PC-1350 and PC-1350J:** **ROM Version** 1 (the default) or 0.
 - **CE-1600P ROM**, while the CE-1600P is plugged in: New (the default) or
   Old ([The plotters](05-peripherals.md#the-plotters)).
 
@@ -132,8 +133,8 @@ Your computer's keyboard drives the faceplate directly:
   computer's.
 - **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key.
 - **Delete** is CL, on the PC-14xx C·CE; **Shift+Delete** is SHIFT and
-  that key. On the PC-1360, Delete is DEL, and **Home** is CLS.
-- **Esc** is BRK on the PC-14xx and the PC-1360.
+  that key. On the PC-13xx, Delete is DEL, and **Home** is CLS.
+- **Esc** is BRK on the PC-14xx and the PC-13xx.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.
 - **Shift tapped on its own** taps the faceplate's SHIFT, for the next
@@ -162,7 +163,12 @@ symbol:
 
 ![The PC-1500A faceplate with SHIFT held](images/02-faceplate-shift.png)
 
-The **POWER switch** of the PC-14xx and the PC-1360 is on the faceplate:
+**The PC-1350J** types katakana: its key カナ (the **End** key of your keyboard)
+lights カナ on the display, and the letter keys then type the characters
+printed to their right, with SHIFT the red ones. SHIFT and カナ switch to small
+letters (`SML`).
+
+The **POWER switch** of the PC-14xx and the PC-13xx is on the faceplate:
 click it to switch the computer off, and again to switch it on. The memory
 is kept.
 
@@ -172,7 +178,7 @@ Calc-U-1600 has the **Edit** menu, after File: **Copy Screen** and
 **Paste Text**.
 
 **Edit ▸ Copy Screen** works on the PC-1500, PC-1500A and PC-1600. On the
-PC-14xx and the PC-1360 it is disabled, because the real size of their
+PC-14xx and the PC-13xx it is disabled, because the real size of their
 displays is not known. It puts the LCD's dots on the clipboard as a picture
 at the real display's size. Here is a PC-1600 LCD, as it gets pasted:
 

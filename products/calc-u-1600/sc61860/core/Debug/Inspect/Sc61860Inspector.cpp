@@ -47,7 +47,7 @@ Sc61860Inspector::Sc61860Inspector(const Sc61860Board& board, std::uint16_t ramS
 
 bool Sc61860Inspector::pointersValid() const {
     const std::uint32_t start = word(sys_.basicStart), end = word(sys_.basicEnd), vars = word(sys_.variables);
-    return start >= basicStart() && start < end && end < vars && vars <= layout_.fixed;
+    return start >= basicStart() && start < end && end < vars && vars <= variablesEnd();
 }
 
 std::vector<InspectorEntry> Sc61860Inspector::menu() const {
@@ -55,7 +55,8 @@ std::vector<InspectorEntry> Sc61860Inspector::menu() const {
     for (const ViewName& v : kViews) {
         const std::string name = v.name;
         if (name == "dump-small-system" && sys_.basicOffset == 0) continue;
-        out.push_back({v.name, v.title ? v.title : layout_.systemTitle, v.group,
+        const char* title = name == "dump-small-system" ? layout_.smallTitle : v.title ? v.title : layout_.systemTitle;
+        out.push_back({v.name, title, v.group,
                        name != "dump-program" || pointersValid()});
     }
     return out;
@@ -66,14 +67,22 @@ std::optional<std::vector<std::string>> Sc61860Inspector::view(const std::string
     if (n == "inventory") return titled("Inventory", inventory());
     if (n == "sc61860") return titled("SC61860 View", sc61860());
     if (n == "basic") return titled("BASIC Area", basicArea());
-    if (n == "dump-basic") return dump("BASIC Area", basicStart(), layout_.fixed - 1);
+    if (n == "dump-basic") return dump("BASIC Area", basicStart(), variablesEnd() - 1);
     if (n == "dump-program") {
         if (!pointersValid()) return titled("Program", {"The BASIC pointers are not set."});
         return dump("Program", word(sys_.basicStart), word(sys_.basicEnd));
     }
     if (n == "dump-system") return dump(layout_.systemTitle, layout_.fixed, layout_.ramEnd);
-    if (n == "dump-small-system" && sys_.basicOffset > 0) return dump("Small System RAM", base_, basicStart() - 1);
-    if (n == "dump-display") return dump("Display RAM", layout_.displayRam, layout_.displayRam + 0xBF);
+    if (n == "dump-small-system" && sys_.basicOffset > 0) return dump(layout_.smallTitle, ramStart(), basicStart() - 1);
+    if (n == "dump-display") {
+        std::vector<std::string> out;
+        for (int i = 0; i < layout_.displayDrivers; ++i) {
+            const std::uint32_t at = layout_.displayRam + static_cast<std::uint32_t>(i) * kDisplayDriverStep;
+            if (i > 0) out.push_back("");
+            for (std::string& line : dump("Display RAM", at, at + 0xBF)) out.push_back(std::move(line));
+        }
+        return out;
+    }
     if (n == "dump-iram")   // the SC61860's 96 bytes
         return titled("Internal RAM 00–5F", calcu::formats::hexDump(
                                                  0, 0x5F, [&](std::uint32_t a) { return board_.cpu().ram(std::uint8_t(a)); }, 2));
@@ -109,7 +118,7 @@ void Sc61860Inspector::computed(TextTable& t) const {
     t.addRow({"Program", "", fmt("%d", end - start + 1), fmt("%04X … %04X, both markers counted", s, e)});
     t.addRow({"Reserve", "", fmt("%d", start - int(basicStart())),
               fmt("machine-code reserve, %04X up to %04X", unsigned(basicStart()), s)});
-    t.addRow({"Variables", "", fmt("%d", int(layout_.fixed) - vars), fmt("%04X − %04X", unsigned(layout_.fixed), v)});
+    t.addRow({"Variables", "", fmt("%d", int(variablesEnd()) - vars), fmt("%04X − %04X", unsigned(variablesEnd()), v)});
 }
 
 std::string Sc61860Inspector::forLevel(std::uint8_t v) {
@@ -140,7 +149,7 @@ std::vector<std::string> Sc61860Inspector::basicArea() const {
         if (hi >= lo) t.addRow({range(lo, hi), sizeLabel(hi - lo + 1), what});
     };
     const unsigned s = sys_.basicStart, e = sys_.basicEnd;
-    if (sys_.basicOffset > 0) row(base_, basicStart() - 1, "small system RAM");
+    if (sys_.basicOffset > 0) row(ramStart(), basicStart() - 1, layout_.smallHolds);
     const bool valid = pointersValid();
     if (valid) {
         const std::uint32_t start = word(s), end = word(e), vars = word(sys_.variables), merge = word(sys_.mergeStart);
@@ -152,17 +161,18 @@ std::vector<std::string> Sc61860Inspector::basicArea() const {
             row(start, end, fmt("program (%04X … %04X)", s, e));
         }
         row(end + 1, vars - 1, "free");
-        row(vars, layout_.fixed - 1, fmt("arrays and two-letter variables (%04X …)", unsigned(sys_.variables)));
+        row(vars, variablesEnd() - 1, fmt("arrays and two-letter variables (%04X …)", unsigned(sys_.variables)));
     } else {
-        row(basicStart(), layout_.fixed - 1, "program and variables (the pointers are not set)");
+        row(basicStart(), variablesEnd() - 1, "program and variables (the pointers are not set)");
     }
+    row(variablesEnd(), layout_.fixed - 1, "not used by BASIC");
     row(layout_.fixed, layout_.system - 1, "fixed variables Z … A");
     row(layout_.system, layout_.ramEnd, layout_.systemHolds);
     std::vector<std::string> out = t.render();
     if (valid)
-        addNote(out, fmt("RAM base %04X; MEM %d bytes free.", unsigned(base_), int(word(sys_.variables)) - int(word(e)) - 1));
+        addNote(out, fmt("RAM base %04X; MEM %d bytes free.", unsigned(ramStart()), int(word(sys_.variables)) - int(word(e)) - 1));
     else
-        addNote(out, fmt("RAM base %04X.", unsigned(base_)));
+        addNote(out, fmt("RAM base %04X.", unsigned(ramStart())));
     return out;
 }
 

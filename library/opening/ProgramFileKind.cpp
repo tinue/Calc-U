@@ -69,9 +69,8 @@ bool AssemblySourceKind::takes(const OpenedFile& f) const { return f.bytes && is
 
 CommandOutcome AssemblySourceKind::open(const OpenedFile& f, Way way, sessions::SessionContext& ctx) {
     const std::string name = fileNameOf(f);
-    const std::optional<machine::ModelId> model =
-        ctx.machine() ? std::optional(ctx.machine()->model()) : std::nullopt;
-    auto assembled = assembleForLoading(loaders_.now(), name, f.path, *f.bytes, model ? &*model : nullptr, ctx.appLog());   // takes() saw the bytes
+    const machine::MachineDescriptor* running = ctx.machine() ? &ctx.machine()->descriptor() : nullptr;
+    auto assembled = assembleForLoading(loaders_.now(), name, f.path, *f.bytes, running, ctx.appLog());   // takes() saw the bytes
     if (const auto* why = std::get_if<std::string>(&assembled)) return Refused{*why};
     AssembledProgram& a = std::get<AssembledProgram>(assembled);
     // On as the loadable file would open.

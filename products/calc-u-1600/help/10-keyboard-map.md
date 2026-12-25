@@ -2,8 +2,8 @@
 
 How the keys of your computer's keyboard reach the machine's keys. The
 map is the same on the desktop and in the browser. The first tables are for
-the PC-1500, PC-1500A and PC-1600; the PC-14xx and the PC-1360 have
-[their own](#the-pc-14xx-and-the-pc-1360).
+the PC-1500, PC-1500A and PC-1600; the PC-14xx and the PC-13xx have
+[their own](#the-pc-14xx-and-the-pc-13xx).
 Typing into the faceplate, Paste Text and a preset's typed text follow
 the same character rules ([Getting started](02-getting-started.md),
 [shared Getting started](../../../library/help/02-getting-started.md)).
@@ -128,9 +128,9 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
   layout, Option-U then U on a US Mac): the product takes part in the system's input
   method and types the composed character.
 
-## The PC-14xx and the PC-1360
+## The PC-14xx and the PC-13xx
 
-| Key | PC-14xx | PC-1360 |
+| Key | PC-14xx | PC-13xx |
 |---|---|---|
 | Return / Enter | `ENTER` | `ENTER` |
 | ↑ ↓ ← → | `▲` `▼` `◀` `▶` | `▲` `▼` `◀` `▶` |
@@ -150,7 +150,7 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:
 
-| Typed character | PC-14xx | PC-1360 |
+| Typed character | PC-14xx | PC-13xx |
 |---|---|---|
 | `!` `"` `#` `$` `%` `&` `?` | Shift+`Q` `W` `E` `R` `T` `Y` `U` | the same |
 | `@` | Shift+`I` | Shift+`P` |
@@ -178,4 +178,4 @@ F1 to F6 stay your computer's keys.
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
-PC-14xx and the PC-1360, nor `CAL`; click them on the faceplate.
+PC-14xx and the PC-13xx, nor `CAL`; click them on the faceplate.

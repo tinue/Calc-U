@@ -121,7 +121,8 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // banks and its RAM on a card, its clock the PC-1403's (unverified). The
 // PC-1350 has 4 KB of its own at 6000-6FFF and a card below them: its row's
 // RAM is that with the largest card. The POWER switch leaves 5A in (20), A5
-// is its automatic power-off [ROM:pc1350/cpu-1350.rom@04BF].
+// is its automatic power-off [ROM:pc1350/cpu-1350.rom@04BF]. The Japanese
+// PC-1350, the PC-1350J, is the same machine without the export model's jumper.
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
 // (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116),
@@ -158,8 +159,12 @@ const std::vector<Model1403>& models() {
          false, false},
         {kPc1350, kPc1350, "SC61860A13", B::Pc1350, Board1350::kCyclesPerSecond, &Sc61860Keyboard::pc1350(),
          &Sc61860Lcd::pc1350(), &kPc1350Roms, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
-         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350, false, 1, false, false, "cls", 0x6F11, 0x01, 0x5A,
-         kRamCard1350PinOut, true},
+         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350, false, 1, true, true, "cls", 0x6F11, 0x01, 0x5A,
+         kRamCard1350PinOut},
+        {kPc1350J, kPc1350, "SC61860A13", B::Pc1350, Board1350::kCyclesPerSecond, &Sc61860Keyboard::pc1350(),
+         &Sc61860Lcd::pc1350(), &kPc1350Roms, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
+         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350J, false, 1, true, true, "cls", 0x6F11, 0x01, 0x5A,
+         kRamCard1350PinOut, kPc1350},
     };
     return m;
 }

@@ -374,7 +374,7 @@ one.
 | Flags | in the Variables C, IE, Z, V, H (LH580x) and C, N, PV, H, Z, S (Z80); in expressions <flag>F: LH580x `CF`, `IEF`, `ZF`, `VF`, `HF`; Z80 `CF`, `NF`, `PVF`, `HF`, `ZF`, `SF` |
 | Byte order of `w[a]` | LH580x high byte first, Z80 low byte first |
 
-### PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350
+### PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350, PC-1350J
 
 | Item | Rule |
 |---|---|
@@ -383,7 +383,7 @@ one.
 | `reset` | `none`, `reset`, `allReset` |
 | Qualifier key | `bank` (listings and symbols, not `program`), a number from &00 to &0B, the ROM bank by the value that selects it (PC-1403: latch 08 to 0B, PC-1460: latch 00 to 03, PC-1360: register 00 to 07); written "bank 0x0a"; a breakpoint in such a listing is told "Only while bank 0x0a" and holds only while that bank is switched in at 4000–7FFF |
 | `program` | `bin`, `listing`, `symbols`, `cpu`, `address`, `entry`, `after`, `cleanStart`, or in memory `debugInfo`, `debugInfoDir` in place of `bin`, `listing`, `symbols`, `address`; `bin` is what the program loader takes as machine code: headerless code, or a `CSAVE M` image (its address from the header) |
-| ROM sources | Calc-U-SDK `machines/*/disasm/` (`app/SharpDapProduct`): PC-1403H and PC-1403 (`pc1403/disasm/pc1403h/`) INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b`; PC-1401 and PC-1402 (`pc1401/`), PC-1421 (`pc1421/`), PC-1261 (`pc1261/`, named `PC1260-…`), PC-1350 (`pc1350/`, both ROM versions) CPU at 0000, BAS at 8000; PC-1460 (`pc1460/`) INTROM at 0000, BANK00…03 at 4000 with `bank 0x00`…`0x03`; PC-1360 (`pc1360/`, both ROM versions) CPU at 0000, B0…B7 at 4000 with `bank 0x00`…`0x07` |
+| ROM sources | Calc-U-SDK `machines/*/disasm/` (`app/SharpDapProduct`): PC-1403H and PC-1403 (`pc1403/disasm/pc1403h/`) INTROM at 0000, BANK08…0B at 4000 with `bank 0x08`…`0x0b`; PC-1401 and PC-1402 (`pc1401/`), PC-1421 (`pc1421/`), PC-1261 (`pc1261/`, named `PC1260-…`), PC-1350 and PC-1350J (`pc1350/`, both ROM versions) CPU at 0000, BAS at 8000; PC-1460 (`pc1460/`) INTROM at 0000, BANK00…03 at 4000 with `bank 0x00`…`0x03`; PC-1360 (`pc1360/`, both ROM versions) CPU at 0000, B0…B7 at 4000 with `bank 0x00`…`0x07` |
 | Documents made on the fly | in 4000–7FFF of a PC-1403, PC-1460 or PC-1360 with the bank in now ("`5D97 (bank 0x0b).asm`"), elsewhere none |
 | Instructions | cuasm's `sc61860` (`lidp 0x3C00`, `ptc 2, 0xE0F0`); a `dtc` right after the `ptc` that counts its table takes the table in (its entries and default: one line, its bytes) |
 | Default load address | for headerless code, the lowest address of a listing line with bytes (comment and constant lines carry none) |

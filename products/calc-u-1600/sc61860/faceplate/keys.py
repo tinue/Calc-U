@@ -7,9 +7,9 @@
 
 One table per layout group, the layout of the group's first model as build_svg.build() gives it,
 without rendering; the group's other models differ only in their print, so the one table serves
-them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1360 has
-a table of its own from build_svg_1360.build(): both its SHIFT wells under `shift`, its LCD one
-grid of 150 x 32 dots (one cell). A table holds
+them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1360, the PC-1350 and
+the PC-1350J have a table each from build_svg_1360.build(): both SHIFT wells under `shift`, the LCD
+one grid of 150 x 32 dots (one cell); the PC-1350J's glass has the indicator KANA too. A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
 the indicator boxes (the core's indicator names) with their captions, the segments' art, the POWER switch
 (the core's control `power`; the art shows it ON, the group's overlay at OFF, overlay.py) and the
@@ -34,6 +34,10 @@ TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # next to the faceplates, every model of the group takes it)
 GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.webp"),
           ("pc1401", "1401", ("1402",), "pc1401-power-off.webp"))
+# (table name, model of build_svg_1360, the POWER switch's overlay)
+DOT_GLASSES = (("pc1360", "1360", "pc1360-power-off.webp"),
+               ("pc1350", "1350", "pc1350-power-off.webp"),
+               ("pc1350j", "1350jp", "pc1350jp-power-off.webp"))
 
 
 def num(v):
@@ -68,15 +72,15 @@ def group(name, model, same, overlay):
     return tables(name, lay, list(lay["keys"].items()), overlay)
 
 
-def pc1360():
-    """The PC-1360's tables: its layout in the shape of the groups'."""
-    _, lay = build_svg_1360.build()
+def dot_glass(name, model, overlay):
+    """The tables of a model of build_svg_1360: its layout in the shape of the groups'."""
+    _, lay = build_svg_1360.build(model=model)
     lcd = lay["lcd"]
     lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
                              dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"], chars=1,
                              cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
     keys = [("shift" if n == "shift-panel" else n, r) for n, r in lay["keys"].items()]
-    return tables("pc1360", lay, keys, "pc1360-power-off.webp")
+    return tables(name, lay, keys, overlay)
 
 
 def tables(name, lay, key_rects, overlay):
@@ -126,9 +130,9 @@ constexpr Lcd kLcd{{
 
 
 def table():
-    groups = "".join(group(*g) for g in GROUPS) + pc1360()
+    groups = "".join(group(*g) for g in GROUPS) + "".join(dot_glass(*g) for g in DOT_GLASSES)
     accessors = "".join(f"const FaceplateLayout& {n}Layout() {{ return {n}::kLayout; }}\nconst Lcd& {n}Lcd() {{ return {n}::kLcd; }}\n"
-                        for n in [g[0] for g in GROUPS] + ["pc1360"])
+                        for n in [g[0] for g in (*GROUPS, *DOT_GLASSES)])
     return f"""// Written by faceplate/keys.py from faceplate/build_svg.py and build_svg_1360.py; do not edit
 // (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"

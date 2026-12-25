@@ -286,21 +286,6 @@ TEST(ram_card_pc1350_slot) {
     CHECK(r.line("preset " + preset).starts_with("refused"));
 }
 
-// Its export link in a preset and as a command; no other model has one.
-TEST(export_link_switch_is_the_pc1350s) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
-    TempFolder tmp("c1350-link");
-    const std::string preset = tmp.str() + "/kana.pc1350";
-    std::ofstream(preset, std::ios::binary) << "format-version: 2\nmodel: PC-1350\nkeys:\n  - switch: export-link off\n"
-                             "  - switch: power off\n  - wait: 1s\n  - switch: power on\n  - wait: 1s\n  - key: sml\n";
-    Run r;
-    CHECK_EQ(r.line("preset " + preset), std::string("done\n"));
-    CHECK(r.done("wait"));
-    CHECK(has(r.line("display-text"), "KANA"));
-    CHECK(r.done("model PC-1360"));
-    CHECK(r.line("switch export-link off").starts_with("refused"));
-}
-
 // A card Name & Saved while its program runs, swapped for a fresh one
 // (which the ROM asks to clear), then loaded by a fresh machine: the
 // program is there, and a change made after Name & Save is in it too.

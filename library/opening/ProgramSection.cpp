@@ -57,7 +57,7 @@ public:
     Task<ItemResult> carryOut(RunContext& run) override {
         machine::Machine* m = run.machine();
         if (!m) co_return ItemResult{false, sessions::kNoMachine, {}};
-        if (std::string why = machine::wrongMachine(lastPartOf(name), machines, m->model()); !why.empty())
+        if (std::string why = machine::wrongMachine(lastPartOf(name), machines, m->descriptor()); !why.empty())
             co_return failed(std::move(why));
         switch (way) {
             case ProgramWay::LoadBasic: {

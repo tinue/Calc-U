@@ -122,6 +122,14 @@ TEST(default_model_and_rom) {
     CHECK_EQ(defaultModel(f, "Model-A"), std::string("Model-B"));
     CHECK(f.set("default-model", "Model-A", "Model-A").ok);
     CHECK_EQ(defaultModel(f, "Model-B"), std::string("Model-A"));
+    {   // a default that is not the last
+        ProductDecl first = d;
+        first.keys = {family::defaultModel(d.modelGroups[0], "Model-A")};
+        SettingsFile g = SettingsFile::defaultsOnly(first);
+        CHECK_EQ(defaultModel(g, "Model-B"), std::string("Model-A"));
+        CHECK(g.set("default-model", "Model-A", "Model-B").ok);
+        CHECK_EQ(defaultModel(g, "Model-A"), std::string("Model-B"));
+    }
     // A model of no group, or of another one, counts as missing.
     CHECK(f.set("default-model", "Model-A", "Model-C").ok);
     CHECK_EQ(defaultModel(f, "Model-A"), std::string("Model-B"));

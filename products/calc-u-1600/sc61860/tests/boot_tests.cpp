@@ -35,12 +35,13 @@ struct Booted {
     c1403::DisplayFont1403 font = c1403::displayFont(roms.set.get());
     std::unique_ptr<Machine> machine;
     const char* model;
+    std::optional<VariantId> variant;
 
-    explicit Booted(const char* m = c1403::kPc1403H) : model(m) {}
+    explicit Booted(const char* m = c1403::kPc1403H, std::optional<VariantId> v = {}) : model(m), variant(std::move(v)) {}
 
     bool build() {
         if (!roms.ok()) return false;
-        machine = c1403::test::buildMachine(roms, model);
+        machine = c1403::test::buildMachine(roms, model, nullptr, 0, variant);
         return machine != nullptr;
     }
     std::string text() {
@@ -76,9 +77,6 @@ struct Booted {
             if (screen().find(want) != std::string::npos) return true;
         }
         return false;
-    }
-    void exportLink(bool on) {
-        first<calcu::peripherals::Controls>(*machine)->set(ControlId{c1403::Pc140xMachine::kExportLink}, on);
     }
     std::string lit() {
         std::string on;
@@ -470,7 +468,7 @@ TEST(pc1261_mode_moves_the_slide_switch) {
     CHECK_EQ(after("key shift mode"), std::string("indicators: RSV DEG"));
 }
 
-// The PC-1350 (harness only) asks nothing: RUN mode, BASIC from the start of
+// The PC-1350 asks nothing: RUN mode, BASIC from the start of
 // the RAM + 30 [6F01]. MEM is what Sharp's manual gives for 4, 12 and 20 KB.
 TEST(pc1350_finds_its_memory) {
     Booted b(c1403::kPc1350);
@@ -595,40 +593,23 @@ TEST(pc1350_keeps_its_program) {
     }
 }
 
-// The export link open: from the next start on the same ROM is the Japanese
-// machine's: SML lights KANA, the letters give katakana, SHIFT * the yen
-// sign. The program stays through the POWER switch, the link where it is
-// through a cold boot. Closed again: small letters.
-TEST(pc1350_export_link) {
-    Booted b(c1403::kPc1350);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
-    const auto powerCycled = [&] {
-        b.power(false);
-        b.machine->advance(b.machine->descriptor().tickRate);
-        b.power(true);
-        CHECK(b.runUntil("RUN MODE\n>", 3.0));
-    };
-    b.machine->coldBoot();
-    CHECK(b.runUntil("RUN MODE\n>", 3.0));
-    b.type({"mode", "1", "0", "p", "r", "i", "n", "t", "spc", "7", "enter"});
-    b.machine->advance(b.machine->descriptor().tickRate);
-    b.exportLink(false);
-    b.machine->advance(b.machine->descriptor().tickRate);
-    CHECK_EQ(b.peek(0x6F16) & 0x80, 0);   // read at the start only
-    powerCycled();
-    CHECK_EQ(b.peek(0x6F16) & 0x80, 0x80);
-    b.type({"sml", "a", "shift", "mul"});
-    CHECK(b.runUntil("ﾀ¥", 1.0));
-    CHECK_EQ(b.lit(), std::string("RUN KANA"));
-    b.type({"cls", "sml", "mode", "l", "i", "s", "t", "enter"});
-    CHECK(b.runUntil("10:PRINT 7", 2.0));
-    b.machine->coldBoot();
-    CHECK(b.runUntil("RUN MODE\n>", 3.0));
-    CHECK_EQ(b.peek(0x6F16) & 0x80, 0x80);
-    b.exportLink(true);
-    powerCycled();
-    CHECK_EQ(b.peek(0x6F16) & 0x80, 0);
-    b.type({"sml", "a"});
-    CHECK(b.runUntil("a", 1.0));
-    CHECK_EQ(b.lit(), std::string("RUN SML"));
+// The PC-1350J, the same ROM without the export model's jumper: SML lights
+// KANA, the letters give katakana, SHIFT * the yen sign; it stays so through
+// the POWER switch. The PC-1350 has small letters. With both ROM versions.
+TEST(pc1350j_is_the_japanese_machine) {
+    for (const bool japanese : {true, false})
+        for (const char* version : {"1", "0"}) {
+            Booted b(japanese ? c1403::kPc1350J : c1403::kPc1350, VariantId{version});
+            SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+            b.machine->coldBoot();
+            CHECK(b.runUntil("RUN MODE\n>", 3.0));
+            b.power(false);
+            b.machine->advance(b.machine->descriptor().tickRate);
+            b.power(true);
+            CHECK(b.runUntil("RUN MODE\n>", 3.0));
+            CHECK_EQ(b.peek(0x6F16) & 0x80, japanese ? 0x80 : 0);
+            b.type({"sml", "a", "shift", "mul"});
+            CHECK(b.runUntil(japanese ? "ﾀ¥" : "a", 1.0));
+            CHECK_EQ(b.lit(), std::string(japanese ? "RUN KANA" : "RUN SML"));
+        }
 }

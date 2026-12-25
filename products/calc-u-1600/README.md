@@ -1,7 +1,7 @@
 # Calc-U-1600
 
 Calc-U-1600 is an emulator for the Sharp pocket computers PC-1500,
-PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360, built as a Qt6 desktop app (macOS / Linux / Windows).
+PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1350 and PC-1350J, built as a Qt6 desktop app (macOS / Linux / Windows).
 The same emulator runs in the browser at
 <https://calc-u.org/1600/play/>.
 
@@ -42,7 +42,7 @@ then runs offline.
   **File ▸ Import Media…** brings files in, **File ▸ Saved
   Media…** downloads or deletes them. Only one tab saves; a second tab
   says so.
-- A link can choose the model (`PC-1500` … `PC-1360`) and a
+- A link can choose the model (`PC-1500` … `PC-1350J`) and a
   bundled preset to start with:
   `https://calc-u.org/1600/play/?model=PC-1600&preset=pc1600/plotter/lissajou-1600.pc1600`.
 - Not in the browser: the debugger, the serial ports, the host drive, and Machine ▸ Trace and Run Log ▸.

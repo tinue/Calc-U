@@ -25,7 +25,7 @@ std::string startupModel(const SettingsFile& settings, const std::vector<std::st
 // empty means that no startup preset is set.
 std::string startupPreset(const SettingsFile& settings, std::string_view model);
 // The default model of the group `model` is in: [default-model], else the
-// group's most powerful model. A model in no group is its own.
+// group's own default (ProductDecl::defaultOf). A model in no group is its own.
 std::string defaultModel(const SettingsFile& settings, std::string_view model);
 // [rom] <model>: the variant the model starts in; empty: its default variant.
 std::string startupRom(const SettingsFile& settings, std::string_view model);

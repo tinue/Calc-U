@@ -19,3 +19,5 @@ Root: HKA; Subkey: "Software\Classes\.pc1403"; ValueType: string; ValueData: "{#
 Root: HKA; Subkey: "Software\Classes\.pc1401"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1402"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1360"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1350"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1350j"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue

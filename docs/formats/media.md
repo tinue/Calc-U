@@ -11,7 +11,7 @@ the fifth, has a format of its own (§5).
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
 | Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); the CE-126P's | [1600], [1403] |
-| RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360, `slot-1` of the PC-1460 and the PC-1350 (8 and 16 KB) | [1403: PC-1360, PC-1460, PC-1350] |
+| RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360, `slot-1` of the PC-1460 and of the PC-1350 and PC-1350J (8 and 16 KB) | [1403: PC-1360, PC-1460, PC-1350, PC-1350J] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
 
@@ -385,7 +385,7 @@ A RAM card of the PC-1360, the PC-1460 and the PC-1350: battery-backed static RA
 32 KB and nothing else, no controller and no ID. The file holds the
 card's bytes and its size, nothing about what the ROM keeps in it; which
 Sharp card it was (CE-212M, CE-2H32M …) and its shape are not stored. The
-module slots hold the cards, the PC-1350's those of 8 and 16 KB: the templates are the product's
+module slots hold the cards, the PC-1350's and PC-1350J's those of 8 and 16 KB: the templates are the product's
 bundled cards, one per size, empty (`RAM card 8 KB`; Calc-U-1600's
 `frontends/qt6/resources/cards/`);
 Name & Save of a card in a slot makes an instance. The reader and writer:

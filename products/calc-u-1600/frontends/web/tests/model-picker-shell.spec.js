@@ -106,7 +106,7 @@ test('the keys move in the list and do not reach the machine', async ({ page }) 
   await h.gotoReady(page);
   const before = await h.screen(page);
   await page.locator(c('bar-model')).click();
-  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);   // PC-1360, 1402, 1403H ›
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);   // PC-1350, 1360, 1402, 1403H ›
   await expect(second(page)).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(second(page)).toHaveCount(0);

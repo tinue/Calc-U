@@ -55,17 +55,19 @@ inline std::string largestCard(const std::string& model) {
 // PC-1350 16 KB): all but the PC-1350 show only `*` without one.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
-                                                             int soundRate = 0) {
+                                                             int soundRate = 0,
+                                                             std::optional<calcu::machine::VariantId> variant = {}) {
     using namespace calcu::machine;
     BuildRequest req;
     req.model = ModelId{model};
+    req.variant = variant;
     req.soundRate = soundRate;
     const MachineDescriptor* d = cardCatalogue().model(req.model);
     if (!d || !set.set) {
         if (error) *error = d ? "no ROM set" : "unknown model " + model;
         return nullptr;
     }
-    req.roms = set.set->imagesFor(*d, std::nullopt);
+    req.roms = set.set->imagesFor(*d, variant);
     if (modelOf(model)->cardSlots) {
         PeripheralRequest card;
         card.place = PlacePath{{PlaceName{kSlot1}}};

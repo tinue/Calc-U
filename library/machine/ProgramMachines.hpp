@@ -1,5 +1,5 @@
 #pragma once
-#include "machine/Ids.hpp"
+#include "machine/Descriptor.hpp"
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,7 +15,8 @@ namespace calcu::machine {
 std::string modelOfMachineName(std::string_view name);
 
 // Why `program` (its file name) does not load on `running`: it names
-// machines and `running` is none of them. "" when it loads, or names none.
-std::string wrongMachine(std::string_view program, const std::vector<std::string>& machines, const ModelId& running);
+// machines and `running` is none of them, nor a regional version of one. ""
+// when it loads, or names none.
+std::string wrongMachine(std::string_view program, const std::vector<std::string>& machines, const MachineDescriptor& running);
 
 } // namespace calcu::machine
