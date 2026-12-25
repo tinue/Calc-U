@@ -390,7 +390,7 @@ TEST(pc1261_slide_switch_and_two_lines) {
     CHECK(b.screen().starts_with("AAAAAAAAAAAAAAAAAAAAAAAA\nBB"));
 }
 
-// The PC-1460 (harness only) finds a fresh card of every size, asks before
+// The PC-1460 finds a fresh card of every size, asks before
 // it clears it, and has BASIC from the card's start + 30 [FF01].
 TEST(pc1460_finds_every_card_size) {
     Booted b(c1403::kPc1460);
@@ -409,6 +409,28 @@ TEST(pc1460_finds_every_card_size) {
     CHECK(b.runUntil("*", 3.0));
     b.machine->advance(b.machine->descriptor().tickRate);
     CHECK(b.text().find("CLEAR") == std::string::npos);
+}
+
+// LOCK (matrix code 1A) keeps SHIFT for every key until it is pressed again
+// [ROM:pc1460/extrom00.bin@50E8]; the SHIFT key alone goes off with the next.
+TEST(pc1460_lock_key_locks_shift) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    c1403::test::Run r;
+    if (!c1403::test::ready(r, c1403::kPc1460)) return;
+    const auto shown = [&] { return r.line("display-text"); };
+    CHECK(c1403::test::mode(r, "RUN"));
+    CHECK(r.done("key lock"));
+    CHECK(r.done("wait"));
+    CHECK(c1403::test::has(shown(), "SHIFT"));
+    CHECK(r.done("key q e"));
+    CHECK(r.done("wait"));
+    CHECK(c1403::test::has(shown(), "!#") && c1403::test::has(shown(), "SHIFT"));
+    CHECK(r.done("key lock"));
+    CHECK(r.done("wait"));
+    CHECK(!c1403::test::has(shown(), "SHIFT"));
+    CHECK(r.done("key shift q e"));
+    CHECK(r.done("wait"));
+    CHECK(c1403::test::has(shown(), "!#!E") && !c1403::test::has(shown(), "SHIFT"));
 }
 
 // Its POWER switch off and on keeps the card's program; so does the card as

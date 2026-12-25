@@ -1,13 +1,13 @@
 # The harness with the SC61860 models
 
 `calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360, PC-1350 and PC-1350J as it runs the PC-1600 (`model PC-1403H`, a preset);
+PC-1460, PC-1360, PC-1350 and PC-1350J as it runs the PC-1600 (`model PC-1403H`, a preset);
 `--product c1403` is its alias that starts the PC-1403H instead of the
 startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
-no INSPECTOR, whose views are the PC-1401's. So do the PC-1261
-(`.pc1261`) and the PC-1460 (`.pc1460`), below. The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
+no INSPECTOR, whose views are the PC-1401's. So does the PC-1261
+(`.pc1261`), below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
 their own section, too. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
@@ -28,7 +28,8 @@ other values and commands are in its
 
 ## PC-1261 and PC-1460
 
-Harness only, no INSPECTOR. Their BASIC is libsharpdx's: listings (`open`,
+The PC-1261 runs in the harness only and has no INSPECTOR; the PC-1460 runs
+in the apps too, with the PC-1403's views. Their BASIC is libsharpdx's: listings (`open`,
 `list-basic`, `c1600 save-basic`) and tape images work as on the PC-1403.
 
 | | PC-1261 | PC-1460 |

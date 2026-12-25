@@ -13,8 +13,11 @@
     <file alias="pc1350jp-segments.webp">faceplates/pc1350jp-segments.webp</file>
     <file alias="pc1350jp.webp">faceplates/pc1350jp.webp</file>
     <file alias="pc1360-power-off.webp">faceplates/pc1360-power-off.webp</file>
+    <file alias="pc1460-power-off.webp">faceplates/pc1460-power-off.webp</file>
     <file alias="pc1360-segments.webp">faceplates/pc1360-segments.webp</file>
+    <file alias="pc1460-segments.webp">faceplates/pc1460-segments.webp</file>
     <file alias="pc1360.webp">faceplates/pc1360.webp</file>
+    <file alias="pc1460.webp">faceplates/pc1460.webp</file>
     <file alias="pc1401-power-off.webp">faceplates/pc1401-power-off.webp</file>
     <file alias="pc1401-segments.webp">faceplates/pc1401-segments.webp</file>
     <file alias="pc1401.webp">faceplates/pc1401.webp</file>

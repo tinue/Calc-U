@@ -18,6 +18,7 @@ product [preset] PC-1350
 product [preset] PC-1360
 product [preset] PC-1401
 product [preset] PC-1403
+product [preset] PC-1460
 product [preset] PC-1500
 product [preset] PC-1600
 family [storage] save-folder

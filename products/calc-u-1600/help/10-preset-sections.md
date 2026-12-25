@@ -12,17 +12,17 @@ in [Presets](06-presets.md).
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1); any case (required unless `family:` is given) |
-| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1360`, `PC-1350` (also the PC-1350J) |
+| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1460`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1); any case (required unless `family:` is given) |
+| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1460`, `PC-1360`, `PC-1350` (also the PC-1350J) |
 | `preset-name:` | the short name a list shows once the preset is chosen; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |
 | `timeout:` | the longest wait for the computer to become idle between two items, in seconds of emulated time; default `3600` |
 | `printer:` | `CE-150`, `CE-1600P[:new\|old]` (default new; PC-1600); `CE-126P` (PC-14xx, PC-13xx) |
-| `disk-drive:` | `CE-140F` (PC-1403H, PC-1403, PC-1360) |
+| `disk-drive:` | `CE-140F` (PC-1403H, PC-1403, PC-1460, PC-1360) |
 | `interface:` | `CE-158` (PC-1500, PC-1500A, PC-1600) |
-| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` on the PC-1600 and PC-1360 only. On the PC-13xx a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
+| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` on the PC-1600 and PC-1360 only. On the PC-1460 and the PC-13xx a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
 | `slot-1-rom:`, `slot-2-rom:` | `{ file: … }`: a ROM file whose bytes replace the ROM of the module in that slot ([below](#slot-n-rom)); PC-1500, PC-1500A, PC-1600 |
-| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), or `X:` or `Y:` (PC-1403H, PC-1403, PC-1360; [The host drive](09-host-drive.md)) |
+| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), or `X:` or `Y:` (PC-1403H, PC-1403, PC-1460, PC-1360; [The host drive](09-host-drive.md)) |
 | `bus-rom:` | ROM files on the 60-pin connector ([below](#bus-rom)); PC-1500, PC-1500A, PC-1600 |
 | `debug:` | the debugger's set-up of a project preset ([below](#debug)) |
 
@@ -71,7 +71,8 @@ also `ctrl`, `kbii` and `bs`.
 | `: ;` | — | `colon`, `semicolon` |
 | ENTER, SPACE, BRK | `enter`, `spc`, `brk` | the same |
 | SHIFT, DEF | `shift`, `def` | the same |
-| SML | `sml` (PC-1403H, PC-1403) | `sml` |
+| SML | `sml` (PC-1403H, PC-1403, PC-1460) | `sml` |
+| LOCK | `lock` (PC-1460) | — |
 | Clear | `cce` (C·CE) | `cls` |
 | Mode | `basic`, `cal` | `mode` |
 | Cursor | `up`, `down`, `left`, `right` | the same |

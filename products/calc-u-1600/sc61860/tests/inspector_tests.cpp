@@ -315,3 +315,42 @@ TEST(inspector_pc1350_halted_program) {
     CHECK(has(b, "│ 5FD9–5FFF │"));
     CHECK(has(b, "│ 6000–6C2F │"));
 }
+
+// The PC-1460: the PC-1403's rows, its RAM the card, its banks from 00; without
+// a card only what needs no RAM.
+TEST(inspector_pc1460_card) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    struct Case {
+        const char* card;
+        const char* start;
+        const char* mem;
+        const char* space;
+    };
+    for (const Case& c : {Case{"RAM-32K", "8030", "31454", "│ 8000–FFFF │ RAM card (32K) "},
+                          Case{"RAM-8K", "E030", "6878", "│ E000–FFFF │ RAM card (8K) "},
+                          Case{"RAM-2K", "F830", "734", "│ F800–FFFF │ RAM card (2K) "}}) {
+        Run r;
+        CHECK(r.done("model PC-1460"));
+        CHECK(r.done(std::string("attach slot-1 ") + c.card));
+        CHECK(r.done("wait"));
+        CHECK(r.done("key y"));
+        CHECK(r.done("wait"));
+        CHECK(!has(r.line("inspect"), "(not now)"));
+        const std::string p = r.line("inspect pointers");
+        CHECK(has(p, std::string("│ FF01 │ ") + c.start));
+        CHECK(has(p, std::string("│ MEM           │      │ ") + c.mem + " "));
+        CHECK(has(p, "20 21 22 23 24 25 │ intact"));
+        const std::string inv = r.line("inspect inventory");
+        CHECK(has(inv, "the SC61860A29's mask ROM"));
+        CHECK(has(inv, "│ ROM bank 00 ") && has(inv, "│ ROM bank 03 ") && !has(inv, "ROM bank 08"));
+        CHECK(has(inv, "│ RAM card "));
+        CHECK(has(r.line("inspect sc61860"), c.space));
+    }
+    Run r;
+    CHECK(r.done("model PC-1460"));
+    CHECK(r.done("wait"));
+    CHECK(has(r.line("inspect"), "pointers: Pointers (not now)"));
+    CHECK(has(r.line("inspect pointers"), "No RAM card in the slot."));
+    CHECK(has(r.line("inspect inventory"), "│ (empty) "));
+    CHECK(has(r.line("inspect sc61860"), "│ 8000–FFFF │ open bus "));
+}

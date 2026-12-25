@@ -105,7 +105,7 @@ TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
+    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
         CHECK_EQ(r.model(), std::string(model));
     }
@@ -269,6 +269,7 @@ TEST(app1403_keyboard_map) {
     for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
                            Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
                            Model{"PC-1261", c1403::Sc61860Keyboard::pc1261(), c1403::modelOf(c1403::kPc1261)->cyclesPerSecond},
+                           Model{"PC-1460", c1403::Sc61860Keyboard::pc1460(), c1403::modelOf(c1403::kPc1460)->cyclesPerSecond},
                            Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond},
                            Model{"PC-1350", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350)->cyclesPerSecond},
                            Model{"PC-1350J", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350J)->cyclesPerSecond}}) {

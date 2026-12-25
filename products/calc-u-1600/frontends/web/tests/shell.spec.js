@@ -190,7 +190,7 @@ test('the web settings', async ({ page }) => {
   await expect(dialog.locator(c('setting-storage-saved-media'))).toContainText("kept in this browser's storage");
   await page.locator(c('settings-page-models')).click();
   await expect(dialog.locator('tbody th'))
-    .toHaveText(['PC-1350 / 1350J', 'PC-1360', 'PC-1401 / 1402', 'PC-1403 / 1403H', 'PC-1500 / 1500A', 'PC-1600']);
+    .toHaveText(['PC-1350 / 1350J', 'PC-1360', 'PC-1401 / 1402', 'PC-1403 / 1403H', 'PC-1460', 'PC-1500 / 1500A', 'PC-1600']);
   // A startup preset by its description; the model by its name.
   const row = dialog.locator(c('setting-preset-PC-1500'));
   await row.selectOption({ label: 'CE-150 + CE-163F' }).catch(async () => {
@@ -296,7 +296,7 @@ test('help and about', async ({ page }) => {
   await expect(about.locator(c('about-version'))).toContainText(/Version \d+\./);
   expect(await about.locator('a').evaluateAll((as) => as.map((a) => a.href))).toEqual([
     'https://github.com/tinue/Calc-U', 'https://github.com/tinue/Calc-U/issues']);
-  await expect(about).toContainText('An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1360 and PC-1350 pocket computers.');
+  await expect(about).toContainText('An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1460, PC-1360 and PC-1350 pocket computers.');
   await about.locator(c('about-close')).click();
   await expect(about).toHaveCount(0);
 });

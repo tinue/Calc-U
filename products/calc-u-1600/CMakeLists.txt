@@ -245,7 +245,7 @@ if(CALCU_TESTS)
   # Linux; on macOS .bas, .bbin, .bin as Alternate, no .rom.
   calcu_add_test(CalcU1600OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1600
-                         "pc1500 pc1500a pc1600 pc1403h pc1403 pc1401 pc1402 pc1360 pc1350 pc1350j" "bas bbin bin")
+                         "pc1500 pc1500a pc1600 pc1403h pc1403 pc1401 pc1402 pc1360 pc1460 pc1350 pc1350j" "bas bbin bin")
   # The frontends take their colours from app/'s chrome (SharpChrome).
   calcu_add_test(CalcU1600ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The harness writes PC-1600 traces, tools/read_trace.py reads them

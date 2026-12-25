@@ -142,7 +142,7 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Insert (Windows, Linux) | — | `INS` |
 | Home | — | `CLS` |
 | Shift+Home | — | Shift+`CLS` |
-| End | `SML` (PC-1403H, PC-1403) | `SML` |
+| End | `SML` (PC-1403H, PC-1403, PC-1460) | `SML` |
 | Page Up | Shift+`◀` | Shift+`◀` |
 | Shift+Page Up | `DEF` | `DEF` |
 | Page Down | Shift+`▶` | Shift+`▶` |
@@ -178,4 +178,4 @@ F1 to F6 stay your computer's keys.
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
-PC-14xx and the PC-13xx, nor `CAL`; click them on the faceplate.
+PC-14xx and the PC-13xx, nor `CAL`, nor the PC-1460's `LOCK`; click them on the faceplate.

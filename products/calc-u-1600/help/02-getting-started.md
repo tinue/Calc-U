@@ -15,7 +15,7 @@ step.
 
 ## The first steps on a PC-14xx or PC-13xx
 
-The PC-1403H, PC-1403 and PC-1360 ask a question after a Cold boot, and
+The PC-1403H, PC-1403, PC-1460 and PC-1360 ask a question after a Cold boot, and
 the bundled startup presets answer it for you; the other models ask nothing. The PC-14xx then start as a
 calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 
@@ -33,11 +33,11 @@ If you removed the startup preset, you see the question itself:
 
 | Model | It asks | Your answer |
 |---|---|---|
-| PC-1403H, PC-1403 | `MEMORY ALL CLEAR O.K.?` | Enter or Y |
+| PC-1403H, PC-1403, PC-1460 | `MEMORY ALL CLEAR O.K.?` | Enter or Y |
 | PC-1360 | `RAM CARD S1 CLEAR O.K. ?` | Y |
 
-A PC-1360 without a RAM card shows only `*`: it has no memory of its own
-for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
+A PC-1360 or PC-1460 without a RAM card shows only `*`: they have no memory of
+their own for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
 
 ## The control bar and the Machine menu
 
@@ -60,13 +60,13 @@ Which model is the default is a setting
 the **▸** opens and closes a group there. **Machine ▸ Model ▸** in the menu bar
 has the same groups as submenus, and a click on a group only opens it.
 
-After the model picker come the memory slots (one on the PC-1500, PC-1500A, PC-1350 and PC-1350J, two on the PC-1600 and
-the PC-1360, none on the PC-14xx), and the peripherals:
+After the model picker come the memory slots (one on the PC-1500, PC-1500A, PC-1460, PC-1350 and PC-1350J, two on the PC-1600 and
+the PC-1360, none on the other models), and the peripherals:
 
 - **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.
 - **PC-1600:** a printer picker (No printer, CE-150, CE-1600P) and the
   button **CE-158**.
-- **PC-1403H, PC-1403 and PC-1360:** the button **CE-140F**.
+- **PC-1403H, PC-1403, PC-1460 and PC-1360:** the button **CE-140F**.
 
 The button of the CE-126P on the PC-14xx and the PC-13xx is not in the bar
 but at the left of the paper panel's header ([The CE-126P](05-peripherals.md#the-ce-126p)).
@@ -162,6 +162,9 @@ pixels, presses that key. Below, SHIFT is held and the LCD shows the SHIFT
 symbol:
 
 ![The PC-1500A faceplate with SHIFT held](images/02-faceplate-shift.png)
+
+**LOCK**, on the PC-1460 and only on its faceplate, holds SHIFT for every key
+until you press it again.
 
 **The PC-1350J** types katakana: its key カナ (the **End** key of your keyboard)
 lights カナ on the display, and the letter keys then type the characters

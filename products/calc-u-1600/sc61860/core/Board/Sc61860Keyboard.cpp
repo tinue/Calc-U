@@ -9,30 +9,36 @@ namespace {
 // IA s x IA m (s < m), the phase-1 keys.
 #define IA(s, m, name) {name, false, s, m}
 
-// The matrix in PC-140x-Keyboard.md, PC-1403 / PC-1403H.
-const Sc61860Keyboard::Key kPc1403Keys[] = {
-    P2(0, 0, "7"),     P2(0, 1, "8"),     P2(0, 2, "9"),     P2(0, 3, "div"),   P2(0, 4, "xm"),
-    P2(1, 0, "4"),     P2(1, 1, "5"),     P2(1, 2, "6"),     P2(1, 3, "mul"),   P2(1, 4, "rm"),
-    P2(1, 5, "shift"), P2(1, 6, "def"),   P2(1, 7, "sml"),
-    P2(2, 0, "1"),     P2(2, 1, "2"),     P2(2, 2, "3"),     P2(2, 3, "minus"), P2(2, 4, "mplus"),
-    P2(2, 5, "q"),     P2(2, 6, "a"),     P2(2, 7, "z"),
-    P2(3, 0, "0"),     P2(3, 1, "sign"),  P2(3, 2, "dot"),   P2(3, 3, "plus"),  P2(3, 4, "eq"),
-    P2(3, 5, "w"),     P2(3, 6, "s"),     P2(3, 7, "x"),
-    P2(4, 0, "hyp"),   P2(4, 1, "sin"),   P2(4, 2, "cos"),   P2(4, 3, "tan"),   P2(4, 5, "e"),
-    P2(4, 6, "d"),     P2(4, 7, "c"),
-    P2(5, 0, "hex"),   P2(5, 1, "deg"),   P2(5, 2, "ln"),    P2(5, 3, "log"),   P2(5, 5, "r"),
-    P2(5, 6, "f"),     P2(5, 7, "v"),
-    P2(6, 0, "exp"),   P2(6, 1, "pow"),   P2(6, 2, "sqrt"),  P2(6, 3, "sq"),    P2(6, 5, "t"),
-    P2(6, 6, "g"),     P2(6, 7, "b"),
-    IA(0, 1, "cce"),   IA(0, 2, "stat"),  IA(0, 3, "fse"),   IA(0, 4, "down"),  IA(0, 5, "y"),
-    IA(0, 6, "h"),     IA(0, 7, "n"),
-    IA(1, 2, "rpar"),  IA(1, 3, "recip"), IA(1, 4, "up"),    IA(1, 5, "u"),     IA(1, 6, "j"),
-    IA(1, 7, "m"),
-    IA(2, 3, "lpar"),  IA(2, 4, "left"),  IA(2, 5, "i"),     IA(2, 6, "k"),     IA(2, 7, "spc"),
-    IA(3, 4, "right"), IA(3, 5, "o"),     IA(3, 6, "l"),     IA(3, 7, "enter"),
-    IA(4, 5, "p"),     IA(4, 6, "comma"), IA(4, 7, "basic"),
-    IA(5, 7, "cal"),
-};
+// The keys of the PC-1403 / PC-1403H (the matrix in PC-140x-Keyboard.md), which
+// the PC-1460 has too.
+#define PC1403_COMMON                                                                              \
+    P2(0, 0, "7"),     P2(0, 1, "8"),     P2(0, 2, "9"),     P2(0, 3, "div"),   P2(0, 4, "xm"),    \
+    P2(1, 0, "4"),     P2(1, 1, "5"),     P2(1, 2, "6"),     P2(1, 3, "mul"),   P2(1, 4, "rm"),    \
+    P2(1, 5, "shift"), P2(1, 6, "def"),   P2(1, 7, "sml"),                                         \
+    P2(2, 0, "1"),     P2(2, 1, "2"),     P2(2, 2, "3"),     P2(2, 3, "minus"), P2(2, 4, "mplus"), \
+    P2(2, 5, "q"),     P2(2, 6, "a"),     P2(2, 7, "z"),                                           \
+    P2(3, 0, "0"),     P2(3, 1, "sign"),  P2(3, 2, "dot"),   P2(3, 3, "plus"),  P2(3, 4, "eq"),    \
+    P2(3, 5, "w"),     P2(3, 6, "s"),     P2(3, 7, "x"),                                           \
+    P2(4, 0, "hyp"),   P2(4, 1, "sin"),   P2(4, 2, "cos"),   P2(4, 3, "tan"),   P2(4, 5, "e"),     \
+    P2(4, 6, "d"),     P2(4, 7, "c"),                                                              \
+    P2(5, 0, "hex"),   P2(5, 1, "deg"),   P2(5, 2, "ln"),    P2(5, 3, "log"),   P2(5, 5, "r"),     \
+    P2(5, 6, "f"),     P2(5, 7, "v"),                                                              \
+    P2(6, 0, "exp"),   P2(6, 1, "pow"),   P2(6, 2, "sqrt"),  P2(6, 3, "sq"),    P2(6, 5, "t"),     \
+    P2(6, 6, "g"),     P2(6, 7, "b"),                                                              \
+    IA(0, 1, "cce"),   IA(0, 2, "stat"),  IA(0, 3, "fse"),   IA(0, 4, "down"),  IA(0, 5, "y"),     \
+    IA(0, 6, "h"),     IA(0, 7, "n"),                                                              \
+    IA(1, 2, "rpar"),  IA(1, 3, "recip"), IA(1, 4, "up"),    IA(1, 5, "u"),     IA(1, 6, "j"),     \
+    IA(1, 7, "m"),                                                                                 \
+    IA(2, 3, "lpar"),  IA(2, 4, "left"),  IA(2, 5, "i"),     IA(2, 6, "k"),     IA(2, 7, "spc"),   \
+    IA(3, 4, "right"), IA(3, 5, "o"),     IA(3, 6, "l"),     IA(3, 7, "enter"),                    \
+    IA(4, 5, "p"),     IA(4, 6, "comma"), IA(4, 7, "basic"),                                       \
+    IA(5, 7, "cal")
+
+const Sc61860Keyboard::Key kPc1403Keys[] = {PC1403_COMMON};
+
+// The PC-1460: the PC-1403's and LOCK, matrix code 1A, which locks SHIFT
+// [ROM:pc1460/extrom00.bin@5051].
+const Sc61860Keyboard::Key kPc1460Keys[] = {PC1403_COMMON, IA(5, 6, "lock")};
 
 // The keys the PC-1401 generation shares: the alphabetic block, the cursor,
 // mode and number keys, and the C·CE key; IB5 x IA7 has no key. The matrix
@@ -140,6 +146,7 @@ const Sc61860Keyboard::Key kPc1261Keys[] = {
 };
 constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro", 0x02}, {"rsv", 0x01}};
 
+#undef PC1403_COMMON
 #undef PC1401_COMMON
 #undef PC1350_COMMON
 #undef P2
@@ -149,6 +156,11 @@ constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro",
 
 const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1403() {
     static const Matrix m{kPc1403Keys, PowerSwitch::JoinsIa7Ia8};
+    return m;
+}
+
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1460() {
+    static const Matrix m{kPc1460Keys, PowerSwitch::JoinsIa7Ia8};
     return m;
 }
 

@@ -33,14 +33,15 @@ cs::ProductDecl makeDecl() {
         d.keys.push_back(cs::family::rom(m.model.value, variants, m.defaultVariant->value));
     }
     // A fresh install starts each group with its bundled startup preset (its
-    // printer and modules, the PC-1360's RAM card, without which it shows only
-    // `*`; the PC-1403s' answers the ROM's question whether to clear the
+    // printer and modules, the PC-1360's and PC-1460's RAM card, without which they show only
+    // `*`; the PC-1403s' and the PC-1460's answer the ROM's question whether to clear the
     // memory). The PC-1401, PC-1402 and PC-1350 ask nothing and need none.
     const std::map<std::string, std::string> startup{
         {"PC-1500", "examples:pc1500/startup/default-pc1500.pc1500"},
         {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"},
         {"PC-1403", "examples:pc1403/startup/default-pc1403.pc1403"},
-        {"PC-1360", "examples:pc1360/startup/default-pc1360.pc1360"}};
+        {"PC-1360", "examples:pc1360/startup/default-pc1360.pc1360"},
+        {"PC-1460", "examples:pc1460/startup/default-pc1460.pc1460"}};
     for (const auto& group : d.modelGroups) {
         const auto it = startup.find(group.front());
         d.keys.push_back(cs::family::presetFor(group, it == startup.end() ? std::string() : it->second));

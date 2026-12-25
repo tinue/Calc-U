@@ -113,7 +113,7 @@ TEST(pc1500_models_variants_and_fields) {
     // The models, the running one's variants and which runs.
     std::vector<std::string> models;
     for (const auto& m : s->models) models.push_back(m.id.value);
-    CHECK(models == (std::vector<std::string>{"PC-1350", "PC-1350J", "PC-1360", "PC-1401", "PC-1402", "PC-1403", "PC-1403H", "PC-1500", "PC-1500A",
+    CHECK(models == (std::vector<std::string>{"PC-1350", "PC-1350J", "PC-1360", "PC-1401", "PC-1402", "PC-1403", "PC-1403H", "PC-1460", "PC-1500", "PC-1500A",
                                                "PC-1600"}));   // group by group
     CHECK_EQ(s->model.value, std::string("PC-1500"));
     CHECK(ids(s->variants) == (std::vector<std::string>{"A01", "A03", "A04"}));

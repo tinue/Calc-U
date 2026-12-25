@@ -585,6 +585,7 @@ TEST(bundle_lists_todays_entries) {
                                            "startup pc1600/startup/default-pc1600.pc1600",
                                            "startup pc1403/startup/default-pc1403.pc1403",
                                            "startup pc1360/startup/default-pc1360.pc1360",
+                                           "startup pc1460/startup/default-pc1460.pc1460",
                                            "PC-1500 Plotter pc1500/plotter/lissajou-1500.pc1500",
                                            "PC-1500 Machine code pc1500/machine-code/memtest_1500a.pc1500a",
                                            "PC-1600 BASIC pc1600/basic/hanoi.pc1600",

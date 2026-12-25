@@ -3,12 +3,13 @@
 ## [1.2.0] - work in progress
 - **PC-1360:** ROM version 2 beside version 5: Machine ▸ ROM Version, Settings ▸ Models, `model: PC-1360:2` in a preset, `variant 2` in the harness.
 - **PC-1350 and PC-1350J (the Japanese model, with katakana):** new models with their faceplates, ROM version 1 or 0 (`model: PC-1350:0`), an 8 or 16 KB RAM card, CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
-- **PC-1421, PC-1261 and PC-1460, harness:** BASIC listings and BASIC tape images load and save, the PC-1421's with its financial keywords; assembly sources may name `pc1261` and `pc1460` in `.machine`.
+- **PC-1460:** new model with its faceplate, a RAM card of 2 to 32 KB, CE-126P, cassette, CE-140F, host drive, INSPECTOR, BASIC listings, machine code and the debugger.
+- **PC-1421 and PC-1261, harness:** BASIC listings and BASIC tape images load and save, the PC-1421's with its financial keywords; assembly sources may name `pc1261` in `.machine`.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
 ## [1.1.0] - 2026-12-23
 - **Look:** the window takes the colours of calc-u.org and Sharp-Data-Exchange: the aluminium ground, brown panel headers, the faceplate's orange for the accent (was blue), amber warnings; light and dark.
-- **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421, the PC-1261 and the PC-1460 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
+- **PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1360:** Calc-U-1403 is part of this app, with its models, CE-126P printer, CE-140F floppy drive, host drive `X:`, RAM cards, INSPECTOR, presets and debugger; the PC-1421 and the PC-1261 run in the harness (BASIC typed, from tape or disk; no listings yet for the latter two).
 - **Coming from Calc-U-1403:** settings and saved media are not taken over: copy the saved disks, cassettes and RAM cards from its save folder into `Floppies`, `Cassettes` and `RAM cards` in the Calc-U folder; the debugger's port is 32168 (was 32140).
 - **Harness and VS Code:** the product word `c1403` still works and starts the PC-1403H; `c1600 save-basic` writes the program of these models.
 - **Model picker and Machine ▸ Model:** one entry per group of models with the same ROM: a click in the picker or in More ▸ Model starts the group's default model, `›` or resting the pointer shows them all; a model without its ROM files is shown disabled.

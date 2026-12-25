@@ -10,7 +10,7 @@
 // phase-2 keys between a strobe and an IA line; BRK (TEST 08) outside the
 // matrix; the POWER switch, where there is one. The strobes and the switch
 // are the board's:
-//   PC-1403/1403H  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
+//   PC-1403/1403H/1460  KO1-KO7, the gate-array latch 3E00; OFF joins IA7 and IA8
 //   PC-1401/1402/1421  IB1-IB6, the CPU's port IB; OFF makes IB1 read high
 //   PC-1350  KO1-KO7, the gate-array register 7E00; OFF joins IA7 and IA8;
 //            the export model's link joins KO7 and IA8
@@ -52,6 +52,7 @@ public:
         std::span<const Position> positions = {};
     };
     static const Matrix& pc1403();   // PC-1403 and PC-1403H
+    static const Matrix& pc1460();
     static const Matrix& pc1401();   // PC-1401 and PC-1402
     static const Matrix& pc1421();
     static const Matrix& pc1350();

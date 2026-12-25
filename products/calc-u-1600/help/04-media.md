@@ -4,7 +4,7 @@ Templates, instances, Name & Save, inserting and ejecting, the save folder
 and files that cannot be read are the family's; the
 [shared part of this chapter](../../../library/help/04-media.md)
 describes them. This part covers the media of Calc-U-1600: the memory
-modules, the RAM cards of the PC-1360 and PC-1350, the floppy disks of the CE-1600F and the
+modules, the RAM cards of the PC-1360, PC-1460 and PC-1350, the floppy disks of the CE-1600F and the
 CE-140F, and which files the product opens.
 Cassettes are in [Loading a BASIC program](09-basic-programs.md); a
 folder of your computer as a drive is in [The host drive](09-host-drive.md).
@@ -12,8 +12,9 @@ folder of your computer as a drive is in [The host drive](09-host-drive.md).
 ## The slot pickers
 
 Each memory slot has a picker in the control bar. The PC-1500,
-PC-1500A, PC-1350 and PC-1350J have one slot; the PC-1600 and the PC-1360 have two; the PC-14xx
-have none. The slots of the PC-13xx take [RAM cards](#ram-cards), the
+PC-1500A, PC-1460, PC-1350 and PC-1350J have one slot; the PC-1600 and the
+PC-1360 have two; the other models have none. The slots of the PC-1460 and the
+PC-13xx take [RAM cards](#ram-cards), the
 others the modules below. A picker lists, from the top:
 
 - **(empty)**
@@ -63,6 +64,9 @@ After you put in an empty card, the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`.
 Press **Y**: the ROM sets the card up and shows `RUN MODE`. To keep what
 you store on a card, use **Name & Save** ([below](#naming-and-saving)). A
 Cold boot asks the same question, and Y then empties the card.
+
+The **PC-1460** has no memory of its own either. Its one slot takes the same
+cards, and with an empty one it asks `MEMORY ALL CLEAR O.K.?`: press **Y**.
 
 The **PC-1350** and the **PC-1350J** run without a card, with 3070 bytes for
 programs and variables. Their one slot takes the **8 KB** card (then 11,262
@@ -115,7 +119,7 @@ in the
 
 ## The floppy disk (PC-1600)
 
-This drive is the PC-1600's; the PC-1403H, PC-1403 and PC-1360 have the
+This drive is the PC-1600's; the PC-1403H, PC-1403, PC-1460 and PC-1360 have the
 [CE-140F](#the-floppy-disks-of-the-ce-140f). The CE-1600F floppy drive comes with the CE-1600P: plugging in the
 plotter plugs in the drive, and unplugging it takes the disk out. Its row
 in the control bar has:
@@ -135,7 +139,7 @@ up.
 
 ## The floppy disks of the CE-140F
 
-The CE-140F of the PC-1403H, PC-1403 and PC-1360 has two rows of the same
+The CE-140F of the PC-1403H, PC-1403, PC-1460 and PC-1360 has two rows of the same
 controls in the control bar, **X:** and **Y:**, one per drive. A command
 names the drive: `SAVE "X:HELLO"`, `FILES "X:"`, `COPY "X:*.*" TO "Y:*.*"`.
 While Y: is empty, `Y:` means the disk in X:.

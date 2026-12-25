@@ -12,7 +12,7 @@ CE-140F floppy drive.
 | CE-1600P | PC-1600 | Four-colour pen plotter with a cassette interface and the CE-1600F floppy drive |
 | CE-158 | PC-1500, PC-1500A, PC-1600 | Interface with a serial (RS-232C) and a printer (parallel) port |
 | CE-126P | PC-14xx, PC-13xx | Printer, 24 characters a line, with a cassette interface |
-| CE-140F | PC-1403H, PC-1403, PC-1360 | Floppy drive, with the drives X: and Y: |
+| CE-140F | PC-1403H, PC-1403, PC-1460, PC-1360 | Floppy drive, with the drives X: and Y: |
 
 On the PC-1600 the CE-150 is a plotter only: its cassette interface is
 not available there.
@@ -138,11 +138,11 @@ beside the CE-140F and the host drive.
   Unplugging the printer takes the cassette out.
 
 **File ▸ Examples ▸ Printer** has a year's calendar and, except on the
-PC-1360, PC-1350 and PC-1350J, the printer's character set.
+PC-1460, PC-1360, PC-1350 and PC-1350J, the printer's character set.
 
 ## The CE-140F
 
-The CE-140F is the floppy drive of the PC-1403H, the PC-1403 and the
+The CE-140F is the floppy drive of the PC-1403H, the PC-1403, the PC-1460 and the
 PC-1360; the PC-1401, PC-1402, PC-1350 and PC-1350J have no lines for it. The button
 **CE-140F** in the control bar plugs it in while the computer runs, and the
 disk controls **X:** and **Y:** appear
