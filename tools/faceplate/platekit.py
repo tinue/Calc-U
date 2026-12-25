@@ -467,10 +467,7 @@ def run(doc, models, draw):
     state = State(a.text.split("|") if a.text else [], tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None,
                   frozenset(), dict(s.split("=", 1) for s in a.switch))
     _, p, _ = build(a.model, draw, State())
-    known = set(p.glass.marks)
-    lit = known if a.segments == "all" or a.segments_art else set(a.segments.split(",")) - {""}
-    if lit - known:
-        ap.error(f"no such indicator: {', '.join(sorted(lit - known))}; there are {', '.join(p.glass.marks)}")
+    lit = svgkit.lit_indicators(ap, "all" if a.segments_art else a.segments, p.glass.marks)
     for n, pos in state.switch.items():
         if not any(s.name == n and pos in s.positions for s in p.switches):
             ap.error(f"no such switch position: {n}={pos}")

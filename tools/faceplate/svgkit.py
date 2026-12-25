@@ -320,6 +320,14 @@ def tag_srgb(png):
     Path(png).write_bytes(data[:end] + chunk + data[end:])
 
 
+def lit_indicators(parser, value, known):
+    """The names of a generator's --segments: separated by commas, or all; one the glass does not have is a usage error."""
+    lit = set(known) if value == "all" else set(value.split(",")) - {""}
+    if unknown := sorted(lit - set(known)):
+        parser.error(f"no such indicator: {', '.join(unknown)}; there are {', '.join(known)}")
+    return lit
+
+
 def finish(svg_path, svg, layout, keep_svg=False, no_png=False):
     """Write the SVG and its layout (<name>-layout.json next to it), render the PNG and delete
     the SVG unless keep_svg (or no_png)."""

@@ -66,7 +66,7 @@ uv run faceplate/build_svg.py --model 1403h --text 'PC-1403H' --cursor 8 --segme
 ```
 
 Options: `--model 1401|1402|1403|1403h|1421`, `--text`, `--cursor`, `--segments`
-(segment names, e.g. `SML,DE,G,PRO`; `model`: the model's own), `--power on|off`, `--keep-svg`,
+(indicator names, e.g. `SML,DE,G,PRO`; `all`; `model`: a typical set of the model), `--power on|off`, `--keep-svg`,
 `--no-png`, `-o` (required; the PNG and `<name>-layout.json` go next to it).
 The lit LCD's colours (the `LCD_*` constants) are the palette of the table.
 

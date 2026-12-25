@@ -469,7 +469,7 @@ def main():
     ap.add_argument("--model", choices=sorted(MODELS), default="1600")
     ap.add_argument("--text", action="append", help="LCD line (up to 4; repeat the option; default: LCD off)")
     ap.add_argument("--cursor", default="none", help="line,column of the cursor, e.g. 3,13 (default: none)")
-    ap.add_argument("--segments", default="", help="lit status segments, e.g. DE,G,RUN,BATT")
+    ap.add_argument("--segments", default="", help="lit indicators, e.g. DE,G,RUN,BATT, or all")
     realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
@@ -480,7 +480,7 @@ def main():
     out = a.out
     lines = a.text or []
     cursor = None if a.cursor == "none" else tuple(int(v) for v in a.cursor.split(","))
-    segments = set(a.segments.split(",")) - {""}
+    segments = B.lit_indicators(ap, a.segments, SEGS)
     B.out.clear()
     emit(B.svg_open(W, H))
     P.defs()

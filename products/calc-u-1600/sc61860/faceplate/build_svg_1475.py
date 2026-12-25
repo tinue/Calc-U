@@ -722,10 +722,7 @@ def main():
     a = ap.parse_args()
     realname.choose(a)
     cursor = tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None
-    known = set(indicator_names(a.model))
-    segments = known if a.segments == "all" else set(a.segments.split(",")) - {""}
-    if segments - known:
-        ap.error(f"no such indicator: {', '.join(sorted(segments - known))}")
+    segments = svgkit.lit_indicators(ap, a.segments, indicator_names(a.model))
     svg, layout = segments_art(a.model) if a.segments_art else build(a.text, cursor, segments, a.power, a.model)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
