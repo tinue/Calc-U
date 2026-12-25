@@ -33,6 +33,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from build_svg_1211 import battery, digits, words_marks  # noqa: E402
 from build_svg_5100 import (ARROW_L, ARROW_R, COMMA, SX, TO, X, YY, cond, ital, parts, power, root, row,  # noqa: E402
@@ -103,8 +104,9 @@ def print_text(m):
     for y in ROWS:
         kit.path(f"M{AREA[0]},{y} H{AREA[2]}", m["grid"], 5)
     # The name stands raised on the plate, as the maker's does.
-    kit.label(119, 75, m["name"], 46, "#5c6361", "geo", anchor="start", stretch=1.05)
-    kit.label(116, 72, m["name"], 46, "#fbfcfb", "geo", anchor="start", stretch=1.05)
+    if not realname.draw("#fbfcfb", "#3b4044", rim=("#7d8583", 6)):
+        kit.label(119, 75, m["name"], 46, "#5c6361", "geo", anchor="start", stretch=1.05)
+        kit.label(116, 72, m["name"], 46, "#fbfcfb", "geo", anchor="start", stretch=1.05)
     kit.label(117, 135 + dy, "Scientific calculator", 37, "#3b4044", anchor="start", width=479)
     kit.label(265, 885 + dy * 1.4, "POWER", 24, PRINT, width=127)
     for box in ((81, 907, 451, 1060), (460, 907, 648, 1060), (642, 1362, 1209, 1516)):

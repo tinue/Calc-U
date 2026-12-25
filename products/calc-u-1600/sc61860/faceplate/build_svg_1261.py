@@ -52,6 +52,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import svgkit  # noqa: E402
 from svgkit import FONT_COND, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer, rich  # noqa: E402
 from lcdfont import FONT  # noqa: E402
@@ -444,8 +445,9 @@ def display(text, cursor, segments):
     emit(f'<path d="M{x0 + 6},{y0 + 9} H{x1 - 4}" stroke="#ffffff" stroke-opacity="0.16" stroke-width="5"/>')
     emit(f'<path d="M{x0 + 4},{y1 - 22} H{x1 - 4}" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4"/>')
     emit(f'<line x1="{x0}" y1="{BEZEL_RULE}" x2="{x1}" y2="{BEZEL_RULE}" stroke="{M["rule"]}" stroke-width="5.5"/>')
-    rich(166, 113, M["name"], 62, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=386)
-    label(835, 124, "POCKET COMPUTER", 28, WHITE, stroke=0.8, width=414)
+    if not realname.draw(WHITE, at=(166, 113)):
+        rich(166, 113, M["name"], 62, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=386)
+        label(835, 124, "POCKET COMPUTER", 28, WHITE, stroke=0.8, width=414)
     # the window
     rect(FRAME, rx=13, fill="url(#rimGrad)", stroke="#0d0a07", stroke_width="2")
     fx0, fy0, fx1, fy1 = FRAME
@@ -590,10 +592,12 @@ def main():
     ap.add_argument("--segments", default="", help="lit indicators, e.g. SHIFT,DEG, or all")
     ap.add_argument("--switch", choices=tuple(SLIDER_Y), default="run", help="the slide switch's position")
     ap.add_argument("--segments-art", action="store_true", help="the segments' art in place of the faceplate")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true")
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
+    realname.choose(a)
     cursor = tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None
     segments = set(INDICATORS) if a.segments == "all" else set(a.segments.split(",")) - {""}
     if segments - set(INDICATORS):

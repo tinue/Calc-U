@@ -17,6 +17,8 @@ Options of generate:
                     indicators and the switches); several separated by commas, or all
   -o, --out DIR     the folder (default: build/faceplates/ of the repository)
   --lit             the display on, showing the model's name (PC-1403H; the number alone on a digit display)
+  --real            the maker's name and the machine's as on the machine, in the place of the Calc-U name; the files are
+                    named M-real. Not for the TI-58 and TI-59: their faceplates have no name on them
   --jobs N          faceplates drawn side by side (default 4)
 Every other option goes to the generator as it is: --text 'LINE 1|LINE 2', --segments all, --switch power=off, --segments-art ...
 
@@ -103,7 +105,7 @@ def pick(names, found):
     return list(dict.fromkeys(key(name) for name in names))
 
 
-def draw(name, found, formats, out, extra):
+def draw(name, found, formats, out, extra, suffix=""):
     """One faceplate in the formats; what went wrong, or None."""
     generator, model = found[name]
     with tempfile.TemporaryDirectory() as tmp:
@@ -119,7 +121,7 @@ def draw(name, found, formats, out, extra):
         if result.returncode:
             return (result.stderr or result.stdout).strip()
         for f in formats:
-            shutil.move(Path(tmp) / (name + FORMATS[f]), out / (name + FORMATS[f]))
+            shutil.move(Path(tmp) / (name + FORMATS[f]), out / (name + suffix + FORMATS[f]))
     return None
 
 
@@ -135,6 +137,7 @@ def main(argv):
     generate.add_argument("--format", default="webp")
     generate.add_argument("-o", "--out", default=str(ROOT / "build" / "faceplates"))
     generate.add_argument("--lit", action="store_true")
+    generate.add_argument("--real", action="store_true")
     generate.add_argument("--jobs", type=int, default=4)
     options = commands.add_parser("options", allow_abbrev=False)
     options.add_argument("--model", required=True)
@@ -165,16 +168,24 @@ def main(argv):
         generator, _ = found[pick([a.model], found)[0]]
         return subprocess.run(["uv", "run", "-q", str(generator), "--help"]).returncode
 
+    names = sorted(found, key=order) if a.all else pick(wanted, found)
+    if a.real:
+        extra.append("--real")
+        nameless = [n for n in names if "calc-u-59" in found[n][0].parts]
+        if nameless and not a.all:
+            fail(f"--real: the faceplate has no name on it: {', '.join(nameless)}")
+        names = [n for n in names if n not in nameless]
+    suffix = "-real" if a.real else ""
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     failed = 0
     with ThreadPoolExecutor(a.jobs) as pool:
-        jobs = {pool.submit(draw, name, found, formats, out, (lit(name, found) if a.lit else []) + extra): name
-                for name in (sorted(found, key=order) if a.all else pick(wanted, found))}
+        jobs = {pool.submit(draw, name, found, formats, out, (lit(name, found) if a.lit else []) + extra, suffix): name
+                for name in names}
         for job in as_completed(jobs):
             name, error = jobs[job], job.result()
             failed += error is not None
-            print(f"{name}: failed\n{error}" if error else " ".join(str(out / (name + FORMATS[f])) for f in formats),
+            print(f"{name}: failed\n{error}" if error else " ".join(str(out / (name + suffix + FORMATS[f])) for f in formats),
                   file=sys.stderr if error else sys.stdout, flush=True)
     return 1 if failed else 0
 

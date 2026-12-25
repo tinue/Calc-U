@@ -35,6 +35,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
 
@@ -479,7 +480,8 @@ def print_text(m, at, look):
     small = 26 if at["raised"] else 25
     layer("print-text")
     x, y, size = at["brand"]
-    kit.label(x, y, m["name"], size, look["brand"], family="geo", anchor="start")
+    if not realname.draw(look["brand"], at=(x, y)):
+        kit.label(x, y, m["name"], size, look["brand"], family="geo", anchor="start")
     if "engineer" in m:
         x0, x1 = m["engineer"]
         kit.label((x0 + x1) / 2, 45, "ENGINEER SOFTWARE", 31, look["slogan"], width=x1 - x0, stroke=0.6)

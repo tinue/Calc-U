@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
 
@@ -485,7 +486,8 @@ def draw(model, st):
     layer("print-text")
     text(250.6, 16.4, "PLOTTER PRINTER", 4.7, PRINT, width=61.4 * K, stroke=0.6)
     badge()
-    kit.label(45.4 * K, 199.2 * K, m["name"], 10.4 * K, "#4b4843", family="geo", anchor="start", stretch=1.1)
+    if not realname.draw("#4b4843"):
+        kit.label(45.4 * K, 199.2 * K, m["name"], 10.4 * K, "#4b4843", family="geo", anchor="start", stretch=1.1)
     end()
     display(g, st)
     plate_switches = switches(st)

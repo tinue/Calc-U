@@ -40,6 +40,7 @@ from xml.sax.saxutils import escape
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
 from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, ink_text, layer, rich)
@@ -580,9 +581,10 @@ def display(text, cursor, segments):
     emit('<rect x="261" y="49" width="1298" height="446" rx="8" fill="url(#bezelGrad)"/>')
     emit(f'<rect x="275" y="138" width="1281" height="3.2" fill="{M["logo_rule"]}"/>')
     # logo + model
-    rich(525, 104, M["name"], 50, color="#f1f1ef", family=FONT_LOGO, weight=700, fit=330)
-    if M["subtitle"]:
-        rich(735, 106, M["subtitle"], 36, color="#f1f1ef", weight=400, anchor="start")
+    if not realname.draw("#f1f1ef", at=(360, 100)):
+        rich(525, 104, M["name"], 50, color="#f1f1ef", family=FONT_LOGO, weight=700, fit=330)
+        if M["subtitle"]:
+            rich(735, 106, M["subtitle"], 36, color="#f1f1ef", weight=400, anchor="start")
     if M["badge"]:
         badge(BADGES[M["badge"]])
     rich(1469, 468, "MEMORY SAFE GUARD / AUTO POWER OFF", 21, color="#f4f4f2", weight=600, anchor="end", fit=455)
@@ -817,10 +819,12 @@ def main():
     ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
     ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")
     ap.add_argument("--segments-art", action="store_true", help="the model's segments' art in place of its faceplate")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
+    realname.choose(a)
     segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
     if a.segments_art:
         svg, layout = segments_art(a.model)

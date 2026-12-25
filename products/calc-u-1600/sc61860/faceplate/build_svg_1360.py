@@ -57,6 +57,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import svgkit  # noqa: E402
 from svgkit import FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer, rich  # noqa: E402
 from lcdfont import FONT  # noqa: E402
@@ -628,7 +629,8 @@ def display(text, cursor, segments):
     else:
         emit(f'<rect x="{S(x0) - 7}" y="{S(y0) - 6}" width="{S(x1 - x0) + 14}" height="{S(y1 - y0) + 12}" rx="12" fill="url(#bezelRim)"/>')
     rect(M["bezel_box"], rx=2 if M["bezel_ends"] else 8, fill="url(#bezelGrad)")
-    rich(S(129), S(M["name_y"]), M["name"], 52, color="#f1f1ef", family=FONT_LOGO, weight=700, fit=S(118))
+    if not realname.draw("#f1f1ef", at=(S(70), S(M["name_y"]))):
+        rich(S(129), S(M["name_y"]), M["name"], 52, color="#f1f1ef", family=FONT_LOGO, weight=700, fit=S(118))
     rich(S(657), S(M["guard_y"]), "MEMORY SAFE GUARD / AUTO POWER OFF", 20, color="#f4f4f2", weight=600, anchor="end",
          fit=S(177))
     rect(M["window"], rx=4, fill="url(#frameGrad)")
@@ -777,10 +779,12 @@ def main():
     ap.add_argument("--segments", default="", help="lit indicators, e.g. RUN,SHIFT, or all")
     ap.add_argument("--power", choices=("on", "off"), default="on")
     ap.add_argument("--segments-art", action="store_true", help="the segments' art in place of the faceplate")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true")
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
+    realname.choose(a)
     cursor = tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None
     if a.segments_art:
         svg, layout = segments_art(a.model)

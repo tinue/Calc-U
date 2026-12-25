@@ -40,6 +40,7 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_svg_1360 as body  # noqa: E402
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit  # noqa: E402
 
@@ -182,7 +183,8 @@ def draw(name, state):
     x0, y0, x1, y1 = BEZEL
     kit.rect((x0 - BEZEL_END, y0, x1 + BEZEL_END, y1), rx=10, fill="url(#bezelRim)", stroke="#6f7276", stroke_width="1.5")
     kit.rect(BEZEL, rx=2, fill="url(#bezelGrad)")
-    kit.label(S(70), S(38.5), m["name"], 38, "#f1f1ef", family="geo", width=S(118 if not m["kanji"] else 126), anchor="start")
+    if not realname.draw("#f1f1ef", at=(S(70), S(38.5))):
+        kit.label(S(70), S(38.5), m["name"], 38, "#f1f1ef", family="geo", width=S(118 if not m["kanji"] else 126), anchor="start")
     kit.label(S(656.5), S(222.5), "MEMORY SAFE GUARD / AUTO POWER OFF", 15, "#f4f4f2", width=474, anchor="end", stroke=0.7)
     kit.rect(WINDOW, rx=4, fill="url(#frameGrad)")
     kit.glass(g, state, shadow=5)

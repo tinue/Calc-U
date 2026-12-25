@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import FONT_SANS, emit, end, layer  # noqa: E402
 
@@ -257,7 +258,8 @@ def display(g, st):
     line([(41, 124.8), (316.4, 124.8)], "#b9b6bd", 3, stroke_opacity=0.8)
     kit.rect(u(43.6, 54, 314.2, 122.4), rx=5, fill="url(#innerGrad)")
     kit.rect(u(50.6, 57.6, 309.8, 117.6), rx=8, fill="#1f2024")
-    kit.label(36.2 * K, 29.4 * K, M["name"], 10.6 * K, "#ffffff", family="geo", anchor="start", stretch=1.1)
+    if not realname.draw("#ffffff", at=(36.2 * K, 29.4 * K)):
+        kit.label(36.2 * K, 29.4 * K, M["name"], 10.6 * K, "#ffffff", family="geo", anchor="start", stretch=1.1)
     if M["japanese"]:
         text(277, 28.8, "POCKET DB", 13, "#9a8559", family="sans", width=86.6)
     text(256.8, 137.1, "MEMORY SAFE GUARD / AUTO POWER OFF", 4.5, "#ffffff", width=126.6, stroke=0.8)
