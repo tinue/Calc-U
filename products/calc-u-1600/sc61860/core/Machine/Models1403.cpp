@@ -3,7 +3,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "Board/Board1350.hpp"
 #include "Board/Board1360.hpp"
 #include "Board/Board1403.hpp"
 #include "Board/BoardSpecs.hpp"
@@ -218,13 +217,13 @@ const std::vector<Model1403>& models() {
          .coldStartAnswer = "enter", .startupPreset = "examples:pc1460/startup/default-pc1460.pc1460",
          .font = &kPc140xFont, .passThrough = kPc1460FarCalls, .inspector = inspector<Inspector1403, Board1403>},
         {.id = kPc1350, .group = kPc1350, .traceModel = kTraceModelPc1350,
-         .cpu = "SC61860A13", .boardClass = B::Pc1350, .cyclesPerSecond = Board1350::kCyclesPerSecond,
+         .cpu = "SC61860A13", .board = &kPc1350Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1350(), .panel = &Sc61860Lcd::pc1350(), .roms = &kPc1350Roms,
-         .ramStart = Board1350::kCardStart, .ramEnd = Board1350::kRamEnd, .cardSlots = 1,
-         .ownRam = Board1350::kRamEnd - Board1350::kRamStart, .cardPinOut = kRamCard1350PinOut,
+         .ramStart = 0x2000, .ramEnd = 0x7000, .cardSlots = 1,
+         .ownRam = 0x1000, .cardPinOut = kRamCard1350PinOut,
          .systemRam = &kPc1350SystemRam, .basic = &kPc1350Basic, .keyScan = 0x0436, .keyScanReturn = 0x0498,
          .resetKey = "cls", .keyHeldAddress = 0x6F11, .keyHeldMask = 0x01, .powerOffMark = 0x5A,
-         .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350, Board1350>},
+         .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350>},
     });
     return m;
 }
@@ -251,11 +250,6 @@ std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std
     if (m.boardClass == Model1403::Class::B) {
         auto b = std::make_unique<Board1403>(m.cardSlots ? 0 : m.ramEnd - m.ramStart, soundRate, m.firstBank, *m.keys);
         b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4]});
-        return b;
-    }
-    if (m.boardClass == Model1403::Class::Pc1350) {
-        auto b = std::make_unique<Board1350>(soundRate);
-        b->loadRoms(roms[0], roms[1]);
         return b;
     }
     std::unique_ptr<Board> b(new Board(makeBoard(m, soundRate)));

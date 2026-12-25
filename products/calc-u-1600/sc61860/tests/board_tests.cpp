@@ -6,13 +6,11 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1350.hpp"
 #include "Board/Board1360.hpp"
 #include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
-using c1403::Board1350;
 using c1403::Board1360;
 using c1403::Board1403;
 using c1403::Board;
@@ -445,51 +443,51 @@ TEST(board1460_banks_and_card) {
 // The PC-1350: its own 4 KB at 6000; a card of 16 KB from 2000, one of 8 KB
 // at 4000 with its image below; no other size. A cold start leaves the card.
 TEST(board1350_addresses_and_card) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     std::vector<std::uint8_t> cpu(0x2000, 0), basic(0x8000, 0);
     basic.front() = 0x11;
     basic.back() = 0x22;
-    b.loadRoms(cpu, basic);
+    c1403::test::loadRoms(b, {cpu, basic});
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
     CHECK(!b.writable(0x8000));
     b.write(0x8000, 0x33);
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.banks(), 0);
-    CHECK(b.cardSlots() == &b);
+    CHECK(b.cardSlots() != nullptr);
     // Without a card.
-    CHECK_EQ(b.cardsStart(), 0x6000u);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x6000u);
     CHECK(b.ram(0x6000) && b.ram(0x6FFF) && !b.ram(0x5FFF) && !b.ram(0x2000) && !b.ram(0x7000));
     b.write(0x5FFF, 0x44);
-    CHECK_EQ(b.read(0x5FFF), Board1350::kOpenBus);
+    CHECK_EQ(b.read(0x5FFF), Board::kOpenBus);
     b.write(0x6000, 0x55);
     CHECK_EQ(b.read(0x6000), 0x55);
-    for (const std::size_t size : {0x800u, 0x1000u, 0x8000u}) CHECK(!b.setCard(0, std::vector<std::uint8_t>(size, 0)));
-    CHECK(!b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
+    for (const std::size_t size : {0x800u, 0x1000u, 0x8000u}) CHECK(!b.cardSlots()->setCard(0, std::vector<std::uint8_t>(size, 0)));
+    CHECK(!b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
     // 8 KB, twice.
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
-    CHECK_EQ(b.cardsStart(), 0x4000u);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x4000u);
     b.write(0x4001, 0x66);
     CHECK_EQ(b.read(0x2001), 0x66);
     // 16 KB, once.
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x4000, 0)));
-    CHECK_EQ(b.cardsStart(), 0x2000u);
-    const std::uint64_t before = b.cardRevision(0);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x4000, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x2000u);
+    const std::uint64_t before = b.cardSlots()->cardRevision(0);
     b.write(0x2001, 0x77);
-    CHECK(b.cardRevision(0) != before);
+    CHECK(b.cardSlots()->cardRevision(0) != before);
     CHECK_EQ(b.read(0x4001), 0x00);
     b.coldStart();
     CHECK_EQ(b.read(0x2001), 0x77);
     CHECK_EQ(b.read(0x6000), 0x00);
-    const std::vector<std::uint8_t> out = b.takeCard(0);
+    const std::vector<std::uint8_t> out = b.cardSlots()->takeCard(0);
     CHECK_EQ(out[1], 0x77);
-    CHECK(b.card(0).empty());
+    CHECK(b.cardSlots()->card(0).empty());
 }
 
 // Its display: the PC-1360's dots from the five drivers at 7000, 7200 ...
 // 7800, each again 100 higher; its own symbols in 783C.
 TEST(board1350_display) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     b.outC(0x01);
     struct At {
         std::uint16_t address;
@@ -506,8 +504,8 @@ TEST(board1350_display) {
         CHECK_EQ(f.dots[static_cast<std::size_t>(c.y * f.width + c.x)], 1);
         b.write(c.address, 0x00);
     }
-    CHECK_EQ(b.read(0x70C0), Board1350::kOpenBus);
-    CHECK_EQ(b.read(0x7A00), Board1350::kOpenBus);
+    CHECK_EQ(b.read(0x70C0), Board::kOpenBus);
+    CHECK_EQ(b.read(0x7A00), Board::kOpenBus);
     const char* const names[] = {"SHIFT", "DEF", "PRINT", "RSV", "RUN", "PRO", "KANA", "SML"};
     for (int bit = 0; bit < 8; ++bit) {
         b.write(0x783C, static_cast<std::uint8_t>(1 << bit));
@@ -518,7 +516,7 @@ TEST(board1350_display) {
 // Its keys: a strobe is a bit of 7E00; the export link joins KO7 and IA8
 // while it is closed; the POWER switch at OFF joins IA7 and IA8.
 TEST(board1350_key_matrix_link_and_power_switch) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     auto& k = b.keyboard();
     CHECK(k.press("q", true));   // KO2 x IA7
     b.outA(0x00);

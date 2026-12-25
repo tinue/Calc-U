@@ -15,6 +15,7 @@ using calcu::formats::sizeLabel;
 using calcu::formats::TextTable;
 using R = TextTable::Align;
 
+constexpr std::uint32_t kCard = 0x2000, kRam = 0x6000;   // the card's region, the machine's own RAM
 constexpr std::uint32_t kFixed = 0x6C30;       // fixed variables Z…A, 6C30-6CFF
 constexpr std::uint32_t kSystem = 0x6D00;      // buffers, FOR stack, system cells, RESERVE keys, to 6FFF
 constexpr std::uint32_t kRamFlags = 0x6F00;
@@ -35,16 +36,16 @@ std::string decodeMode(std::uint8_t v) { return v & 0x80 ? "Japanese model" : "e
 
 } // namespace
 
-Inspector1350::Inspector1350(const Board1350& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, Board1350::kRamStart, sys,
-                       Layout{kFixed, kSystem, Board1350::kRamEnd - 1, 0x7000, "System RAM",
+Inspector1350::Inspector1350(const Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, kRam, sys,
+                       Layout{kFixed, kSystem, 0x6FFF, 0x7000, "System RAM",
                               "buffers, FOR stack, system RAM, RESERVE keys", 5, "RAM Header", "RAM header"},
                        std::move(plugs)),
-      board1350_(board) {}
+      cards_(board.cards()) {}
 
 // MEM "C" needs a card: without one the ROM refuses it.
 std::uint32_t Inspector1350::variablesEnd() const {
-    return ramStart() < Board1350::kRamStart && (peek(kRamFlags) & kMemC) ? Board1350::kRamStart : kFixed;
+    return ramStart() < kRam && (peek(kRamFlags) & kMemC) ? kRam : kFixed;
 }
 
 // ── Pointers ─────────────────────────────────────────────────────────────
@@ -97,8 +98,8 @@ std::vector<std::string> Inspector1350::inventory() const {
     t.addRow({"Internal RAM", "RAM", "96 B", "(00–5F)", "the SC61860's registers and work area"});
 
     t.addSpan("Module slot");
-    if (const std::uint32_t start = ramStart(); start < Board1350::kRamStart)
-        t.addRow({"RAM card", "RAM", sizeLabel(Board1350::kRamStart - start), range(start, Board1350::kRamStart - 1), ""});
+    if (const std::uint32_t start = ramStart(); start < kRam)
+        t.addRow({"RAM card", "RAM", sizeLabel(kRam - start), range(start, kRam - 1), ""});
     else
         t.addRow({"(empty)"});
 
@@ -109,7 +110,6 @@ std::vector<std::string> Inspector1350::inventory() const {
 // ── SC61860 View ─────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1350::sc61860() const {
-    constexpr std::uint32_t kCard = Board1350::kCardStart, kRam = Board1350::kRamStart;
     const std::uint32_t start = ramStart();
     TextTable t({"Space", "Answers"});
     t.addRow({"0000–1FFF", "CPU ROM"});

@@ -34,7 +34,7 @@ inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
 
 struct Model1403 {
-    enum class Class { None, B, Pc1360, Pc1350 };   // the boards with a class of their own
+    enum class Class { None, B, Pc1360 };   // the boards with a class of their own
     using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Sc61860Board&, const Model1403&,
                                                                                std::function<Port11Plugs()>);
 
