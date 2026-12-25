@@ -97,6 +97,15 @@ def help_table():
     return rows + [""]
 
 
+def preset_keys():
+    """The settings key of each group's startup preset."""
+    rows = [""]
+    for group in sorted(unique(m["group"] for m in MODELS)):
+        names = [m["id"] for m in ordered(MODELS) if m["group"] == group]
+        rows.append(f"- `[preset] {group}`: for the {' and '.join(names)}; empty: none.")
+    return rows + [""]
+
+
 def help_names(old):
     """The manifest's `names:` line with these models, the other names as they are."""
     names = re.search(r"^names: \[(.*)\]$", old, re.M)[1].split(", ")
@@ -154,6 +163,7 @@ REGIONS = {
     "roms/README.md": rom_table,
     "help/01-introduction.md": lambda: paragraph(each("**{id}**", ordered(SC61860))),
     "help/06-presets.md": lambda: paragraph(each("`.{extension}`", ordered(MODELS))),
+    "help/08-settings.md": preset_keys,
     "help/09-models.md": help_table,
     "help/help.yaml": help_names,
 }

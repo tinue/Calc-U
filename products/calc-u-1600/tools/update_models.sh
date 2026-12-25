@@ -16,6 +16,8 @@ cd "$PRODUCT"
 [ $# -eq 0 ] || sc61860/faceplate/build.sh "$@"
 cmake --build "$BUILD" --target CalcU1600CoreTests CalcU1600HelpTests
 CALCU1600_MODELS_JSON=1 "$BUILD/products/calc-u-1600/CalcU1600CoreTests" models_json
-python3 -B tools/gen_models.py
+lacking=0
+python3 -B tools/gen_models.py || lacking=1
 CALCU1600_HELP_KEYS=1 "$BUILD/products/calc-u-1600/CalcU1600HelpTests"
 "$ROOT/tools/help" check calc-u-1600
+[ "$lacking" -eq 0 ] || { echo "a list kept by hand lacks an entry, named above" >&2; exit 1; }
