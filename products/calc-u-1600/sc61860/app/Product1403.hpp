@@ -58,13 +58,12 @@ private:
 
 // The host's keys on the 1403's, as Calc-U-1600 maps them on the PC-1500
 // where the keys match: Return and Enter ENTER, the arrows the cursor keys,
-// Backspace ◀ (the PC-1475 BS, the others have no such key), Forward Delete C·CE (Shift: SHIFT,
-// C·CE), Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
+// Backspace ◀ (the PC-1475 BS, the others have no such key), Forward Delete the model's clear key,
+// C·CE, CL or CLS (Shift: SHIFT, then it: CA), never its DEL, as CL on the PC-1600, Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
 // (the PC-1403H, PC-1403, PC-1460, PC-1475 and PC-1360; the PC-1401, PC-1402 and PC-1421 have
 // none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
-// BRK. The PC-1360 and the PC-1350 have keys of their own for these: Tab MODE, and with their INS
-// and DEL keys Insert INS, Forward Delete DEL, Home CLS (Shift: SHIFT, CLS:
-// CA); so has the PC-1475, where Home is C·CE. On the PC-1261 Tab is MODE too, which moves its slide switch between
+// BRK. The PC-1360 and the PC-1350 have keys of their own for these: Tab MODE, Insert INS (the PC-1475 too)
+// and Home CLS as Forward Delete; their DEL is the faceplate's only. On the PC-1261 Tab is MODE too, which moves its slide switch between
 // RUN and PRO, Shift+Tab SHIFT, MODE: RSV. A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
@@ -77,7 +76,8 @@ public:
         const char* clear = "cce";    // C·CE, the PC-1360's and PC-1350's CLS
         const char* back = "left";    // deletes to the left: ◀, or the PC-1475's BS
         bool sml = true;              // an SML key
-        bool insDel = false;          // INS and DEL keys (the PC-1360, the PC-1350, the PC-1475)
+        bool ins = false;             // an INS key (the PC-1360, the PC-1350, the PC-1475)
+        bool home = false;            // Home is the clear key too (the PC-1360, the PC-1350)
         bool shiftMode = false;       // SHIFT MODE goes to RSV (the PC-1261)
     };
     KeyboardMap1403(const calcu::typing::TypingProfile& profile, Keys keys) : profile_(&profile), keys_(keys) {}

@@ -130,14 +130,15 @@ Your computer's keyboard drives the faceplate directly:
 
 - **Letters, digits, `+ - * / ( ) . =`**, **Space**, **Enter/Return**
   (ENTER) and the **arrow keys** type as you'd expect.
-- **Backspace** is BS on the PC-1600 and ← on every other model.
+- **Backspace** is BS on the PC-1600 and the PC-1475 and ← on every other model.
 - **F1–F6** are the six function keys of the PC-1500, PC-1500A and
   PC-1600. The other models have none, and there the keys stay your
   computer's.
 - **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key. On the PC-1261
   it moves the slide switch between RUN and PRO, and **Shift+Tab** to RSV.
-- **Delete** is CL, on the PC-14xx C·CE, on the PC-1261 CL; **Shift+Delete** is SHIFT and
-  that key. On the PC-13xx, Delete is DEL, and **Home** is CLS.
+- **Delete** is the clear key: CL, on the PC-14xx C·CE, on the PC-13xx CLS;
+  **Shift+Delete** is SHIFT and that key. The DEL key of the PC-13xx and the
+  PC-1475 is on the faceplate only.
 - **Esc** is BRK on the SC61860 models.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.

@@ -137,8 +137,8 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Backspace | `◀` | `◀` | `◀` |
 | Tab | `BASIC` | `MODE` | the slide switch, RUN and PRO in turn; with Shift RSV |
 | Esc | `BRK` | `BRK` | `BRK` |
-| Forward Delete | `C·CE` | `DEL` | `CL` |
-| Shift+Forward Delete | Shift+`C·CE` | `DEL` | Shift+`CL` (`CA`) |
+| Forward Delete | `C·CE` | `CLS` | `CL` |
+| Shift+Forward Delete | Shift+`C·CE` (`CA`) | Shift+`CLS` (`CA`) | Shift+`CL` (`CA`) |
 | Insert (Windows, Linux) | — | `INS` | — |
 | Home | — | `CLS` | — |
 | Shift+Home | — | Shift+`CLS` | — |
@@ -147,8 +147,8 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Shift+Page Up | `DEF` | `DEF` | `DEF` |
 | Page Down | Shift+`▶` | Shift+`▶` | Shift+`▶` (`INS`) |
 
-The PC-1475 has editing keys of its own: Backspace is `BS`, Forward Delete
-`DEL`, Insert `INS` and Home `C·CE`.
+On the PC-1475 Backspace is `BS` and Insert `INS`. The `DEL` key of the
+PC-13xx and the PC-1475 has no key on your keyboard; click it on the faceplate.
 
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:

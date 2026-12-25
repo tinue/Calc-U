@@ -278,6 +278,12 @@ TEST(app1403_keyboard_map) {
                 if (const auto mapped = km->map(e))
                     for (const auto& p : mapped->presses) CHECK(core.count(p.key.value) == 1);
             }
+        // Forward Delete is the model's clear key, whatever other keys it has.
+        calcu::typing::HostKeyEvent del;
+        del.named = NamedKey::Delete;
+        const auto cleared = km->map(del);
+        CHECK(cleared && cleared->held && cleared->presses.size() == 1 &&
+              cleared->presses[0].key.value == (core.count("cls") ? "cls" : "cce"));
         for (char32_t c = U' '; c <= U'~'; ++c)
             if (const auto presses = profile->charKeys(c, nullptr))
                 for (const auto& p : *presses) CHECK(core.count(p.key.value) == 1);
@@ -295,8 +301,8 @@ TEST(app1403_keyboard_map) {
     if (!map) return;
     CHECK_EQ(keys(NamedKey::Tab), std::string("mode (held)"));
     CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
-    CHECK_EQ(keys(NamedKey::Delete), std::string("del (held)"));
-    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("cls (held)"));
+    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::Home), std::string("cls (held)"));
     CHECK_EQ(keys(NamedKey::Home, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
@@ -307,15 +313,16 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
     CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("mode (held)"));
-    // The PC-1475: INS, DEL and BS beside C·CE and BASIC, the PC-1403's shifted characters.
+    // The PC-1475: INS and BS, its DEL without a host key, beside C·CE and BASIC, the PC-1403's shifted characters.
     map = typing.keyboardMap(calcu::machine::ModelId{"PC-1475"});
     CHECK(map != nullptr);
     if (!map) return;
     CHECK_EQ(keys(NamedKey::Tab), std::string("basic (held)"));
     CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
-    CHECK_EQ(keys(NamedKey::Delete), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("cce (held)"));
+    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cce"));
     CHECK_EQ(keys(NamedKey::Backspace), std::string("bs (held)"));
-    CHECK_EQ(keys(NamedKey::Home), std::string("cce (held)"));
+    CHECK_EQ(keys(NamedKey::Home), std::string());
     CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift i"));
     // The PC-1261's slide switch: Tab MODE, Shift+Tab SHIFT, MODE.
     map = typing.keyboardMap(calcu::machine::ModelId{"PC-1261"});
