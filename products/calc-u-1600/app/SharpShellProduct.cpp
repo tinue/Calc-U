@@ -29,7 +29,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.build = std::move(build);
     p.helpUrl = kHelpUrl;
     p.aboutLabel = "About Calc-U-1600…";
-    p.aboutLines = {"An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1360 and PC-1350 pocket computers.",
+    p.aboutLines = {"An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1460, PC-1360 and PC-1350 pocket computers.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"}, {c1403::kPc1360, "ROM Version"},

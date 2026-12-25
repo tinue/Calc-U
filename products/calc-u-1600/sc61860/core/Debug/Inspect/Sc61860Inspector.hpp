@@ -51,6 +51,9 @@ protected:
 
     std::uint8_t peek(std::uint32_t a) const { return board_.peek(static_cast<std::uint16_t>(a)); }
     std::uint16_t word(std::uint32_t a) const { return static_cast<std::uint16_t>(peek(a) | peek(a + 1) << 8); }
+    // Whether there is any RAM: not on a machine whose RAM is its card, with
+    // an empty slot. Without, the views of what the RAM holds are off.
+    virtual bool ramThere() const { return true; }
     // The RAM's first byte now, which a card can move, and the byte past the
     // variables, which MEM "C" can.
     virtual std::uint32_t ramStart() const { return base_; }

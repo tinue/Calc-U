@@ -172,8 +172,7 @@ Paths are relative to `sc61860/`.
 - **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
 - **PC-1261: not in the apps**: `sc61860/faceplate/build_svg_1261.py` draws its faceplate, its pictures are not generated yet (`build.sh`); the apps lack a dot grid of two lines of cells (`shell::DotGrid`, `faceplate::DotGrid`), a faceplate switch of four positions (`shell::FaceplateSwitch` has two) and its table in `keys.py`.
-- **PC-1460: no faceplate in the apps**.
-- **PC-1261, PC-1460: no INSPECTOR views**.
+- **PC-1261: no INSPECTOR views**.
 - **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
 - **PC-1475: not emulated**: `sc61860/faceplate/build_svg_1475.py` draws its faceplate, its pictures are not generated yet (`build.sh`); missing are the machine in the core, and in the apps a dot grid of two lines of cells (as for the PC-1261) and its table in `keys.py`.
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.

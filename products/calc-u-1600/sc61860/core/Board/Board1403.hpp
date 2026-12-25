@@ -35,7 +35,7 @@ public:
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 
     // `ramBytes`: the board's own RAM, 0x8000 (1403H) or 0x2000 (1403), or
-    // 0 for a card slot (the PC-1460, its slot empty); `firstBank`: the latch
+    // 0 for the PC-1460 with its keys and its card slot, empty; `firstBank`: the latch
     // value of the first ROM bank; `soundRate`: the buzzer's samples per
     // second, 0 for none.
     explicit Board1403(std::size_t ramBytes, int soundRate = 0, std::uint8_t firstBank = 0x08);
@@ -57,6 +57,7 @@ public:
     std::uint8_t firstBankLatch() const override { return firstBank_; }
     std::uint8_t bankLatch() const override { return bank_; }
 
+    bool hasCardSlot() const { return cardSlot_; }
     // RamCardSlots: slot 0, on a board without RAM of its own.
     RamCardSlots* cardSlots() override { return cardSlot_ ? this : nullptr; }
     bool setCard(int slot, std::vector<std::uint8_t> bytes) override;

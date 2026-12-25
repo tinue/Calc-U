@@ -520,10 +520,10 @@ differences:
 
 | | PC-14xx and PC-13xx |
 |---|---|
-| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1360` or `pc1350` (also for the PC-1350J) |
+| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1460`, `pc1360` or `pc1350` (also for the PC-1350J) |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
-| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1360: `0x00` to `0x07`; both for 4000–7FFF. The other models have no banks |
+| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |
 | `me`, `pu`, `pv`, `bus-rom:`, `slot-1-rom:` | not on these models |
 | Frames of the Call Stack | the instructions run before a stop are recorded only while a breakpoint, a data breakpoint or a step is active |
 
@@ -540,7 +540,7 @@ START:  lii      0x12
 
 The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md)
 has a tutorial on the PC-1403H. The annotated ROMs of these models are in
-Calc-U-SDK too (`machines/pc1403/disasm/`, `machines/pc1360/disasm/`,
+Calc-U-SDK too (`machines/pc1403/disasm/`, `machines/pc1460/disasm/`, `machines/pc1360/disasm/`,
 `machines/pc1350/disasm/`).
 
 ---

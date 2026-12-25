@@ -11,8 +11,8 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 ## 1. The file
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
-  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1350`,
-  `.pc1350j`, `.pc1421`, `.pc1261` or `.pc1460` (the last three the harness only). The suffix doesn't choose the
+  `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1460`, `.pc1350`,
+  `.pc1350j`, `.pc1421` or `.pc1261` (the last two the harness only). The suffix doesn't choose the
   model; `model:` or `family:` does (§3.5).
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1350[:1\|0]` and `PC-1350J[:1\|0]` (ROM version, default `1`), `PC-1421`, `PC-1261`, `PC-1460` (the last three the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1350[:1\|0]` and `PC-1350J[:1\|0]` (ROM version, default `1`), `PC-1460`, `PC-1421`, `PC-1261` (the last two the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
@@ -925,7 +925,7 @@ ASCII spellings of the printer names with characters outside ASCII:
   `basic`, `cal`, `up`, `down`, `left`, `right`;
 - not on the PC-1421: `lpar`, `rpar`, `sq`, `exp`, `sin`, `cos`, `tan`,
   `hyp`, `ln`, `log`, `deg`, `hex`, `stat`, `fse`;
-- on the PC-1403H, PC-1403 and PC-1460 also `sml`;
+- on the PC-1403H, PC-1403 and PC-1460 also `sml`, on the PC-1460 `lock`;
 - on the PC-1421 its financial keys: `fin-n`, `fin-i`, `pv`, `pmt`, `fv`,
   `pct`, `amrt`, `p1p2`, `acc`, `comp`, `cfi`, `cst`, `sel`, `mar`.
 

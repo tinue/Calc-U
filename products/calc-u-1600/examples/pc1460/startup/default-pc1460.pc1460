@@ -1,0 +1,15 @@
+# Startup preset for the PC-1460 -- set under Settings > Models
+# on a fresh install, applied whenever the PC-1460 is selected: a
+# 32 KB RAM card in slot 1. The PC-1460 has no RAM of its own and shows
+# only an asterisk without a card.
+
+format-version: 2
+preset-name: RAM card 32 KB
+description: PC-1460 with a 32 KB RAM card in slot 1
+family: PC-1460
+
+slot-1: { name: RAM card 32 KB }
+
+# Y answers MEMORY ALL CLEAR O.K.?, which ends in CAL mode
+keys:
+  - key: y

@@ -3,15 +3,16 @@
 # tables from the generator:
 #   frontends/qt6/resources/faceplates/ (used by Qt and Web):
 #   pc1401.webp, pc1402.webp, pc1403.webp, pc1403h.webp               (build_svg.py)
+#   pc1460.webp                                                    (build_svg_1450.py)
 #   pc1360.webp                                                    (build_svg_1360.py, the PC-1360's own generator)
 #   pc1350.webp, pc1350jp.webp                                     (build_svg_1360.py: the PC-1350 and the PC-1350J)
-#   pc1403h-power-off.webp, pc1401-power-off.webp, pc1360-power-off.webp, pc1350-power-off.webp,
-#   pc1350jp-power-off.webp
+#   pc1403h-power-off.webp, pc1401-power-off.webp, pc1460-power-off.webp, pc1360-power-off.webp,
+#   pc1350-power-off.webp, pc1350jp-power-off.webp
 #                                                                 (overlay.py: the POWER switch at OFF, its frame only,
-#                                                                  of the PC-1403H, the PC-1401, the PC-1360, the
+#                                                                  of the PC-1403H, the PC-1401, the PC-1460, the PC-1360, the
 #                                                                  PC-1350 and the PC-1350J; the PC-1403's and the PC-1402's frames are the same as
 #                                                                  their group's, checked here)
-#   pc1403-segments.webp, pc1401-segments.webp, pc1360-segments.webp, pc1350-segments.webp,
+#   pc1403-segments.webp, pc1401-segments.webp, pc1460-segments.webp, pc1360-segments.webp, pc1350-segments.webp,
 #   pc1350jp-segments.webp                                         (each glass's segments' art)
 #   app/Faceplate1403Layout.cpp                                   (keys.py: keys, LCD, segments, switch, palette;
 #                                                                  the tables of the glasses of dots from build_svg_1360.py)
@@ -41,28 +42,33 @@ overlay() {
 # One overlay per layout group; its other model takes it: their switch frames must be the same.
 for group in "1403h 1403" "1401 1402"; do
     set -- $group
-    overlay "$1"
-    overlay "$2"
+    overlay "$1" & first=$!
+    overlay "$2" & second=$!
+    wait "$first"; wait "$second"
     cmp -s "$TMP/pc$1-power-off.png" "$TMP/pc$2-power-off.png" || {
         echo "the PC-$2's POWER switch differs from the PC-$1's overlay" >&2; exit 1; }
     "$WEBP" --lossless "$TMP/pc$1-power-off.png" "$OUT/pc$1-power-off.webp"
 done
-# The glasses of dots, side by side: each model's faceplate, switch overlay (around it the panel, whose colour
-# is the model's own) and segments' art.
-dot_glass() {
-    uv run "$HERE/build_svg_1360.py" --model "$1" -o "$TMP/pc$1.svg"
-    uv run "$HERE/build_svg_1360.py" --model "$1" --power off -o "$TMP/pc$1-off.svg"
+# The models with a faceplate of their own, side by side: each one's faceplate, switch overlay (around it the panel,
+# whose colour is the model's own) and segments' art.
+# own <generator> <model> <the options that move POWER to OFF>
+own() {
+    generator=$1; model=$2; shift 2
+    uv run "$HERE/$generator" --model "$model" -o "$TMP/pc$model.svg"
+    uv run "$HERE/$generator" --model "$model" "$@" -o "$TMP/pc$model-off.svg"
+    set -- "$model"
     uv run --script "$HERE/overlay.py" "$TMP/pc$1.png" "$TMP/pc$1-off.png" "$TMP/pc$1-layout.json" \
         "$TMP/pc$1-power-off.png"
-    uv run "$HERE/build_svg_1360.py" --model "$1" --segments-art -o "$TMP/seg$1.svg"
+    uv run "$HERE/$generator" --model "$1" --segments-art -o "$TMP/seg$1.svg"
     "$WEBP" "$TMP/pc$1.png" "$OUT/pc$1.webp"
     "$WEBP" --lossless "$TMP/pc$1-power-off.png" "$OUT/pc$1-power-off.webp"
     "$WEBP" --lossless "$TMP/seg$1.png" "$OUT/pc$1-segments.webp"
 }
 pids=
 for model in 1360 1350 1350jp; do
-    dot_glass "$model" & pids="$pids $!"
+    own build_svg_1360.py "$model" --power off & pids="$pids $!"
 done
+own build_svg_1450.py 1460 --switch power=off & pids="$pids $!"
 for pid in $pids; do wait "$pid"; done
 # Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
 for model in 1403h 1401; do

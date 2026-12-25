@@ -100,15 +100,18 @@ std::string latchText(std::uint8_t v) { return fmt("bank %02X%s", v & 0x0F, v & 
 // The ROM banks' contents (PC-1403-Memory-Map.md, ROM banks).
 constexpr const char* kBankContents[4] = {"BASIC interpreter", "character generator, LCD output", "cold start",
                                           "matrix mode"};
+// The PC-1460's (PC-1403-Ref PC-14x5-1475/PC-1460-ROM.md, Banks).
+constexpr const char* kBankContents1460[4] = {"BASIC interpreter", "character generator, LCD output, plotter",
+                                              "cold start, tape, serial port", "matrix mode"};
 
 } // namespace
 
-Inspector1403::Inspector1403(const Board1403& board, std::uint16_t ramStart, const SystemRam& sys,
+Inspector1403::Inspector1403(const Board1403& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                              std::function<Port11Plugs()> plugs)
     : Sc61860Inspector(board, ramStart, sys,
                        Layout{kFixed, kLargeSystem, 0xFFFF, 0x3000, "Large System RAM", "large system RAM"},
                        std::move(plugs)),
-      boardB_(board) {}
+      boardB_(board), cpu_(cpu) {}
 
 // FF12 b7: the program holds merged blocks.
 bool Inspector1403::merged() const { return (peek(0xFF12) & 0x80) != 0; }
@@ -175,17 +178,17 @@ std::vector<std::string> Inspector1403::pointers() const {
     t.addSpan("Power-on");
     byte(t, "Variable area", 0xFF11, "", decodeFf11);
     byte(t, "Check flags", 0xFF15, "10 after ALL RESET; b5–b7: the prompt");
-    byte(t, "Off marker", base_ + 0x24, "copy of FF1E: A5 or 5A after an orderly power-off");
+    byte(t, "Off marker", ramStart() + 0x24, "copy of FF1E: A5 or 5A after an orderly power-off");
     {
         std::string sig;
         bool intact = true, packed = true;
         for (std::uint32_t i = 0; i < 6; ++i) {
-            const std::uint8_t b = peek(base_ + i);
+            const std::uint8_t b = peek(ramStart() + i);
             sig += fmt(i ? " %02X" : "%02X", b);
             intact = intact && b == 0x20 + i;
             packed = packed && b == 0x10 + i;
         }
-        t.addRow({"Signature", fmt("%04X", unsigned(base_)), sig,
+        t.addRow({"Signature", fmt("%04X", unsigned(ramStart())), sig,
                   intact ? "intact" : packed ? "a packed image" : "missing: MEMORY ALL CLEAR O.K.? at power-on"});
     }
 
@@ -203,21 +206,36 @@ std::vector<std::string> Inspector1403::pointers() const {
     return t.render();
 }
 
+// Where the RAM shows again below itself.
+std::string Inspector1403::images() const {
+    const std::uint32_t size = 0x10000 - ramStart();
+    if (size >= 0x8000) return "";
+    if (size == 0x4000) return "again at 8000";
+    if (size == 0x2000) return "again at 8000, A000 and C000";
+    return fmt("again every %s from 8000", sizeLabel(size).c_str());
+}
+
 // ── Inventory ────────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::inventory() const {
-    const bool big = base_ == 0x8000;
+    const std::uint8_t first = boardB_.firstBankLatch();
+    const bool card = boardB_.hasCardSlot();
     TextTable t({"Memory", "Kind", "Size", "Seen at", "Holds"}, {R::Left, R::Left, R::Right, R::Left, R::Left});
     t.addSpan("Built in");
-    t.addRow({"CPU ROM", "ROM", "8K", "0000–1FFF", "the SC61860A31's mask ROM"});
+    t.addRow({"CPU ROM", "ROM", "8K", "0000–1FFF", fmt("the %s's mask ROM", cpu_)});
     for (std::uint8_t b = 0; b < 4; ++b)
-        t.addRow({fmt("ROM bank %02X", 0x08 + b), "ROM", "16K", "4000–7FFF",
-                  fmt("%s; 7FFE–7FFF = %02X %02X", kBankContents[b], boardB_.peek(0x7FFE, b), boardB_.peek(0x7FFF, b))});
-    t.addRow({"RAM", "RAM", big ? "32K" : "8K", big ? "8000–FFFF" : "E000–FFFF",
-              big ? "" : "again at 8000, A000 and C000"});
+        t.addRow({fmt("ROM bank %02X", first + b), "ROM", "16K", "4000–7FFF",
+                  fmt("%s; 7FFE–7FFF = %02X %02X", (card ? kBankContents1460 : kBankContents)[b], boardB_.peek(0x7FFE, b), boardB_.peek(0x7FFF, b))});
+    if (!card) t.addRow({"RAM", "RAM", sizeLabel(0x10000 - ramStart()), range(ramStart(), 0xFFFF), images()});
     t.addRow({"Display RAM", "RAM", "192 B", "3000–30BF", "LCD, status, ROM scratch; again at 3100"});
     t.addRow({"Internal RAM", "RAM", "96 B", "(00–5F)", "the SC61860's registers and work area"});
     t.addRow({"Gate array", "I/O", "", "3A00–3FFF", "EXT latch, bank latch, key strobes"});
+
+    if (card) {
+        t.addSpan("Module slot");
+        if (ramThere()) t.addRow({"RAM card", "RAM", sizeLabel(0x10000 - ramStart()), range(ramStart(), 0xFFFF), images()});
+        else t.addRow({"(empty)"});
+    }
 
     t.addSpan("11-pin port");
     const Port11Plugs plugs = plugs_();
@@ -239,7 +257,6 @@ std::vector<std::string> Inspector1403::inventory() const {
 // ── SC61860 View ─────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::sc61860() const {
-    const bool big = base_ == 0x8000;
     const std::uint8_t ext = boardB_.extLatch(), strobes = boardB_.keyStrobes();
     TextTable t({"Space", "Answers", "Now"});
     t.addRow({"0000–1FFF", "CPU ROM", ""});
@@ -255,12 +272,14 @@ std::vector<std::string> Inspector1403::sc61860() const {
                                  {7, "OUT5"}})
                       .c_str())});
     t.addRow({"4000–7FFF", fmt("ROM bank %02X", boardB_.bankLatch()), "the latched bank"});
-    if (big) {
-        t.addRow({"8000–FFFF", "RAM (32K)", ""});
-    } else {
-        t.addRow({"8000–DFFF", "RAM again", "images of E000–FFFF"});
-        t.addRow({"E000–FFFF", "RAM (8K)", ""});
+    if (!ramThere()) {
+        t.addRow({"8000–FFFF", "open bus", "no RAM card"});
+        return t.render();
     }
+    const std::uint32_t start = ramStart();
+    if (start > 0x8000)
+        t.addRow({range(0x8000, start - 1), fmt("%s again", ramName()), "images of " + range(start, 0xFFFF)});
+    t.addRow({range(start, 0xFFFF), fmt("%s (%s)", ramName(), sizeLabel(0x10000 - start).c_str()), ""});
     std::vector<std::string> out = t.render();
 
     // The far call's bank stack: frames of the old 3C00 value and the
