@@ -91,7 +91,7 @@ constexpr CodeRange kPc1475Ranges[] = {
 
 } // namespace
 
-// The PC-140x's and the PC-1261's 5 x 7, the PC-1360's and the PC-1350's 5 x 8
+// The PC-140x's, the PC-1261's and the PC-1475's 5 x 7, the PC-1360's and the PC-1350's 5 x 8
 // with the blank column their ROMs add.
 constexpr FontSpec kPc140xFont{5, 7, 0, kPc140xSources};
 constexpr FontSpec kPc1360Font{6, 8, Sc61860Lcd::kDotGlassTextLeft, kPc1360Sources};

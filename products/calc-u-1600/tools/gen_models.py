@@ -262,7 +262,6 @@ def undescribed():
             yield f"examples/README.md does not name {path.relative_to(EXAMPLES).as_posix()}, which no preset loads"
 
 
-WHOLE = {"models.cmake": cmake, "frontends/web/src/models.js": web}
 REGIONS = {
     f"{QT}/calc-u-1600.qrc": qrc,
     f"{QT}/linux/calc-u-1600.xml": lambda: each('    <glob pattern="*.{extension}"/>'),
@@ -277,9 +276,7 @@ REGIONS = {
     "help/07-debugger.md": bank_table,
     "help/08-settings.md": preset_keys,
     "help/09-models.md": help_table,
-    "help/help.yaml": help_names,
 }
-README = "examples/README.md"
 REGION = re.compile(r"(^[^\n]*generated: models[^\n]*\n)(.*?)(^[^\n]*end generated[^\n]*$)", re.S | re.M)
 
 
@@ -290,21 +287,25 @@ def region(old, lines, name):
     return new
 
 
+# What each file becomes, from what it holds now.
+WRITERS = {
+    "models.cmake": lambda old: cmake(),
+    "frontends/web/src/models.js": lambda old: web(),
+    **{name: lambda old, name=name, lines=lines: region(old, lines(), name) for name, lines in REGIONS.items()},
+    "help/help.yaml": lambda old: region(old, help_names(old), "help/help.yaml"),
+    "examples/README.md": examples_readme,
+}
+
+
 def main():
     args = sys.argv[1:]
     if args not in ([], ["--check"]):
         sys.exit(__doc__)
     stale = []
-    for name in [*WHOLE, *REGIONS, README]:
+    for name, write in WRITERS.items():
         path = PRODUCT / name
         old = path.read_bytes().decode("utf-8") if path.exists() else ""
-        if name in WHOLE:
-            new = WHOLE[name]()
-        elif name == README:
-            new = examples_readme(old)
-        else:
-            write = REGIONS[name]
-            new = region(old, write(old) if write is help_names else write(), name)
+        new = write(old)
         if new == old:
             continue
         stale.append(name)

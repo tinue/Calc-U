@@ -611,8 +611,8 @@ the eject. It is only written, never read.
 _Avoid_: tape recording
 
 **RAM card**:
-The PC-1360's memory, battery-backed static RAM of 2, 4, 8, 16, 32 or 64 KB
-in a module slot, stored as a `.ramcard.yaml` file. Its one property is
+The memory of the SC61860 models with card slots, battery-backed static RAM
+of 2, 4, 8, 16, 32 or 64 KB (64 KB on the PC-1475 only) in a module slot, stored as a `.ramcard.yaml` file. Its one property is
 its size; the templates are the bundled empty cards, one per size (`RAM card
 8 KB`).
 _Avoid_: memory card, CE-212M (for the medium)

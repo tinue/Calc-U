@@ -29,29 +29,32 @@ private:
 
 using harnesstest::has;
 
-// The server on `model`, one with card slots with a fresh RAM card in slot 1
-// (largestCard); false (a failed check) when it did not start.
-inline bool started(Run& r, const std::string& model) {
+// The server on `model`, one with card slots with fresh RAM cards: `cards`
+// from slot 1 on, by default largestCard in slot 1; false (a failed check) when
+// it did not start.
+inline bool started(Run& r, const std::string& model, std::vector<std::string> cards = {}) {
     CHECK(r.server != nullptr);
     if (!r.server) return false;
     CHECK_EQ(r.line("model " + model), std::string("done\n"));
-    if (modelOf(model)->cardSlots()) CHECK_EQ(r.line("attach slot-1 " + largestCard(model)), std::string("done\n"));
+    if (cards.empty() && modelOf(model)->cardSlots()) cards = {largestCard(model)};
+    for (std::size_t i = 0; i < cards.size(); ++i)
+        CHECK_EQ(r.line("attach " + std::string(kSlots[i]) + " " + cards[i]), std::string("done\n"));
     return true;
 }
 
 // The same, cold-booted.
-inline bool coldBooted(Run& r, const std::string& model) {
-    if (!started(r, model)) return false;
+inline bool coldBooted(Run& r, const std::string& model, std::vector<std::string> cards = {}) {
+    if (!started(r, model, std::move(cards))) return false;
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
     return true;
 }
 
 // `model` cold-booted and ready for a command: its ROM's question whether to
 // clear the memory answered, if it asks.
-inline bool ready(Run& r, const std::string& model) {
+inline bool ready(Run& r, const std::string& model, std::vector<std::string> cards = {}) {
     const bool scans = scansKeys(*modelOf(model));
     CHECK(scans);
-    if (!scans || !coldBooted(r, model)) return false;
+    if (!scans || !coldBooted(r, model, std::move(cards))) return false;
     CHECK(r.done("wait"));
     if (const char* answer = modelOf(model)->coldStartAnswer) {
         CHECK(r.done(std::string("key ") + answer));

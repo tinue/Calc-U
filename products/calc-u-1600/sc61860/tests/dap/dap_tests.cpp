@@ -216,9 +216,9 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     // The registers by name, in any case, in expressions and the Registers scope.
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
-    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("0x12")}})).empty());
+    CHECK(c.setRegister("A", "0x12").empty());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("a")}})), "result").rfind("0x12", 0) == 0);
-    const Value regs = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 1)}}));
+    const Value regs = c.request("variables", obj({{"variablesReference", Value(calcu::dap::test::kRegisters)}}));
     const Value* list = regs.find("variables");
     CHECK(list && list->elements() && !list->elements()->empty() && calcu::sessions::textOf(list->elements()->front(), "name") == "A");
     // The defaults: the listing's lowest line with bytes, the load address as entry.
@@ -557,9 +557,7 @@ TEST(dap1403_document_ends_after_a_jump) {
     CHECK(fx.started());
     Client c(fx);
     CHECK(atEntry(c));
-    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")},
-                                         {"value", Value("0xFF8C")}}))
-              .empty());
+    CHECK(c.setRegister("PC", "0xFF8C").empty());
     const Top t = c.top();
     const std::int64_t ref = calcu::sessions::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
@@ -640,16 +638,10 @@ TEST(dap1403_steps_pass_the_bank_switching_of_the_eight_bank_roms) {
         c.request("attach", obj({{"preset", Value(preset)}}));
         c.request("configurationDone");
         CHECK(!c.stoppedBy("pause").empty());
-        const auto write = [&c](const char* at, std::string bytes) {
-            CHECK(c.refusal("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::sessions::base64(bytes))}})).empty());
-        };
-        const auto from = [&](const char* pc) {
-            CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")}, {"value", Value(pc)}}))
-                      .empty());
-        };
-        write("0xE030", {'\x78', static_cast<char>(k.call >> 8), static_cast<char>(k.call & 0xFF), '\x37'});   // CALL; RTN
-        write("0x3400", std::string(1, '\0'));   // the bank register
-        from("0xE030");
+        // CALL; RTN
+        CHECK(c.writeMemory("0xE030", {'\x78', static_cast<char>(k.call >> 8), static_cast<char>(k.call & 0xFF), '\x37'}).empty());
+        CHECK(c.writeMemory("0x3400", std::string(1, '\0')).empty());   // the bank register
+        CHECK(c.setRegister("PC", "0xE030").empty());
         const std::vector<std::string> bank = fx.bankNow();
         CHECK(stepped(c, "stepIn"));
         CHECK_EQ(c.top().name.substr(0, 4), std::string(k.routine));
@@ -657,7 +649,7 @@ TEST(dap1403_steps_pass_the_bank_switching_of_the_eight_bank_roms) {
         CHECK(stepped(c, "stepOut"));
         CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));   // right after the CALL
         CHECK(fx.bankNow() == bank);
-        from("0xE030");
+        CHECK(c.setRegister("PC", "0xE030").empty());
         CHECK(stepped(c, "next"));
         CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));
         if (testharness::failCount() != failed)
@@ -919,10 +911,10 @@ TEST(dap1403_write_memory_while_stopped) {
     CHECK_EQ(calcu::sessions::intOf(w, "bytesWritten"), std::int64_t(2));
     CHECK(c.event("memory").has_value());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("w[0xE060]")}})), "result").rfind("0xA55A", 0) == 0);
-    c.request("writeMemory", obj({{"memoryReference", Value("0x100010")}, {"data", Value(calcu::sessions::base64("\x42"))}}));
+    CHECK(c.writeMemory("0x100010", "\x42").empty());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("#[0x10]")}})), "result").rfind("0x42", 0) == 0);
     // ROM is not writable.
-    CHECK_EQ(c.refusal("writeMemory", obj({{"memoryReference", Value("0x0010")}, {"data", Value(calcu::sessions::base64(std::string(1, char(0))))}})),
+    CHECK_EQ(c.writeMemory("0x0010", std::string(1, char(0))),
              std::string("Memory at 0x0010 isn't writable"));
 }
 

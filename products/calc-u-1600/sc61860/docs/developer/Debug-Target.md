@@ -90,14 +90,9 @@ the DAP's Disassembly view read as those sources:
 - `passThrough`: the ROM's switching between banks, as the PC-1403-ROM
   listings show it (`core/Machine/ModelTables.cpp`): the CPU ROM's far calls,
   far jumps and fixed entry table, the `JP 40jj` they build in RAM, and each
-  bank's jump vectors and far-call stubs from 4000 on. The ranges hold for the
-  ROMs Models1403 checks by MD5. Nothing on the models without ROM banks.
-
-  | Model | CPU ROM | `JP 40jj` | Vectors and stubs, to |
-  |---|---|---|---|
-  | PC-1403H, PC-1403, PC-1460 | 1D36-1FCF | FF8C-FF8E | 40FF; the first bank 420B |
-  | PC-1360, ROM versions 5 and 2 | 1283-12DA (BANKCALL, BANKJUMP), 1A04-1A35 and 1E80-1F75 (CALL_BANKn, the entry table) | FF0D-FF0F | bank 0 to 7: 435D, 418A, 4143, 40CC, 414E, 4147, 4003, 4061 |
-  | PC-1475 | 1380-13D9 (BANKCALL, BANKJUMP), 19D3-19E2, 1DFE-1E6E and 1E80-1FDE (CALL_BANKn, the entry table) | FD7D-FD7F | bank 0 to 7: 434C, 4212, 418C, 40FA, 4196, 4245, 41D4, 4123 |
+  bank's jump vectors and far-call stubs from 4000 on. The ranges, per ROM
+  bank where the banks differ, hold for the ROMs Models1403 checks by MD5.
+  Nothing on the models without ROM banks.
 - `callDepth` counts the calls less the returns carried out while the
   checks are on (a step always has them), not the R stack. The ROM's far
   call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)

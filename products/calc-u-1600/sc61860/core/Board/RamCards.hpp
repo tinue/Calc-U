@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -53,12 +54,14 @@ public:
     static constexpr bool pair(Layout l) { return l == Layout::Pair || l == Layout::PagedPair; }
     int slotCount() const { return slotCount(layout_); }
 
-    // The sizes a card comes in: 2, 4, 8, 16 and 32 KB.
-    static bool fits(std::size_t bytes) { return bytes >= 0x800 && bytes <= 0x8000 && (bytes & (bytes - 1)) == 0; }
-    // The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
-    static bool fits1350(std::size_t bytes) { return bytes == 0x2000 || bytes == 0x4000; }
-    // The PC-1475's slots: 64 KB too.
-    static bool fits1475(std::size_t bytes) { return fits(bytes) || bytes == 0x10000; }
+    // Whether a slot of the layout takes a card of `bytes`: a power of two from
+    // 2 KB to 32 KB, on the PC-1475 to 64 KB; the PC-1350's address decoding
+    // takes the CE-201M and the CE-202M only.
+    static constexpr bool fits(Layout l, std::size_t bytes) {
+        const std::size_t smallest = l == Layout::BelowRam ? 0x2000 : 0x800;
+        const std::size_t largest = l == Layout::BelowRam ? 0x4000 : l == Layout::PagedPair ? 0x10000 : 0x8000;
+        return l != Layout::None && std::has_single_bit(bytes) && bytes >= smallest && bytes <= largest;
+    }
 
     // The card in slot 0 (slot 1) or 1 (slot 2): its bytes; false (the slot
     // unchanged) for a size that does not fit or a slot the board lacks.
@@ -118,8 +121,8 @@ private:
     std::optional<Cell> cell(std::uint16_t a, bool c1, std::uint8_t page) const;
     std::optional<Cell> cell(std::uint16_t a, bool c1) const { return cell(a, c1, page()); }
     std::uint8_t page() const;
-    // Whether the card in `slot` is the PC-1475's RAM file card F:.
-    bool fileCard(std::size_t slot) const;
+    // Whether slot 2 holds the PC-1475's RAM file card F:.
+    bool fileCardInSlot2() const;
     // The bytes of a card the CPU sees at once.
     std::uint32_t inWindow(std::size_t slot) const;
     std::optional<Stack> stack() const;

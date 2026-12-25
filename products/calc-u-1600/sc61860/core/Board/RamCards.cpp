@@ -8,9 +8,7 @@
 namespace c1403 {
 
 bool RamCards::setCard(int slot, std::vector<std::uint8_t> bytes) {
-    const std::size_t size = bytes.size();
-    if (!has(slot) || !(layout_ == Layout::BelowRam ? fits1350(size) : layout_ == Layout::PagedPair ? fits1475(size) : fits(size)))
-        return false;
+    if (!has(slot) || !fits(layout_, bytes.size())) return false;
     cards_[index(slot)] = std::move(bytes);
     ++revisions_[index(slot)];
     board_.remap();
@@ -48,9 +46,9 @@ std::optional<RamCards::Stack> RamCards::stack() const {
 std::uint8_t RamCards::page() const { return board_.reg(BoardSpec::Register::CardPage); }
 
 // Its signature, the format's first bytes [ROM:pc1475/b4-1475.rom@7C56].
-bool RamCards::fileCard(std::size_t slot) const {
+bool RamCards::fileCardInSlot2() const {
     constexpr std::array<std::uint8_t, 6> kSignature{0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5};
-    const std::vector<std::uint8_t>& c = cards_[slot];
+    const std::vector<std::uint8_t>& c = cards_[1];
     return layout_ == Layout::PagedPair && !c.empty() && std::equal(kSignature.begin(), kSignature.end(), c.begin());
 }
 
@@ -125,7 +123,7 @@ std::vector<std::uint8_t> RamCards::cardSwitchedOff(int slot) const {
 // card holds no BASIC memory, also while the ROM has it selected.
 std::vector<std::uint8_t> RamCards::pairSwitchedOff(std::size_t want) const {
     std::array<std::vector<std::uint8_t>, 2> cards = cards_;
-    const bool memoryC1 = c1_ && !fileCard(1);
+    const bool memoryC1 = c1_ && !fileCardInSlot2();
     // A byte of the copies at real address `a`, bank C1 or C0 selected.
     const auto real = [&](std::uint16_t a, bool c1) -> std::uint8_t* {
         const std::optional<Cell> c = a < 0x8000 ? std::nullopt : cell(a, c1, 0);

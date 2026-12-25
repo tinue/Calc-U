@@ -572,6 +572,20 @@ TEST(no_version_1_left) {
 
 // ── The bundle file, the names ────────────────────────────────────────────
 
+namespace {
+
+// The presets of examples/, each by its path there.
+std::vector<std::string> examplePresets() {
+    std::vector<std::string> out;
+    for (const auto& e : fs::recursive_directory_iterator("examples"))
+        // windows: ok, an extension in ASCII
+        if (e.path().extension().string().rfind(".pc1", 0) == 0)
+            out.push_back(e.path().lexically_relative("examples").generic_string());
+    return out;
+}
+
+} // namespace
+
 TEST(bundle_lists_the_examples) {
     calcu::presets::DirectoryPresetBundle bundle("examples");
     const auto read = calcu::presets::readBundleFile(bundle);
@@ -591,10 +605,7 @@ TEST(bundle_lists_the_examples) {
                                                       (e.preset.rfind("pc1403/", 0) == 0 ? "" : "-" + e.preset.substr(2, at - 2)) + ".bas"});
         if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
     }
-    for (const auto& e : fs::recursive_directory_iterator("examples")) {
-        const std::string path = e.path().lexically_relative("examples").generic_string();
-        // windows: ok, an extension in ASCII
-        if (e.path().extension().string().rfind(".pc1", 0) != 0) continue;
+    for (const std::string& path : examplePresets()) {
         const auto n = std::count(bundled.begin(), bundled.end(), path);
         const bool some = path.rfind("pc1500/", 0) == 0 || path.rfind("pc1600/", 0) == 0;
         if (n != 1 && !(some && n == 0 && path.find("/startup/") == std::string::npos))
@@ -612,10 +623,7 @@ TEST(examples_are_in_the_folder_of_their_family) {
     };
     calcu::presets::DirectoryPresetBundle bundle("examples");
     int found = 0;
-    for (const auto& e : fs::recursive_directory_iterator("examples")) {
-        const std::string path = e.path().lexically_relative("examples").generic_string();
-        // windows: ok, an extension in ASCII
-        if (e.path().extension().string().rfind(".pc1", 0) != 0) continue;
+    for (const std::string& path : examplePresets()) {
         ++found;
         const auto header = calcu::presets::readHeader(*calcu::presets::bundleSource(bundle, path), r.rules, r.catalogue);
         const auto* h = std::get_if<calcu::presets::PresetHeader>(&header);

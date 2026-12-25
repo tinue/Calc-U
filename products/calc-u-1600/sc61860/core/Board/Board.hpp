@@ -160,8 +160,7 @@ public:
     // address that is not RAM is a device's: the display, a latch).
     bool ram(std::uint16_t a) const;
     // The ROM banks at 4000-7FFF, kBankSize each, numbered by their latch
-    // value from firstBankLatch() (PC-1403 08-0B, PC-1460 00-03, PC-1360 00-07), and the
-    // latch as written; 0 banks: none.
+    // value from firstBankLatch(), and the latch as written; 0 banks: none.
     static constexpr std::size_t kBankSize = 0x4000;
     int banks() const { return spec_.banks; }
     std::uint8_t firstBankLatch() const { return spec_.firstBank; }
