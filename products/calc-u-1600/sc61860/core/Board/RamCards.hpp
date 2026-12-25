@@ -41,7 +41,7 @@ public:
     // The slots empty.
     RamCards(Board& board, Layout layout) : board_(board), layout_(layout) {}
 
-    std::size_t slots() const { return layout_ == Layout::None ? 0 : layout_ == Layout::Pair ? 2 : 1; }
+    std::size_t slotCount() const { return layout_ == Layout::None ? 0 : layout_ == Layout::Pair ? 2 : 1; }
 
     // RamCardSlots.
     bool setCard(int slot, std::vector<std::uint8_t> bytes) override;
@@ -85,7 +85,7 @@ private:
     static constexpr std::uint16_t kSystemCells = 0x6F00;   // the PC-1350's
     static constexpr std::size_t kSavedCells = 0x2A;
 
-    bool has(int slot) const { return slot >= 0 && index(slot) < slots(); }
+    bool has(int slot) const { return slot >= 0 && index(slot) < slotCount(); }
     static std::size_t index(int slot) { return static_cast<std::size_t>(slot); }
     // The cell at `a` with RAM bank C1 (true) or C0 selected.
     std::optional<Cell> cell(std::uint16_t a, bool c1) const;

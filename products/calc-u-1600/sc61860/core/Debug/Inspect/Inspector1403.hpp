@@ -26,7 +26,7 @@ public:
 private:
     const Board& board1403_;
     const char* const cpu_;
-    bool hasCardSlot() const { return board1403_.cards().slots() > 0; }
+    bool hasCardSlot() const { return board1403_.cards().slotCount() > 0; }
     bool ramThere() const override { return board1403_.ram(0xFFFF); }
     std::uint32_t ramStart() const override { return hasCardSlot() ? board1403_.cards().cardsStart() : base_; }
     // "RAM", the PC-1460's "RAM card".

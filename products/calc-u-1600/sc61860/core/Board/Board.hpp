@@ -128,7 +128,7 @@ public:
     int banks() const override { return spec_.banks; }
     std::uint8_t firstBankLatch() const override { return spec_.firstBank; }
     std::uint8_t bankLatch() const override { return reg(BoardSpec::Register::Bank); }
-    RamCardSlots* cardSlots() override { return cards_.slots() ? &cards_ : nullptr; }
+    RamCardSlots* cardSlots() override { return cards_.slotCount() ? &cards_ : nullptr; }
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override {
