@@ -9,7 +9,7 @@ the fifth, has a format of its own (§5).
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); the CE-126P's | [1600], [1403] |
 | RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360 and of the PC-1475 (also 64 KB), `slot-1` of the PC-1460 and of the PC-1350 and PC-1350J (8 and 16 KB) | [1403: PC-1360, PC-1475, PC-1460, PC-1350, PC-1350J] |
 

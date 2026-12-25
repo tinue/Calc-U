@@ -49,6 +49,10 @@
     { "id": "PC-1350J", "family": "SC61860", "group": "PC-1350", "exportModel": "PC-1350",
       "extension": "pc1350j", "pictures": ["pc1350jp.webp", "pc1350jp-power-off.webp", "pc1350jp-segments.webp"], "width": 2592, "height": 1048,
       "dots": [150, 32], "romVersions": ["1", "0"],
-      "trace": 9, "cpu": "SC61860A13", "banks": 0, "ownRam": 4096, "cardSlots": 1, "cardSizes": [8, 16], "diskDrive": false, "asksAtColdStart": false }
+      "trace": 9, "cpu": "SC61860A13", "banks": 0, "ownRam": 4096, "cardSlots": 1, "cardSizes": [8, 16], "diskDrive": false, "asksAtColdStart": false },
+    { "id": "PC-1475", "family": "SC61860", "group": "PC-1475",
+      "extension": "pc1475", "pictures": ["pc1475.webp", "pc1475-power-off.webp", "pc1475-segments.webp"], "width": 2592, "height": 1048,
+      "dots": [120, 14], "characters": [24, 2], "romVersions": [],
+      "trace": 10, "cpu": "SC61860A38", "banks": 8, "ownRam": 0, "cardSlots": 2, "cardSizes": [2, 4, 8, 16, 32, 64], "diskDrive": true, "asksAtColdStart": true }
   ]
 }

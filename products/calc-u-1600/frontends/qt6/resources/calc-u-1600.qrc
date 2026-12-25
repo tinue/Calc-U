@@ -35,6 +35,9 @@
     <file alias="pc1350jp.webp">faceplates/pc1350jp.webp</file>
     <file alias="pc1350jp-power-off.webp">faceplates/pc1350jp-power-off.webp</file>
     <file alias="pc1350jp-segments.webp">faceplates/pc1350jp-segments.webp</file>
+    <file alias="pc1475.webp">faceplates/pc1475.webp</file>
+    <file alias="pc1475-power-off.webp">faceplates/pc1475-power-off.webp</file>
+    <file alias="pc1475-segments.webp">faceplates/pc1475-segments.webp</file>
     <!-- end generated -->
   </qresource>
 </RCC>

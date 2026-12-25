@@ -4,6 +4,7 @@
 - **PC-1360:** ROM version 2 beside version 5: Machine ▸ ROM Version, Settings ▸ Models, `model: PC-1360:2` in a preset, `variant 2` in the harness.
 - **PC-1350 and PC-1350J (the Japanese model, with katakana):** new models with their faceplates, ROM version 1 or 0 (`model: PC-1350:0`), an 8 or 16 KB RAM card, CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
 - **PC-1460:** new model with its faceplate, a RAM card of 2 to 32 KB, CE-126P, cassette, CE-140F, host drive, INSPECTOR, BASIC listings, machine code and the debugger.
+- **PC-1475:** new model with its faceplate, two RAM card slots, a 64 KB card that is the RAM disk `F:` of 58,624 bytes, CE-126P, cassette, CE-140F, host drive, BASIC listings, machine code and the debugger.
 - **PC-1421:** new model with its faceplate, the financial keys and signs, CE-126P, cassette, INSPECTOR, BASIC listings with the financial keywords, machine code and the debugger.
 - **PC-1261:** new model with its faceplate, a display of two lines, the slide switch for OFF, RUN, PRO and RSV (`switch: slide pro` in a preset), CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
 - **Examples:** a year's calendar on the CE-126P for each of the new models.

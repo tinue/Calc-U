@@ -129,11 +129,10 @@ uv run faceplate/build_svg_1261.py --text 'PC-1261|>' --segments SHIFT,DEG --swi
 ## PC-1475
 
 `build_svg_1475.py`, its own generator, draws the faceplate (2592 x 1048), the POWER switch at OFF (`--power off`) and
-the segments' art (`--segments-art`). No core emulates the PC-1475 and no frontend shows it, so it is not in
-`faceplates.json`.
+the segments' art (`--segments-art`). `build.sh` writes `pc1475.webp`, `pc1475-power-off.webp` and `pc1475-segments.webp`, `keys.py` the table `pc1475`.
 The generator's `<name>-layout.json` has the keys, the dot grid, the indicator boxes and the switch's frame. The key
-ids are the PC-1403's core's, with `del`, `bs`, `ins`, `updown` (the double arrow) and `shift-right` for the keys
-that one does not have.
+ids are the core's, but for `updown` (the double arrow, the core's `stat`) and `shift-right` (the second SHIFT), which
+`faceplates.json` maps.
 
 Its geometry is measured on a photo taken from above, rectified on the plate's edges and printed frames and scaled
 to the plate's 182 x 72 mm: the wells lie on exact grids. The dots (a cell every 6 pitches, the lines 67.3 units

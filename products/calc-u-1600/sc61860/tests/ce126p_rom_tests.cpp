@@ -194,6 +194,7 @@ TEST(ce126p_rom_calendars_of_the_other_models) {
         {"PC-1350", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
         {"PC-1350J", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
         {"PC-1261", "pc1261/printer/calendar.pc1261", acrossFeb, acrossEnd},
+        {"PC-1475", "pc1475/printer/calendar.pc1475", acrossFeb, acrossEnd},
         {"PC-1460", "pc1460/printer/calendar.pc1460", "February 2000\nMo     7 14 21 28\nTu  1  8 15 22 29\n",
          "Sa  2  9 16 23 30\nSu  3 10 17 24 31\n"},
         {"PC-1421", "pc1421/printer/calendar.pc1421", "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n",

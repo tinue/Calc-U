@@ -12,7 +12,8 @@ The file name ends with the model:
 <!-- generated: models (tools/gen_models.py) -->
 
 `.pc1261`, `.pc1350`, `.pc1350j`, `.pc1360`, `.pc1401`, `.pc1402`, `.pc1403`,
-`.pc1403h`, `.pc1421`, `.pc1460`, `.pc1500`, `.pc1500a` and `.pc1600`.
+`.pc1403h`, `.pc1421`, `.pc1460`, `.pc1475`, `.pc1500`, `.pc1500a` and
+`.pc1600`.
 
 <!-- end generated -->
 
@@ -182,7 +183,7 @@ More on machine code is in [Machine-code programs](09-machine-code.md).
 | `- floppy: { name: Formatted, place: floppy-y }` | The same for drive Y: of the CE-140F |
 | `- cassette: { file: mytape.cassette.yaml }` | Puts a cassette into the cassette recorder of the CE-150 (PC-1500, PC-1500A), the CE-1600P or the CE-126P, by `name:` or `file:` |
 | `- eject: floppy` / `- eject: cassette` | Takes the disk or the cassette out; `floppy-y` is drive Y: |
-| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1460 and the PC-13xx it saves the RAM card (`slot-2` too, on the PC-1360) |
+| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1460 and the PC-13xx it saves the RAM card (`slot-2` too, on a model with two slots) |
 | `- saveas: { place: slot-1, as: template, name: My module }` | The same, saved as a template |
 | `- saveas: { place: slot-1, as: live, protected: true, name: My ROM }` | The same, with the module's write-protect switch on (the CE-161; not a disk) |
 | `- saveas: { place: slot-2, as: template, file: Module.module.yaml }` | Saves to that file, next to the preset (`.module.yaml` for a module, `.ramcard.yaml` for a RAM card, `.floppy.yaml` for a disk); the name is the file name |

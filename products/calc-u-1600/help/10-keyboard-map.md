@@ -142,10 +142,13 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Insert (Windows, Linux) | — | `INS` | — |
 | Home | — | `CLS` | — |
 | Shift+Home | — | Shift+`CLS` | — |
-| End | `SML` (PC-1403H, PC-1403, PC-1460) | `SML` | — |
+| End | `SML` (PC-1403H, PC-1403, PC-1460, PC-1475) | `SML` | — |
 | Page Up | Shift+`◀` | Shift+`◀` | Shift+`◀` (`DEL`) |
 | Shift+Page Up | `DEF` | `DEF` | `DEF` |
 | Page Down | Shift+`▶` | Shift+`▶` | Shift+`▶` (`INS`) |
+
+The PC-1475 has editing keys of its own: Backspace is `BS`, Forward Delete
+`DEL`, Insert `INS` and Home `C·CE`.
 
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:

@@ -19,6 +19,7 @@
     <glob pattern="*.pc1460"/>
     <glob pattern="*.pc1350"/>
     <glob pattern="*.pc1350j"/>
+    <glob pattern="*.pc1475"/>
     <!-- end generated -->
   </mime-type>
 </mime-info>

@@ -12,6 +12,7 @@ Calc-U-1600, in one folder per family of models with the same ROM:
 | [pc1360/](#pc1360--pc-1360) | PC-1360 |
 | [pc1350/](#pc1350--pc-1350-and-pc-1350j) | PC-1350, PC-1350J |
 | [pc1460/](#pc1460--pc-1460) | PC-1460 |
+| [pc1475/](#pc1475--pc-1475) | PC-1475 |
 | [pc1421/](#pc1421--pc-1421) | PC-1421 |
 | [pc1261/](#pc1261--pc-1261) | PC-1261 |
 
@@ -168,6 +169,20 @@ for other presets to use. See [setup/README.md](pc1500/setup/README.md).
 | File | Machine | What it does |
 |---|---|---|
 | `calendar.pc1460` | PC-1460 + CE-126P | A year's calendar, a row per day of the week |
+
+## pc1475/ — PC-1475
+
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1475` | PC-1475 + CE-126P | A year's calendar, the days of a week across |
+
+### ram-disk/
+
+| File | Machine | What it does |
+|---|---|---|
+| `ram-disk.pc1475` | PC-1475 | A 64 KB RAM card in slot 2 as the RAM disk `F:`, 58624 bytes |
 
 ## pc1421/ — PC-1421
 

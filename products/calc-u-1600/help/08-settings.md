@@ -87,13 +87,14 @@ after its first model:
 - `[preset] PC-1403`: for the PC-1403 and PC-1403H; empty: none.
 - `[preset] PC-1421`: for the PC-1421; empty: none.
 - `[preset] PC-1460`: for the PC-1460; empty: none.
+- `[preset] PC-1475`: for the PC-1475; empty: none.
 - `[preset] PC-1500`: for the PC-1500 and PC-1500A; empty: none.
 - `[preset] PC-1600`: for the PC-1600; empty: none.
 
 The first start sets each to its bundled startup preset: the CE-150 and a
 CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its floppy and a
 CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a 32 KB RAM card on the
-PC-1360 and the PC-1460. The PC-1403 and PC-1403H start with their memory cleared; the
+PC-1360, the PC-1460 and the PC-1475. The PC-1403 and PC-1403H start with their memory cleared; the
 PC-1261, PC-1350, PC-1350J, PC-1401, PC-1402 and PC-1421 have none.
 
 A startup preset is applied at each start and each switch to one of its

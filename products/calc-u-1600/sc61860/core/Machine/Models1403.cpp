@@ -244,13 +244,13 @@ const std::vector<Model1403>& models() {
          .systemRam = &kPc1350SystemRam, .basic = &kPc1350Basic, .keyScan = 0x0436, .keyScanReturn = 0x0498,
          .resetKey = "cls", .keyHeldAddress = 0x6F11, .keyHeldMask = 0x01, .powerOffMark = 0x5A,
          .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350>},
-        {.id = kPc1475, .group = kPc1475, .traceModel = 10, .gui = false,
+        {.id = kPc1475, .group = kPc1475, .traceModel = 10,
          .cpu = "SC61860A38", .board = &kPc1475Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1475(), .panel = &Sc61860Lcd::pc1475(), .roms = &kPc1475Roms,
          .ramStart = 0x8000, .ramEnd = 0x10000, .drives = true,
          .systemRam = &kPc1360SystemRam, .basic = &kPc1475Basic, .keyScan = 0x1B2D, .keyScanReturn = 0x1B88,
          .keyHeldAddress = 0x2A7C, .keyHeldMask = 0x01,   // [ROM:pc1475/cpu-1475.rom@1592]
-         .coldStartAnswer = "y",
+         .coldStartAnswer = "y", .startupPreset = "examples:pc1475/startup/default-pc1475.pc1475",
          .font = &kPc1475Font},
     });
     return m;

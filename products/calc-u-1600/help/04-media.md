@@ -67,6 +67,21 @@ Cold boot asks the same question, and Y then empties the card.
 The **PC-1460** has no memory of its own either. Its one slot takes the same
 cards, and with an empty one it asks `MEMORY ALL CLEAR O.K.?`: press **Y**.
 
+The **PC-1475** has two slots like the PC-1360 and asks the same question. It
+also takes a card of **64 KB**. As memory a card counts for at most 32 KB; as
+a RAM disk the big one gives all it has:
+
+1. Put **RAM card 32 KB** into slot 1 and **RAM card 64 KB** into slot 2, and
+   answer the question with **Y**.
+2. In RUN mode type `SET MEM "1"` and Enter: programs and variables stay on
+   the card in slot 1.
+3. Type `INIT "F:"` and Enter: the card in slot 2 is now the RAM disk `F:`,
+   and what was on it is gone.
+
+`DSKF 3` shows the free space, 58,624 bytes (28,160 on a 32 KB card).
+`SAVE "F:NAME"`, `LOAD "F:NAME"` and `FILES "F:"` use the disk. **File ▸
+Examples ▸ RAM disk** does the three steps for you.
+
 The **PC-1350** and the **PC-1350J** run without a card, with 3070 bytes for
 programs and variables. Their one slot takes the **8 KB** card (then 11,262
 bytes) or the **16 KB** card (19,454 bytes); they ask nothing. BASIC then uses

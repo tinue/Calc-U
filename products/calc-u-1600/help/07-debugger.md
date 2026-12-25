@@ -522,7 +522,7 @@ differences:
 | The source's CPU and model | `.cpu sc61860`, and `.machine` with the model in small letters without its hyphen: `.machine pc1403h`; for the PC-1350J `pc1350` |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
-| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |
+| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360 and PC-1475: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |
 | `me`, `pu`, `pv`, `bus-rom:`, `slot-1-rom:` | not on these models |
 | Frames of the Call Stack | the instructions run before a stop are recorded only while a breakpoint, a data breakpoint or a step is active |
 
@@ -752,7 +752,7 @@ debugger above.
 - **SC61860 models:** Memory has **Inventory**, **SC61860 View** (what the
   processor sees at the moment, with the selected ROM bank) and **BASIC
   Area**; Dump has the BASIC area, the program, the system RAM, the display
-  RAM and the processor's internal RAM. The PC-1360 has no views yet: there
+  RAM and the processor's internal RAM. The PC-1360 and the PC-1475 have no views yet: there
   the INSPECTOR shows only what was loaded and the run log.
 - **Module YAML:** the memory module in each slot, as an `initial-content:`
   block for a module definition (see
@@ -779,6 +779,6 @@ The harness prints the same views without a window:
 `calcu --product c1600 inspect <view>` with `pointers`, `inventory`,
 `z80`, `lh`, `basic`, `programs`, `disks`, `physical`, `dump-basic`,
 `dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`, on the
-SC61860 models except the PC-1360 also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
+SC61860 models except the PC-1360 and the PC-1475 also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
 `dump-iram`;
 `inspect` alone lists the views of the model.

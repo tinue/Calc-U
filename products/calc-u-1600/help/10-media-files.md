@@ -82,12 +82,12 @@ content:
 | `template` | no | `true`: a template, never written |
 | `menu-sort` | no | Orders a template in its picker, in place of its name |
 | `saved` | no | The time of the last write (UTC, ISO 8601); for information |
-| `size-kb` | yes | `2`, `4`, `8`, `16` or `32` |
+| `size-kb` | yes | `2`, `4`, `8`, `16`, `32` or `64` (only the PC-1475) |
 | `content` | no | Exactly `encoding: addressed-hex` and `bytes`, which covers the whole card ([below](#floppy-disk)). Left out: an empty card |
 
 A saved card keeps its contents in another computer of its model, as a real one does. The
-bundled templates are **RAM card 2 KB**, **4 KB**, **8 KB**, **16 KB** and
-**32 KB**, all empty.
+bundled templates are **RAM card 2 KB**, **4 KB**, **8 KB**, **16 KB**, **32 KB** and
+**64 KB**, all empty.
 
 ## Floppy disk
 

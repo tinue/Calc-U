@@ -71,7 +71,7 @@ also `ctrl`, `kbii` and `bs`.
 | `: ;` | — | `colon`, `semicolon` | — |
 | ENTER, SPACE, BRK | `enter`, `spc`, `brk` | the same | the same |
 | SHIFT, DEF | `shift`, `def` | the same | the same |
-| SML | `sml` (PC-1403H, PC-1403, PC-1460) | `sml` | — |
+| SML | `sml` (PC-1403H, PC-1403, PC-1460, PC-1475) | `sml` | — |
 | LOCK | `lock` (PC-1460) | — | — |
 | Clear | `cce` (C·CE) | `cls` | `cce` (CL) |
 | Mode | `basic`, `cal` | `mode` | `run`, `pro`, `rsv`, `mode` |

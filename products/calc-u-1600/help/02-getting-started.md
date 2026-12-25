@@ -38,7 +38,7 @@ If you removed the startup preset, you see the question itself:
 | It asks | Your answer |
 |---|---|
 | `MEMORY ALL CLEAR O.K.?` | Enter or Y |
-| `RAM CARD S1 CLEAR O.K. ?` (PC-1360) | Y |
+| `RAM CARD S1 CLEAR O.K. ?` (PC-1360, PC-1475) | Y |
 
 A model with no memory of its own shows only `*` without a RAM card. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
 
