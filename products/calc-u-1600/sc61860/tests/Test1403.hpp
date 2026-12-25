@@ -15,6 +15,7 @@
 #include "Board/Board.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/Pc140xMachine.hpp"
 #include "Machine/RamCard.hpp"
 #include "MediaKinds1403.hpp"
 #include "Product1403.hpp"
@@ -117,6 +118,26 @@ template <class Test> void forEachModel(Test test) {
         test(m);
         if (testharness::failCount() != failed) std::fprintf(stderr, "  on the %s\n", m.id);
     }
+}
+
+// Whether the ROM of `m` passes its row's .keyScan within ten seconds of a cold
+// boot, looked at once per model. With a wrong address the machine never says
+// that it takes keys, and every wait of a test runs for hours of its time.
+inline bool scansKeys(const Model1403& m) {
+    static std::map<std::string, bool> known;
+    if (const auto it = known.find(m.id); it != known.end()) return it->second;
+    const auto machine = buildMachine(roms(), m.id);
+    bool scans = false;
+    if (machine) {
+        machine->coldBoot();
+        const auto& cpu = static_cast<Pc140xMachine&>(*machine).board().cpu();
+        const auto end = machine->tickCount() + 10 * machine->descriptor().tickRate;
+        while (!(scans = cpu.pc() == m.keyScan) && machine->tickCount() < end) machine->advance(1);
+    }
+    if (!scans)
+        std::fprintf(stderr, "  the ROM of the %s does not pass .keyScan %04X of its row (Models1403.cpp): the address every key scan passes\n",
+                     m.id, static_cast<unsigned>(m.keyScan));
+    return known[m.id] = scans;
 }
 
 // The clock of every model but the PC-1401 and PC-1402.

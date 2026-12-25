@@ -6,6 +6,7 @@
 #                              their frames must be the same (checked here)
 #   the segments' art          every indicator lit on a clear ground, which the GUIs cut a lit indicator from
 #   app/Faceplate1403Layout.cpp (keys.py)
+# Usage: build.sh [MODEL...]   only the art of these models' groups (PC-1475), else of every model.
 # Run by hand after changing a generator, and commit the outputs: the builds do not render.
 # Needs uv, Google Chrome (render.sh), cwebp (webp.sh) and the tools/faceplate/ kit.
 set -e
@@ -40,7 +41,7 @@ model() {
     render "$TMP/seg$drawn" "$generator" --model "$drawn" --segments-art
     "$WEBP" --lossless "$TMP/seg$drawn.png" "$OUT/$segments"
 }
-uv run --script "$HERE/keys.py" --jobs > "$TMP/jobs"
+uv run --script "$HERE/keys.py" --jobs "$@" > "$TMP/jobs"
 pids=
 running=0
 while read -r generator drawn first option overlays segments; do

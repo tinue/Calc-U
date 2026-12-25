@@ -40,9 +40,11 @@ TEST(every_model_boots_and_calculates) {
 // in RUN mode, since CAL puts its own table's entry in its place.
 TEST(every_model_tells_its_keys_apart) {
     forEachModel([](const Model1403& m) {
+        const bool scans = c1403::test::scansKeys(m);
+        CHECK(scans);
         const auto machine = c1403::test::buildMachine(c1403::test::roms(), m.id);
         CHECK(machine != nullptr);
-        if (!machine) return;
+        if (!scans || !machine) return;
         machine->coldBoot();
         const TickRate second = machine->descriptor().tickRate;
         machine->advance(5 * second);

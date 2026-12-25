@@ -6,6 +6,7 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <set>
 #include <string>
 
 #include "TestHarness.hpp"
@@ -14,8 +15,12 @@
 TEST(rom_source_debug_info_agrees_with_comments) {
     const std::string sdk = CALCU_SDK_DIR;
     SKIP_UNLESS(std::filesystem::is_directory(sdk + "/machines"), "Calc-U-SDK is not at hand");
-    for (const char* machine : {"pc1500", "pc1600", "pc1403", "pc1401", "pc1421", "pc1261", "pc1460", "pc1360", "pc1475", "pc1350"}) {
-        std::printf("── %s\n", machine);
+    std::set<std::string> machines;
+    for (const auto& e : std::filesystem::directory_iterator(sdk + "/machines"))
+        if (std::filesystem::is_directory(e.path() / "disasm")) machines.insert(e.path().filename().generic_string());
+    CHECK(machines.count("pc1500") && machines.count("pc1600") && machines.count("pc1403"));
+    for (const std::string& machine : machines) {
+        std::printf("── %s\n", machine.c_str());
         const calcu::debugger::test::RomSourceAgreement r =
             calcu::debugger::test::compareRomSources(sdk + "/machines/" + machine + "/disasm", "roms");
         CHECK(r.sources > 0);

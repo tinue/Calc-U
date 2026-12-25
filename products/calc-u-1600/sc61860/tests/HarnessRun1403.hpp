@@ -49,7 +49,9 @@ inline bool coldBooted(Run& r, const std::string& model) {
 // `model` cold-booted and ready for a command: its ROM's question whether to
 // clear the memory answered, if it asks.
 inline bool ready(Run& r, const std::string& model) {
-    if (!coldBooted(r, model)) return false;
+    const bool scans = scansKeys(*modelOf(model));
+    CHECK(scans);
+    if (!scans || !coldBooted(r, model)) return false;
     CHECK(r.done("wait"));
     if (const char* answer = modelOf(model)->coldStartAnswer) {
         CHECK(r.done(std::string("key ") + answer));

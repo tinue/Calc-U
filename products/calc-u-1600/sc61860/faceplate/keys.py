@@ -19,10 +19,11 @@ faceplates.json has one entry per layout group:
 The layouts are the generators' own (svgkit.layout), read without rendering. Numbers are in the art's units, rounded to
 1/1000.
 
-Usage: keys.py [--check | --jobs]   (build.sh runs it)
+Usage: keys.py [--check | --jobs [MODEL...]]   (build.sh runs it)
   --check  exit 1 if the table differs from the generators instead of rewriting it.
   --jobs   print what build.sh renders, a line per model: the generator, its name for the model, the group's first model,
-           the switch's option, the overlays as position=file with commas, the segments' art.
+           the switch's option, the overlays as position=file with commas, the segments' art; of the MODELs' groups
+           only, if any is named.
 """
 
 import importlib
@@ -172,8 +173,13 @@ std::span<const ModelPlate> modelPlates() {{ return kModels; }}
 """
 
 
-def jobs():
+def jobs(models):
+    known = [m for p in PLATES for m in p["models"]]
+    if unknown := [m for m in models if m not in known]:
+        sys.exit(f"faceplates.json has no {', '.join(unknown)}; it has {', '.join(known)}")
     for p in PLATES:
+        if models and not set(models) & set(p["models"]):
+            continue
         first = next(iter(p["models"].values()))
         overlays = ",".join(f"{position}={file}" for position, file in p["switch"]["positions"].items() if file)
         for drawn in p["models"].values():
@@ -182,8 +188,8 @@ def jobs():
 
 def main():
     args = sys.argv[1:]
-    if args == ["--jobs"]:
-        jobs()
+    if args[:1] == ["--jobs"]:
+        jobs(args[1:])
         return 0
     if args not in ([], ["--check"]):
         sys.exit(__doc__)

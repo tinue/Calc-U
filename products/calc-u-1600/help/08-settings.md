@@ -80,6 +80,8 @@ list first, then the page; **‹ Settings** goes back.
 `[preset] <model>` of the family has one key per group of models here, named
 after its first model:
 
+<!-- generated: models (tools/gen_models.py) -->
+
 - `[preset] PC-1261`: for the PC-1261; empty: none.
 - `[preset] PC-1350`: for the PC-1350 and PC-1350J; empty: none.
 - `[preset] PC-1360`: for the PC-1360; empty: none.
@@ -90,6 +92,8 @@ after its first model:
 - `[preset] PC-1475`: for the PC-1475; empty: none.
 - `[preset] PC-1500`: for the PC-1500 and PC-1500A; empty: none.
 - `[preset] PC-1600`: for the PC-1600; empty: none.
+
+<!-- end generated -->
 
 The first start sets each to its bundled startup preset: the CE-150 and a
 CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its floppy and a

@@ -179,36 +179,29 @@ TEST(ce126p_rom_bundled_examples_print) {
     }
 }
 
-// The calendars of the other models, each on every model of its family: the
-// year of the harness's clock, to the last line of December.
-TEST(ce126p_rom_calendars_of_the_other_models) {
-    struct Case {
-        const char* model;
-        const char* preset;
-        const char* february;
-        const char* end;
-    };
-    const char* const acrossFeb = "    February 2000\n Mo Tu We Th Fr Sa Su\n     1  2  3  4  5  6\n";
-    const char* const acrossEnd = " 18 19 20 21 22 23 24\n 25 26 27 28 29 30 31\n";
-    const Case cases[] = {
-        {"PC-1350", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
-        {"PC-1350J", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
-        {"PC-1261", "pc1261/printer/calendar.pc1261", acrossFeb, acrossEnd},
-        {"PC-1475", "pc1475/printer/calendar.pc1475", acrossFeb, acrossEnd},
-        {"PC-1460", "pc1460/printer/calendar.pc1460", "February 2000\nMo     7 14 21 28\nTu  1  8 15 22 29\n",
-         "Sa  2  9 16 23 30\nSu  3 10 17 24 31\n"},
-        {"PC-1421", "pc1421/printer/calendar.pc1421", "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n",
-         "SA  2  9 16 23 30\nSU  3 10 17 24 31\n"},
-    };
-    for (const Case& c : cases) {
-        if (!c1403::test::romsFor(c.model)) continue;
+// The calendar of every group that has one, on each of its models: the year of
+// the harness's clock from February, a leap year's, to the last line of
+// December, the days of a week across or down.
+TEST(ce126p_rom_calendar_of_every_model) {
+    int found = 0;
+    c1403::test::forEachModel([&](const c1403::Model1403& m) {
+        std::string group = calcu::settings::presetSuffix(m.group).substr(1);
+        const std::string preset = group + "/printer/calendar." + group;
+        if (!std::filesystem::exists("examples/" + preset)) return;
+        ++found;
         Run r;
-        if (!c1403::test::started(r, c.model)) return;
-        CHECK_EQ(r.line(std::string("preset examples:") + c.preset), std::string("done\n"));
-        const std::string paper = r.line("paper text");
-        CHECK(has(paper, c.february));
-        CHECK(has(paper, c.end));
-    }
+        if (!c1403::test::started(r, m.id)) return;
+        CHECK_EQ(r.line("preset examples:" + preset), std::string("done\n"));
+        std::string paper = r.line("paper text");
+        for (char& c : paper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        CHECK(has(paper, "FEBRUARY 2000\n"));
+        const bool across = has(paper, " MO TU WE TH FR SA SU\n     1  2  3  4  5  6\n") &&
+                            has(paper, " 18 19 20 21 22 23 24\n 25 26 27 28 29 30 31\n");
+        const bool down = has(paper, "MO     7 14 21 28\nTU  1  8 15 22 29\n") &&
+                          has(paper, "SA  2  9 16 23 30\nSU  3 10 17 24 31\n");
+        CHECK(across != down);
+    });
+    CHECK(found > 0 || !c1403::test::romsPresent());
 }
 
 // LPRINT typed directly: the PC-1360 prints, on the PC-1401 PRINT and LPRINT
