@@ -13,9 +13,7 @@
 
 // What every board has around its SC61860: the display, the key matrix, the
 // buzzer, the board's clock and the devices on the 11-pin port. The address
-// decoding and the port lines are the board's own: Board1403
-// (PC-1403/1403H/1460), Board1401 (PC-1401/1402/1421), Board1360 (PC-1360),
-// Board1350 (PC-1350), Board1261 (PC-1261).
+// decoding and the port lines are Board's, by the model's BoardSpec.
 
 namespace c1403 {
 

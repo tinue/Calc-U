@@ -1,36 +1,27 @@
 // The boards without ROMs: address decoding, the bank latch, the LCD mapping
-// and the key matrix of board B (PC-1403/1403H/1460), of the PC-1401/1402's,
-// of the PC-1360's and of the PC-1261's.
+// and the key matrix of the PC-1403/1403H/1460, of the PC-1401/1402,
+// of the PC-1360 and of the PC-1261.
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include "Board/Board1261.hpp"
-#include "Board/Board1350.hpp"
-#include "Board/Board1360.hpp"
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
-using c1403::Board1261;
-using c1403::Board1350;
-using c1403::Board1360;
-using c1403::Board1401;
-using c1403::Board1403;
+using c1403::Board;
 using c1403::Sc61860Lcd;
 
 TEST(board1403_ram_and_open_bus) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.write(0x8000, 0x11);
     b.write(0xFFFF, 0x22);
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
-    CHECK_EQ(b.read(0x2000), Board1403::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
     // The PC-1403's 8 KB: E000-FFFF with images at 8000, A000, C000 (A13-A15
     // not at the RAM): Exxx is 8xxx, Axxx, Cxxx and Fxxx is 9xxx, Bxxx, Dxxx.
-    Board1403 small(0x2000);
+    Board small = c1403::test::boardOf(c1403::kPc1403);
     small.write(0xE123, 0x5A);
     CHECK_EQ(small.read(0x8123), 0x5A);
     CHECK_EQ(small.read(0xA123), 0x5A);
@@ -47,10 +38,10 @@ TEST(board1403_ram_and_open_bus) {
 }
 
 TEST(board1403_bank_latch) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     std::vector<std::uint8_t> banks[4];
-    for (int i = 0; i < 4; ++i) banks[i].assign(Board1403::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms({}, {banks[0], banks[1], banks[2], banks[3]});
+    for (int i = 0; i < 4; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {{}, banks[0], banks[1], banks[2], banks[3]});
     b.write(0x3C00, 0x0A);
     CHECK_EQ(b.read(0x4000), 0xA2);
     CHECK_EQ(b.read(0x3C00), 0x0A);
@@ -60,7 +51,7 @@ TEST(board1403_bank_latch) {
 }
 
 TEST(board1403_display_ram_and_image) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.write(0x3000, 0x7C);
     CHECK_EQ(b.read(0x3100), 0x7C);   // image at 3100
     CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(1, 0), 0x00);
@@ -72,7 +63,7 @@ TEST(board1403_display_ram_and_image) {
 }
 
 TEST(board1403_display_frame) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     // 'A' in position 2, left to right 7C 12 11 12 7C (the ROM's glyph), DIS on.
     const std::uint8_t a[5] = {0x7C, 0x12, 0x11, 0x12, 0x7C};
     for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Sc61860Lcd::pc1403().columnOffset(2, c)), a[c]);
@@ -91,7 +82,7 @@ TEST(board1403_display_frame) {
 }
 
 TEST(board1403_key_matrix) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     auto& k = b.keyboard();
     CHECK(k.press("enter", true));    // IA4 x IA8
     b.outA(0x08);                     // drive IA4
@@ -135,7 +126,7 @@ struct ScriptedDevice final : c1403::Port11Device {
 } // namespace
 
 TEST(board1403_port11_lines) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     // No device: ACK low, the pins are what the EXT latch drives.
     CHECK_EQ(b.read(0x3C00) & 0x80, 0);
     b.write(0x3A00, c1403::kDout);
@@ -190,7 +181,7 @@ TEST(board1403_port11_lines) {
 // OUT5 (3E00 b7) reads back on IA8, as the ROM's start-up test (0F3B)
 // expects of every PC-1403; the strobes KO1-KO7 do not.
 TEST(board1403_out5_reaches_ia8) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.outA(0x00);
     b.write(0x3E00, 0x80);
     CHECK_EQ(b.inA() & 0x80, 0x80);
@@ -204,16 +195,16 @@ TEST(board1403_out5_reaches_ia8) {
 // at 2000 on the PC-1401, so the ROM's probe finds 3800; the display RAM at
 // 6000 with an image at 7000; the BASIC ROM at 8000, not writable.
 TEST(board1401_ram_display_and_rom) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     std::vector<std::uint8_t> basic(0x8000, 0x5A);
-    b.loadRoms({}, basic);
+    c1403::test::loadRoms(b, {{}, basic});
     b.write(0x3800, 0x11);
     b.write(0x47FF, 0x22);
     CHECK_EQ(b.read(0x3800), 0x11);
     CHECK_EQ(b.read(0x47FF), 0x22);
     b.write(0x2000, 0x33);
-    CHECK_EQ(b.read(0x2000), Board1401::kOpenBus);
-    CHECK_EQ(b.read(0x4800), Board1401::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
+    CHECK_EQ(b.read(0x4800), Board::kOpenBus);
     CHECK(!b.writable(0x37FF));
     b.write(0x603D, 0x40);
     CHECK_EQ(b.read(0x603D), 0x40);
@@ -223,7 +214,7 @@ TEST(board1401_ram_display_and_rom) {
     CHECK_EQ(b.read(0x8000), 0x5A);
     CHECK(!b.writable(0x8000));
     CHECK_EQ(b.banks(), 0);
-    Board1401 large = c1403::test::board1401(c1403::kPc1402);
+    Board large = c1403::test::boardOf(c1403::kPc1402);
     large.write(0x2000, 0x44);
     CHECK_EQ(large.read(0x2000), 0x44);
 }
@@ -234,7 +225,7 @@ TEST(board1401_display_frame) {
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(8, 4), 0x27);
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(9, 0), 0x67);
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(16, 4), 0x40);
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     b.write(0x6067, 0x7F);   // position 9, its left column
     b.write(0x603C, 0x08);   // STAT
     b.outC(0x01);
@@ -254,7 +245,7 @@ TEST(board1401_display_frame) {
 // Phase-2 keys on IB1-IB6, phase-1 keys between IA lines; the POWER switch at
 // OFF makes IB1 read high, ACK and DIN come in on IB7 and IB8.
 TEST(board1401_key_matrix_and_power_switch) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     auto& k = b.keyboard();
     CHECK(!k.press("sml", true));
     CHECK(k.press("cal", true));      // IB1 x IA5
@@ -279,12 +270,12 @@ TEST(board1401_key_matrix_and_power_switch) {
 // financial keys where the PC-1401 has its function keys (IB4-IB6), the
 // shared keys where the PC-1401 has them; its symbols those of its glass.
 TEST(board1421_ram_keys_and_symbols) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1421);
-    CHECK_EQ(b.ramStart(), 0x3800);
+    Board b = c1403::test::boardOf(c1403::kPc1421);
+    CHECK(b.ram(0x3800) && !b.ram(0x37FF));
     CHECK_EQ(b.cyclesPerSecond(), 256'000u);
     b.write(0x3800, 0x11);
     CHECK_EQ(b.read(0x3800), 0x11);
-    CHECK_EQ(b.read(0x2000), Board1401::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
     auto& k = b.keyboard();
     CHECK(!k.press("sin", true));
     CHECK(!k.press("lpar", true));
@@ -311,37 +302,37 @@ TEST(board1421_ram_keys_and_symbols) {
 // BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
 // registers are write-only.
 TEST(board1360_bank_register) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[8];
-    for (int i = 0; i < 8; ++i) banks[i].assign(Board1360::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms(cpu, {banks[0], banks[1], banks[2], banks[3], banks[4], banks[5], banks[6], banks[7]});
+    for (int i = 0; i < 8; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {cpu, banks[0], banks[1], banks[2], banks[3], banks[4], banks[5], banks[6], banks[7]});
     b.write(0x3400, 0x05);
     CHECK_EQ(b.read(0x4000), 0xA5);
     CHECK_EQ(b.bankLatch(), 0x05);
     b.write(0x35FF, 0x0F);   // anywhere in the block, three bits of four
     CHECK_EQ(b.read(0x7FFF), 0xA7);
     CHECK_EQ(b.peek(0x4000, 0x02), 0xA2);   // the debugger's banked peek
-    CHECK_EQ(b.read(0x3400), Board1360::kOpenBus);
+    CHECK_EQ(b.read(0x3400), Board::kOpenBus);
 }
 
 // With SLOT 04 the selected card fills 8000-FFFF, repeating; port F b2
 // selects slot 2, here empty: the open bus.
 TEST(board1360_card_banked) {
-    Board1360 b;
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
-    CHECK_EQ(b.slotRegister(), Board1360::kSlotBanked);
+    CHECK_EQ(b.reg(c1403::BoardSpec::Register::Slot), c1403::RamCards::kSlotBanked);
     b.write(0xE123, 0x5A);
     CHECK_EQ(b.read(0x8123), 0x5A);
     CHECK_EQ(b.read(0xA123), 0x5A);
     CHECK(b.ram(0x8000));
-    CHECK_EQ(b.cardsStart(), 0xE000u);   // the repeats below it are no card of their own
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xE000u);   // the repeats below it are no card of their own
     b.outF(0x04);
-    CHECK(b.cardBankC1());
-    CHECK_EQ(b.read(0xE123), Board1360::kOpenBus);
+    CHECK(b.cards().c1());
+    CHECK_EQ(b.read(0xE123), Board::kOpenBus);
     CHECK(!b.ram(0xE123));
-    CHECK_EQ(b.cardsStart(), 0x10000u);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x10000u);
     b.write(0xE123, 0x11);   // nowhere
     b.outF(0x00);
     CHECK_EQ(b.read(0xE123), 0x5A);
@@ -350,9 +341,9 @@ TEST(board1360_card_banked) {
 // With SLOT 08-0B slot 2's card sits at the top in a window of 2 << n KB
 // and slot 1's just below it; 0A: an 8 KB window, E000-FFFF.
 TEST(board1360_cards_stacked) {
-    Board1360 b;
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
-    CHECK(b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK(b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
     b.outF(0x00);
     b.write(0x8000, 0x01);   // slot 1, banked
@@ -361,17 +352,17 @@ TEST(board1360_cards_stacked) {
     b.write(0x3C00, 0x0A);
     CHECK_EQ(b.read(0xE000), 0x02);
     CHECK_EQ(b.read(0xC000), 0x01);
-    CHECK_EQ(b.read(0xBFFF), Board1360::kOpenBus);
-    CHECK_EQ(b.cardsStart(), 0xC000u);
+    CHECK_EQ(b.read(0xBFFF), Board::kOpenBus);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xC000u);
 }
 
 // Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes
 // the open bus. Dot (x, y): driver x / 30, rows 1-4 at 00, 40, 1E, 5E.
 TEST(board1360_display_ram) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     b.write(0x2A05, 0x3C);
     CHECK_EQ(b.read(0x2B05), 0x3C);
-    CHECK_EQ(b.read(0x2AC0), Board1360::kOpenBus);
+    CHECK_EQ(b.read(0x2AC0), Board::kOpenBus);
     const Sc61860Lcd::Panel& p = Sc61860Lcd::pc1360();
     CHECK_EQ(p.frameWidth(), 150);
     CHECK_EQ(p.frameHeight(), 32);
@@ -386,7 +377,7 @@ TEST(board1360_display_ram) {
 // line, the export jumper KS8 to IA7; no OFF key: the POWER switch at OFF
 // joins IA7 and IA8, as the PC-1403's.
 TEST(board1360_key_matrix_and_power_switch) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     auto& k = b.keyboard();
     CHECK(!k.press("off", true));
     CHECK(k.press("q", true));        // KS2 x IA7
@@ -409,11 +400,11 @@ TEST(board1360_key_matrix_and_power_switch) {
 // top with images below; nothing there without one. A cold start leaves the
 // card's bytes.
 TEST(board1460_banks_and_card) {
-    Board1403 b(0, 0, 0x00, c1403::Sc61860Keyboard::pc1460());
+    Board b = c1403::test::boardOf(c1403::kPc1460);
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[4];
-    for (int i = 0; i < 4; ++i) banks[i].assign(Board1403::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms(cpu, {banks[0], banks[1], banks[2], banks[3]});
+    for (int i = 0; i < 4; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {cpu, banks[0], banks[1], banks[2], banks[3]});
     b.coldStart();
     CHECK_EQ(b.firstBankLatch(), 0x00);
     for (std::uint8_t i = 0; i < 4; ++i) {
@@ -422,77 +413,77 @@ TEST(board1460_banks_and_card) {
         CHECK_EQ(b.bankLatch(), i);
     }
     CHECK_EQ(b.peek(0x4000, 1), 0xA1);
-    CHECK(b.cardSlots() == &b);
+    CHECK(b.cardSlots() != nullptr);
     CHECK(!b.ram(0x8000));
     CHECK(!b.writable(0xFFFF));
     b.write(0xFFFF, 0x11);
-    CHECK_EQ(b.read(0xFFFF), Board1403::kOpenBus);
-    CHECK_EQ(b.cardsStart(), 0x10000u);
-    CHECK(!b.setCard(1, std::vector<std::uint8_t>(0x800, 0)));
-    CHECK(!b.setCard(0, std::vector<std::uint8_t>(0xC00, 0)));
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x800, 0)));
-    CHECK_EQ(b.cardsStart(), 0xF800u);
-    const std::uint64_t before = b.cardRevision(0);
+    CHECK_EQ(b.read(0xFFFF), Board::kOpenBus);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x10000u);
+    CHECK(!b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x800, 0)));
+    CHECK(!b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0xC00, 0)));
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x800, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xF800u);
+    const std::uint64_t before = b.cardSlots()->cardRevision(0);
     b.write(0xF801, 0x5A);
-    CHECK(b.cardRevision(0) != before);
+    CHECK(b.cardSlots()->cardRevision(0) != before);
     CHECK_EQ(b.read(0x8001), 0x5A);
     b.coldStart();
     CHECK_EQ(b.read(0xF801), 0x5A);
-    const std::vector<std::uint8_t> taken = b.takeCard(0);
+    const std::vector<std::uint8_t> taken = b.cardSlots()->takeCard(0);
     CHECK_EQ(taken[1], 0x5A);
-    CHECK(b.card(0).empty());
-    Board1403 fixed(0x8000);
+    CHECK(b.cardSlots()->card(0).empty());
+    Board fixed = c1403::test::boardOf(c1403::kPc1403H);
     CHECK(fixed.cardSlots() == nullptr);
 }
 
 // The PC-1350: its own 4 KB at 6000; a card of 16 KB from 2000, one of 8 KB
 // at 4000 with its image below; no other size. A cold start leaves the card.
 TEST(board1350_addresses_and_card) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     std::vector<std::uint8_t> cpu(0x2000, 0), basic(0x8000, 0);
     basic.front() = 0x11;
     basic.back() = 0x22;
-    b.loadRoms(cpu, basic);
+    c1403::test::loadRoms(b, {cpu, basic});
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
     CHECK(!b.writable(0x8000));
     b.write(0x8000, 0x33);
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.banks(), 0);
-    CHECK(b.cardSlots() == &b);
+    CHECK(b.cardSlots() != nullptr);
     // Without a card.
-    CHECK_EQ(b.cardsStart(), 0x6000u);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x6000u);
     CHECK(b.ram(0x6000) && b.ram(0x6FFF) && !b.ram(0x5FFF) && !b.ram(0x2000) && !b.ram(0x7000));
     b.write(0x5FFF, 0x44);
-    CHECK_EQ(b.read(0x5FFF), Board1350::kOpenBus);
+    CHECK_EQ(b.read(0x5FFF), Board::kOpenBus);
     b.write(0x6000, 0x55);
     CHECK_EQ(b.read(0x6000), 0x55);
-    for (const std::size_t size : {0x800u, 0x1000u, 0x8000u}) CHECK(!b.setCard(0, std::vector<std::uint8_t>(size, 0)));
-    CHECK(!b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
+    for (const std::size_t size : {0x800u, 0x1000u, 0x8000u}) CHECK(!b.cardSlots()->setCard(0, std::vector<std::uint8_t>(size, 0)));
+    CHECK(!b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
     // 8 KB, twice.
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
-    CHECK_EQ(b.cardsStart(), 0x4000u);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x4000u);
     b.write(0x4001, 0x66);
     CHECK_EQ(b.read(0x2001), 0x66);
     // 16 KB, once.
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x4000, 0)));
-    CHECK_EQ(b.cardsStart(), 0x2000u);
-    const std::uint64_t before = b.cardRevision(0);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x4000, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x2000u);
+    const std::uint64_t before = b.cardSlots()->cardRevision(0);
     b.write(0x2001, 0x77);
-    CHECK(b.cardRevision(0) != before);
+    CHECK(b.cardSlots()->cardRevision(0) != before);
     CHECK_EQ(b.read(0x4001), 0x00);
     b.coldStart();
     CHECK_EQ(b.read(0x2001), 0x77);
     CHECK_EQ(b.read(0x6000), 0x00);
-    const std::vector<std::uint8_t> out = b.takeCard(0);
+    const std::vector<std::uint8_t> out = b.cardSlots()->takeCard(0);
     CHECK_EQ(out[1], 0x77);
-    CHECK(b.card(0).empty());
+    CHECK(b.cardSlots()->card(0).empty());
 }
 
 // Its display: the PC-1360's dots from the five drivers at 7000, 7200 ...
 // 7800, each again 100 higher; its own symbols in 783C.
 TEST(board1350_display) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     b.outC(0x01);
     struct At {
         std::uint16_t address;
@@ -509,8 +500,8 @@ TEST(board1350_display) {
         CHECK_EQ(f.dots[static_cast<std::size_t>(c.y * f.width + c.x)], 1);
         b.write(c.address, 0x00);
     }
-    CHECK_EQ(b.read(0x70C0), Board1350::kOpenBus);
-    CHECK_EQ(b.read(0x7A00), Board1350::kOpenBus);
+    CHECK_EQ(b.read(0x70C0), Board::kOpenBus);
+    CHECK_EQ(b.read(0x7A00), Board::kOpenBus);
     const char* const names[] = {"SHIFT", "DEF", "PRINT", "RSV", "RUN", "PRO", "KANA", "SML"};
     for (int bit = 0; bit < 8; ++bit) {
         b.write(0x783C, static_cast<std::uint8_t>(1 << bit));
@@ -521,7 +512,7 @@ TEST(board1350_display) {
 // Its keys: a strobe is a bit of 7E00; the export link joins KO7 and IA8
 // while it is closed; the POWER switch at OFF joins IA7 and IA8.
 TEST(board1350_key_matrix_link_and_power_switch) {
-    Board1350 b;
+    Board b = c1403::test::boardOf(c1403::kPc1350);
     auto& k = b.keyboard();
     CHECK(k.press("q", true));   // KO2 x IA7
     b.outA(0x00);
@@ -549,11 +540,11 @@ TEST(board1350_key_matrix_link_and_power_switch) {
 // The PC-1261: RAM at 4000-67FF, the two display controllers at 2000 and
 // 2800 with their images at 3000 and 3800, the BASIC ROM at 8000.
 TEST(board1261_addresses) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     std::vector<std::uint8_t> cpu(0x2000, 0), basic(0x8000, 0);
     basic.front() = 0x11;
     basic.back() = 0x22;
-    b.loadRoms(cpu, basic);
+    c1403::test::loadRoms(b, {cpu, basic});
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
     CHECK(!b.writable(0x8000));
@@ -562,7 +553,7 @@ TEST(board1261_addresses) {
     CHECK_EQ(b.read(0x4000), 0x33);
     CHECK_EQ(b.read(0x67FF), 0x44);
     CHECK(b.ram(0x67FF) && !b.ram(0x6800) && !b.ram(0x3FFF));
-    CHECK_EQ(b.read(0x6800), Board1261::kOpenBus);
+    CHECK_EQ(b.read(0x6800), Board::kOpenBus);
     b.write(0x20BF, 0x55);
     b.write(0x28BF, 0x66);
     CHECK_EQ(b.read(0x30BF), 0x55);
@@ -577,7 +568,7 @@ TEST(board1261_addresses) {
 
 // Two lines of 24 characters over both controllers, and the symbols.
 TEST(board1261_display_frame) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     struct At {
         std::uint16_t address;
         int x, y;
@@ -607,7 +598,7 @@ TEST(board1261_display_frame) {
 // The slide switch joins IB4 with IB1 at RSV, IB2 at PRO, IA8 at OFF, with
 // nothing at RUN; the export model's strap joins IB4 with IB3.
 TEST(board1261_slide_switch_and_strap) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     auto& k = b.keyboard();
     const auto ib4 = [&](std::uint8_t strobe) {
         b.outB(strobe);

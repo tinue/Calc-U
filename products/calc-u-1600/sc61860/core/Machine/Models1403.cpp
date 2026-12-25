@@ -3,11 +3,7 @@
 #include <type_traits>
 #include <utility>
 
-#include "Board/Board1261.hpp"
-#include "Board/Board1350.hpp"
-#include "Board/Board1360.hpp"
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
+#include "Board/BoardSpecs.hpp"
 #include "Debug/Inspect/Inspector1261.hpp"
 #include "Debug/Inspect/Inspector1350.hpp"
 #include "Debug/Inspect/Inspector1401.hpp"
@@ -112,18 +108,18 @@ const std::vector<VariantDescriptor> kPc1350Roms = {
 
 constexpr std::uint32_t kPc1401CyclesPerSecond = 192'000;   // 576 kHz / 3
 constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unverified)
+constexpr std::uint32_t kCyclesPerSecond = 256'000;         // the other models': 768 kHz / 3
 
-// The INSPECTOR views of a model on board `B`.
-template <class Views, class B>
-std::unique_ptr<calcu::debugger::InspectorViews> inspector(const Sc61860Board& board, const Model1403& m,
+// The INSPECTOR views of a model.
+template <class Views>
+std::unique_ptr<calcu::debugger::InspectorViews> inspector(const Board& board, const Model1403& m,
                                                            std::function<Port11Plugs()> plugs) {
-    const B& b = static_cast<const B&>(board);
     if constexpr (std::is_same_v<Views, Inspector1401>)
-        return std::make_unique<Views>(b, m.cpu, m.ramStart, *m.systemRam, m.financial, std::move(plugs));
+        return std::make_unique<Views>(board, m.cpu, m.ramStart, *m.systemRam, m.financial, std::move(plugs));
     else if constexpr (std::is_same_v<Views, Inspector1403>)
-        return std::make_unique<Views>(b, m.cpu, m.ramStart, *m.systemRam, std::move(plugs));
+        return std::make_unique<Views>(board, m.cpu, m.ramStart, *m.systemRam, std::move(plugs));
     else
-        return std::make_unique<Views>(b, *m.systemRam, std::move(plugs));
+        return std::make_unique<Views>(board, *m.systemRam, std::move(plugs));
 }
 
 // The rows and, after its export model the PC-1350 at their end, the PC-1350J.
@@ -159,43 +155,42 @@ std::vector<Model1403> withPc1350J(std::vector<Model1403> rows) {
 // [ROM:pc1261/cpu-1261.rom@03C1] (RTN 0424), [ROM:pc1460/introm.bin@0E68]
 // (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498).
 const std::vector<Model1403>& models() {
-    using B = Model1403::Board;
     static const std::vector<Model1403> m = withPc1350J({
         {.id = kPc1403H, .group = kPc1403, .traceModel = kTraceModelPc1403H,
-         .cpu = "SC61860A31", .board = B::B, .cyclesPerSecond = Board1403::kCyclesPerSecond,
-         .keys = &Sc61860Keyboard::pc1403(), .panel = &Sc61860Lcd::pc1403(), .roms = &kPc1403Roms, .firstBank = 0x08,
+         .cpu = "SC61860A31", .board = &kPc1403Board, .cyclesPerSecond = kCyclesPerSecond,
+         .keys = &Sc61860Keyboard::pc1403(), .panel = &Sc61860Lcd::pc1403(), .roms = &kPc1403Roms,
          .ramStart = 0x8000, .ramEnd = 0x10000, .drives = true,
          .systemRam = &kPc1403SystemRam, .basic = &kPc1403Basic, .keyScan = 0x0E68, .keyScanReturn = 0x0EC6,
          .coldStartAnswer = "enter", .startupPreset = "examples:pc1403/startup/default-pc1403.pc1403",
-         .font = &kPc140xFont, .passThrough = kPc1403FarCalls, .inspector = inspector<Inspector1403, Board1403>},
+         .font = &kPc140xFont, .passThrough = kPc1403FarCalls, .inspector = inspector<Inspector1403>},
         {.id = kPc1403, .group = kPc1403, .traceModel = kTraceModelPc1403,
-         .cpu = "SC61860A31", .board = B::B, .cyclesPerSecond = Board1403::kCyclesPerSecond,
-         .keys = &Sc61860Keyboard::pc1403(), .panel = &Sc61860Lcd::pc1403(), .roms = &kPc1403Roms, .firstBank = 0x08,
+         .cpu = "SC61860A31", .board = &kPc1403Board, .cyclesPerSecond = kCyclesPerSecond,
+         .keys = &Sc61860Keyboard::pc1403(), .panel = &Sc61860Lcd::pc1403(), .roms = &kPc1403Roms,
          .ramStart = 0xE000, .ramEnd = 0x10000, .drives = true,
          .systemRam = &kPc1403SystemRam, .basic = &kPc1403Basic, .keyScan = 0x0E68, .keyScanReturn = 0x0EC6,
          .coldStartAnswer = "enter",
-         .font = &kPc140xFont, .passThrough = kPc1403FarCalls, .inspector = inspector<Inspector1403, Board1403>},
+         .font = &kPc140xFont, .passThrough = kPc1403FarCalls, .inspector = inspector<Inspector1403>},
         {.id = kPc1401, .group = kPc1401, .traceModel = kTraceModelPc1401,
-         .cpu = "SC61860A08", .board = B::Pc1401, .cyclesPerSecond = kPc1401CyclesPerSecond,
+         .cpu = "SC61860A08", .board = &kPc1401Board, .cyclesPerSecond = kPc1401CyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1401(), .panel = &Sc61860Lcd::pc1401(), .roms = &kPc1401Roms,
-         .ramStart = 0x3800, .ramEnd = Board1401::kRamEnd,
+         .ramStart = 0x3800, .ramEnd = 0x4800,
          .systemRam = &kPc1401SystemRam, .basic = &kPc1401Basic, .keyScan = 0x048F, .keyScanReturn = 0x0505,
-         .font = &kPc140xFont, .inspector = inspector<Inspector1401, Board1401>},
+         .font = &kPc140xFont, .inspector = inspector<Inspector1401>},
         {.id = kPc1402, .group = kPc1401, .traceModel = kTraceModelPc1402,
-         .cpu = "SC61860A08", .board = B::Pc1401, .cyclesPerSecond = kPc1401CyclesPerSecond,
+         .cpu = "SC61860A08", .board = &kPc1401Board, .cyclesPerSecond = kPc1401CyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1401(), .panel = &Sc61860Lcd::pc1401(), .roms = &kPc1401Roms,
-         .ramStart = 0x2000, .ramEnd = Board1401::kRamEnd,
+         .ramStart = 0x2000, .ramEnd = 0x4800,
          .systemRam = &kPc1401SystemRam, .basic = &kPc1401Basic, .keyScan = 0x048F, .keyScanReturn = 0x0505,
-         .font = &kPc140xFont, .inspector = inspector<Inspector1401, Board1401>},
+         .font = &kPc140xFont, .inspector = inspector<Inspector1401>},
         {.id = kPc1421, .group = kPc1421, .traceModel = kTraceModelPc1421,
-         .cpu = "SC61860A12", .board = B::Pc1401, .cyclesPerSecond = kPc1421CyclesPerSecond,
+         .cpu = "SC61860A12", .board = &kPc1401Board, .cyclesPerSecond = kPc1421CyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1421(), .panel = &Sc61860Lcd::pc1421(), .roms = &kPc1421Roms,
-         .ramStart = 0x3800, .ramEnd = Board1401::kRamEnd,
+         .ramStart = 0x3800, .ramEnd = 0x4800,
          .systemRam = &kPc1401SystemRam, .basic = &kPc1421Basic, .keyScan = 0x048F, .keyScanReturn = 0x050B,
-         .font = &kPc140xFont, .charKeys = kPc1421CharKeys, .inspector = inspector<Inspector1401, Board1401>,
+         .font = &kPc140xFont, .charKeys = kPc1421CharKeys, .inspector = inspector<Inspector1401>,
          .financial = true},
         {.id = kPc1360, .group = kPc1360, .traceModel = kTraceModelPc1360,
-         .cpu = "SC61860A23", .board = B::Pc1360, .cyclesPerSecond = Board1360::kCyclesPerSecond,
+         .cpu = "SC61860A23", .board = &kPc1360Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1360(), .panel = &Sc61860Lcd::pc1360(), .roms = &kPc1360Roms,
          .ramStart = 0x8000, .ramEnd = 0x10000, .cardSlots = 2, .drives = true,
          .systemRam = &kPc1360SystemRam, .basic = &kPc1360Basic, .keyScan = 0x00B5, .keyScanReturn = 0x0116,
@@ -203,28 +198,28 @@ const std::vector<Model1403>& models() {
          .coldStartAnswer = "y", .startupPreset = "examples:pc1360/startup/default-pc1360.pc1360",
          .font = &kPc1360Font, .charKeys = kPc1360CharKeys},
         {.id = kPc1261, .group = kPc1261, .traceModel = kTraceModelPc1261,
-         .cpu = "SC61860A11", .board = B::Pc1261, .cyclesPerSecond = Board1261::kCyclesPerSecond,
+         .cpu = "SC61860A11", .board = &kPc1261Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1261(), .panel = &Sc61860Lcd::pc1261(), .roms = &kPc1261Roms,
-         .ramStart = Board1261::kRamStart, .ramEnd = Board1261::kRamEnd,
+         .ramStart = 0x4000, .ramEnd = 0x6800,
          .systemRam = &kPc1261SystemRam, .basic = &kPc1261Basic, .keyScan = 0x03C1, .keyScanReturn = 0x0424,
          .keyHeldAddress = 0x662B, .keyHeldMask = 0x01,   // [ROM:pc1261/cpu-1261.rom@1195]
          .slideModeAddress = 0x203C,                      // [ROM:pc1261/cpu-1261.rom@18DA]
-         .font = &kPc1261Font, .charKeys = kPc1261CharKeys, .inspector = inspector<Inspector1261, Board1261>},
+         .font = &kPc1261Font, .charKeys = kPc1261CharKeys, .inspector = inspector<Inspector1261>},
         {.id = kPc1460, .group = kPc1460, .traceModel = kTraceModelPc1460,
-         .cpu = "SC61860A29", .board = B::B, .cyclesPerSecond = Board1403::kCyclesPerSecond,
+         .cpu = "SC61860A29", .board = &kPc1460Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1460(), .panel = &Sc61860Lcd::pc1403(), .roms = &kPc1460Roms,
          .ramStart = 0x8000, .ramEnd = 0x10000, .cardSlots = 1, .drives = true,
          .systemRam = &kPc1403SystemRam, .basic = &kPc1460Basic, .keyScan = 0x0E68, .keyScanReturn = 0x0EC6,
          .coldStartAnswer = "enter", .startupPreset = "examples:pc1460/startup/default-pc1460.pc1460",
-         .font = &kPc140xFont, .passThrough = kPc1460FarCalls, .inspector = inspector<Inspector1403, Board1403>},
+         .font = &kPc140xFont, .passThrough = kPc1460FarCalls, .inspector = inspector<Inspector1403>},
         {.id = kPc1350, .group = kPc1350, .traceModel = kTraceModelPc1350,
-         .cpu = "SC61860A13", .board = B::Pc1350, .cyclesPerSecond = Board1350::kCyclesPerSecond,
+         .cpu = "SC61860A13", .board = &kPc1350Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1350(), .panel = &Sc61860Lcd::pc1350(), .roms = &kPc1350Roms,
-         .ramStart = Board1350::kCardStart, .ramEnd = Board1350::kRamEnd, .cardSlots = 1,
-         .ownRam = Board1350::kRamEnd - Board1350::kRamStart, .cardPinOut = kRamCard1350PinOut,
+         .ramStart = 0x2000, .ramEnd = 0x7000, .cardSlots = 1,
+         .ownRam = 0x1000, .cardPinOut = kRamCard1350PinOut,
          .systemRam = &kPc1350SystemRam, .basic = &kPc1350Basic, .keyScan = 0x0436, .keyScanReturn = 0x0498,
          .resetKey = "cls", .keyHeldAddress = 0x6F11, .keyHeldMask = 0x01, .powerOffMark = 0x5A,
-         .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350, Board1350>},
+         .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350>},
     });
     return m;
 }
@@ -235,30 +230,16 @@ const Model1403* modelOf(const std::string& id) {
     return nullptr;
 }
 
-std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std::span<const std::uint8_t>> roms,
-                                         int soundRate) {
-    if (m.board == Model1403::Board::Pc1360) {
-        auto b = std::make_unique<Board1360>(soundRate);
-        b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4], roms[5], roms[6], roms[7], roms[8]});
-        return b;
-    }
-    if (m.board == Model1403::Board::B) {
-        auto b = std::make_unique<Board1403>(m.cardSlots ? 0 : m.ramEnd - m.ramStart, soundRate, m.firstBank, *m.keys);
-        b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4]});
-        return b;
-    }
-    if (m.board == Model1403::Board::Pc1350) {
-        auto b = std::make_unique<Board1350>(soundRate);
-        b->loadRoms(roms[0], roms[1]);
-        return b;
-    }
-    if (m.board == Model1403::Board::Pc1261) {
-        auto b = std::make_unique<Board1261>(soundRate);
-        b->loadRoms(roms[0], roms[1]);
-        return b;
-    }
-    auto b = std::make_unique<Board1401>(m.ramStart, m.cyclesPerSecond, *m.keys, *m.panel, soundRate);
-    b->loadRoms(roms[0], roms[1]);
+Board makeBoard(const Model1403& m, int soundRate) {
+    // Its own RAM ends where the row's does; the cards' lies below it.
+    const std::uint32_t own = m.cardSlots ? m.ownRam : m.ramEnd - m.ramStart;
+    return Board(*m.board, {m.cyclesPerSecond, *m.keys, *m.panel, m.ramEnd - own, own}, soundRate);
+}
+
+std::unique_ptr<Board> buildBoard(const Model1403& m, std::span<const std::span<const std::uint8_t>> roms,
+                                  int soundRate) {
+    std::unique_ptr<Board> b(new Board(makeBoard(m, soundRate)));
+    b->loadRoms(roms);
     return b;
 }
 

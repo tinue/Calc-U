@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1401.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1401's, PC-1402's and PC-1421's INSPECTOR views (Sc61860Inspector): their
@@ -20,7 +19,7 @@ public:
     // `cpu`: the CPU's name; `ramStart`: 3800 or 2000; `sys`: the PC-1401's
     // system RAM. `financial`: the PC-1421, whose financial work cells lie
     // between the fixed variables and the system RAM.
-    Inspector1401(const Board1401& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
+    Inspector1401(const Sc61860Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                   bool financial, std::function<Port11Plugs()> plugs);
 
 private:

@@ -12,7 +12,6 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1403.hpp"
 #include "Board/Sc61860Buzzer.hpp"
 #include "HarnessRun1403.hpp"
 #include "Test1403.hpp"
@@ -23,14 +22,13 @@
 
 namespace {
 
-using c1403::Board1403;
 using c1403::Sc61860Buzzer;
 using c1403::test::has;
 using c1403::test::mode;
 using c1403::test::Run;
 
 constexpr int kRate = 48000;
-constexpr std::uint32_t kCycles = Board1403::kCyclesPerSecond;
+constexpr std::uint32_t kCycles = c1403::test::kCyclesPerSecond;
 
 // The edges of the line over `cycles` with `code` set, on a buzzer that
 // makes sound.
@@ -183,7 +181,7 @@ TEST(buzzer_toggled_level_sounds) {
 // The board: an OUTC with 30 starts the 4 kHz tone, 00 ends it; the
 // machine is busy with the buzzer meanwhile.
 TEST(buzzer_on_the_board) {
-    Board1403 b(0x8000, kRate);
+    c1403::Board b = c1403::test::boardOf(c1403::kPc1403H, kRate);
     b.outC(0x30);
     CHECK(b.buzzer().toneOn());
     b.elapse(25600);   // 100 ms

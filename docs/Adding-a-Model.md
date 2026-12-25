@@ -16,6 +16,7 @@ that is missing there is asked for, not guessed.
 | The ROM files: name, source and MD5 | `roms/fetch_roms.sh`, `roms/README.md` |
 | The model's row | `sc61860/core/Machine/Models1403.cpp`, its id in `Models1403.hpp` |
 | The key matrix and the LCD panel | `sc61860/core/Machine/ModelTables.cpp`; a model that shares them points to the existing ones |
+| The board: the row names one of the wirings; address map, key strobes, port lines and card slots of a new one | `sc61860/core/Board/BoardSpecs.cpp`; a new kind of card slot is a layout of `RamCards` |
 | The BASIC dialect | `sc61860/core/Program/ProgramMemory.hpp`; the device itself is libsharpdx's |
 | The trace number: the next free one, never one used before | the row, `sc61860/docs/developer/Trace-Format.md` |
 | The faceplate: its entry, and a generator if none draws the model (`tools/genfaceplate list`) | `sc61860/faceplate/faceplates.json` ([README](../products/calc-u-1600/sc61860/faceplate/README.md)) |
@@ -58,5 +59,5 @@ Models on known boards are done in a batch, on one branch:
 - Per model: its commit, the build and the tests it touches.
 - Once at the end: the generators, the help, `CHANGELOG.md`, the wide run
   of [the test groups](test-groups.md) and the Web builds.
-- A model with something new (a board, a display, a kind of key) gets a branch of its own,
+- A model with something new (a kind of board, a display, a kind of key) gets a branch of its own,
   before the batch that builds on it.

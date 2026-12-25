@@ -15,8 +15,6 @@
 #include <vector>
 
 #include "App1403.hpp"
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
 #include "Faceplate1403Layout.hpp"

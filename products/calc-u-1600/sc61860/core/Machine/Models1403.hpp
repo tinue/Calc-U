@@ -8,7 +8,7 @@
 
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
-#include "Board/Sc61860Board.hpp"
+#include "Board/Board.hpp"
 #include "Debug/Inspect/Port11Plugs.hpp"
 #include "Machine/ModelTables.hpp"
 #include "Machine/RamCard.hpp"
@@ -34,11 +34,7 @@ inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
 
 struct Model1403 {
-    // Board B (Board1403): the gate array and ROM banks. Board1401 and
-    // Board1261: none of them. Board1360: its own gate array and banks.
-    // Board1350: a gate array, no banks.
-    enum class Board { B, Pc1401, Pc1360, Pc1261, Pc1350 };
-    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Sc61860Board&, const Model1403&,
+    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Board&, const Model1403&,
                                                                                std::function<Port11Plugs()>);
 
     const char* id = nullptr;
@@ -51,14 +47,13 @@ struct Model1403 {
 
     // ── The hardware ──
     const char* cpu = nullptr;
-    Board board = Board::B;
+    const BoardSpec* board = nullptr;   // the wiring (Board/BoardSpecs)
     std::uint32_t cyclesPerSecond = 0;
     const Sc61860Keyboard::Matrix* keys = nullptr;
     const Sc61860Lcd::Panel* panel = nullptr;
     // The ROM versions, the default first, each with the CPU ROM first; a
     // model with one version has it without an id and offers no choice.
     const std::vector<calcu::machine::VariantDescriptor>* roms = nullptr;
-    std::uint8_t firstBank = 0;   // the latch value of the first ROM bank (0 without banks)
     // The RAM, [ramStart, ramEnd); with card slots: the most the cards can fill.
     std::uint16_t ramStart = 0;
     std::uint32_t ramEnd = 0;
@@ -102,9 +97,10 @@ struct Model1403 {
 const std::vector<Model1403>& models();
 const Model1403* modelOf(const std::string& id);
 
-// The model's board with its ROMs (`roms` in the order of the version's), its
-// buzzer sampled at `soundRate` (0: none).
-std::unique_ptr<Sc61860Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
-                                         int soundRate = 0);
+// The model's board without its ROMs, its buzzer sampled at `soundRate` (0:
+// none); buildBoard: with them (`roms` in the order of the version's).
+Board makeBoard(const Model1403&, int soundRate = 0);
+std::unique_ptr<Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
+                                  int soundRate = 0);
 
 } // namespace c1403

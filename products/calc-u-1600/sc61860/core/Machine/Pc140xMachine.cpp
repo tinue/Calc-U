@@ -26,7 +26,7 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 
 // The scan window: ready for 1/20 s after the last scan (the ROM scans
 // several times a second).
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> variant, std::unique_ptr<Sc61860Board> board,
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> variant, std::unique_ptr<Board> board,
                              const Model1403& model)
     : Sc61860Machine(std::move(d), std::move(variant), model.traceModel), board_(std::move(board)), model_(model),
       cards_(board_->cardSlots()),
