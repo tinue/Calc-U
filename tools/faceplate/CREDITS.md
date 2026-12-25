@@ -91,7 +91,8 @@ and the G850 family without the G850V; checked on JB for the PC-1260 (Japanese),
 
 | Generator | Models | Drawn after |
 |---|---|---|
-| `build_svg_ti59.py` | TI-58, 58C, 59 | the app's own earlier artwork (layout, sizes, colours); a photo of a TI-58C for type and signs (origin not recorded) |
+| `build_svg_ti59.py` | TI-59 | own: a picture of the machine; the app's own earlier artwork (layout, sizes, colours) |
+| | TI-58, 58C | derived from the TI-59's picture |
 
 ## Fonts
 
