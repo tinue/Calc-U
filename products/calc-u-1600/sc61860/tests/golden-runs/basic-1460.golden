@@ -1,0 +1,105 @@
+> boot
+  cycles 25635
+  lcd | MEMORY ALL CLEAR O.K.?|
+  indicators BUSY
+  key-ready yes
+> run 1
+  cycles 281636
+  lcd | MEMORY ALL CLEAR O.K.?|
+  indicators BUSY
+  key-ready yes
+> keys enter
+  cycles 332845
+  lcd ||
+  indicators BUSY
+  key-ready no
+> run 1
+  cycles 589247
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
+> keys 1 2 plus 3 eq
+  cycles 846820
+  lcd |                 15.|
+  indicators CAL G DE
+  key-ready yes
+> keys basic basic
+  cycles 949852
+  lcd |>|
+  indicators PRO G DE
+  key-ready yes
+> type 10 FOR I=1 TO 99:NEXT I
+  cycles 2237281
+  lcd |10:FOR I=1 TO 99:NEXT I|
+  indicators PRO G DE
+  key-ready yes
+> type 20 PRINT I*2;"OK"
+  cycles 3318472
+  lcd |20:PRINT I*2;"OK"|
+  indicators PRO G DE
+  key-ready yes
+> keys basic
+  cycles 3369974
+  lcd |>|
+  indicators RUN G DE
+  key-ready yes
+> type RUN
+  cycles 3575417
+  lcd ||
+  indicators BUSY
+  key-ready no
+> run 3
+  cycles 4343457
+  lcd |200.OK|
+  indicators RUN G DE
+  key-ready yes
+> keys cce
+  cycles 4395120
+  lcd |>|
+  indicators RUN G DE
+  key-ready yes
+> type PEEK 32768
+  cycles 4960616
+  lcd |                     32.|
+  indicators RUN G DE
+  key-ready yes
+> run 1
+  cycles 5216616
+  lcd |                     32.|
+  indicators RUN G DE
+  key-ready yes
+> switch power off
+  cycles 5216616
+  lcd |                     32.|
+  indicators RUN G DE
+  key-ready yes
+> run 1
+  cycles 5473047
+  lcd (off)
+  indicators
+  key-ready no
+> keys 4
+  cycles 5524247
+  lcd (off)
+  indicators
+  key-ready no
+> switch power on
+  cycles 5524247
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 5780678
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
+> keys 5
+  cycles 5832243
+  lcd |                  5.|
+  indicators CAL G DE
+  key-ready yes
+> run 1
+  cycles 6088243
+  lcd |                  5.|
+  indicators CAL G DE
+  key-ready yes

@@ -3,10 +3,12 @@
 // the PC-1421 too (a test that needs it is skipped without it),
 // looked up once; a model built on it; a model's board on no ROMs; the
 // core's key ids.
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "Board/Board1401.hpp"
 #include "Board/Sc61860Keyboard.hpp"
@@ -60,11 +62,13 @@ inline std::string largestCard(const std::string& model) {
 // The model on the images of `set`, or null with the reason in `error`;
 // with sound at `soundRate` samples per second (0: none). A model with card
 // slots gets a fresh RAM card in slot 1, the largest it takes (32 KB, the
-// PC-1350 16 KB): all but the PC-1350 show only `*` without one.
+// PC-1350 16 KB): all but the PC-1350 show only `*` without one; `cards`:
+// these from slot 1 on in its place.
 inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::LookupResult& set,
                                                              const std::string& model, std::string* error = nullptr,
                                                              int soundRate = 0,
-                                                             std::optional<calcu::machine::VariantId> variant = {}) {
+                                                             std::optional<calcu::machine::VariantId> variant = {},
+                                                             std::vector<std::string> cards = {}) {
     using namespace calcu::machine;
     BuildRequest req;
     req.model = ModelId{model};
@@ -76,10 +80,11 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, variant);
-    if (modelOf(model)->cardSlots) {
+    if (cards.empty() && modelOf(model)->cardSlots) cards.push_back(largestCard(model));
+    for (std::size_t i = 0; i < cards.size() && i < std::size(kSlots); ++i) {
         PeripheralRequest card;
-        card.place = PlacePath{{PlaceName{kSlot1}}};
-        card.peripheral = PeripheralId{largestCard(model)};
+        card.place = PlacePath{{PlaceName{kSlots[i]}}};
+        card.peripheral = PeripheralId{cards[i]};
         req.peripherals.push_back(std::move(card));
     }
     Builder1403 builder;
