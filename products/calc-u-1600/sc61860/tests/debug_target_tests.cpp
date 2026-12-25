@@ -424,30 +424,62 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
 }
 
 // The far-call code between banks, passed through by a step: the PC-1403's
-// and the PC-1460's at the same addresses, the first bank's stubs up to 420B;
-// none on the PC-1360, the PC-1475 and the models without banks.
-TEST(sc61860_pass_through_is_the_four_bank_roms) {
-    const std::pair<const char*, std::uint8_t> cases[] = {
-        {c1403::kPc1403H, 0x08}, {c1403::kPc1460, 0x00}, {c1403::kPc1360, 0xFF}, {c1403::kPc1475, 0xFF}, {c1403::kPc1261, 0xFF},
-        {c1403::kPc1350, 0xFF}};
-    for (const auto& [model, first] : cases) {
-        SKIP_UNLESS(c1403::test::romsFor(model), c1403::test::kNoRoms);
-        const auto machine = c1403::test::buildMachine(c1403::test::roms(), model);
-        const DebugTarget& t = machine->debugging()->target(0);
-        auto& board = static_cast<c1403::Pc140xMachine&>(*machine).board();
-        const bool has = first != 0xFF;
-        CHECK_EQ(t.passThrough(0x1D58), has);
-        CHECK_EQ(t.passThrough(0xFF8C), has);
-        CHECK(!t.passThrough(0x1FD0));
-        if (!has) {
-            CHECK(!t.passThrough(0x4000));
+// and the PC-1460's at the same addresses, the PC-1360's (in both ROM
+// versions) and the PC-1475's at their own; none on the models without banks.
+// Per bank the last cell of its stubs, the next one no longer.
+TEST(sc61860_pass_through_is_the_roms_bank_switching) {
+    struct Case {
+        const char* model;
+        const char* version;
+        std::uint16_t bankRegister;
+        std::uint8_t firstBank;
+        std::vector<std::pair<std::uint16_t, std::uint16_t>> anyBank;   // first to last, whatever bank is in
+        std::vector<std::uint16_t> stubsEnd;                            // of each bank
+    };
+    using Ranges = std::vector<std::pair<std::uint16_t, std::uint16_t>>;
+    const Ranges fourBanks{{0x1D36, 0x1FCF}, {0xFF8C, 0xFF8E}};
+    const Ranges pc1360{{0x1283, 0x12DA}, {0x1A04, 0x1A35}, {0x1E80, 0x1F75}, {0xFF0D, 0xFF0F}};
+    const std::vector<std::uint16_t> pc1360Stubs{0x435D, 0x418A, 0x4143, 0x40CC, 0x414E, 0x4147, 0x4003, 0x4061};
+    const Case cases[] = {
+        {c1403::kPc1403H, "", 0x3C00, 0x08, fourBanks, {0x420B, 0x40FF, 0x40FF, 0x40FF}},
+        {c1403::kPc1460, "", 0x3C00, 0x00, fourBanks, {0x420B, 0x40FF, 0x40FF, 0x40FF}},
+        {c1403::kPc1360, "5", 0x3400, 0x00, pc1360, pc1360Stubs},
+        {c1403::kPc1360, "2", 0x3400, 0x00, pc1360, pc1360Stubs},
+        {c1403::kPc1475, "", 0x3400, 0x00,
+         {{0x1380, 0x13D9}, {0x19D3, 0x19E2}, {0x1DFE, 0x1E6E}, {0x1E80, 0x1FDE}, {0xFD7D, 0xFD7F}},
+         {0x434C, 0x4212, 0x418C, 0x40FA, 0x4196, 0x4245, 0x41D4, 0x4123}},
+        {c1403::kPc1261, "", 0, 0, {}, {}},
+        {c1403::kPc1350, "", 0, 0, {}, {}},
+    };
+    for (const Case& k : cases) {
+        const std::optional<VariantId> version = *k.version ? std::optional(VariantId{k.version}) : std::nullopt;
+        const auto machine = c1403::test::buildMachine(c1403::test::roms(), k.model, nullptr, 0, version);
+        if (!machine) {
+            testharness::skip(c1403::test::noRoms(k.model));
             continue;
         }
-        board.write(0x3C00, first);
-        CHECK(t.passThrough(0x420B));
-        board.write(0x3C00, static_cast<std::uint8_t>(first + 1));
-        CHECK(t.passThrough(0x40FF));
-        CHECK(!t.passThrough(0x4100));
+        const int failed = testharness::failCount();
+        const DebugTarget& t = machine->debugging()->target(0);
+        auto& board = static_cast<c1403::Pc140xMachine&>(*machine).board();
+        for (const auto& [first, last] : k.anyBank) {
+            CHECK(!t.passThrough(first - 1u));
+            CHECK(t.passThrough(first));
+            CHECK(t.passThrough(last));
+            CHECK(!t.passThrough(last + 1u));
+        }
+        for (std::size_t b = 0; b < k.stubsEnd.size(); ++b) {
+            board.write(k.bankRegister, static_cast<std::uint8_t>(k.firstBank + b));
+            CHECK(t.passThrough(0x4000));
+            CHECK(t.passThrough(k.stubsEnd[b]));
+            CHECK(!t.passThrough(k.stubsEnd[b] + 1u));
+        }
+        if (k.stubsEnd.empty())
+            for (std::uint32_t a = 0; a <= 0xFFFF; ++a)
+                if (t.passThrough(a)) {
+                    CHECK(!t.passThrough(a));
+                    break;
+                }
+        if (testharness::failCount() != failed) std::fprintf(stderr, "  on the %s %s\n", k.model, k.version);
     }
 }
 

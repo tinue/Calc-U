@@ -606,6 +606,65 @@ TEST(dap1403_verbose_step_in_stops_at_the_stub) {
     CHECK(c.top().name.rfind("1D48", 0) == 0);   // FARCALL_08
 }
 
+// The same on the PC-1360, both ROM versions, and the PC-1475, by the two ways a
+// far call is reached: the fixed entry 1EE4 (CPU:JT_FN_ABS) and a stub of
+// bank 0 (FAR_KW_TROFF), each called from E030 with bank 0 in. The routines
+// are FN_ABS and KW_TROFF of the listings (Calc-U-SDK machines/).
+TEST(dap1403_steps_pass_the_bank_switching_of_the_eight_bank_roms) {
+    struct Case {
+        const char* model;
+        const char* version;
+        std::uint16_t call;
+        const char* routine;
+    };
+    const Case cases[] = {
+        {c1403::kPc1360, ":5", 0x1EE4, "72AB"}, {c1403::kPc1360, ":5", 0x4237, "5104"},
+        {c1403::kPc1360, ":2", 0x1EE4, "72A8"}, {c1403::kPc1360, ":2", 0x4237, "5104"},
+        {c1403::kPc1475, "", 0x1EE4, "6E37"},   {c1403::kPc1475, "", 0x4235, "4F36"},
+    };
+    const calcu::testing::TempFolder tmp("c1403-dap-far-call");
+    for (const Case& k : cases) {
+        if (!c1403::test::romsFor(k.model)) {
+            testharness::skip(c1403::test::noRoms(k.model));
+            continue;
+        }
+        const int failed = testharness::failCount();
+        // Y answers RAM CARD S1 CLEAR O.K. ?; the ROM then sets up the JP of its far calls.
+        const std::string preset = tmp.str() + "/far-call" + calcu::settings::presetSuffix(k.model);
+        calcu::testing::writeText(preset, std::string("format-version: 2\nmodel: ") + k.model + k.version +
+                                              "\nslot-1: { name: RAM card 32 KB }\nkeys:\n  - key: y\n  - let-it-finish:\n");
+        Fixture fx;
+        CHECK(fx.started());
+        Client c(fx);
+        c.begin();
+        c.request("attach", obj({{"preset", Value(preset)}}));
+        c.request("configurationDone");
+        CHECK(!c.stoppedBy("pause").empty());
+        const auto write = [&c](const char* at, std::string bytes) {
+            CHECK(c.refusal("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::sessions::base64(bytes))}})).empty());
+        };
+        const auto from = [&](const char* pc) {
+            CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")}, {"value", Value(pc)}}))
+                      .empty());
+        };
+        write("0xE030", {'\x78', static_cast<char>(k.call >> 8), static_cast<char>(k.call & 0xFF), '\x37'});   // CALL; RTN
+        write("0x3400", std::string(1, '\0'));   // the bank register
+        from("0xE030");
+        const std::vector<std::string> bank = fx.bankNow();
+        CHECK(stepped(c, "stepIn"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string(k.routine));
+        CHECK(fx.bankNow() != bank || k.call == 0x1EE4);
+        CHECK(stepped(c, "stepOut"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));   // right after the CALL
+        CHECK(fx.bankNow() == bank);
+        from("0xE030");
+        CHECK(stepped(c, "next"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));
+        if (testharness::failCount() != failed)
+            std::fprintf(stderr, "  on the %s%s, CALL %04X\n", k.model, k.version, static_cast<unsigned>(k.call));
+    }
+}
+
 // ── A program in memory, edit and continue ──────────────────────────────
 //
 // tests/fixtures/cuasm/dapdemo.* and its edits made with cuasm (README.md

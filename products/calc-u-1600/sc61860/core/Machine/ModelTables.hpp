@@ -50,6 +50,6 @@ struct CodeRange {
     std::uint16_t first, last;
     int bank = -1;
 };
-extern const std::span<const CodeRange> kPc1403FarCalls, kPc1460FarCalls;
+extern const std::span<const CodeRange> kPc1403FarCalls, kPc1460FarCalls, kPc1360FarCalls, kPc1475FarCalls;
 
 } // namespace c1403

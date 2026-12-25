@@ -8,6 +8,7 @@
 - **PC-1421:** new model with its faceplate, the financial keys and signs, CE-126P, cassette, INSPECTOR, BASIC listings with the financial keywords, machine code and the debugger.
 - **PC-1261:** new model with its faceplate, a display of two lines, the slide switch for OFF, RUN, PRO and RSV (`switch: slide pro` in a preset), CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
 - **Keyboard, PC-1360:** Delete is CLS and Shift+Delete CA, as the clear key on every other model; Page Up is DEL and Page Down INS.
+- **Debugger, PC-1360:** Step Into on a call between ROM banks stops in the routine it calls, Step Out right after the call, as on the PC-1403; Step Into (Verbose) stops in the bank switching.
 - **Examples:** a year's calendar on the CE-126P for each of the new models.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
