@@ -23,7 +23,7 @@ looped over.
 |---|---|
 | The model's row | `sc61860/core/Machine/Models1403.cpp`, its id in `Models1403.hpp` |
 | The key matrix and the LCD panel | `sc61860/core/Board/Sc61860Keyboard.cpp`, `Sc61860Lcd.cpp`; a model that shares them points to the existing ones |
-| The font, characters on other keys, and the ROM code the debugger's steps pass through | `sc61860/core/Machine/ModelTables.cpp`; shared the same way |
+| The font, characters on other keys, and, with ROM banks, the ROM code the debugger's steps pass through (the far calls and each bank's stubs, from the listing) | `sc61860/core/Machine/ModelTables.cpp`; shared the same way |
 | The board: the row names one of the wirings; address map, key strobes, port lines and card slots of a new one | `sc61860/core/Board/BoardSpecs.cpp`; a new kind of card slot is a layout of `RamCards` |
 | The BASIC dialect | `sc61860/core/Program/ProgramMemory.hpp`; the device itself is libsharpdx's |
 | The ROM files: a line each with the MD5 and the dump | `roms/fetch_roms.sh` |
@@ -48,8 +48,8 @@ Fields of the row that are easy to get wrong:
 |---|---|
 | The faceplate: its entry, and a generator if none draws the model (`tools/genfaceplate list`) | `sc61860/faceplate/faceplates.json` ([README](../products/calc-u-1600/sc61860/faceplate/README.md)) |
 | The cross-check list: one line by hand, in the catalogue's order | `tests/EveryModel.hpp` |
-| A calendar on the CE-126P, and a startup preset if it asks at a cold start | `examples/<group>/printer/calendar.<group>`, `examples/<group>/startup/`, `examples/bundle.yaml`, `examples/README.md` |
-| Help: only what differs in behaviour, such as keys, addresses, settings lines and card slots | `help/`; the lists and the table of the models are generated |
+| A calendar on the CE-126P, and a startup preset if it asks at a cold start | `examples/<group>/printer/calendar.<group>`, `examples/<group>/startup/`, `examples/bundle.yaml` |
+| Help: only what differs in behaviour, such as keys, addresses, settings lines and card slots | `help/`; the lists and tables of the models, the ROM banks' among them, are generated |
 | One line for the users | `CHANGELOG.md` |
 
 Then one command writes everything else, in the right order. A new model is
@@ -61,7 +61,7 @@ products/calc-u-1600/tools/update_models.sh PC-1475
 
 It writes the art and the layout table, `models.json`, the lists that cannot
 read C++ (packaging, the Web's lists, `models.cmake`, the ROM table, the
-help's lists) and the settings keys of the help, and names what is still
+help's lists, the tables of `examples/README.md`) and the settings keys of the help, and names what is still
 missing in the lists kept by hand. The CTests `CalcU1600CoreTests`,
 `CalcU1600ModelLists` and `CalcU1600HelpCheck` fail while something is stale.
 
