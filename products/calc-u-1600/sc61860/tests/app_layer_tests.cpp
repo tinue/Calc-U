@@ -127,15 +127,15 @@ TEST(app1403_chrome) {
     const shell::Chrome& c = cu1600::sharpChrome();
     // Each glass's LCD colours are the generator's palette of it; the glass is clear.
     const auto of = [](c1403::faceplate::Rgba a) { return shell::Colour{a.r, a.g, a.b, a.a}; };
-    for (const c1403::lcd::Colours& names : c1403::lcd::kPanelColours) {
-        CHECK(c.light.named(names.ink) == of(names.lcd().palette.dotOn));
-        CHECK_EQ(c.light.named(names.glass).a, 0);
+    for (const c1403::faceplate::Plate& p : c1403::faceplate::plates()) {
+        CHECK(c.light.named(p.inkColour) == of(p.lcd.palette.dotOn));
+        CHECK_EQ(c.light.named(p.glassColour).a, 0);
     }
     // The usable width: the letter-key pitch of the PC-1600's limit (37.05)
     // on the faceplate whose letter keys lie closest, the PC-1360's.
     double usable = 0;
-    for (const auto* lay : {&c1403::faceplate::pc1403Layout(), &c1403::faceplate::pc1401Layout(),
-                            &c1403::faceplate::pc1360Layout()}) {
+    for (const char* model : {"PC-1403H", "PC-1401", "PC-1360"}) {
+        const auto* lay = c1403::faceplateLayout(calcu::machine::ModelId{model});
         const int q = shell::keyIndex(*lay, "q"), rr = shell::keyIndex(*lay, "r");
         CHECK(q >= 0 && rr >= 0);
         if (q < 0 || rr < 0) continue;
@@ -154,17 +154,17 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK(m.distance == cu1600::kFaceplateHitDistance);
     // The PC-1403 shares the PC-1403H's table, the PC-1402 the PC-1401's,
     // each with its own art; the other family's model has none here.
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::faceplate::pc1401Layout());
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == &c1403::faceplate::pc1401Layout());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"}));
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) != c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"}));
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}));
     CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1402"})), std::string("pc1402.webp"));
     CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.webp"));
     CHECK(c1403::faceplateArt(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     // The product's: by model, over both families.
-    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == &c1403::faceplate::pc1360Layout());
+    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1360"}));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1360"})), std::string("pc1360.webp"));
-    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}) == &c1403::faceplate::pc1350jLayout());
+    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1350J"})), std::string("pc1350jp.webp"));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.webp"));
     CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}));
@@ -214,8 +214,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
         CHECK(inds && inds->elements() && !inds->elements()->empty());
         CHECK(v.find("art") && v.find("art")->string() && *v.find("art")->string() == lcd.art.file);
     }
-    CHECK_EQ(c1403::faceplate::pc1403Lcd().dots.cells, 24);
-    CHECK_EQ(c1403::faceplate::pc1401Lcd().dots.cells, 16);
+    CHECK_EQ(c1403::faceplateGlass(calcu::machine::ModelId{"PC-1403H"})->dots.cells, 24);
+    CHECK_EQ(c1403::faceplateGlass(calcu::machine::ModelId{"PC-1401"})->dots.cells, 16);
     CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1500"}) == nullptr);
 }
 
@@ -433,7 +433,7 @@ TEST(app1403_power_switch_set_control) {
     const sessions::ReplyMessage none = r.send(set, Value::object({{"control", "lamp"}, {"on", true}}));
     CHECK(!none.done);
     CHECK_EQ(none.reason, std::string("The PC-1403H has no control lamp."));
-    const auto& lay = c1403::faceplate::pc1403Layout();
+    const auto& lay = *c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"});
     CHECK(lay.switchCount == 1 && std::string(lay.switches[0].name) == "power");
 }
 

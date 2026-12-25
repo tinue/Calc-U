@@ -1,27 +1,31 @@
-# The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1350 / PC-1261 / PC-1475)
+# The SC61860 models' faceplates
 
-`pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`, `pc1421.webp`: the faceplates
-(2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
-in `tools/faceplate/` into the product's `frontends/qt6/resources/faceplates/`,
-which the frontends (Qt and Web) take. The five models share the panel; their differences are
-listed in `MODELS`.
+`faceplates.json` lists what the apps show: one entry per layout group, with its
+generator, its models and their art, the switch with its overlays, the segments'
+art and the LCD's colours (`keys.py` describes the entries). `build.sh` renders
+the pictures from it into the product's `frontends/qt6/resources/faceplates/`,
+which the frontends (Qt and Web) take; `keys.py` writes the layout table. A
+model of a generator that exists already takes only its entry.
 
 | Output | |
 |---|---|
-| `pc1401.webp` … `pc1403h.webp`, `pc1421.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp`, `pc1261.webp` | the faceplates, POWER at ON, the PC-1261's slide switch at RUN |
-| `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1421-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp`, `pc1261-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
-| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1421, the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350, the PC-1350J and the PC-1261 (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc<model>.webp` | the faceplates: LCD off, POWER at ON, the PC-1261's slide switch at RUN |
+| `pc<model>-power-off.webp`, `pc1261-<position>.webp` | the switch in each other position, one per layout group: its frame cut out of a render (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the cut of another model of the group differs |
+| `pc<model>-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `app/Faceplate1403Layout.cpp` | one layout table per group (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the switch, the lit-LCD palette; and each model's art and group |
+
+Every generator's `build()` gives the layout in the one format of
+`svgkit.layout` (`tools/faceplate/`), whether it is built on `platekit.py` or
+draws by itself.
 
 The faceplates are lossy WebP, the overlays and the segments' art lossless
 (`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
 the outputs. `keys.py --check` (the CTest `CalcU1600Sc61860FaceplateKeys`) compares
-the table with the generator without rendering.
+the table with the generators without rendering.
 
 ## The other models
 
-These generators draw machines no frontend shows, but for the PC-1460: only its pictures are written by `build.sh` and its
-table by `keys.py`. They
+These generators draw machines no frontend shows, but for those in `faceplates.json`. They
 are built on `tools/faceplate/platekit.py`; `tools/genfaceplate list` names the models, each generator's header says what was
 measured and where. `docs/developer/Faceplate-Guesses.md` of the product lists what is guessed.
 
@@ -76,7 +80,7 @@ The layers of the SVG are listed in the header of `build_svg.py`.
 
 `pc1360.webp` (2592 x 1048), LCD off, and `pc1360-power-off.webp`, written by `build.sh` from
 `build_svg_1360.py` (its own generator: the PC-1360 shares nothing of the panel above); `keys.py` writes its
-table beside the groups'. Its geometry is measured on a flat scan of a PC-1360, its dot grid
+table. Its geometry is measured on a flat scan of a PC-1360, its dot grid
 (150 x 32 square dots) and the indicators left of it tied to the glass on photos of lit displays: RUN and
 PRO measured, SML, SHIFT and DEF placed from the operation manual's display figure. The glass shows no
 DEG, RAD or GRAD. Its layout lists both SHIFT wells under the core's key `shift`, its LCD one cell of
@@ -125,8 +129,8 @@ uv run faceplate/build_svg_1261.py --text 'PC-1261|>' --segments SHIFT,DEG --swi
 ## PC-1475
 
 `build_svg_1475.py`, its own generator, draws the faceplate (2592 x 1048), the POWER switch at OFF (`--power off`) and
-the segments' art (`--segments-art`). No core emulates the PC-1475 and no frontend shows it, so `build.sh` does not
-write its pictures and `keys.py` no table.
+the segments' art (`--segments-art`). No core emulates the PC-1475 and no frontend shows it, so it is not in
+`faceplates.json`.
 The generator's `<name>-layout.json` has the keys, the dot grid, the indicator boxes and the switch's frame. The key
 ids are the PC-1403's core's, with `del`, `bs`, `ins`, `updown` (the double arrow) and `shift-right` for the keys
 that one does not have.

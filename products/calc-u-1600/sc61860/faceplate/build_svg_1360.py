@@ -731,18 +731,18 @@ def build(text="", cursor=None, segments=frozenset(), power="on", model="1360"):
         conversion_print()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    lcd = dict(x=S(GLASS[0]), y=S(GLASS[1]), w=S(_gw), h=S(_gh), dots_x0=S(DOTS_X), dots_y0=S(DOTS_Y),
-               dot_pitch=S(PITCH), dot=S(DOT), columns=COLUMNS, rows=ROWS)
     # The switch's frame in whole pixels, around the drawn one: its overlay (overlay.py) is cut out of a
     # render, pixel for pixel.
     x0, y0, x1, y1 = (S(POWER_SWITCH[0]), S(POWER_SWITCH[1]), S(POWER_SWITCH[0] + POWER_SWITCH[2]),
                       S(POWER_SWITCH[1] + POWER_SWITCH[3]))
     x, y = math.floor(x0), math.floor(y0)
     w, h = math.ceil(x1) - x, math.ceil(y1) - y
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(x=x, y=y, w=w, h=h, position=power),
-                 "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+    left, top = S(GLASS[0]), S(GLASS[1])
+    return svg, svgkit.layout(
+        svg, (W, H), (left, top, left + S(_gw), top + S(_gh)), (S(DOTS_X), S(DOTS_Y)), (S(PITCH), S(PITCH)), (S(DOT), S(DOT)),
+        (COLUMNS // CELL_W - 1, ROWS // CELL_H), (CELL_W, CELL_H), dict(SEG_BOX),
+        {"power": dict(x=x, y=y, w=w, h=h, positions=["on", "off"], position=power)}, IND_INK, LCD_DOT_OPACITY,
+        SEGMENTS_ART_SCALE, matrix=(COLUMNS, ROWS), text_origin=(TEXT_LEFT, 0))
 
 
 def indicator_names(model):

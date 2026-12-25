@@ -790,11 +790,6 @@ def dots(text, cursor, segments):
     end()
 
 
-def segments_art_file():
-    """The file name of the glass's segments' art."""
-    return f"pc{M['lcd_glass']}-segments.webp"
-
-
 def segments_art(model):
     """The SVG of the model's segments' art and the model's layout: every segment lit, nothing else, on a
     clear ground; the LCD rectangle at SEGMENTS_ART_SCALE pixels to a unit."""
@@ -858,13 +853,12 @@ def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    lcd = dict(G["lcd"], text_x0=G["text"][0], text_y0=G["text"][1], dot_pitch_x=G["dot_pitch"][0],
-               dot_pitch_y=G["dot_pitch"][1], dot_w=G["dot"][0], dot_h=G["dot"][1], chars=G["chars"],
-               cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_stride=G["stride"])
-    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY)
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=segments_art_file(), scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(POWER_SWITCH, position=power), "palette": palette}
+    g = G["lcd"]
+    return svg, svgkit.layout(
+        svg, (W, H), (g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]), G["text"], G["dot_pitch"], G["dot"],
+        (G["chars"], 1), (G["stride"], 0), dict(SEG_BOX),
+        {"power": dict(POWER_SWITCH, positions=list(POWER_POSITIONS), position=power)}, G["ink"], LCD_DOT_OPACITY,
+        SEGMENTS_ART_SCALE, (CELL_COLUMNS, CELL_ROWS))
 
 
 if __name__ == "__main__":

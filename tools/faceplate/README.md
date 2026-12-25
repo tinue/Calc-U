@@ -5,7 +5,7 @@ share. `tools/genfaceplate` lists and draws their faceplates (`tools/README.md`)
 
 | File | |
 |---|---|
-| `svgkit.py` | the embedded fonts (`font_faces`, `face`) and their metrics (`font`, `advance`, `glyph_runs`), the SVG output buffer (`svg_open`, `emit`, `layer`, `end`), rich text and small vector icons, the key rectangles of a generated SVG (`svg_keys`, `keymap`), the rendering (`render_png`, `finish`: SVG → PNG and layout JSON) |
+| `svgkit.py` | the embedded fonts (`font_faces`, `face`) and their metrics (`font`, `advance`, `glyph_runs`), the SVG output buffer (`svg_open`, `emit`, `layer`, `end`), rich text and small vector icons, the key rectangles of a generated SVG (`svg_keys`, `keymap`), the layout JSON's one format (`layout`), the rendering (`render_png`, `finish`: SVG → PNG and layout JSON) |
 | `keys.py` | the key tables from the SVGs: `rewrite` sets the x, y, w, h of every `{"<key>", x, y, w, h},` entry of a C++ table in place (entries of one name by occurrence, top to bottom), `main` is Calc-U-1600's `faceplate/keys.py DIR [--check]` with its tables and the SVG ids that differ from its key names |
 | `platekit.py` | what a generator of a Sharp faceplate is built of: the glass (`Glass`: dots, cells, `Mark` indicators), slide switches (`Switch`), the plate, key caps in several styles, labels placed by their ink, the operator signs, and the command line with the layout JSON (`run`) |
 | `realname.py` | the real headers of every Sharp model, measured on the scans, for the option `--real`: the generator calls `draw` where it draws its Calc-U name |
