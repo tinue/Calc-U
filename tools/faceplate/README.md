@@ -1,16 +1,18 @@
 # tools/faceplate: the faceplate kit
 
 What the products' faceplate generators (`products/<product>/faceplate/`)
-share:
+share. `tools/genfaceplate` lists and draws their faceplates (`tools/README.md`).
 
 | File | |
 |---|---|
 | `svgkit.py` | the embedded fonts (`font_faces`, `face`) and their metrics (`font`, `advance`, `glyph_runs`), the SVG output buffer (`svg_open`, `emit`, `layer`, `end`), rich text and small vector icons, the key rectangles of a generated SVG (`svg_keys`, `keymap`), the rendering (`render_png`, `finish`: SVG → PNG and layout JSON) |
 | `keys.py` | the key tables from the SVGs: `rewrite` sets the x, y, w, h of every `{"<key>", x, y, w, h},` entry of a C++ table in place (entries of one name by occurrence, top to bottom), `main` is Calc-U-1600's `faceplate/keys.py DIR [--check]` with its tables and the SVG ids that differ from its key names |
+| `platekit.py` | what a generator of a Sharp faceplate is built of: the glass (`Glass`: dots, cells, `Mark` indicators), slide switches (`Switch`), the plate, key caps in several styles, labels placed by their ink, the operator signs, and the command line with the layout JSON (`run`) |
+| `cutfont.py` | `cutfont.py NotoSansJP-Regular.otf`: cuts the Japanese font to the characters the generators name; run it after adding one to a `KANJI` |
 | `lcdfont.py` | the 5 x 7 LCD font of the Sharp faceplates' previews |
 | `render.sh` | `render.sh in.svg out.png [scale]`: renders an SVG with headless Chrome (`CHROME` names another browser) |
 | `webp.sh` | `webp.sh [--lossless] in.png out.webp`: a render as the WebP file Calc-U-1600's frontends show; needs `cwebp` (`brew install webp`) |
-| `fonts/` | TeX Gyre Heros, Heros Cn, Adventor, Termes (GUST Font License); Noto Sans JP (SIL Open Font License), cut to the Japanese characters of the faceplates (`svgkit.JAPANESE`) |
+| `fonts/` | TeX Gyre Heros, Heros Cn, Adventor, Termes (GUST Font License); Noto Sans JP (SIL Open Font License), cut by `cutfont.py` to `svgkit.JAPANESE` and the `KANJI` of every generator |
 
 Every key of a generated SVG is a group `<g id="key-<name>" class="key"
 data-x=.. data-y=.. data-w=.. data-h=..>` in the faceplate's pixels; a

@@ -4,6 +4,7 @@ icons, the key rectangles of a generated SVG and the rendering to PNG.
 """
 import base64
 import io
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -18,7 +19,7 @@ BLACK_PRINT = "#1e1e1e"
 #   Heros Cn ~ Helvetica Condensed  narrow key legends (CAL, BASIC, ...)
 #   Adventor ~ ITC Avant Garde      digits on the brown keys, logo text
 #   Termes   ~ Times italic         math letters x, y, pi ...
-# and Noto Sans JP (SIL Open Font License), a subset of the characters in JAPANESE:
+# and Noto Sans JP (SIL Open Font License), a subset (cutfont.py):
 #   Gothic JP                       the Japanese print of the PC-1600K
 FONT_SANS = "PCHeros, 'Helvetica Neue', Helvetica, sans-serif"
 FONT_COND = "PCHerosCn, 'Helvetica Neue', sans-serif"
@@ -27,8 +28,8 @@ FONT_GEO = "PCAdventor, 'Avenir Next', sans-serif"
 FONT_LOGO = FONT_GEO
 FONT_JP = "PCGothicJP, 'Hiragino Sans', sans-serif"
 FONT_JP_FILE = "notosansjp-faceplate.otf"
-# The Japanese characters of the faceplates; fonts/notosansjp-faceplate.otf holds exactly these
-# (pyftsubset NotoSansJP-Regular.otf --text=... --name-IDs='*' --no-hinting --layout-features='').
+# The Japanese characters most faceplates share; a generator names its others in KANJI. cutfont.py cuts
+# fonts/notosansjp-faceplate.otf to all of them.
 JAPANESE = ("アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン"
             "ー、。・「」゛゜¥無変換前候補取消漢字")
 EMBED = [  # family, file, weight, style
@@ -48,18 +49,20 @@ def face(family, weight, style=None):
     return next(e for e in EMBED if e[0] == family and e[2] == weight and (style is None or e[3] == style))
 
 
-def font_faces(families=None):
-    """@font-face rules with base64 subsets (printable ASCII + symbols used) of the embedded
-    fonts, or of the given families only."""
+def font_faces(families=None, extra=""):
+    """@font-face rules with base64 subsets (printable ASCII + symbols used, and the characters `extra`) of the
+    embedded fonts, or of the given families only."""
     from fontTools import subset
     from fontTools.ttLib import TTFont
-    text = "".join(chr(c) for c in range(32, 127)) + "ΣσθπΔ′∧÷×∗−–→↔·√x̄ȳ≥" + JAPANESE
+    text = "".join(chr(c) for c in range(32, 127)) + "ΣσθπΔ′∧÷×∗−–→↔·√x̄ȳ≥≠Λχ¦" + JAPANESE + extra
     rules = []
     for fam, fn, wt, st in EMBED:
         if families and fam not in families:
             continue
-        font = TTFont(FONTS / fn)
-        sub = subset.Subsetter(subset.Options())
+        font = TTFont(FONTS / fn, recalcTimestamp=False)   # the same model gives the same SVG
+        options = subset.Options()
+        options.drop_tables += ["FFTM"]   # the font editor's own time stamp
+        sub = subset.Subsetter(options)
         sub.populate(text=text)
         sub.subset(font)
         buf = io.BytesIO()
@@ -82,21 +85,29 @@ def font(file):
     return _fonts[file]
 
 
+def glyph_name(char, file):
+    """The name of a character's glyph in the font file."""
+    name = font(file).getBestCmap().get(ord(char))
+    if name is None:
+        raise ValueError(f"{file} has no {char!r} (U+{ord(char):04X})")
+    return name
+
+
 def advance(text, file, size):
     """The advance width of a text at `size`."""
     f = font(file)
-    cmap, hmtx, upm = f.getBestCmap(), f["hmtx"], f["head"].unitsPerEm
-    return sum(hmtx[cmap[ord(c)]][0] for c in text) * size / upm
+    hmtx, upm = f["hmtx"], f["head"].unitsPerEm
+    return sum(hmtx[glyph_name(c, file)][0] for c in text) * size / upm
 
 
 def glyph_runs(text, file, size):
     """(x offset, ink box) per glyph of a text at `size`; boxes y-up, None for blanks."""
     from fontTools.pens.boundsPen import BoundsPen
     f = font(file)
-    cmap, hmtx, upm, gs = f.getBestCmap(), f["hmtx"], f["head"].unitsPerEm, f.getGlyphSet()
+    hmtx, upm, gs = f["hmtx"], f["head"].unitsPerEm, f.getGlyphSet()
     runs, x = [], 0.0
     for ch in text:
-        g = cmap[ord(ch)]
+        g = glyph_name(ch, file)
         if (file, g) not in _bounds:
             pen = BoundsPen(gs)
             gs[g].draw(pen)
@@ -261,15 +272,15 @@ def group_art(group_id, box, scale, fonts):
         if depth == 0:
             last = i
             break
+    text = "".join(re.findall(r">([^<>]+)</(?:text|tspan)>", "".join(out[first:last + 1])))
     head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{round(box["w"] * scale)}" height="{round(box["h"] * scale)}" '
             f'viewBox="{box["x"]} {box["y"]} {box["w"]} {box["h"]}">')
-    return "\n".join([head, "<defs>", f"<style>{font_faces(fonts)}</style>", "</defs>"] + out[first:last + 1] + ["</svg>"])
+    return "\n".join([head, "<defs>", f"<style>{font_faces(fonts, text)}</style>", "</defs>"] + out[first:last + 1] + ["</svg>"])
 
 
 def svg_keys(svg):
     """The key rectangles of a generated SVG, {name: (x, y, w, h)}: every key is a group
     <g id="key-<name>" class="key" data-x=.. data-y=.. data-w=.. data-h=..> in canvas units."""
-    import re
     return {m[0]: tuple(float(v) for v in m[1:])
             for m in re.findall(r'id="key-([^"]+)" class="key" data-x="([^"]+)" data-y="([^"]+)" '
                                 r'data-w="([^"]+)" data-h="([^"]+)"', svg)}

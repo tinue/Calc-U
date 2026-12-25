@@ -3,10 +3,11 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools", "pyoxipng"]
 # ///
-"""Generate the layered, semantic SVG of the PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 faceplate.
+"""Generate the layered, semantic SVG of the PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 faceplate
+and of the EL-5500 / EL-5500II / EL-5500III / EL-5510, the same machines under their names for the USA.
 
 Coordinate system: 2576 x 1150 units; the geometry was measured on a photo of a PC-1403H scaled
-to 2576 px width. The five models share the panel; their differences are listed in MODELS.
+to 2576 px width. The models share the panel; their differences are listed in MODELS.
 Fonts, font metrics, the output buffer, rich text and the rendering are in tools/faceplate/svgkit.py.
 
 Layers (bottom to top); body and print-areas lie in the group brushed-plate, whose filter
@@ -23,8 +24,9 @@ brushes the plate and the print together:
   power-switch      the POWER slide switch
   keys              key wells, caps and cap labels; data-x/y/w/h = the key well
 
-Usage: build_svg.py [--model 1401|1402|1403|1403h|1421] [--text '10PRINT"Hello, World!"'] [--cursor N]
-                    [--segments SML,DE,G,PRO] [--power on|off] [--keep-svg] [--no-png] -o out.svg
+Usage: build_svg.py [--model 1401|1402|1403|1403h|1421|el5500|el5500ii|el5500iii|el5510]
+                    [--text 'PC-1403H'] [--cursor N] [--segments SML,DE,G,PRO] [--power on|off]
+                    [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry,
 segment boxes named as the core's indicators, the power switch, the lit-LCD palette).
@@ -42,6 +44,7 @@ import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
 from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, ink_text, layer, rich)
 from lcdfont import FONT  # noqa: E402
+from platekit import paren, small_strokes  # noqa: E402
 
 W, H = 2576, 1150
 
@@ -54,6 +57,7 @@ SHIFT_BROWN = "#784421"   # second-function labels and the MATRIX/STAT bars
 ORANGE_1403 = "#ee9820"   # PC-1403/1403H: the logo rule and the 32KB badge
 ORANGE_1402 = "#efb81c"   # PC-1402: the logo rule and the 10.2KB badge, yellower than the 32KB
 FIN_PANEL = "#cdc8a3"     # PC-1421: cream printed areas (power panel, financial keys)
+FIN_PANEL_5510 = "#dcc18c"   # EL-5510: the same, yellower
 FIN_BOX = "#2b221b"       # PC-1421: dark box behind COMP
 FIN_ORANGE = "#e08a45"    # PC-1421: RCL on the dark box
 
@@ -78,33 +82,44 @@ BLUE_LABEL = "#4db6ee"
 #   sml         SML key and SML status segment
 #   lowercase   LCD can show lower case (otherwise the text is upper-cased)
 #   glass       the bars right of the LCD, each with its printed caption (GLASSES): name -> bar x
-#   panels      warm grey tinted power panel and BASIC keyword panel (A-, and Z-SPC rows)
+#   alu         the plate's colour
+#   power_panel the tint around the POWER switch, or None
+#   panels      warm grey tinted BASIC keyword panel (A-, and Z-SPC rows)
 #   divider     interrupted vertical line between the left and right keyboard halves
 #   grey_keys   cap scheme of all grey keys; cce = cap scheme of C·CE
 #   fse         legend of the F<->E key
 #   shift_cap   cap scheme of SHIFT; shift_ink = colour of the second-function labels
 #   stat_bar, logo_rule, bezel (3 stops), lcd (3 stops)   colours
 #   lcd_glass   the generation's glass, a key of GLASSES
-#   fin         PC-1421 financial keyboard: cream panels, financial keys + labels, other glass captions
+#   fin         tint of the financial keys, or None; PC-1421 financial keyboard: cream panels, financial keys + labels, other glass captions
 #   subtitle    printed text right of the logo, or None
 MODELS = {"1403h": dict(
     name="Calc-U-1403H", badge="32KB", matrix=True, sml=True, lowercase=True,
     glass={"MATRIX": 1189.3, "STAT": 1249.5, "PRINT": 1313.5}, segments="SML,DE,G,PRO",
-    panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
+    alu=ALU, power_panel=PANEL, panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
     stat_bar=SHIFT_BROWN, logo_rule=ORANGE_1403, bezel=("#6f6557", "#5a5044", "#3c3328"),
-    lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), lcd_glass="1403", fin=False, subtitle=None)}
+    lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), lcd_glass="1403", fin=None, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
     glass={"STAT": 1189.5, "PRINT": 1252}, segments="DE,G,PRO",
-    panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
+    power_panel=None, panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     shift_cap="yellow",
     bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"), lcd_glass="1401")
 MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
 MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge="10.2KB", logo_rule=ORANGE_1402)
 MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None, logo_rule="#cfc8bc",
                       stat_bar="#a8592b")
-MODELS["1421"] = dict(MODELS["1401"], name="Calc-U-1421", fin=True, subtitle="Business/Financial Computer", grey_keys="grey",
+MODELS["1421"] = dict(MODELS["1401"], name="Calc-U-1421", fin=FIN_PANEL, power_panel=FIN_PANEL, subtitle="Business/Financial Computer", grey_keys="grey",
                       glass={}, segments="PRO")
+# The names for the USA: the EL-5500 is the PC-1401; the EL-5500II, it too with the PC-1401's glass and colours, has a
+# cream plate and a tinted power panel; the EL-5500III is the PC-1403 with a pale rule; the EL-5510 the PC-1421 in
+# yellower tints on a blacker bezel.
+MODELS["el5500"] = dict(MODELS["1401"], name="Calc-U-5500")
+MODELS["el5500ii"] = dict(MODELS["1401"], name="Calc-U-5500II", alu="#cbc7b8", power_panel="#a8a59c",
+                          grey_keys="grey")
+MODELS["el5500iii"] = dict(MODELS["1403"], name="Calc-U-5500III", logo_rule="#cfc8bc")
+MODELS["el5510"] = dict(MODELS["1421"], name="Calc-U-5510", fin=FIN_PANEL_5510, power_panel=FIN_PANEL_5510,
+                        logo_rule="#d9b98c", bezel=("#2c211a", "#1c120d", "#0e0806"))
 # PC-1421 glass captions (measured on the photo): text -> (caption x, segment bar x or None, inverted box width)
 FIN_GLASS = {"PRINT": (587, 587, 0), "FIN": (665, 665, 0), "STAT": (719, 719, 0), "CAL": (800, None, 70),
              "RUN": (1157, 1157, 0), "PRO": (1220, 1220, 0), "BASIC": (1310, None, 88)}
@@ -161,15 +176,14 @@ def body_and_prints():
     # body + printed areas inside one filtered group -> brushing goes through ink
     emit('<g id="brushed-plate" filter="url(#brushed)">')
     layer("body")
-    emit(f'<rect id="plate" x="20" y="24" width="2532" height="1072" rx="22" fill="{ALU}"/>')
+    emit(f'<rect id="plate" x="20" y="24" width="2532" height="1072" rx="22" fill="{M["alu"]}"/>')
     end()
     layer("print-areas")
+    if M["power_panel"]:
+        emit(f'<rect id="power-panel" x="72" y="62" width="182" height="368" fill="{M["power_panel"]}"/>')
     if M["fin"]:
-        emit(f'<rect id="power-panel" x="72" y="62" width="182" height="368" fill="{FIN_PANEL}"/>')
-        emit(f'<rect id="fin-panel" x="1606" y="68" width="894" height="358" fill="{FIN_PANEL}"/>')
+        emit(f'<rect id="fin-panel" x="1606" y="68" width="894" height="358" fill="{M["fin"]}"/>')
     if M["panels"]:
-        # power panel
-        emit(f'<rect id="power-panel" x="72" y="62" width="182" height="368" fill="{PANEL}"/>')
         # keyboard BASIC panel (L-shape)
         emit(f'<path id="basic-panel" d="M100,779 H1597 V910 H1298 V1051 H100 Z" fill="{PANEL}" fill-opacity="0.75"/>')
     # right-hand grey bands (with a divider line they start right next to it)
@@ -679,35 +693,6 @@ def word_letters(top, y0, y1, words, gap, weight=700):
     return out, base
 
 
-def paren(x0, x1, y0, y1, t, fill, left):
-    """A parenthesis as the glass shows it: a thin arc of an ellipse (stroke t) across 120 degrees,
-    its ends cut square to the stroke, in the box x0..x1, y0..y1."""
-    import math
-    phi = math.radians(60)
-    rx = (x1 - x0 - t) / (1 - math.cos(phi))
-    ry = ((y1 - y0) - t) / 2 / math.sin(phi)
-    ym = (y0 + y1) / 2
-    pts = []
-    for i in range(25):
-        th = -phi + 2 * phi * i / 24
-        dx = rx * (1 - math.cos(th))   # 0 at the bulge
-        x = x0 + t / 2 + dx if left else x1 - t / 2 - dx
-        pts.append(f"{x:.2f},{ym + ry * math.sin(th):.2f}")
-    emit(f'<path d="M{" L".join(pts)}" fill="none" stroke="{fill}" stroke-width="{t}" stroke-linecap="butt"/>')
-
-
-def small_strokes(x0, x1, y0, y1, fill):
-    """小 as the glass shows it: a full-height stem between two short slants in the middle band, the
-    strokes' corners as measured in its box (fractions of its width and height)."""
-    X = lambda f: x0 + f * (x1 - x0)  # noqa: E731
-    Y = lambda f: y0 + f * (y1 - y0)  # noqa: E731
-    left = [(0.192, 0.233), (0.319, 0.233), (0.127, 0.672), (0, 0.672)]
-    right = [(0.700, 0.255), (0.827, 0.255), (1, 0.644), (0.873, 0.644)]
-    for poly in (left, right):
-        emit(f'<path d="M{" L".join(f"{X(a):.2f},{Y(b):.2f}" for a, b in poly)} Z" fill="{fill}"/>')
-    emit(f'<rect x="{X(0.407):.2f}" y="{y0}" width="{X(0.540) - X(0.407):.2f}" height="{y1 - y0:.1f}" fill="{fill}"/>')
-
-
 def glass_captions_measured():
     ink = "#141414"
     c0, c1 = G["caption_ink"]
@@ -827,7 +812,7 @@ def main():
     global M
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=MODELS, default="1403h")
-    ap.add_argument("--text", default="", help='LCD text, e.g. \'10PRINT"Hello, World!"\' (default: LCD off)')
+    ap.add_argument("--text", default="", help='LCD text, e.g. PC-1403H (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
     ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")

@@ -3,12 +3,16 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools", "pyoxipng"]
 # ///
-"""Generate the layered, semantic SVG of the PC-1500 / PC-1500A faceplate.
+"""Generate the layered, semantic SVG of the PC-1500, PC-1500A, PC-1500J, PC-1500D or PC-1501 faceplate.
 
 Coordinate system: 4000 x 1760 units; the key wells, the dark band, the LCD bezel and the key
 shelf were measured on a reference drawing of that size. Colours, key caps and printed details
-follow 600 dpi scans of a PC-1500 and a PC-1500A (not in the repository). The two models share
-the geometry; their differences are listed in MODELS.
+follow 600 dpi scans of a PC-1500 and a PC-1500A (not in the repository). The models share
+the geometry; their differences are listed in MODELS. The Japanese ones, the PC-1500 as sold in Japan (here 1500J),
+the PC-1500D and the PC-1501, have カナ in place of SML and kana beside the keys, those with SHIFT in red; their
+print follows flat scans of a PC-1500J and a PC-1501. The label at the left says that the kana display needs the
+module sold separately. The PC-1500D has none; its blue-grey band, its charcoal letter keys and its print follow a
+photo taken with a flash, the colours judged against the plate beside them.
 Fonts, font metrics, the output buffer, rich text and the rendering are in tools/faceplate/svgkit.py.
 
 Layers (bottom to top); body and print-areas lie in the group brushed-plate, whose filter
@@ -17,11 +21,11 @@ brushes the plate and the print together:
   print-areas dark display band, key shelf under the LCD
   lighting    plate shading, bevelled edges
   print-lines band rule, shelf dividers and frame, POWER line or box
-  print-text  printed labels (shift functions, captions, logo)
+  print-text  printed labels (shift functions, captions, logo), the kana and the label of the Japanese models
   display     LCD bezel, window, LCD background, dots and status segments (off unless lit)
   keys        key wells, caps and cap labels; data-x/y/w/h = the key well
 
-Usage: build_svg_1500.py [--model 1500|1500a] [--text '10 PRINT "HELLO"'] [--cursor N]
+Usage: build_svg_1500.py [--model 1500|1500a|1500j|1500d|1501] [--text 'PC-1500'] [--cursor N]
                          [--segments DE,G,RUN,BATT] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry, segment boxes).
@@ -55,17 +59,28 @@ LEGEND_GAP = 14           # printed legend: lowest ink -> top of the key well
 LCD_BG = ("#a1a897", "#969e8e", "#8b9384")
 LCD_INK = "#202818"
 
+KANJI = "表示別売品必要（）,"   # beyond svgkit.JAPANESE
+
 # ---------------------------------------------------------------- models
 #   band        colour of the display band (and of the frame around the key shelf, if any)
 #   band_ink    print on the band (MEMORY SAFE GUARD..., POCKET COMPUTER)
 #   shelf_frame band-coloured frame around the function-key shelf
 #   power_box   framed POWER / OFF / ON group; otherwise a line under it
+#   japanese    カナ key and kana beside the keys
+#   label       the label at the カナ key
+#   comma       the SHIFT mark at the = key, default 、
 #   cl          cap colours of the CL key (face, highlight, skirt, label), default CAPS["red"]
+#   dark        cap colours of the letter keys and SPACE, default CAPS["dark"]
 MODELS = {
     "1500": dict(name="Calc-U-1500", band="#7d756a", band_ink="#0e0d0c", shelf_frame=False, power_box=False),
     "1500a": dict(name="Calc-U-1500A", band="#2b201d", band_ink="#e9e7e3", shelf_frame=True, power_box=True,
                   cl=("#912528", "#a4373a", "#651517", "#ffffff")),  # darker red cap (scan 144/38/41)
 }
+MODELS["1500j"] = MODELS["1500"] | dict(name="Calc-U-1500J", japanese=True, label=True)
+MODELS["1500d"] = MODELS["1500"] | dict(name="Calc-U-1500D", band="#788694", japanese=True, comma=",",
+                                         dark=("#222225", "#3b3c41", "#313136", "#f2f3f4"))
+MODELS["1501"] = dict(name="Calc-U-1501", band="#2b201d", band_ink="#e9e7e3", shelf_frame=True, power_box=True,
+                      japanese=True, label=True)
 M = MODELS["1500"]  # selected in main()
 
 CAPS = {  # face, face-top highlight, skirt, label
@@ -121,7 +136,7 @@ SEG_BOX = {}
 # ---------------------------------------------------------------- defs
 def defs():
     emit("<defs>")
-    emit(f"<style>{B.font_faces()}</style>")
+    emit(f"<style>{B.font_faces(extra=KANJI if M.get("japanese") else "")}</style>")
     emit(f"""
 <filter id="brushed" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
   <feTurbulence type="fractalNoise" baseFrequency="0.0012 0.30" numOctaves="3" seed="7" result="n1"/>
@@ -275,7 +290,7 @@ def icon(kind, cx, cy, s, color):
 
 
 def key(ident, x, y, w, h, scheme, label=None, size=90, family=FONT_SANS, weight=400, fit=None):
-    face, face_top, skirt, lcol = M.get("cl", CAPS["red"]) if scheme == "red" else CAPS[scheme]
+    face, face_top, skirt, lcol = M.get({"red": "cl", "dark": "dark"}.get(scheme), CAPS[scheme])
     # cap inside the well: fixed margins like the drawing (well 177 x 125, cap 145 x 95)
     cx, cy, cw, ch = x + 16, y + 14, w - 32, h - 28
     emit(f'<g id="key-{ident}" class="key" data-x="{x}" data-y="{y}" data-w="{w}" data-h="{h}">')
@@ -318,7 +333,10 @@ def keys():
             key(ident, col(x0, i), ROW_Y[r], KW, KH, "dark", ch, size=86)
     # bottom row
     y = ROW_Y[3]
-    key("sml", col(367, 0), y, KW, KH, "grey", "SML", size=68, fit=122, **SANS)
+    if M.get("japanese"):
+        key("sml", col(367, 0), y, KW, KH, "grey", "カナ", size=54, family=B.FONT_JP, weight=400)
+    else:
+        key("sml", col(367, 0), y, KW, KH, "grey", "SML", size=68, fit=122, **SANS)
     key("rsv", col(367, 1), y, KW, KH, "grey", ("icon", "updown", 56))
     key("rcl", col(367, 2), y, KW, KH, "grey", "RCL", size=69, fit=115, **SANS)
     key("space", col(367, 3), y, 424, KH, "dark", "SPACE", size=68, fit=196, **COND)
@@ -390,7 +408,58 @@ def printed_text():
     # root sign: B.icon draws its lowest point 10 units (size/20) below its centre
     x, s = col(367, 6) + KW / 2, 34
     icon("sqrt", x, ROW_Y[3] - LEGEND_GAP - 10 * s / 20 - 1.8 * s / 20, s, RED)
+    if M.get("japanese"):
+        kana_print()
     end()
+
+
+# Beside a key, right of it: its kana at the bottom; above it what SHIFT gives, the small kana (.) or a mark.
+KANA = {"Q": "ヌ", "W": "フ", "E": "ア.", "R": "ウ.", "T": "エ.", "Y": "オ.", "U": "ヤ.", "I": "ユ.", "O": "ヨ.",
+        "P": "ワヲ", "A": "タ", "S": "テ", "D": "イ.", "F": "ス", "G": "カ", "H": "ン", "J": "ナ", "K": "ニ",
+        "L": "ラ", "Z": "チ", "X": "ト", "C": "シ", "V": "ハ", "B": "キ", "N": "ク", "M": "マ", "(": "ノ", ")": "リ"}
+KANA_LOW = {1: "ツ.", 2: "サ", 5: "ソ", 6: "ヒ"}      # the bottom row's keys by their column; ENTER has コ
+KANA_NUM = [["ホ", "ヘ", "ー", "¥", ""], ["セ", "゛", "゜「", "", ""], ["レ", "ケ", "ム」", "ー", "ロ"],
+            ["ミ", "モ", "ネ、", "ル。", "メ・"]]
+KANA_SIZE = 35
+
+
+def kana_ink(cx, cy, ch, color, size=KANA_SIZE):
+    """A Japanese character with the middle of its ink at (cx, cy)."""
+    b = next(b for _, b in B.glyph_runs(ch, B.FONT_JP_FILE, size) if b)
+    emit(f'<text x="{cx - (b[0] + b[2]) / 2:.1f}" y="{cy + (b[1] + b[3]) / 2:.1f}" font-family="{B.FONT_JP}" '
+         f'font-size="{size}" fill="{color}">{ch}</text>')
+
+
+def kana_print():
+    """The kana beside the keys and the label at the カナ key."""
+    emit('<g id="kana">')
+
+    def beside(right, y, kana):
+        if kana:
+            kana_ink(right + 27, y + KH - 23, kana[0], INK, 60 if kana[0] in "゛゜" else KANA_SIZE)
+        for mark in kana[1:]:
+            if mark == ".":
+                emit(f'<circle cx="{right + 27}" cy="{y + 20}" r="5" fill="{RED}"/>')
+            else:
+                kana_ink(right + 27, y + (27 if mark in "ヲ「」" else 22), mark, RED)
+    for r, (x0, chars) in enumerate(((184, "QWERTYUIOP"), (246, "ASDFGHJKL"), (367, "ZXCVBNM()"))):
+        for i, ch in enumerate(chars):
+            beside(col(x0, i) + KW, ROW_Y[r], KANA[ch])
+    for i, k in KANA_LOW.items():
+        beside(col(367, i) + KW, ROW_Y[3], k)
+    beside(col(367, 7) + 422, ROW_Y[3], "コ")
+    for r, row in enumerate(KANA_NUM):
+        for i, k in enumerate(row):
+            beside(NUM_X[i] + KW, ROW_Y[r] + 1, k.replace("、", M.get("comma", "、")))
+    emit("</g>")
+    if M.get("label"):
+        emit('<g id="kana-label">')
+        emit('<rect x="44" y="1514" width="297" height="130" rx="3" fill="#a9aba8" stroke="#8b8e8b" stroke-width="2"/>')
+        for i, ch in enumerate("カナ表示"):
+            kana_ink(92 + i * 68, 1557, ch, INK, 39)
+        for i, ch in enumerate("（別売品必要）"):
+            kana_ink(80 + i * 37.5, 1609, ch, INK, 34)
+        emit("</g>")
 
 
 def ink_bottom(segs, size):
@@ -466,7 +535,7 @@ def dots(text, cursor, segments):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--text", default="", help='LCD text, e.g. \'10 PRINT "HELLO, WORLD!"\' (default: LCD off)')
+    ap.add_argument("--text", default="", help='LCD text, e.g. PC-1500 (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. DE,G,RUN,BATT (BATT = battery dot)")
     ap.add_argument("--model", choices=MODELS, default="1500")
