@@ -61,9 +61,9 @@ private:
 // Backspace ◀ (the PC-1475 BS, the others have no such key), Forward Delete the model's clear key,
 // C·CE, CL or CLS (Shift: SHIFT, then it: CA), never its DEL, as CL on the PC-1600, Tab BASIC (RUN and PRO in turn, as the 1600's MODE), End SML
 // (the PC-1403H, PC-1403, PC-1460, PC-1475 and PC-1360; the PC-1401, PC-1402 and PC-1421 have
-// none), Shift+Page Up DEF, Page Up and Page Down SHIFT with ◀ and ▶; Escape
+// none), Shift+Page Up DEF, Page Up DEL and Page Down INS, which are SHIFT with ◀ and ▶ or keys of their own; Escape
 // BRK. The PC-1360 and the PC-1350 have keys of their own for these: Tab MODE, Insert INS (the PC-1475 too)
-// and Home CLS as Forward Delete; their DEL is the faceplate's only. On the PC-1261 Tab is MODE too, which moves its slide switch between
+// and Home CLS as Forward Delete. On the PC-1261 Tab is MODE too, which moves its slide switch between
 // RUN and PRO, Shift+Tab SHIFT, MODE: RSV. A character goes as the typing profile types it (a letter, a digit,
 // an operator on its own key; a shifted symbol SHIFT, then its key). A
 // command modifier never types. A key held stays down; a 1403 key without
@@ -76,7 +76,7 @@ public:
         const char* clear = "cce";    // C·CE, the PC-1360's and PC-1350's CLS
         const char* back = "left";    // deletes to the left: ◀, or the PC-1475's BS
         bool sml = true;              // an SML key
-        bool ins = false;             // an INS key (the PC-1360, the PC-1350, the PC-1475)
+        bool insDel = false;          // INS and DEL keys (the PC-1360, the PC-1350, the PC-1475)
         bool home = false;            // Home is the clear key too (the PC-1360, the PC-1350)
         bool shiftMode = false;       // SHIFT MODE goes to RSV (the PC-1261)
     };

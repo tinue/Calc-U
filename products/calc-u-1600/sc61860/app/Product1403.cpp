@@ -187,7 +187,7 @@ bool hasKey(const Model1403& m, const char* key) {
 Typing1403::Entry::Entry(const Model1403& m)
     : model(m.id), profile(typingProfile(m)),
       map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
-                                         hasKey(m, "bs") ? "bs" : "left", hasKey(m, "sml"), hasKey(m, "ins"), hasKey(m, "cls"),
+                                         hasKey(m, "bs") ? "bs" : "left", hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"), hasKey(m, "cls"),
                                          !m.keys->positions.empty()}) {}
 
 Typing1403::Typing1403() {
@@ -236,7 +236,7 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::Delete:
         return mods.shift ? shifted(keys_.clear) : held(keys_.clear);
     case NamedKey::Insert:
-        if (!keys_.ins) return std::nullopt;
+        if (!keys_.insDel) return std::nullopt;
         return held("ins");
     case NamedKey::Home:
         if (!keys_.home) return std::nullopt;
@@ -245,8 +245,8 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::End:
         if (!keys_.sml) return std::nullopt;
         return held("sml");
-    case NamedKey::PageUp: return mods.shift ? held("def") : shifted("left");
-    case NamedKey::PageDown: return shifted("right");
+    case NamedKey::PageUp: return mods.shift ? held("def") : keys_.insDel ? held("del") : shifted("left");
+    case NamedKey::PageDown: return keys_.insDel ? held("ins") : shifted("right");
     case NamedKey::Escape: return held(Sc61860Keyboard::kBrk);
     default: break;
     }

@@ -137,8 +137,7 @@ Your computer's keyboard drives the faceplate directly:
 - **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key. On the PC-1261
   it moves the slide switch between RUN and PRO, and **Shift+Tab** to RSV.
 - **Delete** is the clear key: CL, on the PC-14xx C·CE, on the PC-13xx CLS;
-  **Shift+Delete** is SHIFT and that key. The DEL key of the PC-13xx and the
-  PC-1475 is on the faceplate only.
+  **Shift+Delete** is SHIFT and that key. **Page Up** is DEL and **Page Down** INS.
 - **Esc** is BRK on the SC61860 models.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.

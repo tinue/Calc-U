@@ -7,7 +7,7 @@
 - **PC-1475:** new model with its faceplate, two RAM card slots, a 64 KB card that is the RAM disk `F:` of 58,624 bytes, CE-126P, cassette, CE-140F, host drive, BASIC listings, machine code and the debugger.
 - **PC-1421:** new model with its faceplate, the financial keys and signs, CE-126P, cassette, INSPECTOR, BASIC listings with the financial keywords, machine code and the debugger.
 - **PC-1261:** new model with its faceplate, a display of two lines, the slide switch for OFF, RUN, PRO and RSV (`switch: slide pro` in a preset), CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
-- **Keyboard, PC-1360:** Delete is CLS and Shift+Delete CA, as the clear key on every other model; DEL is on the faceplate.
+- **Keyboard, PC-1360:** Delete is CLS and Shift+Delete CA, as the clear key on every other model; Page Up is DEL and Page Down INS.
 - **Examples:** a year's calendar on the CE-126P for each of the new models.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 

@@ -257,6 +257,8 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'√'), std::string("sqrt (held)"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift exp"));
     CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("shift left"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("shift right"));
     // Every key a model's map presses, and every key its profile types a
     // character with, is one of its core keys; the PC-1401 has no SML, and
     // its profile counts in its clock's ticks.
@@ -304,6 +306,9 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::Delete), std::string("cls (held)"));
     CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::Home), std::string("cls (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp, 0, true), std::string("def (held)"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("ins (held)"));
     CHECK_EQ(keys(NamedKey::Home, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
     CHECK_EQ(keys(NamedKey::Backspace), std::string("left (held)"));
@@ -313,7 +318,7 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
     CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("mode (held)"));
-    // The PC-1475: INS and BS, its DEL without a host key, beside C·CE and BASIC, the PC-1403's shifted characters.
+    // The PC-1475: INS, DEL and BS beside C·CE and BASIC, the PC-1403's shifted characters.
     map = typing.keyboardMap(calcu::machine::ModelId{"PC-1475"});
     CHECK(map != nullptr);
     if (!map) return;
@@ -322,6 +327,8 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::Delete), std::string("cce (held)"));
     CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cce"));
     CHECK_EQ(keys(NamedKey::Backspace), std::string("bs (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("ins (held)"));
     CHECK_EQ(keys(NamedKey::Home), std::string());
     CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift i"));
     // The PC-1261's slide switch: Tab MODE, Shift+Tab SHIFT, MODE.

@@ -143,12 +143,11 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
 | Home | — | `CLS` | — |
 | Shift+Home | — | Shift+`CLS` | — |
 | End | `SML` (PC-1403H, PC-1403, PC-1460, PC-1475) | `SML` | — |
-| Page Up | Shift+`◀` | Shift+`◀` | Shift+`◀` (`DEL`) |
+| Page Up | Shift+`◀` (`DEL`); PC-1475 `DEL` | `DEL` | Shift+`◀` (`DEL`) |
 | Shift+Page Up | `DEF` | `DEF` | `DEF` |
-| Page Down | Shift+`▶` | Shift+`▶` | Shift+`▶` (`INS`) |
+| Page Down | Shift+`▶` (`INS`); PC-1475 `INS` | `INS` | Shift+`▶` (`INS`) |
 
-On the PC-1475 Backspace is `BS` and Insert `INS`. The `DEL` key of the
-PC-13xx and the PC-1475 has no key on your keyboard; click it on the faceplate.
+On the PC-1475 Backspace is `BS` and Insert `INS`.
 
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:
