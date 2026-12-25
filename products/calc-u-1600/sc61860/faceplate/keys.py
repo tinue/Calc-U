@@ -3,11 +3,12 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools"]
 # ///
-"""Write app/Faceplate1403Layout.cpp from the faceplate generators (build_svg.py, build_svg_1360.py).
+"""Write app/Faceplate1403Layout.cpp from the faceplate generators (build_svg.py, build_svg_1450.py, build_svg_1360.py).
 
 One table per layout group, the layout of the group's first model as build_svg.build() gives it,
 without rendering; the group's other models differ only in their print, so the one table serves
-them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1360, the PC-1350 and
+them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1460 has a table from
+build_svg_1450.py's layout (tools/faceplate/platekit.py). The PC-1360, the PC-1350 and
 the PC-1350J have a table each from build_svg_1360.build(): both SHIFT wells under `shift`, the LCD
 one grid of 150 x 32 dots (one cell); the PC-1350J's glass has the indicator KANA too. A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
@@ -25,9 +26,11 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(HERE.parents[3] / "tools" / "faceplate")]
 import build_svg  # noqa: E402
 import build_svg_1360  # noqa: E402
+import build_svg_1450  # noqa: E402
+import platekit  # noqa: E402
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
@@ -38,6 +41,9 @@ GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.webp"),
 DOT_GLASSES = (("pc1360", "1360", "pc1360-power-off.webp"),
                ("pc1350", "1350", "pc1350-power-off.webp"),
                ("pc1350j", "1350jp", "pc1350jp-power-off.webp"))
+
+# (table name, the generator on platekit, its model, the POWER switch's overlay, the segments' art)
+PLATES = (("pc1460", build_svg_1450, "1460", "pc1460-power-off.webp", "pc1460-segments.webp"),)
 
 
 def num(v):
@@ -81,6 +87,15 @@ def dot_glass(name, model, overlay):
                              cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
     keys = [("shift" if n == "shift-panel" else n, r) for n, r in lay["keys"].items()]
     return tables(name, lay, keys, overlay)
+
+
+def plate(name, generator, model, overlay, art):
+    """The tables of a model drawn with platekit: its layout in the shape of the groups'."""
+    _, _, lay = platekit.build(model, generator.draw, platekit.State())
+    lcd = lay["lcd"]
+    lay = dict(lay, power_switch=lay["switches"]["power"], segments_art=dict(lay["segments_art"], file=art),
+               lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], cell_stride=lcd["cell_x"] / lcd["dot_pitch_x"]))
+    return tables(name, lay, list(lay["keys"].items()), overlay)
 
 
 def tables(name, lay, key_rects, overlay):
@@ -130,10 +145,10 @@ constexpr Lcd kLcd{{
 
 
 def table():
-    groups = "".join(group(*g) for g in GROUPS) + "".join(dot_glass(*g) for g in DOT_GLASSES)
+    groups = "".join(group(*g) for g in GROUPS) + "".join(plate(*p) for p in PLATES) + "".join(dot_glass(*g) for g in DOT_GLASSES)
     accessors = "".join(f"const FaceplateLayout& {n}Layout() {{ return {n}::kLayout; }}\nconst Lcd& {n}Lcd() {{ return {n}::kLcd; }}\n"
-                        for n in [g[0] for g in (*GROUPS, *DOT_GLASSES)])
-    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py and build_svg_1360.py; do not edit
+                        for n in [g[0] for g in (*GROUPS, *PLATES, *DOT_GLASSES)])
+    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py, build_svg_1450.py and build_svg_1360.py; do not edit
 // (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"
 

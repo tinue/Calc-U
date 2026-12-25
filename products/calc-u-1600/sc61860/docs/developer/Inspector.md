@@ -1,6 +1,6 @@
 # The INSPECTOR's views of the PC-1403, the PC-1401 and the PC-1350
 
-The PC-1403H and the PC-1403 offer the library's capability `inspector`
+The PC-1403H, the PC-1403 and the PC-1460 offer the library's capability `inspector`
 (`library/debugger/Inspector.hpp`, id `cpu/inspector`), built in
 `core/Debug/Inspect/Inspector1403` on `Sc61860Inspector`, which every model
 with views shares: the menu, the BASIC area, the dumps and the Computed
@@ -78,6 +78,13 @@ listed. 46D8 (the WAIT flag) is left out: it stays 06 after `WAIT 10`.
 The pointers are set when base ≤ 46E1 < 46E3 < 46FC ≤ 45D0. The ROM sets
 them at every cold start. 46F3 and 46F4 read 00 until a program runs.
 
+## PC-1460
+
+The PC-1403's views (`Inspector1403`): its ROM keeps the pointers, the system RAM and the bank stack at the
+same addresses (PC-1403-ROM `disasm/pc1460`). The RAM is its card, so the base is 10000 less the card's
+size, and Inventory has it under Module slot; the ROM banks are 00–03. Without a card there is no RAM:
+Inventory, SC61860 View, Display RAM and Internal RAM work, the other views say `No RAM card in the slot.`
+
 ## PC-1350 and PC-1350J
 
 `core/Debug/Inspect/Inspector1350`, on the same `Sc61860Inspector`. No ROM banks. The RAM starts at the card
@@ -103,6 +110,7 @@ from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-
 - on made-up ROMs, the bank stack and an unset RAM;
 - the PC-1401 and PC-1402 after a cold boot, and a PC-1402 program halted
   two GOSUBs deep in a FOR loop (the levels, the GOSUB stack, MEM);
+- the PC-1460 with cards of three sizes and without one;
 - the PC-1350 and PC-1350J after a cold boot, without a card and with each, and a program
   halted with `MEM "C"`.
 

@@ -109,6 +109,7 @@ The code must lie in the model's memory, or nothing is written:
 | PC-1403 | &E000–&FFFF |
 | PC-1401 | &3800–&47FF |
 | PC-1402 | &2000–&47FF |
+| PC-1460 | the RAM card, up to &FFFF |
 | PC-1360 | the RAM cards, up to &FFFF |
 | PC-1350, PC-1350J | &6000–&6FFF, and the RAM card below it: from &4000 (8 KB) or &2000 (16 KB) |
 

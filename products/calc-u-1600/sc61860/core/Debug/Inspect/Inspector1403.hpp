@@ -6,23 +6,31 @@
 #include "Board/Board1403.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
-// The PC-1403's and PC-1403H's INSPECTOR views (Sc61860Inspector): their
+// The PC-1403's, PC-1403H's and PC-1460's INSPECTOR views (Sc61860Inspector): their
 // Pointers rows with the interpreter's internal RAM and the 11-pin port's,
 // Inventory with the ROM banks and the drives, and the SC61860 View with
 // the gate array's latches and the far call's bank stack. Facts from
 // PC-1403-Ref PC-140x/PC-140x-System-RAM.md and PC-1403-Memory-Map.md; what
-// the Ref leaves unverified is left out.
+// the Ref leaves unverified is left out. The PC-1460's ROM keeps everything at
+// the same addresses (PC-1403-ROM disasm/pc1460); its RAM is its card.
 
 namespace c1403 {
 
 class Inspector1403 final : public Sc61860Inspector {
 public:
-    // `ramStart`: 8000 (PC-1403H) or E000 (PC-1403); `sys`: their system RAM.
-    Inspector1403(const Board1403& board, std::uint16_t ramStart, const SystemRam& sys,
+    // `cpu`: the processor's name; `ramStart`: 8000 (PC-1403H) or E000
+    // (PC-1403), the PC-1460's largest card; `sys`: their system RAM.
+    Inspector1403(const Board1403& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                   std::function<Port11Plugs()> plugs);
 
 private:
     const Board1403& boardB_;
+    const char* const cpu_;
+    bool ramThere() const override { return boardB_.ram(0xFFFF); }
+    std::uint32_t ramStart() const override { return boardB_.hasCardSlot() ? boardB_.cardsStart() : base_; }
+    // "RAM", the PC-1460's "RAM card".
+    const char* ramName() const { return boardB_.hasCardSlot() ? "RAM card" : "RAM"; }
+    std::string images() const;
     std::vector<std::string> pointers() const override;
     std::vector<std::string> inventory() const override;
     std::vector<std::string> sc61860() const override;

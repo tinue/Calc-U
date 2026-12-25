@@ -47,7 +47,7 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
     if (model.inspector) {
         auto plugs = [this] { return port11Plugs(); };
         if (model.board == Model1403::Board::B)
-            inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.ramStart, *model.systemRam, plugs);
+            inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
         else if (model.board == Model1403::Board::Pc1350)
             inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
         else

@@ -9,10 +9,10 @@ listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.webp` … `pc1403h.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
+| `pc1401.webp` … `pc1403h.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
 | `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
-| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 The faceplates are lossy WebP, the overlays and the segments' art lossless
 (`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
@@ -21,7 +21,8 @@ the table with the generator without rendering.
 
 ## The other models
 
-These generators draw machines no frontend shows, so `build.sh` does not write their pictures and `keys.py` no tables. They
+These generators draw machines no frontend shows, but for the PC-1460: only its pictures are written by `build.sh` and its
+table by `keys.py`. They
 are built on `tools/faceplate/platekit.py`; `tools/genfaceplate list` names the models, each generator's header says what was
 measured and where. `docs/developer/Faceplate-Guesses.md` of the product lists what is guessed.
 
@@ -33,7 +34,7 @@ measured and where. `docs/developer/Faceplate-Guesses.md` of the product lists w
 | `build_svg_1280.py` | the clamshells PC-1280 and 1285 |
 | `build_svg_1360.py`, `build_svg_1365.py` | beside the PC-1360 and 1350 the Japanese PC-1360 and the PC-1360K; the PC-1365 and 1365K |
 | `build_svg_1430.py`, `build_svg_1440.py` | the school models PC-1404G to 1417G, 1430, 1431, 1440 and 1445, and the EL-5400 |
-| `build_svg_1450.py` | the PC-1425, 1450, 1460 and the EL-5520 |
+| `build_svg_1450.py` | beside the PC-1460 the PC-1425, 1450 and the EL-5520 |
 | `build_svg_1475.py` | beside the PC-1475 the Japanese one and the PC-1470U |
 | `build_svg_2500.py` | the PC-2500 and 2500S |
 

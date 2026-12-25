@@ -14,6 +14,7 @@ every product. This page says what they mean on the models of Calc-U-1600.
 | PC-1403 | SC61860 | 8 KB | 24 characters |
 | PC-1401 | SC61860 | 4 KB | 16 characters |
 | PC-1402 | SC61860 | 10 KB | 16 characters |
+| PC-1460 | SC61860 | a RAM card | 24 characters |
 | PC-1360 | SC61860 | one or two RAM cards | 4 lines of 24 characters |
 | PC-1350, PC-1350J | SC61860 | 4 KB, and a RAM card | 4 lines of 24 characters |
 
@@ -54,7 +55,7 @@ On the PC-14xx and the PC-13xx:
 |---|---|---|
 | **Reset** | the memory is kept; the computer is in CAL mode again | the memory and the RAM cards are kept; the computer is in RUN mode |
 | **Power cycle** | the same | the same |
-| **Cold boot** | the memory is emptied; the PC-1403H and PC-1403 ask `MEMORY ALL CLEAR O.K.?` | the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`; Y empties the card. The PC-1350 and PC-1350J empty their memory without asking |
+| **Cold boot** | the memory is emptied; the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` | the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`; Y empties the card. The PC-1350 and PC-1350J empty their memory without asking |
 
 **Memory modules.** A Reset and a power cycle keep what is in a module. A
 Cold boot also empties a RAM module that has no battery of its own (CE-151,

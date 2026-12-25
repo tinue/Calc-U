@@ -8,7 +8,7 @@ startup presets. The full list of the product's keys is
 [Preset sections](10-preset-sections.md).
 
 The file name ends with the model: `.pc1500`, `.pc1500a`, `.pc1600`,
-`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1350`
+`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1460`, `.pc1360`, `.pc1350`
 or `.pc1350j`.
 
 ## The smallest preset
@@ -64,7 +64,7 @@ runs ([below](#media-steps)).
 format-version: 2
 model: PC-1403H
 printer: CE-126P              # every PC-14xx, PC-13xx
-disk-drive: CE-140F           # PC-1403H, PC-1403, PC-1360
+disk-drive: CE-140F           # PC-1403H, PC-1403, PC-1460, PC-1360
 keys:
   - key: y                    # answers MEMORY ALL CLEAR O.K.?
   - floppy: { name: Formatted }
@@ -79,14 +79,14 @@ keys:
 ```
 
 - **Answer the question first.** A preset builds a computer whose memory
-  is empty, so the PC-1403H and PC-1403 ask `MEMORY ALL CLEAR O.K.?` and
+  is empty, so the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` and
   the PC-1360 `RAM CARD S1 CLEAR O.K. ?`. Press Y in a `keys:` section
   before the `program:`. The other models ask nothing.
 - **RAM cards:** `slot-1: { name: RAM card 32 KB }`, and
-  on the PC-1360 `slot-2:` for a second one. Without a card the PC-1360 can't
-  run anything; the PC-1350 and PC-1350J can, and take an 8 or 16 KB card.
+  on the PC-1360 `slot-2:` for a second one. Without a card the PC-1360
+  and the PC-1460 can't run anything; the PC-1350 and PC-1350J can, and take an 8 or 16 KB card.
 - **A folder as a drive:** `host-drive: { folder: … }` on the PC-1403H,
-  PC-1403 and PC-1360.
+  PC-1403, PC-1460 and PC-1360.
 - **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-13xx.
 
 ## Loading a BASIC program
@@ -174,7 +174,7 @@ More on machine code is in [Machine-code programs](09-machine-code.md).
 | `- floppy: { name: Formatted, place: floppy-y }` | The same for drive Y: of the CE-140F |
 | `- cassette: { file: mytape.cassette.yaml }` | Puts a cassette into the cassette recorder of the CE-150 (PC-1500, PC-1500A), the CE-1600P or the CE-126P, by `name:` or `file:` |
 | `- eject: floppy` / `- eject: cassette` | Takes the disk or the cassette out; `floppy-y` is drive Y: |
-| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-13xx it saves the RAM card (`slot-2` too, on the PC-1360) |
+| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1460 and the PC-13xx it saves the RAM card (`slot-2` too, on the PC-1360) |
 | `- saveas: { place: slot-1, as: template, name: My module }` | The same, saved as a template |
 | `- saveas: { place: slot-1, as: live, protected: true, name: My ROM }` | The same, with the module's write-protect switch on (the CE-161; not a disk) |
 | `- saveas: { place: slot-2, as: template, file: Module.module.yaml }` | Saves to that file, next to the preset (`.module.yaml` for a module, `.ramcard.yaml` for a RAM card, `.floppy.yaml` for a disk); the name is the file name |

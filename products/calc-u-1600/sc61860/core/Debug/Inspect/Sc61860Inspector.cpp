@@ -19,24 +19,28 @@ using R = TextTable::Align;
 
 namespace {
 
-// The views by their short names, in bar order; the small system RAM's only
+constexpr const char* kNoRam = "No RAM card in the slot.";
+
+// The views by their short names, in bar order, and whether they show what
+// the RAM holds; the small system RAM's only
 // where the model has one.
 struct ViewName {
     const char* name;
     const char* title;
     InspectorGroup group;
+    bool ofRam = true;
 };
 constexpr ViewName kViews[] = {
     {"pointers", "Pointers", InspectorGroup::Pill},
-    {"inventory", "Inventory", InspectorGroup::Memory},
-    {"sc61860", "SC61860 View", InspectorGroup::Memory},
+    {"inventory", "Inventory", InspectorGroup::Memory, false},
+    {"sc61860", "SC61860 View", InspectorGroup::Memory, false},
     {"basic", "BASIC Area", InspectorGroup::Memory},
     {"dump-basic", "BASIC Area", InspectorGroup::Dump},
     {"dump-program", "Program", InspectorGroup::Dump},
     {"dump-system", nullptr, InspectorGroup::Dump},   // the layout's systemTitle
     {"dump-small-system", "Small System RAM", InspectorGroup::Dump},
-    {"dump-display", "Display RAM", InspectorGroup::Dump},
-    {"dump-iram", "Internal RAM", InspectorGroup::Dump},
+    {"dump-display", "Display RAM", InspectorGroup::Dump, false},
+    {"dump-iram", "Internal RAM", InspectorGroup::Dump, false},
 };
 
 } // namespace
@@ -57,12 +61,15 @@ std::vector<InspectorEntry> Sc61860Inspector::menu() const {
         if (name == "dump-small-system" && sys_.basicOffset == 0) continue;
         const char* title = name == "dump-small-system" ? layout_.smallTitle : v.title ? v.title : layout_.systemTitle;
         out.push_back({v.name, title, v.group,
-                       name != "dump-program" || pointersValid()});
+                       (!v.ofRam || ramThere()) && (name != "dump-program" || pointersValid())});
     }
     return out;
 }
 
 std::optional<std::vector<std::string>> Sc61860Inspector::view(const std::string& n) const {
+    if (!ramThere())
+        for (const InspectorEntry& e : menu())
+            if (e.name == n && !e.enabled) return titled(e.title, {kNoRam});
     if (n == "pointers") return titled("Pointers", pointers());
     if (n == "inventory") return titled("Inventory", inventory());
     if (n == "sc61860") return titled("SC61860 View", sc61860());
