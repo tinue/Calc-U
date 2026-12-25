@@ -34,8 +34,7 @@ inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
 
 struct Model1403 {
-    enum class Class { None, Pc1360 };   // the boards with a class of their own
-    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Sc61860Board&, const Model1403&,
+    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Board&, const Model1403&,
                                                                                std::function<Port11Plugs()>);
 
     const char* id = nullptr;
@@ -49,7 +48,6 @@ struct Model1403 {
     // ── The hardware ──
     const char* cpu = nullptr;
     const BoardSpec* board = nullptr;   // the wiring (Board/BoardSpecs)
-    Class boardClass = Class::None;
     std::uint32_t cyclesPerSecond = 0;
     const Sc61860Keyboard::Matrix* keys = nullptr;
     const Sc61860Lcd::Panel* panel = nullptr;
@@ -102,7 +100,7 @@ const Model1403* modelOf(const std::string& id);
 // The model's board without its ROMs, its buzzer sampled at `soundRate` (0:
 // none); buildBoard: with them (`roms` in the order of the version's).
 Board makeBoard(const Model1403&, int soundRate = 0);
-std::unique_ptr<Sc61860Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
-                                         int soundRate = 0);
+std::unique_ptr<Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
+                                  int soundRate = 0);
 
 } // namespace c1403

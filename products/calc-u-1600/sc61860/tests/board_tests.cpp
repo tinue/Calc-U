@@ -6,11 +6,9 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1360.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
-using c1403::Board1360;
 using c1403::Board;
 using c1403::Sc61860Lcd;
 
@@ -304,37 +302,37 @@ TEST(board1421_ram_keys_and_symbols) {
 // BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
 // registers are write-only.
 TEST(board1360_bank_register) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[8];
-    for (int i = 0; i < 8; ++i) banks[i].assign(Board1360::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms(cpu, {banks[0], banks[1], banks[2], banks[3], banks[4], banks[5], banks[6], banks[7]});
+    for (int i = 0; i < 8; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {cpu, banks[0], banks[1], banks[2], banks[3], banks[4], banks[5], banks[6], banks[7]});
     b.write(0x3400, 0x05);
     CHECK_EQ(b.read(0x4000), 0xA5);
     CHECK_EQ(b.bankLatch(), 0x05);
     b.write(0x35FF, 0x0F);   // anywhere in the block, three bits of four
     CHECK_EQ(b.read(0x7FFF), 0xA7);
     CHECK_EQ(b.peek(0x4000, 0x02), 0xA2);   // the debugger's banked peek
-    CHECK_EQ(b.read(0x3400), Board1360::kOpenBus);
+    CHECK_EQ(b.read(0x3400), Board::kOpenBus);
 }
 
 // With SLOT 04 the selected card fills 8000-FFFF, repeating; port F b2
 // selects slot 2, here empty: the open bus.
 TEST(board1360_card_banked) {
-    Board1360 b;
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
-    CHECK_EQ(b.slotRegister(), Board1360::kSlotBanked);
+    CHECK_EQ(b.reg(c1403::BoardSpec::Register::Slot), c1403::RamCards::kSlotBanked);
     b.write(0xE123, 0x5A);
     CHECK_EQ(b.read(0x8123), 0x5A);
     CHECK_EQ(b.read(0xA123), 0x5A);
     CHECK(b.ram(0x8000));
-    CHECK_EQ(b.cardsStart(), 0xE000u);   // the repeats below it are no card of their own
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xE000u);   // the repeats below it are no card of their own
     b.outF(0x04);
-    CHECK(b.cardBankC1());
-    CHECK_EQ(b.read(0xE123), Board1360::kOpenBus);
+    CHECK(b.cards().c1());
+    CHECK_EQ(b.read(0xE123), Board::kOpenBus);
     CHECK(!b.ram(0xE123));
-    CHECK_EQ(b.cardsStart(), 0x10000u);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x10000u);
     b.write(0xE123, 0x11);   // nowhere
     b.outF(0x00);
     CHECK_EQ(b.read(0xE123), 0x5A);
@@ -343,9 +341,9 @@ TEST(board1360_card_banked) {
 // With SLOT 08-0B slot 2's card sits at the top in a window of 2 << n KB
 // and slot 1's just below it; 0A: an 8 KB window, E000-FFFF.
 TEST(board1360_cards_stacked) {
-    Board1360 b;
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
-    CHECK(b.setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x2000, 0)));
+    CHECK(b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x2000, 0)));
     b.coldStart();
     b.outF(0x00);
     b.write(0x8000, 0x01);   // slot 1, banked
@@ -354,17 +352,17 @@ TEST(board1360_cards_stacked) {
     b.write(0x3C00, 0x0A);
     CHECK_EQ(b.read(0xE000), 0x02);
     CHECK_EQ(b.read(0xC000), 0x01);
-    CHECK_EQ(b.read(0xBFFF), Board1360::kOpenBus);
-    CHECK_EQ(b.cardsStart(), 0xC000u);
+    CHECK_EQ(b.read(0xBFFF), Board::kOpenBus);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xC000u);
 }
 
 // Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes
 // the open bus. Dot (x, y): driver x / 30, rows 1-4 at 00, 40, 1E, 5E.
 TEST(board1360_display_ram) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     b.write(0x2A05, 0x3C);
     CHECK_EQ(b.read(0x2B05), 0x3C);
-    CHECK_EQ(b.read(0x2AC0), Board1360::kOpenBus);
+    CHECK_EQ(b.read(0x2AC0), Board::kOpenBus);
     const Sc61860Lcd::Panel& p = Sc61860Lcd::pc1360();
     CHECK_EQ(p.frameWidth(), 150);
     CHECK_EQ(p.frameHeight(), 32);
@@ -379,7 +377,7 @@ TEST(board1360_display_ram) {
 // line, the export jumper KS8 to IA7; no OFF key: the POWER switch at OFF
 // joins IA7 and IA8, as the PC-1403's.
 TEST(board1360_key_matrix_and_power_switch) {
-    Board1360 b;
+    Board b = c1403::test::boardOf(c1403::kPc1360);
     auto& k = b.keyboard();
     CHECK(!k.press("off", true));
     CHECK(k.press("q", true));        // KS2 x IA7

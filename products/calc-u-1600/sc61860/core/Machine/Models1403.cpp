@@ -3,7 +3,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "Board/Board1360.hpp"
 #include "Board/BoardSpecs.hpp"
 #include "Debug/Inspect/Inspector1261.hpp"
 #include "Debug/Inspect/Inspector1350.hpp"
@@ -112,16 +111,15 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 constexpr std::uint32_t kCyclesPerSecond = 256'000;         // the other models': 768 kHz / 3
 
 // The INSPECTOR views of a model.
-template <class Views, class B = Board>
-std::unique_ptr<calcu::debugger::InspectorViews> inspector(const Sc61860Board& board, const Model1403& m,
+template <class Views>
+std::unique_ptr<calcu::debugger::InspectorViews> inspector(const Board& board, const Model1403& m,
                                                            std::function<Port11Plugs()> plugs) {
-    const B& b = static_cast<const B&>(board);
     if constexpr (std::is_same_v<Views, Inspector1401>)
-        return std::make_unique<Views>(b, m.cpu, m.ramStart, *m.systemRam, m.financial, std::move(plugs));
+        return std::make_unique<Views>(board, m.cpu, m.ramStart, *m.systemRam, m.financial, std::move(plugs));
     else if constexpr (std::is_same_v<Views, Inspector1403>)
-        return std::make_unique<Views>(b, m.cpu, m.ramStart, *m.systemRam, std::move(plugs));
+        return std::make_unique<Views>(board, m.cpu, m.ramStart, *m.systemRam, std::move(plugs));
     else
-        return std::make_unique<Views>(b, *m.systemRam, std::move(plugs));
+        return std::make_unique<Views>(board, *m.systemRam, std::move(plugs));
 }
 
 // The rows and, after its export model the PC-1350 at their end, the PC-1350J.
@@ -157,7 +155,6 @@ std::vector<Model1403> withPc1350J(std::vector<Model1403> rows) {
 // [ROM:pc1261/cpu-1261.rom@03C1] (RTN 0424), [ROM:pc1460/introm.bin@0E68]
 // (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498).
 const std::vector<Model1403>& models() {
-    using B = Model1403::Class;
     static const std::vector<Model1403> m = withPc1350J({
         {.id = kPc1403H, .group = kPc1403, .traceModel = kTraceModelPc1403H,
          .cpu = "SC61860A31", .board = &kPc1403Board, .cyclesPerSecond = kCyclesPerSecond,
@@ -193,7 +190,7 @@ const std::vector<Model1403>& models() {
          .font = &kPc140xFont, .charKeys = kPc1421CharKeys, .inspector = inspector<Inspector1401>,
          .financial = true},
         {.id = kPc1360, .group = kPc1360, .traceModel = kTraceModelPc1360,
-         .cpu = "SC61860A23", .board = &kPc1360Board, .boardClass = B::Pc1360, .cyclesPerSecond = Board1360::kCyclesPerSecond,
+         .cpu = "SC61860A23", .board = &kPc1360Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1360(), .panel = &Sc61860Lcd::pc1360(), .roms = &kPc1360Roms,
          .ramStart = 0x8000, .ramEnd = 0x10000, .cardSlots = 2, .drives = true,
          .systemRam = &kPc1360SystemRam, .basic = &kPc1360Basic, .keyScan = 0x00B5, .keyScanReturn = 0x0116,
@@ -239,13 +236,8 @@ Board makeBoard(const Model1403& m, int soundRate) {
     return Board(*m.board, {m.cyclesPerSecond, *m.keys, *m.panel, m.ramEnd - own, own}, soundRate);
 }
 
-std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std::span<const std::uint8_t>> roms,
-                                         int soundRate) {
-    if (m.boardClass == Model1403::Class::Pc1360) {
-        auto b = std::make_unique<Board1360>(soundRate);
-        b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4], roms[5], roms[6], roms[7], roms[8]});
-        return b;
-    }
+std::unique_ptr<Board> buildBoard(const Model1403& m, std::span<const std::span<const std::uint8_t>> roms,
+                                  int soundRate) {
     std::unique_ptr<Board> b(new Board(makeBoard(m, soundRate)));
     b->loadRoms(roms);
     return b;

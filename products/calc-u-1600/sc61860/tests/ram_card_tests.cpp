@@ -15,7 +15,6 @@
 
 #include "../app/MediaKinds1403.hpp"
 #include "../app/PresetRules1403.hpp"
-#include "Board/Board1360.hpp"
 #include "HarnessRun1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "Test1403.hpp"
@@ -26,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using c1403::Board1360;
+using c1403::Board;
 using calcu::testing::readText;
 using c1403::test::command;
 using c1403::test::has;
@@ -34,13 +33,13 @@ using c1403::test::mode;
 using c1403::test::Run;
 using calcu::testing::TempFolder;
 
-constexpr std::uint8_t kOpen = Board1360::kOpenBus;
+constexpr std::uint8_t kOpen = Board::kOpenBus;
 
 // A card of `size` bytes, each byte `fill`.
 std::vector<std::uint8_t> card(std::size_t size, std::uint8_t fill) { return std::vector<std::uint8_t>(size, fill); }
 
 // Each card's bytes the slot's number (1, 2), the CPU reading them back.
-bool reads(const Board1360& b, std::uint32_t from, std::uint32_t to, std::uint8_t want) {
+bool reads(const Board& b, std::uint32_t from, std::uint32_t to, std::uint8_t want) {
     for (std::uint32_t a = from; a < to; a += 0x100)
         if (b.peek(static_cast<std::uint16_t>(a)) != want) {
             std::fprintf(stderr, "  %04X: %02X, not %02X\n", a, b.peek(static_cast<std::uint16_t>(a)), want);
@@ -58,9 +57,9 @@ bool reads(const Board1360& b, std::uint32_t from, std::uint32_t to, std::uint8_
 TEST(board1360_card_table) {
     for (std::size_t s1 : c1403::kRamCardSizes)
         for (std::size_t s2 : c1403::kRamCardSizes) {
-            Board1360 b;
-            CHECK(b.setCard(0, card(s1, 1)));
-            CHECK(b.setCard(1, card(s2, 2)));
+            Board b = c1403::test::boardOf(c1403::kPc1360);
+            CHECK(b.cardSlots()->setCard(0, card(s1, 1)));
+            CHECK(b.cardSlots()->setCard(1, card(s2, 2)));
             if (s1 + s2 <= 0x8000) {
                 std::uint8_t code = 0x08;
                 for (std::size_t w = 0x800; w < s2; w <<= 1) ++code;
@@ -71,7 +70,7 @@ TEST(board1360_card_table) {
                 CHECK(reads(b, low, top, 1));
                 CHECK(reads(b, 0x8000, low, kOpen));
             } else {
-                b.write(0x3C00, Board1360::kSlotBanked);
+                b.write(0x3C00, c1403::RamCards::kSlotBanked);
                 b.outF(0x00);
                 CHECK(reads(b, 0x8000, 0x10000, 1));
                 b.outF(0x04);
@@ -84,37 +83,37 @@ TEST(board1360_card_table) {
 // that changes a byte moves its slot's revision, as does each change of
 // card; a cold start keeps the card.
 TEST(board1360_card_in_and_out) {
-    Board1360 b;
-    CHECK(!b.setCard(0, card(0xC00, 0)));
-    CHECK(!b.setCard(0, card(0x10000, 0)));
-    CHECK(b.card(0).empty());
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(!b.cardSlots()->setCard(0, card(0xC00, 0)));
+    CHECK(!b.cardSlots()->setCard(0, card(0x10000, 0)));
+    CHECK(b.cardSlots()->card(0).empty());
     CHECK_EQ(b.peek(0x8000), kOpen);
-    CHECK(b.setCard(0, card(0x2000, 0)));
-    const std::uint64_t r = b.cardRevision(0);
+    CHECK(b.cardSlots()->setCard(0, card(0x2000, 0)));
+    const std::uint64_t r = b.cardSlots()->cardRevision(0);
     b.write(0xE000, 0x00);   // the same byte
-    CHECK_EQ(b.cardRevision(0), r);
+    CHECK_EQ(b.cardSlots()->cardRevision(0), r);
     b.write(0xE000, 0x5A);
-    CHECK_EQ(b.cardRevision(0), r + 1);
-    CHECK_EQ(b.cardRevision(1), std::uint64_t{0});
+    CHECK_EQ(b.cardSlots()->cardRevision(0), r + 1);
+    CHECK_EQ(b.cardSlots()->cardRevision(1), std::uint64_t{0});
     b.coldStart();
     CHECK_EQ(b.peek(0xE000), 0x5A);
-    const std::vector<std::uint8_t> out = b.takeCard(0);
+    const std::vector<std::uint8_t> out = b.cardSlots()->takeCard(0);
     CHECK_EQ(out.size(), std::size_t{0x2000});
     CHECK_EQ(out[0], 0x5A);
-    CHECK(b.card(0).empty());
+    CHECK(b.cardSlots()->card(0).empty());
     CHECK_EQ(b.peek(0xE000), kOpen);
-    CHECK(b.cardRevision(0) > r + 1);
+    CHECK(b.cardSlots()->cardRevision(0) > r + 1);
 }
 
 // While the CPU runs, the card leaves as switching off would leave it: FFF4
 // A5 and the system cells FFD6-FFF4 and FFF6-FFFF in the header at the
 // memory's base + 06 and + 26; the card in the slot is not changed.
 TEST(board1360_card_switched_off) {
-    Board1360 b;
-    CHECK(b.setCard(0, card(0x8000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, card(0x8000, 0)));
     for (std::uint16_t a = 0xFFD6; a != 0; ++a) b.write(a, static_cast<std::uint8_t>(a & 0xFF));
     b.write(0xFFF7, 0x80);   // the memory from 8000: real addresses
-    const std::vector<std::uint8_t> off = b.cardSwitchedOff(0);
+    const std::vector<std::uint8_t> off = b.cardSlots()->cardSwitchedOff(0);
     CHECK_EQ(off[0x7FF4], 0xA5);
     CHECK_EQ(off[0x06], 0xD6);
     CHECK_EQ(off[0x23], 0xF3);
@@ -124,7 +123,7 @@ TEST(board1360_card_switched_off) {
     CHECK_EQ(off[0x27], 0x80);   // FFF7
     CHECK_EQ(off[0x2F], 0xFF);
     CHECK_EQ(b.peek(0xFFF4), 0xF4);   // the slot's card as it was
-    CHECK_EQ(b.card(0)[0x06], 0x00);
+    CHECK_EQ(b.cardSlots()->card(0)[0x06], 0x00);
 }
 
 // The file of a card: written and read back, every size; the sizes and the
