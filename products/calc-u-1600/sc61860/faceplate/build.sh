@@ -24,21 +24,29 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 PRODUCT=$(dirname "$(dirname "$HERE")")
-WEBP=$PRODUCT/../../tools/faceplate/webp.sh
+KIT=$PRODUCT/../../tools/faceplate
+WEBP=$KIT/webp.sh
 OUT=$PRODUCT/frontends/qt6/resources/faceplates
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
+# render <out> <generator> [its options]: <out>.svg, its layout and <out>.png; the PNG is only the input of webp.sh and
+# overlay.py, so it is rendered without the generator's slow lossless compression
+render() {
+    out=$1; shift
+    uv run "$@" --no-png -o "$out.svg"
+    "$KIT/render.sh" "$out.svg" "$out.png"
+}
 
 pids=
 for model in 1401 1402 1403 1403h; do
-    { uv run "$HERE/build_svg.py" --model "$model" -o "$TMP/pc$model.svg"
+    { render "$TMP/pc$model" "$HERE/build_svg.py" --model "$model"
       "$WEBP" "$TMP/pc$model.png" "$OUT/pc$model.webp"; } & pids="$pids $!"
 done
 for pid in $pids; do wait "$pid"; done
 # overlay <model>: the POWER switch at OFF cut out of the model's render
 overlay() {
-    uv run "$HERE/build_svg.py" --model "$1" --power off -o "$TMP/pc$1-off.svg"
+    render "$TMP/pc$1-off" "$HERE/build_svg.py" --model "$1" --power off
     uv run --script "$HERE/overlay.py" "$TMP/pc$1.png" "$TMP/pc$1-off.png" "$TMP/pc$1-layout.json" \
         "$TMP/pc$1-power-off.png"
 }
@@ -57,12 +65,12 @@ done
 # own <generator> <model> <the options that move POWER to OFF>
 own() {
     generator=$1; model=$2; shift 2
-    uv run "$HERE/$generator" --model "$model" -o "$TMP/pc$model.svg"
-    uv run "$HERE/$generator" --model "$model" "$@" -o "$TMP/pc$model-off.svg"
+    render "$TMP/pc$model" "$HERE/$generator" --model "$model"
+    render "$TMP/pc$model-off" "$HERE/$generator" --model "$model" "$@"
     set -- "$model"
     uv run --script "$HERE/overlay.py" "$TMP/pc$1.png" "$TMP/pc$1-off.png" "$TMP/pc$1-layout.json" \
         "$TMP/pc$1-power-off.png"
-    uv run "$HERE/$generator" --model "$1" --segments-art -o "$TMP/seg$1.svg"
+    render "$TMP/seg$1" "$HERE/$generator" --model "$1" --segments-art
     "$WEBP" "$TMP/pc$1.png" "$OUT/pc$1.webp"
     "$WEBP" --lossless "$TMP/pc$1-power-off.png" "$OUT/pc$1-power-off.webp"
     "$WEBP" --lossless "$TMP/seg$1.png" "$OUT/pc$1-segments.webp"
@@ -74,21 +82,21 @@ done
 own build_svg.py 1421 --power off & pids="$pids $!"
 own build_svg_1450.py 1460 --switch power=off & pids="$pids $!"
 # The PC-1261: the slide switch at RUN, an overlay for each other position.
-{ uv run "$HERE/build_svg_1261.py" -o "$TMP/pc1261.svg"
+{ render "$TMP/pc1261" "$HERE/build_svg_1261.py"
   "$WEBP" "$TMP/pc1261.png" "$OUT/pc1261.webp"
   for position in off pro rsv; do
-      uv run "$HERE/build_svg_1261.py" --switch "$position" -o "$TMP/pc1261-$position-face.svg"
+      render "$TMP/pc1261-$position-face" "$HERE/build_svg_1261.py" --switch "$position"
       uv run --script "$HERE/overlay.py" "$TMP/pc1261.png" "$TMP/pc1261-$position-face.png" "$TMP/pc1261-layout.json" \
           "$TMP/pc1261-$position.png"
       "$WEBP" --lossless "$TMP/pc1261-$position.png" "$OUT/pc1261-$position.webp"
   done
-  uv run "$HERE/build_svg_1261.py" --segments-art -o "$TMP/seg1261.svg"
+  render "$TMP/seg1261" "$HERE/build_svg_1261.py" --segments-art
   "$WEBP" --lossless "$TMP/seg1261.png" "$OUT/pc1261-segments.webp"; } & pids="$pids $!"
-for pid in $pids; do wait "$pid"; done
-# Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
+# The layout groups' segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
 for model in 1403h 1401; do
-    uv run "$HERE/build_svg.py" --model "$model" --segments-art -o "$TMP/seg$model.svg"
+    render "$TMP/seg$model" "$HERE/build_svg.py" --model "$model" --segments-art & pids="$pids $!"
 done
+for pid in $pids; do wait "$pid"; done
 "$WEBP" --lossless "$TMP/seg1403h.png" "$OUT/pc1403-segments.webp"
 "$WEBP" --lossless "$TMP/seg1401.png" "$OUT/pc1401-segments.webp"
 uv run --script "$HERE/keys.py"

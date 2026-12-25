@@ -79,12 +79,7 @@ struct Booted {
         }
         return false;
     }
-    std::string lit() {
-        std::string on;
-        for (const auto& i : machine->readDisplay().indicators)
-            if (i.on) on += (on.empty() ? "" : " ") + i.name;
-        return on;
-    }
+    std::string lit() { return c1403::test::litIndicators(machine->readDisplay()); }
     std::uint8_t peek(std::uint16_t a) { return static_cast<c1403::Pc140xMachine&>(*machine).board().peek(a); }
     void press(const char* key) {
         const Ticks t = machine->descriptor().tickRate / 10;

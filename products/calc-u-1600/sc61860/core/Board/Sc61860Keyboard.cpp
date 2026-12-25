@@ -144,7 +144,7 @@ const Sc61860Keyboard::Key kPc1261Keys[] = {
     P2(2, 7, "z"),     P2(2, 6, "a"),     P2(2, 5, "q"),     P2(2, 4, "def"),   P2(2, 3, "5"),     P2(2, 2, "2"),
     P2(2, 1, "8"),     P2(2, 0, "dot"),
 };
-constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro", 0x02}, {"rsv", 0x01}};
+constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00, 8}, {"pro", 0x02, 2}, {"rsv", 0x01, 1}};
 
 #undef PC1403_COMMON
 #undef PC1401_COMMON

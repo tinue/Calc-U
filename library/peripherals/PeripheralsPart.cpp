@@ -18,11 +18,9 @@ sessions::CommandOutcome operate(Controls* controls, const std::string& owner, c
     if (controls)
         for (const auto& info : controls->list()) {
             if (!machine::sameIgnoringCase(info.id.value, control)) continue;
-            if (info.form == machine::ControlForm::Slide && position.empty()) {
-                std::string names;
-                for (const std::string& p : info.positions) names += (names.empty() ? "" : ", ") + p;
-                return sessions::Refused{"The control " + info.id.value + " of the " + owner + " takes a position: " + names + "."};
-            }
+            if (info.form == machine::ControlForm::Slide && position.empty())
+                return sessions::Refused{"The control " + info.id.value + " of the " + owner + " takes a position: " +
+                                         machine::commaList(info.positions) + "."};
             const ControlCall r = !position.empty()                           ? controls->move(info.id, position)
                                   : info.form == machine::ControlForm::Switch ? controls->set(info.id, on)
                                   : on                                        ? controls->press(info.id)

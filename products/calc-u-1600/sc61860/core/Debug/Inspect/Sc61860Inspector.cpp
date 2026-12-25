@@ -148,6 +148,42 @@ std::string Sc61860Inspector::password(std::uint8_t v) {
     return v & SystemRam::kPasswordOn ? "protected" : "not protected";
 }
 
+std::string Sc61860Inspector::decodeAngle(std::uint8_t v) {
+    switch (v & 0x07) {
+    case 0x01: return "DEGREE";
+    case 0x02: return "RADIAN";
+    case 0x04: return "GRAD";
+    default: return "not set";
+    }
+}
+
+// ── Rows the models share ────────────────────────────────────────────────
+
+void Sc61860Inspector::addPort11Printer(TextTable& t) const {
+    t.addSpan("11-pin port");
+    if (plugs_().printer) t.addRow({"CE-126P", "printer"});
+    else t.addRow({"(nothing plugged in)"});
+}
+
+void Sc61860Inspector::addGosubStack(std::vector<std::string>& out, std::uint32_t levelAt, std::uint32_t stack,
+                                     std::uint8_t empty) const {
+    out.push_back("");
+    const std::uint8_t level = peek(levelAt);
+    const int depth = gosubDepth(level, empty);
+    if (depth < 0) {
+        out.push_back(fmt("GOSUB stack: %04X = %02X, not a level", unsigned(levelAt), level));
+        return;
+    }
+    TextTable t({"Level", "At", "Returns to"});
+    for (int n = depth; n >= 1; --n) {
+        const std::uint32_t at = stack + 2u * unsigned(n - 1);
+        t.addRow({fmt("%d", n), fmt("%04X", unsigned(at)), fmt("%04X", word(at))});
+    }
+    if (!t.empty())
+        for (std::string& line : t.render()) out.push_back(std::move(line));
+    addNote(out, fmt("GOSUB stack depth %d of %d (%04X = %02X).", depth, kGosubLevels, unsigned(levelAt), level));
+}
+
 // ── BASIC Area ───────────────────────────────────────────────────────────
 
 std::vector<std::string> Sc61860Inspector::basicArea() const {

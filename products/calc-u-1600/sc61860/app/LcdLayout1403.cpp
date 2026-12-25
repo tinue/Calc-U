@@ -2,11 +2,7 @@
 
 #include <string>
 
-#include "Faceplate1403Layout.hpp"
-
 namespace c1403::lcd {
-
-namespace {
 
 using calcu::shell::DotMatrixIndicator;
 using calcu::shell::DotMatrixLayout;
@@ -53,62 +49,14 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
     return l;
 }
 
-} // namespace
-
-const DotMatrixLayout& pc1403LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1403Layout(), faceplate::pc1403Lcd(), kPc1403Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1401LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1401Layout(), faceplate::pc1401Lcd(), kPc1401Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1421LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1421Layout(), faceplate::pc1421Lcd(), kPc1421Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1460LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1460Layout(), faceplate::pc1460Lcd(), kPc1460Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1360LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1360Layout(), faceplate::pc1360Lcd(), kPc1360Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1350LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1350Layout(), faceplate::pc1350Lcd(), kPc1350Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1350jLcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1350jLayout(), faceplate::pc1350jLcd(), kPc1350Colours);
-    return l;
-}
-
-const DotMatrixLayout& pc1261LcdLayout() {
-    static const DotMatrixLayout l = make(faceplate::pc1261Layout(), faceplate::pc1261Lcd(), kPc1261Colours);
-    return l;
-}
-
 std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     using calcu::shell::Colour;
     std::vector<std::pair<std::string, Colour>> out;
-    const auto add = [&out](const Colours& names, const faceplate::LcdPalette& p) {
-        out.push_back({std::string(names.glass), Colour{0, 0, 0, 0}});
-        out.push_back({std::string(names.ink), Colour{p.dotOn.r, p.dotOn.g, p.dotOn.b, p.dotOn.a}});
-    };
-    add(kPc1403Colours, faceplate::pc1403Lcd().palette);
-    add(kPc1401Colours, faceplate::pc1401Lcd().palette);
-    add(kPc1421Colours, faceplate::pc1421Lcd().palette);
-    add(kPc1460Colours, faceplate::pc1460Lcd().palette);
-    add(kPc1360Colours, faceplate::pc1360Lcd().palette);
-    add(kPc1350Colours, faceplate::pc1350Lcd().palette);
-    add(kPc1261Colours, faceplate::pc1261Lcd().palette);
+    for (const Colours& c : kPanelColours) {
+        const auto& ink = c.lcd().palette.dotOn;
+        out.push_back({std::string(c.glass), Colour{0, 0, 0, 0}});
+        out.push_back({std::string(c.ink), Colour{ink.r, ink.g, ink.b, ink.a}});
+    }
     return out;
 }
 

@@ -45,6 +45,7 @@ struct Model1403 {
     // The ROM versions, the default first, each with the CPU ROM first; a
     // model with one version has it without an id and offers no choice.
     const std::vector<calcu::machine::VariantDescriptor>* roms;
+    std::uint8_t firstBank;   // the latch value of the first ROM bank (0 without banks)
     // The RAM, [ramStart, ramEnd) (with card slots: the most the cards can
     // fill), the ROM's system RAM and its BASIC, the program loaders'.
     std::uint16_t ramStart;
@@ -57,7 +58,7 @@ struct Model1403 {
     std::uint16_t traceModel;
     bool drives;      // its 11-pin port drives IO1 and IO2, which the CE-140F needs
     int cardSlots;    // the RAM card slots, slot-1 on
-    bool inspector;   // the INSPECTOR's views know its system RAM
+    bool financial;   // financial functions: their work cells lie before the system RAM
     bool gui;         // in the GUIs' catalogue: it has a faceplate
     // The key held with the RESET button so that the ROM keeps the RAM.
     const char* resetKey = "cce";
@@ -65,6 +66,9 @@ struct Model1403 {
     // a key pressed before it clears is taken for the last one still held.
     std::uint16_t keyHeldAddress = 0;
     std::uint8_t keyHeldMask = 0;
+    // With a slide switch: the cell whose low nibble the ROM's key wait sets to
+    // the slide's mode (Sc61860Keyboard::slideMode).
+    std::uint16_t slideModeAddress = 0;
     // With card slots: the ROM's mark in (20) of an orderly OFF with the POWER
     // switch, A5 in (21-27) beside it.
     std::uint8_t powerOffMark = 0xA5;

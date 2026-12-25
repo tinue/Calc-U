@@ -6,7 +6,7 @@ namespace c1403 {
 
 namespace {
 constexpr std::size_t kBasicSize = 0x8000;
-constexpr std::uint16_t kLcdFirst = 0x7000, kLcdEnd = 0x7A00, kKeyStrobe = 0x7E00;
+constexpr std::uint16_t kKeyStrobe = 0x7E00;
 constexpr std::uint16_t kSystemCells = 0x6F00, kAngleUnit = 0x787C;
 constexpr std::size_t kSavedCells = 0x2A, kSavedAt = 0x06;
 } // namespace
@@ -21,7 +21,7 @@ void Board1350::loadRoms(std::span<const std::uint8_t> cpuRom, std::span<const s
 }
 
 bool Board1350::setCard(int slot, std::vector<std::uint8_t> bytes) {
-    if (slot != 0 || (bytes.size() != 0x2000 && bytes.size() != 0x4000)) return false;
+    if (slot != 0 || !fits1350(bytes.size())) return false;
     card_ = std::move(bytes);
     ++cardRevision_;
     return true;
@@ -65,13 +65,6 @@ void Board1350::coldStart() {
     lcd().write(*lcdOffset(kAngleUnit), 0x01, clock());
     strobes_ = 0;
     reset();
-}
-
-std::optional<std::uint16_t> Board1350::lcdOffset(std::uint16_t a) {
-    if (a < kLcdFirst || a >= kLcdEnd) return std::nullopt;
-    const unsigned offset = a & 0xFF;   // the image 256 bytes higher
-    if (offset >= Sc61860Lcd::kRamSize) return std::nullopt;
-    return static_cast<std::uint16_t>(((a - kLcdFirst) >> 9) * Sc61860Lcd::kRamSize + offset);
 }
 
 std::uint8_t Board1350::peek(std::uint16_t a, std::optional<std::uint8_t>) const {

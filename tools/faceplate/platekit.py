@@ -115,9 +115,38 @@ def defs(glass, bezel=("#45352c", "#35281f", "#241a14"), extra="", japanese=""):
 def gradient(ident, colours, axis=(0, 0, 0, 1)):
     """A linear gradient, its colours evenly apart; `axis` x1, y1, x2, y2 in the shape's box (default: downwards)."""
     x1, y1, x2, y2 = axis
+    return f'<linearGradient id="{ident}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{stops(colours)}</linearGradient>'
+
+
+def stops(colours):
+    """A gradient's stops, evenly apart."""
     n = max(1, len(colours) - 1)
-    stops = "".join(f'<stop offset="{i / n:.3g}" stop-color="{c}"/>' for i, c in enumerate(colours))
-    return f'<linearGradient id="{ident}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{stops}</linearGradient>'
+    return "".join(f'<stop offset="{i / n:.3g}" stop-color="{c}"/>' for i, c in enumerate(colours))
+
+
+class Scan:
+    """The kit's drawing in the pixels of a generator's scan, `k` canvas units each; `digits`: the places u() rounds to."""
+
+    def __init__(self, k, digits=None):
+        self.k, self.digits = k, digits
+
+    def u(self, *v):
+        """Scan pixels to canvas units."""
+        return tuple(x * self.k if self.digits is None else round(x * self.k, self.digits) for x in v)
+
+    def box(self, x, y, w, h):
+        return self.u(x, y, x + w, y + h)
+
+    def line(self, points, colour, width, **kw):
+        path("M" + " L".join(f"{x * self.k:.2f},{y * self.k:.2f}" for x, y in points), colour, width, **kw)
+
+    def text(self, x, y, s, cap, colour, width=None, **kw):
+        """label() in scan pixels."""
+        label(x * self.k, y * self.k, s, cap * self.k, colour, width=width and width * self.k, **kw)
+
+    def legend(self, s, cap, width=None, **kw):
+        """text_legend() in scan pixels, bold."""
+        return text_legend(s, cap * self.k, width=width and width * self.k, **{"weight": 700, **kw})
 
 
 def rect(box, **attrs):
@@ -176,6 +205,21 @@ def _ink(text, cap, family, weight):
     ref = [b for _, b in glyph_runs("漢" if family == "jp" else "H", file, 100) if b][0]
     boxes = [(x + b[0], b[1], x + b[2], b[3]) for x, b in glyph_runs(text, file, 100) if b]
     return boxes, cap / (ref[3] - ref[1] if family != "jp" else 88)
+
+
+def cap_geom(x, y, w, h):
+    """The cap in the well of the PC-1360's and the PC-1475's body: x, y, width, height."""
+    ml, mr = (6, 13) if h > 90 else (4.5, 12)
+    return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
+
+
+def dakuten_label(x, y, colour):
+    """The voicing marks, the comma and the ring of a Japanese model's second kana key."""
+    for dx in (-31, -20):
+        emit(f'<path transform="translate({x + dx:.1f},{y - 15:.1f})" d="M0,0 q7,1 11,11 q-1,4 -5,1 q-6,-6 -6,-12 z" fill="{colour}"/>')
+    emit(f'<circle cx="{x + 24:.1f}" cy="{y - 9:.1f}" r="6" fill="none" stroke="{colour}" stroke-width="4"/>')
+    emit(f'<path transform="translate({x:.1f},{y + 7:.1f})" d="M-5,0 a5,5 0 0 1 10,0 q0,8 -8,13 l-1,-2 q4,-3 4,-6 q-5,0 -5,-5 z" '
+         f'fill="{colour}"/>')
 
 
 def label(x, y, text, cap, colour, family="sans", weight=400, width=None, stretch=1.0, stroke=0.0, anchor="middle",

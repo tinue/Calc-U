@@ -152,6 +152,7 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
     painter.setPen(Qt::NoPen);
     painter.setBrush(ink);
     for (int row = 0; row < frame->height; ++row) {
+        const double cy = areaY + (cellRow(row) + 0.5) * pitchY;
         for (int col = 0; col < frame->width; ++col) {
             const std::size_t at = static_cast<std::size_t>(row) * frame->width + col;
             if (light ? frame->brightness[at] <= 0.0f : !frame->dots[at]) continue;
@@ -162,7 +163,6 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
                 painter.setBrush(c);
             }
             const double cx = areaX + (cellColumn(col) + 0.5) * pitchX;
-            const double cy = areaY + (cellRow(row) + 0.5) * pitchY;
             painter.drawRect(QRectF(cx - dotW / 2, cy - dotH / 2, dotW, dotH));
         }
     }

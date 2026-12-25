@@ -1,11 +1,13 @@
 #include "DapLoad1403.hpp"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "AttachKeys1403.hpp"
+#include "Machine/Models1403.hpp"
 #include "Program/ProgramFile.hpp"
 #include "Program/ProgramLoader.hpp"
 #include "Program/ProgramMemory.hpp"
@@ -63,36 +65,26 @@ LoadResult loadProgram1403(calcu::machine::Machine& machine, const LoadRequest& 
     return r;
 }
 
-// Where each ROM image is seen (Calc-U-SDK `machines/*/disasm/`): the mask
-// ROMs at 0000; the PC-1403's banks at 4000-7FFF by the latch 08-0B, the
-// PC-1460's by the latch 00-03, the
-// PC-1360's by its register 0-7 (both ROM versions: version 2 has its own
-// files only for the banks that differ); Models1403: the PC-1401's,
-// PC-1421's, PC-1261's and PC-1350's BASIC ROM at 8000 (the PC-1350's
-// version 0 has version 1's mask ROM).
+// Where each ROM image is seen (Calc-U-SDK `machines/*/disasm/`), from every
+// model's ROM versions, a file that several have once: the CPU's mask ROM at
+// 0000, one BASIC ROM at 8000, several banks at 4000-7FFF by the latch.
 std::vector<calcu::dap::RomPlacement> romPlacements1403() {
     const calcu::machine::DebugTargetId cpu{"SC61860"};
     const calcu::debugger::attach::Key& bank = *calcu::debugger::attach::find(attachKeys1403().listing, "bank");
     std::vector<calcu::dap::RomPlacement> list;
-    for (const char* file : {"PC1403-INTROM.bin", "PC1401-CPU.bin", "PC1421-CPU.bin", "PC1360-CPU.bin", "PC1261-CPU.bin",
-                             "PC1460-INTROM.bin", "PC1350-CPU.bin"})
-        list.push_back({file, 0, 0, {cpu}, 0x0000, {}});
-    for (const char* file : {"PC1401-BASIC.bin", "PC1421-BASIC.bin", "PC1261-BASIC.bin", "PC1350-BASIC.bin",
-                             "PC1350V0-BASIC.bin"})
-        list.push_back({file, 0, 0, {cpu}, 0x8000, {}});
-    const char* const banks[] = {"PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin", "PC1403-BANK0B.bin"};
-    const auto bankRom = [&](std::string file, std::uint32_t latch) {
-        const calcu::debugger::Qualifier key{{calcu::debugger::attach::qualifierField(bank, latch)}};
-        list.push_back({std::move(file), 0, 0, {cpu}, 0x4000, key});
+    std::set<std::string> placed;
+    const auto place = [&](const std::string& file, std::uint16_t address, calcu::debugger::Qualifier key = {}) {
+        if (placed.insert(file).second) list.push_back({file, 0, 0, {cpu}, address, std::move(key)});
     };
-    for (std::uint32_t i = 0; i < 4; ++i) {
-        bankRom(banks[i], 0x08 + i);
-        bankRom("PC1460-BANK0" + std::to_string(i) + ".bin", i);
-    }
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        bankRom("PC1360-BANK" + std::to_string(i) + ".bin", i);
-        if (i != 6) bankRom("PC1360V2-BANK" + std::to_string(i) + ".bin", i);
-    }
+    for (const Model1403& m : models())
+        for (const calcu::machine::VariantDescriptor& version : *m.roms) {
+            const std::vector<calcu::machine::RomEntry>& roms = version.roms;
+            place(roms[0].fileName, 0x0000);
+            if (roms.size() == 2) place(roms[1].fileName, 0x8000);
+            else
+                for (std::uint32_t i = 1; i < roms.size(); ++i)
+                    place(roms[i].fileName, 0x4000, {{calcu::debugger::attach::qualifierField(bank, m.firstBank + i - 1)}});
+        }
     return list;
 }
 

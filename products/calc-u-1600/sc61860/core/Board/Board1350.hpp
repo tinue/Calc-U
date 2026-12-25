@@ -71,7 +71,7 @@ private:
     bool onCard(std::uint16_t a) const { return a >= kCardStart && a < kRamStart && !card_.empty(); }
     std::size_t cardOffset(std::uint16_t a) const { return static_cast<std::size_t>(a - kCardStart) & (card_.size() - 1); }
     // The LCD RAM offset of `a` (7000-79FF), or none past a driver's 192 bytes.
-    static std::optional<std::uint16_t> lcdOffset(std::uint16_t a);
+    static std::optional<std::uint16_t> lcdOffset(std::uint16_t a) { return Sc61860Lcd::fiveDriverOffset(a, 0x7000); }
 
     std::vector<std::uint8_t> ram_;
     std::vector<std::uint8_t> basic_;

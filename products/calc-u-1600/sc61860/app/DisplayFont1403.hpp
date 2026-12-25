@@ -1,4 +1,6 @@
 #pragma once
+#include <string_view>
+
 #include "Machine/Models1403.hpp"
 #include "harness/DisplayText.hpp"
 
@@ -13,7 +15,9 @@ struct DisplayFont1403 {
     calcu::harness::GlyphFont pc1350;
     calcu::harness::GlyphFont pc1261;
     const calcu::harness::GlyphFont& of(const calcu::machine::ModelId& m) const {
-        return m.value == kPc1360 ? pc1360 : m.value == kPc1350 || m.value == kPc1350J ? pc1350 : m.value == kPc1261 ? pc1261 : pc140x;
+        const Model1403* model = modelOf(m.value);
+        const std::string_view group = model ? model->group : "";
+        return group == kPc1360 ? pc1360 : group == kPc1350 ? pc1350 : group == kPc1261 ? pc1261 : pc140x;
     }
 };
 

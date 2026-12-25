@@ -446,7 +446,7 @@ TEST(ce140f_rom_pc1360) {
     CHECK_EQ(r.line("expect 42"), std::string("done\n"));
 }
 
-// The PC-1460 (harness only), a PC-1403 to the drive: SAVE and LOAD on the
+// The PC-1460, a PC-1403 to the drive: SAVE and LOAD on the
 // host drive and on the CE-140F's disk.
 TEST(ce140f_rom_pc1460) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);

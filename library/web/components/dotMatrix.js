@@ -69,13 +69,13 @@ function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   const dots = frame.dots;
   const light = frame.brightness && frame.brightness.length === dots.length ? frame.brightness : null;
   for (let row = 0; row < frame.height; row++) {
+    const cy = areaY + (cellRow(row) + 0.5) * pitchY;
     for (let col = 0; col < frame.width; col++) {
       const at = row * frame.width + col;
       if (light ? !(light[at] > 0) : !dots[at]) continue;
       // The ink's alpha times the dot's brightness, over the glass.
       if (light) ctx.globalAlpha = calcuClampUnit(light[at]);
       const cx = areaX + (cellColumn(col) + 0.5) * pitchX;
-      const cy = areaY + (cellRow(row) + 0.5) * pitchY;
       ctx.fillRect(cx - dotW / 2, cy - dotH / 2, dotW, dotH);
     }
   }

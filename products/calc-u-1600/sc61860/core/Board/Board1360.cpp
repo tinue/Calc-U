@@ -5,7 +5,6 @@
 namespace c1403 {
 
 namespace {
-constexpr std::uint16_t kLcdFirst = 0x2800, kLcdEnd = 0x3200;
 constexpr std::uint16_t kBankR = 0x3400, kBankD = 0x3600, kPortU = 0x3800, kPortL = 0x3A00, kSlot = 0x3C00,
                         kKey = 0x3E00;
 } // namespace
@@ -53,14 +52,6 @@ void Board1360::coldStart() {
     slot_ = kSlotBanked;
     strobe_ = 0;
     reset();
-}
-
-std::optional<std::uint16_t> Board1360::lcdOffset(std::uint16_t a) {
-    if (a < kLcdFirst || a >= kLcdEnd) return std::nullopt;
-    const unsigned driver = (a - kLcdFirst) >> 9;
-    const unsigned offset = a & 0xFF;   // the image 256 bytes higher
-    if (offset >= Sc61860Lcd::kRamSize) return std::nullopt;
-    return static_cast<std::uint16_t>(driver * Sc61860Lcd::kRamSize + offset);
 }
 
 std::optional<Board1360::Stack> Board1360::stack() const {

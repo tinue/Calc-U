@@ -54,7 +54,7 @@ import realname  # noqa: E402
 import svgkit  # noqa: E402
 from build_svg import word_letters  # noqa: E402
 from lcdfont import FONT  # noqa: E402
-from platekit import label as ink_label, paren, small_strokes  # noqa: E402
+from platekit import cap_geom, dakuten_label, label as ink_label, paren, small_strokes  # noqa: E402
 from svgkit import (FONT_COND, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer,  # noqa: E402
                     rich)
 
@@ -387,11 +387,6 @@ def japanese_print():
 
 
 # ---------------------------------------------------------------- keys
-def cap_geom(x, y, w, h):
-    ml, mr = (6, 13) if h > 90 else (4.5, 12)
-    return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
-
-
 # The signs of the numeric block, drawn as on the caps, around the cap's centre: strokes (path, width) and dots.
 SIGNS = {
     "div": ([("M-38,-1 H9", 8), ("M13,20 L37,-7", 5)], [(-14.5, -18, 6.5), (-14.5, 16, 6.5)]),
@@ -441,15 +436,6 @@ def key(ident, x, y, size, scheme, label, font_size=36, family=FONT_SANS, weight
     else:
         rich(lx, ly, label, font_size, color=lcol, family=family, weight=weight, fit=fit, vcap=True)
     emit("</g>")
-
-
-def dakuten_label(x, y, colour):
-    """The voicing marks, the comma and the ring of the Japanese models' second kana key."""
-    for dx in (-31, -20):
-        emit(f'<path transform="translate({x + dx:.1f},{y - 15:.1f})" d="M0,0 q7,1 11,11 q-1,4 -5,1 q-6,-6 -6,-12 z" fill="{colour}"/>')
-    emit(f'<circle cx="{x + 24:.1f}" cy="{y - 9:.1f}" r="6" fill="none" stroke="{colour}" stroke-width="4"/>')
-    emit(f'<path transform="translate({x:.1f},{y + 7:.1f})" d="M-5,0 a5,5 0 0 1 10,0 q0,8 -8,13 l-1,-2 q4,-3 4,-6 q-5,0 -5,-5 z" '
-         f'fill="{colour}"/>')
 
 
 def kana_keys():

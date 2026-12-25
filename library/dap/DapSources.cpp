@@ -21,6 +21,7 @@
 #include "formats/Md5.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/Machine.hpp"
+#include "machine/Names.hpp"
 #include "sessions/MachineSession.hpp"
 #include "startup/MachineControl.hpp"
 
@@ -55,12 +56,6 @@ std::vector<std::string> foldersOf(const Value& config) {
             if (const std::string* s = item.string(); s && !s->empty()) out.push_back(calcu::debugger::absolutePath(*s));
     }
     return out;
-}
-
-std::string joined(const std::vector<std::string>& list) {
-    std::string s;
-    for (const std::string& x : list) s += (s.empty() ? "" : ", ") + x;
-    return s;
 }
 
 } // namespace
@@ -180,7 +175,7 @@ void DapSession::bindRomSourceFiles() {
             ++bound;
         }
     }
-    if (!bound) output("romSources: no file in " + joined(folders) + " is the source of a ROM of this machine");
+    if (!bound) output("romSources: no file in " + calcu::machine::commaList(folders) + " is the source of a ROM of this machine");
 }
 
 // ── Documents disassembled on the fly ─────────────────────────────────────

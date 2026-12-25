@@ -16,6 +16,7 @@
 #include "sessions/MachineSession.hpp"
 #include "typing/Awaitable.hpp"
 #include "typing/KeyNames.hpp"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -358,12 +359,9 @@ std::unique_ptr<Item> readSwitch(const YamlNode& v, ReadContext& ctx) {
     if (w.size() == 2)
         for (const auto& c : ctx.model().controls) {
             if (c.form != machine::ControlForm::Slide || !machine::sameIgnoringCase(c.id.value, w[0])) continue;
-            std::string names;
-            for (const std::string& p : c.positions) {
-                if (p == position) return std::make_unique<SwitchItem>(c.id, position);
-                names += (names.empty() ? "" : ", ") + p;
-            }
-            ctx.error(v.line, "switch: " + c.id.value + " takes one of " + names + ".");
+            if (std::find(c.positions.begin(), c.positions.end(), position) != c.positions.end())
+                return std::make_unique<SwitchItem>(c.id, position);
+            ctx.error(v.line, "switch: " + c.id.value + " takes one of " + machine::commaList(c.positions) + ".");
             return nullptr;
         }
     if (position != "on" && position != "off") {

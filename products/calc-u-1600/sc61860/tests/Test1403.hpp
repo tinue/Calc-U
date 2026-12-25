@@ -19,6 +19,14 @@
 
 namespace c1403::test {
 
+// The names of the lit indicators, a blank between them.
+inline std::string litIndicators(const calcu::machine::DisplayOutput& display) {
+    std::string lit;
+    for (const auto& i : display.indicators)
+        if (i.on) lit += (lit.empty() ? "" : " ") + i.name;
+    return lit;
+}
+
 // The ROM set of these models alone, from `bundle`; a model whose files are
 // all good runs.
 inline calcu::roms::LookupResult lookUpRoms(const calcu::roms::Bundle& bundle,

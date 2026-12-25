@@ -9,7 +9,6 @@ namespace c1403 {
 
 namespace {
 
-using calcu::formats::addNote;
 using calcu::formats::fmt;
 using calcu::formats::range;
 using calcu::formats::sizeLabel;
@@ -84,10 +83,7 @@ std::vector<std::string> Inspector1401::inventory() const {
     t.addRow({"Display RAM", "RAM", "192 B", "6000–60BF", "LCD, status, GOSUB stack, ROM scratch"});
     t.addRow({"Internal RAM", "RAM", "96 B", "(00–5F)", "the SC61860's registers and work area"});
 
-    t.addSpan("11-pin port");
-    const Port11Plugs plugs = plugs_();
-    if (!plugs.printer) t.addRow({"(nothing plugged in)"});
-    else t.addRow({"CE-126P", "printer"});
+    addPort11Printer(t);
     return t.render();
 }
 
@@ -104,24 +100,7 @@ std::vector<std::string> Inspector1401::sc61860() const {
     t.addRow({"8000–FFFF", "BASIC ROM"});
     std::vector<std::string> out = t.render();
 
-    // GOSUB's return addresses: 46F4 points after the newest.
-    out.push_back("");
-    const std::uint8_t level = peek(kGosubLevel);
-    const int depth = gosubDepth(level, kGosubEmpty);
-    if (depth < 0) {
-        out.push_back(fmt("GOSUB stack: 46F4 = %02X, not a level", level));
-        return out;
-    }
-    TextTable s({"Level", "At", "Returns to"});
-    for (int n = depth; n >= 1; --n) {
-        const std::uint32_t at = kGosubStack + 2u * unsigned(n - 1);
-        s.addRow({fmt("%d", n), fmt("%04X", unsigned(at)), fmt("%04X", word(at))});
-    }
-    if (!s.empty()) {
-        std::vector<std::string> st = s.render();
-        out.insert(out.end(), st.begin(), st.end());
-    }
-    addNote(out, fmt("GOSUB stack depth %d of %d (46F4 = %02X).", depth, kGosubLevels, level));
+    addGosubStack(out, kGosubLevel, kGosubStack, kGosubEmpty);
     return out;
 }
 

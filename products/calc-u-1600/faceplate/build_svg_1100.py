@@ -78,23 +78,8 @@ DIGIT_H, SMALL_H = 23.4, 18.8
 MEMO_X, MEMO_Y, MEMO_W, MEMO_H = [41.6 + 49.8 * c for c in range(4)], (181.4, 232), 32.4, 22
 
 
-def u(*v):
-    """Scan pixels to canvas units."""
-    return tuple(x * K for x in v)
-
-
-def box(x, y, w, h):
-    return u(x, y, x + w, y + h)
-
-
-def line(points, colour, width, **kw):
-    kit.path("M" + " L".join(f"{x * K:.2f},{y * K:.2f}" for x, y in points), colour, width, **kw)
-
-
-def text(x, y, s, cap, colour, **kw):
-    if "width" in kw:
-        kw["width"] *= K
-    kit.label(x * K, y * K, s, cap * K, colour, **kw)
+scan = kit.Scan(K)
+u, box, line, text = scan.u, scan.box, scan.line, scan.text
 
 
 def spot(x, y, r, colour):

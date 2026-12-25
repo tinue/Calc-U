@@ -165,7 +165,7 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}) == &c1403::faceplate::pc1350jLayout());
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1350J"})), std::string("pc1350jp.webp"));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.webp"));
-    CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::lcd::pc1401LcdLayout());
+    CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}));
 }
 
 // The LCD layout of each layout group: one indicator per core indicator, in
@@ -179,13 +179,13 @@ TEST(app1403_lcd_layout_is_the_generators) {
         const c1403::Sc61860Lcd::Panel& panel;
         const char* other;   // the group's other model
     };
-    for (const Group& g : {Group{c1403::lcd::pc1403LcdLayout(), c1403::faceplate::pc1403Layout(),
-                               c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403"},
-                         Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
+    for (const Group& g : {Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}), c1403::faceplate::pc1403Layout(),
+                               c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403H"},
+                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}), c1403::faceplate::pc1401Layout(),
                                c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"},
-                         Group{c1403::lcd::pc1421LcdLayout(), c1403::faceplate::pc1421Layout(),
+                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1421"}), c1403::faceplate::pc1421Layout(),
                                c1403::faceplate::pc1421Lcd(), c1403::Sc61860Lcd::pc1421(), "PC-1421"},
-                         Group{c1403::lcd::pc1261LcdLayout(), c1403::faceplate::pc1261Layout(),
+                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1261"}), c1403::faceplate::pc1261Layout(),
                                c1403::faceplate::pc1261Lcd(), c1403::Sc61860Lcd::pc1261(), "PC-1261"}}) {
         const shell::DotMatrixLayout& l = g.l;
         const auto& art = g.art;
