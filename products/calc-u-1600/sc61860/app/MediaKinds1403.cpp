@@ -54,7 +54,7 @@ bool parseRamCardFile(const std::string& text, RamCardFile* out, std::string* er
         return false;
     }
     if (kb < 0 || !isRamCardSize(static_cast<std::size_t>(kb) * 1024)) {
-        *error = "'size-kb' is " + std::to_string(kb) + ", not 2, 4, 8, 16 or 32";
+        *error = "'size-kb' is " + std::to_string(kb) + ", not 2, 4, 8, 16, 32 or 64";
         return false;
     }
     const calcu::formats::YamlNode* content = root.find("content");
@@ -140,7 +140,7 @@ void addRamCards(calcu::machine::Catalogue& catalogue, const std::string& folder
         d.id = PeripheralId{ramCardPeripheral(card.bytes.size())};
         if (catalogue.peripheral(d.id)) continue;
         d.name = card.header.name;
-        for (const char* pinOut : {kRamCardPinOut, kRamCard1350PinOut})
+        for (const char* pinOut : kRamCardPinOuts)
             if (ramCardFits(card.bytes.size(), pinOut)) d.fits.push_back(PinOutId{pinOut});
         d.components = {ComponentDescriptor{ComponentId{"ram"}, d.name, Depth::Functional, std::nullopt}};
         d.productData = std::make_shared<RamCardContent>(std::move(card.bytes));

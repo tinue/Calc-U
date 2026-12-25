@@ -374,6 +374,26 @@ TEST(board1360_cards_stacked) {
     CHECK_EQ(b.cardSlots()->cardsStart(), 0xC000u);
 }
 
+// The PC-1475: two drivers, the lower row of a driver at 40; the low-battery
+// latch reads as never low; the gate array's switches take a write.
+TEST(board1475_display_ram_and_latches) {
+    Board b = c1403::test::boardOf(c1403::kPc1475);
+    b.write(0x2A05, 0x3C);
+    CHECK_EQ(b.read(0x2B05), 0x3C);
+    CHECK_EQ(b.read(0x2AC0), Board::kOpenBus);
+    CHECK_EQ(b.read(0x2C05), Board::kOpenBus);
+    const Sc61860Lcd::Panel& p = Sc61860Lcd::pc1475();
+    CHECK_EQ(p.frameWidth(), 120);
+    CHECK_EQ(p.frameHeight(), 14);
+    CHECK_EQ(p.dot(61, 8).offset, 0xC0 + 0x40 + 1);
+    CHECK_EQ(p.dot(61, 8).bit, 1);
+    b.write(0x2E00, 0x01);
+    b.write(0x3200, 0x03);
+    CHECK_EQ(b.read(0x3000), 0x00);
+    CHECK_EQ(b.read(0x31FF), 0x00);
+    CHECK_EQ(b.read(0x3200), Board::kOpenBus);
+}
+
 // Five drivers of 192 bytes, each again 256 bytes higher; past 192 bytes
 // the open bus. Dot (x, y): driver x / 30, rows 1-4 at 00, 40, 1E, 5E.
 TEST(board1360_display_ram) {

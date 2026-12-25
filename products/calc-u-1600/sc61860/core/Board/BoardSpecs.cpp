@@ -101,21 +101,41 @@ constexpr BoardSpec::PortIb kPc1403PortIb{.latched = 0xFF, .ack = 0, .pins = 0x0
 // each register fills a 512-byte block. Address decoding (PC-1403-Ref
 // PC-1350-1360/PC-1360-Memory-Map.md). The registers are write-only, four bits
 // wide (data inputs D0-D3); a read of one gives the open bus.
+constexpr Region kPc1360Bank{.from = 0x3400, .to = 0x3600, .kind = Kind::Register, .reg = Register::Bank, .bits = 0x07};   // BANK R
+// PORT U: PO5 the 11-pin BUSY (b0), PO6-PO8 the serial ER, RR, RS.
+constexpr Region kPc1360PortU{.from = 0x3800, .to = 0x3A00, .kind = Kind::Register, .reg = Register::Busy, .bits = 0x0F};
+// PORT L: PO1-PO4 the 11-pin IO1, IO2, DOUT, DIN.
+constexpr Region kPc1360PortL{.from = 0x3A00, .to = 0x3C00, .kind = Kind::Register, .reg = Register::DataLines, .bits = 0x0F};
+constexpr Region kPc1360Slot{.from = 0x3C00, .to = 0x3E00, .kind = Kind::Register, .reg = Register::Slot, .bits = 0x0F};   // SLOT (RamCards)
+// KEY: the key strobe, binary: 1-8 drives KS1-KS8, 0F all. KS8 reads the
+// model jumper (Sc61860Keyboard): this is the export PC-1360.
+constexpr Region kPc1360Key{.from = 0x3E00, .to = 0x4000, .kind = Kind::Register, .reg = Register::Strobe, .bits = 0x0F};
 constexpr Region kPc1360Regions[] = {
     // The five LCD drivers, 192 bytes each at the start of their block, again
     // 256 bytes higher: display and system RAM.
     {.from = 0x2800, .to = 0x3200, .kind = Kind::Lcd, .driverBlock = 0x200, .drivers = 5},
-    {.from = 0x3400, .to = 0x3600, .kind = Kind::Register, .reg = Register::Bank, .bits = 0x07},   // BANK R
+    kPc1360Bank,
     {.from = 0x3600, .to = 0x3800, .kind = Kind::Register},   // BANK D: the PC-1360K's kanji-ROM page; nothing here
-    // PORT U: PO5 the 11-pin BUSY (b0), PO6-PO8 the serial ER, RR, RS.
-    {.from = 0x3800, .to = 0x3A00, .kind = Kind::Register, .reg = Register::Busy, .bits = 0x0F},
-    // PORT L: PO1-PO4 the 11-pin IO1, IO2, DOUT, DIN.
-    {.from = 0x3A00, .to = 0x3C00, .kind = Kind::Register, .reg = Register::DataLines, .bits = 0x0F},
-    {.from = 0x3C00, .to = 0x3E00, .kind = Kind::Register, .reg = Register::Slot, .bits = 0x0F},   // SLOT (RamCards)
-    // KEY: the key strobe, binary: 1-8 drives KS1-KS8, 0F all. KS8 reads the
-    // model jumper (Sc61860Keyboard): this is the export PC-1360.
-    {.from = 0x3E00, .to = 0x4000, .kind = Kind::Register, .reg = Register::Strobe, .bits = 0x0F},
-    kBankWindow,   // of the 128 KB system ROM
+    kPc1360PortU, kPc1360PortL, kPc1360Slot, kPc1360Key, kBankWindow,
+    {.from = 0x8000, .to = 0x10000, .kind = Kind::Cards},
+};
+
+// ── PC-1475 ──
+// The PC-1360's registers around its SC61860A38 and the gate array LZ92K38;
+// what differs (PC-1403-Ref PC-14x5-1475/PC-1475-Memory-Map.md):
+constexpr Region kPc1475Regions[] = {
+    // The two LCD drivers, 192 bytes each at the start of their block, again
+    // 256 bytes higher: display and system RAM.
+    {.from = 0x2800, .to = 0x2C00, .kind = Kind::Lcd, .driverBlock = 0x200, .drivers = 2},
+    {.from = 0x2E00, .to = 0x3000, .kind = Kind::Register},   // the gate array's switch between PC-1475 and PC-1280
+    // The low-battery latch, b0 and b1 set below the level: never here. The
+    // open bus would switch the machine off [ROM:pc1475/cpu-1475.rom@1BC4].
+    {.from = 0x3000, .to = 0x3200, .kind = Kind::Register, .bits = 0x00, .readable = true},
+    {.from = 0x3200, .to = 0x3400, .kind = Kind::Register},   // which level the latch compares with
+    kPc1360Bank,
+    {.from = 0x3600, .to = 0x3800, .kind = Kind::Register, .reg = Register::CardPage, .bits = 0x03},
+    // KS8 finds nothing on the export model; on the Japanese one it reads IA8.
+    kPc1360PortU, kPc1360PortL, kPc1360Slot, kPc1360Key, kBankWindow,
     {.from = 0x8000, .to = 0x10000, .kind = Kind::Cards},
 };
 
@@ -188,13 +208,25 @@ constinit const BoardSpec kPc1460Board{
 // lines PORT L b0-b3, read back with the devices' on IB b0-b3, ACK IB b4;
 // b5-b7, the serial port's RD, CS and CD, read as latched. FO b2 selects the
 // card's RAM bank.
+constexpr BoardSpec::PortIb kPc1360PortIb{.latched = 0xE0, .ack = 0x10, .pins = 0x0F, .shift = 0};
+constexpr BoardSpec::PortF kPc1360PortF{.busy = 0, .dout = 0, .cardBank = 0x04};
+
 constinit const BoardSpec kPc1360Board{
     .regions = kPc1360Regions,
     .strobe = {Strobe::Number},
-    .portIb = {.latched = 0xE0, .ack = 0x10, .pins = 0x0F, .shift = 0},
-    .portF = {.busy = 0, .dout = 0, .cardBank = 0x04},
+    .portIb = kPc1360PortIb,
+    .portF = kPc1360PortF,
     .banks = 8,
     .cards = RamCards::Layout::Pair,
+};
+
+constinit const BoardSpec kPc1475Board{
+    .regions = kPc1475Regions,
+    .strobe = {Strobe::Number},
+    .portIb = kPc1360PortIb,
+    .portF = kPc1360PortF,
+    .banks = 8,
+    .cards = RamCards::Layout::PagedPair,
 };
 
 } // namespace c1403

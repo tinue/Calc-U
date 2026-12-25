@@ -1,0 +1,201 @@
+> boot
+  cycles 51205
+  lcd |MEM$ = "1"|
+  lcd |RAM CARD S1 CLEAR O.K. ?|
+  indicators
+  key-ready yes
+> run 1
+  cycles 307209
+  lcd |MEM$ = "1"|
+  lcd |RAM CARD S1 CLEAR O.K. ?|
+  indicators
+  key-ready yes
+> keys y
+  cycles 359240
+  lcd ||
+  lcd ||
+  indicators
+  key-ready no
+> run 2
+  cycles 871277
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> type 12+3
+  cycles 1128271
+  lcd |12+3|
+  lcd ||
+  indicators RUN BUSY G DE
+  key-ready no
+> run 1
+  cycles 1384761
+  lcd |12+3|
+  lcd |                     15.|
+  indicators RUN G DE
+  key-ready yes
+> keys cal
+  cycles 1435962
+  lcd ||
+  lcd ||
+  indicators RUN G DE
+  key-ready no
+> run 1
+  cycles 1692085
+  lcd ||
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
+> keys 3 0 sin
+  cycles 1845952
+  lcd ||
+  lcd |                 30.|
+  indicators CAL BUSY G DE
+  key-ready no
+> run 1
+  cycles 2102403
+  lcd ||
+  lcd |                 0.5|
+  indicators CAL G DE
+  key-ready yes
+> keys stat
+  cycles 2153957
+  lcd ||
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
+> run 1
+  cycles 2409957
+  lcd ||
+  lcd |                  0.|
+  indicators CAL G DE
+  key-ready yes
+> keys basic
+  cycles 2461162
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready no
+> run 1
+  cycles 2717208
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> keys basic
+  cycles 2768617
+  lcd |>|
+  lcd ||
+  indicators PRO G DE
+  key-ready yes
+> run 1
+  cycles 3024617
+  lcd |>|
+  lcd ||
+  indicators PRO G DE
+  key-ready yes
+> type 10 FOR I=1 TO 99:NEXT I
+  cycles 4312963
+  lcd |10:FOR I=1 TO 99:NEXT I|
+  lcd ||
+  indicators PRO BUSY G DE
+  key-ready no
+> run 1
+  cycles 4569089
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd ||
+  indicators PRO G DE
+  key-ready yes
+> type 20 PRINT I*2;"OK"
+  cycles 5651566
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  indicators PRO G DE
+  key-ready no
+> run 1
+  cycles 5907571
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  indicators PRO G DE
+  key-ready yes
+> keys basic
+  cycles 5959063
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> run 1
+  cycles 6215063
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> type RUN
+  cycles 6420857
+  lcd |RUN|
+  lcd ||
+  indicators RUN BUSY G DE
+  key-ready no
+> run 3
+  cycles 7189042
+  lcd |RUN|
+  lcd |200.OK|
+  indicators RUN G DE
+  key-ready yes
+> keys cce
+  cycles 7240582
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> type PEEK 32768
+  cycles 7805841
+  lcd |PEEK 32768|
+  lcd ||
+  indicators RUN BUSY G DE
+  key-ready no
+> run 1
+  cycles 8061980
+  lcd |PEEK 32768|
+  lcd |                     32.|
+  indicators RUN G DE
+  key-ready yes
+> switch power off
+  cycles 8061980
+  lcd |PEEK 32768|
+  lcd |                     32.|
+  indicators RUN G DE
+  key-ready yes
+> run 1
+  cycles 8318018
+  lcd (off)
+  indicators
+  key-ready no
+> keys 4
+  cycles 8369218
+  lcd (off)
+  indicators
+  key-ready no
+> switch power on
+  cycles 8369218
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 8625270
+  lcd |>|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> keys 5
+  cycles 8676840
+  lcd |5_|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes
+> run 1
+  cycles 8932840
+  lcd |5_|
+  lcd ||
+  indicators RUN G DE
+  key-ready yes

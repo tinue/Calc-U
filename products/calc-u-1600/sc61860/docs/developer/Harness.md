@@ -47,6 +47,18 @@ The PC-1261 selects the CE-126P with two lines, SEL1 (the cassette) and SEL2
 30 for the digit 0 and 4F for the letter O. The PC-1460's 15-pin serial port
 has no peer.
 
+## PC-1475
+
+The export PC-1475 (`.pc1475`) runs on `kPc1475Board`, the PC-1360's registers with one more: its ROMs
+`PC1475-CPU.bin`, `PC1475-BANK0.bin` … `BANK7.bin`; `slot-1` and `slot-2` as the PC-1360's, with `RAM-64K`
+beside the smaller cards; two rows of 24 characters and the lower line of digits; the PC-1403's keys with
+`del`, `bs` and `ins` for `xm`, `rm` and `mplus`, `key basic` between RUN and PRO, `key cal`; the CE-126P with
+its cassette, the CE-140F and the host drive; `switch power off`; no INSPECTOR views. A cold boot with a fresh
+card shows `MEM$ = "1"` and RAM CARD S1 CLEAR O.K. ?; `key y`.
+
+As memory a card counts for at most 32 KB. A 64 KB card in `slot-2` is the RAM disk of 58624 bytes after
+`SET MEM "1"` and `INIT "F:"`.
+
 ## PC-1350 and PC-1350J
 
 `kPc1350Board`: the SC61860A13, `PC1350-CPU.bin` and
@@ -91,11 +103,11 @@ addresses in brackets, the PC-1360's after `PC-1350-1360/PC-1360-Memory-Map.md` 
   (46C0) {FFDF} = F5, then its characters with 00 after them, FF14 (46D9)
   {FFEA} bit 5 set; every other BASIC load clears both. A tape image holding the
   PC-1403's own keywords is refused on the PC-1401, PC-1402 and PC-1421, as
-  is one holding the PC-1421's financial keywords; a PC-1360 tape (ID 72,
-  73) is refused on every other model, and every other tape on the PC-1360.
+  is one holding the PC-1421's financial keywords; a tape of the PC-1360 or the PC-1475 (ID 72,
+  73) is refused on every other model, and every other tape on these two.
 - **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
   PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF, PC-1402
-  &2000–&47FF; the PC-1360 its cards as the CPU reaches them now, up to &FFFF) or
+  &2000–&47FF; the PC-1360 and the PC-1475 their cards as the CPU reaches them now, up to &FFFF) or
   nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.

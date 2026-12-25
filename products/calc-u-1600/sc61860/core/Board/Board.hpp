@@ -24,7 +24,7 @@
 // pointer and costs a lookup; a page with a side effect (the display, the
 // registers, writes to a card) has none and takes the slow path. remap() is the
 // only place that sets the pointers: after everything that moves memory, a ROM
-// bank, SLOT, port F's card bank, a card, the ROMs.
+// bank, SLOT, the card page, port F's card bank, a card, the ROMs.
 
 namespace c1403 {
 
@@ -35,10 +35,11 @@ struct BoardSpec {
         Busy,        // b0 the 11-pin BUSY
         Bank,        // the ROM bank
         Slot,        // how two RAM cards share their region (RamCards)
+        CardPage,    // b0, b1 the cards' address lines A15 and A16 (RamCards)
         Strobe,      // the key strobes
         Unused,
     };
-    static constexpr std::size_t kRegisters = 6;
+    static constexpr std::size_t kRegisters = 7;
 
     // A part of the address space, from and to multiples of 0100. What no
     // region has, or a region has nothing for, reads as open bus.
@@ -55,7 +56,7 @@ struct BoardSpec {
         std::size_t drivers = 1;
         // Lcd: the 64 addresses after a driver's bytes count as writable.
         bool tailWritable = false;
-        // Register: which, the bits it keeps, and whether a read gives it back.
+        // Register: which, the bits it keeps, and whether a read gives them back.
         Register reg = Register::Unused;
         std::uint8_t bits = 0xFF;
         bool readable = false;

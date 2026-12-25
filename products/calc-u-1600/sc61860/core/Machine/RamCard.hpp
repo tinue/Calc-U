@@ -1,6 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,9 +11,9 @@
 #include "Board/RamCards.hpp"
 #include "machine/ProductData.hpp"
 
-// A RAM card of the PC-1360, the PC-1460 and the PC-1350: battery-backed static RAM and nothing else, no
+// A RAM card of the PC-1360, the PC-1475, the PC-1460 and the PC-1350: battery-backed static RAM and nothing else, no
 // controller and no ID (PC-1403-Ref Shared/Peripherals.md, RAM cards). Its
-// one property is its size, 2, 4, 8, 16 or 32 KB; its bytes are whatever
+// one property is its size, 2, 4, 8, 16, 32 or 64 KB; its bytes are whatever
 // the ROM wrote. The module slots hold the cards, each card the
 // medium of its slot: one peripheral per size, made from the bundled
 // template of that size (app/MediaKinds1403, addRamCards), its content the
@@ -23,6 +25,9 @@ inline constexpr const char* kModuleSlots = "module-slots";  // the connector
 inline constexpr const char* kRamCardPinOut = "ram-card";
 // The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
 inline constexpr const char* kRamCard1350PinOut = "ram-card-pc1350";
+// The PC-1475's slots take a card of 64 KB too.
+inline constexpr const char* kRamCard1475PinOut = "ram-card-pc1475";
+inline constexpr const char* kRamCardPinOuts[] = {kRamCardPinOut, kRamCard1350PinOut, kRamCard1475PinOut};
 inline constexpr const char* kSlot1 = "slot-1";
 inline constexpr const char* kSlot2 = "slot-2";
 inline constexpr const char* kSlots[] = {kSlot1, kSlot2};
@@ -36,13 +41,14 @@ public:
 };
 
 // The sizes a card comes in, in bytes, smallest first.
-inline constexpr std::size_t kRamCardSizes[] = {0x800, 0x1000, 0x2000, 0x4000, 0x8000};
+inline constexpr std::size_t kRamCardSizes[] = {0x800, 0x1000, 0x2000, 0x4000, 0x8000, 0x10000};
 
-inline bool isRamCardSize(std::size_t bytes) { return RamCards::fits(bytes); }
+inline bool isRamCardSize(std::size_t bytes) { return std::ranges::find(kRamCardSizes, bytes) != std::end(kRamCardSizes); }
 
 // Whether a card of `bytes` goes into a slot with `pinOut`.
 inline bool ramCardFits(std::size_t bytes, std::string_view pinOut) {
-    if (pinOut == kRamCardPinOut) return isRamCardSize(bytes);
+    if (pinOut == kRamCardPinOut) return RamCards::fits(bytes);
+    if (pinOut == kRamCard1475PinOut) return RamCards::fits1475(bytes);
     return pinOut == kRamCard1350PinOut && RamCards::fits1350(bytes);
 }
 

@@ -17,7 +17,8 @@
 // SC43537 and a glass of 150 x 32 dots without character cells (PC-1403-Ref
 // PC-1350-1360/PC-1360-Memory-Map.md, Display RAM); the board numbers the
 // RAM of driver d from d x C0. The PC-1261 has two SC43536 and two lines of
-// 24 characters (PC-1403-Ref PC-125x-126x/PC-1260-Memory-Map.md, Display RAM).
+// 24 characters (PC-1403-Ref PC-125x-126x/PC-1260-Memory-Map.md, Display RAM),
+// and so has the PC-1475.
 //
 // What lights (PC-140x-Display.md, Turning the display on and off): a dot or
 // a symbol while control-port bit b0 (DIS) is high and its RAM bit is set;
@@ -76,6 +77,7 @@ public:
     static const Panel& pc1350();   // the PC-1360's dots, its own symbols
     static const Panel& pc1360();
     static const Panel& pc1261();
+    static const Panel& pc1475();   // the PC-1261's dots, its own symbols
     // The text on a glass of dots: 24 characters of 6 x 8 dots a row from
     // column 6, the columns before it left blank [ROM:pc1360/B1-1360.rom@52DF].
     static constexpr int kDotGlassTextLeft = 6;
