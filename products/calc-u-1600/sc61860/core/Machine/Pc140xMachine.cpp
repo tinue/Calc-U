@@ -27,9 +27,6 @@ const CapabilityId kPrinterControlsId{"printer/controls"};
 const CapabilityId kPrinterPaperId{"printer/paper-output"};
 const CapabilityId kPrinterCassetteId{"printer/media-place/cassette-recorder"};
 const CapabilityId kPrinterTapeId{"printer/tape-deck"};
-// The PC-1261's mode, b0-b3: 1 RSV and 2 PRO as the IB lines the slide joins,
-// 4 OFF, 8 RUN [ROM:pc1261/cpu-1261.rom@18DA].
-constexpr std::uint16_t kSlideMode = 0x203C;
 
 } // namespace
 
@@ -49,17 +46,22 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
         c.cards = cards_;
         c.slot = i;
     }
-    if (model.inspector) {
-        auto plugs = [this] { return port11Plugs(); };
-        if (model.board == Model1403::Board::B)
-            inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
-        else if (model.board == Model1403::Board::Pc1350)
-            inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
-        else if (model.board == Model1403::Board::Pc1261)
-            inspector_ = std::make_unique<Inspector1261>(static_cast<const Board1261&>(*board_), *model.systemRam, plugs);
-        else
-            inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.cpu, model.ramStart, *model.systemRam,
-                                                         model.id == std::string(kPc1421), plugs);
+    const auto plugs = [this] { return port11Plugs(); };
+    switch (model.board) {
+    case Model1403::Board::B:
+        inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
+        break;
+    case Model1403::Board::Pc1350:
+        inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
+        break;
+    case Model1403::Board::Pc1261:
+        inspector_ = std::make_unique<Inspector1261>(static_cast<const Board1261&>(*board_), *model.systemRam, plugs);
+        break;
+    case Model1403::Board::Pc1401:
+        inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.cpu, model.ramStart, *model.systemRam,
+                                                     model.financial, plugs);
+        break;
+    case Model1403::Board::Pc1360: break;   // no views of its system RAM
     }
     board_->keyboard().setJumper(!model.exportModel);
     board_->coldStart();
@@ -401,9 +403,7 @@ void Pc140xMachine::slideMoved() {
 }
 
 bool Pc140xMachine::slideTaken() const {
-    const Sc61860Keyboard& keys = board_->keyboard();
-    const int mode = keys.powerSwitchOff() ? 4 : keys.slideJoins() ? keys.slideJoins() : 8;
-    return (board_->peek(kSlideMode) & 0x0F) == mode;
+    return (board_->peek(model_.slideModeAddress) & 0x0F) == board_->keyboard().slideMode();
 }
 
 // The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start

@@ -9,7 +9,6 @@ namespace c1403 {
 
 namespace {
 
-using calcu::formats::addNote;
 using calcu::formats::fmt;
 using calcu::formats::range;
 using calcu::formats::sizeLabel;
@@ -34,15 +33,6 @@ std::string decodeRamFlags(std::uint8_t v) {
 
 std::string decodeMode(std::uint8_t v) { return v & 0x80 ? "Japanese model" : "export model"; }
 
-std::string decodeAngle(std::uint8_t v) {
-    switch (v & 0x07) {
-    case 0x01: return "DEGREE";
-    case 0x02: return "RADIAN";
-    case 0x04: return "GRAD";
-    default: return "not set";
-    }
-}
-
 } // namespace
 
 Inspector1350::Inspector1350(const Board1350& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
@@ -56,8 +46,6 @@ Inspector1350::Inspector1350(const Board1350& board, const SystemRam& sys, std::
 std::uint32_t Inspector1350::variablesEnd() const {
     return ramStart() < Board1350::kRamStart && (peek(kRamFlags) & kMemC) ? Board1350::kRamStart : kFixed;
 }
-
-bool Inspector1350::merged() const { return word(sys_.mergeStart) != word(sys_.basicStart); }
 
 // ── Pointers ─────────────────────────────────────────────────────────────
 
@@ -114,9 +102,7 @@ std::vector<std::string> Inspector1350::inventory() const {
     else
         t.addRow({"(empty)"});
 
-    t.addSpan("11-pin port");
-    if (plugs_().printer) t.addRow({"CE-126P", "printer"});
-    else t.addRow({"(nothing plugged in)"});
+    addPort11Printer(t);
     return t.render();
 }
 
@@ -140,24 +126,7 @@ std::vector<std::string> Inspector1350::sc61860() const {
     t.addRow({"8000–FFFF", "BASIC ROM"});
     std::vector<std::string> out = t.render();
 
-    // GOSUB's return addresses: 6F2C points after the newest.
-    out.push_back("");
-    const std::uint8_t level = peek(kGosubLevel);
-    const int depth = gosubDepth(level, kGosubEmpty);
-    if (depth < 0) {
-        out.push_back(fmt("GOSUB stack: 6F2C = %02X, not a level", level));
-        return out;
-    }
-    TextTable s({"Level", "At", "Returns to"});
-    for (int n = depth; n >= 1; --n) {
-        const std::uint32_t at = kGosubStack + 2u * unsigned(n - 1);
-        s.addRow({fmt("%d", n), fmt("%04X", unsigned(at)), fmt("%04X", word(at))});
-    }
-    if (!s.empty()) {
-        std::vector<std::string> st = s.render();
-        out.insert(out.end(), st.begin(), st.end());
-    }
-    addNote(out, fmt("GOSUB stack depth %d of %d (6F2C = %02X).", depth, kGosubLevels, level));
+    addGosubStack(out, kGosubLevel, kGosubStack, kGosubEmpty);
     return out;
 }
 

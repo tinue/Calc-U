@@ -107,7 +107,7 @@ private:
     };
     std::optional<Stack> stack() const;
     // The LCD RAM offset of `a` (2800-31FF), or none past a driver's 192 bytes.
-    static std::optional<std::uint16_t> lcdOffset(std::uint16_t a);
+    static std::optional<std::uint16_t> lcdOffset(std::uint16_t a) { return Sc61860Lcd::fiveDriverOffset(a, 0x2800); }
     // The KS lines KEY drives (bit n: KS n + 1); 09-0E drive none (unverified).
     std::uint8_t strobeLines() const;
 

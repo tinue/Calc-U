@@ -81,6 +81,16 @@ protected:
     static int gosubDepth(std::uint8_t v, std::uint8_t empty);
     static std::string gosubLevel(std::uint8_t v, std::uint8_t empty);
     static std::string password(std::uint8_t v);
+    static std::string decodeAngle(std::uint8_t v);
+
+    // The Inventory's last rows, on a model that takes only the printer.
+    void addPort11Printer(calcu::formats::TextTable& t) const;
+    // The GOSUB stack at the end of the SC61860 View: return addresses from
+    // `stack` up; the cell `levelAt`, `empty` for none, points after the newest.
+    void addGosubStack(std::vector<std::string>& out, std::uint32_t levelAt, std::uint32_t stack, std::uint8_t empty) const;
+    // merged() of a model that keeps the start of the last merged block.
+    bool mergedByPointers() const { return word(sys_.mergeStart) != word(sys_.basicStart); }
+
     static constexpr int kGosubLevels = 10;
 
     const Sc61860Board& board_;

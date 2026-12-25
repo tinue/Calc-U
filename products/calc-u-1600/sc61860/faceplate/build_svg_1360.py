@@ -61,7 +61,7 @@ import realname  # noqa: E402
 import svgkit  # noqa: E402
 from svgkit import FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer, rich  # noqa: E402
 from lcdfont import FONT  # noqa: E402
-from platekit import label as ink_label  # noqa: E402
+from platekit import cap_geom, dakuten_label, label as ink_label  # noqa: E402
 
 K = 2.4                      # canvas units to a pixel of the scan
 W, H = 2592, 1048
@@ -281,11 +281,6 @@ def conversion_field():
 
 
 # ---------------------------------------------------------------- keys
-def cap_geom(x, y, w, h):
-    ml, mr = (6, 13) if h > 90 else (4.5, 12)
-    return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
-
-
 def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=700, fit=None):
     """A key well at the scan's (sx, sy, sw, sh)."""
     x, y, w, h = S(sx), S(sy), S(sw), S(sh)
@@ -315,15 +310,6 @@ def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=
 def jp(text, cap, width, stroke=0.6):
     """A Japanese legend for key()."""
     return lambda x, y, ink: ink_label(x, y, text, cap, ink, family="jp", width=width, stroke=stroke)
-
-
-def dakuten_label(x, y, colour):
-    """The voicing marks, the comma and the ring of the second kana key."""
-    for dx in (-31, -20):
-        emit(f'<path transform="translate({x + dx:.1f},{y - 15:.1f})" d="M0,0 q7,1 11,11 q-1,4 -5,1 q-6,-6 -6,-12 z" fill="{colour}"/>')
-    emit(f'<circle cx="{x + 24:.1f}" cy="{y - 9:.1f}" r="6" fill="none" stroke="{colour}" stroke-width="4"/>')
-    emit(f'<path transform="translate({x:.1f},{y + 7:.1f})" d="M-5,0 a5,5 0 0 1 10,0 q0,8 -8,13 l-1,-2 q4,-3 4,-6 q-5,0 -5,-5 z" '
-         f'fill="{colour}"/>')
 
 
 def bar_label(x, y, colour):

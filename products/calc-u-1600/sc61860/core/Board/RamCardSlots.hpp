@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -32,6 +33,8 @@ public:
     virtual std::uint32_t cardsStart() const = 0;
 
     static bool fits(std::size_t bytes) { return bytes >= 0x800 && bytes <= 0x8000 && (bytes & (bytes - 1)) == 0; }
+    // The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
+    static bool fits1350(std::size_t bytes) { return bytes == 0x2000 || bytes == 0x4000; }
 };
 
 } // namespace c1403

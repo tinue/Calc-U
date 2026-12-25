@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10,<3.15"
-# dependencies = ["pillow", "pyoxipng"]
+# dependencies = ["pillow"]
 # ///
 """Cut a switch's overlay out of a faceplate rendered with the switch in its other position.
 
@@ -16,13 +16,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
-
-import oxipng  # noqa: E402
-from PIL import Image, ImageChops  # noqa: E402
-
-import svgkit  # noqa: E402  (tag_srgb)
+from PIL import Image, ImageChops
 
 
 def main():
@@ -41,8 +35,6 @@ def main():
         if b and not (b[0] >= box[0] and b[1] >= box[1] and b[2] <= box[2] and b[3] <= box[3]):
             sys.exit(f"the renders differ outside the switch's frame {box}: {b}")
     other.crop(box).save(out)
-    oxipng.optimize(out, level=4, strip=oxipng.StripChunks.safe())
-    svgkit.tag_srgb(out)   # as the faceplate: the same colours on a wide-gamut display
     print(f"{Path(out).name}: {r['w']} x {r['h']} at ({r['x']}, {r['y']})")
 
 

@@ -34,6 +34,9 @@ import build_svg_1261  # noqa: E402
 import build_svg_1360  # noqa: E402
 import build_svg_1450  # noqa: E402
 import platekit  # noqa: E402
+import svgkit  # noqa: E402
+
+svgkit.font_faces = lambda *args, **kw: ""   # only the layouts are read: no fonts to cut for the SVG
 
 TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
@@ -85,13 +88,18 @@ def group(name, model, same, overlay):
     return tables(name, lay, list(lay["keys"].items()), overlay)
 
 
+def dots(lcd, **own):
+    """The dot grid of a layout in the names of build_svg's; `own`: the values of its own."""
+    pitch, dot = lcd.get("dot_pitch"), lcd.get("dot")
+    return {"dot_pitch_x": pitch, "dot_pitch_y": pitch, "dot_w": dot, "dot_h": dot, **lcd,
+            "text_x0": lcd["dots_x0"], "text_y0": lcd["dots_y0"], **own}
+
+
 def dot_glass(name, model, overlay):
     """The tables of a model of build_svg_1360: its layout in the shape of the groups'."""
     _, lay = build_svg_1360.build(model=model)
     lcd = lay["lcd"]
-    lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
-                             dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"], chars=1,
-                             cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
+    lay = dict(lay, lcd=dots(lcd, chars=1, cell_columns=lcd["columns"], cell_rows=lcd["rows"], cell_stride=lcd["columns"]))
     keys = [("shift" if n == "shift-panel" else n, r) for n, r in lay["keys"].items()]
     return tables(name, lay, keys, overlay)
 
@@ -101,7 +109,7 @@ def plate(name, generator, model, overlay, art):
     _, _, lay = platekit.build(model, generator.draw, platekit.State())
     lcd = lay["lcd"]
     lay = dict(lay, power_switch=lay["switches"]["power"], segments_art=dict(lay["segments_art"], file=art),
-               lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], cell_stride=lcd["cell_x"] / lcd["dot_pitch_x"]))
+               lcd=dots(lcd, cell_stride=lcd["cell_x"] / lcd["dot_pitch_x"]))
     return tables(name, lay, list(lay["keys"].items()), overlay)
 
 
@@ -111,9 +119,7 @@ def slide_plate(name):
     lcd = lay["lcd"]
     if dict(SLIDE)[lay["power_switch"]["position"]]:
         sys.exit("the art shows the slide switch in a position that has an overlay")
-    lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
-                             dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"],
-                             cell_stride=lcd["cell_x"] / lcd["dot_pitch"], line_stride=lcd["cell_y"] / lcd["dot_pitch"]))
+    lay = dict(lay, lcd=dots(lcd, cell_stride=lcd["cell_x"] / lcd["dot_pitch"], line_stride=lcd["cell_y"] / lcd["dot_pitch"]))
     return tables(name, lay, list(lay["keys"].items()), None)
 
 

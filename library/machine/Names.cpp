@@ -41,4 +41,10 @@ std::string listText(const std::vector<std::string>& items) {
     return s;
 }
 
+std::string commaList(const std::vector<std::string>& items) {
+    std::string s;
+    for (const std::string& i : items) s += (s.empty() ? "" : ", ") + i;
+    return s;
+}
+
 } // namespace calcu::machine

@@ -38,6 +38,7 @@ ControlTable::ControlTable(std::vector<machine::ControlDescriptor> controls, OnC
 
 std::vector<ControlInfo> ControlTable::list() const {
     std::vector<ControlInfo> out;
+    out.reserve(controls_.size());
     for (const Entry& e : controls_) out.push_back(e.info);
     return out;
 }

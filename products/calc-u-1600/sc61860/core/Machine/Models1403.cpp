@@ -106,6 +106,16 @@ const std::vector<VariantDescriptor> kPc1350Roms = {
 constexpr std::uint32_t kPc1401CyclesPerSecond = 192'000;   // 576 kHz / 3
 constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unverified)
 
+// The rows and, after its export model the PC-1350 at their end, the PC-1350J.
+std::vector<Model1403> withPc1350J(std::vector<Model1403> rows) {
+    Model1403 m = rows.back();
+    m.id = kPc1350J;
+    m.traceModel = kTraceModelPc1350J;
+    m.exportModel = kPc1350;
+    rows.push_back(m);
+    return rows;
+}
+
 } // namespace
 
 // Each generation's models differ in their RAM, which the ROM probes at cold
@@ -130,42 +140,38 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498).
 const std::vector<Model1403>& models() {
     using B = Model1403::Board;
-    static const std::vector<Model1403> m = {
+    static const std::vector<Model1403> m = withPc1350J({
         {kPc1403H, kPc1403, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
-         &kPc1403Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403H, true,
-         0, true, true},
+         &kPc1403Roms, 0x08, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403H, true,
+         0, false, true},
         {kPc1403, kPc1403, "SC61860A31", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1403(), &Sc61860Lcd::pc1403(),
-         &kPc1403Roms, 0xE000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403, true,
-         0, true, true},
+         &kPc1403Roms, 0x08, 0xE000, 0x10000, &kPc1403SystemRam, &kPc1403Basic, 0x0E68, 0x0EC6, kTraceModelPc1403, true,
+         0, false, true},
         {kPc1401, kPc1401, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
-         &kPc1401Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
-         kTraceModelPc1401, false, 0, true, true},
+         &kPc1401Roms, 0x00, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
+         kTraceModelPc1401, false, 0, false, true},
         {kPc1402, kPc1401, "SC61860A08", B::Pc1401, kPc1401CyclesPerSecond, &Sc61860Keyboard::pc1401(), &Sc61860Lcd::pc1401(),
-         &kPc1401Roms, 0x2000, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
-         kTraceModelPc1402, false, 0, true, true},
+         &kPc1401Roms, 0x00, 0x2000, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1401Basic, 0x048F, 0x0505,
+         kTraceModelPc1402, false, 0, false, true},
         {kPc1421, kPc1421, "SC61860A12", B::Pc1401, kPc1421CyclesPerSecond, &Sc61860Keyboard::pc1421(), &Sc61860Lcd::pc1421(),
-         &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
+         &kPc1421Roms, 0x00, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
          kTraceModelPc1421, false, 0, true, true},
         {kPc1360, kPc1360, "SC61860A23", B::Pc1360, Board1360::kCyclesPerSecond, &Sc61860Keyboard::pc1360(),
-         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, &kPc1360SystemRam, &kPc1360Basic, 0x00B5, 0x0116,
+         &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x00, 0x8000, 0x10000, &kPc1360SystemRam, &kPc1360Basic, 0x00B5, 0x0116,
          kTraceModelPc1360,
          true, 2, false, true, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
         {kPc1261, kPc1261, "SC61860A11", B::Pc1261, Board1261::kCyclesPerSecond, &Sc61860Keyboard::pc1261(),
-         &Sc61860Lcd::pc1261(), &kPc1261Roms, Board1261::kRamStart, Board1261::kRamEnd, &kPc1261SystemRam,
-         &kPc1261Basic, 0x03C1, 0x0424, kTraceModelPc1261, false, 0, true, true, "cce", 0x662B,
-         0x01},   // [ROM:pc1261/cpu-1261.rom@1195]
+         &Sc61860Lcd::pc1261(), &kPc1261Roms, 0x00, Board1261::kRamStart, Board1261::kRamEnd, &kPc1261SystemRam,
+         &kPc1261Basic, 0x03C1, 0x0424, kTraceModelPc1261, false, 0, false, true, "cce", 0x662B,
+         0x01, 0x203C},   // [ROM:pc1261/cpu-1261.rom@1195] [ROM:pc1261/cpu-1261.rom@18DA]
         {kPc1460, kPc1460, "SC61860A29", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1460(), &Sc61860Lcd::pc1403(),
-         &kPc1460Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1460Basic, 0x0E68, 0x0EC6, kTraceModelPc1460, true, 1,
-         true, true},
+         &kPc1460Roms, 0x00, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1460Basic, 0x0E68, 0x0EC6, kTraceModelPc1460, true, 1,
+         false, true},
         {kPc1350, kPc1350, "SC61860A13", B::Pc1350, Board1350::kCyclesPerSecond, &Sc61860Keyboard::pc1350(),
-         &Sc61860Lcd::pc1350(), &kPc1350Roms, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
-         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350, false, 1, true, true, "cls", 0x6F11, 0x01, 0x5A,
+         &Sc61860Lcd::pc1350(), &kPc1350Roms, 0x00, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
+         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350, false, 1, false, true, "cls", 0x6F11, 0x01, 0x00, 0x5A,
          kRamCard1350PinOut},
-        {kPc1350J, kPc1350, "SC61860A13", B::Pc1350, Board1350::kCyclesPerSecond, &Sc61860Keyboard::pc1350(),
-         &Sc61860Lcd::pc1350(), &kPc1350Roms, Board1350::kCardStart, Board1350::kRamEnd, &kPc1350SystemRam,
-         &kPc1350Basic, 0x0436, 0x0498, kTraceModelPc1350J, false, 1, true, true, "cls", 0x6F11, 0x01, 0x5A,
-         kRamCard1350PinOut, kPc1350},
-    };
+    });
     return m;
 }
 
@@ -183,9 +189,7 @@ std::unique_ptr<Sc61860Board> buildBoard(const Model1403& m, std::span<const std
         return b;
     }
     if (m.board == Model1403::Board::B) {
-        // Its first bank's latch value: 08, the PC-1460's 00.
-        auto b = m.cardSlots ? std::make_unique<Board1403>(0, soundRate, 0x00)
-                             : std::make_unique<Board1403>(m.ramEnd - m.ramStart, soundRate);
+        auto b = std::make_unique<Board1403>(m.cardSlots ? 0 : m.ramEnd - m.ramStart, soundRate, m.firstBank, *m.keys);
         b->loadRoms(roms[0], {roms[1], roms[2], roms[3], roms[4]});
         return b;
     }

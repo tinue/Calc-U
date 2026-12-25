@@ -4,9 +4,8 @@
 
 namespace c1403 {
 
-Board1403::Board1403(std::size_t ramBytes, int soundRate, std::uint8_t firstBank)
-    : Sc61860Board(kCyclesPerSecond, ramBytes == 0 ? Sc61860Keyboard::pc1460() : Sc61860Keyboard::pc1403(),
-                   Sc61860Lcd::pc1403(), soundRate), ram_(ramBytes, 0),
+Board1403::Board1403(std::size_t ramBytes, int soundRate, std::uint8_t firstBank, const Sc61860Keyboard::Matrix& keys)
+    : Sc61860Board(kCyclesPerSecond, keys, Sc61860Lcd::pc1403(), soundRate), ram_(ramBytes, 0),
       cardSlot_(ramBytes == 0), firstBank_(firstBank) {
     for (auto& b : banks_) b.assign(kBankSize, 0xFF);
 }

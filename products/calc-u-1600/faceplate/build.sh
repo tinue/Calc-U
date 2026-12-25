@@ -8,15 +8,23 @@
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 PRODUCT=$(dirname "$HERE")
-WEBP=$PRODUCT/../../tools/faceplate/webp.sh
+KIT=$PRODUCT/../../tools/faceplate
+WEBP=$KIT/webp.sh
 OUT=$PRODUCT/frontends/qt6/resources/faceplates
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+# render <out> <generator> [its options]: <out>.svg, its layout and <out>.png; the PNG is only the input of webp.sh, so it is
+# rendered without the generator's slow lossless compression
+render() {
+    out=$1; shift
+    uv run "$@" --no-png -o "$out.svg"
+    "$KIT/render.sh" "$out.svg" "$out.png"
+}
 
-uv run "$HERE/build_svg_1500.py" --keep-svg -o "$TMP/pc1500.svg"
-uv run "$HERE/build_svg_1500.py" --model 1500a --keep-svg -o "$TMP/pc1500a.svg"
-uv run "$HERE/build_svg_1600.py" --keep-svg -o "$TMP/pc1600.svg"
-uv run "$HERE/build_svg_1600.py" --model 1600k --keep-svg -o "$TMP/pc1600k.svg"
+render "$TMP/pc1500" "$HERE/build_svg_1500.py"
+render "$TMP/pc1500a" "$HERE/build_svg_1500.py" --model 1500a
+render "$TMP/pc1600" "$HERE/build_svg_1600.py"
+render "$TMP/pc1600k" "$HERE/build_svg_1600.py" --model 1600k
 "$WEBP" "$TMP/pc1500.png" "$OUT/pc1500.webp"
 "$WEBP" "$TMP/pc1500a.png" "$OUT/pc1500A.webp"
 "$WEBP" "$TMP/pc1600.png" "$OUT/pc1600.webp"

@@ -305,11 +305,7 @@ TEST(board1421_ram_keys_and_symbols) {
     b.write(0x603D, 0x22);   // DEF, and FIN at the PC-1401's RUN
     b.write(0x607C, 0x28);   // INT with the sum sign
     b.outC(0x01);
-    const auto out = b.readDisplay();
-    std::vector<std::string> on;
-    for (const auto& i : out.indicators)
-        if (i.on) on.push_back(i.name);
-    CHECK((on == std::vector<std::string>{"RUN", "DEF", "FIN", "INT", "SUM"}));
+    CHECK_EQ(c1403::test::litIndicators(b.readDisplay()), std::string("RUN DEF FIN INT SUM"));
 }
 
 // BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
@@ -413,7 +409,7 @@ TEST(board1360_key_matrix_and_power_switch) {
 // top with images below; nothing there without one. A cold start leaves the
 // card's bytes.
 TEST(board1460_banks_and_card) {
-    Board1403 b(0, 0, 0x00);
+    Board1403 b(0, 0, 0x00, c1403::Sc61860Keyboard::pc1460());
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[4];
     for (int i = 0; i < 4; ++i) banks[i].assign(Board1403::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
@@ -518,11 +514,7 @@ TEST(board1350_display) {
     const char* const names[] = {"SHIFT", "DEF", "PRINT", "RSV", "RUN", "PRO", "KANA", "SML"};
     for (int bit = 0; bit < 8; ++bit) {
         b.write(0x783C, static_cast<std::uint8_t>(1 << bit));
-        std::string lit;
-        const auto out = b.readDisplay();
-        for (const auto& i : out.indicators)
-            if (i.on) lit += i.name;
-        CHECK_EQ(lit, std::string(names[bit]));
+        CHECK_EQ(c1403::test::litIndicators(b.readDisplay()), std::string(names[bit]));
     }
 }
 
@@ -609,10 +601,7 @@ TEST(board1261_display_frame) {
     b.write(0x203C, 0x02);
     b.write(0x203D, 0x60);
     b.write(0x207C, 0x24);
-    std::vector<std::string> on;
-    for (const auto& i : b.readDisplay().indicators)
-        if (i.on) on.push_back(i.name);
-    CHECK((on == std::vector<std::string>{"PRO", "SHIFT", "DEF", "GRAD", "ERROR"}));
+    CHECK_EQ(c1403::test::litIndicators(b.readDisplay()), std::string("PRO SHIFT DEF GRAD ERROR"));
 }
 
 // The slide switch joins IB4 with IB1 at RSV, IB2 at PRO, IA8 at OFF, with

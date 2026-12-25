@@ -2,6 +2,7 @@
 
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -10,6 +11,7 @@
 #include "Machine/RamCard.hpp"
 #include "Machine/TraceRecords.hpp"
 #include "roms/FullSet.hpp"
+#include "typing/TypingEngine.hpp"
 
 namespace c1403 {
 
@@ -82,11 +84,8 @@ void addPc1350Glyphs(calcu::harness::GlyphFont& f, const std::vector<std::uint8_
     };
     add(0x5C - 0x20, "¥");
     add(0x7E - 0x20, "‾");
-    for (int c = 0xA1; c <= 0xDF; ++c) {
-        const int u = 0xFF61 + (c - 0xA1);   // the halfwidth katakana
-        add(c - 0x40, {static_cast<char>(0xE0 | (u >> 12)), static_cast<char>(0x80 | ((u >> 6) & 0x3F)),
-                       static_cast<char>(0x80 | (u & 0x3F))});
-    }
+    for (int c = 0xA1; c <= 0xDF; ++c)   // the halfwidth katakana
+        add(c - 0x40, calcu::typing::encodeUtf8(static_cast<char32_t>(0xFF61 + (c - 0xA1))));
     int slot = 0xA0;   // F0, which looks like the digit 0
     for (const char* text : {"0", "年", "月", "日", "円", "♠", "♥", "♦", "♣", "█", "□", "π", "√"}) add(slot++, text);
 }
@@ -206,16 +205,16 @@ constexpr CharKey kPc1261Keys[] = {{U'(', "1", true},     {U')', "2", true},   {
                                    {U';', "p", true},     {U':', "i", true},   {U'@', "3", true},
                                    {U'π', "0", true},     {U'√', "dot", true}, {U'^', "div", true}};
 
-std::span<const CharKey> ownKeys(const std::string& model) {
-    if (model == kPc1360 || model == kPc1350 || model == kPc1350J) return kPc1360Keys;
-    if (model == kPc1421) return kPc1421Keys;
-    if (model == kPc1261) return kPc1261Keys;
+std::span<const CharKey> ownKeys(std::string_view group) {
+    if (group == kPc1360 || group == kPc1350) return kPc1360Keys;
+    if (group == kPc1421) return kPc1421Keys;
+    if (group == kPc1261) return kPc1261Keys;
     return {};
 }
 
 calcu::typing::TypingProfile typingProfile(const Model1403& m) {
     const TickRate rate = m.cyclesPerSecond;
-    const std::span<const CharKey> own = ownKeys(m.id);
+    const std::span<const CharKey> own = ownKeys(m.group);
     calcu::typing::TypingProfile p;
     p.minHold = calcu::typing::ticksOf(0.060, rate);
     p.typed = calcu::typing::Cadence{calcu::typing::ticksOf(0.060, rate), calcu::typing::ticksOf(0.060, rate)};

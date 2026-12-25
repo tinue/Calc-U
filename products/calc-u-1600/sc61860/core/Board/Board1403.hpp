@@ -35,10 +35,10 @@ public:
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 
     // `ramBytes`: the board's own RAM, 0x8000 (1403H) or 0x2000 (1403), or
-    // 0 for the PC-1460 with its keys and its card slot, empty; `firstBank`: the latch
-    // value of the first ROM bank; `soundRate`: the buzzer's samples per
-    // second, 0 for none.
-    explicit Board1403(std::size_t ramBytes, int soundRate = 0, std::uint8_t firstBank = 0x08);
+    // 0 for a card slot (1460), empty; `soundRate`: the buzzer's samples per
+    // second, 0 for none; `firstBank`: the latch value of the first ROM bank.
+    explicit Board1403(std::size_t ramBytes, int soundRate = 0, std::uint8_t firstBank = 0x08,
+                       const Sc61860Keyboard::Matrix& keys = Sc61860Keyboard::pc1403());
 
     // The CPU ROM and the four banks in the order of their latch values.
     void loadRoms(std::span<const std::uint8_t> cpuRom, const std::array<std::span<const std::uint8_t>, 4>& banks);

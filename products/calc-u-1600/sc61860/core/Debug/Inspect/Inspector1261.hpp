@@ -22,7 +22,7 @@ private:
     std::vector<std::string> pointers() const override;
     std::vector<std::string> inventory() const override;
     std::vector<std::string> sc61860() const override;
-    bool merged() const override;
+    bool merged() const override { return mergedByPointers(); }
 };
 
 } // namespace c1403
