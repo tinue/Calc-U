@@ -125,7 +125,7 @@ public:
     int banks() const override { return spec_.banks; }
     std::uint8_t firstBankLatch() const override { return spec_.firstBank; }
     std::uint8_t bankLatch() const override { return reg(BoardSpec::Register::Bank); }
-    RamCardSlots* cardSlots() override { return cards_.slotCount() ? &cards_ : nullptr; }
+    RamCards* cardSlots() override { return cards_.slotCount() ? &cards_ : nullptr; }
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override {
@@ -149,6 +149,7 @@ private:
     void remap();
     void remap(const Region& r);
     void remap(Region::Kind kind);
+    void selectCards(bool c1);
     const Region* regionAt(std::uint16_t a) const { return regions_[a >> 8]; }
     // The offset of `a` in the board's RAM or the display RAM; none where the
     // region has nothing.
@@ -170,6 +171,9 @@ private:
     std::array<std::uint8_t, BoardSpec::kRegisters> registers_{};
     std::array<const Region*, 256> regions_{};
     std::array<const std::uint8_t*, 256> readable_{};
+    // The cards' pages with RAM bank C0 and with C1: the PC-1360's ROM switches
+    // the bank around each byte of BASIC it reads from card C0.
+    std::array<std::array<const std::uint8_t*, 256>, 2> cardPages_{};
     std::array<std::uint8_t*, 256> writable_{};
 };
 

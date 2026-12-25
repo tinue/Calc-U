@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "Machine/Models1403.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -32,9 +33,9 @@ std::string decodePrintLprint(std::uint8_t v) { return v & 0x08 ? "PRINT prints"
 
 } // namespace
 
-Inspector1261::Inspector1261(const Sc61860Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, 0x4000, sys,
-                       Layout{.fixed = kFixed, .system = kSystem, .ramEnd = 0x67FF, .displayRam = 0x2000,
+Inspector1261::Inspector1261(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, m.ramStart, *m.systemRam,
+                       Layout{.fixed = kFixed, .system = kSystem, .ramEnd = m.ramEnd - 1, .displayRam = 0x2000,
                               .systemTitle = "System RAM", .systemHolds = "system RAM, buffers, GOSUB and FOR stacks",
                               .displayDrivers = 2,
                               .smallTitle = "Simulation Programs", .smallHolds = "easy simulation programs",

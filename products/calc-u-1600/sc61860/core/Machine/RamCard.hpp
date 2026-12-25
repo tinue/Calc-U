@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "Board/RamCardSlots.hpp"
+#include "Board/RamCards.hpp"
 #include "machine/ProductData.hpp"
 
 // A RAM card of the PC-1360, the PC-1460 and the PC-1350: battery-backed static RAM and nothing else, no
@@ -38,12 +38,12 @@ public:
 // The sizes a card comes in, in bytes, smallest first.
 inline constexpr std::size_t kRamCardSizes[] = {0x800, 0x1000, 0x2000, 0x4000, 0x8000};
 
-inline bool isRamCardSize(std::size_t bytes) { return RamCardSlots::fits(bytes); }
+inline bool isRamCardSize(std::size_t bytes) { return RamCards::fits(bytes); }
 
 // Whether a card of `bytes` goes into a slot with `pinOut`.
 inline bool ramCardFits(std::size_t bytes, std::string_view pinOut) {
     if (pinOut == kRamCardPinOut) return isRamCardSize(bytes);
-    return pinOut == kRamCard1350PinOut && RamCardSlots::fits1350(bytes);
+    return pinOut == kRamCard1350PinOut && RamCards::fits1350(bytes);
 }
 
 // The peripheral of a card of `bytes` ("RAM-8K").

@@ -35,7 +35,7 @@ inline bool started(Run& r, const std::string& model) {
     CHECK(r.server != nullptr);
     if (!r.server) return false;
     CHECK_EQ(r.line("model " + model), std::string("done\n"));
-    if (modelOf(model)->cardSlots) CHECK_EQ(r.line("attach slot-1 " + largestCard(model)), std::string("done\n"));
+    if (modelOf(model)->cardSlots()) CHECK_EQ(r.line("attach slot-1 " + largestCard(model)), std::string("done\n"));
     return true;
 }
 

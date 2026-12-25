@@ -51,7 +51,9 @@ def cmake():
 
 
 def trace_models():
-    return ["MODELS = {"] + each('    {trace}: "{id}",', sorted(SC61860, key=lambda m: m["trace"])) + ["}"]
+    return ["MODELS = {"] + each('    {trace}: "{id}",', sorted(SC61860, key=lambda m: m["trace"])) + [
+        "}", "# Those without ROM banks: no bank to name.",
+        "BANKLESS = {" + ", ".join(str(m["trace"]) for m in SC61860 if not m["banks"]) + "}"]
 
 
 # ── The help ──

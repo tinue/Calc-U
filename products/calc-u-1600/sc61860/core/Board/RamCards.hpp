@@ -5,16 +5,17 @@
 #include <optional>
 #include <vector>
 
-#include "Board/RamCardSlots.hpp"
-
-// The RAM card slots of a board and how their cards answer the CPU. The
-// board's address decoding (Board) says where the cards' region lies.
+// The RAM card slots of a board and how their cards answer the CPU: the
+// PC-1360's two, the PC-1460's and the PC-1350's one. The board's address
+// decoding (Board) says where the cards' region lies. A card comes and goes at
+// any time and keeps its bytes (it has a battery of its own): a cold start does
+// not clear it, the ROM does.
 
 namespace c1403 {
 
 class Board;
 
-class RamCards final : public RamCardSlots {
+class RamCards {
 public:
     enum class Layout {
         None,
@@ -41,22 +42,39 @@ public:
     // The slots empty.
     RamCards(Board& board, Layout layout) : board_(board), layout_(layout) {}
 
-    std::size_t slotCount() const { return layout_ == Layout::None ? 0 : layout_ == Layout::Pair ? 2 : 1; }
+    static constexpr int slotCount(Layout l) { return l == Layout::None ? 0 : l == Layout::Pair ? 2 : 1; }
+    int slotCount() const { return slotCount(layout_); }
 
-    // RamCardSlots.
-    bool setCard(int slot, std::vector<std::uint8_t> bytes) override;
-    std::vector<std::uint8_t> takeCard(int slot) override;
-    const std::vector<std::uint8_t>& card(int slot) const override;
-    std::uint64_t cardRevision(int slot) const override { return has(slot) ? revisions_[index(slot)] : 0; }
-    std::vector<std::uint8_t> cardSwitchedOff(int slot) const override;
-    // The PC-1360's: a card alone (SLOT 04) at the top, 10000 less its size;
-    // stacked cards from the lower one's start.
-    std::uint32_t cardsStart() const override;
+    // The sizes a card comes in: 2, 4, 8, 16 and 32 KB.
+    static bool fits(std::size_t bytes) { return bytes >= 0x800 && bytes <= 0x8000 && (bytes & (bytes - 1)) == 0; }
+    // The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
+    static bool fits1350(std::size_t bytes) { return bytes == 0x2000 || bytes == 0x4000; }
+
+    // The card in slot 0 (slot 1) or 1 (slot 2): its bytes; false (the slot
+    // unchanged) for a size that does not fit or a slot the board lacks.
+    // takeCard empties the slot and gives its bytes back; card() is empty for
+    // an empty slot. The revision moves with each change of the card's bytes
+    // and each change of card.
+    bool setCard(int slot, std::vector<std::uint8_t> bytes);
+    std::vector<std::uint8_t> takeCard(int slot);
+    const std::vector<std::uint8_t>& card(int slot) const;
+    std::uint64_t cardRevision(int slot) const { return has(slot) ? revisions_[index(slot)] : 0; }
+    // The card in `slot` as switching off would leave it, for a card that
+    // leaves the machine (saved, taken out): while the CPU runs, a copy with
+    // the OFF routine's mark, else the card as it is, which then holds the
+    // ROM's own mark. The card in the slot is not changed.
+    std::vector<std::uint8_t> cardSwitchedOff(int slot) const;
+    // The lowest address the cards fill as the CPU reaches them now, their
+    // repeats left out; with no card the end of the cards' range (10000, the
+    // PC-1350's 6000, where its own RAM starts). The PC-1360's: a card alone
+    // (SLOT 04) at the top, 10000 less its size; stacked cards from the lower
+    // one's start.
+    std::uint32_t cardsStart() const;
 
     // The card's byte the CPU reaches at `a`, an address of the cards'
-    // region; nullptr where no card is.
-    const std::uint8_t* at(std::uint16_t a) const {
-        const std::optional<Cell> c = cell(a, c1_);
+    // region, with RAM bank C1 or C0 selected; nullptr where no card is.
+    const std::uint8_t* at(std::uint16_t a, bool c1) const {
+        const std::optional<Cell> c = cell(a, c1);
         return c ? &cards_[c->slot][c->offset] : nullptr;
     }
     void write(std::uint16_t a, std::uint8_t v);
@@ -67,8 +85,7 @@ public:
         if (layout_ == Layout::BelowRam && a >= kSystemCells && a < kSystemCells + kSavedCells) ++revisions_[0];
     }
 
-    // The PC-1360's SLOT register, and whether port F selects RAM bank C1.
-    void setSlotRegister(std::uint8_t v) { slot_ = v; }
+    // Whether port F selects the PC-1360's RAM bank C1.
     void selectC1(bool c1) { c1_ = c1; }
     bool c1() const { return c1_; }
 
@@ -76,7 +93,7 @@ private:
     struct Cell {
         std::size_t slot, offset;
     };
-    // How SLOT stacks the cards: the top one's slot and where its window
+    // How the SLOT register stacks the cards: the top one's slot and where its window
     // starts, the other one just below it; none with one card at a time.
     struct Stack {
         std::size_t top;
@@ -85,7 +102,7 @@ private:
     static constexpr std::uint16_t kSystemCells = 0x6F00;   // the PC-1350's
     static constexpr std::size_t kSavedCells = 0x2A;
 
-    bool has(int slot) const { return slot >= 0 && index(slot) < slotCount(); }
+    bool has(int slot) const { return slot >= 0 && slot < slotCount(); }
     static std::size_t index(int slot) { return static_cast<std::size_t>(slot); }
     // The cell at `a` with RAM bank C1 (true) or C0 selected.
     std::optional<Cell> cell(std::uint16_t a, bool c1) const;
@@ -96,7 +113,6 @@ private:
     Layout layout_;
     std::array<std::vector<std::uint8_t>, 2> cards_;
     std::array<std::uint64_t, 2> revisions_{0, 0};
-    std::uint8_t slot_ = kSlotBanked;
     bool c1_ = false;
 };
 

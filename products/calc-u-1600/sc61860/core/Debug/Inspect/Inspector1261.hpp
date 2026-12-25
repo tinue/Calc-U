@@ -13,9 +13,12 @@
 
 namespace c1403 {
 
+class Board;
+struct Model1403;
+
 class Inspector1261 final : public Sc61860Inspector {
 public:
-    Inspector1261(const Sc61860Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs);
+    Inspector1261(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
     std::vector<std::string> pointers() const override;

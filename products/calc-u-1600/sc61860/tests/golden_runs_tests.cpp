@@ -50,12 +50,7 @@ struct Run {
 
     Ticks tenth() const { return m->descriptor().tickRate / 10; }
 
-    void press(const KeyId& k) {
-        m->keyDown(k);
-        m->advance(tenth());
-        m->keyUp(k);
-        m->advance(tenth());
-    }
+    void press(const KeyId& k) { c1403::test::press(*m, k, tenth(), tenth()); }
 
     void boot() {
         m = c1403::test::buildMachine(roms, model, &error, 0, {}, cards);

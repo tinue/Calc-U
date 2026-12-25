@@ -35,6 +35,8 @@ MODELS = {
     8: "PC-1350",
     9: "PC-1350J",
 }
+# Those without ROM banks: no bank to name.
+BANKLESS = {2, 3, 4, 6, 8, 9}
 # end generated
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
@@ -188,8 +190,6 @@ IMAGES = {
     "PC-1350": ("PC1350-CPU", "PC1350-BAS", None),
     "PC-1350J": ("PC1350-CPU", "PC1350-BAS", None),
 }
-# The trace models without ROM banks: no bank to name.
-BANKLESS = {number for number, name in MODELS.items() if name in IMAGES and IMAGES[name][2] is None}
 
 
 def image(model: str, space: str, address: int, bank) -> str:

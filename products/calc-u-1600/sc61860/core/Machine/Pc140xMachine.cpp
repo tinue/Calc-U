@@ -115,7 +115,7 @@ calcu::media::Content Pc140xMachine::CardSlot::content() const {
 
 std::optional<int> Pc140xMachine::cardSlotAt(const PlacePath& place) const {
     if (place.steps.size() != 1) return std::nullopt;
-    for (int s = 0; s < model_.cardSlots; ++s)
+    for (int s = 0; s < model_.cardSlots(); ++s)
         if (place.steps.front().value == kSlots[s]) return s;
     return std::nullopt;
 }

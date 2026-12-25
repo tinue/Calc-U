@@ -55,15 +55,15 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     }
     port.pinOuts.push_back(pinOut(kPort11PrinterPinOut));
     d.connectors = {std::move(port)};
-    if (m.cardSlots > 0) {
+    if (m.cardSlots() > 0) {
         // A card goes in with the power off: the ROM sets the cards up when
         // the machine starts [ROM:pc1360/B3-1360.rom@41B3],
         // [ROM:pc1460/extrom02.bin@4159], [ROM:pc1350/bas-1350.rom@861E].
         d.connectors.push_back(ConnectorDescriptor{
             ConnectorId{kModuleSlots}, "module slots",
-            {PinOutDescriptor{PinOutId{m.cardPinOut}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
-        for (int s = 0; s < m.cardSlots; ++s)
-            d.places.push_back(PlaceDescriptor{PlaceName{kSlots[s]}, ConnectorId{kModuleSlots}, PinOutId{m.cardPinOut}, 1});
+            {PinOutDescriptor{PinOutId{m.cardPinOut()}, PinOutLevel::Functional, Takes::Chain, AfterChange::PowerCycle}}});
+        for (int s = 0; s < m.cardSlots(); ++s)
+            d.places.push_back(PlaceDescriptor{PlaceName{kSlots[s]}, ConnectorId{kModuleSlots}, PinOutId{m.cardPinOut()}, 1});
     }
     return d;
 }

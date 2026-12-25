@@ -46,12 +46,7 @@ TEST(every_model_tells_its_keys_apart) {
         machine->coldBoot();
         const TickRate second = machine->descriptor().tickRate;
         machine->advance(5 * second);
-        const auto press = [&](const char* key) {
-            machine->keyDown(KeyId{key});
-            machine->advance(second / 5);
-            machine->keyUp(KeyId{key});
-            machine->advance(second);
-        };
+        const auto press = [&](const char* key) { c1403::test::press(*machine, KeyId{key}, second / 5, second); };
         const std::set<std::string> keys = c1403::test::coreKeys(*m.keys);
         const char* const leavesCal = keys.count("cal") ? "basic" : nullptr;
         if (m.coldStartAnswer) press(m.coldStartAnswer);

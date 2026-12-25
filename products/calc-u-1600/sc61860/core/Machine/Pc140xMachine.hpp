@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/RamCardSlots.hpp"
+#include "Board/RamCards.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Port11/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
@@ -114,7 +114,7 @@ private:
     class Memory final : public ProgramMemory {
     public:
         // `cards`: the board's card slots, nullptr for a board without.
-        Memory(Sc61860Board& b, const Model1403& m, const RamCardSlots* cards) : board_(b), model_(m), cards_(cards) {}
+        Memory(Sc61860Board& b, const Model1403& m, const RamCards* cards) : board_(b), model_(m), cards_(cards) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -125,12 +125,12 @@ private:
     private:
         Sc61860Board& board_;
         const Model1403& model_;
-        const RamCardSlots* cards_;
+        const RamCards* cards_;
     };
 
     std::unique_ptr<Board> board_;
     const Model1403& model_;
-    RamCardSlots* cards_;                // board_'s card slots, nullptr without
+    RamCards* cards_;                // board_'s card slots, nullptr without
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_, model_.passThrough};
@@ -200,10 +200,10 @@ private:
 
     // The module slots: the RAM card in each, the module medium of its
     // slot. Its content is the card as switching off leaves it
-    // (RamCardSlots::cardSwitchedOff), made again when the card changes.
+    // (RamCards::cardSwitchedOff), made again when the card changes.
     struct CardSlot final : calcu::media::ModuleMedium {
         const Sc61860Board* board = nullptr;
-        RamCardSlots* cards = nullptr;
+        RamCards* cards = nullptr;
         int slot = 0;
         std::optional<calcu::machine::PlugEntry> entry;
         calcu::machine::CapabilityId capabilityId() const;   // of the card in it

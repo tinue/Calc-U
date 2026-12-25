@@ -36,8 +36,8 @@ bool readyOn(Run& r, const char* model, const char* version) {
     CHECK_EQ(r.line("attach slot-1 " + c1403::test::largestCard(model)), std::string("done\n"));
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
     CHECK(r.done("wait"));
-    if (std::string(model) == c1403::kPc1360) {
-        CHECK(r.done("key y"));
+    if (const char* answer = c1403::modelOf(model)->coldStartAnswer) {
+        CHECK(r.done(std::string("key ") + answer));
         CHECK(r.done("wait"));
     }
     return variantOf(r) == version;

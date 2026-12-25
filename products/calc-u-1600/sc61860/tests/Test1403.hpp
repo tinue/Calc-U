@@ -59,7 +59,7 @@ inline const calcu::machine::Catalogue& cardCatalogue() {
 
 // The largest RAM card `model` takes.
 inline std::string largestCard(const std::string& model) {
-    return ramCardPeripheral(ramCardFits(0x8000, modelOf(model)->cardPinOut) ? 0x8000 : 0x4000);
+    return ramCardPeripheral(ramCardFits(0x8000, modelOf(model)->cardPinOut()) ? 0x8000 : 0x4000);
 }
 
 // The model on the images of `set`, or null with the reason in `error`;
@@ -83,7 +83,7 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
         return nullptr;
     }
     req.roms = set.set->imagesFor(*d, variant);
-    if (cards.empty() && modelOf(model)->cardSlots) cards.push_back(largestCard(model));
+    if (cards.empty() && modelOf(model)->cardSlots()) cards.push_back(largestCard(model));
     for (std::size_t i = 0; i < cards.size() && i < std::size(kSlots); ++i) {
         PeripheralRequest card;
         card.place = PlacePath{{PlaceName{kSlots[i]}}};
@@ -128,8 +128,17 @@ inline Board boardOf(const char* model, int soundRate = 0) { return makeBoard(*m
 // `roms`: the CPU ROM, then the BASIC ROM or the banks.
 inline void loadRoms(Board& b, std::vector<std::span<const std::uint8_t>> roms) { b.loadRoms(roms); }
 
-// The PC-1403H's and PC-1403's key names.
-inline std::set<std::string> coreKeys(const Sc61860Keyboard::Matrix& m = Sc61860Keyboard::pc1403()) {
+// `key` held for `hold`, then up for `gap`.
+inline void press(calcu::machine::Machine& m, const calcu::machine::KeyId& key, calcu::machine::Ticks hold,
+                  calcu::machine::Ticks gap) {
+    m.keyDown(key);
+    m.advance(hold);
+    m.keyUp(key);
+    m.advance(gap);
+}
+
+// The key names of `m`.
+inline std::set<std::string> coreKeys(const Sc61860Keyboard::Matrix& m) {
     std::set<std::string> keys;
     for (const std::string& n : Sc61860Keyboard::names(m)) keys.insert(n);
     return keys;

@@ -3,6 +3,7 @@
 #include <initializer_list>
 #include <utility>
 
+#include "Machine/Models1403.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -106,12 +107,11 @@ constexpr const char* kBankContents1460[4] = {"BASIC interpreter", "character ge
 
 } // namespace
 
-Inspector1403::Inspector1403(const Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
-                             std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, ramStart, sys,
+Inspector1403::Inspector1403(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, m.ramStart, *m.systemRam,
                        Layout{kFixed, kLargeSystem, 0xFFFF, 0x3000, "Large System RAM", "large system RAM"},
                        std::move(plugs)),
-      board1403_(board), cpu_(cpu) {}
+      board1403_(board), cpu_(m.cpu) {}
 
 // FF12 b7: the program holds merged blocks.
 bool Inspector1403::merged() const { return (peek(0xFF12) & 0x80) != 0; }

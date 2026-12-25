@@ -13,6 +13,7 @@
 #include "app/Settings.hpp"
 #include "app/SharpControlRules.hpp"
 #include "debugger/RunState.hpp"
+#include "machine/Names.hpp"
 #include "media/Cassette.hpp"
 #include "media/Floppy.hpp"
 #include "media/HostDrive.hpp"
@@ -39,10 +40,7 @@ std::string modelNames() {
                 name += name.empty() ? m.value : "/" + m.value.substr(m.value.find('-') + 1);
         names.push_back(std::move(name));
     }
-    std::string out;
-    for (std::size_t i = 0; i < names.size(); ++i)
-        out += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
-    return out;
+    return calcu::machine::listText(names);
 }
 
 // The pin-outs of every model's module slots: the PC-1500's and PC-1600's, and
@@ -50,7 +48,7 @@ std::string modelNames() {
 std::set<std::string> moduleSlotPinOuts() {
     std::set<std::string> out{sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut};
     for (const c1403::Model1403& m : c1403::models())
-        if (m.cardSlots) out.insert(m.cardPinOut);
+        if (m.cardSlots()) out.insert(m.cardPinOut());
     return out;
 }
 

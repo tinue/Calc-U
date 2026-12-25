@@ -14,13 +14,12 @@
 
 namespace c1403 {
 
+class Board;
+struct Model1403;
+
 class Inspector1401 final : public Sc61860Inspector {
 public:
-    // `cpu`: the CPU's name; `ramStart`: 3800 or 2000; `sys`: the PC-1401's
-    // system RAM. `financial`: the PC-1421, whose financial work cells lie
-    // between the fixed variables and the system RAM.
-    Inspector1401(const Sc61860Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
-                  bool financial, std::function<Port11Plugs()> plugs);
+    Inspector1401(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
     std::vector<std::string> pointers() const override;
