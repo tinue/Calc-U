@@ -22,6 +22,7 @@ A new model gets its row here with the generator, a picture its address or, for 
 | **MU** | [Ernst Mulder's Calculator Museum](https://calculator-museum.nl/) | flat scans of the PC-1350 and PC-1360 |
 | **TH** | [thimet.de](https://www.thimet.de/CalcCollection/) | photos of the PC-1211 and PC-1360 |
 | **WC** | [Wikimedia Commons](https://commons.wikimedia.org/) | photos, author and licence at the model |
+| **Patrick Zumstein** | sent to the maintainer | photos of the PC-1475 and the Japanese PC-1350 |
 | **own** | the maintainer | private scans and photos of the machines |
 
 Manuals without an address are Sharp's own, from the maintainer's collection of scans.
@@ -70,7 +71,7 @@ Manuals without an address are Sharp's own, from the maintainer's collection of 
 | `build_svg_1280.py` | PC-1280 (both), 1285 | PF; SPC [PC-1280 service manual](https://sharppocketcomputers.com/4HK7JnFJDuVm/Service/pc1280_service_manual.pdf) p. 10, brochures `Lit/pc1280_lit.pdf`, `Lit/pc1285.pdf`; [OH](http://retropc.net/ohishi/museum/pc1285.htm) |
 | `build_svg_1360.py` | PC-1360 | [MU](https://calculator-museum.nl/calculators/sharp-pc1360-body.html) (the geometry); PF; AL [photo VA360](https://albillo.hpcalc.org/pictures/SHARP%20Picture%20VA360%20-%20SHARP%20PC-1360%20-%20DSC02356.jpg); [TH](https://thimet.de/CalcCollection/Calculators/Sharp-PC-1360/Sharp-PC-1360-M.JPG); [Centre for Computing History](https://www.computinghistory.org.uk/det/5004/Sharp-PC-1360/); [PocketGriffon](https://pocketgriffon.hatenablog.com/entry/2021/09/27/231341) (the lit display); operation manual (display figure) |
 | | PC-1350 | [MU](https://calculator-museum.nl/calculators/pictures/sharp-pc1350.jpg); PF; [Crypto Museum](https://cryptomuseum.com/pc/sharp/pc1350/); AL photos VA355 to VA357; WC [PC-1350](https://commons.wikimedia.org/wiki/File:Sharp_PC-1350.jpg), Frcoe, public domain; [ht-deko.com](https://ht-deko.com/pc1350/); instruction and service manuals |
-| | PC-1350 (Japanese) | own: a photo of the machine |
+| | PC-1350 (Japanese) | Patrick Zumstein: a photo of the machine |
 | | PC-1360 (Japanese) | PF `pc-1360k`, which shows this model; [DH](https://digihori.jimdofree.com/index/1360-1360k/) |
 | | PC-1360K | [DH](https://digihori.jimdofree.com/index/1360-1360k/); JB `PC-1360K` |
 | `build_svg_1365.py` | PC-1365, 1365K | PF; JB `PC-1365` |
@@ -78,7 +79,7 @@ Manuals without an address are Sharp's own, from the maintainer's collection of 
 | `build_svg_1440.py` | PC-1416G, 1417G, 1440, 1445 | PF; OH (PC-1416G, 1417G) |
 | | PC-1416GS | OH, on its page of the PC-1416G |
 | `build_svg_1450.py` | PC-1450, 1460 (both), 1425 (both), EL-5520 | PF; PC-1460 operation manual p. 23, PC-1425 manual (French) pp. 7-8 |
-| `build_svg_1475.py` | PC-1475 | own: three photos, the front and the lit display |
+| `build_svg_1475.py` | PC-1475 | Patrick Zumstein: three photos, the front and the lit display |
 | | PC-1475 (Japanese), 1470U | PF; [DH](https://digihori.jimdofree.com/index/1470u/) on the PC-1470U's display |
 | `build_svg_2500.py` | PC-2500 | PF; service manual (August 1985) pp. 1, 12-13, 22, 24; instruction manual pp. 15-18 |
 | | PC-2500 (Japanese), 2500S | no picture: the service manual's keyboard and the ROM's key tables |
