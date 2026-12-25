@@ -65,7 +65,7 @@ test('the PC-1600 and the SC61860 models in turn', async ({ page }) => {
     return e.defaultPrevented;
   });
   for (const [model, slot, medium, sc61860] of [['PC-1600', 1, 'CE-1600M', false], ['PC-1403H', 0, null, true],
-    ['PC-1360', 1, 'RAM card 32 KB', true], ['PC-1460', 0, null, true], ['PC-1350', 0, null, true], ['PC-1500A', 0, null, false]]) {
+    ['PC-1360', 1, 'RAM card 32 KB', true], ['PC-1475', 1, 'RAM card 64 KB', true], ['PC-1460', 0, null, true], ['PC-1350', 0, null, true], ['PC-1500A', 0, null, false]]) {
     if (model !== 'PC-1600') await h.pickModel(page, model);
     await expect(slot2).toHaveCount(slot);
     if (medium) {

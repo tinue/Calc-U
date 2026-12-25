@@ -197,7 +197,7 @@ TEST(app1403_lcd_layout_is_the_generators) {
         }
         std::set<std::string> core;
         for (const auto& ind : descriptor.indicators) core.insert(ind.name);
-        if (panel.lines == 2)   // the PC-1261's slide switch shows its mode, not the glass
+        if (m.slideModeAddress)   // the slide switch shows its mode, not the glass
             for (const char* mode : {"RUN", "PRO", "RSV"}) CHECK_EQ(core.erase(mode), std::size_t{1});
         CHECK(names == core);
         // The first dot's centre, in art units, as the generator draws it.

@@ -68,8 +68,8 @@ Without a `cue-card:` section, no cue card is fitted.
 | `slot-1` | [59], [1600], [1403: PC-1360, PC-1475, PC-1460, PC-1350, PC-1350J] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`. [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`, on the PC-1475 also `RAM card 64 KB`; the PC-1350 takes 8 and 16 KB). Absent: none (the PC-1360, the PC-1475 and the PC-1460 have no RAM of their own and do not start without a card; the PC-1350 has 4 KB) |
 | `slot-2` | [1600: PC-1600], [1403: PC-1360, PC-1475] | As `slot-1`. Absent: none |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
-| `disk-drive` | [1403: PC-1403H, PC-1403, PC-1360] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
+| `disk-drive` | [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
+| `host-drive` | [1600: PC-1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
@@ -203,7 +203,7 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 [1403]: the same keys, with these differences. `cpu` is `sc61860`.
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
 (the ROM bank by its latch value: &08–&0B on the PC-1403H and PC-1403,
-&00–&07 on the PC-1360) and no `me`, `pu`, `pv`.
+&00–&03 on the PC-1460, &00–&07 on the PC-1360 and the PC-1475) and no `me`, `pu`, `pv`.
 
 ### 3.5 `model` and `family` [all]
 

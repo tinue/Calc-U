@@ -34,6 +34,7 @@ MODELS = {
     7: "PC-1460",
     8: "PC-1350",
     9: "PC-1350J",
+    10: "PC-1475",
 }
 # Those without ROM banks: no bank to name.
 BANKLESS = {2, 3, 4, 6, 8, 9}

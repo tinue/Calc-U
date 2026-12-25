@@ -30,6 +30,7 @@ run.
 | PC-1403H | 32 KB | — | 24 characters | one | yes | yes |
 | PC-1421 | 4 KB | — | 16 characters | one | — | — |
 | PC-1460 | none | one slot, 2, 4, 8, 16 or 32 KB | 24 characters | one | yes | yes |
+| PC-1475 | none | two slots, 2, 4, 8, 16, 32 or 64 KB | 2 lines of 24 characters | one | yes | yes |
 
 <!-- end generated -->
 
@@ -71,7 +72,7 @@ On the SC61860 models:
 |---|---|
 | **Reset** | the memory and the RAM cards are kept; the PC-14xx are in CAL mode again, the others in RUN mode |
 | **Power cycle** | the same |
-| **Cold boot** | the memory is emptied. A model that asks does it after your answer (`MEMORY ALL CLEAR O.K.?`; the PC-1360 `RAM CARD S1 CLEAR O.K. ?`, where Y empties the card) |
+| **Cold boot** | the memory is emptied. A model that asks does it after your answer (`MEMORY ALL CLEAR O.K.?`; the PC-1360 and the PC-1475 `RAM CARD S1 CLEAR O.K. ?`, where Y empties the card) |
 
 **Memory modules.** A Reset and a power cycle keep what is in a module. A
 Cold boot also empties a RAM module that has no battery of its own (CE-151,

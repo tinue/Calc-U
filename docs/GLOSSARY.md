@@ -181,7 +181,7 @@ _Avoid_: Set Switch, read-only flag
 **Module slot**:
 A connector of a machine with the pin-out for modules: the TI-59's 8-pin slot,
 the PC-1500's memory slot, the PC-1600's Slot 1 and Slot 2, the PC-1360's
-`slot-1` and `slot-2`, which hold RAM cards.
+and the PC-1475's `slot-1` and `slot-2`, which hold RAM cards.
 _Avoid_: card slot, bay
 
 **Module definition**:
@@ -611,7 +611,7 @@ the eject. It is only written, never read.
 _Avoid_: tape recording
 
 **RAM card**:
-The PC-1360's memory, battery-backed static RAM of 2, 4, 8, 16 or 32 KB
+The PC-1360's memory, battery-backed static RAM of 2, 4, 8, 16, 32 or 64 KB
 in a module slot, stored as a `.ramcard.yaml` file. Its one property is
 its size; the templates are the bundled empty cards, one per size (`RAM card
 8 KB`).

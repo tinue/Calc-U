@@ -170,9 +170,9 @@ Paths are relative to `sc61860/`.
 - **`sync-clock:`** is accepted and does nothing, as the machine has no clock, and the log says it was set: refuse it as Calc-U-59 does (`PresetRules1403.cpp`, `applies`), best before a 1.0.
 - **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
-- **PC-1475: not emulated**: `sc61860/faceplate/build_svg_1475.py` draws its faceplate, its pictures are not generated yet (`build.sh`); missing are the machine in the core, and its table in `keys.py`.
+- **PC-1475: check on a real one**: the clock 768 000 cycles/s against its BEEP, `MEM` and `DSKF(3)` with 32 KB in slot 1 and 64 KB in slot 2 (here 31134 and 58624; a user reports `MEM` 28400), when BUSY shows. Its serial port is not wired, and it has no INSPECTOR views.
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
-- **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.
+- **PC-1360 and PC-1475 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of theirs.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
 - **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
 - **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).
@@ -378,7 +378,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
 ## Feature ideas
 
 - **More models:** ROMs at hand, not emulated yet: PC-1250/1251/1255;
-  PC-1245; PC-1253; PC-1350; PC-1425; PC-1450; PC-1475; PC-2500.
+  PC-1245; PC-1253; PC-1425; PC-1450; PC-2500.
 
 - **The ROM version of a run in the test driver** (OLD/NEW, A01-A04),
   chosen by version rather than by path, for the external tester's suite.
@@ -490,7 +490,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field. With `initial-content` it also takes any word: check it against the known classes, best before 1.0.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.
-- **Help pictures to take again**: `02-model-picker.png` and `08-settings-models.png` lack the PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261; so do the pictures of the model list on calc-u.org and in the App Store.
+- **Help pictures to take again**: `02-model-picker.png` and `08-settings-models.png` lack the PC-1421, PC-1460, PC-1350, PC-1350J, PC-1261 and PC-1475; so do the pictures of the model list on calc-u.org and in the App Store.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.

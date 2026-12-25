@@ -15,6 +15,7 @@ const FACE_ART = {
   "PC-1460": "pc1460.webp",
   "PC-1350": "pc1350.webp",
   "PC-1350J": "pc1350jp.webp",
+  "PC-1475": "pc1475.webp",
 };
 const FACE_ASPECT = {
   "PC-1500": 4000 / 1760,
@@ -30,4 +31,5 @@ const FACE_ASPECT = {
   "PC-1460": 2592 / 1034,
   "PC-1350": 2592 / 1048,
   "PC-1350J": 2592 / 1048,
+  "PC-1475": 2592 / 1048,
 };

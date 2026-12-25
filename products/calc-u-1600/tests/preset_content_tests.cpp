@@ -586,6 +586,7 @@ TEST(bundle_lists_todays_entries) {
                                            "startup pc1403/startup/default-pc1403.pc1403",
                                            "startup pc1360/startup/default-pc1360.pc1360",
                                            "startup pc1460/startup/default-pc1460.pc1460",
+                                           "startup pc1475/startup/default-pc1475.pc1475",
                                            "PC-1500 Plotter pc1500/plotter/lissajou-1500.pc1500",
                                            "PC-1500 Machine code pc1500/machine-code/memtest_1500a.pc1500a",
                                            "PC-1600 BASIC pc1600/basic/hanoi.pc1600",
@@ -602,7 +603,9 @@ TEST(bundle_lists_todays_entries) {
                                            "PC-1350 Printer pc1350/printer/calendar.pc1350",
                                            "PC-1460 Printer pc1460/printer/calendar.pc1460",
                                            "PC-1421 Printer pc1421/printer/calendar.pc1421",
-                                           "PC-1261 Printer pc1261/printer/calendar.pc1261"};
+                                           "PC-1261 Printer pc1261/printer/calendar.pc1261",
+                                           "PC-1475 Printer pc1475/printer/calendar.pc1475",
+                                           "PC-1475 RAM disk pc1475/ram-disk/ram-disk.pc1475"};
     CHECK(got == want);
     for (const auto& e : *entries) {
         if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
@@ -612,6 +615,7 @@ TEST(bundle_lists_todays_entries) {
         if (e.preset == "pc1460/printer/calendar.pc1460") CHECK(e.files == std::vector<std::string>{"pc1460/printer/calendar-1460.bas"});
         if (e.preset == "pc1421/printer/calendar.pc1421") CHECK(e.files == std::vector<std::string>{"pc1421/printer/calendar-1421.bas"});
         if (e.preset == "pc1261/printer/calendar.pc1261") CHECK(e.files == std::vector<std::string>{"pc1261/printer/calendar-1261.bas"});
+        if (e.preset == "pc1475/printer/calendar.pc1475") CHECK(e.files == std::vector<std::string>{"pc1475/printer/calendar-1475.bas"});
     }
 }
 

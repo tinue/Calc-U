@@ -15,7 +15,7 @@ The SC61860 models are:
 <!-- generated: models (tools/gen_models.py) -->
 
 **PC-1261**, **PC-1350**, **PC-1350J**, **PC-1360**, **PC-1401**, **PC-1402**,
-**PC-1403**, **PC-1403H**, **PC-1421** and **PC-1460**.
+**PC-1403**, **PC-1403H**, **PC-1421**, **PC-1460** and **PC-1475**.
 
 <!-- end generated -->
 

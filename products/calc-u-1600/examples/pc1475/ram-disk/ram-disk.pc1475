@@ -1,0 +1,21 @@
+# A 64 KB RAM card in slot 2 as the RAM disk F:, beside 32 KB of memory in
+# slot 1. As memory the ROM uses 32 KB of any card; as a RAM disk all 64 KB.
+#
+# SET MEM "1" keeps the memory to slot 1, INIT "F:" makes slot 2 the disk,
+# DSKF 3 shows its free bytes: 58624. SAVE "F:NAME" and LOAD "F:NAME" then
+# keep programs on it, FILES "F:" lists them.
+
+format-version: 2
+preset-name: RAM disk, 64 KB
+description: "32 KB of memory and a 64 KB RAM card as the RAM disk F:"
+family: PC-1475
+slot-1: { name: RAM card 32 KB }
+slot-2: { name: RAM card 64 KB }
+
+# Y answers RAM CARD S1 CLEAR O.K. ?, which ends in RUN mode.
+keys:
+  - key: y
+  - type: SET MEM "1"
+  - type: INIT "F:"
+  - type: DSKF 3
+  - expect: 58624.

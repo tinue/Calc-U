@@ -33,6 +33,7 @@ inline constexpr EveryModel kEveryModel[] = {
     {"PC-1460", "PC-1460", ".pc1460", "pc1460/startup/default-pc1460.pc1460"},
     {"PC-1350", "PC-1350", ".pc1350", ""},
     {"PC-1350J", "PC-1350", ".pc1350j", ""},
+    {"PC-1475", "PC-1475", ".pc1475", "pc1475/startup/default-pc1475.pc1475"},
 };
 
 // The models of each group, both in ascending order, as the settings and the

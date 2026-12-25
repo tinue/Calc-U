@@ -49,5 +49,12 @@
    "models": {"PC-1261": "1261"},
    "segments": "pc1261-segments.webp",
    "colours": "pc1261",
-   "switch": {"name": "slide", "option": "--switch=", "positions": {"off": "pc1261-off.webp", "run": null, "pro": "pc1261-pro.webp", "rsv": "pc1261-rsv.webp"}}}
+   "switch": {"name": "slide", "option": "--switch=", "positions": {"off": "pc1261-off.webp", "run": null, "pro": "pc1261-pro.webp", "rsv": "pc1261-rsv.webp"}}},
+  {"table": "pc1475",
+   "generator": "build_svg_1475.py",
+   "models": {"PC-1475": "1475"},
+   "segments": "pc1475-segments.webp",
+   "colours": "pc1475",
+   "switch": {"name": "power", "option": "--power=", "positions": {"on": null, "off": "pc1475-power-off.webp"}},
+   "keys": {"updown": "stat", "shift-right": "shift"}}
 ]

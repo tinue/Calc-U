@@ -29,6 +29,9 @@ const char* const kPc1360V2Files[] = {"PC1360-CPU.bin",     "PC1360-BANK6.bin", 
 const char* const kPc1261Files[] = {"PC1261-CPU.bin", "PC1261-BASIC.bin"};
 const char* const kPc1460Files[] = {"PC1460-INTROM.bin", "PC1460-BANK00.bin", "PC1460-BANK01.bin",
                                     "PC1460-BANK02.bin", "PC1460-BANK03.bin"};
+const char* const kPc1475Files[] = {"PC1475-CPU.bin",   "PC1475-BANK0.bin", "PC1475-BANK1.bin",
+                                    "PC1475-BANK2.bin", "PC1475-BANK3.bin", "PC1475-BANK4.bin",
+                                    "PC1475-BANK5.bin", "PC1475-BANK6.bin", "PC1475-BANK7.bin"};
 const char* const kPc1350Files[] = {"PC1350-CPU.bin", "PC1350-BASIC.bin"};
 const char* const kPc1350V0Files[] = {"PC1350-CPU.bin", "PC1350V0-BASIC.bin"};
 using c1403::test::has;
@@ -41,7 +44,7 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     CHECK(r.set == nullptr);
     CHECK(r.missing.runs.empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
-    std::string files, pc1401Files, pc1421Files, pc1360Files, pc1360V2Files, pc1261Files, pc1460Files, pc1350Files, pc1350V0Files;
+    std::string files, pc1401Files, pc1421Files, pc1360Files, pc1360V2Files, pc1261Files, pc1460Files, pc1350Files, pc1350V0Files, pc1475Files;
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1401Files) pc1401Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1421Files) pc1421Files += std::string("  ") + f + "  missing\n";
@@ -51,6 +54,7 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     for (const char* f : kPc1460Files) pc1460Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1350Files) pc1350Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1350V0Files) pc1350V0Files += std::string("  ") + f + "  missing\n";
+    for (const char* f : kPc1475Files) pc1475Files += std::string("  ") + f + "  missing\n";
     const std::string tail = "\nLooked in: " + empty.path().string() +
                              "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
     const std::string text =
@@ -60,7 +64,8 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
         "\nThe PC-1261 needs:\n" + pc1261Files +
         "\nThe PC-1460 needs:\n" + pc1460Files +
         "\nThe PC-1350 (variant 1) and the PC-1350J (variant 1) need:\n" + pc1350Files +
-        "\nThe PC-1350 (variant 0) and the PC-1350J (variant 0) need:\n" + pc1350V0Files + tail;
+        "\nThe PC-1350 (variant 0) and the PC-1350J (variant 0) need:\n" + pc1350V0Files +
+        "\nThe PC-1475 needs:\n" + pc1475Files + tail;
     CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1600", {}}), text);
 }
 
