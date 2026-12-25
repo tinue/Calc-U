@@ -1,7 +1,8 @@
 # Changelog
 
 ## [1.2.0] - work in progress
-- **PC-1350:** runs in the harness, with 8 and 16 KB RAM cards, CE-126P, cassette, BASIC listings and machine code; `switch export-link off` makes it the Japanese model (katakana).
+- **PC-1360:** ROM version 2 beside version 5: Machine ▸ ROM Version, Settings ▸ Models, `model: PC-1360:2` in a preset, `variant 2` in the harness.
+- **PC-1350:** runs in the harness, ROM version 1 or 0 (`model: PC-1350:0`), with 8 and 16 KB RAM cards, CE-126P, cassette, BASIC listings and machine code; `switch export-link off` makes it the Japanese model (katakana).
 - **PC-1421, PC-1261 and PC-1460, harness:** BASIC listings and BASIC tape images load and save, the PC-1421's with its financial keywords; assembly sources may name `pc1261` and `pc1460` in `.machine`.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 

@@ -49,7 +49,8 @@ namespace c1403 {
 class Pc140xMachine final : public Sc61860Machine {
 public:
     // `board`: the model's (buildBoard), its ROMs loaded.
-    Pc140xMachine(calcu::machine::MachineDescriptor, std::unique_ptr<Sc61860Board> board, const Model1403& model);
+    Pc140xMachine(calcu::machine::MachineDescriptor, std::optional<calcu::machine::VariantId> variant,
+                  std::unique_ptr<Sc61860Board> board, const Model1403& model);
 
     void reset() override;
     // With card slots switchedOn(); the others' a reset.

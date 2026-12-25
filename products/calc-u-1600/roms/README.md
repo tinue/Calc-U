@@ -51,9 +51,9 @@ From the public ROM repository
 | PC1261-CPU.bin, PC1261-BASIC.bin | 8 KB, 32 KB | the SC61860A11's mask ROM, 0000–1FFF, and the PC-1261's BASIC ROM, 8000–FFFF (harness only) | `dumps/pc1261/cpu-1261.rom`, `bas-1261.rom` |
 | PC1460-INTROM.bin, PC1460-BANK00.bin … PC1460-BANK03.bin | 8 KB, 16 KB each | the SC61860A29's mask ROM, 0000–1FFF, and the PC-1460's banks, 4000–7FFF, bank latch 00–03 (harness only) | `dumps/pc1460/introm.bin`, `extrom00.bin` … `extrom03.bin` |
 | PC1360-CPU.bin, PC1360-BANK0.bin … PC1360-BANK7.bin | 8 KB, 16 KB each | the PC-1360's mask ROM and its system ROM's banks 0–7 at 4000–7FFF, ROM version 5 | `dumps/pc1360/cpu-1360.rom`, `b0-1360.rom` … `b7-1360.rom` |
-| PC1360V2-BANK0.bin … PC1360V2-BANK5.bin, PC1360V2-BANK7.bin | 16 KB each | the banks of the PC-1360's ROM version 2 that differ from version 5; its mask ROM and bank 6 are version 5's files. No model runs it yet; the debugger knows its banks | `dumps/pc1360v2/b0-1360.rom` … |
+| PC1360V2-BANK0.bin … PC1360V2-BANK5.bin, PC1360V2-BANK7.bin | 16 KB each | the banks of the PC-1360's ROM version 2 that differ from version 5; its mask ROM and bank 6 are version 5's files | `dumps/pc1360v2/b0-1360.rom` … |
 | PC1350-CPU.bin, PC1350-BASIC.bin | 8 KB, 32 KB | the SC61860A13's mask ROM, 0000–1FFF, and the PC-1350's BASIC ROM, 8000–FFFF, ROM version 1 (harness only) | `dumps/pc1350/cpu-1350.rom`, `bas-1350.rom` |
-| PC1350V0-BASIC.bin | 32 KB | the BASIC ROM of the PC-1350's ROM version 0; its mask ROM is version 1's file. No model runs it yet; the debugger knows it | `dumps/pc1350v0/bas-1350.rom` |
+| PC1350V0-BASIC.bin | 32 KB | the BASIC ROM of the PC-1350's ROM version 0; its mask ROM is version 1's file (harness only) | `dumps/pc1350v0/bas-1350.rom` |
 
 The PC-1403H was dumped from our own machine; its images are byte-identical to
 the PC-1403's, so both models use the same files. The PC-1401's images run the

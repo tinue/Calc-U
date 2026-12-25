@@ -202,8 +202,6 @@ TEST(fetch_script_has_the_same_names_and_md5) {
     // All the SC61860 models', as their catalogue names them.
     const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::harnessCatalogue());
     for (const auto& f : sc61860.files) want.emplace_back(f.entry.fileName, f.entry.md5);
-    // The PC-1360's ROM version 2 and the PC-1350's version 0 are for the debugger's ROM sources: no model runs them.
-    std::erase_if(fetched, [](const auto& f) { return f.first.starts_with("PC1360V2-") || f.first.starts_with("PC1350V0-"); });
     std::sort(fetched.begin(), fetched.end());
     std::sort(want.begin(), want.end());
     CHECK(fetched == want);

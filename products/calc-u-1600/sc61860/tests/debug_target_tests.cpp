@@ -45,7 +45,7 @@ struct Rig {
         const MachineDescriptor& desc = *c1403::catalogue().model(ModelId{c1403::kPc1403H});
         const c1403::Model1403& model = *c1403::modelOf(c1403::kPc1403H);
         const std::span<const std::uint8_t> roms[] = {cpuRom, banks[0], banks[1], banks[2], banks[3]};
-        machine = std::make_unique<c1403::Pc140xMachine>(desc, c1403::buildBoard(model, roms), model);
+        machine = std::make_unique<c1403::Pc140xMachine>(desc, std::nullopt, c1403::buildBoard(model, roms), model);
         d = machine->debugging();
         t = &d->target(0);
         for (std::size_t i = 0; i < code.size(); ++i) t->poke(kMemory, kCode + i, code[i], {});

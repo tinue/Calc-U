@@ -122,6 +122,7 @@ it. In the window: **Models ▸ ROM**.
 
 - `[rom] PC-1500`: `A01`, `A03` or `A04`; empty: A04.
 - `[rom] PC-1600`: `New` or `Old`; empty: New.
+- `[rom] PC-1360`: `5` or `2`; empty: 5.
 
 A startup preset that names a ROM (`model: PC-1500:A03`) keeps its own. A
 preset you load yourself doesn't follow the setting: with `model:` and no ROM

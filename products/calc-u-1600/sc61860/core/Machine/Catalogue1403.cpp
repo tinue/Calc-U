@@ -33,7 +33,12 @@ MachineDescriptor descriptorOf(const Model1403& m) {
                     ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
                                         std::nullopt}};
     d.debugTargets = {DebugTargetId{"SC61860"}};   // Debug/Sc61860Debugging
-    d.roms = *m.roms;
+    if (m.roms->size() == 1) {
+        d.roms = m.roms->front().roms;
+    } else {
+        d.variants = *m.roms;
+        d.defaultVariant = m.roms->front().id;
+    }
     const auto pinOut = [](const char* id) {
         return PinOutDescriptor{PinOutId{id}, PinOutLevel::Functional, Takes::Chain, AfterChange::Nothing};
     };
@@ -128,7 +133,8 @@ BuildResult Builder1403::build(const BuildRequest& req, const Catalogue& cat) {
         else r.missingRoms.push_back(entry.fileName);
     }
     if (!r.missingRoms.empty()) return r;
-    auto machine = std::make_unique<Pc140xMachine>(*d, buildBoard(*model, images, req.soundRate), *model);
+    auto machine = std::make_unique<Pc140xMachine>(*d, req.variant ? req.variant : d->defaultVariant,
+                                                  buildBoard(*model, images, req.soundRate), *model);
     // The peripherals of the request (a preset's), plugged in at the build:
     // the build is the start, so nothing follows.
     for (const PeripheralRequest& p : req.peripherals)

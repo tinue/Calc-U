@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350` (the last four the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350[:1\|0]` (ROM version, default `1`; the last four the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |

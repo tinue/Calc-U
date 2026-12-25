@@ -22,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -499,6 +500,38 @@ TEST(dap1403_pc1401_rom_stop_shows_the_sdk_source) {
     const std::string path = calcu::sessions::textOf(t.source, "path");
     CHECK(path.rfind((folder / "pc1401").string(), 0) == 0);
     CHECK(t.line > 0);
+}
+
+// Of the ROM sources of both PC-1360 versions those of the running version
+// bind: a breakpoint in bank 0 holds in its file, not in the other's.
+TEST(dap1403_rom_sources_of_the_running_version) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), kNoRoms);
+    const fs::path folder = (fs::path(CALCU_SDK_DIR) / "machines/pc1360/disasm").lexically_normal();
+    const fs::path v5 = folder / "pc1360/PC1360-B0.asm", v2 = folder / "pc1360v2/PC1360V2-B0.asm";
+    SKIP_UNLESS(fs::exists(v5) && fs::exists(v2), "Calc-U-SDK is not at hand");
+    const calcu::testing::TempFolder tmp("c1360-dap-version");
+    for (const auto& [version, own, other] : {std::tuple{"5", v5, v2}, std::tuple{"2", v2, v5}}) {
+        const std::string preset = tmp.str() + "/v.pc1360";
+        calcu::testing::writeText(preset, std::string("format-version: 2\nmodel: PC-1360:") + version + "\n");
+        Fixture fx;
+        CHECK(fx.started());
+        Client c(fx);
+        c.begin();
+        c.request("attach", obj({{"preset", Value(preset)}, {"romSources", Value(folder.string())}}));
+        const auto holds = [&c](const fs::path& source) {
+            const std::vector<std::uint8_t> text = calcu::testing::readBytes(source.string());
+            const std::string all(text.begin(), text.end());
+            const auto at = static_cast<std::ptrdiff_t>(std::min(all.find("; 41D7  010D"), all.size()));   // LIJ 0D in both
+            const int line = 1 + static_cast<int>(std::count(all.begin(), all.begin() + at, '\n'));
+            const Value bps = c.request("setBreakpoints",
+                                        obj({{"source", obj({{"path", Value(calcu::files::fromPath(source))}})},
+                                             {"breakpoints", Value(Value::Array{obj({{"line", Value(line)}})})}}));
+            const Value* list = bps.find("breakpoints");
+            return list && list->elements() && calcu::sessions::boolOf(list->elements()->front(), "verified");
+        };
+        CHECK(holds(own));
+        CHECK(!holds(other));
+    }
 }
 
 // A jump the ROM builds in RAM (the far call's JP 40jj at FF8C, followed by

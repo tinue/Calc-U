@@ -45,6 +45,7 @@ TEST(settings_declaration_keys_and_defaults) {
         {"default-model.PC-1401", ""},      {"default-model.PC-1403", ""},
         {"default-model.PC-1500", ""},
         {"rom.PC-1500", ""},                {"rom.PC-1600", ""},
+        {"rom.PC-1360", ""},
         {"preset.PC-1360", ""},             {"preset.PC-1401", ""},
         {"preset.PC-1403", ""},             {"preset.PC-1500", ""},
         {"preset.PC-1600", ""},

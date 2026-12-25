@@ -26,7 +26,8 @@ run.
 | PC-1500 | ROM A01, A03 or A04 (the default) | **ROM Revision** |
 | PC-1500A | one ROM, no choice | — |
 | PC-1600 | ROM New (the default) or Old | **ROM Version** |
-| PC-14xx, PC-1360 | one ROM, no choice | — |
+| PC-1360 | ROM 5 (the default) or 2, the older one | **ROM Version** |
+| PC-14xx | one ROM, no choice | — |
 
 Which ROM a model starts with is a setting
 ([Default models](08-settings.md#default-models)).

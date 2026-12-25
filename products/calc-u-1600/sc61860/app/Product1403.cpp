@@ -140,13 +140,18 @@ DisplayFont1403 displayFont(const calcu::roms::RomSet* set) {
     g.cellWidth = 6;
     g.cellHeight = 8;
     g.left = Sc61860Lcd::kDotGlassTextLeft;
-    if (const auto* bank1 = rom("PC1360-BANK1.bin", 0x4000))
+    // Both ROM versions have the same glyphs at the same addresses.
+    const auto* bank1 = rom("PC1360-BANK1.bin", 0x4000);
+    if (!bank1) bank1 = rom("PC1360V2-BANK1.bin", 0x4000);
+    if (bank1)
         addGlyphs(g, *bank1, 0x4000, kPc1360Glyphs, kPc1360Backslash, kPc1360Tilde, /*mirrored=*/false);
     calcu::harness::GlyphFont& k = fonts.pc1350;
     k.cellWidth = 6;
     k.cellHeight = 8;
     k.left = Sc61860Lcd::kDotGlassTextLeft;
-    if (const auto* basic = rom("PC1350-BASIC.bin", 0x8000)) addPc1350Glyphs(k, *basic);
+    const auto* basic1350 = rom("PC1350-BASIC.bin", 0x8000);
+    if (!basic1350) basic1350 = rom("PC1350V0-BASIC.bin", 0x8000);
+    if (basic1350) addPc1350Glyphs(k, *basic1350);
     calcu::harness::GlyphFont& h = fonts.pc1261;
     h.cellWidth = 5;
     h.cellHeight = 7;

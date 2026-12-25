@@ -108,10 +108,11 @@ plugged-in peripherals:
   ![The PC-1500 ROM Revision menu](images/02-rom-menu-pc1500.png)
 
 - **PC-1600:** **ROM Version** New (the default) or Old: the BASIC ROM.
+- **PC-1360:** **ROM Version** 5 (the default) or 2.
 - **CE-1600P ROM**, while the CE-1600P is plugged in: New (the default) or
   Old ([The plotters](05-peripherals.md#the-plotters)).
 
-The PC-14xx and the PC-1360 have one ROM each and no choice here.
+The PC-14xx have one ROM each and no choice here.
 
 ![The Machine menu](images/02-machine-menu.png)
 
