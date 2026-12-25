@@ -14,6 +14,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -466,6 +467,21 @@ TEST(pc1460_card_keeps_its_program) {
     other.machine->advance(other.machine->descriptor().tickRate);
     other.type({"basic", "basic", "l", "i", "s", "t", "enter"});
     CHECK(other.runUntil("10:PRINT 7*6", 2.0));
+}
+
+// A key typed right after the slide has moved is not lost: the ROM's key wait
+// takes the move first.
+TEST(pc1261_typing_follows_the_slide_switch) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    for (const char* moves : {"pro run", "mode mode", "rsv run", "pro rsv mode"}) {
+        c1403::test::Run r;
+        if (!c1403::test::ready(r, c1403::kPc1261)) return;
+        std::istringstream keys(moves);
+        for (std::string key; keys >> key;) CHECK(r.done("key " + key));
+        CHECK(r.done("type 6*7"));
+        CHECK(r.done("wait"));
+        CHECK_EQ(r.line("expect 42."), std::string("done\n"));
+    }
 }
 
 // The PC-1261's MODE: RUN and PRO in turn, SHIFT and MODE to RSV, from there

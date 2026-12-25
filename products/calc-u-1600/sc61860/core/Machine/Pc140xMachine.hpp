@@ -90,6 +90,8 @@ private:
     void powerSwitch(bool on);
     void slideTo(const std::string& position);
     void slideMoved();   // the slide's control follows the keyboard
+    // The ROM's key wait has taken the slide's position as its mode.
+    bool slideTaken() const;
     void releaseResetKey();
     // A machine with card slots switched off with its POWER switch and on
     // again: the mark its OFF routine leaves in (20-27), Model1403::powerOffMark
@@ -138,6 +140,8 @@ private:
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
+    std::string slideAt_;                // the slide's position as last moved
+    bool slidePending_ = false;          // the ROM has not scanned the keys at it yet
     bool scanned_ = false;
     bool resetKeyHeld_ = false;   // C·CE, held by reset() until the ROM's next scan returns
 

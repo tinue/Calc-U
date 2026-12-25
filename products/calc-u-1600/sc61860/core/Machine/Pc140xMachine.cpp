@@ -27,6 +27,9 @@ const CapabilityId kPrinterControlsId{"printer/controls"};
 const CapabilityId kPrinterPaperId{"printer/paper-output"};
 const CapabilityId kPrinterCassetteId{"printer/media-place/cassette-recorder"};
 const CapabilityId kPrinterTapeId{"printer/tape-deck"};
+// The PC-1261's mode, b0-b3: 1 RSV and 2 PRO as the IB lines the slide joins,
+// 4 OFF, 8 RUN [ROM:pc1261/cpu-1261.rom@18DA].
+constexpr std::uint16_t kSlideMode = 0x203C;
 
 } // namespace
 
@@ -389,7 +392,19 @@ void Pc140xMachine::slideTo(const std::string& position) {
     controls_.set(ControlId{kPowerSwitch}, on);
 }
 
-void Pc140xMachine::slideMoved() { controls_.moved(ControlId{kSlideSwitch}, board_->keyboard().slidePosition()); }
+void Pc140xMachine::slideMoved() {
+    const std::string at = board_->keyboard().slidePosition();
+    controls_.moved(ControlId{kSlideSwitch}, at);
+    if (at == slideAt_) return;
+    slideAt_ = at;
+    slidePending_ = true;
+}
+
+bool Pc140xMachine::slideTaken() const {
+    const Sc61860Keyboard& keys = board_->keyboard();
+    const int mode = keys.powerSwitchOff() ? 4 : keys.slideJoins() ? keys.slideJoins() : 8;
+    return (board_->peek(kSlideMode) & 0x0F) == mode;
+}
 
 // The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start
 // finds the A5 marker of an orderly power-off missing and keeps the RAM
@@ -431,6 +446,9 @@ void Pc140xMachine::releaseResetKey() {
 bool Pc140xMachine::isKeyReady() const {
     const Sc61860& cpu = board_->cpu();
     if (cpu.off()) return false;
+    // The key wait takes a moved slide for a key: one pressed before it has
+    // done so is lost [ROM:pc1261/cpu-1261.rom@114C].
+    if (slidePending_) return false;
     if (model_.keyHeldMask && (board_->peek(model_.keyHeldAddress) & model_.keyHeldMask)) return false;
     if (cpu.halted()) return true;
     return scanned_ && tickCount() - lastScan_ < scanWindow_;
@@ -457,6 +475,7 @@ int Pc140xMachine::runOne() {
     if (cpu.pc() == model_.keyScan && !cpu.halted()) {
         scanned_ = true;
         lastScan_ = tickCount();
+        if (slidePending_ && slideTaken()) slidePending_ = false;
     }
     const bool scanEnds = resetKeyHeld_ && cpu.pc() == model_.keyScanReturn && !cpu.halted();
     const int n = cpu.step();
