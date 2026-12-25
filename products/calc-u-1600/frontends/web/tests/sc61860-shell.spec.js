@@ -31,13 +31,13 @@ test('the model picker lists every model', async ({ page }) => {
   const picker = page.locator(c('bar-model'));
   const label = (row) => row.locator('.calcu-shell-label').allTextContents();
   await picker.click();
-  expect(await label(page.locator(c('bar-model-menu')))).toEqual(['PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500A', 'PC-1600']);
+  expect(await label(page.locator(c('bar-model-menu')))).toEqual(['PC-1261', 'PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500A', 'PC-1600']);
   await page.keyboard.press('Escape');
   await expect(page.locator(c('bar-model-menu'))).toHaveCount(0);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
   expect(await label(page.locator(c('item-model')).locator(':scope > ul > li > .calcu-shell-row'))).toEqual(
-    ['PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500A', 'PC-1600']);
+    ['PC-1261', 'PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500A', 'PC-1600']);
   // A group with more models is a submenu: a click only opens it.
   await page.locator(c('item-model-group-PC-1401')).click();
   expect(await label(page.locator(`${c('item-model-group-PC-1401')} > ul`))).toEqual(['PC-1401', 'PC-1402']);

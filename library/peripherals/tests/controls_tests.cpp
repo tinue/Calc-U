@@ -138,3 +138,40 @@ TEST(wrong_form_refused) {
     CHECK(c->set(ControlId{"feed"}, true) == ControlCall::WrongForm);
     CHECK(c->list() == before && m->controlEvents().empty());
 }
+
+// A slide: moved to a position by name in any case, or a step on, turning at
+// its ends; the owner hears each move once, and not what it reports itself.
+TEST(slide_moves_and_steps_between_its_ends) {
+    std::vector<std::string> heard;
+    ControlTable t({ControlDescriptor{ControlId{"slide"}, ControlForm::Slide, "", "", {"off", "run", "pro", "rsv"}},
+                    ControlDescriptor{ControlId{"power"}, ControlForm::Switch},
+                    ControlDescriptor{ControlId{"feed"}, ControlForm::Key}},
+                   nullptr, [&](const ControlId& id, const std::string& p) { heard.push_back(id.value + " " + p); });
+    const ControlId slide{"slide"}, power{"power"};
+    const auto at = [&] { return positionOf(t.list()[0]); };
+    CHECK_EQ(at(), std::string("off"));
+    std::string path;
+    for (int i = 0; i < 7; ++i) {
+        CHECK(t.move(slide, "step") == ControlCall::Done);
+        path += at() + " ";
+    }
+    CHECK_EQ(path, std::string("run pro rsv pro run off run "));
+    CHECK_EQ(heard.size(), std::size_t(7));
+    CHECK(t.move(slide, "PRO") == ControlCall::Done);
+    CHECK(t.move(slide, "pro") == ControlCall::Done);   // it is there: no move
+    CHECK(heard.size() == 8 && heard.back() == "slide pro");
+    t.moved(slide, "run");                              // the owner moved it down: a step goes on down
+    CHECK(at() == "run" && heard.size() == 8);
+    CHECK(t.move(slide, "step") == ControlCall::Done);
+    CHECK_EQ(at(), std::string("off"));
+    CHECK(t.move(slide, "cal") == ControlCall::UnknownPosition);
+    CHECK(t.set(slide, true) == ControlCall::WrongForm);
+    CHECK(t.move(ControlId{"feed"}, "step") == ControlCall::WrongForm);
+    CHECK(t.move(ControlId{"lamp"}, "step") == ControlCall::UnknownControl);
+    // A switch has the positions on and off.
+    CHECK(t.move(power, "step") == ControlCall::Done && t.on(power));
+    CHECK_EQ(positionOf(t.list()[1]), std::string("on"));
+    CHECK(t.move(power, "Off") == ControlCall::Done && !t.on(power));
+    CHECK(t.move(power, "run") == ControlCall::UnknownPosition);
+    CHECK(positionOf(t.list()[2]).empty());
+}

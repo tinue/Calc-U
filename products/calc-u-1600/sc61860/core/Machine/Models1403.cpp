@@ -152,7 +152,7 @@ const std::vector<Model1403>& models() {
          true, 2, false, true, "cls", 0x287C, 0x01},   // [ROM:pc1360/cpu-1360.rom@017A]
         {kPc1261, kPc1261, "SC61860A11", B::Pc1261, Board1261::kCyclesPerSecond, &Sc61860Keyboard::pc1261(),
          &Sc61860Lcd::pc1261(), &kPc1261Roms, Board1261::kRamStart, Board1261::kRamEnd, &kPc1261SystemRam,
-         &kPc1261Basic, 0x03C1, 0x0424, kTraceModelPc1261, false, 0, false, false, "cce", 0x662B,
+         &kPc1261Basic, 0x03C1, 0x0424, kTraceModelPc1261, false, 0, true, true, "cce", 0x662B,
          0x01},   // [ROM:pc1261/cpu-1261.rom@1195]
         {kPc1460, kPc1460, "SC61860A29", B::B, Board1403::kCyclesPerSecond, &Sc61860Keyboard::pc1460(), &Sc61860Lcd::pc1403(),
          &kPc1460Roms, 0x8000, 0x10000, &kPc1403SystemRam, &kPc1460Basic, 0x0E68, 0x0EC6, kTraceModelPc1460, true, 1,

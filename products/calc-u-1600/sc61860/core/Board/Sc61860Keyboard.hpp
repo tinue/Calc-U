@@ -78,6 +78,13 @@ public:
     // in turn, `shifted` (its SHIFT is lit) to RSV, from there back to RUN.
     // Nothing at OFF.
     void modeKey(bool shifted);
+    // Where the slide switch is: a position's name, "off" at OFF; empty on a
+    // machine without one.
+    static constexpr const char* kSlideOff = "off";
+    std::string slidePosition() const {
+        if (matrix_->positions.empty()) return {};
+        return powerOff_ ? kSlideOff : matrix_->positions[position_].name;
+    }
     // The IB lines the slide switch joins with IB4 where it is now; none at OFF.
     std::uint8_t slideJoins() const {
         return powerOff_ || matrix_->positions.empty() ? 0 : matrix_->positions[position_].joins;

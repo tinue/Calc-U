@@ -32,7 +32,11 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
     l.dots.cellColumns = g.cellColumns;
     l.dots.cellStride = g.cellStride;
     l.dots.w = ((g.cells - 1) * g.cellStride + g.cellColumns) * g.pitchX;
-    l.dots.h = g.cellRows * g.pitchY;
+    if (g.lines > 1) {
+        l.dots.cellRows = g.cellRows;
+        l.dots.cellStrideY = g.lineStride;
+    }
+    l.dots.h = ((g.lines - 1) * g.lineStride + g.cellRows) * g.pitchY;
     for (std::size_t i = 0; i < lcd.indicatorCount; ++i) {
         const faceplate::Indicator& s = lcd.indicators[i];
         DotMatrixIndicator ind;
@@ -86,6 +90,11 @@ const DotMatrixLayout& pc1350jLcdLayout() {
     return l;
 }
 
+const DotMatrixLayout& pc1261LcdLayout() {
+    static const DotMatrixLayout l = make(faceplate::pc1261Layout(), faceplate::pc1261Lcd(), kPc1261Colours);
+    return l;
+}
+
 std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     using calcu::shell::Colour;
     std::vector<std::pair<std::string, Colour>> out;
@@ -99,6 +108,7 @@ std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     add(kPc1460Colours, faceplate::pc1460Lcd().palette);
     add(kPc1360Colours, faceplate::pc1360Lcd().palette);
     add(kPc1350Colours, faceplate::pc1350Lcd().palette);
+    add(kPc1261Colours, faceplate::pc1261Lcd().palette);
     return out;
 }
 

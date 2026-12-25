@@ -8,8 +8,8 @@ startup presets. The full list of the product's keys is
 [Preset sections](10-preset-sections.md).
 
 The file name ends with the model: `.pc1500`, `.pc1500a`, `.pc1600`,
-`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`
-or `.pc1350j`.
+`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`,
+`.pc1350j` or `.pc1261`.
 
 ## The smallest preset
 
@@ -58,12 +58,12 @@ slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 A floppy disk and a cassette are steps, since they change while the computer
 runs ([below](#media-steps)).
 
-### The PC-14xx and the PC-13xx
+### The PC-14xx, the PC-13xx and the PC-1261
 
 ```yaml
 format-version: 2
 model: PC-1403H
-printer: CE-126P              # every PC-14xx, PC-13xx
+printer: CE-126P              # every PC-14xx, PC-13xx, PC-1261
 disk-drive: CE-140F           # PC-1403H, PC-1403, PC-1460, PC-1360
 keys:
   - key: y                    # answers MEMORY ALL CLEAR O.K.?
@@ -87,7 +87,8 @@ keys:
   and the PC-1460 can't run anything; the PC-1350 and PC-1350J can, and take an 8 or 16 KB card.
 - **A folder as a drive:** `host-drive: { folder: … }` on the PC-1403H,
   PC-1403, PC-1460 and PC-1360.
-- **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-13xx.
+- **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-13xx; on the PC-1261 `run`,
+  `pro` and `rsv` move the slide switch to that position.
 
 ## Loading a BASIC program
 
@@ -104,7 +105,7 @@ keys:
   - type: RUN
 ```
 
-- **On a PC-14xx or PC-13xx** a program loads in any mode and replaces
+- **On a PC-14xx, PC-13xx or PC-1261** a program loads in any mode and replaces
   the one in memory; no `NEW` is needed.
 - **Before a `program:` section** on the other models, leave the computer in PRO mode after
   `NEW0`, as above, and switch to RUN mode afterwards. For a PC-1500
@@ -114,7 +115,7 @@ keys:
 - `file:` works like **File ▸ Load Program…**
   ([Loading a BASIC program](09-basic-programs.md)) and is fast: the file
   is a `.bas` listing, a tokenized `.bbin`, a cassette WAV, or on a
-  PC-14xx and PC-13xx a tape image (`.tap`). What the
+  PC-14xx, PC-13xx and PC-1261 a tape image (`.tap`). What the
   file holds decides how it is loaded, as when you drop it on the window.
 - `text: |` holds the listing in the preset itself and loads it as
   `file:` loads a `.bas` file. Empty lines and lines that start with `#`
@@ -192,7 +193,8 @@ Besides the [family's steps](../../../library/help/06-presets.md#steps):
 |---|---|
 | `- expect: 11834` | Stops the preset with an error unless one line of the display contains that text. A backslash is written `\\`, a character outside ASCII `\xHH` (its code); between slashes (`/ERROR 1\b/`) the text is a regular expression |
 | `- sync-clock:` | Sets the computer's clock from your computer's. Put it last: a preset runs at full speed, so the clock runs ahead. For the models with a clock (PC-1500, PC-1500A, PC-1600) |
-| `- switch: power off` / `on` | Moves the POWER switch of a PC-14xx or PC-13xx |
+| `- switch: power off` / `on` | Moves the POWER switch of a PC-14xx or PC-13xx, or switches a PC-1261 off and on |
+| `- switch: slide pro` | Moves the slide switch of the PC-1261 to `off`, `run`, `pro` or `rsv` |
 
 The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 `resume:`, `debug-panel:`) are not available on the Sharp models.
@@ -200,8 +202,8 @@ The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 **Key IDs for `key:`:** a single letter, digit, or `+ - * / = ( ) .`;
 `enter`, `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`,
 `off`, `up`, `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`);
-on the PC-1600 also `ctrl`, `kbii` and `bs`. The PC-14xx and the PC-13xx
-have [their own IDs](10-preset-sections.md#key-ids-of-the-pc-14xx-and-the-pc-13xx).
+on the PC-1600 also `ctrl`, `kbii` and `bs`. The PC-14xx, the PC-13xx
+and the PC-1261 have [their own IDs](10-preset-sections.md#key-ids-of-the-pc-14xx-the-pc-13xx-and-the-pc-1261).
 
 ## The examples
 

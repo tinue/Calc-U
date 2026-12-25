@@ -4,6 +4,7 @@
 // indicators (each top-row one with a caption, a mode bar without), its dot
 // grid the LCD's geometry.
 
+#include <algorithm>
 #include <set>
 #include <string>
 #include <variant>
@@ -47,7 +48,9 @@ std::vector<Group> groups() {
             Group{faceplate::pc1350Layout(), faceplate::pc1350Lcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
                   "pc1350-power-off.webp", 2, {"PRINT", "RSV", "KANA"}},
             Group{faceplate::pc1350jLayout(), faceplate::pc1350jLcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
-                  "pc1350jp-power-off.webp", 2, {"PRINT", "RSV"}}};
+                  "pc1350jp-power-off.webp", 2, {"PRINT", "RSV"}},
+            Group{faceplate::pc1261Layout(), faceplate::pc1261Lcd(), Sc61860Keyboard::pc1261(), Sc61860Lcd::pc1261(), 56,
+                  "pc1261-off.webp", 1, {"RSV", "PRO", "RUN"}}};   // the slide switch shows its mode
 }
 
 template <class R> bool inside(const R& r, double w, double h) {
@@ -70,26 +73,41 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         }
         CHECK_EQ(shifts, gr.shiftWells);
         const std::set<std::string> core = c1403::test::coreKeys(gr.keys);
+        // The slide switch's positions and its MODE are keys without a well.
+        const auto onSlide = [&gr](const std::string& n) {
+            return !gr.keys.positions.empty() &&
+                   (n == c1403::Sc61860Keyboard::kMode ||
+                    std::any_of(gr.keys.positions.begin(), gr.keys.positions.end(), [&n](const auto& p) { return n == p.name; }));
+        };
         CHECK_EQ(core.size(), gr.keyCount);
         for (const std::string& n : core)
-            if (!rects.count(n)) CHECK_EQ(n, std::string("a key with a rect"));
+            if (!rects.count(n) && !onSlide(n)) CHECK_EQ(n, std::string("a key with a rect"));
         for (const std::string& n : rects)
             if (!core.count(n)) CHECK_EQ(n, std::string("a core key id"));
-        // The power switch is the machine's control, not a key; the art shows it ON.
+        // The switch is the machine's control, not a key; the art shows it ON (the slide: at RUN).
         CHECK_EQ(lay.switchCount, std::size_t{1});
         if (lay.switchCount != 1) continue;
         const auto& power = lay.switches[0];
-        CHECK_EQ(std::string(power.name), std::string(c1403::Pc140xMachine::kPowerSwitch));
+        const bool slide = !gr.keys.positions.empty();
+        CHECK_EQ(std::string(power.name), std::string(slide ? c1403::Pc140xMachine::kSlideSwitch : c1403::Pc140xMachine::kPowerSwitch));
         CHECK(!rects.count(power.name));
         CHECK(!core.count(power.name));
         CHECK(inside(power, lay.imageWidth, lay.imageHeight));
-        CHECK(power.artOn);
-        CHECK_EQ(std::string(power.overlay), std::string(gr.overlay));
+        CHECK(calcu::shell::overlayAt(power, slide ? "run" : "on") == nullptr);
+        const char* off = calcu::shell::overlayAt(power, "off");
+        CHECK(off && std::string(off) == gr.overlay);
+        // The machine's own controls: `power`, and the slide with the art's positions.
+        const auto controls = c1403::Pc140xMachine::controls(gr.keys);
+        CHECK_EQ(controls.size(), std::size_t{slide ? 2u : 1u});
+        CHECK(controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
+              controls[0].form == calcu::machine::ControlForm::Switch);
+        if (!slide || controls.size() != 2) continue;
+        CHECK(controls[1].id.value == power.name && controls[1].form == calcu::machine::ControlForm::Slide);
+        std::vector<std::string> drawn;
+        for (std::size_t p = 0; p < power.positionCount; ++p) drawn.emplace_back(power.positions[p].position);
+        CHECK(drawn == controls[1].positions);
+        CHECK((drawn == std::vector<std::string>{"off", "run", "pro", "rsv"}));
     }
-    const auto controls = c1403::Pc140xMachine::controls();
-    CHECK_EQ(controls.size(), std::size_t{1});
-    CHECK(controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
-          controls[0].form == calcu::machine::ControlForm::Switch);
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
@@ -132,13 +150,15 @@ TEST(faceplate1403_dot_grid_is_the_lcd) {
             CHECK(d.y0 >= lay.lcdRect.y && bottom <= lay.lcdRect.y + lay.lcdRect.h);
             continue;
         }
-        CHECK_EQ(d.cells, g->cells->columns * g->cells->rows);
+        CHECK_EQ(d.cells, g->cells->columns);
+        CHECK_EQ(d.lines, g->cells->rows);
+        CHECK(d.lines == 1 || d.lineStride > d.cellRows);
         CHECK_EQ(d.cellColumns, g->cells->cellWidth);
         CHECK_EQ(d.cellRows, g->cells->cellHeight);
         CHECK(d.cellStride > d.cellColumns);
         // The last dot of the last cell lies inside the LCD rectangle.
         const double right = d.x0 + ((d.cells - 1) * d.cellStride + d.cellColumns - 1) * d.pitchX + d.dotW;
-        const double bottom = d.y0 + (d.cellRows - 1) * d.pitchY + d.dotH;
+        const double bottom = d.y0 + ((d.lines - 1) * d.lineStride + d.cellRows - 1) * d.pitchY + d.dotH;
         CHECK(d.x0 >= lay.lcdRect.x && right <= lay.lcdRect.x + lay.lcdRect.w);
         CHECK(d.y0 >= lay.lcdRect.y && bottom <= lay.lcdRect.y + lay.lcdRect.h);
     }

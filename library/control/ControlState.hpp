@@ -135,7 +135,8 @@ struct ControlState final : sessions::PayloadOf<ControlState> {
     bool same(const ControlState&) const;
     // One object, keys in the order of the fields; `reason` only where
     // `available` is false; `controls` as [{place, peripheral, id, form, on, label, shortLabel}],
-    // `machineControls` as [{id, form, on, label, shortLabel}];
+    // `machineControls` as [{id, form, on, label, shortLabel, and of a slide
+    // positions, position}];
     // `product` as {name: value}.
     sessions::Value toValue() const override;
 

@@ -28,7 +28,7 @@ struct Rgba {
     std::uint8_t r, g, b, a;
 };
 
-// The dot matrix: `cells` cells of cellColumns x cellRows dots; the top-left
+// The dot matrix: `lines` lines, `lineStride` pitches apart, of `cells` cells of cellColumns x cellRows dots; the top-left
 // corner of the dot of cell c, column x, row y lies at
 // (x0 + (c * cellStride + x) * pitchX, y0 + y * pitchY), dotW x dotH large.
 struct DotGrid {
@@ -37,6 +37,8 @@ struct DotGrid {
     double dotW, dotH;
     int cells, cellColumns, cellRows;
     double cellStride;
+    int lines;
+    double lineStride;
 };
 
 // An indicator: its box and the caption printed in it (empty: a bar).
@@ -88,5 +90,9 @@ const calcu::shell::FaceplateLayout& pc1350Layout();
 const Lcd& pc1350Lcd();
 const calcu::shell::FaceplateLayout& pc1350jLayout();
 const Lcd& pc1350jLcd();
+// The PC-1261's: two lines of cells, and a slide switch for the power and
+// the mode in place of the POWER switch (the control `slide`, drawn at RUN).
+const calcu::shell::FaceplateLayout& pc1261Layout();
+const Lcd& pc1261Lcd();
 
 } // namespace c1403::faceplate

@@ -216,8 +216,8 @@ Its members, in this order:
 | `places` | `[{place, connector, pinOut, available, reason?, empty: {available, reason?}, fitting: [choice]}]`; a choice is `{id, name, plugged, variant?, variants: [{id, available, reason?}], available, reason?}` |
 | `mediaPlaces` | `[{id, owner?: {place, peripheral}, kind, passage: "holding" \| "pass-through", sides: [..], insert: {available, reason?}}]` |
 | `panels` | `[{kind, owner?: {place, peripheral}, connected?}]`; `paper` is the one panel kind the library knows; its owner is the printer plugged in (`connected: true`), else the one plugged in last while the model has a place it fits (`connected: false`: its paper stays shown, its name dimmed), else none |
-| `controls` | `[{place, peripheral, id, form: "key" \| "switch", on, label, shortLabel}]` |
-| `machineControls` | `[{id, form: "key" \| "switch", on, label, shortLabel}]` |
+| `controls` | `[{place, peripheral, id, form: "key" \| "switch" \| "slide", on, label, shortLabel, positions?, position?}]` |
+| `machineControls` | `[{id, form: "key" \| "switch" \| "slide", on, label, shortLabel, positions?, position?}]` |
 | `actions` | `[{command, available, reason?}]`, in the order `reset`, `cold-boot`, `load-preset`, `open` |
 | `product` | `{<prefixed name>: value, …}`: the product's own entries, unread by the library |
 
@@ -242,10 +242,14 @@ Its members, in this order:
   panel's below the chrome's `paperRowCompactWidth`, `shell::paperRowCompact`);
   both are the peripheral descriptor's, filled in: `label` is the ID where
   none is declared, `shortLabel` the label where none is declared.
+- A control of the form `slide` is a switch of several positions:
+  `positions` names them in their order (`["off", "run", "pro", "rsv"]`),
+  `position` is the one it is at. The other forms have neither.
 - `machineControls` lists the machine's own controls, those outside its
   keys (the PC-1403's POWER switch, `power`; `on` is ON), as `controls`
   lists a peripheral's: its descriptor's `controls`, with their positions
-  now. Empty for a machine without any. A faceplate that draws one is a
+  now. The PC-1261's slide switch is the slide `slide`, and `power` is its
+  position OFF as a switch. Empty for a machine without any. A faceplate that draws one is a
   `switches` entry of the product's faceplate map.
 
 ## 6. Typing
@@ -331,14 +335,20 @@ Its members, in this order:
 
 | Name | Shape | Arguments | Value |
 |---|---|---|---|
-| `set-control` | command | `{peripheral?, place?, control, on}` | — |
+| `set-control` | command | `{peripheral?, place?, control, on}`, `{peripheral?, place?, control, position}` | — |
 
 The peripheral and control are matched in any case. A switch is set; a
-control of the form key is pressed (`on: true`) or let up. Without a
+control of the form key is pressed (`on: true`) or let up. A slide takes
+`position`: one of its positions, or `step`, one position on from where it
+is, turning at its ends, as a click on the faceplate's moves it; a switch
+takes `on`, `off` and `step` too. Without a
 peripheral (absent or empty) the control is one of the machine's own
 (`machineControls`). Refused: `No <peripheral> is plugged in.`, `The
 <peripheral> has no controls.`, `The <peripheral> has no control
-<control>.`, without a peripheral `The <model> has no control <control>.`
+<control>.`, without a peripheral `The <model> has no control <control>.`;
+`The control <control> of the <owner> has no position <position>.`, and
+for a slide without one `The control <control> of the <owner> takes a
+position: <position>, ….`
 
 ## 9. Media
 

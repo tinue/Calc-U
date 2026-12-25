@@ -6,6 +6,11 @@
     <file alias="pc1500.webp">faceplates/pc1500.webp</file>
     <file alias="pc1500A.webp">faceplates/pc1500A.webp</file>
     <file alias="pc1600.webp">faceplates/pc1600.webp</file>
+    <file alias="pc1261-off.webp">faceplates/pc1261-off.webp</file>
+    <file alias="pc1261-pro.webp">faceplates/pc1261-pro.webp</file>
+    <file alias="pc1261-rsv.webp">faceplates/pc1261-rsv.webp</file>
+    <file alias="pc1261-segments.webp">faceplates/pc1261-segments.webp</file>
+    <file alias="pc1261.webp">faceplates/pc1261.webp</file>
     <file alias="pc1350-power-off.webp">faceplates/pc1350-power-off.webp</file>
     <file alias="pc1350-segments.webp">faceplates/pc1350-segments.webp</file>
     <file alias="pc1350.webp">faceplates/pc1350.webp</file>

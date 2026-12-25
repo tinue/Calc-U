@@ -105,7 +105,7 @@ TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
+    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
         CHECK_EQ(r.model(), std::string(model));
     }
@@ -184,7 +184,9 @@ TEST(app1403_lcd_layout_is_the_generators) {
                          Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
                                c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"},
                          Group{c1403::lcd::pc1421LcdLayout(), c1403::faceplate::pc1421Layout(),
-                               c1403::faceplate::pc1421Lcd(), c1403::Sc61860Lcd::pc1421(), "PC-1421"}}) {
+                               c1403::faceplate::pc1421Lcd(), c1403::Sc61860Lcd::pc1421(), "PC-1421"},
+                         Group{c1403::lcd::pc1261LcdLayout(), c1403::faceplate::pc1261Layout(),
+                               c1403::faceplate::pc1261Lcd(), c1403::Sc61860Lcd::pc1261(), "PC-1261"}}) {
         const shell::DotMatrixLayout& l = g.l;
         const auto& art = g.art;
         const auto& lcd = g.lcd;
@@ -201,6 +203,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
         }
         std::set<std::string> core;
         for (const auto& ind : c1403::Sc61860Lcd::descriptor(g.panel).indicators) core.insert(ind.name);
+        if (g.panel.lines == 2)   // the PC-1261's slide switch shows its mode, not the glass
+            for (const char* mode : {"RUN", "PRO", "RSV"}) CHECK_EQ(core.erase(mode), std::size_t{1});
         CHECK(names == core);
         // The first dot's centre, in art units, as the generator draws it.
         const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
@@ -342,7 +346,7 @@ TEST(app1403_web_part_requests) {
     }
     const sessions::ReplyMessage small = r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1403"}}));
     CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
-    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1261"}})).done);
+    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1262"}})).done);
 }
 
 // Both families have module slots: a picker lists the media of its own model
@@ -448,6 +452,48 @@ TEST(app1403_power_switch_set_control) {
     CHECK_EQ(none.reason, std::string("The PC-1403H has no control lamp."));
     const auto& lay = c1403::faceplate::pc1403Layout();
     CHECK(lay.switchCount == 1 && std::string(lay.switches[0].name) == "power");
+}
+
+// The PC-1261's slide switch: the control `slide`, moved by `set-control` to
+// a position or a step on, by the keys of its positions, and at OFF one with
+// `power`.
+TEST(app1403_slide_switch_set_control) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    Rig r(c1403::kPc1261);
+    const auto state = [&r]() -> std::string {   // the slide's position, and `power`'s
+        const auto* cs = r.controlState();
+        if (!cs || cs->machineControls.size() != 2) return {};
+        const auto& own = cs->machineControls;
+        return own[1].id.value + " " + calcu::peripherals::positionOf(own[1]) + ", " + own[0].id.value + " " +
+               calcu::peripherals::positionOf(own[0]);
+    };
+    const sessions::CommandName set{"set-control"};
+    const auto after = [&](const char* control, const char* position) {
+        const std::string was = state();
+        CHECK(r.send(set, Value::object({{"control", control}, {"position", position}})).done);
+        r.until([&] { return state() != was; });
+        return state();
+    };
+    CHECK_EQ(state(), std::string("slide run, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide pro, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide rsv, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide pro, power on"));
+    CHECK_EQ(after("SLIDE", "off"), std::string("slide off, power off"));
+    CHECK_EQ(after("slide", "step"), std::string("slide run, power on"));
+    CHECK_EQ(after("slide", "rsv"), std::string("slide rsv, power on"));
+    CHECK_EQ(after("power", "off"), std::string("slide off, power off"));
+    CHECK_EQ(after("power", "on"), std::string("slide rsv, power on"));   // where it was
+    const Value form = r.controlState()->toValue();
+    const Value* own = form.find("machineControls");
+    CHECK(own && own->elements() && own->elements()->size() == 2);
+    if (!own || !own->elements() || own->elements()->size() != 2) return;
+    const Value& slide = own->elements()->back();
+    CHECK(text(slide.find("form")) == "slide" && text(slide.find("position")) == "rsv");
+    CHECK(slide.find("positions") && slide.find("positions")->elements() && slide.find("positions")->elements()->size() == 4);
+    CHECK_EQ(r.send(set, Value::object({{"control", "slide"}, {"position", "cal"}})).reason,
+             std::string("The control slide of the PC-1261 has no position cal."));
+    CHECK_EQ(r.send(set, Value::object({{"control", "slide"}, {"on", true}})).reason,
+             std::string("The control slide of the PC-1261 takes a position: off, run, pro, rsv."));
 }
 
 #ifdef CALCU_WEB_TEST_AIDS

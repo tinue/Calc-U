@@ -6,6 +6,8 @@
 #   pc1421.webp                                                    (build_svg.py)
 #   pc1460.webp                                                    (build_svg_1450.py)
 #   pc1360.webp                                                    (build_svg_1360.py, the PC-1360's own generator)
+#   pc1261.webp, pc1261-off.webp, pc1261-pro.webp, pc1261-rsv.webp, pc1261-segments.webp
+#                                                                 (build_svg_1261.py: the slide switch at RUN, overlays for the rest)
 #   pc1350.webp, pc1350jp.webp                                     (build_svg_1360.py: the PC-1350 and the PC-1350J)
 #   pc1403h-power-off.webp, pc1401-power-off.webp, pc1421-power-off.webp, pc1460-power-off.webp, pc1360-power-off.webp,
 #   pc1350-power-off.webp, pc1350jp-power-off.webp
@@ -71,6 +73,17 @@ for model in 1360 1350 1350jp; do
 done
 own build_svg.py 1421 --power off & pids="$pids $!"
 own build_svg_1450.py 1460 --switch power=off & pids="$pids $!"
+# The PC-1261: the slide switch at RUN, an overlay for each other position.
+{ uv run "$HERE/build_svg_1261.py" -o "$TMP/pc1261.svg"
+  "$WEBP" "$TMP/pc1261.png" "$OUT/pc1261.webp"
+  for position in off pro rsv; do
+      uv run "$HERE/build_svg_1261.py" --switch "$position" -o "$TMP/pc1261-$position-face.svg"
+      uv run --script "$HERE/overlay.py" "$TMP/pc1261.png" "$TMP/pc1261-$position-face.png" "$TMP/pc1261-layout.json" \
+          "$TMP/pc1261-$position.png"
+      "$WEBP" --lossless "$TMP/pc1261-$position.png" "$OUT/pc1261-$position.webp"
+  done
+  uv run "$HERE/build_svg_1261.py" --segments-art -o "$TMP/seg1261.svg"
+  "$WEBP" --lossless "$TMP/seg1261.png" "$OUT/pc1261-segments.webp"; } & pids="$pids $!"
 for pid in $pids; do wait "$pid"; done
 # Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.
 for model in 1403h 1401; do

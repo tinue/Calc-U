@@ -1,6 +1,6 @@
 #pragma once
 // What the product's tests share: the ROM set of roms/ for every model,
-// the harness's PC-1421 too (a test that needs it is skipped without it),
+// the PC-1421 too (a test that needs it is skipped without it),
 // looked up once; a model built on it; a model's board on no ROMs; the
 // core's key ids.
 #include <memory>

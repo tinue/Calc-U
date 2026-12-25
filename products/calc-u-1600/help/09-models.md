@@ -18,6 +18,7 @@ every product. This page says what they mean on the models of Calc-U-1600.
 | PC-1460 | SC61860 | a RAM card | 24 characters |
 | PC-1360 | SC61860 | one or two RAM cards | 4 lines of 24 characters |
 | PC-1350, PC-1350J | SC61860 | 4 KB, and a RAM card | 4 lines of 24 characters |
+| PC-1261 | SC61860 | 10 KB | 2 lines of 24 characters |
 
 A model whose ROM files are missing or damaged can't be chosen; the others
 run.
@@ -31,7 +32,7 @@ run.
 | PC-1600 | ROM New (the default) or Old | **ROM Version** |
 | PC-1360 | ROM 5 (the default) or 2, the older one | **ROM Version** |
 | PC-1350, PC-1350J | ROM 1 (the default) or 0, the older one | **ROM Version** |
-| PC-14xx | one ROM, no choice | — |
+| PC-14xx, PC-1261 | one ROM, no choice | — |
 
 Which ROM a model starts with is a setting
 ([Default models](08-settings.md#default-models)).
@@ -50,13 +51,13 @@ Each of them ends when the machine is ready for keys again.
 | **Power cycle** | switched off and on again: all memory is kept | the same |
 | **Cold boot** | the machine's own memory is emptied, as taking the batteries out would (the PC-1500 has no ALL RESET of its own) | the internal memory is emptied: the PC-1600's ALL RESET |
 
-On the PC-14xx and the PC-13xx:
+On the PC-14xx, the PC-13xx and the PC-1261:
 
-| | PC-14xx | PC-13xx |
+| | PC-14xx | PC-13xx, PC-1261 |
 |---|---|---|
 | **Reset** | the memory is kept; the computer is in CAL mode again | the memory and the RAM cards are kept; the computer is in RUN mode |
 | **Power cycle** | the same | the same |
-| **Cold boot** | the memory is emptied; the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` | the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`; Y empties the card. The PC-1350 and PC-1350J empty their memory without asking |
+| **Cold boot** | the memory is emptied; the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` | the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`; Y empties the card. The PC-1350, PC-1350J and PC-1261 empty their memory without asking |
 
 **Memory modules.** A Reset and a power cycle keep what is in a module. A
 Cold boot also empties a RAM module that has no battery of its own (CE-151,

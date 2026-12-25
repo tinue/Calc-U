@@ -14,6 +14,7 @@ product [rom] PC-1360
 product [rom] PC-1350
 product [rom] PC-1350J
 family [preset] <model>
+product [preset] PC-1261
 product [preset] PC-1350
 product [preset] PC-1360
 product [preset] PC-1401

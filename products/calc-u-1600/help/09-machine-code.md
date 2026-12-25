@@ -4,8 +4,8 @@
 below), or a machine-code file on
 a cassette WAV (see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav)),
 and writes it into the calculator's memory. It runs the code only where
-the file's header names where to start. The PC-14xx and the PC-13xx have
-[their own section](#on-the-pc-14xx-and-the-pc-13xx). On a
+the file's header names where to start. The PC-14xx, the PC-13xx and the PC-1261 have
+[their own section](#on-the-pc-14xx-the-pc-13xx-and-the-pc-1261). On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
 where it goes and which CPU it is for; Calc-U-1600 never changes them. What
 happens next depends on the file:
@@ -90,7 +90,7 @@ and start the program; stop at breakpoints in your `.asm` source; step
 through it; and show registers and memory. It also works for ROM code. See
 [Debugger](07-debugger.md).
 
-## On the PC-14xx and the PC-13xx
+## On the PC-14xx, the PC-13xx and the PC-1261
 
 **File ▸ Load Program…** takes these files with SC61860 code:
 
@@ -112,6 +112,7 @@ The code must lie in the model's memory, or nothing is written:
 | PC-1460 | the RAM card, up to &FFFF |
 | PC-1360 | the RAM cards, up to &FFFF |
 | PC-1350, PC-1350J | &6000–&6FFF, and the RAM card below it: from &4000 (8 KB) or &2000 (16 KB) |
+| PC-1261 | &4000–&67FF |
 
 After loading, the INSPECTOR says how to keep BASIC off the code and how to
 start it. For three bytes at &8030 on a PC-1403H:
@@ -122,7 +123,7 @@ start it. For three bytes at &8030 on a PC-1403H:
 3. In RUN mode, type `CALL &8030`.
 
 On the PC-1401, PC-1402 and PC-1421 the `POKE` goes to &46E1, on the PC-1350 and PC-1350J
-to &6F01. Type the two
+to &6F01, on the PC-1261 to &66E1. Type the two
 statements one by one: joined with `:` they are ERROR 1.
 
 Code with a start address is started for you with its `CALL`. That needs

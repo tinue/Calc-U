@@ -10,17 +10,28 @@ namespace calcu::peripherals {
 
 namespace {
 
-// Sets the switch `control` (any case), or presses (`on`) or lets up the
-// key; false: the owner has no such control.
-bool operate(Controls& controls, std::string_view control, bool on) {
-    for (const auto& info : controls.list()) {
-        if (!machine::sameIgnoringCase(info.id.value, control)) continue;
-        const ControlCall r = info.form == machine::ControlForm::Switch ? controls.set(info.id, on)
-                              : on                                       ? controls.press(info.id)
-                                                                         : controls.release(info.id);
-        return r == ControlCall::Done;
-    }
-    return false;
+// Carries out `set-control` on the control `control` (any case) of the
+// owner called `owner`: moves a switch or a slide to `position` when there
+// is one, else sets the switch, or presses (`on`) or lets up the key.
+sessions::CommandOutcome operate(Controls* controls, const std::string& owner, const std::string& control,
+                                 const std::string& position, bool on) {
+    if (controls)
+        for (const auto& info : controls->list()) {
+            if (!machine::sameIgnoringCase(info.id.value, control)) continue;
+            if (info.form == machine::ControlForm::Slide && position.empty()) {
+                std::string names;
+                for (const std::string& p : info.positions) names += (names.empty() ? "" : ", ") + p;
+                return sessions::Refused{"The control " + info.id.value + " of the " + owner + " takes a position: " + names + "."};
+            }
+            const ControlCall r = !position.empty()                           ? controls->move(info.id, position)
+                                  : info.form == machine::ControlForm::Switch ? controls->set(info.id, on)
+                                  : on                                        ? controls->press(info.id)
+                                                                              : controls->release(info.id);
+            if (r == ControlCall::Done) return sessions::Done{};
+            if (!position.empty())
+                return sessions::Refused{"The control " + info.id.value + " of the " + owner + " has no position " + position + "."};
+        }
+    return sessions::Refused{"The " + owner + " has no control " + control + "."};
 }
 
 } // namespace
@@ -35,13 +46,10 @@ void PeripheralsPart::attach(sessions::SessionSetup& s) {
         const std::string peripheral = sessions::textArg(args, "peripheral");
         const std::string place = sessions::textArg(args, "place");
         const std::string control = sessions::textArg(args, "control");
+        const std::string position = sessions::textArg(args, "position");
         const bool on = sessions::flagArg(args, "on");
         // No peripheral: one of the machine's own controls.
-        if (peripheral.empty()) {
-            Controls* own = machineControl(*m, control);
-            if (own && operate(*own, control, on)) return sessions::Done{};
-            return sessions::Refused{"The " + m->model().value + " has no control " + control + "."};
-        }
+        if (peripheral.empty()) return operate(machineControl(*m, control), m->model().value, control, position, on);
         // The plugged peripheral by its ID in any case, at the place when one is named.
         const machine::PlugEntry* at = nullptr;
         const machine::Plugged plugged = m->plugged();
@@ -53,8 +61,7 @@ void PeripheralsPart::attach(sessions::SessionSetup& s) {
         if (!at) return sessions::Refused{"No " + peripheral + " is plugged in."};
         Controls* controls = controlsCapability(*m, machine::PeripheralOwner{at->peripheral, at->place});
         if (!controls) return sessions::Refused{"The " + at->peripheral.value + " has no controls."};
-        if (operate(*controls, control, on)) return sessions::Done{};
-        return sessions::Refused{"The " + at->peripheral.value + " has no control " + control + "."};
+        return operate(controls, at->peripheral.value, control, position, on);
     });
 }
 

@@ -205,7 +205,7 @@ file decides:
 | a module (`.module.yaml`), a RAM card (`.ramcard.yaml`), a floppy disk (`.floppy.yaml`) or a cassette (`.cassette.yaml`) | put into its place from where it lies and saved back there; a module only when it is clear which slot it goes into (the PC-1500's one slot, or a module that fits only one), a disk only while a floppy drive is there |
 | a BASIC listing, or tokenized BASIC (`.bbin`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code with a CE-158 or PC-1600 header | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
-| a program of a PC-14xx or PC-13xx: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
+| a program of a PC-14xx, PC-13xx or PC-1261: a tape image (`.tap`) or bare program lines (`.img`) | **File ▸ Load Program…** ([BASIC programs](09-basic-programs.md)) |
 | machine code from a CE-140F disk (`SAVE M`) | **File ▸ Load Program…** ([Machine code](09-machine-code.md)) |
 | machine code without a header, in a `.bin` file | **File ▸ Load Program…**, which asks for the address |
 | an assembly source (`.asm`) with a `.machine` | assembled, then **File ▸ Load Program…** of the file it gives ([Machine code](09-machine-code.md)) |

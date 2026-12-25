@@ -7,17 +7,18 @@
 #include <QPointF>
 #include <QString>
 #include <QWidget>
+#include <map>
 #include <string>
 #include <vector>
 
 // A faceplate drawn from a picture (shell::FaceplateLayout): the art
 // letterboxed in the widget (aspect kept, centred; heightForWidth), each
-// switch in the position the art does not show drawn with its overlay, the
+// switch in a position the art does not show drawn with its overlay, the
 // keys live input holds drawn pressed in the chrome's `key-pressed` colour,
 // and the product's LCD widget kept on the LCD's rectangle at every size.
 // The pointer on it is the shell's (Shell::setFaceplate with the layout's hit
 // map and geometry()), but for a press on a switch: the view's own, which
-// asks for the other position (switchSet).
+// asks for its next position (switchPressed).
 
 namespace calcu::qt6 {
 
@@ -32,9 +33,9 @@ public:
     // nothing.
     void setFaceplate(const shell::FaceplateLayout& layout, const QString& art);
     const QString& art() const { return art_; }
-    // The position of the switch `name` (on); a name the layout has not is
-    // passed over.
-    void setSwitch(const std::string& name, bool on);
+    // The position of the switch `name` (peripherals::positionOf); a name the
+    // layout has not is passed over.
+    void setSwitch(const std::string& name, const std::string& position);
     // Whether the switch `name` is drawn with its overlay.
     bool overlayShown(const std::string& name) const;
     // The centre of the switch `name` in widget pixels; (-1, -1) if none.
@@ -73,8 +74,8 @@ public:
 
 signals:
     void artChanged();   // its size or its art changed
-    // A press on the switch `name` asks for its other position.
-    void switchSet(const QString& name, bool on);
+    // A press on the switch `name` asks for its next position.
+    void switchPressed(const QString& name);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -87,8 +88,8 @@ private:
     QString art_;
     QPixmap artPixmap_;
     QPixmap pixmap_;                  // the art with the overlays of the switches it does not show
-    std::vector<QPixmap> overlays_;   // parallel to the layout's switches
-    std::vector<bool> switchOn_;      // parallel to the layout's switches
+    std::vector<std::map<std::string, QPixmap>> overlays_;   // parallel to the layout's switches: by position
+    std::vector<std::string> positions_;                     // parallel to them: where each is; empty: as the art
     shell::FittedLayout fitted_;   // art, key and LCD rectangles at the current size, widget-local
     QWidget* lcd_ = nullptr;
     std::vector<std::string> held_;

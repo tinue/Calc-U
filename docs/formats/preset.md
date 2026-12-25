@@ -12,7 +12,7 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 
 - **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
   `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1360`, `.pc1460`, `.pc1350`,
-  `.pc1350j`, `.pc1421` or `.pc1261` (the last the harness only). The suffix doesn't choose the
+  `.pc1350j`, `.pc1421` or `.pc1261`. The suffix doesn't choose the
   model; `model:` or `family:` does (§3.5).
 - **Contents:** top-level keys of three sorts:
   - **Header keys** describe the preset or its machine. They act on the
@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1350[:1\|0]` and `PC-1350J[:1\|0]` (ROM version, default `1`), `PC-1460`, `PC-1421`, `PC-1261` (the last the harness only) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (ROM version, default `5`), `PC-1350[:1\|0]` and `PC-1350J[:1\|0]` (ROM version, default `1`), `PC-1460`, `PC-1421`, `PC-1261` [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
@@ -620,7 +620,7 @@ Their meaning is the subject of [§6](#6-speed-and-waiting).
 | Step | Where | Meaning |
 |---|---|---|
 | `printer-trace: on` / `off` | [59] | Set the PC-100C's TRACE switch (the paper trace, not a CPU trace). Needs `printer: PC-100C`. Without the step, TRACE is off after the build |
-| `switch: <switch> on` / `off` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1360, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. |
+| `switch: <switch> on` / `off`, `switch: slide off` / `run` / `pro` / `rsv` | [1403] | Set one of the machine's own switches, named in any case: `power` is the POWER switch of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1350, PC-1350J and PC-1360, on the PC-1261 the OFF position of its slide switch (`on`: ON). OFF while the machine waits for a key switches it off; back at ON it starts again with its memory kept. `slide` is the slide switch of the PC-1261, moved to the position named. |
 | `cut-paper:` | [all] | Cut the paper of the printer that is plugged in, as the GUI's Cut Paper does: its picture and text go to the clipboard first, then it is cut. On the Web, and in a host without a clipboard (the harness), it is only cut. Each printer keeps its own paper; the others stay as they are. Without a printer: no effect. Never fails |
 | `copy-paper:` | [all] | Copy the paper of the printer that is plugged in to the clipboard, as the GUI's Copy Paper does; the paper stays. On the Web, and in a host without a clipboard, and on an empty paper: no effect. Without a printer: no effect. Never fails |
 
@@ -947,7 +947,8 @@ ASCII spellings of the printer names with characters outside ASCII:
   PRO in turn, `shift mode` to RSV, from there back to RUN. The machine has no
   such key;
 - `run`, `pro`, `rsv`: the positions of the slide switch. Pressing one leaves
-  the slide there; a new machine is at `run`. OFF is `switch: power off`.
+  the slide there, as `switch: slide <position>` does; a new machine is at
+  `run`. OFF is `switch: slide off` or `switch: power off`.
 
 HELP is `shift 7`, SML `shift 8`, INS `shift right`, DEL `shift left`.
 `( ) , ; : @ ^` and the other signs are shifted too; `type:` presses SHIFT

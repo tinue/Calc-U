@@ -84,7 +84,7 @@ std::optional<std::vector<std::string>> Sc61860Inspector::view(const std::string
     if (n == "dump-display") {
         std::vector<std::string> out;
         for (int i = 0; i < layout_.displayDrivers; ++i) {
-            const std::uint32_t at = layout_.displayRam + static_cast<std::uint32_t>(i) * kDisplayDriverStep;
+            const std::uint32_t at = layout_.displayRam + static_cast<std::uint32_t>(i) * layout_.displayStep;
             if (i > 0) out.push_back("");
             for (std::string& line : dump("Display RAM", at, at + 0xBF)) out.push_back(std::move(line));
         }
