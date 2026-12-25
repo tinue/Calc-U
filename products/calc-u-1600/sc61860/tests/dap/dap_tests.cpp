@@ -531,9 +531,9 @@ TEST(dap1403_rom_sources_of_the_running_version) {
         CHECK(fx.started());
         Client c(fx);
         c.begin();
-        c.request("attach", obj({{"preset", Value(preset)}, {"romSources", Value(folder.string())}}));
+        c.request("attach", obj({{"preset", Value(preset)}, {"romSources", Value(calcu::files::fromPath(folder))}}));
         const auto holds = [&c](const fs::path& source) {
-            const std::vector<std::uint8_t> text = calcu::testing::readBytes(source.string());
+            const std::vector<std::uint8_t> text = calcu::testing::readBytes(source);
             const std::string all(text.begin(), text.end());
             const auto at = static_cast<std::ptrdiff_t>(std::min(all.find("; 41D7  010D"), all.size()));   // LIJ 0D in both
             const int line = 1 + static_cast<int>(std::count(all.begin(), all.begin() + at, '\n'));
