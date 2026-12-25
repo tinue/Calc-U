@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes every list of models that cannot read the C++ catalogue, from models.json.
+"""Writes every list of models that cannot read the C++ catalogue, from models.json, and the tables of examples/README.md.
 
   tools/gen_models.py           rewrite them
   tools/gen_models.py --check   exit 1 if one differs or a model lacks an entry by hand
@@ -9,6 +9,10 @@ names of their listings in sc61860/tools/read_trace.py: either way this checks t
 
 models.json is the catalogue's own (tests/models_json_tests.cpp writes and checks it). A file of nothing else is
 written whole; in the others only the lines between `generated: models` and `end generated` are.
+
+In examples/README.md a table per folder (`generated: examples <folder>`) comes from the presets' own headers, and a
+new folder gets its section. The text around the tables is written by hand; it has to name the BASIC, assembly and
+shell files that no preset loads, as those have no header. A folder with a README.md of its own is described there.
 """
 
 import importlib.util
@@ -97,6 +101,19 @@ def help_table():
     return rows + [""]
 
 
+def bank_table():
+    """The numbers of each model's ROM banks, a row for all with the same."""
+    rows = ["", "| Models | `bank` |", "|---|---|"]
+    numbers = {}
+    for m in ordered(SC61860):
+        first, count = m["firstBank"], m["banks"]
+        text = f"`0x{first:02x}` to `0x{first + count - 1:02x}`" if count else "none: no ROM banks"
+        numbers.setdefault(text, []).append(m["id"])
+    for text in sorted(numbers, key=lambda t: (t.startswith("none"), numbers[t])):
+        rows.append(f"| {', '.join(numbers[text])} | {text} |")
+    return rows + [""]
+
+
 def preset_keys():
     """The settings key of each group's startup preset."""
     rows = [""]
@@ -151,6 +168,100 @@ def rom_table():
     return rows + [""]
 
 
+# ── The examples' README ──
+
+EXAMPLES = PRODUCT / "examples"
+GROUPS = {g.lower().replace("-", ""): sorted(m["id"] for m in MODELS if m["group"] == g)
+          for g in unique(m["group"] for m in MODELS)}   # {folder: its models}
+
+
+def header(text, key):
+    """The value of a preset's or a module definition's top-level `key:`, "" without it."""
+    found = re.search(rf"^{key}: *(.*?) *$", text, re.M)
+    return found[1].strip('"') if found else ""
+
+
+def machine(preset, text, models):
+    """The Machine column: the models the preset runs on and what it puts on them."""
+    parts = [header(text, "model") or (models[0] if len(models) == 1 else "both" if len(models) == 2 else "all")]
+    printer = header(text, "printer")
+    if printer == "CE-1600P" and re.search(r"^ *- floppy:", text, re.M):
+        printer += "/F"   # the CE-1600F is the drive in the CE-1600P
+    parts += [printer, header(text, "interface")]
+    for slot in ("slot-1", "slot-2"):
+        fitted = re.fullmatch(r"\{ *(name|file): *(.*?) *\}", header(text, slot))
+        if fitted and fitted[1] == "file":
+            parts.append(header((preset.parent / fitted[2]).read_text(encoding="utf-8"), "module-name"))
+        elif fitted:
+            parts.append(fitted[2])
+    if header(text, "host-drive"):
+        parts.append("host drive")
+    return " + ".join(p for p in parts if p)
+
+
+def example_presets():
+    """{folder: {its folder ("printer"): [(preset, its text)]}}, the startup presets under "startup"."""
+    suffixes = {"." + m["extension"] for m in MODELS}
+    found = {folder: {} for folder in GROUPS}
+    for preset in sorted(EXAMPLES.rglob("*"), key=lambda p: p.as_posix().lower()):
+        parts = preset.relative_to(EXAMPLES).parts
+        if preset.suffix not in suffixes or len(parts) < 3 or (EXAMPLES / parts[0] / parts[1] / "README.md").exists():
+            continue
+        if parts[0] not in GROUPS:
+            sys.exit(f"examples/{'/'.join(parts)}: {parts[0]}/ is no group of models")
+        found[parts[0]].setdefault(parts[1], []).append((preset, preset.read_text(encoding="utf-8")))
+    return found
+
+
+def examples_readme(old):
+    found = example_presets()
+    title = {folder: f"{folder}/ — {' and '.join(models)}" for folder, models in GROUPS.items()}
+    tables = {"": ["", "| Folder | Models | Startup preset |", "|---|---|---|"]}
+    for folder, models in GROUPS.items():
+        anchor = re.sub(r"[^\w -]", "", title[folder].lower()).replace(" ", "-")
+        startup = [header(text, "description") for _, text in found[folder].get("startup", [])]
+        tables[""].append(f"| [{folder}/](#{anchor}) | {', '.join(models)} | {'; '.join(startup) or '—'} |")
+        for sub, presets in found[folder].items():
+            if sub != "startup":
+                tables[f"{folder}/{sub}"] = ["", "| File | Machine | What it does |", "|---|---|---|"] + [
+                    f"| `{p.relative_to(EXAMPLES / folder / sub).as_posix()}` | {machine(p, text, models)} "
+                    f"| {header(text, 'description')} |" for p, text in presets]
+
+    # The sections: of each group of models one, in it one per folder.
+    sections = re.split(r"^(?=## )", old, flags=re.M)
+    for folder in GROUPS:
+        at = next((i for i, s in enumerate(sections) if s.startswith(f"## {folder}/")), len(sections))
+        if at == len(sections):
+            sections[-1] = sections[-1].rstrip("\n") + "\n\n"
+            sections.append("\n")
+        body = sections[at].partition("\n")[2]
+        for name in tables:
+            if name.startswith(folder + "/") and f"generated: examples {name} " not in body:
+                body = ((body.rstrip("\n") + "\n" if body.strip() else "") + f"\n### {name.partition('/')[2]}/\n\n"
+                        f"<!-- generated: examples {name} (tools/gen_models.py) -->\n<!-- end generated -->\n\n")
+        sections[at] = f"## {title[folder]}\n" + ("" if body.startswith("\n") else "\n") + body
+    text = "".join(sections).rstrip("\n") + "\n"
+
+    def fill(match):
+        if match[2] not in tables:
+            sys.exit(f"examples/README.md: no preset in {match[2]}/, remove its section")
+        return match[1] + "\n".join(tables[match[2]] + [""]) + "\n" + match[4]
+    return re.sub(r"(^<!-- generated: examples ?(\S*) \([^\n]*\n)(.*?)(^<!-- end generated)", fill, text, flags=re.S | re.M)
+
+
+def undescribed():
+    """The files of the examples that no preset loads and examples/README.md does not name."""
+    readme = (EXAMPLES / "README.md").read_text(encoding="utf-8")
+    loaded = {(preset.parent / file).resolve() for folders in example_presets().values()
+              for presets in folders.values() for preset, text in presets
+              for file in re.findall(r"^ *file: *(.*?) *$", text, re.M)}
+    for path in sorted(EXAMPLES.rglob("*")):
+        own = any((up / "README.md").exists() for up in path.parents if EXAMPLES in up.parents)
+        if path.suffix in (".bas", ".asm", ".sh") and not own and path.resolve() not in loaded \
+                and f"`{path.name}`" not in readme:
+            yield f"examples/README.md does not name {path.relative_to(EXAMPLES).as_posix()}, which no preset loads"
+
+
 WHOLE = {"models.cmake": cmake, "frontends/web/src/models.js": web}
 REGIONS = {
     f"{QT}/calc-u-1600.qrc": qrc,
@@ -163,10 +274,12 @@ REGIONS = {
     "roms/README.md": rom_table,
     "help/01-introduction.md": lambda: paragraph(each("**{id}**", ordered(SC61860))),
     "help/06-presets.md": lambda: paragraph(each("`.{extension}`", ordered(MODELS))),
+    "help/07-debugger.md": bank_table,
     "help/08-settings.md": preset_keys,
     "help/09-models.md": help_table,
     "help/help.yaml": help_names,
 }
+README = "examples/README.md"
 REGION = re.compile(r"(^[^\n]*generated: models[^\n]*\n)(.*?)(^[^\n]*end generated[^\n]*$)", re.S | re.M)
 
 
@@ -182,11 +295,13 @@ def main():
     if args not in ([], ["--check"]):
         sys.exit(__doc__)
     stale = []
-    for name in [*WHOLE, *REGIONS]:
+    for name in [*WHOLE, *REGIONS, README]:
         path = PRODUCT / name
         old = path.read_bytes().decode("utf-8") if path.exists() else ""
         if name in WHOLE:
             new = WHOLE[name]()
+        elif name == README:
+            new = examples_readme(old)
         else:
             write = REGIONS[name]
             new = region(old, write(old) if write is help_names else write(), name)
@@ -196,7 +311,7 @@ def main():
         if not args:
             path.write_bytes(new.encode("utf-8"))
             print(f"updated {name}")
-    lacking = list(missing())
+    lacking = [*missing(), *undescribed()]
     for problem in lacking:
         print(problem)
     if args and stale:

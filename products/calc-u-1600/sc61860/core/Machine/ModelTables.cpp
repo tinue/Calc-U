@@ -72,6 +72,23 @@ constexpr CharKey kPc1261Chars[] = {{U'(', "1", true},     {U')', "2", true},   
 constexpr CodeRange kPc1403Ranges[] = {{0x1D36, 0x1FCF}, {0xFF8C, 0xFF8E}, {0x4000, 0x40FF}, {0x4100, 0x420B, 0x08}};
 constexpr CodeRange kPc1460Ranges[] = {{0x1D36, 0x1FCF}, {0xFF8C, 0xFF8E}, {0x4000, 0x40FF}, {0x4100, 0x420B, 0x00}};
 
+// The eight-bank ROMs do the same at addresses of their own: in the CPU ROM
+// BANKCALL and BANKJUMP, the call of bank 1 for bank 3, the CALL_BANKn and the
+// fixed entry table with its tails; the JP 40jj they build at CALL_JP; and in
+// each bank its number, jump vectors and stubs, up to its last JP BANKCALL.
+// Bank 6 of the PC-1360 has one vector and no stub. The PC-1360's ROM versions
+// 5 and 2 share the CPU ROM, and their banks' vectors and stubs end alike.
+// [ROM:pc1360/cpu-1360.rom@1283, 1A04, 1E80; ROM:pc1475/cpu-1475.rom@1380,
+// 19D3, 1DFE, 1E80]
+constexpr CodeRange kPc1360Ranges[] = {
+    {0x1283, 0x12DA}, {0x1A04, 0x1A35}, {0x1E80, 0x1F75}, {0xFF0D, 0xFF0F},
+    {0x4000, 0x435D, 0}, {0x4000, 0x418A, 1}, {0x4000, 0x4143, 2}, {0x4000, 0x40CC, 3},
+    {0x4000, 0x414E, 4}, {0x4000, 0x4147, 5}, {0x4000, 0x4003, 6}, {0x4000, 0x4061, 7}};
+constexpr CodeRange kPc1475Ranges[] = {
+    {0x1380, 0x13D9}, {0x19D3, 0x19E2}, {0x1DFE, 0x1E6E}, {0x1E80, 0x1FDE}, {0xFD7D, 0xFD7F},
+    {0x4000, 0x434C, 0}, {0x4000, 0x4212, 1}, {0x4000, 0x418C, 2}, {0x4000, 0x40FA, 3},
+    {0x4000, 0x4196, 4}, {0x4000, 0x4245, 5}, {0x4000, 0x41D4, 6}, {0x4000, 0x4123, 7}};
+
 } // namespace
 
 // The PC-140x's and the PC-1261's 5 x 7, the PC-1360's and the PC-1350's 5 x 8
@@ -88,5 +105,7 @@ constexpr std::span<const CharKey> kPc1261CharKeys = kPc1261Chars;
 
 constexpr std::span<const CodeRange> kPc1403FarCalls = kPc1403Ranges;
 constexpr std::span<const CodeRange> kPc1460FarCalls = kPc1460Ranges;
+constexpr std::span<const CodeRange> kPc1360FarCalls = kPc1360Ranges;
+constexpr std::span<const CodeRange> kPc1475FarCalls = kPc1475Ranges;
 
 } // namespace c1403

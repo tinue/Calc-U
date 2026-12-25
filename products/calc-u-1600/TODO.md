@@ -172,7 +172,6 @@ Paths are relative to `sc61860/`.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
 - **PC-1475: check on a real one**: the clock 768 000 cycles/s against its BEEP, `MEM` and `DSKF(3)` with 32 KB in slot 1 and 64 KB in slot 2 (here 31134 and 58624; a user reports `MEM` 28400), when BUSY shows. Its serial port is not wired, and it has no INSPECTOR views.
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
-- **PC-1360 and PC-1475 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of theirs.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
 - **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
 - **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).

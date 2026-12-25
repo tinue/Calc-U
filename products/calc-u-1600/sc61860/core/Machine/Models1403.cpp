@@ -221,7 +221,7 @@ const std::vector<Model1403>& models() {
          .systemRam = &kPc1360SystemRam, .basic = &kPc1360Basic, .keyScan = 0x00B5, .keyScanReturn = 0x0116,
          .resetKey = "cls", .keyHeldAddress = 0x287C, .keyHeldMask = 0x01,   // [ROM:pc1360/cpu-1360.rom@017A]
          .coldStartAnswer = "y", .startupPreset = "examples:pc1360/startup/default-pc1360.pc1360",
-         .font = &kPc1360Font, .charKeys = kPc1360CharKeys},
+         .font = &kPc1360Font, .charKeys = kPc1360CharKeys, .passThrough = kPc1360FarCalls},
         {.id = kPc1261, .group = kPc1261, .traceModel = 6,
          .cpu = "SC61860A11", .board = &kPc1261Board, .cyclesPerSecond = kCyclesPerSecond,
          .keys = &Sc61860Keyboard::pc1261(), .panel = &Sc61860Lcd::pc1261(), .roms = &kPc1261Roms,
@@ -251,7 +251,7 @@ const std::vector<Model1403>& models() {
          .systemRam = &kPc1360SystemRam, .basic = &kPc1475Basic, .keyScan = 0x1B2D, .keyScanReturn = 0x1B88,
          .keyHeldAddress = 0x2A7C, .keyHeldMask = 0x01,   // [ROM:pc1475/cpu-1475.rom@1592]
          .coldStartAnswer = "y", .startupPreset = "examples:pc1475/startup/default-pc1475.pc1475",
-         .font = &kPc1475Font},
+         .font = &kPc1475Font, .passThrough = kPc1475FarCalls},
     });
     return m;
 }

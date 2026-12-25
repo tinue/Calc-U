@@ -9,9 +9,9 @@ Every SC61860 model offers one debug target, `SC61860`
 |---|---|
 | Registers | `A B I J X Y K L M N` (internal RAM 02, 03, 00, 01, 04-05, 06-07, 08-0B), `P Q R` (7 bits), `DP`, `PC` (16 bits), `C`, `Z` (1 bit); values before the next instruction, all writable |
 | Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, on a model with ROM banks 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md, PC-1401-Memory-Map.md, PC-1350-1360/PC-1360-Memory-Map.md, PC-1350-Memory-Map.md). Code space |
-| Bank window | The models with ROM banks (the others have neither a window nor a qualifier): 4000-7FFF, numbered by the value latched: on the PC-1403H and PC-1403 banks 08 to 0B at 3C00 (`bank=0x0a` is the bank of latch 0A, as the trace's bank byte), on the PC-1460 banks 00 to 03 at 3C00, on the PC-1360 and the PC-1475 banks 00 to 07 at 3400 |
+| Bank window | The models with ROM banks (the others have neither a window nor a qualifier): 4000-7FFF, numbered by the value latched, as the trace's bank byte (`bank=0x0a` is the bank of latch 0A): `firstBank` and `banks` of the board (`BoardSpecs.cpp`), as a table in [the help](../../../help/07-debugger.md#the-sc61860-models). The latch is at 3C00 on the PC-1403H, PC-1403 and PC-1460, at 3400 on the PC-1360 and the PC-1475 |
 | Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
-| Qualifier `bank` | `0x08`, `0x09`, `0x0a`, `0x0b` (the PC-1460: `0x00` to `0x03`, the PC-1360 and the PC-1475: `0x00` to `0x07`): the bank latched, written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
+| Qualifier `bank` | The bank latched, as two hex digits (`0x0a`), written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
 | Offers | watches, access marks, decoding, step over and out, a history of 32 instructions |
 
 - A `peek` has no effect; with `bank=` it reads that bank's 4000-7FFF and
@@ -22,7 +22,7 @@ Every SC61860 model offers one debug target, `SC61860`
   with its count: `profile report` lists `SC61860 0x4262 bank=0x0a …`. The
   mask ROM and RAM have no bank. 0000-1FFF shows the mask ROM, as the code sees it
   (a read through DP gives the high address byte instead).
-- A `poke` is the CPU's write: into 3C00 (the PC-1360: 3400) it switches the bank. The ROMs and
+- A `poke` is the CPU's write: into 3C00 (the PC-1360 and PC-1475: 3400) it switches the bank. The ROMs and
   the addresses the board decodes to nothing refuse it.
 - A watch sees every read and write an instruction makes of internal RAM and
   of memory (through DP, BA for DATA, the PC for MVMP and LDPC); fetching the
@@ -87,12 +87,17 @@ the DAP's Disassembly view read as those sources:
   LEAVE work on the byte at the top of the stack. JP (79), JRP (2C), JRM
   (2D) and DTC (69) always jump (`Jump`: a document made on the fly ends
   there).
-- `passThrough`: on a PC-1403 and a PC-1460 the ROM's switching between banks, as the
-  PC-1403-ROM listings show it: the internal ROM's far calls, far jumps and
-  fixed entry table (1D36-1FCF), the `JP 40jj` they build at BANK_JP
-  (FF8C-FF8E), and each bank's jump vectors and far-call stubs (4000-40FF;
-  the first bank's run to 420B). The ranges hold for the ROMs Models1403 checks by
-  MD5. Nothing on the PC-1360, the PC-1475 and the models without ROM banks.
+- `passThrough`: the ROM's switching between banks, as the PC-1403-ROM
+  listings show it (`core/Machine/ModelTables.cpp`): the CPU ROM's far calls,
+  far jumps and fixed entry table, the `JP 40jj` they build in RAM, and each
+  bank's jump vectors and far-call stubs from 4000 on. The ranges hold for the
+  ROMs Models1403 checks by MD5. Nothing on the models without ROM banks.
+
+  | Model | CPU ROM | `JP 40jj` | Vectors and stubs, to |
+  |---|---|---|---|
+  | PC-1403H, PC-1403, PC-1460 | 1D36-1FCF | FF8C-FF8E | 40FF; the first bank 420B |
+  | PC-1360, ROM versions 5 and 2 | 1283-12DA (BANKCALL, BANKJUMP), 1A04-1A35 and 1E80-1F75 (CALL_BANKn, the entry table) | FF0D-FF0F | bank 0 to 7: 435D, 418A, 4143, 40CC, 414E, 4147, 4003, 4061 |
+  | PC-1475 | 1380-13D9 (BANKCALL, BANKJUMP), 19D3-19E2, 1DFE-1E6E and 1E80-1FDE (CALL_BANKn, the entry table) | FD7D-FD7F | bank 0 to 7: 434C, 4212, 418C, 40FA, 4196, 4245, 41D4, 4123 |
 - `callDepth` counts the calls less the returns carried out while the
   checks are on (a step always has them), not the R stack. The ROM's far
   call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)
@@ -124,8 +129,7 @@ every tree but Emscripten, which asks for an SC61860 model:
 
 - `app/AttachKeys1403`: the attach keys of a launch configuration and of a
   preset's `debug:` block (`FamilyPresetRules` adds that block to the
-  preset vocabulary); `bank` is a qualifier from &00 to &0B (the PC-1403's
-  08-0B, the PC-1360's 00-07) written in hex ("0x0a"), as `qualifierNow()`
+  preset vocabulary); `bank` is a qualifier from &00 to &0B (each model's own) written in hex ("0x0a"), as `qualifierNow()`
   gives it.
 - Listings and symbol readers are the library's: cuasm's debug info
   (`debugger/CuasmListing`) and `.SYMBOLS:` tables

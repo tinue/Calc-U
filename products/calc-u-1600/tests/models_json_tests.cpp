@@ -68,7 +68,8 @@ std::string modelsJson() {
                 if (sc->cardSlots() && c1403::ramCardFits(size, sc->cardPinOut()))
                     cards.push_back(std::to_string(size / 1024));
             out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu)
-                << ", \"banks\": " << sc->board->banks << ", \"ownRam\": " << sc->ownRam()
+                << ", \"banks\": " << sc->board->banks
+                << ", \"firstBank\": " << static_cast<int>(sc->board->firstBank) << ", \"ownRam\": " << sc->ownRam()
                 << ", \"cardSlots\": " << sc->cardSlots() << ", \"cardSizes\": [" << commaList(cards) << "]"
                 << ", \"diskDrive\": " << (sc->drives ? "true" : "false")
                 << ", \"asksAtColdStart\": " << (sc->coldStartAnswer ? "true" : "false");
