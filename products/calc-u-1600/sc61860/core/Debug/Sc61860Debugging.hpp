@@ -47,7 +47,7 @@
 
 namespace c1403 {
 
-class Sc61860Board;
+class Board;
 
 class Sc61860Debugging final : public calcu::machine::Debugging,
                                public calcu::machine::DebugTarget,
@@ -57,7 +57,7 @@ public:
     static constexpr std::size_t kIramCells = 96;
 
     // `passes`: the ROM code that steps pass through (Model1403::passThrough).
-    Sc61860Debugging(Sc61860Board&, std::span<const CodeRange> passes);
+    Sc61860Debugging(Board&, std::span<const CodeRange> passes);
     ~Sc61860Debugging();
     Sc61860Debugging(const Sc61860Debugging&) = delete;
     Sc61860Debugging& operator=(const Sc61860Debugging&) = delete;
@@ -135,7 +135,7 @@ private:
         std::uint8_t length = 0;
     };
 
-    Sc61860Board& board_;
+    Board& board_;
     std::span<const CodeRange> passes_;
     bool banked_;   // the board has ROM banks at 4000-7FFF
     calcu::machine::TargetInfo info_;

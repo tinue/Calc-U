@@ -45,7 +45,7 @@ constexpr ViewName kViews[] = {
 
 } // namespace
 
-Sc61860Inspector::Sc61860Inspector(const Sc61860Board& board, std::uint16_t ramStart, const SystemRam& sys,
+Sc61860Inspector::Sc61860Inspector(const Board& board, std::uint16_t ramStart, const SystemRam& sys,
                                    Layout layout, std::function<Port11Plugs()> plugs)
     : board_(board), base_(ramStart), sys_(sys), layout_(layout), plugs_(std::move(plugs)) {}
 

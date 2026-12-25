@@ -69,7 +69,7 @@ public:
     calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
     using calcu::machine::Machine::capability;
 
-    Sc61860Board& board() { return *board_; }
+    Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
     // The slide switch of a model that has one for the power and the mode: the
@@ -114,7 +114,7 @@ private:
     class Memory final : public ProgramMemory {
     public:
         // `cards`: the board's card slots, nullptr for a board without.
-        Memory(Sc61860Board& b, const Model1403& m, const RamCards* cards) : board_(b), model_(m), cards_(cards) {}
+        Memory(Board& b, const Model1403& m, const RamCards* cards) : board_(b), model_(m), cards_(cards) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -123,7 +123,7 @@ private:
         Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override;
 
     private:
-        Sc61860Board& board_;
+        Board& board_;
         const Model1403& model_;
         const RamCards* cards_;
     };
@@ -202,7 +202,7 @@ private:
     // slot. Its content is the card as switching off leaves it
     // (RamCards::cardSwitchedOff), made again when the card changes.
     struct CardSlot final : calcu::media::ModuleMedium {
-        const Sc61860Board* board = nullptr;
+        const Board* board = nullptr;
         RamCards* cards = nullptr;
         int slot = 0;
         std::optional<calcu::machine::PlugEntry> entry;

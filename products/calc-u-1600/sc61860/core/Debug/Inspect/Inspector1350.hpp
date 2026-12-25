@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1350's and PC-1350J's INSPECTOR views (Sc61860Inspector). BASIC
