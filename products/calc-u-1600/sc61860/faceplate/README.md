@@ -95,7 +95,7 @@ is their own: the colours, the bezel with its silver ends, the tinted area and i
 print. The core's KANA is on the Japanese glass; its place between PRO and SML follows from the gap in the
 manual's display figure, no photo shows it. RSV and PRINT are on neither glass.
 
-No frontend shows the PC-1350 yet (the Web's `build.js` leaves its pictures out): its layout table, its switch
+No frontend shows the PC-1350 yet (its pictures are git-ignored, and the Web's `build.js` leaves them out): its layout table, its switch
 overlay and its segments' art are not written. `--power off` and `--segments-art` draw the latter two.
 
 ```sh
