@@ -7,11 +7,10 @@
 #include "Program/ProgramMemory.hpp"
 #include "sharpdx/SharpDx.hpp"
 
-// ── What a PC-1403, PC-1401 or PC-1360 program file holds ──────────────
+// ── What a program file of an SC61860 model holds ──────────────────────
 //
 // The one place that asks libsharpdx (vendor/sharpdx) what a file is, for
-// a machine's BASIC (BasicDialect: the PC-1403's, the PC-1401's, the
-// PC-1360's):
+// a machine's BASIC (its BasicDialect):
 //   - a BASIC listing (.bas): tokenized by the ROM's rules into the lines
 //     the machine stores when they are typed;
 //   - a tape image (.tap, the bytes of a CSAVE or CSAVE M file with its
