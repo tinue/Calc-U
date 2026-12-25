@@ -8,7 +8,7 @@ PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 its financial marks are the indicators `BGN`, `FIN`, `STAT`, `PRN`, `INT`, `BAL` and `SUM` (the sum
 sign before PRN or INT). The PC-1261 (`.pc1261`) is below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
 their own section, too. The PC-1360 (`.pc1360`)
-runs on its own board (`core/Board/Board1360`): the
+runs on its own board (`kPc1360Board`, `core/Board/BoardSpecs`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5; `variant 2` runs version 2, `PC1360V2-BANK*.bin` with version 5's CPU ROM and bank 6), its RAM cards in the module slots `slot-1` and
 `slot-2` (empty unless a preset or `attach` fills them, and without a card it shows only `*`; `attach slot-1 RAM-32K`, the
@@ -33,7 +33,7 @@ The PC-1261 has INSPECTOR views of its own, the PC-1460 the PC-1403's
 
 | | PC-1261 | PC-1460 |
 |---|---|---|
-| Board | `Board1261`: SC61860A11, 10 KB at 4000–67FF, no banks | `Board1403` with the SC61860A29, banks 00–03 at 4000 |
+| Board | `kPc1261Board`: SC61860A11, 10 KB at 4000–67FF, no banks | `kPc1460Board`: the PC-1403's with the SC61860A29, banks 00–03 at 4000 |
 | ROMs | `PC1261-CPU.bin`, `PC1261-BASIC.bin` | `PC1460-INTROM.bin`, `PC1460-BANK00.bin` … `BANK03.bin` |
 | Card | none | `slot-1`, the PC-1360's cards; without one it shows only `*` |
 | Cold boot | asks nothing | MEMORY ALL CLEAR O.K.? on a fresh card; ENTER |
@@ -49,7 +49,7 @@ has no peer.
 
 ## PC-1350 and PC-1350J
 
-`Board1350`: the SC61860A13, `PC1350-CPU.bin` and
+`kPc1350Board`: the SC61860A13, `PC1350-CPU.bin` and
 `PC1350-BASIC.bin` (ROM version 1; `variant 0` runs `PC1350V0-BASIC.bin`), no banks, 4 KB of its own at 6000–6FFF, the
 PC-1360's display (read as 24 x 4 characters) and key names. Its BASIC is
 libsharpdx's: listings, tape images and `c1600 save-basic` work.

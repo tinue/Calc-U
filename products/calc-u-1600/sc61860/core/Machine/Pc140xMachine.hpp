@@ -22,9 +22,7 @@
 #include "peripherals/Controls.hpp"
 
 // A PC-140x behind the machine interface, built from its model's row
-// (Models1403): the PC-1403H, PC-1403 and PC-1460 on board B (Board1403), the
-// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), the PC-1360 (Board1360)
-// and the PC-1261 (Board1261) on their own, each with its ROMs.
+// (Models1403): its board, its ROMs, its keys and display.
 // Reset is the RESET button with C·CE held and keeps the RAM; a cold boot
 // empties it, after which the PC-1403's ROM asks MEMORY ALL CLEAR O.K.? and
 // waits for ENTER. The POWER switch is the machine's own control `power`

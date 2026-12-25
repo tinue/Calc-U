@@ -34,7 +34,7 @@ inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
 
 struct Model1403 {
-    enum class Class { None, B, Pc1360 };   // the boards with a class of their own
+    enum class Class { None, Pc1360 };   // the boards with a class of their own
     using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Sc61860Board&, const Model1403&,
                                                                                std::function<Port11Plugs()>);
 
@@ -56,7 +56,6 @@ struct Model1403 {
     // The ROM versions, the default first, each with the CPU ROM first; a
     // model with one version has it without an id and offers no choice.
     const std::vector<calcu::machine::VariantDescriptor>* roms = nullptr;
-    std::uint8_t firstBank = 0;   // the latch value of the first ROM bank (0 without banks)
     // The RAM, [ramStart, ramEnd); with card slots: the most the cards can fill.
     std::uint16_t ramStart = 0;
     std::uint32_t ramEnd = 0;

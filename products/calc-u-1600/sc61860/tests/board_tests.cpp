@@ -1,31 +1,29 @@
 // The boards without ROMs: address decoding, the bank latch, the LCD mapping
-// and the key matrix of board B (PC-1403/1403H/1460), of the PC-1401/1402's,
-// of the PC-1360's and of the PC-1261's.
+// and the key matrix of the PC-1403/1403H/1460, of the PC-1401/1402,
+// of the PC-1360 and of the PC-1261.
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
 #include "Board/Board1360.hpp"
-#include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
 using c1403::Board1360;
-using c1403::Board1403;
 using c1403::Board;
 using c1403::Sc61860Lcd;
 
 TEST(board1403_ram_and_open_bus) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.write(0x8000, 0x11);
     b.write(0xFFFF, 0x22);
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
-    CHECK_EQ(b.read(0x2000), Board1403::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
     // The PC-1403's 8 KB: E000-FFFF with images at 8000, A000, C000 (A13-A15
     // not at the RAM): Exxx is 8xxx, Axxx, Cxxx and Fxxx is 9xxx, Bxxx, Dxxx.
-    Board1403 small(0x2000);
+    Board small = c1403::test::boardOf(c1403::kPc1403);
     small.write(0xE123, 0x5A);
     CHECK_EQ(small.read(0x8123), 0x5A);
     CHECK_EQ(small.read(0xA123), 0x5A);
@@ -42,10 +40,10 @@ TEST(board1403_ram_and_open_bus) {
 }
 
 TEST(board1403_bank_latch) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     std::vector<std::uint8_t> banks[4];
-    for (int i = 0; i < 4; ++i) banks[i].assign(Board1403::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms({}, {banks[0], banks[1], banks[2], banks[3]});
+    for (int i = 0; i < 4; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {{}, banks[0], banks[1], banks[2], banks[3]});
     b.write(0x3C00, 0x0A);
     CHECK_EQ(b.read(0x4000), 0xA2);
     CHECK_EQ(b.read(0x3C00), 0x0A);
@@ -55,7 +53,7 @@ TEST(board1403_bank_latch) {
 }
 
 TEST(board1403_display_ram_and_image) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.write(0x3000, 0x7C);
     CHECK_EQ(b.read(0x3100), 0x7C);   // image at 3100
     CHECK_EQ(Sc61860Lcd::pc1403().columnOffset(1, 0), 0x00);
@@ -67,7 +65,7 @@ TEST(board1403_display_ram_and_image) {
 }
 
 TEST(board1403_display_frame) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     // 'A' in position 2, left to right 7C 12 11 12 7C (the ROM's glyph), DIS on.
     const std::uint8_t a[5] = {0x7C, 0x12, 0x11, 0x12, 0x7C};
     for (int c = 0; c < 5; ++c) b.write(static_cast<std::uint16_t>(0x3000 + Sc61860Lcd::pc1403().columnOffset(2, c)), a[c]);
@@ -86,7 +84,7 @@ TEST(board1403_display_frame) {
 }
 
 TEST(board1403_key_matrix) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     auto& k = b.keyboard();
     CHECK(k.press("enter", true));    // IA4 x IA8
     b.outA(0x08);                     // drive IA4
@@ -130,7 +128,7 @@ struct ScriptedDevice final : c1403::Port11Device {
 } // namespace
 
 TEST(board1403_port11_lines) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     // No device: ACK low, the pins are what the EXT latch drives.
     CHECK_EQ(b.read(0x3C00) & 0x80, 0);
     b.write(0x3A00, c1403::kDout);
@@ -185,7 +183,7 @@ TEST(board1403_port11_lines) {
 // OUT5 (3E00 b7) reads back on IA8, as the ROM's start-up test (0F3B)
 // expects of every PC-1403; the strobes KO1-KO7 do not.
 TEST(board1403_out5_reaches_ia8) {
-    Board1403 b(0x8000);
+    Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.outA(0x00);
     b.write(0x3E00, 0x80);
     CHECK_EQ(b.inA() & 0x80, 0x80);
@@ -404,11 +402,11 @@ TEST(board1360_key_matrix_and_power_switch) {
 // top with images below; nothing there without one. A cold start leaves the
 // card's bytes.
 TEST(board1460_banks_and_card) {
-    Board1403 b(0, 0, 0x00, c1403::Sc61860Keyboard::pc1460());
+    Board b = c1403::test::boardOf(c1403::kPc1460);
     std::vector<std::uint8_t> cpu(0x2000, 0);
     std::vector<std::uint8_t> banks[4];
-    for (int i = 0; i < 4; ++i) banks[i].assign(Board1403::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
-    b.loadRoms(cpu, {banks[0], banks[1], banks[2], banks[3]});
+    for (int i = 0; i < 4; ++i) banks[i].assign(Board::kBankSize, static_cast<std::uint8_t>(0xA0 + i));
+    c1403::test::loadRoms(b, {cpu, banks[0], banks[1], banks[2], banks[3]});
     b.coldStart();
     CHECK_EQ(b.firstBankLatch(), 0x00);
     for (std::uint8_t i = 0; i < 4; ++i) {
@@ -417,26 +415,26 @@ TEST(board1460_banks_and_card) {
         CHECK_EQ(b.bankLatch(), i);
     }
     CHECK_EQ(b.peek(0x4000, 1), 0xA1);
-    CHECK(b.cardSlots() == &b);
+    CHECK(b.cardSlots() != nullptr);
     CHECK(!b.ram(0x8000));
     CHECK(!b.writable(0xFFFF));
     b.write(0xFFFF, 0x11);
-    CHECK_EQ(b.read(0xFFFF), Board1403::kOpenBus);
-    CHECK_EQ(b.cardsStart(), 0x10000u);
-    CHECK(!b.setCard(1, std::vector<std::uint8_t>(0x800, 0)));
-    CHECK(!b.setCard(0, std::vector<std::uint8_t>(0xC00, 0)));
-    CHECK(b.setCard(0, std::vector<std::uint8_t>(0x800, 0)));
-    CHECK_EQ(b.cardsStart(), 0xF800u);
-    const std::uint64_t before = b.cardRevision(0);
+    CHECK_EQ(b.read(0xFFFF), Board::kOpenBus);
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0x10000u);
+    CHECK(!b.cardSlots()->setCard(1, std::vector<std::uint8_t>(0x800, 0)));
+    CHECK(!b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0xC00, 0)));
+    CHECK(b.cardSlots()->setCard(0, std::vector<std::uint8_t>(0x800, 0)));
+    CHECK_EQ(b.cardSlots()->cardsStart(), 0xF800u);
+    const std::uint64_t before = b.cardSlots()->cardRevision(0);
     b.write(0xF801, 0x5A);
-    CHECK(b.cardRevision(0) != before);
+    CHECK(b.cardSlots()->cardRevision(0) != before);
     CHECK_EQ(b.read(0x8001), 0x5A);
     b.coldStart();
     CHECK_EQ(b.read(0xF801), 0x5A);
-    const std::vector<std::uint8_t> taken = b.takeCard(0);
+    const std::vector<std::uint8_t> taken = b.cardSlots()->takeCard(0);
     CHECK_EQ(taken[1], 0x5A);
-    CHECK(b.card(0).empty());
-    Board1403 fixed(0x8000);
+    CHECK(b.cardSlots()->card(0).empty());
+    Board fixed = c1403::test::boardOf(c1403::kPc1403H);
     CHECK(fixed.cardSlots() == nullptr);
 }
 

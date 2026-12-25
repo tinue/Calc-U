@@ -94,7 +94,7 @@ Inventory, SC61860 View, Display RAM and Internal RAM work, the other views say 
 ## PC-1350 and PC-1350J
 
 `core/Debug/Inspect/Inspector1350`, on the same `Sc61860Inspector`. No ROM banks. The RAM starts at the card
-(2000 or 4000) or, without one, at 6000 (`Board1350::cardsStart`), so the base moves with the card. The facts come
+(2000 or 4000) or, without one, at 6000 (`RamCards::cardsStart`), so the base moves with the card. The facts come
 from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-1403-ROM `disasm/pc1350`).
 
 | Name | Where | Shows |

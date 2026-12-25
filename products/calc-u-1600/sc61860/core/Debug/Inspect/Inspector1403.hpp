@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1403.hpp"
+#include "Board/Board.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1403's, PC-1403H's and PC-1460's INSPECTOR views (Sc61860Inspector): their
@@ -20,16 +20,17 @@ class Inspector1403 final : public Sc61860Inspector {
 public:
     // `cpu`: the processor's name; `ramStart`: 8000 (PC-1403H) or E000
     // (PC-1403), the PC-1460's largest card; `sys`: their system RAM.
-    Inspector1403(const Board1403& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
+    Inspector1403(const Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                   std::function<Port11Plugs()> plugs);
 
 private:
-    const Board1403& boardB_;
+    const Board& board1403_;
     const char* const cpu_;
-    bool ramThere() const override { return boardB_.ram(0xFFFF); }
-    std::uint32_t ramStart() const override { return boardB_.hasCardSlot() ? boardB_.cardsStart() : base_; }
+    bool hasCardSlot() const { return board1403_.cards().slots() > 0; }
+    bool ramThere() const override { return board1403_.ram(0xFFFF); }
+    std::uint32_t ramStart() const override { return hasCardSlot() ? board1403_.cards().cardsStart() : base_; }
     // "RAM", the PC-1460's "RAM card".
-    const char* ramName() const { return boardB_.hasCardSlot() ? "RAM card" : "RAM"; }
+    const char* ramName() const { return hasCardSlot() ? "RAM card" : "RAM"; }
     std::string images() const;
     std::vector<std::string> pointers() const override;
     std::vector<std::string> inventory() const override;

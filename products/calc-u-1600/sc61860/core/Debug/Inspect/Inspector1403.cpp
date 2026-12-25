@@ -106,12 +106,12 @@ constexpr const char* kBankContents1460[4] = {"BASIC interpreter", "character ge
 
 } // namespace
 
-Inspector1403::Inspector1403(const Board1403& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
+Inspector1403::Inspector1403(const Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                              std::function<Port11Plugs()> plugs)
     : Sc61860Inspector(board, ramStart, sys,
                        Layout{kFixed, kLargeSystem, 0xFFFF, 0x3000, "Large System RAM", "large system RAM"},
                        std::move(plugs)),
-      boardB_(board), cpu_(cpu) {}
+      board1403_(board), cpu_(cpu) {}
 
 // FF12 b7: the program holds merged blocks.
 bool Inspector1403::merged() const { return (peek(0xFF12) & 0x80) != 0; }
@@ -218,14 +218,14 @@ std::string Inspector1403::images() const {
 // ── Inventory ────────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::inventory() const {
-    const std::uint8_t first = boardB_.firstBankLatch();
-    const bool card = boardB_.hasCardSlot();
+    const std::uint8_t first = board1403_.firstBankLatch();
+    const bool card = hasCardSlot();
     TextTable t({"Memory", "Kind", "Size", "Seen at", "Holds"}, {R::Left, R::Left, R::Right, R::Left, R::Left});
     t.addSpan("Built in");
     t.addRow({"CPU ROM", "ROM", "8K", "0000–1FFF", fmt("the %s's mask ROM", cpu_)});
     for (std::uint8_t b = 0; b < 4; ++b)
         t.addRow({fmt("ROM bank %02X", first + b), "ROM", "16K", "4000–7FFF",
-                  fmt("%s; 7FFE–7FFF = %02X %02X", (card ? kBankContents1460 : kBankContents)[b], boardB_.peek(0x7FFE, b), boardB_.peek(0x7FFF, b))});
+                  fmt("%s; 7FFE–7FFF = %02X %02X", (card ? kBankContents1460 : kBankContents)[b], board1403_.peek(0x7FFE, b), board1403_.peek(0x7FFF, b))});
     if (!card) t.addRow({"RAM", "RAM", sizeLabel(0x10000 - ramStart()), range(ramStart(), 0xFFFF), images()});
     t.addRow({"Display RAM", "RAM", "192 B", "3000–30BF", "LCD, status, ROM scratch; again at 3100"});
     t.addRow({"Internal RAM", "RAM", "96 B", "(00–5F)", "the SC61860's registers and work area"});
@@ -257,7 +257,7 @@ std::vector<std::string> Inspector1403::inventory() const {
 // ── SC61860 View ─────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1403::sc61860() const {
-    const std::uint8_t ext = boardB_.extLatch(), strobes = boardB_.keyStrobes();
+    const std::uint8_t ext = board1403_.reg(BoardSpec::Register::DataLines), strobes = board1403_.reg(BoardSpec::Register::Strobe);
     TextTable t({"Space", "Answers", "Now"});
     t.addRow({"0000–1FFF", "CPU ROM", ""});
     t.addRow({"2000–2FFF", "open bus", ""});
@@ -265,13 +265,13 @@ std::vector<std::string> Inspector1403::sc61860() const {
     t.addRow({"3200–39FF", "open bus", ""});
     t.addRow({"3A00–3BFF", "EXT latch",
               fmt("%X: %s", ext & 0x0F, bits(ext, {{0, "EXT1"}, {1, "EXT2"}, {2, "EXT3"}, {3, "EXT4"}}).c_str())});
-    t.addRow({"3C00–3DFF", "bank latch", latchText(boardB_.peek(0x3C00))});
+    t.addRow({"3C00–3DFF", "bank latch", latchText(board1403_.peek(0x3C00))});
     t.addRow({"3E00–3FFF", "key strobes",
               fmt("%02X: %s", strobes,
                   bits(strobes, {{0, "KO1"}, {1, "KO2"}, {2, "KO3"}, {3, "KO4"}, {4, "KO5"}, {5, "KO6"}, {6, "KO7"},
                                  {7, "OUT5"}})
                       .c_str())});
-    t.addRow({"4000–7FFF", fmt("ROM bank %02X", boardB_.bankLatch()), "the latched bank"});
+    t.addRow({"4000–7FFF", fmt("ROM bank %02X", board1403_.bankLatch()), "the latched bank"});
     if (!ramThere()) {
         t.addRow({"8000–FFFF", "open bus", "no RAM card"});
         return t.render();

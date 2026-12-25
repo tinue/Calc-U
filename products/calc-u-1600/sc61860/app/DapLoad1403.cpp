@@ -83,7 +83,7 @@ std::vector<calcu::dap::RomPlacement> romPlacements1403() {
             if (roms.size() == 2) place(roms[1].fileName, 0x8000);
             else
                 for (std::uint32_t i = 1; i < roms.size(); ++i)
-                    place(roms[i].fileName, 0x4000, {{calcu::debugger::attach::qualifierField(bank, m.firstBank + i - 1)}});
+                    place(roms[i].fileName, 0x4000, {{calcu::debugger::attach::qualifierField(bank, m.board->firstBank + i - 1)}});
         }
     return list;
 }
