@@ -12,15 +12,15 @@ in [Presets](06-presets.md).
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (default 5); any case (required unless `family:` is given) |
-| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1360` |
+| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1); any case (required unless `family:` is given) |
+| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1360`, `PC-1350` (also the PC-1350J) |
 | `preset-name:` | the short name a list shows once the preset is chosen; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |
 | `timeout:` | the longest wait for the computer to become idle between two items, in seconds of emulated time; default `3600` |
-| `printer:` | `CE-150`, `CE-1600P[:new\|old]` (default new; PC-1600); `CE-126P` (PC-14xx, PC-1360) |
+| `printer:` | `CE-150`, `CE-1600P[:new\|old]` (default new; PC-1600); `CE-126P` (PC-14xx, PC-13xx) |
 | `disk-drive:` | `CE-140F` (PC-1403H, PC-1403, PC-1360) |
 | `interface:` | `CE-158` (PC-1500, PC-1500A, PC-1600) |
-| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` on the PC-1600 and PC-1360 only. On the PC-1360 a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
+| `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` on the PC-1600 and PC-1360 only. On the PC-13xx a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
 | `slot-1-rom:`, `slot-2-rom:` | `{ file: … }`: a ROM file whose bytes replace the ROM of the module in that slot ([below](#slot-n-rom)); PC-1500, PC-1500A, PC-1600 |
 | `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), or `X:` or `Y:` (PC-1403H, PC-1403, PC-1360; [The host drive](09-host-drive.md)) |
 | `bus-rom:` | ROM files on the 60-pin connector ([below](#bus-rom)); PC-1500, PC-1500A, PC-1600 |
@@ -32,7 +32,7 @@ Paths are relative to the preset; `~/` is your home folder.
 
 | Section | Value |
 |---|---|
-| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it, in the same folder; with `.entry` it is started; `defines: { NAME: value }` gives its `NAME ?= …` constants their values; `machine:` and `mem:`, on the PC-1600 `mem1:` and `mem2:`, stand in for its `.machine` and `.mem`, `.mem1`, `.mem2` lines, `none` for no module); with `address:` (needed for headerless machine code) or `length:` (not on the PC-14xx and PC-1360, which also take `.tap` and `.img` files). Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
+| `program:` | `file:` a BASIC listing (`.bas`), tokenized BASIC (`.bbin`), a cassette WAV, machine code with or without a header, or an assembly source (`.asm`, assembled as Load Program… does, its includes read beside it, in the same folder; with `.entry` it is started; `defines: { NAME: value }` gives its `NAME ?= …` constants their values; `machine:` and `mem:`, on the PC-1600 `mem1:` and `mem2:`, stand in for its `.machine` and `.mem`, `.mem1`, `.mem2` lines, `none` for no module); with `address:` (needed for headerless machine code) or `length:` (not on the PC-14xx and PC-13xx, which also take `.tap` and `.img` files). Or `text: \|` with the listing in the preset, loaded like a `.bas` file |
 | `keys:` | a list of steps |
 
 Both may appear any number of times, and are carried out in file order.
@@ -54,16 +54,16 @@ debugger steps `pause:`, `pause-on-start:`, `step:`, `resume:` and
 | `saveas:` | `place:` (`slot-1`, `slot-2`, `floppy`, `floppy-y`, `cassette`), `as:` (`live` or `template`), `protected: true` (CE-161 only), and `name:` or `file:` |
 | `expect:`, `not-expect:` | text in one line of the display; `\\` for a backslash, `\xHH` for a character outside ASCII; `/…/` a regular expression |
 | `sync-clock:` | sets the computer's clock from your computer's (PC-1500, PC-1500A, PC-1600) |
-| `switch:` | `power on` or `power off`: the POWER switch of the PC-14xx and the PC-1360 |
+| `switch:` | `power on` or `power off`: the POWER switch of the PC-14xx and the PC-13xx |
 
 **Key IDs** of the PC-1500, PC-1500A and PC-1600: a single letter, digit, or `+ - * / = ( ) .`; `enter`,
 `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`, `off`, `up`,
 `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`); on the PC-1600
 also `ctrl`, `kbii` and `bs`.
 
-### Key IDs of the PC-14xx and the PC-1360
+### Key IDs of the PC-14xx and the PC-13xx
 
-| Keys | PC-14xx | PC-1360 |
+| Keys | PC-14xx | PC-13xx |
 |---|---|---|
 | Letters and digits | the character | the character |
 | `+ - * / = . ,` | `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma` | the same |
@@ -144,9 +144,9 @@ debug:
 | `reset` | `none` (default), `reset` or `allReset`: a Reset or a Cold boot that stops at the reset vector; the start-up runs from there under the debugger |
 | `stopOnEntry` | Stop right after the debugger attaches (after a reset: before the first instruction) |
 
-On the PC-14xx and the PC-1360, `listings` and `symbols` take `bank` only,
+On the PC-14xx and the PC-13xx, `listings` and `symbols` take `bank` only,
 and `program` takes no bank qualifier
-([Debugger](07-debugger.md#the-pc-14xx-and-the-pc-1360)).
+([Debugger](07-debugger.md#the-pc-14xx-and-the-pc-13xx)).
 
 Numbers (`address`, `entry`, `bank`, `me`, `pu`, `pv`) follow the number
 rule (`&`, `0x` or `$` for hex); an `entry` may also be a symbol.

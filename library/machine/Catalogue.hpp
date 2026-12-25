@@ -17,8 +17,12 @@ struct PlaceInfo {
 };
 
 // The models with the same firmware, in ascending order of their IDs (all
-// numbers have the same length); the last is the most powerful one.
-struct ModelGroup { std::vector<ModelId> models; };
+// numbers have the same length). `byDefault` stands for the group: the last,
+// most powerful one that is no regional version of another.
+struct ModelGroup {
+    std::vector<ModelId> models;
+    ModelId byDefault;
+};
 
 class Catalogue {
 public:

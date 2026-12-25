@@ -9,8 +9,8 @@ writes it, with a CE-158 or PC-1600 header), or a cassette WAV
 internal form, and writes the program straight into the program memory. It
 behaves like the real `LOAD`: it doesn't reset the machine, change the mode,
 or run `NEW` for you. So prepare the machine the same way you would for
-`LOAD` (on the PC-14xx and the PC-1360, see
-[below](#on-the-pc-14xx-and-the-pc-1360)):
+`LOAD` (on the PC-14xx and the PC-13xx, see
+[below](#on-the-pc-14xx-and-the-pc-13xx)):
 
 ```mermaid
 flowchart TD
@@ -65,7 +65,7 @@ Good to know:
   to a [folder mounted as a drive](09-host-drive.md) or over
   `COM1:` ([COM ports](09-com-ports.md)).
 
-### On the PC-14xx and the PC-1360
+### On the PC-14xx and the PC-13xx
 
 **File ▸ Load Program…** writes the program into memory in any mode, in
 place of the one that is there; the variables stay. No `NEW` is needed. If
@@ -79,8 +79,8 @@ answer it first, because the answer empties the memory.
 | `.img` | the bare program lines |
 | a disk file | a program saved with `SAVE` on a CE-140F, under any name |
 
-A tape image of the PC-1360 loads only on the PC-1360, and one of a PC-14xx
-only on a PC-14xx. A program that doesn't fit in front of the variables is
+A tape image of the PC-1360 loads only on the PC-1360, one of a PC-14xx, a
+PC-1350 or a PC-1350J on each of these. A program that doesn't fit in front of the variables is
 refused, with the bytes it needs and the bytes there are.
 
 ### Fast-loading a cassette WAV
@@ -104,7 +104,7 @@ interface in real time, and the ROM's `CLOAD` reads it.
 
 ## The cassette: CLOAD and CSAVE
 
-The CE-150, the CE-1600P (PC-1600) and the CE-126P (PC-14xx, PC-1360) have
+The CE-150, the CE-1600P (PC-1600) and the CE-126P (PC-14xx, PC-13xx) have
 the jacks of a cassette recorder. On a PC-1600 the CE-150's cassette works in MODE 1, with
 PC-1500 tapes; in MODE 0 the PC-1600 refuses `CLOAD` and `CSAVE` through
 it (ERROR 110), as the real one does. A cassette is a medium ([Media](04-media.md)): a

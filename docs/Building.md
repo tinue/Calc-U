@@ -83,7 +83,7 @@ and checks every file against its md5:
   peripherals, the CE-502B's module definition (`CE-502B.module.yaml`,
   which holds the module's ROM), and the dumps of the PC-1403H and PC-1403
   (one set), the PC-1401 and PC-1402 (one set), the PC-1360, the
-  PC-1421, the PC-1261, the PC-1460 and the PC-1350.
+  PC-1350 and PC-1350J (one set), the PC-1421, the PC-1261 and the PC-1460.
 
 The builds bundle the set with the apps (the Qt6 app's resources, the
 Web `dist/`). Skipping this step doesn't fail the build, but the built

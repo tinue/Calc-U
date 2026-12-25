@@ -56,7 +56,7 @@ struct ControlSetup {
     std::vector<machine::PeripheralId> printers;     // who can own the paper panel
     const ControlRules* rules = nullptr;             // the product's; null: none
     Runnable runs;
-    const settings::SettingsFile* settings = nullptr;   // [default-model]; null: each group's most powerful model
+    const settings::SettingsFile* settings = nullptr;   // [default-model]; null: each group's own default
 };
 
 // The printer that owned the paper panel last, at its place. With no

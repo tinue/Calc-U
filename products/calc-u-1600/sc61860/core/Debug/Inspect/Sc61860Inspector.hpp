@@ -37,7 +37,12 @@ protected:
         std::uint32_t displayRam;   // the display RAM's first byte (C0 bytes)
         const char* systemTitle;    // the system RAM dump's title
         const char* systemHolds;    // what the BASIC area calls it
+        int displayDrivers = 1;     // each C0 bytes, kDisplayDriverStep apart
+        const char* smallTitle = "Small System RAM";   // the dump's of what lies before BASIC
+        const char* smallHolds = "small system RAM";
     };
+
+    static constexpr std::uint32_t kDisplayDriverStep = 0x200;
 
     // `ramStart`: the RAM's first byte; below sys.basicOffset from there,
     // the small system RAM (if any).
@@ -46,7 +51,11 @@ protected:
 
     std::uint8_t peek(std::uint32_t a) const { return board_.peek(static_cast<std::uint16_t>(a)); }
     std::uint16_t word(std::uint32_t a) const { return static_cast<std::uint16_t>(peek(a) | peek(a + 1) << 8); }
-    std::uint32_t basicStart() const { return base_ + sys_.basicOffset; }
+    // The RAM's first byte now, which a card can move, and the byte past the
+    // variables, which MEM "C" can.
+    virtual std::uint32_t ramStart() const { return base_; }
+    virtual std::uint32_t variablesEnd() const { return layout_.fixed; }
+    std::uint32_t basicStart() const { return ramStart() + sys_.basicOffset; }
     // The start, end and variables pointers in the order the ROM keeps them;
     // false after a cold boot before the ROM has set them, or while it moves
     // them.
@@ -69,7 +78,7 @@ protected:
     static constexpr int kGosubLevels = 10;
 
     const Sc61860Board& board_;
-    const std::uint16_t base_;   // the RAM's first byte
+    const std::uint16_t base_;   // the RAM's first byte as built
     const SystemRam& sys_;
     const Layout layout_;
     const std::function<Port11Plugs()> plugs_;

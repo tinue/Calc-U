@@ -156,7 +156,7 @@ void SettingsFile::migrateModelGroups() {
         if (group.size() > 1 && !doc_.get("default-model", key)) {   // written also when empty: done once
             const std::string startup = text("startup", "model");
             const bool names = product_->groupOf(startup) == &group;
-            put("default-model", key, names && startup != group.back() ? startup : std::string());
+            put("default-model", key, names && startup != product_->defaultOf(group) ? startup : std::string());
             if (names && startup != key) put("startup", "model", key);
         }
         const std::string byDefault = defaultModel(*this, key);

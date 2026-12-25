@@ -186,4 +186,11 @@ TEST(model_groups_ascending) {
                                                     {ModelId{"M-1500"}, ModelId{"M-1500A"}},
                                                     {ModelId{"M-2000"}}}));
     CHECK(testCatalogue().groups().empty());
+    // The default is the last that is no regional version of another.
+    CHECK(cat.groups()[1].byDefault == ModelId{"M-1500A"});
+    MachineDescriptor japanese = m("M-1350J", "d");
+    japanese.regionalOf = ModelId{"M-1350"};
+    const Catalogue regional({japanese, m("M-1350", "d")}, {});
+    CHECK(regional.groups()[0].models.back() == ModelId{"M-1350J"});
+    CHECK(regional.groups()[0].byDefault == ModelId{"M-1350"});
 }

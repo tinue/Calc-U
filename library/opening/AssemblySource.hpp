@@ -43,7 +43,7 @@ struct AssembledProgram {
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader&, std::string_view name,
                                                                const std::optional<std::string>& path,
                                                                const ProgramBytes& source,
-                                                               const machine::ModelId* running, applog::AppLog&);
+                                                               const machine::MachineDescriptor* running, applog::AppLog&);
 
 // The same for a source whose files are read by `read` (a preset's
 // source): `sourcePath` the absolute path cuasm sees it at, `read` given

@@ -24,6 +24,7 @@ inline constexpr const char* kPc1401 = "PC-1401";
 inline constexpr const char* kPc1402 = "PC-1402";
 inline constexpr const char* kPc1421 = "PC-1421";
 inline constexpr const char* kPc1350 = "PC-1350";
+inline constexpr const char* kPc1350J = "PC-1350J";
 inline constexpr const char* kPc1360 = "PC-1360";
 inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
@@ -68,7 +69,9 @@ struct Model1403 {
     // switch, A5 in (21-27) beside it.
     std::uint8_t powerOffMark = 0xA5;
     const char* cardPinOut = kRamCardPinOut;   // the card slots'
-    bool exportLinkSwitch = false;   // the matrix's jumper is a control (Pc140xMachine::kExportLink)
+    // A Japanese model: the export model whose ROM and boards it has. Its
+    // matrix's jumper is open; closed, the ROM is the export model's.
+    const char* exportModel = nullptr;
 };
 
 // The models, the PC-1403H first (the fallback).

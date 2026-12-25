@@ -23,8 +23,8 @@ from pathlib import Path
 MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
 MODELS = {0: "PC-1403H", 1: "PC-1403", 2: "PC-1401", 3: "PC-1402", 4: "PC-1421", 5: "PC-1360",
-          6: "PC-1261", 7: "PC-1460", 8: "PC-1350"}
-BANKLESS = (2, 3, 4, 6, 8)  # the PC-1401, PC-1402, PC-1421, PC-1261 and PC-1350 have no ROM banks: no bank to name
+          6: "PC-1261", 7: "PC-1460", 8: "PC-1350", 9: "PC-1350J"}
+BANKLESS = (2, 3, 4, 6, 8, 9)  # the PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J have no ROM banks: no bank to name
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28
@@ -175,6 +175,7 @@ IMAGES = {
     "PC-1261": ("PC1260-CPU", "PC1260-BAS", None),
     "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK"),
     "PC-1350": ("PC1350-CPU", "PC1350-BAS", None),
+    "PC-1350J": ("PC1350-CPU", "PC1350-BAS", None),
 }
 
 

@@ -133,7 +133,7 @@ calcu::shell::Chrome make() {
     // Upright, a phone's faceplate is too narrow for the keys (at most
     // 440 points), a tablet's is not (from 744): below this width, the
     // panels alone on mobile. The limit is that of the closest letter keys,
-    // the PC-1360's: as far apart as the PC-1600's are at 600 points
+    // the PC-1360's and the PC-1350's: as far apart as the PC-1600's are at 600 points
     // (a pitch of 247 of 4000 art units, 37.05 points), 141.6 of its 2592
     // units: 2592 * 37.05 / 141.6 = 678 points.
     s.faceplateUsableWidth = 678;

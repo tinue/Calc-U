@@ -1,5 +1,5 @@
 // Each faceplate table (app/Faceplate1403Layout: the PC-1403H's and PC-1403's,
-// the PC-1401's and PC-1402's, the PC-1360's) speaks the core's vocabulary of
+// the PC-1401's and PC-1402's, the PC-1360's, the PC-1350's, the PC-1350J's) speaks the core's vocabulary of
 // its models: its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's
 // indicators (each top-row one with a caption, a mode bar without), its dot
 // grid the LCD's geometry.
@@ -28,7 +28,7 @@ struct Group {
     // The PC-1360 has a SHIFT key on either side, both on the core's `shift`.
     std::size_t shiftWells = 1;
     // Indicators the core drives that the glass does not show (the PC-1360's
-    // DEG, RAD and GRAD).
+    // DEG, RAD and GRAD; the PC-1350's printer and RESERVE marks).
     std::set<std::string> notOnGlass = {};
 };
 
@@ -39,7 +39,11 @@ std::vector<Group> groups() {
             Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
                   "pc1401-power-off.webp"},
             Group{faceplate::pc1360Layout(), faceplate::pc1360Lcd(), Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), 61,
-                  "pc1360-power-off.webp", 2, {"DEG", "RAD", "GRAD"}}};
+                  "pc1360-power-off.webp", 2, {"DEG", "RAD", "GRAD"}},
+            Group{faceplate::pc1350Layout(), faceplate::pc1350Lcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
+                  "pc1350-power-off.webp", 2, {"PRINT", "RSV", "KANA"}},
+            Group{faceplate::pc1350jLayout(), faceplate::pc1350jLcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
+                  "pc1350jp-power-off.webp", 2, {"PRINT", "RSV"}}};
 }
 
 template <class R> bool inside(const R& r, double w, double h) {
@@ -78,16 +82,10 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(power.artOn);
         CHECK_EQ(std::string(power.overlay), std::string(gr.overlay));
     }
-    // The POWER switch everywhere, the export link on the PC-1350 alone.
-    for (const c1403::Model1403& m : c1403::models()) {
-        const auto controls = c1403::Pc140xMachine::controls(m);
-        const bool link = std::string(m.id) == c1403::kPc1350;
-        CHECK_EQ(controls.size(), link ? std::size_t{2} : std::size_t{1});
-        CHECK(controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
-              controls[0].form == calcu::machine::ControlForm::Switch);
-        if (link) CHECK(controls.back().id.value == c1403::Pc140xMachine::kExportLink &&
-                        controls.back().form == calcu::machine::ControlForm::Switch);
-    }
+    const auto controls = c1403::Pc140xMachine::controls();
+    CHECK_EQ(controls.size(), std::size_t{1});
+    CHECK(controls[0].id.value == c1403::Pc140xMachine::kPowerSwitch &&
+          controls[0].form == calcu::machine::ControlForm::Switch);
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {

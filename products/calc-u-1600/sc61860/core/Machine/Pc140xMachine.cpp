@@ -5,6 +5,7 @@
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
+#include "Debug/Inspect/Inspector1350.hpp"
 #include "Debug/Inspect/Inspector1401.hpp"
 #include "Debug/Inspect/Inspector1403.hpp"
 #include "Machine/Catalogue1403.hpp"
@@ -35,10 +36,7 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
     : Sc61860Machine(std::move(d), std::move(variant), model.traceModel), board_(std::move(board)), model_(model),
       cards_(board_->cardSlots()),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(model), [this](const ControlId& id, bool on) {
-          if (id.value == kExportLink) board_->keyboard().setJumper(on);
-          else powerSwitch(on);
-      }) {
+      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
     folderFace_.m = logFace_.m = this;
     for (int i = 0; i < 2; ++i) {
         CardSlot& c = cardSlots_[static_cast<std::size_t>(i)];
@@ -50,21 +48,20 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
         auto plugs = [this] { return port11Plugs(); };
         if (model.board == Model1403::Board::B)
             inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.ramStart, *model.systemRam, plugs);
+        else if (model.board == Model1403::Board::Pc1350)
+            inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
         else
             inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
     }
+    board_->keyboard().setJumper(!model.exportModel);
     board_->coldStart();
     if (cards_) switchedOn();   // its cards come with it
-    // A new machine is switched on, and the export model.
-    std::vector<SwitchPosition> start;
-    for (const ControlDescriptor& c : controls(model)) start.push_back(SwitchPosition{c.id, true});
-    controls_.restore(start);
+    // A new machine is switched on.
+    controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});
 }
 
-std::vector<ControlDescriptor> Pc140xMachine::controls(const Model1403& m) {
-    std::vector<ControlDescriptor> out{ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
-    if (m.exportLinkSwitch) out.push_back(ControlDescriptor{ControlId{kExportLink}, ControlForm::Switch, "Export link"});
-    return out;
+std::vector<ControlDescriptor> Pc140xMachine::controls() {
+    return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {

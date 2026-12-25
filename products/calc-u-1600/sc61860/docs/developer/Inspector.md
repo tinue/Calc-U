@@ -1,4 +1,4 @@
-# The INSPECTOR's views of the PC-1403 and the PC-1401
+# The INSPECTOR's views of the PC-1403, the PC-1401 and the PC-1350
 
 The PC-1403H and the PC-1403 offer the library's capability `inspector`
 (`library/debugger/Inspector.hpp`, id `cpu/inspector`), built in
@@ -78,6 +78,21 @@ listed. 46D8 (the WAIT flag) is left out: it stays 06 after `WAIT 10`.
 The pointers are set when base ≤ 46E1 < 46E3 < 46FC ≤ 45D0. The ROM sets
 them at every cold start. 46F3 and 46F4 read 00 until a program runs.
 
+## PC-1350 and PC-1350J
+
+`core/Debug/Inspect/Inspector1350`, on the same `Sc61860Inspector`. No ROM banks. The RAM starts at the card
+(2000 or 4000) or, without one, at 6000 (`Board1350::cardsStart`), so the base moves with the card. The facts come
+from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-1403-ROM `disasm/pc1350`).
+
+| Name | Where | Shows |
+|---|---|---|
+| `pointers` | pill **Pointers** | Program: 6F01 start, 6F03 end, 6F05 the last merged block, 6F1C the block edited and run, 7498 the last stop, 749A CONT, 749C the last error, 6F22 DATA. Variables and stacks: 6F07, 6F2B as open FOR loops (06 + 12h·n), 6F2C as GOSUB levels (90 + 2·n). Mode and system: 6F00 (RAM start, `MEM "B"` or `"C"`, protected), 6F16 b7 (export or Japanese model), the angle 787C, WAIT 70B3, password 6F14 b5. Computed: MEM = 6F07 − 6F03 − 1 (3070, 11262 or 19454 after a cold start) |
+| `inventory` | Memory ▸ Inventory | the CPU ROM, the BASIC ROM, the RAM, the five display RAMs, internal RAM; the module slot's card; the CE-126P when it is plugged in |
+| `sc61860` | Memory ▸ SC61860 View | the address space with the card and its image, then the GOSUB stack at 7090 … |
+| `basic` | Memory ▸ BASIC Area | RAM header (base + 00–2F), reserve, program, free, arrays and two-letter variables (up to 6C2F; with `MEM "C"` up to the card's end, 6000–6C2F then unused), fixed variables 6C30–6CFF, buffers and system RAM 6D00–6FFF |
+| `dump-basic`, `dump-program`, `dump-system`, `dump-small-system`, `dump-iram` | Dump | as on the other models; `dump-system` 6C30–6FFF, `dump-small-system` is the RAM header |
+| `dump-display` | Dump ▸ Display RAM | the 192 bytes of each driver, 7000 … 7800 |
+
 ## Tests
 
 `tests/inspector_tests.cpp` checks:
@@ -87,7 +102,9 @@ them at every cold start. 46F3 and 46F4 read 00 until a program runs.
 - the 11-pin port's devices, the CE-140F and the host drive together too;
 - on made-up ROMs, the bank stack and an unset RAM;
 - the PC-1401 and PC-1402 after a cold boot, and a PC-1402 program halted
-  two GOSUBs deep in a FOR loop (the levels, the GOSUB stack, MEM).
+  two GOSUBs deep in a FOR loop (the levels, the GOSUB stack, MEM);
+- the PC-1350 and PC-1350J after a cold boot, without a card and with each, and a program
+  halted with `MEM "C"`.
 
 Qt `inspector_beside_the_paper` checks the pills, the menus and the Pointers
 view. Web `tests/paper.spec.js` checks Pointers.

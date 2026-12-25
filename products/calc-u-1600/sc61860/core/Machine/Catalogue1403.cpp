@@ -24,11 +24,12 @@ MachineDescriptor descriptorOf(const Model1403& m) {
     MachineDescriptor d;
     d.model = ModelId{m.id};
     d.group = ModelGroupId{m.group};
+    if (m.exportModel) d.regionalOf = ModelId{m.exportModel};
     d.tickRate = m.cyclesPerSecond;
     d.display = Sc61860Lcd::descriptor(*m.panel);
     d.hasSound = true;   // the buzzer (Board/Sc61860Buzzer)
     for (const std::string& name : Sc61860Keyboard::names(*m.keys)) d.keys.push_back(KeyDescriptor{KeyId{name}, {}});
-    d.controls = Pc140xMachine::controls(m);
+    d.controls = Pc140xMachine::controls();
     d.components = {ComponentDescriptor{ComponentId{"cpu"}, m.cpu, Depth::Separate, std::nullopt},
                     ComponentDescriptor{ComponentId{"keyboard"}, "key matrix and POWER switch", Depth::Functional,
                                         std::nullopt}};

@@ -11,14 +11,14 @@ std::string modelOfMachineName(std::string_view name) {
     return model;
 }
 
-std::string wrongMachine(std::string_view program, const std::vector<std::string>& machines, const ModelId& running) {
+std::string wrongMachine(std::string_view program, const std::vector<std::string>& machines, const MachineDescriptor& running) {
     if (machines.empty()) return {};
     std::vector<std::string> models;
     for (const std::string& m : machines) {
         models.push_back(modelOfMachineName(m));
-        if (sameIgnoringCase(models.back(), running.value)) return {};
+        if (sameIgnoringCase(models.back(), running.model.value) || sameIgnoringCase(models.back(), running.regionalOf.value)) return {};
     }
-    return std::string(program) + " is for the " + listText(models) + "; this is a " + running.value + ".";
+    return std::string(program) + " is for the " + listText(models) + "; this is a " + running.model.value + ".";
 }
 
 } // namespace calcu::machine

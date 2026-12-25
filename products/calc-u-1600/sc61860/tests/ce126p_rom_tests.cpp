@@ -276,7 +276,7 @@ keys:
 // ([ROM:pc1261/bas-1261.rom@CBDC]): LPRINT and LLIST print, 0 and O as the
 // printer's own codes; without a printer the program goes on, nothing
 // printed. The PC-1460 and the PC-1350 select as the PC-1403.
-TEST(ce126p_rom_harness_only_models) {
+TEST(ce126p_rom_pc1261_pc1460_pc1350) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);

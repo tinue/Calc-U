@@ -23,8 +23,9 @@ cs::ProductDecl makeDecl() {
     }
     d.keys.push_back(cs::family::startupModel());
     d.keys.push_back(cs::family::startupLastModel());
-    for (const auto& group : d.modelGroups)
-        if (group.size() > 1) d.keys.push_back(cs::family::defaultModel(group));
+    for (std::size_t i = 0; i < d.modelGroups.size(); ++i)
+        if (d.modelGroups[i].size() > 1)
+            d.keys.push_back(cs::family::defaultModel(d.modelGroups[i], catalogue.groups()[i].byDefault.value));
     for (const auto& m : catalogue.models()) {
         if (m.variants.size() < 2) continue;
         std::vector<std::string> variants;
@@ -34,7 +35,7 @@ cs::ProductDecl makeDecl() {
     // A fresh install starts each group with its bundled startup preset (its
     // printer and modules, the PC-1360's RAM card, without which it shows only
     // `*`; the PC-1403s' answers the ROM's question whether to clear the
-    // memory). The PC-1401 and PC-1402 ask nothing and need none.
+    // memory). The PC-1401, PC-1402 and PC-1350 ask nothing and need none.
     const std::map<std::string, std::string> startup{
         {"PC-1500", "examples:pc1500/startup/default-pc1500.pc1500"},
         {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"},
@@ -108,7 +109,7 @@ const char* openFolderKind(OpenFolder folder) {
 
 void Settings::setStartupModelPreference(const std::string& pref) {
     const auto* group = m_file.product().groupOf(pref);
-    if (group && group->size() > 1) m_file.set("default-model", group->front(), pref == group->back() ? "" : pref);
+    if (group && group->size() > 1) m_file.set("default-model", group->front(), pref == m_file.product().defaultOf(*group) ? "" : pref);
     m_file.set("startup", "model", group ? group->front() : pref);
 }
 

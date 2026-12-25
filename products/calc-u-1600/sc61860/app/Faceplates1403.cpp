@@ -24,6 +24,8 @@ constexpr Faceplate kFaceplates[] = {
     {kPc1401, "pc1401.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
     {kPc1402, "pc1402.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
     {kPc1360, "pc1360.webp", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
+    {kPc1350, "pc1350.webp", faceplate::pc1350Layout, lcd::pc1350LcdLayout},
+    {kPc1350J, "pc1350jp.webp", faceplate::pc1350jLayout, lcd::pc1350jLcdLayout},
 };
 
 const Faceplate* faceplateOf(const calcu::machine::ModelId& model) {

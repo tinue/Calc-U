@@ -27,6 +27,4 @@ build/
 
 # Faceplates that no app shows: the generators draw them at will (faceplate/build.sh, sc61860/faceplate/build.sh).
 # The ones the apps show are committed, as the builds do not render.
-/frontends/qt6/resources/faceplates/pc1350.webp
-/frontends/qt6/resources/faceplates/pc1350jp.webp
 /frontends/qt6/resources/faceplates/pc1600K.webp

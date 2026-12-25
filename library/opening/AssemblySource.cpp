@@ -126,7 +126,7 @@ bool isAssemblySource(const ProgramLoader& loader, const ProgramBytes& bytes, st
 std::variant<AssembledProgram, std::string> assembleForLoading(const ProgramLoader& loader, std::string_view name,
                                                                const std::optional<std::string>& path,
                                                                const ProgramBytes& source,
-                                                               const machine::ModelId* running, applog::AppLog& log) {
+                                                               const machine::MachineDescriptor* running, applog::AppLog& log) {
     const std::string sourcePath = sourcePathOf(name, path);
     const bool hasFolder = path && !path->empty();
     bool missed = false;   // a file it names was not found

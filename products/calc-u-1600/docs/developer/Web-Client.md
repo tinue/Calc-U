@@ -137,7 +137,7 @@ builds the test build and tests it, then builds `--release`, checks it
   paper panel's button that opens the paper in a window of its own
   (`useCalcuPaperWindow`, `library/web/components/PaperWindow.jsx`).
   `layout` takes only `"auto"`, the default; `model` takes a model's name
-  (`PC-1500` … `PC-1360`); without `width` and `height` the client fills
+  (`PC-1500` … `PC-1350J`); without `width` and `height` the client fills
   its parent.
 
 - **Prerender-safe.** Rendering has no side effects: the worker, fetches

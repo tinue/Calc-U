@@ -10,8 +10,8 @@
 #include "shell/DotMatrixLayout.hpp"
 
 // The LCDs, one panel per layout group (the PC-1403H and the PC-1403, the
-// PC-1401 and the PC-1402, the PC-1360), as every GUI draws it (the library's DotMatrixLcd, paintDotMatrix): the generator's dot grid
-// and indicators
+// PC-1401 and the PC-1402, the PC-1360, the PC-1350, the PC-1350J), as every GUI
+// draws it (the library's DotMatrixLcd, paintDotMatrix): the generator's dot grid and indicators
 // (app/Faceplate1403Layout) in the units of the LCD rectangle, the art's
 // own. The glass is the art's (the faceplate is drawn with the LCD off, its
 // unlit dots and indicators included), so the panel's background is clear and
@@ -29,7 +29,8 @@ struct Colours {
 inline constexpr Colours kPc1403Colours{"lcd-pc1403h", "lcd-pc1403h-ink"};
 inline constexpr Colours kPc1401Colours{"lcd-pc1401", "lcd-pc1401-ink"};
 inline constexpr Colours kPc1360Colours{"lcd-pc1360", "lcd-pc1360-ink"};
-inline constexpr std::array kPanelColours{kPc1403Colours, kPc1401Colours, kPc1360Colours};
+inline constexpr Colours kPc1350Colours{"lcd-pc1350", "lcd-pc1350-ink"};   // and the PC-1350J's
+inline constexpr std::array kPanelColours{kPc1403Colours, kPc1401Colours, kPc1360Colours, kPc1350Colours};
 
 // Every panel's two colours by name, for the product's chrome, whatever the
 // appearance: the glass clear, the ink the art's.
@@ -39,9 +40,11 @@ std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours();
 const calcu::shell::DotMatrixLayout* layoutFor(const calcu::machine::ModelId&);
 
 // The PC-1403H's and the PC-1403's; the PC-1401's and the PC-1402's; the
-// PC-1360's.
+// PC-1360's; the PC-1350's; the PC-1350J's.
 const calcu::shell::DotMatrixLayout& pc1403LcdLayout();
 const calcu::shell::DotMatrixLayout& pc1401LcdLayout();
 const calcu::shell::DotMatrixLayout& pc1360LcdLayout();
+const calcu::shell::DotMatrixLayout& pc1350LcdLayout();
+const calcu::shell::DotMatrixLayout& pc1350jLcdLayout();
 
 } // namespace c1403::lcd

@@ -80,6 +80,7 @@ list first, then the page; **‹ Settings** goes back.
 `[preset] <model>` of the family has one key per group of models here, named
 after its first model:
 
+- `[preset] PC-1350`: for the PC-1350 and PC-1350J; empty: none.
 - `[preset] PC-1360`: for the PC-1360; empty: none.
 - `[preset] PC-1401`: for the PC-1401 and PC-1402; empty: none.
 - `[preset] PC-1403`: for the PC-1403 and PC-1403H; empty: none.
@@ -90,7 +91,7 @@ The first start sets each to its bundled startup preset: the CE-150 and a
 CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its floppy and a
 CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a 32 KB RAM card on the
 PC-1360. The PC-1403 and PC-1403H start with their memory cleared; the
-PC-1401 and PC-1402 have none.
+PC-1350, PC-1350J, PC-1401 and PC-1402 have none.
 
 A startup preset is applied at each start and each switch to one of its
 models ([Presets](06-presets.md)). One with `family:` works for every model of
@@ -105,9 +106,10 @@ the app log names the one that was dropped.
 
 ## Default models
 
-`[default-model]` says which model stands for its group; empty is the last
-one below. In the window: **Models ▸ Default model**.
+`[default-model]` says which model stands for its group; empty is the
+one named below. In the window: **Models ▸ Default model**.
 
+- `[default-model] PC-1350`: `PC-1350` or `PC-1350J`; empty: the PC-1350.
 - `[default-model] PC-1401`: `PC-1401` or `PC-1402`; empty: the PC-1402.
 - `[default-model] PC-1403`: `PC-1403` or `PC-1403H`; empty: the PC-1403H.
 - `[default-model] PC-1500`: `PC-1500` or `PC-1500A`; empty: the PC-1500A.
@@ -123,6 +125,8 @@ it. In the window: **Models ▸ ROM**.
 - `[rom] PC-1500`: `A01`, `A03` or `A04`; empty: A04.
 - `[rom] PC-1600`: `New` or `Old`; empty: New.
 - `[rom] PC-1360`: `5` or `2`; empty: 5.
+- `[rom] PC-1350`: `1` or `0`; empty: 1.
+- `[rom] PC-1350J`: `1` or `0`; empty: 1.
 
 A startup preset that names a ROM (`model: PC-1500:A03`) keeps its own. A
 preset you load yourself doesn't follow the setting: with `model:` and no ROM

@@ -80,7 +80,7 @@ private:
             for (const auto& g : cat_.groups()) {
                 const machine::ModelId byDefault =
                     setup_.settings ? machine::ModelId{settings::defaultModel(*setup_.settings, g.models.front().value)}
-                                    : g.models.back();
+                                    : g.byDefault;
                 for (const auto& id : g.models) {
                     std::optional<std::string> missing;
                     if (!modelRuns(id)) {

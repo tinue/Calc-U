@@ -13,7 +13,7 @@ struct DisplayFont1403 {
     calcu::harness::GlyphFont pc1350;
     calcu::harness::GlyphFont pc1261;
     const calcu::harness::GlyphFont& of(const calcu::machine::ModelId& m) const {
-        return m.value == kPc1360 ? pc1360 : m.value == kPc1350 ? pc1350 : m.value == kPc1261 ? pc1261 : pc140x;
+        return m.value == kPc1360 ? pc1360 : m.value == kPc1350 || m.value == kPc1350J ? pc1350 : m.value == kPc1261 ? pc1261 : pc140x;
     }
 };
 

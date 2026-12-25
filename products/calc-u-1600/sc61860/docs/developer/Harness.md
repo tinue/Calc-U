@@ -1,13 +1,14 @@
 # The harness with the SC61860 models
 
-`calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402 and
-PC-1360 as it runs the PC-1600 (`model PC-1403H`, a preset);
+`calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402,
+PC-1360, PC-1350 and PC-1350J as it runs the PC-1600 (`model PC-1403H`, a preset);
 `--product c1403` is its alias that starts the PC-1403H instead of the
 startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
 no INSPECTOR, whose views are the PC-1401's. So do the PC-1261
-(`.pc1261`), the PC-1460 (`.pc1460`) and the PC-1350 (`.pc1350`), below. The PC-1360 (`.pc1360`)
+(`.pc1261`) and the PC-1460 (`.pc1460`), below. The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
+their own section, too. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5; `variant 2` runs version 2, `PC1360V2-BANK*.bin` with version 5's CPU ROM and bank 6), its RAM cards in the module slots `slot-1` and
@@ -17,7 +18,7 @@ read as 24 x 4 characters of the ROM's font; its keys by their caps
 (`mode`, `cls`, `shift`, `def`, `sml`, `colon`, `semicolon`, …); the
 CE-126P with its cassette, the CE-140F and the host drive (its disk
 commands as the PC-1403's; its MODE key goes between RUN and PRO); its POWER switch (`switch power off`), no
-INSPECTOR; programs go onto its card, from the start pointer FFD7, and code is refused outside the cards as the CPU
+INSPECTOR views; programs go onto its card, from the start pointer FFD7, and code is refused outside the cards as the CPU
 reaches them now. This file holds what is
 these models': program files through `open` and the common program
 commands, the host drive, the CE-140F and `c1600 save-basic`. The product's
@@ -27,12 +28,8 @@ other values and commands are in its
 
 ## PC-1261 and PC-1460
 
-Harness only, no INSPECTOR. Their ROM is the only tokenizer: libsharpdx
-does not know their BASIC, so listings (`open`, `list-basic`, `c1600
-save-basic`) and `CSAVE` tape images are refused. A program goes in by
-`type`, by `CLOAD` from the cassette, on the PC-1460 by `LOAD`, or as lines
-its ROM tokenized (`.img`, checked for their structure only); it comes out by
-`peek` of the program area, `CSAVE`, `LLIST` or `SAVE`.
+Harness only, no INSPECTOR. Their BASIC is libsharpdx's: listings (`open`,
+`list-basic`, `c1600 save-basic`) and tape images work as on the PC-1403.
 
 | | PC-1261 | PC-1460 |
 |---|---|---|
@@ -50,9 +47,9 @@ The PC-1261 selects the CE-126P with two lines, SEL1 (the cassette) and SEL2
 30 for the digit 0 and 4F for the letter O. The PC-1460's 15-pin serial port
 has no peer.
 
-## PC-1350
+## PC-1350 and PC-1350J
 
-Harness only, no INSPECTOR. `Board1350`: the SC61860A13, `PC1350-CPU.bin` and
+`Board1350`: the SC61860A13, `PC1350-CPU.bin` and
 `PC1350-BASIC.bin` (ROM version 1; `variant 0` runs `PC1350V0-BASIC.bin`), no banks, 4 KB of its own at 6000–6FFF, the
 PC-1360's display (read as 24 x 4 characters) and key names. Its BASIC is
 libsharpdx's: listings, tape images and `c1600 save-basic` work.
@@ -60,10 +57,9 @@ libsharpdx's: listings, tape images and `c1600 save-basic` work.
 - **Card:** `slot-1`, 8 KB (from 4000) or 16 KB (from 2000); it runs without one.
   The program area starts at the RAM's start + 30: pointers 6F01 (start), 6F03 (end).
 - **Cold boot:** asks nothing, RUN mode; `key mode` goes between RUN and PRO.
-- **Export link:** `switch export-link off` makes it the Japanese model, from the ROM's next
-  start on: then `switch power off`, `wait 1s`, `switch power on` (the memory stays) or
-  `cold-boot`. `key sml` then lights KANA; the display text shows katakana in their
-  halfwidth forms (`ﾀ`).
+- **PC-1350J:** the Japanese model, the same machine without the jumper of the export model
+  (KO7 to IA8), which the ROM reads at each start. `key sml` lights KANA, SHIFT and `sml` SML; the display text
+  shows katakana in their halfwidth forms (`ﾀ`).
 - **Peripherals:** the CE-126P with its cassette; no CE-140F and no host drive, which need the
   lines IO1 and IO2. The 15-pin serial port has no peer; a program module at 8000 is not
   modelled.

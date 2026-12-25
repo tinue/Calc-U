@@ -18,18 +18,18 @@ _Avoid_: suite
 **Model**:
 A real device a product reproduces and the user picks: TI-59, TI-58,
 TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360. The PC-1421, PC-1261, PC-1460 and PC-1350 are models of the harness only.
+PC-1360, PC-1350, PC-1350J. The PC-1421, PC-1261 and PC-1460 are models of the harness only.
 _Avoid_: machine variant, variant (for this)
 
 **Model family**:
 Models that share their hardware and code: the TI-58/58C/59 in Calc-U-59;
 in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, the
-PC-1403H/1403/1401/1402/1360 and the harness's PC-1421/1261/1460/1350, named
+PC-1403H/1403/1401/1402/1360/1350/1350J and the harness's PC-1421/1261/1460, named
 after their CPU.
 
 **Model group**:
 The models of a product with the same firmware, which differ in memory or
-the like: PC-1500/1500A, PC-1401/1402, PC-1403/1403H. It has no name; its
+the like: PC-1500/1500A, PC-1401/1402, PC-1403/1403H, PC-1350/1350J. It has no name; its
 label is built from its models ("PC-1500 / 1500A"). ROM variants do not
 split it.
 In a preset `family: <any member>` names it.
@@ -37,7 +37,8 @@ _Avoid_: model family (for this)
 
 **Default model**:
 The model that stands for its model group: a setting, else the group's
-most powerful model. Not the **startup model**.
+most powerful model (never a regional version: the PC-1350, not the
+PC-1350J). Not the **startup model**.
 
 **Variant**:
 A user-selectable revision of a model or device that changes behaviour,

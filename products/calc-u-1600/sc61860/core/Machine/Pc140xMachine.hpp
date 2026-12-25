@@ -74,12 +74,8 @@ public:
     Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // On (the start): the export model's link closed; off: the Japanese model.
-    // The ROM looks at it when it starts (reset, POWER, cold boot).
-    static constexpr const char* kExportLink = "export-link";
-    // The model's own controls: the POWER switch, and the export link where
-    // it is one (Model1403::exportLinkSwitch).
-    static std::vector<calcu::machine::ControlDescriptor> controls(const Model1403&);
+    // The models' own control: the POWER switch.
+    static std::vector<calcu::machine::ControlDescriptor> controls();
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,

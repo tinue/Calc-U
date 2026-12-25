@@ -9,9 +9,9 @@ and in [Media](04-media.md); this page gives the files themselves.
 | Medium | File | Version | Its place |
 |---|---|---|---|
 | Battery-backed module | `.module.yaml` | 1 | a module slot |
-| RAM card | `.ramcard.yaml` | 1 | slot 1 or 2 of the PC-1360 |
+| RAM card | `.ramcard.yaml` | 1 | slot 1 or 2 of the PC-1360; 8 and 16 KB: the slot of the PC-1350 and PC-1350J |
 | Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600), or X: or Y: of the CE-140F (PC-1403H, PC-1403, PC-1360) |
-| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-1360) |
+| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-13xx) |
 
 Common to all four:
 
@@ -55,7 +55,7 @@ like a bundled module: the bundled modules are searched first, then
 
 ## RAM card
 
-A battery-backed RAM card of the PC-1360. The file holds its size and its
+A battery-backed RAM card of the PC-1360, PC-1350 or PC-1350J. The file holds its size and its
 bytes.
 
 ```yaml
@@ -85,7 +85,7 @@ content:
 | `size-kb` | yes | `2`, `4`, `8`, `16` or `32` |
 | `content` | no | Exactly `encoding: addressed-hex` and `bytes`, which covers the whole card ([below](#floppy-disk)). Left out: an empty card |
 
-A saved card keeps its contents in another PC-1360, as a real one does. The
+A saved card keeps its contents in another computer of its model, as a real one does. The
 bundled templates are **RAM card 2 KB**, **4 KB**, **8 KB**, **16 KB** and
 **32 KB**, all empty.
 
@@ -159,7 +159,7 @@ and **Formatted** (both sides formatted and empty).
 ## Cassette definition
 
 A cassette for the cassette recorder of a CE-150 (PC-1500, PC-1500A), a
-CE-1600P or a CE-126P (PC-14xx, PC-1360). Its tape
+CE-1600P or a CE-126P (PC-14xx, PC-13xx). Its tape
 is sound, in a `.wav` file; the cassette definition gives it a name and
 a description, like any other medium, and names the sound file.
 

@@ -474,7 +474,7 @@ Task<bool> DapSession::buildAndLoad(OperationContext& op, Value d, std::string* 
     }
     // The machines the program is for (its source's `.machine`), against the one the clean start gave.
     if (info)
-        if (const std::string why = calcu::machine::wrongMachine(programName(*info), textsArg(*info, "machines"), m->model());
+        if (const std::string why = calcu::machine::wrongMachine(programName(*info), textsArg(*info, "machines"), m->descriptor());
             !why.empty()) {
             *error = "Load failed: " + why;
             co_return false;

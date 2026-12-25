@@ -9,10 +9,10 @@ listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.webp` … `pc1403h.webp`, `pc1360.webp` | the faceplates, POWER at ON |
+| `pc1401.webp` … `pc1403h.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
 | `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1360-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
-| `app/Faceplate1403Layout.cpp` | one layout table per group and one for the PC-1360 (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 The faceplates are lossy WebP, the overlays and the segments' art lossless
 (`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
@@ -95,8 +95,8 @@ is their own: the colours, the bezel with its silver ends, the tinted area and i
 print. The core's KANA is on the Japanese glass; its place between PRO and SML follows from the gap in the
 manual's display figure, no photo shows it. RSV and PRINT are on neither glass.
 
-No frontend shows the PC-1350 yet (its pictures are git-ignored, and the Web's `build.js` leaves them out): its layout table, its switch
-overlay and its segments' art are not written. `--power off` and `--segments-art` draw the latter two.
+Each has its own layout table (`pc1350`, `pc1350j`), switch overlay (around the switch it holds the panel, whose
+colour differs) and segments' art. The Japanese model is the PC-1350J of the apps.
 
 ```sh
 uv run faceplate/build_svg_1360.py --model 1350jp --text 'PC-1350|>' --segments RUN,KANA -o /tmp/preview.svg
