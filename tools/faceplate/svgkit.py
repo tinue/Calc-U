@@ -48,12 +48,12 @@ def face(family, weight, style=None):
     return next(e for e in EMBED if e[0] == family and e[2] == weight and (style is None or e[3] == style))
 
 
-def font_faces(families=None):
-    """@font-face rules with base64 subsets (printable ASCII + symbols used) of the embedded
-    fonts, or of the given families only."""
+def font_faces(families=None, extra=""):
+    """@font-face rules with base64 subsets (printable ASCII + symbols used, and the characters `extra`) of the
+    embedded fonts, or of the given families only."""
     from fontTools import subset
     from fontTools.ttLib import TTFont
-    text = "".join(chr(c) for c in range(32, 127)) + "ΣσθπΔ′∧÷×∗−–→↔·√x̄ȳ≥" + JAPANESE
+    text = "".join(chr(c) for c in range(32, 127)) + "ΣσθπΔ′∧÷×∗−–→↔·√x̄ȳ≥" + JAPANESE + extra
     rules = []
     for fam, fn, wt, st in EMBED:
         if families and fam not in families:

@@ -42,6 +42,7 @@ import svgkit  # noqa: E402  (fonts, output buffer, rich text, rendering)
 from svgkit import (BLACK_PRINT, FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS,  # noqa: E402
                     emit, end, icon, ink_text, layer, rich)
 from lcdfont import FONT  # noqa: E402
+from platekit import paren, small_strokes  # noqa: E402
 
 W, H = 2576, 1150
 
@@ -677,35 +678,6 @@ def word_letters(top, y0, y1, words, gap, weight=700):
             top[n] = (letters[i][2], letters[i + k - 1][3])
             i += k
     return out, base
-
-
-def paren(x0, x1, y0, y1, t, fill, left):
-    """A parenthesis as the glass shows it: a thin arc of an ellipse (stroke t) across 120 degrees,
-    its ends cut square to the stroke, in the box x0..x1, y0..y1."""
-    import math
-    phi = math.radians(60)
-    rx = (x1 - x0 - t) / (1 - math.cos(phi))
-    ry = ((y1 - y0) - t) / 2 / math.sin(phi)
-    ym = (y0 + y1) / 2
-    pts = []
-    for i in range(25):
-        th = -phi + 2 * phi * i / 24
-        dx = rx * (1 - math.cos(th))   # 0 at the bulge
-        x = x0 + t / 2 + dx if left else x1 - t / 2 - dx
-        pts.append(f"{x:.2f},{ym + ry * math.sin(th):.2f}")
-    emit(f'<path d="M{" L".join(pts)}" fill="none" stroke="{fill}" stroke-width="{t}" stroke-linecap="butt"/>')
-
-
-def small_strokes(x0, x1, y0, y1, fill):
-    """小 as the glass shows it: a full-height stem between two short slants in the middle band, the
-    strokes' corners as measured in its box (fractions of its width and height)."""
-    X = lambda f: x0 + f * (x1 - x0)  # noqa: E731
-    Y = lambda f: y0 + f * (y1 - y0)  # noqa: E731
-    left = [(0.192, 0.233), (0.319, 0.233), (0.127, 0.672), (0, 0.672)]
-    right = [(0.700, 0.255), (0.827, 0.255), (1, 0.644), (0.873, 0.644)]
-    for poly in (left, right):
-        emit(f'<path d="M{" L".join(f"{X(a):.2f},{Y(b):.2f}" for a, b in poly)} Z" fill="{fill}"/>')
-    emit(f'<rect x="{X(0.407):.2f}" y="{y0}" width="{X(0.540) - X(0.407):.2f}" height="{y1 - y0:.1f}" fill="{fill}"/>')
 
 
 def glass_captions_measured():

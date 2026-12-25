@@ -8,7 +8,7 @@
 The PC-1475 has the PC-1403's kinds of keys on a plate of its own: a window with two lines of 24 characters, its
 indicators above them and its mode bars below, a QWERTY block with SHIFT, DEF and SML in front of it and a second
 SHIFT, three rows of function keys and a brown numeric block on the right. Fonts, the output buffer, rich text and
-the rendering are in tools/faceplate/svgkit.py; the shapes of the glass's ( ) and 小 are build_svg.py's.
+the rendering are in tools/faceplate/svgkit.py; the shapes of the glass's ( ) and 小 are platekit.py's.
 
 Geometry: in canvas units, measured on a photo of a PC-1475 taken from above, rectified on the plate's edges and
 printed frames and scaled to the plate's 182 x 72 mm; the key wells lie on exact grids. The glass is measured on
@@ -43,8 +43,9 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import svgkit  # noqa: E402
-from build_svg import paren, small_strokes, word_letters  # noqa: E402
+from build_svg import word_letters  # noqa: E402
 from lcdfont import FONT  # noqa: E402
+from platekit import paren, small_strokes  # noqa: E402
 from svgkit import (FONT_COND, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer,  # noqa: E402
                     rich)
 
