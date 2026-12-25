@@ -61,7 +61,7 @@ Manuals without an address are Sharp's own, from the maintainer's collection of 
 |---|---|---|
 | `build_svg.py` | PC-1401, 1402, 1403, 1403H | own: photos of the machines and close-ups of their displays |
 | | PC-1403H, the 32KB badge | its shapes are adapted from "Sharp PC-1403H", an SVG by Rick Swartz (2026), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); recoloured after own photos |
-| | PC-1421 | a photo (origin not recorded); PF for comparison |
+| | PC-1421 | a photo found online, its source no longer known; PF for comparison |
 | | EL-5500, 5500II, 5500III, 5510 | PF |
 | `build_svg_1250.py`, `build_svg_1252.py` | PC-1245, 1250, 1250A, 1251, 1251H, 1252H, 1253, 1253H, 1255 | PF; SPC [PC-1245](https://sharppocketcomputers.com/images/pc1245_lg.jpg), [PC-1252H](https://sharppocketcomputers.com/images/pc1252h.jpg); WC [PC-1251](https://commons.wikimedia.org/wiki/File:Sharp_PC_1251.jpg), Mspecht, CC0, and [PC-1251](https://commons.wikimedia.org/wiki/File:Sharp_PC-1251_Tietokonemuseo.jpg), MKFI, public domain; PC-1250/1251 service manual p. 10, PC-1245 and PC-1251 operation manuals p. 11, PC-1251H/1252H supplement p. 6 |
 | | PC-1252 | no picture: the PC-1252H and the PC-1253 |
