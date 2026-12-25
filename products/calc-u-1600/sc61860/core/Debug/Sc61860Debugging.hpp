@@ -4,10 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
 #include "CPU/Sc61860.hpp"
+#include "Machine/ModelTables.hpp"
 #include "machine/DebugTarget.hpp"
 
 // The SC61860's debug target, SC61860, and the machine's Debugging with it
@@ -54,7 +56,8 @@ public:
     static constexpr std::size_t kMemory = 0, kIram = 1;   // space indices
     static constexpr std::size_t kIramCells = 96;
 
-    explicit Sc61860Debugging(Sc61860Board&);
+    // `passes`: the ROM code that steps pass through (Model1403::passThrough).
+    explicit Sc61860Debugging(Sc61860Board&, std::span<const CodeRange> passes = {});
     ~Sc61860Debugging();
     Sc61860Debugging(const Sc61860Debugging&) = delete;
     Sc61860Debugging& operator=(const Sc61860Debugging&) = delete;
@@ -133,6 +136,7 @@ private:
     };
 
     Sc61860Board& board_;
+    std::span<const CodeRange> passes_;
     bool banked_;   // the board has ROM banks at 4000-7FFF
     calcu::machine::TargetInfo info_;
     calcu::machine::Checks checks_;

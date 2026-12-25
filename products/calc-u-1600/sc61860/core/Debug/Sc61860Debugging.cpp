@@ -37,7 +37,8 @@ bool inWindow(std::uint64_t a) { return a >= kWindowFirst && a < kWindowEnd; }
 
 } // namespace
 
-Sc61860Debugging::Sc61860Debugging(Sc61860Board& board) : board_(board), banked_(board.banks() > 0) {
+Sc61860Debugging::Sc61860Debugging(Sc61860Board& board, std::span<const CodeRange> passes)
+    : board_(board), passes_(passes), banked_(board.banks() > 0) {
     info_.name = DebugTargetId{"SC61860"};
     for (const Reg& r : kRegs) info_.registers.push_back(RegisterInfo{r.name, r.bits, true});
     SpaceInfo memory;
@@ -347,18 +348,10 @@ Flow Sc61860Debugging::flowAt(std::uint64_t address) const {
     return sc61860StepFlow(codeAt(static_cast<std::uint16_t>(address)));
 }
 
-// The four-bank ROMs, the PC-1403's and the PC-1460's, pass control between
-// their banks in code that does nothing else, at the same addresses
-// (PC-1403-ROM disasm/pc1403h and disasm/pc1460, the ROMs as Models1403 checks
-// them): the internal ROM's far calls, far jumps and fixed entry table
-// (1D36-1FCF), the JP 40jj they build at BANK_JP (FF8C-FF8E), and each
-// bank's jump vectors and far-call stubs (4000-40FF; the first bank to 420B).
 bool Sc61860Debugging::passThrough(std::uint64_t address) const {
-    if (board_.banks() != 4) return false;
-    if (address >= 0x1D36 && address <= 0x1FCF) return true;
-    if (address >= 0xFF8C && address <= 0xFF8E) return true;
-    if (!inWindow(address)) return false;
-    return address <= (latchNow() == board_.firstBankLatch() ? 0x420B : 0x40FF);
+    for (const CodeRange& r : passes_)
+        if (address >= r.first && address <= r.last && (r.bank < 0 || r.bank == latchNow())) return true;
+    return false;
 }
 
 std::vector<std::string> Sc61860Debugging::qualifierNow() const {

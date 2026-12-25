@@ -2,13 +2,7 @@
 
 #include <algorithm>
 
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
-#include "Debug/Inspect/Inspector1261.hpp"
-#include "Debug/Inspect/Inspector1350.hpp"
-#include "Debug/Inspect/Inspector1401.hpp"
-#include "Debug/Inspect/Inspector1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "files/Files.hpp"
@@ -46,23 +40,7 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
         c.cards = cards_;
         c.slot = i;
     }
-    const auto plugs = [this] { return port11Plugs(); };
-    switch (model.board) {
-    case Model1403::Board::B:
-        inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
-        break;
-    case Model1403::Board::Pc1350:
-        inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
-        break;
-    case Model1403::Board::Pc1261:
-        inspector_ = std::make_unique<Inspector1261>(static_cast<const Board1261&>(*board_), *model.systemRam, plugs);
-        break;
-    case Model1403::Board::Pc1401:
-        inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.cpu, model.ramStart, *model.systemRam,
-                                                     model.financial, plugs);
-        break;
-    case Model1403::Board::Pc1360: break;   // no views of its system RAM
-    }
+    if (model.inspector) inspector_ = model.inspector(*board_, model, [this] { return port11Plugs(); });
     board_->keyboard().setJumper(!model.exportModel);
     board_->coldStart();
     if (cards_) switchedOn();   // its cards come with it

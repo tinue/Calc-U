@@ -45,11 +45,13 @@ inline constexpr SystemRam kPc1261SystemRam{0x66E1, 0x66E3, 0x6619, 0x66FC, 0x66
 // BASIC, at the start of the card or of its own RAM.
 inline constexpr SystemRam kPc1350SystemRam{0x6F01, 0x6F03, 0x6F05, 0x6F07, 0x6F09, 0x6F14, 0x30};
 
-// Whose BASIC: the keywords and characters libsharpdx tokenizes with, and the
-// name messages give the machine.
+// Whose BASIC: the keywords and characters libsharpdx tokenizes with, the
+// name messages give the machine, and the kind of BASIC tape it reads
+// (libsharpdx's word): the PC-1360's (ID 72, 73), else the PC-1403's.
 struct BasicDialect {
     SdeDevice device;
     const char* machine;
+    const char* tape = "basic-pc1403";
 };
 inline constexpr BasicDialect kPc1403Basic{SDE_DEVICE_PC1403, "PC-1403"};
 // The PC-1402 has the PC-1401's ROMs.
@@ -57,7 +59,7 @@ inline constexpr BasicDialect kPc1401Basic{SDE_DEVICE_PC1401, "PC-1401"};
 // The PC-1401's with the financial keywords.
 inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1421, "PC-1421"};
 // The PC-1360 (the export model): its two-byte keywords (FE xx).
-inline constexpr BasicDialect kPc1360Basic{SDE_DEVICE_PC1360, "PC-1360"};
+inline constexpr BasicDialect kPc1360Basic{SDE_DEVICE_PC1360, "PC-1360", "basic-pc1360"};
 inline constexpr BasicDialect kPc1350Basic{SDE_DEVICE_PC1350, "PC-1350"};
 inline constexpr BasicDialect kPc1261Basic{SDE_DEVICE_PC1261, "PC-1261"};
 inline constexpr BasicDialect kPc1460Basic{SDE_DEVICE_PC1460, "PC-1460"};

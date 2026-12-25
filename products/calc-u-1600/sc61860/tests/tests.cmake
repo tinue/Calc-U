@@ -19,15 +19,15 @@ target_compile_definitions(CalcU1600Sc61860DapTests PRIVATE "CALCU_SDK_DIR=\"${C
 calcu_debug_o1(CalcU1600Sc61860DapTests)
 calcu_add_test(CalcU1600Sc61860DapTests frequent COMMAND CalcU1600Sc61860DapTests)
 
-calcu_add_preset_check(CalcU1600Sc61860Presets PRODUCT c1403
-                       FILES examples/*/*/*.pc1403h examples/*/*/*.pc1403 examples/*/*/*.pc1401 examples/*/*/*.pc1402
-                             examples/*/*/*.pc1360)
+set(SC61860_PRESET_GLOBS)
+set(SC61860_SDK_PRESET_GLOBS)
+foreach(ext ${CALCU1600_SC61860_EXTENSIONS})
+  list(APPEND SC61860_PRESET_GLOBS examples/*/*/*.${ext})
+  list(APPEND SC61860_SDK_PRESET_GLOBS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.${ext})
+endforeach()
+calcu_add_preset_check(CalcU1600Sc61860Presets PRODUCT c1403 FILES ${SC61860_PRESET_GLOBS})
 if(EXISTS ${CALCU_SDK_DIR}/machines/pc1403)
-  set(SC61860_SDK_PRESETS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets)
-  calcu_add_preset_check(CalcU1600Sc61860SdkPresets PRODUCT c1403
-                         FILES ${SC61860_SDK_PRESETS}/*.pc1403h ${SC61860_SDK_PRESETS}/*.pc1403
-                               ${SC61860_SDK_PRESETS}/*.pc1401 ${SC61860_SDK_PRESETS}/*.pc1402
-                               ${SC61860_SDK_PRESETS}/*.pc1360)
+  calcu_add_preset_check(CalcU1600Sc61860SdkPresets PRODUCT c1403 FILES ${SC61860_SDK_PRESET_GLOBS})
   # Only a template that brings a preset (a ROM extension's) has one.
   file(GLOB template_presets ${CALCU_SDK_DIR}/machines/pc1403/templates/*/debug.*)
   if(template_presets)

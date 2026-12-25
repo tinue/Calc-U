@@ -22,8 +22,20 @@ from pathlib import Path
 
 MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
-MODELS = {0: "PC-1403H", 1: "PC-1403", 2: "PC-1401", 3: "PC-1402", 4: "PC-1421", 5: "PC-1360",
-          6: "PC-1261", 7: "PC-1460", 8: "PC-1350", 9: "PC-1350J"}
+# generated: models (tools/gen_models.py)
+MODELS = {
+    0: "PC-1403H",
+    1: "PC-1403",
+    2: "PC-1401",
+    3: "PC-1402",
+    4: "PC-1421",
+    5: "PC-1360",
+    6: "PC-1261",
+    7: "PC-1460",
+    8: "PC-1350",
+    9: "PC-1350J",
+}
+# end generated
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28

@@ -1,9 +1,12 @@
 #include "app/SharpShellProduct.hpp"
 
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "Machine/Catalogue1403.hpp"
+#include "Machine/Models1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "app/Families.hpp"
@@ -22,6 +25,37 @@ namespace sessions = calcu::sessions;
 namespace shell = calcu::shell;
 using sessions::Value;
 
+namespace {
+
+// The models of the GUIs by their groups, in the model picker's order, a
+// regional version left out: "PC-1360, PC-1403/1403H and PC-1600".
+std::string modelNames() {
+    const calcu::machine::Catalogue& catalogue = familiesCatalogue(Models::Drawn);
+    std::vector<std::string> names;
+    for (const auto& group : catalogue.groups()) {
+        std::string name;
+        for (const auto& m : group.models)
+            if (catalogue.model(m)->regionalOf.value.empty())
+                name += name.empty() ? m.value : "/" + m.value.substr(m.value.find('-') + 1);
+        names.push_back(std::move(name));
+    }
+    std::string out;
+    for (std::size_t i = 0; i < names.size(); ++i)
+        out += (i == 0 ? "" : i + 1 == names.size() ? " and " : ", ") + names[i];
+    return out;
+}
+
+// The pin-outs of every model's module slots: the PC-1500's and PC-1600's, and
+// the RAM cards' of the SC61860 models.
+std::set<std::string> moduleSlotPinOuts() {
+    std::set<std::string> out{sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut};
+    for (const c1403::Model1403& m : c1403::models())
+        if (m.cardSlots) out.insert(m.cardPinOut);
+    return out;
+}
+
+} // namespace
+
 shell::ShellProduct shellProduct(std::string version, std::string build, bool withTrace) {
     shell::ShellProduct p;
     p.name = "Calc-U-1600";
@@ -29,7 +63,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.build = std::move(build);
     p.helpUrl = kHelpUrl;
     p.aboutLabel = "About Calc-U-1600…";
-    p.aboutLines = {"An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1421, PC-1460, PC-1360, PC-1350 and PC-1261 pocket computers.",
+    p.aboutLines = {"An emulator of the Sharp " + modelNames() + " pocket computers.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
     p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"},
@@ -43,8 +77,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     for (const std::string& m : settingsDecl().models)
         if (!screenSize(calcu::machine::ModelId{m})) p.noCopyScreen[m] = kNoScreenSize;
     p.pasteText = true;
-    p.moduleSlotPinOuts = {sharp::kPC1500SlotPinOut, sharp::kPC1600Slot1PinOut, sharp::kPC1600Slot2PinOut, c1403::kRamCardPinOut,
-                            c1403::kRamCard1350PinOut};
+    p.moduleSlotPinOuts = moduleSlotPinOuts();
     // A bus ROM is plugged in by a preset only.
     p.placesWithoutControl = {sharp::kBusRomPlace};
     // The disk stays on a phone's bar (its own controls, the product's);
