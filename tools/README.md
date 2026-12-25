@@ -62,11 +62,14 @@ tools/genfaceplate generate --model 1450,1460 --format svg,png -o /tmp/faceplate
 tools/genfaceplate generate --all
 tools/genfaceplate generate --model 1450 --lit --segments DE,G,RUN   # the model's name on the display
 tools/genfaceplate generate --model 1450 --switch power=off
+tools/genfaceplate generate --model 1450 --real           # 1450-real.webp: SHARP POCKET COMPUTER PC-1450 instead of Calc-U-1450
 tools/genfaceplate options --model 1450                   # what the model's generator takes
 ```
 
 Formats: `svg`, `png`, `webp` (the default) and `layout`, the JSON of the keys, the LCD, the indicators and the
-switches; `all` for the four. Options it does not know go to the generator. It needs `uv`; `png` and `webp` need Google Chrome,
+switches; `all` for the four. `--real` prints the maker's
+name and the machine's as on the machine (`tools/faceplate/realname.py`): for looking at and comparing, never for the frontends;
+the TI-58 and TI-59 faceplates have no name to replace. Options it does not know go to the generator. It needs `uv`; `png` and `webp` need Google Chrome,
 `webp` also `cwebp`. It never writes the frontends' pictures: that is each product's `faceplate/build.sh`.
 
 ## faceplate/: the kit of the faceplate generators

@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, icon, layer  # noqa: E402
 
@@ -316,7 +317,8 @@ def window(m, g, state):
     kit.rect(u(x0, 164.6, x1, 167.6), fill="#4a4340")
     ly = 49 + d[1]
     kit.rect(u(x0, ly - 0.8, x1, ly + 0.9), fill=m["line"])
-    text(40 if not run_only else 33.5, 37.6 + 1.2 * d[1], m["name"], 13, "#e6e9e6", 118, family="geo", anchor="start")
+    if not realname.draw("#e6e9e6", at=u(40 if not run_only else 33.5, 37.6 + 1.2 * d[1])):
+        text(40 if not run_only else 33.5, 37.6 + 1.2 * d[1], m["name"], 13, "#e6e9e6", 118, family="geo", anchor="start")
     if m.get("badge"):
         badge_4kb(u(326.3, 31.8, 360.8, 44.2), m["line"], pane)
     text(359 - bool(run_only), 157, "MEMORY SAFE GUARD / AUTO POWER OFF", 4.7, "#e6e4df", 145.5, anchor="end")

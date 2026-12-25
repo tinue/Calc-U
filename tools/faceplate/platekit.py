@@ -442,7 +442,8 @@ def build(model, draw, state):
 def run(doc, models, draw):
     """The command line of a generator (its docstring says the same):
     --model NAME [--text 'line 1|line 2'] [--cursor ROW,COL] [--segments A,B | all] [--switch NAME=POSITION]...
-    [--segments-art] [--list] [--keep-svg] [--no-png] -o out.svg"""
+    [--segments-art] [--real] [--list] [--keep-svg] [--no-png] -o out.svg"""
+    import realname
     ap = argparse.ArgumentParser(description=doc.strip().splitlines()[0])
     names = list(models)
     ap.add_argument("--model", choices=names, default=names[0])
@@ -452,6 +453,7 @@ def run(doc, models, draw):
     ap.add_argument("--segments", default="", help="lit indicators, or all")
     ap.add_argument("--switch", action="append", default=[], metavar="NAME=POSITION", help="a slide switch's position")
     ap.add_argument("--segments-art", action="store_true", help="the segments' art in place of the faceplate")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true")
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("-o", "--out")
@@ -461,6 +463,7 @@ def run(doc, models, draw):
         return
     if not a.out:
         ap.error("-o is required")
+    realname.choose(a)
     state = State(a.text.split("|") if a.text else [], tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None,
                   frozenset(), dict(s.split("=", 1) for s in a.switch))
     _, p, _ = build(a.model, draw, State())

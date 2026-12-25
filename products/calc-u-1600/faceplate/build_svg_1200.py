@@ -43,6 +43,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from build_svg_5100 import COMMA, TO, X, YY, ital, parts, power, root, row, text, to  # noqa: E402
 from build_svg_g850 import pi  # noqa: E402
@@ -163,7 +164,7 @@ def display_1201(m, g, state):
     kit.rect((78, 354, 1193, 963), rx=11, fill="#2a262b")
     kit.rect((81, 357, 1190, 960), rx=9, fill="#0a090b")
     kit.rect((117, 607, 1151, 904), rx=8, fill="#060708", stroke="#1d181d", stroke_width="3")
-    if not m["header"]:
+    if not realname.draw(PRINT, panel="#e9e8e3") and not m["header"]:
         kit.label(150, 460, m["name"], 46, "#e9e8e3", "geo", anchor="start", stretch=1.08)
     kit.end()
     kit.layer("display")
@@ -236,7 +237,8 @@ def print_1201(m):
             elif label:
                 row(LX[c], LY[r], label, 33, m["red"], gap=0.45 if "!" in label else 0.1)
     if m["header"]:
-        kit.label(1131, 122, m["name"], 44, PRINT, "geo", anchor="end", stretch=1.12)
+        if realname.wanted is None:
+            kit.label(1131, 122, m["name"], 44, PRINT, "geo", anchor="end", stretch=1.12)
         for name, y in LINES.items():
             kit.label(1179, y, name.upper(), 25, PRINT, weight=700, anchor="end")
     for x0, x1, t in ((288, 421, "s"), (500, 631, "t")):
@@ -467,7 +469,8 @@ def keys_1300(sound):
 
 def print_1300(m):
     kit.layer("print-text")
-    kit.label(108, 768, m["name"], 31, PRINT, "geo", anchor="start", stretch=1.15)
+    if not realname.draw(PRINT, panel="#c9c6bd"):
+        kit.label(108, 768, m["name"], 31, PRINT, "geo", anchor="start", stretch=1.15)
     captions = [(1815, "CAP"), (1860, "PRO"), (1903, "AUT"), (1947, "DEF"), (2167, "DEG"), (2211, "RAD"), (2255, "GRAD")]
     if m["sound"]:
         captions.append((1553, "N"))

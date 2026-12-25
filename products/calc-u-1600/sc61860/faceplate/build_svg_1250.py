@@ -39,6 +39,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, icon, layer  # noqa: E402
 
@@ -173,7 +174,8 @@ def window(frame, fill="url(#frameGrad)"):
 
 
 def name_and_slogan(M):
-    kit.label(170, 113, M["name"], 45, M["name_ink"], "geo", width=390, anchor="start")
+    if not realname.draw(M["name_ink"], M["bezel_ink"], at=(170, 108), rim=("#4a4238", 4)):
+        kit.label(170, 113, M["name"], 45, M["name_ink"], "geo", width=390, anchor="start")
     kit.label(2206, 478, "MEMORY SAFE GUARD / AUTO POWER OFF", 20, M["bezel_ink"], width=576, anchor="end", stroke=0.4)
 
 

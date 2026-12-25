@@ -32,6 +32,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 
 W, H = 2592, 1052
@@ -167,7 +168,8 @@ def quote(x, y, size, colour):
 
 def printed(m):
     kit.layer("print")
-    kit.label(2228, 212, m["name"], 47, "#e6e5e1", family="geo", width=384)
+    if not realname.draw("#e6e5e1", "#24211c", rim=("#5d594e", 5), badge="#8d93a5"):
+        kit.label(2228, 212, m["name"], 47, "#e6e5e1", family="geo", width=384)
     kit.label(2149, 326, "MEMORY SAFE GUARD / AUTO POWER OFF", 14.5, "#24211c", width=462)
     kit.label(305, 475, "CA/BREAK", 18, PRINT, width=140)
     kit.label(470, 529.5, "POWER", 22, PRINT, width=117)

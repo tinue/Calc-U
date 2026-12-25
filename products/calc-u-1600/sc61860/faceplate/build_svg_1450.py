@@ -36,6 +36,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, icon, ink_text, layer  # noqa: E402
 
@@ -667,7 +668,8 @@ def display(M, g, state):
     kit.rect((bx0, by1 - 15, bx1, by1 - 10), fill="#ffffff", fill_opacity="0.28")
     if M["stat"]:
         statistics(M)
-    kit.label(410, 97 if not M["frames"] else 93, M["name"], 40, WHITE, family="geo", width=352, anchor="start")
+    if not realname.draw(WHITE, at=(410, 97 if not M["frames"] else 93)):
+        kit.label(410, 97 if not M["frames"] else 93, M["name"], 40, WHITE, family="geo", width=352, anchor="start")
     kit.label(1444, 420, "MEMORY SAFE GUARD / AUTO POWER OFF", 13, WHITE, width=430, anchor="end", stroke=0.4)
     # the window: a bevelled recess, lit from above, the mask with its print, the glass
     a0, b0, a1, b1 = RECESS

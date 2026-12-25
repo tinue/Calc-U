@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
 
@@ -434,12 +435,14 @@ def make_glass(m):
 def display(m, g, state):
     data = "data" in m
     layer("display")
-    text(29.5 if not data else 26, 37 if not data else 40.4, m["name"], 12.6 if not data else 12, m["title"],
-         {"1246S": 122, "1248": 110}.get(m["name"][7:], 118 if len(m["name"]) > 11 else 98), family="geo", anchor="start")
+    if not realname.draw(m["title"], at=u(29.5 if not data else 26, 37 if not data else 40.4), db=TEAL):
+        text(29.5 if not data else 26, 37 if not data else 40.4, m["name"], 12.6 if not data else 12, m["title"],
+             {"1246S": 122, "1248": 110}.get(m["name"][7:], 118 if len(m["name"]) > 11 else 98), family="geo", anchor="start")
     if m.get("red_line"):
         kit.rect(u(10.4, 45.7, 346.8, 48.4), fill="#cf4a37")
     if data:
-        text(172.5 if len(m["name"]) > 11 else 148.5, 40.4, "DB", 13, TEAL, 18.6, family="cond", stroke=1)
+        if realname.wanted is None:
+            text(172.5 if len(m["name"]) > 11 else 148.5, 40.4, "DB", 13, TEAL, 18.6, family="cond", stroke=1)
         badge(m)
     text(317.2, 147 if not data else 146.6, "MEMORY SAFE GUARD / AUTO POWER OFF", 6.1, m["slogan"], 173 if not data else 164,
          anchor="end", stroke=1)
@@ -473,6 +476,8 @@ def badge(m):
     """The memory's size in a box: 2 KB outlined, 10 KB with the number cut out of a filled part."""
     t, c = m["badge"], m["title"]
     x0, y0, x1, y1 = u(320, 38.4, 345, 47.6)
+    if realname.wanted in ("1140", "1150"):      # the machine has it right after the name
+        x0, x1 = u(305, 331)
     number = t[:-2]
     xm = x0 + (0.42 if len(number) == 2 else 0.34) * (x1 - x0)
     kit.rect((x0 + 1.5, y0 + 1.5, x1 - 1.5, y1 - 1.5), fill="none", stroke=c, stroke_width="3")

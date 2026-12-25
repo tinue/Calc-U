@@ -38,6 +38,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 
+import realname  # noqa: E402
 import svgkit as B
 from svgkit import FONT_COND, FONT_LOGO, FONT_SANS, emit, end, layer, rich
 from lcdfont import FONT
@@ -373,14 +374,15 @@ def printed_text():
     # band
     rich(874, 120, "MEMORY SAFE GUARD / AUTO POWER OFF", 54, color=M["band_ink"], weight=400, fit=884, vcap=True,
          family=FONT_COND)
-    # silver logo, right-aligned with POCKET COMPUTER: hairline metal, then sheen, then a dark rim
-    lw = LOGO_CHAR_W * len(M["name"])
-    logo = dict(family=FONT_LOGO, weight=700, fit=lw, vcap=True)
-    rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="url(#logoLines)", **logo)
-    rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="url(#logoSheen)", **logo)
-    rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="none",
-         style="stroke:#2b2622;stroke-width:2.2;stroke-linejoin:round", **logo)
-    rich(3496, 483, "POCKET COMPUTER", 52, color=M["band_ink"], weight=400, fit=528, vcap=True)
+    if not realname.draw(("#b4b5b1", "url(#logoSheen)"), M["band_ink"], rim=("#2b2622", 4.4)):
+        # silver logo, right-aligned with POCKET COMPUTER: hairline metal, then sheen, then a dark rim
+        lw = LOGO_CHAR_W * len(M["name"])
+        logo = dict(family=FONT_LOGO, weight=700, fit=lw, vcap=True)
+        rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="url(#logoLines)", **logo)
+        rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="url(#logoSheen)", **logo)
+        rich(3760 - lw / 2, 322, M["name"], LOGO_SIZE, color="none",
+             style="stroke:#2b2622;stroke-width:2.2;stroke-linejoin:round", **logo)
+        rich(3496, 483, "POCKET COMPUTER", 52, color=M["band_ink"], weight=400, fit=528, vcap=True)
 
     # legends above the keys: the lowest ink of every legend sits LEGEND_GAP above the well
     def above(x, w, y, segs, size=56, color=RED, **kw):
@@ -539,11 +541,13 @@ def main():
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. DE,G,RUN,BATT (BATT = battery dot)")
     ap.add_argument("--model", choices=MODELS, default="1500")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     ap.add_argument("--band", help="colour of the display band, e.g. #6c645a")
     a = ap.parse_args()
+    realname.choose(a)
     global M
     M = dict(MODELS[a.model], **({"band": a.band} if a.band else {}))
     out = a.out

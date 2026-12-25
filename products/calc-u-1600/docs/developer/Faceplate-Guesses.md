@@ -24,6 +24,25 @@ its row here goes out.
 
 The first three concern faceplates the app shows: a change there means `sc61860/faceplate/build.sh` and new pictures.
 
+## The real names (`--real`)
+
+`tools/genfaceplate generate --model 1450 --real` draws the maker's name and the machine's in the place of ours
+(`tools/faceplate/realname.py`). Places, widths and words are read off the scans; what is guessed:
+
+| Model | Guess |
+|---|---|
+| all | the maker's name is set in a wide bold Helvetica stretched to its width, not traced: the real letters are a little heavier and the S flatter |
+| PC-1500 family, PC-1210 to 1212, PC-1250 to 1255, EL-5100 to 5103 | the name is a metal relief on the machine; drawn flat with a dark rim |
+| PC-1140, 1252, 1260 and 1350 (Japanese), 1300, 1416GS, 2500S, EL-6300, G820S, G830S, E500-BL | no scan of the name: their sister's header with their own number |
+| PC-1480U, 1490U, 1490UII | no scan of the name: the Japanese PC-E500's header with their own number |
+| EL-6300 | "POCKET COMPUTER" as on the PC-1100; the machine may call itself something else |
+| PC-1421, EL-5510 | "Business/Financial Computer" in Helvetica, an Optima-like face on the machine |
+| PC-1200, 1201, 1300, 1300S | ELSI MATE in Helvetica; the machine's lettering is rounder |
+| PC-1210, 1211, EL-5100 to 5102 | the blue calculator sign is redrawn from a picture 20 pixels high |
+
+Other companies' logos (the university co-operative's, the insurance company's, the magazine's sticker) stay out with `--real` too.
+"Left out" below is about our faceplates, without `--real`.
+
 ## The weakest guesses
 
 | Model | Guess |

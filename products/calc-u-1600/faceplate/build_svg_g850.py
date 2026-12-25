@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
 
@@ -94,7 +95,8 @@ def display(g, state, model):
     kit.path("M24,86 H1530 Q1588,88 1588,146 V612 Q1588,676 1524,678 H24 Z", "#17161a", 10, PANEL)
     kit.path("M44,82 H1532 Q1593,84 1593,146 V612", "#77757c", 4)
     kit.path("M34,670 H1520 Q1580,668 1581,608", "#5a585f", 2.5)
-    kit.label(172, 173, model["name"], 44, "#e9ecec", "geo", anchor="start", stretch=1.12)
+    if not realname.draw("#e9ecec", at=(172, 173)):
+        kit.label(172, 173, model["name"], 44, "#e9ecec", "geo", anchor="start", stretch=1.12)
     kit.label(1281, 127.5, "GRAPHIC", 41, "#d5dbd9", "geo", width=362, stroke=2)
     kit.label(1280, 177.5, "C-LANGUAGE", 32, "#d5dbd9", "geo", width=283)
     for i in range(6):

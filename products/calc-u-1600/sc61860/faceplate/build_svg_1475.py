@@ -50,6 +50,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import svgkit  # noqa: E402
 from build_svg import word_letters  # noqa: E402
 from lcdfont import FONT  # noqa: E402
@@ -588,7 +589,8 @@ def display(text, cursor, segments):
     emit(f'<path d="M{x0 + 5},{y1 - 14} H{x1 - 5}" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>')
     if M["rule"]:
         rule_and_badge()
-    rich(343, M["name_y"], M["name"], 56, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=M["name_w"])
+    if not realname.draw(WHITE, at=(343, M["name_y"])):
+        rich(343, M["name_y"], M["name"], 56, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=M["name_w"])
     ink_text(1088.5, 1511, 431, 444.5, "MEMORY SAFE GUARD/AUTO POWER OFF", WHITE, 400)
     # the window: the recess, the mask with its print, the glass
     rect(RECESS, rx=8, fill="#120d0a", stroke="#6a5a50", stroke_width="1.6")
@@ -713,10 +715,12 @@ def main():
     ap.add_argument("--segments", default="", help="lit indicators, e.g. SHIFT,DE,G,RUN, or all")
     ap.add_argument("--power", choices=("on", "off"), default="on")
     ap.add_argument("--segments-art", action="store_true", help="the segments' art in place of the faceplate")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true")
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("-o", "--out", required=True)
     a = ap.parse_args()
+    realname.choose(a)
     cursor = tuple(int(v) for v in a.cursor.split(",")) if a.cursor else None
     known = set(indicator_names(a.model))
     segments = known if a.segments == "all" else set(a.segments.split(",")) - {""}

@@ -38,6 +38,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 
+import realname  # noqa: E402
 import svgkit as B
 import build_svg_1500 as P
 from svgkit import FONT_COND, FONT_JP, FONT_JP_FILE, FONT_LOGO, FONT_SANS, emit, end, layer, rich
@@ -270,17 +271,19 @@ def printed_text():
             above(cx, FN_Y + 4, t, 38 if t == "$" else 42, ORANGE)
     above(FN_X[7] + FN_W / 2, FN_Y + 4, "CLICK", 40, ORANGE)
     # logo panel: silver Calc-U logo, white caption
-    logo = dict(family=FONT_LOGO, weight=700, fit=M16["logo_fit"], vcap=True)
-    name = M16["name"]
-    rich(3288, 208, name, 160, color="url(#logoLines)", **logo)
-    rich(3288, 208, name, 160, color="url(#logoSheen)", **logo)
-    rich(3288, 208, name, 160, color="none", style="stroke:#2b2622;stroke-width:2.6;stroke-linejoin:round", **logo)
+    if not (real := realname.draw(WHITE)):
+        logo = dict(family=FONT_LOGO, weight=700, fit=M16["logo_fit"], vcap=True)
+        name = M16["name"]
+        rich(3288, 208, name, 160, color="url(#logoLines)", **logo)
+        rich(3288, 208, name, 160, color="url(#logoSheen)", **logo)
+        rich(3288, 208, name, 160, color="none", style="stroke:#2b2622;stroke-width:2.6;stroke-linejoin:round", **logo)
     if M16["japanese"]:  # the caption moves left of a framed 漢字
-        rich(3117, 447, "POCKET COMPUTER", 76, color=WHITE, weight=400, fit=655, vcap=True)
+        if not real:
+            rich(3117, 447, "POCKET COMPUTER", 76, color=WHITE, weight=400, fit=655, vcap=True)
         emit(f'<rect id="logo-kanji" x="3600" y="377" width="274" height="140" fill="none" stroke="{TEAL}" '
              f'stroke-width="6"/>')
         rich(3737, 447, "漢字", 112, color=TEAL, family=FONT_JP, weight=400, fit=226, vcap=True)
-    else:
+    elif not real:
         rich(3288, 447, "POCKET COMPUTER", 76, color=WHITE, weight=400, fit=655, vcap=True)
     # grey panel
     rich(3311, 663 + 51, "POWER", 53, color=INK, weight=400, vcap=True)
@@ -467,10 +470,12 @@ def main():
     ap.add_argument("--text", action="append", help="LCD line (up to 4; repeat the option; default: LCD off)")
     ap.add_argument("--cursor", default="none", help="line,column of the cursor, e.g. 3,13 (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. DE,G,RUN,BATT")
+    realname.option(ap)
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
+    realname.choose(a)
     M16 = MODELS[a.model]
     out = a.out
     lines = a.text or []

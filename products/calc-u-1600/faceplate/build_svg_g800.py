@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from platekit import Mark, label, path, rect, sign  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
@@ -502,7 +503,8 @@ def display(m, g, state):
             path(d, "#dcdcd6", 3.6 if quiet else 5, stroke_opacity="0.45" if quiet else "0.9")
         if quiet:
             label(1258, 675, "MEMORY SAFE GUARD / AUTO POWER OFF", 11, "#77756b", width=326)
-        label(230, 189, m["name"], 46, m["logo"], family="geo", anchor="start")
+        if not realname.draw(m["logo"], at=(230, 189)):
+            label(230, 189, m["name"], 46, m["logo"], family="geo", anchor="start")
     else:
         panel = f"M{x0},{y0} H{x1 - 34} Q{x1},{y0} {x1},{y0 + 34} V{y1 - 30} Q{x1},{y1} {x1 - 30},{y1} H{x0} Z"
         path(panel, "#fff", 7, stroke_opacity="0.30", at=(1.5, 0))
@@ -512,8 +514,9 @@ def display(m, g, state):
             rect((224, 331, 1491, 680), fill="#171614")
         else:
             path(f"M58,299 H{x1 - 2}", m["logo"], 3.6)
-        label(160 if m.get("striped") else 172, 204 if m.get("striped") else 238, m["name"], 46, m["logo"], family="geo",
-              anchor="start")
+        if not realname.draw(m["logo"], at=(160, 204) if m.get("striped") else (172, 238)):
+            label(160 if m.get("striped") else 172, 204 if m.get("striped") else 238, m["name"], 46, m["logo"], family="geo",
+                  anchor="start")
         rect((x0 + 2, y0 + 2, 50, y1 - 2), fill="#000", fill_opacity="0.35")
         path(f"M54,{y0 + 4} V{y1 - 4}", "#c9c6cc", 10, stroke_opacity="0.75")
     scale(g)

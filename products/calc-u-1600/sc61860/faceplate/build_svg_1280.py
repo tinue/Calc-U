@@ -40,6 +40,7 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_svg_1475  # noqa: E402
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from platekit import Mark, emit, end, icon_legend, layer, sign, sign_legend, text_legend  # noqa: E402
 
@@ -464,7 +465,10 @@ def draw(model, state):
     (print_1285 if white else print_1280)(m)
     layer("print-lid")
     x, y, cap, width = m["name"]
-    label(x, y, m["label"], cap, m["name_ink"], family="geo", width=width, anchor="start")
+    if not realname.draw(m["name_ink"], at=(x * K, y * K)):
+        label(x, y, m["label"], cap, m["name_ink"], family="geo", width=width, anchor="start")
+    elif white:
+        label(428.2, 263, "POCKET COMPUTER PC-1285", 11.5, m["accent"], width=186)
     if not white:
         badge(m)
     end()

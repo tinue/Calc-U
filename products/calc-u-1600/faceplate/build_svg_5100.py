@@ -29,6 +29,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from build_svg_1211 import (BROWN, CLEAR_GLASS, GREY, ORANGE, PRINT, RED, W, YELLOW_GLASS, battery, body,  # noqa: E402
                             defs, digits, exp_legend, frame, glass, lit_glass, words_marks)
@@ -252,7 +253,8 @@ def printed(model, m):
     financial, wide = model == "el5102", model.startswith("el5100")
     kit.layer("print")
     s = model == "el5100s"
-    kit.label(412 if s else 364, 200 if not financial else 215, m["name"], 41, WHITE, family="geo", width=356 if s else 330)
+    if not realname.draw(WHITE, WHITE if financial else "#1f1c18", rim=("#5d594e", 4), badge=WHITE if financial else "#8d93a5"):
+        kit.label(412 if s else 364, 200 if not financial else 215, m["name"], 41, WHITE, family="geo", width=356 if s else 330)
     if financial:
         kit.label(203, 318, "FINANCIAL CALCULATOR", 22, WHITE, anchor="start", width=391)
     elif wide:

@@ -27,6 +27,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "faceplate"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import realname  # noqa: E402
 import platekit as kit  # noqa: E402
 from build_svg import BH, BR_X, BR_Y, BW, GLASSES, H, KH, KW, LEFT_X, LEFT_Y, RG_X, RG_Y, W  # noqa: E402
 from svgkit import emit, end, layer  # noqa: E402
@@ -111,7 +112,8 @@ def window(w, colours, mask, name, name_y, name_x=360, decoration=None):
     kit.rect((x0, y0, x1, y0 + 9), rx=4, fill="#000", fill_opacity="0.35")
     if decoration:
         decoration()
-    kit.label(name_x, name_y, name, 36, WHITE, family="geo", anchor="start", stretch=1.08)
+    if not realname.draw(WHITE, at=(name_x, name_y)):
+        kit.label(name_x, name_y, name, 36, WHITE, family="geo", anchor="start", stretch=1.08)
     (a0, b0, a1, b1), (c0, d0, c1, d1) = w["frame"], w["mask"]
     for d, fill in ((f"M{a0},{b0} H{a1} L{c1},{d0} H{c0} Z", "#4b4645"), (f"M{a0},{b0} L{c0},{d0} V{d1} L{a0},{b1} Z", "#2a2524"),
                     (f"M{a1},{b0} L{c1},{d0} V{d1} L{a1},{b1} Z", "#2f2a29"),
