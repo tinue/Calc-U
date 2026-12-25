@@ -41,7 +41,7 @@ file: `products/calc-u-1600/sc61860/docs/developer/Trace-Format.md`.
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1360` `.pc1460` `.pc1350` `.pc1350j` `.pc1421` `.pc1261` (these two the harness only) | — | 2 | `preset-name` | all |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1360` `.pc1460` `.pc1350` `.pc1350j` `.pc1421` `.pc1261` (the last the harness only) | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
 | Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600, PC-1403H, PC-1403, PC-1360) |
 | Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |

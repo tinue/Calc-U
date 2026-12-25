@@ -239,16 +239,14 @@ TEST(pc1401_runs_basic_and_keeps_it_through_reset_and_power) {
     CHECK(b.runUntil("10:PRINT 7*6", 1.0));
 }
 
-// The PC-1421 (harness only) boots its own ROMs as the PC-1401: BASIC from
+// The PC-1421 boots its own ROMs as the PC-1401: BASIC from
 // 3800, MEM 3454 (the fixed variables and the financial registers are
 // below 46A0: PC-1401-Memory-Map.md); RUN and PRO light its symbols; a line
-// typed with ( and ) on RM and M+ runs. The PC-1401's INSPECTOR views do not
-// fit its variables: it has none.
+// typed with ( and ) on RM and M+ runs.
 TEST(pc1421_cold_boot_runs_basic) {
     Booted b(c1403::kPc1421);
     SKIP_UNLESS(b.build(), c1403::test::kNoRoms);
     CHECK_EQ(b.machine->descriptor().tickRate, 256'000u);
-    CHECK(first<calcu::debugger::InspectorViews>(*b.machine) == nullptr);
     b.machine->coldBoot();
     CHECK(b.runUntil("0.", 1.0));
     CHECK_EQ(b.peek(0x46E1), 0x00);

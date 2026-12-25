@@ -7,7 +7,7 @@
 
 One table per layout group, the layout of the group's first model as build_svg.build() gives it,
 without rendering; the group's other models differ only in their print, so the one table serves
-them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402. The PC-1460 has a table from
+them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402; the PC-1421 has one of its own. The PC-1460 has a table from
 build_svg_1450.py's layout (tools/faceplate/platekit.py). The PC-1360, the PC-1350 and
 the PC-1350J have a table each from build_svg_1360.build(): both SHIFT wells under `shift`, the LCD
 one grid of 150 x 32 dots (one cell); the PC-1350J's glass has the indicator KANA too. A table holds
@@ -36,7 +36,8 @@ TABLE = HERE.parent / "app" / "Faceplate1403Layout.cpp"
 # (table name, model, the models it serves as well, the POWER switch's overlay: build.sh writes it
 # next to the faceplates, every model of the group takes it)
 GROUPS = (("pc1403", "1403h", ("1403",), "pc1403h-power-off.webp"),
-          ("pc1401", "1401", ("1402",), "pc1401-power-off.webp"))
+          ("pc1401", "1401", ("1402",), "pc1401-power-off.webp"),
+          ("pc1421", "1421", (), "pc1421-power-off.webp"))
 # (table name, model of build_svg_1360, the POWER switch's overlay)
 DOT_GLASSES = (("pc1360", "1360", "pc1360-power-off.webp"),
                ("pc1350", "1350", "pc1350-power-off.webp"),

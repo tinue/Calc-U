@@ -51,7 +51,8 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
         else if (model.board == Model1403::Board::Pc1350)
             inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
         else
-            inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
+            inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.cpu, model.ramStart, *model.systemRam,
+                                                         model.id == std::string(kPc1421), plugs);
     }
     board_->keyboard().setJumper(!model.exportModel);
     board_->coldStart();

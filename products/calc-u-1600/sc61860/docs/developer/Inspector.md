@@ -78,6 +78,12 @@ listed. 46D8 (the WAIT flag) is left out: it stays 06 after `WAIT 10`.
 The pointers are set when base ≤ 46E1 < 46E3 < 46FC ≤ 45D0. The ROM sets
 them at every cold start. 46F3 and 46F4 read 00 until a program runs.
 
+## PC-1421
+
+The PC-1401's views (`Inspector1401`): its ROM uses the PC-1401's system RAM addresses (PC-1403-ROM
+`disasm/pc1421`). Its fixed variables are lower, 4580–464F, and BASIC Area has the financial functions' work
+cells and flags, 4650–469F, after them; the financial values themselves are BASIC variables below 4580.
+
 ## PC-1460
 
 The PC-1403's views (`Inspector1403`): its ROM keeps the pointers, the system RAM and the bank stack at the
@@ -110,6 +116,7 @@ from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-
 - on made-up ROMs, the bank stack and an unset RAM;
 - the PC-1401 and PC-1402 after a cold boot, and a PC-1402 program halted
   two GOSUBs deep in a FOR loop (the levels, the GOSUB stack, MEM);
+- the PC-1421 with a loan worked out (its variables, the financial cells);
 - the PC-1460 with cards of three sizes and without one;
 - the PC-1350 and PC-1350J after a cold boot, without a card and with each, and a program
   halted with `MEM "C"`.

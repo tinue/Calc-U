@@ -61,6 +61,11 @@ const DotMatrixLayout& pc1401LcdLayout() {
     return l;
 }
 
+const DotMatrixLayout& pc1421LcdLayout() {
+    static const DotMatrixLayout l = make(faceplate::pc1421Layout(), faceplate::pc1421Lcd(), kPc1421Colours);
+    return l;
+}
+
 const DotMatrixLayout& pc1460LcdLayout() {
     static const DotMatrixLayout l = make(faceplate::pc1460Layout(), faceplate::pc1460Lcd(), kPc1460Colours);
     return l;
@@ -90,6 +95,7 @@ std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     };
     add(kPc1403Colours, faceplate::pc1403Lcd().palette);
     add(kPc1401Colours, faceplate::pc1401Lcd().palette);
+    add(kPc1421Colours, faceplate::pc1421Lcd().palette);
     add(kPc1460Colours, faceplate::pc1460Lcd().palette);
     add(kPc1360Colours, faceplate::pc1360Lcd().palette);
     add(kPc1350Colours, faceplate::pc1350Lcd().palette);

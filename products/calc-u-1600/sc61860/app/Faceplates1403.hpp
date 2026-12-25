@@ -7,7 +7,7 @@
 
 namespace c1403 {
 
-// The faceplate of the model, or null: it has none (the PC-1421, PC-1261,
+// The faceplate of the model, or null: it has none (the PC-1261,
 // PC-1460 and PC-1350).
 const calcu::shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId&);
 

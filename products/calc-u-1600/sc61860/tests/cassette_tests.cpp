@@ -200,7 +200,7 @@ TEST(cassette_cload_waits_for_a_tape) {
     CHECK(has(r.line("tape status"), "motor: off"));
 }
 
-// The PC-1402 and the PC-1421 (harness only) with a CE-126P: their remote
+// The PC-1402 and the PC-1421 with a CE-126P: their remote
 // (select 10 with XOUT alone) runs the motor through CSAVE; after NEW,
 // CLOAD brings the program back.
 TEST(cassette_pc1402_pc1421_csave_cload) {

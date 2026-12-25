@@ -112,8 +112,8 @@ constexpr std::uint32_t kPc1421CyclesPerSecond = 256'000;   // 768 kHz / 3 (unve
 // start: the PC-1403H 32 KB at 8000-FFFF, the PC-1403 8 KB at E000-FFFF
 // (with images at 8000, A000 and C000); the PC-1401 4 KB at 3800-47FF, the
 // PC-1402 10 KB at 2000-47FF. The PC-1421 is a PC-1401 with its own CPU,
-// ROMs, keys, symbols and clock; its variables sit lower than the PC-1401's,
-// which the INSPECTOR's views do not know yet. The PC-1360 has no RAM of its
+// ROMs, keys, symbols and clock; its fixed variables sit lower than the PC-1401's,
+// below the work cells of its financial functions. The PC-1360 has no RAM of its
 // own: its RAM cards (Machine/RamCard) sit at the top of 8000-FFFF, its row's
 // RAM the most two cards can fill; any key held at the cold start keeps the
 // cards [ROM:pc1360/B3-1360.rom@4169].
@@ -145,7 +145,7 @@ const std::vector<Model1403>& models() {
          kTraceModelPc1402, false, 0, true, true},
         {kPc1421, kPc1421, "SC61860A12", B::Pc1401, kPc1421CyclesPerSecond, &Sc61860Keyboard::pc1421(), &Sc61860Lcd::pc1421(),
          &kPc1421Roms, 0x3800, Board1401::kRamEnd, &kPc1401SystemRam, &kPc1421Basic, 0x048F, 0x050B,
-         kTraceModelPc1421, false, 0, false, false},
+         kTraceModelPc1421, false, 0, true, true},
         {kPc1360, kPc1360, "SC61860A23", B::Pc1360, Board1360::kCyclesPerSecond, &Sc61860Keyboard::pc1360(),
          &Sc61860Lcd::pc1360(), &kPc1360Roms, 0x8000, 0x10000, &kPc1360SystemRam, &kPc1360Basic, 0x00B5, 0x0116,
          kTraceModelPc1360,

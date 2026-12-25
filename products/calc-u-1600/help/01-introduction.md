@@ -1,16 +1,16 @@
 # Introduction
 
-Calc-U-1600 emulates eleven Sharp pocket computers of two families:
+Calc-U-1600 emulates twelve Sharp pocket computers of two families:
 
 - the **PC-1500**, the **PC-1500A** and the **PC-1600**, with their memory
   modules, the CE-150 and CE-1600P plotters with their cassette
   interfaces, the CE-1600F floppy drive and the CE-158 interface;
-- the **PC-1403H**, **PC-1403**, **PC-1401**, **PC-1402**, **PC-1460**, **PC-1360**,
+- the **PC-1403H**, **PC-1403**, **PC-1401**, **PC-1402**, **PC-1421**, **PC-1460**, **PC-1360**,
   **PC-1350** and **PC-1350J** (the Japanese PC-1350), all built around the
   SC61860 processor, with the CE-126P printer and its cassette interface,
   the CE-140F floppy drive and RAM cards.
 
-This help calls the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1460 together the
+This help calls the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421 and PC-1460 together the
 **PC-14xx**, and the PC-1360, PC-1350 and PC-1350J the **PC-13xx**. A folder on your computer can be a drive of the PC-1600, the
 PC-1403H, the PC-1403, the PC-1460 and the PC-1360, and the serial ports of the PC-1600
 and the CE-158 connect to your computer.
@@ -57,7 +57,7 @@ And the PC-14xx and the PC-13xx:
 
 ```mermaid
 flowchart LR
-    App["Calc-U-1600"] --> P01["PC-1401 / PC-1402"]
+    App["Calc-U-1600"] --> P01["PC-1401 / PC-1402 / PC-1421"]
     App --> P03["PC-1403H / PC-1403"]
     App --> P46["PC-1460"]
     App --> P60["PC-1360"]

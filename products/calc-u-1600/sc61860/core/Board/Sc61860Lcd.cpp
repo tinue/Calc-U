@@ -31,12 +31,14 @@ constexpr Symbol kPc1401Symbols[] = {
 
 // The PC-1421's, as its ROM lights them (PC-140x-Display.md, observed in
 // the emulator): BUSY, DEF, SHIFT, E and M at the PC-1401's bits, RUN and
-// PRO at bits of their own (the PC-1401's STAT and PRINT). Its glass has
-// more (BGN, ΣPRN, ΣINT, PRN, INT, BAL, FIN, STAT, PRINT), whose bits wait
-// for a photo of it.
+// PRO at bits of their own (the PC-1401's STAT and PRINT). The financial
+// marks are named by what the ROM shows when it sets them
+// [ROM:pc1421/bas-1421.rom@8A25], [ROM:pc1421/bas-1421.rom@CA67]; SUM is
+// the sum sign before PRN or INT. The angle unit in 603C is not on the glass.
 constexpr Symbol kPc1421Symbols[] = {
-    {0x3C, 3, "RUN"}, {0x3D, 0, "BUSY"}, {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x7C, 0, "E"},
-    {0x7C, 1, "M"},   {0x7C, 6, "PRO"},
+    {0x3C, 3, "RUN"},  {0x3D, 0, "BUSY"},  {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x3D, 3, "BGN"},
+    {0x3D, 4, "STAT"}, {0x3D, 5, "FIN"},   {0x3D, 6, "PRINT"}, {0x7C, 0, "E"},   {0x7C, 1, "M"},
+    {0x7C, 2, "BAL"},  {0x7C, 3, "INT"},   {0x7C, 4, "PRN"}, {0x7C, 5, "SUM"},   {0x7C, 6, "PRO"},
 };
 
 // Characters 1-12 use commons H1-H7, 13-24 H8-H14 with their segment lines

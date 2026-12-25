@@ -74,7 +74,7 @@ answer it first, because the answer empties the memory.
 
 | File | What it is |
 |---|---|
-| `.bas` | a listing. The PC-1401 and PC-1402 have fewer keywords than the PC-1403, and no lower case |
+| `.bas` | a listing. The PC-1401, PC-1402 and PC-1421 have fewer keywords than the PC-1403, and no lower case; the PC-1421 has financial keywords of its own |
 | `.tap` | a tape image, as `CSAVE` writes a tape; one saved with a password brings the password along |
 | `.img` | the bare program lines |
 | a disk file | a program saved with `SAVE` on a CE-140F, under any name |

@@ -113,7 +113,7 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
   await page.locator(h.c('menu-file')).click();
   await page.locator(h.c('item-load-preset')).click();
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1500,.pc1500a,.pc1600,.pc1403h,.pc1403,.pc1401,.pc1402,.pc1360,.pc1460,.pc1350,.pc1350j,.bas,.bbin,.bin,.tap,.img,.wav,.yaml');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1500,.pc1500a,.pc1600,.pc1403h,.pc1403,.pc1401,.pc1402,.pc1421,.pc1360,.pc1460,.pc1350,.pc1350j,.bas,.bbin,.bin,.tap,.img,.wav,.yaml');
   await fc.setFiles([bas, preset]);
   await h.waitForScreen(page, /^\s*0\.\s*$/);
   await h.notBusy(page);

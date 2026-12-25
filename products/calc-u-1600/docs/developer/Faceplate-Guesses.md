@@ -435,7 +435,9 @@ Measured: the scans show the same key layout and print as the PC-1401 / 1403 / 1
 | el5500 | the PC-1401 in every detail but the name | scans side by side | high | a photo of an EL-5500 |
 | el5500ii | the PC-1401's glass; cream plate #cbc7b8, grey POWER panel #a8a59c, neutral grey caps; colours by eye | scan; the scan may be yellowed | medium | photo in daylight: is the plate really cream? |
 | el5500iii | the PC-1403 without badge, the rule pale instead of orange | scan | high | - |
-| el5510 | the PC-1421 with yellower tints #dcc18c and a blacker bezel; the glass has the indicators this generator gives the PC-1421 | scan | medium | photo of a lit EL-5510 / PC-1421 with BGN, FIN, STAT |
+| el5510 | the PC-1421 with yellower tints #dcc18c and a blacker bezel; the PC-1421's glass | scan | medium | photo of a lit EL-5510 / PC-1421 with BGN, FIN, STAT |
+
+| 1421, el5510 | the places of the indicators | the figure of the display in the EL-5510's manual (p. 20), scaled to the PC-1401's glass; DEF, SHIFT, M, RUN and PRO agree with the glass and a photo to a few units | high | photo of a lit one with BGN, PRN, BAL |
 
 Left out: "SCIENTIFIC COMPUTER EL-55xx".
 

@@ -230,7 +230,7 @@ TEST(ce126p_rom_pc1360) {
     CHECK(has(text, "10:LPRINT 10"));
 }
 
-// A ROM dumper on the PC-1421 (harness only), run from a preset as a test
+// A ROM dumper on the PC-1421, run from a preset as a test
 // of a real one would: BASIC PEEKs its BASIC ROM from 8000 and LPRINTs it
 // in hex on the CE-126P, 8 bytes a line (in arrays: a fixed string variable
 // holds 7 characters); the paper holds the ROM file's bytes.

@@ -1,18 +1,17 @@
 # The SC61860 models' faceplates (PC-1401 / PC-1402 / PC-1403 / PC-1403H / PC-1421 / PC-1360 / PC-1350 / PC-1261 / PC-1475)
 
-`pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`: the faceplates
+`pc1401.webp`, `pc1402.webp`, `pc1403.webp`, `pc1403h.webp`, `pc1421.webp`: the faceplates
 (2576 x 1150), LCD off, written by `build.sh` from `build_svg.py` and the kit
 in `tools/faceplate/` into the product's `frontends/qt6/resources/faceplates/`,
-which the frontends (Qt and Web) take. The generator also draws the PC-1421
-(`--model 1421`), which no frontend shows. The five models share the panel; their differences are
+which the frontends (Qt and Web) take. The five models share the panel; their differences are
 listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.webp` … `pc1403h.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
+| `pc1401.webp` … `pc1403h.webp`, `pc1421.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
 | `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
-| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1421-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1421, the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 The faceplates are lossy WebP, the overlays and the segments' art lossless
 (`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
@@ -45,7 +44,7 @@ Each generation has its glass (`GLASSES`), measured on close-ups of the glass,
 each tied to the dot grid seen in it (PC-1403-Ref `PC-140x/PC-140x-Display.md`,
 glass geometry): the PC-1403H's 24 cells (the PC-1403's are the same) a cell
 every 5.78 dot pitches, the print's parallax taken out; the PC-1401's 16 cells
-(the PC-1402's are the same; the PC-1421 shares its dots) every 6.35. Dots fill
+(the PC-1402's are the same; the PC-1421 shares its dots and has a top row, bars and captions of its own, from the figure in its manual) every 6.35. Dots fill
 their pitch but for thin gaps; the indicators' and captions' ink boxes, the
 bars, the ticks, the bracket into the BASIC box are the glass's. Each glass has
 its own ink and unlit hue: the PC-1401's unlit dots and indicators a faint

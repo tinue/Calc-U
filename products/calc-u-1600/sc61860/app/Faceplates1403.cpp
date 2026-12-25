@@ -23,6 +23,7 @@ constexpr Faceplate kFaceplates[] = {
     {kPc1403, "pc1403.webp", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
     {kPc1401, "pc1401.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
     {kPc1402, "pc1402.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
+    {kPc1421, "pc1421.webp", faceplate::pc1421Layout, lcd::pc1421LcdLayout},
     {kPc1460, "pc1460.webp", faceplate::pc1460Layout, lcd::pc1460LcdLayout},
     {kPc1360, "pc1360.webp", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
     {kPc1350, "pc1350.webp", faceplate::pc1350Layout, lcd::pc1350LcdLayout},

@@ -7,7 +7,7 @@
 // The faceplates as data, one table per layout group: the PC-1403H and the
 // PC-1403 (pc1403h.webp and pc1403.webp), the PC-1401 and the
 // PC-1402 (pc1401.webp and pc1402.webp); a group's faceplates differ only in
-// their print. The PC-1460 (pc1460.webp) has its own, and the PC-1360 (pc1360.webp), the PC-1350 (pc1350.webp) and the
+// their print. The PC-1421 (pc1421.webp) and the PC-1460 (pc1460.webp) have their own, and the PC-1360 (pc1360.webp), the PC-1350 (pc1350.webp) and the
 // PC-1350J (pc1350jp.webp) theirs, both SHIFT wells under `shift`, the
 // LCD one cell of 150 x 32 dots. In the art's own units
 // (2576 x 1150, those three's 2592 x 1048, the PC-1460's 2592 x 1034): the image size, the LCD
@@ -74,6 +74,9 @@ const Lcd& pc1403Lcd();
 // The PC-1401's and the PC-1402's.
 const calcu::shell::FaceplateLayout& pc1401Layout();
 const Lcd& pc1401Lcd();
+// The PC-1421's.
+const calcu::shell::FaceplateLayout& pc1421Layout();
+const Lcd& pc1421Lcd();
 // The PC-1460's.
 const calcu::shell::FaceplateLayout& pc1460Layout();
 const Lcd& pc1460Lcd();

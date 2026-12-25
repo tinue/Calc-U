@@ -302,13 +302,14 @@ TEST(board1421_ram_keys_and_symbols) {
         k.press(key.name, false);
     }
     b.write(0x603C, 0x08);   // RUN
-    b.write(0x603D, 0x22);   // DEF, and the PC-1401's RUN, which the PC-1421 lacks
+    b.write(0x603D, 0x22);   // DEF, and FIN at the PC-1401's RUN
+    b.write(0x607C, 0x28);   // INT with the sum sign
     b.outC(0x01);
     const auto out = b.readDisplay();
     std::vector<std::string> on;
     for (const auto& i : out.indicators)
         if (i.on) on.push_back(i.name);
-    CHECK((on == std::vector<std::string>{"RUN", "DEF"}));
+    CHECK((on == std::vector<std::string>{"RUN", "DEF", "FIN", "INT", "SUM"}));
 }
 
 // BANK R picks one of eight banks at 4000-7FFF with its low three bits; the
