@@ -1,7 +1,9 @@
 // The window on the SC61860 models, on the real ROMs, offscreen. The display
 // is read through the session's `display` topic with the ROM's glyphs, not
 // from pixels.
+#include "../../../tests/EveryModel.hpp"
 #include "QtFixture.hpp"
+#include "app/Settings.hpp"
 #include "TestHarness.hpp"
 
 #include "AppPaths.hpp"
@@ -133,8 +135,8 @@ TEST(sc61860_window_opens_on_the_pc1403h) {
 // app would start without a faceplate. Needs no ROMs.
 TEST(faceplate_art_loads) {
     const QString folder = QStringLiteral(":/faceplates/");
-    for (const char* name : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J"}) {
-        const calcu::machine::ModelId model{name};
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel) {
+        const calcu::machine::ModelId model{m.id};
         const auto& layout = cu1600::faceplateLayout(model);
         const QImage art(folder + QString::fromLatin1(cu1600::faceplateArt(model)));
         CHECK_EQ(art.width(), int(layout.imageWidth));
@@ -168,8 +170,14 @@ TEST(sc61860_model_picker_lists_every_model) {
             for (QAction* m : a->menu()->actions()) models << "  " + m->text();
     }
     picker->hidePopup();
-    CHECK(models == QStringList({"PC-1261", "PC-1350", "  PC-1350", "  PC-1350J", "PC-1360", "PC-1402", "  PC-1401", "  PC-1402", "PC-1403H", "  PC-1403", "  PC-1403H", "PC-1421", "PC-1460",
-                                 "PC-1500A", "  PC-1500", "  PC-1500A", "PC-1600"}));
+    // A group by its default model, with its models in a menu where there are several.
+    QStringList want;
+    for (const auto& group : cu1600::test::everyGroup()) {
+        want << QString::fromStdString(cu1600::settingsDecl().defaultOf(group));
+        if (group.size() > 1)
+            for (const std::string& m : group) want << QString::fromStdString("  " + m);
+    }
+    CHECK(models == want);
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
@@ -192,7 +200,7 @@ TEST(sc61860_startup_pc1403_shows_its_faceplate) {
 
 // A switch from one family to the other takes the window with it: the art,
 // the bar's places, Module YAML and Copy Screen (disabled with their reasons
-// on an SC61860 model), and back.
+// on an SC61860 model), and back. One model of each kind of board.
 TEST(sc61860_and_pc1600_in_turn) {
     SKIP_UNLESS_WINDOW();
     SKIP_UNLESS(qtfixture::romsPresent() && qtfixture::pc1360RomsPresent(), "no PC-1600 or PC-1360 ROMs in roms/");
@@ -202,8 +210,8 @@ TEST(sc61860_and_pc1600_in_turn) {
     const auto copy = [&] { return f.action(calcu::shell::actions::kCopyScreen); };
     struct Step { const char* model; const char* art; bool twoSlots, sc61860; };
     for (const Step& s : {Step{"PC-1600", "pc1600.webp", true, false}, Step{"PC-1403H", "pc1403h.webp", false, true},
-                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1421", "pc1421.webp", false, true}, Step{"PC-1261", "pc1261.webp", false, true}, Step{"PC-1460", "pc1460.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
-                          Step{"PC-1350J", "pc1350jp.webp", false, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
+                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1261", "pc1261.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
+                          Step{"PC-1401", "pc1401.webp", false, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
         if (f.model() != s.model)
             CHECK(f.command("model", calcu::sessions::Value::object({{"name", s.model}})).done);
         CHECK_EQ(f.model(), std::string(s.model));

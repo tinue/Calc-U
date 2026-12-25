@@ -1,4 +1,5 @@
 #pragma once
+#include "Faceplate1403Layout.hpp"
 #include "machine/Ids.hpp"
 #include "shell/FaceplateLayout.hpp"
 
@@ -14,5 +15,8 @@ const calcu::shell::FaceplateLayout* faceplateLayout(const calcu::machine::Model
 // The file name of the model's faceplate art (faceplate/build.sh; Qt's
 // :/faceplates/, the Web's img/), or null likewise.
 const char* faceplateArt(const calcu::machine::ModelId&);
+
+// The LCD of the model's faceplate as the generator draws it, or null likewise.
+const faceplate::Lcd* faceplateGlass(const calcu::machine::ModelId&);
 
 } // namespace c1403

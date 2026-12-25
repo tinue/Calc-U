@@ -3,7 +3,9 @@
 // the PC-1421 too (a test that needs it is skipped without it),
 // looked up once; a model built on it; a model's board on no ROMs; the
 // core's key ids.
+#include <cstdio>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -16,6 +18,7 @@
 #include "Machine/RamCard.hpp"
 #include "MediaKinds1403.hpp"
 #include "Product1403.hpp"
+#include "TestHarness.hpp"
 #include "roms/Bundle.hpp"
 #include "roms/Lookup.hpp"
 
@@ -95,10 +98,26 @@ inline std::unique_ptr<calcu::machine::Machine> buildMachine(const calcu::roms::
 
 // The ROMs of `model` are all there and good.
 inline bool romsFor(const char* model) { return buildMachine(roms(), model) != nullptr; }
-inline constexpr const char* kNoPc1360Roms = "the PC-1360's ROMs are not in roms/ (roms/fetch_roms.sh)";
-inline constexpr const char* kNoPc1261Roms = "the PC-1261's ROMs are not in roms/ (roms/fetch_roms.sh)";
-inline constexpr const char* kNoPc1460Roms = "the PC-1460's ROMs are not in roms/ (roms/fetch_roms.sh)";
-inline constexpr const char* kNoPc1350Roms = "the PC-1350's ROMs are not in roms/ (roms/fetch_roms.sh)";
+
+// Why a test of `model` is skipped.
+inline const char* noRoms(const std::string& model) {
+    static std::map<std::string, std::string> texts;
+    return texts.try_emplace(model, "the " + model + "'s ROMs are not in roms/ (roms/fetch_roms.sh)").first->second.c_str();
+}
+
+// `test` on every SC61860 model whose ROMs are there; one without them is
+// named, and so is one with a failed check.
+template <class Test> void forEachModel(Test test) {
+    for (const Model1403& m : models()) {
+        if (!romsFor(m.id)) {
+            testharness::skip(noRoms(m.id));
+            continue;
+        }
+        const int failed = testharness::failCount();
+        test(m);
+        if (testharness::failCount() != failed) std::fprintf(stderr, "  on the %s\n", m.id);
+    }
+}
 
 // The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
 inline Board1401 board1401(const char* model) {

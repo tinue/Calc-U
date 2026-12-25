@@ -206,7 +206,7 @@ TEST(ram_card_bundled_files) {
 // The PC-1360 as the model alone has both slots empty and shows only an
 // asterisk, as the real machine does: no prompt, no RUN mode.
 TEST(ram_card_pc1360_without_a_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -223,7 +223,7 @@ TEST(ram_card_pc1360_without_a_card) {
 // Its bundled startup preset: a 32 KB card, cleared, in RUN mode with BASIC
 // from 8030.
 TEST(ram_card_pc1360_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     CHECK(r.done("model PC-1360"));
     CHECK(r.done("preset examples/pc1360/startup/default-pc1360.pc1360"));
@@ -236,7 +236,7 @@ TEST(ram_card_pc1360_startup_preset) {
 // slot 2 is empty. Each slot lists the five bundled cards once, smallest
 // first, with their descriptions.
 TEST(ram_card_pc1360_slots) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     if (!c1403::test::started(r, c1403::kPc1360)) return;
     const std::string caps = r.line("capabilities");
@@ -262,7 +262,7 @@ TEST(ram_card_pc1360_slots) {
 // The PC-1350 runs without a card and takes the 8 and the 16 KB one, which
 // its picker lists; the others are refused, by a command and by a preset.
 TEST(ram_card_pc1350_slot) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     Run r;
     CHECK(r.done("model PC-1350"));
     CHECK(r.done("wait"));
@@ -290,7 +290,7 @@ TEST(ram_card_pc1350_slot) {
 // (which the ROM asks to clear), then loaded by a fresh machine: the
 // program is there, and a change made after Name & Save is in it too.
 TEST(ram_card_saved_and_loaded) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     TempFolder save("c1360-ram-card");
     calcu::harness::RunOptions o;
     o.saveFolder = save.str();
@@ -366,8 +366,9 @@ TEST(source_cards_refused) {
              std::string("The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
              std::string("The source's .mem2 names ce161, a module Calc-U-1600 does not have."));
-    for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421,
-                              c1403::kPc1261}) {
+    for (const c1403::Model1403& m : c1403::models()) {
+        if (m.cardSlots) continue;
+        const char* const model = m.id;
         const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
         CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");
         CHECK_EQ(sourcePlaces(model, {"", "card8k", ""}), takes + ".mem1).");

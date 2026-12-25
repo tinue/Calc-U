@@ -19,6 +19,7 @@
 
 #include "media/Floppy.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
+#include "EveryModel.hpp"
 #include "SessionFixture.hpp"
 #include "TestHarness.hpp"
 #include "app/SharpFileKinds.hpp"
@@ -214,8 +215,9 @@ TEST(preset_extensions_media_suffixes) {
     Built b;
     const opening::OpenSetup& s = b.f.part().openPart().setup();
     CHECK_EQ(s.productName, std::string("Calc-U-1600"));
-    CHECK(s.presets && s.presetExtensions == std::vector<std::string>({".pc1500", ".pc1500a", ".pc1600", ".pc1403h", ".pc1403",
-                                                                         ".pc1401", ".pc1402", ".pc1421", ".pc1360", ".pc1261", ".pc1460", ".pc1350", ".pc1350j"}));
+    std::vector<std::string> extensions;
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel) extensions.push_back(m.extension);
+    CHECK(s.presets && s.presetExtensions == extensions);
     std::vector<std::string> suffixes;
     if (s.media)
         for (const auto& k : s.media->kinds())

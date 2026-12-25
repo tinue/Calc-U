@@ -291,7 +291,7 @@ TEST(inspector_pc1421_loan) {
 // The PC-1261 stopped two FOR loops and two subroutines deep: its cells in
 // 6600-67FF, the display RAM's two halves, the areas before and after BASIC.
 TEST(inspector_pc1261_views) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
     Run r;
     if (!c1403::test::ready(r, c1403::kPc1261)) return;
     CHECK(r.done("wait 1s"));   // the cold start goes on behind the prompt
@@ -331,7 +331,7 @@ TEST(inspector_pc1261_views) {
 // the card, MEM is the manual's (3070, 11262, 19454), and the ROM's angle,
 // WAIT and model cells are named.
 TEST(inspector_pc1350_after_cold_boot) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     struct Case {
         const char* model;
         const char* card;
@@ -367,7 +367,7 @@ TEST(inspector_pc1350_after_cold_boot) {
 // variables on the card (MEM "C"): the levels, the return addresses, and the
 // RAM between card and fixed variables, which BASIC then leaves alone.
 TEST(inspector_pc1350_halted_program) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     Run r;
     CHECK(r.done("model PC-1350"));
     CHECK(r.done("attach slot-1 RAM-8K"));
@@ -396,7 +396,7 @@ TEST(inspector_pc1350_halted_program) {
 // The PC-1460: the PC-1403's rows, its RAM the card, its banks from 00; without
 // a card only what needs no RAM.
 TEST(inspector_pc1460_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::noRoms(c1403::kPc1460));
     struct Case {
         const char* card;
         const char* start;

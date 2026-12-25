@@ -195,8 +195,8 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     CHECK(!checkAttach(obj({{"bin", Value("a.bin")}, {"cpu", Value("lh5801")}}), keys.program, keys, &error));
     // The models are every one of the product.
     const auto& product = cu1600::familyAttachKeys()(calcu::machine::ModelId{c1403::kPc1403H});
-    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1261", "PC-1460", "PC-1350", "PC-1600"})
-        CHECK(checkAttach(obj({{"model", Value(model)}}), product.block, product, &error));
+    for (const auto& m : cu1600::familiesCatalogue(cu1600::Models::Drawn).models())
+        CHECK(checkAttach(obj({{"model", Value(m.model.value)}}), product.block, product, &error));
     CHECK(!checkAttach(obj({{"model", Value("PC-1475")}}), product.block, product, &error));
 }
 
@@ -349,6 +349,20 @@ TEST(dap1403_model_without_a_preset) {
     CHECK(c.said("Clean start: Cold boot"));
     CHECK(fx.machine() && fx.machine()->model().value == "PC-1403");
     CHECK(c.said("Loaded data.bin at E030-E04D; start with CALL &E04B"));   // its ENTRY
+}
+
+// An attach starts any model, without a preset.
+TEST(dap1403_attaches_to_every_model) {
+    c1403::test::forEachModel([](const c1403::Model1403& m) {
+        Fixture fx;
+        CHECK(fx.started());
+        Client c(fx);
+        c.begin();
+        c.request("attach", obj({{"model", Value(m.id)}}));
+        c.request("configurationDone");
+        CHECK(fx.machine() && fx.machine()->model().value == m.id);
+        CHECK(!calcu::sessions::writeJson(c.request("c1403/display-text")).empty());
+    });
 }
 
 // ── ROM code: published sources, documents disassembled on the fly ───────
@@ -762,7 +776,7 @@ struct PresetFile {
 // Without a preset in the request: the model's startup preset, the source's
 // card for its 32 KB.
 TEST(dap1403_source_card_over_the_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -778,7 +792,7 @@ TEST(dap1403_source_card_over_the_startup_preset) {
 // No startup preset either: the PC-1360 with the source's card alone, which
 // waits at RAM CARD S1 CLEAR O.K. ?; no code goes in before that is answered.
 TEST(dap1403_source_card_without_a_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -791,7 +805,7 @@ TEST(dap1403_source_card_without_a_startup_preset) {
 
 // Over a preset's cards, and in a slot the preset leaves empty.
 TEST(dap1403_source_cards_over_the_presets) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -815,7 +829,7 @@ TEST(dap1403_source_cards_over_the_presets) {
 
 TEST(dap1403_source_cards_refused) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);

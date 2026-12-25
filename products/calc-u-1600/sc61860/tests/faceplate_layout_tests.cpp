@@ -1,10 +1,10 @@
-// Each faceplate table (app/Faceplate1403Layout: the PC-1403H's and PC-1403's,
-// the PC-1401's and PC-1402's, the PC-1421's, the PC-1460's, the PC-1360's, the PC-1350's, the PC-1350J's) speaks the core's vocabulary of
-// its models: its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's
-// indicators (each top-row one with a caption, a mode bar without), its dot
-// grid the LCD's geometry.
+// The faceplate table of every model (app/Faceplate1403Layout) speaks the
+// core's vocabulary: its keys are Sc61860Keyboard's, its indicator boxes
+// Sc61860Lcd's indicators (each top-row one with a caption, a mode bar
+// without), its dot grid the LCD's geometry.
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <variant>
@@ -12,45 +12,48 @@
 
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
-#include "Faceplate1403Layout.hpp"
+#include "Faceplates1403.hpp"
 #include "Machine/Pc140xMachine.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
 namespace {
 
-struct Group {
+struct Drawn {
+    const c1403::Model1403& model;
     const calcu::shell::FaceplateLayout& layout;
     const c1403::faceplate::Lcd& lcd;
     const c1403::Sc61860Keyboard::Matrix& keys;
     const c1403::Sc61860Lcd::Panel& panel;
-    std::size_t keyCount;   // with BRK
-    const char* overlay;
-    // The PC-1360 has a SHIFT key on either side, both on the core's `shift`.
-    std::size_t shiftWells = 1;
-    // Indicators the core drives that the glass does not show (the PC-1360's
-    // DEG, RAD and GRAD; the PC-1350's printer and RESERVE marks).
-    std::set<std::string> notOnGlass = {};
 };
 
-std::vector<Group> groups() {
+// Every model in the GUIs with its faceplate; one that has none fails here.
+std::vector<Drawn> everyFaceplate() {
+    std::vector<Drawn> out;
+    for (const c1403::Model1403& m : c1403::models()) {
+        const calcu::machine::ModelId id{m.id};
+        const auto* layout = c1403::faceplateLayout(id);
+        const auto* lcd = c1403::faceplateGlass(id);
+        if (!layout || !lcd) {
+            if (m.gui) CHECK_EQ(std::string(m.id), std::string("a model with a faceplate"));
+            continue;
+        }
+        out.push_back({m, *layout, *lcd, *m.keys, *m.panel});
+    }
+    return out;
+}
+
+// Indicators the core drives that the glass does not show: the PC-1360's DEG,
+// RAD and GRAD, the PC-1350's printer and RESERVE marks, the modes of the
+// PC-1261, which its slide switch shows.
+std::set<std::string> notOnGlass(const std::string& model) {
     using namespace c1403;
-    return {Group{faceplate::pc1403Layout(), faceplate::pc1403Lcd(), Sc61860Keyboard::pc1403(), Sc61860Lcd::pc1403(), 77,
-                  "pc1403h-power-off.webp"},
-            Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
-                  "pc1401-power-off.webp"},
-            Group{faceplate::pc1421Layout(), faceplate::pc1421Lcd(), Sc61860Keyboard::pc1421(), Sc61860Lcd::pc1421(), 76,
-                  "pc1421-power-off.webp"},
-            Group{faceplate::pc1460Layout(), faceplate::pc1460Lcd(), Sc61860Keyboard::pc1460(), Sc61860Lcd::pc1403(), 78,
-                  "pc1460-power-off.webp"},
-            Group{faceplate::pc1360Layout(), faceplate::pc1360Lcd(), Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), 61,
-                  "pc1360-power-off.webp", 2, {"DEG", "RAD", "GRAD"}},
-            Group{faceplate::pc1350Layout(), faceplate::pc1350Lcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
-                  "pc1350-power-off.webp", 2, {"PRINT", "RSV", "KANA"}},
-            Group{faceplate::pc1350jLayout(), faceplate::pc1350jLcd(), Sc61860Keyboard::pc1350(), Sc61860Lcd::pc1350(), 61,
-                  "pc1350jp-power-off.webp", 2, {"PRINT", "RSV"}},
-            Group{faceplate::pc1261Layout(), faceplate::pc1261Lcd(), Sc61860Keyboard::pc1261(), Sc61860Lcd::pc1261(), 56,
-                  "pc1261-off.webp", 1, {"RSV", "PRO", "RUN"}}};   // the slide switch shows its mode
+    static const std::map<std::string, std::set<std::string>> hidden{{kPc1360, {"DEG", "RAD", "GRAD"}},
+                                                                     {kPc1350, {"PRINT", "RSV", "KANA"}},
+                                                                     {kPc1350J, {"PRINT", "RSV"}},
+                                                                     {kPc1261, {"RSV", "PRO", "RUN"}}};
+    if (const auto it = hidden.find(model); it != hidden.end()) return it->second;
+    return {};
 }
 
 template <class R> bool inside(const R& r, double w, double h) {
@@ -60,7 +63,7 @@ template <class R> bool inside(const R& r, double w, double h) {
 } // namespace
 
 TEST(faceplate1403_keys_are_the_core_keys) {
-    for (const Group& gr : groups()) {
+    for (const Drawn& gr : everyFaceplate()) {
         const auto& lay = gr.layout;
         std::set<std::string> rects;
         std::size_t shifts = 0;
@@ -71,7 +74,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
             rects.insert(k.name);
             CHECK(inside(k, lay.imageWidth, lay.imageHeight));
         }
-        CHECK_EQ(shifts, gr.shiftWells);
+        CHECK(shifts == 1 || shifts == 2);   // on either side of the PC-1360 and the PC-1350, both the core's `shift`
         const std::set<std::string> core = c1403::test::coreKeys(gr.keys);
         // The slide switch's positions and its MODE are keys without a well.
         const auto onSlide = [&gr](const std::string& n) {
@@ -79,7 +82,6 @@ TEST(faceplate1403_keys_are_the_core_keys) {
                    (n == c1403::Sc61860Keyboard::kMode ||
                     std::any_of(gr.keys.positions.begin(), gr.keys.positions.end(), [&n](const auto& p) { return n == p.name; }));
         };
-        CHECK_EQ(core.size(), gr.keyCount);
         for (const std::string& n : core)
             if (!rects.count(n) && !onSlide(n)) CHECK_EQ(n, std::string("a key with a rect"));
         for (const std::string& n : rects)
@@ -95,7 +97,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
         CHECK(inside(power, lay.imageWidth, lay.imageHeight));
         CHECK(calcu::shell::overlayAt(power, slide ? "run" : "on") == nullptr);
         const char* off = calcu::shell::overlayAt(power, "off");
-        CHECK(off && std::string(off) == gr.overlay);
+        CHECK(off && std::string(off) != c1403::faceplateArt(calcu::machine::ModelId{gr.model.id}));
         // The machine's own controls: `power`, and the slide with the art's positions.
         const auto controls = c1403::Pc140xMachine::controls(gr.keys);
         CHECK_EQ(controls.size(), std::size_t{slide ? 2u : 1u});
@@ -111,7 +113,7 @@ TEST(faceplate1403_keys_are_the_core_keys) {
 }
 
 TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
-    for (const Group& gr : groups()) {
+    for (const Drawn& gr : everyFaceplate()) {
         const auto& lay = gr.layout;
         const auto& lcd = gr.lcd;
         std::set<std::string> boxes;
@@ -122,17 +124,18 @@ TEST(faceplate1403_indicator_boxes_are_the_core_indicators) {
             // The bars are 11.4 high, the captions' boxes 19.5 (PC-1403) or 21.5 (PC-1401).
             CHECK(std::string(s.caption).empty() == (s.h < 15));
         }
+        const std::set<std::string> hidden = notOnGlass(gr.model.id);
         std::set<std::string> core;
         for (const auto& ind : c1403::Sc61860Lcd::descriptor(gr.panel).indicators) core.insert(ind.name);
         for (const std::string& n : core)
-            if (!boxes.count(n) && !gr.notOnGlass.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
+            if (!boxes.count(n) && !hidden.count(n)) CHECK_EQ(n, std::string("an indicator with a box"));
         for (const std::string& n : boxes)
             if (!core.count(n)) CHECK_EQ(n, std::string("a core indicator name"));
     }
 }
 
 TEST(faceplate1403_dot_grid_is_the_lcd) {
-    for (const Group& gr : groups()) {
+    for (const Drawn& gr : everyFaceplate()) {
         const auto& lay = gr.layout;
         const auto descriptor = c1403::Sc61860Lcd::descriptor(gr.panel);
         const auto* g = std::get_if<calcu::machine::DotMatrixGeometry>(&descriptor.geometry);

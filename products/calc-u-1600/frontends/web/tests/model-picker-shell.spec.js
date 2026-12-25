@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const h = require('./helpers');
+const every = require('./models');
 const { c } = h;
 
 // The control bar's model picker: one entry per model group, its models in a
@@ -106,7 +107,9 @@ test('the keys move in the list and do not reach the machine', async ({ page }) 
   await h.gotoReady(page);
   const before = await h.screen(page);
   await page.locator(c('bar-model')).click();
-  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);   // PC-1261, 1350, 1360, 1402, 1403H ›
+  const down = every.groups.findIndex((g) => g.standsFor === 'PC-1403H') + 1;
+  for (let i = 0; i < down; ++i) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
   await expect(second(page)).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(second(page)).toHaveCount(0);
