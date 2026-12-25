@@ -179,6 +179,37 @@ TEST(ce126p_rom_bundled_examples_print) {
     }
 }
 
+// The calendars of the other models, each on every model of its family: the
+// year of the harness's clock, to the last line of December.
+TEST(ce126p_rom_calendars_of_the_other_models) {
+    struct Case {
+        const char* model;
+        const char* preset;
+        const char* february;
+        const char* end;
+    };
+    const char* const acrossFeb = "    February 2000\n Mo Tu We Th Fr Sa Su\n     1  2  3  4  5  6\n";
+    const char* const acrossEnd = " 18 19 20 21 22 23 24\n 25 26 27 28 29 30 31\n";
+    const Case cases[] = {
+        {"PC-1350", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
+        {"PC-1350J", "pc1350/printer/calendar.pc1350", acrossFeb, acrossEnd},
+        {"PC-1261", "pc1261/printer/calendar.pc1261", acrossFeb, acrossEnd},
+        {"PC-1460", "pc1460/printer/calendar.pc1460", "February 2000\nMo     7 14 21 28\nTu  1  8 15 22 29\n",
+         "Sa  2  9 16 23 30\nSu  3 10 17 24 31\n"},
+        {"PC-1421", "pc1421/printer/calendar.pc1421", "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n",
+         "SA  2  9 16 23 30\nSU  3 10 17 24 31\n"},
+    };
+    for (const Case& c : cases) {
+        if (!c1403::test::romsFor(c.model)) continue;
+        Run r;
+        if (!c1403::test::started(r, c.model)) return;
+        CHECK_EQ(r.line(std::string("preset examples:") + c.preset), std::string("done\n"));
+        const std::string paper = r.line("paper text");
+        CHECK(has(paper, c.february));
+        CHECK(has(paper, c.end));
+    }
+}
+
 // The PC-1401 selects the printer with XOUT alone (bas-1401.rom@A875):
 // LPRINT in a program prints, O and 0 as the printer's own codes; LLIST
 // prints the program. Without a printer the program runs, nothing printed.

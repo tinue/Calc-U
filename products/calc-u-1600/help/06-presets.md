@@ -217,7 +217,7 @@ as the one that runs:
 | PC-1600 | BASIC: Hanoi, the Towers of Hanoi. Plotter, on the CE-1600P: Lissajous, Rectangles in four pens, a globe, a biorhythm chart and a character chart |
 | PC-1403H, PC-1403 | Printer: a year's calendar and the character set of the CE-126P |
 | PC-1401, PC-1402 | Printer: the same two |
-| PC-1360 | Printer: a year's calendar |
+| PC-1360; PC-1350, PC-1350J; PC-1460; PC-1421; PC-1261 | Printer: a year's calendar |
 
 An example keeps the model that runs, unless it is for one of them only: on a
 PC-1500 the memory test switches to the PC-1500A. Every

@@ -598,12 +598,20 @@ TEST(bundle_lists_todays_entries) {
                                            "PC-1403 Printer pc1403/printer/ce126p-charset.pc1403",
                                            "PC-1401 Printer pc1401/printer/calendar.pc1401",
                                            "PC-1401 Printer pc1401/printer/ce126p-charset.pc1401",
-                                           "PC-1360 Printer pc1360/printer/calendar.pc1360"};
+                                           "PC-1360 Printer pc1360/printer/calendar.pc1360",
+                                           "PC-1350 Printer pc1350/printer/calendar.pc1350",
+                                           "PC-1460 Printer pc1460/printer/calendar.pc1460",
+                                           "PC-1421 Printer pc1421/printer/calendar.pc1421",
+                                           "PC-1261 Printer pc1261/printer/calendar.pc1261"};
     CHECK(got == want);
     for (const auto& e : *entries) {
         if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
         if (e.preset == "pc1401/printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"pc1401/printer/calendar-1401.bas"});
         if (e.preset == "pc1360/printer/calendar.pc1360") CHECK(e.files == std::vector<std::string>{"pc1360/printer/calendar-1360.bas"});
+        if (e.preset == "pc1350/printer/calendar.pc1350") CHECK(e.files == std::vector<std::string>{"pc1350/printer/calendar-1350.bas"});
+        if (e.preset == "pc1460/printer/calendar.pc1460") CHECK(e.files == std::vector<std::string>{"pc1460/printer/calendar-1460.bas"});
+        if (e.preset == "pc1421/printer/calendar.pc1421") CHECK(e.files == std::vector<std::string>{"pc1421/printer/calendar-1421.bas"});
+        if (e.preset == "pc1261/printer/calendar.pc1261") CHECK(e.files == std::vector<std::string>{"pc1261/printer/calendar-1261.bas"});
     }
 }
 
