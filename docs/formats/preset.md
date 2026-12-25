@@ -365,7 +365,7 @@ keycodes: |
 
 | Key | Value |
 |---|---|
-| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case; a listing using one of the PC-1421's financial keywords, or an abbreviation its ROM reads as one (`SI.` is `SINTE` there), is refused), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), a CE-140F disk file (`.ce140f.bin`, on every model), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
+| `file: <path>` | Loaded by what the file holds: a BASIC listing (`.bas`, tokenized for the model: the PC-1401, PC-1402 and PC-1421 have fewer keywords and no lower case, the PC-1421 has its financial keywords besides), a PC-1403 tape image (`.tap`, which the PC-1401, PC-1402 and PC-1421 write too: `CSAVE`, with or without a password, or `CSAVE M`), a CE-140F disk file (`.ce140f.bin`, on every model), bare program lines (`.img`), machine code without a header (`.bin`), or an assembly source (`.asm`, as for [1600]) |
 | `address: <n>` | Machine code: where it goes. Required for headerless code; over the load address of a file's header, whose start address stays |
 | `defines: { NAME: <n> }` | Assembly source: the values of its `NAME ?= …` constants, as for [1600] |
 | `machine: <names>` | Assembly source: the machines in place of its `.machine`, as for [1600] (`pc1401`) |
@@ -379,16 +379,10 @@ keycodes: |
   program that does not fit in front of them is refused. A tape image
   with a password brings it along (as `PASS` sets it); every other
   program clears the password.
-- **The PC-1261 and PC-1460** take no BASIC listing and no tape image of a
-  BASIC program: Calc-U cannot tokenize their BASIC yet, and the refusal
-  names the machine. Their program is typed in a `keys:` section, comes from
-  a cassette with `CLOAD`, or is a file of lines their own ROM tokenized
-  (`.img`), of which only the structure is checked.
 - **Machine code** must lie wholly in the model's RAM (PC-1403H
   &8000–&FFFF, PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF,
   PC-1402 &2000–&47FF, PC-1261 &4000–&67FF, PC-1360 and PC-1460 their RAM
-  cards, PC-1350 &6000–&6FFF and its card below, from &4000 or &2000). cuasm has no `.machine` name for the PC-1261 and the PC-1460: a
-  source for them leaves it out. Code whose file names its start address (the header
+  cards, PC-1350 &6000–&6FFF and its card below, from &4000 or &2000). Code whose file names its start address (the header
   of a disk file, an assembly source's `.entry`) is started with `CALL`, as for
   [1600]; other code is not started. `CALL` needs RUN mode, and the machines
   start in CAL: a preset presses the mode key in a `keys:` section before the
@@ -818,7 +812,7 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 | `printer` | CE-126P | CE-126P | CE-126P | CE-126P | CE-126P |
 | `disk-drive`, `host-drive`, step `floppy` | ✓ | | ✓ | ✓ | |
 | `slot-1`, `slot-2` | | | ✓ | `slot-1` | `slot-1` |
-| `program` | BASIC, code | BASIC, code; PC-1261: code, tokenized lines | BASIC, code | code, tokenized lines | BASIC, code |
+| `program` | BASIC, code | BASIC, code | BASIC, code | BASIC, code | BASIC, code |
 | `keys`, `key`, `type`, speed steps, `wait`, `skip-wait`, `let-it-finish`, `expect`, `not-expect`, `trace`, `elapsed-time`, `cut-paper`, `copy-paper` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `switch` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | steps `cassette`, `eject` | ✓ | ✓ | ✓ | ✓ | ✓ |

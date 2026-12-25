@@ -10,9 +10,10 @@
 // password, code in their RAM, a PC-1403 program refused. The PC-1360: the
 // listings of tests/fixtures/pc1360/ on its card (from FFD7 to FFD9), its
 // own tapes (ID 72, 73), code on the card and refused below it, an 8 KB
-// card's RAM, a preset with a card of 32 KB and of 8 KB. The PC-1261 and the
-// PC-1460: every keyword of their ROM typed and stored as its token, tokenized
-// lines and code loaded, listings refused. Skipped without roms/.
+// card's RAM, a preset with a card of 32 KB and of 8 KB. The PC-1421, the
+// PC-1261 and the PC-1460: the listings of their fixtures as their ROM stored
+// them, saved and loaded back; every keyword of the ROM's tables typed and
+// stored as its token; code and assembly sources. Skipped without roms/.
 
 #include <cstdio>
 #include <filesystem>
@@ -664,31 +665,16 @@ TEST(loader_pc1401_code_and_refusals) {
     CHECK(peek(r, 0x3800, 0x40) == before);   // nothing written
 }
 
-// The PC-1421 (harness only) tokenizes with the PC-1401's keywords, which
-// its ROM stores alike: keywords.bas typed key by key into its ROM stores
-// pc1401/keywords.ram.bin (sde's make_fixtures.py on the PC-1421's key
-// tables, 2026-12-05). A listing goes to 3800 and runs; machine code goes
-// into its RAM. Its financial keywords, and the abbreviations its ROM reads
-// as one (SI. is SINTE there, MER. is M ERASE), are refused, nothing written.
-TEST(loader_pc1421_listing_code_and_financial_refusals) {
+// The PC-1421: a listing with a financial word in a string and a remark goes
+// to 3800 and runs; machine code goes into its RAM.
+TEST(loader_pc1421_listing_and_code) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     calcu::testing::TempFolder tmp("c1421-loader");
     Run r;
     if (!c1403::test::ready(r, "PC-1421")) return;
-    CHECK_EQ(r.line("open " + kFixtures1401 + "keywords.bas"), std::string("done 1\nfile-kind keywords.bas basic-program\n"));
-    CHECK(programArea(r, 0x46E1) == readBytes(kFixtures1401 + "keywords.ram.bin"));
-    CHECK_EQ(peek16(r, 0x46E1), 0x3800u);
-    for (const char* line : {"10 X=NPV", "10 MDF 1.234", "10 PRINT INIT", "10 SI.", "10 MER.", "10 A=PM.:B=1"}) {
-        const std::string bas = tmp.str() + "/fin.bas";
-        writeText(bas, std::string(line) + "\n");
-        const std::vector<std::uint8_t> before = programArea(r, 0x46E1);
-        const std::string reply = r.line("open " + bas);
-        CHECK(has(reply, "refused: fin.bas: The listing uses "));
-        CHECK(has(reply, "PC-1421"));
-        CHECK(programArea(r, 0x46E1) == before);
-    }
     writeText(tmp.str() + "/ok.bas", "10 REM NPV SI.\n20 A$=\"NPV\":PRINT A$;(1+2)*14\n");
     CHECK(r.done("open " + tmp.str() + "/ok.bas"));
+    CHECK_EQ(peek16(r, 0x46E1), 0x3800u);
     CHECK(c1403::test::mode(r, "RUN"));
     CHECK(r.done("type RUN"));
     CHECK(r.done("wait"));
@@ -966,7 +952,7 @@ TEST(loader_pc1360_preset_program) {
     CHECK(programArea(r, 0xFFD7).size() > 2);
 }
 
-// ── The PC-1261 and the PC-1460 (harness only): libsharpdx has not their BASIC ──
+// ── The PC-1421, the PC-1261, the PC-1460 and the PC-1350 ──
 
 namespace {
 
@@ -990,24 +976,25 @@ void addKeywords(std::vector<Keyword>& out, const std::vector<std::uint8_t>& rom
     }
 }
 
-struct RomOnly {
+struct OwnBasic {
     const char* model;
+    const char* fixtures;   // the folder under tests/fixtures/, or none
     unsigned startPointer;
     unsigned codeAt;   // free RAM for a routine
 };
-constexpr RomOnly kRomOnly[] = {{c1403::kPc1261, 0x66E1, 0x5000},
-                                {c1403::kPc1460, 0xFF01, 0xC000}};
-// With the PC-1350, whose BASIC libsharpdx has.
-constexpr RomOnly kOwnTables[] = {kRomOnly[0], kRomOnly[1], {c1403::kPc1350, 0x6F01, 0x6800}};
+constexpr OwnBasic kPc1421Own{c1403::kPc1421, "pc1421", 0x46E1, 0x3900};
+constexpr OwnBasic kPc1261Own{c1403::kPc1261, "pc1261", 0x66E1, 0x5000};
+constexpr OwnBasic kPc1460Own{c1403::kPc1460, "pc1460", 0xFF01, 0xC000};
+constexpr OwnBasic kPc1350Own{c1403::kPc1350, nullptr, 0x6F01, 0x6800};
 
 } // namespace
 
 // What the BASIC work rests on: each keyword of the ROM's own tables
 // (PC-1261 A43B; PC-1460 bank 00 at 44AE, and 48BF with the prefix EF;
 // PC-1350 A638), typed into a line, is stored as its token. The same lines
-// as a listing give the same bytes on the PC-1350.
+// as a listing give the same bytes.
 TEST(loader_rom_stores_every_keyword_as_its_token) {
-    for (const RomOnly& m : kOwnTables) {
+    for (const OwnBasic& m : {kPc1261Own, kPc1460Own, kPc1350Own}) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
         std::vector<Keyword> keywords;
         if (std::string(m.model) == c1403::kPc1261) {
@@ -1041,8 +1028,7 @@ TEST(loader_rom_stores_every_keyword_as_its_token) {
             std::fprintf(stderr, "  %s: differs from byte %td\n", m.model, a - stored.begin());
             CHECK(false);
         }
-        if (std::string(m.model) != c1403::kPc1350) continue;
-        calcu::testing::TempFolder tmp("c1350-keywords");
+        calcu::testing::TempFolder tmp("c1403-keywords");
         std::string listing;
         for (std::size_t i = 0; i < keywords.size(); ++i) listing += std::to_string(i + 1) + " " + keywords[i].name + "\n";
         writeText(tmp.str() + "/all.bas", listing);
@@ -1053,7 +1039,7 @@ TEST(loader_rom_stores_every_keyword_as_its_token) {
 
 // Every character of the keyboard reaches a string as the ROM's code for it.
 TEST(loader_rom_stores_the_typed_characters) {
-    for (const RomOnly& m : kOwnTables) {
+    for (const OwnBasic& m : {kPc1261Own, kPc1460Own, kPc1350Own}) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
         Run r;
         if (!c1403::test::ready(r, m.model)) return;
@@ -1070,13 +1056,43 @@ TEST(loader_rom_stores_the_typed_characters) {
     }
 }
 
-// Lines the ROM tokenized load into a fresh machine, run and LIST; machine
-// code loads and runs. Listings, both ways, and BASIC tape images are
-// refused by the machine's name, nothing written.
-TEST(loader_rom_only_machines_lines_code_and_refusals) {
-    for (const RomOnly& m : kRomOnly) {
+// The listings of the fixtures load as the ROM stored them when they were
+// typed; saved as a tape image and as a listing they load back the same.
+TEST(loader_own_listings_store_what_the_rom_stores) {
+    for (const OwnBasic& m : {kPc1421Own, kPc1261Own, kPc1460Own}) {
         SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
-        calcu::testing::TempFolder tmp("c1403-rom-only");
+        calcu::testing::TempFolder tmp("c1403-own-basic");
+        const std::string folder = "sc61860/tests/fixtures/" + std::string(m.fixtures) + "/";
+        std::vector<std::string> names{"keywords", "abbrev", "quirks", "program"};
+        if (std::string(m.model) == c1403::kPc1421) names.insert(names.end(), {"chars", "financial"});
+        writeText(tmp.str() + "/other.bas", "1 END\n");   // loaded in between, so that each load is seen
+        Run r;
+        if (!c1403::test::ready(r, m.model)) return;
+        const auto same = [&](const std::string& file, const std::vector<std::uint8_t>& want) {
+            CHECK(r.done("open " + tmp.str() + "/other.bas"));
+            CHECK(r.done("open " + file));
+            if (programArea(r, m.startPointer) == want) return;
+            std::fprintf(stderr, "  %s: the program area after %s differs\n", m.model, file.c_str());
+            CHECK(false);
+        };
+        for (const std::string& name : names) {
+            const std::vector<std::uint8_t> want = readBytes(folder + name + ".ram.bin");
+            CHECK(want.size() > 2);
+            same(folder + name + ".bas", want);
+            CHECK(r.done("c1403 save-basic " + tmp.str() + "/S.tap"));
+            CHECK(r.done("c1403 save-basic " + tmp.str() + "/s2.bas"));
+            same(tmp.str() + "/S.tap", want);
+            same(tmp.str() + "/s2.bas", want);
+        }
+    }
+}
+
+// Lines the ROM tokenized load into a fresh machine and run; machine code
+// loads and runs, from a file and from an assembly source for the model.
+TEST(loader_own_lines_and_code) {
+    for (const OwnBasic& m : {kPc1261Own, kPc1460Own}) {
+        SKIP_UNLESS(c1403::test::romsFor(m.model), c1403::test::kNoRoms);
+        calcu::testing::TempFolder tmp("c1403-own-code");
         std::vector<std::uint8_t> area;
         {
             Run r;
@@ -1096,13 +1112,6 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         CHECK(r.done("type RUN"));
         CHECK(r.done("wait"));
         CHECK_EQ(r.line("expect 42"), std::string("done\n"));
-        const std::string no = "Calc-U-1600 cannot convert BASIC listings of the " + std::string(m.model) + " yet";
-        writeText(tmp.str() + "/a.bas", "10 PRINT 1\n");
-        CHECK(has(r.line("open " + tmp.str() + "/a.bas"), "refused: a.bas: " + no));
-        CHECK(has(r.line("list-basic"), "refused: " + no));
-        CHECK(has(r.line("c1403 save-basic " + tmp.str() + "/b.bas"), "refused: " + no));
-        CHECK(has(r.line("open " + kFixtures + "tap/TEST64.tap"), "refused: TEST64.tap: " + no));
-        CHECK(programArea(r, m.startPointer) == area);
         const auto hi = static_cast<std::uint8_t>(m.codeAt >> 8);
         const std::vector<std::uint8_t> code{0x10, static_cast<std::uint8_t>(hi + 1), 0x00, 0x02, 0x5A, 0x52, 0x37};
         writeBytes(tmp.str() + "/store.bin", code);
@@ -1123,10 +1132,14 @@ TEST(loader_rom_only_machines_lines_code_and_refusals) {
         CHECK(r.done(preset));
         CHECK(r.done("wait"));
         CHECK(peek(r, m.codeAt + 0x100, 1) == std::vector<std::uint8_t>{0x5A});
+        writeText(tmp.str() + "/own.asm", ".cpu sc61860\n.machine pc" + std::string(m.model).substr(3) + "\n.org " + call +
+                                              "\n        lia 0x3C\n        rtn\n");
+        CHECK(r.done("open " + tmp.str() + "/own.asm"));
+        CHECK(peek(r, m.codeAt, 3) == (std::vector<std::uint8_t>{0x02, 0x3C, 0x37}));
     }
 }
 
-// ── The PC-1350 (harness only) ──
+// ── The PC-1350 ──
 
 // A listing in a preset, with a card and without one: it goes to the start
 // of the RAM, runs and comes back as it was; graphics reach the glass.

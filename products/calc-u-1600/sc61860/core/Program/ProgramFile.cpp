@@ -1,8 +1,6 @@
 #include "Program/ProgramFile.hpp"
 
-#include <algorithm>
 #include <cstring>
-#include <span>
 #include <optional>
 
 namespace c1403::program {
@@ -31,69 +29,6 @@ std::optional<std::vector<std::uint8_t>> programLines(const std::vector<std::uin
                                      bytes.begin() + static_cast<std::ptrdiff_t>(at));
 }
 
-// The first of `keywords` in the tokenized `lines` where the machine would
-// read it: in a run of letters left untokenized, outside strings, before
-// REM (D7). Empty if there is none.
-std::string unknownKeyword(const std::vector<std::uint8_t>& lines, std::span<const char* const> keywords) {
-    constexpr std::uint8_t kRem = 0xD7;
-    std::size_t at = 0;
-    while (at + 3 <= lines.size()) {
-        const std::size_t end = std::min(lines.size(), at + 3 + lines[at + 2]);
-        bool quoted = false;
-        std::string run;
-        const auto check = [&]() -> std::string {
-            for (const char* k : keywords)
-                if (run.find(k) != std::string::npos) return k;
-            run.clear();
-            return {};
-        };
-        for (std::size_t i = at + 3; i < end; ++i) {
-            const std::uint8_t b = lines[i];
-            if (!quoted && b >= 'A' && b <= 'Z') {
-                run += static_cast<char>(b);
-                continue;
-            }
-            if (std::string k = check(); !k.empty()) return k;
-            if (b == '"') quoted = !quoted;
-            else if (!quoted && b == kRem) break;
-        }
-        if (std::string k = check(); !k.empty()) return k;
-        at = end;
-    }
-    return {};
-}
-
-// The first abbreviation of `abbreviations` the listing `text` uses, with
-// its dot: the letters before a dot, outside strings and before REM, end in
-// one. Empty if there is none. Without tokenizing it cannot tell a keyword
-// that merely ends so (PRINT. holds INT.): such a listing is refused too.
-std::string unknownAbbreviation(const std::vector<std::uint8_t>& text, std::span<const char* const> abbreviations) {
-    if (abbreviations.empty()) return {};
-    std::string run;
-    bool quoted = false, remark = false;
-    for (const std::uint8_t b : text) {
-        if (b == '\n' || b == '\r') {
-            quoted = remark = false;
-            run.clear();
-            continue;
-        }
-        if (remark) continue;
-        if (b == '"') quoted = !quoted;
-        if (quoted) continue;
-        const char c = static_cast<char>(b >= 'a' && b <= 'z' ? b - 'a' + 'A' : b);
-        if (c >= 'A' && c <= 'Z') {
-            run += c;
-            remark = run.ends_with("REM");
-            continue;
-        }
-        if (c == '.')
-            for (const char* a : abbreviations)
-                if (run.ends_with(a)) return std::string(a) + ".";
-        run.clear();
-    }
-    return {};
-}
-
 }  // namespace
 
 ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const BasicDialect& basic) {
@@ -118,22 +53,9 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
             f.refusal = "This is a BASIC listing, not machine code.";
             return f;
         }
-        if (!basic.device) {
-            f.refusal = noDialect(basic) + ": type the program in.";
-            return f;
-        }
-        if (const std::string a = unknownAbbreviation(bytes, basic.unknownAbbreviations); !a.empty()) {
-            f.refusal = "The listing uses " + a + ", which the " + machine +
-                        " reads as a keyword that cannot be tokenized yet.";
-            return f;
-        }
-        sharpdx::Tokenized t = sharpdx::tokenize(*basic.device, bytes);
+        sharpdx::Tokenized t = sharpdx::tokenize(basic.device, bytes);
         if (!t.ok) {
             f.refusal = "The listing does not tokenize: " + t.error + ".";
-            return f;
-        }
-        if (const std::string k = unknownKeyword(t.bytes, basic.unknownKeywords); !k.empty()) {
-            f.refusal = "The listing uses " + k + ", a keyword of the " + machine + " that cannot be tokenized yet.";
             return f;
         }
         f.payload = std::move(t.bytes);
@@ -150,10 +72,6 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
         if (code != (f.kind == Kind::Code)) {
             f.refusal = code ? "This is a BASIC program, not machine code."
                              : "This is machine code, not a BASIC program.";
-            return f;
-        }
-        if (f.kind == Kind::TapeBasic && !basic.device) {
-            f.refusal = noDialect(basic) + ", tape images too: CLOAD it from the cassette recorder.";
             return f;
         }
         // A BASIC tape names its computer's tokens: the PC-1360's (ID 72,
@@ -184,7 +102,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
                 f.password = std::string(t.password, strnlen(t.password, sizeof t.password));
             }
             auto lines = programLines(f.payload);
-            if (lines && !sharpdx::detokenize(*basic.device, *lines).ok) {
+            if (lines && !sharpdx::detokenize(basic.device, *lines).ok) {
                 f.refusal = "The tape image holds a program for another machine than the " + machine + ".";
                 return f;
             }
@@ -210,7 +128,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
             return f;
         }
         auto lines = programLines(bytes);
-        if (!lines || (basic.device && !sharpdx::detokenize(*basic.device, *lines).ok)) {
+        if (!lines || !sharpdx::detokenize(basic.device, *lines).ok) {
             f.refusal = "This is neither a BASIC listing, a tape image nor " + machine + " program lines.";
             return f;
         }
@@ -224,11 +142,7 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
 
 std::vector<std::uint8_t> tapeImage(const std::string& listingText, const std::string& name, std::string* error,
                                     const BasicDialect& basic) {
-    if (!basic.device) {
-        if (error) *error = noDialect(basic) + ".";
-        return {};
-    }
-    sharpdx::Tokenized t = sharpdx::tokenize(*basic.device, sharpdx::Bytes(listingText.begin(), listingText.end()), name);
+    sharpdx::Tokenized t = sharpdx::tokenize(basic.device, sharpdx::Bytes(listingText.begin(), listingText.end()), name);
     if (!t.ok && error) *error = t.error;
     return std::move(t.bytes);
 }

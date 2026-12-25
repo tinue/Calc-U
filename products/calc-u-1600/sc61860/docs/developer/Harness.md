@@ -76,7 +76,7 @@ on the core's `core/Program/`). The file kinds, asked in this order:
 
 | Kind | Takes | Loads |
 |---|---|---|
-| `basic-program` | Tokenized BASIC with a header under any name; else `.bas`, `.tap`, `.img` (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's, which its ROM stores alike, and a listing using one of its financial keywords, or an abbreviation its ROM reads as one, is refused: libsharpdx does not know them), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
+| `basic-program` | Tokenized BASIC with a header under any name; else `.bas`, `.tap`, `.img` (other names are no program) | A listing tokenized by the model's ROM's rules (the PC-1403's; on the PC-1401 and PC-1402 theirs: their keywords, no lower case; the PC-1421 the PC-1401's with its financial keywords), a `CSAVE` tape image's lines (ID 70; ID 71 with its password), or bare program lines (`.img`, with or without the FF markers), into the BASIC area |
 | `machine-code-program` | By its header, under any name: a `CSAVE M` tape image (ID 76) or a disk file (`.ce140f.bin`, `SAVE M`); else `.bin` | The code at the header's load address, on every model where it is RAM (the header's model byte is not checked). Headerless code (`.bin`) is refused: it needs an address, which a preset's `program: address:` or `load-code <file> address=<a>` gives |
 | `assembly-source` | `.asm` | The source assembled (cuasm, in libsharpdx), then loaded as machine code at its own address; refused when it does not assemble or its `.machine` names another model |
 

@@ -1,9 +1,6 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
-#include <optional>
-#include <span>
-#include <string>
 
 #include "machine/Capability.hpp"
 #include "sharpdx/SharpDx.hpp"
@@ -48,47 +45,22 @@ inline constexpr SystemRam kPc1261SystemRam{0x66E1, 0x66E3, 0x6619, 0x66FC, 0x66
 // BASIC, at the start of the card or of its own RAM.
 inline constexpr SystemRam kPc1350SystemRam{0x6F01, 0x6F03, 0x6F05, 0x6F07, 0x6F09, 0x6F14, 0x30};
 
-// Whose BASIC: the keywords and characters libsharpdx tokenizes with, the
-// name messages give the machine, and what of the machine's own BASIC
-// libsharpdx does not know: its keywords, and the abbreviations (the
-// letters before the dot) its ROM reads as one of them. A listing using one
-// is refused, not stored as something else. Without a `device` libsharpdx
-// does not know the machine's BASIC: listings and BASIC tape images are
-// refused, tokenized program lines are taken as they are.
+// Whose BASIC: the keywords and characters libsharpdx tokenizes with, and the
+// name messages give the machine.
 struct BasicDialect {
-    std::optional<SdeDevice> device;
+    SdeDevice device;
     const char* machine;
-    std::span<const char* const> unknownKeywords = {};
-    std::span<const char* const> unknownAbbreviations = {};
 };
 inline constexpr BasicDialect kPc1403Basic{SDE_DEVICE_PC1403, "PC-1403"};
 // The PC-1402 has the PC-1401's ROMs.
 inline constexpr BasicDialect kPc1401Basic{SDE_DEVICE_PC1401, "PC-1401"};
-// The PC-1421 has the PC-1401's keywords at the same codes (81-B7, C0-E4)
-// and its financial ones in codes the PC-1401 leaves free (PC-1403-Ref
-// Shared/data/tokens-pc1421.csv): the PC-1401's tokenizer, without them.
-// Longest first, so that DAYSII is named rather than DAYSI.
-inline constexpr const char* kPc1421FinancialKeywords[] = {
-    "BGNOFF", "DAYSII", "BGNON", "DAYSI", "ERASE", "SINTE", "AMRT", "COMP", "INTE", "SPRN", "ACC", "APR", "BAL",
-    "CFI",    "CST",    "EFF",   "FIN",   "IRR",   "MAR",   "MDF",  "NPV",  "PMT",  "PRN",  "SEL", "FV",  "MU",
-    "NI",     "PV"};
-// The prefixes whose first keyword in its table [ROM:pc1421/bas-1421.rom@C0CF]
-// is a financial one: SI. is SINTE there, not SIN.
-inline constexpr const char* kPc1421FinancialAbbreviations[] = {
-    "AM",  "AMR", "AP",  "BA",   "BG", "BGN", "BGNO", "BGNOF", "CF", "COM", "DAY", "DAYS", "EF",  "ER", "ERA",
-    "ERAS", "FI", "INT", "IR",   "MA", "MD",  "NP",   "PM",    "SE", "SI",  "SIN", "SINT", "SP",  "SPR"};
-inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1401, "PC-1421", kPc1421FinancialKeywords,
-                                           kPc1421FinancialAbbreviations};
+// The PC-1401's with the financial keywords.
+inline constexpr BasicDialect kPc1421Basic{SDE_DEVICE_PC1421, "PC-1421"};
 // The PC-1360 (the export model): its two-byte keywords (FE xx).
 inline constexpr BasicDialect kPc1360Basic{SDE_DEVICE_PC1360, "PC-1360"};
 inline constexpr BasicDialect kPc1350Basic{SDE_DEVICE_PC1350, "PC-1350"};
-// Their keywords are neither the PC-1401's nor the PC-1403's.
-inline constexpr BasicDialect kPc1261Basic{std::nullopt, "PC-1261"};
-inline constexpr BasicDialect kPc1460Basic{std::nullopt, "PC-1460"};
-// Why a listing of `b`'s machine is not made or read.
-inline std::string noDialect(const BasicDialect& b) {
-    return "Calc-U-1600 cannot convert BASIC listings of the " + std::string(b.machine) + " yet";
-}
+inline constexpr BasicDialect kPc1261Basic{SDE_DEVICE_PC1261, "PC-1261"};
+inline constexpr BasicDialect kPc1460Basic{SDE_DEVICE_PC1460, "PC-1460"};
 
 class ProgramMemory : public calcu::machine::Capability {
 public:
