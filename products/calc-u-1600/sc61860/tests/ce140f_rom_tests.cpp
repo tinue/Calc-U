@@ -404,7 +404,7 @@ TEST(ce140f_rom_floppy_and_host_drive) {
 // on the host drive SAVE and LOAD; on the CE-140F's disk SAVE, DSKF less
 // one cluster, FILES and LOAD. Its MODE key goes between RUN and PRO.
 TEST(ce140f_rom_pc1360) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     const auto program1360 = [](Run& r, const char* line) {
         mode(r, "PRO");
         command(r, "NEW");
@@ -449,7 +449,7 @@ TEST(ce140f_rom_pc1360) {
 // The PC-1460, a PC-1403 to the drive: SAVE and LOAD on the
 // host drive and on the CE-140F's disk.
 TEST(ce140f_rom_pc1460) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::noRoms(c1403::kPc1460));
     TempFolder folder("c1460-host-drive");
     for (const bool host : {true, false}) {
         Run r;

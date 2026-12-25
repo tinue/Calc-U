@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "EveryModel.hpp"
 #include "Files.hpp"
 #include "TempFolder.hpp"
 #include "TestSettings.hpp"
@@ -36,24 +37,19 @@ TEST(settings_declaration_keys_and_defaults) {
     CHECK_EQ(d.productName, std::string("Calc-U-1600"));
     CHECK(cs::checkDeclaration(d).empty());
     for (const std::string& p : cs::checkDeclaration(d)) std::fprintf(stderr, "  %s\n", p.c_str());
-    CHECK((d.models == std::vector<std::string>{"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402",
-                                                "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J"}));
+    std::vector<std::string> models;
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel) models.push_back(m.id);
+    CHECK(d.models == models);
 
-    // Every key, in order, with its default; nothing else (no hardware).
-    const std::vector<std::pair<std::string, std::string>> expected = {
-        {"startup.model", "last"},          {"startup.last-model", ""},
-        {"default-model.PC-1350", ""},      {"default-model.PC-1401", ""},
-        {"default-model.PC-1403", ""},      {"default-model.PC-1500", ""},
-        {"rom.PC-1500", ""},                {"rom.PC-1600", ""},
-        {"rom.PC-1360", ""},                {"rom.PC-1350", ""},
-        {"rom.PC-1350J", ""},
-        {"preset.PC-1261", ""},
-        {"preset.PC-1350", ""},
-        {"preset.PC-1360", ""},             {"preset.PC-1401", ""},
-        {"preset.PC-1403", ""},             {"preset.PC-1421", ""},
-        {"preset.PC-1460", ""},
-        {"preset.PC-1500", ""},
-        {"preset.PC-1600", ""},
+    // Every key, in order, with its default; nothing else (no hardware): the
+    // groups' with a choice of models, the models' with a choice of ROMs, the
+    // groups' presets.
+    std::vector<std::pair<std::string, std::string>> expected = {{"startup.model", "last"}, {"startup.last-model", ""}};
+    for (const auto& group : cu1600::test::everyGroup())
+        if (group.size() > 1) expected.push_back({"default-model." + group.front(), ""});
+    for (const char* m : {"PC-1500", "PC-1600", "PC-1360", "PC-1350", "PC-1350J"}) expected.push_back({std::string("rom.") + m, ""});
+    for (const auto& group : cu1600::test::everyGroup()) expected.push_back({"preset." + group.front(), ""});
+    const std::vector<std::pair<std::string, std::string>> others = {
         {"storage.save-folder", ""},
         {"trace.max-file-size-mb", "50"},   {"sound.volume", "50"},
         {"app-log.level", "default"},
@@ -68,6 +64,7 @@ TEST(settings_declaration_keys_and_defaults) {
         {"window.paper-width", "400"},      {"window.paper-height", "640"},
         {"window.settings-section", ""},
     };
+    expected.insert(expected.end(), others.begin(), others.end());
     std::vector<std::pair<std::string, std::string>> actual;
     for (const cs::KeyDecl& k : d.keys) actual.emplace_back(k.section + "." + k.key, k.defaultValue);
     CHECK(actual == expected);
@@ -85,7 +82,8 @@ TEST(settings_declaration_keys_and_defaults) {
     // [startup] model accepts last and the models.
     const cs::KeyDecl* model = d.find("startup", "model");
     CHECK(model != nullptr);
-    for (const char* v : {"last", "PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J"}) CHECK(cs::accepts(d, *model, v));
+    CHECK(cs::accepts(d, *model, "last"));
+    for (const std::string& v : models) CHECK(cs::accepts(d, *model, v));
     CHECK(!cs::accepts(d, *model, "PC1500"));
 
     // The typed calls read those keys.
@@ -178,9 +176,11 @@ TEST(first_start_defaults_and_writes_file) {
     const std::string text = readText(path);
     // The defaults but each group's startup preset (its first value).
     std::string want = cs::SettingsFile::defaultText(cu1600::settingsDecl());
-    for (const auto& [m, preset] : {std::pair{"PC-1500", "pc1500/startup/default-pc1500.pc1500"}, std::pair{"PC-1600", "pc1600/startup/default-pc1600.pc1600"},
-                                    std::pair{"PC-1403", "pc1403/startup/default-pc1403.pc1403"}, std::pair{"PC-1360", "pc1360/startup/default-pc1360.pc1360"},
-                                    std::pair{"PC-1460", "pc1460/startup/default-pc1460.pc1460"}}) {
+    std::set<std::string> done;
+    for (const cu1600::test::EveryModel& e : cu1600::test::kEveryModel) {
+        if (!*e.startupPreset || !done.insert(e.group).second) continue;
+        const char* const m = e.group;   // the key: the group's first model has its name
+        const char* const preset = e.startupPreset;
         const std::string empty = std::string(m) + " =\n";
         const auto at = want.find(empty, want.find("[preset]"));
         CHECK(at != std::string::npos);
@@ -204,8 +204,7 @@ TEST(first_start_defaults_and_writes_file) {
 // for the groups with a choice, a ROM for the models with one.
 TEST(model_groups_default_model_and_rom) {
     const cs::ProductDecl& d = cu1600::settingsDecl();
-    CHECK((d.modelGroups == std::vector<std::vector<std::string>>{
-               {"PC-1261"}, {"PC-1350", "PC-1350J"}, {"PC-1360"}, {"PC-1401", "PC-1402"}, {"PC-1403", "PC-1403H"}, {"PC-1421"}, {"PC-1460"}, {"PC-1500", "PC-1500A"}, {"PC-1600"}}));
+    CHECK(d.modelGroups == cu1600::test::everyGroup());
     TestSettings t;
     CHECK_EQ(cs::defaultModel(t.file, "PC-1401"), std::string("PC-1402"));
     CHECK_EQ(cs::defaultModel(t.file, "PC-1350J"), std::string("PC-1350"));   // the export model, not the last

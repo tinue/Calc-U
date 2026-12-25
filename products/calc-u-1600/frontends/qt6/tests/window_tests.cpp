@@ -2,7 +2,9 @@
 // shell, on the real ROMs, offscreen. The Web cases of the same scenarios
 // are in frontends/web/tests/shell.spec.js.
 #include "media/HostDrive.hpp"
+#include "../../../tests/EveryModel.hpp"
 #include "QtFixture.hpp"
+#include "app/Settings.hpp"
 #include "TestHarness.hpp"
 
 #include "AppPaths.hpp"
@@ -369,7 +371,6 @@ TEST(settings_pages_and_rows) {
     std::vector<std::string> want{
         "General/Start: Startup model,",
         "General/Sound: Volume,",
-        "Models: PC-1261", "Models: PC-1350 / 1350J", "Models: PC-1360", "Models: PC-1401 / 1402", "Models: PC-1403 / 1403H", "Models: PC-1421", "Models: PC-1460", "Models: PC-1500 / 1500A", "Models: PC-1600",
         "Folders/Calc-U folder: Calc-U folder,",
         "Folders/Where file dialogs start: Presets, Programs, Host drive,",
 #ifndef Q_OS_WIN
@@ -377,6 +378,9 @@ TEST(settings_pages_and_rows) {
 #endif
         "Developer/Debug server for VS Code: Debug server, Port, Status,",
         "Developer/Logs: Largest trace file, App log keeps,"};
+    std::vector<std::string> groups;
+    for (const auto& group : cu1600::test::everyGroup()) groups.push_back("Models: " + calcu::settings::groupLabel(group));
+    want.insert(want.begin() + 2, groups.begin(), groups.end());
     CHECK(checkList("boxes", boxes, want));
     // A first start: nothing is marked as changed (the fixture sets the startup model).
     for (const auto& p : d->shown().pages)

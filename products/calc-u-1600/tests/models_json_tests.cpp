@@ -3,15 +3,17 @@
 // art tables and the help's tables of it). This test compares the file with
 // the catalogue; CALCU1600_MODELS_JSON=1 writes it anew.
 
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
-#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "../app/Families.hpp"
 #include "../app/Settings.hpp"
+#include "EveryModel.hpp"
 #include "Machine/Models1403.hpp"
 #include "TestHarness.hpp"
 #include "settings/Declaration.hpp"
@@ -68,6 +70,28 @@ std::string modelsJson() {
 }
 
 } // namespace
+
+// The hand-written list (EveryModel.hpp) against the catalogue: ids and
+// groups in its order, and what the settings make of them.
+TEST(every_model_is_the_catalogue) {
+    std::vector<std::string> have, want;
+    for (const MachineDescriptor& d : cu1600::familiesCatalogue(cu1600::Models::Drawn).models()) {
+        const calcu::settings::KeyDecl* preset =
+            cu1600::settingsDecl().find("preset", cu1600::settingsDecl().groupKey(d.model.value));
+        have.push_back(d.model.value + " of " + d.group.value + ", " + calcu::settings::presetSuffix(d.model.value) + ", " +
+                       (preset ? preset->firstValue : "no [preset] key"));
+    }
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel)
+        want.push_back(std::string(m.id) + " of " + m.group + ", " + m.extension + ", " +
+                       (*m.startupPreset ? "examples:" : "") + m.startupPreset);
+    for (const std::string& m : have)
+        if (std::find(want.begin(), want.end(), m) == want.end())
+            std::fprintf(stderr, "  tests/EveryModel.hpp lacks: %s\n", m.c_str());
+    for (const std::string& m : want)
+        if (std::find(have.begin(), have.end(), m) == have.end())
+            std::fprintf(stderr, "  the catalogue lacks: %s\n", m.c_str());
+    CHECK(have == want);
+}
 
 TEST(models_json_matches_the_catalogue) {
     const std::string want = modelsJson();

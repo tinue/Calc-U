@@ -316,7 +316,7 @@ TEST(pc1360_power_switch_keeps_the_card) {
 // ([ROM:pc1261/bas-1261.rom@83A0], the last value in 662C).
 TEST(pc1261_every_key_gives_its_code) {
     Booted b(c1403::kPc1261);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1261));
     b.machine->coldBoot();
     CHECK(b.runUntil(">", 2.0));
     b.machine->advance(b.machine->descriptor().tickRate);   // the cold start goes on behind it
@@ -349,7 +349,7 @@ TEST(pc1261_every_key_gives_its_code) {
 // 24 characters goes on in the second line of the display.
 TEST(pc1261_slide_switch_and_two_lines) {
     Booted b(c1403::kPc1261);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1261));
     b.machine->coldBoot();
     CHECK(b.runUntil(">", 2.0));
     b.machine->advance(b.machine->descriptor().tickRate);   // the cold start goes on behind it
@@ -388,7 +388,7 @@ TEST(pc1261_slide_switch_and_two_lines) {
 // it clears it, and has BASIC from the card's start + 30 [FF01].
 TEST(pc1460_finds_every_card_size) {
     Booted b(c1403::kPc1460);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1460));
     auto& board = static_cast<c1403::Pc140xMachine&>(*b.machine).board();
     for (const std::size_t size : {0x800u, 0x1000u, 0x2000u, 0x4000u, 0x8000u}) {
         CHECK(board.cardSlots()->setCard(0, std::vector<std::uint8_t>(size, 0)));
@@ -408,7 +408,7 @@ TEST(pc1460_finds_every_card_size) {
 // LOCK (matrix code 1A) keeps SHIFT for every key until it is pressed again
 // [ROM:pc1460/extrom00.bin@50E8]; the SHIFT key alone goes off with the next.
 TEST(pc1460_lock_key_locks_shift) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::noRoms(c1403::kPc1460));
     c1403::test::Run r;
     if (!c1403::test::ready(r, c1403::kPc1460)) return;
     const auto shown = [&] { return r.line("display-text"); };
@@ -431,7 +431,7 @@ TEST(pc1460_lock_key_locks_shift) {
 // cardSwitchedOff gives it, taken out while the CPU runs.
 TEST(pc1460_card_keeps_its_program) {
     Booted b(c1403::kPc1460);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1460));
     b.machine->coldBoot();
     CHECK(b.runUntil("MEMORY ALL CLEAR O.K.?", 3.0));
     b.press("enter");
@@ -467,7 +467,7 @@ TEST(pc1460_card_keeps_its_program) {
 // A key typed right after the slide has moved is not lost: the ROM's key wait
 // takes the move first.
 TEST(pc1261_typing_follows_the_slide_switch) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
     for (const char* moves : {"pro run", "mode mode", "rsv run", "pro rsv mode"}) {
         c1403::test::Run r;
         if (!c1403::test::ready(r, c1403::kPc1261)) return;
@@ -482,7 +482,7 @@ TEST(pc1261_typing_follows_the_slide_switch) {
 // The PC-1261's MODE: RUN and PRO in turn, SHIFT and MODE to RSV, from there
 // back to RUN; the ROM clears SHIFT when the slide moved.
 TEST(pc1261_mode_moves_the_slide_switch) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
     c1403::test::Run r;
     if (!c1403::test::ready(r, c1403::kPc1261)) return;
     const auto after = [&](const char* keys) {
@@ -503,7 +503,7 @@ TEST(pc1261_mode_moves_the_slide_switch) {
 // the RAM + 30 [6F01]. MEM is what Sharp's manual gives for 4, 12 and 20 KB.
 TEST(pc1350_finds_its_memory) {
     Booted b(c1403::kPc1350);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1350));
     auto& board = static_cast<c1403::Pc140xMachine&>(*b.machine).board();
     struct Memory {
         std::size_t card;
@@ -528,7 +528,7 @@ TEST(pc1350_finds_its_memory) {
 TEST(pc1350_starts_in_degrees) {
     for (const bool card : {true, false}) {
         Booted b(c1403::kPc1350);
-        SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+        SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1350));
         if (!card) static_cast<c1403::Pc140xMachine&>(*b.machine).board().cardSlots()->takeCard(0);
         const auto sine = [&] { b.type({"cls", "s", "i", "n", "3", "0", "enter"}); };
         CHECK(b.runUntil("RUN MODE\n>", 3.0));
@@ -553,7 +553,7 @@ TEST(pc1350_starts_in_degrees) {
 // ([ROM:pc1350/cpu-1350.rom@0436], A at its RTN; [ROM:pc1350/bas-1350.rom@8403]).
 TEST(pc1350_every_key_gives_its_code) {
     Booted b(c1403::kPc1350);
-    SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1350));
     b.machine->coldBoot();
     CHECK(b.runUntil("RUN MODE\n>", 3.0));
     struct Code {
@@ -592,7 +592,7 @@ TEST(pc1350_every_key_gives_its_code) {
 TEST(pc1350_keeps_its_program) {
     for (const bool card : {true, false}) {
         Booted b(c1403::kPc1350);
-        SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+        SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1350));
         auto& pc = static_cast<c1403::Pc140xMachine&>(*b.machine);
         if (!card) pc.board().cardSlots()->takeCard(0);
         const auto lists = [](Booted& m) {
@@ -631,7 +631,7 @@ TEST(pc1350j_is_the_japanese_machine) {
     for (const bool japanese : {true, false})
         for (const char* version : {"1", "0"}) {
             Booted b(japanese ? c1403::kPc1350J : c1403::kPc1350, VariantId{version});
-            SKIP_UNLESS(b.build(), c1403::test::kNoPc1350Roms);
+            SKIP_UNLESS(b.build(), c1403::test::noRoms(c1403::kPc1350));
             b.machine->coldBoot();
             CHECK(b.runUntil("RUN MODE\n>", 3.0));
             b.power(false);

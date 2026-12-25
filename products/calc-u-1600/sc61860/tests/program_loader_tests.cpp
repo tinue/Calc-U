@@ -802,7 +802,7 @@ bool ready1360(Run& r) {
 } // namespace
 
 TEST(loader_pc1360_listings_store_what_the_rom_stores) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     for (const char* name : {"keywords", "quirks", "program", "chars"}) {
         Run r;
         if (!ready1360(r)) return;
@@ -820,7 +820,7 @@ TEST(loader_pc1360_listings_store_what_the_rom_stores) {
 // CSAVE "CAL" of the ROM: the program runs (A=3 gives 9) and LISTs; with
 // "PW" the password is stored as PASS stores it, FFEA b5 set.
 TEST(loader_pc1360_tape_images) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     if (!ready1360(r)) return;
     CHECK_EQ(r.line("open " + kFixtures1360 + "csave.tap"), std::string("done 1\nfile-kind csave.tap basic-program\n"));
@@ -851,7 +851,7 @@ TEST(loader_pc1360_tape_images) {
 // goes to E030 on the card and runs; below the card it is refused, with the
 // card's range; a card of 8 KB alone moves the RAM to E000-FFFF.
 TEST(loader_pc1360_machine_code_on_the_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     if (!ready1360(r)) return;
     CHECK(r.done("open " + kFixtures + "store5a.tap"));
@@ -884,7 +884,7 @@ TEST(loader_pc1360_machine_code_on_the_card) {
 // A program saved with c1403 save-basic (a PC-1360 tape image and a
 // listing) loads back to the same program area.
 TEST(loader_pc1360_save_basic_round_trip) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     calcu::testing::TempFolder tmp("c1360-loader");
     Run r;
     if (!ready1360(r)) return;
@@ -924,7 +924,7 @@ TEST(loader_pc1360_tapes_of_the_other_machine) {
 // A preset's program on the PC-1360, its card a fresh one by the name its
 // picker shows: 32 KB, by POWER off and on too; 8 KB, from E030.
 TEST(loader_pc1360_preset_program) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     calcu::testing::TempFolder tmp("c1360-loader");
     const std::string tap = std::filesystem::absolute(kFixtures1360 + "csave.tap").generic_string();
     const std::string preset = tmp.str() + "/prog.pc1360";
@@ -1144,7 +1144,7 @@ TEST(loader_own_lines_and_code) {
 // A listing in a preset, with a card and without one: it goes to the start
 // of the RAM, runs and comes back as it was; graphics reach the glass.
 TEST(loader_pc1350_preset_with_and_without_a_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     calcu::testing::TempFolder tmp("c1350-preset");
     const std::string listing = "10 CLS:WAIT 0\n20 A$=\"π√@^<>\":PRINT A$\n30 LINE (0,31)-(149,31)\n40 GOTO 40\n";
     struct Case {
@@ -1176,7 +1176,7 @@ TEST(loader_pc1350_preset_with_and_without_a_card) {
 // Machine code goes into the machine's own RAM and onto its card, runs by
 // CALL, and is refused below them with the range.
 TEST(loader_pc1350_machine_code) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     calcu::testing::TempFolder tmp("c1350-code");
     const std::vector<std::uint8_t> code{0x10, 0x69, 0x80, 0x02, 0x5A, 0x52, 0x37};
     const std::string file = tmp.str() + "/store.bin";

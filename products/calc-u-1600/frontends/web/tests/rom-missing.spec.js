@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const every = require('./models');
 const { c, topic } = require('./helpers');
 
 // The ROM lookup on the Calc-U-1600 web client: the worker
@@ -53,7 +54,7 @@ test('model_without_its_rom_files_is_disabled', async ({ page }) => {
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
   await expect(fatal(page)).toHaveCount(0);
-  expect(await models(page)).toEqual(['PC-1261', 'PC-1350', 'PC-1350J', 'PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500', 'PC-1500A']);
+  expect(await models(page)).toEqual(every.ids.filter((id) => id !== 'PC-1600'));
   await page.locator(c('notice-ok')).click();   // which models cannot run
   await page.locator(c('bar-model')).click();
   const entry = page.locator(c('bar-model-PC-1600'));
@@ -67,5 +68,5 @@ test('build_with_rom_files_taken_away_disables_the_model', async ({ page }) => {
   test.skip(!process.env.CALCU1600_ROM_TAKEN_AWAY, 'only from tests/rom_missing_build.sh');
   await page.goto('./');
   await expect(ready(page)).toHaveCount(1, { timeout: 30000 });
-  expect(await models(page)).toEqual(['PC-1261', 'PC-1350', 'PC-1350J', 'PC-1360', 'PC-1401', 'PC-1402', 'PC-1403', 'PC-1403H', 'PC-1421', 'PC-1460', 'PC-1500', 'PC-1500A']);
+  expect(await models(page)).toEqual(every.ids.filter((id) => id !== 'PC-1600'));
 });

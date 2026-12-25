@@ -105,9 +105,13 @@ TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
+    std::vector<std::string> order;
+    for (const c1403::Model1403& m : c1403::models())
+        if (m.gui && c1403::test::romsFor(m.id)) order.push_back(m.id);
+    order.insert(order.end(), {"PC-1500A", "PC-1403H"});
+    for (const std::string& model : order) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
-        CHECK_EQ(r.model(), std::string(model));
+        CHECK_EQ(r.model(), model);
     }
 }
 
@@ -123,10 +127,8 @@ TEST(app1403_chrome) {
     const shell::Chrome& c = cu1600::sharpChrome();
     // Each glass's LCD colours are the generator's palette of it; the glass is clear.
     const auto of = [](c1403::faceplate::Rgba a) { return shell::Colour{a.r, a.g, a.b, a.a}; };
-    for (const auto& [names, lcd] : {std::pair{c1403::lcd::kPc1403Colours, &c1403::faceplate::pc1403Lcd()},
-                                     std::pair{c1403::lcd::kPc1401Colours, &c1403::faceplate::pc1401Lcd()},
-                                     std::pair{c1403::lcd::kPc1360Colours, &c1403::faceplate::pc1360Lcd()}}) {
-        CHECK(c.light.named(names.ink) == of(lcd->palette.dotOn));
+    for (const c1403::lcd::Colours& names : c1403::lcd::kPanelColours) {
+        CHECK(c.light.named(names.ink) == of(names.lcd().palette.dotOn));
         CHECK_EQ(c.light.named(names.glass).a, 0);
     }
     // The usable width: the letter-key pitch of the PC-1600's limit (37.05)
@@ -168,28 +170,22 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}));
 }
 
-// The LCD layout of each layout group: one indicator per core indicator, in
-// the generator's boxes, each cut from the glass's segments' art; the dots
-// centred where the generator draws them.
+// The LCD layout of each model with character cells: one indicator per core
+// indicator, in the generator's boxes, each cut from the glass's segments'
+// art; the dots centred where the generator draws them.
 TEST(app1403_lcd_layout_is_the_generators) {
-    struct Group {
-        const shell::DotMatrixLayout& l;
-        const calcu::shell::FaceplateLayout& art;
-        const c1403::faceplate::Lcd& lcd;
-        const c1403::Sc61860Lcd::Panel& panel;
-        const char* other;   // the group's other model
-    };
-    for (const Group& g : {Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1403"}), c1403::faceplate::pc1403Layout(),
-                               c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403H"},
-                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}), c1403::faceplate::pc1401Layout(),
-                               c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"},
-                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1421"}), c1403::faceplate::pc1421Layout(),
-                               c1403::faceplate::pc1421Lcd(), c1403::Sc61860Lcd::pc1421(), "PC-1421"},
-                         Group{*c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1261"}), c1403::faceplate::pc1261Layout(),
-                               c1403::faceplate::pc1261Lcd(), c1403::Sc61860Lcd::pc1261(), "PC-1261"}}) {
-        const shell::DotMatrixLayout& l = g.l;
-        const auto& art = g.art;
-        const auto& lcd = g.lcd;
+    for (const c1403::Model1403& m : c1403::models()) {
+        const calcu::machine::ModelId id{m.id};
+        const c1403::Sc61860Lcd::Panel& panel = *m.panel;
+        const auto descriptor = c1403::Sc61860Lcd::descriptor(panel);
+        if (!m.gui || !std::get<calcu::machine::DotMatrixGeometry>(descriptor.geometry).cells) continue;
+        if (!c1403::lcd::layoutFor(id)) {
+            CHECK_EQ(id.value, std::string("a model with a faceplate"));
+            continue;
+        }
+        const shell::DotMatrixLayout& l = *c1403::lcd::layoutFor(id);
+        const auto& art = *c1403::faceplateLayout(id);
+        const auto& lcd = *c1403::faceplateGlass(id);
         CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
         std::set<std::string> names;
         CHECK(l.art == lcd.art.file && l.artScale == lcd.art.scale && l.artScale > 0);
@@ -202,8 +198,8 @@ TEST(app1403_lcd_layout_is_the_generators) {
             if (i.names[0] == "KANA") CHECK(i.caption == "カナ");
         }
         std::set<std::string> core;
-        for (const auto& ind : c1403::Sc61860Lcd::descriptor(g.panel).indicators) core.insert(ind.name);
-        if (g.panel.lines == 2)   // the PC-1261's slide switch shows its mode, not the glass
+        for (const auto& ind : descriptor.indicators) core.insert(ind.name);
+        if (panel.lines == 2)   // the PC-1261's slide switch shows its mode, not the glass
             for (const char* mode : {"RUN", "PRO", "RSV"}) CHECK_EQ(core.erase(mode), std::size_t{1});
         CHECK(names == core);
         // The first dot's centre, in art units, as the generator draws it.
@@ -213,7 +209,6 @@ TEST(app1403_lcd_layout_is_the_generators) {
         CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
         CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == lcd.dots.cellStride);
         CHECK_EQ(l.dots.w, ((lcd.dots.cells - 1) * lcd.dots.cellStride + 5) * l.dots.pitchX);
-        CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{g.other}) == &l);
         const Value v = shell::toValue(l);
         const Value* inds = v.find("indicators");
         CHECK(inds && inds->elements() && !inds->elements()->empty());
@@ -267,26 +262,14 @@ TEST(app1403_keyboard_map) {
     // Every key a model's map presses, and every key its profile types a
     // character with, is one of its core keys; the PC-1401 has no SML, and
     // its profile counts in its clock's ticks.
-    struct Model {
-        const char* id;
-        const c1403::Sc61860Keyboard::Matrix& keys;
-        calcu::machine::TickRate rate;
-    };
-    for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
-                           Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
-                           Model{"PC-1421", c1403::Sc61860Keyboard::pc1421(), c1403::modelOf(c1403::kPc1421)->cyclesPerSecond},
-                           Model{"PC-1261", c1403::Sc61860Keyboard::pc1261(), c1403::modelOf(c1403::kPc1261)->cyclesPerSecond},
-                           Model{"PC-1460", c1403::Sc61860Keyboard::pc1460(), c1403::modelOf(c1403::kPc1460)->cyclesPerSecond},
-                           Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond},
-                           Model{"PC-1350", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350)->cyclesPerSecond},
-                           Model{"PC-1350J", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350J)->cyclesPerSecond}}) {
+    for (const c1403::Model1403& m : c1403::models()) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
         const calcu::typing::TypingProfile* profile = typing.profile(model);
         CHECK(km && profile);
         if (!km || !profile) continue;
-        CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.rate));
-        const std::set<std::string> core = c1403::test::coreKeys(m.keys);
+        CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.cyclesPerSecond));
+        const std::set<std::string> core = c1403::test::coreKeys(*m.keys);
         for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right,
                            NamedKey::Backspace, NamedKey::Delete, NamedKey::Insert, NamedKey::Home, NamedKey::Tab,
                            NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
@@ -352,7 +335,7 @@ TEST(app1403_web_part_requests) {
 // Both families have module slots: a picker lists the media of its own model
 // only, the PC-1360's RAM cards or the PC-1600's modules.
 TEST(app1403_slot_pickers_list_their_models_media) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Rig r(c1403::kPc1360);
     const auto labels = [&r](const std::string& place) {
         std::set<std::string> out;
@@ -458,7 +441,7 @@ TEST(app1403_power_switch_set_control) {
 // a position or a step on, by the keys of its positions, and at OFF one with
 // `power`.
 TEST(app1403_slide_switch_set_control) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
     Rig r(c1403::kPc1261);
     const auto state = [&r]() -> std::string {   // the slide's position, and `power`'s
         const auto* cs = r.controlState();
