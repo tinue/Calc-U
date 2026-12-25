@@ -74,8 +74,12 @@ public:
     Sc61860Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // The models' own control: the POWER switch.
-    static std::vector<calcu::machine::ControlDescriptor> controls();
+    // The slide switch of a model that has one for the power and the mode: the
+    // same slide as `power` and the keys of its positions.
+    static constexpr const char* kSlideSwitch = "slide";
+    // The model's own controls: the POWER switch, and the slide switch with its
+    // positions from OFF up.
+    static std::vector<calcu::machine::ControlDescriptor> controls(const Sc61860Keyboard::Matrix&);
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
@@ -84,6 +88,8 @@ protected:
 
 private:
     void powerSwitch(bool on);
+    void slideTo(const std::string& position);
+    void slideMoved();   // the slide's control follows the keyboard
     void releaseResetKey();
     // A machine with card slots switched off with its POWER switch and on
     // again: the mark its OFF routine leaves in (20-27), Model1403::powerOffMark

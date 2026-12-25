@@ -57,6 +57,12 @@ int heldKeyIndex(const FaceplateLayout& layout, std::string_view name, double ar
     return keyIndex(layout, name);
 }
 
+const char* overlayAt(const FaceplateSwitch& s, std::string_view position) {
+    for (std::size_t i = 0; i < s.positionCount; ++i)
+        if (position == s.positions[i].position) return s.positions[i].overlay;
+    return nullptr;
+}
+
 int switchAt(const FaceplateLayout& layout, double artX, double artY) {
     for (std::size_t i = 0; i < layout.switchCount; ++i) {
         const FaceplateSwitch& s = layout.switches[i];
@@ -93,13 +99,18 @@ sessions::Value faceplateValue(std::string_view model, const FaceplateLayout& la
     Value::Array switches;
     for (std::size_t i = 0; i < layout.switchCount; ++i) {
         const FaceplateSwitch& s = layout.switches[i];
+        Value::Array positions;
+        for (std::size_t p = 0; p < s.positionCount; ++p) {
+            const SwitchPicture& at = s.positions[p];
+            positions.push_back(Value(Value::Object{{"position", Value(std::string(at.position))},
+                                                    {"overlay", Value(std::string(at.overlay ? at.overlay : ""))}}));
+        }
         switches.push_back(Value(Value::Object{{"name", Value(std::string(s.name))},
                                                {"x", Value(s.x)},
                                                {"y", Value(s.y)},
                                                {"w", Value(s.w)},
                                                {"h", Value(s.h)},
-                                               {"artOn", Value(s.artOn)},
-                                               {"overlay", Value(std::string(s.overlay))}}));
+                                               {"positions", Value(std::move(positions))}}));
     }
     out.push_back({"switches", Value(std::move(switches))});
     return Value(std::move(out));

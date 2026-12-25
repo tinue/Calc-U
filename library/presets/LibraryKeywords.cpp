@@ -334,34 +334,45 @@ public:
 
 class SwitchItem final : public Item {
 public:
-    SwitchItem(machine::ControlId id, bool on) : id_(std::move(id)), on_(on) {}
+    SwitchItem(machine::ControlId id, std::string position) : id_(std::move(id)), position_(std::move(position)) {}
     Task<ItemResult> carryOut(RunContext& run) override {
         machine::Machine* m = run.machine();
         if (!m) co_return failed(sessions::kNoMachine);
         peripherals::Controls* c = peripherals::machineControl(*m, id_.value);
-        if (!c || c->set(id_, on_) != peripherals::ControlCall::Done)
+        if (!c || c->move(id_, position_) != peripherals::ControlCall::Done)
             co_return failed("The " + m->model().value + " has no switch " + id_.value + ".");
         co_return ItemResult{};
     }
     After after() const override { return After::TakenEffect; }
     bool needsRunningMachine() const override { return false; }
-    std::string logText() const override { return "switch: " + id_.value + (on_ ? " on" : " off"); }
+    std::string logText() const override { return "switch: " + id_.value + " " + position_; }
 
 private:
     machine::ControlId id_;
-    bool on_;
+    std::string position_;
 };
 
 std::unique_ptr<Item> readSwitch(const YamlNode& v, ReadContext& ctx) {
     const std::vector<std::string> w = words(formats::scalarText(v));
     const std::string position = w.size() == 2 ? lowerAscii(w[1]) : "";
+    if (w.size() == 2)
+        for (const auto& c : ctx.model().controls) {
+            if (c.form != machine::ControlForm::Slide || !machine::sameIgnoringCase(c.id.value, w[0])) continue;
+            std::string names;
+            for (const std::string& p : c.positions) {
+                if (p == position) return std::make_unique<SwitchItem>(c.id, position);
+                names += (names.empty() ? "" : ", ") + p;
+            }
+            ctx.error(v.line, "switch: " + c.id.value + " takes one of " + names + ".");
+            return nullptr;
+        }
     if (position != "on" && position != "off") {
         ctx.error(v.line, "switch: is a switch's name and on or off.");
         return nullptr;
     }
     for (const auto& c : ctx.model().controls)
         if (c.form == machine::ControlForm::Switch && machine::sameIgnoringCase(c.id.value, w[0]))
-            return std::make_unique<SwitchItem>(c.id, position == "on");
+            return std::make_unique<SwitchItem>(c.id, position);
     ctx.error(v.line, "switch: the " + ctx.model().model.value + " has no switch " + w[0] + ".");
     return nullptr;
 }

@@ -3,7 +3,9 @@
 #include "machine/Capability.hpp"
 #include "machine/Descriptor.hpp"
 #include "machine/Machine.hpp"
+#include <cstddef>
 #include <functional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -15,7 +17,7 @@
 
 namespace calcu::peripherals {
 
-// key: on = down; switch: on. The labels are the descriptor's, filled in:
+// key: on = down; switch: on; slide: `position`, one of `positions`. The labels are the descriptor's, filled in:
 // the ID where none is declared, the label where no short one is.
 struct ControlInfo {
     machine::ControlId id;
@@ -23,12 +25,21 @@ struct ControlInfo {
     bool on = false;
     std::string label = {};
     std::string shortLabel = {};
+    std::vector<std::string> positions = {};
+    std::string position = {};
     bool operator==(const ControlInfo&) const = default;
 };
 
-// Refused (UnknownControl, WrongForm): nothing changes. WrongForm is a
-// switch pressed or a key set.
-enum class ControlCall { Done, UnknownControl, WrongForm };
+// Where a switch or a slide is: a slide's position, a switch's "on" or
+// "off"; empty for a key.
+std::string positionOf(const ControlInfo&);
+
+// Refused (all but Done): nothing changes. WrongForm is a switch pressed or
+// a key set or moved.
+enum class ControlCall { Done, UnknownControl, WrongForm, UnknownPosition };
+
+// The position that asks for the next one (Controls::move).
+inline constexpr std::string_view kStep = "step";
 
 class Controls : public machine::Capability {
 public:
@@ -39,35 +50,54 @@ public:
     virtual ControlCall press(const machine::ControlId&) = 0;        // a key, at the current tick count
     virtual ControlCall release(const machine::ControlId&) = 0;
     virtual ControlCall set(const machine::ControlId&, bool on) = 0;  // a switch
+    // A switch ("on", "off") or a slide to a position (any case), or with
+    // kStep to the next one: a slide goes on in the direction it last moved
+    // and turns at its ends.
+    virtual ControlCall move(const machine::ControlId&, std::string_view position) = 0;
 };
 
 // A ready-made implementation for cores: the controls of a descriptor, all
 // up and off at first. OnChange is the owner's reaction, called on every
-// change of a key or a switch (not on a press of a key that is down).
+// change of a key or a switch (not on a press of a key that is down);
+// OnMove that of a slide, which starts at its first position.
 class ControlTable final : public Controls {
 public:
     using OnChange = std::function<void(const machine::ControlId&, bool on)>;
-    ControlTable(std::vector<machine::ControlDescriptor>, OnChange);
+    using OnMove = std::function<void(const machine::ControlId&, const std::string& position)>;
+    ControlTable(std::vector<machine::ControlDescriptor>, OnChange, OnMove = nullptr);
 
-    std::vector<ControlInfo> list() const override { return controls_; }
+    std::vector<ControlInfo> list() const override;
     ControlCall press(const machine::ControlId& id) override { return change(id, machine::ControlForm::Key, true); }
     ControlCall release(const machine::ControlId& id) override { return change(id, machine::ControlForm::Key, false); }
     ControlCall set(const machine::ControlId& id, bool on) override {
         return change(id, machine::ControlForm::Switch, on);
     }
+    ControlCall move(const machine::ControlId&, std::string_view position) override;
 
     // At plug: the switch positions of the request; without the owner's
     // reaction, since they are where the peripheral starts. Unknown IDs and
     // keys are ignored.
     void restore(const std::vector<machine::SwitchPosition>&);
+    // A slide its owner has moved by other means (a key): where it is now,
+    // without the owner's reaction. An unknown ID or position is ignored.
+    void moved(const machine::ControlId&, std::string_view position);
     // The state of a control; false for an unknown ID.
     bool on(const machine::ControlId&) const;
 
 private:
     ControlCall change(const machine::ControlId&, machine::ControlForm, bool on);
 
-    std::vector<ControlInfo> controls_;
+    // A control and, of a slide, the direction it last moved in: up the
+    // positions or down.
+    struct Entry {
+        ControlInfo info;
+        bool up = true;
+    };
+    static void place(Entry&, std::size_t position);
+
+    std::vector<Entry> controls_;
     OnChange onChange_;
+    OnMove onMove_;
 };
 
 // The controls an owner has in the machine now; empty if it has none. Reads

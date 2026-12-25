@@ -1,7 +1,7 @@
 {
   "name": "Calc-U-1600",
   "short_name": "Calc-U-1600",
-  "description": "Emulator of the Sharp PC-1500, PC-1600, PC-1403, PC-1401, PC-1421, PC-1460, PC-1360 and PC-1350 pocket computers with printers, memory modules, floppy and tape.",
+  "description": "Emulator of the Sharp PC-1500, PC-1600, PC-1403, PC-1401, PC-1421, PC-1460, PC-1360, PC-1350 and PC-1261 pocket computers with printers, memory modules, floppy and tape.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

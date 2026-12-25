@@ -3,14 +3,16 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools"]
 # ///
-"""Write app/Faceplate1403Layout.cpp from the faceplate generators (build_svg.py, build_svg_1450.py, build_svg_1360.py).
+"""Write app/Faceplate1403Layout.cpp from the faceplate generators (build_svg.py, build_svg_1450.py, build_svg_1360.py,
+build_svg_1261.py).
 
 One table per layout group, the layout of the group's first model as build_svg.build() gives it,
 without rendering; the group's other models differ only in their print, so the one table serves
 them all (checked here): the PC-1403H and the PC-1403, the PC-1401 and the PC-1402; the PC-1421 has one of its own. The PC-1460 has a table from
 build_svg_1450.py's layout (tools/faceplate/platekit.py). The PC-1360, the PC-1350 and
 the PC-1350J have a table each from build_svg_1360.build(): both SHIFT wells under `shift`, the LCD
-one grid of 150 x 32 dots (one cell); the PC-1350J's glass has the indicator KANA too. A table holds
+one grid of 150 x 32 dots (one cell); the PC-1350J's glass has the indicator KANA too. The PC-1261 has a table
+from build_svg_1261.build(): two lines of cells, and its slide switch (the core's control `slide`; the art shows it at RUN). A table holds
 the image size, the LCD rectangle, the key wells (svg ids = the core's key ids), the dot grid,
 the indicator boxes (the core's indicator names) with their captions, the segments' art, the POWER switch
 (the core's control `power`; the art shows it ON, the group's overlay at OFF, overlay.py) and the
@@ -28,6 +30,7 @@ sys.dont_write_bytecode = True   # keep the source folders free of __pycache__
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[3] / "tools" / "faceplate")]
 import build_svg  # noqa: E402
+import build_svg_1261  # noqa: E402
 import build_svg_1360  # noqa: E402
 import build_svg_1450  # noqa: E402
 import platekit  # noqa: E402
@@ -45,6 +48,9 @@ DOT_GLASSES = (("pc1360", "1360", "pc1360-power-off.webp"),
 
 # (table name, the generator on platekit, its model, the POWER switch's overlay, the segments' art)
 PLATES = (("pc1460", build_svg_1450, "1460", "pc1460-power-off.webp", "pc1460-segments.webp"),)
+
+# The PC-1261's slide switch, from OFF up: its positions and their overlays (none: the art shows it so)
+SLIDE = (("off", "pc1261-off.webp"), ("run", None), ("pro", "pc1261-pro.webp"), ("rsv", "pc1261-rsv.webp"))
 
 
 def num(v):
@@ -99,22 +105,42 @@ def plate(name, generator, model, overlay, art):
     return tables(name, lay, list(lay["keys"].items()), overlay)
 
 
+def slide_plate(name):
+    """The tables of the PC-1261: two lines of cells, and the slide switch `slide` with SLIDE's positions."""
+    _, lay = build_svg_1261.build()
+    lcd = lay["lcd"]
+    if dict(SLIDE)[lay["power_switch"]["position"]]:
+        sys.exit("the art shows the slide switch in a position that has an overlay")
+    lay = dict(lay, lcd=dict(lcd, text_x0=lcd["dots_x0"], text_y0=lcd["dots_y0"], dot_pitch_x=lcd["dot_pitch"],
+                             dot_pitch_y=lcd["dot_pitch"], dot_w=lcd["dot"], dot_h=lcd["dot"],
+                             cell_stride=lcd["cell_x"] / lcd["dot_pitch"], line_stride=lcd["cell_y"] / lcd["dot_pitch"]))
+    return tables(name, lay, list(lay["keys"].items()), None)
+
+
 def tables(name, lay, key_rects, overlay):
-    """The tables of one layout, in a namespace of its name; `key_rects` the wells as (name, rect)."""
+    """The tables of one layout, in a namespace of its name; `key_rects` the wells as (name, rect);
+    `overlay` the POWER switch's at OFF, None: the slide switch."""
     w, h = lay["size"]
     lcd, pal, art = lay["lcd"], lay["palette"], lay["segments_art"]
     keys = "\n".join(f"    {rect(n, r)}," for n, r in key_rects)
     indicators = "\n".join(f"    {indicator(n, r)}," for n, r in lay["segments"].items())
     power = lay["power_switch"]
-    art_on = "true" if power["position"] == "on" else "false"
+    if overlay and power["position"] != "on":
+        sys.exit("the art shows the POWER switch OFF")
+    switch, positions = ("power", (("on", None), ("off", overlay))) if overlay else ("slide", SLIDE)
+    pictures = "\n".join(f'    {{"{p}", {cstr(o) if o else "nullptr"}}},' for p, o in positions)
     return f"""namespace {name} {{
 
 constexpr KeyRect kKeys[] = {{
 {keys}
 }};
 
+constexpr SwitchPicture kPositions[] = {{
+{pictures}
+}};
+
 constexpr FaceplateSwitch kSwitches[] = {{
-    {{"power", {num(power["x"])}, {num(power["y"])}, {num(power["w"])}, {num(power["h"])}, {art_on}, "{overlay}"}},
+    {{"{switch}", {num(power["x"])}, {num(power["y"])}, {num(power["w"])}, {num(power["h"])}, kPositions, std::size(kPositions)}},
 }};
 
 constexpr Indicator kIndicators[] = {{
@@ -133,7 +159,8 @@ constexpr FaceplateLayout kLayout{{
 
 constexpr Lcd kLcd{{
     DotGrid{{{num(lcd["text_x0"])}, {num(lcd["text_y0"])}, {num(lcd["dot_pitch_x"])}, {num(lcd["dot_pitch_y"])}, \
-{num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {num(lcd["cell_stride"])}}},
+{num(lcd["dot_w"])}, {num(lcd["dot_h"])}, {lcd["chars"]}, {lcd["cell_columns"]}, {lcd["cell_rows"]}, {num(lcd["cell_stride"])}, \
+{lcd.get("lines", 1)}, {num(lcd.get("line_stride", 0))}}},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{{"{art["file"]}", {num(art["scale"])}}},
@@ -146,10 +173,11 @@ constexpr Lcd kLcd{{
 
 
 def table():
-    groups = "".join(group(*g) for g in GROUPS) + "".join(plate(*p) for p in PLATES) + "".join(dot_glass(*g) for g in DOT_GLASSES)
+    groups = "".join(group(*g) for g in GROUPS) + "".join(plate(*p) for p in PLATES) + "".join(dot_glass(*g) for g in DOT_GLASSES) + slide_plate("pc1261")
     accessors = "".join(f"const FaceplateLayout& {n}Layout() {{ return {n}::kLayout; }}\nconst Lcd& {n}Lcd() {{ return {n}::kLcd; }}\n"
-                        for n in [g[0] for g in (*GROUPS, *PLATES, *DOT_GLASSES)])
-    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py, build_svg_1450.py and build_svg_1360.py; do not edit
+                        for n in [*(g[0] for g in (*GROUPS, *PLATES, *DOT_GLASSES)), "pc1261"])
+    return f"""// Written by faceplate/keys.py from faceplate/build_svg.py, build_svg_1450.py, build_svg_1360.py
+// and build_svg_1261.py; do not edit
 // (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
 #include "Faceplate1403Layout.hpp"
 
@@ -162,6 +190,7 @@ namespace {{
 using calcu::shell::FaceplateLayout;
 using calcu::shell::FaceplateSwitch;
 using calcu::shell::KeyRect;
+using calcu::shell::SwitchPicture;
 
 {groups}}} // namespace
 

@@ -1,13 +1,13 @@
 # The harness with the SC61860 models
 
 `calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1421, PC-1460, PC-1360, PC-1350 and PC-1350J as it runs the PC-1600 (`model PC-1403H`, a preset);
+PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J and PC-1261 as it runs the PC-1600 (`model PC-1403H`, a preset);
 `--product c1403` is its alias that starts the PC-1403H instead of the
 startup model. The PC-1421 (presets `.pc1421`) is the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
 its financial marks are the indicators `BGN`, `FIN`, `STAT`, `PRN`, `INT`, `BAL` and `SUM` (the sum
-sign before PRN or INT). The PC-1261 (`.pc1261`) runs only in the harness, below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
+sign before PRN or INT). The PC-1261 (`.pc1261`) is below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
 their own section, too. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
@@ -28,8 +28,8 @@ other values and commands are in its
 
 ## PC-1261 and PC-1460
 
-The PC-1261 runs in the harness only and has no INSPECTOR; the PC-1460 runs
-in the apps too, with the PC-1403's views. Their BASIC is libsharpdx's: listings (`open`,
+The PC-1261 has INSPECTOR views of its own, the PC-1460 the PC-1403's
+([Inspector.md](Inspector.md)). Their BASIC is libsharpdx's: listings (`open`,
 `list-basic`, `c1600 save-basic`) and tape images work as on the PC-1403.
 
 | | PC-1261 | PC-1460 |
@@ -39,7 +39,7 @@ in the apps too, with the PC-1403's views. Their BASIC is libsharpdx's: listings
 | Card | none | `slot-1`, the PC-1360's cards; without one it shows only `*` |
 | Cold boot | asks nothing | MEMORY ALL CLEAR O.K.? on a fresh card; ENTER |
 | Display | 2 x 24 characters | as the PC-1403's |
-| Modes | the slide switch: `key mode` (RUN and PRO in turn), `key shift mode` (RSV), or a position by name: `key run`, `key pro`, `key rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
+| Modes | the slide switch: `key mode` (RUN and PRO in turn), `key shift mode` (RSV), or a position by name: `key run`, `key pro`, `key rsv`; `switch slide off\|run\|pro\|rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
 | Program area | pointers 66E1 (start), 66E3 (end); from 4080 | pointers FF01, FF03; from the card's start + 30 |
 | Peripherals | CE-126P with its cassette | CE-126P with its cassette, CE-140F, host drive |
 

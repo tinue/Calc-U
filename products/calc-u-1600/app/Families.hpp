@@ -25,8 +25,8 @@
 //
 // Calc-U-1600 has the PC-1500, PC-1500A and PC-1600 (core/, and the Sharp…
 // files beside this one) and the SC61860 machines (sc61860/: PC-1403H,
-// PC-1403, PC-1401, PC-1402, PC-1360, and in the harness the PC-1421, PC-1261,
-// PC-1460 and PC-1350).
+// PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J and
+// PC-1261).
 // Neither family knows the other. What the library asks a product by model
 // is passed on here to the family of the model, and what it asks once is
 // both families' lists joined; the app part, the shell's data and the

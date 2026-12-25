@@ -5,6 +5,7 @@
 #include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
+#include "Debug/Inspect/Inspector1261.hpp"
 #include "Debug/Inspect/Inspector1350.hpp"
 #include "Debug/Inspect/Inspector1401.hpp"
 #include "Debug/Inspect/Inspector1403.hpp"
@@ -36,7 +37,8 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
     : Sc61860Machine(std::move(d), std::move(variant), model.traceModel), board_(std::move(board)), model_(model),
       cards_(board_->cardSlots()),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(*model.keys), [this](const ControlId&, bool on) { powerSwitch(on); },
+                [this](const ControlId&, const std::string& position) { slideTo(position); }) {
     folderFace_.m = logFace_.m = this;
     for (int i = 0; i < 2; ++i) {
         CardSlot& c = cardSlots_[static_cast<std::size_t>(i)];
@@ -50,6 +52,8 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
             inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
         else if (model.board == Model1403::Board::Pc1350)
             inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
+        else if (model.board == Model1403::Board::Pc1261)
+            inspector_ = std::make_unique<Inspector1261>(static_cast<const Board1261&>(*board_), *model.systemRam, plugs);
         else
             inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.cpu, model.ramStart, *model.systemRam,
                                                          model.id == std::string(kPc1421), plugs);
@@ -59,10 +63,16 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
     if (cards_) switchedOn();   // its cards come with it
     // A new machine is switched on.
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});
+    slideMoved();
 }
 
-std::vector<ControlDescriptor> Pc140xMachine::controls() {
-    return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+std::vector<ControlDescriptor> Pc140xMachine::controls(const Sc61860Keyboard::Matrix& keys) {
+    std::vector<ControlDescriptor> out{ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+    if (keys.positions.empty()) return out;
+    ControlDescriptor slide{ControlId{kSlideSwitch}, ControlForm::Slide, "POWER and mode", "", {Sc61860Keyboard::kSlideOff}};
+    for (const auto& p : keys.positions) slide.positions.emplace_back(p.name);
+    out.push_back(std::move(slide));
+    return out;
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
@@ -368,7 +378,18 @@ ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::ui
 void Pc140xMachine::powerSwitch(bool on) {
     board_->keyboard().setPowerSwitchOff(!on);
     if (on && board_->cpu().off()) board_->cpu().powerOn();
+    slideMoved();
 }
+
+// The slide moved by its control: at OFF the POWER switch is off, at every
+// other position on.
+void Pc140xMachine::slideTo(const std::string& position) {
+    const bool on = position != Sc61860Keyboard::kSlideOff;
+    if (on) board_->keyboard().press(position, true);
+    controls_.set(ControlId{kPowerSwitch}, on);
+}
+
+void Pc140xMachine::slideMoved() { controls_.moved(ControlId{kSlideSwitch}, board_->keyboard().slidePosition()); }
 
 // The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start
 // finds the A5 marker of an orderly power-off missing and keeps the RAM
@@ -464,9 +485,12 @@ bool Pc140xMachine::boardKey(const std::string& name, bool down) {
     // symbol, and clears it once it has seen the slide move.
     if (name == Sc61860Keyboard::kMode && !model_.keys->positions.empty()) {
         if (down) board_->keyboard().modeKey(board_->lcd().symbolSet("SHIFT"));
+        slideMoved();
         return true;
     }
-    return board_->keyboard().press(name, down);
+    const bool known = board_->keyboard().press(name, down);
+    slideMoved();
+    return known;
 }
 
 } // namespace c1403

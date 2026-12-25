@@ -27,9 +27,9 @@ void layOutFaceplateColumn(QWidget& central, FaceplateView& faceplate, Shell& sh
     QObject::connect(&faceplate, &FaceplateView::artChanged, &central,
                      [&shell, &faceplate, &central] { fitBarToFaceplate(shell, faceplate, central); });
     // A switch on the faceplate is one of the machine's own controls.
-    QObject::connect(&faceplate, &FaceplateView::switchSet, &central, [&shell](const QString& name, bool on) {
+    QObject::connect(&faceplate, &FaceplateView::switchPressed, &central, [&shell](const QString& name) {
         shell.host().send(peripherals::kSetControlCommand,
-                          sessions::Value::object({{"control", name.toStdString()}, {"on", on}}));
+                          sessions::Value::object({{"control", name.toStdString()}, {"position", std::string(peripherals::kStep)}}));
     });
     PanelArea* panels = shell.panelArea();
     panels->setParent(&central);
@@ -76,7 +76,7 @@ bool showFaceplateTopic(const QString& topic, const SessionHost& host, Faceplate
     if (topic == QLatin1String("control-state")) {   // the window reads it too
         if (const auto* cs = host.state<control::ControlState>(control::kControlStateTopic))
             for (const auto& c : cs->machineControls)
-                if (c.form == machine::ControlForm::Switch) faceplate.setSwitch(c.id.value, c.on);
+                if (c.form != machine::ControlForm::Key) faceplate.setSwitch(c.id.value, peripherals::positionOf(c));
     }
     return false;
 }

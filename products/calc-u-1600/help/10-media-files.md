@@ -11,7 +11,7 @@ and in [Media](04-media.md); this page gives the files themselves.
 | Battery-backed module | `.module.yaml` | 1 | a module slot |
 | RAM card | `.ramcard.yaml` | 1 | slot 1 or 2 of the PC-1360, the slot of the PC-1460; 8 and 16 KB: the slot of the PC-1350 and PC-1350J |
 | Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600), or X: or Y: of the CE-140F (PC-1403H, PC-1403, PC-1460, PC-1360) |
-| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-13xx) |
+| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-13xx, PC-1261) |
 
 Common to all four:
 
@@ -159,7 +159,7 @@ and **Formatted** (both sides formatted and empty).
 ## Cassette definition
 
 A cassette for the cassette recorder of a CE-150 (PC-1500, PC-1500A), a
-CE-1600P or a CE-126P (PC-14xx, PC-13xx). Its tape
+CE-1600P or a CE-126P (PC-14xx, PC-13xx, PC-1261). Its tape
 is sound, in a `.wav` file; the cassette definition gives it a name and
 a description, like any other medium, and names the sound file.
 

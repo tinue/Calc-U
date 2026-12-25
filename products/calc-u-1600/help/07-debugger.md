@@ -9,7 +9,7 @@ adds: debugging machine code from VS Code, and the INSPECTOR panel.
 Calc-U-1600 can debug machine code while it runs, from VS Code:
 - LH5801 code on the PC-1500 and PC-1500A;
 - Z80 (SC7852) and LH5803 code on the PC-1600;
-- SC61860 code on the PC-14xx and the PC-13xx.
+- SC61860 code on the PC-14xx, the PC-13xx and the PC-1261.
 
 You get breakpoints (with conditions, hit counts and log messages), data
 breakpoints on memory, stepping by line or by instruction, registers,
@@ -23,8 +23,8 @@ of working:
 4. [Firmware analysis](#4-firmware-analysis)
 
 The examples are for the PC-1500 and the PC-1600;
-[SC61860 models](#the-pc-14xx-and-the-pc-13xx) says what is different on
-the PC-14xx and the PC-13xx. The [Reference](#reference) lists the views,
+[SC61860 models](#the-pc-14xx-the-pc-13xx-and-the-pc-1261) says what is different on
+the PC-14xx, the PC-13xx and the PC-1261. The [Reference](#reference) lists the views,
 breakpoints, expressions and every key. The [INSPECTOR](#the-inspector) at the end shows what is in the
 machine right now, without a debugger.
 
@@ -512,15 +512,15 @@ to the folder's `launch.json`:
 
 ---
 
-## The PC-14xx and the PC-13xx
+## The PC-14xx, the PC-13xx and the PC-1261
 
 The same debug server on the same port debugs these models, with the same
 configuration type `c1600`. The steps above apply to them too, with these
 differences:
 
-| | PC-14xx and PC-13xx |
+| | PC-14xx, PC-13xx and PC-1261 |
 |---|---|
-| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360` or `pc1350` (also for the PC-1350J) |
+| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360`, `pc1350` (also for the PC-1350J) or `pc1261` |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
 | Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |
@@ -541,7 +541,7 @@ START:  lii      0x12
 The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md)
 has a tutorial on the PC-1403H. The annotated ROMs of these models are in
 Calc-U-SDK too (`machines/pc1403/disasm/`, `machines/pc1460/disasm/`, `machines/pc1360/disasm/`,
-`machines/pc1350/disasm/`).
+`machines/pc1350/disasm/`, `machines/pc1261/disasm/`).
 
 ---
 
@@ -750,7 +750,7 @@ debugger above.
 - **Dump ▾:** hex dumps of the BASIC area, a program module's area (S1, S2),
   a RAM disk (S1:, S2:), and on the PC-1500 the machine-language area
   7C00–7FFF. An entry that doesn't apply right now is greyed out.
-- **PC-14xx, PC-1350 and PC-1350J:** Memory has **Inventory**, **SC61860 View** (what the
+- **PC-14xx, PC-1350, PC-1350J and PC-1261:** Memory has **Inventory**, **SC61860 View** (what the
   processor sees at the moment, with the selected ROM bank) and **BASIC
   Area**; Dump has the BASIC area, the program, the system RAM, the display
   RAM and the processor's internal RAM. The PC-1360 has no views yet: there
@@ -758,7 +758,7 @@ debugger above.
 - **Module YAML:** the memory module in each slot, as an `initial-content:`
   block for a module definition (see
   [Module definitions](09-module-definitions.md#a-module-with-content-already-on-it)).
-  Disabled on the PC-14xx and the PC-13xx, which have no memory modules.
+  Disabled on the PC-14xx, the PC-13xx and the PC-1261, which have no memory modules.
 - **Clear** (bin icon): empties the INSPECTOR.
 
 Two items of the **Machine** menu belong with it (desktop only):
@@ -780,6 +780,6 @@ The harness prints the same views without a window:
 `calcu --product c1600 inspect <view>` with `pointers`, `inventory`,
 `z80`, `lh`, `basic`, `programs`, `disks`, `physical`, `dump-basic`,
 `dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`, on the
-PC-14xx, PC-1350 and PC-1350J also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
+PC-14xx, PC-1350, PC-1350J and PC-1261 also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
 `dump-iram`;
 `inspect` alone lists the views of the model.

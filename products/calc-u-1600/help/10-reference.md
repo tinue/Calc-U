@@ -8,7 +8,7 @@ the pages below add what is Calc-U-1600's own.
 
 | File | Extension | Version | Where |
 |---|---|---|---|
-| Preset | `.pc1500`, `.pc1500a`, `.pc1600`, `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`, `.pc1350j` | `format-version: 2` | [Preset sections](10-preset-sections.md) |
+| Preset | `.pc1500`, `.pc1500a`, `.pc1600`, `.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`, `.pc1350j`, `.pc1261` | `format-version: 2` | [Preset sections](10-preset-sections.md) |
 | Module definition (a memory module, and a saved battery-backed module) | `.module.yaml` | `format: memory-module`, `format-version: 1` | [Module definition format](10-module-definition-format.md) |
 | RAM card (PC-1460, PC-13xx) | `.ramcard.yaml` | `format: ram-card`, `format-version: 1` | [Media files](10-media-files.md#ram-card) |
 | Floppy disk | `.floppy.yaml` | `format: sharp-floppy`, `format-version: 3` | [Media files](10-media-files.md#floppy-disk) |

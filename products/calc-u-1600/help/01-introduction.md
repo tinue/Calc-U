@@ -1,17 +1,17 @@
 # Introduction
 
-Calc-U-1600 emulates twelve Sharp pocket computers of two families:
+Calc-U-1600 emulates thirteen Sharp pocket computers of two families:
 
 - the **PC-1500**, the **PC-1500A** and the **PC-1600**, with their memory
   modules, the CE-150 and CE-1600P plotters with their cassette
   interfaces, the CE-1600F floppy drive and the CE-158 interface;
 - the **PC-1403H**, **PC-1403**, **PC-1401**, **PC-1402**, **PC-1421**, **PC-1460**, **PC-1360**,
-  **PC-1350** and **PC-1350J** (the Japanese PC-1350), all built around the
+  **PC-1350**, **PC-1350J** (the Japanese PC-1350) and **PC-1261**, all built around the
   SC61860 processor, with the CE-126P printer and its cassette interface,
   the CE-140F floppy drive and RAM cards.
 
 This help calls the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421 and PC-1460 together the
-**PC-14xx**, and the PC-1360, PC-1350 and PC-1350J the **PC-13xx**. A folder on your computer can be a drive of the PC-1600, the
+**PC-14xx**, and the PC-1360, PC-1350 and PC-1350J the **PC-13xx**; the PC-1261 is in neither. A folder on your computer can be a drive of the PC-1600, the
 PC-1403H, the PC-1403, the PC-1460 and the PC-1360, and the serial ports of the PC-1600
 and the CE-158 connect to your computer.
 
@@ -53,7 +53,7 @@ flowchart LR
     COM --> Host
 ```
 
-And the PC-14xx and the PC-13xx:
+And the PC-14xx, the PC-13xx and the PC-1261:
 
 ```mermaid
 flowchart LR
@@ -62,6 +62,8 @@ flowchart LR
     App --> P46["PC-1460"]
     App --> P60["PC-1360"]
     App --> P50["PC-1350 / PC-1350J"]
+    App --> P12["PC-1261"]
+    P12 --> C126
     P50 --> Card["One slot<br/>(RAM card, 8 or 16 KB)"]
     P50 --> C126
     P60 --> Cards["Slot 1 / Slot 2<br/>(RAM cards, 2 to 32 KB)"]

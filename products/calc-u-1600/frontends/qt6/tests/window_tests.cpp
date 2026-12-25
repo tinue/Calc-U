@@ -369,7 +369,7 @@ TEST(settings_pages_and_rows) {
     std::vector<std::string> want{
         "General/Start: Startup model,",
         "General/Sound: Volume,",
-        "Models: PC-1350 / 1350J", "Models: PC-1360", "Models: PC-1401 / 1402", "Models: PC-1403 / 1403H", "Models: PC-1421", "Models: PC-1460", "Models: PC-1500 / 1500A", "Models: PC-1600",
+        "Models: PC-1261", "Models: PC-1350 / 1350J", "Models: PC-1360", "Models: PC-1401 / 1402", "Models: PC-1403 / 1403H", "Models: PC-1421", "Models: PC-1460", "Models: PC-1500 / 1500A", "Models: PC-1600",
         "Folders/Calc-U folder: Calc-U folder,",
         "Folders/Where file dialogs start: Presets, Programs, Host drive,",
 #ifndef Q_OS_WIN

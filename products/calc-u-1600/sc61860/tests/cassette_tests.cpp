@@ -264,7 +264,7 @@ TEST(cassette_pc1360_csave_cload) {
     CHECK(has(r.line("display-text"), "10:PRINT 42"));
 }
 
-// The PC-1261, the PC-1460 (harness only) and the PC-1350: CSAVE runs the motor, the
+// The PC-1261, the PC-1460 and the PC-1350: CSAVE runs the motor, the
 // PC-1261's with the line SEL1; a fresh machine loads the tape and runs it.
 TEST(cassette_pc1261_pc1460_pc1350_csave_cload) {
     SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);

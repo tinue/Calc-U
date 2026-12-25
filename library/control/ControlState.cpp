@@ -127,10 +127,18 @@ Value ControlState::toValue() const {
     add(o, "panels", Value(std::move(panelValues)));
     const auto addControl = [](Value::Object& e, const peripherals::ControlInfo& c) {
         add(e, "id", c.id.value);
-        add(e, "form", c.form == machine::ControlForm::Key ? "key" : "switch");
+        add(e, "form", c.form == machine::ControlForm::Key      ? "key"
+                       : c.form == machine::ControlForm::Switch ? "switch"
+                                                                : "slide");
         add(e, "on", c.on);
         add(e, "label", c.label);
         add(e, "shortLabel", c.shortLabel);
+        if (c.form == machine::ControlForm::Slide) {
+            Value::Array names;
+            for (const std::string& p : c.positions) names.push_back(Value(p));
+            add(e, "positions", Value(std::move(names)));
+            add(e, "position", c.position);
+        }
     };
     Value::Array cs;
     for (const auto& c : controls) {

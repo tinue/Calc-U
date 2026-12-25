@@ -14,6 +14,7 @@
     <glob pattern="*.pc1402"/>
     <glob pattern="*.pc1421"/>
     <glob pattern="*.pc1360"/>
+    <glob pattern="*.pc1261"/>
     <glob pattern="*.pc1460"/>
     <glob pattern="*.pc1350"/>
     <glob pattern="*.pc1350j"/>

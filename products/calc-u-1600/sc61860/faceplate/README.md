@@ -8,10 +8,10 @@ listed in `MODELS`.
 
 | Output | |
 |---|---|
-| `pc1401.webp` … `pc1403h.webp`, `pc1421.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp` | the faceplates, POWER at ON |
+| `pc1401.webp` … `pc1403h.webp`, `pc1421.webp`, `pc1460.webp`, `pc1360.webp`, `pc1350.webp`, `pc1350jp.webp`, `pc1261.webp` | the faceplates, POWER at ON, the PC-1261's slide switch at RUN |
 | `pc1403h-power-off.webp`, `pc1401-power-off.webp` | the POWER switch at OFF of each layout group (the PC-1403H and the PC-1403; the PC-1401 and the PC-1402): its frame (88 x 96 at 113, 246) cut out of a render with `--power off` (`overlay.py`, which stops if the two renders differ outside the frame), so that it covers the faceplate's switch pixel for pixel; `build.sh` stops if the group's other model's cut differs |
-| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1421-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
-| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1421, the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350 and the PC-1350J (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
+| `pc1403-segments.webp`, `pc1401-segments.webp`, `pc1421-segments.webp`, `pc1460-segments.webp`, `pc1360-segments.webp`, `pc1350-segments.webp`, `pc1350jp-segments.webp`, `pc1261-segments.webp` | each glass's segments' art: every indicator lit on a clear ground, the LCD rectangle at 3 px to a unit (`--segments-art`); a GUI cuts a lit indicator's box out of it |
+| `app/Faceplate1403Layout.cpp` | one layout table per group and one each for the PC-1421, the PC-1460 (`build_svg_1450.py`, whose layout is the kit's), the PC-1360, the PC-1350, the PC-1350J and the PC-1261 (`keys.py`, which stops if a group's models differ in more than their print): image size, key wells by the core's key ids, the LCD rectangle and dot grid, the indicator boxes by the core's indicator names with their captions, the segments' art, the POWER switch (the core's control `power`, drawn ON, its overlay at OFF), the lit-LCD palette |
 
 The faceplates are lossy WebP, the overlays and the segments' art lossless
 (`tools/faceplate/webp.sh`). `build.sh` writes all of them; run it after changing the generator and commit
@@ -106,9 +106,9 @@ uv run faceplate/build_svg_1360.py --model 1350jp --text 'PC-1350|>' --segments 
 
 `build_svg_1261.py`, its own generator, draws the faceplate (2592 x 1368), the segments' art (`--segments-art`) and
 the slide switch in each position (`--switch run|pro|rsv|off`; `overlay.py` cuts the others out of the frame,
-110 x 208 at 2374, 156). No frontend shows the PC-1261, so `build.sh` does not write its pictures and `keys.py` no
-table: the layout tables know one line of character cells and switches of two positions, the PC-1261 has two
-lines and a switch of four. The generator's `<name>-layout.json` has the keys by the core's key ids, the dot grid,
+110 x 208 at 2374, 156). `build.sh` writes `pc1261.webp` with the switch at RUN, an overlay for each other
+position and `pc1261-segments.webp`, `keys.py` the table `pc1261`: two lines of character cells (`lines`,
+`lineStride`) and a switch of four positions. The generator's `<name>-layout.json` has the keys by the core's key ids, the dot grid,
 the indicator boxes and the switch's frame.
 
 Its geometry is measured on photos taken from above, rectified on the key wells and scaled to the plate's
@@ -126,7 +126,7 @@ uv run faceplate/build_svg_1261.py --text 'PC-1261|>' --segments SHIFT,DEG --swi
 
 `build_svg_1475.py`, its own generator, draws the faceplate (2592 x 1048), the POWER switch at OFF (`--power off`) and
 the segments' art (`--segments-art`). No core emulates the PC-1475 and no frontend shows it, so `build.sh` does not
-write its pictures and `keys.py` no table: the layout tables know one line of character cells, the PC-1475 has two.
+write its pictures and `keys.py` no table.
 The generator's `<name>-layout.json` has the keys, the dot grid, the indicator boxes and the switch's frame. The key
 ids are the PC-1403's core's, with `del`, `bs`, `ins`, `updown` (the double arrow) and `shift-right` for the keys
 that one does not have.

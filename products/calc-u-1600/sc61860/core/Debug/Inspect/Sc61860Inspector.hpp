@@ -29,6 +29,8 @@ public:
     std::optional<std::vector<std::string>> view(const std::string& name) const override;
 
 protected:
+    static constexpr std::uint32_t kDisplayDriverStep = 0x200;
+
     // Where the model keeps what the views show beyond its SystemRam.
     struct Layout {
         std::uint32_t fixed;        // the fixed variables Z … A, up to `system`
@@ -37,14 +39,13 @@ protected:
         std::uint32_t displayRam;   // the display RAM's first byte (C0 bytes)
         const char* systemTitle;    // the system RAM dump's title
         const char* systemHolds;    // what the BASIC area calls it
-        int displayDrivers = 1;     // each C0 bytes, kDisplayDriverStep apart
+        int displayDrivers = 1;     // each C0 bytes, displayStep apart
         const char* smallTitle = "Small System RAM";   // the dump's of what lies before BASIC
         const char* smallHolds = "small system RAM";
         std::uint32_t work = 0;     // work cells of the ROM after the fixed variables; 0: none
         const char* workHolds = "";
+        std::uint32_t displayStep = kDisplayDriverStep;   // between the display drivers
     };
-
-    static constexpr std::uint32_t kDisplayDriverStep = 0x200;
 
     // `ramStart`: the RAM's first byte; below sys.basicOffset from there,
     // the small system RAM (if any).

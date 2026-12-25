@@ -20,7 +20,7 @@ TEST(shell_product_complete) {
     SessionFixture f;
     std::vector<calcu::sessions::Value> states;
     for (const char* model : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", 
-                              "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1460", "PC-1350", "PC-1350J"}) {
+                              "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1261", "PC-1460", "PC-1350", "PC-1350J"}) {
         CHECK(model == std::string("PC-1500") ? f.start(model) : f.model(model));
         if (std::string(model) == "PC-1600") CHECK(f.attach("CE-1600P"));
         if (std::string(model) == "PC-1403H")   // its two drives
@@ -60,7 +60,7 @@ TEST(help_address_and_about_texts) {
     const calcu::shell::AboutModel a = calcu::shell::about(p);
     CHECK_EQ(a.name, std::string("Calc-U-1600"));
     CHECK_EQ(a.version, std::string("Version 0.9.0 (abc123)"));
-    CHECK(a.lines.size() == 2 && a.lines[0] == "An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1421, PC-1460, PC-1360 and PC-1350 pocket computers.");
+    CHECK(a.lines.size() == 2 && a.lines[0] == "An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1421, PC-1460, PC-1360, PC-1350 and PC-1261 pocket computers.");
     CHECK(p.aboutLabel == "About Calc-U-1600…");
     CHECK_EQ(a.links.size(), std::size_t{2});
     CHECK(a.links.size() == 2 && a.links[0].first == "GitHub" && a.links[0].second == "https://github.com/tinue/Calc-U");

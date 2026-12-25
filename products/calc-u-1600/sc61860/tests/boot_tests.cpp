@@ -315,7 +315,7 @@ TEST(pc1360_power_switch_keeps_the_card) {
     CHECK(b.runUntil("10:PRINT 7*6", 2.0));
 }
 
-// The PC-1261 (harness only) asks nothing: RUN mode, BASIC from 4080. Every
+// The PC-1261 asks nothing: RUN mode, BASIC from 4080. Every
 // key gives the byte its ROM's key table has for its place in the scan
 // ([ROM:pc1261/bas-1261.rom@83A0], the last value in 662C).
 TEST(pc1261_every_key_gives_its_code) {

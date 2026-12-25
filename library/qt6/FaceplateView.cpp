@@ -6,6 +6,7 @@
 #include <QResizeEvent>
 #include <QTimer>
 #include <algorithm>
+#include <utility>
 
 namespace calcu::qt6 {
 
@@ -22,12 +23,15 @@ void FaceplateView::setFaceplate(const shell::FaceplateLayout& layout, const QSt
     artPixmap_.load(art);
     layout_ = &layout;
     overlays_.clear();
-    switchOn_.clear();
     const QString folder = art.left(art.lastIndexOf(QLatin1Char('/')) + 1);
     for (std::size_t i = 0; i < layout.switchCount; ++i) {
-        overlays_.emplace_back(folder + QString::fromUtf8(layout.switches[i].overlay));
-        switchOn_.push_back(layout.switches[i].artOn);
+        const shell::FaceplateSwitch& s = layout.switches[i];
+        auto& pictures = overlays_.emplace_back();
+        for (std::size_t p = 0; p < s.positionCount; ++p)
+            if (s.positions[p].overlay)
+                pictures.emplace(s.positions[p].position, QPixmap(folder + QString::fromUtf8(s.positions[p].overlay)));
     }
+    positions_.assign(layout.switchCount, {});
     compose();
     held_.clear();
     flashed_.clear();
@@ -40,24 +44,26 @@ void FaceplateView::setFaceplate(const shell::FaceplateLayout& layout, const QSt
 // The overlays go onto the art at its own size, so the art is scaled once
 // as a whole and an overlay's edge cannot show.
 void FaceplateView::compose() {
-    std::vector<std::size_t> shown;
-    for (std::size_t i = 0; layout_ && i < switchOn_.size(); ++i)
-        if (switchOn_[i] != layout_->switches[i].artOn && !overlays_[i].isNull()) shown.push_back(i);
+    std::vector<std::pair<std::size_t, const QPixmap*>> shown;
+    for (std::size_t i = 0; layout_ && i < positions_.size(); ++i)
+        if (const auto at = overlays_[i].find(positions_[i]); at != overlays_[i].end() && !at->second.isNull())
+            shown.emplace_back(i, &at->second);
     if (shown.empty()) {
         pixmap_ = artPixmap_;
         return;
     }
     pixmap_ = artPixmap_.copy();
     QPainter painter(&pixmap_);
-    for (std::size_t i : shown) painter.drawPixmap(QPointF(layout_->switches[i].x, layout_->switches[i].y), overlays_[i]);
+    for (const auto& [i, overlay] : shown)
+        painter.drawPixmap(QPointF(layout_->switches[i].x, layout_->switches[i].y), *overlay);
 }
 
-void FaceplateView::setSwitch(const std::string& name, bool on) {
+void FaceplateView::setSwitch(const std::string& name, const std::string& position) {
     if (!layout_) return;
     bool changed = false;
-    for (std::size_t i = 0; i < switchOn_.size(); ++i)
-        if (name == layout_->switches[i].name && switchOn_[i] != on) {
-            switchOn_[i] = on;
+    for (std::size_t i = 0; i < positions_.size(); ++i)
+        if (name == layout_->switches[i].name && positions_[i] != position) {
+            positions_[i] = position;
             changed = true;
         }
     if (!changed) return;
@@ -66,8 +72,8 @@ void FaceplateView::setSwitch(const std::string& name, bool on) {
 }
 
 bool FaceplateView::overlayShown(const std::string& name) const {
-    for (std::size_t i = 0; layout_ && i < switchOn_.size(); ++i)
-        if (name == layout_->switches[i].name) return switchOn_[i] != layout_->switches[i].artOn;
+    for (std::size_t i = 0; layout_ && i < positions_.size(); ++i)
+        if (name == layout_->switches[i].name) return shell::overlayAt(layout_->switches[i], positions_[i]) != nullptr;
     return false;
 }
 
@@ -144,8 +150,7 @@ void FaceplateView::mousePressEvent(QMouseEvent* event) {
         QWidget::mousePressEvent(event);
         return;
     }
-    const auto n = static_cast<std::size_t>(i);
-    emit switchSet(QString::fromUtf8(layout_->switches[n].name), !switchOn_[n]);
+    emit switchPressed(QString::fromUtf8(layout_->switches[static_cast<std::size_t>(i)].name));
     event->accept();
 }
 

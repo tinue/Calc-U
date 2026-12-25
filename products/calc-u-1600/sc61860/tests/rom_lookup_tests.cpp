@@ -26,6 +26,7 @@ const char* const kPc1360Files[] = {"PC1360-CPU.bin",   "PC1360-BANK0.bin", "PC1
 const char* const kPc1360V2Files[] = {"PC1360-CPU.bin",     "PC1360-BANK6.bin",   "PC1360V2-BANK0.bin",
                                       "PC1360V2-BANK1.bin", "PC1360V2-BANK2.bin", "PC1360V2-BANK3.bin",
                                       "PC1360V2-BANK4.bin", "PC1360V2-BANK5.bin", "PC1360V2-BANK7.bin"};
+const char* const kPc1261Files[] = {"PC1261-CPU.bin", "PC1261-BASIC.bin"};
 const char* const kPc1460Files[] = {"PC1460-INTROM.bin", "PC1460-BANK00.bin", "PC1460-BANK01.bin",
                                     "PC1460-BANK02.bin", "PC1460-BANK03.bin"};
 const char* const kPc1350Files[] = {"PC1350-CPU.bin", "PC1350-BASIC.bin"};
@@ -40,12 +41,13 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     CHECK(r.set == nullptr);
     CHECK(r.missing.runs.empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
-    std::string files, pc1401Files, pc1421Files, pc1360Files, pc1360V2Files, pc1460Files, pc1350Files, pc1350V0Files;
+    std::string files, pc1401Files, pc1421Files, pc1360Files, pc1360V2Files, pc1261Files, pc1460Files, pc1350Files, pc1350V0Files;
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1401Files) pc1401Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1421Files) pc1421Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1360Files) pc1360Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1360V2Files) pc1360V2Files += std::string("  ") + f + "  missing\n";
+    for (const char* f : kPc1261Files) pc1261Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1460Files) pc1460Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1350Files) pc1350Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1350V0Files) pc1350V0Files += std::string("  ") + f + "  missing\n";
@@ -55,6 +57,7 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
         "Calc-U-1600 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files +
         "\nThe PC-1401 and the PC-1402 need:\n" + pc1401Files + "\nThe PC-1421 needs:\n" + pc1421Files + "\nThe PC-1360 (variant 5) needs:\n" + pc1360Files +
         "\nThe PC-1360 (variant 2) needs:\n" + pc1360V2Files +
+        "\nThe PC-1261 needs:\n" + pc1261Files +
         "\nThe PC-1460 needs:\n" + pc1460Files +
         "\nThe PC-1350 (variant 1) and the PC-1350J (variant 1) need:\n" + pc1350Files +
         "\nThe PC-1350 (variant 0) and the PC-1350J (variant 0) need:\n" + pc1350V0Files + tail;

@@ -13,7 +13,7 @@ PC-1500A the first time), with its startup preset if you set one
 ([Presets](06-presets.md#startup-presets)). There is no separate power-on
 step.
 
-## The first steps on a PC-14xx or PC-13xx
+## The first steps on a PC-14xx, PC-13xx or PC-1261
 
 The PC-1403H, PC-1403, PC-1460 and PC-1360 ask a question after a Cold boot, and
 the bundled startup presets answer it for you; the other models ask nothing. The PC-14xx then start as a
@@ -27,7 +27,8 @@ calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 
 **BASIC** switches between RUN and PRO, the mode for entering a program;
 **CAL** goes back to the calculator. The PC-13xx have no calculator mode:
-they start in RUN, and their **MODE** key switches between RUN and PRO.
+they start in RUN, and their **MODE** key switches between RUN and PRO. The PC-1261
+starts in RUN too; its slide switch chooses the mode ([below](#the-power-switch-and-the-slide-switch)).
 
 On the PC-1421, a business computer, each press of **CAL** also goes on to the
 next kind of calculation: normal, financial (`FIN`), statistics (`STAT`).
@@ -71,7 +72,7 @@ the PC-1360, none on the other models), and the peripherals:
   button **CE-158**.
 - **PC-1403H, PC-1403, PC-1460 and PC-1360:** the button **CE-140F**.
 
-The button of the CE-126P on the PC-14xx and the PC-13xx is not in the bar
+The button of the CE-126P on the PC-14xx, the PC-13xx and the PC-1261 is not in the bar
 but at the left of the paper panel's header ([The CE-126P](05-peripherals.md#the-ce-126p)).
 
 While a printer or plotter with a cassette recorder is plugged in, the bar
@@ -116,7 +117,7 @@ plugged-in peripherals:
 - **CE-1600P ROM**, while the CE-1600P is plugged in: New (the default) or
   Old ([The plotters](05-peripherals.md#the-plotters)).
 
-The PC-14xx have one ROM each and no choice here.
+The PC-14xx and the PC-1261 have one ROM each and no choice here.
 
 ![The Machine menu](images/02-machine-menu.png)
 
@@ -134,10 +135,11 @@ Your computer's keyboard drives the faceplate directly:
 - **F1–F6** are the six function keys of the PC-1500, PC-1500A and
   PC-1600. The other models have none, and there the keys stay your
   computer's.
-- **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key.
-- **Delete** is CL, on the PC-14xx C·CE; **Shift+Delete** is SHIFT and
+- **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key. On the PC-1261
+  it moves the slide switch between RUN and PRO, and **Shift+Tab** to RSV.
+- **Delete** is CL, on the PC-14xx C·CE, on the PC-1261 CL; **Shift+Delete** is SHIFT and
   that key. On the PC-13xx, Delete is DEL, and **Home** is CLS.
-- **Esc** is BRK on the PC-14xx and the PC-13xx.
+- **Esc** is BRK on the PC-14xx, the PC-13xx and the PC-1261.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.
 - **Shift tapped on its own** taps the faceplate's SHIFT, for the next
@@ -174,9 +176,15 @@ lights カナ on the display, and the letter keys then type the characters
 printed to their right, with SHIFT the red ones. SHIFT and カナ switch to small
 letters (`SML`).
 
+### The POWER switch and the slide switch
+
 The **POWER switch** of the PC-14xx and the PC-13xx is on the faceplate:
 click it to switch the computer off, and again to switch it on. The memory
 is kept.
+
+The PC-1261 has a **slide switch** with four positions instead: OFF, RUN, PRO
+and RSV. Each click on it moves it one position on; at RSV and at OFF it turns
+back. OFF switches the computer off, and the memory is kept.
 
 ## Copy Screen and Paste Text
 
@@ -184,7 +192,7 @@ Calc-U-1600 has the **Edit** menu, after File: **Copy Screen** and
 **Paste Text**.
 
 **Edit ▸ Copy Screen** works on the PC-1500, PC-1500A and PC-1600. On the
-PC-14xx and the PC-13xx it is disabled, because the real size of their
+PC-14xx, the PC-13xx and the PC-1261 it is disabled, because the real size of their
 displays is not known. It puts the LCD's dots on the clipboard as a picture
 at the real display's size. Here is a PC-1600 LCD, as it gets pasted:
 

@@ -288,6 +288,45 @@ TEST(inspector_pc1421_loan) {
     CHECK(has(r.line("inspect inventory"), "the SC61860A12's mask ROM "));
 }
 
+// The PC-1261 stopped two FOR loops and two subroutines deep: its cells in
+// 6600-67FF, the display RAM's two halves, the areas before and after BASIC.
+TEST(inspector_pc1261_views) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
+    Run r;
+    if (!c1403::test::ready(r, c1403::kPc1261)) return;
+    CHECK(r.done("wait 1s"));   // the cold start goes on behind the prompt
+    CHECK(has(r.line("inspect pointers"), "│ MEM          │      │ 9342 "));   // Sharp's manual, 64FF - 4081
+    CHECK(r.done("key mode"));
+    CHECK(r.done("wait"));
+    for (const char* line : {"10 WAIT 5:DIM B(3):FOR I=1 TO 3:GOSUB 30", "20 END", "30 FOR J=1 TO 2:GOSUB 40", "40 STOP"}) {
+        CHECK(r.done(std::string("type ") + line));
+        CHECK(r.done("key enter"));
+        CHECK(r.done("wait"));
+    }
+    CHECK(has(r.line("inspect pointers"), "PRO"));
+    CHECK(r.done("key mode"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait 1s"));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ Start        │ 66E1 │ 4080 "));
+    CHECK(has(p, "│ Variables    │ 66FC │ 64D9 "));
+    CHECK(has(p, "2 open FOR loops of 5"));
+    CHECK(has(p, "2 GOSUB levels of 10"));
+    CHECK(has(p, "│ Mode         │ 203C │ 08    │ RUN "));
+    CHECK(has(p, "│ WAIT         │ 66E5 │ 0005  │"));
+    const std::string b = r.line("inspect basic");
+    CHECK(has(b, "│ 4000–407F │  128 B │ easy simulation programs "));
+    CHECK(has(b, "│ 64D9–64FF │   39 B │ arrays and two-letter variables (66FC …) "));
+    CHECK(has(b, "│ 6500–65CF │  208 B │ fixed variables Z … A "));
+    CHECK(has(b, "│ 65D0–65FF │   48 B │ RESERVE keys "));
+    CHECK(has(r.line("inspect sc61860"), "GOSUB stack depth 2 of 10 (66F4 = 87)."));
+    CHECK(has(r.line("inspect inventory"), "the SC61860A11's mask ROM "));
+    const std::string d = r.line("inspect dump-display");
+    CHECK(has(d, "Display RAM 2000–20BF") && has(d, "Display RAM 2800–28BF"));
+}
+
 // The PC-1350 and the PC-1350J: BASIC starts in the machine's own RAM or on
 // the card, MEM is the manual's (3070, 11262, 19454), and the ROM's angle,
 // WAIT and model cells are named.

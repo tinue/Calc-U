@@ -34,8 +34,8 @@ inline constexpr const char* kCe126p = "CE-126P";
 inline constexpr const char* kPrinterPlace = "printer";
 inline constexpr const char* kPort11PrinterPinOut = "pc1403-11-pin-printer";
 
-// The GUIs' models; the harness's, with the PC-1421. Without the PC-1360's
-// RAM cards: a host adds them to its own copy from the bundled files
+// The GUIs' models; the harness's, with those that have no faceplate yet, if
+// any. Without the RAM cards: a host adds them to its own copy from the bundled files
 // (app/MediaKinds1403, addRamCards).
 const calcu::machine::Catalogue& catalogue();
 const calcu::machine::Catalogue& harnessCatalogue();

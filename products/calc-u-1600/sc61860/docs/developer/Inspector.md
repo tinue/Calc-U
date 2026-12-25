@@ -1,4 +1,4 @@
-# The INSPECTOR's views of the PC-1403, the PC-1401 and the PC-1350
+# The INSPECTOR's views of the PC-1403, the PC-1401, the PC-1350 and the PC-1261
 
 The PC-1403H, the PC-1403 and the PC-1460 offer the library's capability `inspector`
 (`library/debugger/Inspector.hpp`, id `cpu/inspector`), built in
@@ -106,6 +106,20 @@ from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-
 | `dump-basic`, `dump-program`, `dump-system`, `dump-small-system`, `dump-iram` | Dump | as on the other models; `dump-system` 6C30–6FFF, `dump-small-system` is the RAM header |
 | `dump-display` | Dump ▸ Display RAM | the 192 bytes of each driver, 7000 … 7800 |
 
+## PC-1261
+
+`core/Debug/Inspect/Inspector1261`, on the same `Sc61860Inspector`. 10 KB at 4000-67FF, no banks, no card, two
+display RAMs. The facts come from PC-1403-Ref `PC-125x-126x/PC-1260-Memory-Map.md` and the commented ROM (PC-1403-ROM
+`disasm/pc1261`).
+
+| Name | Where | Shows |
+|---|---|---|
+| `pointers` | pill **Pointers** | Program: 66E1 start, 66E3 end, 6619 the last merged block, 661B the block run, 6700 the last stop, 6702 CONT, 6704 the last error, 66FE DATA. Variables and stacks: 66FC, 66F3 as open FOR loops (06 + 12h·n), 66F4 as GOSUB levels (83 + 2·n). Mode and system: the mode 203C, the angle 207C, WAIT 66E5, PRINT=LPRINT 66D7, password 66D9. Computed: MEM = 66FC − 66E3 − 1 (9342 after a cold start), the program, the reserve from 4080, the variables up to 6500 |
+| `inventory` | Memory ▸ Inventory | the CPU ROM, the BASIC ROM, the RAM, the two display RAMs, internal RAM; the CE-126P when it is plugged in |
+| `sc61860` | Memory ▸ SC61860 View | the address space with the display's images, then the GOSUB stack at 6683 … |
+| `basic` | Memory ▸ BASIC Area | the easy simulation programs 4000–407F, reserve, program, free, arrays and two-letter variables (up to 64FF), fixed variables 6500–65CF, RESERVE keys 65D0–65FF, system RAM 6600–67FF |
+| `dump-basic`, `dump-program`, `dump-system`, `dump-display`, `dump-iram` | Dump | as on the other models; `dump-display` the 192 bytes of each driver, 2000 and 2800 |
+
 ## Tests
 
 `tests/inspector_tests.cpp` checks:
@@ -119,7 +133,8 @@ from PC-1403-Ref `PC-1350-1360/PC-1350-Memory-Map.md` and the commented ROM (PC-
 - the PC-1421 with a loan worked out (its variables, the financial cells);
 - the PC-1460 with cards of three sizes and without one;
 - the PC-1350 and PC-1350J after a cold boot, without a card and with each, and a program
-  halted with `MEM "C"`.
+  halted with `MEM "C"`;
+- the PC-1261 after a cold boot, and halted two GOSUBs deep in two FOR loops.
 
 Qt `inspector_beside_the_paper` checks the pills, the menus and the Pointers
 view. Web `tests/paper.spec.js` checks Pointers.
