@@ -1,0 +1,172 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10,<3.15"
+# dependencies = []
+# ///
+"""The entry point of the faceplate generators (products/*/faceplate/, products/calc-u-1600/sc61860/faceplate/).
+
+  tools/genfaceplate list [WORD]...                        every model that can be drawn, or those matching a word
+  tools/genfaceplate generate --model M [options]          its faceplate, by default as build/faceplates/M.webp
+  tools/genfaceplate generate --all [options]              every faceplate
+  tools/genfaceplate options --model M                     the options of the model's own generator
+
+Options of generate:
+  --model M         a model of the list, any case, with or without its PC-/EL-/TI- (1403h, PC-1403H); several: repeat
+                    the option or separate them by commas
+  --format F        svg, png, webp (what the emulators show; the default) or layout (the JSON of the keys, the LCD, the
+                    indicators and the switches); several separated by commas, or all
+  -o, --out DIR     the folder (default: build/faceplates/ of the repository)
+  --jobs N          faceplates drawn side by side (default 4)
+Every other option goes to the generator as it is: --text 'HELLO', --segments all, --switch power=off, --segments-art ...
+
+png and webp need Google Chrome (faceplate/render.sh), webp also cwebp (faceplate/webp.sh). The pictures and key tables
+the frontends ship are written by each product's faceplate/build.sh. Exit status: 0, 1 when a faceplate failed, 2 for a
+usage error.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+KIT = ROOT / "tools" / "faceplate"
+FORMATS = {"svg": ".svg", "png": ".png", "webp": ".webp", "layout": "-layout.json"}
+
+
+def fail(text):
+    print(f"error: {text}", file=sys.stderr)
+    sys.exit(2)
+
+
+def run(command):
+    return subprocess.run([str(c) for c in command], capture_output=True, text=True, env=os.environ | {"COLUMNS": "4000"})
+
+
+def key(name):
+    """A model's name as it is looked up: PC-1403H, pc1403h and 1403H are one."""
+    return re.sub(r"^(pc|ti)", "", re.sub(r"[-\s]", "", name.lower()))
+
+
+def models():
+    """{key: (the generator, its name for the model)}: the choices of --model in every generator's --help."""
+    generators = sorted(ROOT.glob("products/*/faceplate/build_svg*.py")) + sorted(
+        ROOT.glob("products/*/*/faceplate/build_svg*.py"))
+    found = {}
+    with ThreadPoolExecutor(8) as pool:
+        for generator, result in zip(generators, pool.map(lambda g: run(["uv", "run", "-q", g, "--help"]), generators)):
+            choices = re.search(r"--model \{([^}]*)\}", result.stdout)
+            if not choices:
+                fail(f"{generator.relative_to(ROOT)} names no models\n{result.stderr}")
+            for name in choices[1].split(","):
+                if key(name) in found:
+                    fail(f"two generators draw {name}: {found[key(name)][0].name}, {generator.name}")
+                found[key(name)] = (generator, name)
+    return found
+
+
+def title(name, found):
+    """The machine's name: 1403h -> PC-1403H, el5400 -> EL-5400, 1475j -> PC-1475 (Japanese)."""
+    if "calc-u-59" in found[name][0].parts:
+        return f"TI-{name}"
+    base = re.sub(r"jp?$", "", name)
+    japanese = " (Japanese)" if base != name and base in found else ""
+    base = base if japanese else name
+    maker = re.match(r"(el|pa)(?=\d)", base)
+    return (f"{maker[0]}-{base[2:]}" if maker else f"PC-{base}").upper() + japanese
+
+
+def order(name):
+    """By number, a number's variants together."""
+    return re.sub(r"\d.*", "", name), int(re.search(r"\d+", name)[0]), name
+
+
+def pick(names, found):
+    for name in names:
+        if key(name) not in found:
+            fail(f"no such model: {name} (tools/genfaceplate list)")
+    return list(dict.fromkeys(key(name) for name in names))
+
+
+def draw(name, found, formats, out, extra):
+    """One faceplate in the formats; what went wrong, or None."""
+    generator, model = found[name]
+    with tempfile.TemporaryDirectory() as tmp:
+        svg = Path(tmp) / f"{name}.svg"
+        picture = ["--keep-svg"] if "png" in formats else ["--no-png"]
+        result = run(["uv", "run", "-q", generator, "--model", model, *picture, "-o", svg, *extra])
+        if result.returncode == 0 and "webp" in formats:
+            if "png" not in formats:   # without the generator's slow lossless compression of the PNG
+                result = run([KIT / "render.sh", svg, svg.with_suffix(".png")])
+        if result.returncode == 0 and "webp" in formats:
+            exact = ["--lossless"] if "--segments-art" in extra else []
+            result = run([KIT / "webp.sh", *exact, svg.with_suffix(".png"), svg.with_suffix(".webp")])
+        if result.returncode:
+            return (result.stderr or result.stdout).strip()
+        for f in formats:
+            shutil.move(Path(tmp) / (name + FORMATS[f]), out / (name + FORMATS[f]))
+    return None
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="tools/genfaceplate", description=__doc__, allow_abbrev=False,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="list|generate|options")
+    listing = commands.add_parser("list", allow_abbrev=False)
+    listing.add_argument("word", nargs="*")
+    generate = commands.add_parser("generate", allow_abbrev=False)
+    generate.add_argument("--model", action="append", default=[])
+    generate.add_argument("--all", action="store_true")
+    generate.add_argument("--format", default="webp")
+    generate.add_argument("-o", "--out", default=str(ROOT / "build" / "faceplates"))
+    generate.add_argument("--jobs", type=int, default=4)
+    options = commands.add_parser("options", allow_abbrev=False)
+    options.add_argument("--model", required=True)
+    a, extra = parser.parse_known_args(argv)
+    if extra and a.command != "generate":
+        parser.error(f"unknown: {' '.join(extra)}")
+
+    if a.command == "generate":
+        formats = list(FORMATS) if a.format == "all" else a.format.split(",")
+        if unknown := [f for f in formats if f not in FORMATS]:
+            fail(f"no such format: {', '.join(unknown)} (there are {', '.join(FORMATS)} and all)")
+        wanted = [n for names in a.model for n in names.split(",") if n]
+        if bool(wanted) == a.all:
+            fail("generate takes either --model or --all")
+        if a.jobs < 1:
+            fail("--jobs is at least 1")
+        if "webp" in formats and not shutil.which("cwebp"):
+            fail("webp needs cwebp (brew install webp)")
+    found = models()
+
+    if a.command == "list":
+        for name in sorted(found, key=order):
+            line = f"{name:<10} {title(name, found):<20} {found[name][0].relative_to(ROOT)}"
+            if not a.word or any(w.lower() in line.lower() for w in a.word):
+                print(line)
+        return 0
+    if a.command == "options":
+        generator, _ = found[pick([a.model], found)[0]]
+        return subprocess.run(["uv", "run", "-q", str(generator), "--help"]).returncode
+
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    failed = 0
+    with ThreadPoolExecutor(a.jobs) as pool:
+        jobs = {pool.submit(draw, name, found, formats, out, extra): name
+                for name in (sorted(found, key=order) if a.all else pick(wanted, found))}
+        for job in as_completed(jobs):
+            name, error = jobs[job], job.result()
+            failed += error is not None
+            print(f"{name}: failed\n{error}" if error else " ".join(str(out / (name + FORMATS[f])) for f in formats),
+                  file=sys.stderr if error else sys.stdout, flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
