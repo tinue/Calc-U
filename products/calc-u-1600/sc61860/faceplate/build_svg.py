@@ -816,7 +816,7 @@ def main():
     ap.add_argument("--model", choices=MODELS, default="1403h")
     ap.add_argument("--text", default="", help='LCD text, e.g. PC-1403H (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
-    ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
+    ap.add_argument("--segments", default="", help="lit indicators, e.g. SML,DE,G,PRO, or all; 'model': a typical set of the model")
     ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")
     ap.add_argument("--segments-art", action="store_true", help="the model's segments' art in place of its faceplate")
     realname.option(ap)
@@ -825,11 +825,12 @@ def main():
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     a = ap.parse_args()
     realname.choose(a)
-    segments = MODELS[a.model]["segments"] if a.segments == "model" else a.segments
     if a.segments_art:
         svg, layout = segments_art(a.model)
     else:
-        svg, layout = build(a.model, a.text, a.cursor, set(segments.split(",")) - {""}, a.power)
+        build(a.model)   # fills SEG_BOX: the glass's indicators
+        segments = svgkit.lit_indicators(ap, MODELS[a.model]["segments"] if a.segments == "model" else a.segments, tuple(SEG_BOX))
+        svg, layout = build(a.model, a.text, a.cursor, segments, a.power)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 

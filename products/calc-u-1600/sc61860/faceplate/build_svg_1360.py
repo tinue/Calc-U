@@ -789,7 +789,7 @@ def main():
     if a.segments_art:
         svg, layout = segments_art(a.model)
     else:
-        segments = set(indicator_names(a.model)) if a.segments == "all" else set(a.segments.split(",")) - {""}
+        segments = svgkit.lit_indicators(ap, a.segments, indicator_names(a.model))
         svg, layout = build(a.text, cursor, segments, a.power, a.model)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 

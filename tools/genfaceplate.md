@@ -11,7 +11,7 @@ is what it does not say.
 2. **Read the model's own options**: `tools/genfaceplate options --model 1360`. They differ by generator (table below).
 3. **Generate** into a scratch folder with `-o`; the default is `build/faceplates/`. The paths written are the output.
 4. **Look at the picture** (`--format png` for a viewer without WebP). Exit status 0 means that a file was written, not that
-   the display shows what was asked: see "Indicators".
+   the text fits the display.
 
 ```sh
 tools/genfaceplate generate --model 1450 --lit --format png -o "$OUT"                     # the model's name on the display
@@ -33,9 +33,9 @@ The generator is in the last column of `list`.
 | the others | `--text`, lines separated by `\|` | `ROW,COL` | `--switch NAME=POSITION` | `all` |
 | `build_svg_1261.py` | the same | `ROW,COL` | `--switch POSITION` | `all` |
 | `build_svg_1360.py`, `build_svg_1475.py` | the same | `ROW,COL` | `--power on\|off` | `all` |
-| `build_svg.py` (1401 to 1403h, 1421, el55xx) | one line | `COL` | `--power on\|off` | `model`: a typical set |
-| `build_svg_1500.py` | one line, in capitals | `COL` | none | names only |
-| `build_svg_1600.py` | `--text` once per line | `ROW,COL` | none | names only |
+| `build_svg.py` (1401 to 1403h, 1421, el55xx) | one line | `COL` | `--power on\|off` | `all`, `model`: a typical set |
+| `build_svg_1500.py` | one line, in capitals | `COL` | none | `all` |
+| `build_svg_1600.py` | `--text` once per line | `ROW,COL` | none | `all` |
 | `build_svg_ti59.py` | `--led`, digits | none | none | none |
 
 Rows and columns count from 0. `all` lights every indicator of the glass; a machine never shows them all at once.
@@ -45,11 +45,10 @@ or `--all`), give only options that all of them take; the other models are still
 
 ## Indicators
 
-- `--segments` takes the names on the glass. They are the keys of `segments` in the layout JSON, so generate that first.
+- `--segments` takes the names on the glass. They are the keys of `segments` in the layout JSON.
 - **DEG, GRAD and RAD**: where the layout has `DE`, `G` and `RAD`, the words share parts: DEG is `DE,G`, GRAD `G,RAD`. Other glasses
   have `DEG`, `GRAD` and `RAD` whole.
-- **A wrong name can pass unnoticed.** Most generators refuse it and list the right ones; `build_svg.py`, `build_svg_1360.py`,
-  `build_svg_1500.py` and `build_svg_1600.py` ignore it. Check every name against the layout's `segments` there.
+- A name the glass does not have ends the model with exit status 1 and the list of the right ones.
 
 ## The layout JSON
 
