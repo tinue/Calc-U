@@ -10,9 +10,13 @@ Calc-U-1600, in one folder per family of models with the same ROM:
 | [pc1401/](#pc1401--pc-1401-and-pc-1402) | PC-1401, PC-1402 |
 | [pc1403/](#pc1403--pc-1403-and-pc-1403h) | PC-1403, PC-1403H |
 | [pc1360/](#pc1360--pc-1360) | PC-1360 |
+| [pc1350/](#pc1350--pc-1350-and-pc-1350j) | PC-1350, PC-1350J |
+| [pc1460/](#pc1460--pc-1460) | PC-1460 |
+| [pc1421/](#pc1421--pc-1421) | PC-1421 |
+| [pc1261/](#pc1261--pc-1261) | PC-1261 |
 
 A preset (`.pc1500`, `.pc1500a`, `.pc1600`, `.pc1403`, `.pc1401`,
-`.pc1360`) builds a machine from a cold boot — modules, peripherals — and
+`.pc1360`, `.pc1350`, `.pc1460`, `.pc1421`, `.pc1261`) builds a machine from a cold boot — modules, peripherals — and
 then types or loads a program; open one with **File ▸ Load Preset…** while a
 model of its folder runs. One with `family:` runs on every model of the
 folder and keeps the one that runs; one with `model:` needs that model and
@@ -149,3 +153,35 @@ for other presets to use. See [setup/README.md](pc1500/setup/README.md).
 | File | Machine | What it does |
 |---|---|---|
 | `calendar.pc1360` | PC-1360 + CE-126P | A year's calendar, the days of a week across |
+
+## pc1350/ — PC-1350 and PC-1350J
+
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1350` | both + CE-126P | A year's calendar, the days of a week across |
+
+## pc1460/ — PC-1460
+
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1460` | PC-1460 + CE-126P | A year's calendar, a row per day of the week |
+
+## pc1421/ — PC-1421
+
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1421` | PC-1421 + CE-126P | A year's calendar, a row per day of the week |
+
+## pc1261/ — PC-1261
+
+### printer/
+
+| File | Machine | What it does |
+|---|---|---|
+| `calendar.pc1261` | PC-1261 + CE-126P | A year's calendar, the days of a week across |

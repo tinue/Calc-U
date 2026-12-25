@@ -137,8 +137,8 @@ beside the CE-140F and the host drive.
   ([The cassette](09-basic-programs.md#the-cassette-cload-and-csave)).
   Unplugging the printer takes the cassette out.
 
-**File ▸ Examples ▸ Printer** has a year's calendar and, except on the
-PC-1460, PC-1360, PC-1350, PC-1350J and PC-1261, the printer's character set.
+**File ▸ Examples ▸ Printer** has a year's calendar and, on the PC-1403H,
+PC-1403, PC-1401 and PC-1402, the printer's character set.
 
 ## The CE-140F
 

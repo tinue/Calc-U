@@ -6,6 +6,7 @@
 - **PC-1460:** new model with its faceplate, a RAM card of 2 to 32 KB, CE-126P, cassette, CE-140F, host drive, INSPECTOR, BASIC listings, machine code and the debugger.
 - **PC-1421:** new model with its faceplate, the financial keys and signs, CE-126P, cassette, INSPECTOR, BASIC listings with the financial keywords, machine code and the debugger.
 - **PC-1261:** new model with its faceplate, a display of two lines, the slide switch for OFF, RUN, PRO and RSV (`switch: slide pro` in a preset), CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
+- **Examples:** a year's calendar on the CE-126P for each of the new models.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
 ## [1.1.0] - 2026-12-23

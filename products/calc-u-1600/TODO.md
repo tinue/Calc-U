@@ -490,6 +490,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field. With `initial-content` it also takes any word: check it against the known classes, best before 1.0.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.
+- **Help pictures to take again**: `02-model-picker.png` and `08-settings-models.png` lack the PC-1421, PC-1460, PC-1350, PC-1350J and PC-1261; so do the pictures of the model list on calc-u.org and in the App Store.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.

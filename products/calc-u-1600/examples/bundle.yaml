@@ -71,3 +71,27 @@ groups:
       - preset: { file: pc1360/printer/calendar.pc1360 }
         files:
           - { file: pc1360/printer/calendar-1360.bas }
+  - group: Printer
+    family: PC-1350
+    examples:
+      - preset: { file: pc1350/printer/calendar.pc1350 }
+        files:
+          - { file: pc1350/printer/calendar-1350.bas }
+  - group: Printer
+    family: PC-1460
+    examples:
+      - preset: { file: pc1460/printer/calendar.pc1460 }
+        files:
+          - { file: pc1460/printer/calendar-1460.bas }
+  - group: Printer
+    family: PC-1421
+    examples:
+      - preset: { file: pc1421/printer/calendar.pc1421 }
+        files:
+          - { file: pc1421/printer/calendar-1421.bas }
+  - group: Printer
+    family: PC-1261
+    examples:
+      - preset: { file: pc1261/printer/calendar.pc1261 }
+        files:
+          - { file: pc1261/printer/calendar-1261.bas }
