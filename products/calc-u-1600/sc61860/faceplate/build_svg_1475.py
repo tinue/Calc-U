@@ -672,14 +672,11 @@ def build(text="", cursor=None, segments=frozenset(), power="on", model="1475"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    x0, y0, x1, y1 = GLASS
-    lcd = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, dots_x0=DOTS_X, dots_y0=DOTS_Y, dot_pitch_x=PITCH_X, dot_pitch_y=PITCH_Y,
-               dot_w=round(DOT_W, 3), dot_h=round(DOT_H, 3), chars=CHARS, lines=LINES, cell_columns=CELL_COLUMNS,
-               cell_rows=CELL_ROWS, cell_x=CELL_X, cell_y=CELL_Y)
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(POWER_SWITCH, position=power),
-                 "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+    return svg, svgkit.layout(
+        svg, (W, H), GLASS, (DOTS_X, DOTS_Y), (PITCH_X, PITCH_Y), (DOT_W, DOT_H), (CHARS, LINES),
+        (CELL_X / PITCH_X, CELL_Y / PITCH_Y), dict(SEG_BOX),
+        {"power": dict(POWER_SWITCH, positions=["on", "off"], position=power)}, IND_INK, LCD_DOT_OPACITY, SEGMENTS_ART_SCALE,
+        (CELL_COLUMNS, CELL_ROWS))
 
 
 def indicator_names(model):

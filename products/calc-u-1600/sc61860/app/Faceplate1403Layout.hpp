@@ -1,24 +1,21 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "shell/FaceplateLayout.hpp"
 
-// The faceplates as data, one table per layout group: the PC-1403H and the
-// PC-1403 (pc1403h.webp and pc1403.webp), the PC-1401 and the
-// PC-1402 (pc1401.webp and pc1402.webp); a group's faceplates differ only in
-// their print. The PC-1421 (pc1421.webp) and the PC-1460 (pc1460.webp) have their own, and the PC-1360 (pc1360.webp), the PC-1350 (pc1350.webp) and the
-// PC-1350J (pc1350jp.webp) theirs, both SHIFT wells under `shift`, the
-// LCD one cell of 150 x 32 dots. In the art's own units
-// (2576 x 1150, those three's 2592 x 1048, the PC-1460's 2592 x 1034): the image size, the LCD
+// The faceplates as data, one table per layout group: a group's faceplates
+// differ only in their print. In the art's own units: the image size, the LCD
 // rectangle, the key wells by the core's key ids (Sc61860Keyboard) and the
-// POWER switch (the machine's control `power`, drawn ON; the table's
-// overlay, `…-power-off.webp`, at OFF)
-// as the library's faceplate layout; the LCD as the generator draws it: the dot
-// grid, the indicators by the core's indicator names (Sc61860Lcd) with their
-// captions and font, and the lit-LCD palette.
-// Faceplate1403Layout.cpp is written by faceplate/keys.py from the
-// generators; the CTest CalcU1600Sc61860FaceplateKeys keeps the two equal.
+// slide switch (the machine's control `power` or `slide`, with an overlay for
+// each position but the one the art shows) as the library's faceplate layout;
+// the LCD as the generator draws it: the dot grid (a glass that is one full
+// dot matrix is one cell), the indicators by the core's indicator names
+// (Sc61860Lcd) with their captions, and the lit-LCD palette.
+// Faceplate1403Layout.cpp is written by faceplate/keys.py from
+// faceplate/faceplates.json and the generators; the CTest
+// CalcU1600Sc61860FaceplateKeys keeps them equal.
 // app/LcdLayout1403 makes the library's dot-matrix layout of it.
 
 namespace c1403::faceplate {
@@ -70,29 +67,23 @@ struct Lcd {
     LcdPalette palette;
 };
 
-// The PC-1403H's and the PC-1403's.
-const calcu::shell::FaceplateLayout& pc1403Layout();
-const Lcd& pc1403Lcd();
-// The PC-1401's and the PC-1402's.
-const calcu::shell::FaceplateLayout& pc1401Layout();
-const Lcd& pc1401Lcd();
-// The PC-1421's.
-const calcu::shell::FaceplateLayout& pc1421Layout();
-const Lcd& pc1421Lcd();
-// The PC-1460's.
-const calcu::shell::FaceplateLayout& pc1460Layout();
-const Lcd& pc1460Lcd();
-// The PC-1360's.
-const calcu::shell::FaceplateLayout& pc1360Layout();
-const Lcd& pc1360Lcd();
-// The PC-1350's; the PC-1350J's, whose glass has KANA too.
-const calcu::shell::FaceplateLayout& pc1350Layout();
-const Lcd& pc1350Lcd();
-const calcu::shell::FaceplateLayout& pc1350jLayout();
-const Lcd& pc1350jLcd();
-// The PC-1261's: two lines of cells, and a slide switch for the power and
-// the mode in place of the POWER switch (the control `slide`, drawn at RUN).
-const calcu::shell::FaceplateLayout& pc1261Layout();
-const Lcd& pc1261Lcd();
+// One layout group's faceplate, and its LCD's colours by their names in the
+// chrome.
+struct Plate {
+    const calcu::shell::FaceplateLayout& layout;
+    const Lcd& lcd;
+    const char* glassColour;   // clear: the art shows
+    const char* inkColour;     // a lit dot
+};
+
+// A model's art (Qt's :/faceplates/, the Web's img/) and its index in plates().
+struct ModelPlate {
+    const char* model;
+    const char* art;
+    std::size_t plate;
+};
+
+std::span<const Plate> plates();
+std::span<const ModelPlate> modelPlates();
 
 } // namespace c1403::faceplate

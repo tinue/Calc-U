@@ -1,6 +1,5 @@
-// Written by faceplate/keys.py from faceplate/build_svg.py, build_svg_1450.py, build_svg_1360.py
-// and build_svg_1261.py; do not edit
-// (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
+// Written by faceplate/keys.py from faceplate/faceplates.json and the generators it names; do not edit
+// (the CTest CalcU1600Sc61860FaceplateKeys compares it with them).
 #include "Faceplate1403Layout.hpp"
 
 #include <iterator>
@@ -959,23 +958,33 @@ constexpr Lcd kLcd{
 
 } // namespace pc1261
 
+constexpr Plate kPlates[] = {
+    {pc1403::kLayout, pc1403::kLcd, "lcd-pc1403h", "lcd-pc1403h-ink"},
+    {pc1401::kLayout, pc1401::kLcd, "lcd-pc1401", "lcd-pc1401-ink"},
+    {pc1421::kLayout, pc1421::kLcd, "lcd-pc1421", "lcd-pc1421-ink"},
+    {pc1460::kLayout, pc1460::kLcd, "lcd-pc1460", "lcd-pc1460-ink"},
+    {pc1360::kLayout, pc1360::kLcd, "lcd-pc1360", "lcd-pc1360-ink"},
+    {pc1350::kLayout, pc1350::kLcd, "lcd-pc1350", "lcd-pc1350-ink"},
+    {pc1350j::kLayout, pc1350j::kLcd, "lcd-pc1350", "lcd-pc1350-ink"},
+    {pc1261::kLayout, pc1261::kLcd, "lcd-pc1261", "lcd-pc1261-ink"},
+};
+
+constexpr ModelPlate kModels[] = {
+    {"PC-1403H", "pc1403h.webp", 0},
+    {"PC-1403", "pc1403.webp", 0},
+    {"PC-1401", "pc1401.webp", 1},
+    {"PC-1402", "pc1402.webp", 1},
+    {"PC-1421", "pc1421.webp", 2},
+    {"PC-1460", "pc1460.webp", 3},
+    {"PC-1360", "pc1360.webp", 4},
+    {"PC-1350", "pc1350.webp", 5},
+    {"PC-1350J", "pc1350jp.webp", 6},
+    {"PC-1261", "pc1261.webp", 7},
+};
+
 } // namespace
 
-const FaceplateLayout& pc1403Layout() { return pc1403::kLayout; }
-const Lcd& pc1403Lcd() { return pc1403::kLcd; }
-const FaceplateLayout& pc1401Layout() { return pc1401::kLayout; }
-const Lcd& pc1401Lcd() { return pc1401::kLcd; }
-const FaceplateLayout& pc1421Layout() { return pc1421::kLayout; }
-const Lcd& pc1421Lcd() { return pc1421::kLcd; }
-const FaceplateLayout& pc1460Layout() { return pc1460::kLayout; }
-const Lcd& pc1460Lcd() { return pc1460::kLcd; }
-const FaceplateLayout& pc1360Layout() { return pc1360::kLayout; }
-const Lcd& pc1360Lcd() { return pc1360::kLcd; }
-const FaceplateLayout& pc1350Layout() { return pc1350::kLayout; }
-const Lcd& pc1350Lcd() { return pc1350::kLcd; }
-const FaceplateLayout& pc1350jLayout() { return pc1350j::kLayout; }
-const Lcd& pc1350jLcd() { return pc1350j::kLcd; }
-const FaceplateLayout& pc1261Layout() { return pc1261::kLayout; }
-const Lcd& pc1261Lcd() { return pc1261::kLcd; }
+std::span<const Plate> plates() { return kPlates; }
+std::span<const ModelPlate> modelPlates() { return kModels; }
 
 } // namespace c1403::faceplate

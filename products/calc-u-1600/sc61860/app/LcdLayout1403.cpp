@@ -1,5 +1,6 @@
 #include "LcdLayout1403.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace c1403::lcd {
@@ -7,13 +8,14 @@ namespace c1403::lcd {
 using calcu::shell::DotMatrixIndicator;
 using calcu::shell::DotMatrixLayout;
 
-DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::Lcd& lcd, const Colours& colours) {
-    const calcu::shell::KeyRect& r = art.lcdRect;
+DotMatrixLayout make(const faceplate::Plate& plate) {
+    const faceplate::Lcd& lcd = plate.lcd;
+    const calcu::shell::KeyRect& r = plate.layout.lcdRect;
     DotMatrixLayout l;
     l.width = r.w;
     l.height = r.h;
-    l.background = std::string(colours.glass);
-    l.ink = std::string(colours.ink);
+    l.background = plate.glassColour;
+    l.ink = plate.inkColour;
     l.art = lcd.art.file;
     l.artScale = lcd.art.scale;
     // The generator places a dot's top-left corner; the library centres the
@@ -52,10 +54,12 @@ DotMatrixLayout make(const calcu::shell::FaceplateLayout& art, const faceplate::
 std::vector<std::pair<std::string, calcu::shell::Colour>> chromeColours() {
     using calcu::shell::Colour;
     std::vector<std::pair<std::string, Colour>> out;
-    for (const Colours& c : kPanelColours) {
-        const auto& ink = c.lcd().palette.dotOn;
-        out.push_back({std::string(c.glass), Colour{0, 0, 0, 0}});
-        out.push_back({std::string(c.ink), Colour{ink.r, ink.g, ink.b, ink.a}});
+    for (const faceplate::Plate& p : faceplate::plates()) {
+        const auto same = [&](const auto& c) { return c.first == p.glassColour; };
+        if (std::any_of(out.begin(), out.end(), same)) continue;
+        const faceplate::Rgba& ink = p.lcd.palette.dotOn;
+        out.push_back({p.glassColour, Colour{0, 0, 0, 0}});
+        out.push_back({p.inkColour, Colour{ink.r, ink.g, ink.b, ink.a}});
     }
     return out;
 }

@@ -5,7 +5,7 @@
 # ///
 """Cut a switch's overlay out of a faceplate rendered with the switch in its other position.
 
-The overlay is the switch's frame (`power_switch` of the layout JSON, in platekit's `switches`) cut out of `other.png`, so it
+The overlay is the switch's frame (the one of `switches` in the layout JSON) cut out of `other.png`, so it
 covers the same frame of `faceplate.png` pixel for pixel. The two renders must differ inside the
 frame only: else the overlay would not fit seamlessly, and the script stops.
 
@@ -24,7 +24,7 @@ def main():
         sys.exit(__doc__)
     face_path, other_path, layout_path, out = sys.argv[1:]
     layout = json.loads(Path(layout_path).read_text())
-    r = layout["power_switch"] if "power_switch" in layout else layout["switches"]["power"]   # platekit's layouts
+    [r] = layout["switches"].values()
     box = (r["x"], r["y"], r["x"] + r["w"], r["y"] + r["h"])
     face, other = (Image.open(p).convert("RGBA") for p in (face_path, other_path))
     if face.size != other.size:

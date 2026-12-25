@@ -465,22 +465,14 @@ def build(model, draw, state):
     w, h = p.size
     svg = "\n".join([svgkit.svg_open(w, h), *svgkit.out, "</svg>"])
     g = p.glass
-    x0, y0, x1, y1 = g.box
-    lcd = dict(x=round(x0, 2), y=round(y0, 2), w=round(x1 - x0, 2), h=round(y1 - y0, 2),
-               dots_x0=round(g.origin[0], 3), dots_y0=round(g.origin[1], 3), dot_pitch_x=round(g.pitch[0], 4),
-               dot_pitch_y=round(g.pitch[1], 4), dot_w=round(g.dot[0], 3), dot_h=round(g.dot[1], 3),
-               chars=g.chars, lines=g.lines, cell_columns=g.cell[0], cell_rows=g.cell[1],
-               cell_x=g.cell_pitch[0], cell_y=g.cell_pitch[1])
-    if g.matrix:
-        lcd |= dict(columns=g.matrix[0], rows=g.matrix[1], text_x=g.text_origin[0], text_y=g.text_origin[1])
+    strides = g.cell_pitch if g.matrix else (g.cell_pitch[0] / g.pitch[0], g.cell_pitch[1] / g.pitch[1])
     segments = {n: dict(x=round(m.box[0], 2), y=round(m.box[1], 2), w=round(m.box[2] - m.box[0], 2),
                         h=round(m.box[3] - m.box[1], 2), caption="" if m.kind == "bar" else m.text or n)
                 for n, m in g.marks.items()}
     switches = {s.name: dict(zip("xywh", s.frame), positions=list(s.positions),
                              position=s.at(state)) for s in p.switches}
-    return svg, p, {"size": [w, h], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": segments,
-                    "segments_art": dict(scale=SEGMENTS_ART_SCALE), "switches": switches,
-                    "palette": dict(ink=g.ink, dot_opacity=g.dot_opacity)}
+    return svg, p, svgkit.layout(svg, (w, h), g.box, g.origin, g.pitch, g.dot, (g.chars, g.lines), strides, segments,
+                                 switches, g.ink, g.dot_opacity, SEGMENTS_ART_SCALE, g.cell, g.matrix, g.text_origin)
 
 
 def run(doc, models, draw):

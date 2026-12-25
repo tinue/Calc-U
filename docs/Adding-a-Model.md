@@ -18,7 +18,7 @@ that is missing there is asked for, not guessed.
 | The key matrix and the LCD panel | `sc61860/core/Machine/ModelTables.cpp`; a model that shares them points to the existing ones |
 | The BASIC dialect | `sc61860/core/Program/ProgramMemory.hpp`; the device itself is libsharpdx's |
 | The trace number: the next free one, never one used before | the row, `sc61860/docs/developer/Trace-Format.md` |
-| The faceplate: generator, table and art | `sc61860/faceplate/` ([README](../products/calc-u-1600/sc61860/faceplate/README.md)) |
+| The faceplate: its entry, and a generator if none draws the model (`tools/genfaceplate list`) | `sc61860/faceplate/faceplates.json` ([README](../products/calc-u-1600/sc61860/faceplate/README.md)) |
 | The cross-check list: one line by hand | `tests/EveryModel.hpp` |
 | A golden run | `sc61860/tests/golden-runs/basic-<model>.run`, recorded once the model runs right |
 | An example, and a startup preset if it asks at a cold start | `examples/` |
@@ -30,7 +30,8 @@ that is missing there is asked for, not guessed.
 `ownRam` in the row is for a model with card slots: the bytes of its RAM
 beside the cards. `gui` stays false until the faceplate is there.
 
-Then run the generators once:
+Then run the generators once, `sc61860/faceplate/build.sh` first (it renders the
+art and writes the layout table):
 
 ```sh
 cmake --build build/groups

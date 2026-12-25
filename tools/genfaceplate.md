@@ -53,7 +53,7 @@ or `--all`), give only options that all of them take; the other models are still
 ## The layout JSON
 
 `<key>-layout.json`: `size` is the canvas, `keys` each key's box by its id, `lcd` the glass and its dot grid, `segments` the
-indicators' boxes, `switches` (older generators: `power_switch`) the slide switches with their positions. All numbers are canvas
+indicators' boxes, `switches` the slide switches with their positions. All numbers are canvas
 units, the SVG's `viewBox`; divide by `size` to place something on a scaled picture. The TI models have `led` and `card` instead
 of `lcd`. In the SVG a key is the group `<g id="key-<id>">`.
 

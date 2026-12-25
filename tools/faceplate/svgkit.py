@@ -328,6 +328,26 @@ def lit_indicators(parser, value, known):
     return lit
 
 
+def layout(svg, size, glass, origin, pitch, dot, cells, strides, segments, switches, ink, dot_opacity, art_scale,
+           cell=(5, 7), matrix=None, text_origin=(0, 0)):
+    """The layout JSON of a Sharp faceplate, the one format of every generator, in canvas units.
+
+    `glass` is its box (x0, y0, x1, y1), `origin` the top left dot's corner, `pitch` and `dot` in x and y. `cells` are
+    the characters of a line and the lines, `cell` a cell's dots, `strides` the dots from cell to cell and from line to
+    line. A glass that is one full dot matrix has `matrix` (columns, rows); its text cells start at the dot `text_origin`.
+    `switches` is {name: dict(x, y, w, h, positions, position)}, the frame in whole pixels."""
+    x0, y0, x1, y1 = glass
+    lcd = dict(x=round(x0, 2), y=round(y0, 2), w=round(x1 - x0, 2), h=round(y1 - y0, 2),
+               dots_x0=round(origin[0], 3), dots_y0=round(origin[1], 3), dot_pitch_x=round(pitch[0], 4),
+               dot_pitch_y=round(pitch[1], 4), dot_w=round(dot[0], 3), dot_h=round(dot[1], 3),
+               chars=cells[0], lines=cells[1], cell_columns=cell[0], cell_rows=cell[1],
+               cell_stride=round(strides[0], 4), line_stride=round(strides[1], 4))
+    if matrix:
+        lcd |= dict(columns=matrix[0], rows=matrix[1], text_x=text_origin[0], text_y=text_origin[1])
+    return {"size": list(size), "keys": keymap(svg), "lcd": lcd, "segments": segments,
+            "segments_art": dict(scale=art_scale), "switches": switches, "palette": dict(ink=ink, dot_opacity=dot_opacity)}
+
+
 def finish(svg_path, svg, layout, keep_svg=False, no_png=False):
     """Write the SVG and its layout (<name>-layout.json next to it), render the PNG and delete
     the SVG unless keep_svg (or no_png)."""

@@ -565,13 +565,10 @@ def build(text="", cursor=None, segments=frozenset(), position="run", model="126
         japanese_print()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    x0, y0, x1, y1 = GLASS
-    lcd = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, dots_x0=DOTS_X, dots_y0=DOTS_Y, dot_pitch=PITCH, dot=round(DOT, 3),
-               chars=CHARS, lines=LINES, cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_x=CELL_X, cell_y=CELL_Y)
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(MODE_SWITCH, position=position),
-                 "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+    return svg, svgkit.layout(
+        svg, (W, H), GLASS, (DOTS_X, DOTS_Y), (PITCH, PITCH), (DOT, DOT), (CHARS, LINES), (CELL_X / PITCH, CELL_Y / PITCH),
+        dict(SEG_BOX), {"slide": dict(MODE_SWITCH, positions=list(SLIDER_Y), position=position)}, IND_INK, LCD_DOT_OPACITY,
+        SEGMENTS_ART_SCALE, (CELL_COLUMNS, CELL_ROWS))
 
 
 INDICATORS = (*WORDS, *BARS)
