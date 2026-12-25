@@ -520,7 +520,7 @@ differences:
 
 | | PC-14xx and PC-13xx |
 |---|---|
-| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1460`, `pc1360` or `pc1350` (also for the PC-1350J) |
+| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1421`, `pc1460`, `pc1360` or `pc1350` (also for the PC-1350J) |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
 | Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |

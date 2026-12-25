@@ -12,8 +12,8 @@ in [Presets](06-presets.md).
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1460`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1); any case (required unless `family:` is given) |
-| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1460`, `PC-1360`, `PC-1350` (also the PC-1350J) |
+| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1421`, `PC-1460`, `PC-1360[:5\|2]` (default 5), `PC-1350[:1\|0]`, `PC-1350J[:1\|0]` (default 1); any case (required unless `family:` is given) |
+| `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1421`, `PC-1460`, `PC-1360`, `PC-1350` (also the PC-1350J) |
 | `preset-name:` | the short name a list shows once the preset is chosen; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |
 | `timeout:` | the longest wait for the computer to become idle between two items, in seconds of emulated time; default `3600` |
@@ -67,7 +67,7 @@ also `ctrl`, `kbii` and `bs`.
 |---|---|---|
 | Letters and digits | the character | the character |
 | `+ - * / = . ,` | `plus`, `minus`, `mul`, `div`, `eq`, `dot`, `comma` | the same |
-| `( )` | `lpar`, `rpar` | `lpar`, `rpar` |
+| `( )` | `lpar`, `rpar`; on the PC-1421 `rm`, `mplus` | `lpar`, `rpar` |
 | `: ;` | — | `colon`, `semicolon` |
 | ENTER, SPACE, BRK | `enter`, `spc`, `brk` | the same |
 | SHIFT, DEF | `shift`, `def` | the same |
@@ -77,7 +77,8 @@ also `ctrl`, `kbii` and `bs`.
 | Mode | `basic`, `cal` | `mode` |
 | Cursor | `up`, `down`, `left`, `right` | the same |
 | INS, DEL | — | `ins`, `del` |
-| Calculator | `sign` (+/−), `pow`, `sqrt`, `sq`, `recip`, `exp`, `xm` (x→M), `rm`, `mplus`, `sin`, `cos`, `tan`, `hyp`, `ln`, `log`, `deg`, `hex`, `stat`, `fse` | — |
+| Calculator | `sign` (+/−), `pow`, `sqrt`, `sq`, `recip`, `exp`, `xm` (x→M), `rm`, `mplus`, `sin`, `cos`, `tan`, `hyp`, `ln`, `log`, `deg`, `hex`, `stat`, `fse`; on the PC-1421 only `sign`, `pow`, `sqrt`, `recip`, `xm`, `rm`, `mplus` | — |
+| Financial | `fin-n`, `fin-i`, `pv`, `pmt`, `fv`, `pct`, `amrt`, `p1p2`, `acc`, `comp`, `cfi`, `cst`, `sel`, `mar` (PC-1421) | — |
 
 OFF is no key on these models but the POWER switch (`switch: power off`).
 

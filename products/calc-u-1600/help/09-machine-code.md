@@ -107,7 +107,7 @@ The code must lie in the model's memory, or nothing is written:
 |---|---|
 | PC-1403H | &8000–&FFFF |
 | PC-1403 | &E000–&FFFF |
-| PC-1401 | &3800–&47FF |
+| PC-1401, PC-1421 | &3800–&47FF |
 | PC-1402 | &2000–&47FF |
 | PC-1460 | the RAM card, up to &FFFF |
 | PC-1360 | the RAM cards, up to &FFFF |
@@ -121,7 +121,7 @@ start it. For three bytes at &8030 on a PC-1403H:
 2. In PRO mode, type `NEW`. This erases the BASIC program.
 3. In RUN mode, type `CALL &8030`.
 
-On the PC-1401 and PC-1402 the `POKE` goes to &46E1, on the PC-1350 and PC-1350J
+On the PC-1401, PC-1402 and PC-1421 the `POKE` goes to &46E1, on the PC-1350 and PC-1350J
 to &6F01. Type the two
 statements one by one: joined with `:` they are ERROR 1.
 

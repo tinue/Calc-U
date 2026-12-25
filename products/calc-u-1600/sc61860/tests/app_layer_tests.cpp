@@ -105,7 +105,7 @@ TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
+    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
         CHECK_EQ(r.model(), std::string(model));
     }
@@ -182,7 +182,9 @@ TEST(app1403_lcd_layout_is_the_generators) {
     for (const Group& g : {Group{c1403::lcd::pc1403LcdLayout(), c1403::faceplate::pc1403Layout(),
                                c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403"},
                          Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
-                               c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"}}) {
+                               c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"},
+                         Group{c1403::lcd::pc1421LcdLayout(), c1403::faceplate::pc1421Layout(),
+                               c1403::faceplate::pc1421Lcd(), c1403::Sc61860Lcd::pc1421(), "PC-1421"}}) {
         const shell::DotMatrixLayout& l = g.l;
         const auto& art = g.art;
         const auto& lcd = g.lcd;
@@ -268,6 +270,7 @@ TEST(app1403_keyboard_map) {
     };
     for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
                            Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
+                           Model{"PC-1421", c1403::Sc61860Keyboard::pc1421(), c1403::modelOf(c1403::kPc1421)->cyclesPerSecond},
                            Model{"PC-1261", c1403::Sc61860Keyboard::pc1261(), c1403::modelOf(c1403::kPc1261)->cyclesPerSecond},
                            Model{"PC-1460", c1403::Sc61860Keyboard::pc1460(), c1403::modelOf(c1403::kPc1460)->cyclesPerSecond},
                            Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond},
@@ -339,7 +342,7 @@ TEST(app1403_web_part_requests) {
     }
     const sessions::ReplyMessage small = r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1403"}}));
     CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
-    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1421"}})).done);
+    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1261"}})).done);
 }
 
 // Both families have module slots: a picker lists the media of its own model

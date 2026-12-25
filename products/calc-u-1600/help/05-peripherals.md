@@ -125,7 +125,7 @@ beside the CE-140F and the host drive.
 ![The paper panel with the CE-126P plugged in and a printed calendar](images/05-ce126p-paper.png)
 
 - **Printing:** `LPRINT` and `LLIST` print, and with a CE-140F or a host
-  drive `LFILES`. `PRINT` never does. On the PC-1401 and PC-1402, `LPRINT`
+  drive `LFILES`. `PRINT` never does. On the PC-1401, PC-1402 and PC-1421, `LPRINT`
   works only in a program: typed directly it is ERROR 1.
 - **Without the printer** these commands do nothing, and no error shows.
 - **FEED**, below the paper, moves the paper on by a line.
@@ -143,7 +143,7 @@ PC-1460, PC-1360, PC-1350 and PC-1350J, the printer's character set.
 ## The CE-140F
 
 The CE-140F is the floppy drive of the PC-1403H, the PC-1403, the PC-1460 and the
-PC-1360; the PC-1401, PC-1402, PC-1350 and PC-1350J have no lines for it. The button
+PC-1360; the PC-1401, PC-1402, PC-1421, PC-1350 and PC-1350J have no lines for it. The button
 **CE-140F** in the control bar plugs it in while the computer runs, and the
 disk controls **X:** and **Y:** appear
 ([The floppy disks of the CE-140F](04-media.md#the-floppy-disks-of-the-ce-140f)).

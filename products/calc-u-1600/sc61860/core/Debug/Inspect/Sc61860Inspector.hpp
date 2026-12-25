@@ -40,6 +40,8 @@ protected:
         int displayDrivers = 1;     // each C0 bytes, kDisplayDriverStep apart
         const char* smallTitle = "Small System RAM";   // the dump's of what lies before BASIC
         const char* smallHolds = "small system RAM";
+        std::uint32_t work = 0;     // work cells of the ROM after the fixed variables; 0: none
+        const char* workHolds = "";
     };
 
     static constexpr std::uint32_t kDisplayDriverStep = 0x200;

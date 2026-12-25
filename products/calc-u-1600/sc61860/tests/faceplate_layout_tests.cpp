@@ -1,5 +1,5 @@
 // Each faceplate table (app/Faceplate1403Layout: the PC-1403H's and PC-1403's,
-// the PC-1401's and PC-1402's, the PC-1460's, the PC-1360's, the PC-1350's, the PC-1350J's) speaks the core's vocabulary of
+// the PC-1401's and PC-1402's, the PC-1421's, the PC-1460's, the PC-1360's, the PC-1350's, the PC-1350J's) speaks the core's vocabulary of
 // its models: its keys are Sc61860Keyboard's, its indicator boxes Sc61860Lcd's
 // indicators (each top-row one with a caption, a mode bar without), its dot
 // grid the LCD's geometry.
@@ -38,6 +38,8 @@ std::vector<Group> groups() {
                   "pc1403h-power-off.webp"},
             Group{faceplate::pc1401Layout(), faceplate::pc1401Lcd(), Sc61860Keyboard::pc1401(), Sc61860Lcd::pc1401(), 76,
                   "pc1401-power-off.webp"},
+            Group{faceplate::pc1421Layout(), faceplate::pc1421Lcd(), Sc61860Keyboard::pc1421(), Sc61860Lcd::pc1421(), 76,
+                  "pc1421-power-off.webp"},
             Group{faceplate::pc1460Layout(), faceplate::pc1460Lcd(), Sc61860Keyboard::pc1460(), Sc61860Lcd::pc1403(), 78,
                   "pc1460-power-off.webp"},
             Group{faceplate::pc1360Layout(), faceplate::pc1360Lcd(), Sc61860Keyboard::pc1360(), Sc61860Lcd::pc1360(), 61,

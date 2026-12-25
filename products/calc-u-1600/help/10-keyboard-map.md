@@ -158,7 +158,9 @@ other characters:
 | `<` `>` | Shift+`*`, Shift+`-` | Shift+`(`, Shift+`)` |
 | `^` | `yˣ` | Shift+`-` |
 | `√` | `√` | Shift+`O` |
-| `π` | Shift+`EXP` | Shift+`I` |
+| `π` | Shift+`EXP` (not on the PC-1421) | Shift+`I` |
+
+On the PC-1421 `(` and `)` are the keys `RM(` and `M+)`.
 
 A character that isn't listed has no key on these models and is ignored.
 F1 to F6 stay your computer's keys.
@@ -178,4 +180,5 @@ F1 to F6 stay your computer's keys.
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
-PC-14xx and the PC-13xx, nor `CAL`, nor the PC-1460's `LOCK`; click them on the faceplate.
+PC-14xx and the PC-13xx, nor `CAL`, nor the PC-1460's `LOCK` and the PC-1421's
+financial keys; click them on the faceplate.

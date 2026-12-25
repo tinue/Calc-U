@@ -47,7 +47,7 @@ From the public ROM repository
 | PC1403-BANK08.bin … PC1403-BANK0B.bin | 16 KB each | 4000–7FFF, bank latch 08–0B | `dumps/pc1403h/extrom08.bin` … `extrom0b.bin` |
 | PC1401-CPU.bin | 8 KB | the SC61860A08's mask ROM, 0000–1FFF | `dumps/pc1401/sc61860.a08` |
 | PC1401-BASIC.bin | 32 KB | the SC613256's BASIC ROM, 8000–FFFF | `dumps/pc1401/sc613256.d30` |
-| PC1421-CPU.bin, PC1421-BASIC.bin | 8 KB, 32 KB | the PC-1421's, as the PC-1401's (the harness's PC-1421 only) | `dumps/pc1421/sc61860.a12`, `bas-1421.rom` |
+| PC1421-CPU.bin, PC1421-BASIC.bin | 8 KB, 32 KB | the PC-1421's, as the PC-1401's | `dumps/pc1421/sc61860.a12`, `bas-1421.rom` |
 | PC1261-CPU.bin, PC1261-BASIC.bin | 8 KB, 32 KB | the SC61860A11's mask ROM, 0000–1FFF, and the PC-1261's BASIC ROM, 8000–FFFF (harness only) | `dumps/pc1261/cpu-1261.rom`, `bas-1261.rom` |
 | PC1460-INTROM.bin, PC1460-BANK00.bin … PC1460-BANK03.bin | 8 KB, 16 KB each | the SC61860A29's mask ROM, 0000–1FFF, and the PC-1460's banks, 4000–7FFF, bank latch 00–03 | `dumps/pc1460/introm.bin`, `extrom00.bin` … `extrom03.bin` |
 | PC1360-CPU.bin, PC1360-BANK0.bin … PC1360-BANK7.bin | 8 KB, 16 KB each | the PC-1360's mask ROM and its system ROM's banks 0–7 at 4000–7FFF, ROM version 5 | `dumps/pc1360/cpu-1360.rom`, `b0-1360.rom` … `b7-1360.rom` |

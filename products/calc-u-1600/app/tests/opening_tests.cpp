@@ -215,7 +215,7 @@ TEST(preset_extensions_media_suffixes) {
     const opening::OpenSetup& s = b.f.part().openPart().setup();
     CHECK_EQ(s.productName, std::string("Calc-U-1600"));
     CHECK(s.presets && s.presetExtensions == std::vector<std::string>({".pc1500", ".pc1500a", ".pc1600", ".pc1403h", ".pc1403",
-                                                                         ".pc1401", ".pc1402", ".pc1360", ".pc1460", ".pc1350", ".pc1350j"}));
+                                                                         ".pc1401", ".pc1402", ".pc1421", ".pc1360", ".pc1460", ".pc1350", ".pc1350j"}));
     std::vector<std::string> suffixes;
     if (s.media)
         for (const auto& k : s.media->kinds())

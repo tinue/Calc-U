@@ -14,6 +14,7 @@ every product. This page says what they mean on the models of Calc-U-1600.
 | PC-1403 | SC61860 | 8 KB | 24 characters |
 | PC-1401 | SC61860 | 4 KB | 16 characters |
 | PC-1402 | SC61860 | 10 KB | 16 characters |
+| PC-1421 | SC61860 | 4 KB | 16 characters |
 | PC-1460 | SC61860 | a RAM card | 24 characters |
 | PC-1360 | SC61860 | one or two RAM cards | 4 lines of 24 characters |
 | PC-1350, PC-1350J | SC61860 | 4 KB, and a RAM card | 4 lines of 24 characters |

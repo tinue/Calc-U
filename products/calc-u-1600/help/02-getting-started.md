@@ -29,6 +29,9 @@ calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 **CAL** goes back to the calculator. The PC-13xx have no calculator mode:
 they start in RUN, and their **MODE** key switches between RUN and PRO.
 
+On the PC-1421, a business computer, each press of **CAL** also goes on to the
+next kind of calculation: normal, financial (`FIN`), statistics (`STAT`).
+
 If you removed the startup preset, you see the question itself:
 
 | Model | It asks | Your answer |

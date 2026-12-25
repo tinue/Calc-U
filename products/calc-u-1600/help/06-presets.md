@@ -8,7 +8,7 @@ startup presets. The full list of the product's keys is
 [Preset sections](10-preset-sections.md).
 
 The file name ends with the model: `.pc1500`, `.pc1500a`, `.pc1600`,
-`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1460`, `.pc1360`, `.pc1350`
+`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1421`, `.pc1460`, `.pc1360`, `.pc1350`
 or `.pc1350j`.
 
 ## The smallest preset

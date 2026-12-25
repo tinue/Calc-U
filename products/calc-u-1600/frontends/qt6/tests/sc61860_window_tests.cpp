@@ -133,7 +133,7 @@ TEST(sc61860_window_opens_on_the_pc1403h) {
 // app would start without a faceplate. Needs no ROMs.
 TEST(faceplate_art_loads) {
     const QString folder = QStringLiteral(":/faceplates/");
-    for (const char* name : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J"}) {
+    for (const char* name : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1360", "PC-1460", "PC-1350", "PC-1350J"}) {
         const calcu::machine::ModelId model{name};
         const auto& layout = cu1600::faceplateLayout(model);
         const QImage art(folder + QString::fromLatin1(cu1600::faceplateArt(model)));
@@ -165,7 +165,7 @@ TEST(sc61860_model_picker_lists_every_model) {
             for (QAction* m : a->menu()->actions()) models << "  " + m->text();
     }
     picker->hidePopup();
-    CHECK(models == QStringList({"PC-1350", "  PC-1350", "  PC-1350J", "PC-1360", "PC-1402", "  PC-1401", "  PC-1402", "PC-1403H", "  PC-1403", "  PC-1403H", "PC-1460",
+    CHECK(models == QStringList({"PC-1350", "  PC-1350", "  PC-1350J", "PC-1360", "PC-1402", "  PC-1401", "  PC-1402", "PC-1403H", "  PC-1403", "  PC-1403H", "PC-1421", "PC-1460",
                                  "PC-1500A", "  PC-1500", "  PC-1500A", "PC-1600"}));
 }
 
@@ -199,7 +199,7 @@ TEST(sc61860_and_pc1600_in_turn) {
     const auto copy = [&] { return f.action(calcu::shell::actions::kCopyScreen); };
     struct Step { const char* model; const char* art; bool twoSlots, sc61860; };
     for (const Step& s : {Step{"PC-1600", "pc1600.webp", true, false}, Step{"PC-1403H", "pc1403h.webp", false, true},
-                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1460", "pc1460.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
+                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1421", "pc1421.webp", false, true}, Step{"PC-1460", "pc1460.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
                           Step{"PC-1350J", "pc1350jp.webp", false, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
         if (f.model() != s.model)
             CHECK(f.command("model", calcu::sessions::Value::object({{"name", s.model}})).done);

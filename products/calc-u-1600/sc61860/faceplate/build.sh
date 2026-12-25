@@ -3,16 +3,17 @@
 # tables from the generator:
 #   frontends/qt6/resources/faceplates/ (used by Qt and Web):
 #   pc1401.webp, pc1402.webp, pc1403.webp, pc1403h.webp               (build_svg.py)
+#   pc1421.webp                                                    (build_svg.py)
 #   pc1460.webp                                                    (build_svg_1450.py)
 #   pc1360.webp                                                    (build_svg_1360.py, the PC-1360's own generator)
 #   pc1350.webp, pc1350jp.webp                                     (build_svg_1360.py: the PC-1350 and the PC-1350J)
-#   pc1403h-power-off.webp, pc1401-power-off.webp, pc1460-power-off.webp, pc1360-power-off.webp,
+#   pc1403h-power-off.webp, pc1401-power-off.webp, pc1421-power-off.webp, pc1460-power-off.webp, pc1360-power-off.webp,
 #   pc1350-power-off.webp, pc1350jp-power-off.webp
 #                                                                 (overlay.py: the POWER switch at OFF, its frame only,
-#                                                                  of the PC-1403H, the PC-1401, the PC-1460, the PC-1360, the
+#                                                                  of the PC-1403H, the PC-1401, the PC-1421, the PC-1460, the PC-1360, the
 #                                                                  PC-1350 and the PC-1350J; the PC-1403's and the PC-1402's frames are the same as
 #                                                                  their group's, checked here)
-#   pc1403-segments.webp, pc1401-segments.webp, pc1460-segments.webp, pc1360-segments.webp, pc1350-segments.webp,
+#   pc1403-segments.webp, pc1401-segments.webp, pc1421-segments.webp, pc1460-segments.webp, pc1360-segments.webp, pc1350-segments.webp,
 #   pc1350jp-segments.webp                                         (each glass's segments' art)
 #   app/Faceplate1403Layout.cpp                                   (keys.py: keys, LCD, segments, switch, palette;
 #                                                                  the tables of the glasses of dots from build_svg_1360.py)
@@ -68,6 +69,7 @@ pids=
 for model in 1360 1350 1350jp; do
     own build_svg_1360.py "$model" --power off & pids="$pids $!"
 done
+own build_svg.py 1421 --power off & pids="$pids $!"
 own build_svg_1450.py 1460 --switch power=off & pids="$pids $!"
 for pid in $pids; do wait "$pid"; done
 # Each glass's segments' art (every indicator lit on a clear ground), which the GUIs cut a lit indicator from.

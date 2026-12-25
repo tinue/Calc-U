@@ -173,7 +173,8 @@ std::vector<std::string> Sc61860Inspector::basicArea() const {
         row(basicStart(), variablesEnd() - 1, "program and variables (the pointers are not set)");
     }
     row(variablesEnd(), layout_.fixed - 1, "not used by BASIC");
-    row(layout_.fixed, layout_.system - 1, "fixed variables Z … A");
+    row(layout_.fixed, (layout_.work ? layout_.work : layout_.system) - 1, "fixed variables Z … A");
+    if (layout_.work) row(layout_.work, layout_.system - 1, layout_.workHolds);
     row(layout_.system, layout_.ramEnd, layout_.systemHolds);
     std::vector<std::string> out = t.render();
     if (valid)

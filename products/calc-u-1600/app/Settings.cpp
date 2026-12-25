@@ -35,7 +35,7 @@ cs::ProductDecl makeDecl() {
     // A fresh install starts each group with its bundled startup preset (its
     // printer and modules, the PC-1360's and PC-1460's RAM card, without which they show only
     // `*`; the PC-1403s' and the PC-1460's answer the ROM's question whether to clear the
-    // memory). The PC-1401, PC-1402 and PC-1350 ask nothing and need none.
+    // memory). The PC-1401, PC-1402, PC-1421 and PC-1350 ask nothing and need none.
     const std::map<std::string, std::string> startup{
         {"PC-1500", "examples:pc1500/startup/default-pc1500.pc1500"},
         {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"},
