@@ -1,0 +1,95 @@
+> boot
+  cycles 51208
+  lcd |              0.|
+  indicators
+  key-ready yes
+> run 1
+  cycles 307243
+  lcd |              0.|
+  indicators
+  key-ready yes
+> keys 1 2 plus 3 eq
+  cycles 563254
+  lcd |             15.|
+  indicators
+  key-ready yes
+> keys basic basic
+  cycles 665922
+  lcd |>|
+  indicators PRO
+  key-ready yes
+> type 10 FOR I=1 TO 99:NEXT I
+  cycles 1953190
+  lcd |10:FOR I=1 TO 99|
+  indicators PRO
+  key-ready yes
+> type 20 PRINT I*2;"OK"
+  cycles 3034961
+  lcd |20:PRINT I*2;"OK|
+  indicators PRO
+  key-ready yes
+> keys basic
+  cycles 3086446
+  lcd |>|
+  indicators RUN
+  key-ready yes
+> type RUN
+  cycles 3292160
+  lcd ||
+  indicators BUSY
+  key-ready no
+> run 3
+  cycles 4060191
+  lcd |200.OK|
+  indicators RUN
+  key-ready yes
+> keys cce
+  cycles 4111766
+  lcd |>|
+  indicators RUN
+  key-ready yes
+> type PEEK 32768
+  cycles 4677887
+  lcd |            121.|
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 4933887
+  lcd |            121.|
+  indicators RUN
+  key-ready yes
+> switch power off
+  cycles 4933887
+  lcd |            121.|
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 5190271
+  lcd (off)
+  indicators
+  key-ready no
+> keys 4
+  cycles 5241471
+  lcd (off)
+  indicators
+  key-ready no
+> switch power on
+  cycles 5241471
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 5497801
+  lcd |>|
+  indicators RUN
+  key-ready yes
+> keys 5
+  cycles 5549351
+  lcd |5_|
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 5805351
+  lcd |5_|
+  indicators RUN
+  key-ready yes

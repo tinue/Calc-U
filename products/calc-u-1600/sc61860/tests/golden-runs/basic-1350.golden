@@ -1,0 +1,167 @@
+> boot
+  cycles 76903
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 332903
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> type 12+3
+  cycles 590447
+  lcd |RUN MODE|
+  lcd |12+3|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready no
+> run 1
+  cycles 846836
+  lcd |RUN MODE|
+  lcd |12+3|
+  lcd |                     15.|
+  lcd ||
+  indicators RUN
+  key-ready yes
+> keys mode
+  cycles 898047
+  lcd |PROGRAM MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators PRO
+  key-ready yes
+> type 10 FOR I=1 TO 99:NEXT I
+  cycles 2133456
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators PRO
+  key-ready no
+> run 1
+  cycles 2389800
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators PRO
+  key-ready yes
+> type 20 PRINT I*2;"OK"
+  cycles 3419650
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators PRO
+  key-ready no
+> run 1
+  cycles 3675694
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators PRO
+  key-ready yes
+> keys mode
+  cycles 3726922
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> type RUN
+  cycles 3932579
+  lcd |RUN MODE|
+  lcd |RUN|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready no
+> run 3
+  cycles 4700602
+  lcd |RUN MODE|
+  lcd |RUN|
+  lcd |200.OK|
+  lcd ||
+  indicators RUN
+  key-ready yes
+> keys cls
+  cycles 4752248
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> type PEEK 32768
+  cycles 5318260
+  lcd |PEEK 32768|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready no
+> run 1
+  cycles 5574263
+  lcd |PEEK 32768|
+  lcd |                      1.|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> switch power off
+  cycles 5574263
+  lcd |PEEK 32768|
+  lcd |                      1.|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 5830490
+  lcd (off)
+  indicators
+  key-ready no
+> keys 4
+  cycles 5881690
+  lcd (off)
+  indicators
+  key-ready no
+> switch power on
+  cycles 5881690
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 6137771
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> keys 5
+  cycles 6188974
+  lcd |RUN MODE|
+  lcd |5_|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
+> run 1
+  cycles 6444974
+  lcd |RUN MODE|
+  lcd |5_|
+  lcd ||
+  lcd ||
+  indicators RUN
+  key-ready yes
