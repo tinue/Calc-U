@@ -31,10 +31,10 @@ Manuals without an address are Sharp's own, from the maintainer's collection of 
 
 | Generator | Models | Drawn after |
 |---|---|---|
-| `build_svg_1500.py` | PC-1500, 1500A | own: 600 dpi flatbed scans of both; a drawing of 4000 x 1760 for the geometry (origin not recorded) |
+| `build_svg_1500.py` | PC-1500, 1500A | own: 600 dpi flatbed scans of both; the app's own earlier artwork (geometry) |
 | | PC-1500J, 1501 | PF; [auction photo of a boxed PC-1501](https://auctions.yahoo.co.jp/jp/auction/x1237338312) |
 | | PC-1500D | JB `PC-1500D`; [Wikipedia](https://en.wikipedia.org/wiki/Sharp_PC-1500) on the model |
-| `build_svg_1600.py` | PC-1600 | own: 600 dpi flatbed scan; a drawing of 4000 x 1777 for the geometry (origin not recorded) |
+| `build_svg_1600.py` | PC-1600 | own: 600 dpi flatbed scan; the app's own earlier artwork (geometry) |
 | | PC-1600K | PF `pc-1600k`; two photos from www.casio880.com (`806-PC-1600K-1.jpg`, `846-PC-1600K-1.jpg`) |
 | `build_svg_1211.py` | PC-1210, 1211, 1212 | PF; [PC-1211 manual](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1211%20Instruction%20Manual.pdf) p. 12 (AL); [photo](https://www.thimet.de/CalcCollection/Calculators/Sharp-PC-1211/Contents.htm) (TH) |
 | `build_svg_5100.py` | EL-5100, 5100S, 5101, 5102 | PF; [EL-5100 manual](http://striegels.com/alan/sharp/Sharp%20EL-5100%20Instruction%20Manual.pdf) p. 71; WC [EL-5100](https://commons.wikimedia.org/wiki/File:Sharp_EL-5100_calculadora_cient%C3%ADfica_Museo_Pedag%C3%B3gico_Colombiano.jpg), MuseoPedagogicoUPN, CC BY-SA 4.0 |
@@ -92,7 +92,7 @@ and the G850 family without the G850V; checked on JB for the PC-1260 (Japanese),
 | Generator | Models | Drawn after |
 |---|---|---|
 | `build_svg_ti59.py` | TI-59 | own: a picture of the machine; the app's own earlier artwork (layout, sizes, colours) |
-| | TI-58, 58C | derived from the TI-59's picture |
+| | TI-58, 58C | derived from the TI-59's picture; own: a photo of a TI-58C (type and signs of all three) |
 
 ## Fonts
 
