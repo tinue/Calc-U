@@ -25,7 +25,7 @@ brushes the plate and the print together:
   display     LCD bezel, window, LCD background, dots and status segments (off unless lit)
   keys        key wells, caps and cap labels; data-x/y/w/h = the key well
 
-Usage: build_svg_1500.py [--model 1500|1500a|1500j|1500d|1501] [--text '10 PRINT "HELLO"'] [--cursor N]
+Usage: build_svg_1500.py [--model 1500|1500a|1500j|1500d|1501] [--text 'PC-1500'] [--cursor N]
                          [--segments DE,G,RUN,BATT] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry, segment boxes).
@@ -535,7 +535,7 @@ def dots(text, cursor, segments):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--text", default="", help='LCD text, e.g. \'10 PRINT "HELLO, WORLD!"\' (default: LCD off)')
+    ap.add_argument("--text", default="", help='LCD text, e.g. PC-1500 (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. DE,G,RUN,BATT (BATT = battery dot)")
     ap.add_argument("--model", choices=MODELS, default="1500")

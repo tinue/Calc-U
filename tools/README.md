@@ -60,7 +60,8 @@ tools/genfaceplate list                                   # every model; `list 1
 tools/genfaceplate generate --model PC-1403H              # build/faceplates/1403h.webp, as the emulators show it
 tools/genfaceplate generate --model 1450,1460 --format svg,png -o /tmp/faceplates
 tools/genfaceplate generate --all
-tools/genfaceplate generate --model 1450 --text 'HELLO' --segments DEG,RUN --switch power=off
+tools/genfaceplate generate --model 1450 --lit --segments DEG,RUN   # the model's name on the display
+tools/genfaceplate generate --model 1450 --switch power=off
 tools/genfaceplate options --model 1450                   # what the model's generator takes
 ```
 

@@ -62,7 +62,7 @@ two boxes lit by one indicator.
 A preview with a lit LCD:
 
 ```sh
-uv run faceplate/build_svg.py --model 1403h --text '10PRINT"Hello, World!"' --cursor 22 --segments model -o /tmp/preview.svg
+uv run faceplate/build_svg.py --model 1403h --text 'PC-1403H' --cursor 8 --segments model -o /tmp/preview.svg
 ```
 
 Options: `--model 1401|1402|1403|1403h|1421`, `--text`, `--cursor`, `--segments`
@@ -83,7 +83,7 @@ DEG, RAD or GRAD. Its layout lists both SHIFT wells under the core's key `shift`
 150 x 32 dots, and the POWER switch's frame in whole pixels around the drawn one, so that its overlay fits.
 
 ```sh
-uv run faceplate/build_svg_1360.py --text 'RUN MODE|>' --cursor 1,1 --segments RUN -o /tmp/preview.svg
+uv run faceplate/build_svg_1360.py --text 'PC-1360|>' --cursor 1,1 --segments RUN -o /tmp/preview.svg
 ```
 
 ## PC-1350
@@ -99,7 +99,7 @@ No frontend shows the PC-1350 yet (the Web's `build.js` leaves its pictures out)
 overlay and its segments' art are not written. `--power off` and `--segments-art` draw the latter two.
 
 ```sh
-uv run faceplate/build_svg_1360.py --model 1350jp --text 'RUN MODE|>' --segments RUN,KANA -o /tmp/preview.svg
+uv run faceplate/build_svg_1360.py --model 1350jp --text 'PC-1350|>' --segments RUN,KANA -o /tmp/preview.svg
 ```
 
 ## PC-1261
@@ -119,7 +119,7 @@ the glass (the core's RSV, PRO and RUN): the switch shows it. The `-` key is on 
 by the grid, its `>` by the ROM's key table.
 
 ```sh
-uv run faceplate/build_svg_1261.py --text 'PRINT "HELLO"|>' --segments SHIFT,DEG --switch pro -o /tmp/preview.svg
+uv run faceplate/build_svg_1261.py --text 'PC-1261|>' --segments SHIFT,DEG --switch pro -o /tmp/preview.svg
 ```
 
 ## PC-1475
@@ -138,5 +138,5 @@ below on one taken nearly from above. How high the dots sit in the window is an 
 display shows it with some parallax.
 
 ```sh
-uv run faceplate/build_svg_1475.py --text 'PRINT "HELLO"|>' --cursor 1,1 --segments SHIFT,DE,G,RUN -o /tmp/preview.svg
+uv run faceplate/build_svg_1475.py --text 'PC-1475|>' --cursor 1,1 --segments SHIFT,DE,G,RUN -o /tmp/preview.svg
 ```

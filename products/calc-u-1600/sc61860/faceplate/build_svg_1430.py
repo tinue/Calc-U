@@ -16,7 +16,7 @@ scans, each laid on that grid of key wells: the print within 4 units. The glass 
 Layers (bottom to top): case, body, print-areas (the tinted areas), lighting, print-lines, print-text, display (bezel,
 window with its captions, glass, dots, indicators), keys (data-x/y/w/h = the key well), switch-power.
 
-Usage: build_svg_1430.py [--model 1430|1431|el5400|1404g|1405g|1415g] [--list] [--text 'HELLO'] [--cursor ROW,COL]
+Usage: build_svg_1430.py [--model 1430|1431|el5400|1404g|1405g|1415g] [--list] [--text 'PC-1430'] [--cursor ROW,COL]
            [--segments DEF,DE,G,RUN | all] [--switch power=on|off] [--segments-art] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it and <name>-layout.json. Without --text, --cursor and --segments the LCD is off:
 the faceplate.

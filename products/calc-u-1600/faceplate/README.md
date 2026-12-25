@@ -39,8 +39,8 @@ PNG, so `tools/faceplate/webp.sh` writes the faceplates as lossy WebP (~0.35 MB)
 A preview with a lit LCD:
 
 ```sh
-uv run faceplate/build_svg_1500.py --text '10 PRINT "HELLO, WORLD!"' --cursor 24 --segments DE,G,RUN,BATT -o /tmp/preview.svg
-uv run faceplate/build_svg_1600.py --text '10 PRINT "Hello, World!"' --text RUN --cursor 3,13 --segments RUN,BATT -o /tmp/preview.svg
+uv run faceplate/build_svg_1500.py --text 'PC-1500' --cursor 7 --segments DE,G,RUN,BATT -o /tmp/preview.svg
+uv run faceplate/build_svg_1600.py --text 'PC-1600' --text '>' --cursor 1,1 --segments RUN,BATT -o /tmp/preview.svg
 ```
 
 Options: `--model 1500|1500a` (`build_svg_1500.py`), `--model 1600|1600k` (`build_svg_1600.py`), `--text`, `--cursor`,

@@ -25,7 +25,7 @@ brushes the plate and the print together:
   keys              key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg.py [--model 1401|1402|1403|1403h|1421|el5500|el5500ii|el5500iii|el5510]
-                    [--text '10PRINT"Hello, World!"'] [--cursor N] [--segments SML,DE,G,PRO] [--power on|off]
+                    [--text 'PC-1403H'] [--cursor N] [--segments SML,DE,G,PRO] [--power on|off]
                     [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry,
@@ -812,7 +812,7 @@ def main():
     global M
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=MODELS, default="1403h")
-    ap.add_argument("--text", default="", help='LCD text, e.g. \'10PRINT"Hello, World!"\' (default: LCD off)')
+    ap.add_argument("--text", default="", help='LCD text, e.g. PC-1403H (default: LCD off)')
     ap.add_argument("--cursor", type=int, default=-1, help="cursor column (default: none)")
     ap.add_argument("--segments", default="", help="lit status segments, e.g. SML,DEG,PRO; 'model' for the model's own")
     ap.add_argument("--power", choices=POWER_POSITIONS, default="on", help="the POWER switch's position (default: on)")
