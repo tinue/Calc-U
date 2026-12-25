@@ -170,7 +170,6 @@ void Board::writeRegister(const Region& r, std::uint8_t v) {
 // hold.
 void Board::reset() {
     Sc61860Board::reset();
-    if (spec_.resetClearsStrobes) regRef(Register::Strobe) = 0;
     selectCards(false);
     drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
                       static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});

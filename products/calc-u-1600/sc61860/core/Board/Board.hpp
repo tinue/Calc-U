@@ -83,7 +83,6 @@ struct BoardSpec {
     int banks = 0;                 // ROM banks of 16 KB, a power of two
     std::uint8_t firstBank = 0;    // the latch value of the first
     RamCards::Layout cards = RamCards::Layout::None;
-    bool resetClearsStrobes = false;   // the register's
     // A display RAM cell a cold start sets, by its address; 0: none.
     std::uint16_t coldCell = 0;
     std::uint8_t coldValue = 0;

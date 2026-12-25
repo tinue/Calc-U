@@ -172,7 +172,6 @@ constinit const BoardSpec kPc1403Board{
     .portF = {.busy = 0x04, .dout = 0, .cardBank = 0},
     .banks = 4,
     .firstBank = 0x08,
-    .resetClearsStrobes = true,
 };
 
 constinit const BoardSpec kPc1460Board{
@@ -183,7 +182,6 @@ constinit const BoardSpec kPc1460Board{
     .banks = 4,
     .firstBank = 0x00,
     .cards = RamCards::Layout::Top,
-    .resetClearsStrobes = true,
 };
 
 // The 11-pin port (11-Pin-Port.md, PC-1360 column): BUSY PORT U b0, the data
