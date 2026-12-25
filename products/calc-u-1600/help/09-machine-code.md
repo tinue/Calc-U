@@ -4,8 +4,8 @@
 below), or a machine-code file on
 a cassette WAV (see [BASIC programs](09-basic-programs.md#fast-loading-a-cassette-wav)),
 and writes it into the calculator's memory. It runs the code only where
-the file's header names where to start. The PC-14xx, the PC-13xx and the PC-1261 have
-[their own section](#on-the-pc-14xx-the-pc-13xx-and-the-pc-1261). On a
+the file's header names where to start. The SC61860 models have
+[their own section](#on-the-sc61860-models). On a
 PC-1600 the calculator's MODE and the program area `TITLE` selects decide
 where it goes and which CPU it is for; Calc-U-1600 never changes them. What
 happens next depends on the file:
@@ -90,7 +90,7 @@ and start the program; stop at breakpoints in your `.asm` source; step
 through it; and show registers and memory. It also works for ROM code. See
 [Debugger](07-debugger.md).
 
-## On the PC-14xx, the PC-13xx and the PC-1261
+## On the SC61860 models
 
 **File ▸ Load Program…** takes these files with SC61860 code:
 

@@ -1,7 +1,6 @@
 # The SC61860 models in the app layer
 
-`sc61860/app/` is what only the PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1360, PC-1350, PC-1350J, PC-1421, PC-1261 and PC-1460 have above their core (namespace `c1403`). It knows
+`sc61860/app/` is what only the SC61860 models have above their core (namespace `c1403`). It knows
 nothing of the PC-1500, PC-1500A and PC-1600, nor they of it (CTest
 `CalcU1600FamilySeam`); the product's `app/Families` joins the two by
 model, and `app/SharpAppPart` hosts them in one session

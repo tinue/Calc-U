@@ -156,7 +156,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
-## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350, PC-1350J)
+## The SC61860 models
 
 Paths are relative to `sc61860/`.
 

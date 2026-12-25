@@ -15,6 +15,7 @@
 #include "../app/Settings.hpp"
 #include "EveryModel.hpp"
 #include "Machine/Models1403.hpp"
+#include "Machine/RamCard.hpp"
 #include "TestHarness.hpp"
 #include "settings/Declaration.hpp"
 #include "testing/Files.hpp"
@@ -56,12 +57,21 @@ std::string modelsJson() {
         out << ",\n      \"extension\": " << quoted(calcu::settings::presetSuffix(d.model.value).substr(1))
             << ", \"pictures\": " << list(pictures) << ", \"width\": " << face.imageWidth
             << ", \"height\": " << face.imageHeight << ",\n      \"dots\": [" << dots.width << ", " << dots.height
-            << "], \"romVersions\": " << list(versions);
+            << "]";
+        if (dots.cells) out << ", \"characters\": [" << dots.cells->columns << ", " << dots.cells->rows << "]";
+        out << ", \"romVersions\": " << list(versions);
         if (sc)
-            out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu) << ", \"ram\": ["
-                << sc->ramStart << ", " << sc->ramEnd << "], \"cardSlots\": " << sc->cardSlots
+        {
+            const std::uint32_t ownRam = sc->cardSlots ? sc->ownRam : sc->ramEnd - sc->ramStart;
+            std::string cards;   // the sizes the slots take, in KB
+            for (std::size_t size : c1403::kRamCardSizes)
+                if (sc->cardSlots && c1403::ramCardFits(size, sc->cardPinOut))
+                    cards += (cards.empty() ? "" : ", ") + std::to_string(size / 1024);
+            out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu) << ", \"ownRam\": " << ownRam
+                << ", \"cardSlots\": " << sc->cardSlots << ", \"cardSizes\": [" << cards << "]"
                 << ", \"diskDrive\": " << (sc->drives ? "true" : "false")
                 << ", \"asksAtColdStart\": " << (sc->coldStartAnswer ? "true" : "false");
+        }
         out << " }";
         first = false;
     }

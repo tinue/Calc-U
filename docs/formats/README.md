@@ -41,7 +41,7 @@ file: `products/calc-u-1600/sc61860/docs/developer/Trace-Format.md`.
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` `.pc1403h` `.pc1403` `.pc1401` `.pc1402` `.pc1360` `.pc1460` `.pc1350` `.pc1350j` `.pc1421` `.pc1261` | — | 2 | `preset-name` | all |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` and `.pc` with the number of each other Sharp model (`extension` in `products/calc-u-1600/models.json`) | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
 | Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600, PC-1403H, PC-1403, PC-1360) |
 | Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |
@@ -199,8 +199,7 @@ Every keyword says where it applies:
 - **[all]**: defined for every product.
 - **[59]**, **[1600]**, **[1403]**: one model family only (the glossary's
   **Model family**): Calc-U-59's models; Calc-U-1600's PC-1500, PC-1500A
-  and PC-1600; Calc-U-1600's SC61860 models, the PC-1403H, PC-1403,
-  PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350 and PC-1350J. Several markers:
+  and PC-1600; Calc-U-1600's SC61860 models. Several markers:
   those families.
   A model after a colon narrows it further: **[59: TI-59]**, **[1600: PC-1600]**.
 - **[undefined]**: the meaning is clear, but the syntax would be specific

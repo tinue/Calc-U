@@ -81,9 +81,8 @@ and checks every file against its md5:
   State ROM modules (24 files).
 - Calc-U-1600: the dumps of the PC-1500, PC-1500A and PC-1600 and their
   peripherals, the CE-502B's module definition (`CE-502B.module.yaml`,
-  which holds the module's ROM), and the dumps of the PC-1403H and PC-1403
-  (one set), the PC-1401 and PC-1402 (one set), the PC-1360, the
-  PC-1460, the PC-1350 and PC-1350J (one set), the PC-1421 and the PC-1261.
+  which holds the module's ROM), and the dumps of the SC61860
+  models, one set per model group.
 
 The builds bundle the set with the apps (the Qt6 app's resources, the
 Web `dist/`). Skipping this step doesn't fail the build, but the built

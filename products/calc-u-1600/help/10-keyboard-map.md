@@ -2,8 +2,8 @@
 
 How the keys of your computer's keyboard reach the machine's keys. The
 map is the same on the desktop and in the browser. The first tables are for
-the PC-1500, PC-1500A and PC-1600; the PC-14xx, the PC-13xx and the PC-1261 have
-[their own](#the-pc-14xx-the-pc-13xx-and-the-pc-1261).
+the PC-1500, PC-1500A and PC-1600; the SC61860 models have
+[their own](#the-sc61860-models).
 Typing into the faceplate, Paste Text and a preset's typed text follow
 the same character rules ([Getting started](02-getting-started.md),
 [shared Getting started](../../../library/help/02-getting-started.md)).
@@ -128,7 +128,7 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
   layout, Option-U then U on a US Mac): the product takes part in the system's input
   method and types the composed character.
 
-## The PC-14xx, the PC-13xx and the PC-1261
+## The SC61860 models
 
 | Key | PC-14xx | PC-13xx | PC-1261 |
 |---|---|---|---|
@@ -181,5 +181,5 @@ F1 to F6 stay your computer's keys.
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
-PC-14xx and the PC-13xx or the OFF of the PC-1261's slide switch, nor `CAL`, nor the PC-1460's `LOCK` and the PC-1421's
+SC61860 models or the OFF of the PC-1261's slide switch, nor `CAL`, nor the PC-1460's `LOCK` and the PC-1421's
 financial keys; click them on the faceplate.

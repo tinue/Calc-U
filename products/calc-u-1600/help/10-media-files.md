@@ -9,9 +9,9 @@ and in [Media](04-media.md); this page gives the files themselves.
 | Medium | File | Version | Its place |
 |---|---|---|---|
 | Battery-backed module | `.module.yaml` | 1 | a module slot |
-| RAM card | `.ramcard.yaml` | 1 | slot 1 or 2 of the PC-1360, the slot of the PC-1460; 8 and 16 KB: the slot of the PC-1350 and PC-1350J |
-| Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600), or X: or Y: of the CE-140F (PC-1403H, PC-1403, PC-1460, PC-1360) |
-| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (PC-14xx, PC-13xx, PC-1261) |
+| RAM card | `.ramcard.yaml` | 1 | a slot of an SC61860 model that takes its size ([which ones](09-models.md#the-sc61860-models)) |
+| Floppy disk | `.floppy.yaml` | 3 | the CE-1600F drive of the CE-1600P (PC-1600), or X: or Y: of the CE-140F (SC61860 models with a disk drive port) |
+| Cassette | `.cassette.yaml` with a `.wav` | 1 | the cassette recorder of a CE-150 (PC-1500, PC-1500A), a CE-1600P or a CE-126P (SC61860 models) |
 
 Common to all four:
 
@@ -55,7 +55,7 @@ like a bundled module: the bundled modules are searched first, then
 
 ## RAM card
 
-A battery-backed RAM card of the PC-1360, PC-1460, PC-1350 or PC-1350J. The file holds its size and its
+A battery-backed RAM card of an SC61860 model. The file holds its size and its
 bytes.
 
 ```yaml
@@ -91,8 +91,8 @@ bundled templates are **RAM card 2 KB**, **4 KB**, **8 KB**, **16 KB** and
 
 ## Floppy disk
 
-A disk for the CE-1600F (PC-1600) or the CE-140F (PC-1403H, PC-1403, PC-1460,
-PC-1360), with two sides, 0 and 1, used
+A disk for the CE-1600F (PC-1600) or the CE-140F (SC61860
+models with a disk drive port), with two sides, 0 and 1, used
 one at a time. It is the one disk file of every Calc-U product with a
 floppy drive, so a disk goes from one product to another. The file holds the raw bytes of both sides and nothing
 else: the files on a side are kept in the disk's own file system, which
@@ -159,7 +159,7 @@ and **Formatted** (both sides formatted and empty).
 ## Cassette definition
 
 A cassette for the cassette recorder of a CE-150 (PC-1500, PC-1500A), a
-CE-1600P or a CE-126P (PC-14xx, PC-13xx, PC-1261). Its tape
+CE-1600P or a CE-126P (SC61860 models). Its tape
 is sound, in a `.wav` file; the cassette definition gives it a name and
 a description, like any other medium, and names the sound file.
 

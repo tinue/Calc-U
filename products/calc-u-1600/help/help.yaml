@@ -11,7 +11,9 @@ version-from: ../release.yaml
 # models and every peripheral of its catalogue and module definitions
 # (CalcU1600HelpTests checks them against the catalogue), and the makers'
 # and processors' names.
-names: [Calc-U-1600, Sharp, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J, PC-1261, CE-126P, CE-140F, RAM card, SC61860, CE-150, CE-158, CE-1600P, CE-1600F, CE-151, CE-155, CE-161, CE-163F, CE-1600M, CE-1601M, CE-1638, CE-502B, 256K custom, superRAM r4, superRAM, host drive, bus ROM, LH5801, LH5803, Z80, Z-80]
+# generated: models (tools/gen_models.py; of the line, the models)
+names: [Calc-U-1600, Sharp, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1360, PC-1261, PC-1460, PC-1350, PC-1350J, CE-126P, CE-140F, RAM card, SC61860, CE-150, CE-158, CE-1600P, CE-1600F, CE-151, CE-155, CE-161, CE-163F, CE-1600M, CE-1601M, CE-1638, CE-502B, 256K custom, superRAM r4, superRAM, host drive, bus ROM, LH5801, LH5803, Z80, Z-80]
+# end generated
 chapters:
   1: [01-introduction.md]
   2: [02-getting-started.md]

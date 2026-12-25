@@ -15,8 +15,7 @@ Calc-U-1600, in one folder per family of models with the same ROM:
 | [pc1421/](#pc1421--pc-1421) | PC-1421 |
 | [pc1261/](#pc1261--pc-1261) | PC-1261 |
 
-A preset (`.pc1500`, `.pc1500a`, `.pc1600`, `.pc1403`, `.pc1401`,
-`.pc1360`, `.pc1350`, `.pc1460`, `.pc1421`, `.pc1261`) builds a machine from a cold boot — modules, peripherals — and
+A preset (`.pc1600`, `.pc1403` and the like, by its model) builds a machine from a cold boot — modules, peripherals — and
 then types or loads a program; open one with **File ▸ Load Preset…** while a
 model of its folder runs. One with `family:` runs on every model of the
 folder and keeps the one that runs; one with `model:` needs that model and

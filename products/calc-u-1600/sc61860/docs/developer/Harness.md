@@ -1,7 +1,6 @@
 # The harness with the SC61860 models
 
-`calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1421, PC-1460, PC-1360, PC-1350, PC-1350J and PC-1261 as it runs the PC-1600 (`model PC-1403H`, a preset);
+`calcu --product c1600` runs the SC61860 models as it runs the PC-1600 (`model PC-1403H`, a preset);
 `--product c1403` is its alias that starts the PC-1403H instead of the
 startup model. The PC-1421 (presets `.pc1421`) is the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,

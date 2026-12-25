@@ -13,10 +13,10 @@ PC-1500A the first time), with its startup preset if you set one
 ([Presets](06-presets.md#startup-presets)). There is no separate power-on
 step.
 
-## The first steps on a PC-14xx, PC-13xx or PC-1261
+## The first steps on an SC61860 model
 
-The PC-1403H, PC-1403, PC-1460 and PC-1360 ask a question after a Cold boot, and
-the bundled startup presets answer it for you; the other models ask nothing. The PC-14xx then start as a
+[Some of these models](09-models.md#the-sc61860-models) ask a question after a Cold boot, and
+the bundled startup presets answer it for you. The PC-14xx then start as a
 calculator, in CAL mode. To run a line of BASIC on a PC-1403H:
 
 1. Choose **PC-1403H** in the model picker. The display shows `0.` and the
@@ -35,13 +35,12 @@ next kind of calculation: normal, financial (`FIN`), statistics (`STAT`).
 
 If you removed the startup preset, you see the question itself:
 
-| Model | It asks | Your answer |
-|---|---|---|
-| PC-1403H, PC-1403, PC-1460 | `MEMORY ALL CLEAR O.K.?` | Enter or Y |
-| PC-1360 | `RAM CARD S1 CLEAR O.K. ?` | Y |
+| It asks | Your answer |
+|---|---|
+| `MEMORY ALL CLEAR O.K.?` | Enter or Y |
+| `RAM CARD S1 CLEAR O.K. ?` (PC-1360) | Y |
 
-A PC-1360 or PC-1460 without a RAM card shows only `*`: they have no memory of
-their own for programs. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
+A model with no memory of its own shows only `*` without a RAM card. Put a card into slot 1 ([RAM cards](04-media.md#ram-cards)).
 
 ## The control bar and the Machine menu
 
@@ -64,15 +63,15 @@ Which model is the default is a setting
 the **▸** opens and closes a group there. **Machine ▸ Model ▸** in the menu bar
 has the same groups as submenus, and a click on a group only opens it.
 
-After the model picker come the memory slots (one on the PC-1500, PC-1500A, PC-1460, PC-1350 and PC-1350J, two on the PC-1600 and
-the PC-1360, none on the other models), and the peripherals:
+After the model picker come the memory slots, as many as the model has
+([The slot pickers](04-media.md#the-slot-pickers)), and the peripherals:
 
 - **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.
 - **PC-1600:** a printer picker (No printer, CE-150, CE-1600P) and the
   button **CE-158**.
-- **PC-1403H, PC-1403, PC-1460 and PC-1360:** the button **CE-140F**.
+- **SC61860 models with a disk drive port:** the button **CE-140F**.
 
-The button of the CE-126P on the PC-14xx, the PC-13xx and the PC-1261 is not in the bar
+The button of the CE-126P on the SC61860 models is not in the bar
 but at the left of the paper panel's header ([The CE-126P](05-peripherals.md#the-ce-126p)).
 
 While a printer or plotter with a cassette recorder is plugged in, the bar
@@ -112,12 +111,12 @@ plugged-in peripherals:
   ![The PC-1500 ROM Revision menu](images/02-rom-menu-pc1500.png)
 
 - **PC-1600:** **ROM Version** New (the default) or Old: the BASIC ROM.
-- **PC-1360:** **ROM Version** 5 (the default) or 2.
-- **PC-1350 and PC-1350J:** **ROM Version** 1 (the default) or 0.
+- **SC61860 models with several ROMs:** **ROM Version**, by its number
+  ([the versions of each](09-models.md#the-sc61860-models)).
 - **CE-1600P ROM**, while the CE-1600P is plugged in: New (the default) or
   Old ([The plotters](05-peripherals.md#the-plotters)).
 
-The PC-14xx and the PC-1261 have one ROM each and no choice here.
+A model with one ROM has no choice here.
 
 ![The Machine menu](images/02-machine-menu.png)
 
@@ -139,7 +138,7 @@ Your computer's keyboard drives the faceplate directly:
   it moves the slide switch between RUN and PRO, and **Shift+Tab** to RSV.
 - **Delete** is CL, on the PC-14xx C·CE, on the PC-1261 CL; **Shift+Delete** is SHIFT and
   that key. On the PC-13xx, Delete is DEL, and **Home** is CLS.
-- **Esc** is BRK on the PC-14xx, the PC-13xx and the PC-1261.
+- **Esc** is BRK on the SC61860 models.
 - A punctuation character that the faceplate has as a second legend
   (`!`, `#`, `@`, …) types directly; you don't press SHIFT first.
 - **Shift tapped on its own** taps the faceplate's SHIFT, for the next
@@ -192,7 +191,7 @@ Calc-U-1600 has the **Edit** menu, after File: **Copy Screen** and
 **Paste Text**.
 
 **Edit ▸ Copy Screen** works on the PC-1500, PC-1500A and PC-1600. On the
-PC-14xx, the PC-13xx and the PC-1261 it is disabled, because the real size of their
+SC61860 models it is disabled, because the real size of their
 displays is not known. It puts the LCD's dots on the clipboard as a picture
 at the real display's size. Here is a PC-1600 LCD, as it gets pasted:
 
