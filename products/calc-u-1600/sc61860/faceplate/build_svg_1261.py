@@ -3,7 +3,8 @@
 # requires-python = ">=3.10,<3.15"
 # dependencies = ["fonttools", "pyoxipng"]
 # ///
-"""Generate the layered, semantic SVG of the PC-1261 faceplate (the export model).
+"""Generate the layered, semantic SVG of the PC-1261 faceplate (the export model) and of its relatives:
+the PC-1260, the PC-1262 and the Japanese PC-1261.
 
 The PC-1261 shares nothing of the PC-140x panel: a wide window with two lines of 24 characters, small grey
 keys in three rows of ten with a row of function keys above, a brown numeric block on the right, and one slide
@@ -17,6 +18,12 @@ and indicators show, tied to the same cells. Seen from above nothing unlit shows
 The `-` key is on none of the photos: its place follows from the grid, its `>` from the ROM's key table with
 SHIFT [ROM:pc1261/bas-1261.rom@840C].
 
+The other models (--model) have the same body, key wells, window and glass: flat scans of them lie on this grid. The
+PC-1260 differs in its name only. The PC-1262 has light keys, a lighter brown, an orange rule and switch panel, and
+an outline around the A and Z rows. The Japanese PC-1261 and PC-1260 (1261j, 1260j) have light keys, dark grey number keys on a tinted
+area, a bezel without its silver end, no switch panel, no caption GRAD, and its kana right of the keys: with SHIFT
+above in red, without below; カナ in the place of SML, and ¥.
+
 Layers (bottom to top):
   case          dark lower case under the plate
   body          aluminium plate, brushed
@@ -27,9 +34,11 @@ Layers (bottom to top):
   switch-panel  the dark panel with the switch's print
   mode-switch   the slide switch
   keys          key wells, caps and cap labels; data-x/y/w/h = the key well
+  print-japanese  the Japanese PC-1261's kana and ¥
 
-Usage: build_svg_1261.py [--text 'line 1|line 2'] [--cursor ROW,COL] [--segments SHIFT,DEG | all]
-                         [--switch run|pro|rsv|off] [--segments-art] [--keep-svg] [--no-png] -o out.svg
+Usage: build_svg_1261.py [--model 1261|1260|1262|1261j|1260j] [--text 'line 1|line 2'] [--cursor ROW,COL]
+                         [--segments SHIFT,DEG | all] [--switch run|pro|rsv|off] [--segments-art] [--keep-svg]
+                         [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it and <name>-layout.json (key wells by the core's key ids; the dot
 grid, two rows of character cells; the indicator boxes by the core's indicator names; the segments' art; the
 switch's frame in whole pixels with its position; the lit-LCD palette). Without --text, --cursor and
@@ -106,8 +115,46 @@ CAPTION_Y = (435, 458)
 ERROR_BOX, ERROR_TEXT = (1305, 426, 1438, 463), (1315, 1429)
 GUARD_TEXT = (1565, 435, 2138, 454)
 
+# ---------------------------------------------------------------- models
+# What a model has of its own; the others inherit the PC-1261's. `rules`: the printed lines, x0, y0, x1, y1;
+# `panel`: the switch's panel, None without; `side`: the bezel's silver end at the right; `well`: a well's edge and floor.
+MODELS = {"1261": dict(
+    name="Calc-U-1261", japanese=False, alu=ALU, bezel=BEZEL, bezel_box=BEZEL_BOX, side=True, rule=WHITE, caps=CAPS,
+    well=("#12100d", "#262320"), bands=BANDS, band=(BAND, 0.54), shift_ink=SHIFT_INK, print=PRINT, panel=PANEL,
+    panel_top=None, switch_ink=(WHITE, WHITE), captions=CAPTIONS, frame=None,
+    rules=[(RULES_X[0], 897.5 + r * 182, RULES_X[1], 897.5 + r * 182) for r in (-1, 0, 1, 2)])}
+MODELS["1260"] = dict(MODELS["1261"], name="Calc-U-1260")
+LIGHT_CAPS = dict(CAPS, grey=("#dbd7cd", "#ebe8e0", "#a39d92", "#3d3d40"), orange=("#d09a35", "#e0b45c", "#8f6718", "#46361a"))
+MODELS["1262"] = dict(
+    MODELS["1261"], name="Calc-U-1262", alu="#cdd0cd", bezel=("#574c42", "#50463c", "#473d34"), rule="#c98a55",
+    caps=dict(LIGHT_CAPS, brown=("#574e44", "#6f655a", "#3a322b", "#f6f6f4"), red=("#dc634d", "#e98672", "#a04331", "#fbf3f0")),
+    well=("#3b332c", "#2b2520"), bands=[], shift_ink="#8e4f41", print="#4a3d37", panel="#50463c",
+    panel_top=("#cd8650", 311.5), switch_ink=("#5a3a22", WHITE),   # above its white line, and below
+    frame="M81,895 H1596.5 V1076.5 H1295.5 V1259.5 H81 Z", rules=[(77, 713, 1598, 713)])
+MODELS["1261j"] = dict(
+    MODELS["1261"], japanese=True, alu="#dbdad3", bezel=("#3c3a36", "#33302c", "#2a2723"), bezel_box=(72, 48, 2256, 534),
+    side=False, rule="#5b6cb4", logo_band="#505a68",
+    caps=dict(LIGHT_CAPS, brown=("#43484a", "#5a6062", "#292d2f", "#f6f6f4"), red=("#ea5a35", "#f28060", "#ab3a1d", "#fff6f2")),
+    well=("#33322e", "#24231f"), bands=[(76, 908, 1598, 1078), (76, 1077, 1285, 1255), (1612, 544, 2529, 1254)],
+    band=("#94999a", 0.48), shift_ink="#8f4a40", print="#45413e", panel=None, switch_ink=("#33302e", "#33302e"),
+    captions={n: x for n, x in CAPTIONS.items() if n != "GRAD"}, rules=[(77, 713, 1602, 713)])
+MODELS["1260j"] = dict(MODELS["1261j"], name="Calc-U-1260")
+M = MODELS["1261"]           # selected by build()
+
+# The kana right of the keys: key -> (with SHIFT, without); [] a kana in a frame, · the small kana of the one below;
+# the signs in the cells they stand in: ・ the middle dot, 、 。 low signs, ゛ ゜ high ones, 「 」 the brackets, ー the long sound.
+KANA_PRINT = {
+    "q": ("·", "[ア]"), "w": ("·", "イ"), "e": ("·", "ウ"), "r": ("·", "エ"), "t": ("·", "オ"),
+    "y": ("キ", "[カ]"), "u": ("ケ", "ク"), "i": ("[サ]", "コ"), "o": ("ス", "シ"), "p": ("ソ", "セ"),
+    "a": ("チ", "[タ]"), "s": ("·", "ツ"), "d": ("ト", "テ"), "f": ("ニ", "[ナ]"), "g": ("ネ", "ヌ"),
+    "h": ("[ハ]", "ノ"), "j": ("フ", "ヒ"), "k": ("ホ", "ヘ"), "l": ("ミ", "[マ]"), "eq": ("メ", "ム"),
+    "z": ("", "モ"), "x": ("·", "[ヤ]"), "c": ("·", "ユ"), "v": ("·", "ヨ"), "b": ("リ", "[ラ]"),
+    "n": ("レ", "ル"), "m": ("ワ", "ロ"), "dot": ("ヲ", "ン"),
+    "div": ("・", "、"), "mul": ("「", "」"), "plus": ("゜", "。"), "minus": ("゛", "ー"),
+}
+
 SEG_BOX = {}
-SEGMENTS_ART_FILE, SEGMENTS_ART_SCALE = "pc1261-segments.webp", 3
+SEGMENTS_ART_SCALE = 3
 
 # The slide switch: its frame in whole pixels (all of the switch lies in it), the slider's centre by position.
 MODE_SWITCH = dict(x=2374, y=156, w=110, h=208)
@@ -122,7 +169,7 @@ def defs():
     emit(f"<style>{svgkit.font_faces()}</style>")
     emit(f"""
 {svgkit.PLATE_FILTERS}{svgkit.ALU_LIGHT}<linearGradient id="bezelGrad" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="{BEZEL[0]}"/><stop offset="0.2" stop-color="{BEZEL[1]}"/><stop offset="1" stop-color="{BEZEL[2]}"/>
+  <stop offset="0" stop-color="{M["bezel"][0]}"/><stop offset="0.2" stop-color="{M["bezel"][1]}"/><stop offset="1" stop-color="{M["bezel"][2]}"/>
 </linearGradient>
 <linearGradient id="sideGrad" x1="0" y1="0" x2="1" y2="0">
   <stop offset="0" stop-color="#e2e6ea"/><stop offset="0.45" stop-color="#b4b9bf"/><stop offset="1" stop-color="#5f6368"/>
@@ -183,11 +230,11 @@ def body_and_prints():
     end()
     emit('<g id="brushed-plate" filter="url(#brushed)">')
     layer("body")
-    rect(PLATE, id="plate", rx=24, fill=ALU)
+    rect(PLATE, id="plate", rx=24, fill=M["alu"])
     end()
     layer("print-areas")
-    for b in BANDS:
-        rect(b, fill=BAND, fill_opacity="0.54")
+    for b in M["bands"]:
+        rect(b, fill=M["band"][0], fill_opacity=M["band"][1])
     end()
     emit("</g>")
     layer("lighting")
@@ -218,14 +265,15 @@ def key(ident, cx, cy, size, scheme, draw=None):
     """A key well of `size` around (cx, cy), its cap standing in the dark well; draw(x, y, colour) the label."""
     w, h = size
     x, y = round(cx - w / 2, 2), round(cy - h / 2, 2)
-    face, face_top, skirt, ink = CAPS[scheme]
+    face, face_top, skirt, ink = M["caps"][scheme]
+    edge, floor = M["well"]
     big = scheme in ("brown", "red")
     ml, mt, mb = (14, 12, 7) if big else (12, 12, 10)
     bx, by, bw, bh = x + ml, y + mt, w - 2 * ml, h - mt - mb
     emit(f'<g id="key-{ident}" class="key" data-x="{x}" data-y="{y}" data-w="{w}" data-h="{h}">')
     emit(f'<rect x="{x - 1}" y="{y + 1}" width="{w + 2}" height="{h + 2}" rx="13" fill="#ffffff" fill-opacity="0.45"/>')
-    emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#12100d"/>')
-    emit(f'<rect x="{x + 5}" y="{y + 5}" width="{w - 10:.1f}" height="{h - 10:.1f}" rx="8" fill="#262320"/>')
+    emit(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{edge}"/>')
+    emit(f'<rect x="{x + 5}" y="{y + 5}" width="{w - 10:.1f}" height="{h - 10:.1f}" rx="8" fill="{floor}"/>')
     emit(f'<rect x="{bx - 2:.1f}" y="{by:.1f}" width="{bw + 5:.1f}" height="{bh + 5:.1f}" rx="5" fill="#000" fill-opacity="0.75" filter="url(#soft2)"/>')
     # the skirt, the bevel towards the light and the face
     emit(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="4" fill="{skirt}"/>')
@@ -297,16 +345,20 @@ def keys():
 # ---------------------------------------------------------------- printed text
 def printed_text():
     layer("print-text")
-    for r in range(4):
-        y = 897.5 + (r - 1) * 182
-        emit(f'<line x1="{RULES_X[0]}" y1="{y}" x2="{RULES_X[1]}" y2="{y}" stroke="{PRINT}" stroke-width="4.5"/>')
-    red = SHIFT_INK
+    red, ink = M["shift_ink"], M["print"]
+    for x0, y0, x1, y1 in M["rules"]:
+        emit(f'<line x1="{x0}" y1="{y0}" x2="{x1}" y2="{y1}" stroke="{ink}" stroke-width="4.5"/>')
+    if M["frame"]:
+        emit(f'<path d="{M["frame"]}" fill="none" stroke="{ink}" stroke-width="4.5"/>')
     def path(d, cx, cy, width=2.8):
         emit(f'<path transform="translate({cx:.1f} {cy:.1f})" d="{d}" fill="none" stroke="{red}" '
              f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="miter"/>')
-    for i, t, ink, w in ((4, "DEL", red, 74), (5, "INS", red, 62), (6, "ON", PRINT, 56)):
-        label(func_x(i) - 5, 578, t, 29, ink, stroke=0.6, width=w)
+    for i, t, colour, w in ((4, "DEL", red, 74), (5, "INS", red, 62), (6, "ON", ink, 56)):
+        label(func_x(i) - 5, 578, t, 29, colour, stroke=0.6, width=w)
     for i, t, w in ((0, "HELP", 99), (1, "SML", 81), (3, "CA", 53)):
+        if t == "SML" and M["japanese"]:
+            label(num_x(i) - 7, 568.5, "カナ", 28, red, family=("PCGothicJP", FONT_JP), width=62)
+            continue
         label(num_x(i) - 7, 568.5, t, 28, red, stroke=0.6, width=w)
     y = 760
     for i, t in enumerate(["!", '"', "#", "$", "%", "&", "?", ":", ",", ";"]):
@@ -327,7 +379,7 @@ def printed_text():
     path("M-17,-9 Q-14,-13 -9,-13 H18 M-7,-13 Q-7,4 -13,14 M7,-13 V8 Q7,15 14,13", num_x(0) - 3, y, 3)
     path("M-23,1 L-18,-1 L-11,13 L-2,-14 H23", num_x(1) - 4, y)
     path("M-13,-12 L13,0 L-13,12", num_x(3) - 6, y)
-    label(letter_x(7) - 2, 1127.5, "SPC", 24, PRINT, stroke=0.6, width=63)
+    label(letter_x(7) - 2, 1127.5, "SPC", 24, ink, stroke=0.6, width=63)
     x, y = ENTER_X - 4, 1128   # P<->NP, 98 wide
     label(x - 41, y, "P", 23, red, stroke=0.6)
     label(x + 30, y, "NP", 23, red, stroke=0.6)
@@ -335,24 +387,71 @@ def printed_text():
     end()
 
 
+def japanese_print():
+    """The kana right of the keys and ¥, placed by the key wells."""
+    layer("print-japanese")
+    red, ink = M["shift_ink"], M["print"]
+
+    def lines(d, x, y, colour, width=2.0):
+        emit(f'<path transform="translate({x:.1f} {y:.1f})" d="{d}" fill="none" stroke="{colour}" stroke-width="{width}"/>')
+
+    def kana(x, y, text, colour):
+        signs = {  # a character cell of 34 x 36, open where its sign stands
+            "・": "M-17,-18 h34 v36 h-34 z", "ー": "M-17,-18 h34 v36 h-34 z M-10,0 h20",
+            "、": "M-17,2 v-20 h34 v36 h-20", "。": "M-17,2 v-20 h34 v36 h-20",
+            "゜": "M-3,-18 h20 v36 h-34 v-20", "゛": "M-3,-18 h20 v36 h-34 v-20",
+            "「": "M-19,12 v-26 h16", "」": "M19,-12 v26 h-16"}
+        if text == "·":
+            emit(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4.6" fill="{colour}"/>')
+        elif text in signs:
+            lines(signs[text], x, y, colour)
+            for d in {"、": ["M-19,10 l8,8"], "゛": ["M-20,-20 l5,8", "M-11,-22 l5,8"]}.get(text, []):
+                lines(d, x, y, colour, 4)
+            if text == "・":
+                emit(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="{colour}"/>')
+            elif text in "。゜":
+                emit(f'<circle cx="{x - 15:.1f}" cy="{y + (14 if text == "。" else -14):.1f}" r="5.2" fill="none" '
+                     f'stroke="{colour}" stroke-width="2"/>')
+        else:
+            if text.startswith("["):
+                text = text[1]
+                lines("M-18,-19 h36 v38 h-36 z", x, y, colour, 1.8)
+            emit(f'<text x="{x:.1f}" y="{y + 11.5:.1f}" font-family="{FONT_JP}" font-size="31" fill="{colour}" '
+                 f'text-anchor="middle">{text}</text>')
+
+    wells = svgkit.keymap("\n".join(svgkit.out))
+    for name, (shifted, plain) in KANA_PRINT.items():
+        w = wells[name]
+        numeric = w["w"] > LETTER[0]
+        x, y = w["x"] + w["w"] / 2 + (105 if numeric else 71), w["y"] + w["h"] / 2
+        if shifted:
+            kana(x, y - (35 if numeric else 25), shifted, red)
+        kana(x, y + (31 if numeric else 28), plain, ink)
+    label(num_x(2) - 7, 755, "¥", 26, red, stroke=0.6)
+    end()
+
+
 # ---------------------------------------------------------------- display
 def display(text, cursor, segments):
     layer("display")
-    x0, y0, x1, y1 = BEZEL_BOX
+    x0, y0, x1, y1 = M["bezel_box"]
     emit(f'<rect x="{x0 - 7}" y="{y0 - 5}" width="{x1 - x0 + 14}" height="{y1 - y0 + 9}" rx="6" fill="url(#rimGrad)"/>')
-    rect((x1 - 8, y0 - 5, RIM, y1 + 4), fill="url(#sideGrad)")
-    rect(BEZEL_BOX, rx=5, fill="url(#bezelGrad)")
+    if M["side"]:
+        rect((x1 - 8, y0 - 5, RIM, y1 + 4), fill="url(#sideGrad)")
+    rect(M["bezel_box"], rx=5, fill="url(#bezelGrad)")
+    if "logo_band" in M:
+        rect((x0, y0 + 7, x1, BEZEL_RULE), fill=M["logo_band"])
     emit(f'<path d="M{x0 + 6},{y0 + 9} H{x1 - 4}" stroke="#ffffff" stroke-opacity="0.16" stroke-width="5"/>')
     emit(f'<path d="M{x0 + 4},{y1 - 22} H{x1 - 4}" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4"/>')
-    emit(f'<line x1="{x0}" y1="{BEZEL_RULE}" x2="{x1}" y2="{BEZEL_RULE}" stroke="{WHITE}" stroke-width="5.5"/>')
-    rich(166, 113, "Calc-U-1261", 62, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=386)
+    emit(f'<line x1="{x0}" y1="{BEZEL_RULE}" x2="{x1}" y2="{BEZEL_RULE}" stroke="{M["rule"]}" stroke-width="5.5"/>')
+    rich(166, 113, M["name"], 62, color=WHITE, family=FONT_LOGO, weight=700, anchor="start", fit=386)
     label(835, 124, "POCKET COMPUTER", 28, WHITE, stroke=0.8, width=414)
     # the window
     rect(FRAME, rx=13, fill="url(#rimGrad)", stroke="#0d0a07", stroke_width="2")
     fx0, fy0, fx1, fy1 = FRAME
     rect((fx0 + 6, fy0 + 6, fx1 - 6, fy1 - 6), rx=9, fill="none", stroke="#6d7177", stroke_width="2.5")
     rect(WINDOW, rx=5, fill="url(#windowGrad)")
-    for t, (a, b) in CAPTIONS.items():
+    for t, (a, b) in M["captions"].items():
         ink_text(a, b, *CAPTION_Y, t, PRINT, 400, stroke=0.5)
     rect(ERROR_BOX, fill="#141414")
     ink_text(*ERROR_TEXT, *CAPTION_Y, "ERROR", WHITE, 400, stroke=0.5)
@@ -414,14 +513,24 @@ def indicators(segments):
 # ---------------------------------------------------------------- the slide switch
 def mode_switch(position):
     layer("switch-panel")
-    rect(SWITCH_PANEL, fill=PANEL)
-    line = f'fill="none" stroke="{WHITE}" stroke-width="4"'
+    x0, y0, x1, y1 = SWITCH_PANEL
+    if M["panel"]:
+        rect(SWITCH_PANEL, fill=M["panel"])
+    if M["panel_top"]:
+        colour, foot = M["panel_top"]
+        rect((x0, y0, x1, foot), fill=colour)
+        rect((x0, foot, x1, foot + 5), fill=WHITE)
+    on_ink, off_ink = M["switch_ink"]
+    line = lambda ink: f'fill="none" stroke="{ink}" stroke-width="4"'   # noqa: E731
     for t, (x0, y0, x1, y1), width in (("ON", (2380, 106, 2477, 149), 56), ("OFF", (2381, 372, 2477, 414), 78)):
-        emit(f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" {line}/>')
-        label((x0 + x1) / 2, (y0 + y1) / 2, t, 28, WHITE, stroke=0.8, width=width)
+        ink = on_ink if t == "ON" else off_ink
+        emit(f'<rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" {line(ink)}/>')
+        label((x0 + x1) / 2, (y0 + y1) / 2, t, 28, ink, stroke=0.8, width=width)
     for t, p, width in (("RSV", "rsv", 79), ("PRO", "pro", 79), ("RUN", "run", 79)):
-        label(2321, SLIDER_Y[p] + 0.5, t, 27, WHITE, stroke=0.8, width=width)
-    emit(f'<path d="M2380,128 H2368 V285 H2374 M2368,188 H2374 M2368,235 H2374 M2368,330 V393 H2381" {line}/>')
+        label(2321, SLIDER_Y[p] + 0.5, t, 27, on_ink, stroke=0.8, width=width)
+    on, off = "M2380,128 H2368 V285 H2374 M2368,188 H2374 M2368,235 H2374", "M2368,330 V393 H2381"
+    for d, ink in ([(f"{on} {off}", on_ink)] if on_ink == off_ink else [(on, on_ink), (off, off_ink)]):
+        emit(f'<path d="{d}" {line(ink)}/>')
     end()
     layer("mode-switch")
     f = MODE_SWITCH
@@ -437,8 +546,10 @@ def mode_switch(position):
     end()
 
 
-def build(text="", cursor=None, segments=frozenset(), position="run"):
+def build(text="", cursor=None, segments=frozenset(), position="run", model="1261"):
     """The SVG and its layout."""
+    global M
+    M = MODELS[model]
     svgkit.out.clear()
     SEG_BOX.clear()
     emit(svgkit.svg_open(W, H))
@@ -448,13 +559,15 @@ def build(text="", cursor=None, segments=frozenset(), position="run"):
     display(text, cursor, segments)
     mode_switch(position)
     keys()
+    if M["japanese"]:
+        japanese_print()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
     x0, y0, x1, y1 = GLASS
     lcd = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, dots_x0=DOTS_X, dots_y0=DOTS_Y, dot_pitch=PITCH, dot=round(DOT, 3),
                chars=CHARS, lines=LINES, cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_x=CELL_X, cell_y=CELL_Y)
     return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=SEGMENTS_ART_FILE, scale=SEGMENTS_ART_SCALE),
+                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
                  "power_switch": dict(MODE_SWITCH, position=position),
                  "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
 
@@ -462,15 +575,16 @@ def build(text="", cursor=None, segments=frozenset(), position="run"):
 INDICATORS = (*WORDS, *BARS)
 
 
-def segments_art():
+def segments_art(model="1261"):
     """The SVG of the segments' art and the layout: every indicator lit, nothing else, on a clear ground; the
     glass at SEGMENTS_ART_SCALE pixels to a unit."""
-    _, layout = build(segments=frozenset(INDICATORS))
+    _, layout = build(segments=frozenset(INDICATORS), model=model)
     return svgkit.group_art("lcd-segments", layout["lcd"], SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"]), layout
 
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--model", choices=MODELS, default="1261")
     ap.add_argument("--text", default="", help="LCD text, its lines separated by | (default: LCD off)")
     ap.add_argument("--cursor", default="", help="ROW,COL of the cursor (default: none)")
     ap.add_argument("--segments", default="", help="lit indicators, e.g. SHIFT,DEG, or all")
@@ -484,7 +598,7 @@ def main():
     segments = set(INDICATORS) if a.segments == "all" else set(a.segments.split(",")) - {""}
     if segments - set(INDICATORS):
         ap.error(f"no such indicator: {', '.join(sorted(segments - set(INDICATORS)))}")
-    svg, layout = segments_art() if a.segments_art else build(a.text, cursor, segments, a.switch)
+    svg, layout = segments_art(a.model) if a.segments_art else build(a.text, cursor, segments, a.switch, a.model)
     svgkit.finish(a.out, svg, layout, a.keep_svg, a.no_png)
 
 

@@ -78,7 +78,12 @@ class Switch:
     """A slide switch: `frame` (x, y, w, h) in whole pixels holds all that differs between its positions."""
     name: str
     frame: tuple
-    positions: tuple        # the first is the faceplate's
+    positions: tuple        # as they lie in the slot, downwards or to the right
+    rest: str = ""          # the faceplate's position (default: the first)
+
+    def at(self, state):
+        """The position the state gives the slider."""
+        return state.switch.get(self.name, self.rest or self.positions[0])
 
 
 @dataclass
@@ -186,7 +191,7 @@ def label(x, y, text, cap, colour, family="sans", weight=400, width=None, stretc
     base = y + cap / 2 - (0.08 * cap if family == "jp" else 0)
     s = f' stroke="{colour}" stroke-width="{stroke / min(sx, sy):.2f}" stroke-linejoin="round"' if stroke else ""
     st = ' font-style="italic"' if family == "math" else ""
-    emit(f'<text transform="matrix({sx:.5f} 0 {-italic * sy:.5f} {sy:.5f} {left + italic * cap / 2:.2f} {base:.2f})" '
+    emit(f'<text transform="matrix({sx:.5f} 0 {-italic * sy:.5f} {sy:.5f} {left - italic * cap / 2:.2f} {base:.2f})" '
          f'font-family="{FAMILIES[family][1]}" font-size="100" font-weight="{weight}"{st} fill="{colour}"{s} '
          f'style="font-kerning:none">{svgkit.escape(text)}</text>')
 
@@ -389,8 +394,7 @@ def slide_switch(switch, position, vertical=True, slider=0.5, well="#0c0c0c", sl
     """A slide switch in its frame, its slider (`slider` of the slot's length) at `position`, the positions evenly
     along the slot in their order (downwards, or to the right)."""
     x, y, w, h = switch.frame
-    order = sorted(switch.positions, key=switch.positions.index)
-    f = order.index(position) / max(1, len(order) - 1)
+    f = switch.positions.index(position) / max(1, len(switch.positions) - 1)
     layer(f"switch-{switch.name}")
     rect((x, y, x + w, y + h), rx=radius, fill=well)
     e = 0.1 * min(w, h)
@@ -429,7 +433,7 @@ def build(model, draw, state):
                         h=round(m.box[3] - m.box[1], 2), caption="" if m.kind == "bar" else m.text or n)
                 for n, m in g.marks.items()}
     switches = {s.name: dict(zip("xywh", s.frame), positions=list(s.positions),
-                             position=state.switch.get(s.name, s.positions[0])) for s in p.switches}
+                             position=s.at(state)) for s in p.switches}
     return svg, p, {"size": [w, h], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": segments,
                     "segments_art": dict(scale=SEGMENTS_ART_SCALE), "switches": switches,
                     "palette": dict(ink=g.ink, dot_opacity=g.dot_opacity)}
