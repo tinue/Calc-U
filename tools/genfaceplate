@@ -22,6 +22,8 @@ Options of generate:
   --jobs N          faceplates drawn side by side (default 4)
 Every other option goes to the generator as it is: --text 'LINE 1|LINE 2', --segments all, --switch power=off, --segments-art ...
 
+tools/genfaceplate.md is the guide for agents: which options a model takes, the indicators' names, the layout JSON.
+
 png and webp need Google Chrome (faceplate/render.sh), webp also cwebp (faceplate/webp.sh). The pictures and key tables
 the frontends ship are written by each product's faceplate/build.sh. Exit status: 0, 1 when a faceplate failed, 2 for a
 usage error.

@@ -53,7 +53,8 @@ help tree `tools/helptool/tests/fixtures/good/`.
 ## genfaceplate: draw a faceplate
 
 `tools/genfaceplate` is the entry point of every product's faceplate generators. It finds them by itself
-(`products/**/faceplate/build_svg*.py`) and asks each for its models.
+(`products/**/faceplate/build_svg*.py`) and asks each for its models. Agents: read `tools/genfaceplate.md` before drawing or
+changing a faceplate.
 
 ```sh
 tools/genfaceplate list                                   # every model; `list 1360` those matching a word
