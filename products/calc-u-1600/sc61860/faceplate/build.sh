@@ -5,7 +5,7 @@
 #   pc1401.webp, pc1402.webp, pc1403.webp, pc1403h.webp               (build_svg.py)
 #   pc1360.webp                                                    (build_svg_1360.py, the PC-1360's own generator)
 #   pc1350.webp, pc1350jp.webp                                     (build_svg_1360.py: the PC-1350 and the Japanese one;
-#                                                                  no frontend shows them yet)
+#                                                                  no frontend shows them yet, git-ignored)
 #   pc1403h-power-off.webp, pc1401-power-off.webp, pc1360-power-off.webp
 #                                                                 (overlay.py: the POWER switch at OFF, its frame only,
 #                                                                  of the PC-1403H, the PC-1401 and the PC-1360; the

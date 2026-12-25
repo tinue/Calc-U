@@ -7,7 +7,7 @@
 |---|---|
 | `frontends/qt6/resources/faceplates/pc1500.webp`, `pc1500A.webp` | the PC-1500 and PC-1500A faceplates (4000 x 1760), LCD off |
 | `frontends/qt6/resources/faceplates/pc1600.webp` | the PC-1600 faceplate (4000 x 1777), LCD off |
-| `frontends/qt6/resources/faceplates/pc1600K.webp` | the PC-1600K faceplate (4000 x 1777), LCD off |
+| `frontends/qt6/resources/faceplates/pc1600K.webp` | the PC-1600K faceplate (4000 x 1777), LCD off; no app shows it, so it is git-ignored |
 | `app/KeyLayout/PC1500KeyLayout.cpp`, `PC1600KeyLayout.cpp` | the key rectangles (`keys.py`; the PC-1500A shares the PC-1500's, the PC-1600K the PC-1600's) |
 
 The Qt and Web frontends both take the images from `frontends/qt6/resources/faceplates/`.
