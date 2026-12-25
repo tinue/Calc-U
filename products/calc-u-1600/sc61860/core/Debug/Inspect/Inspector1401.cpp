@@ -33,7 +33,7 @@ std::string decodePrinter(std::uint8_t v) {
 
 } // namespace
 
-Inspector1401::Inspector1401(const Board1401& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
+Inspector1401::Inspector1401(const Sc61860Board& board, const char* cpu, std::uint16_t ramStart, const SystemRam& sys,
                              bool financial, std::function<Port11Plugs()> plugs)
     : Sc61860Inspector(board, ramStart, sys,
                        financial ? Layout{.fixed = kFixed1421, .system = kSystem, .ramEnd = kRamEnd, .displayRam = 0x6000,

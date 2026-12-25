@@ -6,19 +6,16 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1261.hpp"
 #include "Board/Board1350.hpp"
 #include "Board/Board1360.hpp"
-#include "Board/Board1401.hpp"
 #include "Board/Board1403.hpp"
 #include "Test1403.hpp"
 #include "TestHarness.hpp"
 
-using c1403::Board1261;
 using c1403::Board1350;
 using c1403::Board1360;
-using c1403::Board1401;
 using c1403::Board1403;
+using c1403::Board;
 using c1403::Sc61860Lcd;
 
 TEST(board1403_ram_and_open_bus) {
@@ -204,16 +201,16 @@ TEST(board1403_out5_reaches_ia8) {
 // at 2000 on the PC-1401, so the ROM's probe finds 3800; the display RAM at
 // 6000 with an image at 7000; the BASIC ROM at 8000, not writable.
 TEST(board1401_ram_display_and_rom) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     std::vector<std::uint8_t> basic(0x8000, 0x5A);
-    b.loadRoms({}, basic);
+    c1403::test::loadRoms(b, {{}, basic});
     b.write(0x3800, 0x11);
     b.write(0x47FF, 0x22);
     CHECK_EQ(b.read(0x3800), 0x11);
     CHECK_EQ(b.read(0x47FF), 0x22);
     b.write(0x2000, 0x33);
-    CHECK_EQ(b.read(0x2000), Board1401::kOpenBus);
-    CHECK_EQ(b.read(0x4800), Board1401::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
+    CHECK_EQ(b.read(0x4800), Board::kOpenBus);
     CHECK(!b.writable(0x37FF));
     b.write(0x603D, 0x40);
     CHECK_EQ(b.read(0x603D), 0x40);
@@ -223,7 +220,7 @@ TEST(board1401_ram_display_and_rom) {
     CHECK_EQ(b.read(0x8000), 0x5A);
     CHECK(!b.writable(0x8000));
     CHECK_EQ(b.banks(), 0);
-    Board1401 large = c1403::test::board1401(c1403::kPc1402);
+    Board large = c1403::test::boardOf(c1403::kPc1402);
     large.write(0x2000, 0x44);
     CHECK_EQ(large.read(0x2000), 0x44);
 }
@@ -234,7 +231,7 @@ TEST(board1401_display_frame) {
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(8, 4), 0x27);
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(9, 0), 0x67);
     CHECK_EQ(Sc61860Lcd::pc1401().columnOffset(16, 4), 0x40);
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     b.write(0x6067, 0x7F);   // position 9, its left column
     b.write(0x603C, 0x08);   // STAT
     b.outC(0x01);
@@ -254,7 +251,7 @@ TEST(board1401_display_frame) {
 // Phase-2 keys on IB1-IB6, phase-1 keys between IA lines; the POWER switch at
 // OFF makes IB1 read high, ACK and DIN come in on IB7 and IB8.
 TEST(board1401_key_matrix_and_power_switch) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1401);
+    Board b = c1403::test::boardOf(c1403::kPc1401);
     auto& k = b.keyboard();
     CHECK(!k.press("sml", true));
     CHECK(k.press("cal", true));      // IB1 x IA5
@@ -279,12 +276,12 @@ TEST(board1401_key_matrix_and_power_switch) {
 // financial keys where the PC-1401 has its function keys (IB4-IB6), the
 // shared keys where the PC-1401 has them; its symbols those of its glass.
 TEST(board1421_ram_keys_and_symbols) {
-    Board1401 b = c1403::test::board1401(c1403::kPc1421);
-    CHECK_EQ(b.ramStart(), 0x3800);
+    Board b = c1403::test::boardOf(c1403::kPc1421);
+    CHECK(b.ram(0x3800) && !b.ram(0x37FF));
     CHECK_EQ(b.cyclesPerSecond(), 256'000u);
     b.write(0x3800, 0x11);
     CHECK_EQ(b.read(0x3800), 0x11);
-    CHECK_EQ(b.read(0x2000), Board1401::kOpenBus);
+    CHECK_EQ(b.read(0x2000), Board::kOpenBus);
     auto& k = b.keyboard();
     CHECK(!k.press("sin", true));
     CHECK(!k.press("lpar", true));
@@ -549,11 +546,11 @@ TEST(board1350_key_matrix_link_and_power_switch) {
 // The PC-1261: RAM at 4000-67FF, the two display controllers at 2000 and
 // 2800 with their images at 3000 and 3800, the BASIC ROM at 8000.
 TEST(board1261_addresses) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     std::vector<std::uint8_t> cpu(0x2000, 0), basic(0x8000, 0);
     basic.front() = 0x11;
     basic.back() = 0x22;
-    b.loadRoms(cpu, basic);
+    c1403::test::loadRoms(b, {cpu, basic});
     CHECK_EQ(b.read(0x8000), 0x11);
     CHECK_EQ(b.read(0xFFFF), 0x22);
     CHECK(!b.writable(0x8000));
@@ -562,7 +559,7 @@ TEST(board1261_addresses) {
     CHECK_EQ(b.read(0x4000), 0x33);
     CHECK_EQ(b.read(0x67FF), 0x44);
     CHECK(b.ram(0x67FF) && !b.ram(0x6800) && !b.ram(0x3FFF));
-    CHECK_EQ(b.read(0x6800), Board1261::kOpenBus);
+    CHECK_EQ(b.read(0x6800), Board::kOpenBus);
     b.write(0x20BF, 0x55);
     b.write(0x28BF, 0x66);
     CHECK_EQ(b.read(0x30BF), 0x55);
@@ -577,7 +574,7 @@ TEST(board1261_addresses) {
 
 // Two lines of 24 characters over both controllers, and the symbols.
 TEST(board1261_display_frame) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     struct At {
         std::uint16_t address;
         int x, y;
@@ -607,7 +604,7 @@ TEST(board1261_display_frame) {
 // The slide switch joins IB4 with IB1 at RSV, IB2 at PRO, IA8 at OFF, with
 // nothing at RUN; the export model's strap joins IB4 with IB3.
 TEST(board1261_slide_switch_and_strap) {
-    Board1261 b;
+    Board b = c1403::test::boardOf(c1403::kPc1261);
     auto& k = b.keyboard();
     const auto ib4 = [&](std::uint8_t strobe) {
         b.outB(strobe);

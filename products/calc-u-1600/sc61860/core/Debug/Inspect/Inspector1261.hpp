@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1261.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1261's INSPECTOR views (Sc61860Inspector): its Pointers rows,
@@ -16,7 +15,7 @@ namespace c1403 {
 
 class Inspector1261 final : public Sc61860Inspector {
 public:
-    Inspector1261(const Board1261& board, const SystemRam& sys, std::function<Port11Plugs()> plugs);
+    Inspector1261(const Sc61860Board& board, const SystemRam& sys, std::function<Port11Plugs()> plugs);
 
 private:
     std::vector<std::string> pointers() const override;

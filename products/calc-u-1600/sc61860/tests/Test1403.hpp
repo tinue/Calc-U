@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board1401.hpp"
+#include "Board/Board.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
@@ -119,11 +119,14 @@ template <class Test> void forEachModel(Test test) {
     }
 }
 
-// The PC-1401 generation's board of `model` (Models1403), its ROMs not loaded.
-inline Board1401 board1401(const char* model) {
-    const Model1403& m = *modelOf(model);
-    return Board1401(m.ramStart, m.cyclesPerSecond, *m.keys, *m.panel);
-}
+// The clock of every model but the PC-1401 and PC-1402.
+inline constexpr std::uint32_t kCyclesPerSecond = 256'000;
+
+// The board of `model`, its ROMs not loaded.
+inline Board boardOf(const char* model, int soundRate = 0) { return makeBoard(*modelOf(model), soundRate); }
+
+// `roms`: the CPU ROM, then the BASIC ROM or the banks.
+inline void loadRoms(Board& b, std::vector<std::span<const std::uint8_t>> roms) { b.loadRoms(roms); }
 
 // The PC-1403H's and PC-1403's key names.
 inline std::set<std::string> coreKeys(const Sc61860Keyboard::Matrix& m = Sc61860Keyboard::pc1403()) {
