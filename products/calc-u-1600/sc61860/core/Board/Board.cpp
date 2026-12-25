@@ -118,7 +118,7 @@ std::uint8_t Board::peekSlow(std::uint16_t a) const {
         return o ? lcd_.read(*o) : kOpenBus;
     }
     if (r->kind != Kind::Register || !r->readable) return kOpenBus;
-    const std::uint8_t v = reg(r->reg);
+    const std::uint8_t v = reg(r->reg) & r->bits;
     if (r->reg == Register::DataLines) return static_cast<std::uint8_t>(v & 0x0F);
     if (r->reg == Register::Bank) return static_cast<std::uint8_t>(v | (ack_ ? 0x80 : 0x00));
     return v;
@@ -169,7 +169,8 @@ void Board::writeRegister(const Region& r, std::uint8_t v) {
     case Register::DataLines: drive(Port11Lines{lines_.busy, lines_.xout, static_cast<std::uint8_t>(v & 0x0F)}); break;
     case Register::Busy: drive(Port11Lines{(v & 0x01) != 0, lines_.xout, lines_.data}); break;
     case Register::Bank: remap(Kind::Bank); break;
-    case Register::Slot: remap(Kind::Cards); break;
+    case Register::Slot:
+    case Register::CardPage: remap(Kind::Cards); break;
     case Register::Strobe:
     case Register::Unused: break;
     }

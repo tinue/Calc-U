@@ -307,6 +307,16 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
     CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("mode (held)"));
+    // The PC-1475: INS, DEL and BS beside C·CE and BASIC, the PC-1403's shifted characters.
+    map = typing.keyboardMap(calcu::machine::ModelId{"PC-1475"});
+    CHECK(map != nullptr);
+    if (!map) return;
+    CHECK_EQ(keys(NamedKey::Tab), std::string("basic (held)"));
+    CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Backspace), std::string("bs (held)"));
+    CHECK_EQ(keys(NamedKey::Home), std::string("cce (held)"));
+    CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift i"));
     // The PC-1261's slide switch: Tab MODE, Shift+Tab SHIFT, MODE.
     map = typing.keyboardMap(calcu::machine::ModelId{"PC-1261"});
     CHECK(map != nullptr);

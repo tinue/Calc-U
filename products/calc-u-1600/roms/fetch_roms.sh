@@ -57,6 +57,9 @@
 #     -- dumps/pc1360v2/b0-1360.rom ...: the banks of ROM version 2 that differ
 #        from version 5 (its mask ROM and bank 6 are version 5's images, so
 #        they are fetched once).
+#   PC1475-CPU.bin, PC1475-BANK0.bin ... PC1475-BANK7.bin
+#     -- dumps/pc1475/cpu-1475.rom, b0-1475.rom ... b7-1475.rom: the PC-1475's
+#        mask ROM and the eight banks of its system ROM.
 #   PC1350-CPU.bin, PC1350-BASIC.bin
 #     -- dumps/pc1350/cpu-1350.rom, bas-1350.rom: the PC-1350's, ROM version 1.
 #   PC1350V0-BASIC.bin
@@ -169,6 +172,17 @@ fetch_if_needed "$ROMS_DIR/PC1360V2-BANK3.bin" 4d0db274e775cd51119184f911c0f1bc 
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK4.bin" 2d8367f3af511abf57f8185fbf566f9b "$PC1360V2_BASE/b4-1360.rom"
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK5.bin" 08391c2ebaa8b397b5920e11d9622e2e "$PC1360V2_BASE/b5-1360.rom"
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK7.bin" 31c9dd3b5f2bebd75aab95659f2f329f "$PC1360V2_BASE/b7-1360.rom"
+
+PC1475_BASE="$PC1403_REPO/dumps/pc1475"
+fetch_if_needed "$ROMS_DIR/PC1475-CPU.bin"   a414496aac5ffb97100a790fd55cecff "$PC1475_BASE/cpu-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK0.bin" 218c87934a8af4d102866179c53b3d9b "$PC1475_BASE/b0-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK1.bin" ad6f07f3b06bae56f4d169ef4eb9d3e9 "$PC1475_BASE/b1-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK2.bin" 55ab5f14df40121bf2defa386099e081 "$PC1475_BASE/b2-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK3.bin" 03ef4275df220a7af3e3780e204b2dee "$PC1475_BASE/b3-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK4.bin" 81570f174e218851947935abb2cbfbfd "$PC1475_BASE/b4-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK5.bin" 92bfba56fc29f506ceaf6b867d4674c1 "$PC1475_BASE/b5-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK6.bin" 9d7a60bed0e5a90a17b7510862ef6d73 "$PC1475_BASE/b6-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK7.bin" 4302504c030ed669879027018d2fb804 "$PC1475_BASE/b7-1475.rom"
 
 PC1350_BASE="$PC1403_REPO/dumps/pc1350"
 fetch_if_needed "$ROMS_DIR/PC1350-CPU.bin"   720d02aaf0c39aa36688b8b776a3f009 "$PC1350_BASE/cpu-1350.rom"

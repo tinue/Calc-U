@@ -6,7 +6,7 @@
 #include <vector>
 
 // The RAM card slots of a board and how their cards answer the CPU: the
-// PC-1360's two, the PC-1460's and the PC-1350's one. The board's address
+// PC-1360's and the PC-1475's two, the PC-1460's and the PC-1350's one. The board's address
 // decoding (Board) says where the cards' region lies. A card comes and goes at
 // any time and keeps its bytes (it has a battery of its own): a cold start does
 // not clear it, the ROM does.
@@ -36,19 +36,29 @@ public:
         // is read off the ROM's uses (unverified); below the cards it reads
         // the open bus.
         Pair,
+        // The PC-1475's: the PC-1360's two, and the card page register drives
+        // their address lines A15 and A16, so that a card of 64 KB (CE-2H64M)
+        // fits. The ROM reaches its second half only as the RAM file card F:
+        // in slot 2 [ROM:pc1475/b4-1475.rom@7E0B]; as memory it is the first
+        // 32 KB. A smaller card ignores the lines it lacks, which its size
+        // probe looks for [ROM:pc1475/b4-1475.rom@7D47].
+        PagedPair,
     };
     static constexpr std::uint8_t kSlotBanked = 0x04;   // SLOT: one card at a time
 
     // The slots empty.
     RamCards(Board& board, Layout layout) : board_(board), layout_(layout) {}
 
-    static constexpr int slotCount(Layout l) { return l == Layout::None ? 0 : l == Layout::Pair ? 2 : 1; }
+    static constexpr int slotCount(Layout l) { return l == Layout::None ? 0 : pair(l) ? 2 : 1; }
+    static constexpr bool pair(Layout l) { return l == Layout::Pair || l == Layout::PagedPair; }
     int slotCount() const { return slotCount(layout_); }
 
     // The sizes a card comes in: 2, 4, 8, 16 and 32 KB.
     static bool fits(std::size_t bytes) { return bytes >= 0x800 && bytes <= 0x8000 && (bytes & (bytes - 1)) == 0; }
     // The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
     static bool fits1350(std::size_t bytes) { return bytes == 0x2000 || bytes == 0x4000; }
+    // The PC-1475's slots: 64 KB too.
+    static bool fits1475(std::size_t bytes) { return fits(bytes) || bytes == 0x10000; }
 
     // The card in slot 0 (slot 1) or 1 (slot 2): its bytes; false (the slot
     // unchanged) for a size that does not fit or a slot the board lacks.
@@ -66,9 +76,9 @@ public:
     std::vector<std::uint8_t> cardSwitchedOff(int slot) const;
     // The lowest address the cards fill as the CPU reaches them now, their
     // repeats left out; with no card the end of the cards' range (10000, the
-    // PC-1350's 6000, where its own RAM starts). The PC-1360's: a card alone
-    // (SLOT 04) at the top, 10000 less its size; stacked cards from the lower
-    // one's start.
+    // PC-1350's 6000, where its own RAM starts). The PC-1360's and the
+    // PC-1475's: a card alone (SLOT 04) at the top, 10000 less its size, of 64
+    // KB the 32 KB the CPU sees; stacked cards from the lower one's start.
     std::uint32_t cardsStart() const;
 
     // The card's byte the CPU reaches at `a`, an address of the cards'
@@ -85,7 +95,7 @@ public:
         if (layout_ == Layout::BelowRam && a >= kSystemCells && a < kSystemCells + kSavedCells) ++revisions_[0];
     }
 
-    // Whether port F selects the PC-1360's RAM bank C1.
+    // Whether port F selects RAM bank C1 of a pair.
     void selectC1(bool c1) { c1_ = c1; }
     bool c1() const { return c1_; }
 
@@ -104,8 +114,14 @@ private:
 
     bool has(int slot) const { return slot >= 0 && slot < slotCount(); }
     static std::size_t index(int slot) { return static_cast<std::size_t>(slot); }
-    // The cell at `a` with RAM bank C1 (true) or C0 selected.
-    std::optional<Cell> cell(std::uint16_t a, bool c1) const;
+    // The cell at `a` with RAM bank C1 (true) or C0 selected and the card page `page`.
+    std::optional<Cell> cell(std::uint16_t a, bool c1, std::uint8_t page) const;
+    std::optional<Cell> cell(std::uint16_t a, bool c1) const { return cell(a, c1, page()); }
+    std::uint8_t page() const;
+    // Whether the card in `slot` is the PC-1475's RAM file card F:.
+    bool fileCard(std::size_t slot) const;
+    // The bytes of a card the CPU sees at once.
+    std::uint32_t inWindow(std::size_t slot) const;
     std::optional<Stack> stack() const;
     std::vector<std::uint8_t> pairSwitchedOff(std::size_t want) const;
 

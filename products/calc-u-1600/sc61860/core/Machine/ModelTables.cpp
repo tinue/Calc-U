@@ -49,6 +49,12 @@ constexpr GlyphRun kPc1261Glyphs[] = {{0x804A, U'!', 0x3B}, {0x8171, U'¥'}, {0x
                                       {0x818A, U'a', 0x1A}, {0x8383, U'π'}, {0x8388, U'√'}};
 constexpr GlyphSource kPc1261Sources[] = {{"PC1261-BASIC.bin", 0x8000, true, kPc1261Glyphs}};
 
+// The PC-1475's: code c at 4213 + 5(c - 20) in bank 1, byte 0 the leftmost
+// column; the export model draws 5C from 4619 (backslash) and 7E from 4614
+// (tilde) [ROM:pc1475/b1-1475.rom@4263].
+constexpr GlyphRun kPc1475Glyphs[] = {{0x4218, U'!', 0x3B}, {0x4619, U'\\'}, {0x4344, U']', 0x21}, {0x4614, U'~'}};
+constexpr GlyphSource kPc1475Sources[] = {{"PC1475-BANK1.bin", 0x4000, false, kPc1475Glyphs}};
+
 constexpr CharKey kPc1360Chars[] = {{U':', "colon", false}, {U';', "semicolon", false}, {U'@', "p", true},
                                     {U'√', "o", true},      {U'π', "i", true},          {U'^', "minus", true},
                                     {U'<', "lpar", true},   {U'>', "rpar", true}};
@@ -74,6 +80,7 @@ constexpr FontSpec kPc140xFont{5, 7, 0, kPc140xSources};
 constexpr FontSpec kPc1360Font{6, 8, Sc61860Lcd::kDotGlassTextLeft, kPc1360Sources};
 constexpr FontSpec kPc1350Font{6, 8, Sc61860Lcd::kDotGlassTextLeft, kPc1350Sources};
 constexpr FontSpec kPc1261Font{5, 7, 0, kPc1261Sources};
+constexpr FontSpec kPc1475Font{5, 7, 0, kPc1475Sources};
 
 constexpr std::span<const CharKey> kPc1360CharKeys = kPc1360Chars;
 constexpr std::span<const CharKey> kPc1421CharKeys = kPc1421Chars;

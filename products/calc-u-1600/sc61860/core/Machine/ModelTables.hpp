@@ -32,7 +32,7 @@ struct FontSpec {
     int cellWidth, cellHeight, left;
     std::span<const GlyphSource> sources;
 };
-extern const FontSpec kPc140xFont, kPc1360Font, kPc1350Font, kPc1261Font;
+extern const FontSpec kPc140xFont, kPc1360Font, kPc1350Font, kPc1261Font, kPc1475Font;
 
 // A character a model types on keys of its own, after SHIFT where `shift`;
 // `key` nullptr: it has none for it.

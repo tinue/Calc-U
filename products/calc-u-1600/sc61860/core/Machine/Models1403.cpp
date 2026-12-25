@@ -92,6 +92,21 @@ const std::vector<VariantDescriptor> kPc1460Roms = {{{}, {
     {"PC1460-BANK03.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2093aa1074b8469526be1f4f61fccdb3"},
 }}};
 
+// The ROMs of the PC-1475: the SC61860A38's mask ROM and the eight 16 KB
+// banks of its system ROM (PC-1403-ROM dumps/pc1475, PockEmul's images,
+// checked on a real PC-1475).
+const std::vector<VariantDescriptor> kPc1475Roms = {{{}, {
+    {"PC1475-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "a414496aac5ffb97100a790fd55cecff"},
+    {"PC1475-BANK0.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "218c87934a8af4d102866179c53b3d9b"},
+    {"PC1475-BANK1.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "ad6f07f3b06bae56f4d169ef4eb9d3e9"},
+    {"PC1475-BANK2.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "55ab5f14df40121bf2defa386099e081"},
+    {"PC1475-BANK3.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "03ef4275df220a7af3e3780e204b2dee"},
+    {"PC1475-BANK4.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "81570f174e218851947935abb2cbfbfd"},
+    {"PC1475-BANK5.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "92bfba56fc29f506ceaf6b867d4674c1"},
+    {"PC1475-BANK6.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "9d7a60bed0e5a90a17b7510862ef6d73"},
+    {"PC1475-BANK7.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "4302504c030ed669879027018d2fb804"},
+}}};
+
 // The ROMs of the PC-1350: the SC61860A13's mask ROM and its 32 KB BASIC ROM
 // at 8000, version 1 (PC-1403-ROM dumps/pc1350, the images MAME has) and
 // version 0 (dumps/pc1350v0), which has version 1's mask ROM.
@@ -154,11 +169,16 @@ std::vector<Model1403> withJapanese(std::vector<Model1403> rows) {
 // RAM is that with the largest card. The POWER switch leaves 5A in (20), A5
 // is its automatic power-off [ROM:pc1350/cpu-1350.rom@04BF]. The Japanese
 // PC-1350, the PC-1350J, is the same machine without the export model's jumper.
+// The PC-1475 is a PC-1360 with the PC-1403's keys and CAL mode and cards of
+// up to 64 KB, of which 32 KB are memory; any key held at the cold start keeps
+// the cards [ROM:pc1475/b3-1475.rom@4169].
 // Key scans: [ROM:pc1403/introm.bin@0E68] (RTN 0EC6),
 // [ROM:pc1401/cpu-1401.rom@048F] (RTN 0505), [ROM:pc1421/cpu-1421.rom@048F]
 // (RTN 050B), [ROM:pc1360/cpu-1360.rom@00B5] (RTN 0116),
 // [ROM:pc1261/cpu-1261.rom@03C1] (RTN 0424), [ROM:pc1460/introm.bin@0E68]
-// (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498).
+// (RTN 0EC6), [ROM:pc1350/cpu-1350.rom@0436] (RTN 0498),
+// [ROM:pc1475/cpu-1475.rom@1B2D] (RTN 1B88): where the scan goes on behind its
+// BRK test, since the questions at the start enter there.
 const std::vector<Model1403>& models() {
     static const std::vector<Model1403> m = withJapanese({
         {.id = kPc1403H, .group = kPc1403, .traceModel = 0,
@@ -224,6 +244,14 @@ const std::vector<Model1403>& models() {
          .systemRam = &kPc1350SystemRam, .basic = &kPc1350Basic, .keyScan = 0x0436, .keyScanReturn = 0x0498,
          .resetKey = "cls", .keyHeldAddress = 0x6F11, .keyHeldMask = 0x01, .powerOffMark = 0x5A,
          .font = &kPc1350Font, .charKeys = kPc1360CharKeys, .inspector = inspector<Inspector1350>},
+        {.id = kPc1475, .group = kPc1475, .traceModel = 10, .gui = false,
+         .cpu = "SC61860A38", .board = &kPc1475Board, .cyclesPerSecond = kCyclesPerSecond,
+         .keys = &Sc61860Keyboard::pc1475(), .panel = &Sc61860Lcd::pc1475(), .roms = &kPc1475Roms,
+         .ramStart = 0x8000, .ramEnd = 0x10000, .drives = true,
+         .systemRam = &kPc1360SystemRam, .basic = &kPc1475Basic, .keyScan = 0x1B2D, .keyScanReturn = 0x1B88,
+         .keyHeldAddress = 0x2A7C, .keyHeldMask = 0x01,   // [ROM:pc1475/cpu-1475.rom@1592]
+         .coldStartAnswer = "y",
+         .font = &kPc1475Font},
     });
     return m;
 }

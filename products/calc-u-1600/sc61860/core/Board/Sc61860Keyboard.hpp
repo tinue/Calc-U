@@ -58,6 +58,7 @@ public:
     static const Matrix& pc1421();
     static const Matrix& pc1350();
     static const Matrix& pc1360();
+    static const Matrix& pc1475();
     static const Matrix& pc1261();
     static constexpr const char* kBrk = "brk";
     static constexpr const char* kMode = "mode";   // see modeKey

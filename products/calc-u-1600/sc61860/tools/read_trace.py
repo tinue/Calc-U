@@ -178,15 +178,17 @@ def coverage_line(rec: dict) -> str:
     )
 
 
-# Of each model: the CPU's ROM, the BASIC ROM at 8000, the banks without their number.
+# Of each model: the CPU's ROM, the BASIC ROM at 8000, the banks with their latch value.
 IMAGES = {
-    "PC-1403H": ("PC1403-INTROM", None, "PC1403-BANK"),
-    "PC-1403": ("PC1403-INTROM", None, "PC1403-BANK"),
+    "PC-1403H": ("PC1403-INTROM", None, "PC1403-BANK{:02X}"),
+    "PC-1403": ("PC1403-INTROM", None, "PC1403-BANK{:02X}"),
     "PC-1401": ("PC1401-CPU", "PC1401-BAS", None),
     "PC-1402": ("PC1401-CPU", "PC1401-BAS", None),
     "PC-1421": ("PC1421-CPU", "PC1421-BAS", None),
+    "PC-1360": ("PC1360-CPU", None, "PC1360-B{:X}"),
+    "PC-1475": ("PC1475-CPU", None, "PC1475-B{:X}"),
     "PC-1261": ("PC1260-CPU", "PC1260-BAS", None),
-    "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK"),
+    "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK{:02X}"),
     "PC-1350": ("PC1350-CPU", "PC1350-BAS", None),
     "PC-1350J": ("PC1350-CPU", "PC1350-BAS", None),
 }
@@ -202,7 +204,7 @@ def image(model: str, space: str, address: int, bank) -> str:
     if basic and address >= 0x8000:
         return basic
     if banks and bank is not None and in_window(address):
-        return f"{banks}{bank:02X}"
+        return banks.format(bank)
     return space
 
 

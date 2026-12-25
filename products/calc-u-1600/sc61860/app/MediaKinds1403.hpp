@@ -16,7 +16,7 @@ namespace c1403 {
 
 struct RamCardFile {
     calcu::media::Header header;
-    std::vector<std::uint8_t> bytes;   // 2, 4, 8, 16 or 32 KB
+    std::vector<std::uint8_t> bytes;   // one of kRamCardSizes
 };
 
 // The file of a card. `product` names the writer in the comment line;

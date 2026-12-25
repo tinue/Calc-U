@@ -187,7 +187,7 @@ bool hasKey(const Model1403& m, const char* key) {
 Typing1403::Entry::Entry(const Model1403& m)
     : model(m.id), profile(typingProfile(m)),
       map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
-                                         hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"),
+                                         hasKey(m, "bs") ? "bs" : "left", hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"),
                                          !m.keys->positions.empty()}) {}
 
 Typing1403::Typing1403() {
@@ -230,8 +230,8 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::Enter: return held("enter");
     case NamedKey::Up: return held("up");
     case NamedKey::Down: return held("down");
-    case NamedKey::Left:
-    case NamedKey::Backspace: return held("left");
+    case NamedKey::Left: return held("left");
+    case NamedKey::Backspace: return held(keys_.back);
     case NamedKey::Right: return held("right");
     case NamedKey::Delete:
         if (keys_.insDel) return held("del");

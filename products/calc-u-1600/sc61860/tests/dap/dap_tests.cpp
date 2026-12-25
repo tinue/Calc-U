@@ -197,7 +197,7 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     const auto& product = cu1600::familyAttachKeys()(calcu::machine::ModelId{c1403::kPc1403H});
     for (const auto& m : cu1600::familiesCatalogue(cu1600::Models::Drawn).models())
         CHECK(checkAttach(obj({{"model", Value(m.model.value)}}), product.block, product, &error));
-    CHECK(!checkAttach(obj({{"model", Value("PC-1475")}}), product.block, product, &error));
+    CHECK(!checkAttach(obj({{"model", Value("PC-0000")}}), product.block, product, &error));
 }
 
 // ── Build & Load, breakpoints, stepping ──────────────────────────────────
@@ -351,9 +351,10 @@ TEST(dap1403_model_without_a_preset) {
     CHECK(c.said("Loaded data.bin at E030-E04D; start with CALL &E04B"));   // its ENTRY
 }
 
-// An attach starts any model, without a preset.
+// An attach starts any model the apps draw, without a preset.
 TEST(dap1403_attaches_to_every_model) {
     c1403::test::forEachModel([](const c1403::Model1403& m) {
+        if (!m.gui) return;
         Fixture fx;
         CHECK(fx.started());
         Client c(fx);
@@ -841,8 +842,8 @@ TEST(dap1403_source_cards_refused) {
     };
     CHECK_EQ(refused(preset, withCards({{"mem", "card8k"}})),
              std::string("Clean start failed: The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
-    CHECK_EQ(refused(preset, withCards({{"mem1", "card64k"}})),
-             std::string("Clean start failed: The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
+    CHECK_EQ(refused(preset, withCards({{"mem1", "card3k"}})),
+             std::string("Clean start failed: The source's .mem1 names card3k, a module Calc-U-1600 does not have."));
     CHECK_EQ(refused(Value(path("dap-pc1403h.pc1403h")), withCards({{"mem1", "card8k"}})),
              std::string("Clean start failed: The PC-1403H takes no memory module (the source's .mem1)."));
 }

@@ -32,6 +32,7 @@ inline constexpr const char* kPc1350J = "PC-1350J";
 inline constexpr const char* kPc1360 = "PC-1360";
 inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
+inline constexpr const char* kPc1475 = "PC-1475";
 
 struct Model1403 {
     using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Board&, const Model1403&,
@@ -93,7 +94,11 @@ struct Model1403 {
     // The RAM card slots, slot-1 on, and their pin-out, by the board's wiring.
     int cardSlots() const { return RamCards::slotCount(board->cards); }
     const char* cardPinOut() const {
-        return board->cards == RamCards::Layout::BelowRam ? kRamCard1350PinOut : kRamCardPinOut;
+        switch (board->cards) {
+        case RamCards::Layout::BelowRam: return kRamCard1350PinOut;
+        case RamCards::Layout::PagedPair: return kRamCard1475PinOut;
+        default: return kRamCardPinOut;
+        }
     }
     // The bytes of RAM of its own, up to ramEnd.
     std::uint32_t ownRam() const { return cardSlots() ? ramBesideCards : ramEnd - ramStart; }
