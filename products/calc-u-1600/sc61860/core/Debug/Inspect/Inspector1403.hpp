@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-#include "Board/Board.hpp"
 #include "Debug/Inspect/Sc61860Inspector.hpp"
 
 // The PC-1403's, PC-1403H's and PC-1460's INSPECTOR views (Sc61860Inspector): their
@@ -23,11 +22,10 @@ public:
     Inspector1403(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
-    const Board& board1403_;
     const char* const cpu_;
-    bool hasCardSlot() const { return board1403_.cards().slotCount() > 0; }
-    bool ramThere() const override { return board1403_.ram(0xFFFF); }
-    std::uint32_t ramStart() const override { return hasCardSlot() ? board1403_.cards().cardsStart() : base_; }
+    bool hasCardSlot() const { return board_.cards().slotCount() > 0; }
+    bool ramThere() const override { return board_.ram(0xFFFF); }
+    std::uint32_t ramStart() const override { return hasCardSlot() ? board_.cards().cardsStart() : base_; }
     // "RAM", the PC-1460's "RAM card".
     const char* ramName() const { return hasCardSlot() ? "RAM card" : "RAM"; }
     std::string images() const;

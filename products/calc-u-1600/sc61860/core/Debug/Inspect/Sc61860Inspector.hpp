@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/Sc61860Board.hpp"
+#include "Board/Board.hpp"
 #include "Debug/Inspect/Port11Plugs.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "debugger/Inspector.hpp"
@@ -49,7 +49,7 @@ protected:
 
     // `ramStart`: the RAM's first byte; below sys.basicOffset from there,
     // the small system RAM (if any).
-    Sc61860Inspector(const Sc61860Board& board, std::uint16_t ramStart, const SystemRam& sys, Layout layout,
+    Sc61860Inspector(const Board& board, std::uint16_t ramStart, const SystemRam& sys, Layout layout,
                      std::function<Port11Plugs()> plugs);
 
     std::uint8_t peek(std::uint32_t a) const { return board_.peek(static_cast<std::uint16_t>(a)); }
@@ -93,7 +93,7 @@ protected:
 
     static constexpr int kGosubLevels = 10;
 
-    const Sc61860Board& board_;
+    const Board& board_;
     const std::uint16_t base_;   // the RAM's first byte as built
     const SystemRam& sys_;
     const Layout layout_;

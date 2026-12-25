@@ -177,7 +177,7 @@ Paths are relative to `sc61860/`.
 - **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
 - **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).
 - **No machine-state capability**: no state save; the POWER switch position is not kept.
-- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Sc61860Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
+- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
 - **The wake after POWER ON** (BRK assumed).
 - **Pasted text at MEMORY ALL CLEAR** waits while BUSY.
 - **Keys right after ENTER** there: a 60 ms press is dropped up to ~190 ms after ENTER's release, while `idle-state` says "takes keys" from ~175 ms (`isKeyReady` counts a key-scan call as ready).
@@ -187,7 +187,7 @@ Paths are relative to `sc61860/`.
 - **The WAIT0 level** depends a little on the frame rate.
 - **One exponent** cannot be both linear above 10 % and cleared within 0.5 s (the user's call).
 - **Faceplates**: `build_svg_1600.py:61` names a non-existent `kP16BackgroundRgb`.
-- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Sc61860Board::elapse`; `Board` steps every device on each ACK poll.
+- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Board::elapse`; `Board` steps every device on each ACK poll.
 - **Tests**: `CalcU1600Sc61860TraceReader` overlaps `CalcU1600Sc61860RomDevRun`; one app-session fixture could serve `dap_tests` (`Fixture`) and `app_layer_tests` (`Rig`).
 - **Watches** (unverified): log watches stop the advance per hit; `Sc61860::Reported` may count read marks twice in ADN/SBN/ANMA….
 - **Copy Screen** is disabled: the size of their displays in mm is not known (PC-1403-Ref has none).

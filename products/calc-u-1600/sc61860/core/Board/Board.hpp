@@ -7,12 +7,18 @@
 #include <vector>
 
 #include "Board/RamCards.hpp"
-#include "Board/Sc61860Board.hpp"
+#include "Board/Sc61860Buzzer.hpp"
+#include "Board/Sc61860Keyboard.hpp"
+#include "Board/Sc61860Lcd.hpp"
+#include "CPU/Sc61860.hpp"
+#include "Port11/Port11.hpp"
 
-// The board of a model, built from a description of its wiring: which
-// address reaches what, how the keyboard is strobed, where the 11-pin port's
-// lines are (BoardSpec). The boards' descriptions, with their sources, are in
-// BoardSpecs.
+// The board of a model: around its SC61860 the display, the key matrix, the
+// buzzer, the board's clock and the devices on the 11-pin port (BoardDevices.cpp),
+// and the address decoding and the ports (Board.cpp), built from a description
+// of its wiring: which address reaches what, how the keyboard is strobed, where
+// the 11-pin port's lines are (BoardSpec). The boards' descriptions, with their
+// sources, are in BoardSpecs.
 //
 // The address space is a table of 256 pages. A page of plain ROM or RAM has a
 // pointer and costs a lookup; a page with a side effect (the display, the
@@ -88,7 +94,7 @@ struct BoardSpec {
     std::uint8_t coldValue = 0;
 };
 
-class Board final : public Sc61860Board {
+class Board final : public Sc61860Bus {
 public:
     static constexpr std::uint8_t kOpenBus = 0xFF;   // unverified
 
@@ -116,15 +122,56 @@ public:
     std::uint8_t reg(BoardSpec::Register r) const { return registers_[static_cast<std::size_t>(r)]; }
     const RamCards& cards() const { return cards_; }
 
-    void reset() override;
-    void coldStart() override;
-    std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const override;
-    bool writable(std::uint16_t a) const override;
-    bool ram(std::uint16_t a) const override;
-    int banks() const override { return spec_.banks; }
-    std::uint8_t firstBankLatch() const override { return spec_.firstBank; }
-    std::uint8_t bankLatch() const override { return reg(BoardSpec::Register::Bank); }
-    RamCards* cardSlots() override { return cards_.slotCount() ? &cards_ : nullptr; }
+    std::uint32_t cyclesPerSecond() const { return cyclesPerSecond_; }
+    Sc61860& cpu() { return cpu_; }
+    const Sc61860& cpu() const { return cpu_; }
+    Sc61860Lcd& lcd() { return lcd_; }
+    const Sc61860Lcd& lcd() const { return lcd_; }
+    Sc61860Keyboard& keyboard() { return keyboard_; }
+    Sc61860Buzzer& buzzer() { return buzzer_; }
+    const Sc61860Buzzer& buzzer() const { return buzzer_; }
+
+    // The board's time in CPU cycles, run or switched off, as the machine
+    // tells it after each step (elapse); the display's duty runs on it.
+    std::uint64_t clock() const { return clock_; }
+    // XOUT goes to the devices' cassette jacks as it runs; XIN, read after
+    // each step, is what the buzzer passes through for 11x.
+    void elapse(int cycles) {
+        clock_ += static_cast<std::uint64_t>(cycles);
+        buzzer_.advanceTo(clock_);
+        buzzer_.setXin(xin(0), clock_);
+    }
+    // The display since the last reading (Sc61860Lcd::output).
+    calcu::machine::DisplayOutput readDisplay() { return lcd_.output(clock()); }
+
+    // Power on with the RAM as it was (a reset); coldStart() also empties
+    // the RAM and the display RAM.
+    void reset();
+    void coldStart();
+
+    // What a read of `a` (2000-FFFF) gives; no read on these boards has an
+    // effect. `bank` reads 4000-7FFF from that ROM bank (0-based) instead of
+    // the latched one, on a board with banks (the debugger's banked peek).
+    std::uint8_t peek(std::uint16_t a, std::optional<std::uint8_t> bank = std::nullopt) const;
+    // Whether a write to `a` reaches anything: RAM, the display, a latch.
+    bool writable(std::uint16_t a) const;
+    // Whether `a` is RAM: a write stores and does nothing else (a writable
+    // address that is not RAM is a device's: the display, a latch).
+    bool ram(std::uint16_t a) const;
+    // The ROM banks at 4000-7FFF, kBankSize each, numbered by their latch
+    // value from firstBankLatch() (PC-1403 08-0B, PC-1460 00-03, PC-1360 00-07), and the
+    // latch as written; 0 banks: none.
+    static constexpr std::size_t kBankSize = 0x4000;
+    int banks() const { return spec_.banks; }
+    std::uint8_t firstBankLatch() const { return spec_.firstBank; }
+    std::uint8_t bankLatch() const { return reg(BoardSpec::Register::Bank); }
+    // The RAM card slots; nullptr: it has none.
+    RamCards* cardSlots() { return cards_.slotCount() ? &cards_ : nullptr; }
+
+    // The devices on the 11-pin port; each outlives its plugging. They see
+    // the same lines, the port's ACK and data lines are the wired-OR of theirs.
+    void plugPort11(Port11Device* d);
+    void unplugPort11(Port11Device* d);
 
     // Sc61860Bus.
     std::uint8_t read(std::uint16_t a) override {
@@ -135,11 +182,20 @@ public:
         if (std::uint8_t* page = writable_[a >> 8]) page[a & 0xFF] = v;
         else writeSlow(a, v);
     }
+    void outA(std::uint8_t v) override { ia_ = v; }
     std::uint8_t inA() override;
     std::uint8_t inB() override;
     void outB(std::uint8_t v) override;
     void outC(std::uint8_t v) override { control(v); }
     void outF(std::uint8_t v) override;
+    // TEST 08 the ON key (BRK), TEST 80 XIN; TEST 40 (RESET) reads 0.
+    std::uint8_t testInputs() override {
+        return static_cast<std::uint8_t>((keyboard_.brk() ? 0x08 : 0x00) | (xin(0) ? 0x80 : 0x00));
+    }
+    // XIN (11-pin pin 6), the wired-OR of the devices': low without one;
+    // `after` cycles on from the board's clock.
+    bool xin(std::uint32_t after) override;
+    bool keyHeld() override { return keyboard_.anyHeld(); }
 
 private:
     friend class RamCards;   // remap(), when a card comes or goes
@@ -161,6 +217,24 @@ private:
     std::uint8_t& regRef(BoardSpec::Register r) { return registers_[static_cast<std::size_t>(r)]; }
     std::uint8_t strobeLines() const;
     void initRegisters();
+    // The control port: the display (b0 DIS, b3 OFF), the buzzer and XOUT (b4-b6).
+    void control(std::uint8_t v);
+    // The computer's lines changed or are about to be read: the devices
+    // catch up to now.
+    void syncPort11();
+    void drive(Port11Lines l);
+
+    std::uint32_t cyclesPerSecond_;
+    Sc61860 cpu_;
+    Sc61860Lcd lcd_;
+    Sc61860Keyboard keyboard_;
+    Sc61860Buzzer buzzer_;
+    std::uint64_t clock_ = 0;
+    std::vector<Port11Device*> devices_;
+    std::uint8_t ia_ = 0, ib_ = 0;   // the IA and IB latches as last put out
+    Port11Lines lines_;
+    bool ack_ = false;               // as last seen
+    std::uint8_t pins_ = 0;          // the devices' data lines, as last seen
 
     const BoardSpec& spec_;
     std::uint32_t ramStart_;

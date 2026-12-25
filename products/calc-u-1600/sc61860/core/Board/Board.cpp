@@ -9,11 +9,22 @@ using Kind = BoardSpec::Region::Kind;
 using Register = BoardSpec::Register;
 constexpr std::uint8_t kSelLines = kIo1 | kIo2;
 constexpr std::size_t kBasicSize = 0x8000;
+
+// A ROM of `size` bytes with `image` from its start, FF behind it.
+std::vector<std::uint8_t> romImage(std::span<const std::uint8_t> image, std::size_t size) {
+    std::vector<std::uint8_t> out(size, 0xFF);
+    std::copy_n(image.begin(), std::min(image.size(), size), out.begin());
+    return out;
+}
 } // namespace
 
 Board::Board(const BoardSpec& spec, const Parts& parts, int soundRate)
-    : Sc61860Board(parts.cyclesPerSecond, parts.keys, parts.panel, soundRate), spec_(spec), ramStart_(parts.ramStart),
+    : cyclesPerSecond_(parts.cyclesPerSecond), cpu_(*this, parts.cyclesPerSecond), lcd_(parts.panel),
+      keyboard_(parts.keys), buzzer_(soundRate, parts.cyclesPerSecond), spec_(spec), ramStart_(parts.ramStart),
       ram_(parts.ramBytes, 0), cards_(*this, spec.cards) {
+    buzzer_.setTap([this](bool level, std::uint64_t cycles) {
+        for (Port11Device* d : devices_) d->tapeOut(level, cycles);
+    });
     if (spec.banks) roms_.assign(static_cast<std::size_t>(spec.banks), std::vector<std::uint8_t>(kBankSize, 0xFF));
     else roms_.assign(1, std::vector<std::uint8_t>(kBasicSize, 0xFF));
     for (const Region& r : spec.regions)
@@ -29,7 +40,7 @@ void Board::initRegisters() {
 }
 
 void Board::loadRoms(std::span<const std::span<const std::uint8_t>> roms) {
-    cpu().loadRom(roms[0]);
+    cpu_.loadRom(roms[0]);
     for (std::size_t i = 0; i < roms_.size() && i + 1 < roms.size(); ++i) roms_[i] = romImage(roms[i + 1], roms_[i].size());
     remap();
 }
@@ -104,7 +115,7 @@ std::uint8_t Board::peekSlow(std::uint16_t a) const {
     if (!r) return kOpenBus;
     if (r->kind == Kind::Lcd) {
         const std::optional<std::uint16_t> o = lcdOffset(*r, a);
-        return o ? lcd().read(*o) : kOpenBus;
+        return o ? lcd_.read(*o) : kOpenBus;
     }
     if (r->kind != Kind::Register || !r->readable) return kOpenBus;
     const std::uint8_t v = reg(r->reg);
@@ -143,7 +154,7 @@ void Board::writeSlow(std::uint16_t a, std::uint8_t v) {
         break;
     case Kind::Cards: cards_.write(a, v); break;
     case Kind::Lcd:
-        if (const std::optional<std::uint16_t> o = lcdOffset(*r, a)) lcd().write(*o, v, clock());
+        if (const std::optional<std::uint16_t> o = lcdOffset(*r, a)) lcd_.write(*o, v, clock());
         break;
     case Kind::Register: writeRegister(*r, v); break;
     case Kind::Rom:
@@ -169,7 +180,10 @@ void Board::writeRegister(const Region& r, std::uint8_t v) {
 // The CPU's reset clears its ports; the gate array's registers keep what they
 // hold.
 void Board::reset() {
-    Sc61860Board::reset();
+    cpu_.reset();
+    ia_ = ib_ = 0;
+    lcd_.setControl(0, clock());
+    buzzer_.setCode(0, clock());
     selectCards(false);
     drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
                       static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});
@@ -177,7 +191,8 @@ void Board::reset() {
 
 void Board::coldStart() {
     std::fill(ram_.begin(), ram_.end(), 0);
-    Sc61860Board::coldStart();
+    for (std::size_t i = 0; i < lcd_.panel().ramSize(); ++i) lcd_.write(static_cast<std::uint16_t>(i), 0, clock());
+    for (int a = 0; a < 0x80; ++a) cpu_.setRam(static_cast<std::uint8_t>(a), 0);
     if (spec_.coldCell) write(spec_.coldCell, spec_.coldValue);
     initRegisters();
     remap();
@@ -198,7 +213,7 @@ std::uint8_t Board::strobeLines() const {
 }
 
 std::uint8_t Board::inA() {
-    return static_cast<std::uint8_t>(keyboard().senseIa(ia_, strobeLines()) | (reg(Register::Strobe) & spec_.strobe.echo));
+    return static_cast<std::uint8_t>(keyboard_.senseIa(ia_, strobeLines()) | (reg(Register::Strobe) & spec_.strobe.echo));
 }
 
 std::uint8_t Board::inB() {
@@ -207,7 +222,7 @@ std::uint8_t Board::inB() {
     unsigned v = ib_ & p.latched;
     if (ack_) v |= p.ack;
     v |= static_cast<unsigned>((reg(Register::DataLines) | pins_) & p.pins) << p.shift;
-    if (p.more) v |= p.more(ib_, keyboard());
+    if (p.more) v |= p.more(ib_, keyboard_);
     return static_cast<std::uint8_t>(v);
 }
 

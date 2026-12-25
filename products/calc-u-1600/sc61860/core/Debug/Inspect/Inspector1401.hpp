@@ -14,7 +14,6 @@
 
 namespace c1403 {
 
-class Board;
 struct Model1403;
 
 class Inspector1401 final : public Sc61860Inspector {
