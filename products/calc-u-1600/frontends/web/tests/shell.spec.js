@@ -296,7 +296,7 @@ test('help and about', async ({ page }) => {
   await expect(about.locator(c('about-version'))).toContainText(/Version \d+\./);
   expect(await about.locator('a').evaluateAll((as) => as.map((a) => a.href))).toEqual([
     'https://github.com/tinue/Calc-U', 'https://github.com/tinue/Calc-U/issues']);
-  await expect(about).toContainText('An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1421, PC-1460, PC-1360, PC-1350 and PC-1261 pocket computers.');
+  await expect(about).toContainText('An emulator of the Sharp PC-1261, PC-1350, PC-1360, PC-1401/1402, PC-1403/1403H, PC-1421, PC-1460, PC-1500/1500A and PC-1600 pocket computers.');
   await about.locator(c('about-close')).click();
   await expect(about).toHaveCount(0);
 });

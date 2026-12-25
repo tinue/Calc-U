@@ -74,11 +74,9 @@ ProgramFile read(const std::vector<std::uint8_t>& bytes, Wanted wanted, const Ba
                              : "This is machine code, not a BASIC program.";
             return f;
         }
-        // A BASIC tape names its computer's tokens: the PC-1360's (ID 72,
-        // 73) or the PC-1403's, which the PC-1401 reads too.
-        const bool pc1360Tape = f.token == "basic-pc1360";
-        if (f.kind == Kind::TapeBasic && pc1360Tape != (basic.device == SDE_DEVICE_PC1360)) {
-            f.refusal = std::string("The tape image holds a ") + (pc1360Tape ? "PC-1360" : "PC-1403") +
+        // A BASIC tape names its computer's tokens (BasicDialect::tape).
+        if (f.kind == Kind::TapeBasic && f.token != basic.tape) {
+            f.refusal = std::string("The tape image holds a ") + (f.token == "basic-pc1360" ? "PC-1360" : "PC-1403") +
                         " program, not one for the " + machine + ".";
             return f;
         }

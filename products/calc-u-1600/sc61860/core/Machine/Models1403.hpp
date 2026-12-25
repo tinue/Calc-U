@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -8,8 +9,11 @@
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
 #include "Board/Sc61860Board.hpp"
+#include "Debug/Inspect/Port11Plugs.hpp"
+#include "Machine/ModelTables.hpp"
 #include "Machine/RamCard.hpp"
 #include "Program/ProgramMemory.hpp"
+#include "debugger/Inspector.hpp"
 #include "machine/Descriptor.hpp"
 
 // The SC61860 models, one row each: all that sets a model apart. The
@@ -34,32 +38,39 @@ struct Model1403 {
     // Board1261: none of them. Board1360: its own gate array and banks.
     // Board1350: a gate array, no banks.
     enum class Board { B, Pc1401, Pc1360, Pc1261, Pc1350 };
+    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Sc61860Board&, const Model1403&,
+                                                                               std::function<Port11Plugs()>);
 
-    const char* id;
-    const char* group;   // the models with the same firmware (MachineDescriptor::group)
-    const char* cpu;
-    Board board;
-    std::uint32_t cyclesPerSecond;
-    const Sc61860Keyboard::Matrix* keys;
-    const Sc61860Lcd::Panel* panel;
+    const char* id = nullptr;
+    const char* group = nullptr;   // the models with the same firmware (MachineDescriptor::group)
+    // A Japanese model: the export model whose ROM and boards it has. Its
+    // matrix's jumper is open; closed, the ROM is the export model's.
+    const char* exportModel = nullptr;
+    std::uint16_t traceModel = 0;  // the trace header's
+    bool gui = true;               // in the GUIs' catalogue: it has a faceplate
+
+    // ── The hardware ──
+    const char* cpu = nullptr;
+    Board board = Board::B;
+    std::uint32_t cyclesPerSecond = 0;
+    const Sc61860Keyboard::Matrix* keys = nullptr;
+    const Sc61860Lcd::Panel* panel = nullptr;
     // The ROM versions, the default first, each with the CPU ROM first; a
     // model with one version has it without an id and offers no choice.
-    const std::vector<calcu::machine::VariantDescriptor>* roms;
-    std::uint8_t firstBank;   // the latch value of the first ROM bank (0 without banks)
-    // The RAM, [ramStart, ramEnd) (with card slots: the most the cards can
-    // fill), the ROM's system RAM and its BASIC, the program loaders'.
-    std::uint16_t ramStart;
-    std::uint32_t ramEnd;
-    const SystemRam* systemRam;
-    const BasicDialect* basic;
-    // The CPU ROM's key scan routine and its only RTN, which the machine
-    // watches; the trace header's model.
-    std::uint16_t keyScan, keyScanReturn;
-    std::uint16_t traceModel;
-    bool drives;      // its 11-pin port drives IO1 and IO2, which the CE-140F needs
-    int cardSlots;    // the RAM card slots, slot-1 on
-    bool financial;   // financial functions: their work cells lie before the system RAM
-    bool gui;         // in the GUIs' catalogue: it has a faceplate
+    const std::vector<calcu::machine::VariantDescriptor>* roms = nullptr;
+    std::uint8_t firstBank = 0;   // the latch value of the first ROM bank (0 without banks)
+    // The RAM, [ramStart, ramEnd); with card slots: the most the cards can fill.
+    std::uint16_t ramStart = 0;
+    std::uint32_t ramEnd = 0;
+    int cardSlots = 0;   // the RAM card slots, slot-1 on
+    const char* cardPinOut = kRamCardPinOut;   // the card slots'
+    bool drives = false;   // its 11-pin port drives IO1 and IO2, which the CE-140F needs
+
+    // ── The ROM ──
+    const SystemRam* systemRam = nullptr;   // the program loaders'
+    const BasicDialect* basic = nullptr;    // the program loaders'
+    // The CPU ROM's key scan routine and its only RTN, which the machine watches.
+    std::uint16_t keyScan = 0, keyScanReturn = 0;
     // The key held with the RESET button so that the ROM keeps the RAM.
     const char* resetKey = "cce";
     // A ROM flag set while it counts the last key's release (mask 0: none);
@@ -72,10 +83,18 @@ struct Model1403 {
     // With card slots: the ROM's mark in (20) of an orderly OFF with the POWER
     // switch, A5 in (21-27) beside it.
     std::uint8_t powerOffMark = 0xA5;
-    const char* cardPinOut = kRamCardPinOut;   // the card slots'
-    // A Japanese model: the export model whose ROM and boards it has. Its
-    // matrix's jumper is open; closed, the ROM is the export model's.
-    const char* exportModel = nullptr;
+    // The key that answers the ROM's question after a cold start, whether to
+    // clear the memory (with card slots: a card it does not know); null: it
+    // asks nothing.
+    const char* coldStartAnswer = nullptr;
+    // The settings' startup preset of a fresh install, on the first model of
+    // its group; empty: none.
+    const char* startupPreset = "";
+    const FontSpec* font = nullptr;
+    std::span<const CharKey> charKeys;        // characters on other keys than the PC-1403's
+    std::span<const CodeRange> passThrough;   // the ROM code the debugger's steps pass through
+    MakeInspector inspector = nullptr;        // null: no views
+    bool financial = false;   // financial functions: their work cells lie before the system RAM
 };
 
 // The models, the PC-1403H first (the fallback).

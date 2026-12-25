@@ -22,10 +22,9 @@ calcu::presets::IdleRule ModelRules1403::idle() const {
 }
 
 calcu::sessions::Task<calcu::presets::ItemResult> ModelRules1403::afterBuild(calcu::presets::RunContext& run) {
-    // Board B's ROM stops at MEMORY ALL CLEAR O.K.? after a cold start (the
-    // PC-1460's only on a card it does not know); the others' set the BASIC
-    // pointers and go on.
-    if (model_->board == Model1403::Board::B && !model_->cardSlots) co_return calcu::presets::ItemResult{};
+    // A ROM that asks after every cold start stops there; the others (with
+    // card slots: on a card they know) set the BASIC pointers and go on.
+    if (model_->coldStartAnswer && !model_->cardSlots) co_return calcu::presets::ItemResult{};
     calcu::presets::IdleWatch watch(idle());
     const std::optional<calcu::machine::Ticks> limit = static_cast<calcu::machine::Ticks>(model_->cyclesPerSecond) * 12;
     const calcu::presets::IdleOutcome w = co_await watch.wait(run.op(), limit);

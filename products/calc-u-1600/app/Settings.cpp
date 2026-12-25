@@ -2,6 +2,7 @@
 
 #include <map>
 
+#include "Machine/Models1403.hpp"
 #include "app/Families.hpp"
 #include "settings/Startup.hpp"
 
@@ -32,18 +33,17 @@ cs::ProductDecl makeDecl() {
         for (const auto& v : m.variants) variants.push_back(v.id.value);
         d.keys.push_back(cs::family::rom(m.model.value, variants, m.defaultVariant->value));
     }
-    // A fresh install starts each group with its bundled startup preset (its
-    // printer and modules, the PC-1360's and PC-1460's RAM card, without which they show only
-    // `*`; the PC-1403s' and the PC-1460's answer the ROM's question whether to clear the
-    // memory). The PC-1401, PC-1402, PC-1421, PC-1350 and PC-1261 ask nothing and need none.
-    const std::map<std::string, std::string> startup{
+    // A fresh install starts each group with its bundled startup preset: its
+    // printer and modules, the RAM card without which a model shows only `*`,
+    // the answer to the ROM's question whether to clear the memory. A group
+    // that needs none of them has none (Model1403::startupPreset).
+    std::map<std::string, std::string> startup{
         {"PC-1500", "examples:pc1500/startup/default-pc1500.pc1500"},
-        {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"},
-        {"PC-1403", "examples:pc1403/startup/default-pc1403.pc1403"},
-        {"PC-1360", "examples:pc1360/startup/default-pc1360.pc1360"},
-        {"PC-1460", "examples:pc1460/startup/default-pc1460.pc1460"}};
+        {"PC-1600", "examples:pc1600/startup/default-pc1600.pc1600"}};
+    for (const c1403::Model1403& m : c1403::models())
+        if (*m.startupPreset) startup.emplace(m.group, m.startupPreset);
     for (const auto& group : d.modelGroups) {
-        const auto it = startup.find(group.front());
+        const auto it = startup.find(catalogue.model(calcu::machine::ModelId{group.front()})->group.value);
         d.keys.push_back(cs::family::presetFor(group, it == startup.end() ? std::string() : it->second));
     }
     // The settings files of 1.0.0 have the startup presets in one folder, and

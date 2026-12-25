@@ -1,0 +1,81 @@
+// models.json: the plain facts of every model of the catalogue, for what
+// cannot read C++ (tools/gen_models.py writes the packaging lists, the Web's
+// art tables and the help's tables of it). This test compares the file with
+// the catalogue; CALCU1600_MODELS_JSON=1 writes it anew.
+
+#include <cstdlib>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "../app/Families.hpp"
+#include "../app/Settings.hpp"
+#include "Machine/Models1403.hpp"
+#include "TestHarness.hpp"
+#include "settings/Declaration.hpp"
+#include "testing/Files.hpp"
+
+namespace {
+
+using namespace calcu::machine;
+
+constexpr const char* kFile = "models.json";
+
+std::string quoted(const std::string& s) { return "\"" + s + "\""; }   // names and file names: nothing to escape
+
+std::string list(const std::vector<std::string>& items) {
+    std::string out = "[";
+    for (const std::string& i : items) out += (out.size() > 1 ? ", " : "") + quoted(i);
+    return out + "]";
+}
+
+std::string modelsJson() {
+    std::ostringstream out;
+    out << "{\n  \"writtenBy\": \"CalcU1600CoreTests with CALCU1600_MODELS_JSON=1; do not edit\",\n  \"models\": [";
+    bool first = true;
+    for (const MachineDescriptor& d : cu1600::familiesCatalogue(cu1600::Models::Drawn).models()) {
+        const c1403::Model1403* sc = c1403::modelOf(d.model.value);
+        const calcu::shell::FaceplateLayout& face = cu1600::faceplateLayout(d.model);
+        // The art, and every further picture the faceplate takes: the switches' overlays, the lit segments.
+        std::vector<std::string> pictures{cu1600::faceplateArt(d.model)};
+        for (std::size_t s = 0; s < face.switchCount; ++s)
+            for (std::size_t p = 0; p < face.switches[s].positionCount; ++p)
+                if (const char* o = face.switches[s].positions[p].overlay) pictures.emplace_back(o);
+        if (const std::string& art = cu1600::lcdLayout(d.model).art; !art.empty()) pictures.push_back(art);
+        std::vector<std::string> versions;
+        for (const VariantDescriptor& v : d.variants) versions.push_back(v.id.value);
+        const auto& dots = std::get<DotMatrixGeometry>(d.display.geometry);
+
+        out << (first ? "\n" : ",\n") << "    { \"id\": " << quoted(d.model.value) << ", \"family\": "
+            << quoted(sc ? "SC61860" : "PC-1500") << ", \"group\": " << quoted(d.group.value);
+        if (!d.regionalOf.value.empty()) out << ", \"exportModel\": " << quoted(d.regionalOf.value);
+        out << ",\n      \"extension\": " << quoted(calcu::settings::presetSuffix(d.model.value).substr(1))
+            << ", \"pictures\": " << list(pictures) << ", \"width\": " << face.imageWidth
+            << ", \"height\": " << face.imageHeight << ",\n      \"dots\": [" << dots.width << ", " << dots.height
+            << "], \"romVersions\": " << list(versions);
+        if (sc)
+            out << ",\n      \"trace\": " << sc->traceModel << ", \"cpu\": " << quoted(sc->cpu) << ", \"ram\": ["
+                << sc->ramStart << ", " << sc->ramEnd << "], \"cardSlots\": " << sc->cardSlots
+                << ", \"diskDrive\": " << (sc->drives ? "true" : "false")
+                << ", \"asksAtColdStart\": " << (sc->coldStartAnswer ? "true" : "false");
+        out << " }";
+        first = false;
+    }
+    out << "\n  ]\n}\n";
+    return out.str();
+}
+
+} // namespace
+
+TEST(models_json_matches_the_catalogue) {
+    const std::string want = modelsJson();
+    if (const char* write = std::getenv("CALCU1600_MODELS_JSON"); write && std::string(write) == "1")
+        std::ofstream(kFile, std::ios::binary) << want;
+    const bool same = calcu::testing::readText(kFile) == want;
+    if (!same)
+        std::printf("%s differs from the catalogue: run CalcU1600CoreTests models_json with CALCU1600_MODELS_JSON=1, "
+                    "then tools/gen_models.py\n", kFile);
+    CHECK(same);
+}

@@ -135,7 +135,7 @@ private:
     RamCardSlots* cards_;                // board_'s card slots, nullptr without
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
-    Sc61860Debugging debug_{*board_};
+    Sc61860Debugging debug_{*board_, model_.passThrough};
     Memory memory_{*board_, model_, cards_};
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
