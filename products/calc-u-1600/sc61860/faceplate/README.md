@@ -19,6 +19,24 @@ The faceplates are lossy WebP, the overlays and the segments' art lossless
 the outputs. `keys.py --check` (the CTest `CalcU1600Sc61860FaceplateKeys`) compares
 the table with the generator without rendering.
 
+## The other models
+
+These generators draw machines no frontend shows, so `build.sh` does not write their pictures and `keys.py` no tables. They
+are built on `tools/faceplate/platekit.py`; `tools/genfaceplate list` names the models, each generator's header says what was
+measured and where. `docs/developer/Faceplate-Guesses.md` of the product lists what is guessed.
+
+| File | |
+|---|---|
+| `build_svg.py` | beside the five models above the EL-5500, 5500II, 5500III and 5510 |
+| `build_svg_1250.py`, `build_svg_1252.py` | the PC-1245, 1250, 1250A, 1251, 1251H and 1255; the run-time models PC-1252 to 1253H |
+| `build_svg_1261.py` | beside the PC-1261 the PC-1260, 1262 and the Japanese PC-1260 and 1261 |
+| `build_svg_1280.py` | the clamshells PC-1280 and 1285 |
+| `build_svg_1360.py`, `build_svg_1365.py` | beside the PC-1360 and 1350 the Japanese PC-1360 and the PC-1360K; the PC-1365 and 1365K |
+| `build_svg_1430.py`, `build_svg_1440.py` | the school models PC-1404G to 1417G, 1430, 1431, 1440 and 1445, and the EL-5400 |
+| `build_svg_1450.py` | the PC-1425, 1450, 1460 and the EL-5520 |
+| `build_svg_1475.py` | beside the PC-1475 the Japanese one and the PC-1470U |
+| `build_svg_2500.py` | the PC-2500 and 2500S |
+
 ## Geometry
 
 The geometry is measured on a photo of a PC-1403H scaled to 2576 px width.

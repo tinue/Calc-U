@@ -40,6 +40,8 @@ with its debugger) is covered by the help (below, "The help").
 
 ## How the emulator works
 
+- [Faceplate-Guesses.md](Faceplate-Guesses.md) — what the Sharp faceplate
+  generators draw without having measured it, for review.
 - [App-Layer.md](App-Layer.md) — `core/`, the app layer `app/` and the
   frontends: the layering rules, the app session and `SharpAppPart`, resumable jobs, the
   WebAssembly check.

@@ -50,6 +50,24 @@ Tests: `tools/helptool/tests/` (`python3 -m unittest discover -s
 helptool/tests -t .` in `tools/`; CTest `LibraryHelpTool`), on the fixture
 help tree `tools/helptool/tests/fixtures/good/`.
 
+## genfaceplate: draw a faceplate
+
+`tools/genfaceplate` is the entry point of every product's faceplate generators. It finds them by itself
+(`products/**/faceplate/build_svg*.py`) and asks each for its models.
+
+```sh
+tools/genfaceplate list                                   # every model; `list 1360` those matching a word
+tools/genfaceplate generate --model PC-1403H              # build/faceplates/1403h.webp, as the emulators show it
+tools/genfaceplate generate --model 1450,1460 --format svg,png -o /tmp/faceplates
+tools/genfaceplate generate --all
+tools/genfaceplate generate --model 1450 --text 'HELLO' --segments DEG,RUN --switch power=off
+tools/genfaceplate options --model 1450                   # what the model's generator takes
+```
+
+Formats: `svg`, `png`, `webp` (the default) and `layout`, the JSON of the keys, the LCD, the indicators and the
+switches; `all` for the four. Options it does not know go to the generator. It needs `uv`; `png` and `webp` need Google Chrome,
+`webp` also `cwebp`. It never writes the frontends' pictures: that is each product's `faceplate/build.sh`.
+
 ## faceplate/: the kit of the faceplate generators
 
 The fonts, the SVG helpers and the rendering the products' faceplate
