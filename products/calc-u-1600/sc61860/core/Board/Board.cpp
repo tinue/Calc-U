@@ -1,6 +1,7 @@
 #include "Board/Board.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace c1403 {
 
@@ -119,7 +120,6 @@ std::uint8_t Board::peekSlow(std::uint16_t a) const {
     }
     if (r->kind != Kind::Register || !r->readable) return kOpenBus;
     const std::uint8_t v = reg(r->reg) & r->bits;
-    if (r->reg == Register::DataLines) return static_cast<std::uint8_t>(v & 0x0F);
     if (r->reg == Register::Bank) return static_cast<std::uint8_t>(v | (ack_ ? 0x80 : 0x00));
     return v;
 }
@@ -164,13 +164,18 @@ void Board::writeSlow(std::uint16_t a, std::uint8_t v) {
 
 void Board::writeRegister(const Region& r, std::uint8_t v) {
     v &= r.bits;
-    regRef(r.reg) = v;
+    // The ROMs write the same bank or card setting again and again.
+    const bool changed = std::exchange(regRef(r.reg), v) != v;
     switch (r.reg) {
-    case Register::DataLines: drive(Port11Lines{lines_.busy, lines_.xout, static_cast<std::uint8_t>(v & 0x0F)}); break;
+    case Register::DataLines: drive(Port11Lines{lines_.busy, lines_.xout, v}); break;
     case Register::Busy: drive(Port11Lines{(v & 0x01) != 0, lines_.xout, lines_.data}); break;
-    case Register::Bank: remap(Kind::Bank); break;
+    case Register::Bank:
+        if (changed) remap(Kind::Bank);
+        break;
     case Register::Slot:
-    case Register::CardPage: remap(Kind::Cards); break;
+    case Register::CardPage:
+        if (changed) remap(Kind::Cards);
+        break;
     case Register::Strobe:
     case Register::Unused: break;
     }
@@ -186,8 +191,7 @@ void Board::reset() {
     lcd_.setControl(0, clock());
     buzzer_.setCode(0, clock());
     selectCards(false);
-    drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false,
-                      static_cast<std::uint8_t>(reg(Register::DataLines) & 0x0F)});
+    drive(Port11Lines{(reg(Register::Busy) & 0x01) != 0, false, reg(Register::DataLines)});
 }
 
 void Board::coldStart() {

@@ -264,7 +264,7 @@ std::vector<std::string> Inspector1403::sc61860() const {
     t.addRow({"3000–31FF", "display RAM", "3000–30BF, again at 3100"});
     t.addRow({"3200–39FF", "open bus", ""});
     t.addRow({"3A00–3BFF", "EXT latch",
-              fmt("%X: %s", ext & 0x0F, bits(ext, {{0, "EXT1"}, {1, "EXT2"}, {2, "EXT3"}, {3, "EXT4"}}).c_str())});
+              fmt("%X: %s", ext, bits(ext, {{0, "EXT1"}, {1, "EXT2"}, {2, "EXT3"}, {3, "EXT4"}}).c_str())});
     t.addRow({"3C00–3DFF", "bank latch", latchText(board_.peek(0x3C00))});
     t.addRow({"3E00–3FFF", "key strobes",
               fmt("%02X: %s", strobes,

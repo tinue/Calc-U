@@ -428,15 +428,15 @@ TEST(sc61860_steps_over_and_out_of_a_far_call_on_the_rom) {
 // versions) and the PC-1475's at their own; none on the models without banks.
 // Per bank the last cell of its stubs, the next one no longer.
 TEST(sc61860_pass_through_is_the_roms_bank_switching) {
+    using Ranges = std::vector<std::pair<std::uint16_t, std::uint16_t>>;
     struct Case {
         const char* model;
         const char* version;
         std::uint16_t bankRegister;
         std::uint8_t firstBank;
-        std::vector<std::pair<std::uint16_t, std::uint16_t>> anyBank;   // first to last, whatever bank is in
-        std::vector<std::uint16_t> stubsEnd;                            // of each bank
+        Ranges anyBank;                        // first to last, whatever bank is in
+        std::vector<std::uint16_t> stubsEnd;   // of each bank
     };
-    using Ranges = std::vector<std::pair<std::uint16_t, std::uint16_t>>;
     const Ranges fourBanks{{0x1D36, 0x1FCF}, {0xFF8C, 0xFF8E}};
     const Ranges pc1360{{0x1283, 0x12DA}, {0x1A04, 0x1A35}, {0x1E80, 0x1F75}, {0xFF0D, 0xFF0F}};
     const std::vector<std::uint16_t> pc1360Stubs{0x435D, 0x418A, 0x4143, 0x40CC, 0x414E, 0x4147, 0x4003, 0x4061};
@@ -473,12 +473,11 @@ TEST(sc61860_pass_through_is_the_roms_bank_switching) {
             CHECK(t.passThrough(k.stubsEnd[b]));
             CHECK(!t.passThrough(k.stubsEnd[b] + 1u));
         }
-        if (k.stubsEnd.empty())
-            for (std::uint32_t a = 0; a <= 0xFFFF; ++a)
-                if (t.passThrough(a)) {
-                    CHECK(!t.passThrough(a));
-                    break;
-                }
+        if (k.stubsEnd.empty()) {
+            int passed = 0;
+            for (std::uint32_t a = 0; a <= 0xFFFF; ++a) passed += t.passThrough(a);
+            CHECK_EQ(passed, 0);
+        }
         if (testharness::failCount() != failed) std::fprintf(stderr, "  on the %s %s\n", k.model, k.version);
     }
 }

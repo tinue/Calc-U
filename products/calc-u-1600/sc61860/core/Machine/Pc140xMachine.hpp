@@ -113,8 +113,7 @@ private:
     // now (FFFF with no card, the PC-1350's own RAM) to the row's end.
     class Memory final : public ProgramMemory {
     public:
-        // `cards`: the board's card slots, nullptr for a board without.
-        Memory(Board& b, const Model1403& m, const RamCards* cards) : board_(b), model_(m), cards_(cards) {}
+        Memory(Board& b, const Model1403& m) : board_(b), model_(m) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -125,7 +124,6 @@ private:
     private:
         Board& board_;
         const Model1403& model_;
-        const RamCards* cards_;
     };
 
     std::unique_ptr<Board> board_;
@@ -134,7 +132,7 @@ private:
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
     Sc61860Debugging debug_{*board_, model_.passThrough};
-    Memory memory_{*board_, model_, cards_};
+    Memory memory_{*board_, model_};
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;

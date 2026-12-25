@@ -22,12 +22,16 @@
 namespace c1403 {
 
 inline constexpr const char* kModuleSlots = "module-slots";  // the connector
-inline constexpr const char* kRamCardPinOut = "ram-card";
-// The PC-1350's slot: its address decoding takes the CE-201M and the CE-202M.
-inline constexpr const char* kRamCard1350PinOut = "ram-card-pc1350";
-// The PC-1475's slots take a card of 64 KB too.
-inline constexpr const char* kRamCard1475PinOut = "ram-card-pc1475";
-inline constexpr const char* kRamCardPinOuts[] = {kRamCardPinOut, kRamCard1350PinOut, kRamCard1475PinOut};
+// The slots' pin-outs, one per set of cards that fits, each with a layout that
+// takes that set. The first is also the PC-1460's: its one slot takes the
+// PC-1360's cards.
+struct RamCardPinOut {
+    const char* id;
+    RamCards::Layout layout;
+};
+inline constexpr RamCardPinOut kRamCardPinOuts[] = {{"ram-card", RamCards::Layout::Pair},
+                                                    {"ram-card-pc1350", RamCards::Layout::BelowRam},
+                                                    {"ram-card-pc1475", RamCards::Layout::PagedPair}};
 inline constexpr const char* kSlot1 = "slot-1";
 inline constexpr const char* kSlot2 = "slot-2";
 inline constexpr const char* kSlots[] = {kSlot1, kSlot2};
@@ -47,9 +51,9 @@ inline bool isRamCardSize(std::size_t bytes) { return std::ranges::find(kRamCard
 
 // Whether a card of `bytes` goes into a slot with `pinOut`.
 inline bool ramCardFits(std::size_t bytes, std::string_view pinOut) {
-    if (pinOut == kRamCardPinOut) return RamCards::fits(bytes);
-    if (pinOut == kRamCard1475PinOut) return RamCards::fits1475(bytes);
-    return pinOut == kRamCard1350PinOut && RamCards::fits1350(bytes);
+    for (const RamCardPinOut& p : kRamCardPinOuts)
+        if (pinOut == p.id) return RamCards::fits(p.layout, bytes);
+    return false;
 }
 
 // The peripheral of a card of `bytes` ("RAM-8K").

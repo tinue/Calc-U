@@ -70,7 +70,8 @@ constexpr Region kPc1350Regions[] = {
 // PC-140x/PC-1403-Memory-Map.md):
 constexpr Region kPc1403Lcd{.from = 0x3000, .to = 0x3200, .kind = Kind::Lcd, .tailWritable = true};
 // The EXT latch: the 11-pin data lines (read-back unverified).
-constexpr Region kPc1403Ext{.from = 0x3A00, .to = 0x3C00, .kind = Kind::Register, .reg = Register::DataLines, .readable = true};
+constexpr Region kPc1403Ext{.from = 0x3A00, .to = 0x3C00, .kind = Kind::Register, .reg = Register::DataLines, .bits = 0x0F,
+                            .readable = true};
 // The ROM bank latch; read: low nibble the bank, b7 ACK.
 constexpr Region kPc1403Bank{.from = 0x3C00, .to = 0x3E00, .kind = Kind::Register, .reg = Register::Bank, .bits = 0x0F,
                              .readable = true};

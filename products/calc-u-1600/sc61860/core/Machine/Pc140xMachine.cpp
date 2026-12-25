@@ -339,8 +339,8 @@ void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
 }
 
 std::uint16_t Pc140xMachine::Memory::ramStart() const {
-    if (!cards_) return model_.ramStart;
-    return static_cast<std::uint16_t>(std::min<std::uint32_t>(cards_->cardsStart(), 0xFFFF));
+    if (!model_.cardSlots()) return model_.ramStart;
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(board_.cards().cardsStart(), 0xFFFF));
 }
 
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {

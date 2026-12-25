@@ -186,9 +186,12 @@ bool hasKey(const Model1403& m, const char* key) {
 
 Typing1403::Entry::Entry(const Model1403& m)
     : model(m.id), profile(typingProfile(m)),
-      map(profile, KeyboardMap1403::Keys{hasKey(m, "mode") ? "mode" : "basic", hasKey(m, "cls") ? "cls" : "cce",
-                                         hasKey(m, "bs") ? "bs" : "left", hasKey(m, "sml"), hasKey(m, "ins") && hasKey(m, "del"), hasKey(m, "cls"),
-                                         !m.keys->positions.empty()}) {}
+      map(profile, KeyboardMap1403::Keys{.mode = hasKey(m, "mode") ? "mode" : "basic",
+                                         .back = hasKey(m, "bs") ? "bs" : "left",
+                                         .cls = hasKey(m, "cls"),
+                                         .sml = hasKey(m, "sml"),
+                                         .insDel = hasKey(m, "ins") && hasKey(m, "del"),
+                                         .shiftMode = !m.keys->positions.empty()}) {}
 
 Typing1403::Typing1403() {
     for (const Model1403& m : models()) entries_.push_back(std::make_unique<Entry>(m));
@@ -225,6 +228,10 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
         if (mods.meta) return std::nullopt;
         if (mods.control != mods.alt) return std::nullopt;
     }
+    const auto cleared = [&] {
+        const char* clear = keys_.cls ? "cls" : "cce";
+        return mods.shift ? shifted(clear) : held(clear);
+    };
     switch (e.named) {
     case NamedKey::Return:
     case NamedKey::Enter: return held("enter");
@@ -233,14 +240,13 @@ std::optional<calcu::typing::Mapped> KeyboardMap1403::map(const calcu::typing::H
     case NamedKey::Left: return held("left");
     case NamedKey::Backspace: return held(keys_.back);
     case NamedKey::Right: return held("right");
-    case NamedKey::Delete:
-        return mods.shift ? shifted(keys_.clear) : held(keys_.clear);
+    case NamedKey::Delete: return cleared();
     case NamedKey::Insert:
         if (!keys_.insDel) return std::nullopt;
         return held("ins");
     case NamedKey::Home:
-        if (!keys_.home) return std::nullopt;
-        return mods.shift ? shifted(keys_.clear) : held(keys_.clear);
+        if (!keys_.cls) return std::nullopt;
+        return cleared();
     case NamedKey::Tab: return mods.shift && keys_.shiftMode ? shifted(keys_.mode) : held(keys_.mode);
     case NamedKey::End:
         if (!keys_.sml) return std::nullopt;

@@ -41,8 +41,7 @@ Inspector1350::Inspector1350(const Board& board, const Model1403& m, std::functi
     : Sc61860Inspector(board, kRam, *m.systemRam,
                        Layout{kFixed, kSystem, 0x6FFF, 0x7000, "System RAM",
                               "buffers, FOR stack, system RAM, RESERVE keys", 5, "RAM Header", "RAM header"},
-                       std::move(plugs)),
-      cards_(board.cards()) {}
+                       std::move(plugs)) {}
 
 // MEM "C" needs a card: without one the ROM refuses it.
 std::uint32_t Inspector1350::variablesEnd() const {

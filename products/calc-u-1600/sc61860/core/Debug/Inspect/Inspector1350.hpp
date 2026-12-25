@@ -20,8 +20,7 @@ public:
     Inspector1350(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs);
 
 private:
-    const RamCards& cards_;
-    std::uint32_t ramStart() const override { return cards_.cardsStart(); }
+    std::uint32_t ramStart() const override { return board_.cards().cardsStart(); }
     std::uint32_t variablesEnd() const override;
     std::vector<std::string> pointers() const override;
     std::vector<std::string> inventory() const override;

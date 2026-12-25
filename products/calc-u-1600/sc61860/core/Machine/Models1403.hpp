@@ -94,11 +94,9 @@ struct Model1403 {
     // The RAM card slots, slot-1 on, and their pin-out, by the board's wiring.
     int cardSlots() const { return RamCards::slotCount(board->cards); }
     const char* cardPinOut() const {
-        switch (board->cards) {
-        case RamCards::Layout::BelowRam: return kRamCard1350PinOut;
-        case RamCards::Layout::PagedPair: return kRamCard1475PinOut;
-        default: return kRamCardPinOut;
-        }
+        for (const RamCardPinOut& p : kRamCardPinOuts)
+            if (p.layout == board->cards) return p.id;
+        return kRamCardPinOuts[0].id;
     }
     // The bytes of RAM of its own, up to ramEnd.
     std::uint32_t ownRam() const { return cardSlots() ? ramBesideCards : ramEnd - ramStart; }

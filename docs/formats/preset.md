@@ -202,8 +202,9 @@ number rule; an `entry` may also be a symbol. `bank` [1600] is `0` to
 
 [1403]: the same keys, with these differences. `cpu` is `sc61860`.
 `program` has no bank qualifier; `listings` and `symbols` take `bank`
-(the ROM bank by its latch value: &08–&0B on the PC-1403H and PC-1403,
-&00–&03 on the PC-1460, &00–&07 on the PC-1360 and the PC-1475) and no `me`, `pu`, `pv`.
+(the ROM bank by the value that selects it, each model's in
+[the help's table](../../products/calc-u-1600/help/07-debugger.md#the-sc61860-models))
+and no `me`, `pu`, `pv`.
 
 ### 3.5 `model` and `family` [all]
 

@@ -415,14 +415,7 @@ TEST(ram_card_pc1475_ram_disk) {
     };
     // Cold-booted with 32 KB in slot 1 and `card` in slot 2, INIT "F:" done.
     const auto disk = [](Run& r, const std::string& card, const std::string& bytes) {
-        CHECK(r.done("model PC-1475"));
-        CHECK(r.done("attach slot-1 RAM-32K"));
-        CHECK(r.done("attach slot-2 " + card));
-        CHECK(r.done("cold-boot"));
-        CHECK(r.done("wait"));
-        CHECK(has(r.line("display-text"), "RAM CARD S1 CLEAR O.K. ?"));
-        CHECK(r.done("key y"));
-        CHECK(r.done("wait"));
+        if (!c1403::test::ready(r, c1403::kPc1475, {"RAM-32K", card})) return;
         CHECK(has(command(r, "SET MEM \"1\""), ">"));
         CHECK(has(command(r, "INIT \"F:\""), ">"));
         CHECK(has(command(r, "DSKF 3"), " " + bytes + "."));
@@ -462,12 +455,7 @@ TEST(ram_card_pc1475_64k_as_memory) {
     std::string free[2];
     for (const int i : {0, 1}) {
         Run r;
-        CHECK(r.done("model PC-1475"));
-        CHECK(r.done(i ? "attach slot-1 RAM-64K" : "attach slot-1 RAM-32K"));
-        CHECK(r.done("cold-boot"));
-        CHECK(r.done("wait"));
-        CHECK(r.done("key y"));
-        CHECK(r.done("wait"));
+        if (!c1403::test::ready(r, c1403::kPc1475, {i ? "RAM-64K" : "RAM-32K"})) return;
         free[i] = command(r, "MEM");
     }
     CHECK(has(free[0], " 31134."));
