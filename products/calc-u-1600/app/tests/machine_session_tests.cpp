@@ -204,6 +204,16 @@ void test_rom_setting_and_startup_presets() {
         CHECK(f.loadPreset(mine.generic_string()).done);
         CHECK_EQ(variant(f), std::string("A04"));
     }
+    // The PC-1360's, kept by its bundled startup preset, which names the family.
+    {
+        SessionFixture f;
+        f.settings.file().set("preset", "PC-1360", "examples:pc1360/startup/default-pc1360.pc1360");
+        f.settings.file().set("rom", "PC-1360", "2");
+        CHECK(f.start("PC-1360"));
+        CHECK_EQ(variant(f), std::string("2"));
+        CHECK(f.variant("5"));
+        CHECK_EQ(variant(f), std::string("5"));
+    }
     for (const auto& [model, why] : {std::pair{"PC-1500A:A01", "has no variant A01"}, std::pair{"PC-1500:A01", "is a preset for the PC-1500"}}) {
         SessionFixture f;
         const auto file = f.root / "mine.pc1500a";

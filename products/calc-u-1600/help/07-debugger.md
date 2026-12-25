@@ -138,7 +138,8 @@ MD5, and so does every ROM of Calc-U-1600. Where the assembler's debug info
 `X.dbg.json` (`cuasm --debug`) sits beside `X.asm` and was made from it as
 it is now, it places every line, tables and texts too; otherwise the
 addresses in the source's comments do (`; AAAA  <bytes>`, as `cuasm disasm` writes them). So the
-PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, and the CE-150,
+PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, the PC-1360's
+version 5 or 2, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
 The routines' labels name the code in the Call Stack and the
 Disassembly view. A line shows only while its bytes are in memory, so a

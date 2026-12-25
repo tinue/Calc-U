@@ -32,7 +32,8 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     p.aboutLines = {"An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402 and PC-1360 pocket computers.",
                     "See LICENSE, NOTICE and THIRD-PARTY-NOTICES.md, shipped alongside this app, for licensing details."};
     p.aboutLinks = {{"GitHub", "https://github.com/tinue/Calc-U"}, {"Support", "https://github.com/tinue/Calc-U/issues"}};
-    p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"}, {sharp::kCE1600P, "CE-1600P ROM"}};
+    p.variantLabels = {{sharp::kPC1500, "ROM Revision"}, {sharp::kPC1600, "ROM Version"}, {c1403::kPc1360, "ROM Version"},
+                       {sharp::kCE1600P, "CE-1600P ROM"}};
     // What a preset can name: programs (.bas, .bbin, .bin, .tap, .img, a tape's
     // .wav), ROM files (.bin), module, RAM card, disk and cassette files (.yaml).
     shell::setModels(p, settingsDecl().models, ".bas,.bbin,.bin,.tap,.img,.wav,.yaml");

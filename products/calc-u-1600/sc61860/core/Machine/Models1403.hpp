@@ -41,7 +41,9 @@ struct Model1403 {
     std::uint32_t cyclesPerSecond;
     const Sc61860Keyboard::Matrix* keys;
     const Sc61860Lcd::Panel* panel;
-    const std::vector<calcu::machine::RomEntry>* roms;   // the CPU ROM first
+    // The ROM versions, the default first, each with the CPU ROM first; a
+    // model with one version has it without an id and offers no choice.
+    const std::vector<calcu::machine::VariantDescriptor>* roms;
     // The RAM, [ramStart, ramEnd) (with card slots: the most the cards can
     // fill), the ROM's system RAM and its BASIC, the program loaders'.
     std::uint16_t ramStart;
@@ -73,7 +75,7 @@ struct Model1403 {
 const std::vector<Model1403>& models();
 const Model1403* modelOf(const std::string& id);
 
-// The model's board with its ROMs (`roms` in the order of the row's), its
+// The model's board with its ROMs (`roms` in the order of the version's), its
 // buzzer sampled at `soundRate` (0: none).
 std::unique_ptr<Sc61860Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
                                          int soundRate = 0);

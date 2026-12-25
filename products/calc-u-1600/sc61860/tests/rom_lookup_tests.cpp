@@ -22,6 +22,9 @@ const char* const kPc1401Files[] = {"PC1401-CPU.bin", "PC1401-BASIC.bin"};
 const char* const kPc1360Files[] = {"PC1360-CPU.bin",   "PC1360-BANK0.bin", "PC1360-BANK1.bin",
                                     "PC1360-BANK2.bin", "PC1360-BANK3.bin", "PC1360-BANK4.bin",
                                     "PC1360-BANK5.bin", "PC1360-BANK6.bin", "PC1360-BANK7.bin"};
+const char* const kPc1360V2Files[] = {"PC1360-CPU.bin",     "PC1360-BANK6.bin",   "PC1360V2-BANK0.bin",
+                                      "PC1360V2-BANK1.bin", "PC1360V2-BANK2.bin", "PC1360V2-BANK3.bin",
+                                      "PC1360V2-BANK4.bin", "PC1360V2-BANK5.bin", "PC1360V2-BANK7.bin"};
 using c1403::test::has;
 } // namespace
 
@@ -32,15 +35,17 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     CHECK(r.set == nullptr);
     CHECK(r.missing.runs.empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
-    std::string files, pc1401Files, pc1360Files;
+    std::string files, pc1401Files, pc1360Files, pc1360V2Files;
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1401Files) pc1401Files += std::string("  ") + f + "  missing\n";
     for (const char* f : kPc1360Files) pc1360Files += std::string("  ") + f + "  missing\n";
+    for (const char* f : kPc1360V2Files) pc1360V2Files += std::string("  ") + f + "  missing\n";
     const std::string tail = "\nLooked in: " + empty.path().string() +
                              "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
     const std::string text =
         "Calc-U-1600 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files +
-        "\nThe PC-1401 and the PC-1402 need:\n" + pc1401Files + "\nThe PC-1360 needs:\n" + pc1360Files + tail;
+        "\nThe PC-1401 and the PC-1402 need:\n" + pc1401Files + "\nThe PC-1360 (variant 5) needs:\n" + pc1360Files +
+        "\nThe PC-1360 (variant 2) needs:\n" + pc1360V2Files + tail;
     CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1600", {}}), text);
 }
 

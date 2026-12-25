@@ -45,7 +45,7 @@ Those of the PC-1500, PC-1500A and PC-1600, but where a row says otherwise.
 | Command | Calc-U-1600's values |
 |---|---|
 | `model <m>` | `PC-1500`, `PC-1500A`, `PC-1600`, `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`, `PC-1421`, `PC-1261`, `PC-1460`, `PC-1350` |
-| `variant <v>` | PC-1500: `A01`, `A03`, `A04` (default `A04`); PC-1500A: `A04`; PC-1600: `New`, `Old` (default `New`) |
+| `variant <v>` | PC-1500: `A01`, `A03`, `A04` (default `A04`); PC-1500A: `A04`; PC-1600: `New`, `Old` (default `New`); PC-1360: `5`, `2` (default `5`); PC-1350: `1`, `0` (default `1`) |
 | `attach <place> <peripheral>[:<variant>]` | places `slot-1` (`slot-2` on the PC-1600), `printer` (`CE-150`, `CE-1600P`), `interface` (`CE-158`), `host-drive` (PC-1600: `host-drive`), `bus-rom` (`bus-rom`, several in plug order); a module by its name (`CE-1600M`, …); `CE-1600P:new`, `CE-1600P:old` |
 | `key <key ID> …`, `key-down`, `key-up` | the key IDs, any case; `break` for `on` |
 | `type <text>` | the text and ENTER; replies when ENTER is up |

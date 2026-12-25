@@ -36,7 +36,7 @@ struct Rig {
         const calcu::machine::MachineDescriptor& d = *c1403::catalogue().model(calcu::machine::ModelId{c1403::kPc1403H});
         const c1403::Model1403& model = *c1403::modelOf(c1403::kPc1403H);
         const std::span<const std::uint8_t> roms[] = {cpuRom, banks[0], banks[1], banks[2], banks[3]};
-        machine = std::make_unique<c1403::Pc140xMachine>(d, c1403::buildBoard(model, roms), model);
+        machine = std::make_unique<c1403::Pc140xMachine>(d, std::nullopt, c1403::buildBoard(model, roms), model);
         calcu::machine::Machine& m = *machine;   // the interface's lookup by kind
         views = calcu::machine::first<calcu::debugger::InspectorViews>(m);
     }

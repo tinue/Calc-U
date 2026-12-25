@@ -10,7 +10,7 @@ no INSPECTOR, whose views are the PC-1401's. So do the PC-1261
 (`.pc1261`), the PC-1460 (`.pc1460`) and the PC-1350 (`.pc1350`), below. The PC-1360 (`.pc1360`)
 runs on its own board (`core/Board/Board1360`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
-`PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5), its RAM cards in the module slots `slot-1` and
+`PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5; `variant 2` runs version 2, `PC1360V2-BANK*.bin` with version 5's CPU ROM and bank 6), its RAM cards in the module slots `slot-1` and
 `slot-2` (empty unless a preset or `attach` fills them, and without a card it shows only `*`; `attach slot-1 RAM-32K`, the
 `RAM-2K` … `RAM-32K` fresh cards; `saveas { place: slot-1, … }`; docs/formats/media.md §5), the 150 x 32 dot display,
 read as 24 x 4 characters of the ROM's font; its keys by their caps
@@ -53,7 +53,7 @@ has no peer.
 ## PC-1350
 
 Harness only, no INSPECTOR. `Board1350`: the SC61860A13, `PC1350-CPU.bin` and
-`PC1350-BASIC.bin` (ROM version 1), no banks, 4 KB of its own at 6000–6FFF, the
+`PC1350-BASIC.bin` (ROM version 1; `variant 0` runs `PC1350V0-BASIC.bin`), no banks, 4 KB of its own at 6000–6FFF, the
 PC-1360's display (read as 24 x 4 characters) and key names. Its BASIC is
 libsharpdx's: listings, tape images and `c1600 save-basic` work.
 

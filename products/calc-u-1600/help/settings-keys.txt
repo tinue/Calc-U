@@ -9,6 +9,7 @@ product [default-model] PC-1403
 product [default-model] PC-1500
 product [rom] PC-1500
 product [rom] PC-1600
+product [rom] PC-1360
 family [preset] <model>
 product [preset] PC-1360
 product [preset] PC-1401

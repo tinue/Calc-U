@@ -12,7 +12,7 @@ in [Presets](06-presets.md).
 | Key | Value |
 |---|---|
 | `format-version:` | `2` (required) |
-| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360`; any case (required unless `family:` is given) |
+| `model:` | `PC-1500[:A01\|A03\|A04]` (default A04), `PC-1500A`, `PC-1600[:new\|old]` (default new), `PC-1403H`, `PC-1403`, `PC-1401`, `PC-1402`, `PC-1360[:5\|2]` (default 5); any case (required unless `family:` is given) |
 | `family:` | in place of `model:`, for every model with the same ROM, by any of their names without a ROM: `PC-1500` (also the PC-1500A), `PC-1600`, `PC-1403` (also the PC-1403H), `PC-1401` (also the PC-1402), `PC-1360` |
 | `preset-name:` | the short name a list shows once the preset is chosen; default: the file name without its extension |
 | `description:` | one line for lists, menus and tooltips |

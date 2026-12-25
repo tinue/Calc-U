@@ -10,6 +10,8 @@
 using calcu::machine::ContentUnit;
 using calcu::machine::RomEncoding;
 using calcu::machine::RomEntry;
+using calcu::machine::VariantDescriptor;
+using calcu::machine::VariantId;
 
 namespace c1403 {
 
@@ -18,66 +20,87 @@ namespace {
 // The ROMs of the PC-1403H and the PC-1403: the SC61860A31's mask ROM and the
 // four 16 KB banks, latch 08-0B. Our own PC-1403H dump, byte-identical to the PC-1403's
 // (PC-1403-ROM dumps/pc1403h; md5s as roms/fetch_roms.sh checks them).
-const std::vector<RomEntry> kPc1403Roms = {
+const std::vector<VariantDescriptor> kPc1403Roms = {{{}, {
     {"PC1403-INTROM.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "ebc6b1f075881394720d70aa72043c9b"},
     {"PC1403-BANK08.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "6d5a89e8c84af6db69266bee8ce7d66f"},
     {"PC1403-BANK09.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "a0f6db4f046ee08f1d2d98b60b6d0d79"},
     {"PC1403-BANK0A.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "c159568f047dfb8db9c7c3ce34dc6c79"},
     {"PC1403-BANK0B.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2cdb5ac63c5acb01b57b750ad4a9bd25"},
-};
+}}};
 
 // The ROMs of the PC-1401 and the PC-1402: the SC61860A08's mask ROM and the
 // 32 KB BASIC ROM at 8000 (PC-1403-ROM dumps/pc1401, PockEmul's images,
 // checked on a real PC-1401 and PC-1402).
-const std::vector<RomEntry> kPc1401Roms = {
+const std::vector<VariantDescriptor> kPc1401Roms = {{{}, {
     {"PC1401-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "7c90426e332cdd788b90eb9e34f51769"},
     {"PC1401-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "2ab81b0c528eac2edcb74ae1265b06e2"},
-};
+}}};
 
 // The ROMs of the PC-1421: the SC61860A12's mask ROM and its 32 KB BASIC ROM
 // at 8000 (PC-1403-ROM dumps/pc1421).
-const std::vector<RomEntry> kPc1421Roms = {
+const std::vector<VariantDescriptor> kPc1421Roms = {{{}, {
     {"PC1421-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "7e64deec6ce068a516cb88b6d883b19a"},
     {"PC1421-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "bc32962825e4fce882eeeefdf3d5bced"},
-};
+}}};
 
 // The ROMs of the PC-1360: the SC61860A23's mask ROM and the eight 16 KB
 // banks of its system ROM, version 5 (PC-1403-ROM dumps/pc1360, the images
-// MAME has).
-const std::vector<RomEntry> kPc1360Roms = {
-    {"PC1360-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "8caabbf24b0a8c0e12eb3349c8193665"},
-    {"PC1360-BANK0.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "4c7099e6aec584d3be6b147fd287e0e7"},
-    {"PC1360-BANK1.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "8b6a1ec56520dda67fede66e00356540"},
-    {"PC1360-BANK2.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "9c293dbdf541b968bc75526e3496ee57"},
-    {"PC1360-BANK3.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "ef24af2d80fb762e125b3509d98e0ef8"},
-    {"PC1360-BANK4.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "3dd575fe7348b52f8f917df7ad0e7075"},
-    {"PC1360-BANK5.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2747e76f396a5112bc7443bb3881d877"},
-    {"PC1360-BANK6.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "c6e7a88e8f9851e43ddbff86fcd37f4c"},
-    {"PC1360-BANK7.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "f77fc00bad6f519a7337ffadf4e193e7"},
+// MAME has) and version 2 (dumps/pc1360v2), which has version 5's mask ROM
+// and bank 6.
+const std::vector<VariantDescriptor> kPc1360Roms = {
+    {VariantId{"5"}, {
+        {"PC1360-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "8caabbf24b0a8c0e12eb3349c8193665"},
+        {"PC1360-BANK0.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "4c7099e6aec584d3be6b147fd287e0e7"},
+        {"PC1360-BANK1.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "8b6a1ec56520dda67fede66e00356540"},
+        {"PC1360-BANK2.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "9c293dbdf541b968bc75526e3496ee57"},
+        {"PC1360-BANK3.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "ef24af2d80fb762e125b3509d98e0ef8"},
+        {"PC1360-BANK4.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "3dd575fe7348b52f8f917df7ad0e7075"},
+        {"PC1360-BANK5.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2747e76f396a5112bc7443bb3881d877"},
+        {"PC1360-BANK6.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "c6e7a88e8f9851e43ddbff86fcd37f4c"},
+        {"PC1360-BANK7.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "f77fc00bad6f519a7337ffadf4e193e7"},
+    }},
+    {VariantId{"2"}, {
+        {"PC1360-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "8caabbf24b0a8c0e12eb3349c8193665"},
+        {"PC1360V2-BANK0.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "653d40e6e698a15b5e73c3f5f1b231fa"},
+        {"PC1360V2-BANK1.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "ae1716c6da2316383afdcbe9936f5b91"},
+        {"PC1360V2-BANK2.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "9d33e51c69975f92a6d9863cbc69712c"},
+        {"PC1360V2-BANK3.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "4d0db274e775cd51119184f911c0f1bc"},
+        {"PC1360V2-BANK4.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2d8367f3af511abf57f8185fbf566f9b"},
+        {"PC1360V2-BANK5.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "08391c2ebaa8b397b5920e11d9622e2e"},
+        {"PC1360-BANK6.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "c6e7a88e8f9851e43ddbff86fcd37f4c"},
+        {"PC1360V2-BANK7.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "31c9dd3b5f2bebd75aab95659f2f329f"},
+    }},
 };
 
 // The ROMs of the PC-1261: the SC61860A11's mask ROM and its 32 KB BASIC ROM
 // at 8000, validated on a real PC-1261 (PC-1403-ROM dumps/pc1261).
-const std::vector<RomEntry> kPc1261Roms = {
+const std::vector<VariantDescriptor> kPc1261Roms = {{{}, {
     {"PC1261-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "52d34db633c222fc5cd692c816f0b1c8"},
     {"PC1261-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "b540f44a543f2f37b1cec909b6ba8f4d"},
-};
+}}};
 
 // The ROMs of the PC-1460: the SC61860A29's mask ROM and the four 16 KB
 // banks, latch 00-03 (PC-1403-ROM dumps/pc1460).
-const std::vector<RomEntry> kPc1460Roms = {
+const std::vector<VariantDescriptor> kPc1460Roms = {{{}, {
     {"PC1460-INTROM.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "820e33cbbd84d2b0d97cdf1b1300ff79"},
     {"PC1460-BANK00.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "6da8f3efc6c5d30a97aac54839e92c3b"},
     {"PC1460-BANK01.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "56fe3ee2c96ec0b19038e15e4787cf91"},
     {"PC1460-BANK02.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "da8602a1f93aaf6b58d4ba0473a2c242"},
     {"PC1460-BANK03.bin", RomEncoding::Binary, 0x4000, ContentUnit::Bytes, "2093aa1074b8469526be1f4f61fccdb3"},
-};
+}}};
 
-// The ROMs of the PC-1350, version 1: the SC61860A13's mask ROM and its 32 KB
-// BASIC ROM at 8000 (PC-1403-ROM dumps/pc1350, the images MAME has).
-const std::vector<RomEntry> kPc1350Roms = {
-    {"PC1350-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "720d02aaf0c39aa36688b8b776a3f009"},
-    {"PC1350-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "e437932e0c21245acc7d388dd2cbcf1e"},
+// The ROMs of the PC-1350: the SC61860A13's mask ROM and its 32 KB BASIC ROM
+// at 8000, version 1 (PC-1403-ROM dumps/pc1350, the images MAME has) and
+// version 0 (dumps/pc1350v0), which has version 1's mask ROM.
+const std::vector<VariantDescriptor> kPc1350Roms = {
+    {VariantId{"1"}, {
+        {"PC1350-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "720d02aaf0c39aa36688b8b776a3f009"},
+        {"PC1350-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "e437932e0c21245acc7d388dd2cbcf1e"},
+    }},
+    {VariantId{"0"}, {
+        {"PC1350-CPU.bin", RomEncoding::Binary, 0x2000, ContentUnit::Bytes, "720d02aaf0c39aa36688b8b776a3f009"},
+        {"PC1350V0-BASIC.bin", RomEncoding::Binary, 0x8000, ContentUnit::Bytes, "f2a908225a327ca7619eb91c04d1fe7a"},
+    }},
 };
 
 constexpr std::uint32_t kPc1401CyclesPerSecond = 192'000;   // 576 kHz / 3
