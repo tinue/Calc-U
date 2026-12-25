@@ -73,6 +73,15 @@ std::string modelsJson() {
                 << ", \"diskDrive\": " << (sc->drives ? "true" : "false")
                 << ", \"asksAtColdStart\": " << (sc->coldStartAnswer ? "true" : "false");
         }
+        if (sc) {   // of every version: {file: MD5}
+            std::vector<std::string> roms;
+            for (const VariantDescriptor& v : *sc->roms)
+                for (const RomEntry& r : v.roms) {
+                    const std::string entry = quoted(r.fileName) + ": " + quoted(r.md5);
+                    if (std::find(roms.begin(), roms.end(), entry) == roms.end()) roms.push_back(entry);
+                }
+            out << ",\n      \"roms\": {" << commaList(roms) << "}";
+        }
         out << " }";
         first = false;
     }
@@ -101,6 +110,8 @@ TEST(every_model_is_the_catalogue) {
     for (const std::string& m : want)
         if (std::find(have.begin(), have.end(), m) == have.end())
             std::fprintf(stderr, "  the catalogue lacks: %s\n", m.c_str());
+    if (std::is_permutation(have.begin(), have.end(), want.begin(), want.end()) && have != want)
+        std::fprintf(stderr, "  tests/EveryModel.hpp is not in the catalogue's order\n");
     CHECK(have == want);
 }
 

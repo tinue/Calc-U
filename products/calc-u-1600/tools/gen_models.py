@@ -2,12 +2,16 @@
 """Writes every list of models that cannot read the C++ catalogue, from models.json.
 
   tools/gen_models.py           rewrite them
-  tools/gen_models.py --check   exit 1 if one differs
+  tools/gen_models.py --check   exit 1 if one differs or a model lacks an entry by hand
+
+The ROM files of the SC61860 models are listed by hand in roms/fetch_roms.sh, whose dumps have their own names, and the
+names of their listings in sc61860/tools/read_trace.py: either way this checks that none is missing or has another MD5.
 
 models.json is the catalogue's own (tests/models_json_tests.cpp writes and checks it). A file of nothing else is
 written whole; in the others only the lines between `generated: models` and `end generated` are.
 """
 
+import importlib.util
 import json
 import re
 import sys
@@ -102,6 +106,42 @@ def help_names(old):
     return ["names: [" + ", ".join(others[:first] + models + others[first:]) + "]"]
 
 
+# ── The ROMs ──
+
+def fetched():
+    """{file: (MD5, the dump in the repository)} of what fetch_roms.sh fetches from PC-1403-ROM."""
+    text = (PRODUCT / "roms/fetch_roms.sh").read_text(encoding="utf-8")
+    folders = dict(re.findall(r'^(PC\w+_BASE)="\$PC1403_REPO/(.*)"$', text, re.M))
+    lines = re.findall(r'^fetch_if_needed "\$ROMS_DIR/(\S+)" +(\w+) "\$(\w+)/(\S+)"$', text, re.M)
+    return {file: (md5, f"{folders[base]}/{dump}") for file, md5, base, dump in lines if base in folders}
+
+
+def missing():
+    """What a model still lacks in the lists kept by hand."""
+    found = fetched()
+    for m in SC61860:
+        for file, md5 in m["roms"].items():
+            if file not in found:
+                yield f"roms/fetch_roms.sh does not fetch {file} of the {m['id']}"
+            elif found[file][0] != md5:
+                yield f"roms/fetch_roms.sh has the MD5 {found[file][0]} for {file}, the {m['id']}'s row {md5}"
+    spec = importlib.util.spec_from_file_location("read_trace", PRODUCT / "sc61860/tools/read_trace.py")
+    trace = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(trace)
+    for m in SC61860:
+        if m["id"] not in trace.IMAGES:
+            yield f"IMAGES in sc61860/tools/read_trace.py lacks the {m['id']}"
+
+
+def rom_table():
+    rows = ["", "| File | Models | Dump |", "|---|---|---|"]
+    found = fetched()
+    for file in unique(f for m in SC61860 for f in m["roms"]):
+        models = ", ".join(m["id"] for m in SC61860 if file in m["roms"])
+        rows.append(f"| `{file}` | {models} | `{found[file][1] if file in found else '?'}` |")
+    return rows + [""]
+
+
 WHOLE = {"models.cmake": cmake, "frontends/web/src/models.js": web}
 REGIONS = {
     f"{QT}/calc-u-1600.qrc": qrc,
@@ -111,6 +151,7 @@ REGIONS = {
         f'Root: HKA; Subkey: "Software\\Classes\\.{m["extension"]}"; ValueType: string; '
         'ValueData: "{#AppProgId}"; Flags: uninsdeletevalue' for m in MODELS],
     "sc61860/tools/read_trace.py": trace_models,
+    "roms/README.md": rom_table,
     "help/01-introduction.md": lambda: paragraph(each("**{id}**", ordered(SC61860))),
     "help/06-presets.md": lambda: paragraph(each("`.{extension}`", ordered(MODELS))),
     "help/09-models.md": help_table,
@@ -145,10 +186,12 @@ def main():
         if not args:
             path.write_bytes(new.encode("utf-8"))
             print(f"updated {name}")
+    lacking = list(missing())
+    for problem in lacking:
+        print(problem)
     if args and stale:
         print("not as tools/gen_models.py writes them: " + ", ".join(stale))
-        return 1
-    return 0
+    return 1 if lacking or (args and stale) else 0
 
 
 if __name__ == "__main__":
