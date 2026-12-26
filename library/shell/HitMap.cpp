@@ -100,6 +100,31 @@ PointerTracker::Out PointerTracker::up(std::int64_t pointer) {
     return out;
 }
 
+PointerTracker::Out PointerTracker::secondary(double px, double py) {
+    Out out;
+    const double s = scale();
+    if (onDisplay(map_, s, px, py)) return out;
+    if (const auto k = keyAt(map_, s, px, py))
+        out.commands.push_back(sessions::Command{commands::kScreenKeyShifted, sessions::Value::object({{"key", k->value}})});
+    return out;
+}
+
+PointerTracker::Out PointerTracker::wheel(double px, double py, double notches) {
+    Out out;
+    if (!onDisplay(map_, scale(), px, py)) {
+        wheelRest_ = 0;
+        return out;
+    }
+    if (notches * wheelRest_ < 0) wheelRest_ = 0;   // turned round: the rest of the other way is void
+    wheelRest_ += notches;
+    const double steps = std::trunc(wheelRest_);
+    if (steps == 0) return out;
+    wheelRest_ -= steps;
+    out.commands.push_back(
+        sessions::Command{commands::kWheel, sessions::Value::object({{"steps", static_cast<std::int64_t>(steps)}})});
+    return out;
+}
+
 void PointerTracker::releaseAll(Out& out) {
     std::vector<std::int64_t> ids;
     for (const auto& [id, h] : held_) ids.push_back(id);

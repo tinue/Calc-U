@@ -71,6 +71,8 @@ inline const sessions::CommandName kMediaImport{"media.import"};
 inline const sessions::CommandName kMediaChoose{"media.choose"};
 inline const sessions::CommandName kScreenKeyDown{"screen-key-down"};
 inline const sessions::CommandName kScreenKeyUp{"screen-key-up"};
+inline const sessions::CommandName kScreenKeyShifted{"screen-key-shifted"};
+inline const sessions::CommandName kWheel{"wheel"};
 inline const sessions::CommandName kSpeed{"speed"};
 inline const sessions::CommandName kSetSetting{"set-setting"};
 inline const sessions::CommandName kChooseStartupPreset{"choose-startup-preset"};   // opening's OpenPart

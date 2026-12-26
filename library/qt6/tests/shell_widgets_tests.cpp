@@ -34,6 +34,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QWheelEvent>
 #include <QPushButton>
 #include <QStandardItemModel>
 #include <QToolButton>
@@ -684,6 +685,30 @@ TEST(mouse_and_touch_on_test_faceplate) {
     w.settle();
     CHECK_EQ(arg(&w.part.last("screen-key-up")->args, "key"), std::string("3"));
 #endif
+}
+
+TEST(right_button_and_wheel_on_test_faceplate) {
+    TestWindow w;
+    const QPoint key2(100, 100), display(40, 20);
+    QMouseEvent right(QEvent::MouseButtonPress, QPointF(key2), w.faceplate->mapToGlobal(QPointF(key2)), Qt::RightButton,
+                      Qt::RightButton, Qt::NoModifier);
+    QApplication::sendEvent(w.faceplate, &right);
+    w.settle();
+    CHECK_EQ(w.part.count("screen-key-shifted"), 1);
+    CHECK_EQ(arg(&w.part.last("screen-key-shifted")->args, "key"), std::string("2"));
+    CHECK_EQ(w.part.count("screen-key-down"), 0);
+    const auto wheel = [&](QPoint at, int angle, Qt::ScrollPhase phase) {
+        QWheelEvent e(QPointF(at), w.faceplate->mapToGlobal(QPointF(at)), QPoint(), QPoint(0, angle), Qt::NoButton,
+                      Qt::NoModifier, phase, false);
+        QApplication::sendEvent(w.faceplate, &e);
+        w.settle();
+    };
+    wheel(key2, 120, Qt::NoScrollPhase);        // over a key: nothing
+    wheel(display, 120, Qt::ScrollMomentum);    // the fingers have left the trackpad
+    CHECK_EQ(w.part.count("wheel"), 0);
+    wheel(display, -120, Qt::NoScrollPhase);
+    CHECK_EQ(w.part.count("wheel"), 1);
+    CHECK_EQ(shell::read::integer(w.part.last("wheel")->args, "steps"), std::int64_t(-1));
 }
 
 TEST(display_hold_on_widgets) {

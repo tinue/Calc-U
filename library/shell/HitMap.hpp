@@ -37,7 +37,8 @@ bool onDisplay(const HitMap&, double scale, double px, double py);
 class PointerTracker {
 public:
     struct Out {
-        std::vector<sessions::Command> commands;   // screen-key-down/up {key, pointer}, speed {full}
+        // screen-key-down/up {key, pointer}, speed {full}, screen-key-shifted {key}, wheel {steps}
+        std::vector<sessions::Command> commands;
     };
     explicit PointerTracker(HitMap map = {}, std::function<double()> scale = {});
     const HitMap& map() const { return map_; }
@@ -45,6 +46,10 @@ public:
     Out down(std::int64_t pointer, double px, double py);
     Out move(std::int64_t pointer, double px, double py);
     Out up(std::int64_t pointer);   // also cancel
+    Out secondary(double px, double py);   // the right button on a key: its second function; holds nothing
+    // The wheel, up positive, in notches of a mouse wheel; a trackpad's
+    // fractions add up to whole steps. Only over the display.
+    Out wheel(double px, double py, double notches);
     void releaseAll(Out&);          // a model switch, the window losing focus
     Out releaseAll() {
         Out o;
@@ -64,6 +69,7 @@ private:
     HitMap map_;
     std::function<double()> scale_;
     std::map<std::int64_t, Held> held_;
+    double wheelRest_ = 0;   // notches not yet a step
 };
 
 } // namespace calcu::shell

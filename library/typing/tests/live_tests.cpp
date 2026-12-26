@@ -257,3 +257,61 @@ TEST(focus_lost_releases_after_min_keeps_typed_text) {
     CHECK(rep && rep->done);
     CHECK(r.part.engine().idle());
 }
+
+// ── The mouse: a key's second function, the wheel ──
+
+TEST(shifted_key_is_the_prefix_and_the_key) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    r.send("screen-key-shifted", Value::object({{"key", "a"}}));
+    r.run(20'000);
+    const auto log = r.log(from);
+    CHECK_EQ(log.size(), std::size_t(4));
+    CHECK(log.size() == 4 && log[0].find("shift down") != std::string::npos && log[2].find(" a down") != std::string::npos);
+    r.send("screen-key-shifted", Value::object({{"key", "shift"}}));   // it has no second function
+    r.run(20'000);
+    CHECK_EQ(r.log(from).size(), std::size_t(4));
+    const auto unknown = r.send("screen-key-shifted", Value::object({{"key", "nokey"}}));
+    CHECK(r.reply(unknown) && !r.reply(unknown)->done);
+}
+
+TEST(wheel_presses_up_or_down_per_step) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    r.send("wheel", Value::object({{"steps", 1}}));
+    r.run(5000);
+    r.send("wheel", Value::object({{"steps", -1}}));
+    r.run(5000);
+    r.send("wheel", Value::object({{"steps", 0}}));
+    r.run(5000);
+    const auto log = r.log(from);
+    CHECK_EQ(log.size(), std::size_t(4));
+    CHECK_EQ(count(log, " b down"), std::size_t(1));
+    CHECK_EQ(count(log, " c down"), std::size_t(1));
+    CHECK(r.held().empty());
+}
+
+// A flick of the wheel leaves at most the press that is down and one more.
+TEST(wheel_keeps_no_backlog) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    for (int i = 0; i < 20; ++i) r.send("wheel", Value::object({{"steps", -3}}));
+    r.run(50'000);
+    CHECK_EQ(count(r.log(from), " c down"), std::size_t(2));
+}
+
+TEST(wheel_stops_no_typed_text) {
+    TypingRig r;
+    r.run(100);
+    const std::size_t from = r.m->keyEvents().size();
+    r.paste("123");
+    r.run(100);
+    r.send("wheel", Value::object({{"steps", 1}}));
+    r.run(50'000);
+    const auto log = r.log(from);
+    CHECK_EQ(count(log, " 3 down"), std::size_t(1));
+    CHECK_EQ(count(log, " b down"), std::size_t(0));
+}

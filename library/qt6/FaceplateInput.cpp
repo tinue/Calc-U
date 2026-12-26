@@ -3,6 +3,7 @@
 #include <QEvent>
 #include <QMouseEvent>
 #include <QTouchEvent>
+#include <QWheelEvent>
 #include <QWidget>
 
 namespace calcu::qt6 {
@@ -39,6 +40,12 @@ bool FaceplateInput::eventFilter(QObject* o, QEvent* e) {
     case QEvent::MouseButtonPress:
     case QEvent::MouseButtonDblClick: {
         auto* m = static_cast<QMouseEvent*>(e);
+        if (m->button() == Qt::RightButton) {   // on a Mac also Control and a click
+            if (productTakes(m->position())) return false;
+            const QPointF p = local(m->position());
+            send(tracker_.secondary(p.x(), p.y()));
+            return true;
+        }
         if (m->button() != Qt::LeftButton) return false;
         if (productTakes(m->position())) {   // the product's widget gets it
             mousePassing_ = true;
@@ -65,6 +72,15 @@ bool FaceplateInput::eventFilter(QObject* o, QEvent* e) {
         }
         send(tracker_.up(kMousePointer));
         return true;
+    }
+    case QEvent::Wheel: {
+        auto* w = static_cast<QWheelEvent*>(e);
+        // A trackpad's momentum goes on after the fingers left: no keys.
+        if (w->modifiers() != Qt::NoModifier || w->phase() == Qt::ScrollMomentum) return false;
+        const QPointF p = local(w->position());
+        const auto out = tracker_.wheel(p.x(), p.y(), w->angleDelta().y() / double(QWheelEvent::DefaultDeltasPerStep));
+        send(out);
+        return !out.commands.empty();
     }
     case QEvent::TouchBegin:
     case QEvent::TouchUpdate:

@@ -158,6 +158,35 @@ test("no_key_at_down_nothing_on_move", () => {
   assert.equal(describeOut(t.up(1)), "");
 });
 
+test("secondary_on_a_key_only", () => {
+  const t = m.calcuShellPointer(hitMap(), 1);
+  assert.equal(describeOut(t.secondary(5, 25)), 'screen-key-shifted {"key":"1"}');
+  assert.equal(describeOut(t.secondary(10, 5)), "");    // the display
+  assert.equal(describeOut(t.secondary(15, 40)), "");   // no key
+  assert.equal(describeOut(t.releaseAll()), "");        // nothing held
+});
+
+test("wheel_over_the_display_in_whole_steps", () => {
+  const t = m.calcuShellPointer(hitMap(), 1);
+  assert.equal(describeOut(t.wheel(10, 5, 1)), 'wheel {"steps":1}');
+  assert.equal(describeOut(t.wheel(10, 5, -2)), 'wheel {"steps":-2}');
+  assert.equal(describeOut(t.wheel(5, 25, 1)), "");   // over a key
+  assert.equal(describeOut(t.wheel(10, 5, 0.5)), "");
+  assert.equal(describeOut(t.wheel(10, 5, 0.75)), 'wheel {"steps":1}');
+  assert.equal(describeOut(t.wheel(10, 5, -0.75)), "");
+  assert.equal(describeOut(t.wheel(10, 5, -0.25)), 'wheel {"steps":-1}');
+});
+
+test("wheel_notches_of_a_browser", () => {
+  const n = (deltaY, deltaMode, sinceLast) => m.calcuShellWheelNotches({ deltaY, deltaMode }, sinceLast);
+  assert.equal(n(100, 0, 1000), -1);   // down
+  assert.equal(n(-3, 1, 1000), 1);
+  assert.equal(n(-1, 2, 1000), 1);
+  assert.equal(n(4, 0, 1000), -1);     // a slow notch on a Mac
+  assert.equal(n(4, 0, 16), -0.04);    // within a movement
+  assert.equal(n(1, 0, 1000), -0.01);  // a finger resting on a trackpad
+});
+
 // About's rows of where the page runs (the worker makes the dialog of them, shell::about).
 test("host_rows_from_the_browser", () => {
   const safari = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15";

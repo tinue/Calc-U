@@ -207,7 +207,9 @@ Things that are only in the Qt app, or that a browser can't do:
   no hold of its own: the typing engine holds every key at least 4
   emulated frames and a following press waits for it, so a press and
   release in one frame are still scanned. Faceplate keys are
-  `screen-key-down` / `screen-key-up`.
+  `screen-key-down` / `screen-key-up`, a right-click `screen-key-shifted`;
+  the wheel over the display is `wheel`, in the full app only: around the
+  demo it scrolls the page.
 - **Clipboard.** ⌘/Ctrl+C copies the screen (not on the SC61860 models); ⌘/Ctrl+V pastes text (the
   browser's paste event).
 - **Drag and drop.** One file, sent as the session's `open` (way `drop`, an

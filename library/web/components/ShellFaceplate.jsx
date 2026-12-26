@@ -11,7 +11,7 @@
 // if that is not the one the art shows; a press on it is the faceplate's own
 // and sends `set-control` for its next position.
 //
-//   <ShellFaceplate shell model map art aspect width colours flashKey flashCount switches />
+//   <ShellFaceplate shell model map art aspect width colours flashKey flashCount switches wheel />
 //
 // map: the product's faceplate map (shell::faceplateValue: {model, width,
 // height, distance, display, keys: [{name, x, y, w, h}], lcd, switches:
@@ -20,7 +20,8 @@
 // aspect: its width / height, known before the map is (layout, prerender);
 // colours: the chrome's colour set in use ({name: css}; null until it came:
 // the LCD is not painted then); switches: the control state's
-// machineControls ([{id, form, on, position, …}]; absent: as the art shows them).
+// machineControls ([{id, form, on, position, …}]; absent: as the art shows them);
+// wheel: useShellFaceplate's.
 // Transparent buttons over the keys and switches, named by key or switch,
 // serve assistive technology and tests; they take no pointer of their own. A
 // held key with several rectangles is drawn on the one the pointer went down
@@ -67,7 +68,7 @@ function ShellFaceplateLcd({ shell, lcd, rect, colours }) {
 
 const CALCU_FLASH_MS = 150;
 
-function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashKey, flashCount, switches }) {
+function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashKey, flashCount, switches, wheel }) {
   const [flashing, setFlashing] = React.useState(false);
   React.useEffect(() => {
     if (!flashCount) return undefined;
@@ -109,15 +110,15 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
   // The shell's productFirst hook: a press on a switch is the faceplate's
   // own; any other notes where the pointer went down, in art pixels.
   const [press, setPress] = React.useState(null);
-  const notePress = React.useCallback((x, y) => {
+  const notePress = React.useCallback((x, y, secondary) => {
     const { faceSwitches: all, setSwitch: set } = switchRef.current;
     const s = all.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
-    if (s) { set(s); return true; }
+    if (s) { if (!secondary) set(s); return true; }
     setPress({ x, y });
     return false;
   }, []);
   React.useEffect(() => setPress(null), [model]);
-  useShellFaceplate(shell, hitMap, faceRef, { productFirst: notePress });
+  useShellFaceplate(shell, hitMap, faceRef, { productFirst: notePress, wheel });
   const heldIndex = (name) => {
     const keys = layout ? layout.keys : [];
     const hit = press && keys.findIndex((k) => k.name === name && press.x >= k.x && press.x < k.x + k.w

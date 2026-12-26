@@ -72,7 +72,8 @@ source).
    (`library/typing/TypingTopics.hpp`): `screen-key-down`/`screen-key-up`
    `{key, pointer}` for an on-screen key (hit test with `KeyboardLayout`,
    key ID with `keyIdAt(matrixCode(...))`; `PointerTracker` turns pointer
-   moves into presses, releases and full speed), `host-key-down` with what
+   moves into presses, releases and full speed), `screen-key-shifted`
+   `{key}` for a right-click, `host-key-down` with what
    the host reported (`calcu::typing::HostKeyEvent`: the physical key, a
    name for Escape/Return/Enter, the character produced, the letter the key
    carries, the modifiers; the frontend maps nothing) and `host-key-up

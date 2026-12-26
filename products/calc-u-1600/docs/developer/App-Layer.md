@@ -164,7 +164,8 @@ messages: it sends commands and requests, and keeps what the topics send.
 4. Send keys as the library's typing commands: a host key as
    `host-key-down` / `host-key-up` with what the host reported (the
    product's keyboard map in the session decides), an on-screen key as
-   `screen-key-down` / `screen-key-up`, Paste Text as `paste`, focus loss
+   `screen-key-down` / `screen-key-up` (a right-click as
+   `screen-key-shifted`, the wheel over the display as `wheel`), Paste Text as `paste`, focus loss
    as `focus-lost`. Keys pressed while an operation runs are dropped.
 5. Start operations with their commands (`load-preset`, `reset`, `cold-boot`, `model`, `variant`, `attach`, `detach`, the
    library's `media.choose`, …; `SharpTopics.hpp`). The reply comes when the operation ends; the `busy`

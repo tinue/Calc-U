@@ -20,7 +20,7 @@
 //   Names: the key IDs in any case, and `sum` for shift then 1.
 //   Host keys: a-c by the carried letter (held), with Shift the sequence
 //   shift, letter; digits by the produced character (held); Return as enter;
-//   é as its character's sequence; Command maps nothing.
+//   é as its character's sequence; Up as b and Down as c; Command maps nothing.
 
 namespace calcu::typing::test {
 
@@ -59,6 +59,7 @@ inline TypingProfile testProfile() {
     p.readinessPoll = 50;
     p.charKeys = testCharKeys;
     p.enter = KeyId{"enter"};
+    p.shiftedKey = [](const KeyId& k) { return k.value == "shift" ? std::vector<Press>{} : keys({"shift", k.value.c_str()}); };
     p.name = [](std::string_view n) -> std::optional<std::vector<Press>> {
         std::string w(n);
         for (char& c : w) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -76,6 +77,8 @@ public:
     std::optional<Mapped> map(const HostKeyEvent& e) const override {
         if (e.mods.command) return std::nullopt;
         if (e.named == NamedKey::Return) return Mapped{keys({"enter"}), true};
+        if (e.named == NamedKey::Up) return Mapped{keys({"b"}), true};
+        if (e.named == NamedKey::Down) return Mapped{keys({"c"}), true};
         if (e.carried >= 'a' && e.carried <= 'c') {
             const std::string k(1, static_cast<char>(e.carried));
             if (e.mods.shift) return Mapped{std::vector<Press>{Press{KeyId{"shift"}}, Press{KeyId{k}}}, false};

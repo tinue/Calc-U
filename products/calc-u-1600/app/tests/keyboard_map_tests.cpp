@@ -59,6 +59,16 @@ TEST(named_keys_and_shift_forms_per_model) {
     }
 }
 
+// A right-click: SHIFT and the key.
+TEST(shifted_key_is_shift_and_the_key) {
+    for (const char* model : {sharp::kPC1500A, sharp::kPC1600}) {
+        const auto& p = *cu1600::typingProfile(ModelId{model});
+        const auto f1 = p.shiftedKey({"f1"});
+        CHECK(f1.size() == 2 && f1[0].key.value == "shift" && f1[1].key.value == "f1");
+        for (const char* k : {"shift", "on", "off"}) CHECK(p.shiftedKey({k}).empty());
+    }
+}
+
 TEST(test_characters) {
     CHECK(is(resolve(NamedKey::None, {}, 'A', false, true), "a"));
     CHECK(is(resolve(NamedKey::None, {}, 'z', false, true), "z"));

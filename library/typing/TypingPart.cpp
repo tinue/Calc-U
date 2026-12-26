@@ -99,6 +99,19 @@ void TypingPart::attach(sessions::SessionSetup& s) {
                                       static_cast<std::uint32_t>(sessions::truncatedIntegerArg(a, "pointer")));
                   return Done{};
               }));
+    s.command(kScreenKeyShifted, [this](const Value& a, SessionContext& c) -> CommandOutcome {
+        sync();
+        const machine::Machine* m = engine_.machine();
+        if (!m) return Refused{sessions::kNoMachine};
+        const machine::KeyId key{sessions::textArg(a, "key")};
+        if (!hasKey(*m, key)) return Refused{"Unknown key: " + key.value + "."};
+        if (!c.busy()) engine_.screenKeyShifted(key);
+        return Done{};
+    });
+    s.command(kWheel, live([this](const Value& a) -> CommandOutcome {
+                  engine_.wheel(sessions::truncatedIntegerArg(a, "steps"));
+                  return Done{};
+              }));
     s.command(kFocusLost, always([this](const Value&) -> CommandOutcome {
                   engine_.focusLost();
                   return Done{};

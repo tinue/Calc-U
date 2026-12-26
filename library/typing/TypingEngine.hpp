@@ -84,6 +84,12 @@ public:
     void hostText(std::u32string_view);   // committed by the input method: each character a press of the minimum hold
     void screenKeyDown(const machine::KeyId&, std::uint32_t pointer);
     void screenKeyUp(const machine::KeyId&, std::uint32_t pointer);
+    void screenKeyShifted(const machine::KeyId&);   // the key's second function, by the profile
+    // The mouse wheel over the display, up positive: a press per step of the
+    // key the map gives the host's Up or Down. A step is dropped while a press
+    // waits, so the machine stops soon after the wheel does, and a wheel
+    // brushed by chance stops no paste.
+    void wheel(std::int64_t steps);
     void focusLost();   // live keys let go (after their minimum hold), live presses waiting dropped; typed text goes on
 
     // ── Typed text and commands ──
@@ -174,6 +180,7 @@ private:
     void liveDown(const machine::KeyId&, const std::string& holder);
     void liveUp(const std::string& holder);
     void queueLiveSequence(const std::vector<Press>&);
+    void queueLiveTap(const Press&);   // a live key nobody holds: one press of the minimum
     Token nextToken() { return ++tokens_; }
     machine::Ticks effHold(machine::Ticks h) const;
 

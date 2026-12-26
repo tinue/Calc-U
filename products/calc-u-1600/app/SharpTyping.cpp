@@ -116,6 +116,10 @@ TypingProfile sharpProfile(const char* model) {
     // key readiness only briefly, then goes down all the same.
     p.doesNotWait = [](const KeyId& k) { return k.value == sharp::kOnKeyId; };
     p.doesNotWaitAfter = frame(12);   // 0.2 s
+    p.shiftedKey = [](const KeyId& k) -> std::vector<Press> {
+        if (k.value == "shift" || k.value == "off" || k.value == sharp::kOnKeyId) return {};
+        return {Press{KeyId{"shift"}}, Press{k}};
+    };
     return p;
 }
 

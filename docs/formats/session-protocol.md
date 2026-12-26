@@ -263,6 +263,8 @@ Its members, in this order:
 | `host-text` | command | `{text}` | — |
 | `screen-key-down` | command | `{key, pointer}` | — |
 | `screen-key-up` | command | `{key, pointer}` | — |
+| `screen-key-shifted` | command | `{key}` | — |
+| `wheel` | command | `{steps}` | — |
 | `focus-lost` | command | — | — |
 | `paste` | command | `{text}` | — |
 | `key` | command, deferred | `{names: [..], hold?}` or `{names: "<names parted by spaces>", hold?}` | — |
@@ -276,8 +278,14 @@ Its members, in this order:
   `right`, `f1` to `f6`, `scroll-lock`, `insert`, `home`, `end`,
   `page-up`, `page-down`, or empty; `produced` and `carried` are code
   points (0 for none).
-- `host-key-down`, `host-text`, `paste` and `screen-key-down` are dropped
-  (done, nothing typed) while an operation runs.
+- `host-key-down`, `host-text`, `paste`, `screen-key-down`,
+  `screen-key-shifted` and `wheel` are dropped (done, nothing typed) while
+  an operation runs.
+- `screen-key-shifted` types a key's second function (SHIFT or 2nd, then
+  the key); a key without one types nothing. Refused: `Unknown key: <name>.`
+- `wheel` presses the key the product's map gives the host's Up (`steps`
+  positive) or Down (negative), once per step; a step that comes while a
+  press waits is dropped, and a model without such a key types nothing.
 - `key` and `type` reply when their last key is up. `key` takes key IDs or
   other spellings; `hold` (a real, seconds of emulated time) holds each
   key exactly that long; refused: `The key command needs one or more key IDs.`,
@@ -674,7 +682,7 @@ as values: `control-state`, `busy`, `run-state`, `roms-missing`,
 `settings`, `media` (topics) and the reply of `preset-list`. They send
 `model`, `variant`, `attach`, `detach`, `reset`, `cold-boot`,
 `load-preset`, `resume`, `paste`, `media.import`, `media.choose`,
-`screen-key-down`, `screen-key-up`, `speed`, `set-setting`, `choose-startup-preset`,
+`screen-key-down`, `screen-key-up`, `screen-key-shifted`, `wheel`, `speed`, `set-setting`, `choose-startup-preset`,
 `remember-folder`, `check-folders`, `remember-window`, `dap-disconnect`. A startup preset row of the
 settings dialog ends with `choose` ("Choose…"), an entry with no value:
 it opens the platform's file chooser and sends `choose-startup-preset`.

@@ -568,6 +568,14 @@ TEST(keyboard_map_rules) {
     CHECK(ids(map.map(umlaut)).empty());                           // non-ASCII letter
 }
 
+// A right-click: 2nd and the key, for a key with a second function.
+TEST(shifted_key_is_2nd_and_the_key) {
+    const auto& p = typingProfile(ModelId{kTI59});
+    CHECK(p.shiftedKey(KeyId{"A"}) == (std::vector<Press>{Press{KeyId{"2nd"}}, Press{KeyId{"A"}}}));
+    CHECK(p.shiftedKey(KeyId{"R/S"}).size() == 2);
+    for (const char* k : {"2nd", "INV", "CLR"}) CHECK(p.shiftedKey(KeyId{k}).empty());
+}
+
 // ── Reset, model switch ─────────────────────────────────────────────────────
 
 TEST(reset_and_model_switch_release_held_keys) {

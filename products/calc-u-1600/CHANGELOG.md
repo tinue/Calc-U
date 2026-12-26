@@ -2,6 +2,7 @@
 
 ## [1.3.0] - work in progress
 - **sde 1.6.0**
+- **Mouse:** a right-click on a key types SHIFT and the key; the wheel over the display presses ↑ and ↓ (desktop and Web app).
 
 ## [1.2.2] - 2026-12-26
 - **PC-1500D and PC-1501 (the Japanese PC-1500 and PC-1500A):** new models with their faceplates and the key カナ, which types katakana with a CE-157. A second startup preset, *CE-150 + CE-157*, is under Settings ▸ Models.

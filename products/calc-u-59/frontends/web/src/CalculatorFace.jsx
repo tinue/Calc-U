@@ -175,8 +175,9 @@ function CalculatorFace({ shell, faceplate, model, width }) {
   };
   useShellFaceplate(shell, hitMap, faceRef, {
     scale: () => scaleRef.current,
-    productFirst: (x, y) => {
+    productFirst: (x, y, secondary) => {
       if (!onCorner(x, y)) return false;
+      if (secondary) return true;
       shell.send("c59.tap-card", { x: x / faceplate.canvas.w, y: y / faceplate.canvas.h });
       return true;
     },

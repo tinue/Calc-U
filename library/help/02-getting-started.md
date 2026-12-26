@@ -187,7 +187,9 @@ of its settings. What each setting means is in [Settings](08-settings.md).
 You press the keys of the machine in these ways:
 
 - **On the faceplate.** Click or touch a key. A click near a key, in the
-  gap between two keys, presses the nearest one.
+  gap between two keys, presses the nearest one. In the
+  desktop apps and the browser, a right-click on a key types its second
+  function: the prefix key (SHIFT or 2nd), then the key.
 - **On your keyboard.** A host key presses the key or keys the product's
   keyboard map gives for it. A character that needs several keys on the
   machine, such as a shifted character, is typed as those keys one

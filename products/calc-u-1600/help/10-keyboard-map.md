@@ -180,6 +180,17 @@ F1 to F6 stay your computer's keys.
   `SHIFT`, latching it for the next key. Shift held while typing another
   key only acts as a modifier.
 
+## Mouse
+
+- **Right-click on a key** (on a Mac also Control and a click) types
+  Shift+key: a right-click on `F1` gives `!`. `SHIFT`, `ON`, `OFF`, `BRK`, `LOCK`
+  and the slide switches have no such second function.
+- **The wheel over the display** presses `↑` and `↓`, a trackpad's two-finger
+  scroll too. Turn it faster than the machine takes the keys and the
+  extra steps are left out. While text is being pasted the wheel does nothing.
+  In the browser this works in the app, not in a calculator shown inside
+  another page: there the wheel scrolls that page.
+
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the

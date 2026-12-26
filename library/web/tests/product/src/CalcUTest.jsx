@@ -89,13 +89,14 @@ function CalcUTestShell({ shell, faceOrigin }) {
       window.calcuTestProductPresses = (window.calcuTestProductPresses || 0) + 1;
       return true;
     },
+    wheel: true,
   });
   React.useEffect(() => { if (typeof window !== "undefined") window.calcuTestShellModel = s; });
   return (
     <div className="calcu-test-shell">
       <ShellStorageBanner shell={shell} />
       <ShellMenuBar shell={s} />
-      <div className="calcu-test-faceplate" data-calcu="test-faceplate" ref={face}
+      <div className="calcu-test-faceplate" data-calcu="test-faceplate" ref={face} onContextMenu={(e) => e.preventDefault()}
         style={{ display: s.romsMissing && !s.started ? "none" : undefined,
                  height: origin ? origin + 160 : undefined, width: origin ? origin + 320 : undefined }} />
       <ShellRomsMissing shell={s} />
