@@ -91,6 +91,8 @@ BLUE_LABEL = "#4db6ee"
 #   fse         legend of the F<->E key
 #   shift_cap   cap scheme of SHIFT; shift_ink = colour of the second-function labels
 #   stat_bar, logo_rule, bezel (3 stops), lcd (3 stops)   colours
+#   lcd         the glass, left, middle, right: its hue and lightness against the white plate on photos of a PC-1403H and a
+#               PC-1401 in overcast daylight
 #   lcd_glass   the generation's glass, a key of GLASSES
 #   fin         tint of the financial keys, or None; PC-1421 financial keyboard: cream panels, financial keys + labels, other glass captions
 #   subtitle    printed text right of the logo, or None
@@ -99,13 +101,13 @@ MODELS = {"1403h": dict(
     glass={"MATRIX": 1189.3, "STAT": 1249.5, "PRINT": 1313.5}, segments="SML,DE,G,PRO",
     alu=ALU, power_panel=PANEL, panels=True, divider=False, grey_keys="grey", cce="red", fse="FSE", shift_cap="orange", shift_ink=SHIFT_BROWN,
     stat_bar=SHIFT_BROWN, logo_rule=ORANGE_1403, bezel=("#6f6557", "#5a5044", "#3c3328"),
-    lcd=("#c6cc8c", "#b9c07c", "#a9b16f"), lcd_glass="1403", fin=None, subtitle=None)}
+    lcd=("#a5b99f", "#9bae96", "#8fa08a"), lcd_glass="1403", fin=None, subtitle=None)}
 _PC140X = dict(
     matrix=False, sml=False, lowercase=False,
     glass={"STAT": 1189.5, "PRINT": 1252}, segments="DE,G,PRO",
     power_panel=None, panels=False, divider=True, grey_keys="metal", cce="darkred", fse=[("F", ""), ("↔", ""), ("E", "")],
     shift_cap="yellow",
-    bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#bfc39b", "#b2b78e", "#a5a983"), lcd_glass="1401")
+    bezel=("#4a3727", "#33251a", "#1e150e"), lcd=("#afc0b1", "#a4b4a6", "#97a699"), lcd_glass="1401")
 MODELS["1403"] = dict(MODELS["1403h"], name="Calc-U-1403", badge=None)
 MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge="10.2KB", logo_rule=ORANGE_1402)
 MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None, logo_rule="#cfc8bc",

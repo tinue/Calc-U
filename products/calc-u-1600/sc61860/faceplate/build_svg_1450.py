@@ -91,7 +91,7 @@ _TOP_16 = {"BUSY": (542.7, 610.1), "DEF": (620.0, 667.2), "SHIFT": (724.1, 801.8
            "KANA": (904.0, 938.0), "SMALL": (949.0, 978.0), "SML": (989.0, 1045.0), "DE": (1055.0, 1087.7),
            "G": (1090.6, 1107.6), "RAD": (1110.9, 1165.3), "(": (1219.8, 1228.0), ")": (1247.2, 1254.8),
            "M": (1269.6, 1292.1), "E": (1300.4, 1314.9)}
-_COLOURS = ("#bfc79c", "#b3bc90", "#a6af85")
+_COLOURS = ("#afc1ab", "#a6b6a2", "#9aa997")
 # bars: their centres; ticks: the print's, 1 right of them. captions: the ink's left and right; basic: the dark box;
 # bracket: from RUN's tick into it.
 GLASSES = {

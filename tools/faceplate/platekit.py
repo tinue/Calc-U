@@ -65,7 +65,7 @@ class Glass:
     matrix: tuple = None
     text_origin: tuple = (0, 0)
     marks: dict = field(default_factory=dict)
-    colours: tuple = ("#bfc79c", "#b3bc90", "#a6af85")   # left, middle, right
+    colours: tuple = ("#afc1ab", "#a6b6a2", "#9aa997")   # left, middle, right
     ink: str = INK
     dot_opacity: float = 0.93
     mark_opacity: float = 0.92

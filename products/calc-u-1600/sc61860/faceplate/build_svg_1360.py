@@ -80,7 +80,7 @@ PANEL = "#2a2725"           # the dark key panel
 RULE = "#b8bcc0"            # its silver rules
 BEZEL = ("#3a3431", "#2b2623", "#1d1916")
 SHIFT_INK = "#c9692a"       # the shift symbols, CA, P<->NP
-LCD = ("#bcc29e", "#b0b692", "#a4aa88")
+LCD = ("#abbca7", "#a0b09d", "#96a492")
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
 CAPS = {
     #           face       face-top   skirt      label
