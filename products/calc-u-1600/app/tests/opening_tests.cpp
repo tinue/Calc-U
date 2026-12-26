@@ -430,6 +430,27 @@ TEST(load_program_assembles_a_source) {
     CHECK(programsOpened(f, keep).empty());
 }
 
+// A Japanese model takes the sources for its export model, no others.
+TEST(japanese_model_takes_its_export_models_source) {
+    SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
+    struct Case { const char *model, *own, *other, *otherModel; };
+    for (const Case k : {Case{"PC-1500D", "pc1500", "pc1500a", "PC-1500A"}, Case{"PC-1501", "pc1500a", "pc1500", "PC-1500"}}) {
+        SessionFixture f("calcu-opening-test");
+        CHECK(f.start(k.model));
+        const auto open = [&](const std::string& machine) {
+            const fs::path p = f.root / "p.asm";
+            std::ofstream(p, std::ios::binary) << ".cpu lh5801\n.machine " << machine << "\n.org 0x40C5\n        rtn\n";
+            opening::OpenRequest r;
+            r.files = {onDisk(p)};
+            r.way = Way::Dialog;
+            r.program = true;
+            return f.run(opening::kOpenCommand, r.toValue());
+        };
+        CHECK(open(k.own).done);
+        CHECK_EQ(open(k.other).reason, std::string("p.asm is for the ") + k.otherModel + "; this is a " + k.model + ".");
+    }
+}
+
 TEST(kept_file_also_sends_topic) {
     SKIP_UNLESS(sessionfixture::romsPresent(), "no ROMs in roms/");
     SessionFixture f("calcu-opening-test");

@@ -45,7 +45,7 @@ public:
     calcu::presets::ModelRules& forModel(const calcu::machine::ModelId&) override;
 
 private:
-    SharpModelRules m_pc1500{"PC-1500"}, m_pc1500a{"PC-1500A"}, m_pc1600{"PC-1600"};
+    SharpModelRules m_pc1500{"PC-1500"}, m_pc1600{"PC-1600"};   // the first: every PC-1500's
 };
 
 // The module a source's `.mem` names (cuasm's dashless lower case:

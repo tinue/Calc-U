@@ -1,7 +1,7 @@
 # Calc-U-1600
 
 Calc-U-1600 is an emulator for the Sharp pocket computers PC-1500,
-PC-1500A and PC-1600 and the SC61860 models (PC-1403H, PC-1360, PC-1261 and
+PC-1500A, PC-1500D, PC-1501 and PC-1600 and the SC61860 models (PC-1403H, PC-1360, PC-1261 and
 [others](help/01-introduction.md)), built as a Qt6 desktop app (macOS / Linux / Windows).
 The same emulator runs in the browser at
 <https://calc-u.org/1600/play/>.

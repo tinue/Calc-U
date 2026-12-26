@@ -41,7 +41,7 @@ file: `products/calc-u-1600/sc61860/docs/developer/Trace-Format.md`.
 
 | Format | Kind | Suffix | `format:` | `format-version` | Name key | Products |
 |---|---|---|---|---|---|---|
-| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1600` and `.pc` with the number of each other Sharp model (`extension` in `products/calc-u-1600/models.json`) | — | 2 | `preset-name` | all |
+| Preset | — | `.ti59` `.ti58` `.ti58c` `.pc1500` `.pc1500a` `.pc1500d` `.pc1501` `.pc1600` and `.pc` with the number of each other Sharp model (`extension` in `products/calc-u-1600/models.json`) | — | 2 | `preset-name` | all |
 | Magnetic card | medium | `.magnetcard.yaml` | `ti59-magnetic-card` | 3 | `card-name` | Calc-U-59 (TI-59) |
 | Floppy disk | medium | `.floppy.yaml` | `sharp-floppy` (version 2: `ce1600f-floppy`) | 3 | `disk-name` | Calc-U-1600 (PC-1600, the SC61860 models with a disk drive port) |
 | Cassette | medium | `.cassette.yaml`, with a `.wav` | `cassette` | 1 | `cassette-name` | Calc-U-1600 |

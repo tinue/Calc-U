@@ -1,0 +1,75 @@
+preset: examples/pc1500/memory/memory-cards/pc1500-maxed-out.pc1500
+=== display-text
+MEM = 28672
+indicators: DE G PRO I
+not text: 0
+=== inspect pointers
+── Pointers ──
+┌─────────────────┬──────┬────────┬───────────────────────────────────────────────┐
+│ Name            │ Addr │ Value  │ Meaning                                       │
+├─────────────────┴──────┴────────┴───────────────────────────────────────────────┤
+│ BASIC program                                                                   │
+├─────────────────┬──────┬────────┬───────────────────────────────────────────────┤
+│ BASPRG_ST       │ 7865 │ FFFF   │ BASIC program start                           │
+│ BASPRG_END      │ 7867 │ FFFF   │ BASIC program end, the FFH mark               │
+│ BASPRG_EDT      │ 7869 │ FFFF   │ Editor line-modification pointer              │
+│ CURR_TOP        │ 789E │ FFFF   │ Start of the program holding the current line │
+│ CURR_LINE       │ 789C │ 0000   │ Current line number                           │
+│ PREV_LINE       │ 78A2 │ 0000   │ Previous line number                          │
+│ SRCH_LINE       │ 78A8 │ FFFF   │ Line found by a search                        │
+│ DATA_PTR        │ 78BE │ 8002   │ DATA statement cursor                         │
+│ ROM_ST          │ 7861 │ FFFF   │ BASIC program in a ROM module                 │
+│ TRACE_ON        │ 788D │ 00     │ TRON: off                                     │
+│ TRACE_PARAM     │ 788E │ FF6B   │ Trace output vector                           │
+├─────────────────┴──────┴────────┴───────────────────────────────────────────────┤
+│ Errors and BREAK                                                                │
+├─────────────────┬──────┬────────┬───────────────────────────────────────────────┤
+│ ERL             │ 789B │ 00     │ Error code                                    │
+│ BREAKPARAM      │ 788A │ 00     │ BREAK flag                                    │
+│ BRK_ADD         │ 78AC │ FFFF   │ BREAK address                                 │
+│ BRK_LINE        │ 78AE │ FFFF   │ BREAK line                                    │
+│ ERR_ADD         │ 78B2 │ FFFF   │ Error address                                 │
+│ ERR_LINE        │ 78B4 │ 0000   │ Error line                                    │
+│ ON_ERR_ADD      │ 78B8 │ FFFF   │ ON ERROR GOTO target                          │
+│ ON_ERR_LINE     │ 78BA │ FFFF   │ ON ERROR line                                 │
+├─────────────────┴──────┴────────┴───────────────────────────────────────────────┤
+│ Variables and stacks                                                            │
+├─────────────────┬──────┬────────┬───────────────────────────────────────────────┤
+│ RAM_ST          │ 7863 │ 00     │ Page of the user RAM start                    │
+│ RAM_END         │ 7864 │ 70     │ Page one past the user RAM top                │
+│ VAR_START       │ 7899 │ FFFF   │ Start of the variables (they grow down)       │
+│ CURVARADD       │ 7883 │ FFFF   │ Currently accessed variable                   │
+│ CURVARTYPE      │ 7885 │ FF     │ Its type                                      │
+│ STK_PTR_GSB_FOR │ 7882 │ FF     │ Stack pointer for GOSUB and FOR               │
+│ FORNXT_STK_PTR  │ 7890 │ 38     │ FOR/NEXT stack pointer (low byte)             │
+│ GOSB_STK_PTR_L  │ 7891 │ FF     │ GOSUB stack pointer (low byte)                │
+│ STR_BUF_PTR_L   │ 7894 │ 10     │ String buffer pointer (low byte, 7B10H-7B5FH) │
+│ INBUFPTR_L      │ 788B │ B0     │ Input buffer pointer (low byte, 7BB0H-7BFFH)  │
+├─────────────────┴──────┴────────┴───────────────────────────────────────────────┤
+│ Mode and system                                                                 │
+├─────────────────┬──────┬────────┬───────────────────────────────────────────────┤
+│ Annunciators    │ 764F │ 23     │ Mode: PRO                                     │
+│ LOCK            │ 79FF │ FF     │ unlocked                                      │
+│ DISPARAM        │ 7880 │ 20     │ Display at READY                              │
+│ PU_PV           │ 79D0 │ FE     │ PU/PV flag, ROM bank (00 ROM 1, 01 ROM 2)     │
+│ OPN             │ 79D1 │ 60     │ OPN device: LCD                               │
+│ WAIT_CFG        │ 7871 │ 00     │ WAIT setting                                  │
+│ CURSOR_PTR      │ 7875 │ 00     │ Cursor column                                 │
+├─────────────────┴──────┴────────┴───────────────────────────────────────────────┤
+│ Computed                                                                        │
+├─────────────────┬──────┬────────┬───────────────────────────────────────────────┤
+│ MEM             │      │ -36864 │ RAM_END:00 − BASPRG_END − 1                   │
+│ Program         │      │ 1      │ BASIC program, with the FFH mark              │
+│ ML reserve      │      │ 65338  │ Machine-language area 00C5 up to BASPRG_ST    │
+│ Variables       │      │ 0      │ RAM_END:00 − VAR_START                        │
+└─────────────────┴──────┴────────┴───────────────────────────────────────────────┘
+=== inspect dump-basic
+── BASIC area 0000–6FFF ──
+0000: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
+0010–6FEF: (00/FF only)
+6FF0: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
+=== inspect dump-ml
+── Machine-language area 7C00–7FFF ──
+7C00: 0D 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
+7C10–7FEF: (00/FF only)
+7FF0: 00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  ................

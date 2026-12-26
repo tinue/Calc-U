@@ -35,7 +35,7 @@ leaves the other slot and the disk alone.
 |---|---|---|---|
 | CE-151 | PC-1500/1500A, PC-1600 Slot 1 | 4 KB RAM | no |
 | CE-155 | PC-1500/1500A, PC-1600 Slot 1 | 8 KB RAM | no |
-| CE-157 | PC-1500/1500A | Kana module: 4 KB RAM and a ROM with katakana for the display and the CE-150 | no |
+| CE-157 | PC-1500/1500A, PC-1500D, PC-1501 | Kana module: 4 KB RAM and a ROM with katakana for the display and the CE-150 | no |
 | CE-161 | PC-1500/1500A, PC-1600 Slot 1 or 2 | 16 KB RAM with a write-protect switch | yes |
 | CE-1638 | PC-1500/1500A, PC-1600 | 128 KB banked RAM (hobbyist module) | yes |
 | CE-163F | PC-1500/1500A, PC-1600 | 128 KB RAM and 128 KB flash (hobbyist module) | yes |
@@ -51,8 +51,10 @@ a Cold boot; a battery-backed one keeps them
 [module definitions](09-module-definitions.md).
 
 With the **CE-157**, `CHR$` codes from &80 on are katakana: `PRINT CHR$ 177`
-shows ア, and `LPRINT CHR$ 177` plots it on the CE-150. You can't type kana:
-that takes the カナ key of the Japanese models, which Calc-U-1600 doesn't have.
+shows ア, and `LPRINT CHR$ 177` plots it on the CE-150. To type kana, use the
+PC-1500D or the PC-1501: they have the key カナ
+([Keys](02-getting-started.md#the-keyboard)). To start with the module, choose
+**CE-150 + CE-157** under **Settings ▸ Models ▸ Startup preset**.
 The module's ROM was dumped by [PockEmul](https://pockemul.com) and is used
 with permission.
 

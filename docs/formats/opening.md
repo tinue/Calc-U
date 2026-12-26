@@ -110,7 +110,7 @@ True when all of these hold, after an optional UTF-8 byte-order mark
 | Product | Preset extensions | Media suffixes |
 |---|---|---|
 | Calc-U-59 | `.ti59` `.ti58` `.ti58c` | `.magnetcard.yaml` |
-| Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1600` and those of the SC61860 models (`extension` in `products/calc-u-1600/models.json`) | `.module.yaml` `.ramcard.yaml` `.floppy.yaml` `.cassette.yaml` |
+| Calc-U-1600 | `.pc1500` `.pc1500a` `.pc1500d` `.pc1501` `.pc1600` and those of the SC61860 models (`extension` in `products/calc-u-1600/models.json`) | `.module.yaml` `.ramcard.yaml` `.floppy.yaml` `.cassette.yaml` |
 
 ## 3. File kinds
 

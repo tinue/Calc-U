@@ -355,12 +355,12 @@ The keys a program, listing or symbol table takes go by the model
 debugged: the configuration's `model`, else its preset's, else the running
 one.
 
-### PC-1500, PC-1500A, PC-1600
+### PC-1500, PC-1500A, PC-1500D, PC-1501, PC-1600
 
 | Item | Rule |
 |---|---|
 | `model` | any model of the product: the machine the session debugs on when no preset sets one up (set-up step 4, the clean start) |
-| Threads | `LH5801` (PC-1500, PC-1500A); `Z80 (SC7852)` and `LH5803` (PC-1600) |
+| Threads | `LH5801` (PC-1500, PC-1500A, PC-1500D, PC-1501); `Z80 (SC7852)` and `LH5803` (PC-1600) |
 | `cpu` | `lh5801`, `z80`, `lh5803`, the targets of that name; one the machine does not have: thread 1 |
 | Qualifier keys | `bank` (Z80, "bank `<b>`": the page bank `0`–`7` at the address, page B's bank 3 as its ROM halves `3a` (P1-B3, port 3DH bit 2 = 1) and `3b` (P1-B3B, bit 2 = 0); a number or text), `me`, `pu`, `pv` (LH580x, "me`<n>`", "pu=`<n>`", "pv=`<n>`") |
 | Refused qualifiers | a `bank` that never holds for the code it binds (`DebugTarget::qualifierRefused`): a plain `3` on page B, "Page B (4000-7FFF) has no plain bank 3: its two ROM halves are bank 3a (P1-B3, port 3DH bit 2 = 1) and bank 3b (P1-B3B, bit 2 = 0); give bank 3a or 3b."; `3a` or `3b` off page B. |

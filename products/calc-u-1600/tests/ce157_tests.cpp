@@ -20,6 +20,8 @@ using namespace sharptest;
 namespace {
 
 constexpr const char* kNoSet = "no ROM set in roms/";
+// PRINT CHR$ 177, on the key E of the Japanese models: a katakana A.
+const std::vector<int> kKanaA = {0x01, 0x41, 0x3D, 0x09, 0x07};
 constexpr std::size_t kRamSize = 0x1000, kRomSize = 0x1000;
 
 PinState pins(uint16_t addr, std::initializer_list<int> high) {
@@ -127,7 +129,6 @@ TEST(ce157_in_the_machines) {
 TEST(ce157_shows_kana) {
     SKIP_UNLESS(haveModelRoms("PC-1500") && haveModelRoms("PC-1500A"), "Sharp ROMs missing");
     const Catalogue c = catalogueWithModules();
-    const std::vector<int> a = {0x01, 0x41, 0x3D, 0x09, 0x07};
     for (const char* model : {"PC-1500", "PC-1500A"})
         for (const bool plugged : {true, false}) {
             std::vector<PeripheralRequest> peripherals;
@@ -139,7 +140,54 @@ TEST(ce157_shows_kana) {
             if (plugged) CHECK_EQ(int(memoryOf(*m).peek(0x785E)), 0x82);
             runProgram(*m, "10 WAIT 0:PRINT CHR$ 177:GOTO 10");
             m->advance(secondsTicks(*m, 1));
-            CHECK((glyph(*sharp::pc1500Of(*m), 0) == a) == plugged);
+            CHECK((glyph(*sharp::pc1500Of(*m), 0) == kKanaA) == plugged);
+        }
+}
+
+// The marker of the export models, port B bit 3 of the LH5811: 0 on the
+// Japanese ones, whatever was written to the port.
+TEST(export_marker) {
+    SKIP_UNLESS(haveModelRoms("PC-1500"), "Sharp ROMs missing");
+    const Catalogue c = catalogueWithModules();
+    for (const auto& [model, bit] : {std::pair{"PC-1500", 0x08}, {"PC-1500A", 0x08}, {"PC-1500D", 0x00}, {"PC-1501", 0x00}}) {
+        auto m = buildSharp(c, model);
+        CHECK(m != nullptr);
+        if (!m) continue;
+        PC1500Memory& mem = sharp::pc1500Of(*m)->memory();
+        for (const uint8_t written : {0x00, 0xFF}) {
+            mem.writeME1(0xF00F, written);
+            CHECK_EQ(int(mem.readME1(0xF00F) & 0x08), bit);
+        }
+    }
+}
+
+// The Japanese models: the key left of Z goes to kana and back with a CE-157,
+// and does nothing without one. On the export models it is SML either way.
+TEST(kana_key) {
+    SKIP_UNLESS(haveModelRoms("PC-1500") && haveModelRoms("PC-1500A"), "Sharp ROMs missing");
+    const Catalogue c = catalogueWithModules();
+    struct Case { const char* model; bool japanese; uint16_t ram; };
+    for (const Case k : {Case{"PC-1500", false, 0x4800}, Case{"PC-1500A", false, 0x5800},
+                         Case{"PC-1500D", true, 0x4800}, Case{"PC-1501", true, 0x5800}})
+        for (const bool plugged : {true, false}) {
+            std::vector<PeripheralRequest> peripherals;
+            if (plugged) peripherals.push_back(moduleRequest("CE-157", "slot-1"));
+            auto m = bootedSharp(c, k.model, std::move(peripherals));
+            CHECK(m != nullptr);
+            if (!m) continue;
+            if (plugged) {   // the module's RAM where the export model has it
+                const uint8_t v = 0x77;
+                CHECK(memoryOf(*m).writeBuiltIn(k.ram, &v, 1).stored);
+                CHECK_EQ(int(moduleIn(*m, 1)->debugImage()[0]), 0x77);
+            }
+            const bool kana = k.japanese && plugged;
+            tap(*m, "sml");
+            CHECK_EQ(indicatorOn(*m, "KANA"), kana);
+            CHECK_EQ(indicatorOn(*m, "SMALL"), !k.japanese);
+            tap(*m, "e");
+            CHECK_EQ(glyph(*sharp::pc1500Of(*m), 0) == kKanaA, kana);
+            tap(*m, "sml");
+            CHECK(!indicatorOn(*m, "KANA") && !indicatorOn(*m, "SMALL"));
         }
 }
 

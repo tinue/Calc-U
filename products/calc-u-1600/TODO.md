@@ -385,12 +385,6 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **PC-1500 RAM disk on a CE-1638 / CE-163F card**, software only (a
   driver loaded once over the CE-158).
 
-- **Japanese PC-1500, PC-1500D and PC-1501 as models**, for the カナ key.
-  The CE-157 supplies the kana, but the system ROM takes the key for カナ
-  only when port B bit 3 of the LH5811 reads 0 (`KEY_DECODE_15`, E3F6H),
-  and `PC1500Memory::readME1` holds it at 1, the export models' SML.
-  `faceplate/build_svg_1500.py` draws all three already.
-
 - **LCD text: the kana set.** No font that the parser reads has katakana
   yet, so they come out unparsed. On the PC-1500 they come from the second
   character set at (KATACHAR) when KATAFLAGS enables it (`CHAR_2_ADDR_4`,

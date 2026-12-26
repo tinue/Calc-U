@@ -90,16 +90,18 @@ after its first model:
 - `[preset] PC-1421`: for the PC-1421; empty: none.
 - `[preset] PC-1460`: for the PC-1460; empty: none.
 - `[preset] PC-1475`: for the PC-1475; empty: none.
-- `[preset] PC-1500`: for the PC-1500 and PC-1500A; empty: none.
+- `[preset] PC-1500`: for the PC-1500, PC-1500A, PC-1500D and PC-1501; empty: none.
 - `[preset] PC-1600`: for the PC-1600; empty: none.
 
 <!-- end generated -->
 
 The first start sets each to its bundled startup preset: the CE-150 and a
-CE-163F on the PC-1500 and PC-1500A, the CE-1600P with its floppy and a
+CE-163F on the PC-1500, PC-1500A, PC-1500D and PC-1501, the CE-1600P with its floppy and a
 CE-1600M and a CE-1601M (a RAM disk) on the PC-1600, a 32 KB RAM card on the
 PC-1360, the PC-1460 and the PC-1475. The PC-1403 and PC-1403H start with their memory cleared; the
-PC-1261, PC-1350, PC-1350J, PC-1401, PC-1402 and PC-1421 have none.
+PC-1261, PC-1350, PC-1350J, PC-1401, PC-1402 and PC-1421 have none. The PC-1500
+row has a second bundled preset, **CE-150 + CE-157**, for typing katakana on
+the PC-1500D and PC-1501.
 
 A startup preset is applied at each start and each switch to one of its
 models ([Presets](06-presets.md)). One with `family:` works for every model of
@@ -120,10 +122,10 @@ one named below. In the window: **Models ▸ Default model**.
 - `[default-model] PC-1350`: `PC-1350` or `PC-1350J`; empty: the PC-1350.
 - `[default-model] PC-1401`: `PC-1401` or `PC-1402`; empty: the PC-1402.
 - `[default-model] PC-1403`: `PC-1403` or `PC-1403H`; empty: the PC-1403H.
-- `[default-model] PC-1500`: `PC-1500` or `PC-1500A`; empty: the PC-1500A.
+- `[default-model] PC-1500`: `PC-1500`, `PC-1500A`, `PC-1500D` or `PC-1501`; empty: the PC-1500A.
 
 `[startup] model` names a group by its first model, as `PC-1500` for the
-PC-1500 and PC-1500A; the default model of that group starts.
+PC-1500, PC-1500A, PC-1500D and PC-1501; the default model of that group starts.
 
 ## ROMs
 

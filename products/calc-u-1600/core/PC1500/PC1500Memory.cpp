@@ -6,8 +6,9 @@
 #include "../FileIO.hpp"
 #include "files/Files.hpp"
 
-PC1500Memory::PC1500Memory(PC1500Variant variant)
+PC1500Memory::PC1500Memory(PC1500Variant variant, bool exportModel)
     : m_variant(variant),
+      m_exportModel(exportModel),
       m_userRamSize(variant == PC1500Variant::PC1500A ? kUserRamSizeA : kUserRamSizePlain),
       m_systemRamAddrMask(variant == PC1500Variant::PC1500A ? 0x7FF : 0x3FF),
       m_expansionConnector(variant) {
@@ -188,7 +189,10 @@ uint8_t PC1500Memory::readME1(uint16_t addr) {
             case 0xE: return m_opa;
             case 0xD: return m_ddb;
             case 0xF: {
-                uint8_t v = uint8_t(m_opb | 0x08); // PB3 must read high -- confirmed ROM-dispatch gotcha, see header comment
+                uint8_t v = m_opb;
+                // PB3 = the marker of the export models: 1 makes the key left of Z
+                // SML, 0 makes it the kana key (KEY_DECODE_15, E3F6H).
+                if (m_exportModel) v |= 0x08; else v &= uint8_t(~0x08);
                 if (m_rtc.tp()) v |= 0x20; else v &= uint8_t(~0x20); // PB5 = RTC TP live level (+ any pending edge) -- see Upd1990ac::tp()
                 if (m_rtc.dataOut()) v |= 0x40; else v &= uint8_t(~0x40); // PB6 = RTC DATA OUT -- the bit WRITE_2_CLOCK ($E52B) clocks out on a TIME read
                 // ON key on PB7, high while pressed: IF1 latches PB7's rising

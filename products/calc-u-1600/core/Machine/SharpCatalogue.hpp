@@ -20,6 +20,9 @@ inline constexpr const char* kSharpFamily = "Sharp PC-1500/1600";
 // Model IDs.
 inline constexpr const char* kPC1500 = "PC-1500";
 inline constexpr const char* kPC1500A = "PC-1500A";
+// The Japanese versions of the PC-1500 and the PC-1500A (MachineDescriptor::regionalOf).
+inline constexpr const char* kPC1500D = "PC-1500D";
+inline constexpr const char* kPC1501 = "PC-1501";
 inline constexpr const char* kPC1600 = "PC-1600";
 
 // Peripheral IDs (the modules: their module name, "CE-161", ...).

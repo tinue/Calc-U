@@ -22,6 +22,8 @@ struct EveryModel {
 inline constexpr EveryModel kEveryModel[] = {
     {"PC-1500", "PC-1500", ".pc1500", "pc1500/startup/default-pc1500.pc1500"},
     {"PC-1500A", "PC-1500", ".pc1500a", "pc1500/startup/default-pc1500.pc1500"},
+    {"PC-1500D", "PC-1500", ".pc1500d", "pc1500/startup/default-pc1500.pc1500"},
+    {"PC-1501", "PC-1500", ".pc1501", "pc1500/startup/default-pc1500.pc1500"},
     {"PC-1600", "PC-1600", ".pc1600", "pc1600/startup/default-pc1600.pc1600"},
     {"PC-1403H", "PC-1403", ".pc1403h", "pc1403/startup/default-pc1403.pc1403"},
     {"PC-1403", "PC-1403", ".pc1403", "pc1403/startup/default-pc1403.pc1403"},

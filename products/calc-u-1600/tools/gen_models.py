@@ -70,9 +70,13 @@ def ordered(models):
     return sorted(models, key=lambda m: m["id"])
 
 
+def listed(items):
+    return " and ".join(filter(None, (", ".join(items[:-1]), items[-1])))
+
+
 def paragraph(items):
     """`items` as a sentence's list, wrapped, between the blank lines the marks need around them."""
-    text = ", ".join(items[:-1]) + " and " + items[-1] + "."
+    text = listed(items) + "."
     return [""] + textwrap.wrap(text, 80, break_on_hyphens=False) + [""]
 
 
@@ -119,7 +123,7 @@ def preset_keys():
     rows = [""]
     for group in sorted(unique(m["group"] for m in MODELS)):
         names = [m["id"] for m in ordered(MODELS) if m["group"] == group]
-        rows.append(f"- `[preset] {group}`: for the {' and '.join(names)}; empty: none.")
+        rows.append(f"- `[preset] {group}`: for the {listed(names)}; empty: none.")
     return rows + [""]
 
 
@@ -215,7 +219,7 @@ def example_presets():
 
 def examples_readme(old):
     found = example_presets()
-    title = {folder: f"{folder}/ — {' and '.join(models)}" for folder, models in GROUPS.items()}
+    title = {folder: f"{folder}/ — {listed(models)}" for folder, models in GROUPS.items()}
     tables = {"": ["", "| Folder | Models | Startup preset |", "|---|---|---|"]}
     for folder, models in GROUPS.items():
         anchor = re.sub(r"[^\w -]", "", title[folder].lower()).replace(" ", "-")

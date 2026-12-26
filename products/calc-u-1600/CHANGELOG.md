@@ -1,7 +1,8 @@
 # Changelog
 
 ## [1.3.0] - work in progress
-- **CE-157 for the PC-1500 and PC-1500A:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`). Its ROM was dumped by PockEmul.
+- **PC-1500D and PC-1501 (the Japanese PC-1500 and PC-1500A):** new models with their faceplates and the key カナ, which types katakana with a CE-157. A second startup preset, *CE-150 + CE-157*, is under Settings ▸ Models.
+- **CE-157 for the PC-1500, PC-1500A, PC-1500D and PC-1501:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`). Its ROM was dumped by PockEmul.
 
 ## [1.2.1] - 2026-12-26
 - **Assembly sources, SC61860 models:** `SC61860.inc` is built in (cuasm 1.5.0), one include for every one of them; the start program of Calc-U-SDK 1.4.0 uses it. **Breaking for sources:** some ROM names in the includes of the PC-1401, PC-1421, PC-1261, PC-1360 and PC-1475 changed (`INP_KEY` is `WAIT_KEY_DISP`; the others are in [its changelog](https://github.com/tinue/Calc-U-Asm/blob/main/CHANGELOG.md)).

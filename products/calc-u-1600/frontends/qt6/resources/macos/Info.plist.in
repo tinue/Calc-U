@@ -66,6 +66,8 @@
 					<!-- generated: models (tools/gen_models.py) -->
 					<string>pc1500</string>
 					<string>pc1500a</string>
+					<string>pc1500d</string>
+					<string>pc1501</string>
 					<string>pc1600</string>
 					<string>pc1403h</string>
 					<string>pc1403</string>

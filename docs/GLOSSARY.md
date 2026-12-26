@@ -28,8 +28,8 @@ and the models with **RAM cards** have one or two card slots.
 
 **Model group**:
 The models of a product with the same firmware, which differ in memory or
-the like: PC-1500/1500A, PC-1401/1402, PC-1403/1403H, PC-1350/1350J. It has no name; its
-label is built from its models ("PC-1500 / 1500A"). ROM variants do not
+the like: PC-1500/1500A/1500D/1501, PC-1401/1402, PC-1403/1403H, PC-1350/1350J. It has no name; its
+label is built from its models ("PC-1500 / 1500A / 1500D / 1501"). ROM variants do not
 split it.
 In a preset `family: <any member>` names it.
 _Avoid_: model family (for this)
