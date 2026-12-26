@@ -61,7 +61,7 @@ TEST(test_faceplate_held_key_of_press) {
 
 calcu::machine::DisplayOutput frameWith(std::initializer_list<const char*> lit) {
     calcu::machine::DisplayOutput frame;
-    for (const char* name : {"BUSY", "SHIFT", "KANA", "S", "BATT", "DE", "G", "RAD", "I", "II", "III"}) {
+    for (const char* name : {"BUSY", "SHIFT", "ROMAJI", "KANA", "S", "BATT", "DE", "G", "RAD", "I", "II", "III"}) {
         bool on = false;
         for (const char* l : lit) on = on || std::string(l) == name;
         frame.indicators.push_back({name, on, std::nullopt});
@@ -84,21 +84,25 @@ TEST(test_lcd_indicators) {
     const double gap = p15[2].slot->x - (p15[1].slot->x + p15[1].slot->w);
     CHECK(gap > 0 && gap < 10);
     CHECK(p15[3].slot->kind == shell::DotMatrixIndicator::Kind::Always && p15[3].slot->style == Style::Art);
-    // No two boxes overlap: a cut would show a part of its neighbour.
-    const auto& p15Slots = cu1600::lcd::layoutFor(ModelId{"PC-1500"}).indicators;
-    for (std::size_t i = 1; i < p15Slots.size(); ++i)
-        CHECK(p15Slots[i].x >= p15Slots[i - 1].x + p15Slots[i - 1].w);
+    // No two boxes overlap, and each is in the panel: a cut would show a part of its neighbour.
+    for (const char* model : {"PC-1500", "PC-1600"}) {
+        const auto& l = cu1600::lcd::layoutFor(ModelId{model});
+        for (std::size_t i = 0; i < l.indicators.size(); ++i) {
+            const auto& s = l.indicators[i];
+            CHECK(s.x >= 0 && s.y >= 0 && s.x + s.w <= l.width && s.y + s.h <= l.dots.y);
+            if (i > 0) CHECK(s.x >= l.indicators[i - 1].x + l.indicators[i - 1].w);
+        }
+        CHECK(l.dots.x + l.dots.w <= l.width && l.dots.y + l.dots.h <= l.height);
+    }
     // PC-1500: I and II each have their own place.
     CHECK(lit("PC-1500", {"I", "II"}).size() == 3);
-    // PC-1600: S and BATT inverted, I/II/III share one place (first wins),
-    // no battery dot.
-    auto p16 = lit("PC-1600", {"S", "BATT", "II", "III"});
-    CHECK(p16.size() == 3);
-    if (p16.size() != 3) return;
-    CHECK(p16[0].text == "S" && p16[0].slot->style == Style::Inverted);
-    CHECK(p16[1].text == "BATT" && p16[1].slot->style == Style::Inverted);
-    CHECK(p16[2].text == "II");
-    CHECK(p16[0].slot->x > 0.025 && p16[1].slot->x <= 0.9205);
+    // PC-1600: each at its own place too, I, II and III as well; no battery dot.
+    auto p16 = lit("PC-1600", {"S", "ROMAJI", "KANA", "BATT", "II", "III"});
+    CHECK(p16.size() == 6);
+    if (p16.size() != 6) return;
+    CHECK(p16[0].text == "S" && p16[1].text == "ローマ字" && p16[2].text == "→カナ");
+    CHECK(p16[3].text == "II" && p16[4].text == "III" && p16[5].text == "BATT");
+    for (const auto& i : p16) CHECK(i.slot->style == Style::Art);
     CHECK(lit("PC-1600", {}).empty());
 }
 

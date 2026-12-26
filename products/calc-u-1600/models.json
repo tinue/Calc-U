@@ -14,7 +14,7 @@
       "extension": "pc1501", "pictures": ["pc1501.webp", "pc1500-segments.webp"], "width": 4000, "height": 1760,
       "dots": [156, 7], "romVersions": ["A04"] },
     { "id": "PC-1600", "family": "PC-1500", "group": "PC-1600",
-      "extension": "pc1600", "pictures": ["pc1600.webp"], "width": 4000, "height": 1777,
+      "extension": "pc1600", "pictures": ["pc1600.webp", "pc1600-segments.webp"], "width": 4000, "height": 1777,
       "dots": [156, 32], "romVersions": ["New", "Old"] },
     { "id": "PC-1403H", "family": "SC61860", "group": "PC-1403",
       "extension": "pc1403h", "pictures": ["pc1403h.webp", "pc1403h-power-off.webp", "pc1403-segments.webp"], "width": 2576, "height": 1150,

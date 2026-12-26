@@ -59,7 +59,7 @@ calcu::shell::ChromeColours light() {
         // The LCD's glass and ink, whatever the appearance (app/LcdLayout); the
         // SC61860 models' below.
         {std::string(lcd::kPC1500Background), Colour{150, 158, 142}},
-        {std::string(lcd::kPC1600Background), Colour{156, 168, 149}},
+        {std::string(lcd::kPC1600Background), Colour{157, 168, 118}},
         {std::string(lcd::kInk), Colour::rgb(0x202818)},
         {std::string(colour::kScrim), grey(0, 31)},
         {std::string(colour::kShadow), grey(0, 46)},
