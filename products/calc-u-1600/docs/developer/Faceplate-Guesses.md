@@ -123,7 +123,7 @@ Measured: the display (indicators, dots, margins) on nine photos of a PC-1600 wi
 
 | Model | Guess | Why / derived from | Sure? | How to check |
 |---|---|---|---|---|
-| both | exact colour of the glass | reckoned from the metal frame beside it on photos in mixed light, then toned down | medium | a photo in daylight |
+| both | lightness of the glass | the hue is measured on two photos in overcast daylight, against the metal frame; how light it looks depends on the light, and in shadow it is a deeper green | medium | the machine beside the screen |
 | 1600k | the display is the PC-1600's | the same machine but for the print | high | a photo with the contrast turned up |
 
 ## PC-G850 body: `build_svg_g850.py`

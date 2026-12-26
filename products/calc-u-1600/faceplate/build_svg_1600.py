@@ -59,9 +59,9 @@ WHITE = "#ecebe7"         # print on the band
 TEAL = "#3aa595"          # PC-1600K: the Japanese captions and the 漢字 boxes (photos: blue-green)
 KANJI_BOX = "#5cc6bb"     # PC-1600K: the filled 漢字 box around the last function key
 FN_FACE = "#55585a"       # small function keys on the band
-# The glass: its hue against the metal frame beside it on nine photos of a PC-1600, less the photos' own saturation;
-# the middle one is the app's (app/SharpChrome.cpp).
-P.LCD_BG = ("#a7b182", "#9da876", "#919c6b")
+# The glass: its hue where the light falls on it, against the metal frame beside it, on two photos of a PC-1600 in
+# overcast daylight. The middle one is the app's (app/SharpChrome.cpp).
+P.LCD_BG = ("#a9bfa2", "#9fb498", "#93a78d")
 LCD_INK = P.LCD_INK
 P.CAPS.update({
     "black":  ("#151210", "#2a2622", "#2c2723", "#f4f2ee"),
