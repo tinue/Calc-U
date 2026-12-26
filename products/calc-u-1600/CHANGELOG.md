@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.3.0] - work in progress
+
 ## [1.2.2] - 2026-12-26
 - **PC-1500D and PC-1501 (the Japanese PC-1500 and PC-1500A):** new models with their faceplates and the key カナ, which types katakana with a CE-157. A second startup preset, *CE-150 + CE-157*, is under Settings ▸ Models.
 - **CE-157 for the PC-1500, PC-1500A, PC-1500D and PC-1501:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`). Its ROM was dumped by PockEmul.
