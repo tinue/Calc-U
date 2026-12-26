@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.3.0] - work in progress
+
 ## [1.2.1] - 2026-12-26
 - **Assembly sources, SC61860 models:** `SC61860.inc` is built in (cuasm 1.5.0), one include for every one of them; the start program of Calc-U-SDK 1.4.0 uses it. **Breaking for sources:** some ROM names in the includes of the PC-1401, PC-1421, PC-1261, PC-1360 and PC-1475 changed (`INP_KEY` is `WAIT_KEY_DISP`; the others are in [its changelog](https://github.com/tinue/Calc-U-Asm/blob/main/CHANGELOG.md)).
 
